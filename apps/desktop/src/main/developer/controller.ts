@@ -204,6 +204,11 @@ export class DeveloperController {
     return this.task !== null || this.controller !== null;
   }
 
+  /** Vrai seulement pendant qu'une tâche du moteur tourne (pas après, quand son rapport reste affiché). */
+  computing(): boolean {
+    return this.controller !== null;
+  }
+
   constructor(private readonly deps: ControllerDeps) {
     this.run = deps.run ?? runProcess;
     this.env = deps.env ?? process.env;

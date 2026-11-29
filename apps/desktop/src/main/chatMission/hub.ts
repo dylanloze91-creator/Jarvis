@@ -68,6 +68,15 @@ export class ChatMissionHub {
     return mission.status === 'running' || mission.status === 'task' || mission.status === 'waiting-answers';
   }
 
+  /**
+   * Une mission calcule (modèle du Codeur chargé) : pas pendant qu'elle attend les réponses de
+   * l'utilisateur, ce qui peut durer des heures.
+   */
+  missionComputing(): boolean {
+    const mission = this.deps.developer()?.state().mission;
+    return mission?.status === 'running' || mission?.status === 'task';
+  }
+
   knownProjectNames(): string[] {
     const dev = this.deps.developer();
     if (!dev) return [];

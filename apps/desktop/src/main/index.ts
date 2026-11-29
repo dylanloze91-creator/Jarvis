@@ -128,6 +128,7 @@ import { creerAtelierPC, dossierAtelier, lireFichierAtelier, rechercheCotesPC } 
 import { SavoirPC } from './savoir/savoirPC.js';
 import { creerYeuxPC } from './yeux/yeuxPC.js';
 import { creerRegarder } from './yeux/regarder.js';
+import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { YeuxStore } from './yeux/store.js';
 import { creerWebcam } from './yeux/webcam.js';
 import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
@@ -174,6 +175,7 @@ import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
 import { ModelIdleRelease } from './modelIdleRelease.js';
+import { GpuReservation } from './gpuReservation.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
 import { isCopyableText } from './copyText.js';
@@ -538,12 +540,18 @@ const yeuxPC = edition().yeux
       telephone: true,
       // Étape 2 : regarder une photo et répondre (modèle de vision, recherche web vérifiée, modèle du chat).
       regarder: creerRegarder({ getSettings: () => settings, searchRegistry }),
+      // Point 4 : une vidéo (images clés tirées par la fenêtre ou l'iPhone), son transcrit par Whisper dans la fenêtre.
+      regarderVideo: creerRegarderVideo({
+        getSettings: () => settings,
+        transcrire: (pcm) => transcribeViaRenderer({ webContents: overlay?.browserWindow.webContents ?? null, pcm }),
+      }),
     })
   : null;
 const yeuxReply = yeuxPC ? (input: { text: string; place: 'fenetre' | 'telephone' | 'enceinte' }) => yeuxPC.tour(input) : undefined;
 const regarderYeux = yeuxPC
   ? {
       garderPhotoJointe: (photo: { octets: Uint8Array; type: 'image/jpeg' | 'image/png' }) => yeuxPC.garderPhotoJointe(photo),
+      garderVideoJointe: (video: unknown) => yeuxPC.garderVideoJointe(video),
       regarder: (input: Parameters<typeof yeuxPC.regarder>[0]) => yeuxPC.regarder(input),
     }
   : undefined;
@@ -693,6 +701,8 @@ const phone = new PhoneService({
     ? {
         recevoirPhoto: (photo: { octets: Uint8Array; type: 'image/jpeg' | 'image/png'; appareil: string }) =>
           yeuxPC.recevoirPhotoTelephone(photo).then((r) => (r.ok ? { ok: true as const } : { ok: false as const, error: r.error })),
+        recevoirVideo: (video: unknown, appareil: string) =>
+          yeuxPC.recevoirVideoTelephone(video, appareil).then((r) => (r.ok ? { ok: true as const } : { ok: false as const, error: r.error })),
         photoYeux: (photoId: string) => {
           const photo = yeuxPC.photos.lire(photoId);
           return photo ? { type: photo.type, data: photo.octets } : null;
@@ -843,6 +853,21 @@ const modelIdle = new ModelIdleRelease({
   log: (line) => console.info(`[jarvis] ${line}`),
 });
 chatActivity.onActivity = () => modelIdle.noteUse();
+
+/**
+ * Carte graphique réservée pendant une mission (29 novembre 2026) : Jarvis s'inscrit dans la table
+ * partagée `C:\dev\jarvis-data\coordination\gpu.json`, que la veille des impressions lit avant de
+ * charger son modèle de vision ; elle attend au lieu de faire décharger le Codeur. Windows seulement
+ * (le chemin de la table est celui du PC de l'utilisateur).
+ */
+const gpuReservation =
+  process.platform === 'win32'
+    ? new GpuReservation({
+        busy: () => (chatMissionHub?.missionComputing() ?? false) || (developerIpc?.current()?.computing() ?? false),
+        what: () => 'mission de Jarvis Développeur en cours : le modèle du Codeur est chargé',
+        log: (line) => console.info(line),
+      })
+    : null;
 
 // Modèles gardés chauds : Jarvis Test seulement (table d'édition). Live : rien n'est créé.
 const modelWarmer = edition().keepModelsWarm
@@ -1073,6 +1098,7 @@ async function bootstrap(): Promise<void> {
   // Après la première image : le démarrage n'attend jamais Ollama.
   modelWarmer?.start();
   modelIdle.start();
+  gpuReservation?.start();
   backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
@@ -1362,6 +1388,11 @@ function registerIpc(): void {
     });
   });
   ipcMain.handle(IpcChannel.yeuxWebcams, () => (yeuxPC ? yeuxPC.webcams() : []));
+  ipcMain.handle(IpcChannel.yeuxAjouterWebcam, (_event, appareil: unknown, piece: unknown) =>
+    yeuxPC && typeof appareil === 'string' && appareil.length > 0 && appareil.length <= 200 && typeof piece === 'string' && piece.length <= 40
+      ? yeuxPC.ajouterWebcam(appareil, piece)
+      : { ok: false, error: 'Refusé.' },
+  );
   ipcMain.handle(IpcChannel.yeuxBrancher, (_event, id: unknown, adresse: unknown, jeton: unknown) =>
     yeuxPC && idOeil(id) && typeof adresse === 'string' && adresse.length <= 200 && typeof jeton === 'string' && jeton.length <= 512
       ? yeuxPC.brancher(id, adresse.trim(), jeton.trim())
@@ -2132,6 +2163,7 @@ app.on('will-quit', () => {
   // Jarvis fermé : ses modèles ne restent pas chargés derrière lui (au mieux : la demande part, sans attendre).
   modelIdle.stop();
   void modelIdle.releaseNow();
+  void gpuReservation?.stop();
   updateManager.stop();
 });
 

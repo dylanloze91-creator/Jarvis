@@ -1236,5 +1236,33 @@ Partie de `claude/dev`, nuit du 26 au 27 novembre. Cahier `docs/specs/developpeu
 - le plafond est revérifié avant chaque appel, et le coût réel compté après chaque appel ; un registre des dépenses illisible bloque l'appel ;
 - rien ne part hors du dossier du projet ; clés, réglages et fichiers de jetons sont refusés avant l'envoi ;
 - les prix ne se changent qu'après relecture de la documentation d'Anthropic, avec la date ;
-- une étape du plan n'est dite faite que si ses étapes réelles sont finies ; `parseSettings({})` ne gagne aucune clé ; le chat du fournisseur Anthropic (`providers/anthropic.ts`) n'est pas touché ;
+- une étape du plan n'est dite faite que si ses étapes réelles sont finies ; `parseSettings({})` ne gagne aucune clé ; le chat du fournisseur Anthropic (`providers/anthropic.ts`) n'est pas touché par le renfort (il a été corrigé à part le 29 novembre, section « Corrections du 29 novembre ») ;
 - rien de ce que Claude écrit n'entre dans un jeu d'entraînement.
+
+## Atelier 3D, petits restes de la revue de nuit (branche `claude/atelier-restes`, Jarvis Test seulement)
+
+Partie de `claude/dev`, nuit du 26 au 27 novembre. Rapport : `rapports/2026-11-27-atelier-restes.md`. **Pas de fusion dans `claude/dev`, pas de publication, rien envoyé à l'imprimante.**
+
+- **Cotes par défaut « à vérifier »** (`packages/core/src/atelier/composants.ts`, `COTES_PAR_DEFAUT`, `avecCotesParDefaut`) : l'ampli MAX98357A, le micro INMP441 et le haut-parleur 3 W 4 Ω ont les cotes des modules les plus courants. Une cote par défaut porte `defaut: true` (`CoteLue`) : elle ne sert que s'il n'y a ni mesure de l'utilisateur ni aucune lecture, n'est **jamais écrite** dans `composants-cotes.json`, et la réponse dit « j'ai pris mes cotes par défaut… à vérifier sur ta pièce avant d'imprimer ». L'ampli et le micro se posent donc sans question (le micro est devenu une carte posable) ; le haut-parleur n'est pas encore tenu dans une boîte, mais sa place par défaut est dite. Un composant dont l'utilisateur a mesuré quelque chose ne reçoit plus aucune cote par défaut.
+- **« je veux mesurer l'ampli »** : les questions du pied à coulisse commencent, ses mesures remplacent les cotes par défaut (`REPRISE_MESURES`). **« oublie mes mesures de l'ESP32 »** : mises de côté dans `composants-mesures.json` (`mises_de_cote`), jamais effacées (décision `oublierMesures`).
+- **Mesures de l'utilisateur avant Internet** (`mesuresPrioritaires`, `direMesuresPrioritaires`) : après une recherche, quand une mesure de l'utilisateur diffère de ce qu'Internet dit (plus de 0,25 mm) et reste utilisée, la réponse le dit avec les deux nombres. Les mesures que `mesuresContredites` met de côté (cote sûre, plus de 1 mm d'écart) gardent leur phrase d'avant.
+- **Banc de la recherche en vrai** (`apps/desktop/src/main/atelier/cotes-web.banc.ts`, `npm run banc:cotes-web --workspace @jarvis/desktop`, hors de `npm test`) : chaque recherche est comptée dans un fichier du jour (20 au plus) et espacée de 60 s ; avec `JARVIS_COTES_CLE` (clé Tavily, jamais écrite), Tavily seul, sans repli sur les moteurs sans clé ; chaque appel au modèle prend la réservation locale de la carte graphique (`gpu.json`).
+
+À ne pas casser :
+
+- une cote par défaut n'est jamais écrite dans un fichier, jamais dite sûre, et cède devant une mesure, une lecture ou une valeur choisie ;
+- la bibliothèque seule (`geometrieCarte(c, {})`) ne connaît toujours aucune cote pour les composants « à mesurer » : les cotes par défaut sont une couche à part, ajoutée par le PC ;
+- le banc de la recherche ne dépasse jamais son compte du jour, et ne lit la clé que dans une copie temporaire du coffre.
+
+## Corrections du 29 novembre, dans le nuage (branche `claude/dev`, Jarvis Test)
+
+Agent Corrections, PC éteint (aucun essai sur le matériel). Rapport : `rapports/2026-11-29-corrections-nuage.md`. Fusions faites dans `claude/dev` : `claude/developpeur-facile-etape3`, `claude/atelier-restes`, puis ce qui manquait de `claude/yeux-etape-1` (veille des impressions, vidéo, câblage de l'enceinte).
+
+- **Fournisseur Anthropic du chat** (`packages/core/src/providers/anthropic.ts`) : modèles repris de la table du renfort (`CLAUDE_MODELS`, relevés le 27 novembre), `claude-sonnet-5-5` par défaut. Plus de `temperature` (ni `top_p`, `top_k`, `thinking`) : les modèles de 2026 la refusent (400). `max_tokens` au moins `ANTHROPIC_MIN_MAX_TOKENS` (1024, la réflexion est toujours active et compte dedans), 16 000 si le tour ne dit rien, effort `low` pour un tri d'un mot (modèles de la table seulement). Les blocs de réflexion d'une réponse qui appelle un outil sont gardés en mémoire (200 au plus, par identifiant d'appel) et renvoyés tels quels au tour suivant ; jamais de dernier message `assistant` (réponse amorcée refusée) ; un refus (`stop_reason: refusal`) devient une erreur en français, sans appel d'outil. `ProviderConfig.fetch` est utilisé (essais : `anthropic.test.ts`, faux `fetch`).
+- **Carte graphique réservée pendant une mission** (`apps/desktop/src/main/gpuReservation.ts`, Windows seulement) : tant qu'une mission calcule (`ChatMissionHub.missionComputing` : `running` ou `task` ; `DeveloperController.computing`), Jarvis tient `C:\dev\jarvis-data\coordination\gpu.json` (même format que la veille et le banc de l'atelier : création exclusive, `jusqua` à 10 minutes renouvelé toutes les 2 minutes, `pid`, `machine`) et le rend à la fin. La veille des impressions lit ce fichier avant chaque photo : elle attend au lieu de charger gemma3:4b, qui faisait décharger le Codeur. Une mission qui attend les réponses de l'utilisateur ne garde pas la carte. Sans dossier `jarvis-data`, rien n'est écrit.
+
+À ne pas casser :
+
+- aucun paramètre d'échantillonnage n'est envoyé à Anthropic ; les blocs de réflexion ne sont jamais écrits sur le disque ;
+- Jarvis ne retire jamais la réservation vivante d'un autre (seulement une réservation périmée), et ne décharge rien pour la prendre ;
+- le chat sans orchestre et les `__golden__` ne changent pas.
