@@ -89,6 +89,11 @@ export interface Edition {
    * dans la discussion démarre tout de suite, racontée en mots simples. Absent dans Live.
    */
   easyDeveloper?: boolean;
+  /**
+   * « L'assistant qui sait » (`docs/specs/assistant-qui-sait.md`) : questions de savoir cherchées
+   * et vérifiées, fiche « mon monde », carnet de réponses. Absent dans Live : rien n'existe pour elle.
+   */
+  savoir?: boolean;
 }
 
 const PHONE_OFFSET = 6;
@@ -156,6 +161,7 @@ export const TEST_EDITION: Edition = {
   atelier: true,
   yeux: true,
   easyDeveloper: true,
+  savoir: true,
 };
 
 export function readEditionId(input: { env?: string; baked?: string } = {}): EditionId {

@@ -17,6 +17,8 @@ import { Lock } from 'lucide-react';
 import { CarnetSettingsSection } from '@/carnet/CarnetWeekCard';
 import { BriefingSettingsSection } from '@/components/BriefingSettingsSection';
 import { NotesSettingsSection } from '@/components/NotesSettingsSection';
+import { CarnetSavoirSection } from '@/components/savoir/CarnetSavoirSection';
+import { SavoirSettingsSection } from '@/components/savoir/SavoirSettingsSection';
 import { RoutinesSettingsSection } from '@/components/RoutinesSettingsSection';
 import { PrinterSettingsSection } from '@/components/PrinterSettingsSection';
 import { AuditPanel } from '@/components/AuditPanel';
@@ -282,6 +284,11 @@ export function SettingsPanel({
   };
 
   const orchestraEnabled = draft.provider === 'ollama' && draft.orchestra?.enabled === true;
+  // « L'assistant qui sait » : Jarvis Test seulement (dans Live, la section n'existe pas).
+  const [savoirDisponible, setSavoirDisponible] = useState(false);
+  useEffect(() => {
+    void window.jarvis.savoir?.etat().then((etat) => setSavoirDisponible(etat.disponible));
+  }, []);
   const brainActive = category === 'brain';
 
   const accordion = (id: string, title: string, hint: string | undefined, body: ReactNode) => (
@@ -330,6 +337,15 @@ export function SettingsPanel({
           'Courses, rappels, idées',
           <NotesSettingsSection value={draft.notes} onChange={(notes) => patch({ notes })} />,
         )}
+        {savoirDisponible
+          ? accordion(
+              'savoir',
+              'Mon monde',
+              'Véhicules, machines, documents : pour les questions de savoir',
+              <SavoirSettingsSection value={draft.savoir} orchestraEnabled={orchestraEnabled} onChange={(savoir) => patch({ savoir })} />,
+            )
+          : null}
+        {savoirDisponible ? accordion('savoir-carnet', 'Carnet', 'Les réponses trouvées par Jarvis', <CarnetSavoirSection />) : null}
         {accordion('know', 'Ce que Jarvis sait de moi', 'Voir, exporter ou effacer', <KnowSettingsSection />)}
         {accordion(
           'persona',

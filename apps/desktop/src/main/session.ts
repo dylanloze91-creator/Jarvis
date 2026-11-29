@@ -105,6 +105,8 @@ import {
   directFollowUp,
   stripDirectTurns,
   isDirectImageMessage,
+  sansReponsesDeClaude,
+  type SavoirMessage,
   looksLikeImageIntent,
   photoPourLesYeux,
   isImageToolName,
@@ -317,6 +319,20 @@ interface SessionDeps {
       signal?: AbortSignal;
     }): Promise<{ texte: string; photo: PhotoDiscussion } | null>;
   };
+  /**
+   * « L'assistant qui sait » (Jarvis Test, réglage `savoir`, avec le chef d'orchestre) : calcul exact,
+   * question de savoir cherchée et vérifiée, carnet de réponses. Règles avant tout modèle d'équipe.
+   * `null` : la phrase n'est pas pour le savoir. Absent (Jarvis Live) : rien ne change.
+   */
+  savoir?: (input: {
+    text: string;
+    conversationId: string;
+    place: 'fenetre' | 'telephone' | 'enceinte';
+    voice: boolean;
+    confirm: (summary: string) => Promise<boolean>;
+    progress: (message: string) => void;
+    signal: AbortSignal;
+  }) => Promise<{ texte: string; savoir?: SavoirMessage } | null>;
   /** Imprimante. Absent ou coupée : le tour suit le chemin d'avant. */
   printer?: (input: {
     text: string;
@@ -668,7 +684,7 @@ export class ChatSession {
       !atelierText && !briefingText && !notesText && !routineText && this.deps.yeux
         ? await this.deps.yeux({ text: input.text, place: input.place?.kind ?? 'fenetre' }).catch(() => null)
         : null;
-    const printerText = yeuxReply
+    const printerOnlyText = yeuxReply
       ? yeuxReply.texte
       : !atelierText && !briefingText && !notesText && !routineText && settings.printer?.enabled === true && this.deps.printer
         ? await this.deps.printer({
@@ -683,6 +699,38 @@ export class ChatSession {
               ),
           }).catch(() => null)
         : null;
+    // L'assistant qui sait : après tout ce qui précède, avant le bilan de santé, le tri du chef
+    // d'orchestre et tout modèle. Seulement avec le chef d'orchestre (sans lui, le chat ne change pas).
+    // Sa réponse suit ensuite le chemin des réponses fixes (celui de l'imprimante).
+    const savoirCallId = randomId();
+    let savoirStarted = false;
+    const savoirReply =
+      this.deps.savoir &&
+      settings.savoir?.enabled === true &&
+      activeOrchestra(settings) &&
+      !creationAsked && !suiviReply && !briefingText && !notesText && !routineText && !atelierText && !printerOnlyText &&
+      !attachments.length &&
+      !looksLikeHealthIntent(input.text)
+        ? await this.deps
+            .savoir({
+              text: input.text,
+              conversationId: conversation.id,
+              place: input.place?.kind ?? 'fenetre',
+              voice: source === 'voice',
+              confirm: (summary) =>
+                this.askUser(sender, emit, { callId: randomId(), toolName: 'savoir', title: 'Demander à Claude', details: summary, forced: true }, controller.signal),
+              progress: (message) => {
+                if (!savoirStarted) {
+                  savoirStarted = true;
+                  emit({ type: 'tool_start', callId: savoirCallId, toolName: 'savoir', summary: message });
+                } else emit({ type: 'tool_progress', callId: savoirCallId, message });
+              },
+              signal: controller.signal,
+            })
+            .catch(() => null)
+        : null;
+    if (savoirStarted) emit({ type: 'tool_result', callId: savoirCallId, toolName: 'savoir', status: 'ok', content: 'Fait.' });
+    const printerText = printerOnlyText ?? savoirReply?.texte ?? null;
     const healthIntent = !briefingText && !notesText && !routineText && !atelierText && !printerText && looksLikeHealthIntent(input.text);
     const orchestra = activeOrchestra(settings);
     const creation = !atelierText && !printerText && !healthIntent ? creationAsked : null;
@@ -746,6 +794,9 @@ export class ChatSession {
 
     if (creation || suiviReply) {
       emit({ type: 'route', team: 'code', label: TEAM_SPECS.code.label, model: 'sans modèle', how: 'mission-directe' });
+    }
+    if (savoirReply) {
+      emit({ type: 'route', team: 'savoir', label: 'Savoir', model: savoirReply.savoir?.calcul ? 'calcul exact' : savoirReply.savoir?.carnet ? 'carnet' : 'recherche vérifiée', how: savoirReply.savoir?.calcul ? 'calcul' : 'express' });
     }
 
     let run: AsyncGenerator<AgentEvent>;
@@ -1064,6 +1115,12 @@ export class ChatSession {
       }
     }
 
+    // L'assistant qui sait : l'entrée du carnet (boutons « Ça a marché » / « C'était faux ») sur la réponse.
+    if (savoirReply?.savoir && !controller.signal.aborted) {
+      const reponse = [...messages].reverse().find((message) => message.role === 'assistant' && message.content.trim());
+      if (reponse && reponse !== userMessage) reponse.savoir = savoirReply.savoir;
+    }
+
     // Les yeux : la photo (sa référence seulement) est posée sur la réponse et s'affiche dessous.
     const yeuxPhoto = yeuxReply?.photo;
     if (yeuxPhoto && !controller.signal.aborted) {
@@ -1124,7 +1181,7 @@ export class ChatSession {
         settings,
       )
       .catch(() => undefined);
-    void this.deps.localLearning.recordTurn(updated.id, stripDirectTurns(updated.messages)).catch(() => undefined);
+    void this.deps.localLearning.recordTurn(updated.id, sansReponsesDeClaude(stripDirectTurns(updated.messages))).catch(() => undefined);
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
     if (!visibleReply && !controller.signal.aborted) {
       emit({

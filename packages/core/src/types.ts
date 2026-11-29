@@ -1,6 +1,7 @@
 import type { AtelierEtat } from './atelier/discussion.js';
 import type { ToolCategory } from './tools/types.js';
 import type { ChatMissionEnvelope } from './developer/chatMissions/envelope.js';
+import type { SavoirMessage } from './savoir/message.js';
 
 export type MessageRole = 'system' | 'user' | 'assistant' | 'tool';
 
@@ -100,6 +101,11 @@ export interface ChatMessage {
    * Seulement sa référence et son heure : l'image vit en mémoire, jamais dans l'historique.
    */
   yeux?: PhotoDiscussion;
+  /**
+   * « L'assistant qui sait » (Jarvis Test) : la réponse vient d'une recherche vérifiée, du carnet,
+   * d'un calcul ou de Claude ; l'entrée du carnet à laquelle se rattachent les boutons de retour.
+   */
+  savoir?: SavoirMessage;
   createdAt: number;
 }
 

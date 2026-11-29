@@ -179,6 +179,40 @@ describe('serveur du téléphone (5.0.63)', () => {
     expect(store.devices()).toHaveLength(1);
   });
 
+  it('savoir : « ça a marché » / « c’était faux » avec jeton ; 404 sans la fonction (Jarvis Live)', async () => {
+    const recus: unknown[] = [];
+    const store = new PhoneStore(() => join(dir, `phone-savoir-${Math.random().toString(36).slice(2)}.json`));
+    await store.load();
+    const base = {
+      store,
+      chat: new FakeChat(() => undefined),
+      validateTeam: async () => ({ ok: true as const }),
+      conversation: async () => null,
+      icon: async () => Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+      version: () => '5.1.0',
+      phoneVoice: async () => 'device' as const,
+    };
+    const { token } = await store.addDevice('iPhone');
+    const avec = new PhoneServer({ ...base, savoirRetour: async (id, retour, conversationId) => void recus.push({ id, retour, conversationId }) });
+    await avec.start(0);
+    try {
+      expect((await call(avec.port!, '/api/savoir/retour', { body: { id: 'e1', retour: 'marche' } })).status).toBe(401);
+      expect((await call(avec.port!, '/api/savoir/retour', { token, body: { id: 'e1', retour: 'peut-être' } })).status).toBe(400);
+      expect((await call(avec.port!, '/api/savoir/retour', { token, body: { id: '../e1', retour: 'faux' } })).status).toBe(400);
+      expect((await call(avec.port!, '/api/savoir/retour', { token, body: { id: 'e1', retour: 'faux', conversationId: 'c1' } })).status).toBe(200);
+      expect(recus).toEqual([{ id: 'e1', retour: 'faux', conversationId: 'c1' }]);
+    } finally {
+      await avec.stop();
+    }
+    const sans = new PhoneServer(base);
+    await sans.start(0);
+    try {
+      expect((await call(sans.port!, '/api/savoir/retour', { token, body: { id: 'e1', retour: 'marche' } })).status).toBe(404);
+    } finally {
+      await sans.stop();
+    }
+  });
+
   it('accepte POST /api/validate-team avec jeton', async () => {
     let captured: unknown = null;
     const store = new PhoneStore(() => join(dir, `phone-val-${Math.random().toString(36).slice(2)}.json`));

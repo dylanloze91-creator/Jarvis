@@ -21,7 +21,9 @@ import { measurePieces, publishPartial, readZipEntry, verifyZipEntries, writeVer
 
 const STATE_FILE = 'sauvegarde-etat.json';
 const SKIP = new Set(['spotify-token.json', 'google-token.bin', 'coffre.bin', STATE_FILE]);
-const ROOT_FILES = ['personalization.json', 'knowledge-index.json', 'questionnaire.json', 'phone.json', 'speakers.json'];
+// `mon-monde.json` et `carnet-savoir.json` : la fiche et le carnet de « l'assistant qui sait » (Jarvis
+// Test). Absents ailleurs : un fichier qui n'existe pas n'entre pas dans la sauvegarde.
+const ROOT_FILES = ['personalization.json', 'knowledge-index.json', 'questionnaire.json', 'phone.json', 'speakers.json', 'mon-monde.json', 'carnet-savoir.json'];
 const ROOT_DIRS = ['conversations', 'developer', 'wake-learning'];
 
 export interface BackupState {

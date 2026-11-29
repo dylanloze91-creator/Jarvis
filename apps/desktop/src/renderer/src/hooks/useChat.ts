@@ -40,7 +40,9 @@ export type ChatItem =
   /** Atelier 3D : la pièce en 3D, sous la réponse qui la décrit. */
   | { kind: 'atelier'; id: string; etat: Extract<AtelierEtat, { etape: 'piece' }> }
   /** Les yeux (Jarvis Test) : la photo de la caméra de l'imprimante, sous la réponse. */
-  | { kind: 'yeux'; id: string; photo: PhotoDiscussion };
+  | { kind: 'yeux'; id: string; photo: PhotoDiscussion }
+  /** « L'assistant qui sait » (Jarvis Test) : les boutons « Ça a marché » / « C'était faux » sous la réponse. */
+  | { kind: 'savoir'; id: string; entreeId: string; conversationId: string | null; retour?: 'marche' | 'faux'; ia?: boolean };
 
 export interface PendingConfirmation {
   requestId: string;
@@ -222,6 +224,12 @@ export function useChat(options: UseChatOptions = {}) {
             .reverse()
             .find((message) => message.role === 'assistant' && message.content.trim().length > 0);
           onAssistantFinal.current?.(lastAssistant?.content ?? '');
+          // L'assistant qui sait : les boutons de retour sous la réponse de ce tour.
+          const savoir = lastAssistant?.savoir;
+          if (lastAssistant && savoir?.entreeId) {
+            const item = savoirItem(lastAssistant.id, savoir, event.conversationId);
+            setItems((current) => (current.some((x) => x.id === item.id) ? current : [...current, item]));
+          }
           break;
         }
       }
@@ -304,6 +312,17 @@ function closeStreaming(items: ChatItem[]): ChatItem[] {
   );
 }
 
+function savoirItem(messageId: string, savoir: NonNullable<ChatMessage['savoir']>, conversationId: string | null): Extract<ChatItem, { kind: 'savoir' }> {
+  return {
+    kind: 'savoir',
+    id: `savoir-${messageId}`,
+    entreeId: savoir.entreeId ?? '',
+    conversationId,
+    ...(savoir.retour ? { retour: savoir.retour } : {}),
+    ...(savoir.ia ? { ia: true } : {}),
+  };
+}
+
 export function toItems(messages: ChatMessage[]): ChatItem[] {
   const items: ChatItem[] = [];
   for (const message of messages) {
@@ -319,6 +338,7 @@ export function toItems(messages: ChatMessage[]): ChatItem[] {
       items.push({ kind: 'assistant', id: message.id, text: message.content, streaming: false });
       if (message.atelier?.etape === 'piece') items.push({ kind: 'atelier', id: `atelier-${message.id}`, etat: message.atelier });
       if (message.yeux) items.push({ kind: 'yeux', id: `yeux-${message.id}`, photo: message.yeux });
+      if (message.savoir?.entreeId) items.push(savoirItem(message.id, message.savoir, null));
     } else if (message.chatMission) {
       items.push({ kind: 'chat_mission', id: message.id, envelope: message.chatMission });
     } else if (message.role === 'tool') {

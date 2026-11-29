@@ -80,6 +80,14 @@ export class PrivacyService {
         count: () => Promise<number>;
         clear: () => Promise<void>;
       };
+      /**
+       * « L'assistant qui sait » (Jarvis Test) : la fiche « mon monde » et le carnet de réponses.
+       * Absent (Jarvis Live) : ces deux catégories n'apparaissent pas.
+       */
+      savoir?: {
+        fiche: { count: () => Promise<number>; lines: () => Promise<string[]>; wipe: () => Promise<void> };
+        carnet: { count: () => Promise<number>; lines: () => Promise<Array<{ id: string; text: string }>>; wipe: () => Promise<void> };
+      };
     },
   ) {}
 
@@ -104,6 +112,8 @@ export class PrivacyService {
       sorter: { count: sorter, included: Boolean(sorterDir) },
       questionnaire: { count: answers, included: true },
       wake: { count: wake, included: true },
+      monde: { count: (await this.deps.savoir?.fiche.count().catch(() => 0)) ?? 0, included: Boolean(this.deps.savoir) },
+      'carnet-savoir': { count: (await this.deps.savoir?.carnet.count().catch(() => 0)) ?? 0, included: Boolean(this.deps.savoir) },
     };
     return KNOW_CATEGORY_IDS.map((id) => ({
       id,
@@ -136,6 +146,12 @@ export class PrivacyService {
     if (id === 'questionnaire') {
       const state = await this.deps.questionnaire.read();
       return [{ id: 'questionnaire', text: textOf(JSON.stringify(state)) }];
+    }
+    if (id === 'monde') {
+      return ((await this.deps.savoir?.fiche.lines()) ?? []).map((text, index) => ({ id: `monde-${index}`, text: textOf(text) }));
+    }
+    if (id === 'carnet-savoir') {
+      return ((await this.deps.savoir?.carnet.lines()) ?? []).map((line) => ({ id: line.id, text: textOf(line.text) }));
     }
     if (id === 'wake') {
       const count = await this.deps.wake.count();
@@ -205,6 +221,8 @@ export class PrivacyService {
     }
     if (id === 'questionnaire') return redactSecrets(JSON.stringify(await this.deps.questionnaire.read()));
     if (id === 'wake') return `${await this.deps.wake.count()} extraits`;
+    if (id === 'monde') return redactSecrets(((await this.deps.savoir?.fiche.lines()) ?? []).join('\n'));
+    if (id === 'carnet-savoir') return redactSecrets(((await this.deps.savoir?.carnet.lines()) ?? []).map((line) => line.text).join('\n'));
     if (id === 'sorter') {
       const lines = await this.viewCategory('sorter');
       return lines.map((line) => line.text).join('\n');
@@ -236,6 +254,14 @@ export class PrivacyService {
     }
     if (id === 'wake') {
       await this.deps.wake.clear();
+      return;
+    }
+    if (id === 'monde') {
+      await this.deps.savoir?.fiche.wipe();
+      return;
+    }
+    if (id === 'carnet-savoir') {
+      await this.deps.savoir?.carnet.wipe();
       return;
     }
     if (id === 'sorter') {

@@ -315,6 +315,17 @@ const api: JarvisApi = {
     apply: () => ipcRenderer.invoke(IpcChannel.questionnaireApply),
     restore: () => ipcRenderer.invoke(IpcChannel.questionnaireRestore),
   },
+  savoir: {
+    etat: () => ipcRenderer.invoke(IpcChannel.savoirEtat),
+    ecrireFiche: (fiche: unknown) => ipcRenderer.invoke(IpcChannel.savoirFiche, fiche),
+    carnet: () => ipcRenderer.invoke(IpcChannel.savoirCarnet),
+    retour: (id: string, retour: 'marche' | 'faux' | null, conversationId?: string) => ipcRenderer.invoke(IpcChannel.savoirRetour, id, retour, conversationId),
+    corriger: (id: string, reponse: string) => ipcRenderer.invoke(IpcChannel.savoirCorriger, id, reponse),
+    supprimer: (id: string) => ipcRenderer.invoke(IpcChannel.savoirSupprimer, id),
+    exporter: () => ipcRenderer.invoke(IpcChannel.savoirExporter),
+    ajouterDocuments: (elementId: string | null, dossier: boolean) => ipcRenderer.invoke(IpcChannel.savoirDocumentAjouter, elementId, dossier),
+    retirerDocument: (id: string) => ipcRenderer.invoke(IpcChannel.savoirDocumentRetirer, id),
+  },
   edition: {
     state: () => ipcRenderer.invoke(IpcChannel.editionState),
     claim: async (name: ReservedName) => {

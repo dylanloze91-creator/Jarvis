@@ -49,7 +49,20 @@ export interface VueOeilYeux {
 export type ResultatVueYeux = { ok: true; vue: VueOeilYeux } | { ok: false; error: string };
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
+import type { CompteurSavoir, DocumentIndexe, EntreeCarnet, FicheMonde } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
+
+/** Ce que Réglages → Moi montre de « l'assistant qui sait ». */
+export interface SavoirEtatVue {
+  /** Faux dans Jarvis Live : la section n'est pas montrée. */
+  disponible: boolean;
+  fiche: FicheMonde;
+  documents: DocumentIndexe[];
+  /** « Ce mois-ci, Claude a été appelé N fois sur M questions (X €). » */
+  compteur: CompteurSavoir | null;
+  /** Une clé Anthropic est-elle réglée (jamais la clé elle-même) ? */
+  cleClaude: boolean;
+}
 
 /** Exemple étiqueté envoyé au main : caractéristiques + extrait de 2 s (aucun extrait pour un fond sonore). */
 export interface WakeLearningSampleInput {
@@ -272,6 +285,16 @@ export const IpcChannel = {
   knowExport: 'know:export',
   knowErase: 'know:erase',
   knowEraseAll: 'know:erase-all',
+  /** « L'assistant qui sait » (Jarvis Test) : fiche « mon monde », carnet de réponses, documents. */
+  savoirEtat: 'savoir:etat',
+  savoirFiche: 'savoir:fiche',
+  savoirCarnet: 'savoir:carnet',
+  savoirRetour: 'savoir:retour',
+  savoirCorriger: 'savoir:corriger',
+  savoirSupprimer: 'savoir:supprimer',
+  savoirExporter: 'savoir:exporter',
+  savoirDocumentAjouter: 'savoir:document-ajouter',
+  savoirDocumentRetirer: 'savoir:document-retirer',
 } as const;
 
 export type { HealthReport };
@@ -1253,6 +1276,24 @@ export interface JarvisApi {
     set(patch: Partial<QuestionnaireState>): Promise<QuestionnaireState>;
     apply(): Promise<{ state: QuestionnaireState; settings: Settings; status: RuntimeStatus }>;
     restore(): Promise<{ state: QuestionnaireState; settings: Settings | null; status: RuntimeStatus }>;
+  };
+  /**
+   * « L'assistant qui sait » (Jarvis Test seulement). Absent dans l'aperçu Vite ; dans Jarvis Live,
+   * `etat()` répond `disponible: false` et rien d'autre ne fait quoi que ce soit.
+   */
+  savoir?: {
+    etat(): Promise<SavoirEtatVue>;
+    /** Enregistre la fiche ; refusée entière si elle porte une plaque, un VIN ou un numéro de série. */
+    ecrireFiche(fiche: unknown): Promise<{ ok: true; fiche: FicheMonde } | { ok: false; raisons: string[] }>;
+    carnet(): Promise<EntreeCarnet[]>;
+    /** « Ça a marché » / « C'était faux » (ou `null` pour retirer le retour). */
+    retour(id: string, retour: 'marche' | 'faux' | null, conversationId?: string): Promise<EntreeCarnet[]>;
+    corriger(id: string, reponse: string): Promise<EntreeCarnet[]>;
+    supprimer(id: string): Promise<EntreeCarnet[]>;
+    exporter(): Promise<{ ok: boolean; error?: string }>;
+    /** Ouvre le choix de fichiers (ou d'un dossier) côté main, puis la confirmation, puis range. */
+    ajouterDocuments(elementId: string | null, dossier: boolean): Promise<{ messages: string[]; documents: DocumentIndexe[] }>;
+    retirerDocument(id: string): Promise<DocumentIndexe[]>;
   };
   /** Absent dans l'aperçu Vite. Live : `held` est faux partout. */
   edition?: {

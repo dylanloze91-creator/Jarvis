@@ -372,6 +372,27 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * « L'assistant qui sait » (Jarvis Test, `docs/specs/assistant-qui-sait.md`) : questions de savoir
+   * (voiture, électronique, robotique, machines) cherchées et vérifiées par des règles, fiche « mon
+   * monde », carnet de réponses, calculs exacts. Facultatif, sans défaut : absent ou coupé, rien ne
+   * change. `claudeCapPerMonthEur` : plafond de Claude en renfort pour le savoir (absent : 1 €).
+   * `veille` : recherche hebdomadaire sur les sujets à suivre de la fiche (coupée par défaut ;
+   * jour de 0 = dimanche à 6 = samedi).
+   */
+  savoir: z
+    .object({
+      enabled: z.boolean().optional(),
+      claudeCapPerMonthEur: z.number().min(0).max(100).optional(),
+      veille: z
+        .object({
+          enabled: z.boolean().optional(),
+          day: z.number().int().min(0).max(6).optional(),
+          hour: z.number().int().min(0).max(23).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  /**
    * Garder la fenêtre visible quand une autre application prend le focus.
    * Masquage uniquement via Ctrl+Espace, Échap, ou le bouton fermer.
    * Remplace l'ancien `hideOnBlur` (défaut true) : la clé historique est

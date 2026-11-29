@@ -63,6 +63,11 @@ export interface PhoneServerDeps {
    */
   recevoirPhoto?: (photo: { octets: Uint8Array; type: 'image/jpeg' | 'image/png'; appareil: string }) => Promise<{ ok: true } | { ok: false; error: string }>;
   photoYeux?: (photoId: string) => { type: string; data: Uint8Array } | null;
+  /**
+   * « L'assistant qui sait » (Jarvis Test) : « Ça a marché » / « C'était faux » sous une réponse,
+   * depuis le téléphone. Absent (Jarvis Live) : 404.
+   */
+  savoirRetour?: (id: string, retour: 'marche' | 'faux', conversationId: string) => Promise<void>;
   log?: (line: string) => void;
   now?: () => number;
 }
@@ -317,6 +322,15 @@ export class PhoneServer {
       if (!parsed.success) throw new HttpError(400, 'Validation illisible.');
       const result = await this.deps.validateTeam(parsed.data);
       if (!result.ok) throw new HttpError(400, result.error);
+      return sendJson(res, 200, { ok: true });
+    }
+    if (path === '/api/savoir/retour' && method === 'POST') {
+      if (!this.deps.savoirRetour) throw new HttpError(404, 'Introuvable.');
+      const body = (await readJson(req)) as { id?: unknown; retour?: unknown; conversationId?: unknown } | null;
+      const id = typeof body?.id === 'string' ? body.id : '';
+      const conversation = typeof body?.conversationId === 'string' && /^[\w-]{1,80}$/.test(body.conversationId) ? body.conversationId : '';
+      if (!/^[\w-]{1,80}$/.test(id) || (body?.retour !== 'marche' && body?.retour !== 'faux')) throw new HttpError(400, 'Retour illisible.');
+      await this.deps.savoirRetour(id, body.retour, conversation);
       return sendJson(res, 200, { ok: true });
     }
     if (path.startsWith('/api/atelier/fichier/') && method === 'GET') {

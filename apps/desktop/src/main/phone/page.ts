@@ -928,6 +928,8 @@ export const PHONE_JS = String.raw`(function () {
         for (var i = messages.length - 1; i >= 0; i -= 1) {
           if (messages[i].role === 'assistant' && messages[i].content && messages[i].content.trim()) {
             speak(messages[i].content);
+            // L'assistant qui sait : « Ça a marché » / « C'était faux » sous la réponse.
+            if (messages[i].savoir && typeof messages[i].savoir.entreeId === 'string' && !messages[i].savoir.retour) savoirCard(messages[i].savoir.entreeId);
             break;
           }
           if (messages[i].role === 'user') break;
@@ -937,6 +939,43 @@ export const PHONE_JS = String.raw`(function () {
       default:
         break;
     }
+  }
+
+  // L'assistant qui sait : deux boutons sous la réponse, envoyés au PC avec le jeton du téléphone.
+  function savoirCard(entreeId) {
+    var card = document.createElement('div');
+    card.className = 'card';
+    var title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = 'Cette réponse t’a servi ?';
+    var actions = document.createElement('div');
+    actions.className = 'card-actions';
+    var yes = document.createElement('button');
+    yes.textContent = 'Ça a marché';
+    var no = document.createElement('button');
+    no.textContent = 'C’était faux';
+    function answer(retour) {
+      yes.disabled = true;
+      no.disabled = true;
+      api('/api/savoir/retour', { id: entreeId, retour: retour, conversationId: conversationId || '' })
+        .then(function (response) {
+          if (response.status === 401) forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          card.classList.add('answered');
+          title.textContent = response.ok ? (retour === 'marche' ? 'Noté : ça a marché.' : 'Noté : c’était faux. Je ne la redonnerai plus.') : 'Je n’ai pas pu le noter.';
+        })
+        .catch(function () {
+          yes.disabled = false;
+          no.disabled = false;
+        });
+    }
+    yes.onclick = function () { answer('marche'); };
+    no.onclick = function () { answer('faux'); };
+    actions.appendChild(yes);
+    actions.appendChild(no);
+    card.appendChild(title);
+    card.appendChild(actions);
+    $('messages').appendChild(card);
+    scrollDown();
   }
 
   // Les yeux : une photo de Jarvis arrive par un lien à usage unique, lu avec le jeton du téléphone.

@@ -20,6 +20,8 @@ const TOOL_LABELS: Record<string, string> = {
   close_application: 'Fermeture d’une application',
   take_screenshot: 'Capture d’écran',
   run_command: 'Commande système',
+  // « L'assistant qui sait » (Jarvis Test) : la recherche vérifiée et la carte « Demander à Claude ».
+  savoir: 'Recherche vérifiée',
   web_search: 'Recherche web',
   web_research: 'Recherche approfondie',
   web_search_current: 'Recherche d’actualité',

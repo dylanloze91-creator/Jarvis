@@ -7,6 +7,9 @@ export const KNOW_CATEGORY_IDS = [
   'sorter',
   'questionnaire',
   'wake',
+  // « L'assistant qui sait » (Jarvis Test) : absents ailleurs (`included` faux).
+  'monde',
+  'carnet-savoir',
 ] as const;
 
 export type KnowCategoryId = (typeof KNOW_CATEGORY_IDS)[number];
@@ -31,6 +34,8 @@ export const KNOW_LABELS: Record<KnowCategoryId, { label: string; hint: string }
   sorter: { label: 'Phrases du trieur', hint: 'À trier, examen, validées' },
   questionnaire: { label: 'Questionnaire', hint: 'Tes réponses' },
   wake: { label: 'Apprentissage du réveil', hint: 'Extraits de ta voix' },
+  monde: { label: 'Mon monde', hint: 'Véhicules, machines, matériel, projets' },
+  'carnet-savoir': { label: 'Carnet de réponses', hint: 'Les réponses trouvées par Jarvis' },
 };
 
 const LEARNING_TYPES = new Set(['correction', 'preference']);

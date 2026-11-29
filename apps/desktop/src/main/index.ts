@@ -1,6 +1,6 @@
 // Premier import : dossier de Jarvis Test avant tout getPath. Live n'appelle pas setPath.
 import './editionBoot.js';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { readRouterScore } from './orchestra/routerScore.js';
 import { VoiceStartBook } from './vitesse/voix.js';
 import { ModelWarmer } from './vitesse/chauds.js';
@@ -28,6 +28,8 @@ import {
   maskSecrets,
   coderLearningPrompt,
   buildAuditEntry,
+  compterFiche,
+  ficheVide,
   randomId,
   type FacileHit,
   callClaude,
@@ -103,6 +105,7 @@ import {
   type VoicePiperSpeakInput,
   type VoiceTranscribeInput,
   type ImagerDirectEvent,
+  type SavoirEtatVue,
   type ImagerDirectResult,
 } from '../shared/ipc.js';
 import { FileAuditLogStore } from './audit-store.js';
@@ -121,7 +124,8 @@ import { ChatSession } from './session.js';
 import { CarnetHub } from './carnet/hub.js';
 import { createMorningBriefing } from './quotidien/morning.js';
 import { runPrinterReply } from './quotidien/printerReply.js';
-import { creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
+import { creerAtelierPC, dossierAtelier, lireFichierAtelier, rechercheCotesPC } from './atelier/atelierPC.js';
+import { SavoirPC } from './savoir/savoirPC.js';
 import { creerYeuxPC } from './yeux/yeuxPC.js';
 import { creerRegarder } from './yeux/regarder.js';
 import { YeuxStore } from './yeux/store.js';
@@ -560,6 +564,21 @@ const stopAllReply = edition().appendices
 
 /** Actif dans Test, coupé dans Live, tant que l'interrupteur n'a pas été touché. */
 const carnet = new CarnetHub(edition().id, new CarnetFile(() => app.getPath('userData')));
+/**
+ * « L'assistant qui sait » : Jarvis Test seulement (`null` dans Live), et seulement si le réglage
+ * `savoir.enabled` est coché. Internet et le modèle local : les fonctions de la recherche des cotes
+ * de l'atelier (moteurs de Jarvis, mêmes gardes que `fetch_page`, lecture de PDF).
+ */
+const savoirPC = edition().savoir
+  ? new SavoirPC({
+      getSettings: () => settings,
+      userData: () => app.getPath('userData'),
+      recherche: rechercheCotesPC(() => settings, searchRegistry),
+      noterRate: (input) => carnet.thumb(input),
+      audit: (outcome) => void auditLog.append(buildAuditEntry(outcome)).catch(() => undefined),
+    })
+  : null;
+const savoirReply = savoirPC ? (input: Parameters<SavoirPC['tour']>[0]) => savoirPC.tour(input) : undefined;
 const morningBriefing = createMorningBriefing(() => app.getPath('userData'), () => settings, {
   appointments: async () => {
     const result = await google.calendar.list({ period: 'today', maxResults: 8 });
@@ -601,6 +620,7 @@ const session = new ChatSession({
   printer: printerReply,
   atelier: atelierReply,
   yeux: yeuxReply,
+  savoir: savoirReply,
   regarder: regarderYeux,
   stopAll: stopAllReply,
   voiceStarts,
@@ -634,6 +654,7 @@ const phoneSession = new ChatSession({
   printer: printerReply,
   atelier: atelierReply,
   yeux: yeuxReply,
+  savoir: savoirReply,
   regarder: regarderYeux,
   stopAll: stopAllReply,
 });
@@ -665,6 +686,8 @@ const phone = new PhoneService({
     piper.synthesizeWav({ text, voiceId: settings.voice.ttsVoice || undefined }),
   // Atelier 3D (Jarvis Test) : images et STL d'une pièce, par liens à usage unique.
   ...(atelierReply ? { fichierAtelier: (dossier: string, fichier: string) => lireFichierAtelier(dossier, fichier) } : {}),
+  // L'assistant qui sait (Jarvis Test) : les boutons de retour sous une réponse, depuis le téléphone.
+  ...(savoirPC ? { savoirRetour: async (id: string, retour: 'marche' | 'faux', conversationId: string) => void (await savoirPC.retour(id, retour, conversationId)) } : {}),
   // Les yeux (Jarvis Test) : photo de l'iPhone reçue, et photos de Jarvis par lien à usage unique.
   ...(yeuxPC
     ? {
@@ -756,6 +779,7 @@ const speakers = new SpeakerService({
       printer: printerReply,
       atelier: atelierReply,
       yeux: yeuxReply,
+      savoir: savoirReply,
       stopAll: stopAllReply,
     });
     return {
@@ -853,6 +877,32 @@ backupService = new BackupService({
 const privacy = new PrivacyService({
   userData: () => app.getPath('userData'),
   getSettings: () => settings,
+  ...(savoirPC
+    ? {
+        savoir: {
+          fiche: {
+            count: async () => compterFiche(await savoirPC.fiche()),
+            lines: async () => {
+              const fiche = await savoirPC.fiche();
+              return [
+                ...fiche.vehicules.map((v) => `Véhicule : ${[v.marque, v.modele, v.annee, v.motorisation, v.note].filter(Boolean).join(', ')}`),
+                ...fiche.machines.map((m) => `Machine : ${[m.nom, m.note].filter(Boolean).join(', ')}`),
+                ...fiche.materiel.map((m) => `Matériel : ${[m.nom, m.note].filter(Boolean).join(', ')}`),
+                ...fiche.projets.map((p) => `Projet : ${[p.nom, p.note].filter(Boolean).join(', ')}`),
+                ...(fiche.metier ? [`Métier : ${fiche.metier}`] : []),
+                ...fiche.sujets.map((sujet) => `Sujet à suivre : ${sujet}`),
+              ];
+            },
+            wipe: () => savoirPC.effacerFiche(),
+          },
+          carnet: {
+            count: async () => (await savoirPC.carnet()).entrees.length,
+            lines: async () => (await savoirPC.carnet()).entrees.map((e) => ({ id: e.id, text: `${e.titre} → ${e.reponse}` })),
+            wipe: () => savoirPC.effacerCarnet(),
+          },
+        },
+      }
+    : {}),
   personalization,
   knowledge: {
     listChunks: () => knowledge.listChunks(),
@@ -1545,6 +1595,64 @@ function registerIpc(): void {
     await privacy.eraseAll();
     return privacy.summary();
   });
+
+  // « L'assistant qui sait » (Jarvis Test) : la fiche, le carnet, les documents. Dans Live, rien.
+  ipcMain.handle(IpcChannel.savoirEtat, async (): Promise<SavoirEtatVue> => {
+    if (!savoirPC) return { disponible: false, fiche: ficheVide(), documents: [], compteur: null, cleClaude: false };
+    return {
+      disponible: true,
+      fiche: await savoirPC.fiche(),
+      documents: (await savoirPC.documents()).documents,
+      compteur: await savoirPC.compteur().catch(() => null),
+      cleClaude: Boolean(settings.developer.renfort?.apiKey?.trim()),
+    };
+  });
+  ipcMain.handle(IpcChannel.savoirFiche, (_event, fiche: unknown) => savoirPC?.ecrireFiche(fiche) ?? { ok: false, raisons: ['Réservé à Jarvis Test.'] });
+  ipcMain.handle(IpcChannel.savoirCarnet, async () => (savoirPC ? (await savoirPC.carnet()).entrees : []));
+  ipcMain.handle(IpcChannel.savoirRetour, async (_event, id: unknown, retour: unknown, conversationId: unknown) => {
+    if (!savoirPC || typeof id !== 'string') return [];
+    const valeur = retour === 'marche' || retour === 'faux' ? retour : null;
+    return (await savoirPC.retour(id, valeur, typeof conversationId === 'string' ? conversationId : '')).entrees;
+  });
+  ipcMain.handle(IpcChannel.savoirCorriger, async (_event, id: unknown, reponse: unknown) =>
+    savoirPC && typeof id === 'string' && typeof reponse === 'string' ? (await savoirPC.corriger(id, reponse.slice(0, 2000))).entrees : [],
+  );
+  ipcMain.handle(IpcChannel.savoirSupprimer, async (_event, id: unknown) => (savoirPC && typeof id === 'string' ? (await savoirPC.supprimer(id)).entrees : []));
+  ipcMain.handle(IpcChannel.savoirExporter, async () => {
+    if (!savoirPC) return { ok: false, error: 'Réservé à Jarvis Test.' };
+    const picked = await dialog.showSaveDialog({ defaultPath: 'jarvis-carnet-de-reponses.md', filters: [{ name: 'Texte', extensions: ['md', 'txt'] }] });
+    if (picked.canceled || !picked.filePath) return { ok: false, error: 'Export annulé.' };
+    await writeFile(picked.filePath, await savoirPC.exporter(), 'utf8');
+    return { ok: true };
+  });
+  ipcMain.handle(IpcChannel.savoirDocumentAjouter, async (_event, elementId: unknown, dossier: unknown) => {
+    if (!savoirPC) return { messages: ['Réservé à Jarvis Test.'], documents: [] };
+    // Le choix du fichier se fait ici : la fenêtre n'envoie jamais de chemin.
+    const picked = await dialog.showOpenDialog(
+      dossier === true
+        ? { properties: ['openDirectory'] }
+        : { properties: ['openFile', 'multiSelections'], filters: [{ name: 'Documents', extensions: ['pdf', 'txt', 'md'] }] },
+    );
+    let chemins = picked.canceled ? [] : picked.filePaths;
+    if (dossier === true && chemins[0]) {
+      const base = chemins[0];
+      chemins = (await readdir(base).catch(() => [] as string[])).filter((nom) => /\.(?:pdf|txt|md)$/i.test(nom)).slice(0, 20).map((nom) => join(base, nom));
+    }
+    const messages: string[] = [];
+    if (chemins.length === 0) messages.push(picked.canceled ? 'Rien n’a été choisi.' : 'Aucun PDF ni fichier texte dans ce dossier.');
+    for (const chemin of chemins) {
+      // La carte de confirmation de l'outil : une boîte de Windows, avec la phrase exacte de l'outil.
+      const r = await savoirPC.ajouterDocument(chemin, typeof elementId === 'string' && elementId ? elementId : null, async (resume) => {
+        const choix = await dialog.showMessageBox({ type: 'question', buttons: ['Refuser', 'Autoriser'], defaultId: 0, cancelId: 0, title: 'Jarvis', message: resume, detail: chemin });
+        return choix.response === 1;
+      });
+      messages.push(r.message);
+    }
+    return { messages, documents: (await savoirPC.documents()).documents };
+  });
+  ipcMain.handle(IpcChannel.savoirDocumentRetirer, async (_event, id: unknown) =>
+    savoirPC && typeof id === 'string' ? (await savoirPC.retirerDocument(id)).documents : [],
+  );
 
   ipcMain.handle(IpcChannel.questionnaireGet, async () => {
     await questionnaire.load();

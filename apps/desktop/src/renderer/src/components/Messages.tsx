@@ -8,6 +8,7 @@ import { ChatMissionBlock } from '@/components/chat/ChatMissionBlock';
 import { SourcesLine } from '@/components/SourcesLine';
 import { toolLabel } from '@/lib/toolLabels';
 import { AtelierDiscussion } from './atelier/AtelierDiscussion';
+import { SavoirRetour } from './savoir/SavoirRetour';
 import { YeuxPhoto } from './yeux/YeuxPhoto';
 import { cn } from '@/lib/utils';
 
@@ -134,6 +135,10 @@ function Item({ item, onSend, onDislike }: { item: ChatItem; onSend?: (text: str
 
   if (item.kind === 'yeux') {
     return <YeuxPhoto photo={item.photo} />;
+  }
+
+  if (item.kind === 'savoir') {
+    return <SavoirRetour entreeId={item.entreeId} conversationId={item.conversationId} {...(item.retour ? { retour: item.retour } : {})} {...(item.ia ? { ia: true } : {})} />;
   }
 
   if (item.kind === 'chat_mission') {

@@ -34,22 +34,10 @@ import {
   type StatsSavoir,
 } from './renfortSavoir.js';
 import { ajouterAvantSources, composerReponse, consigneExplication, consigneRedaction, demandeExplication, demandeRedaction, lireExplication, lireRedaction, phraseEchec, separerSources } from './reponse.js';
-import type { Confiance, SourceSavoir } from './sources.js';
+import type { SavoirMessage } from './message.js';
+import type { SourceSavoir } from './sources.js';
 
-/** Ce que la réponse porte, pour l'interface (boutons « Ça a marché » / « C'était faux », pastille). */
-export interface SavoirMessage {
-  /** L'entrée du carnet de cette réponse : les boutons s'y rattachent. */
-  entreeId?: string;
-  confiance?: Confiance;
-  /** Réponse redonnée depuis le carnet, sans recherche. */
-  carnet?: boolean;
-  /** Réponse écrite par Claude : jamais dans un jeu d'entraînement. */
-  ia?: boolean;
-  /** Calcul exact, sans modèle. */
-  calcul?: boolean;
-  /** Retour déjà donné par l'utilisateur. */
-  retour?: 'marche' | 'faux';
-}
+export type { SavoirMessage } from './message.js';
 
 /** Ce que Jarvis garde d'un tour à l'autre, par discussion (en mémoire). */
 export interface EtatSavoir {
