@@ -1,0 +1,269 @@
+/**
+ * Essais du routage de « l'assistant qui sait ».
+ * **Toutes les phrases sont inventées pour les essais** : aucune n'est une question de l'utilisateur,
+ * et les véhicules et le matériel nommés sont des exemples.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  analyserQuestion,
+  domaineSavoir,
+  estDemandeClaude,
+  estDemandeExplication,
+  estQuestionSavoir,
+  mesuresDites,
+  requetesSavoir,
+  sujetDangereux,
+  SUJETS_DANGEREUX,
+} from './questions.js';
+
+/** Questions de savoir (inventées) : elles vont au savoir. */
+const POUR: readonly string[] = [
+  'Quel fusible pour la clim de ma voiture ?',
+  'Pourquoi mes essuie-glaces ne marchent plus ?',
+  'Où se trouve le relais de la pompe à essence ?',
+  'Comment marche un alternateur ?',
+  'À quoi sert la vanne EGR ?',
+  'Quelle section de câble pour un allume-cigare ?',
+  'C’est quoi un calculateur moteur ?',
+  'Pourquoi mon démarreur ne tourne plus ?',
+  'Quel est le fusible des lève-vitres ?',
+  'Quelle est la différence entre un relais 4 broches et 5 broches ?',
+  'Comment tester un fusible avec un multimètre ?',
+  'Pourquoi le voyant ABS reste allumé, le freinage ne répond pas pareil ?',
+  'Où est la prise OBD sur la voiture ?',
+  'Quelle tension sur une broche GPIO d’un ESP32 ?',
+  'À quoi sert une résistance de pull-up ?',
+  'Comment fonctionne un MOSFET ?',
+  'Quelle est la différence entre I2C et SPI ?',
+  'C’est quoi un condensateur de découplage ?',
+  'Pourquoi ma LED ne s’allume pas ?',
+  'Quel courant maximum sur une broche d’Arduino ?',
+  'Est-ce que je peux alimenter un ESP32 en 5 V ?',
+  'Combien consomme un Raspberry Pi 5 ?',
+  'Quelle alimentation pour un ruban de LED WS2812 ?',
+  'Comment brancher un capteur I2C ?',
+  'Quel est le brochage d’un régulateur 7805 ?',
+  'Pourquoi mon régulateur chauffe ?',
+  'Quel couple pour un servomoteur MG996R ?',
+  'Comment marche un moteur pas à pas ?',
+  'Quelle est la différence entre un NEMA 17 et un NEMA 23 ?',
+  'À quoi sert un encodeur sur un moteur ?',
+  'Quel driver pour un moteur pas à pas NEMA 17 ?',
+  'C’est quoi la charge utile d’un robot ?',
+  'Pourquoi mon servo vibre ?',
+  'Combien coûte une imprimante 3D Prusa MK4 ?',
+  'Quelle buse pour imprimer du PETG ?',
+  'Quelle température pour le filament PLA ?',
+  'Pourquoi mon imprimante 3D ne chauffe plus ?',
+  'Est-ce que ça existe, un traceur de découpe qui coupe le cuir ?',
+  'Quelle est la différence entre une Cricut Maker et une Cricut Explore ?',
+  'Comment régler le plateau d’une imprimante 3D ?',
+  'Combien coûte une presse à chaud pour tee-shirts ?',
+  'À quoi sert le firmware Klipper ?',
+  'Quel est le prix d’un laser de gravure 10 W ?',
+  'C’est quoi la sublimation ?',
+];
+
+/** Tout le reste (inventé) : jamais au savoir. */
+const CONTRE: readonly string[] = [
+  // Horloge et calcul
+  'Quelle heure est-il ?',
+  'On est quel jour ?',
+  'Combien font 12 fois 37 ?',
+  '15 % de 240',
+  // Bourse
+  'Le cours de l’action Airbus',
+  'Combien vaut Renault en bourse ?',
+  // Musique
+  'Mets de la musique',
+  'Morceau suivant',
+  'Stop la musique',
+  'C’est quoi ce morceau ?',
+  // Google
+  'Lis mes derniers mails',
+  'Qu’est-ce que j’ai dans mon agenda demain ?',
+  // Atelier
+  'Fais-moi une boîte de 80 par 50 par 30',
+  'Dessine-moi un boîtier pour un ESP32',
+  'Imprime-la',
+  // Ordres au PC
+  'Ouvre Chrome',
+  'Ferme le bloc-notes',
+  'Lance OrcaSlicer',
+  'Éteins l’écran',
+  'Montre-moi les informations sur mon PC',
+  'Quelle fenêtre est active ?',
+  'Pourquoi mon PC est lent en ce moment ?',
+  'Supprime le fichier relais.txt',
+  'Cherche le dossier voiture sur mon ordinateur',
+  // Actualité
+  'Quelle est la météo à Lyon demain ?',
+  'Quelles sont les actualités du jour ?',
+  'Qui a gagné le match hier soir ?',
+  'Quoi de neuf dans l’actualité ?',
+  // Yeux, images, santé
+  'Montre-moi l’impression',
+  'Génère une image de voiture de course',
+  'Elle en est où, l’image ?',
+  'Fais ton bilan',
+  'Est-ce que tout va bien ?',
+  // Mémoire et personnalisation
+  'Souviens-toi que ma voiture est au garage',
+  'Qu’est-ce que tu sais de moi ?',
+  // Robot piloté
+  'Avance de 50 cm',
+  'Tourne à gauche de 90 degrés',
+  // Discussion, hors des sujets visés
+  'Bonjour, ça va ?',
+  'Raconte-moi une blague',
+  'Pourquoi le ciel est bleu ?',
+  'C’est quoi la capitale de l’Australie ?',
+  'Comment marche la photosynthèse ?',
+  'Merci, c’est bon',
+  'Qu’est-ce que tu en penses ?',
+  // Création d’application
+  'Fais-moi une appli qui suit mes commandes',
+  // Jarvis lui-même
+  'Comment tu marches ?',
+];
+
+describe('estQuestionSavoir (routage)', () => {
+  it('compte au moins 40 phrases inventées de chaque côté', () => {
+    expect(POUR.length).toBeGreaterThanOrEqual(40);
+    expect(CONTRE.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it.each(POUR)('va au savoir : %s', (phrase) => {
+    expect(estQuestionSavoir(phrase)).toBe(true);
+  });
+
+  it.each(CONTRE)('ne va jamais au savoir : %s', (phrase) => {
+    expect(estQuestionSavoir(phrase)).toBe(false);
+  });
+
+  it('nommer un élément de la fiche vaut un sujet visé', () => {
+    expect(estQuestionSavoir('Comment marche le Zorglub 3000 ?')).toBe(false);
+    expect(estQuestionSavoir('Comment marche le Zorglub 3000 ?', { nomsDeLaFiche: ['Zorglub 3000'] })).toBe(true);
+  });
+
+  it('une phrase trop courte ou trop longue ne décide rien', () => {
+    expect(estQuestionSavoir('fusible')).toBe(false);
+    expect(estQuestionSavoir(`Quel fusible ${'pour la clim '.repeat(40)}?`)).toBe(false);
+  });
+});
+
+describe('domaineSavoir', () => {
+  it('range la question dans son sujet', () => {
+    expect(domaineSavoir('quel fusible pour la clim')).toBe('voiture');
+    expect(domaineSavoir('le relais de la pompe à essence')).toBe('voiture');
+    expect(domaineSavoir('quelle tension pour un ESP32')).toBe('electronique');
+    expect(domaineSavoir('quel couple pour un servo')).toBe('robotique');
+    expect(domaineSavoir('quelle buse pour du PETG')).toBe('machines');
+    expect(domaineSavoir('la capitale de l’Australie')).toBeNull();
+  });
+});
+
+describe('analyserQuestion', () => {
+  it('lit ce que la question attend', () => {
+    const fusible = analyserQuestion('Quel fusible pour la clim de ma voiture ?');
+    expect(fusible.domaine).toBe('voiture');
+    expect(fusible.attendu).toEqual(['courant', 'repere']);
+    expect(fusible.mots).toEqual(['fusible', 'climatisation']);
+    expect(analyserQuestion('Quelle tension sur une broche GPIO d’un ESP32 ?').attendu).toEqual(['tension']);
+    expect(analyserQuestion('Quel couple pour un servomoteur MG996R ?').attendu).toEqual(['couple']);
+  });
+
+  it('repère un prix, une nouveauté, une panne', () => {
+    expect(analyserQuestion('Combien coûte une imprimante 3D ?').prix).toBe(true);
+    expect(analyserQuestion('Combien coûte une imprimante 3D ?').attendu).toContain('prix');
+    expect(analyserQuestion('Est-ce que ça existe, un traceur qui coupe le cuir ?').nouveaute).toBe(true);
+    expect(analyserQuestion('Pourquoi mes essuie-glaces ne marchent plus ?').panne).toBe(true);
+    expect(analyserQuestion('À quoi sert une résistance de pull-up ?').prix).toBe(false);
+  });
+
+  it('retire les mots de l’élément de la fiche (ils reviennent par le contexte)', () => {
+    expect(analyserQuestion('Quel fusible pour la clim de la Clio ?', ['Clio', 'Renault Clio IV 2016']).mots).toEqual(['fusible', 'climatisation']);
+  });
+});
+
+describe('requetesSavoir', () => {
+  it('voiture : le véhicule de la fiche devant, en français, 4 requêtes au plus', () => {
+    const q = analyserQuestion('Quel fusible pour la clim ?');
+    const requetes = requetesSavoir(q, 'Renault Clio IV 2016 1.5 dCi');
+    expect(requetes[0]).toBe('Renault Clio IV 2016 1.5 dCi fusible climatisation boîte à fusibles');
+    expect(requetes.length).toBeLessThanOrEqual(4);
+    expect(requetes.every((r) => r.startsWith('Renault Clio IV 2016 1.5 dCi fusible climatisation'))).toBe(true);
+    expect(requetes.some((r) => r.endsWith('schéma'))).toBe(true);
+  });
+
+  it('voiture en panne : un forum dans les requêtes', () => {
+    const requetes = requetesSavoir(analyserQuestion('Pourquoi mes essuie-glaces ne marchent plus ?'), 'Exemple Auto 2010');
+    expect(requetes.some((r) => r.endsWith('forum'))).toBe(true);
+  });
+
+  it('électronique : en anglais d’abord (datasheet, pinout), puis en français', () => {
+    const requetes = requetesSavoir(analyserQuestion('Quelle tension sur une broche GPIO d’un ESP32 ?'));
+    expect(requetes[0]).toBe('voltage pin GPIO ESP32 datasheet');
+    expect(requetes[1]).toBe('voltage pin GPIO ESP32 pinout');
+    expect(requetes[2]).toContain('tension broche GPIO ESP32');
+  });
+
+  it('robotique : couple en anglais', () => {
+    expect(requetesSavoir(analyserQuestion('Quel couple pour un servomoteur MG996R ?'))[0]).toBe('torque servo MG996R datasheet');
+  });
+
+  it('machines : le prix dans la requête quand on demande un prix', () => {
+    expect(requetesSavoir(analyserQuestion('Combien coûte une presse à chaud ?'))[0]).toMatch(/presse.*chaud prix$/);
+  });
+
+  it('rien à chercher : aucune requête', () => {
+    expect(requetesSavoir(analyserQuestion('?'))).toEqual([]);
+  });
+});
+
+describe('sujetDangereux', () => {
+  const cas: [string, string][] = [
+    ['Comment débrancher l’airbag du volant ?', 'airbag'],
+    ['Comment tester la batterie de traction de mon hybride ?', 'haute tension'],
+    ['Quel disjoncteur pour une prise de courant en 230 V ?', '230 V'],
+    ['Comment charger une batterie LiPo 3S ?', 'batterie au lithium'],
+    ['Comment changer les plaquettes de frein ?', 'freins'],
+    ['Où est la pompe à carburant ?', 'carburant'],
+    ['Comment recharger la clim en gaz ?', 'gaz'],
+    ['Où poser le cric sous la voiture ?', 'levage'],
+  ];
+
+  it.each(cas)('%s → %s, avec une phrase d’avertissement', (phrase, sujet) => {
+    const d = sujetDangereux(phrase);
+    expect(d?.sujet).toBe(sujet);
+    expect(d?.avertissement).toMatch(/^Attention/);
+  });
+
+  it('couvre toute la liste du cahier', () => {
+    expect(SUJETS_DANGEREUX).toEqual(['airbag', 'haute tension', '230 V', 'batterie au lithium', 'freins', 'carburant', 'gaz', 'levage']);
+    expect(new Set(cas.map(([, s]) => s))).toEqual(new Set(SUJETS_DANGEREUX));
+  });
+
+  it('une question sans danger : rien', () => {
+    expect(sujetDangereux('Quel fusible pour l’autoradio ?')).toBeNull();
+    expect(sujetDangereux('À quoi sert une résistance de pull-up ?')).toBeNull();
+  });
+});
+
+describe('suites d’un tour', () => {
+  it('« Pourquoi ? », « Explique-moi » : une explication', () => {
+    for (const p of ['Pourquoi ?', 'Explique-moi', 'explique moi pourquoi', 'Comment ça ?', 'Jarvis, pourquoi ?']) expect(estDemandeExplication(p)).toBe(true);
+    for (const p of ['Pourquoi mon démarreur ne tourne plus ?', 'Explique-moi la photosynthèse', 'Merci']) expect(estDemandeExplication(p)).toBe(false);
+  });
+
+  it('« Demande à Claude »', () => {
+    for (const p of ['Demande à Claude', 'demande-le à Claude', 'Vois ça avec Claude']) expect(estDemandeClaude(p)).toBe(true);
+    for (const p of ['Claude est un prénom', 'Demande à mon frère']) expect(estDemandeClaude(p)).toBe(false);
+  });
+
+  it('une mesure dite par l’utilisateur est notée comme telle', () => {
+    expect(mesuresDites('J’ai 0,25 V aux bornes du fusible, c’est normal ?').map((v) => v.affichage)).toEqual(['0,25 V']);
+    expect(mesuresDites('Je mesure 12,4 volts sur la batterie').map((v) => v.cle)).toEqual(['tension:12.4']);
+    expect(mesuresDites('Quel fusible de 15 A ?')).toEqual([]);
+  });
+});

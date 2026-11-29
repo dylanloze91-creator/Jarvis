@@ -1,0 +1,215 @@
+/**
+ * `chercherSavoir` : la recherche vérifiée de « l'assistant qui sait »
+ * (`docs/specs/assistant-qui-sait.md`, § 2.4).
+ *
+ * Étape appelable (cap « chef de projet », § 5) : une question et, s'il y en a un, l'élément de la
+ * fiche « mon monde » en entrée ; un `ResultatEtape` honnête en sortie (faits retenus avec leurs
+ * sources, confiance calculée par du code, désaccords, ce qui n'a pas été trouvé).
+ *
+ * Même chemin que la recherche des cotes de l'atelier (`chercherCotes`), généralisé : les
+ * documents de l'utilisateur d'abord, puis plusieurs requêtes écrites par des règles, 3 à 5 pages
+ * lues en commençant par les meilleures sources (PDF compris), le modèle local qui **propose** avec
+ * la phrase exacte de la page, et Jarvis qui **vérifie** chaque proposition. Rien n'est deviné.
+ *
+ * Les appels réseau et le modèle sont donnés par l'appelant (`DepsSavoir`) : les mêmes fonctions
+ * que celles de l'atelier (`rechercheCotesPC`) conviennent telles quelles.
+ */
+import { resultatEtape, type Avancement, type ResultatEtape } from '../atelier/etape.js';
+import { consigneLectureSavoir, demandeLectureSavoir, lireParRegle, lireReponseLecture, pageUtile, passagesSavoir, verifierProposition } from './lecture.js';
+import type { ElementMonde } from './monde.js';
+import { analyserQuestion, requetesSavoir, sujetDangereux, type QuestionSavoir, type SujetDangereux } from './questions.js';
+import { evaluerFaits, niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type Evaluation, type FaitSavoir, type NiveauSource, type SourceSavoir } from './sources.js';
+
+export interface PageSavoir {
+  texte: string;
+  liens?: { url: string; texte: string }[];
+}
+
+export interface DocumentSavoir {
+  /** Nom du document, tel que l'utilisateur le voit. */
+  nom: string;
+  texte: string;
+}
+
+export interface DepsSavoir {
+  /** Résultats d'une recherche : adresses, de la plus pertinente à la moins pertinente. */
+  chercher(requete: string, signal?: AbortSignal): Promise<string[]>;
+  /** Texte lisible d'une page publique, ou `null` (refusée, illisible, mur anti-robot). */
+  lire(url: string, signal?: AbortSignal): Promise<string | PageSavoir | null>;
+  /** Un PDF : son texte. Même contrat que l'atelier (`lirePlan`) ; seul le genre `pdf` sert ici. */
+  lirePlan?(url: string, signal?: AbortSignal): Promise<{ genre: 'dxf' | 'pdf'; texte: string } | null>;
+  /** Le modèle local qui propose (consigne système, demande) : sa réponse brute. */
+  modele(systeme: string, demande: string, signal?: AbortSignal): Promise<string>;
+  /** Documents de l'utilisateur rattachés à cet élément (§ 2.5) : lus **avant** Internet. */
+  documents?(elementId: string | null): Promise<DocumentSavoir[]>;
+  /** Niveau d'une adresse. Défaut : `niveauSource` (les essais donnent le leur). */
+  niveau?(url: string): NiveauSource;
+  /** Durée totale au plus (ms). Défaut : 2 minutes. */
+  delaiMs?: number;
+  maintenant?: () => number;
+}
+
+export type IssueSavoir =
+  /** Au moins un fait vérifié. */
+  | 'trouve'
+  /** Des pages lues, le modèle a répondu, aucun fait ne tient. */
+  | 'rien'
+  /** Des pages lues, mais ni le modèle ni les règles n'ont pu en tirer quoi que ce soit. */
+  | 'pas-lu'
+  /** Aucune page n'a pu être lue. */
+  | 'pas-de-page';
+
+export interface SavoirTrouve {
+  question: string;
+  analyse: QuestionSavoir;
+  element: ElementMonde | null;
+  faits: FaitSavoir[];
+  evaluation: Evaluation;
+  dangereux: SujetDangereux | null;
+  /** Pages lues, dans l'ordre. */
+  pages: string[];
+  requetes: string[];
+  issue: IssueSavoir;
+}
+
+export const SAVOIR_PAGES_MAX = 5;
+export const SAVOIR_PAGES_MIN = 3;
+const PAR_SITE = 2;
+const EST_PDF = /\.pdf(?:$|[?#])/i;
+
+export const PHRASE_RIEN = 'Je n’ai rien trouvé de sûr là-dessus.';
+export const PHRASE_PAS_LU = 'Je n’ai pas pu lire les pages : je préfère ne rien affirmer.';
+export const PHRASE_PAS_DE_PAGE = 'Je n’ai rien pu lire sur Internet cette fois : les moteurs de recherche n’ont rien rendu, ou leurs pages ne se laissent pas lire.';
+
+function titreDe(texte: string, url: string): string {
+  const premiere = texte.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? '';
+  return premiere && premiere.length <= 120 ? premiere : siteSavoir(url);
+}
+
+export async function chercherSavoir(
+  entree: { question: string; element?: ElementMonde | null },
+  deps: DepsSavoir,
+  avancement: (a: Avancement) => void = () => undefined,
+  signal?: AbortSignal,
+): Promise<ResultatEtape<SavoirTrouve>> {
+  const element = entree.element ?? null;
+  const maintenant = deps.maintenant ?? Date.now;
+  const fin = maintenant() + (deps.delaiMs ?? 120_000);
+  const niveauDe = deps.niveau ?? niveauSource;
+  // Les mots de l'élément ne sont pas des mots de la question : ils reviennent par le contexte.
+  const analyse = analyserQuestion(entree.question, element ? [element.nom, element.contexte] : []);
+  const dangereux = sujetDangereux(entree.question);
+  const contexte = element?.contexte ?? '';
+  const requetes = requetesSavoir(analyse, contexte);
+  const faits: FaitSavoir[] = [];
+  const pages: string[] = [];
+  const avertissements: string[] = [];
+  let modeleARepondu = false;
+
+  const ajouter = (f: FaitSavoir): void => {
+    const site = siteSavoir(f.source.url);
+    const double = faits.findIndex((x) => siteSavoir(x.source.url) === site && (x.valeur?.cle ?? x.extrait) === (f.valeur?.cle ?? f.extrait));
+    if (double < 0) faits.push(f);
+    // Le fait lu par le modèle (avec sa phrase) remplace celui de la règle.
+    else if (faits[double]!.parRegle && !f.parRegle) faits[double] = f;
+  };
+
+  /** Lit un texte (page, PDF, document) : les règles, puis le modèle qui propose, et la vérification. */
+  const lireTexte = async (texte: string, source: SourceSavoir): Promise<void> => {
+    const passages = passagesSavoir(texte, analyse);
+    if (!passages) return;
+    for (const f of lireParRegle(passages, analyse, source)) ajouter(f);
+    let reponse = '';
+    try {
+      reponse = await deps.modele(consigneLectureSavoir(), demandeLectureSavoir(entree.question, contexte, source.url, passages), signal);
+    } catch (error) {
+      avertissements.push(`Le modèle local n’a pas pu lire ${source.titre} : ${error instanceof Error ? error.message : String(error)}.`);
+      return;
+    }
+    if (/\{[\s\S]*\}/.test(reponse)) modeleARepondu = true;
+    for (const p of lireReponseLecture(reponse)) {
+      const v = verifierProposition(passages, p, source);
+      if ('fait' in v) ajouter(v.fait);
+    }
+  };
+
+  // 1. Les documents de l'utilisateur, avant Internet.
+  if (deps.documents) {
+    const documents = await deps.documents(element?.id ?? null).catch(() => [] as DocumentSavoir[]);
+    for (const d of documents) {
+      if (signal?.aborted || maintenant() >= fin) break;
+      if (!pageUtile(d.texte, analyse)) continue;
+      avancement({ etape: 'document', message: `Je lis ton document « ${d.nom} »…` });
+      pages.push(`document:${d.nom}`);
+      await lireTexte(d.texte, { url: `document:${d.nom}`, titre: d.nom, niveau: 'document' });
+    }
+  }
+  const dansDocument = (): boolean => faits.some((f) => f.source.niveau === 'document');
+
+  // 2. Internet : deux requêtes d'abord, pour lire les meilleures sources en premier.
+  const candidats: string[] = [];
+  const vues = new Set<string>();
+  const parSite = new Map<string, number>();
+  let r = 0;
+  const lancer = async (): Promise<void> => {
+    const requete = requetes[r]!;
+    r += 1;
+    avancement({ etape: 'recherche', message: `Je cherche « ${requete} »…`, part: Math.min(0.9, pages.length / SAVOIR_PAGES_MAX) });
+    try {
+      for (const url of (await deps.chercher(requete, signal)).slice(0, 6)) if (!vues.has(url) && !candidats.includes(url)) candidats.push(url);
+    } catch {
+      avertissements.push(`La recherche « ${requete} » n’a pas abouti.`);
+    }
+    // Les meilleurs niveaux d'abord ; à niveau égal, l'ordre du moteur de recherche.
+    candidats.sort((a, b) => rangNiveau(niveauDe(a)) - rangNiveau(niveauDe(b)));
+  };
+  let pagesWeb = 0;
+  const assez = (): boolean => {
+    if (dansDocument()) return true;
+    const e = evaluerFaits(faits, { dangereux: Boolean(dangereux) });
+    return pagesWeb >= SAVOIR_PAGES_MIN && e.confiance === 'sur';
+  };
+  if (!dansDocument()) {
+    while (r < Math.min(2, requetes.length) && !signal?.aborted) await lancer();
+    while (maintenant() < fin && pagesWeb < SAVOIR_PAGES_MAX && !assez() && !signal?.aborted) {
+      if (candidats.length === 0) {
+        if (r >= requetes.length) break;
+        await lancer();
+        continue;
+      }
+      const url = candidats.shift()!;
+      const site = siteSavoir(url);
+      if (vues.has(url) || (parSite.get(site) ?? 0) >= PAR_SITE) continue;
+      vues.add(url);
+      let texte: string | null = null;
+      if (EST_PDF.test(url)) {
+        const plan = deps.lirePlan ? await deps.lirePlan(url, signal).catch(() => null) : null;
+        texte = plan?.genre === 'pdf' && plan.texte.replace(/\s+/g, '').length >= 40 ? plan.texte : null;
+      } else {
+        const lu = await deps.lire(url, signal).catch(() => null);
+        texte = lu === null ? null : typeof lu === 'string' ? lu : lu.texte;
+      }
+      if (!texte || !pageUtile(texte, analyse, contexte)) continue;
+      parSite.set(site, (parSite.get(site) ?? 0) + 1);
+      pages.push(url);
+      pagesWeb += 1;
+      avancement({ etape: 'lecture', message: `Je lis ${site}…`, part: Math.min(0.9, pagesWeb / SAVOIR_PAGES_MAX) });
+      await lireTexte(texte, { url, titre: titreDe(texte, url), niveau: niveauDe(url) });
+    }
+    if (maintenant() >= fin) avertissements.push('Recherche arrêtée au bout du temps prévu.');
+  }
+
+  const evaluation = evaluerFaits(faits, { dangereux: Boolean(dangereux) });
+  const issue: IssueSavoir = faits.length ? 'trouve' : pages.length === 0 ? 'pas-de-page' : modeleARepondu ? 'rien' : 'pas-lu';
+  if (dangereux) avertissements.unshift(dangereux.avertissement);
+  avancement({ etape: 'fin', message: issue === 'trouve' ? 'J’ai trouvé.' : 'Rien de sûr.', part: 1 });
+  const sourcesDites = [...new Map(faits.map((f) => [f.source.url, f.source])).values()].map((s) => `${s.titre} (${NOM_NIVEAU[s.niveau]}) : ${s.url}`);
+  return resultatEtape({
+    ok: issue === 'trouve',
+    ...(issue === 'trouve' ? {} : { raison: issue === 'rien' ? PHRASE_RIEN : issue === 'pas-lu' ? PHRASE_PAS_LU : PHRASE_PAS_DE_PAGE }),
+    produit: { question: entree.question, analyse, element, faits, evaluation, dangereux, pages, requetes, issue },
+    sources: sourcesDites,
+    incertitudes: issue === 'trouve' && evaluation.confiance !== 'sur' ? [evaluation.raison] : [],
+    avertissements,
+  });
+}

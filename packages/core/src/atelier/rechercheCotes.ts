@@ -10,6 +10,8 @@
  * un seul : cote utilisée mais « à vérifier à réception », avec sa source.
  */
 import { composant, type QuestionMesure } from './composants.js';
+// La vérification (extrait retrouvé dans la page) est commune avec « l'assistant qui sait ».
+import { lireObjetJson, sansAccents, texteComparable as comparable, verifierExtrait } from '../savoir/verification.js';
 
 /** Ce que le modèle doit chercher pour chaque champ, en anglais (les fiches le sont presque toutes). */
 export const CHAMPS_EN_ANGLAIS: Record<string, string> = {
@@ -110,32 +112,15 @@ export function demandeLectureCotes(produit: string, champs: readonly string[], 
 
 /** Lecture tolérante de la réponse du modèle (bloc ```json, texte autour). */
 export function lireReponseCotes(texte: string): LectureProposee[] {
-  const debut = texte.indexOf('{');
-  const fin = texte.lastIndexOf('}');
-  if (debut < 0 || fin <= debut) return [];
-  try {
-    const data = JSON.parse(texte.slice(debut, fin + 1)) as { cotes?: unknown };
-    if (!Array.isArray(data.cotes)) return [];
-    const out: LectureProposee[] = [];
-    for (const x of data.cotes as { champ?: unknown; valeur?: unknown; extrait?: unknown }[]) {
-      const valeur = typeof x?.valeur === 'number' ? x.valeur : typeof x?.valeur === 'string' ? Number(x.valeur.replace(',', '.')) : NaN;
-      if (typeof x?.champ !== 'string' || !Number.isFinite(valeur) || typeof x.extrait !== 'string') continue;
-      out.push({ champ: x.champ, valeur, extrait: x.extrait });
-    }
-    return out;
-  } catch {
-    return [];
+  const data = lireObjetJson(texte) as { cotes?: unknown } | null;
+  if (!data || !Array.isArray(data.cotes)) return [];
+  const out: LectureProposee[] = [];
+  for (const x of data.cotes as { champ?: unknown; valeur?: unknown; extrait?: unknown }[]) {
+    const valeur = typeof x?.valeur === 'number' ? x.valeur : typeof x?.valeur === 'string' ? Number(x.valeur.replace(',', '.')) : NaN;
+    if (typeof x?.champ !== 'string' || !Number.isFinite(valeur) || typeof x.extrait !== 'string') continue;
+    out.push({ champ: x.champ, valeur, extrait: x.extrait });
   }
-}
-
-/** Texte comparable : minuscules, espaces simples, « × » et « * » en « x », virgule décimale en point. */
-function comparable(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[×*]/g, 'x')
-    .replace(/(\d),(\d)/g, '$1.$2')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return out;
 }
 
 /** Les nombres écrits dans un texte, en mm (« 2,5 cm » → 25 ; « 1 inch » → 25,4). */
@@ -161,10 +146,9 @@ export function verifierLectureCote(idComposant: string, texteLu: string, l: Lec
   if (!q) return 'champ inconnu';
   if (q.minMesure !== undefined && l.valeur < q.minMesure) return 'hors bornes';
   if (!(l.valeur >= q.min && l.valeur <= q.max)) return 'hors bornes';
-  const extrait = comparable(l.extrait);
-  if (extrait.length < 4 || extrait.length > 300) return 'extrait trop court ou trop long';
-  if (!comparable(texteLu).includes(extrait)) return 'extrait introuvable dans la page';
-  if (!nombresEnMm(extrait).some((n) => Math.abs(n - l.valeur) <= 0.05)) return 'nombre absent de l’extrait';
+  const rejet = verifierExtrait(texteLu, l.extrait);
+  if (rejet) return rejet;
+  if (!nombresEnMm(l.extrait).some((n) => Math.abs(n - l.valeur) <= 0.05)) return 'nombre absent de l’extrait';
   return null;
 }
 
@@ -175,10 +159,6 @@ const MOTS_VIDES = new Set([
   'dimensions', 'dimension', 'taille', 'size', 'kit', 'officiel', 'officielle', 'original', 'originale', 'sur',
   'display', 'ecran', 'afficheur', 'inch', 'pouce', 'pouces',
 ]);
-
-function sansAccents(s: string): string {
-  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-}
 
 /** Les mots qui désignent le produit (« ESP32-S3-DevKitC-1 » → esp32, devkitc). */
 export function motsDuProduit(produit: string): string[] {
