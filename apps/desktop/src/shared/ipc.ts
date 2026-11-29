@@ -34,7 +34,7 @@ import type {
   WakeStatsSummary,
   WakeVerifierModel,
 } from '@jarvis/core';
-import type { AtelierEtat, EtatCarte, Oeil, PhotoDiscussion } from '@jarvis/core';
+import type { AtelierEtat, EtatCarte, Oeil, PhotoDiscussion, VideoJointe } from '@jarvis/core';
 
 /** Écran « Yeux » : une carte par œil. Données seulement, lecture seule. */
 export interface VueOeilYeux {
@@ -135,6 +135,7 @@ export const IpcChannel = {
   yeuxBrancher: 'yeux:brancher',
   yeuxRegler: 'yeux:regler',
   yeuxWebcams: 'yeux:webcams',
+  yeuxAjouterWebcam: 'yeux:ajouter-webcam',
   imagesDirectCatalog: 'images:direct-catalog',
   imagesDirectGenerate: 'images:direct-generate',
   imagesDirectCancel: 'images:direct-cancel',
@@ -510,7 +511,15 @@ export interface ChatAttachmentInput {
   name: string;
   mime: string;
   dataBase64: string;
+  /**
+   * Les yeux, point 4 : une vidéo lue par la fenêtre (images clés et son), jamais le fichier lui-même.
+   * Seulement avec `mime` = `VIDEO_JOINTE_MIME` ; `dataBase64` est alors la première image (aperçu).
+   */
+  video?: VideoJointe;
 }
+
+/** Type d'une pièce jointe « vidéo lue par la fenêtre » (images clés et son, pas le fichier). */
+export const VIDEO_JOINTE_MIME = 'video/x-jarvis-images';
 
 export interface SpotifyStatus {
   /** Un identifiant client Spotify est renseigné dans les réglages. */
@@ -999,6 +1008,7 @@ export interface JarvisApi {
     brancher(id: string, adresse: string, jeton: string): Promise<{ ok: true } | { ok: false; error: string }>;
     regler(id: string, reglage: { piece?: string; camera?: string }): Promise<{ ok: true } | { ok: false; error: string }>;
     webcams(): Promise<{ id: string; nom: string }[]>;
+    ajouterWebcam(appareil: string, piece: string): Promise<{ ok: true; id: string } | { ok: false; error: string }>;
   };
   settings: {
     get(): Promise<{ settings: Settings; status: RuntimeStatus }>;
