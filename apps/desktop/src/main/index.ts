@@ -171,6 +171,7 @@ import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
 import { ModelIdleRelease } from './modelIdleRelease.js';
+import { GpuReservation } from './gpuReservation.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
 import { isCopyableText } from './copyText.js';
@@ -829,6 +830,21 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => modelIdle.noteUse();
 
+/**
+ * Carte graphique réservée pendant une mission (29 novembre 2026) : Jarvis s'inscrit dans la table
+ * partagée `C:\dev\jarvis-data\coordination\gpu.json`, que la veille des impressions lit avant de
+ * charger son modèle de vision ; elle attend au lieu de faire décharger le Codeur. Windows seulement
+ * (le chemin de la table est celui du PC de l'utilisateur).
+ */
+const gpuReservation =
+  process.platform === 'win32'
+    ? new GpuReservation({
+        busy: () => (chatMissionHub?.missionComputing() ?? false) || (developerIpc?.current()?.computing() ?? false),
+        what: () => 'mission de Jarvis Développeur en cours : le modèle du Codeur est chargé',
+        log: (line) => console.info(line),
+      })
+    : null;
+
 // Modèles gardés chauds : Jarvis Test seulement (table d'édition). Live : rien n'est créé.
 const modelWarmer = edition().keepModelsWarm
   ? new ModelWarmer({
@@ -1032,6 +1048,7 @@ async function bootstrap(): Promise<void> {
   // Après la première image : le démarrage n'attend jamais Ollama.
   modelWarmer?.start();
   modelIdle.start();
+  gpuReservation?.start();
   backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
@@ -2038,6 +2055,7 @@ app.on('will-quit', () => {
   // Jarvis fermé : ses modèles ne restent pas chargés derrière lui (au mieux : la demande part, sans attendre).
   modelIdle.stop();
   void modelIdle.releaseNow();
+  void gpuReservation?.stop();
   updateManager.stop();
 });
 
