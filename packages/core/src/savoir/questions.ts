@@ -72,16 +72,16 @@ export function domaineSavoir(texte: string): DomaineSavoir | null {
 
 const FORMES: readonly RegExp[] = [
   /\bcomment (?:ca |ça )?(?:marche|fonctionne)\b/,
-  /\bcomment (?:on |je |faire pour |fait-on pour )?(?:branche[rs]?|cable[rs]?|teste[rs]?|verifie[rs]?|change[rs]?|remplace[rs]?|mesure[rs]?|regle[rs]?|calibre[rs]?|choisi[rst]?|alimente[rs]?|connecte[rs]?|soude[rs]?|demonte[rs]?|nettoie|nettoyer|purge[rs]?|savoir si)\b/,
+  /\bcomment (?:on |je |faire pour |fait-on pour )?(?:branche[rs]?|cable[rs]?|teste[rs]?|verifie[rs]?|change[rs]?|remplace[rs]?|mesure[rs]?|regle[rs]?|calibre[rs]?|choisi[rst]?|alimente[rs]?|connecte[rs]?|soude[rs]?|demonte[rs]?|nettoie|nettoyer|purge[rs]?|debranche[rs]?|installe[rs]?|monte[rs]?|pose[rs]?|charge[rs]?|recharge[rs]?|utilise[rs]?|configure[rs]?|programme[rs]?|flashe[rs]?|imprime[rs]?|savoir si)\b/,
   /\bpourquoi\b.*\b(?:ne|n')\s?\S+(?: \S+)? (?:plus|pas)\b/,
   /\bpourquoi\b.*\b(?:chauffe|grille|saute|clignote|siffle|vibre|fume|cale|broute|fuit|bave|se decolle|se bouche|s'eteint|redemarre|reboote|plante)\b/,
-  /\bquel(?:le)?s? (?:est |sont |serait )?(?:(?:le|la|les|l') ?)?(?:fusible|relais|tension|couple|courant|intensite|section|resistance|puissance|broche|pin|brochage|diametre|pression|temperature|capacite|calibre|type|reference|vitesse|frequence|consommation|autonomie|buse|filament|huile|ampoule|pile|batterie|cable|fil|moteur|driver|capteur|alimentation|difference|prix|voltage|amperage|charge|taille|dimension|protocole|debit)/,
+  /\bquel(?:le)?s? (?:est |sont |serait )?(?:(?:le|la|les|l') ?)?(?:fusible|relais|tension|couple|courant|intensite|section|resistance|puissance|broche|pin|brochage|diametre|pression|temperature|capacite|calibre|type|reference|vitesse|frequence|consommation|autonomie|buse|filament|huile|ampoule|pile|batterie|cable|fil|moteur|driver|capteur|alimentation|difference|prix|voltage|amperage|charge|taille|dimension|protocole|debit|disjoncteur|lame|condensateur|transistor|regulateur|servo|connecteur|outil|materiau|logiciel|firmware|plateau|carte|composant|ecran|micro|ampli)/,
   /\ba quoi (?:ca |ça )?sert\b|\b(?:ca|ça) sert a quoi\b/,
   /\bc'est quoi\b|\bqu'est[- ]ce qu(?:e |')(?:c'est|un|une|le|la|l)\b/,
   /\bcombien (?:(?:ca |ça )?coute(?:nt)?|vaut|valent|(?:ca |ça )?consomme|de (?:volts?|amperes?|watts?|ohms?|temps|couple|broches?))\b|\b(?:quel est le |a quel )prix\b|\bprix d(?:e |'|u |es )/,
   /\best[- ]ce que (?:ca |ça )existe\b|\b(?:ca |ça )existe\b|\bexiste-t-il\b|\best[- ]ce qu'il existe\b|\by a-t-il\b|\bil existe\b.*\?/,
   /\b(?:quelle (?:est la )?)?difference entre\b/,
-  /\bou (?:est|se trouve|se situe|sont|se trouvent)\b/,
+  /\bou (?:est|se trouve|se situe|sont|se trouvent|poser|placer|mettre|brancher|trouver)\b/,
   /\best[- ]ce (?:que je peux|qu'on peut|que c'est normal|normal|que c'est grave|grave|que ca craint|dangereux|que c'est dangereux)\b|\b(?:peut-on|puis-je|on peut|je peux)\b.*\?/,
   /\b(?:ne (?:marche|fonctionne|demarre|s'allume|charge|chauffe|tourne|repond) (?:plus|pas))\b/,
 ];

@@ -23,6 +23,13 @@ import {
   controlerFiche,
   corrigerEntree,
   defineTool,
+  detailVeille,
+  estDemandeVeille,
+  etatVeilleVide,
+  lireEtatVeille,
+  passerVeille,
+  resumeVeille,
+  veilleDue,
   DOCUMENT_MAX_CARACTERES,
   DOCUMENTS_MAX,
   documentsPour,
@@ -50,6 +57,7 @@ import {
   type ControleFiche,
   type DepsSavoir,
   type DocumentIndexe,
+  type EtatVeille,
   type EtatSavoir,
   type FicheMonde,
   type IndexDocuments,
@@ -83,6 +91,11 @@ export interface SavoirPCDeps {
   noterRate?: (input: { conversationId: string; userText: string; replyText: string }) => Promise<void> | void;
   /** Journal d'audit des outils du savoir. */
   audit?: (outcome: ToolCallOutcome) => void;
+  /**
+   * Envoie le court résumé de la veille (la notification déjà en place sur le PC). Absent, ou sans
+   * adresse réglée : rien n'est envoyé, le détail reste lisible dans la discussion.
+   */
+  notifier?: (texte: string) => Promise<void>;
   /** L'appel à Claude avec une clé (défaut : la Messages API). Les essais passent un faux. */
   claude?: (apiKey: string) => ClaudeCaller;
   maintenant?: () => number;
@@ -331,6 +344,38 @@ export class SavoirPC {
   };
 
   // -------------------------------------------------------------------------------------------
+  // La veille de la semaine (§ 2.8) : coupée par défaut
+
+  private veilleEnCours = false;
+
+  etatVeille(): Promise<EtatVeille> {
+    return lireEtat(this.chemin(DOSSIER_SAVOIR, 'veille.json'), lireEtatVeille, etatVeilleVide);
+  }
+
+  /**
+   * Passe la veille si c'est l'heure (ou `force`). Rien de neuf : rien n'est envoyé. Rend le nombre
+   * de nouveautés, ou `null` si la veille n'est pas passée (coupée, pas l'heure, déjà en cours).
+   */
+  async veille(force = false, signal?: AbortSignal): Promise<number | null> {
+    const reglage = this.deps.getSettings().savoir?.veille;
+    if (!this.actif() || reglage?.enabled !== true || this.veilleEnCours) return null;
+    const avant = await this.etatVeille();
+    const maintenant = new Date(this.maintenant());
+    if (!force && !veilleDue(reglage, avant, maintenant)) return null;
+    this.veilleEnCours = true;
+    try {
+      const sujets = (await this.fiche()).sujets;
+      const { etat, nouveautes } = await passerVeille(sujets, avant, this.deps.recherche, maintenant, signal);
+      await ecrireEtat(this.chemin(DOSSIER_SAVOIR, 'veille.json'), etat, lireEtatVeille);
+      const resume = resumeVeille(nouveautes);
+      if (resume) await Promise.resolve(this.deps.notifier?.(resume)).catch(() => undefined);
+      return nouveautes.length;
+    } finally {
+      this.veilleEnCours = false;
+    }
+  }
+
+  // -------------------------------------------------------------------------------------------
   // Le tour
 
   private maintenant(): number {
@@ -343,6 +388,11 @@ export class SavoirPC {
    */
   async tour(input: EntreeTourPC): Promise<{ texte: string; savoir?: SavoirMessage } | null> {
     if (!this.actif()) return null;
+    // « Montre-moi la veille » : le détail du dernier passage, avec la source et la date de chaque prix.
+    if (estDemandeVeille(input.text)) {
+      if (this.deps.getSettings().savoir?.veille?.enabled !== true) return { texte: 'La veille est coupée. Pour l’activer : Réglages → Moi → « Mon monde » → Veille de la semaine.' };
+      return { texte: detailVeille(await this.etatVeille()) };
+    }
     const settings = this.deps.getSettings();
     const cleClaude = (): string => settings.developer.renfort?.apiKey?.trim() ?? '';
     const sortie = await tourSavoir(

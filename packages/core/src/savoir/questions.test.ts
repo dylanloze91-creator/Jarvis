@@ -62,6 +62,11 @@ const POUR: readonly string[] = [
   'À quoi sert le firmware Klipper ?',
   'Quel est le prix d’un laser de gravure 10 W ?',
   'C’est quoi la sublimation ?',
+  'Comment débrancher l’airbag du volant ?',
+  'Où poser le cric sous la voiture ?',
+  'Comment charger une batterie LiPo ?',
+  'Quel disjoncteur pour une prise en 230 V ?',
+  'Quelle lame pour un traceur de découpe ?',
 ];
 
 /** Tout le reste (inventé) : jamais au savoir. */

@@ -14,6 +14,7 @@ export * from './carnet.js';
 export * from './documents.js';
 export * from './renfortSavoir.js';
 export * from './tour.js';
+export * from './veille.js';
 // Les calculs exacts : la fonction du tour, et les formules sous un seul nom (elles portent des
 // noms courts, « puissance », « Grandeur », qui existent ailleurs).
 export { calculSavoir, type CalculEnAttente, type CalculSavoir, type GenreCalcul } from './calculs.js';

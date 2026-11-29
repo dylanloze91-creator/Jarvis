@@ -94,6 +94,7 @@ function setup(
     appelsClaude.push(appel.prompt);
     return { text: 'Sans doute un fusible de 15 A, à vérifier sur le couvercle.', usage: { inputTokens: 300, outputTokens: 60 }, stopReason: 'end_turn', model: appel.model };
   };
+  const notifications: string[] = [];
   const rates: { userText: string; replyText: string }[] = [];
   const savoirPC = new SavoirPC({
     getSettings,
@@ -101,6 +102,7 @@ function setup(
     recherche: web,
     noterRate: (input) => void rates.push(input),
     claude: () => claude,
+    notifier: async (texte) => void notifications.push(texte),
   });
   const events: ChatEvent[] = [];
   const sender = { isDestroyed: () => false, send: (_channel: string, event: ChatEvent) => events.push(event) } as unknown as Electron.WebContents;
@@ -133,7 +135,7 @@ function setup(
     conversationId = saved[0]!.id;
     return (await store.get(conversationId))!.messages;
   };
-  return { say, events, modelCalls, web, savoirPC, userData, appelsClaude, appris, rates, conversationId: () => conversationId };
+  return { say, events, modelCalls, web, savoirPC, userData, appelsClaude, appris, rates, notifications, conversationId: () => conversationId };
 }
 
 describe('l’assistant qui sait dans la session', () => {
@@ -326,5 +328,33 @@ describe('documents de l’utilisateur', () => {
     const vide = join(userData, 'vide.txt');
     writeFileSync(vide, '   ', 'utf8');
     expect((await savoirPC.ajouterDocument(vide, null, oui)).message).toContain('pas de texte');
+  });
+});
+
+describe('veille de la semaine', () => {
+  const PAGE_NOUVEAUTE = { url: 'https://site-un.test/imprimante-zeta', niveau: 'site' as const, texte: 'Nouvelle imprimante 3D Zeta 2 (page inventée)\nL’imprimante Zeta 2 est annoncée à 349 €.' };
+
+  it('coupée par défaut : rien ne passe, rien n’est envoyé', async () => {
+    const { savoirPC, notifications, web, say } = setup({ pages: [PAGE_NOUVEAUTE] });
+    await savoirPC.ecrireFiche({ sujets: ['imprimantes 3D'] });
+    expect(await savoirPC.veille(true)).toBeNull();
+    expect(notifications).toEqual([]);
+    expect(web.requetes).toEqual([]);
+    expect((await say('Montre-moi la veille')).at(-1)!.content).toContain('La veille est coupée');
+  });
+
+  it('activée : un résumé court est envoyé, le détail se lit dans la discussion, puis rien s’il n’y a rien de neuf', async () => {
+    const { savoirPC, notifications, say } = setup({ pages: [PAGE_NOUVEAUTE], savoir: { enabled: true, veille: { enabled: true } } });
+    await savoirPC.ecrireFiche({ sujets: ['imprimantes 3D'] });
+    expect(await savoirPC.veille()).toBe(1);
+    expect(notifications).toHaveLength(1);
+    expect(notifications[0]).toContain('Veille de Jarvis : 1 nouveauté');
+    expect(notifications[0]).toContain('349 €, site-un.test');
+    const detail = (await say('Montre-moi la veille')).at(-1)!.content;
+    expect(detail).toContain('Prix lu : 349 € (site-un.test, le ');
+    // Pas l'heure : la veille ne repasse pas. Forcée : rien de neuf, rien d'envoyé.
+    expect(await savoirPC.veille()).toBeNull();
+    expect(await savoirPC.veille(true)).toBe(0);
+    expect(notifications).toHaveLength(1);
   });
 });

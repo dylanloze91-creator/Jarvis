@@ -584,8 +584,23 @@ const savoirPC = edition().savoir
       recherche: rechercheCotesPC(() => settings, searchRegistry),
       noterRate: (input) => carnet.thumb(input),
       audit: (outcome) => void auditLog.append(buildAuditEntry(outcome)).catch(() => undefined),
+      // La notification déjà en place sur le PC (ntfy) : son adresse est lue dans un fichier du PC,
+      // `savoir/notification.json` des données de Jarvis, sinon celui de la veille des impressions.
+      // Elle n'est jamais écrite dans le dépôt, ni dans les réglages. Sans fichier : rien n'est envoyé.
+      notifier: async (texte) => {
+        for (const fichier of [join(app.getPath('userData'), 'savoir', 'notification.json'), 'C:\\dev\\jarvis-data\\yeux\\veille\\notification.json']) {
+          const adresse = await readFile(fichier, 'utf8')
+            .then((brut) => (JSON.parse(brut) as { ntfy?: unknown }).ntfy)
+            .catch(() => null);
+          if (typeof adresse !== 'string' || !/^https:\/\//.test(adresse)) continue;
+          await fetch(adresse, { method: 'POST', headers: { 'content-type': 'text/plain; charset=utf-8' }, body: texte, signal: AbortSignal.timeout(15_000) });
+          return;
+        }
+      },
     })
   : null;
+// La veille de la semaine (coupée par défaut) : regardée tous les quarts d'heure, passée une fois par semaine.
+if (savoirPC) setInterval(() => void savoirPC.veille().catch(() => undefined), 15 * 60_000).unref();
 const savoirReply = savoirPC ? (input: Parameters<SavoirPC['tour']>[0]) => savoirPC.tour(input) : undefined;
 const morningBriefing = createMorningBriefing(() => app.getPath('userData'), () => settings, {
   appointments: async () => {
