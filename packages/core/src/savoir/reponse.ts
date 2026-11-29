@@ -127,6 +127,18 @@ export function blocSources(faits: readonly FaitSavoir[], quand: Date, timeZone?
   return `\n\n${EN_TETE_SOURCES} ${formatCurrentDateTime(quand, timeZone)}) :\n${lignes.join('\n')}`;
 }
 
+/** Sépare une réponse de son bloc de sources, pour glisser un ajout entre les deux. */
+export function separerSources(texte: string): { corps: string; sources: string } {
+  const i = texte.lastIndexOf(`\n\n${EN_TETE_SOURCES} `);
+  return i < 0 ? { corps: texte, sources: '' } : { corps: texte.slice(0, i), sources: texte.slice(i) };
+}
+
+/** Ajoute des paragraphes à une réponse, **avant** son bloc de sources (qui reste en dernier). */
+export function ajouterAvantSources(texte: string, ...ajouts: string[]): string {
+  const { corps, sources } = separerSources(texte);
+  return [corps, ...ajouts].filter(Boolean).join('\n\n') + sources;
+}
+
 export interface OptionsReponse {
   /** Réponse dite (enceinte, voix) : deux phrases au plus, pas de bloc de sources. */
   oral?: boolean;

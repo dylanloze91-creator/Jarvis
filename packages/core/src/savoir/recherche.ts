@@ -40,8 +40,11 @@ export interface DepsSavoir {
   lirePlan?(url: string, signal?: AbortSignal): Promise<{ genre: 'dxf' | 'pdf'; texte: string } | null>;
   /** Le modèle local qui propose (consigne système, demande) : sa réponse brute. */
   modele(systeme: string, demande: string, signal?: AbortSignal): Promise<string>;
-  /** Documents de l'utilisateur rattachés à cet élément (§ 2.5) : lus **avant** Internet. */
-  documents?(elementId: string | null): Promise<DocumentSavoir[]>;
+  /**
+   * Documents de l'utilisateur rattachés à cet élément (§ 2.5), lus **avant** Internet : pour chacun,
+   * les morceaux qui parlent de la question (`extraitsDuDocument`).
+   */
+  documents?(elementId: string | null, question: QuestionSavoir): Promise<DocumentSavoir[]>;
   /** Niveau d'une adresse. Défaut : `niveauSource` (les essais donnent le leur). */
   niveau?(url: string): NiveauSource;
   /** Durée totale au plus (ms). Défaut : 2 minutes. */
@@ -135,7 +138,7 @@ export async function chercherSavoir(
 
   // 1. Les documents de l'utilisateur, avant Internet.
   if (deps.documents) {
-    const documents = await deps.documents(element?.id ?? null).catch(() => [] as DocumentSavoir[]);
+    const documents = await deps.documents(element?.id ?? null, analyse).catch(() => [] as DocumentSavoir[]);
     for (const d of documents) {
       if (signal?.aborted || maintenant() >= fin) break;
       if (!pageUtile(d.texte, analyse)) continue;

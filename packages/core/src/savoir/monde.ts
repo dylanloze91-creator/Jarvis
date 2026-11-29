@@ -196,7 +196,7 @@ export function controlerFiche(data: unknown): ControleFiche {
 
 /** Lecteur du fichier : lève une erreur si la fiche ne se lit pas (pour l'écriture sûre). */
 export function lireFicheMonde(text: string): FicheMonde {
-  const r = controlerFiche(JSON.parse(text.replace(/^﻿/, '')));
+  const r = controlerFiche(JSON.parse(text.replace(/^\uFEFF/, '')));
   if (!r.ok) throw new Error(r.raisons.join(' '));
   return r.fiche;
 }
