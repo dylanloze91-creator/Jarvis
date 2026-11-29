@@ -1,10 +1,20 @@
 # Feuille de route de Jarvis — à lire avant chaque tâche
 
-Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 26 novembre 2026.
+Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 29 novembre 2026.
 
 **Claude Code et Cursor la lisent avant chaque tâche**, en même temps que `AGENTS-COORDINATION.md`. Elle dit vers où va Jarvis, qui fait quoi et dans quel ordre, et ce qui en dépend. Le but : qu'aucun outil ne soit construit sans tenir compte de ceux qui viendront s'y brancher.
 
 Ce fichier ne contient ni secret, ni donnée personnelle, ni nom de réseau : le dépôt est public.
+
+## 0 bis. Décision du 29 novembre 2026 (passe avant le § 0)
+
+**On change la feuille de route** (décision de l'utilisateur) : **un seul chantier à la fois**, toute l'énergie dessus.
+
+1. **Fermer ce qui est presque fini** (agent Corrections, seul à fusionner ce jour-là) : réunir dans `claude/dev` Développeur facile étape 3, les restes de l'atelier et les yeux étape 1 ; corriger ce qui ne demande pas le matériel (branchement de Jarvis vers Claude ancien ; carte graphique réservée pendant les missions, pour que la veille des impressions ne coupe plus le Codeur) ; Live 5.0.82 vérifiée, installateur et essais au retour sur le PC. Rien de publié sans « publie ».
+2. **Le chantier unique : « l'assistant qui sait »** (`docs/specs/assistant-qui-sait.md`, branche `claude/assistant-qui-sait`). Jarvis répond juste et court aux questions de l'utilisateur sur ce qu'il ne connaît pas (électricité et électronique de la voiture, électronique, robotique, machines), en disant d'où il le sait et à quel point il en est sûr. Un Jarvis qui sait = un Jarvis qui **cherche bien** (règles écrites, pas le modèle) et qui **connaît le monde de l'utilisateur** (fiche « mon monde », carnet de réponses vérifiées). **Claude seulement en dernier recours**, sur une carte, avec un plafond. Jarvis Test seulement.
+3. **Gelés jusqu'à nouvel ordre** : yeux au-delà de l'impression (étape 2), surveillance qui agit, Model Development, chef de projet, les mains. La veille des impressions déjà en place continue telle quelle.
+
+Ensuite, dans l'ordre : la veille hebdomadaire des machines et des prix (§ 2.8 du cahier), puis la lecture des pannes de voiture par un boîtier OBD2.
 
 ## 0. Où on en est (26 novembre 2026, à lire en premier)
 
