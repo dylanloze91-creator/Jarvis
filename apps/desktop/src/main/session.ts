@@ -627,10 +627,18 @@ export class ChatSession {
       facile && creationHub?.enabled() && !attachments.length && !briefingText && !notesText && !routineText
         ? detectCreationRequest(input.text)
         : null;
+    // Étape 3 : « où en est mon appli ? », « mes applis », « passe à Claude pour cette étape » :
+    // règles sans modèle, lues dans l'état réel de la création. `null` : la phrase suit son chemin.
+    const suiviReply =
+      facile && creationHub?.enabled() && !creationAsked && !attachments.length && !briefingText && !notesText && !routineText
+        ? await Promise.resolve()
+            .then(() => facile.suivi(input.text, { voice: source === 'voice', speaker: input.place?.kind === 'enceinte' }))
+            .catch(() => null)
+        : null;
     const atelierCallId = randomId();
     let atelierStarted = false;
     const atelierReply =
-      !creationAsked && !briefingText && !notesText && !routineText && this.deps.atelier
+      !creationAsked && !suiviReply && !briefingText && !notesText && !routineText && this.deps.atelier
         ? await this.deps.atelier({
             text: input.text,
             messages: conversation.messages,
@@ -679,9 +687,9 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     const creation = !atelierText && !printerText && !healthIntent ? creationAsked : null;
     const routeGap: { kind: 'illisible' | 'silence' | null } = { kind: null };
-    const routed = !creation && !briefingText && !notesText && !routineText && !atelierText && !printerText && !healthIntent && Boolean(orchestra);
+    const routed = !creation && !suiviReply && !briefingText && !notesText && !routineText && !atelierText && !printerText && !healthIntent && Boolean(orchestra);
     if (routed) clock.startRouting();
-    const route = !creation && !briefingText && !notesText && !routineText && !atelierText && !printerText && !healthIntent && orchestra
+    const route = !creation && !suiviReply && !briefingText && !notesText && !routineText && !atelierText && !printerText && !healthIntent && orchestra
       ? await this.routeTurn(
           settings,
           orchestra,
@@ -736,7 +744,7 @@ export class ChatSession {
       emit(routeEvent);
     }
 
-    if (creation) {
+    if (creation || suiviReply) {
       emit({ type: 'route', team: 'code', label: TEAM_SPECS.code.label, model: 'sans modèle', how: 'mission-directe' });
     }
 
@@ -761,6 +769,17 @@ export class ChatSession {
           creationHub?.unbindMissionMessage();
           emit({ type: 'mission_card', message: card });
           afterSave.push(() => facile.start(conversation.id, card.id, payload, creation));
+        };
+      }
+    } else if (suiviReply) {
+      run = fixedReply(suiviReply.text);
+      const envelope = suiviReply.envelope;
+      if (envelope) {
+        // « Mes applis » : la liste, sous la phrase, avec ses boutons.
+        appendMissionProposal = () => {
+          const card = createMessage('assistant', '', { chatMission: envelope });
+          messages.push(card);
+          emit({ type: 'mission_card', message: card });
         };
       }
     } else if (briefingText) {
@@ -1075,7 +1094,7 @@ export class ChatSession {
       place: input.place,
       route: routeNotee(route, orchestra),
       health: healthIntent,
-      fixedReply: Boolean(briefingText || notesText || routineText || atelierText || printerText || creation),
+      fixedReply: Boolean(briefingText || notesText || routineText || atelierText || printerText || creation || suiviReply),
       directMission: directMissionTake,
       chatProviderId: settings.provider,
       chatModel: resolveChatModel(settings),
