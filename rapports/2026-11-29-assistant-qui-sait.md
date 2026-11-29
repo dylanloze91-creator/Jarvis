@@ -241,3 +241,36 @@ Pour les prix : repose la question huit jours plus tard. Jarvis doit chercher à
 - `providers/anthropic.ts`, la veille des impressions et la réservation de la carte n'ont pas été touchés.
 - Aucun `__golden__` régénéré. `parseSettings({})` ne gagne aucune clé.
 - Les yeux ont leur propre vérification d'extrait (`yeux/regarder.ts`) : elle pourrait un jour reprendre `savoir/verification.ts`. Je n'y ai pas touché (fichiers de l'agent Yeux).
+
+## 7. Rapport de vérification
+
+Contrôles faits dans le nuage (Linux, Node 22), sur la branche après la reprise de `claude/dev`.
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : ÉCHEC dans le nuage, pour une raison étrangère au code : `npm run build` s'arrête à `setup:voice`
+            (téléchargement des fichiers de voix, huggingface.co injoignable d'ici).
+            La compilation elle-même passe : cœur (`tsc`) et bureau (`electron-vite build`), code de sortie 0.
+Types     : OK (0 erreur)
+Style     : OK (0 erreur, 0 avertissement)
+Tests     : OK (4960/4960 réussis : cœur 3809, bureau 1151 ; 10 ignorés, les mêmes qu'avant ce travail,
+            dont les essais .NET, ignorés ici faute de SDK)
+Secrets   : OK (0 trouvé ; la seule « clé » est une chaîne inventée dans un essai)
+Fichiers modifiés : nouveaux dossiers `packages/core/src/savoir/`, `apps/desktop/src/main/savoir/`,
+            `apps/desktop/src/renderer/src/components/savoir/`, `apps/desktop/src/main/savoir-session.test.ts` ;
+            petits ajouts dans `session.ts`, `main/index.ts`, `shared/ipc.ts`, `preload/index.ts`,
+            `phone/server.ts`, `phone/page.ts`, `phone/server.test.ts`, `privacy/service.ts`, `backup/service.ts`,
+            `useChat.ts`, `Messages.tsx`, `SettingsPanel.tsx`, `toolLabels.ts`, `settings.ts`,
+            `settingsMap/fields.ts`, `edition.ts`, `types.ts`, `privacy/know.ts`, `atelier/rechercheCotes.ts`,
+            `index.ts` du cœur ; `CLAUDE.md`, `AGENTS-COORDINATION.md`, ce rapport
+Prêt à fusionner : NON tant que `npm run build` n'a pas tourné en entier sur le PC ; tout le reste est vert
+À corriger : rien de bloquant connu. Pas fait (voir § 2) : PDF déposé dans la discussion, enchaînement
+            « fait trouvé → calcul », code de Jarvis expliqué, détail de la veille affiché tout seul.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+À essayer d'abord, à la voix, dans Jarvis Test (réglage coché, chef d'orchestre activé, ta voiture dans la fiche) :
+
+1. « Jarvis, quel fusible pour la clim de ma voiture ? » Attendu : une réponse courte avec un repère ou un ampérage, puis « Sûr », « Probable » ou « Pas sûr, d'après… ». Jamais une réponse sans source.
+2. « Jarvis, quelle résistance pour une LED rouge de 2 volts à 20 milliampères sous 5 volts ? » Attendu, tout de suite : 150 ohms, avec la formule.
+3. La question 1 une deuxième fois. Attendu, tout de suite : « D'après ton carnet… ».
