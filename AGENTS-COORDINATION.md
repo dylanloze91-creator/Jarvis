@@ -15,6 +15,7 @@ Statuts possibles : `en cours`, `en pause`, `bloqué`, `terminé`.
 
 | Agent | Branche | Tâche | Fichiers concernés | Début | Statut |
 | --- | --- | --- | --- | --- | --- |
+| Claude Code (agent Corrections, `C:\dev\Jarvis-nuit`, PC rallumé) | `claude/dev` (puis `claude/live-5082` pour l'installateur seulement) | Mission du 2 décembre : fusion de `claude/assistant-qui-sait` dans `claude/dev`, contrôles, installateur de Jarvis Test, essais réels de « l'assistant qui sait » dans une copie d'essai (fiche inventée, faux Claude seulement), corrections avec essais, installateur de la Live 5.0.82 par `npm run package:win` (rien de publié, corrections du 29 novembre non ajoutées à la Live). Rapport `rapports/2026-12-02-essais-assistant-qui-sait.md` | `packages/core/src/savoir/`, `apps/desktop/src/main/savoir/`, `apps/desktop/src/main/session.ts` (crochet savoir) | 2026-12-02 | en cours |
 | Claude Code (agent Savoir, dans le nuage, PC éteint) | `claude/assistant-qui-sait` | Le chantier unique de la feuille de route (§ 0 bis, point 2) : « l'assistant qui sait », cahier `docs/specs/assistant-qui-sait.md`, §§ 2.1 à 2.8. Jarvis Test seulement, coupé par défaut. La branche contient `claude/developpeur-facile-etape3` puis `claude/dev` du 29 novembre (conflits dans les deux documents seulement). **Pas de fusion dans `claude/dev`** (l'agent Corrections s'en charge), pas de publication. Ni Ollama, ni carte graphique, ni Jarvis Test : rien n'a été réservé. | — | 2026-11-29 | terminé : cœur `packages/core/src/savoir/`, bureau `apps/desktop/src/main/savoir/`, interface (Réglages → Moi : « Mon monde », « Carnet » ; boutons sous la réponse, fenêtre et téléphone), contrôles verts ; **rien essayé sur le PC** ; pas fait : PDF déposé dans la discussion, enchaînement fait trouvé → calcul, code de Jarvis expliqué ; rapport et liste des essais `rapports/2026-11-29-assistant-qui-sait.md` ; à fusionner dans `claude/dev` par l'agent Corrections, puis essais avec l'utilisateur |
 | Claude Code (agent Corrections, dans le nuage, PC éteint) | `claude/dev` (puis `claude/live-5082`) | § 0 bis point 1 de la feuille de route : fusionner dans `claude/dev` Développeur facile étape 3, les restes de l'atelier et ce qui manque des yeux étape 1 ; corriger le fournisseur Anthropic du chat (modèles, température) et la carte graphique réservée pendant les missions (la veille des impressions attend au lieu de décharger le Codeur) ; contrôles de `claude/live-5082`. Rien de fusionné dans `main`, rien de publié, `claude/assistant-qui-sait` non touchée. Rapport `rapports/2026-11-29-corrections-nuage.md` | — | 2026-11-29 | terminé : trois fusions faites sans perte ; fournisseur Anthropic corrigé et réservation de `gpu.json` pendant les missions (essais) ; `claude/dev` et `claude/live-5082` verts (types, style, tests) ; rien essayé sur le PC, rien publié ; rapport `rapports/2026-11-29-corrections-nuage.md` |
 | Claude Code (copie `C:\dev\Jarvis-nuit`) | `claude/developpeur-facile-etape2` (puis `claude/developpeur-facile` et `claude/dev`) | Jarvis Développeur facile, § 1 du cahier `docs/specs/developpeur-facile-etape3.md` : contrôles officiels sur l'étape 2, fusion des étapes 1 et 2 dans `claude/dev` sans casser l'atelier ni les yeux, essai réel du rapport du 20 novembre dans une copie d'essai de Jarvis Test (données à part), installateur de Jarvis Test, capture de la carte. Live non touchée, rien de publié, Jarvis Test installé non modifié | — | 2026-11-26 | terminé : étapes 1 et 2 fusionnées dans `claude/dev` (Jarvis Test `5.1.0-test.6`), essai réel fait dans une copie d'essai, captures et rapport `rapports/2026-11-27-nuit.md` ; même nuit : modèles libérés après usage et ratés de la Live 5.0.81, aussi sur `claude/live-5082` (5.0.82, non fusionnée, non publiée) |
@@ -120,7 +121,7 @@ Une seule fenêtre de Jarvis Test de développement à la fois pour les essais a
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (agent Corrections, `C:\dev\Jarvis-nuit`) | Essais de « l'assistant qui sait » dans une copie d'essai (données à part, le Jarvis Test installé n'est pas touché) | 2026-12-02 |
 
 ## Ressource GPU / Ollama
 
@@ -128,6 +129,6 @@ Une seule carte (RTX 2060 6 Go) : un seul agent à la fois lance le banc (`npm r
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (agent Corrections, `C:\dev\Jarvis-nuit`) | Essais de « l'assistant qui sait » (modèle local qui lit les pages) ; aussi tenu dans `gpu.json` pendant les essais | 2026-12-02 |
 
 Pour réserver : passer l'état à `occupée`, remplir les colonnes, commiter et pousser **avant** de lancer. Pour libérer : remettre `libre` et `—`, commiter et pousser.
