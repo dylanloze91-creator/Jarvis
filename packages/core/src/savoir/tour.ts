@@ -107,6 +107,8 @@ export interface SortieTour {
   texte: string;
   savoir?: SavoirMessage;
   etat: EtatSavoir;
+  /** La recherche de ce tour, s'il y en a eu une (pour le journal du bureau ; jamais montrée telle quelle). */
+  recherche?: SavoirTrouve;
 }
 
 function idAuHasard(): string {
@@ -230,7 +232,7 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
     etat = { ...etat, dernier: { question, reponse: '', extraits: [], element, quand: maintenant(), trouve: false } };
     const echec = [phraseEchec(trouve), noteMesure].filter(Boolean).join(' ');
     const suite = await renfort({ raison: 'rien-trouve', question, element, extraits: [], raisonnement: false, dAbord: echec }, entree, deps, etat);
-    return suite;
+    return { ...suite, recherche: trouve };
   }
 
   // La réponse courte : rédigée par le modèle à partir des seuls faits, vérifiée, sinon le gabarit.
@@ -251,11 +253,12 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
     texte: ajouterAvantSources(reponse, noteMesure),
     savoir: { entreeId: entreeCarnet.id, confiance: trouve.evaluation.confiance },
     etat,
+    recherche: trouve,
   };
 
   // Claude, seulement sur un désaccord qui touche un sujet dangereux ou une dépense.
   const raison = raisonRenfortSavoir({ issue: trouve.issue, desaccord: Boolean(trouve.evaluation.desaccord), dangereux: Boolean(trouve.dangereux), prix: analyse.prix });
-  if (raison) return await renfort({ raison, question, element, extraits, raisonnement: true, dAbord: sortie.texte, savoir: sortie.savoir }, entree, deps, etat);
+  if (raison) return { ...(await renfort({ raison, question, element, extraits, raisonnement: true, dAbord: sortie.texte, savoir: sortie.savoir }, entree, deps, etat)), recherche: trouve };
   return sortie;
 }
 

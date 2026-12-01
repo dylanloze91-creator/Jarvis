@@ -7,7 +7,7 @@ import { fauxModele, fauxWeb, PAGES_FUSIBLE, type FaussePage } from './fauxWeb.t
 import { lireParRegle, lireReponseLecture, passagesSavoir, verifierProposition, VALEUR_ABSENTE } from './lecture.js';
 import type { ElementMonde } from './monde.js';
 import { analyserQuestion } from './questions.js';
-import { chercherSavoir, PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU, PHRASE_RIEN } from './recherche.js';
+import { chercherSavoir, ECART_HORS_SUJET, ECART_PAS_LE_MODELE, ECART_PDF_SANS_TEXTE, PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU, PHRASE_RIEN } from './recherche.js';
 import { blocSources, composerReponse, gabaritReponse, lireExplication, lireRedaction, phraseEchec, PHRASE_PAS_D_EXPLICATION, verifierRedaction } from './reponse.js';
 import { EXTRAIT_INTROUVABLE } from './verification.js';
 import { stripSourcesFooter } from '../agent/citations.js';
@@ -263,5 +263,63 @@ describe('réponse', () => {
     expect(lireExplication(JSON.stringify({ explication: bonne }), dernier)).toBe(bonne);
     expect(lireExplication(JSON.stringify({ explication: 'Parce que le moteur de la climatisation tire 40 A au démarrage.' }), dernier)).toContain(PHRASE_PAS_D_EXPLICATION);
     expect(lireExplication('', dernier)).toContain('« Fusible F23 : 15 A');
+  });
+});
+
+describe('le journal de la recherche : ce qui a été écarté, et pourquoi', () => {
+  it('note les requêtes, les pages écartées avec leur raison, et les propositions jetées', async () => {
+    const pdfImages: FaussePage = { url: 'https://site-deux.test/notice-scannee.pdf', niveau: 'site', pdf: true, texte: '' };
+    const autreModele: FaussePage = {
+      url: 'https://site-trois.test/fusibles-autre',
+      niveau: 'site',
+      texte: ['Fusibles d’une autre voiture (page inventée)', 'Le fusible de la climatisation est un 30 A.'].join('\n'),
+    };
+    const mur = 'https://site-quatre.test/mur';
+    const pages: FaussePage[] = [P.horsSujet, pdfImages, autreModele, { url: mur, niveau: 'site', texte: 'x' }, P.specialiseUn, P.forum];
+    const web = fauxWeb({
+      pages,
+      modele: fauxModele({
+        [P.specialiseUn.url]: LECTURES[P.specialiseUn.url]!,
+        // Une phrase que la page ne porte pas : jetée, et notée.
+        [P.forum.url]: [{ reponse: 'Un 25 A.', valeur: 25, unite: 'A', extrait: 'Le fusible de la climatisation fait 25 A sur ce modèle.' }],
+      }),
+    });
+    const lire = web.lire;
+    web.lire = async (url, signal, dire) => {
+      if (url === mur) {
+        dire?.('mur anti-robot');
+        return null;
+      }
+      return lire(url, signal);
+    };
+    const r = await chercherSavoir({ question: QUESTION, element: VOITURE }, web);
+    const journal = r.produit!.journal!;
+    expect(journal.requetes.length).toBeGreaterThan(0);
+    expect(journal.requetes[0]).toMatchObject({ resultats: pages.length });
+    const raison = (url: string) => journal.ecartes.find((e) => e.url === url)?.raison;
+    expect(raison(P.horsSujet.url)).toBe(ECART_HORS_SUJET);
+    expect(raison(pdfImages.url)).toBe(ECART_PDF_SANS_TEXTE);
+    expect(raison(autreModele.url)).toBe(ECART_PAS_LE_MODELE);
+    expect(raison(mur)).toBe('mur anti-robot');
+    const lue = journal.lectures.find((l) => l.url === P.specialiseUn.url)!;
+    expect(lue).toMatchObject({ niveau: 'specialise', modele: 'ok', proposes: 1, gardes: 1, rejets: [] });
+    const forum = journal.lectures.find((l) => l.url === P.forum.url)!;
+    expect(forum).toMatchObject({ proposes: 1, gardes: 0, rejets: [EXTRAIT_INTROUVABLE] });
+    // Le journal ne change rien à la réponse.
+    expect(r.produit!.evaluation.retenu?.valeur?.cle).toBe('courant:15');
+  });
+
+  it('un moteur de recherche en panne et un modèle muet sont notés', async () => {
+    const web = fauxWeb({ pages: [P.specialiseDeux] });
+    let n = 0;
+    const chercherFaux = web.chercher;
+    web.chercher = async (requete, signal) => {
+      n += 1;
+      if (n === 1) throw new Error('moteur bloqué');
+      return chercherFaux(requete, signal);
+    };
+    const journal = (await chercherSavoir({ question: QUESTION, element: VOITURE }, web)).produit!.journal!;
+    expect(journal.requetes[0]).toMatchObject({ resultats: 0, erreur: 'moteur bloqué' });
+    expect(journal.lectures[0]).toMatchObject({ url: P.specialiseDeux.url, modele: 'muet', proposes: 0 });
   });
 });

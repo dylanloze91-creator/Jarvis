@@ -111,7 +111,11 @@ describe('carte graphique réservée pendant une mission', () => {
     await reservation.tick();
     // Le module de la veille lit `gpu.json` ; on le charge sans lancer sa boucle, ses dossiers dans
     // un dossier temporaire (il les crée à l'import).
-    const script = join(__dirname, '..', '..', 'scripts', 'observer-impressions.mjs');
+    // Sous Windows, git rend ce script avec des fins de ligne CRLF, et Vitest refuse alors sa première
+    // ligne (« #! ») : « SyntaxError: Invalid or unexpected token » (vu le 2 décembre 2026 sur le PC).
+    // On charge donc le même programme, fins de ligne ramenées à LF, depuis le dossier temporaire.
+    const script = join(root, 'observer-impressions.mjs');
+    writeFileSync(script, readFileSync(join(__dirname, '..', '..', 'scripts', 'observer-impressions.mjs'), 'utf8').replace(/\r\n/g, '\n'));
     const argv = process.argv;
     process.argv = [...argv, '--dossier', join(root, 'impressions'), '--veille', join(root, 'veille'), '--reservation-gpu', file];
     const veille = (await import(pathToFileURL(script).href).finally(() => {

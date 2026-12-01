@@ -11,9 +11,11 @@
  * - `mon-monde.json` : la fiche ;
  * - `carnet-savoir.json` : le carnet de réponses ;
  * - `savoir/documents/` : les documents ajoutés (copie, texte lu, index) ;
- * - `savoir/renfort.json` et `savoir/compteur.json` : dépenses chez Claude et questions du mois.
+ * - `savoir/renfort.json` et `savoir/compteur.json` : dépenses chez Claude et questions du mois ;
+ * - `logs/savoir.jsonl` : le journal des recherches (durée, requêtes, pages écartées et pourquoi,
+ *   propositions jetées, extraits retenus). Jamais la question elle-même.
  */
-import { copyFile, mkdir, readFile, rm, stat } from 'node:fs/promises';
+import { appendFile, copyFile, mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import {
   callClaude,
@@ -79,6 +81,9 @@ export const OUTIL_DOCUMENT = 'savoir_indexer_document';
 
 /** Un document : 40 Mo au plus sur le disque. */
 const DOCUMENT_MAX_OCTETS = 40_000_000;
+/** Le journal des recherches : au-delà, l'ancien est gardé une fois (`.1`) et un nouveau commence. */
+const JOURNAL_MAX_OCTETS = 2_000_000;
+export const JOURNAL_SAVOIR = join('logs', 'savoir.jsonl');
 /** États de discussion gardés en mémoire. */
 const ETATS_MAX = 50;
 
@@ -383,6 +388,43 @@ export class SavoirPC {
   }
 
   /**
+   * Une ligne par tour dans `logs/savoir.jsonl` : ce que la recherche a demandé, écarté (et pourquoi),
+   * lu et retenu. Sert à comprendre un raté sans rejouer la recherche. La question n'y est pas écrite
+   * (les requêtes envoyées aux moteurs, si : elles sont déjà sorties du PC).
+   */
+  private async journaliser(sortie: NonNullable<Awaited<ReturnType<typeof tourSavoir>>>, dureeMs: number, place: string): Promise<void> {
+    const r = sortie.recherche;
+    const ligne: LigneJournalSavoir = {
+      quand: new Date(this.maintenant()).toISOString(),
+      place,
+      dureeMs,
+      genre: r ? 'recherche' : sortie.savoir?.calcul ? 'calcul' : sortie.savoir?.carnet ? 'carnet' : 'autre',
+      ...(r
+        ? {
+            issue: r.issue,
+            confiance: r.evaluation.confiance,
+            requetes: r.journal?.requetes ?? [],
+            ecartes: r.journal?.ecartes ?? [],
+            lectures: r.journal?.lectures ?? [],
+            faits: r.faits.map((f) => ({
+              url: f.source.url,
+              niveau: f.source.niveau,
+              ...(f.valeur ? { valeur: f.valeur.affichage } : {}),
+              extrait: f.extrait.slice(0, 300),
+              ...(f.parRegle ? { parRegle: true } : {}),
+            })),
+          }
+        : {}),
+    };
+    const chemin = this.chemin(JOURNAL_SAVOIR);
+    await mkdir(this.chemin('logs'), { recursive: true });
+    const taille = await stat(chemin).then((s) => s.size, () => 0);
+    if (taille > JOURNAL_MAX_OCTETS) await rename(chemin, `${chemin}.1`).catch(() => undefined);
+    await appendFile(chemin, `${JSON.stringify(ligne)}
+`, 'utf8');
+  }
+
+  /**
    * Un tour de discussion. `null` : la phrase n'est pas pour le savoir (ou le réglage est coupé),
    * elle suit son chemin d'avant.
    */
@@ -393,6 +435,7 @@ export class SavoirPC {
       if (this.deps.getSettings().savoir?.veille?.enabled !== true) return { texte: 'La veille est coupée. Pour l’activer : Réglages → Moi → « Mon monde » → Veille de la semaine.' };
       return { texte: detailVeille(await this.etatVeille()) };
     }
+    const debut = this.maintenant();
     const settings = this.deps.getSettings();
     const cleClaude = (): string => settings.developer.renfort?.apiKey?.trim() ?? '';
     const sortie = await tourSavoir(
@@ -425,11 +468,26 @@ export class SavoirPC {
       },
     );
     if (!sortie) return null;
+    await this.journaliser(sortie, this.maintenant() - debut, input.place).catch(() => undefined);
     this.etats.delete(input.conversationId);
     this.etats.set(input.conversationId, sortie.etat);
     while (this.etats.size > ETATS_MAX) this.etats.delete(this.etats.keys().next().value!);
     return { texte: sortie.texte, ...(sortie.savoir ? { savoir: sortie.savoir } : {}) };
   }
+}
+
+/** Une ligne du journal des recherches (`logs/savoir.jsonl`). */
+export interface LigneJournalSavoir {
+  quand: string;
+  place: string;
+  dureeMs: number;
+  genre: 'recherche' | 'carnet' | 'calcul' | 'autre';
+  issue?: string;
+  confiance?: string;
+  requetes?: { requete: string; resultats: number; erreur?: string }[];
+  ecartes?: { url: string; raison: string }[];
+  lectures?: unknown[];
+  faits?: { url: string; niveau: string; valeur?: string; extrait: string; parRegle?: boolean }[];
 }
 
 /** Ce que la sauvegarde et « Ce que Jarvis sait de moi » doivent connaître du savoir. */

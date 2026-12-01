@@ -76,12 +76,19 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
       const r = await searchWithFallback(searchRegistry, webProviderOrder(searchRegistry, config), config, { query, limit: 6 });
       return r.results.map((x) => x.url);
     },
-    lire: async (url, signal) => {
+    // `dire` (facultatif) : la raison d'un refus, pour le journal de « l'assistant qui sait ».
+    lire: async (url: string, signal?: AbortSignal, dire?: (raison: string) => void) => {
       const fetched = await fetchPublicText(url, { timeoutMs: 12_000, maxRedirects: 5, readLimit: 2_000_000, ...(signal ? { signal } : {}), guard: guardUrl });
-      if (!fetched.ok) return null;
+      if (!fetched.ok) {
+        dire?.(fetched.status ? `le site a refusé (HTTP ${fetched.status})` : fetched.outcome === 'timeout' ? 'le site n’a pas répondu à temps' : 'page non reçue (adresse refusée ou réseau)');
+        return null;
+      }
       const page = extractReadableText(fetched.text, 60_000);
       const a = assessHtml(fetched.text, page.text);
-      if (a.antiBot || a.invalidHtml || a.empty || !page.text) return null;
+      if (a.antiBot || a.invalidHtml || a.empty || !page.text) {
+        dire?.(a.antiBot ? 'mur anti-robot' : a.invalidHtml ? 'ce n’est pas une page lisible (fichier binaire)' : 'page vide (son texte demande JavaScript)');
+        return null;
+      }
       // Le titre en première ligne : il dit souvent de quelle carte parle la page.
       return { texte: page.title ? `${page.title}\n${page.text}` : page.text, liens: liensVersPlans(fetched.text, fetched.url ?? url) };
     },

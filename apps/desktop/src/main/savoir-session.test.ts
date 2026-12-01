@@ -35,7 +35,7 @@ const { SpotifyBridge } = await import('./media/SpotifyBridge.js');
 const { SiteBlockBridge } = await import('./siteblock/SiteBlockBridge.js');
 const { PersonalizationStore } = await import('./personalization.js');
 const { KnowledgeStore } = await import('./knowledge.js');
-const { SavoirPC, FICHIER_CARNET_SAVOIR, FICHIER_MONDE } = await import('./savoir/savoirPC.js');
+const { SavoirPC, FICHIER_CARNET_SAVOIR, FICHIER_MONDE, JOURNAL_SAVOIR } = await import('./savoir/savoirPC.js');
 
 afterAll(() => rmSync(racine, { recursive: true, force: true }));
 
@@ -170,6 +170,19 @@ describe('l’assistant qui sait dans la session', () => {
     const troisieme = (await say(QUESTION)).at(-1)!;
     expect(troisieme.content).not.toContain('D’après ton carnet');
     expect(web.requetes.length).toBeGreaterThan(lancees);
+  });
+
+  it('chaque tour laisse une ligne au journal des recherches, sans la question', async () => {
+    const { say, userData } = setup({ pages: [P.horsSujet, P.specialiseUn, P.specialiseDeux] });
+    await say(QUESTION);
+    await say(QUESTION);
+    const lignes = readFileSync(join(userData, JOURNAL_SAVOIR), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown> & { ecartes?: { url: string; raison: string }[]; faits?: { url: string; extrait: string }[] });
+    expect(lignes.map((l) => l.genre)).toEqual(['recherche', 'carnet']);
+    expect(lignes[0]).toMatchObject({ issue: 'trouve', confiance: 'sur', place: 'fenetre' });
+    expect(lignes[0]!.ecartes).toEqual([{ url: P.horsSujet.url, raison: 'ne parle pas assez de la question' }]);
+    expect(lignes[0]!.faits![0]).toMatchObject({ url: P.specialiseUn.url, extrait: 'Fusible F23 : 15 A, climatisation et ventilation.' });
+    // La question n'est écrite nulle part dans le journal (les requêtes des moteurs, si).
+    expect(JSON.stringify(lignes)).not.toContain(QUESTION);
   });
 
   it('la fiche « mon monde » ajoute le véhicule à la requête ; une plaque est refusée', async () => {

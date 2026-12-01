@@ -34,8 +34,11 @@ export interface DocumentSavoir {
 export interface DepsSavoir {
   /** Résultats d'une recherche : adresses, de la plus pertinente à la moins pertinente. */
   chercher(requete: string, signal?: AbortSignal): Promise<string[]>;
-  /** Texte lisible d'une page publique, ou `null` (refusée, illisible, mur anti-robot). */
-  lire(url: string, signal?: AbortSignal): Promise<string | PageSavoir | null>;
+  /**
+   * Texte lisible d'une page publique, ou `null` (refusée, illisible, mur anti-robot). `dire`, s'il
+   * est donné, reçoit la raison d'un refus en quelques mots (pour le journal de la recherche).
+   */
+  lire(url: string, signal?: AbortSignal, dire?: (raison: string) => void): Promise<string | PageSavoir | null>;
   /** Un PDF : son texte. Même contrat que l'atelier (`lirePlan`) ; seul le genre `pdf` sert ici. */
   lirePlan?(url: string, signal?: AbortSignal): Promise<{ genre: 'dxf' | 'pdf'; texte: string } | null>;
   /** Le modèle local qui propose (consigne système, demande) : sa réponse brute. */
@@ -62,6 +65,41 @@ export type IssueSavoir =
   /** Aucune page n'a pu être lue. */
   | 'pas-de-page';
 
+/** Une page lue : ce que les règles et le modèle en ont tiré. */
+export interface LectureSavoir {
+  url: string;
+  niveau: NiveauSource;
+  /** Faits lus par règle, sans modèle. */
+  parRegle: number;
+  /** Propositions du modèle, et celles qui ont tenu à la vérification. */
+  proposes: number;
+  gardes: number;
+  /** Raisons des propositions jetées. */
+  rejets: string[];
+  /** Le modèle a-t-il répondu ? `muet` : rien de lisible ; `erreur` : pas de réponse (délai, Ollama). */
+  modele: 'ok' | 'muet' | 'erreur' | 'sans-passage';
+  /** Temps passé sur cette page (ms). */
+  ms: number;
+}
+
+/**
+ * Le journal d'une recherche : ce qui a été demandé aux moteurs, ce qui a été écarté et pourquoi,
+ * ce qui a été lu. Il ne change rien à la réponse : il sert à dire honnêtement ce qui s'est passé.
+ */
+export interface JournalRecherche {
+  requetes: { requete: string; resultats: number; erreur?: string }[];
+  /** Pages et PDF écartés avant lecture, avec la raison. */
+  ecartes: { url: string; raison: string }[];
+  lectures: LectureSavoir[];
+}
+
+export const ECART_ILLISIBLE = 'page illisible';
+export const ECART_PDF_NON_LU = 'PDF non téléchargé (refusé, trop gros ou trop lent)';
+export const ECART_PDF_SANS_TEXTE = 'PDF sans texte lisible (fait d’images)';
+export const ECART_HORS_SUJET = 'ne parle pas assez de la question';
+export const ECART_PAS_LE_MODELE = 'ne nomme pas le modèle de la fiche';
+export const ECART_SITE_DEJA_LU = 'déjà deux pages lues sur ce site';
+
 export interface SavoirTrouve {
   question: string;
   analyse: QuestionSavoir;
@@ -73,6 +111,8 @@ export interface SavoirTrouve {
   pages: string[];
   requetes: string[];
   issue: IssueSavoir;
+  /** Ce qui s'est passé pendant la recherche (absent des résultats construits à la main). */
+  journal?: JournalRecherche;
 }
 
 export const SAVOIR_PAGES_MAX = 5;
@@ -108,6 +148,7 @@ export async function chercherSavoir(
   const pages: string[] = [];
   const avertissements: string[] = [];
   let modeleARepondu = false;
+  const journal: JournalRecherche = { requetes: [], ecartes: [], lectures: [] };
 
   const ajouter = (f: FaitSavoir): void => {
     const site = siteSavoir(f.source.url);
@@ -119,21 +160,36 @@ export async function chercherSavoir(
 
   /** Lit un texte (page, PDF, document) : les règles, puis le modèle qui propose, et la vérification. */
   const lireTexte = async (texte: string, source: SourceSavoir): Promise<void> => {
+    const debut = maintenant();
+    const lecture: LectureSavoir = { url: source.url, niveau: source.niveau, parRegle: 0, proposes: 0, gardes: 0, rejets: [], modele: 'sans-passage', ms: 0 };
+    journal.lectures.push(lecture);
     const passages = passagesSavoir(texte, analyse);
     if (!passages) return;
-    for (const f of lireParRegle(passages, analyse, source)) ajouter(f);
+    for (const f of lireParRegle(passages, analyse, source)) {
+      lecture.parRegle += 1;
+      ajouter(f);
+    }
     let reponse = '';
     try {
       reponse = await deps.modele(consigneLectureSavoir(), demandeLectureSavoir(entree.question, contexte, source.url, passages), signal);
     } catch (error) {
+      lecture.modele = 'erreur';
+      lecture.ms = maintenant() - debut;
       avertissements.push(`Le modèle local n’a pas pu lire ${source.titre} : ${error instanceof Error ? error.message : String(error)}.`);
       return;
     }
-    if (/\{[\s\S]*\}/.test(reponse)) modeleARepondu = true;
+    const lisible = /\{[\s\S]*\}/.test(reponse);
+    if (lisible) modeleARepondu = true;
+    lecture.modele = lisible ? 'ok' : 'muet';
     for (const p of lireReponseLecture(reponse)) {
+      lecture.proposes += 1;
       const v = verifierProposition(passages, p, source);
-      if ('fait' in v) ajouter(v.fait);
+      if ('fait' in v) {
+        lecture.gardes += 1;
+        ajouter(v.fait);
+      } else lecture.rejets.push(v.rejet);
     }
+    lecture.ms = maintenant() - debut;
   };
 
   // 1. Les documents de l'utilisateur, avant Internet.
@@ -159,8 +215,11 @@ export async function chercherSavoir(
     r += 1;
     avancement({ etape: 'recherche', message: `Je cherche « ${requete} »…`, part: Math.min(0.9, pages.length / SAVOIR_PAGES_MAX) });
     try {
-      for (const url of (await deps.chercher(requete, signal)).slice(0, 6)) if (!vues.has(url) && !candidats.includes(url)) candidats.push(url);
-    } catch {
+      const trouvees = await deps.chercher(requete, signal);
+      journal.requetes.push({ requete, resultats: trouvees.length });
+      for (const url of trouvees.slice(0, 6)) if (!vues.has(url) && !candidats.includes(url)) candidats.push(url);
+    } catch (error) {
+      journal.requetes.push({ requete, resultats: 0, erreur: error instanceof Error ? error.message.slice(0, 200) : String(error).slice(0, 200) });
       avertissements.push(`La recherche « ${requete} » n’a pas abouti.`);
     }
     // Les meilleurs niveaux d'abord ; à niveau égal, l'ordre du moteur de recherche.
@@ -182,17 +241,35 @@ export async function chercherSavoir(
       }
       const url = candidats.shift()!;
       const site = siteSavoir(url);
-      if (vues.has(url) || (parSite.get(site) ?? 0) >= PAR_SITE) continue;
+      if (vues.has(url)) continue;
+      if ((parSite.get(site) ?? 0) >= PAR_SITE) {
+        journal.ecartes.push({ url, raison: ECART_SITE_DEJA_LU });
+        continue;
+      }
       vues.add(url);
       let texte: string | null = null;
+      let raison = ECART_ILLISIBLE;
       if (EST_PDF.test(url)) {
         const plan = deps.lirePlan ? await deps.lirePlan(url, signal).catch(() => null) : null;
         texte = plan?.genre === 'pdf' && plan.texte.replace(/\s+/g, '').length >= 40 ? plan.texte : null;
+        raison = plan?.genre === 'pdf' ? ECART_PDF_SANS_TEXTE : ECART_PDF_NON_LU;
       } else {
-        const lu = await deps.lire(url, signal).catch(() => null);
+        const lu = await deps
+          .lire(url, signal, (r) => {
+            raison = r;
+          })
+          .catch(() => null);
         texte = lu === null ? null : typeof lu === 'string' ? lu : lu.texte;
       }
-      if (!texte || !pageUtile(texte, analyse, contexte)) continue;
+      if (!texte) {
+        journal.ecartes.push({ url, raison });
+        continue;
+      }
+      if (!pageUtile(texte, analyse, contexte)) {
+        // Sans le modèle de la fiche, la page parlait-elle de la question ? C'est alors le modèle qui manque.
+        journal.ecartes.push({ url, raison: contexte && pageUtile(texte, analyse) ? ECART_PAS_LE_MODELE : ECART_HORS_SUJET });
+        continue;
+      }
       parSite.set(site, (parSite.get(site) ?? 0) + 1);
       pages.push(url);
       pagesWeb += 1;
@@ -210,7 +287,7 @@ export async function chercherSavoir(
   return resultatEtape({
     ok: issue === 'trouve',
     ...(issue === 'trouve' ? {} : { raison: issue === 'rien' ? PHRASE_RIEN : issue === 'pas-lu' ? PHRASE_PAS_LU : PHRASE_PAS_DE_PAGE }),
-    produit: { question: entree.question, analyse, element, faits, evaluation, dangereux, pages, requetes, issue },
+    produit: { question: entree.question, analyse, element, faits, evaluation, dangereux, pages, requetes, issue, journal },
     sources: sourcesDites,
     incertitudes: issue === 'trouve' && evaluation.confiance !== 'sur' ? [evaluation.raison] : [],
     avertissements,
