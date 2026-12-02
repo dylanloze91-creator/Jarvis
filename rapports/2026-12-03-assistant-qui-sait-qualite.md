@@ -94,3 +94,12 @@ Pistes, non faites : un modèle local plus fort pour le juge ; demander deux sou
 ## 9. Sécurité
 
 Aucune donnée de l'utilisateur dans le dépôt, aucune clé. Les questions et la fiche de l'examen sont inventées.
+
+## 10. Suite du soir : « trouve une pièce pour ma voiture » (`5.1.0-test.12`)
+
+Après l'installation de la test.11, la phrase « trouve une pompe à eau pour ma voiture » ne marchait pas, pour deux raisons :
+
+1. C'est un ordre, pas une question : la règle d'entrée ne la prenait pas, et l'équipe Conversation répondait sans Internet ni fiche. **Corrigé** : une pièce demandée pour quelque chose à soi (« trouve / cherche / il me faut … pour mon / ma … ») est remise en question (« Quelle référence de … pour ma voiture ? ») et passe les mêmes règles que les autres questions (`demandeDePiece`, `questions.ts`). Les autres ordres (fichiers, musique, météo) ne changent pas, c'est essayé.
+2. Jarvis Test cherchait encore avec Google sans clé. À la demande de l'utilisateur, la recherche Tavily a été mise dans son Jarvis Test : la clé a été lue dans le coffre de la Live (lecture seule), gardée en mémoire et donnée à Jarvis Test par ses propres réglages, qui l'ont rangée dans son coffre. Elle n'a été ni affichée ni écrite ailleurs.
+
+Essai en vrai dans le Jarvis Test installé (test.12), avec la fiche de l'utilisateur : la phrase part bien à « Savoir · recherche vérifiée » et rend une référence de pièce pour sa voiture, dite « Pas sûr » (une seule source). La référence elle-même n'a pas été vérifiée. Trois recherches Tavily de plus : 193 sur 300.

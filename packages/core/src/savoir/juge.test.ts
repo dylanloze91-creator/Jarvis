@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { fauxWeb, type FaussePage } from './fauxWeb.testkit.js';
 import { aJuger } from './attendu.js';
+import { demandeDePiece, estQuestionSavoir } from './questions.js';
 import { consigneJugeSavoir, demandeJugeSavoir, lireJugeSavoir, PRIX_AUTRE_MODELE, prixDuBonModele, REJET_DU_JUGE, resserrerExtrait, verifierProposition } from './lecture.js';
 import { analyserQuestion } from './questions.js';
 import { chercherSavoir } from './recherche.js';
@@ -162,5 +163,22 @@ describe('une question générale se cherche sans le modèle de la fiche', () =>
     expect(r.produit!.requetes[0]).toBe('vanne EGR voiture à quoi ça sert');
     expect(r.produit!.requetes.join(' ')).not.toContain('Exemple Auto');
     expect(r.produit!.faits).toHaveLength(1);
+  });
+});
+
+describe('une pièce demandée comme un ordre', () => {
+  it('« trouve une pompe à eau pour ma voiture » devient une question de savoir', () => {
+    expect(demandeDePiece('trouve une pompe a eau pour ma voiture')).toBe('Quelle référence de pompe a eau pour ma voiture ?');
+    expect(demandeDePiece('Jarvis, cherche-moi une buse pour mon imprimante 3D.')).toBe('Quelle référence de buse pour mon imprimante 3D ?');
+    expect(demandeDePiece('Il me faut des plaquettes de frein pour ma voiture')).toBe('Quelle référence de plaquettes de frein pour ma voiture ?');
+    for (const q of ['trouve une pompe a eau pour ma voiture', 'cherche une buse pour mon imprimante 3D']) expect(estQuestionSavoir(demandeDePiece(q)!)).toBe(true);
+  });
+
+  it('les autres ordres ne changent pas', () => {
+    for (const q of ['trouve le fichier facture.pdf', 'cherche une chanson pour ma soirée', 'trouve un restaurant pour ce soir', 'cherche sur Internet la météo à Lyon', 'ouvre le bloc-notes']) {
+      const p = demandeDePiece(q);
+      expect(p === null || !estQuestionSavoir(p)).toBe(true);
+    }
+    expect(demandeDePiece('trouve un fichier pour mon dossier de travail') === null || !estQuestionSavoir(demandeDePiece('trouve un fichier pour mon dossier de travail')!)).toBe(true);
   });
 });

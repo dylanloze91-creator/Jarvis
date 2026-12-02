@@ -233,6 +233,21 @@ function nommeLaFiche(t: string, noms: readonly string[]): boolean {
   });
 }
 
+const DEMANDE_DE_PIECE =
+  /^(?:jarvis[, ]+)?(?:s'il te pla[iî]t[, ]+)?(?:(?:trouve|cherche|recherche)(?:[- ]moi)?|il me faut|j'ai besoin d[e'])\s*(?:une?|des|du|la|le|les|l')?\s*(.{2,80}?)\s+pour\s+((?:mon|ma|mes|notre|nos)\s+.{2,80}?)[\s.!?]*$/i;
+
+/**
+ * « Trouve une pompe à eau pour ma voiture », « il me faut une buse pour mon imprimante » : une pièce
+ * demandée pour quelque chose à soi. C'est une question de savoir dite comme un ordre : elle est
+ * remise en question (« Quelle référence de pompe à eau pour ma voiture ? »), puis passe les mêmes
+ * règles que les autres (sujet visé ou nom de la fiche, pas une affaire du PC…). `null` sinon.
+ */
+export function demandeDePiece(texte: string): string | null {
+  const m = DEMANDE_DE_PIECE.exec(texte.trim().replace(/[’`]/g, "'"));
+  if (!m) return null;
+  return `Quelle référence de ${m[1]!.trim()} pour ${m[2]!.trim()} ?`;
+}
+
 /**
  * La phrase est-elle une question de savoir ? Règles seules. Dans le doute : non.
  */

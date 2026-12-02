@@ -18,7 +18,7 @@ import type { ClaudeCaller, RenfortLedger } from '../developer/renfort/renfort.j
 import { calculSavoir, type CalculEnAttente } from './calculs.js';
 import { ajouterAuCarnet, consulterCarnet, normaliserQuestion, type CarnetSavoir, type EntreeCarnet } from './carnet.js';
 import { choisirDansReponse, choisirElement, elementsDeLaFiche, type ElementMonde, type FicheMonde } from './monde.js';
-import { analyserQuestion, estDemandeClaude, estDemandeExplication, estQuestionSavoir, mesuresDites, sujetDangereux } from './questions.js';
+import { analyserQuestion, demandeDePiece, estDemandeClaude, estDemandeExplication, estQuestionSavoir, mesuresDites, sujetDangereux } from './questions.js';
 import { chercherSavoir, type DepsSavoir, type SavoirTrouve } from './recherche.js';
 import {
   capsSavoir,
@@ -184,7 +184,10 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
 
   // 5. Une question de savoir.
   const fiche = await deps.fiche().catch((): FicheMonde => ({ version: 1, vehicules: [], machines: [], materiel: [], projets: [], metier: '', sujets: [] }));
-  if (elementChoisi === undefined && !estQuestionSavoir(texte, { nomsDeLaFiche: elementsDeLaFiche(fiche).map((e) => e.nom), now: new Date(maintenant()) })) return null;
+  // Une pièce demandée comme un ordre (« trouve une pompe à eau pour ma voiture ») : remise en question.
+  const piece = elementChoisi === undefined ? demandeDePiece(texte) : null;
+  if (piece && estQuestionSavoir(piece, { nomsDeLaFiche: elementsDeLaFiche(fiche).map((e) => e.nom), now: new Date(maintenant()) })) question = piece;
+  else if (elementChoisi === undefined && !estQuestionSavoir(texte, { nomsDeLaFiche: elementsDeLaFiche(fiche).map((e) => e.nom), now: new Date(maintenant()) })) return null;
 
   let element: ElementMonde | null;
   if (elementChoisi !== undefined) element = elementChoisi;
