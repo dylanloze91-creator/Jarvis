@@ -123,7 +123,7 @@ Une seule fenêtre de Jarvis Test de développement à la fois pour les essais a
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (agent Corrections) | Qualité du 3 décembre : copie d'essai de Jarvis Test, questions rejouées | 2026-12-03 |
 
 ## Ressource GPU / Ollama
 
@@ -131,6 +131,6 @@ Une seule carte (RTX 2060 6 Go) : un seul agent à la fois lance le banc (`npm r
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (agent Corrections) | Qualité du 3 décembre : copie d'essai de Jarvis Test, questions rejouées | 2026-12-03 |
 
 Pour réserver : passer l'état à `occupée`, remplir les colonnes, commiter et pousser **avant** de lancer. Pour libérer : remettre `libre` et `—`, commiter et pousser.
