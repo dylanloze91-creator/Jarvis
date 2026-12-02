@@ -15,6 +15,7 @@ Statuts possibles : `en cours`, `en pause`, `bloqué`, `terminé`.
 
 | Agent | Branche | Tâche | Fichiers concernés | Début | Statut |
 | --- | --- | --- | --- | --- | --- |
+| Claude Code (agent Yeux, copie `.claude/worktrees/yeux`) | `claude/yeux-banc` | Les yeux, le banc de vision : contrôle de la chaîne sur 10 photos (ce qui part au modèle, description par gemma3:4b et qwen3-vl:4b), banc des deux modèles sur les photos d'examen des impressions, licence et essai local du détecteur d'Obico, rapport `rapports/2026-12-02-yeux-banc.md` (chiffres seulement). Aucun geste sur l'imprimante, rien de publié, rien sur `main`, pas de fusion dans `claude/dev`. | `packages/core/scripts/yeux-banc-impressions.mjs` (à créer), `apps/desktop/scripts/observer-impressions.mjs` (seulement si la chaîne est en faute), rapport du 2 décembre | 2026-12-02 | en cours |
 | Claude Code (agent Corrections, `C:/dev/Jarvis-nuit`) | `claude/dev` | Qualité du 3 décembre : « l'assistant qui sait », qu'une réponse réponde vraiment à la question (grille de correction des 80 questions, sorte de réponse attendue, domaine, « Sûr » plus strict, langue étrangère), essais dans la copie d'essai, rapport `rapports/2026-12-03-assistant-qui-sait-qualite.md`. Jarvis Test seulement, `claude/live-5082` non touchée, rien de publié. | — | 2026-12-03 | terminé |
 | Claude Code (agent Corrections, `C:\dev\Jarvis-nuit`) | `claude/dev` | Suite du 2 décembre, à la demande de l'utilisateur : « Recopier depuis Jarvis Live » recopie aussi les clés (coffre de la Live rouvert, lu seulement), puis les questions de recherche de « l'assistant qui sait » rejouées dans la copie d'essai avec les réglages recopiés. Jarvis Test seulement, Live lue jamais écrite, rien de publié. | — | 2026-12-02 | terminé |
 | Claude Code (agent Corrections, `C:\dev\Jarvis-nuit`, PC rallumé) | `claude/dev` (puis `claude/live-5082` pour l'installateur seulement) | Mission du 2 décembre : fusion de `claude/assistant-qui-sait` dans `claude/dev`, contrôles, installateur de Jarvis Test, essais réels de « l'assistant qui sait » dans une copie d'essai (fiche inventée, faux Claude seulement), corrections avec essais, installateur de la Live 5.0.82 par `npm run package:win` (rien de publié, corrections du 29 novembre non ajoutées à la Live). Rapport `rapports/2026-12-02-essais-assistant-qui-sait.md` Fait : rapport `rapports/2026-12-02-essais-assistant-qui-sait.md` ; installateurs `Jarvis-Test-Setup-5.1.0-test.9.exe` et `Jarvis-Setup-5.0.82.exe` fabriqués, non installés, rien de publié. | — | 2026-12-02 | terminé |
@@ -131,6 +132,6 @@ Une seule carte (RTX 2060 6 Go) : un seul agent à la fois lance le banc (`npm r
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (agent Yeux) | Banc de vision des yeux (gemma3:4b, qwen3-vl:4b, détecteur d'Obico) ; la veille des impressions attend (réservation locale `gpu.json`) | 2026-12-02 |
 
 Pour réserver : passer l'état à `occupée`, remplir les colonnes, commiter et pousser **avant** de lancer. Pour libérer : remettre `libre` et `—`, commiter et pousser.
