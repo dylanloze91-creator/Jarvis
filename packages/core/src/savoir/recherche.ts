@@ -15,7 +15,8 @@
  * que celles de l'atelier (`rechercheCotesPC`) conviennent telles quelles.
  */
 import { resultatEtape, type Avancement, type ResultatEtape } from '../atelier/etape.js';
-import { consigneLectureSavoir, demandeLectureSavoir, lireParRegle, lireReponseLecture, pageUtile, passagesSavoir, verifierProposition } from './lecture.js';
+import { aJuger, attendUneValeur, conformite } from './attendu.js';
+import { consigneJugeSavoir, consigneLectureSavoir, demandeJugeSavoir, demandeLectureSavoir, lireJugeSavoir, REJET_DU_JUGE, lireParRegle, lireReponseLecture, pageDuDomaine, pageNommeLesReferences, pageUtile, passagesSavoir, verifierProposition } from './lecture.js';
 import type { ElementMonde } from './monde.js';
 import { analyserQuestion, requetesSavoir, sujetDangereux, type QuestionSavoir, type SujetDangereux } from './questions.js';
 import { evaluerFaits, niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type Evaluation, type FaitSavoir, type NiveauSource, type SourceSavoir } from './sources.js';
@@ -50,6 +51,12 @@ export interface DepsSavoir {
   documents?(elementId: string | null, question: QuestionSavoir): Promise<DocumentSavoir[]>;
   /** Niveau d'une adresse. Défaut : `niveauSource` (les essais donnent le leur). */
   niveau?(url: string): NiveauSource;
+  /**
+   * Le juge : après les règles, une question oui/non au modèle local sur chaque phrase gardée (« cette
+   * phrase répond-elle à la question ? »), seulement pour les questions de `aJuger`. Absent ou faux :
+   * les règles seules.
+   */
+  juge?: boolean;
   /** Durée totale au plus (ms). Défaut : 2 minutes. */
   delaiMs?: number;
   maintenant?: () => number;
@@ -99,6 +106,8 @@ export const ECART_PDF_SANS_TEXTE = 'PDF sans texte lisible (fait d’images)';
 export const ECART_HORS_SUJET = 'ne parle pas assez de la question';
 export const ECART_PAS_LE_MODELE = 'ne nomme pas le modèle de la fiche';
 export const ECART_SITE_DEJA_LU = 'déjà deux pages lues sur ce site';
+export const ECART_HORS_DOMAINE = 'ne parle pas du domaine de la question';
+export const ECART_PAS_LA_REFERENCE = 'ne nomme pas la référence de la question';
 
 export interface SavoirTrouve {
   question: string;
@@ -142,13 +151,18 @@ export async function chercherSavoir(
   // Les mots de l'élément ne sont pas des mots de la question : ils reviennent par le contexte.
   const analyse = analyserQuestion(entree.question, element ? [element.nom, element.contexte] : []);
   const dangereux = sujetDangereux(entree.question);
-  const contexte = element?.contexte ?? '';
+  // Une question générale ne dépend pas du modèle de la fiche : ni dans la requête, ni pour trier les pages.
+  const contexte = analyse.sorte?.generale ? '' : (element?.contexte ?? '');
   const requetes = requetesSavoir(analyse, contexte);
   const faits: FaitSavoir[] = [];
   const pages: string[] = [];
   const avertissements: string[] = [];
   let modeleARepondu = false;
   const journal: JournalRecherche = { requetes: [], ecartes: [], lectures: [] };
+  // « Sûr » : une source sûre ET une valeur de la sorte attendue (sinon une marche en dessous).
+  const sorte = analyse.sorte;
+  const evaluer = (): Evaluation =>
+    evaluerFaits(faits, { dangereux: Boolean(dangereux), ...(sorte ? { sorteAttendue: (v) => attendUneValeur(sorte) && conformite(v, sorte) === 'ok' } : {}) });
 
   const ajouter = (f: FaitSavoir): void => {
     const site = siteSavoir(f.source.url);
@@ -184,10 +198,20 @@ export async function chercherSavoir(
     for (const p of lireReponseLecture(reponse)) {
       lecture.proposes += 1;
       const v = verifierProposition(passages, p, source, analyse);
-      if ('fait' in v) {
-        lecture.gardes += 1;
-        ajouter(v.fait);
-      } else lecture.rejets.push(v.rejet);
+      if (!('fait' in v)) {
+        lecture.rejets.push(v.rejet);
+        continue;
+      }
+      if (deps.juge && analyse.sorte && aJuger(analyse.sorte)) {
+        // Seul un « non » clair jette ; un modèle muet ou en erreur ne fait rien perdre.
+        const avis = await deps.modele(consigneJugeSavoir(), demandeJugeSavoir(entree.question, contexte, v.fait.extrait), signal).catch(() => '');
+        if (lireJugeSavoir(avis) === false) {
+          lecture.rejets.push(REJET_DU_JUGE);
+          continue;
+        }
+      }
+      lecture.gardes += 1;
+      ajouter(v.fait);
     }
     lecture.ms = maintenant() - debut;
   };
@@ -228,7 +252,7 @@ export async function chercherSavoir(
   let pagesWeb = 0;
   const assez = (): boolean => {
     if (dansDocument()) return true;
-    const e = evaluerFaits(faits, { dangereux: Boolean(dangereux) });
+    const e = evaluer();
     return pagesWeb >= SAVOIR_PAGES_MIN && e.confiance === 'sur';
   };
   if (!dansDocument()) {
@@ -270,6 +294,14 @@ export async function chercherSavoir(
         journal.ecartes.push({ url, raison: contexte && pageUtile(texte, analyse) ? ECART_PAS_LE_MODELE : ECART_HORS_SUJET });
         continue;
       }
+      if (!pageDuDomaine(texte, analyse.domaine)) {
+        journal.ecartes.push({ url, raison: ECART_HORS_DOMAINE });
+        continue;
+      }
+      if (!pageNommeLesReferences(texte, analyse)) {
+        journal.ecartes.push({ url, raison: ECART_PAS_LA_REFERENCE });
+        continue;
+      }
       parSite.set(site, (parSite.get(site) ?? 0) + 1);
       pages.push(url);
       pagesWeb += 1;
@@ -279,7 +311,7 @@ export async function chercherSavoir(
     if (maintenant() >= fin) avertissements.push('Recherche arrêtée au bout du temps prévu.');
   }
 
-  const evaluation = evaluerFaits(faits, { dangereux: Boolean(dangereux) });
+  const evaluation = evaluer();
   const issue: IssueSavoir = faits.length ? 'trouve' : pages.length === 0 ? 'pas-de-page' : modeleARepondu ? 'rien' : 'pas-lu';
   if (dangereux) avertissements.unshift(dangereux.avertissement);
   avancement({ etape: 'fin', message: issue === 'trouve' ? 'J’ai trouvé.' : 'Rien de sûr.', part: 1 });

@@ -1,6 +1,6 @@
 {
   "name": "@jarvis/desktop",
-  "version": "5.1.0-test.10",
+  "version": "5.1.0-test.11",
   "private": true,
   "description": "Application de bureau Jarvis (Electron)",
   "main": "./out/main/index.js",
@@ -22,6 +22,7 @@
     "banc:phrases-atelier": "vitest run --config vitest.banc.config.ts src/main/atelier/phrases-atelier.banc.ts",
     "banc:cotes-web": "vitest run --config vitest.banc.config.ts src/main/atelier/cotes-web.banc.ts",
     "banc:savoir-lecture": "vitest run --config vitest.banc.config.ts src/main/savoir/lecture-vraie.banc.ts",
+    "banc:savoir-examen": "vitest run --config vitest.banc.config.ts src/main/savoir/examen-savoir.banc.ts",
     "banc:rejeu": "vitest run --config vitest.banc.config.ts src/main/vitesse/rejeu-discussion.banc.ts",
     "banc:regarder": "vitest run --config vitest.banc.config.ts src/main/yeux/regarder.banc.ts",
     "banc:examen": "vitest run --config vitest.banc.config.ts src/main/yeux/examen.banc.ts",

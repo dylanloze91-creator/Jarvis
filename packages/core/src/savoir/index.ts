@@ -6,6 +6,7 @@ export * from './verification.js';
 export * from './monde.js';
 export * from './valeurs.js';
 export * from './sources.js';
+export * from './attendu.js';
 export * from './questions.js';
 export * from './lecture.js';
 export * from './recherche.js';

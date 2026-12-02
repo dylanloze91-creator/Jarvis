@@ -441,7 +441,7 @@ export class SavoirPC {
     const sortie = await tourSavoir(
       { texte: input.text, place: input.place, oral: input.voice || input.place === 'enceinte', etat: this.etats.get(input.conversationId) ?? {}, ...(input.signal ? { signal: input.signal } : {}) },
       {
-        recherche: { ...this.deps.recherche, documents: this.lireDocuments, maintenant: () => this.maintenant() },
+        recherche: { ...this.deps.recherche, documents: this.lireDocuments, maintenant: () => this.maintenant(), juge: true },
         fiche: () => this.fiche(),
         carnet: {
           lire: () => this.carnet(),

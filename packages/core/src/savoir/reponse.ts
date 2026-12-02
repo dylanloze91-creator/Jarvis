@@ -15,7 +15,7 @@ import { formatCurrentDateTime } from '../search/dates.js';
 import { PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU, PHRASE_RIEN, type SavoirTrouve } from './recherche.js';
 import { MOT_CONFIANCE, NOM_NIVEAU, siteSavoir, type FaitSavoir, type GroupeFaits, type SourceSavoir } from './sources.js';
 import { memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
-import { aEcritureEtrangere, estNonReponse, lireObjetJson } from './verification.js';
+import { aEcritureEtrangere, estLangueEtrangere, estNonReponse, lireObjetJson } from './verification.js';
 
 /** L'en-tête du bloc des sources : celui de la recherche d'actualité, que la voix retire déjà. */
 const EN_TETE_SOURCES = 'Sources (recherche web du';
@@ -80,6 +80,7 @@ export function verifierRedaction(texte: string, trouve: SavoirTrouve): string |
   if (t.length > 600) return 'réponse trop longue';
   if (/https?:\/\//.test(t)) return 'lien dans la réponse';
   if (aEcritureEtrangere(t)) return 'caractères d’une autre écriture';
+  if (estLangueEtrangere(t)) return 'réponse dans une autre langue que le français';
   if (estNonReponse(t)) return 'la phrase dit que les faits ne répondent pas';
   const dites = valeursDansTexte(t);
   const retenue = trouve.evaluation.retenu?.valeur;
@@ -97,8 +98,11 @@ export function gabaritReponse(trouve: SavoirTrouve): string {
   const complements = e.complements.map((g) => g.valeur.affichage);
   if (f.valeur) {
     const valeurs = [f.valeur.affichage, ...complements].join(', ');
+    // Une phrase en langue étrangère n'est jamais montrée telle quelle (3 décembre 2026).
+    if (estLangueEtrangere(f.extrait)) return `Réponse trouvée : ${valeurs}. La page est en langue étrangère : je ne la cite pas, le lien est dans les sources.`;
     return `Réponse trouvée : ${valeurs}. La page dit : « ${f.extrait.slice(0, 220)} »`;
   }
+  if (estLangueEtrangere(f.extrait)) return `${f.reponse.replace(/[.\s]+$/, '')}. La page est en langue étrangère : je ne la cite pas, le lien est dans les sources.`;
   return `Voici ce que dit la page : « ${f.extrait.slice(0, 280)} »`;
 }
 

@@ -59,7 +59,7 @@ const UNITES: readonly Unite[] = [
   { grandeur: 'energie', base: 'Wh', formes: { wh: 1, kwh: 1000 } },
   { grandeur: 'frequence', base: 'Hz', formes: { hz: 1, khz: 1e3, mhz: 1e6 } },
   { grandeur: 'temperature', base: '°C', formes: { '°c': 1, 'degres c': 1, 'degres celsius': 1, 'degre celsius': 1, celsius: 1 } },
-  { grandeur: 'pression', base: 'bar', formes: { bar: 1, bars: 1, psi: 0.0689476 } },
+  { grandeur: 'pression', base: 'bar', formes: { bar: 1, bars: 1, psi: 0.0689476, kpa: 0.01 } },
   { grandeur: 'prix', base: '€', formes: { '€': 1, eur: 1, euro: 1, euros: 1 } },
   { grandeur: 'masse', base: 'g', formes: { g: 1, gramme: 1, grammes: 1, kg: 1000, kilo: 1000, kilos: 1000 } },
   { grandeur: 'vitesse-rotation', base: 'tr/min', formes: { 'tr/min': 1, rpm: 1, 'tours/min': 1, 'tours par minute': 1 } },
@@ -110,7 +110,7 @@ const ETIQUETTES: Partial<Record<Grandeur, Record<string, string>>> = {
   charge: { '1000': 'Ah' },
   energie: { '1000': 'kWh' },
   frequence: { '1000': 'kHz', '1000000': 'MHz' },
-  pression: { '0.0689476': 'psi' },
+  pression: { '0.0689476': 'psi', '0.01': 'kPa' },
   masse: { '1000': 'kg' },
   capacite: { '0.001': 'nF', '0.000001': 'pF' },
 };

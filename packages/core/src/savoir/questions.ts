@@ -28,6 +28,7 @@ import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
 import { intentionYeux } from '../yeux/phrases.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
+import { attendUneValeur, sorteAttendue, type SorteAttendue } from './attendu.js';
 import type { DomaineSavoir } from './sources.js';
 import { valeursDansTexte, type Grandeur, type ValeurSavoir } from './valeurs.js';
 import { sansAccents } from './verification.js';
@@ -112,6 +113,8 @@ export interface QuestionSavoir {
   attendu: (Grandeur | 'repere')[];
   /** Mots qui portent la question, pour les requêtes et le choix des passages. */
   mots: string[];
+  /** La sorte de réponse attendue (`attendu.ts`). Absente d'une analyse écrite à la main : aucun contrôle de sorte. */
+  sorte?: SorteAttendue;
 }
 
 const ATTENDU: readonly [RegExp, (Grandeur | 'repere')[]][] = [
@@ -148,14 +151,56 @@ const ABREVIATIONS: Record<string, string> = {
   frigo: 'réfrigérateur',
 };
 
+/**
+ * Expressions à garder **entières** : mot à mot, « pont en H » devient « pont » (et la recherche rend
+ * des pages de génie civil), « pas à pas » disparaît. Pliée → comme on l'écrit, la plus longue d'abord.
+ */
+const EXPRESSIONS: readonly [string, string][] = (
+  [
+    ['condensateur de decouplage', 'condensateur de découplage'],
+    ['diode de roue libre', 'diode de roue libre'],
+    ['moteur pas a pas', 'moteur pas à pas'],
+    ['traceur de decoupe', 'traceur de découpe'],
+    ['feux de croisement', 'feux de croisement'],
+    ['plaquettes de frein', 'plaquettes de frein'],
+    ['pompe a carburant', 'pompe à carburant'],
+    ['boite a fusibles', 'boîte à fusibles'],
+    ['calculateur moteur', 'calculateur moteur'],
+    ['niveau logique', 'niveau logique'],
+    ['presse a chaud', 'presse à chaud'],
+    ['imprimante 3d', 'imprimante 3D'],
+    ['charge utile', 'charge utile'],
+    ['tour complet', 'tour complet'],
+    ['roue libre', 'roue libre'],
+    ['pas a pas', 'pas à pas'],
+    ['pont en h', 'pont en H'],
+    ['vanne egr', 'vanne EGR'],
+    ['prise obd', 'prise OBD'],
+  ] as [string, string][]
+).sort((a, b) => b[0].length - a[0].length);
+
+/** Motif d'une expression pliée, tolérant aux accents et aux apostrophes du texte d'origine. */
+function motifExpression(pliee: string): RegExp {
+  const lettres: Record<string, string> = { a: '[aàâä]', e: '[eéèêë]', i: '[iîï]', o: '[oôö]', u: '[uùûü]', c: '[cç]', ' ': '\\s+' };
+  return new RegExp(`(?<![\\p{L}\\p{N}])${[...pliee].map((c) => lettres[c] ?? c).join('')}(?![\\p{L}\\p{N}])`, 'iu');
+}
+
 /** Les mots qui portent la question (accents gardés, pour chercher comme les pages écrivent). */
 export function motsDeLaQuestion(texte: string, aRetirer: readonly string[] = []): string[] {
   const retirer = new Set(aRetirer.flatMap((x) => sansAccents(x).split(/[^a-z0-9]+/)).filter(Boolean));
   const out: string[] = [];
+  for (const [pliee, ecrite] of EXPRESSIONS) {
+    const motif = motifExpression(pliee);
+    if (!motif.test(texte)) continue;
+    texte = texte.replace(motif, ' ');
+    out.push(ecrite);
+  }
   for (const brut of texte.replace(/[’`]/g, "'").split(/[^\p{L}\p{N}.+-]+/u)) {
     const mot = brut.replace(/^[.+-]+|[.+-]+$/g, '');
     const plie = sansAccents(mot);
-    if (!plie || MOTS_VIDES.has(plie) || retirer.has(plie)) continue;
+    // Un sigle écrit en capitales (« V3 SE ») est un repère de modèle, même s'il ressemble à un petit mot.
+    const sigle = /^[A-Z]{2,3}$/.test(mot);
+    if (!plie || (MOTS_VIDES.has(plie) && !sigle) || retirer.has(plie)) continue;
     if (plie.length < 2 && !/\d/.test(plie)) continue;
     const ecrit = ABREVIATIONS[plie] ?? mot;
     if (!out.some((m) => sansAccents(m) === sansAccents(ecrit))) out.push(ecrit);
@@ -170,7 +215,9 @@ export function analyserQuestion(texte: string, aRetirer: readonly string[] = []
   for (const [motif, grandeurs] of ATTENDU) if (motif.test(t)) for (const g of grandeurs) if (!attendu.includes(g)) attendu.push(g);
   const prix = PRIX.test(t);
   if (prix && !attendu.includes('prix')) attendu.push('prix');
-  return { domaine: domaineSavoir(texte), prix, nouveaute: NOUVEAUTE.test(t), panne: PANNE.test(t), attendu, mots: motsDeLaQuestion(texte, aRetirer) };
+  const domaine = domaineSavoir(texte);
+  const mots = motsDeLaQuestion(texte, aRetirer);
+  return { domaine, prix, nouveaute: NOUVEAUTE.test(t), panne: PANNE.test(t), attendu, mots, sorte: sorteAttendue(texte, domaine, mots) };
 }
 
 export interface ContexteQuestion {
@@ -233,7 +280,45 @@ const EN_ANGLAIS: Record<string, string> = {
   entree: 'input', sortie: 'output', masse: 'ground', buse: 'nozzle', plateau: 'bed', prix: 'price', dimensions: 'dimensions',
   poids: 'weight', diametre: 'diameter', pas: 'stepper', amplificateur: 'amplifier', microphone: 'microphone', 'haut-parleur': 'speaker',
   cable: 'wire', fil: 'wire', section: 'gauge', autonomie: 'battery life', portee: 'payload', robot: 'robot', nouveautes: 'new', nouveaute: 'new',
+  'pont en h': 'H-bridge', 'pas a pas': 'stepper', 'moteur pas a pas': 'stepper motor', 'roue libre': 'flyback', 'diode de roue libre': 'flyback diode',
+  'niveau logique': 'logic level', 'charge utile': 'payload', 'condensateur de decouplage': 'decoupling capacitor', 'tour complet': 'continuous rotation',
+  'presse a chaud': 'heat press', 'imprimante 3d': '3D printer', 'traceur de decoupe': 'cutting plotter', encodeur: 'encoder', driver: 'driver',
+  diode: 'diode', servo: 'servo', filament: 'filament', lame: 'blade', laser: 'laser', gravure: 'engraving', disjoncteur: 'circuit breaker',
 };
+
+/** Le mot du domaine ajouté aux requêtes (mots à deux sens : « buse », « pont », « régulateur »). */
+function motDuDomaine(question: QuestionSavoir, anglais: boolean): string {
+  const t = sansAccents(question.mots.join(' '));
+  switch (question.domaine) {
+    case 'voiture':
+      return anglais ? 'car' : 'voiture';
+    case 'electronique':
+      return anglais ? 'electronics' : 'électronique';
+    case 'robotique':
+      return anglais ? 'robotics' : 'robotique';
+    case 'machines':
+      if (/\b(?:traceur|lame|decoupe|cameo|cricut|silhouette|vinyle)/.test(t)) return anglais ? 'cutting plotter' : 'traceur de découpe';
+      if (/\b(?:laser|gravure|graveuse)/.test(t)) return anglais ? 'laser engraver' : 'gravure laser';
+      // « presse à chaud », « sublimation », « DTF » disent déjà leur domaine.
+      if (/\b(?:presse|sublimation|dtf|tee-shirt|textile)/.test(t)) return '';
+      return anglais ? '3D printing' : 'impression 3D';
+    default:
+      return '';
+  }
+}
+
+/** Une référence précise (« MG996R », « ESP32 », « 7805 ») lève déjà le doute : pas besoin du mot du domaine. */
+const REFERENCE = /(?<![a-z0-9])(?:[a-z]+-?\d+[a-z0-9-]*|\d{3,}[a-z0-9-]*)(?![a-z0-9])/;
+
+/** Ajoute le mot du domaine à une requête s'il n'y est pas déjà (ni lui, ni une référence précise). */
+function avecDomaine(requete: string, question: QuestionSavoir, anglais: boolean): string {
+  const mot = motDuDomaine(question, anglais);
+  if (!mot || !requete) return requete;
+  const plie = sansAccents(requete);
+  if (REFERENCE.test(sansAccents(question.mots.join(' ')))) return requete;
+  if (sansAccents(mot).split(' ').every((m) => plie.includes(m))) return requete;
+  return `${requete} ${mot}`;
+}
 
 function enAnglais(mots: readonly string[]): string {
   return mots.map((m) => EN_ANGLAIS[sansAccents(m)] ?? m).join(' ');
@@ -254,27 +339,34 @@ export function requetesSavoir(question: QuestionSavoir, contexte = ''): string[
   let requetes: string[];
   if (question.domaine === 'voiture') {
     const fusible = /\b(?:fusibles?|relais)\b/.test(plie);
+    // Sans voiture de la fiche devant, le mot « voiture » lève le doute (« alternateur », « calculateur »).
+    const v = ctx ? fr : avecDomaine(fr, question, false);
     requetes = [
-      avec(fr, fusible ? 'boîte à fusibles' : question.prix ? 'prix' : ''),
-      avec(fr, fusible || /\b(?:branche|cable|faisceau|connecteur)/.test(plie) ? 'schéma' : 'manuel'),
-      avec(fr, question.panne ? 'forum' : 'notice'),
-      avec(fr),
+      avec(v, fusible ? 'boîte à fusibles' : question.prix ? 'prix' : ''),
+      avec(v, fusible || /\b(?:branche|cable|faisceau|connecteur)/.test(plie) ? 'schéma' : 'manuel'),
+      avec(v, question.panne ? 'forum' : 'notice'),
+      avec(v),
     ];
+    // Une question générale : une explication, pas la notice d'un modèle.
+    if (question.sorte?.generale && !ctx) requetes = [`${v} ${question.sorte.usage ? 'à quoi ça sert' : 'fonctionnement'}`, `${v} explication`, v];
   } else if (question.domaine === 'electronique' || question.domaine === 'robotique') {
     const en = enAnglais(question.mots);
     const brochage = /\b(?:broches?|brochage|pins?|pinout|gpio)\b/.test(plie);
-    requetes = [
-      avec(en, question.prix ? 'price' : 'datasheet'),
-      avec(en, brochage ? 'pinout' : 'specifications'),
-      avec(fr, question.prix ? 'prix' : 'fiche technique'),
-      avec(fr, question.panne ? 'forum' : ''),
-    ];
+    const frD = avecDomaine(fr, question, false);
+    const enD = avecDomaine(en, question, true);
+    // Une valeur se lit dans une fiche technique (souvent en anglais) ; une explication se lit en français d'abord.
+    requetes =
+      !question.sorte || attendUneValeur(question.sorte)
+        ? [avec(enD, question.prix ? 'price' : 'datasheet'), avec(enD, brochage ? 'pinout' : 'specifications'), avec(frD, question.prix ? 'prix' : 'fiche technique'), avec(frD, question.panne ? 'forum' : '')]
+        : [avec(frD), avec(frD, question.panne ? 'forum' : 'explication'), avec(enD, brochage ? 'pinout' : ''), avec(frD, 'tutoriel')];
   } else if (question.domaine === 'machines') {
+    // Avec une machine de la fiche devant, son nom lève déjà le doute.
+    const m = ctx ? fr : avecDomaine(fr, question, false);
     requetes = [
-      avec(fr, question.prix ? 'prix' : ''),
-      avec(fr, question.prix ? 'comparatif' : 'caractéristiques'),
-      avec(enAnglais(question.mots), question.prix ? 'price' : 'specifications'),
-      avec(fr, question.panne ? 'forum' : 'avis'),
+      avec(m, question.prix ? 'prix' : ''),
+      avec(m, question.prix ? 'comparatif' : 'caractéristiques'),
+      avec(ctx ? enAnglais(question.mots) : avecDomaine(enAnglais(question.mots), question, true), question.prix ? 'price' : 'specifications'),
+      avec(m, question.panne ? 'forum' : 'avis'),
     ];
   } else {
     requetes = [avec(fr), avec(fr, 'explication')];

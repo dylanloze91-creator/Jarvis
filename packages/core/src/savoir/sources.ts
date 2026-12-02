@@ -208,6 +208,18 @@ function plafonner(c: Confiance, max: Confiance): Confiance {
   return ORDRE_CONFIANCE.indexOf(c) > ORDRE_CONFIANCE.indexOf(max) ? max : c;
 }
 
+export interface OptionsEvaluation {
+  dangereux?: boolean;
+  /**
+   * La valeur retenue est-elle de la **sorte attendue** par la question (`attendu.ts`) ? Donnée par
+   * la recherche. « Sûr » demande une source sûre **et** une valeur de la sorte attendue ; sinon, une
+   * marche en dessous. Absente : l'évaluation d'avant.
+   */
+  sorteAttendue?: (valeur: ValeurSavoir) => boolean;
+}
+
+export const RAISON_PAS_LA_SORTE = 'la source est sûre, mais je ne peux pas contrôler que cette valeur est bien celle demandée';
+
 /**
  * Évalue les faits vérifiés d'une question : la valeur retenue, la confiance, les désaccords.
  *
@@ -220,7 +232,7 @@ function plafonner(c: Confiance, max: Confiance): Confiance {
  * - désaccord : la valeur de la meilleure source est retenue, et dite avec l'autre ; à niveau égal,
  *   Jarvis n'en croit aucune plus que l'autre : `pas-sur`.
  */
-export function evaluerFaits(faits: FaitSavoir[], options: { dangereux?: boolean } = {}): Evaluation {
+export function evaluerFaits(faits: FaitSavoir[], options: OptionsEvaluation = {}): Evaluation {
   if (faits.length === 0) return { confiance: 'pas-sur', retenu: null, daccord: [], desaccord: null, complements: [], raison: 'aucune source lue' };
   const groupes = grouper(faits);
 
@@ -266,6 +278,10 @@ export function evaluerFaits(faits: FaitSavoir[], options: { dangereux?: boolean
   if (options.dangereux && confiance === 'sur' && !(retenue.niveau === 'document' || retenue.niveau === 'officiel')) {
     confiance = 'probable';
     raison = 'sujet dangereux : il faudrait le manuel ou le site du fabricant pour en être sûr';
+  }
+  if (confiance === 'sur' && options.sorteAttendue && !options.sorteAttendue(retenue.valeur)) {
+    confiance = 'probable';
+    raison = RAISON_PAS_LA_SORTE;
   }
   return { confiance, retenu: meilleur(retenue.faits), daccord: retenue.faits, desaccord, complements, raison };
 }

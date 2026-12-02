@@ -48,6 +48,28 @@ const NON_REPONSE = [
 /** Écritures d'Asie (chinois, japonais, coréen) : un modèle local en glisse parfois dans une phrase française. */
 const ECRITURE_ETRANGERE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
 
+/** Toute écriture qui n'est pas latine (Asie, cyrillique, grec hors symboles d'unités, arabe, hébreu, thaï…). */
+const ECRITURE_NON_LATINE = /[\p{Script=Cyrillic}\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Devanagari}\p{Script=Thai}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+const MOTS_ANGLAIS = new Set(['the', 'of', 'and', 'is', 'are', 'to', 'for', 'with', 'in', 'it', 'can', 'that', 'this', 'by', 'from', 'be', 'at', 'which', 'when', 'will', 'has', 'have', 'your', 'you', 'not', 'up', 'its', 'if', 'was', 'were', 'should', 'must', 'may']);
+const MOTS_FRANCAIS = new Set(['le', 'la', 'les', 'des', 'du', 'de', 'un', 'une', 'est', 'sont', 'et', 'pour', 'avec', 'dans', 'en', 'que', 'qui', 'sur', 'au', 'aux', 'ce', 'cette', 'pas', 'par', 'il', 'elle', 'se', 'ne', 'plus', 'ou', 'votre', 'vous', 'a', 'd', 'l', 'peut', 'doit', 'entre', 'son', 'sa', 'ses']);
+
+/**
+ * Le texte est-il écrit dans une autre langue que le français ? Une autre écriture, ou plus de mots
+ * courants anglais que français (deux au moins). Une ligne de tableau sans mots courants
+ * (« 17 Fusible allume cigare », « Stall torque 9.4 kg·cm ») n'est pas jugée étrangère : elle se lit.
+ * 3 décembre 2026 : une phrase de page en chinois, puis une en anglais, montrées telles quelles.
+ */
+export function estLangueEtrangere(texte: string): boolean {
+  if (ECRITURE_NON_LATINE.test(texte)) return true;
+  let en = 0;
+  let fr = 0;
+  for (const mot of sansAccents(texte).split(/[^a-z]+/)) {
+    if (MOTS_ANGLAIS.has(mot)) en += 1;
+    else if (MOTS_FRANCAIS.has(mot)) fr += 1;
+  }
+  return en >= 2 && en > fr;
+}
+
 /** La phrase dit-elle que la page ne répond pas ? */
 export function estNonReponse(phrase: string): boolean {
   const t = sansAccents(phrase);

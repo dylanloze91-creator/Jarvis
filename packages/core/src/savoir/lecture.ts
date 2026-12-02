@@ -8,10 +8,11 @@
  * Pour les valeurs simples, le travail se fait aussi **sans modèle** (`lireParRegle`) : une ligne
  * qui porte les mots de la question et une seule valeur de la grandeur attendue.
  */
+import { attendUneValeur, conformite, formeDeReponse } from './attendu.js';
 import type { QuestionSavoir } from './questions.js';
-import type { FaitSavoir, SourceSavoir } from './sources.js';
+import type { DomaineSavoir, FaitSavoir, SourceSavoir } from './sources.js';
 import { dimensionDe, lireValeur, memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
-import { aEcritureEtrangere, estNonReponse, lireObjetJson, sansAccents, texteComparable, verifierExtrait } from './verification.js';
+import { aEcritureEtrangere, estLangueEtrangere, estNonReponse, lireObjetJson, sansAccents, texteComparable, verifierExtrait, EXTRAIT_MAL_TAILLE } from './verification.js';
 
 /** Ce que le modèle propose pour une page. */
 export interface PropositionSavoir {
@@ -70,6 +71,50 @@ export function pageUtile(texte: string, question: QuestionSavoir, contexte = ''
   return !modele || plie.includes(modele);
 }
 
+/**
+ * Le vocabulaire d'un domaine, en français et en anglais. Une page qui n'en porte presque rien ne
+ * parle pas de ce domaine, même si elle porte le mot de la question : « buse » (l'oiseau), « pont »
+ * (le génie civil), « régulateur » (de pression). Vu les 2 et 3 décembre 2026.
+ */
+const VOCABULAIRE: Record<DomaineSavoir, RegExp> = {
+  voiture:
+    /\b(?:voitures?|vehicules?|automobiles?|moteur|conducteur|garage|garagiste|fusibles?|tableau de bord|pneus?|diesel|essence|carrosserie|constructeur|capot|habitacle|volant|freins?|batterie|demarr\w+|alternateur|boite de vitesses?|embrayage|injection|turbo|kilometres?|km|controle technique|car|vehicle|engine|dashboard|fuse)\b/g,
+  electronique:
+    /\b(?:volts?|voltage|transistors?|resistances?|resistors?|condensateurs?|capacitors?|diodes?|broches?|pins?|gpio|microcontroleurs?|microcontrollers?|circuits?|datasheet|mosfets?|arduino|esp32|raspberry|ohms?|amperes?|ma|gnd|vcc|i2c|spi|pcb|leds?|electronique|electronics?|tension|courant|current|alimentation|power supply|relais|relay|soudure|composants?)\b/g,
+  robotique:
+    /\b(?:robots?|robotique|robotics|moteurs?|motors?|servos?|servomoteurs?|couple|torque|drivers?|encodeurs?|encoders?|stepper|pas a pas|arduino|pwm|reducteurs?|gearbox|roues?|wheels?|capteurs?|sensors?|actionneurs?|bras|volts?|tension|courant|current|controleur|controller)\b/g,
+  machines:
+    /\b(?:imprimantes?|impression|printers?|printing|filaments?|buses?|nozzles?|extrudeur|extruder|plateau|bed|pla|petg|slicer|couches?|layers?|traceurs?|decoupe|cutting|lames?|blades?|vinyle|vinyl|laser|gravure|engrav\w+|presse|transfert|sublimation|textile|tee-shirts?|t-shirts?|machines?|atelier|firmware|klipper|creality|silhouette|cricut)\b/g,
+};
+
+/** Mots différents du vocabulaire du domaine qu'une page longue doit porter pour en parler. */
+export const MOTS_DU_DOMAINE_MIN = 3;
+
+/** La page parle-t-elle du domaine de la question ? Sans domaine : oui. */
+export function pageDuDomaine(texte: string, domaine: DomaineSavoir | null): boolean {
+  if (!domaine) return true;
+  // Une page courte porte peu de mots : on lui en demande moins.
+  const besoin = texte.length < 800 ? 1 : texte.length < 3000 ? 2 : MOTS_DU_DOMAINE_MIN;
+  const vus = new Set<string>();
+  for (const m of sansAccents(texte.slice(0, 60_000)).matchAll(VOCABULAIRE[domaine])) {
+    vus.add(m[0]);
+    if (vus.size >= besoin) return true;
+  }
+  return false;
+}
+
+/**
+ * La page nomme-t-elle les références précises de la question (« MG996R », « INMP441 », « 7805 ») ?
+ * Une valeur lue sur la fiche d'un autre composant est vraie, et ne répond pas.
+ */
+export function pageNommeLesReferences(texte: string, question: QuestionSavoir): boolean {
+  const serre = (s: string): string => sansAccents(s).replace(/[\s_-]+/g, '');
+  const references = question.mots.map(serre).filter((m) => /^(?:[a-z]+\d+[a-z0-9]*|\d{3,}[a-z0-9]*)$/.test(m) && m !== '3d');
+  if (references.length === 0) return true;
+  const page = serre(texte);
+  return references.every((r) => page.includes(r));
+}
+
 /** La consigne du modèle qui lit (système). */
 export function consigneLectureSavoir(): string {
   return [
@@ -86,6 +131,34 @@ export function consigneLectureSavoir(): string {
 
 export function demandeLectureSavoir(questionDite: string, contexte: string, url: string, passages: string): string {
   return `Question: ${questionDite}${contexte ? `\nAbout: ${contexte}` : ''}\nPage: ${url}\n\nExcerpt:\n"""\n${passages}\n"""`;
+}
+
+/**
+ * Le juge (3 décembre 2026) : une question oui/non au modèle local, sur la phrase **de la page** (pas
+ * sur la phrase du modèle). Il ne sert qu'à jeter : un « non » clair écarte le fait ; tout le reste
+ * (oui, réponse illisible, modèle muet, erreur) le garde.
+ */
+export const REJET_DU_JUGE = 'la phrase ne répond pas à la question (avis du modèle local)';
+
+export function consigneJugeSavoir(): string {
+  return [
+    'You check whether a sentence taken from a web page answers a question.',
+    'Answer "oui" only if the sentence itself gives what is asked: the value, the place, the cause, the explanation, the steps, or a clear yes or no.',
+    'Answer "non" if the sentence talks about something else, about another product or model, or only mentions the subject without answering.',
+    'Answer with JSON only: {"avis":"oui"} or {"avis":"non"}.',
+  ].join('\n');
+}
+
+export function demandeJugeSavoir(questionDite: string, contexte: string, extrait: string): string {
+  return `Question: ${questionDite}${contexte ? `\nAbout: ${contexte}` : ''}\nSentence: """${extrait}"""`;
+}
+
+/** `false` seulement pour un « non » clair. */
+export function lireJugeSavoir(reponse: string): boolean | null {
+  // Le modèle local répond en JSON (« {"avis":"non"} », parfois « {"answer": "non"} ») : le premier oui ou non écrit.
+  const m = /\b(oui|yes|non|no)\b/.exec(sansAccents(reponse).replace(/[^a-z]+/g, ' '));
+  if (!m) return null;
+  return m[1] === 'oui' || m[1] === 'yes';
 }
 
 function texteDe(x: unknown): string {
@@ -136,6 +209,31 @@ export const REPONSE_VIDE = 'le modèle dit que la page ne répond pas';
 export const EXTRAIT_TITRE = 'l’extrait n’est que le titre de la page';
 export const VALEUR_ABSENTE = 'valeur absente de l’extrait';
 export const VALEUR_ILLISIBLE = 'valeur illisible';
+export const VALEUR_AUTRE_SORTE = 'valeur d’une autre sorte que celle demandée';
+export const VALEUR_HORS_ORDRE = 'valeur hors de l’ordre de grandeur plausible';
+export const SANS_VALEUR_ATTENDUE = 'la phrase ne porte pas la valeur demandée';
+export const PRIX_AUTRE_MODELE = 'le prix cité est celui d’un autre modèle';
+
+/**
+ * Un prix : la ligne citée doit nommer les repères de modèle de la question (« V3 », « SE », « S3 »).
+ * Le prix du modèle voisin, sur la même page, est vrai et ne répond pas.
+ */
+export function prixDuBonModele(extrait: string, question: QuestionSavoir): boolean {
+  const jetons = question.mots.join(' ').split(/[\s,;:()]+/).filter(Boolean);
+  const serre = (s: string): string => sansAccents(s).replace(/[\s_-]+/g, '');
+  const page = serre(extrait);
+  for (const j of jetons) {
+    if (/^3d$/i.test(j)) continue;
+    if (/^(?=.*\d)(?=.*[a-z])[a-z0-9-]{2,}$/i.test(j)) {
+      if (!page.includes(serre(j))) return false;
+    } else if (/^[A-Z]{2,3}$/.test(j)) {
+      if (!new RegExp(`(?<![A-Za-z])${j}(?![A-Za-z])`).test(extrait)) return false;
+    }
+  }
+  return true;
+}
+
+export const LANGUE_ETRANGERE = 'phrase en langue étrangère, sans phrase française sûre';
 
 /**
  * Vérifie une proposition contre le texte lu. Rend le fait retenu, ou la raison du rejet.
@@ -147,13 +245,61 @@ export const VALEUR_ILLISIBLE = 'valeur illisible';
  *   ouvre une ligne de tableau (« 30 | Climatisation ») sans y être une mesure. Vu le 2 décembre 2026 :
  *   les pages de fusibles écrivent le numéro seul, et toutes les propositions étaient jetées.
  */
+/**
+ * Un extrait trop long (le modèle a recopié un paragraphe entier) : la phrase de ce paragraphe qui
+ * répond à la question, ou `null`. Pour une valeur : la seule phrase qui porte une seule valeur de
+ * la sorte attendue. Sinon : la phrase de la bonne forme qui porte le plus de mots de la question.
+ */
+export function resserrerExtrait(texteLu: string, extrait: string, question: QuestionSavoir): string | null {
+  const sorte = question.sorte;
+  if (!sorte || verifierExtrait(texteLu, extrait, { min: 10, max: 4000 })) return null;
+  const morceaux = extrait
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((m) => m.trim())
+    .filter((m) => !verifierExtrait(texteLu, m, { min: 10, max: 300 }) && !formeDeReponse(m, sorte));
+  if (attendUneValeur(sorte)) {
+    const bons = morceaux.filter((m) => valeursDansTexte(m).filter((v) => conformite(v, sorte) === 'ok').length === 1);
+    return bons.length === 1 ? bons[0]! : null;
+  }
+  const racines = racinesDe(question.mots);
+  let meilleur: string | null = null;
+  let score = 0;
+  for (const m of morceaux) {
+    const plie = sansAccents(m);
+    const n = racines.filter((r) => plie.includes(r)).length;
+    if (n > score) {
+      score = n;
+      meilleur = m;
+    }
+  }
+  return meilleur;
+}
+
 export function verifierProposition(texteLu: string, p: PropositionSavoir, source: SourceSavoir, question?: QuestionSavoir): { fait: FaitSavoir } | { rejet: string } {
-  const rejet = verifierExtrait(texteLu, p.extrait, { min: 10, max: 300 });
+  let rejet = verifierExtrait(texteLu, p.extrait, { min: 10, max: 300 });
+  if (rejet === EXTRAIT_MAL_TAILLE && question?.sorte) {
+    // Le modèle a recopié tout un paragraphe : on garde la phrase du paragraphe qui répond, s'il y en a une.
+    const resserre = resserrerExtrait(texteLu, p.extrait, question);
+    if (resserre) {
+      p = { ...p, extrait: resserre };
+      rejet = null;
+    }
+  }
   if (rejet) return { rejet };
+  const sorteQ = question?.sorte;
+  const attendValeur = sorteQ ? attendUneValeur(sorteQ) : null;
   const dansExtrait = valeursDansTexte(p.extrait);
   let valeur: ValeurSavoir | undefined;
-  if (p.valeur !== undefined && String(p.valeur).trim() !== '') {
-    const lue = lireValeur(p.valeur, p.unite);
+  let annoncee = p.valeur !== undefined && String(p.valeur).trim() !== '';
+  // Une question qui n'attend pas de valeur (« comment », « à quoi sert », « quelle ampoule ») : ce que
+  // le modèle a mis dans « valeur » (« H7 », « GPIO21 », 4700 Ω) ne fait ni garder ni jeter la phrase.
+  if (annoncee && sorteQ && attendValeur === false && sorteQ.genre !== 'lieu') annoncee = false;
+  // Une valeur attendue mais écrite avec une unité illisible (« 22,99 $ ») : on la cherche dans la phrase
+  // citée. Un nombre nu, sans unité, reste jeté comme avant.
+  const avecUnite = Boolean(String(p.unite ?? '').trim()) || /[^\d.,\s]/.test(String(p.valeur ?? ''));
+  if (annoncee && attendValeur && avecUnite && !lireValeur(p.valeur!, p.unite) && !(question && repereNu(p, dansExtrait, question))) annoncee = false;
+  if (annoncee) {
+    const lue = lireValeur(p.valeur!, p.unite);
     const nu = !lue && question ? repereNu(p, dansExtrait, question) : null;
     if (nu) valeur = nu;
     else if (!lue) {
@@ -177,9 +323,35 @@ export function verifierProposition(texteLu: string, p: PropositionSavoir, sourc
     const glissee = valeursDansTexte(p.reponse).find((v) => !dansExtrait.some((e) => memeValeur(e, v)));
     if (glissee) return { rejet: VALEUR_ABSENTE };
   }
+  // La sorte de réponse attendue par la question (3 décembre 2026) : la phrase est bien dans la page,
+  // reste à savoir si elle répond.
+  const sorte = question?.sorte;
+  if (sorte) {
+    if (attendUneValeur(sorte)) {
+      if (valeur) {
+        const c = conformite(valeur, sorte);
+        if (c !== 'ok') return { rejet: c === 'autre-sorte' ? VALEUR_AUTRE_SORTE : VALEUR_HORS_ORDRE };
+      } else {
+        // Pas de valeur annoncée : la phrase citée doit en porter une de la bonne sorte. Une seule : c'est elle.
+        const bonnes = dansExtrait.filter((v) => conformite(v, sorte) === 'ok');
+        if (bonnes.length === 0) return { rejet: SANS_VALEUR_ATTENDUE };
+        if (bonnes.length === 1) valeur = bonnes[0];
+      }
+    } else if (valeur && (sorte.genre === 'explication' || sorte.genre === 'existence' || (sorte.genre === 'lieu' && valeur.genre !== 'repere'))) {
+      // Une explication, un oui ou non, un endroit : un nombre trouvé au passage n'est pas la réponse.
+      valeur = undefined;
+    }
+    const forme = formeDeReponse(p.extrait, sorte);
+    if (forme) return { rejet: forme };
+    if (sorte.genre === 'prix' && question && !prixDuBonModele(p.extrait, question)) return { rejet: PRIX_AUTRE_MODELE };
+  }
   // Avec une valeur vérifiée : si la phrase du modèle porte un autre nombre que l'extrait n'a pas,
   // elle est remplacée par la valeur seule (le fait tient, sa phrase non).
-  const phraseSure = !aEcritureEtrangere(p.reponse) && !estNonReponse(p.reponse) && !valeursDansTexte(p.reponse).some((v) => !dansExtrait.some((e) => memeValeur(e, v)));
+  const phraseSure =
+    Boolean(p.reponse) && !aEcritureEtrangere(p.reponse) && !estLangueEtrangere(p.reponse) && !estNonReponse(p.reponse) && !valeursDansTexte(p.reponse).some((v) => !dansExtrait.some((e) => memeValeur(e, v)));
+  // Une phrase de page en langue étrangère n'est jamais montrée telle quelle : sans valeur ni phrase
+  // française sûre, il ne reste rien à dire.
+  if (!phraseSure && !valeur && estLangueEtrangere(p.extrait)) return { rejet: LANGUE_ETRANGERE };
   const reponse = (phraseSure && p.reponse) || (valeur ? valeur.affichage : p.extrait.trim());
   return { fait: { reponse, extrait: p.extrait.trim(), source, ...(valeur ? { valeur } : {}) } };
 }
@@ -190,7 +362,11 @@ export function verifierProposition(texteLu: string, p: PropositionSavoir, sourc
  * valeurs possibles sur la ligne : rien, la règle ne choisit pas.
  */
 export function lireParRegle(texteLu: string, question: QuestionSavoir, source: SourceSavoir): FaitSavoir[] {
-  if (question.attendu.length === 0) return [];
+  const sorte = question.sorte;
+  // Une question qui n'attend pas de valeur (un endroit, une explication) : rien à lire par règle.
+  if (sorte && !attendUneValeur(sorte)) return [];
+  const attendus: string[] = sorte ? [...new Set([...question.attendu, ...Object.keys(sorte.grandeurs), ...(sorte.repere ? ['repere'] : [])])] : [...question.attendu];
+  if (attendus.length === 0) return [];
   const racines = racinesDe(question.mots);
   if (racines.length === 0) return [];
   const besoin = Math.min(racines.length, Math.max(2, Math.ceil(racines.length * 0.6)));
@@ -200,9 +376,10 @@ export function lireParRegle(texteLu: string, question: QuestionSavoir, source: 
     if (ligne.length < 10 || ligne.length > 300) continue;
     const plie = sansAccents(ligne);
     if (racines.filter((r) => plie.includes(r)).length < besoin) continue;
-    const valeurs = valeursDansTexte(ligne).filter((v) => question.attendu.includes(dimensionDe(v) as QuestionSavoir['attendu'][number]));
+    if (sorte && formeDeReponse(ligne, sorte)) continue;
+    const valeurs = valeursDansTexte(ligne).filter((v) => attendus.includes(dimensionDe(v)) && (!sorte || conformite(v, sorte) === 'ok'));
     // Une valeur par grandeur attendue, pas plus (« F23 » et « 15 A » ensemble : deux faits).
-    for (const dimension of question.attendu) {
+    for (const dimension of attendus) {
       const de = valeurs.filter((v) => dimensionDe(v) === dimension);
       if (de.length !== 1) continue;
       const v = de[0]!;
@@ -212,7 +389,7 @@ export function lireParRegle(texteLu: string, question: QuestionSavoir, source: 
   }
   // Plusieurs lignes qui donnent des valeurs différentes pour la même grandeur : la page est un
   // tableau, la règle ne sait pas choisir sa ligne. Rien.
-  for (const dimension of question.attendu) {
+  for (const dimension of attendus) {
     const de = faits.filter((f) => f.valeur && dimensionDe(f.valeur) === dimension);
     if (new Set(de.map((f) => f.valeur!.cle)).size > 1) return faits.filter((f) => !de.includes(f));
   }
