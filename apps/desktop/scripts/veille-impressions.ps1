@@ -1,6 +1,15 @@
 ﻿<#
   Veille des impressions (yeux de Jarvis) : installation au démarrage de Windows, statut, pause, arrêt.
-  Observation seulement : la veille ne fait que des GET vers Moonraker, rien n'est envoyé à l'imprimante.
+
+  Par défaut, observation seulement : la veille ne fait que des GET vers Moonraker.
+  « La surveillance qui agit » est COUPÉE par défaut. Elle s'active sur la page /surveillance de la
+  veille (réglage dans surveillance.json, à côté de ce script une fois installé). Activée, la veille
+  peut envoyer à l'imprimante : une pause sur un problème sûr lu dans Klipper, une annulation sans
+  réponse au bout du délai choisi, et une reprise seulement si tu la demandes en deux temps sur la
+  page de décision. Jamais de lancement ni de chauffe. « pause » ci-dessous coupe tout, surveillance
+  comprise.
+  « installer » fabrique aussi surveillance-veille.mjs (les règles du cœur, en un seul fichier) et le
+  copie à côté du script : sans lui, la veille reste en lecture seule.
 
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 installer    # copie, tâche planifiée, lancement
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 statut
@@ -19,6 +28,8 @@ $ErrorActionPreference = 'Stop'
 $Veille = 'C:\dev\jarvis-data\yeux\veille'
 $Tache = 'Jarvis - veille des impressions'
 $Script = Join-Path $Veille 'observer-impressions.mjs'
+$Paquet = Join-Path $Veille 'surveillance-veille.mjs'
+$Surveillance = Join-Path $Veille 'surveillance.json'
 $Lanceur = Join-Path $Veille 'lancer-veille.vbs'
 $Pause = Join-Path $Veille 'pause'
 $FichierPid = Join-Path $Veille 'veille.json'
@@ -45,6 +56,20 @@ switch ($Action) {
   'installer' {
     $source = Join-Path $PSScriptRoot 'observer-impressions.mjs'
     Copy-Item $source $Script -Force
+    # Le paquet de la surveillance qui agit : refabriqué à partir du cœur quand ce script est lancé
+    # depuis le dépôt, puis copié. S'il ne peut pas être fabriqué, la veille reste en lecture seule.
+    $paquetSource = Join-Path $PSScriptRoot 'surveillance-veille.mjs'
+    $fabrique = Join-Path $PSScriptRoot 'build-veille.mjs'
+    if (Test-Path $fabrique) {
+      & node $fabrique
+      if ($LASTEXITCODE -ne 0) { Write-Warning 'Le paquet de la surveillance n''a pas pu être refabriqué.' }
+    }
+    if (Test-Path $paquetSource) {
+      if ((Resolve-Path $paquetSource).Path -ne $Paquet) { Copy-Item $paquetSource $Paquet -Force }
+      Write-Output 'Paquet de la surveillance qui agit : copié (elle reste coupée tant que tu ne l''actives pas sur la page /surveillance).'
+    } else {
+      Write-Warning 'Paquet de la surveillance qui agit absent : la veille reste en lecture seule.'
+    }
     Copy-Item $PSCommandPath (Join-Path $Veille 'veille-impressions.ps1') -Force
     $node = (Get-Command node -ErrorAction Stop).Source
     # Lance node sans fenêtre et rend son code de sortie (la tâche relance la veille si elle plante).
@@ -60,7 +85,7 @@ WScript.Quit code
       -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $Tache -Action $commande -Trigger $declencheur -Settings $reglages -Principal $principal `
-      -Description 'Yeux de Jarvis : observe les impressions (GET seulement vers Moonraker), photo toutes les 10 min, questionnaire à la fin.' -Force | Out-Null
+      -Description 'Yeux de Jarvis : observe les impressions, photo toutes les 10 min, questionnaire à la fin. Surveillance qui agit (pause, annulation) seulement si elle est activée sur la page /surveillance.' -Force | Out-Null
     Stop-Veille
     Start-ScheduledTask -TaskName $Tache
     Start-Sleep -Seconds 3
@@ -73,12 +98,17 @@ WScript.Quit code
     $p = Get-VeilleProcess
     if ($p) { Write-Output "Veille : en marche (pid $($p.ProcessId), depuis $($p.CreationDate))" } else { Write-Output 'Veille : arrêtée' }
     if (Test-Path $Pause) { Write-Output 'Pause : OUI (supprime le fichier pause ou lance « reprendre »)' } else { Write-Output 'Pause : non' }
+    $agit = $false
+    if (Test-Path $Surveillance) { try { $agit = [bool]((Get-Content $Surveillance -Raw -Encoding UTF8 | ConvertFrom-Json).active) } catch { $agit = $false } }
+    if (-not (Test-Path $Paquet)) { Write-Output 'Surveillance qui agit : pas installée (lecture seule)' }
+    elseif ($agit) { Write-Output 'Surveillance qui agit : ACTIVÉE (pause et annulation possibles ; page /surveillance pour la couper)' }
+    else { Write-Output 'Surveillance qui agit : coupée (lecture seule)' }
     $gpu = 'C:\dev\jarvis-data\coordination\gpu.json'
     if (Test-Path $gpu) { Write-Output "Carte graphique : $((Get-Content $gpu -Raw | ConvertFrom-Json).qui)" } else { Write-Output 'Carte graphique : libre (réservation locale)' }
     $journal = 'C:\dev\jarvis-data\yeux\impressions\observateur.log'
     if (Test-Path $journal) { Write-Output '--- dernières lignes du journal ---'; Get-Content $journal -Tail 5 -Encoding UTF8 }
   }
-  'pause' { Set-Content -Path $Pause -Value (Get-Date -Format s); Write-Output 'Veille en pause (elle ne regarde plus l''imprimante ; le questionnaire reste servi).' }
+  'pause' { Set-Content -Path $Pause -Value (Get-Date -Format s); Write-Output 'Veille en pause (elle ne regarde plus l''imprimante et la surveillance qui agit ne fait plus rien ; le questionnaire reste servi).' }
   'reprendre' { Remove-Item $Pause -ErrorAction SilentlyContinue; Write-Output 'Veille reprise.' }
   'arreter' { Stop-Veille; Write-Output 'Elle redémarrera au prochain démarrage de Windows (ou « demarrer »). Pour de bon : « desinstaller ».' }
   'demarrer' { Start-ScheduledTask -TaskName $Tache; Write-Output 'Veille lancée.' }
