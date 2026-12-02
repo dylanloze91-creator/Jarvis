@@ -8,14 +8,53 @@
  * mêmes règles, mêmes raisons de rejet.
  */
 
-/** Texte comparable : minuscules, espaces simples, « × » et « * » en « x », virgule décimale en point. */
+/**
+ * Texte comparable : minuscules, espaces simples, « × » et « * » en « x », virgule décimale en point.
+ * Apostrophes et guillemets courbes ramenés aux droits, césures et espaces invisibles retirés : un
+ * modèle recopie « d'un » quand la page écrit « d’un » (2 décembre 2026, extrait exact jeté). Ce
+ * n'est pas une reformulation : les mots et leur ordre doivent rester ceux de la page.
+ */
 export function texteComparable(s: string): string {
   return s
     .toLowerCase()
+    .replace(/[\u2018\u2019\u02bc\u0060\u00b4]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u00ad\u200b-\u200d\ufeff]/g, '')
     .replace(/[×*]/g, 'x')
     .replace(/(\d),(\d)/g, '$1.$2')
     .replace(/\s+/g, ' ')
+    // Une espace avant une ponctuation (lien retiré de la page : « dipôle . ») ne compte pas.
+    .replace(/ +([.,;:!?)\]])/g, '$1')
+    .replace(/([([]) +/g, '$1')
     .trim();
+}
+
+/**
+ * Une phrase qui dit que la page ne répond pas (« n'est pas mentionné dans l'extrait », « les
+ * informations fournies ne décrivent pas… ») : ce n'est pas une réponse. Vu le 2 décembre 2026 : un
+ * modèle local écrit cette phrase au lieu de rendre une liste vide, et elle partait comme réponse.
+ */
+const NON_REPONSE = [
+  // Seulement des verbes de parole : « le régulateur ne fournit pas assez de courant » reste une réponse.
+  /\b(?:n['’ ]?est|ne sont) pas (?:mentionne|specifie|decrit|traite|precise|explique|aborde)/,
+  /\bne (?:mentionne(?:nt)?|decri(?:t|vent)|precise(?:nt)?|specifie(?:nt)?|traite(?:nt)?|explique(?:nt)?) pas\b/,
+  /\b(?:pas|aucune) d['’ ]?informations?\b/,
+  /\b(?:dans|d['’ ]apres) (?:l['’ ]extrait|cet extrait|ce texte|les faits|le texte fourni|les informations fournies)\b/,
+  /\b(?:not (?:mentioned|specified|described|provided)|does not (?:mention|describe|specify|explain|say))\b/,
+];
+
+/** Écritures d'Asie (chinois, japonais, coréen) : un modèle local en glisse parfois dans une phrase française. */
+const ECRITURE_ETRANGERE = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
+/** La phrase dit-elle que la page ne répond pas ? */
+export function estNonReponse(phrase: string): boolean {
+  const t = sansAccents(phrase);
+  return NON_REPONSE.some((m) => m.test(t));
+}
+
+/** La phrase porte-t-elle des caractères d'une écriture d'Asie ? */
+export function aEcritureEtrangere(phrase: string): boolean {
+  return ECRITURE_ETRANGERE.test(phrase);
 }
 
 /** Raisons de rejet d'un extrait (les mêmes mots que l'atelier depuis le 24 novembre). */

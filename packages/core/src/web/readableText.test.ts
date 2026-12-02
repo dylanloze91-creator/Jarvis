@@ -51,6 +51,11 @@ describe('extractReadableText', () => {
     expect(result.text).toBe('ABC');
   });
 
+  it('décode les apostrophes, guillemets et signes courants écrits en entités', () => {
+    const result = extractReadableText('<p>Il est conseill&eacute; d&rsquo;ajouter 0,2 bar &laquo;en charge&raquo; &ndash; 20&deg;C, 5&euro;</p>');
+    expect(result.text).toBe('Il est conseillé d’ajouter 0,2 bar «en charge» – 20°C, 5€');
+  });
+
   it('gère une page vide sans planter', () => {
     const result = extractReadableText('');
     expect(result.text).toBe('');

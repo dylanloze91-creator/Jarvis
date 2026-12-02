@@ -11,7 +11,7 @@
 import type { QuestionSavoir } from './questions.js';
 import type { FaitSavoir, SourceSavoir } from './sources.js';
 import { dimensionDe, lireValeur, memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
-import { lireObjetJson, sansAccents, verifierExtrait } from './verification.js';
+import { aEcritureEtrangere, estNonReponse, lireObjetJson, sansAccents, texteComparable, verifierExtrait } from './verification.js';
 
 /** Ce que le modèle propose pour une page. */
 export interface PropositionSavoir {
@@ -111,6 +111,29 @@ export function lireReponseLecture(texte: string): PropositionSavoir[] {
   return out.slice(0, 6);
 }
 
+/**
+ * Un numéro de fusible ou de relais donné seul (« 30 », sans unité) par le modèle. Rendu comme repère
+ * seulement si la question en attend un, et si l'extrait l'écrit comme repère ou en tête de ligne
+ * sans qu'il y soit une mesure (« 30 A » reste un courant, jamais un repère).
+ */
+function repereNu(p: PropositionSavoir, dansExtrait: ValeurSavoir[], question: QuestionSavoir): ValeurSavoir | null {
+  if (!question.attendu.includes('repere') || (p.unite ?? '').trim()) return null;
+  const numero = /^\s*(?:n°\s*)?(\d{1,3})\s*$/.exec(String(p.valeur))?.[1];
+  if (!numero) return null;
+  const n = String(Number(numero));
+  const ecrit = dansExtrait.filter((v) => v.genre === 'repere' && v.cle.slice('repere:'.length + 1) === n);
+  if (ecrit.length === 1) return ecrit[0]!;
+  if (ecrit.length > 1) return null;
+  // En tête de ligne d'un tableau : « 30 | Climatisation », « 30. Climatisation », « 30 Climatisation ».
+  const tete = new RegExp(`^\\s*0*${n}[\\s.|:)-]+(?=\\p{L})`, 'u').test(p.extrait);
+  if (!tete || dansExtrait.some((v) => v.genre === 'mesure' && v.nombre === Number(n))) return null;
+  const lettre = question.mots.some((m) => sansAccents(m).startsWith('relais')) ? 'R' : 'F';
+  // Même clé et même écriture que « F30 » lu ailleurs : deux pages qui écrivent « 30 » et « fusible 30 » s'accordent.
+  return { genre: 'repere', cle: `repere:${lettre}${n}`, affichage: `${lettre}${n}` };
+}
+
+export const REPONSE_VIDE = 'le modèle dit que la page ne répond pas';
+export const EXTRAIT_TITRE = 'l’extrait n’est que le titre de la page';
 export const VALEUR_ABSENTE = 'valeur absente de l’extrait';
 export const VALEUR_ILLISIBLE = 'valeur illisible';
 
@@ -118,16 +141,22 @@ export const VALEUR_ILLISIBLE = 'valeur illisible';
  * Vérifie une proposition contre le texte lu. Rend le fait retenu, ou la raison du rejet.
  * - l'extrait doit être dans la page (10 à 300 caractères) ;
  * - une valeur proposée doit se lire (nombre + unité, ou repère) **et être écrite dans l'extrait** ;
- * - sans valeur, la réponse ne doit porter aucun nombre absent de l'extrait.
+ * - sans valeur, la réponse ne doit porter aucun nombre absent de l'extrait ;
+ * - `question` (facultative) : quand elle attend un repère de fusible ou de relais, un numéro donné
+ *   **sans unité** est accepté s'il est écrit comme repère dans l'extrait (« fusible 30 ») ou s'il
+ *   ouvre une ligne de tableau (« 30 | Climatisation ») sans y être une mesure. Vu le 2 décembre 2026 :
+ *   les pages de fusibles écrivent le numéro seul, et toutes les propositions étaient jetées.
  */
-export function verifierProposition(texteLu: string, p: PropositionSavoir, source: SourceSavoir): { fait: FaitSavoir } | { rejet: string } {
+export function verifierProposition(texteLu: string, p: PropositionSavoir, source: SourceSavoir, question?: QuestionSavoir): { fait: FaitSavoir } | { rejet: string } {
   const rejet = verifierExtrait(texteLu, p.extrait, { min: 10, max: 300 });
   if (rejet) return { rejet };
   const dansExtrait = valeursDansTexte(p.extrait);
   let valeur: ValeurSavoir | undefined;
   if (p.valeur !== undefined && String(p.valeur).trim() !== '') {
     const lue = lireValeur(p.valeur, p.unite);
-    if (!lue) {
+    const nu = !lue && question ? repereNu(p, dansExtrait, question) : null;
+    if (nu) valeur = nu;
+    else if (!lue) {
       // Un nom de pièce (« relais de pompe ») : il doit être écrit tel quel dans l'extrait.
       const nom = sansAccents(String(p.valeur)).replace(/\s+/g, ' ').trim();
       if (/\d/.test(nom) || nom.length < 3) return { rejet: VALEUR_ILLISIBLE };
@@ -139,13 +168,18 @@ export function verifierProposition(texteLu: string, p: PropositionSavoir, sourc
       valeur = ecrite;
     }
   } else {
-    // Pas de valeur annoncée : la réponse ne doit pas en glisser une que l'extrait ne porte pas.
+    // Pas de valeur annoncée. Une phrase qui dit « la page ne le dit pas » n'est pas une réponse, et
+    // le titre de la page n'est pas une preuve (2 décembre 2026 : « X au meilleur prix » gardé comme fait).
+    if (estNonReponse(p.reponse)) return { rejet: REPONSE_VIDE };
+    const titre = texteComparable(texteLu.split(/\r?\n/).find((l) => l.trim()) ?? '');
+    if (titre.includes(texteComparable(p.extrait))) return { rejet: EXTRAIT_TITRE };
+    // La réponse ne doit pas glisser une valeur que l'extrait ne porte pas.
     const glissee = valeursDansTexte(p.reponse).find((v) => !dansExtrait.some((e) => memeValeur(e, v)));
     if (glissee) return { rejet: VALEUR_ABSENTE };
   }
   // Avec une valeur vérifiée : si la phrase du modèle porte un autre nombre que l'extrait n'a pas,
   // elle est remplacée par la valeur seule (le fait tient, sa phrase non).
-  const phraseSure = !valeursDansTexte(p.reponse).some((v) => !dansExtrait.some((e) => memeValeur(e, v)));
+  const phraseSure = !aEcritureEtrangere(p.reponse) && !estNonReponse(p.reponse) && !valeursDansTexte(p.reponse).some((v) => !dansExtrait.some((e) => memeValeur(e, v)));
   const reponse = (phraseSure && p.reponse) || (valeur ? valeur.affichage : p.extrait.trim());
   return { fait: { reponse, extrait: p.extrait.trim(), source, ...(valeur ? { valeur } : {}) } };
 }

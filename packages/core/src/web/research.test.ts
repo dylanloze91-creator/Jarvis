@@ -70,6 +70,10 @@ describe('recherche approfondie', () => {
 
   it('repère une page vide, un mur anti-robot et un HTML invalide', () => {
     expect(assessHtml('<html>captcha unusual traffic</html>', '')).toMatchObject({ antiBot: true });
+    // Une vraie page longue dont le code porte « captcha » (une encyclopédie en ligne) n'est pas un mur.
+    const article = 'Un pont en H commande un moteur dans les deux sens. '.repeat(60);
+    expect(assessHtml(`<html><script>var wgCaptcha = 1;</script><p>${article}</p></html>`, article)).toMatchObject({ antiBot: false });
+    expect(assessHtml('<html><p>Access denied. Please complete the captcha.</p></html>', 'Access denied. Please complete the captcha.')).toMatchObject({ antiBot: true });
     expect(assessHtml('<html><p>court</p></html>', 'court')).toMatchObject({ empty: true });
     expect(assessHtml('binaire \u0000 sans balise du tout ici', '')).toMatchObject({ invalidHtml: true });
   });

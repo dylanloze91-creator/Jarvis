@@ -23,6 +23,9 @@ export interface ReadSource {
 const ANTI_BOT =
   /captcha|unusual traffic|cf-browser-verification|vérification anti-robot|attention required|access denied|enable javascript and cookies|bot detection/i;
 
+/** Au-delà de ce texte lisible (caractères), la page est une vraie page, pas un mur. */
+export const ANTI_BOT_MAX_TEXT = 2000;
+
 export function normalizeResearchUrl(raw: string): string {
   try {
     const url = new URL(raw);
@@ -77,7 +80,10 @@ export function selectSources(hits: ResearchHit[], max = 4): ResearchHit[] {
 
 export function assessHtml(raw: string, text: string): PageAssessment {
   const trimmed = raw.trim();
-  const antiBot = ANTI_BOT.test(raw);
+  // Un mur anti-robot est une page presque vide. Une vraie page longue qui porte un de ces mots dans
+  // son code (Wikipédia écrit « captcha » dans ses scripts) n'en est pas un : le 2 décembre 2026, les
+  // 58 pages de Wikipédia rendues par la recherche étaient toutes écartées pour cette raison.
+  const antiBot = text.trim().length < ANTI_BOT_MAX_TEXT && ANTI_BOT.test(raw);
   const hasTag = /<[a-z!/]/i.test(trimmed);
   // eslint-disable-next-line no-control-regex -- des octets de contrôle signalent une réponse binaire, pas du HTML.
   const invalidHtml = trimmed.length > 20 && !hasTag && /[\u0000-\u0008]/.test(trimmed);

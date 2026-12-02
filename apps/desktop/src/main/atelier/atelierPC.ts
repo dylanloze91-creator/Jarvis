@@ -80,7 +80,7 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
     lire: async (url: string, signal?: AbortSignal, dire?: (raison: string) => void) => {
       const fetched = await fetchPublicText(url, { timeoutMs: 12_000, maxRedirects: 5, readLimit: 2_000_000, ...(signal ? { signal } : {}), guard: guardUrl });
       if (!fetched.ok) {
-        dire?.(fetched.status ? `le site a refusé (HTTP ${fetched.status})` : fetched.outcome === 'timeout' ? 'le site n’a pas répondu à temps' : 'page non reçue (adresse refusée ou réseau)');
+        dire?.(fetched.status && fetched.status >= 400 ? `le site a refusé (HTTP ${fetched.status})` : fetched.status ? 'contenu non lisible (pas une page de texte, ou trop gros)' : fetched.outcome === 'timeout' ? 'le site n’a pas répondu à temps' : 'page non reçue (adresse refusée ou réseau)');
         return null;
       }
       const page = extractReadableText(fetched.text, 60_000);

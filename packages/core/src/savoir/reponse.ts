@@ -15,7 +15,7 @@ import { formatCurrentDateTime } from '../search/dates.js';
 import { PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU, PHRASE_RIEN, type SavoirTrouve } from './recherche.js';
 import { MOT_CONFIANCE, NOM_NIVEAU, siteSavoir, type FaitSavoir, type GroupeFaits, type SourceSavoir } from './sources.js';
 import { memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
-import { lireObjetJson } from './verification.js';
+import { aEcritureEtrangere, estNonReponse, lireObjetJson } from './verification.js';
 
 /** L'en-tête du bloc des sources : celui de la recherche d'actualité, que la voix retire déjà. */
 const EN_TETE_SOURCES = 'Sources (recherche web du';
@@ -79,6 +79,8 @@ export function verifierRedaction(texte: string, trouve: SavoirTrouve): string |
   if (t.length < 8) return 'réponse vide';
   if (t.length > 600) return 'réponse trop longue';
   if (/https?:\/\//.test(t)) return 'lien dans la réponse';
+  if (aEcritureEtrangere(t)) return 'caractères d’une autre écriture';
+  if (estNonReponse(t)) return 'la phrase dit que les faits ne répondent pas';
   const dites = valeursDansTexte(t);
   const retenue = trouve.evaluation.retenu?.valeur;
   if (retenue && retenue.genre !== 'nom' && !dites.some((v) => memeValeur(v, retenue))) return 'la valeur retenue n’y est pas';

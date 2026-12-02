@@ -183,7 +183,7 @@ export async function chercherSavoir(
     lecture.modele = lisible ? 'ok' : 'muet';
     for (const p of lireReponseLecture(reponse)) {
       lecture.proposes += 1;
-      const v = verifierProposition(passages, p, source);
+      const v = verifierProposition(passages, p, source, analyse);
       if ('fait' in v) {
         lecture.gardes += 1;
         ajouter(v.fait);

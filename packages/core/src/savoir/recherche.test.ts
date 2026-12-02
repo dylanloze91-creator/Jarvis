@@ -4,12 +4,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fauxModele, fauxWeb, PAGES_FUSIBLE, type FaussePage } from './fauxWeb.testkit.js';
-import { lireParRegle, lireReponseLecture, passagesSavoir, verifierProposition, VALEUR_ABSENTE } from './lecture.js';
+import { lireParRegle, lireReponseLecture, passagesSavoir, verifierProposition, EXTRAIT_TITRE, REPONSE_VIDE, VALEUR_ABSENTE, VALEUR_ILLISIBLE } from './lecture.js';
 import type { ElementMonde } from './monde.js';
 import { analyserQuestion } from './questions.js';
 import { chercherSavoir, ECART_HORS_SUJET, ECART_PAS_LE_MODELE, ECART_PDF_SANS_TEXTE, PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU, PHRASE_RIEN } from './recherche.js';
 import { blocSources, composerReponse, gabaritReponse, lireExplication, lireRedaction, phraseEchec, PHRASE_PAS_D_EXPLICATION, verifierRedaction } from './reponse.js';
-import { EXTRAIT_INTROUVABLE } from './verification.js';
+import { estNonReponse, EXTRAIT_INTROUVABLE } from './verification.js';
 import { stripSourcesFooter } from '../agent/citations.js';
 
 const QUESTION = 'Quel fusible pour la clim de ma voiture ?';
@@ -56,6 +56,43 @@ describe('lecture : le modèle propose, Jarvis vérifie', () => {
 
   it('une phrase qui porte un autre nombre que l’extrait est remplacée par la valeur seule', () => {
     const r = verifierProposition(page, { reponse: 'C’est un 15 A, ou un 25 A selon l’année.', valeur: 15, unite: 'A', extrait: 'Fusible F23 : 15 A, climatisation et ventilation.' }, source);
+    expect('fait' in r && r.fait.reponse).toBe('15 A');
+  });
+
+  it('un numéro de fusible écrit seul : gardé s’il est un repère de l’extrait ou la tête d’une ligne de tableau', () => {
+    // Pages inventées, écrites comme les tableaux de fusibles lus en vrai le 2 décembre 2026.
+    const tableau = ['Tableau des fusibles (page inventée)', '30 | Climatisation, commandes sous volant', '25A 29 Essuie-glace arrière', 'Climatisation : fusible 30', '15 A Climatisation, soufflerie'].join(String.fromCharCode(10));
+    const question = analyserQuestion(QUESTION);
+    const garde = (extrait: string, valeur: number | string, unite?: string) => verifierProposition(tableau, { reponse: 'x', valeur, ...(unite ? { unite } : {}), extrait }, source, question);
+    const tete = garde('30 | Climatisation, commandes sous volant', 30);
+    expect('fait' in tete && tete.fait.valeur).toMatchObject({ genre: 'repere', cle: 'repere:F30', affichage: 'F30' });
+    const ecrit = garde('Climatisation : fusible 30', '30');
+    expect('fait' in ecrit && ecrit.fait.valeur?.cle).toBe('repere:F30');
+    // Un courant reste un courant : « 15 » en tête de « 15 A … » n'est jamais le repère F15.
+    expect(garde('15 A Climatisation, soufflerie', 15)).toEqual({ rejet: VALEUR_ILLISIBLE });
+    // Le numéro n'ouvre pas la ligne : jeté.
+    expect(garde('25A 29 Essuie-glace arrière', 29)).toEqual({ rejet: VALEUR_ILLISIBLE });
+    // Une unité inventée par le modèle (« 30 A » que la page n'écrit pas) : jetée, comme avant.
+    expect(garde('30 | Climatisation, commandes sous volant', 30, 'A')).toEqual({ rejet: VALEUR_ABSENTE });
+    // Sans la question (l'atelier, les anciens appels), ou si elle n'attend pas de repère : comme avant.
+    expect(verifierProposition(tableau, { reponse: 'x', valeur: 30, extrait: '30 | Climatisation, commandes sous volant' }, source)).toEqual({ rejet: VALEUR_ILLISIBLE });
+    expect(verifierProposition(tableau, { reponse: 'x', valeur: 30, extrait: '30 | Climatisation, commandes sous volant' }, source, analyserQuestion('Quelle pression pour les pneus ?'))).toEqual({ rejet: VALEUR_ILLISIBLE });
+  });
+
+  it('« la page ne le dit pas » n’est pas une réponse, et le titre de la page n’est pas une preuve', () => {
+    // Phrases et pages inventées, sur le modèle de ce qu'un modèle local a écrit le 2 décembre 2026.
+    const texte = ['Pièce Exemple au meilleur prix (page inventée)', 'La pièce se trouve sous le capot, côté gauche du moteur.'].join(String.fromCharCode(10));
+    const sans = (reponse: string, extrait: string) => verifierProposition(texte, { reponse, extrait }, source);
+    expect(sans('Le rôle de la pièce n’est pas décrit dans l’extrait.', 'La pièce se trouve sous le capot, côté gauche du moteur.')).toEqual({ rejet: REPONSE_VIDE });
+    expect(sans('La pièce sert au moteur.', 'Pièce Exemple au meilleur prix (page inventée)')).toEqual({ rejet: EXTRAIT_TITRE });
+    expect('fait' in sans('Elle est sous le capot, à gauche.', 'La pièce se trouve sous le capot, côté gauche du moteur.')).toBe(true);
+    for (const phrase of ['L’extrait ne mentionne pas la cause.', 'Il n’y a pas d’informations sur ce point dans ce texte.', 'Ce n’est pas traité dans les faits fournis.', 'The page does not mention it.']) expect(estNonReponse(phrase)).toBe(true);
+    // De vraies réponses négatives restent des réponses.
+    for (const phrase of ['Le régulateur ne fournit pas assez de courant.', 'Un moteur pas à pas ne permet pas de connaître sa position.', 'Le câble n’est pas fourni.']) expect(estNonReponse(phrase)).toBe(false);
+  });
+
+  it('une phrase du modèle avec des caractères d’une autre écriture est remplacée par la valeur seule', () => {
+    const r = verifierProposition(page, { reponse: 'Le fusible 是 15 A.', valeur: 15, unite: 'A', extrait: 'Fusible F23 : 15 A, climatisation et ventilation.' }, source);
     expect('fait' in r && r.fait.reponse).toBe('15 A');
   });
 
@@ -257,6 +294,13 @@ describe('réponse', () => {
     expect(bloc).not.toContain('document:Manuel');
   });
 
+  it('la rédaction : une phrase qui dit que les faits ne répondent pas, ou d’une autre écriture, laisse la place au gabarit', async () => {
+    const { trouve } = await chercher([P.specialiseUn, P.specialiseDeux], fauxModele(LECTURES));
+    expect(verifierRedaction('La question n’est pas traitée dans les faits fournis.', trouve)).toBe('la phrase dit que les faits ne répondent pas');
+    expect(verifierRedaction('C’est le fusible F23, de 15 A, près du 集成电路.', trouve)).toBe('caractères d’une autre écriture');
+    expect(verifierRedaction('C’est le fusible F23, de 15 A.', trouve)).toBeNull();
+  });
+
   it('« Pourquoi ? » : l’explication du modèle si elle reste dans les extraits, sinon la phrase fixe', () => {
     const dernier = { question: QUESTION, reponse: 'C’est le F23, de 15 A.', extraits: ['Fusible F23 : 15 A, climatisation et ventilation.'] };
     const bonne = 'Un fusible, c’est comme un disjoncteur à usage unique : au-delà de 15 A, il fond et coupe le courant.';
@@ -321,5 +365,17 @@ describe('le journal de la recherche : ce qui a été écarté, et pourquoi', ()
     const journal = (await chercherSavoir({ question: QUESTION, element: VOITURE }, web)).produit!.journal!;
     expect(journal.requetes[0]).toMatchObject({ resultats: 0, erreur: 'moteur bloqué' });
     expect(journal.lectures[0]).toMatchObject({ url: P.specialiseDeux.url, modele: 'muet', proposes: 0 });
+  });
+});
+
+describe('l’extrait recopié par le modèle', () => {
+  it('une apostrophe droite pour une courbe ne fait pas jeter un extrait exact ; un mot changé, si', () => {
+    const source = { url: 'https://site-un.test/pont', titre: 'Page inventée', niveau: 'site' as const };
+    const texte = ['Montage (page inventée)', 'Le montage sert à inverser le sens d’un moteur à l’aide de quatre interrupteurs.'].join(String.fromCharCode(10));
+    const droit = "Le montage sert à inverser le sens d'un moteur à l'aide de quatre interrupteurs.";
+    expect('fait' in verifierProposition(texte, { reponse: 'Il inverse le sens du moteur.', extrait: droit }, source)).toBe(true);
+    // Une espace avant le point (un lien retiré de la page) ne compte pas non plus.
+    expect('fait' in verifierProposition(texte.replace('interrupteurs.', 'interrupteurs .'), { reponse: 'Il inverse le sens du moteur.', extrait: droit }, source)).toBe(true);
+    expect(verifierProposition(texte, { reponse: 'Il inverse le sens du moteur.', extrait: droit.replace('inverser', 'changer') }, source)).toEqual({ rejet: EXTRAIT_INTROUVABLE });
   });
 });
