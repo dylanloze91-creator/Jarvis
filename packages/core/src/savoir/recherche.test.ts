@@ -86,7 +86,7 @@ describe('lecture : le modèle propose, Jarvis vérifie', () => {
     expect(sans('Le rôle de la pièce n’est pas décrit dans l’extrait.', 'La pièce se trouve sous le capot, côté gauche du moteur.')).toEqual({ rejet: REPONSE_VIDE });
     expect(sans('La pièce sert au moteur.', 'Pièce Exemple au meilleur prix (page inventée)')).toEqual({ rejet: EXTRAIT_TITRE });
     expect('fait' in sans('Elle est sous le capot, à gauche.', 'La pièce se trouve sous le capot, côté gauche du moteur.')).toBe(true);
-    for (const phrase of ['L’extrait ne mentionne pas la cause.', 'Il n’y a pas d’informations sur ce point dans ce texte.', 'Ce n’est pas traité dans les faits fournis.', 'The page does not mention it.']) expect(estNonReponse(phrase)).toBe(true);
+    for (const phrase of ['L’extrait ne mentionne pas la cause.', 'Il n’y a pas d’informations sur ce point dans ce texte.', 'Ce n’est pas traité dans les faits fournis.', 'The page does not mention it.', 'Les faits fournis ne concernent pas ce sujet.', 'La page ne parle pas de ça.', 'Les faits fournis ne contiennent aucune information sur ce montage.']) expect(estNonReponse(phrase)).toBe(true);
     // De vraies réponses négatives restent des réponses.
     for (const phrase of ['Le régulateur ne fournit pas assez de courant.', 'Un moteur pas à pas ne permet pas de connaître sa position.', 'Le câble n’est pas fourni.']) expect(estNonReponse(phrase)).toBe(false);
   });

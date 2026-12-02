@@ -38,6 +38,8 @@ const NON_REPONSE = [
   // Seulement des verbes de parole : « le régulateur ne fournit pas assez de courant » reste une réponse.
   /\b(?:n['’ ]?est|ne sont) pas (?:mentionne|specifie|decrit|traite|precise|explique|aborde)/,
   /\bne (?:mentionne(?:nt)?|decri(?:t|vent)|precise(?:nt)?|specifie(?:nt)?|traite(?:nt)?|explique(?:nt)?) pas\b/,
+  // « Les faits fournis ne concernent pas… », « la page ne parle pas de… ».
+  /\b(?:les faits|les informations|les extraits|l['’ ]extrait|le texte|la page)\b[^.]{0,40}\bn[e'’ ][^.]{0,30}\b(?:pas|aucune?)\b/,
   /\b(?:pas|aucune) d['’ ]?informations?\b/,
   /\b(?:dans|d['’ ]apres) (?:l['’ ]extrait|cet extrait|ce texte|les faits|le texte fourni|les informations fournies)\b/,
   /\b(?:not (?:mentioned|specified|described|provided)|does not (?:mention|describe|specify|explain|say))\b/,
