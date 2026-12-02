@@ -9,7 +9,8 @@ Jarvis Test seulement. La Live n'est pas touchée, rien n'est publié, rien n'es
 - **Les calculs, le carnet et « ce qui ne doit pas changer » marchent.**
 - **La recherche sur Internet n'est pas prête à te servir telle quelle** : les moteurs gratuits se sont bloqués en cours de route, et quand ils répondaient, une réponse sur 80 était « Sûr ».
 - Sept défauts de Jarvis trouvés et corrigés, chacun avec son essai. Les moteurs étant restés bloqués, **la plupart des corrections n'ont pas pu être revues en conditions réelles avec une recherche** : elles sont vérifiées par leurs essais et, pour trois d'entre elles, sur de vraies pages lues sans moteur.
-- Installateurs fabriqués, non installés : `Jarvis-Test-Setup-5.1.0-test.9.exe` et `Jarvis-Setup-5.0.82.exe`.
+- Installateurs fabriqués, non installés : `Jarvis-Test-Setup-5.1.0-test.10.exe` et `Jarvis-Setup-5.0.82.exe`.
+- **Suite du même jour (§ 11)** : « Recopier depuis Jarvis Live » recopie maintenant aussi tes clés, et les 80 questions de recherche ont été rejouées avec les réglages recopiés de la Live (recherche Tavily). Les moteurs ne bloquent plus : 69 réponses sur 80 au lieu de 37. Mais à la lecture, seulement 29 répondent vraiment bien, et 2 des 3 « Sûr » sont à côté de la question.
 
 ## 2. Ce qui a été fait, dans l'ordre
 
@@ -88,7 +89,7 @@ Niveau des 86 extraits retenus : 70 « site » (peu sûr), 11 officiel, 4 spéci
 
 Sur 282 requêtes de la première passe, **142 n'ont rendu aucun résultat**. Les 30 premières questions ont eu des résultats ; ensuite presque plus rien. À la seconde passe, 37 requêtes sur 50 sont revenues vides. Je n'ai rien contourné et je n'ai pas utilisé de clé.
 
-Conséquence : avec les moteurs gratuits, « l'assistant qui sait » tient une trentaine de questions, puis répond « je n'ai rien pu lire sur Internet ». Cette phrase est juste. Avec ta clé Tavily dans les réglages de Jarvis Test, ce blocage devrait disparaître ; je ne l'ai pas essayé.
+Conséquence : avec les moteurs gratuits, « l'assistant qui sait » tient une trentaine de questions, puis répond « je n'ai rien pu lire sur Internet ». Cette phrase est juste. Avec ta clé Tavily dans les réglages de Jarvis Test, ce blocage devrait disparaître. Essayé ensuite : voir § 11, il disparaît.
 
 ## 5. Ce qui rate
 
@@ -131,15 +132,15 @@ Outil ajouté pour comprendre un raté sans solliciter les moteurs : `npm run ba
 - **Le faux Claude dans la copie d'essai** : l'application empaquetée n'a pas de prise pour un faux Claude. La carte « Demander à Claude ? », le refus depuis l'enceinte et l'absence dans l'apprentissage sont couverts par les essais automatiques (verts), pas à la main.
 - **La question « laquelle ? » avec deux voitures dans la fiche** : non faite, les moteurs étaient bloqués.
 - **La voix et l'enceinte** : rien, tout a été fait à l'écrit.
-- **La recherche avec une clé Tavily.**
+- La recherche avec une clé Tavily n'était pas essayée à ce moment-là : elle l'a été ensuite (§ 11).
 
 ## 9. Ce que tu dois essayer toi-même
 
 ### Dans Jarvis Test
 
-Installateur : `C:\dev\Jarvis-nuit\apps\desktop\release-test\Jarvis-Test-Setup-5.1.0-test.9.exe`.
+Installateur : `C:\dev\Jarvis-nuit\apps\desktop\release-test\Jarvis-Test-Setup-5.1.0-test.10.exe`.
 
-1. Mets ta clé Tavily dans les réglages de recherche, active le chef d'orchestre et « L'assistant qui sait », remplis ta fiche.
+1. Réglages → Application → « Recopier depuis Jarvis Live » : tes réglages et tes clés (dont Tavily) arrivent, Jarvis Test redémarre. Spotify et Google restent à reconnecter. Puis active « L'assistant qui sait » et remplis ta fiche.
 2. Pose **tes vraies questions** : une par domaine (ta voiture, ton imprimante, ton électronique). Regarde la pastille, le mot Sûr / Probable / Pas sûr, et ouvre la page citée pour voir si la valeur y est.
 3. Pose une question dont tu connais la réponse : c'est le meilleur contrôle.
 4. Repose la même question : le carnet doit répondre tout de suite. Dis « c'était faux » sur une mauvaise réponse et repose-la.
@@ -163,8 +164,83 @@ Installateur : `C:\dev\Jarvis-live-5082\apps\desktop\release\Jarvis-Setup-5.0.82
 ## 10. Ce qui reste
 
 - Les mots à deux sens et les valeurs « vraies mais à côté » (§ 5, points 3 et 4).
-- Rejouer les 80 questions de recherche avec une clé, pour avoir de vrais chiffres après corrections.
+- Les 80 questions de recherche ont été rejouées avec une clé (§ 11) : ce qui reste à corriger y est listé.
 - Deux messages d'erreur sans gravité pendant la suite d'essais sous Windows (renommage d'un fichier temporaire sous charge) : aucun essai n'échoue.
+
+## 11. Suite du 2 décembre : recopier depuis la Live, puis les 80 questions avec la clé
+
+### « Recopier depuis Jarvis Live » recopie aussi les clés
+
+**Le défaut.** Le bouton existait, mais le coffre des clés n'arrivait jamais : son journal disait « illisible ». Chaque Jarvis (Live, Test) ferme son coffre avec sa propre clé de chiffrement, rangée dans son dossier et protégée par ta session Windows. Jarvis Test ne pouvait donc pas ouvrir le coffre de la Live.
+
+**La correction** (`apps/desktop/src/main/liveVault.ts`, `liveCopy.ts`, `packages/core/src/editionCopy.ts`). Quand le coffre de la Live ne s'ouvre pas avec la clé de Test, Jarvis Test demande à Windows d'ouvrir la clé de la Live (même session Windows, sans mot de passe), ouvre le coffre en mémoire, et le referme avec sa propre clé. Rien n'est écrit en clair, ni sur le disque ni dans un journal. Le dossier de la Live est lu, jamais écrit. Si Windows refuse, on retombe sur la phrase d'avant (« entre tes clés à nouveau »). Les jetons Spotify et Google ne sont toujours pas recopiés.
+
+**Essais.** 6 essais automatiques nouveaux (lecture de la clé, coffre ouvert avec la bonne clé et refusé avec une mauvaise, clé effacée de la mémoire, refus de Windows, coffre déjà lisible copié tel quel). **En vrai** dans la copie d'essai : le bouton a recopié les réglages et le coffre, le journal dit « coffre recopié (rouvert avec la clé de Live, refermé avec celle de Test) », Jarvis Test a redémarré avec la recherche Tavily de la Live.
+
+Ce que la copie d'essai contient maintenant : tes réglages et ta mémoire recopiés de la Live. Ils sont dans `C:\dev\jarvis-data\essais\savoir-1202\donnees3`, hors du dépôt. La fiche « mon monde » et les questions sont restées inventées. Aucune clé Anthropic de renfort n'y est : le vrai Claude n'a pas été appelé.
+
+### Les 80 questions de recherche rejouées (version `5.1.0-test.10`)
+
+Environ 190 recherches ont été faites avec ta clé Tavily (à déduire de ton quota du mois).
+
+| Famille | Posées | Sûr | Probable | Pas sûr | « Rien de sûr » | Moteurs muets |
+| --- | --- | --- | --- | --- | --- | --- |
+| Voiture | 20 | 1 | 5 | 11 | 3 | 0 |
+| Électronique | 20 | 1 | 3 | 13 | 3 | 0 |
+| Robotique | 20 | 0 | 3 | 13 | 4 | 0 |
+| Machines | 20 | 1 | 2 | 16 | 1 | 0 |
+| **Total** | **80** | **3** | **13** | **53** | **11** | **0** |
+| Première passe, pour comparer | 80 | 1 | 5 | 31 | 4 | 39 |
+
+- **Les moteurs** : 187 requêtes, **aucune vide** (142 vides sur 282 à la première passe). 1 036 résultats reçus.
+- **Pastille** : « Savoir · recherche vérifiée » 78 fois, « Savoir · carnet » 2 fois (deux questions déjà posées pendant l'essai de fumée : le carnet a répondu en moins d'une seconde).
+- **Temps** : 29 s au plus court, environ 53 s au milieu, 228 s au plus long (une seule au-dessus de 131 s). C'est plus long qu'à la première passe (34 s au milieu) : il y a maintenant toujours des pages à lire.
+- **Pages** : 378 lues (316 sites ordinaires, 27 spécialisés, 20 forums, 15 officiels), dont 28 PDF. 234 écartées avant lecture.
+- **Le modèle local** : 377 propositions, 174 gardées, 203 jetées.
+
+Pages écartées (234) :
+
+| Raison | Nombre |
+| --- | --- |
+| ne parle pas assez de la question | 116 |
+| le site refuse (HTTP 403, 404, 410, 429, 5xx) | 37 |
+| page non reçue | 25 |
+| page vide sans JavaScript | 15 |
+| mur anti-robot | 14 |
+| PDF non téléchargé (refusé, trop gros ou trop lent) | 9 |
+| PDF fait d'images, sans texte | 7 |
+| contenu non lisible, page illisible | 6 |
+| ne nomme pas le modèle de la fiche | 5 |
+
+PDF : 28 lus, 31 écartés (12 hors sujet, 9 non téléchargés, 7 en images, 3 qui ne nomment pas le modèle de la fiche).
+
+Propositions jetées (203) : extrait introuvable dans la page 50, valeur illisible 45, extrait trop court ou trop long 45, « la page ne répond pas » 28, valeur absente de l'extrait 27, extrait qui n'est que le titre 8.
+
+**La valeur est-elle dans la page citée ?** 171 extraits recontrôlés par moi : 132 retrouvés, 8 à un ou deux mots près, 17 dans des PDF (non relus par mon outil), 11 pages que je n'ai pas pu recharger, **4 non retrouvés** (1 à la première passe). À regarder.
+
+### Ce que valent les 80 réponses, lues une par une
+
+| Famille | Répond bien | Vague ou à moitié | À côté ou faux | Rien de sûr |
+| --- | --- | --- | --- | --- |
+| Voiture | 6 | 4 | 7 | 3 |
+| Électronique | 10 | 2 | 5 | 3 |
+| Robotique | 2 | 4 | 10 | 4 |
+| Machines | 11 | 5 | 3 | 1 |
+| **Total** | **29** | **15** | **25** | **11** |
+
+C'est mon jugement, sans réponse de référence : à prendre comme un ordre de grandeur.
+
+Ce qui rate encore, par ordre de gravité :
+
+1. **« Sûr » donné à tort, 2 fois sur 3.** Une question de consommation a reçu la tension d'alimentation, lue sur le site du fabricant, donc « Sûr ». Une question de fusible a reçu une ligne qui parle d'autre chose. « Sûr » juge la source, pas le fait que la phrase réponde à la question.
+2. **Les mots à deux sens** (toujours pas corrigé) : un montage électronique a reçu une page sur le traitement de l'eau ; un régulateur de tension, une page sur un régulateur de pression ; un calculateur de moteur, un outil de cote de voiture, marqué « Probable ».
+3. **Une valeur vraie, mais pas la bonne** (toujours pas corrigé) : le fusible de la climatisation est donné avec la valeur d'une autre ligne alors que le bon repère avait été gardé ; un couple et un courant de moteur faux d'un facteur 3 ou 4, marqués « Probable » ; un prix de machine industrielle pour une question de particulier.
+4. **Une réponse en chinois** citée telle quelle (la phrase du modèle est bien remplacée, mais par un extrait que tu ne peux pas lire).
+5. **11 « rien de sûr »** sur des questions simples (brochage d'un régulateur courant, pression des pneus, prix d'une carte), alors que les moteurs avaient des résultats : les propositions ont toutes été jetées.
+
+Ce qui va mieux : plus aucun « moteur muet » ; les machines (11 bonnes réponses, 0 à la première passe faute de résultats) ; les avertissements de sécurité toujours en tête ; « Pas sûr » reste le mot le plus fréquent, ce qui est honnête vu ce qui précède.
+
+**Mon avis** : avec la clé, la recherche trouve toujours quelque chose, mais un peu plus d'une réponse sur trois répond vraiment. Le prochain travail n'est plus les moteurs : c'est de vérifier que la phrase retenue répond à la question posée (points 1 à 3), avant de s'en servir pour de bon.
 
 ## RAPPORT DE VÉRIFICATION
 
@@ -174,13 +250,15 @@ Installateur : `C:\dev\Jarvis-live-5082\apps\desktop\release\Jarvis-Setup-5.0.82
 | Types (`npm run typecheck`) | FAIT, 0 erreur |
 | Style (`npm run lint`) | FAIT, 0 erreur |
 | Essais (`npm test`) | FAIT : cœur 3 818 réussis, 1 ignoré ; bureau 1 152 réussis, 8 ignorés ; aucun échec |
+| Essais après la correction du coffre (`5.1.0-test.10`) | FAIT : cœur 3 819 réussis, 1 ignoré ; bureau 1 156 réussis, 8 ignorés, **1 échec sous charge** (journal de mission, sans rapport avec la correction), vert 3 fois de suite relancé seul |
 | Essais de la branche Live 5.0.82 | FAIT : cœur 3 062 réussis ; bureau 936 réussis, 8 ignorés ; aucun échec |
-| Secrets | FAIT : aucune clé écrite ni lue ; aucune clé dans la copie d'essai |
+| Secrets | FAIT : aucune clé écrite dans le dépôt, un journal ou ce rapport. Depuis la suite (§ 11), le coffre de la Live est lu (jamais écrit) et la copie d'essai, hors dépôt, contient tes clés refermées avec sa propre clé |
 | Fichiers figés (`__golden__`) | non régénérés ; `parseSettings({})` ne gagne aucune clé |
 | Relecture | FAIT |
-| Installateur Jarvis Test | FAIT, `5.1.0-test.9`, non installé |
+| Installateur Jarvis Test | FAIT, `5.1.0-test.10`, non installé |
 | Installateur Live | FAIT, `5.0.82`, non installé, non publié |
-| Essayé en vrai dans la copie d'essai, à l'écrit | FAIT (134 questions) |
+| Essayé en vrai dans la copie d'essai, à l'écrit | FAIT (134 questions, puis 82 avec la clé de recherche) |
+| « Recopier depuis Jarvis Live » essayé en vrai | FAIT, dans la copie d'essai |
 | Testé en vrai (à la voix, sur le PC) | **PAS FAIT** |
-| Essayé avec une clé de recherche | PAS FAIT |
+| Essayé avec une clé de recherche | FAIT (§ 11) |
 | Vrai Claude appelé | NON, jamais |
