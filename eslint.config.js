@@ -18,6 +18,8 @@ export default tseslint.config(
       'training/llama.cpp/**',
       // Copies de travail des autres agents (git worktree) : leur code n'est pas celui de cette branche.
       '.claude/worktrees/**',
+      // Paquet de la surveillance qui agit, fabriqué par build-veille.mjs à partir du cœur : non commité.
+      'apps/desktop/scripts/surveillance-veille.mjs',
     ],
   },
   js.configs.recommended,

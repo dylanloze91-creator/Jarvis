@@ -10,6 +10,9 @@
   comprise.
   « installer » fabrique aussi surveillance-veille.mjs (les règles du cœur, en un seul fichier) et le
   copie à côté du script : sans lui, la veille reste en lecture seule.
+  « essai » : pendant 30 minutes au plus, la veille fait comme si la buse était 30° sous sa consigne
+  (la vraie température ne change pas). Si la surveillance est activée et qu'une impression tourne,
+  elle met donc en pause au bout de 3 minutes. Sert à vérifier la pause, la notification et la page.
 
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 installer    # copie, tâche planifiée, lancement
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 statut
@@ -18,11 +21,13 @@
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 arreter      # arrête jusqu'au prochain démarrage de Windows
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 demarrer
     powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 desinstaller # retire la tâche (les données restent)
+    powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 essai        # essai de la surveillance qui agit (30 min au plus)
+    powershell -ExecutionPolicy Bypass -File veille-impressions.ps1 fin-essai
 
   Tout vit dans C:\dev\jarvis-data\yeux\veille (hors du dépôt). La tâche lance une copie du script,
   pour qu'un changement de branche dans le dépôt ne change pas la veille en cours.
 #>
-param([Parameter(Position = 0)][ValidateSet('installer', 'statut', 'pause', 'reprendre', 'arreter', 'demarrer', 'desinstaller')][string]$Action = 'statut')
+param([Parameter(Position = 0)][ValidateSet('installer', 'statut', 'pause', 'reprendre', 'arreter', 'demarrer', 'desinstaller', 'essai', 'fin-essai')][string]$Action = 'statut')
 
 $ErrorActionPreference = 'Stop'
 $Veille = 'C:\dev\jarvis-data\yeux\veille'
@@ -30,6 +35,7 @@ $Tache = 'Jarvis - veille des impressions'
 $Script = Join-Path $Veille 'observer-impressions.mjs'
 $Paquet = Join-Path $Veille 'surveillance-veille.mjs'
 $Surveillance = Join-Path $Veille 'surveillance.json'
+$Essai = Join-Path $Veille 'essai-surveillance.json'
 $Lanceur = Join-Path $Veille 'lancer-veille.vbs'
 $Pause = Join-Path $Veille 'pause'
 $FichierPid = Join-Path $Veille 'veille.json'
@@ -112,6 +118,14 @@ WScript.Quit code
   'reprendre' { Remove-Item $Pause -ErrorAction SilentlyContinue; Write-Output 'Veille reprise.' }
   'arreter' { Stop-Veille; Write-Output 'Elle redémarrera au prochain démarrage de Windows (ou « demarrer »). Pour de bon : « desinstaller ».' }
   'demarrer' { Start-ScheduledTask -TaskName $Tache; Write-Output 'Veille lancée.' }
+  'essai' {
+    $json = '{ "ecartBuse": -30, "depuis": "' + (Get-Date).ToUniversalTime().ToString('o') + '" }'
+    [System.IO.File]::WriteAllText($Essai, $json)
+    Write-Output 'Essai lancé pour 30 minutes : la veille lit la buse 30° plus froide qu''elle ne l''est (la vraie température ne change pas).'
+    Write-Output 'Si la surveillance qui agit est activée et qu''une impression tourne : doute vers 1 min 30, pause vers 3 min, puis la notification.'
+    Write-Output 'Pour arrêter l''essai avant : « fin-essai ».'
+  }
+  'fin-essai' { Remove-Item $Essai -ErrorAction SilentlyContinue; Write-Output 'Essai terminé.' }
   'desinstaller' {
     Stop-Veille
     Unregister-ScheduledTask -TaskName $Tache -Confirm:$false -ErrorAction SilentlyContinue

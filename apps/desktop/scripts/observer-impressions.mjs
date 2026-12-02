@@ -67,6 +67,8 @@ const NOTIFICATION = join(VEILLE, 'notification.json');
 const FICHIER_SURVEILLANCE = join(VEILLE, 'surveillance.json');
 const FICHIER_ETAT_SURVEILLANCE = join(VEILLE, 'surveillance-etat.json');
 const FICHIER_PRISE = join(VEILLE, 'prise.json');
+// Mode essai (« veille-impressions.ps1 essai ») : { "ecartBuse": -30, "depuis": "<date>" }, valable 30 minutes.
+const FICHIER_ESSAI = join(VEILLE, 'essai-surveillance.json');
 const PAQUET_SURVEILLANCE = arg('--paquet', join(dirname(fileURLToPath(import.meta.url)), 'surveillance-veille.mjs'));
 const EN_COURS = new Set(['printing', 'paused']);
 const FINS = new Set(['complete', 'cancelled', 'error']);
@@ -757,7 +759,7 @@ async function chargerSurveillance() {
     const avecPrise = prise && typeof prise.adresse === 'string' && prise.adresse;
     const moteur = new paquet.SurveillanceVeille(
       {
-        imprimante: new paquet.ImprimanteVeille(MOONRAKER, '', fetch, 8_000),
+        imprimante: paquet.imprimanteAvecEssai(new paquet.ImprimanteVeille(MOONRAKER, '', fetch, 8_000), () => paquet.lireEssai(lireJson(FICHIER_ESSAI), Date.now()), log),
         ...(avecPrise
           ? { prise: new paquet.ShellyPlug(prise.adresse, typeof prise.motDePasse === 'string' ? prise.motDePasse : ''), seuilChauffeWatts: typeof prise.seuilWatts === 'number' ? prise.seuilWatts : null }
           : {}),

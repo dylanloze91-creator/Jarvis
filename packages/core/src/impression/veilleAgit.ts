@@ -184,6 +184,60 @@ export class ImprimanteVeille implements ImprimantePort {
   }
 }
 
+// ---------------------------------------------------------------- mode essai
+
+/**
+ * Mode essai, pour vérifier la chaîne sur la vraie imprimante sans attendre une vraie panne
+ * (cahier d'origine, § 5 : « pause provoquée par Jarvis en simulant un signal »).
+ *
+ * Baisser la consigne depuis Mainsail ne déclenche rien, et c'est voulu : les règles comparent la
+ * température à la consigne, et une nouvelle consigne est simplement atteinte. Le mode essai décale
+ * donc la température de la buse LUE (jamais la vraie), pendant 30 minutes au plus, le temps que les
+ * règles voient un écart et mettent en pause. Il ne peut mener qu'à une pause ou une annulation.
+ */
+export interface EssaiSurveillance {
+  /** Degrés ajoutés à la température de buse lue (négatif : « la buse est trop froide »). */
+  ecartBuse: number;
+  /** Début de l'essai, en millisecondes. */
+  depuis: number;
+}
+
+export const ESSAI_MAX_MS = 30 * 60_000;
+
+export function lireEssai(brut: unknown, maintenant: number): EssaiSurveillance | null {
+  if (!brut || typeof brut !== 'object') return null;
+  const e = brut as Record<string, unknown>;
+  const depuis = typeof e.depuis === 'string' ? Date.parse(e.depuis) : e.depuis;
+  if (typeof depuis !== 'number' || !Number.isFinite(depuis) || maintenant < depuis || maintenant - depuis > ESSAI_MAX_MS) return null;
+  if (typeof e.ecartBuse !== 'number' || !Number.isFinite(e.ecartBuse) || Math.abs(e.ecartBuse) < 1 || Math.abs(e.ecartBuse) > 80) return null;
+  return { ecartBuse: e.ecartBuse, depuis };
+}
+
+/** La même imprimante, dont la température de buse lue est décalée tant qu'un essai est en cours. */
+export function imprimanteAvecEssai(
+  imprimante: ImprimantePort,
+  essai: () => EssaiSurveillance | null,
+  journal: (ligne: string) => void = () => undefined,
+): ImprimantePort {
+  let annonce: number | null = null;
+  return {
+    pause: () => imprimante.pause(),
+    cancel: () => imprimante.cancel(),
+    resume: () => imprimante.resume(),
+    async read() {
+      const lecture = await imprimante.read();
+      const e = essai();
+      // Seulement pendant que ça imprime : une fois en pause, la page montre les vraies températures.
+      if (!e || lecture.status.state !== 'printing' || lecture.status.extruderTarget <= 0) return lecture;
+      if (annonce !== e.depuis) {
+        annonce = e.depuis;
+        journal(`surveillance : MODE ESSAI — la température de buse lue est décalée de ${e.ecartBuse}° pendant 30 minutes au plus (la vraie ne change pas)`);
+      }
+      return { ...lecture, status: { ...lecture.status, extruder: lecture.status.extruder + e.ecartBuse } };
+    },
+  };
+}
+
 // ---------------------------------------------------------------- petits outils
 
 const ETATS: Record<string, string> = {

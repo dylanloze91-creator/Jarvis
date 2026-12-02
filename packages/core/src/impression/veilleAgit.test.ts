@@ -9,10 +9,13 @@ import { FakeShelly } from './fakeShelly.testkit.js';
 import { ShellyPlug } from './shelly.js';
 import { SURVEILLANCE_LIMITS } from './surveillance.js';
 import {
+  ESSAI_MAX_MS,
   ImprimanteVeille,
   SurveillanceVeille,
   VEILLE_AGIT,
   hoteAccepte,
+  imprimanteAvecEssai,
+  lireEssai,
   lireReglage,
   origineAcceptee,
   sansNomFichier,
@@ -600,6 +603,53 @@ describe('activation (page /surveillance)', () => {
     await b.avancer(10_000);
     expect(b.moteur.rythmeMs).toBe(10_000);
     expect(banc({ reglage: null }).moteur.rythmeMs).toBe(30_000);
+  });
+});
+
+describe('essai en vrai : consigne baissée, et mode essai', () => {
+  it('baisser la consigne depuis Mainsail ne déclenche rien (la nouvelle consigne est atteinte)', async () => {
+    const b = banc();
+    await b.avancer(MIN);
+    b.imprimante.status = { ...b.imprimante.status, extruderTarget: 220 };
+    await b.avancer(10 * MIN, (t) => {
+      b.imprimante.status = { ...b.imprimante.status, extruder: Math.max(220, 250 - t / 4000), progress: 0.2 + t / (3000 * MIN) };
+    });
+    expect(b.imprimante.posts).toEqual([]);
+    expect(b.notifications).toEqual([]);
+  });
+
+  it('mode essai : la buse lue est décalée, les règles mettent en pause à 3 min, la page montre la vraie température', async () => {
+    const b = banc();
+    let essai: unknown = null;
+    b.ports.imprimante = imprimanteAvecEssai(b.ports.imprimante, () => lireEssai(essai, b.horloge.t), b.ports.journal);
+    await b.avancer(MIN);
+    essai = { ecartBuse: -30, depuis: b.horloge.t };
+    await b.avancer(SURVEILLANCE_LIMITS.tempProblemMs);
+    expect(b.imprimante.posts).toEqual([]);
+    await b.avancer(20_000);
+    expect(b.imprimante.posts).toEqual(['POST /printer/print/pause']);
+    const alerte = b.notifications.at(-1)!;
+    expect(alerte.texte).toContain('220° au lieu de 250°');
+    expect(b.journal.filter((l) => l.includes('MODE ESSAI'))).toHaveLength(1);
+    expect(b.moteur.vue(alerte.decision)?.imprimante?.status.extruder).toBe(250);
+  });
+
+  it('un essai de plus de 30 minutes, daté du futur ou illisible ne compte pas', async () => {
+    const t = T0;
+    expect(lireEssai({ ecartBuse: -30, depuis: t }, t + MIN)).toEqual({ ecartBuse: -30, depuis: t });
+    expect(lireEssai({ ecartBuse: -30, depuis: new Date(t).toISOString() }, t + MIN)?.depuis).toBe(t);
+    expect(lireEssai({ ecartBuse: -30, depuis: t }, t + ESSAI_MAX_MS + 1)).toBeNull();
+    expect(lireEssai({ ecartBuse: -30, depuis: t + MIN }, t)).toBeNull();
+    expect(lireEssai({ ecartBuse: -300, depuis: t }, t)).toBeNull();
+    expect(lireEssai({ depuis: t }, t)).toBeNull();
+    expect(lireEssai(null, t)).toBeNull();
+
+    const b = banc();
+    b.ports.imprimante = imprimanteAvecEssai(b.ports.imprimante, () => lireEssai({ ecartBuse: -30, depuis: T0 - ESSAI_MAX_MS }, b.horloge.t));
+    await b.avancer(10 * MIN, (ecoule) => {
+      b.imprimante.status = { ...b.imprimante.status, progress: 0.2 + ecoule / (3000 * MIN) };
+    });
+    expect(b.imprimante.posts).toEqual([]);
   });
 });
 
