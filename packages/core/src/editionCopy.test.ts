@@ -104,6 +104,56 @@ describe('copie depuis Jarvis Live', () => {
     expect(lines.join('\n')).not.toContain('clair secret');
   });
 
+  it('coffre fermé avec une autre clé : rouvert et refermé pour Test, jamais le clair ni la copie brute', async () => {
+    const live = join('live-autre-cle');
+    const fs = memoryFs();
+    fs.put(join(live, 'coffre.bin'), 'chiffre-avec-la-cle-de-live');
+    const lines: string[] = [];
+    const vu: string[] = [];
+    const ok = await copyLiveIntoTest({
+      liveRoot: live,
+      testRoot: join('test-autre-cle'),
+      host: fs.host,
+      cipher: {
+        tryDecrypt: () => null,
+        reseal: async (bytes) => {
+          vu.push(new TextDecoder().decode(bytes));
+          return new TextEncoder().encode('chiffre-avec-la-cle-de-test');
+        },
+      },
+      log: (line) => lines.push(line),
+    });
+    expect(vu).toEqual(['chiffre-avec-la-cle-de-live']);
+    expect(ok.secrets).toBe('imported');
+    expect(ok.copied).toContain('coffre.bin');
+    expect(fs.text(join('test-autre-cle', 'coffre.bin'))).toBe('chiffre-avec-la-cle-de-test');
+    expect(fs.text(join(live, 'coffre.bin'))).toBe('chiffre-avec-la-cle-de-live');
+    expect(lines.join(' ')).toMatch(/refermé avec celle de Test/);
+
+    // Windows refuse, ou l'outil lève : rien n'est écrit, la phrase « entre-les à nouveau » reste.
+    for (const reseal of [async () => null, async () => Promise.reject(new Error('refus'))]) {
+      const refus = await copyLiveIntoTest({
+        liveRoot: live,
+        testRoot: join('test-refus'),
+        host: fs.host,
+        cipher: { tryDecrypt: () => null, reseal },
+      });
+      expect(refus.secrets).toBe('reconnect');
+      expect(fs.has(join('test-refus', 'coffre.bin'))).toBe(false);
+    }
+
+    // Coffre déjà lisible avec la clé de Test : copié tel quel, sans passer par Windows.
+    let appels = 0;
+    await copyLiveIntoTest({
+      liveRoot: live,
+      testRoot: join('test-meme-cle'),
+      host: fs.host,
+      cipher: { tryDecrypt: () => 'clair', reseal: async () => { appels += 1; return null; } },
+    });
+    expect(appels).toBe(0);
+    expect(fs.text(join('test-meme-cle', 'coffre.bin'))).toBe('chiffre-avec-la-cle-de-live');
+  });
+
   it('ne recopie jamais les jetons Spotify ni Google, même s’ils sont lisibles', async () => {
     const live = join('live-jetons');
     const test = join('test-jetons');

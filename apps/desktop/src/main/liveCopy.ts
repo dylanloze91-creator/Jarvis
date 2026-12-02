@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { app, safeStorage } from 'electron';
 import { copyLiveIntoTest, type CopyHost, type CopyReport } from '@jarvis/core';
 import { findLiveDir, liveDirCandidates } from './liveDir.js';
+import { clairDuCoffreDeLive } from './liveVault.js';
 
 /**
  * Dossier de l'installateur Live (`%APPDATA%\@jarvis\desktop`, voir `liveDir.ts`).
@@ -37,8 +38,9 @@ async function note(userData: string, lines: string[]): Promise<void> {
 /** Lit Jarvis Live, écrit seulement dans le dossier de cette application. */
 export async function copyInstalledLive(userData: string): Promise<CopyReport> {
   const lines: string[] = [];
+  const liveRoot = await installedLiveDir();
   const report = await copyLiveIntoTest({
-    liveRoot: await installedLiveDir(),
+    liveRoot,
     testRoot: userData,
     host: host(),
     cipher: {
@@ -49,6 +51,14 @@ export async function copyInstalledLive(userData: string): Promise<CopyReport> {
         } catch {
           return null;
         }
+      },
+      // Live a sa propre clé (`Local State`) : Windows la rouvre, Test referme avec la sienne.
+      reseal: async (bytes) => {
+        if (!safeStorage.isEncryptionAvailable()) return null;
+        const localState = await readFile(join(liveRoot, 'Local State'), 'utf8').catch(() => null);
+        if (!localState) return null;
+        const clair = await clairDuCoffreDeLive(localState, bytes);
+        return clair === null ? null : safeStorage.encryptString(clair);
       },
     },
     log: (line) => lines.push(line),

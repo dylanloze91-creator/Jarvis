@@ -57,6 +57,11 @@ export interface CopyHost {
 export interface SecretCipher {
   /** `null` si ce processus ne peut pas lire le coffre. Le clair ne doit pas être journalisé. */
   tryDecrypt(bytes: Uint8Array): string | null;
+  /**
+   * Le coffre de Live rouvert avec la clé de Live puis refermé avec celle de Test, ou `null`.
+   * Sert quand `tryDecrypt` échoue : chaque dossier de données a sa propre clé (2 décembre 2026).
+   */
+  reseal?(bytes: Uint8Array): Promise<Uint8Array | null>;
 }
 
 export interface CopyReport {
@@ -198,7 +203,12 @@ export async function copyLiveIntoTest(input: {
   const vault = await readOptional(host, child(liveRoot, VAULT_FILE));
   if (vault) {
     const plain = input.cipher?.tryDecrypt(vault) ?? null;
-    if (plain == null) {
+    const resealed = plain == null ? ((await input.cipher?.reseal?.(vault).catch(() => null)) ?? null) : null;
+    if (resealed) {
+      await writeTest(liveRoot, testRoot, host, VAULT_FILE, resealed);
+      copied.push(VAULT_FILE);
+      log('coffre recopié (rouvert avec la clé de Live, refermé avec celle de Test) : coffre.bin');
+    } else if (plain == null) {
       reconnect.push(VAULT_FILE);
       log(`illisible : ${VAULT_FILE}`);
     } else {
