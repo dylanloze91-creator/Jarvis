@@ -13,7 +13,14 @@ export const PIPER_WINDOWS_X64_ARCHIVE_SHA256 =
 export const PIPER_LINUX_X64_URL = `https://github.com/rhasspy/piper/releases/download/${PIPER_RELEASE}/piper_linux_x86_64.tar.gz`;
 export const PIPER_WINDOWS_X64_URL = `https://github.com/rhasspy/piper/releases/download/${PIPER_RELEASE}/piper_windows_amd64.zip`;
 
-const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main';
+/**
+ * Révision figée du dépôt des voix (le commit de l'étiquette `v1.0.0`). Ne jamais remettre `main` :
+ * fin novembre 2026, le dépôt a réentraîné ses voix sur `main` (fichiers `.onnx` et `.onnx.json`
+ * remplacés). Un téléchargement neuf ne correspondait plus aux empreintes ci-dessous, et
+ * `npm run build` s'arrêtait dans toute copie qui n'avait pas déjà les voix.
+ */
+export const PIPER_VOICES_REVISION = '375a0fe641dea077c2a47b4e9a056d6da521eed3';
+const HF = `https://huggingface.co/rhasspy/piper-voices/resolve/${PIPER_VOICES_REVISION}`;
 
 export interface PiperModelAsset {
   /** Nom de fichier dans `voice-assets/piper/models/`. */

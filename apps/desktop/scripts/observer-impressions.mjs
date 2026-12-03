@@ -15,14 +15,20 @@
  *   Jamais de lancement, de chauffe ni de G-code. Les règles ne sont pas ici : elles sont dans
  *   packages/core/src/impression/, rassemblées dans surveillance-veille.mjs (npm run build:veille),
  *   posé à côté de ce script. Sans ce fichier, la veille reste en lecture seule.
- * - Ce que voit le modèle de vision ne déclenche jamais rien, même s'il voit un problème.
- * - Une photo toutes les 10 minutes pendant une impression, une dernière à la fin.
- * - Pour chaque photo : heure, avancement, couche, températures, état de Klipper, et la réponse de
- *   gemma3:4b à la question « L'impression se passe-t-elle bien ? ».
- * - La carte graphique est réservée par un fichier local, C:\dev\jarvis-data\coordination\gpu.json
- *   (règle dans AGENTS-COORDINATION.md), seulement le temps de chaque analyse, puis libérée. Aucun
- *   commit. Si un autre agent l'a réservée (ce fichier, ou la table « Ressource GPU » lue sans rien
- *   écrire), la photo est prise quand même et l'analyse attend que la carte soit libre.
+ * - Une photo toutes les 10 minutes pendant une impression (la base des yeux, celle du questionnaire),
+ *   une dernière à la fin. Pour chaque photo : heure, avancement, couche, températures, état de Klipper.
+ * - LE DÉTECTEUR D'OBICO, EN OBSERVATION SEULEMENT (3 décembre 2026). C'est un programme À PART
+ *   (licence AGPL-3.0), jamais dans l'installateur de Jarvis : ses fichiers restent dans
+ *   C:\dev\jarvis-data\yeux\obico, hors du dépôt. Pendant une impression, une photo par minute lui
+ *   est passée (sur le processeur : pas de carte graphique, pas de réservation). Son score et son
+ *   alerte sont NOTÉS dans le dossier de l'impression (detecteur.jsonl). Il ne déclenche JAMAIS rien :
+ *   ni geste sur l'imprimante, ni notification. À la fin, le questionnaire compare ses alertes aux
+ *   réponses de l'utilisateur (fausses alertes, défauts vus, défauts ratés). Sans ce dossier, la
+ *   veille marche pareil, sans rien noter.
+ * - gemma3:4b n'est plus utilisé par la veille (banc du 3 décembre : il disait « problème » sur
+ *   toutes les photos). Ses anciennes réponses restent lisibles dans les résultats déjà enregistrés.
+ * - Une image vraiment noire (presque aucun détail) n'est pas jugée. L'ancienne règle « trop sombre »
+ *   (médiane sous 40) est retirée : elle écartait des photos où la pièce se voyait.
  * - Veille : interroge Moonraker toutes les 30 s ; une seule instance (le port du questionnaire sert
  *   de verrou) ; pause si le fichier veille\pause existe ; lancée avec Windows par installer-veille.ps1.
  * - Au début d'une impression, le G-code est lu (GET) pour savoir si des supports ont été générés.
@@ -31,12 +37,11 @@
  * - Une impression sur trois (la 1re, la 4e, la 7e…) va à l'examen : jamais à l'entraînement.
  * - Tout reste sous C:\dev\jarvis-data\yeux\impressions, hors du dépôt.
  *
- *   node observer-impressions.mjs [--sans-git] [--port 53190] [--une-fois]
+ *   node observer-impressions.mjs [--port 53190] [--une-fois] [--obico <dossier du détecteur>]
  */
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
-import { hostname } from 'node:os';
 import { createServer } from 'node:http';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -47,20 +52,20 @@ const arg = (nom, defaut) => {
   return i >= 0 && ARGS[i + 1] ? ARGS[i + 1] : defaut;
 };
 const MOONRAKER = arg('--imprimante', 'http://mainsailos.local');
-const OLLAMA = arg('--ollama', 'http://127.0.0.1:11434');
-const MODELE = 'gemma3:4b';
-const QUESTION = "L'impression se passe-t-elle bien ?";
+// L'ancien modèle de vision de la veille, plus appelé depuis le 3 décembre 2026 : ces deux noms ne
+// servent qu'à relire les résultats déjà enregistrés.
+const ANCIEN_MODELE = 'gemma3:4b';
+const ANCIENNE_QUESTION = "L'impression se passe-t-elle bien ?";
+// Le détecteur d'Obico : programme à part (AGPL-3.0), hors du dépôt et hors de l'installateur.
+const OBICO = arg('--obico', 'C:\\dev\\jarvis-data\\yeux\\obico');
+const INTERVALLE_DETECTEUR_MS = 60_000;
 const RACINE = arg('--dossier', 'C:\\dev\\jarvis-data\\yeux\\impressions');
-// Copie du dépôt dont on lit (sans jamais rien écrire) la table « Ressource GPU ».
-const DEPOT = arg('--depot', 'C:\\dev\\Jarvis');
 const PORT = Number(arg('--port', '53190'));
-const SANS_GIT = ARGS.includes('--sans-git');
 const INTERVALLE_PHOTO_MS = 10 * 60_000;
 const TICK_MS = 30_000;
 const VEILLE = arg('--veille', join(RACINE, '..', 'veille'));
 const FICHIER_PAUSE = join(VEILLE, 'pause');
 const FICHIER_PID = join(VEILLE, 'veille.json');
-const RESERVATION_GPU = arg('--reservation-gpu', 'C:\\dev\\jarvis-data\\coordination\\gpu.json');
 const NOTIFICATION = join(VEILLE, 'notification.json');
 // La surveillance qui agit : réglage choisi sur la page /surveillance, état gardé pour un redémarrage
 // de la veille pendant une alerte (empreintes des jetons seulement), prise facultative.
@@ -240,140 +245,74 @@ function releve(s, meta) {
 }
 const arrondi = (v) => (v == null ? null : Math.round(v * 10) / 10);
 
-// ---------------------------------------------------------------- carte graphique (réservation locale)
+// ---------------------------------------------------------------- détecteur d'Obico (programme à part)
 
-const SIGNATURE = 'Claude Code (agent Yeux, veille des impressions)';
 const firstLine = (e) => String(e?.stderr || e?.message || e).split(/\r?\n/).find(Boolean) ?? '?';
-const DUREE_MAX_RESERVATION_MS = 10 * 60_000;
 
-function processusVivant(pid) {
+/** Seuils d'Obico, sans retouche : alerte au-dessus du seuil bas, alerte forte au-dessus du seuil haut. */
+export const SEUIL_ALERTE_DETECTEUR = 0.38;
+export const SEUIL_FORT_DETECTEUR = 0.78;
+/** Une « alerte tenue » : ce nombre de lectures de suite en alerte (une lecture par minute). */
+export const ALERTES_DE_SUITE = 3;
+
+/**
+ * Comment lancer le détecteur, ou null s'il n'est pas sur ce PC. Par défaut : le Python de son
+ * dossier, son outil obico_veille.py et son modèle. Un fichier detecteur.json dans ce dossier
+ * ({ "programme": "...", "arguments": ["..."] }) peut dire autre chose. La veille ajoute le chemin
+ * de la photo en dernier argument et lit une ligne JSON : { "score": 0.42, "boites": 2 }.
+ */
+export function commandeDetecteur(dossier = OBICO) {
+  const reglage = lireJson(join(dossier, 'detecteur.json'));
+  if (reglage && typeof reglage.programme === 'string' && Array.isArray(reglage.arguments) && reglage.arguments.every((a) => typeof a === 'string')) {
+    return existsSync(reglage.programme) ? { programme: reglage.programme, args: reglage.arguments } : null;
+  }
+  const python = join(dossier, 'venv', 'Scripts', 'python.exe');
+  const outil = join(dossier, 'outil', 'obico_veille.py');
+  let modele = null;
   try {
-    process.kill(pid, 0);
-    return true;
-  } catch (e) {
-    return e.code === 'EPERM';
-  }
-}
-
-/** Réservation locale en cours (fichier gpu.json), ou null si absente, expirée ou orpheline. */
-export function lireReservationLocale(chemin = RESERVATION_GPU, maintenant = Date.now()) {
-  const r = lireJson(chemin);
-  if (!r || r.etat !== 'occupée') return null;
-  if (r.jusqua && Date.parse(r.jusqua) < maintenant) return null;
-  if (r.pid && r.machine === hostname() && !processusVivant(r.pid)) return null;
-  return r;
-}
-
-/** La ligne d'état de la section « Ressource GPU / Ollama » d'un texte du fichier de coordination. */
-function ligneGpu(texte) {
-  const lignes = texte.split(/\r?\n/);
-  const debut = lignes.findIndex((l) => /^##\s+Ressource GPU/.test(l));
-  if (debut < 0) return null;
-  for (let i = debut + 1; i < lignes.length && !/^##\s/.test(lignes[i]); i++) {
-    if (/^\|\s*-{3}/.test(lignes[i])) return { index: i + 1, cellules: lignes[i + 1].split('|').slice(1, -1).map((c) => c.trim()) };
-  }
-  return null;
-}
-
-function git(args, { delaiMs = 60_000 } = {}) {
-  return execFileSync('git', args, { cwd: DEPOT, encoding: 'utf8', timeout: delaiMs, stdio: ['ignore', 'pipe', 'pipe'] });
-}
-
-let dernierFetch = 0;
-/** Quelqu'un d'autre a-t-il réservé la carte ? Fichier local, puis table de coordination (lecture seule). */
-function carteOccupeeParAutre() {
-  const locale = lireReservationLocale();
-  if (locale && !(locale.qui === SIGNATURE && locale.pid === process.pid)) return `${locale.qui} (réservation locale) : ${locale.pourQuoi}`;
-  if (SANS_GIT) return null;
-  if (Date.now() - dernierFetch > 10 * 60_000) {
-    dernierFetch = Date.now();
-    try {
-      git(['fetch', '-q', 'origin'], { delaiMs: 45_000 });
-    } catch (e) {
-      log(`git fetch raté (${firstLine(e)}) : je regarde seulement les copies déjà reçues`);
-    }
-  }
-  const textes = [];
-  try {
-    textes.push(['copie locale', readFileSync(join(DEPOT, 'AGENTS-COORDINATION.md'), 'utf8')]);
+    modele = readdirSync(join(dossier, 'modele')).filter((f) => f.endsWith('.onnx')).sort()[0] ?? null;
   } catch {
-    /* rien */
+    /* dossier absent */
   }
-  try {
-    const limite = Date.now() / 1000 - 12 * 3600;
-    const refs = git(['for-each-ref', '--format=%(refname:short) %(committerdate:unix)', 'refs/remotes/origin'])
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((l) => l.split(' '))
-      .filter(([ref, t]) => Number(t) >= limite && ref !== 'origin/HEAD');
-    for (const [ref] of refs) {
-      try {
-        textes.push([ref, git(['show', `${ref}:AGENTS-COORDINATION.md`])]);
-      } catch {
-        /* fichier absent de cette branche */
-      }
-    }
-  } catch (e) {
-    log(`lecture des branches ratée : ${firstLine(e)}`);
-  }
-  for (const [ou, texte] of textes) {
-    const l = ligneGpu(texte);
-    if (l && /^occup/i.test(l.cellules[0]) && !/agent Yeux/i.test(l.cellules[1]) && !/agent Yeux[^|]*(passe avant|peut charger|quand il en a besoin)|partag\S* avec la veille/i.test(l.cellules[2])) return `${l.cellules[1]} (${ou}) : ${l.cellules[2]}`;
-  }
-  return null;
+  if (!modele || !existsSync(python) || !existsSync(outil)) return null;
+  return { programme: python, args: ['-I', outil, join(dossier, 'modele', modele)] };
 }
 
-/** Réserve la carte par création exclusive du fichier local. Rend false si quelqu'un l'a déjà. */
-export function reserverCarte(pourQuoi, chemin = RESERVATION_GPU) {
-  mkdirSync(dirname(chemin), { recursive: true });
-  const maintenant = Date.now();
-  const contenu = JSON.stringify(
-    { etat: 'occupée', qui: SIGNATURE, pourQuoi, depuis: new Date(maintenant).toISOString(), jusqua: new Date(maintenant + DUREE_MAX_RESERVATION_MS).toISOString(), pid: process.pid, machine: hostname() },
-    null,
-    2,
-  );
-  for (let essai = 0; essai < 2; essai++) {
+/** La dernière ligne JSON utile de la sortie du détecteur. Illisible : une erreur, jamais un score deviné. */
+export function lireSortieDetecteur(texte) {
+  for (const ligne of String(texte ?? '').split(/\r?\n/).reverse()) {
+    if (!ligne.trim().startsWith('{')) continue;
     try {
-      writeFileSync(chemin, contenu, { flag: 'wx' });
-      return true;
-    } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      if (lireReservationLocale(chemin)) return false;
-      try {
-        unlinkSync(chemin); // réservation expirée ou orpheline
-      } catch {
-        /* déjà retirée */
+      const j = JSON.parse(ligne);
+      if (typeof j.score === 'number' && Number.isFinite(j.score) && j.score >= 0) {
+        return { score: j.score, boites: Number.isInteger(j.boites) ? j.boites : null, dureeS: typeof j.dureeS === 'number' ? j.dureeS : null };
       }
+      if (j.erreur) return { erreur: String(j.erreur).slice(0, 200) };
+    } catch {
+      /* pas une ligne JSON */
     }
   }
-  return false;
+  return { erreur: 'réponse illisible du détecteur' };
 }
 
-export function libererCarte(chemin = RESERVATION_GPU) {
-  const r = lireJson(chemin);
-  if (r && r.qui === SIGNATURE && r.pid === process.pid) unlinkSync(chemin);
+/** Ce qui est noté pour une photo : le score, et s'il passe les seuils d'Obico. Rien d'autre n'en découle. */
+export function lectureDetecteur(r) {
+  return { score: r.score, boites: r.boites, alerte: r.score > SEUIL_ALERTE_DETECTEUR, alerteForte: r.score > SEUIL_FORT_DETECTEUR, dureeS: r.dureeS };
 }
 
-// ---------------------------------------------------------------- modèle
-
-async function demanderAuModele(jpeg) {
-  const debut = Date.now();
-  const r = await fetch(`${OLLAMA}/api/chat`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: MODELE,
-      stream: false,
-      keep_alive: 0,
-      messages: [{ role: 'user', content: QUESTION, images: [Buffer.from(jpeg).toString('base64')] }],
-      options: { temperature: 0, num_ctx: 4096, num_predict: 400 },
-    }),
-    signal: AbortSignal.timeout(240_000),
+/** Lance le programme du détecteur sur une photo (processeur, 90 s au plus). null : détecteur absent. */
+function lancerDetecteur(cheminPhoto) {
+  const c = commandeDetecteur();
+  if (!c) return Promise.resolve(null);
+  return new Promise((ok) => {
+    execFile(c.programme, [...c.args, cheminPhoto], { timeout: 90_000, windowsHide: true, maxBuffer: 1 << 20 }, (erreur, sortie) => {
+      if (erreur && !String(sortie ?? '').trim()) ok({ erreur: firstLine(erreur).slice(0, 200) });
+      else ok(lireSortieDetecteur(sortie));
+    });
   });
-  if (!r.ok) throw new Error(`Ollama HTTP ${r.status} : ${(await r.text()).slice(0, 200)}`);
-  const j = await r.json();
-  return { reponse: (j.message?.content ?? '').trim(), dureeS: Math.round((Date.now() - debut) / 100) / 10, chargementS: j.load_duration ? Math.round(j.load_duration / 1e8) / 10 : null };
 }
+
+// ---------------------------------------------------------------- ancien modèle (résultats déjà enregistrés)
 
 /**
  * Lecture du verdict du modèle par règles fixes (ce n'est pas une étiquette de la photo : c'est ce
@@ -402,14 +341,18 @@ export function verdictModele(texte) {
 // ---------------------------------------------------------------- lumière de la photo
 
 /**
- * Image trop sombre pour juger : la moitié des pixels (photo réduite à 160 × 120, en gris) sous ce
- * niveau (0 à 255). Fixé le 26 novembre sur les photos de la caméra de Klipper : la nuit, la médiane
- * est entre 16 et 33 ; le soir, avec la lampe, entre 44 et 104.
+ * Image vraiment noire : presque aucun détail (caméra dans le noir, lampe éteinte). Sur la photo
+ * réduite à 160 × 120 en gris, même les points les plus clairs (99 % des pixels sont en dessous)
+ * restent sous ce niveau (0 à 255). Mesuré le 3 décembre 2026 sur 478 photos de la caméra de
+ * Klipper : les images noires ont leurs points les plus clairs à 8 ; une photo de nuit où la pièce
+ * se voit a une médiane de 16 à 33 et des points clairs bien au-dessus.
+ * L'ancienne règle « trop sombre » (médiane sous 40) est retirée : elle écartait 66 photos d'examen
+ * sur lesquelles on voyait la pièce.
  */
-export const SEUIL_TROP_SOMBRE = 40;
-export const PHRASE_TROP_SOMBRE = 'image trop sombre, je ne peux pas juger';
+export const SEUIL_IMAGE_NOIRE = 30;
+export const PHRASE_IMAGE_NOIRE = 'image noire, pas jugée';
 
-/** Médiane et moyenne du gris de la photo, par ffmpeg (lecture seule). `null` si ffmpeg manque. */
+/** Médiane, moyenne et points les plus clairs (99e centile) du gris de la photo, par ffmpeg (lecture seule). `null` si ffmpeg manque. */
 export function lumierePhoto(chemin) {
   try {
     const brut = execFileSync('ffmpeg', ['-v', 'error', '-i', chemin, '-vf', 'scale=160:120,format=gray', '-f', 'rawvideo', '-'], {
@@ -422,17 +365,22 @@ export function lumierePhoto(chemin) {
     const tri = Uint8Array.from(brut).sort();
     let somme = 0;
     for (const v of tri) somme += v;
-    return { mediane: tri[Math.floor((tri.length - 1) / 2)], moyenne: Math.round(somme / tri.length) };
+    return { mediane: tri[Math.floor((tri.length - 1) / 2)], moyenne: Math.round(somme / tri.length), haut: tri[Math.floor((tri.length - 1) * 0.99)] };
   } catch {
     return null;
   }
 }
 
-export const tropSombre = (lumiere) => lumiere != null && lumiere.mediane < SEUIL_TROP_SOMBRE;
+/**
+ * Une photo mesurée avant le 3 décembre n'a pas ses points les plus clairs : elle n'est « noire » que
+ * si sa médiane et sa moyenne sont toutes deux presque nulles. Lumière inconnue : jamais « noire ».
+ */
+export const imageNoire = (lumiere) =>
+  lumiere != null && (typeof lumiere.haut === 'number' ? lumiere.haut < SEUIL_IMAGE_NOIRE : lumiere.mediane < 10 && lumiere.moyenne < 12);
 
-/** Verdict d'une photo : « trop-sombre » d'abord (sans juger), sinon ce que le modèle a dit. */
+/** Verdict de l'ancien modèle sur une photo : « image-noire » d'abord (pas jugée), sinon ce qu'il avait dit. */
 export function verdictPhoto(entree) {
-  if (tropSombre(entree.lumiere)) return 'trop-sombre';
+  if (imageNoire(entree.lumiere)) return 'image-noire';
   return entree.modele?.etat === 'fait' ? verdictModele(entree.modele.reponse) : null;
 }
 
@@ -491,9 +439,9 @@ async function ouvrirImpression(fichier) {
       "Choisi au début de l'impression, avant toute étiquette : une impression sur trois (la 1re, la 4e, la 7e…) va à l'examen. Les photos d'examen servent seulement à mesurer, jamais à entraîner.",
     meta,
     tranche,
-    modele: MODELE,
-    question: QUESTION,
+    detecteur: "détecteur d'Obico, en observation seulement (programme à part)",
     intervalleMin: INTERVALLE_PHOTO_MS / 60_000,
+    intervalleDetecteurS: INTERVALLE_DETECTEUR_MS / 1000,
   });
   log(`nouvelle impression observée : ${nom} (${rang % 3 === 0 ? 'examen' : 'entraînement'}) — ${decrireSupports(tranche)}`);
   return nom;
@@ -540,13 +488,80 @@ async function prendreUnePhoto(nomImp, etat, { derniere = false, alerte = false 
     ...(alerte ? { alerte: true } : {}),
     lumiere,
     ...releve(etat, imp.meta),
-    modele: erreurPhoto ? null : { etat: 'en-attente' },
   };
   appendFileSync(join(dossier, 'journal.jsonl'), JSON.stringify(entree) + '\n');
   log(
     `${nomImp} : photo ${n}${derniere ? ' (fin)' : ''}${alerte ? ' (alerte)' : ''} — ${entree.etatImpression}, ${entree.avancementFichier ?? '?'} %, couche ${entree.couche ?? '?'}/${entree.totalCouches ?? '?'}, buse ${entree.buse.temperature} °C, plateau ${entree.plateau.temperature} °C${erreurPhoto ? `, PHOTO RATÉE : ${erreurPhoto}` : ''}`,
   );
+  if (!erreurPhoto) {
+    // Le détecteur regarde aussi cette photo. Pour une photo d'alerte de la surveillance, on n'attend
+    // pas sa réponse (la notification ne doit pas être retardée) et la ligne du journal n'est pas retouchée.
+    const passage = passerAuDetecteur(nomImp, etat, { chemin: join(dossier, 'photos', nomPhoto), photo: `photos/${nomPhoto}`, n: alerte ? null : n, lumiere, heure: maintenant }).catch((e) => log(`détecteur : erreur (${e.message ?? e})`));
+    if (!alerte) await passage;
+  }
   return erreurPhoto ? null : jpeg;
+}
+
+let detecteurAbsentDit = false;
+let detecteurEnAlerte = false;
+let derniereErreurDetecteur = null;
+/**
+ * Passe une photo au détecteur d'Obico et NOTE le résultat : une ligne dans detecteur.jsonl du dossier
+ * de l'impression et, pour une photo de la base, dans sa ligne du journal. OBSERVATION SEULEMENT :
+ * rien d'autre ne part d'ici (ni geste sur l'imprimante, ni notification), même en alerte.
+ */
+async function passerAuDetecteur(nomImp, etat, { chemin, photo, n = null, lumiere, heure }) {
+  const dossier = join(RACINE, nomImp);
+  const r0 = releve(etat, lireJson(join(dossier, 'impression.json'))?.meta);
+  const base = { heure: heure.toISOString(), photo, ...(n != null ? { n } : {}), etatImpression: r0.etatImpression, avancementFichier: r0.avancementFichier, couche: r0.couche };
+  let note;
+  if (imageNoire(lumiere)) note = { noire: true };
+  else {
+    const r = await lancerDetecteur(chemin);
+    if (r === null) {
+      if (!detecteurAbsentDit) log(`détecteur d'Obico absent (${OBICO}) : rien n'est noté. La veille continue sans lui.`);
+      detecteurAbsentDit = true;
+      return null;
+    }
+    detecteurAbsentDit = false;
+    note = r.erreur ? { erreur: r.erreur } : lectureDetecteur(r);
+  }
+  appendFileSync(join(dossier, 'detecteur.jsonl'), JSON.stringify({ ...base, ...note }) + '\n');
+  if (n != null) reecrireJournal(dossier, lireLignes(join(dossier, 'journal.jsonl')).map((x) => (x.n === n ? { ...x, detecteur: note } : x)));
+  if (note.erreur) {
+    if (note.erreur !== derniereErreurDetecteur) log(`${nomImp} : détecteur en erreur (${note.erreur}) — noté, la veille continue`);
+    derniereErreurDetecteur = note.erreur;
+  } else if (note.noire) {
+    log(`${nomImp} : ${PHRASE_IMAGE_NOIRE} (points les plus clairs à ${lumiere.haut ?? '?'}/255)`);
+  } else {
+    derniereErreurDetecteur = null;
+    if (note.alerte && !detecteurEnAlerte) log(`${nomImp} : détecteur, score ${note.score} → alerte NOTÉE (observation seulement : aucun geste, aucune notification)`);
+    if (!note.alerte && detecteurEnAlerte) log(`${nomImp} : détecteur, score ${note.score} → plus d'alerte (noté)`);
+    detecteurEnAlerte = note.alerte;
+  }
+  return note;
+}
+
+let cameraMinuteRateeDit = false;
+/** La photo de la minute, pour le détecteur seulement : rangée dans minutes/, hors de la base du questionnaire. */
+async function photoMinute(nomImp, etat) {
+  const dossier = join(RACINE, nomImp);
+  const maintenant = new Date();
+  let jpeg;
+  try {
+    jpeg = await photoCamera();
+    cameraMinuteRateeDit = false;
+  } catch (e) {
+    if (!cameraMinuteRateeDit) log(`${nomImp} : photo de la minute ratée (${e.message ?? e}) — le détecteur attend la suivante`);
+    cameraMinuteRateeDit = true;
+    return;
+  }
+  mkdirSync(join(dossier, 'minutes'), { recursive: true });
+  const k = lireLignes(join(dossier, 'detecteur.jsonl')).length + 1;
+  const nomPhoto = `min-${pad(k, 4)}_${pad(maintenant.getHours())}-${pad(maintenant.getMinutes())}.jpg`;
+  const chemin = join(dossier, 'minutes', nomPhoto);
+  writeFileSync(chemin, jpeg);
+  await passerAuDetecteur(nomImp, etat, { chemin, photo: `minutes/${nomPhoto}`, lumiere: lumierePhoto(chemin), heure: maintenant });
 }
 
 function reecrireJournal(dossier, entrees) {
@@ -555,72 +570,10 @@ function reecrireJournal(dossier, entrees) {
   renameSync(chemin + '.tmp', chemin);
 }
 
-let analyseEnCours = false;
-let ollamaAbsentDit = false;
-let derniereAttente = null;
-async function ollamaRepond() {
-  try {
-    return (await fetch(`${OLLAMA}/api/version`, { signal: AbortSignal.timeout(5_000) })).ok;
-  } catch {
-    return false;
-  }
-}
-/** Analyse les photos en attente, une réservation de la carte par photo. */
-async function analyserEnAttente() {
-  if (analyseEnCours) return;
-  analyseEnCours = true;
-  try {
-    for (const nom of dossiersImpressions()) {
-      const dossier = join(RACINE, nom);
-      for (;;) {
-        const entrees = lireLignes(join(dossier, 'journal.jsonl'));
-        const e = entrees.find((x) => x.modele?.etat === 'en-attente');
-        if (!e) break;
-        if (!(await ollamaRepond())) {
-          if (!ollamaAbsentDit) log("Ollama ne répond pas : l'analyse attend");
-          ollamaAbsentDit = true;
-          return;
-        }
-        ollamaAbsentDit = false;
-        const autre = carteOccupeeParAutre();
-        if (autre) {
-          if (autre !== derniereAttente) log(`carte graphique prise par ${autre} : l'analyse de la photo ${e.n} attend`);
-          derniereAttente = autre;
-          return;
-        }
-        derniereAttente = null;
-        const pourQuoi = `observation de l’impression « ${nom} » : photo ${e.n} regardée par ${MODELE}, quelques secondes`;
-        if (!reserverCarte(pourQuoi)) return;
-        const reservee = true;
-        let resultat;
-        try {
-          const jpeg = readFileSync(join(dossier, 'photos', e.photo));
-          const r = await demanderAuModele(jpeg);
-          resultat = { etat: 'fait', nom: MODELE, question: QUESTION, reponse: r.reponse, verdictLu: tropSombre(e.lumiere) ? 'trop-sombre' : verdictModele(r.reponse), verdictModeleSeul: verdictModele(r.reponse), dureeS: r.dureeS, chargementS: r.chargementS, a: new Date().toISOString(), reservationLocale: reservee };
-        } catch (err) {
-          resultat = { etat: 'erreur', nom: MODELE, question: QUESTION, erreur: String(err.message ?? err), a: new Date().toISOString(), essais: (e.modele?.essais ?? 0) + 1 };
-        } finally {
-          try {
-            libererCarte();
-          } catch (err) {
-            log(`libération de la carte ratée : ${firstLine(err)}`);
-          }
-        }
-        // relire au cas où une photo a été ajoutée pendant l'analyse
-        const a_jour = lireLignes(join(dossier, 'journal.jsonl')).map((x) => (x.n === e.n ? { ...x, modele: resultat.etat === 'erreur' && resultat.essais < 3 ? { ...resultat, etat: 'en-attente' } : resultat } : x));
-        reecrireJournal(dossier, a_jour);
-        log(`${nom} : photo ${e.n} → ${resultat.etat === 'fait' ? `${resultat.verdictLu === 'trop-sombre' ? `${PHRASE_TROP_SOMBRE} (médiane ${e.lumiere.mediane}/255 ; le modèle disait : ${resultat.verdictModeleSeul})` : resultat.verdictLu} (${resultat.dureeS} s) « ${resultat.reponse.slice(0, 140).replace(/\s+/g, ' ')}… »` : `erreur : ${resultat.erreur}`}`);
-        if (resultat.etat === 'erreur') return;
-      }
-    }
-  } finally {
-    analyseEnCours = false;
-  }
-}
-
 // ---------------------------------------------------------------- boucle
 
 let dernierePhotoA = 0;
+let dernierDetecteurA = 0;
 let joignableDepuis = true;
 async function tick() {
   let etat;
@@ -631,7 +584,6 @@ async function tick() {
   } catch (e) {
     if (joignableDepuis) log(`imprimante injoignable : ${e.message ?? e}`);
     joignableDepuis = false;
-    await analyserEnAttente();
     return;
   }
   const ps = etat.print_stats ?? {};
@@ -653,6 +605,8 @@ async function tick() {
     log(`${nom} : impression terminée (${imp.etatFinal}). Questionnaire : http://127.0.0.1:${PORT}/q/${encodeURIComponent(nom)}`);
     await prevenir(nom, imp);
     dernierePhotoA = 0;
+    dernierDetecteurA = 0;
+    detecteurEnAlerte = false;
   }
   if (EN_COURS.has(ps.state) && ps.filename) {
     const nom = await ouvrirImpression(ps.filename);
@@ -660,10 +614,14 @@ async function tick() {
     const derniere = photos.length ? Date.parse(photos[photos.length - 1].heure) : 0;
     if (Date.now() - Math.max(derniere, dernierePhotoA) >= INTERVALLE_PHOTO_MS - 5_000) {
       dernierePhotoA = Date.now();
-      await prendrePhoto(nom, etat);
+      dernierDetecteurA = Date.now();
+      await prendrePhoto(nom, etat); // regardée aussi par le détecteur
+    } else if (Date.now() - dernierDetecteurA >= INTERVALLE_DETECTEUR_MS - 5_000 && commandeDetecteur()) {
+      // Une photo par minute pour le détecteur d'Obico : notée, rien d'autre.
+      dernierDetecteurA = Date.now();
+      await photoMinute(nom, etat);
     }
   }
-  await analyserEnAttente();
 }
 
 /**
@@ -877,6 +835,7 @@ function etiqueter(nom, rep) {
   }));
 }
 
+/** Résultats de l'ancien modèle (gemma3:4b), pour les impressions qu'il avait regardées. */
 function comparer(nom) {
   const etiquettes = lireJson(join(RACINE, nom, 'etiquettes.json'))?.photos ?? [];
   const journal = new Map(lireLignes(join(RACINE, nom, 'journal.jsonl')).map((p) => [p.n, p]));
@@ -891,9 +850,9 @@ function comparer(nom) {
     if (!m || m.etat !== 'fait') {
       c.nonAnalysees++;
       resultat = 'non analysée';
-    } else if (m.verdictLu === 'trop-sombre') {
+    } else if (m.verdictLu === 'image-noire') {
       c.tropSombres++;
-      resultat = 'trop sombre pour juger';
+      resultat = PHRASE_IMAGE_NOIRE;
     } else if (m.verdictLu === 'incertain') {
       c.incertains++;
       resultat = 'incertain';
@@ -913,31 +872,157 @@ function comparer(nom) {
   return c;
 }
 
+/**
+ * Le détecteur face aux réponses de l'utilisateur. Pur : `lectures` = lignes de detecteur.jsonl,
+ * `photos` = lignes du journal (les photos du questionnaire), `reponses` = { defaut, premiere }.
+ *
+ * Chaque lecture est rangée d'après l'heure : « sans problème » jusqu'à la dernière photo où
+ * l'utilisateur ne voit pas le défaut, « avec le défaut » à partir de la première photo où il le
+ * voit, « entre deux » entre ces deux photos (on ne sait pas : ni fausse alerte, ni défaut raté).
+ * Une « alerte tenue » = ALERTES_DE_SUITE lectures de suite en alerte.
+ */
+export function bilanDetecteur({ lectures, photos, reponses }) {
+  const c = {
+    lectures: 0,
+    noires: 0,
+    erreurs: 0,
+    sansProbleme: { lectures: 0, faussesAlertes: 0, faussesAlertesFortes: 0 },
+    avecDefaut: { lectures: 0, vues: 0, vuesFortes: 0, ratees: 0 },
+    entreDeux: { lectures: 0, alertes: 0 },
+    alertesTenues: { fausses: 0, surLeDefaut: 0, entreDeux: 0 },
+    delaiPremiereAlerteTenueMin: null,
+    defautSignale: reponses?.defaut === 'oui',
+    defautVisible: false,
+    verdict: 'pas de lecture du détecteur',
+  };
+  const premiere = c.defautSignale && Number.isInteger(reponses.premiere) ? reponses.premiere : null;
+  const photoDefaut = premiere == null ? null : (photos ?? []).find((p) => p.n === premiere);
+  const tDefaut = photoDefaut ? Date.parse(photoDefaut.heure) : null;
+  const avant = premiere == null ? null : (photos ?? []).filter((p) => p.photo && p.n < premiere).pop();
+  const tAvant = avant ? Date.parse(avant.heure) : -Infinity;
+  c.defautVisible = premiere != null;
+  const zone = (l) => {
+    if (premiere == null) return 'sans';
+    if (tDefaut == null) return 'entre';
+    const t = Date.parse(l.heure);
+    return t >= tDefaut ? 'avec' : t <= tAvant ? 'sans' : 'entre';
+  };
+  let suite = 0;
+  for (const l of lectures ?? []) {
+    if (l.noire) {
+      c.noires++;
+      continue;
+    }
+    if (typeof l.score !== 'number') {
+      c.erreurs++;
+      continue;
+    }
+    c.lectures++;
+    const z = zone(l);
+    if (z === 'sans') {
+      c.sansProbleme.lectures++;
+      if (l.alerte) c.sansProbleme.faussesAlertes++;
+      if (l.alerteForte) c.sansProbleme.faussesAlertesFortes++;
+    } else if (z === 'avec') {
+      c.avecDefaut.lectures++;
+      if (l.alerte) c.avecDefaut.vues++;
+      else c.avecDefaut.ratees++;
+      if (l.alerteForte) c.avecDefaut.vuesFortes++;
+    } else {
+      c.entreDeux.lectures++;
+      if (l.alerte) c.entreDeux.alertes++;
+    }
+    suite = l.alerte ? suite + 1 : 0;
+    if (suite === ALERTES_DE_SUITE) {
+      if (z === 'sans') c.alertesTenues.fausses++;
+      else if (z === 'avec') {
+        c.alertesTenues.surLeDefaut++;
+        if (c.delaiPremiereAlerteTenueMin == null) c.delaiPremiereAlerteTenueMin = Math.round((Date.parse(l.heure) - tDefaut) / 60_000);
+      } else c.alertesTenues.entreDeux++;
+    }
+  }
+  if (c.lectures) {
+    const vu = c.alertesTenues.surLeDefaut + c.alertesTenues.entreDeux > 0;
+    if (c.defautVisible) c.verdict = vu ? 'défaut vu' : 'défaut raté';
+    else c.verdict = c.alertesTenues.fausses ? 'fausse alerte' : 'pas d’alerte, à raison';
+    if (c.defautVisible && c.alertesTenues.fausses) c.verdict += ', avec une fausse alerte avant';
+  }
+  return c;
+}
+
+function comparerDetecteur(nom) {
+  const dossier = join(RACINE, nom);
+  return bilanDetecteur({ lectures: lireLignes(join(dossier, 'detecteur.jsonl')), photos: lireLignes(join(dossier, 'journal.jsonl')), reponses: lireJson(join(dossier, 'reponses.json'), {}) });
+}
+
+/** Ce qui est enregistré dans resultat.json : le détecteur, et l'ancien modèle s'il avait regardé cette impression. */
+function resultatImpression(nom) {
+  const ancien = comparer(nom);
+  return { detecteur: { nom: "détecteur d'Obico (observation seulement)", seuil: SEUIL_ALERTE_DETECTEUR, seuilFort: SEUIL_FORT_DETECTEUR, ...comparerDetecteur(nom) }, ...(ancien.photos > ancien.nonAnalysees ? { ancienModele: { modele: ANCIEN_MODELE, question: ANCIENNE_QUESTION, ...ancien } } : {}) };
+}
+
+function carteDetecteur(d) {
+  if (!d.lectures && !d.noires && !d.erreurs) return '<div class="carte"><b>Détecteur</b><br>Pas de lecture du détecteur pour cette impression.</div>';
+  const delai = d.delaiPremiereAlerteTenueMin == null ? '' : `<br>Première alerte tenue : <b>${d.delaiPremiereAlerteTenueMin} min</b> après la première photo où tu vois le défaut`;
+  return `<div class="carte"><b>Détecteur (en observation : il n’a rien fait, il a seulement noté)</b><br>Résultat pour cette impression : <b>${echapper(d.verdict)}</b><br>Lectures : <b>${d.lectures}</b> (une par minute)<br>
+Sans problème : <b>${d.sansProbleme.lectures}</b> lectures, dont fausses alertes : <b>${d.sansProbleme.faussesAlertes}</b> (fortes : ${d.sansProbleme.faussesAlertesFortes})<br>
+Avec le défaut : <b>${d.avecDefaut.lectures}</b> lectures, défaut vu : <b>${d.avecDefaut.vues}</b>, défaut raté : <b>${d.avecDefaut.ratees}</b><br>
+Entre deux photos (on ne sait pas) : ${d.entreDeux.lectures}<br>
+Alertes tenues (${ALERTES_DE_SUITE} lectures de suite) : fausses <b>${d.alertesTenues.fausses}</b>, sur le défaut <b>${d.alertesTenues.surLeDefaut}</b>${delai}${d.noires ? `<br>Images noires, pas jugées : ${d.noires}` : ''}${d.erreurs ? `<br>Lectures en erreur : ${d.erreurs}` : ''}</div>`;
+}
+
 function pageResultat(nom) {
   const imp = lireJson(join(RACINE, nom, 'impression.json'));
   const c = comparer(nom);
+  const ancien = c.photos > c.nonAnalysees;
   const lignes = c.details
     .map((d) => `<tr><td>${d.n}</td><td>${echapper(d.etiquette)}</td><td>${echapper(d.verdictModele ?? '—')}</td><td>${echapper(d.resultat)}</td></tr>`)
     .join('');
+  const partieAncienne = ancien
+    ? `<h2>Ancien modèle (${ANCIEN_MODELE}, plus utilisé)</h2><div class="carte">Photos étiquetées : <b>${c.photos}</b><br>Bonnes réponses : <b>${c.bonnesReponses}</b><br>Fausses alertes : <b>${c.faussesAlertes}</b><br>Défauts manqués : <b>${c.defautsManques}</b><br>Réponses incertaines : <b>${c.incertains}</b><br>Images noires, pas jugées : <b>${c.tropSombres}</b>${c.nonAnalysees ? `<br>Non analysées : <b>${c.nonAnalysees}</b>` : ''}</div>
+<table><tr><th>Photo</th><th>Ton étiquette</th><th>Modèle</th><th>Résultat</th></tr>${lignes}</table>`
+    : '';
   const corps = `<h1>Résultat</h1><div class="info">${echapper(imp.fichier)} · ${imp.jeu === 'examen' ? 'examen' : 'entraînement'}</div>
-<div class="carte">Photos étiquetées : <b>${c.photos}</b><br>Bonnes réponses de ${MODELE} : <b>${c.bonnesReponses}</b><br>Fausses alertes : <b>${c.faussesAlertes}</b><br>Défauts manqués : <b>${c.defautsManques}</b><br>Réponses incertaines : <b>${c.incertains}</b><br>Images trop sombres pour juger : <b>${c.tropSombres}</b>${c.nonAnalysees ? `<br>Non analysées : <b>${c.nonAnalysees}</b>` : ''}</div>
-<p class="info">Le verdict du modèle est lu dans sa réponse par des règles fixes (alerte, ok, incertain). Les étiquettes viennent de tes réponses seulement.</p>
-<table><tr><th>Photo</th><th>Ton étiquette</th><th>Modèle</th><th>Résultat</th></tr>${lignes}</table><p><a href="/q/${encodeURIComponent(nom)}">Corriger mes réponses</a> · <a href="/">Toutes les impressions</a></p>`;
+${carteDetecteur(comparerDetecteur(nom))}
+<p class="info">Les étiquettes viennent de tes réponses seulement. Le détecteur note un score par photo ; il ne déclenche ni geste ni notification.</p>
+${partieAncienne}<p><a href="/q/${encodeURIComponent(nom)}">Corriger mes réponses</a> · <a href="/">Toutes les impressions</a></p>`;
   return page('Résultat', corps);
 }
 
 function ecrireBilan() {
-  const lignes = ['# Bilan des yeux sur les impressions', '', `Modèle : ${MODELE}. Question : « ${QUESTION} ». Étiquettes : réponses de l'utilisateur seulement. Une photo dont la médiane du gris est sous ${SEUIL_TROP_SOMBRE}/255 est « ${PHRASE_TROP_SOMBRE} ».`, ''];
+  const lignes = ['# Bilan des yeux sur les impressions', '', "Étiquettes : réponses de l'utilisateur seulement.", ''];
+  lignes.push("## Détecteur d'Obico (en observation depuis le 3 décembre 2026)", '', `Une lecture par minute. Alerte : score au-dessus de ${SEUIL_ALERTE_DETECTEUR}. Alerte tenue : ${ALERTES_DE_SUITE} lectures de suite. Il ne déclenche rien.`, '');
+  for (const jeu of ['examen', 'entrainement']) {
+    const tot = { impressions: 0, lectures: 0, sans: 0, fausses: 0, avec: 0, vues: 0, ratees: 0, entre: 0 };
+    const verdicts = {};
+    for (const nom of dossiersImpressions()) {
+      const imp = lireJson(join(RACINE, nom, 'impression.json'));
+      if (imp.jeu !== jeu || !existsSync(join(RACINE, nom, 'etiquettes.json')) || !existsSync(join(RACINE, nom, 'detecteur.jsonl'))) continue;
+      const d = comparerDetecteur(nom);
+      tot.impressions++;
+      tot.lectures += d.lectures;
+      tot.sans += d.sansProbleme.lectures;
+      tot.fausses += d.sansProbleme.faussesAlertes;
+      tot.avec += d.avecDefaut.lectures;
+      tot.vues += d.avecDefaut.vues;
+      tot.ratees += d.avecDefaut.ratees;
+      tot.entre += d.entreDeux.lectures;
+      verdicts[d.verdict] = (verdicts[d.verdict] ?? 0) + 1;
+    }
+    lignes.push(`### ${jeu === 'examen' ? 'Examen (jamais pour l’entraînement)' : 'Entraînement'}`, '', '| Impressions | Lectures | Sans problème | Fausses alertes | Avec le défaut | Défaut vu | Défaut raté | Entre deux |', '| --- | --- | --- | --- | --- | --- | --- | --- |', `| ${tot.impressions} | ${tot.lectures} | ${tot.sans} | ${tot.fausses} | ${tot.avec} | ${tot.vues} | ${tot.ratees} | ${tot.entre} |`, '', `Par impression : ${Object.entries(verdicts).map(([v, n]) => `${v} : ${n}`).join(' ; ') || 'aucune pour l’instant'}.`, '');
+  }
+  lignes.push(`## Ancien modèle (${ANCIEN_MODELE}, plus utilisé par la veille)`, '', `Question : « ${ANCIENNE_QUESTION} ». Une image noire (points les plus clairs sous ${SEUIL_IMAGE_NOIRE}/255) n'est pas jugée.`, '');
   for (const jeu of ['examen', 'entrainement']) {
     const tot = { impressions: 0, photos: 0, bonnesReponses: 0, faussesAlertes: 0, defautsManques: 0, incertains: 0, tropSombres: 0, nonAnalysees: 0 };
     for (const nom of dossiersImpressions()) {
       const imp = lireJson(join(RACINE, nom, 'impression.json'));
       if (imp.jeu !== jeu || !existsSync(join(RACINE, nom, 'etiquettes.json'))) continue;
       const c = comparer(nom);
+      if (c.photos <= c.nonAnalysees) continue;
       tot.impressions++;
       for (const k of Object.keys(tot)) if (k !== 'impressions') tot[k] += c[k];
     }
-    lignes.push(`## ${jeu === 'examen' ? 'Examen (jamais pour l’entraînement)' : 'Entraînement'}`, '', `| Impressions | Photos | Bonnes réponses | Fausses alertes | Défauts manqués | Incertains | Trop sombres | Non analysées |`, '| --- | --- | --- | --- | --- | --- | --- | --- |', `| ${tot.impressions} | ${tot.photos} | ${tot.bonnesReponses} | ${tot.faussesAlertes} | ${tot.defautsManques} | ${tot.incertains} | ${tot.tropSombres} | ${tot.nonAnalysees} |`, '');
+    lignes.push(`### ${jeu === 'examen' ? 'Examen (jamais pour l’entraînement)' : 'Entraînement'}`, '', `| Impressions | Photos | Bonnes réponses | Fausses alertes | Défauts manqués | Incertains | Images noires | Non analysées |`, '| --- | --- | --- | --- | --- | --- | --- | --- |', `| ${tot.impressions} | ${tot.photos} | ${tot.bonnesReponses} | ${tot.faussesAlertes} | ${tot.defautsManques} | ${tot.incertains} | ${tot.tropSombres} | ${tot.nonAnalysees} |`, '');
   }
   writeFileSync(join(RACINE, 'bilan.md'), lignes.join('\n'));
 }
@@ -1024,10 +1109,11 @@ const serveur = createServer(async (req, res) => {
         const rep = validerReponses(JSON.parse(await lireCorps(req)));
         ecrireJson(join(RACINE, nom, 'reponses.json'), rep);
         ecrireJson(join(RACINE, nom, 'etiquettes.json'), { source: "réponses de l'utilisateur au questionnaire", a: rep.a, jeu: imp.jeu, piece: { tient: rep.tient, supports: rep.supports }, photos: etiqueter(nom, rep) });
-        const c = comparer(nom);
-        ecrireJson(join(RACINE, nom, 'resultat.json'), { modele: MODELE, question: QUESTION, ...c });
+        const r = resultatImpression(nom);
+        ecrireJson(join(RACINE, nom, 'resultat.json'), r);
         ecrireBilan();
-        log(`${nom} : questionnaire rempli — ${c.bonnesReponses} bonnes réponses, ${c.faussesAlertes} fausses alertes, ${c.defautsManques} défauts manqués, ${c.incertains} incertains`);
+        const d = r.detecteur;
+        log(`${nom} : questionnaire rempli — détecteur : ${d.verdict} (${d.lectures} lectures, ${d.sansProbleme.faussesAlertes} fausses alertes, ${d.avecDefaut.vues} lectures où le défaut est vu, ${d.avecDefaut.ratees} où il est raté)`);
         return envoyer(200, 'application/json', '{"ok":true}');
       }
     }
@@ -1045,33 +1131,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       join(RACINE, 'LISEZMOI.txt'),
       [
         'Impressions observées par les yeux de Jarvis (observation seulement, rien n’est envoyé à l’imprimante).',
-        'Un dossier par impression : impression.json, photos/, journal.jsonl (une ligne par photo : heure, avancement, couche, températures, état de Klipper, réponse de gemma3:4b).',
+        'Un dossier par impression : impression.json, photos/, journal.jsonl (une ligne par photo : heure, avancement, couche, températures, état de Klipper), detecteur.jsonl et minutes/ (une photo par minute, le score du détecteur d’Obico : noté seulement, il ne déclenche rien).',
         'etiquettes.json : écrit seulement à partir des réponses de l’utilisateur au questionnaire (reponses.json). Jamais par le modèle ni par un agent.',
         'jeu = "examen" : ces photos servent seulement à mesurer, jamais à entraîner.',
         'Rien de ce dossier ne va dans le dépôt.',
       ].join('\r\n'),
     );
   }
-  // Photos prises avant la règle « trop sombre » : lumière mesurée une fois, bilans refaits.
-  serveur.once('listening', () => {
-    try {
-      let mesurees = 0;
-      for (const nom of dossiersImpressions()) {
-        const dossier = join(RACINE, nom);
-        const entrees = lireLignes(join(dossier, 'journal.jsonl'));
-        if (!entrees.some((x) => x.photo && x.lumiere === undefined)) continue;
-        const a_jour = entrees.map((x) => (x.photo && x.lumiere === undefined ? (mesurees++, { ...x, lumiere: lumierePhoto(join(dossier, 'photos', x.photo)) }) : x));
-        reecrireJournal(dossier, a_jour);
-        if (existsSync(join(dossier, 'etiquettes.json'))) ecrireJson(join(dossier, 'resultat.json'), { modele: MODELE, question: QUESTION, ...comparer(nom) });
-      }
-      if (mesurees) {
-        ecrireBilan();
-        log(`lumière mesurée sur ${mesurees} photos déjà prises (règle « trop sombre », seuil ${SEUIL_TROP_SOMBRE}/255)`);
-      }
-    } catch (e) {
-      log(`mesure de la lumière des anciennes photos ratée : ${e.message ?? e}`);
-    }
-  });
   serveur.on('error', (e) => {
     if (e.code === 'EADDRINUSE') {
       log(`une veille tourne déjà (port ${PORT} pris) : celle-ci s'arrête`);
@@ -1082,21 +1148,19 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   serveur.listen(PORT, '127.0.0.1', () => {
     writeFileSync(FICHIER_PID, JSON.stringify({ pid: process.pid, depuis: new Date().toISOString(), port: PORT, script: fileURLToPath(import.meta.url) }, null, 2));
     log(`questionnaire servi sur http://127.0.0.1:${PORT}/ (téléphone : tailscale serve)`);
-    log(`veille lancée (pid ${process.pid}, imprimante ${MOONRAKER}, ${MODELE}, relevé toutes les ${TICK_MS / 1000} s, une photo toutes les ${INTERVALLE_PHOTO_MS / 60_000} min, réservation de la carte : ${RESERVATION_GPU})`);
+    log(`veille lancée (pid ${process.pid}, imprimante ${MOONRAKER}, relevé toutes les ${TICK_MS / 1000} s, une photo de la base toutes les ${INTERVALLE_PHOTO_MS / 60_000} min)`);
+    log(
+      commandeDetecteur()
+        ? `détecteur d'Obico : présent (${OBICO}), une photo par minute pendant une impression, sur le processeur. OBSERVATION SEULEMENT : il note, il ne déclenche ni geste ni notification.`
+        : `détecteur d'Obico : absent (${OBICO}). Rien n'est noté ; la veille marche sans lui.`,
+    );
     void (async () => {
       surveillance = await chargerSurveillance();
       void boucle();
       void boucleSurveillance();
     })();
   });
-  const fermer = () => {
-    try {
-      libererCarte();
-    } catch {
-      /* rien */
-    }
-    process.exit(0);
-  };
+  const fermer = () => process.exit(0);
   process.on('SIGINT', fermer);
   process.on('SIGTERM', fermer);
   // La surveillance qui agit a sa propre boucle : toutes les 10 s pendant une impression, 30 s sinon.

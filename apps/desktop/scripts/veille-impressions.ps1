@@ -2,6 +2,10 @@
   Veille des impressions (yeux de Jarvis) : installation au démarrage de Windows, statut, pause, arrêt.
 
   Par défaut, observation seulement : la veille ne fait que des GET vers Moonraker.
+  Le détecteur d'Obico (programme à part, licence AGPL-3.0, dans C:\dev\jarvis-data\yeux\obico, jamais
+  dans l'installateur de Jarvis) regarde une photo par minute pendant une impression, sur le
+  processeur. EN OBSERVATION SEULEMENT : son score est noté, il ne déclenche ni geste ni notification.
+  « installer » ne touche pas à ce dossier : il dit seulement si le détecteur est là.
   « La surveillance qui agit » est COUPÉE par défaut. Elle s'active sur la page /surveillance de la
   veille (réglage dans surveillance.json, à côté de ce script une fois installé). Activée, la veille
   peut envoyer à l'imprimante : une pause sur un problème sûr lu dans Klipper, une annulation sans
@@ -38,6 +42,7 @@ $Surveillance = Join-Path $Veille 'surveillance.json'
 $Essai = Join-Path $Veille 'essai-surveillance.json'
 $Lanceur = Join-Path $Veille 'lancer-veille.vbs'
 $Pause = Join-Path $Veille 'pause'
+$Obico = 'C:\dev\jarvis-data\yeux\obico'
 $FichierPid = Join-Path $Veille 'veille.json'
 
 function Get-VeilleProcess {
@@ -91,7 +96,7 @@ WScript.Quit code
       -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
     $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Limited
     Register-ScheduledTask -TaskName $Tache -Action $commande -Trigger $declencheur -Settings $reglages -Principal $principal `
-      -Description 'Yeux de Jarvis : observe les impressions, photo toutes les 10 min, questionnaire à la fin. Surveillance qui agit (pause, annulation) seulement si elle est activée sur la page /surveillance.' -Force | Out-Null
+      -Description 'Yeux de Jarvis : observe les impressions, photo toutes les 10 min, questionnaire à la fin. Détecteur d''Obico en observation (une photo par minute, noté seulement). Surveillance qui agit (pause, annulation) seulement si elle est activée sur la page /surveillance.' -Force | Out-Null
     Stop-Veille
     Start-ScheduledTask -TaskName $Tache
     Start-Sleep -Seconds 3
@@ -109,8 +114,10 @@ WScript.Quit code
     if (-not (Test-Path $Paquet)) { Write-Output 'Surveillance qui agit : pas installée (lecture seule)' }
     elseif ($agit) { Write-Output 'Surveillance qui agit : ACTIVÉE (pause et annulation possibles ; page /surveillance pour la couper)' }
     else { Write-Output 'Surveillance qui agit : coupée (lecture seule)' }
-    $gpu = 'C:\dev\jarvis-data\coordination\gpu.json'
-    if (Test-Path $gpu) { Write-Output "Carte graphique : $((Get-Content $gpu -Raw | ConvertFrom-Json).qui)" } else { Write-Output 'Carte graphique : libre (réservation locale)' }
+    $detecteur = (Test-Path (Join-Path $Obico 'venv\Scripts\python.exe')) -and (Test-Path (Join-Path $Obico 'outil\obico_veille.py')) -and [bool](Get-ChildItem (Join-Path $Obico 'modele\*.onnx') -ErrorAction SilentlyContinue)
+    if ($detecteur) { Write-Output 'Détecteur d''Obico : présent (observation seulement : il note un score par minute, il ne fait rien)' }
+    else { Write-Output "Détecteur d'Obico : absent ($Obico) - la veille marche sans lui, rien n'est noté" }
+    Write-Output 'Carte graphique : la veille ne s''en sert plus'
     $journal = 'C:\dev\jarvis-data\yeux\impressions\observateur.log'
     if (Test-Path $journal) { Write-Output '--- dernières lignes du journal ---'; Get-Content $journal -Tail 5 -Encoding UTF8 }
   }

@@ -1,7 +1,6 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { GPU_RESERVATION_SPAN_MS, GPU_RESERVATION_WHO, GpuReservation } from './gpuReservation.js';
 
@@ -104,28 +103,12 @@ describe('carte graphique réservée pendant une mission', () => {
     expect(existsSync(join(root, 'jarvis-data'))).toBe(false);
   });
 
-  it('la vraie veille des impressions voit la réservation de la mission et attend', async () => {
-    const { root, file, state, reservation } = setup();
-    state.busy = true;
-    state.now = Date.now();
-    await reservation.tick();
-    // Le module de la veille lit `gpu.json` ; on le charge sans lancer sa boucle, ses dossiers dans
-    // un dossier temporaire (il les crée à l'import).
-    // Sous Windows, git rend ce script avec des fins de ligne CRLF, et Vitest refuse alors sa première
-    // ligne (« #! ») : « SyntaxError: Invalid or unexpected token » (vu le 2 décembre 2026 sur le PC).
-    // On charge donc le même programme, fins de ligne ramenées à LF, depuis le dossier temporaire.
-    const script = join(root, 'observer-impressions.mjs');
-    writeFileSync(script, readFileSync(join(__dirname, '..', '..', 'scripts', 'observer-impressions.mjs'), 'utf8').replace(/\r\n/g, '\n'));
-    const argv = process.argv;
-    process.argv = [...argv, '--dossier', join(root, 'impressions'), '--veille', join(root, 'veille'), '--reservation-gpu', file];
-    const veille = (await import(pathToFileURL(script).href).finally(() => {
-      process.argv = argv;
-    })) as {
-      lireReservationLocale: (chemin: string, maintenant?: number) => { qui?: string } | null;
-      reserverCarte: (pourQuoi: string, chemin: string) => boolean;
-    };
-    // `machine` vaut « pc-essai » ici : la veille ne peut pas tester le programme, elle se fie à l'heure.
-    expect(veille.lireReservationLocale(file)?.qui).toBe(GPU_RESERVATION_WHO);
-    expect(veille.reserverCarte('photo 1', file)).toBe(false);
+  it('la veille des impressions ne charge plus de modèle : elle n’a plus besoin de la table', () => {
+    // Depuis le 3 décembre 2026, la veille n'appelle plus gemma3:4b (le détecteur d'Obico tourne sur le
+    // processeur, en observation). Elle ne lit donc plus `gpu.json` et ne peut plus couper le Codeur.
+    // La réservation de Jarvis reste utile pour les bancs des autres agents.
+    const veille = readFileSync(join(__dirname, '..', '..', 'scripts', 'observer-impressions.mjs'), 'utf8');
+    expect(veille).not.toMatch(/gpu\.json|\/api\/chat|11434/);
+    expect(GPU_RESERVATION_WHO).toBe('Jarvis (mission de Jarvis Développeur)');
   });
 });

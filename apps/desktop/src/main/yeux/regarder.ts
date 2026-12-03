@@ -2,7 +2,7 @@
  * Les yeux, étape 2, point 1, côté PC : regarder une photo et répondre à une question sur n'importe
  * quel sujet (`docs/specs/yeux-etape-2.md`). La partie pure est dans `@jarvis/core` (`yeux/regarder.ts`).
  *
- * 1. Le modèle de vision (provisoirement `gemma3:4b`) regarde la photo. La carte graphique (6 Go) ne
+ * 1. Le modèle de vision (`qwen3-vl:4b-instruct`) regarde la photo. La carte graphique (6 Go) ne
  *    garde pas le 7B du chat et le modèle de vision ensemble : les modèles chargés sont déchargés
  *    avant (`keep_alive: 0`, comme pour Imager), et le modèle de vision repart aussitôt après sa
  *    réponse (`keep_alive: 0`). Le 7B se recharge ensuite tout seul pour la suite.

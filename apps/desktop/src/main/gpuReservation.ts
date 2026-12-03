@@ -13,6 +13,9 @@
  * dès qu'elle s'arrête, il la rend. Il ne retire jamais la réservation d'un autre, sauf si elle est
  * périmée (heure passée, ou programme de ce PC disparu), comme les autres.
  *
+ * Depuis le 3 décembre 2026, la veille ne charge plus de modèle (détecteur d'Obico sur le processeur,
+ * en observation) : elle ne lit plus cette table. La réservation reste, pour les bancs des agents.
+ *
  * Rien n'est jamais déchargé ici : Jarvis ne fait que s'inscrire. Sans dossier `jarvis-data`
  * (un PC où la veille n'existe pas), rien n'est écrit.
  */

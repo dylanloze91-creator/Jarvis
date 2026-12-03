@@ -91,12 +91,12 @@ function setup(options: { yeux?: Record<string, unknown>; edition?: boolean; hor
       regards.push({ question: entree.question, octets: entree.photo.octets, oral: entree.oral });
       entree.avancement?.('Je regarde la photo…');
       entree.avancement?.('Je cherche « MAX98357A datasheet »…');
-      return { texte: 'Un ampli MAX98357A.', vision: { description: '', texteLu: [], reponse: '', doutes: [], brute: false }, recherches: [], modeleVision: 'gemma3:4b', parLeChat: true };
+      return { texte: 'Un ampli MAX98357A.', vision: { description: '', texteLu: [], reponse: '', doutes: [], brute: false }, recherches: [], modeleVision: 'qwen3-vl:4b-instruct', parLeChat: true };
     },
     regarderVideo: async (entree) => {
       videosVues.push({ question: entree.question, images: entree.video.images.length, son: Boolean(entree.video.audio), nom: entree.video.nom });
       entree.avancement?.('Je regarde la vidéo : image 1 sur 2…');
-      return { texte: 'À 0:00, une carte ; à 0:05, un fil rouge.', instants: [], paroles: null, son: 'muet', modeleVision: 'gemma3:4b', parLeChat: true };
+      return { texte: 'À 0:00, une carte ; à 0:05, un fil rouge.', instants: [], paroles: null, son: 'muet', modeleVision: 'qwen3-vl:4b-instruct', parLeChat: true };
     },
   });
   const session = new ChatSession({
@@ -287,9 +287,9 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
         const model = corps.model as string;
         const messages = corps.messages as { role: string; content: string }[];
         let content = '';
-        if (model === 'gemma3:4b' && options.vision) {
+        if (model === 'qwen3-vl:4b-instruct' && options.vision) {
           content = options.vision;
-        } else if (model === 'gemma3:4b') {
+        } else if (model === 'qwen3-vl:4b-instruct') {
           content = JSON.stringify({ description: 'Une petite carte violette.', texte_lu: ['MAX98357A', 'GAIN', 'VIN'], reponse: 'Un ampli audio.', doutes: ['photo un peu floue'] });
         } else if (corps.format === 'json') {
           content = JSON.stringify({ faits: [{ fait: "S'alimente de 2,5 à 5,5 V", extrait: 'It operates from a 2.5V to 5.5V supply.' }, { fait: 'Donne 10 W', extrait: 'It operates from a 2.5V' }] });
@@ -329,7 +329,7 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
       const r = await regarderAvec(o.url)({ photo, question: 'je peux le brancher en 5 V ?', oral: false });
       const decharge = o.appels.find((a) => a.chemin === '/api/generate');
       expect(decharge?.corps).toMatchObject({ model: 'qwen2.5:7b', keep_alive: 0 });
-      const vision = o.appels.find((a) => a.corps.model === 'gemma3:4b')!;
+      const vision = o.appels.find((a) => a.corps.model === 'qwen3-vl:4b-instruct')!;
       expect(o.appels.indexOf(decharge!)).toBeLessThan(o.appels.indexOf(vision));
       expect(vision.corps.keep_alive).toBe(0);
       const images = (vision.corps.messages as { images?: string[] }[])[1]!.images;
@@ -340,7 +340,7 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
       expect(r.texte).toContain('Réponse écrite (avec la source).');
       expect(r.texte).toContain(core.RAPPEL_SECURITE);
       expect(r.texte).toContain('- https://www.analog.com/max98357a');
-      expect(r.texte).toContain('gemma3:4b');
+      expect(r.texte).toContain('qwen3-vl:4b-instruct');
     } finally {
       await o.fermer();
     }
@@ -373,7 +373,7 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
     const o = await fauxOllama({ vision });
     try {
       const r = await regarderAvec(o.url, [DEPOT])({ photo, question: "mon câblage du micro de l'enceinte est bon ?", oral: false });
-      const appelVision = o.appels.find((a) => a.corps.model === 'gemma3:4b')!;
+      const appelVision = o.appels.find((a) => a.corps.model === 'qwen3-vl:4b-instruct')!;
       const consigne = (appelVision.corps.messages as { content: string }[])[0]!.content;
       expect(consigne).toContain('INMP441');
       expect(consigne).not.toMatch(/GPIO ?4\b|\b15\b/);

@@ -3,7 +3,7 @@
  * n'importe quel sujet (électronique, composant, câblage, soudure, objet…).
  *
  * Principe : **le petit modèle de vision regarde, des outils et des règles font le reste.**
- * 1. Le modèle de vision (provisoirement `gemma3:4b`) décrit l'image, recopie le texte visible et
+ * 1. Le modèle de vision (`qwen3-vl:4b-instruct`) décrit l'image, recopie le texte visible et
  *    donne une première réponse, avec ses doutes.
  * 2. Les références lues sur l'image (« MAX98357A », « ESP32-S3-WROOM-1 ») partent en recherche web,
  *    comme les cotes de l'atelier : le modèle local propose un fait **avec la phrase exacte de la
@@ -19,8 +19,14 @@
  */
 import { looksLikeImageIntent } from '../images/intent.js';
 
-/** Modèle de vision choisi provisoirement (étape 2, point 1), en attendant le banc sur l'examen de l'utilisateur. */
-export const MODELE_VISION_PROVISOIRE = 'gemma3:4b';
+/**
+ * Modèle de vision par défaut. `qwen3-vl:4b-instruct` depuis le 3 décembre 2026, à la place de
+ * `gemma3:4b` (`rapports/2026-12-03-yeux-banc.md` : il reconnaît l'imprimante 10 fois sur 10 contre 6,
+ * voit les débris 3 fois sur 3 contre 1, lit le texte ; il garde environ 1 100 morceaux d'image contre
+ * 256). Toujours la version « instruct » : l'étiquette `qwen3-vl:4b` réfléchit même quand on lui dit
+ * non et ses réponses sortent coupées. À confirmer sur l'examen d'électronique de l'utilisateur.
+ */
+export const MODELE_VISION_PROVISOIRE = 'qwen3-vl:4b-instruct';
 
 /** Question par défaut quand la photo arrive sans texte. */
 export const QUESTION_PAR_DEFAUT = "Qu'est-ce que tu vois sur cette photo ?";

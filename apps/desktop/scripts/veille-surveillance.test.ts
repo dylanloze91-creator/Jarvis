@@ -1,7 +1,7 @@
 /**
  * La surveillance qui agit, de bout en bout : la VRAIE veille (`observer-impressions.mjs`), le VRAI
  * paquet fabriqué par `build-veille.mjs`, de vraies requêtes HTTP — vers un faux Moonraker qui
- * compte les requêtes. Aucune imprimante, aucun Ollama (son adresse est remplacée), aucune carte
+ * compte les requêtes. Aucune imprimante, aucun modèle, aucun détecteur (dossier absent), aucune carte
  * graphique, aucune notification vers l'extérieur (un faux ntfy sur 127.0.0.1).
  */
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -40,7 +40,7 @@ interface FauxMoonraker {
   ntfy: { priorite: string | undefined; click: string | undefined; corps: string }[];
 }
 
-/** Faux Moonraker (et faux ntfy, faux Ollama muet) sur 127.0.0.1. La caméra ne répond pas : aucune analyse d'image. */
+/** Faux Moonraker (et faux ntfy) sur 127.0.0.1. La caméra ne répond pas : aucune analyse d'image. */
 async function fauxMoonraker(state: string): Promise<FauxMoonraker> {
   const faux: FauxMoonraker = { url: '', state, extruder: 225, gets: [], posts: [], ntfy: [] };
   const serveur: Server = createServer((req, res) => {
@@ -153,8 +153,8 @@ async function lancerVeille(faux: FauxMoonraker, options: { reglage?: unknown; e
   if (options.etat !== undefined) writeFileSync(join(veille, 'surveillance-etat.json'), JSON.stringify(options.etat));
   writeFileSync(join(veille, 'notification.json'), JSON.stringify({ ntfy: `${faux.url}/sujet-essai`, lien: 'https://pc-essai.tailnet-essai.ts.net:8444' }));
   const port = await portLibre();
-  const args = [script, '--imprimante', faux.url, '--ollama', faux.url, '--dossier', join(racine, 'impressions'), '--veille', veille];
-  args.push('--reservation-gpu', join(racine, 'gpu.json'), '--sans-git', '--port', String(port));
+  const args = [script, '--imprimante', faux.url, '--dossier', join(racine, 'impressions'), '--veille', veille];
+  args.push('--obico', join(racine, 'obico-absent'), '--port', String(port));
   if (options.uneFois) args.push('--une-fois');
   const processus = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let texte = '';

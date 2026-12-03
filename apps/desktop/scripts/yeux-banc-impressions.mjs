@@ -31,7 +31,9 @@ import { join } from 'node:path';
 // Chargés au lancement seulement (règles de la veille : lumière de la photo, lecture du verdict) :
 // un essai automatique peut ainsi importer les fonctions pures de ce fichier sans charger la veille.
 let lumierePhoto;
-let tropSombre;
+// L'ancienne règle « trop sombre » de la veille (médiane du gris sous 40), retirée de la veille le
+// 3 décembre 2026. Gardée ici seulement pour mesurer ce qu'elle écartait.
+const tropSombre = (lumiere) => lumiere != null && lumiere.mediane < 40;
 let verdictModele;
 
 const args = process.argv.slice(2);
@@ -251,14 +253,14 @@ async function modeBanc(photos) {
       );
       const claires = etat.lignes.filter((l) => !tropSombre(l.lumiere));
       const cc = compter(claires, cle);
-      console.log(`  avec la règle « trop sombre » : ${etat.lignes.length - claires.length} photos écartées, ${cc.bonnes}/${cc.photos} bonnes, ${cc.faussesAlertes} fausses alertes, ${cc.problemesRates} problèmes ratés, ${cc.incertains} incertains, ${cc.illisibles} illisibles`);
+      console.log(`  avec l'ancienne règle « trop sombre » : ${etat.lignes.length - claires.length} photos écartées, ${cc.bonnes}/${cc.photos} bonnes, ${cc.faussesAlertes} fausses alertes, ${cc.problemesRates} problèmes ratés, ${cc.incertains} incertains, ${cc.illisibles} illisibles`);
     }
     console.log(`mémoire de la carte : ${etat.memoire.modeleSurCarteMo} Mo pour le modèle (sur ${etat.memoire.modeleTotalMo} Mo), ${etat.memoire.cartePicMo} Mo utilisés au plus (${avant} Mo avant le banc)`);
   }
 }
 
 if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('yeux-banc-impressions.mjs')) {
-  ({ lumierePhoto, tropSombre, verdictModele } = await import('./observer-impressions.mjs'));
+  ({ lumierePhoto, verdictModele } = await import('./observer-impressions.mjs'));
   let photos = photosEtiquetees();
   if (MODE !== 'decrire' && LIMITE) photos = photos.slice(0, LIMITE);
   console.log(`${photos.length} photos étiquetées (jeu : ${JEU}), ${photos.filter((p) => p.etiquette === 'bonne').length} sans problème`);

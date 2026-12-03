@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Fabrique `surveillance-veille.mjs` : le fichier autonome que la veille des impressions charge
  * pour « la surveillance qui agit » (cahier `docs/specs/surveillance-qui-agit.md`, § 2.1).
