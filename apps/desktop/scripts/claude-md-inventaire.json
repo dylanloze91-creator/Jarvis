@@ -1,0 +1,2553 @@
+{
+ "source": "CLAUDE.md de claude/dev au 4 décembre 2026 (commit 5afe1a8), avant son découpage",
+ "fichiers": [
+  "%APPDATA%\\Jarvis",
+  "%APPDATA%\\SiteBlock\\api.json",
+  "*.avant-nettoyage.jsonl",
+  "*.safetensors",
+  "-grand.png",
+  "-nb.png",
+  "../src/x.js",
+  "./x.js",
+  ".csproj",
+  ".cursor/rules/coordination.mdc",
+  ".cursor/rules/verification.mdc",
+  ".git/",
+  ".github/",
+  ".json",
+  ".mjs",
+  ".props/.targets",
+  ".ps1",
+  ".safetensors",
+  ".sln",
+  ".test.mjs",
+  ".txt",
+  "/api/*",
+  "/api/arret_urgence",
+  "/api/avancer",
+  "/api/chat",
+  "/api/embed",
+  "/api/embeddings",
+  "/api/etat",
+  "/api/me",
+  "/api/ps",
+  "/api/sante",
+  "/api/speaker/*",
+  "/api/stop",
+  "/api/tourner",
+  "/api/verifier",
+  "/decision",
+  "/image",
+  "/mnt/c/Windows",
+  "/q/<impression>/resultat",
+  "/sdapi/v1/*",
+  "/sdapi/v1/extra-single-image",
+  "/sdapi/v1/img2img",
+  "/sdapi/v1/options",
+  "/sdapi/v1/scripts",
+  "/surveillance",
+  "2026-11-25-atelier-examen-hub.md",
+  "<date>-trieur-banc-<nom>.json",
+  "<racine>/<projet>/<AAAA-MM-JJ>/",
+  "<racine>/_references/AAAA-MM-JJ/",
+  "<repoPath>/rapports",
+  "<tool_call>{…}</tool_call>",
+  "@huggingface/transformers",
+  "@jarvis/core",
+  "@jarvis/desktop",
+  "AGENTS-COORDINATION.md",
+  "App.tsx",
+  "C:\\dev\\Forge",
+  "C:\\dev\\Forge\\extensions\\adetailer",
+  "C:\\dev\\Forge\\models\\Lora\\",
+  "C:\\dev\\Forge\\venv",
+  "C:\\dev\\Jarvis",
+  "C:\\dev\\Jarvis_images\\images_presets.yaml",
+  "C:\\dev\\Jarvis_images\\tests_imager\\",
+  "C:\\dev\\Projets",
+  "C:\\dev\\jarvis-data\\atelier-nuit\\",
+  "C:\\dev\\jarvis-data\\coordination\\gpu.json",
+  "C:\\dev\\jarvis-data\\trieur\\",
+  "C:\\dev\\jarvis-data\\vitesse\\banc\\",
+  "C:\\dev\\jarvis-data\\vitesse\\vitesse.md",
+  "C:\\dev\\jarvis-data\\yeux\\obico",
+  "C:\\…",
+  "CodeTaskWorkflow.apply/revertApply",
+  "Composer.tsx",
+  "DeveloperConfirmationCard.tsx",
+  "DeveloperPanel.tsx",
+  "EmptyState.tsx",
+  "FEUILLE-DE-ROUTE.md",
+  "FORMAT.md",
+  "GUIDE_ENTRAINEMENT.md",
+  "Jarvis-Setup-${version}.exe",
+  "Jarvis-Setup-5.0.79.exe",
+  "Jarvis.exe",
+  "Jarvis_images/",
+  "Juggernaut-XI-byRunDiffusion.safetensors",
+  "Messages.tsx",
+  "ProjectTestSuite.program/args",
+  "Qwen/Qwen2.5-Coder-3B-Instruct",
+  "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "RealVisXL_V5.0_fp16.safetensors",
+  "SavoirRetour.tsx",
+  "SettingsPanel.tsx",
+  "SettingsSearch.tsx",
+  "SpotifyProvider.ts",
+  "UnifiedJarvisChat.test.tsx",
+  "Xenova/whisper-small",
+  "\\\\?\\",
+  "\\\\wsl$\\…\\etc",
+  "\\p{L}",
+  "__golden__/chat-0.4.22/",
+  "__golden__/ollama-0.4.23/",
+  "a-trier-<nom>.jsonl",
+  "a-trier.jsonl",
+  "add/remove_domain",
+  "add/remove_period",
+  "addressee.ts",
+  "after-pack.cjs",
+  "agent.ts",
+  "agent/agent.test.ts",
+  "agent/citations.ts",
+  "agent/orchestra.test.ts",
+  "agent/roverTurn.test.ts",
+  "animagine-xl-4.0-opt.safetensors",
+  "anthropic.test.ts",
+  "appendices-session.test.ts",
+  "appendices/fakeAppendice.testkit.ts",
+  "application/wasm",
+  "apps/*",
+  "apps/desktop",
+  "apps/desktop/electron-builder.yml",
+  "apps/desktop/package.json",
+  "apps/desktop/piper-licenses/",
+  "apps/desktop/release/Jarvis-Setup-<version>.exe",
+  "apps/desktop/scripts/build-veille.mjs",
+  "apps/desktop/scripts/capture-developpeur-facile.mjs",
+  "apps/desktop/scripts/fake-speaker.mjs",
+  "apps/desktop/scripts/installer-test.nsh",
+  "apps/desktop/scripts/jarvis-qlora-train.py",
+  "apps/desktop/scripts/lintBaseline.test.mjs",
+  "apps/desktop/scripts/observer-impressions.mjs",
+  "apps/desktop/scripts/setup-piper.mjs",
+  "apps/desktop/scripts/setup-voice-assets.mjs",
+  "apps/desktop/scripts/surveillance-veille.mjs",
+  "apps/desktop/scripts/veille-detecteur.test.ts",
+  "apps/desktop/scripts/veille-surveillance.test.ts",
+  "apps/desktop/src/main/addressee-session.test.ts",
+  "apps/desktop/src/main/appendices/store.ts",
+  "apps/desktop/src/main/atelier/",
+  "apps/desktop/src/main/atelier/cotes-web.banc.ts",
+  "apps/desktop/src/main/chat-unchanged.test.ts",
+  "apps/desktop/src/main/chatMission/facile.ts",
+  "apps/desktop/src/main/chatMission/suiviStore.ts",
+  "apps/desktop/src/main/developer/",
+  "apps/desktop/src/main/developer/platform/",
+  "apps/desktop/src/main/developer/runner.ts",
+  "apps/desktop/src/main/google/oauth.ts",
+  "apps/desktop/src/main/gpuReservation.ts",
+  "apps/desktop/src/main/images/",
+  "apps/desktop/src/main/knowledge.ts",
+  "apps/desktop/src/main/media/SpotifyBridge.ts",
+  "apps/desktop/src/main/modelIdleRelease.ts",
+  "apps/desktop/src/main/orchestra-session.test.ts",
+  "apps/desktop/src/main/persona-session.test.ts",
+  "apps/desktop/src/main/phone/server.test.ts",
+  "apps/desktop/src/main/phone/server.ts",
+  "apps/desktop/src/main/rover/RoverClient.ts",
+  "apps/desktop/src/main/safeFile.ts",
+  "apps/desktop/src/main/savoir/examen-grille.ts",
+  "apps/desktop/src/main/savoir/savoirPC.ts",
+  "apps/desktop/src/main/session.ts",
+  "apps/desktop/src/main/speaker/",
+  "apps/desktop/src/main/speaker/server.test.ts",
+  "apps/desktop/src/main/speaker/server.ts",
+  "apps/desktop/src/main/store.ts",
+  "apps/desktop/src/main/tools/",
+  "apps/desktop/src/main/tools/index.ts",
+  "apps/desktop/src/main/tools/rover.test.ts",
+  "apps/desktop/src/main/tools/shell.ts",
+  "apps/desktop/src/main/tools/siteblock.ts",
+  "apps/desktop/src/main/tools/spotify.ts",
+  "apps/desktop/src/main/tools/web.ts",
+  "apps/desktop/src/main/updater.ts",
+  "apps/desktop/src/main/vitesse/banc-outils-pc.banc.ts",
+  "apps/desktop/src/main/vitesse/banc-vitesse.banc.ts",
+  "apps/desktop/src/main/vitesse/voix.ts",
+  "apps/desktop/src/main/voiceAssetsProtocol.ts",
+  "apps/desktop/src/main/window.ts",
+  "apps/desktop/src/renderer/src/components/ConfirmationCard.tsx",
+  "apps/desktop/src/renderer/src/components/OllamaSettings.tsx",
+  "apps/desktop/src/renderer/src/dashboard/Dashboard.tsx",
+  "apps/desktop/src/renderer/src/lib/toolLabels.test.ts",
+  "apps/desktop/src/renderer/src/voice/onnxRuntime.ts",
+  "apps/desktop/src/renderer/src/voice/registries.ts",
+  "apps/desktop/src/shared/ipc.ts",
+  "apps/desktop/vite.ui.config.ts",
+  "apps/desktop/voice-assets/",
+  "apps/desktop/voice-assets/**",
+  "apps/desktop/voice-assets/{ort,whisper,openwakeword,vosk}",
+  "ask/askFlow.test.ts",
+  "atelier/phrases-creation.test.ts",
+  "atelier/rechercheCotes.ts",
+  "audio/wav",
+  "audit-log.json",
+  "audit/scope.test.ts",
+  "bench.test.ts",
+  "bench.ts",
+  "benchmarkTasks.test.ts",
+  "benchmarkTasks.ts",
+  "bilan.md",
+  "bin/",
+  "calculs.ts",
+  "calendar.ts",
+  "calibration.ts",
+  "carnet-savoir.json",
+  "carnet-semaine.md",
+  "carnet.ts",
+  "carte.md",
+  "catalog-images.test.ts",
+  "catalog-rover.test.ts",
+  "catalog-speaker-screen.test.ts",
+  "chat-missions-direct.test.ts",
+  "chat-missions-proposer.test.ts",
+  "chat-unchanged.test.ts",
+  "claude/...",
+  "claude/assistant-qui-sait",
+  "claude/atelier-nuit-1126",
+  "claude/atelier-restes",
+  "claude/correction-outils-pc",
+  "claude/corrections-5080",
+  "claude/corrections-5080-suite",
+  "claude/dev",
+  "claude/developpeur-facile",
+  "claude/developpeur-facile-etape3",
+  "claude/ecran-infos",
+  "claude/enceinte-ecran",
+  "claude/enceinte-micro-diagnostic",
+  "claude/feuille-19-nov",
+  "claude/imager-mode-direct",
+  "claude/jarvis-development",
+  "claude/jarvis-imager",
+  "claude/live-5077",
+  "claude/live-5079",
+  "claude/live-5081",
+  "claude/live-5082",
+  "claude/missions-roles-5078",
+  "claude/module-images",
+  "claude/nuit-test-1124",
+  "claude/rapide-sans-modele",
+  "claude/socle-appendices",
+  "claude/specs-enceinte-raccordement",
+  "claude/specs-enceinte-reflexe",
+  "claude/specs-feuille-de-route",
+  "claude/specs-interface-simple",
+  "claude/surveillance-qui-agit",
+  "claude/yeux-etape-1",
+  "client.ts",
+  "clips/*.wav",
+  "code-model.json",
+  "codeModels.test.ts",
+  "codeModels.ts",
+  "codeProvider.test.ts",
+  "codeProvider.ts",
+  "codeSchemas.ts",
+  "coffre.bin",
+  "commandRules*.ts",
+  "commandSafety.ts",
+  "components/AppendicesSettings.tsx",
+  "components/GoogleSettings.tsx",
+  "components/ImagerDirectPanel.tsx",
+  "components/ImagesSettings.tsx",
+  "components/JarvisOrb.tsx",
+  "components/MicrophonePanel.tsx",
+  "components/OrchestraSettings.tsx",
+  "components/PersonaSettings.tsx",
+  "components/PhoneSettings.tsx",
+  "components/RoverSettings.tsx",
+  "components/SettingsTabs.tsx",
+  "components/SpeakerSettings.tsx",
+  "components/VoiceBar.tsx",
+  "components/VoiceDiagnostic.tsx",
+  "components/chat/ChatMissionFacileCard.tsx",
+  "components/developer/DeveloperGuide.tsx",
+  "components/developer/DeveloperSettings.tsx",
+  "components/developer/RenfortSettings.tsx",
+  "components/developer/mission/",
+  "components/developer/model/",
+  "components/developer/task/",
+  "components/savoir/",
+  "composants-cotes.json",
+  "composants-mesures.json",
+  "config.example.toml",
+  "config.toml",
+  "config/imager_rules.yaml",
+  "config/images_presets.yaml",
+  "config_sdxl_lora_24go.toml",
+  "controle_carte.py",
+  "controller.ts",
+  "controllerHarness.testkit.ts",
+  "conversations/",
+  "convert_hf_to_gguf.py",
+  "core/agent/orchestra.ts",
+  "core/agent/orchestraTeams.ts",
+  "core/agent/persona.test.ts",
+  "core/appendices/stopAll.ts",
+  "core/developer/architecture.ts",
+  "core/developer/codeModels.ts",
+  "core/developer/codeProvider.ts",
+  "core/developer/commandRulesDotnet.ts",
+  "core/developer/coreFiles.ts",
+  "core/developer/engine/ask.ts",
+  "core/developer/engine/realBench.ts",
+  "core/developer/engine/roles.ts",
+  "core/developer/engine/specialist.ts",
+  "core/developer/labCompare.ts",
+  "core/developer/labTrainPrep.ts",
+  "core/developer/repoCheck.ts",
+  "core/developer/taskPolicy.ts",
+  "core/images/attachments.test.ts",
+  "core/images/direct.test.ts",
+  "core/images/imagerRules.test.ts",
+  "core/images/imagerRules.ts",
+  "core/images/images.test.ts",
+  "core/images/localEnglish.ts",
+  "core/images/refine.ts",
+  "core/phone/phone.test.ts",
+  "core/qr/qrCode.test.ts",
+  "core/speaker/speaker.test.ts",
+  "core/speech/addressee.ts",
+  "coreFiles.test.ts",
+  "cursor/...",
+  "cursor/audit-corrections",
+  "cursor/bourse-et-tri",
+  "cursor/carnet-des-rates",
+  "cursor/deux-jarvis",
+  "cursor/enceinte-raccordement",
+  "cursor/enceinte-reflexe",
+  "cursor/lot-a-fiabilite",
+  "cursor/lot-b-quotidien",
+  "cursor/spotify-enceinte-cible",
+  "cursor/trieur-5068",
+  "data.py",
+  "detect.test.ts",
+  "detecteur.json",
+  "detecteur.jsonl",
+  "developer/",
+  "developer/code-model.json",
+  "developer/codeProvider.test.ts",
+  "developer/fixAttempts.test.ts",
+  "developer/labCatalog.ts",
+  "developer/labGenerator.ts",
+  "developer/renfort/renfort.ts",
+  "devices.test.ts",
+  "diag.test.ts",
+  "diffScan.test.ts",
+  "diffScan.ts",
+  "discussion.ts",
+  "display.c",
+  "display_gfx.c",
+  "display_mascotte.cpp",
+  "display_view.c",
+  "docs/audit-0410.md",
+  "docs/enceinte-brancher.md",
+  "docs/google-jarvis.md",
+  "docs/images-jarvis.md",
+  "docs/import.mdx",
+  "docs/modelfile.mdx",
+  "docs/recherche-web-jarvis.md",
+  "docs/revues/2026-11-02-audit-ux-5064.md",
+  "docs/revues/2026-11-11-enceinte-raccordement.md",
+  "docs/specs/assistant-qui-sait.md",
+  "docs/specs/chat-unifie.md",
+  "docs/specs/developpeur-facile-etape3.md",
+  "docs/specs/developpeur-facile.md",
+  "docs/specs/enceinte-jarvis.md",
+  "docs/specs/enceinte-raccordement-facile.md",
+  "docs/specs/enceinte-reflexe.md",
+  "docs/specs/entrainement-eleve.md",
+  "docs/specs/interface-simple.md",
+  "docs/specs/jarvis-development.md",
+  "docs/specs/lot-a-fiabilite.md",
+  "docs/specs/mission-directe.md",
+  "docs/specs/rapide-sans-modele.md",
+  "docs/specs/specialiste-trieur.md",
+  "docs/specs/surveillance-qui-agit.md",
+  "docs/specs/voix-jarvis.md",
+  "documents.ts",
+  "dotnetProject.test.ts",
+  "drive.ts",
+  "ecartes.jsonl",
+  "editionBoot.ts",
+  "editionCopy.ts",
+  "electron-builder.yml",
+  "electron.vite.config.ts",
+  "enceinte-chrono.jsonl",
+  "endOfSpeech.ts",
+  "engine/ask.test.ts",
+  "engine/difficulty.test.ts",
+  "engine/difficulty.ts",
+  "engine/dotnet.test.ts",
+  "engine/dotnetTemplates.ts",
+  "engine/fallbacks.ts",
+  "engine/improve.test.ts",
+  "engine/improve.ts",
+  "engine/limits.test.ts",
+  "engine/limits.ts",
+  "engine/missions.test.ts",
+  "engine/profiles/dotnet.ts",
+  "engine/profiles/jarvis.test.ts",
+  "engine/profiles/jarvis.ts",
+  "engine/profiles/node.ts",
+  "engine/project.ts",
+  "engine/projectProfile.ts",
+  "engine/projects.test.ts",
+  "engine/realBench.test.ts",
+  "engine/roleModelRouting.ts",
+  "engine/router.ts",
+  "engine/skill.ts",
+  "engine/templates.ts",
+  "entrainement.jsonl",
+  "environment.ts",
+  "environmentCheck.ts",
+  "eslint.config.js",
+  "essai-surveillance.json",
+  "estimate.ts",
+  "evidence.ts",
+  "examen*.jsonl",
+  "examen-<nom>.jsonl",
+  "examen-noter.ts",
+  "exercices.jsonl",
+  "experienceMethods.test.ts",
+  "export/",
+  "export_ollama.py",
+  "fakeOllama.testkit.ts",
+  "fauxWeb.testkit.ts",
+  "fc00::/7",
+  "fe80::/10",
+  "file://",
+  "fileTools.test.ts",
+  "files/source/",
+  "firmware.bin",
+  "firmware/",
+  "firmware/jarvis-speaker/",
+  "font5x7.h",
+  "global.json",
+  "gmail.ts",
+  "google-token.bin",
+  "google/fakeGoogle.testkit.ts",
+  "google_calendar_create/update",
+  "google_docs_create/append",
+  "google_drive_search/read",
+  "google_gmail_search/read",
+  "gpu.json",
+  "gpuReservation.ts",
+  "hardware.ts",
+  "hey_jarvis_v0.1.onnx",
+  "hidden/*.test.mjs",
+  "hidden/x.test.js",
+  "hidden/…",
+  "host-tests/mic_filter_test.c",
+  "host-tests/run.sh",
+  "http.ts",
+  "http://127.0.0.1:11434",
+  "http://127.0.0.1:18741",
+  "http://127.0.0.1:53124/callback",
+  "http://127.0.0.1:53125/callback",
+  "http://mainsailos.local",
+  "https://<pc>.<tailnet>.ts.net/",
+  "https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.79",
+  "https://…/#code=123456",
+  "imagerRules.test.ts",
+  "imager_rules.yaml",
+  "images/intent.ts",
+  "images/jobStatus.ts",
+  "images_presets.yaml",
+  "impression/veilleAgit.test.ts",
+  "improve/measure.ts",
+  "include/config.h",
+  "include/jarvis_mascotte.h",
+  "include/mic_filter.h",
+  "index.css",
+  "index.html",
+  "index.json",
+  "intent.ts",
+  "internal/apprentissage-reglages-0417.md",
+  "internal/recherche-web.md",
+  "ipc.ts",
+  "jarvis-dev/",
+  "jarvis-dev/*",
+  "jarvis-dev/<date>-<sujet>",
+  "jarvis-oww://<ort|whisper|openwakeword|vosk>/<chemin>",
+  "jarvis-oww://ort/",
+  "jarvis-rover/",
+  "jarvis-sauvegarde-*.zip",
+  "jarvis-skill.json",
+  "jarvis_training/data.py",
+  "jeux/<nom>/20_<declencheur>/",
+  "journal.jsonl",
+  "knowledge-index.json",
+  "knowledge.test.ts",
+  "lab.test.ts",
+  "labCatalog.test.ts",
+  "labCompare.test.ts",
+  "labGenerator.test.ts",
+  "labGenerator.ts",
+  "labTrainPrep.test.ts",
+  "labTraining.test.ts",
+  "lancer_forge.bat",
+  "latest.yml",
+  "learning/",
+  "lecture.ts",
+  "lib/composerDraft.ts",
+  "lib/runtimeStatus.ts",
+  "lib/settingsPatch.ts",
+  "lib/toolLabels.ts",
+  "liveCopy.ts",
+  "liveVault.ts",
+  "llama-quantize.exe",
+  "llama.cpp/",
+  "loaderCore.ts",
+  "machineProfile.test.ts",
+  "machineStats.ts",
+  "main/audit-store-scope.test.ts",
+  "main/copyText.ts",
+  "main/developer/",
+  "main/developer/analysis.ts",
+  "main/developer/ask/askFlow.ts",
+  "main/developer/mission/missionWorkflow.ts",
+  "main/developer/models/benchRunner.ts",
+  "main/developer/models/hardwareProbe.ts",
+  "main/developer/models/realBenchRunner.ts",
+  "main/developer/models/workflow.ts",
+  "main/developer/platform/",
+  "main/developer/task/apply.ts",
+  "main/developer/task/taskFlow.ts",
+  "main/developer/tools/",
+  "main/direct-image-session.test.ts",
+  "main/images/PromptRefiner.ts",
+  "main/images/imagesService.test.ts",
+  "main/images/png.test.ts",
+  "main/index.ts",
+  "main/learning/",
+  "main/listeningIndicator.ts",
+  "main/machine/probe.ts",
+  "main/mediaPermissions.ts",
+  "main/phone-session.test.ts",
+  "main/piper/resident.ts",
+  "main/speaker-session.test.ts",
+  "main/speaker/repair.ts",
+  "main/speaker/serialAccess.ts",
+  "main/speaker/synth.ts",
+  "main/tools/catalog-images.test.ts",
+  "main/tools/images-direct.test.ts",
+  "main/wakeLearningStore.ts",
+  "market/registry.ts",
+  "mascotte_etat.c",
+  "media/collectionIntent.ts",
+  "media/playIntent.ts",
+  "media/volumeIntent.ts",
+  "memory.json",
+  "minutes/",
+  "mission/fallbackMission.test.ts",
+  "mission/history.ts",
+  "mission/improveSkill.test.ts",
+  "mission/missionWorkflow.test.ts",
+  "mission/missionWorkflow.ts",
+  "mission/modelSwitch.ts",
+  "modele\\*.onnx",
+  "models/Lora",
+  "models/Stable-diffusion",
+  "models/Stable-diffusion/sd_xl_base_1.0.safetensors",
+  "models/VAE/sdxl_vae_fp16_fix.safetensors",
+  "models/hardwareProbe.ts",
+  "models/patientFetch.test.ts",
+  "models/patientFetch.ts",
+  "models/realBench.test.ts",
+  "monde.ts",
+  "net.c",
+  "observer-impressions.mjs",
+  "ollama-code-options.test.ts",
+  "ollama-recover.test.ts",
+  "ollama-unchanged.test.ts",
+  "ollama.ts",
+  "ollamaServer.ts",
+  "onnxruntime-web/webgpu",
+  "orchestra-session.test.ts",
+  "orchestra.ts",
+  "origin/cursor/carnet-des-rates",
+  "origin/cursor/deux-jarvis",
+  "origin/main",
+  "ort.min.mjs",
+  "ort.wasm.min.mjs",
+  "outil\\obico_veille.py",
+  "outils/police_5x7.py",
+  "package-lock.json",
+  "package.json",
+  "packageTestConfig.mjs",
+  "packages/*",
+  "packages/core",
+  "packages/core/scripts/lab-bench.mjs",
+  "packages/core/src/agent/currentInfo.ts",
+  "packages/core/src/agent/expressRules.ts",
+  "packages/core/src/agent/modelIdle.ts",
+  "packages/core/src/agent/persona.ts",
+  "packages/core/src/appendices/contract.ts",
+  "packages/core/src/atelier/",
+  "packages/core/src/atelier/composants.ts",
+  "packages/core/src/atelier/live5082.test.ts",
+  "packages/core/src/audit-5064.test.ts",
+  "packages/core/src/carnet/",
+  "packages/core/src/developer/",
+  "packages/core/src/developer/commandSafety.ts",
+  "packages/core/src/developer/engine/projectProfile.ts",
+  "packages/core/src/developer/facile/facile.ts",
+  "packages/core/src/developer/facile/suivi.ts",
+  "packages/core/src/developer/renfort/renfort.ts",
+  "packages/core/src/edition.ts",
+  "packages/core/src/google/",
+  "packages/core/src/images/",
+  "packages/core/src/images/direct.ts",
+  "packages/core/src/impression/surveillance.ts",
+  "packages/core/src/knowledge/localUrl.ts",
+  "packages/core/src/learning/continuous.ts",
+  "packages/core/src/market/stockIntent.ts",
+  "packages/core/src/onboarding/",
+  "packages/core/src/providers/anthropic.ts",
+  "packages/core/src/providers/ollamaModels.ts",
+  "packages/core/src/providers/registry.ts",
+  "packages/core/src/providers/types.ts",
+  "packages/core/src/qr/qrCode.ts",
+  "packages/core/src/rover/rover.test.ts",
+  "packages/core/src/rover/url.ts",
+  "packages/core/src/savoir/",
+  "packages/core/src/search/currentSearch.ts",
+  "packages/core/src/search/providers/google.ts",
+  "packages/core/src/search/registry.ts",
+  "packages/core/src/settings.ts",
+  "packages/core/src/siteblock/url.ts",
+  "packages/core/src/speaker/diag.ts",
+  "packages/core/src/speaker/screen.ts",
+  "packages/core/src/speech/conversationSession.ts",
+  "packages/core/src/speech/endOfSpeech.ts",
+  "packages/core/src/speech/voiceAssets.ts",
+  "packages/core/src/speech/voskWakeWord.ts",
+  "packages/core/src/tools/manager.ts",
+  "packages/core/src/tools/permissions.ts",
+  "packages/core/src/tools/resultMemory.ts",
+  "packages/core/src/tools/types.ts",
+  "packages/core/src/update/feed.ts",
+  "packages/core/src/vitesse/chrono.ts",
+  "packages/core/src/web/urlSafety.ts",
+  "packages/core/src/yeux/regarder.ts",
+  "personalization.json",
+  "phone.json",
+  "phone/page.ts",
+  "phone/store.ts",
+  "phone/tailscale.ts",
+  "phrases-atelier.banc.ts",
+  "phrasesAtelier.ts",
+  "pipelineLoader.ts",
+  "platform/",
+  "platform/exec.test.ts",
+  "platform/platform.test.ts",
+  "png.ts",
+  "posix.ts",
+  "preload/index.ts",
+  "preload/indicator.ts",
+  "preparation/",
+  "preparation/train.jsonl",
+  "preparer_images.py",
+  "preprocessor_config.json",
+  "presets.ts",
+  "presetsYaml.ts",
+  "preview/",
+  "preview/bridge.ts",
+  "prise.json",
+  "profiles/dotnet.ts",
+  "profiles/jarvis",
+  "profiles/jarvis.test.ts",
+  "profiles/jarvis.ts",
+  "profiles/node.ts",
+  "project/",
+  "project/dotnet.ts",
+  "project/dotnetProject.test.ts",
+  "project/factory.ts",
+  "project/inspect.ts",
+  "project/projectStore.ts",
+  "project/projects.test.ts",
+  "project/projectsWorkflow.ts",
+  "projects/<projet>/",
+  "projects/<projet>/memory.json",
+  "projects/<projet>/missions/",
+  "projects/nouveau/",
+  "projects/registry.json",
+  "promptTail.ts",
+  "providers/anthropic.ts",
+  "providers/mock.ts",
+  "providers/ollama-num-batch.test.ts",
+  "providers/ollama-recover.test.ts",
+  "providers/ollama-unchanged.test.ts",
+  "providers/ollama.ts",
+  "providers/openai.ts",
+  "providers/registry.ts",
+  "providers/toolCallRecovery.test.ts",
+  "providers/toolCallRecovery.ts",
+  "qrCode.test.ts",
+  "questionnaire.json",
+  "questions.ts",
+  "quotidien/notes.ts",
+  "rapports/",
+  "rapports/2026-11-01-audit-ux-5064.md",
+  "rapports/2026-11-02-audit-corrections.md",
+  "rapports/2026-11-02-trieur-5068.md",
+  "rapports/2026-11-02-verification-windows-5064.md",
+  "rapports/2026-11-02-voix-piper-5067.md",
+  "rapports/2026-11-03-publication-5066.md",
+  "rapports/2026-11-04-publication-5067.md",
+  "rapports/2026-11-04-publication-5068.md",
+  "rapports/2026-11-05-interface-simple-5070.md",
+  "rapports/2026-11-05-publication-5069.md",
+  "rapports/2026-11-07-publication-5070.md",
+  "rapports/2026-11-08-lot-a-fiabilite.md",
+  "rapports/2026-11-10-enceinte-reflexe.md",
+  "rapports/2026-11-10-imager-mode-direct.md",
+  "rapports/2026-11-10-jarvis-imager.md",
+  "rapports/2026-11-10-publication-5071.md",
+  "rapports/2026-11-10-publication-5073.md",
+  "rapports/2026-11-10-publication-5074.md",
+  "rapports/2026-11-11-bourse-et-tri.md",
+  "rapports/2026-11-11-enceinte-micro.md",
+  "rapports/2026-11-11-enceinte-raccordement.md",
+  "rapports/2026-11-11-publication-5075.md",
+  "rapports/2026-11-11-publication-5076.md",
+  "rapports/2026-11-11-trieur-entrainement-1.md",
+  "rapports/2026-11-11-trieur-examen-jarvis.md",
+  "rapports/2026-11-11-whisper-base-contre-small.md",
+  "rapports/2026-11-12-carnet-des-rates.md",
+  "rapports/2026-11-12-deux-jarvis-choix.md",
+  "rapports/2026-11-12-live-5077-a-verifier.md",
+  "rapports/2026-11-12-live-5077.md",
+  "rapports/2026-11-12-lot-b-quotidien.md",
+  "rapports/2026-11-12-missions-roles-5078.md",
+  "rapports/2026-11-12-publication-5077.md",
+  "rapports/2026-11-16-enceinte-401-et-ecriture-sure.md",
+  "rapports/2026-11-16-enceinte-ecran.md",
+  "rapports/2026-11-17-ecran-infos.md",
+  "rapports/2026-11-17-live-5079-a-verifier.md",
+  "rapports/2026-11-17-rapide-sans-modele.md",
+  "rapports/2026-11-19-atelier-3d-coeur.md",
+  "rapports/2026-11-19-correction-outils-pc.md",
+  "rapports/2026-11-19-corrections-5080.md",
+  "rapports/2026-11-19-developpeur-facile.md",
+  "rapports/2026-11-19-outils-pc-discussion-neuve.md",
+  "rapports/2026-11-19-socle-appendices.md",
+  "rapports/2026-11-20-corrections-5080-suite.md",
+  "rapports/2026-11-23-live-5080-fin-des-corrections.md",
+  "rapports/2026-11-24-nuit-volume-image-playlists.md",
+  "rapports/2026-11-26-nuit-atelier.md",
+  "rapports/2026-11-27-atelier-restes.md",
+  "rapports/2026-11-27-developpeur-facile-etape3.md",
+  "rapports/2026-11-27-nuit.md",
+  "rapports/2026-11-29-assistant-qui-sait.md",
+  "rapports/2026-11-29-corrections-nuage.md",
+  "rapports/2026-12-02-essais-assistant-qui-sait.md",
+  "rapports/2026-12-02-surveillance-qui-agit.md",
+  "rapports/2026-12-03-assistant-qui-sait-qualite.md",
+  "rapports/2026-12-03-obico-observation.md",
+  "rapports/2026-12-03-yeux-banc.md",
+  "rapports/<date>-examen-<candidat>-contre-<base>.md",
+  "rapports/developpeur-facile-captures/",
+  "readableText.ts",
+  "recherche.ts",
+  "rejets.jsonl",
+  "release-test.sh",
+  "release.sh",
+  "renderer/indicator.html",
+  "renderer/voice/speakerWhisper.ts",
+  "rendus.<rendu>.positif/negatif",
+  "renfort.json",
+  "renfortSavoir.ts",
+  "repair.ts",
+  "repoCheck.ts",
+  "reponse.ts",
+  "request.ts",
+  "requirements.txt",
+  "resolve/main",
+  "resources/",
+  "resources/piper/",
+  "resultat.json",
+  "resume.json",
+  "rhasspy/piper",
+  "rhasspy/piper-voices",
+  "robot/voix/",
+  "robot/voix/.gitignore",
+  "robot/voix/tests/test_voix.py",
+  "routage.test.ts",
+  "rover/fakeRover.testkit.ts",
+  "roverTurn.test.ts",
+  "run_remote.sh",
+  "runner.ts",
+  "runs/",
+  "sandbox.test.ts",
+  "savoir/attendu.ts",
+  "savoir/compteur.json",
+  "savoir/documents/",
+  "savoir/renfort.json",
+  "savoir/tour.test.ts",
+  "savoir/veille.json",
+  "savoirPC.ts",
+  "scripts/check-voice-recordings.mjs",
+  "scripts/lab-clean.mjs",
+  "scripts/lab-compare.mjs",
+  "scripts/lab-generate.mjs",
+  "scripts/lab-prepare.mjs",
+  "scripts/setup-openwakeword.mjs",
+  "scripts/voskCspPatch.mjs",
+  "scripts/zipToTarGz.mjs",
+  "scripts\\vitesse.ps1",
+  "search/chain.ts",
+  "search/registry.ts",
+  "secrets.h",
+  "security/redact.test.ts",
+  "service.ts",
+  "session.test.ts",
+  "session.ts",
+  "set/add/forget/reset_jarvis_personalization",
+  "settings.json",
+  "settings.ts",
+  "settingsDeepLinks.ts",
+  "settingsMap.test.ts",
+  "settingsPatch.test.ts",
+  "setup-voice-assets.mjs",
+  "setup-windows.ps1",
+  "shared/ipc.ts",
+  "sheets.ts",
+  "shell.ts",
+  "skillProof.test.ts",
+  "skills.test.ts",
+  "sources.ts",
+  "speaker-*.ps1",
+  "speaker-firewall.ps1",
+  "speaker-net-status.ps1",
+  "speaker-private.ps1",
+  "speaker/",
+  "speaker/chrono.ts",
+  "speaker/reflex.ts",
+  "speaker/store.ts",
+  "speaker/synth.ts",
+  "speaker/transcribe.ts",
+  "speakers.json",
+  "specialistSchemas.ts",
+  "speech/addressee.test.ts",
+  "speech/conversationSession.test.ts",
+  "speech/piperAssets.test.ts",
+  "speech/piperAssets.ts",
+  "speech/wakeLearning/",
+  "spotify-token.json",
+  "spotify_play/pause/resume/next/previous/set_volume/set_shuffle/current_track",
+  "src/*.mjs",
+  "src/<Nom>.App",
+  "src/<Nom>.Core",
+  "src/display_view.c",
+  "src/game.test.ts",
+  "src/game.ts",
+  "src/main.ts",
+  "src/rules.ts",
+  "src/shared/ipc.ts",
+  "src/skill.ts",
+  "src/tools/bonjour.ts",
+  "src/x.js",
+  "src/x.mjs",
+  "srmodels.bin",
+  "start/stop_focus",
+  "storage.ts",
+  "store.test.ts",
+  "style.test.ts",
+  "surveillance-etat.json",
+  "surveillance.json",
+  "svchost.exe",
+  "task/apply.test.ts",
+  "task/chatActivity.ts",
+  "task/directRunCoverage.test.ts",
+  "task/fixAttemptsTask.test.ts",
+  "task/keptSandbox.test.ts",
+  "task/report.ts",
+  "task/sandbox.ts",
+  "task/taskFlow.ts",
+  "task/taskRun.ts",
+  "task/taskWorkflow.test.ts",
+  "task/workflow.ts",
+  "task/writeJail.ts",
+  "taskPlan.test.ts",
+  "taskPlan.ts",
+  "taskPolicy.ts",
+  "taskPrompts.ts",
+  "test-fixtures/*.wav|mp3",
+  "test.yml",
+  "testOutput.test.ts",
+  "testOutput.ts",
+  "tests/<Nom>.Tests",
+  "tokenStore.ts",
+  "tokenizer*.json",
+  "toolCallRecovery.test.ts",
+  "toolCallRecovery.ts",
+  "toolLoop.test.ts",
+  "toolLoop.ts",
+  "tools/appendices.ts",
+  "tools/applications.ts",
+  "tools/catalog-google.test.ts",
+  "tools/catalog-rover.test.ts",
+  "tools/close-application.test.ts",
+  "tools/fileTools.ts",
+  "tools/google.test.ts",
+  "tools/google.ts",
+  "tools/images.ts",
+  "tools/platform/exec.ts",
+  "tools/processes.ts",
+  "tools/read-file-secrets.test.ts",
+  "tools/rover.ts",
+  "tools/setupTools.ts",
+  "tools/speakerScreen.ts",
+  "tools/spotify.ts",
+  "tools/taskTools.ts",
+  "tour.ts",
+  "train_lora.py",
+  "training/",
+  "training/.venv",
+  "training/README.md",
+  "training/TRIEUR.md",
+  "training/cloud/",
+  "training/examen-empreinte.json",
+  "training/lora/",
+  "training/lora/jeux|sorties",
+  "training/runs/<date>/journal.txt",
+  "training/tests/",
+  "tri-progress-<nom>.json",
+  "trieur-dernier-score.json",
+  "trieur/candidates.test.ts",
+  "try/catch",
+  "ui/confirmButton.tsx",
+  "ui/disclosure.tsx",
+  "useVoice.ts",
+  "userData/appendices.json",
+  "userData/carnet/rates.jsonl",
+  "userData/carnet/reglages.json",
+  "userData/coffre.bin",
+  "userData/developer/bench/",
+  "userData/developer/code-model.json",
+  "userData/developer/facile/applis.json",
+  "userData/developer/projects/<projet>/",
+  "userData/developer/projects/jarvis/missions/<id>.json",
+  "userData/developer/projects/registry.json",
+  "userData/logs/enceinte-chrono.jsonl",
+  "userData/logs/savoir.jsonl",
+  "userData/logs/voice-capture.log",
+  "userData/memory/",
+  "userData/mon-monde.json",
+  "userData/notes.json",
+  "userData/phone.json",
+  "userData/questionnaire.json",
+  "userData/speakers.json",
+  "userData/wake-learning/",
+  "valeurs.ts",
+  "validation.jsonl",
+  "veille.ts",
+  "veilleAgit.ts",
+  "veille\\",
+  "verification.ts",
+  "verifier.json",
+  "vite/vitest/eslint.config",
+  "vitesse.md",
+  "vitesse/chauds.ts",
+  "vitesse/promptTail.ts",
+  "vitesse/resume.ts",
+  "voice-assets/",
+  "voice-assets/**",
+  "voice-assets/piper/",
+  "voice-assets/piper/licenses/",
+  "voice-assets/whisper",
+  "voice-studio/",
+  "voice/audioCapture.ts",
+  "voice/microphone.ts",
+  "voice/onnxRuntime.ts",
+  "voice/registries.ts",
+  "voice/voiceDiagnostic.ts",
+  "voice/wakeLearning/",
+  "voice/whisper/pipelineLoader.ts",
+  "voice/whisper/whisperWorker.ts",
+  "voiceAssets.ts",
+  "voiceAssistantRoute.test.ts",
+  "web/research.ts",
+  "webui-user.bat",
+  "win-unpacked/resources/speaker-firmware",
+  "window.ts",
+  "windows-tools.test.ts",
+  "windows.ts",
+  "windowsDesktopMissionPath.test.ts",
+  "workflow.test.ts",
+  "youtube/url.ts",
+  "yujiepan/qwen2.5-tiny-random",
+  "~/.platformio/penv"
+ ],
+ "golden": [
+  "__golden__",
+  "__golden__/chat-0.4.22/",
+  "__golden__/ollama-0.4.23/"
+ ],
+ "regles": [
+  {
+   "h": "35bdf5dcd7b5e382",
+   "debut": "Ce fichier est à la **racine du code**. Les chemins ci-dessous partent"
+  },
+  {
+   "h": "dccb677f8752a511",
+   "debut": "**Version confirmée :** `apps/desktop/package.json` → `\"version\": \"5.0"
+  },
+  {
+   "h": "1b9faf9df47de83c",
+   "debut": "Lis ce fichier avant de modifier le code. **Lis aussi `FEUILLE-DE-ROUT"
+  },
+  {
+   "h": "9d033d21bb657fe4",
+   "debut": "Le modèle ne touche jamais le système directement. TypeScript strict, "
+  },
+  {
+   "h": "c80dca0c59853de2",
+   "debut": "- **Avant toute tâche :** `git fetch`, lire `AGENTS-COORDINATION.md`, "
+  },
+  {
+   "h": "23a628f0b8a07c57",
+   "debut": "- **Toujours sa propre branche :** `claude/...` pour Claude Code, `cur"
+  },
+  {
+   "h": "06155e925f953adf",
+   "debut": "- **GPU / Ollama :** ne pas lancer le banc (`npm run lab`) ni le génér"
+  },
+  {
+   "h": "e7a0a46f9cdd537b",
+   "debut": "`apps/desktop` dépend de `@jarvis/core` via `\"main\": \"./dist/index.js\""
+  },
+  {
+   "h": "7fe32d196dc8a9e1",
+   "debut": "- `google-token.bin` (jetons Google chiffrés par `safeStorage`, jamais"
+  },
+  {
+   "h": "1d9ed1f49970165d",
+   "debut": "Règle : **`packages/core` n’importe pas Electron.** Fenêtre, fs, Power"
+  },
+  {
+   "h": "2968e9f59049eddb",
+   "debut": "**Où vit la clé :** champ `apiKey` de `settings.json`, lu/écrit par `a"
+  },
+  {
+   "h": "323795f47de77e8c",
+   "debut": "Défauts (`packages/core/src/settings.ts`) : écoute **off** jusqu’à act"
+  },
+  {
+   "h": "0ac8460ff2167535",
+   "debut": "**Whisper** (`voice/whisper/pipelineLoader.ts`) : transformers.js npm,"
+  },
+  {
+   "h": "d179536f05a5f16b",
+   "debut": "**Mot de réveil** (`voice/registries.ts` → `createWakeWordEngine`, 0.4"
+  },
+  {
+   "h": "cbde4fae5dd0a223",
+   "debut": "**À ne pas défaire (trouvé en testant le build installable)** :"
+  },
+  {
+   "h": "24e246fd9725a132",
+   "debut": "Barre vocale (`components/VoiceBar.tsx`) : aucun champ de saisie (l’an"
+  },
+  {
+   "h": "989414cc39507a78",
+   "debut": "**Micro (0.4.16).** Un seul propriétaire du micro : `MicrophoneService"
+  },
+  {
+   "h": "e4f087822e185e1d",
+   "debut": "Ne pas réintroduire `ort.min.mjs` (JSEP/WebGPU), un import CDN de tran"
+  },
+  {
+   "h": "071be699e5f413d6",
+   "debut": "**Démarrage (0.4.14).** La première frame n’attend pas Whisper, openWa"
+  },
+  {
+   "h": "1afa86fda353a24b",
+   "debut": "États : boot « Démarrage de Jarvis… », vide, erreur de chargement, con"
+  },
+  {
+   "h": "d3cc7c60324007ad",
+   "debut": "- **Whisper dans un worker** (`voice/whisper/whisperWorker.ts`, `pipel"
+  },
+  {
+   "h": "45b0bc0002443cbd",
+   "debut": "- **Fin de parole** (`packages/core/src/speech/endOfSpeech.ts`) : 650 "
+  },
+  {
+   "h": "fd9d8d4c25593a3e",
+   "debut": "- **Apprentissage du réveil** (option `voice.wakeLearning`, désactivée"
+  },
+  {
+   "h": "b8d9c27f1539d233",
+   "debut": "- **Grâce 3 s.** Dès qu’un réveil est accepté, la captation ne peut pa"
+  },
+  {
+   "h": "707636ac355e3f25",
+   "debut": "- **Pas d’écoute infinie.** La veille entre deux discussions exige le "
+  },
+  {
+   "h": "55b51ca7d6b4bc22",
+   "debut": "Même discussion qu’en 0.4.18, sauf la fenêtre après la fin de la répon"
+  },
+  {
+   "h": "64642166f2fbb856",
+   "debut": "- **HTTP** (`http.ts`) : un rafraîchissement après 401 puis reconnexio"
+  },
+  {
+   "h": "fad7e51d627d6e14",
+   "debut": "- **Services** (`gmail.ts`, `calendar.ts`, `drive.ts` (Drive + Docs), "
+  },
+  {
+   "h": "c0747573c401b41c",
+   "debut": "- **Règle d’intention** `packages/core/src/agent/currentInfo.ts` (`det"
+  },
+  {
+   "h": "0036febd054aab2a",
+   "debut": "- **Citations** (`agent/citations.ts`) : bloc « Sources (recherche web"
+  },
+  {
+   "h": "1e2b7061b7e8f5c4",
+   "debut": "- **Fournisseurs** (`createWebSearchRegistry`, utilisé par `main/index"
+  },
+  {
+   "h": "d3f5c11700bebda6",
+   "debut": "- **Lint (P3)** : `npm run lint` = 0 erreur. `eslint.config.js` ignore"
+  },
+  {
+   "h": "32108796d30b461d",
+   "debut": "- **Secrets (P8)** : `redactSecrets` masque aussi les noms préfixés (`"
+  },
+  {
+   "h": "4245bb5eebfa5cfe",
+   "debut": "Coupé par défaut (`settings.developer.enabled = false`) : aucune sessi"
+  },
+  {
+   "h": "74ba256a5c221d48",
+   "debut": "- **Tri de sécurité** (`packages/core/src/developer/commandSafety.ts`,"
+  },
+  {
+   "h": "63fd50d1d9cb0b52",
+   "debut": "- **Lanceur** (`apps/desktop/src/main/developer/runner.ts`) : sans she"
+  },
+  {
+   "h": "5974ed9e4b97f369",
+   "debut": "- **Gestionnaire d’outils développeur** (`main/developer/tools/`), jam"
+  },
+  {
+   "h": "c3f937db84df009f",
+   "debut": "- **Copie de travail** : `developer.repoPath`, `C:\\dev\\Jarvis` proposé"
+  },
+  {
+   "h": "f3a83f4700406b88",
+   "debut": "- **Interface** : onglet Réglages « Développeur » (`components/develop"
+  },
+  {
+   "h": "d436c61319c4d8a5",
+   "debut": "- **Pas encore** : modèle de code, banc d’essai, copie isolée, modific"
+  },
+  {
+   "h": "1fd8b4cd77971f94",
+   "debut": "- **Ollama** : `ProviderConfig.ollama` (`numCtx`, `numGpu`, `numThread"
+  },
+  {
+   "h": "3d286ba3baf34320",
+   "debut": "- **Experts en RAM** (`ollamaServer.ts`) : `LLAMA_ARG_CPU_MOE=1`, `GGM"
+  },
+  {
+   "h": "2a8647724e81d61d",
+   "debut": "Onglet « Tâche » du panneau Développeur (`components/developer/task/`)"
+  },
+  {
+   "h": "ddff369d58093d27",
+   "debut": "- **Copie isolée** (`task/sandbox.ts`, décision 3) : un `git worktree`"
+  },
+  {
+   "h": "08193d195111fda1",
+   "debut": "- **Outils** (`tools/fileTools.ts`, `tools/taskTools.ts`), sur un gest"
+  },
+  {
+   "h": "61d0a4dbafea6d10",
+   "debut": "- **Décision 5** (`task/chatActivity.ts`) : `main/index.ts` entoure se"
+  },
+  {
+   "h": "b092312c4aaaea6c",
+   "debut": "- **Sorties de tests** (`testOutput.ts`) : tsc, Vitest, ESLint ; compa"
+  },
+  {
+   "h": "f30505fc62fba575",
+   "debut": "- Tests : `task/taskWorkflow.test.ts` (dépôt d’essai, vrai git, vrai n"
+  },
+  {
+   "h": "9ae5c4c8faf2ebf4",
+   "debut": "Seulement s’il n’y a pas encore de `settings.json`. Un fichier déjà pr"
+  },
+  {
+   "h": "1c41d5438651b94d",
+   "debut": "- **Modeste** (environ 8 Go de RAM, ou carte ≤ 4 Go) : `qwen2.5:1.5b`,"
+  },
+  {
+   "h": "a3e541b5ef126224",
+   "debut": "- **Complet** (32 Go ou plus et 6 Go de VRAM ou plus) : `qwen2.5:3b`, "
+  },
+  {
+   "h": "90ea08dec26b0fd6",
+   "debut": "- **Profil de projet** (`packages/core/src/developer/engine/projectPro"
+  },
+  {
+   "h": "cddd80a72c7debd6",
+   "debut": "- **Journal d’audit** : `projectId`, `missionId`, `role` facultatifs d"
+  },
+  {
+   "h": "b87eb032f74fdac0",
+   "debut": "- **Réglage `developer.maxFixAttempts`** (1 à 5) : facultatif, **sans "
+  },
+  {
+   "h": "95f7891250b9eed1",
+   "debut": "- **`OllamaCodeOptions.numBatch`** : `num_batch` envoyé seulement s’il"
+  },
+  {
+   "h": "7f5a32b8bfe8f9a9",
+   "debut": "- **Modèles** : aucun modèle de code n’est choisi ni « par défaut ». L"
+  },
+  {
+   "h": "dd81fd1d0d9a1d78",
+   "debut": "- **Couche plateforme** (`apps/desktop/src/main/developer/platform/`) "
+  },
+  {
+   "h": "f28f4c4b84daf01b",
+   "debut": "- **Questions sur le code** (`core/developer/engine/ask.ts`, `main/dev"
+  },
+  {
+   "h": "6dfd3816b256998c",
+   "debut": "- **Banc réel** (`core/developer/engine/realBench.ts`, `main/developer"
+  },
+  {
+   "h": "ecb9f222eaa9e364",
+   "debut": "- **Rôles** (`core/developer/engine/roles.ts`) : ARCHITECT, CODER, REA"
+  },
+  {
+   "h": "9bc52322095bceb5",
+   "debut": "- **« Anciennes tâches »** : une copie gardée (« Garder la branche ») "
+  },
+  {
+   "h": "ca92a898877062d7",
+   "debut": "- **Spécialistes** (`core/developer/engine/specialist.ts`, `specialist"
+  },
+  {
+   "h": "9120d7424320ab70",
+   "debut": "- **Modèle par rôle** : `developer.roleModels` (facultatif, sans défau"
+  },
+  {
+   "h": "8edf90e9282e0001",
+   "debut": "- **Missions** (`main/developer/mission/missionWorkflow.ts`) : onglet "
+  },
+  {
+   "h": "ae09101eb4995b34",
+   "debut": "- **Appliquer** (`main/developer/task/apply.ts`, `CodeTaskWorkflow.app"
+  },
+  {
+   "h": "b37fa1796f001408",
+   "debut": "- **Construire** (`project/projectsWorkflow.ts`, `build`) : pour Jarvi"
+  },
+  {
+   "h": "b07612ae6ba51138",
+   "debut": "- **Project Factory** (`engine/templates.ts`, `project/factory.ts`) : "
+  },
+  {
+   "h": "fa56b2a687a46beb",
+   "debut": "- **Profil .NET** (`engine/profiles/dotnet.ts`) : tests `typecheck` = "
+  },
+  {
+   "h": "fc602530a080ef8e",
+   "debut": "- **Revue du diff** (`diffScan.ts`) : règles propres aux fichiers C#, "
+  },
+  {
+   "h": "3ada1be885d31fba",
+   "debut": "- **Gabarits .NET** (`engine/dotnetTemplates.ts`) : `dotnet-winforms`,"
+  },
+  {
+   "h": "160d26310da30969",
+   "debut": "- **Plateforme** : `DevPlatform.dotnetProgram` ; détection du SDK (`pr"
+  },
+  {
+   "h": "0a2d735b04e9ed39",
+   "debut": "- **Exemple « bloqueur de sites »** : la mission « Crée une appli Wind"
+  },
+  {
+   "h": "5417d78c448f9f81",
+   "debut": "- « Appliquer » et son annulation passent `--no-gpg-sign` (comme les p"
+  },
+  {
+   "h": "acf06ff860e96c39",
+   "debut": "- **« Améliorer le projet »** (`engine/improve.ts`, `mission/missionWo"
+  },
+  {
+   "h": "d74852530e6836ae",
+   "debut": "- **« Nouvelle compétence »** (`engine/skill.ts`) : REASONER (objectif"
+  },
+  {
+   "h": "e36f5390bd5fca35",
+   "debut": "- Acteur de mission `JARVIS` : étape faite par Jarvis sans modèle (mes"
+  },
+  {
+   "h": "83e4bd9c583eba8d",
+   "debut": "- **Registre des projets tolérant** (`project/projectStore.ts`) : une "
+  },
+  {
+   "h": "06ecdb314c59061c",
+   "debut": "Correctif du test 5.0.0 (mission « Nouveau projet » Pong bloquée sur l"
+  },
+  {
+   "h": "697a87463dfa0bbf",
+   "debut": "- **Gabarits hybrides** : chaque gabarit se construit, se lance et pas"
+  },
+  {
+   "h": "4d582e41b8f4a79f",
+   "debut": "- **Banc réel plafonné** (`BENCH_LIMITS`) : chaque tâche a ses jetons "
+  },
+  {
+   "h": "20e2173dbd0107af",
+   "debut": "- **Secours sans modèle** (`engine/fallbacks.ts`) : objectif tiré de l"
+  },
+  {
+   "h": "7230c4857c019058",
+   "debut": "Correctifs après la mission d'essai du 12 novembre 2026 (« Ajoute un b"
+  },
+  {
+   "h": "f1a8bb8daf4bb79b",
+   "debut": "- **Écriture sûre des fichiers d'état** (`apps/desktop/src/main/safeFi"
+  },
+  {
+   "h": "a2d67cb9ecca56cc",
+   "debut": "- **Règle 6 Go assouplie pour ce choix seulement** (`chooseCreationCod"
+  },
+  {
+   "h": "edfe06c282e1d50e",
+   "debut": "- **`think: false` par défaut dans `createCodeAIProvider`** (`codeProv"
+  },
+  {
+   "h": "77f5e382569359c4",
+   "debut": "- **Revue non faite** (erreur, délai, réponse illisible) : `Structured"
+  },
+  {
+   "h": "0383aaba565f1a2f",
+   "debut": "- **Mission d'essai relancée en dev** (12 novembre, 17 h) : Ornith bie"
+  },
+  {
+   "h": "431e8599788c5c58",
+   "debut": "- **Mode direct : un fichier hors plan ou protégé n'est jamais écrit s"
+  },
+  {
+   "h": "45cc24a6569b0ff4",
+   "debut": "- **Récupération** (`providers/toolCallRecovery.ts`, pur) : `recoverTo"
+  },
+  {
+   "h": "58faa0a9ed0f78f6",
+   "debut": "- **Option `OllamaCodeOptions.recoverToolCalls`** (jamais envoyée à Ol"
+  },
+  {
+   "h": "b2715e08ecf7b135",
+   "debut": "- **Laboratoire** : chaque essai garde `wrote`, `recoveredCalls`, `fen"
+  },
+  {
+   "h": "de6ba21e147121bf",
+   "debut": "Objectif : faire tourner la boucle « missions → réussites vérifiées → "
+  },
+  {
+   "h": "24cbac4587836845",
+   "debut": "- **Catalogue** (`developer/labCatalog.ts`, pur) : `trainCatalog()` = "
+  },
+  {
+   "h": "0a3d6989207de5f2",
+   "debut": "- **Contrôle du catalogue** (`labCatalog.test.ts`) : forme valide (`va"
+  },
+  {
+   "h": "7af539b0ad8afd9a",
+   "debut": "**Règle** : une mission de `evalCatalog()` n'entre jamais dans un jeu "
+  },
+  {
+   "h": "b318eae46d4636d7",
+   "debut": "- **Contrôles, sans modèle** (`acceptExercise`) : forme (`staticCheck`"
+  },
+  {
+   "h": "af54a4bcd8792937",
+   "debut": "- Tests : `labGenerator.test.ts` (format, acceptation, chaque cause de"
+  },
+  {
+   "h": "7fb493dfcef78fc3",
+   "debut": "**Règle** : une donnée d'entraînement ne contient jamais un texte écri"
+  },
+  {
+   "h": "0d9e0a88234e86e8",
+   "debut": "- Tests (`labGenerator.test.ts`) : `.js` accepté et renommé, sortie de"
+  },
+  {
+   "h": "d093a96301ccc8d4",
+   "debut": "Relevé sur le PC (Windows, Node 22.23) : 6 échecs, aucun dans le code "
+  },
+  {
+   "h": "29631b896f5ca9b1",
+   "debut": "- **Import d'un chemin Windows** (`skills.test.ts`, `experienceMethods"
+  },
+  {
+   "h": "0edd4ad1314ecd68",
+   "debut": "- **Node 20** : le projet accepte Node 20.19 (`environmentCheck.ts`, a"
+  },
+  {
+   "h": "2768f3a865dbb891",
+   "debut": "- **Échappements inconnus** (`repairJsonText`) : le 7B écrit son appel"
+  },
+  {
+   "h": "23f0d5f07065d059",
+   "debut": "- **Solidité des tests** (`mutantsOf`, `testStrength`, `weakTests`) : "
+  },
+  {
+   "h": "abda2f962524510b",
+   "debut": "- **Nettoyage du cahier** (`scripts/lab-clean.mjs`, `npm run lab:clean"
+  },
+  {
+   "h": "0a032157a25d7c29",
+   "debut": "**Évaluation** : `l2-need-name` (ratée 3 fois par le 30B : il bloque `"
+  },
+  {
+   "h": "db314d2194caaab3",
+   "debut": "Demande de l'utilisateur : un Jarvis plus simple et plus fiable sur le"
+  },
+  {
+   "h": "f1a5b89e2d7f9bf4",
+   "debut": "- **Équipes** (`core/agent/orchestraTeams.ts`, pur) : `conversation` ("
+  },
+  {
+   "h": "4eace82c159f1ed0",
+   "debut": "- **Chemin d'une demande** (`core/agent/orchestra.ts`, `apps/desktop/s"
+  },
+  {
+   "h": "0b1563f0330ed96e",
+   "debut": "- Le filtre de doublons (`DUPLICATE_SIMILARITY`) ne change pas."
+  },
+  {
+   "h": "4d7e203b8005b5df",
+   "debut": "- **Réglages** : `roverBaseUrl`, `roverToken` dans `settings.json`, **"
+  },
+  {
+   "h": "669883a88c61cccf",
+   "debut": "- **Outils** (`tools/rover.ts`, ajoutés en fin de catalogue, profils c"
+  },
+  {
+   "h": "951449b3b4d49c3a",
+   "debut": "- **Agent** (`agent.ts`, comme Google) : outils `rover_*` proposés seu"
+  },
+  {
+   "h": "a2b3f087da1e7e3a",
+   "debut": "Demande de l'utilisateur : « il se réveille quand je parle de lui » ; "
+  },
+  {
+   "h": "7144ecc75e7301c7",
+   "debut": "- **Fin de la discussion toute seule** (`ConversationSession`, `follow"
+  },
+  {
+   "h": "dda39ae1d7c035b0",
+   "debut": "- **Vérification du destinataire** (phrase dite **sans** « Jarvis » pe"
+  },
+  {
+   "h": "2caf6a6decb52311",
+   "debut": "- **Avis franc** (`FRANK_ADVICE_PROMPT`, `core/agent/orchestraTeams.ts"
+  },
+  {
+   "h": "fed8b5c6154f0921",
+   "debut": "- Tests : `speech/addressee.test.ts` (à lui / de lui, mot personnalisé"
+  },
+  {
+   "h": "d1fea2ebcbf47d3d",
+   "debut": "Demande de l'utilisateur : utiliser Jarvis depuis son iPhone. **Le cer"
+  },
+  {
+   "h": "59dae49396b4559d",
+   "debut": "- **Serveur** (`apps/desktop/src/main/phone/server.ts`, `PhoneServer`)"
+  },
+  {
+   "h": "75e2898adb6a3064",
+   "debut": "- **Jumelage** : Réglages → Téléphone → « Relier un téléphone » = code"
+  },
+  {
+   "h": "ebc72a23409b46ec",
+   "debut": "- **État** : `userData/phone.json` (`enabled`, appareils), **hors de `"
+  },
+  {
+   "h": "c99c64c03735f3b5",
+   "debut": "- **API** (jeton `Authorization: Bearer` obligatoire) : `GET /api/me`,"
+  },
+  {
+   "h": "9a7eef9feaa81e77",
+   "debut": "- **Tailscale, lecture seule** (`phone/tailscale.ts`) : deux commandes"
+  },
+  {
+   "h": "ee3ac6445ab449ce",
+   "debut": "- **Bulles d'outil en français** : `tool_start` porte `summary` (la ph"
+  },
+  {
+   "h": "92ea6f127bd56ce0",
+   "debut": "- **Réglages** : « Enregistrer » envoie seulement les clés changées (`"
+  },
+  {
+   "h": "8a3bcf381ab02320",
+   "debut": "- **Tableau de bord** : tutoiement partout (« Prêt à t'aider »), « Mic"
+  },
+  {
+   "h": "54b35f03a5d71991",
+   "debut": "- **Processus principal** : `app.quit()` n'est plus annulé par le hand"
+  },
+  {
+   "h": "49de9029b1c09df8",
+   "debut": "- **Corrections de la revue** (`cursor/audit-corrections`, rapport `ra"
+  },
+  {
+   "h": "0a46204f45fde541",
+   "debut": "Demande de l'utilisateur : parler à Jarvis depuis une autre pièce, san"
+  },
+  {
+   "h": "4809552fd3e1d90e",
+   "debut": "- **Pont** (`apps/desktop/src/main/speaker/server.ts`, `SpeakerServer`"
+  },
+  {
+   "h": "10d9a148abddf450",
+   "debut": "- **Chat** : **une `ChatSession` par enceinte** (même registre, outils"
+  },
+  {
+   "h": "9a32b251b241fc33",
+   "debut": "- **Voix** (`speaker/synth.ts`) : texte nettoyé pour l'oreille (`speec"
+  },
+  {
+   "h": "3726f2270a7812a2",
+   "debut": "- **Micro de la carte (branche `claude/enceinte-micro-diagnostic`, rap"
+  },
+  {
+   "h": "02612e5fbabf5eef",
+   "debut": "Cahier des charges : `docs/specs/entrainement-eleve.md`. But : quand l"
+  },
+  {
+   "h": "da7b31d287813548",
+   "debut": "- **Préparation** (`core/developer/labTrainPrep.ts`, pur ; `scripts/la"
+  },
+  {
+   "h": "9bdb33cc6112b3b5",
+   "debut": "- **Entraînement** (`training/` à la racine, hors workspaces npm, Pyth"
+  },
+  {
+   "h": "bc2bb57745643315",
+   "debut": "- **Examen comparatif** (`core/developer/labCompare.ts`, pur ; `script"
+  },
+  {
+   "h": "b532017061702ee2",
+   "debut": "Mission Cursor `cursor/trieur-5068` (cahier `docs/specs/specialiste-tr"
+  },
+  {
+   "h": "fc92779189404ac8",
+   "debut": "- **Examens à part (5.0.75)** : `--examen <nom>` sur `trieur:extraire`"
+  },
+  {
+   "h": "a6a9eb884926a227",
+   "debut": "Le robot (Pi 5 + ESP32) peut servir d'enceinte Jarvis, comme une encei"
+  },
+  {
+   "h": "89fbced9ed96cd5c",
+   "debut": "- **Confirmations** : le pont du PC refuse une action qui demande un a"
+  },
+  {
+   "h": "6e5f41ce9171d334",
+   "debut": "- **Détection** : l'équipe **Code** reçoit l'outil `proposer_mission` "
+  },
+  {
+   "h": "00fac104542820d0",
+   "debut": "- **Téléphone / enceinte** : carte ou phrase « valide sur le PC ou le "
+  },
+  {
+   "h": "277d3d19abedd003",
+   "debut": "- **Consigne Code** : ne jamais écrire une mission en texte ; appeler "
+  },
+  {
+   "h": "f19cc67eaece0f3d",
+   "debut": "- **Sauvegarde** : Réglages → Application → « Sauvegarde ». Dossier ch"
+  },
+  {
+   "h": "0e4d2b3aae08eb3f",
+   "debut": "- **Coffre** : clés que `redactValue` masque déjà, liste unique testée"
+  },
+  {
+   "h": "73d8f21e34397017",
+   "debut": "Branche `cursor/spotify-enceinte-cible`. Réglages facultatifs `spotify"
+  },
+  {
+   "h": "319af432d302c7dc",
+   "debut": "- **Moteur** : binaire **Piper** précompilé (`rhasspy/piper` release `"
+  },
+  {
+   "h": "dc657fdf75149316",
+   "debut": "Demande de l'utilisateur : « que Jarvis ait une personnalité bien à lu"
+  },
+  {
+   "h": "b69fc245a8711a54",
+   "debut": "- **Fiche de personnage** (`packages/core/src/agent/persona.ts`, pur, "
+  },
+  {
+   "h": "e280ffb41e3d2423",
+   "debut": "- **Dans la session** (`session.ts`, branche orchestre) : `teamPrompt("
+  },
+  {
+   "h": "ad655035356ac69d",
+   "debut": "- **Interface** : `components/PersonaSettings.tsx` (interrupteur, ton,"
+  },
+  {
+   "h": "6bb6609555925e7a",
+   "debut": "- **Données d'entraînement** : la fiche n'est que dans le prompt systè"
+  },
+  {
+   "h": "2d0c8790c6f0cf54",
+   "debut": "Demande du 10 novembre 2026 : « faire du module un spécialiste nommé J"
+  },
+  {
+   "h": "b1404906f34338e4",
+   "debut": "- **Rendu** (`resolveRenderStyle`, `ImageRenderStyle` = `auto` | `real"
+  },
+  {
+   "h": "9fae2ea30a420afe",
+   "debut": "- **Consigne par règles** (`imager_rules.yaml`, copie de référence `co"
+  },
+  {
+   "h": "90e31751546d84c4",
+   "debut": "- **Depuis l'enceinte** (essai de l'utilisateur sur la 5.0.71 installé"
+  },
+  {
+   "h": "50222227640eee4f",
+   "debut": "Demande du 10 novembre 2026 (zip `imager_mode_direct_claude_code`) : «"
+  },
+  {
+   "h": "bf1dc937dda96de7",
+   "debut": "- **Service** (`ImagesService.generateDirect`, `directCatalog`, `setDi"
+  },
+  {
+   "h": "00ab1bbb0e8513d7",
+   "debut": "- **Session** (`session.ts`) : avant tout modèle, `/image …` ou une de"
+  },
+  {
+   "h": "d1f9e2b0de399e31",
+   "debut": "- **Outil `generer_image`** (étape 2 quater) : plus aucun prompt rédig"
+  },
+  {
+   "h": "57c5ee90804f8892",
+   "debut": "- **Interface** : panneau « Imager direct » (`components/ImagerDirectP"
+  },
+  {
+   "h": "02f84ce16be22ccc",
+   "debut": "- **Rien ne sort du PC** : Forge en boucle locale, Ollama local seulem"
+  },
+  {
+   "h": "fcb008a1e9894fa7",
+   "debut": "Demande de l'utilisateur : générer des images en local pour quatre usa"
+  },
+  {
+   "h": "a3d3443a7fc3a160",
+   "debut": "- **Processus principal** (`apps/desktop/src/main/images/`) : `ForgeCl"
+  },
+  {
+   "h": "60d6de4358eb0d7c",
+   "debut": "- **Photo de départ** (demande du 9 novembre au soir) : la zone de sai"
+  },
+  {
+   "h": "b4165eacc602fda3",
+   "debut": "- **Reformulation pour SDXL** (`core/images/refine.ts`, `main/images/P"
+  },
+  {
+   "h": "bdb924a98b56fff5",
+   "debut": "- Ne pas committer ni lire un jeton GitHub. Les clés de publication ne"
+  },
+  {
+   "h": "b461564b23950d01",
+   "debut": "- `release.sh` (racine) : s'appuie sur le compte déjà connecté dans `g"
+  },
+  {
+   "h": "68a52d41331e3e28",
+   "debut": "Compatible OpenAI : ne pas ajouter de classe — `baseUrl` suffit."
+  },
+  {
+   "h": "75cd9a3805551888",
+   "debut": "4. **Jamais** `process.env` pour une clé, un token, un client id"
+  },
+  {
+   "h": "8cb6a45de717be12",
+   "debut": "## Revue 0.4.10 — règles ajoutées (ne pas défaire)"
+  },
+  {
+   "h": "2c943445522c410f",
+   "debut": "- **Réglages** : `parseSettings(input, fallback)` ne remplace que le c"
+  },
+  {
+   "h": "659021151edeb921",
+   "debut": "- **Agent** : si tous les appels d’un tour ont été refusés, la réponse"
+  },
+  {
+   "h": "fda446f99762b9f2",
+   "debut": "- **PowerShell** : `runPowerShell` force la sortie UTF-8 (`POWERSHELL_"
+  },
+  {
+   "h": "f5e76f0d612b38d8",
+   "debut": "- **Mise à jour** : aucun contrôle périodique une fois la mise à jour "
+  },
+  {
+   "h": "65335303aae8f152",
+   "debut": "- **Voix** : `cancel()` de la synthèse (`interrupted` / `canceled`) n’"
+  },
+  {
+   "h": "8b447ceae06248de",
+   "debut": "- **Statut** : le fournisseur de démo (`mock`, défaut d’une première i"
+  },
+  {
+   "h": "d1a06057d8c2b3de",
+   "debut": "Branche `cursor/enceinte-reflexe`. Cahier `docs/specs/enceinte-reflexe"
+  },
+  {
+   "h": "e16bd21563eaa9a2",
+   "debut": "- **Chrono** (`speaker/chrono.ts`, journal `userData/logs/enceinte-chr"
+  },
+  {
+   "h": "43109046ff0befa5",
+   "debut": "- **Réponse dès que la partie dite est prête** (`earlySpeakerUtterance"
+  },
+  {
+   "h": "486cdd65e846bf0b",
+   "debut": "- **Phrases réflexes** (`speaker/reflex.ts`) : un outil Spotify déjà r"
+  },
+  {
+   "h": "8f61f47f982efc74",
+   "debut": "- **`POST /api/speaker/wake`** : même jeton, même réseau privé, `204` "
+  },
+  {
+   "h": "806bef2a75e568f0",
+   "debut": "- **Destinataire** : une suite venue d’une enceinte, si le réglage ou "
+  },
+  {
+   "h": "3c470305a1af39b8",
+   "debut": "- **Chemin** : USB → « Ajouter une enceinte » → pièce et Wi-Fi → « Ins"
+  },
+  {
+   "h": "bff6f4a689bca827",
+   "debut": "- **Cœur** : `setupFlow`, `provisioning`, `manifest`, `interfaces`, `d"
+  },
+  {
+   "h": "ff2fefd7d602e1f7",
+   "debut": "- **Pas de mise à jour sans fil** : la taille réelle de `firmware.bin`"
+  },
+  {
+   "h": "14a704630f0c6288",
+   "debut": "- **Cours sans modèle** (`packages/core/src/market/stockIntent.ts`, ch"
+  },
+  {
+   "h": "563833e0122632ba",
+   "debut": "- **Règles avant le modèle** (`looksLikeExpressWeb`). Équipe web : Yah"
+  },
+  {
+   "h": "177b6a020648a9a2",
+   "debut": "- **Score du trieur** (Réglages → Chef d’orchestre, à côté du trieur)."
+  },
+  {
+   "h": "42272328c8f9fa4f",
+   "debut": "Branche `claude/live-5077`, à partir de `main` (5.0.76). Aucune nouvea"
+  },
+  {
+   "h": "5a0c85827ea27a6d",
+   "debut": "- `main/speaker/serialAccess.ts` : le gestionnaire de vérification sui"
+  },
+  {
+   "h": "c533328bc83ef49f",
+   "debut": "- **Diagnostic du pare-feu** : `speaker-net-status.ps1` rapporte, en p"
+  },
+  {
+   "h": "0f9ea33daa9b5a7c",
+   "debut": "- Les trois scripts `speaker-*.ps1` portent la marque UTF-8 (BOM) : sa"
+  },
+  {
+   "h": "8ee6d2b90c548fc5",
+   "debut": "- **Tests** : `windowsDesktopMissionPath.test.ts` « Construire manuel "
+  },
+  {
+   "h": "139af27dda484b7c",
+   "debut": "- Inchangés, sans régénération des `__golden__` : `chat-unchanged`, `o"
+  },
+  {
+   "h": "eb104453f323166b",
+   "debut": "- `speaker-net-status.ps1` lit le pare-feu par l'API COM (`HNetCfg.FwP"
+  },
+  {
+   "h": "e8df284b0a9e229d",
+   "debut": "- `repair.ts` : `elevateCommand` met entre guillemets un argument qui "
+  },
+  {
+   "h": "d3fa6c1211cee1d5",
+   "debut": "- Enceinte : `SpeakerServer` n'inscrit pas un `tool_result` qui est un"
+  },
+  {
+   "h": "f2205511c7a0a95c",
+   "debut": "- Chef d'orchestre : le score du trieur est aussi lu dans `<repoPath>/"
+  },
+  {
+   "h": "908c9c5291b64934",
+   "debut": "- **Le banc des phrases** : `npm run banc:phrases-atelier --workspace "
+  },
+  {
+   "h": "144325e9b8d333ed",
+   "debut": "- **L'atelier garde la main.** Avant cette nuit, une réponse qu'il ne "
+  },
+  {
+   "h": "4bdcf9f3490ed8fc",
+   "debut": "- mesure d'un composant en attente : « dessine-le avec ce que t'as », "
+  },
+  {
+   "h": "66a2a5175a2b7bf0",
+   "debut": "- pièce à l'écran : gardée six demandes (`RECUL_DEMANDES`, comptées en"
+  },
+  {
+   "h": "2e59a64d12c46ecf",
+   "debut": "- **Les modèles et l'atelier** (`session.ts`) : `ATELIER_NOTE_EQUIPES`"
+  },
+  {
+   "h": "e7d59d7b62698621",
+   "debut": "- **Réponses justes** : la boîte à couvercle se dit à ses cotes (pas à"
+  },
+  {
+   "h": "d02cdf1a51dbcb41",
+   "debut": "À ne pas casser :"
+  },
+  {
+   "h": "03ee30185d4d92ce",
+   "debut": "- une phrase qui répond à une question de l'atelier ne part jamais à u"
+  },
+  {
+   "h": "7fd2f9e84bbea1bc",
+   "debut": "- un nombre dit seul ne change jamais une mesure sans la nommer ;"
+  },
+  {
+   "h": "8f9fde19f6158aef",
+   "debut": "- le banc des phrases n'appelle jamais la vraie imprimante (garde sur "
+  },
+  {
+   "h": "38409e969f685049",
+   "debut": "- les phrases de `phrasesAtelier.ts` et de `style.test.ts` n'entrent d"
+  },
+  {
+   "h": "ab84539cb6c9836e",
+   "debut": "## Ce qu’il ne faut pas casser"
+  },
+  {
+   "h": "4ddac4f2f5f1fab1",
+   "debut": "- **Lot B** : `briefing`, `notes`, `routines` et `printer` sont facult"
+  },
+  {
+   "h": "edfd87ef72a73948",
+   "debut": "- **Imprimante** : adresse locale seulement (`checkRoverBaseUrl`). Ann"
+  },
+  {
+   "h": "5ee8e7e0dcc60ea0",
+   "debut": "- **Clés uniquement dans `settings.json`**, jamais d’env, jamais dans "
+  },
+  {
+   "h": "077610863bd5a5f6",
+   "debut": "- **Protocole `jarvis-oww:` + extraResources** (`voice-assets/`) pour "
+  },
+  {
+   "h": "aaf166e9cab29d77",
+   "debut": "- **UI** : overlay compact sous 1100 px, tableau de bord au-dessus. Ne"
+  },
+  {
+   "h": "ed5074f91b75f7bd",
+   "debut": "- **Google** : outils absents du catalogue sans compte connecté ; écri"
+  },
+  {
+   "h": "565cbb0f28c2bf52",
+   "debut": "- **Recherche Google sans clé** comme repli. Ne pas rendre Brave oblig"
+  },
+  {
+   "h": "060db5583555dcd9",
+   "debut": "- **Recherche d’actualité (0.4.21)** : l’outil `web_search_current` re"
+  },
+  {
+   "h": "3af83fa85248be8d",
+   "debut": "- **STT `browser-local`** : ne pas le réenregistrer."
+  },
+  {
+   "h": "2285e3f3743fd14f",
+   "debut": "- **Instance unique** (`requestSingleInstanceLock`), tray qui ne quitt"
+  },
+  {
+   "h": "7916355a293fd915",
+   "debut": "- **Modèles / voix réelles** : ne pas committer `voice-assets/**` (sau"
+  },
+  {
+   "h": "47598849649a85c4",
+   "debut": "- **Jarvis Développeur** : coupé par défaut ; outils `dev_*` dans leur"
+  },
+  {
+   "h": "26e1e27006b5262a",
+   "debut": "- **Modèle de code (0.4.24)** : aucun téléchargement avant la validati"
+  },
+  {
+   "h": "00901f212395520c",
+   "debut": "- **Tâches de code (0.4.25)** : toute écriture dans une copie isolée `"
+  },
+  {
+   "h": "2fe8f0077b67d9c4",
+   "debut": "- **Profil Jarvis (0.5.0)** : valeurs identiques à 0.4.26, vérifiées p"
+  },
+  {
+   "h": "e09a57c6b6251d98",
+   "debut": "- **Moteur (0.5.1)** : tout ce qui est propre à Windows dans `main/dev"
+  },
+  {
+   "h": "367b3c26fda30d47",
+   "debut": "- **Jarvis 5.0 (5.0.0)** : tout ce qui précède à la fois ; le numéro d"
+  },
+  {
+   "h": "50ca460bfffc50f7",
+   "debut": "- **Petits modèles (5.0.1)** : chaque gabarit marche sans modèle (le P"
+  },
+  {
+   "h": "73b2e9d0a93086bc",
+   "debut": "- **Améliorer et compétences (0.5.5)** : une proposition sans preuve r"
+  },
+  {
+   "h": "cb02c78e39489e84",
+   "debut": "- **.NET (0.5.4)** : seules `dotnet build|test <solution> --no-restore"
+  },
+  {
+   "h": "17a714a1b5a12cd7",
+   "debut": "- **Projets (0.5.3)** : la copie de l’utilisateur ne change qu’avec « "
+  },
+  {
+   "h": "f3c90bacc0c5c99d",
+   "debut": "- **Missions (0.5.2)** : une seule boucle de modification (`TaskRun`),"
+  },
+  {
+   "h": "3bc54f747feb0369",
+   "debut": "- **Générateur (5.0.56)** : un exercice n'est accepté que vert deux fo"
+  },
+  {
+   "h": "8b82bcdb8ee5bfad",
+   "debut": "- **Catalogue et entraînement (5.0.55)** : chaque mission du catalogue"
+  },
+  {
+   "h": "4a35532bcf358442",
+   "debut": "- **Chef d'orchestre (5.0.60)** : coupé ou absent, le chat est celui d"
+  },
+  {
+   "h": "30c293fce9f69f38",
+   "debut": "- **Générateur exigeant (5.0.59)** : une phrase qui cite le test caché"
+  },
+  {
+   "h": "0d26d434cb209bee",
+   "debut": "- **Robot** : outils `rover_*` absents sans adresse et hors des tours "
+  },
+  {
+   "h": "886b0e4f310fe042",
+   "debut": "- **Écoute (5.0.62)** : la discussion vocale se ferme seule après `fol"
+  },
+  {
+   "h": "f9c98c02fb12f00b",
+   "debut": "- **Enceintes (5.0.64)** : coupé par défaut, coupé = aucun port ; port"
+  },
+  {
+   "h": "31d892bd23928621",
+   "debut": "- **Enceinte rapide** : les réglages `speakerFastMode`, `speakerVoice`"
+  },
+  {
+   "h": "055e3e3bdc76c169",
+   "debut": "- **Brancher une enceinte** : le pont coupé n'ouvre aucun port et aucu"
+  },
+  {
+   "h": "6b6422e8cefde234",
+   "debut": "- **Téléphone (5.0.63)** : coupé par défaut, coupé = aucun port ; serv"
+  },
+  {
+   "h": "b807af3448b92f52",
+   "debut": "- **Audit (5.0.64)** : un tour arrêté par l'utilisateur n'est ni un re"
+  },
+  {
+   "h": "1895eb015d417417",
+   "debut": "- **Robot enceinte (5.0.66)** : la voix est `robot/voix/`, jamais le s"
+  },
+  {
+   "h": "30a73a0d2c301294",
+   "debut": "- **Caractère** : la fiche n'entre que dans les consignes des équipes "
+  },
+  {
+   "h": "57835080a9572393",
+   "debut": "- **Appels relus (5.0.54)** : `recoverToolCalls` reste une option du m"
+  },
+  {
+   "h": "13e681c874b285c0",
+   "debut": "- **Entraînement de l'élève (5.0.65)** : aucun texte écrit par Claude "
+  },
+  {
+   "h": "79ec892f364e2564",
+   "debut": "- **Voix Piper (5.0.67)** : défaut TTS inchangé (`browser-local`) ; Pi"
+  },
+  {
+   "h": "9cca491db963c568",
+   "debut": "- **Trieur (5.0.68)** : coupé par défaut (`orchestra.router` absent) ;"
+  },
+  {
+   "h": "fd7ff697c1459e97",
+   "debut": "- **Missions depuis la discussion (5.0.68)** : `developer.chatMissions"
+  },
+  {
+   "h": "6bbec73d46125b20",
+   "debut": "- **Jarvis Imager** : seules les sept tailles natives SDXL partent à F"
+  },
+  {
+   "h": "771519a6b24b7481",
+   "debut": "- **Mode direct d'Imager** : un tour `/image` ou repéré par règles n'a"
+  },
+  {
+   "h": "b2b5e23391f0fbdb",
+   "debut": "- **Module images** : `images` absent ou coupé = catalogue, équipes et"
+  },
+  {
+   "h": "65737afb5a56f1e4",
+   "debut": "- **Lot A (fiabilité)** : `parseSettings({})` ne gagne pas `backup` ; "
+  },
+  {
+   "h": "3a66a443185ae494",
+   "debut": "Travaux **hors scope** de cet arbre (ne pas les reprendre ici) : publi"
+  },
+  {
+   "h": "2e01c320dc121db0",
+   "debut": "Préparée le 17 novembre à partir de `main` (5.0.78). Exception validée"
+  },
+  {
+   "h": "6b86fc8c3b1d3d69",
+   "debut": "- **Matériel** : écran OLED I2C à 4 broches, SSD1306 0,91 pouce 128×32"
+  },
+  {
+   "h": "9984fa7faca65745",
+   "debut": "- **Fichiers** : `display.c` (I2C d'ESP-IDF, sans bibliothèque, une tâ"
+  },
+  {
+   "h": "b754e0bc7222f18e",
+   "debut": "À ne pas casser : l'écran ne bloque jamais le réveil, le micro ni le s"
+  },
+  {
+   "h": "5313ac122417334f",
+   "debut": "- le bilan de santé (`HealthScreenWatch`, cœur) : un contrôle qui **pa"
+  },
+  {
+   "h": "c2844f8f9a2048ae",
+   "debut": "- Sa réponse dit « envoyé », jamais « affiché » : le PC ne peut pas vé"
+  },
+  {
+   "h": "3d888fd0e54cc953",
+   "debut": "À ne pas casser : sans enceinte reliée, catalogue, chemins et réponses"
+  },
+  {
+   "h": "7ad2f54549dac27a",
+   "debut": "- **Web** : `web_search` et `web_research` (2 à 4 requêtes, dédoublonn"
+  },
+  {
+   "h": "9260ef5b2c964e3a",
+   "debut": "- **Mémoire** : `remember_jarvis`, `search_jarvis_memory`, `index_fold"
+  },
+  {
+   "h": "81a7a970654934dc",
+   "debut": "## Micro 0.4.16 — à ne pas défaire"
+  },
+  {
+   "h": "ef147cd325e5acd8",
+   "debut": "- `micError` ne contient que des échecs du micro, avec le nom exact de"
+  },
+  {
+   "h": "c00efdcac853737a",
+   "debut": "4. Jarvis Test (`npm run package:win:test --workspace @jarvis/desktop`"
+  },
+  {
+   "h": "8fa606e63d561d58",
+   "debut": "Une correction de Live va dans `main`, puis est reportée dans `dev`. L"
+  },
+  {
+   "h": "a021a84eb634a277",
+   "debut": "Le carnet **observe**. Il ne change ni ce que Jarvis envoie au modèle,"
+  },
+  {
+   "h": "9e83e2ab65e320ed",
+   "debut": "- Détection par règles seulement (`packages/core/src/carnet/`) : corre"
+  },
+  {
+   "h": "20234ffa1504e7e0",
+   "debut": "- Fichier `userData/carnet/rates.jsonl` (format version 1, `FORMAT.md`"
+  },
+  {
+   "h": "8b3963d0cb5bb7b1",
+   "debut": "- Carte « Les ratés de la semaine » sur le tableau de bord. Le dimanch"
+  },
+  {
+   "h": "c9ac3b918b660fee",
+   "debut": "- `chat-unchanged`, `ollama-unchanged`, `orchestra-session`, `profiles"
+  },
+  {
+   "h": "8f3e977d639da33a",
+   "debut": "À ne pas casser : le carnet ne s'ajoute pas au prompt ni au catalogue "
+  },
+  {
+   "h": "1252c5656b399493",
+   "debut": "Pas de fusion dans `main`, pas de publication. Rapport : `rapports/202"
+  },
+  {
+   "h": "3af8cf4d44579a88",
+   "debut": "Tout est coupé tant que l'utilisateur ne l'active pas (Réglages). `par"
+  },
+  {
+   "h": "8b4c56406d85b183",
+   "debut": "- **Imprimante** (Réglages → Services). Client Moonraker dans `package"
+  },
+  {
+   "h": "f927706856e95552",
+   "debut": "Mission 2 bis de la feuille de route, cahier `docs/specs/rapide-sans-m"
+  },
+  {
+   "h": "1daf9e78ae10687b",
+   "debut": "Tout est réservé à Jarvis Test par deux champs facultatifs de la table"
+  },
+  {
+   "h": "4f05e17d03a8e4bf",
+   "debut": "- **Chronomètre par étape** (`packages/core/src/vitesse/chrono.ts`, `T"
+  },
+  {
+   "h": "be46a8abb3b7f845",
+   "debut": "- **`scripts\\vitesse.ps1`** (`npm run vitesse --workspace @jarvis/core"
+  },
+  {
+   "h": "5165efb0498a18b4",
+   "debut": "- **Modèles gardés chauds** (`vitesse/chauds.ts` du cœur et du bureau,"
+  },
+  {
+   "h": "13fb12c3a7dbc623",
+   "debut": "- **Ligne d'heure hors du message système : retirée le 19 novembre** ("
+  },
+  {
+   "h": "97d878d21107572f",
+   "debut": "- **Mémoire courte des outils** (`packages/core/src/tools/resultMemory"
+  },
+  {
+   "h": "afaf2c1440162bf7",
+   "debut": "- la mémoire courte ne garde jamais un outil qui agit, un outil à conf"
+  },
+  {
+   "h": "1f6b355d15dca6c1",
+   "debut": "- la boucle de prolongation ne charge jamais un modèle qui n'est plus "
+  },
+  {
+   "h": "ff2a04ccfe5d37cc",
+   "debut": "- le journal du tour et `vitesse.md` ne contiennent aucune phrase ; le"
+  },
+  {
+   "h": "8797b6aadc450137",
+   "debut": "- une règle express n'entre pas sans ses essais pour et contre."
+  },
+  {
+   "h": "1b5d46662784d169",
+   "debut": "Tout est réservé à Jarvis Test par le champ facultatif `appendices` de"
+  },
+  {
+   "h": "b58a0f555acd78a4",
+   "debut": "- **Contrat, version 1** (`packages/core/src/appendices/contract.ts`, "
+  },
+  {
+   "h": "105c30e5c8defc2c",
+   "debut": "- **Accord** : `APPENDICE_POLICY.everyActionConfirmed = true`. Les déc"
+  },
+  {
+   "h": "faf57651265dec62",
+   "debut": "- **Registre** (`apps/desktop/src/main/appendices/store.ts`) : `userDa"
+  },
+  {
+   "h": "6a253c7b72aa38e3",
+   "debut": "- **Service** (`service.ts`, `client.ts`) : relier (présentation lue a"
+  },
+  {
+   "h": "e9f092f252873fbe",
+   "debut": "- une action d'appendice ne part jamais sans carte tant que `APPENDICE"
+  },
+  {
+   "h": "cc0139ee6abb5bbe",
+   "debut": "- « terminé » sans mesure n'est jamais dit comme fait ; un appendice m"
+  },
+  {
+   "h": "73d8380e7761e916",
+   "debut": "- le jeton n'est jamais écrit en clair, ni envoyé à la fenêtre, ni dan"
+  },
+  {
+   "h": "344df96e312df76b",
+   "debut": "- aucun port n'est écrit en dur : celui du pont vient de la table d'éd"
+  },
+  {
+   "h": "abe6373b0b7e3ae0",
+   "debut": "- une note de Jarvis n'est jamais placée dans la demande de l'utilisat"
+  },
+  {
+   "h": "557267e94dc92db0",
+   "debut": "- l'installateur de Live ne ferme jamais Jarvis Test, et celui de Test"
+  },
+  {
+   "h": "23990cb241f06b49",
+   "debut": "- `isRuleCorrection` : « non » suivi de ce qu'il faut retenir reste un"
+  },
+  {
+   "h": "c18e41e07ba5acce",
+   "debut": "- `relevantRecords` : les petits mots (`SMALL_WORDS`) ne comptent plus"
+  },
+  {
+   "h": "74f6cbee896dabc1",
+   "debut": "- `LEARNING_RULES_HEADER` : « Elles ne remplacent jamais un outil : qu"
+  },
+  {
+   "h": "09cd53091d844454",
+   "debut": "- **Outils** : `spotify_pause` sans lecture en cours n'est plus un rat"
+  },
+  {
+   "h": "b6215eb4f711b006",
+   "debut": "- **Spotify** (`tools/spotify.ts`) : 403 « Restriction violated » jama"
+  },
+  {
+   "h": "637290f436969b71",
+   "debut": "- **« Pourquoi mon PC est lent en ce moment ? »** partait sur Internet"
+  },
+  {
+   "h": "80cdb0220733f3af",
+   "debut": "- **Essais avec l'utilisateur du 23 novembre** (rapport de fin `rappor"
+  },
+  {
+   "h": "ea886a022d662eb2",
+   "debut": "- une phrase qui commence seulement par « non » ne devient jamais une "
+  },
+  {
+   "h": "0d565946e1d89765",
+   "debut": "- le rappel ne compte pas les petits mots, et l'en-tête des règles ne "
+  },
+  {
+   "h": "559f0a8722f43b56",
+   "debut": "- un nom d'outil seul entre accolades n'est un appel que pour un outil"
+  },
+  {
+   "h": "450c22154c4d3a07",
+   "debut": "- après « suivant » ou « précédent », Spotify est relu : jamais « Morc"
+  },
+  {
+   "h": "eaf99460f11783d9",
+   "debut": "- les données de Live ne sont jamais modifiées par un banc : copie tem"
+  },
+  {
+   "h": "4480451a8b9cb0fc",
+   "debut": "- Les deux outils internes ne sont enregistrés que si `spotifyClientId"
+  },
+  {
+   "h": "faa7dfdb45ff5b71",
+   "debut": "À ne pas casser : le plafond de l'enceinte n'est jamais appliqué aille"
+  },
+  {
+   "h": "9aa86326ff9e441d",
+   "debut": "Demander une application dans la discussion normale démarre tout de su"
+  },
+  {
+   "h": "cfcb6aff252fc91f",
+   "debut": "- **Cœur pur** (`packages/core/src/developer/facile/facile.ts`) : `det"
+  },
+  {
+   "h": "b9e2dcdea0eb06f8",
+   "debut": "- **Session** (`session.ts`) : avant le tri, si `getFacile` existe et "
+  },
+  {
+   "h": "e22080f4d02a31e1",
+   "debut": "- **Corrigé après l'essai réel du 20 novembre** : (1) un projet neuf s"
+  },
+  {
+   "h": "517112d762442c64",
+   "debut": "- **Constaté, non corrigé** (rapport, § 7) : le Codeur Ornith fait rép"
+  },
+  {
+   "h": "efa049f7a77bf7c4",
+   "debut": "- **Pas encore fait** : ouvrir la base dès qu'elle tourne ; une répons"
+  },
+  {
+   "h": "dc99df74936bc5b2",
+   "debut": "- une ligne de travail ne vient que d'une étape réelle et commencée du"
+  },
+  {
+   "h": "ad35856912f0b207",
+   "debut": "- après un arrêt demandé par la carte, la mission du moteur doit vraim"
+  },
+  {
+   "h": "c589bea2e531aca5",
+   "debut": "- depuis une enceinte, une création n'est jamais lancée ;"
+  },
+  {
+   "h": "6d59d7cf20200042",
+   "debut": "- « Ouvrir le dossier » n'ouvre que le dossier du projet en cours, jam"
+  },
+  {
+   "h": "98b0c12784071186",
+   "debut": "- les sécurités du moteur (dossier neuf, tri des commandes, cartes) ne"
+  },
+  {
+   "h": "82d8bd5b1ca85fbc",
+   "debut": "- dans Jarvis Test, la création passe **avant** l'atelier 3D (`session"
+  },
+  {
+   "h": "63ed2cef841d0c6a",
+   "debut": "- **Ratés de la Live 5.0.81** (discussions du 26 novembre, `packages/c"
+  },
+  {
+   "h": "652bd64fdcf11f60",
+   "debut": "- **Modèles gardés chauds** (`vitesse/chauds.ts`) : `ModelWarmer` reço"
+  },
+  {
+   "h": "7f6a945ea1f178d6",
+   "debut": "- Jarvis ne décharge que ses modèles de discussion (`modelsToRelease`)"
+  },
+  {
+   "h": "59946f0ee87dfc71",
+   "debut": "- aucun `keep_alive` négatif : un modèle ne reste jamais chargé sans l"
+  },
+  {
+   "h": "72932caf02c86b36",
+   "debut": "- « où est le fichier » n'ouvre que le dossier de la pièce à l'écran, "
+  },
+  {
+   "h": "05a41ce2c18123a9",
+   "debut": "Partie de `claude/dev`, nuit du 26 au 27 novembre. Cahier `docs/specs/"
+  },
+  {
+   "h": "766a122846e8ad13",
+   "debut": "- **Claude en renfort** (`packages/core/src/developer/renfort/renfort."
+  },
+  {
+   "h": "e5c804ea97d83eeb",
+   "debut": "- aucun appel à Claude sans le clic « Oui, avec Claude », jamais depui"
+  },
+  {
+   "h": "b711d05458d0f265",
+   "debut": "- une étape du plan n'est dite faite que si ses étapes réelles sont fi"
+  },
+  {
+   "h": "e9d4adc3e5ffc694",
+   "debut": "- **Cotes par défaut « à vérifier »** (`packages/core/src/atelier/comp"
+  },
+  {
+   "h": "dfd69595aa933e7a",
+   "debut": "- **« je veux mesurer l'ampli »** : les questions du pied à coulisse c"
+  },
+  {
+   "h": "602dc4fdfb929b92",
+   "debut": "- **Banc de la recherche en vrai** (`apps/desktop/src/main/atelier/cot"
+  },
+  {
+   "h": "44647684fd85e469",
+   "debut": "- une cote par défaut n'est jamais écrite dans un fichier, jamais dite"
+  },
+  {
+   "h": "238942562818d171",
+   "debut": "- la bibliothèque seule (`geometrieCarte(c, {})`) ne connaît toujours "
+  },
+  {
+   "h": "9aeb48a555d87f68",
+   "debut": "- le banc de la recherche ne dépasse jamais son compte du jour, et ne "
+  },
+  {
+   "h": "f945823d5edf2710",
+   "debut": "Agent Corrections, PC éteint (aucun essai sur le matériel). Rapport : "
+  },
+  {
+   "h": "e6a7a2095a0ab821",
+   "debut": "- **Fournisseur Anthropic du chat** (`packages/core/src/providers/anth"
+  },
+  {
+   "h": "271b40f914af9fca",
+   "debut": "- **Carte graphique réservée pendant une mission** (`apps/desktop/src/"
+  },
+  {
+   "h": "dbf5cba3bc3f1b56",
+   "debut": "- aucun paramètre d'échantillonnage n'est envoyé à Anthropic ; les blo"
+  },
+  {
+   "h": "93f9c47c6e2e5f90",
+   "debut": "- Jarvis ne retire jamais la réservation vivante d'un autre (seulement"
+  },
+  {
+   "h": "a04d993fd7dcef3c",
+   "debut": "- le chat sans orchestre et les `__golden__` ne changent pas."
+  },
+  {
+   "h": "8e691f8854a1019b",
+   "debut": "- `monde.ts` : la fiche (`controlerFiche`, véhicules, machines, matéri"
+  },
+  {
+   "h": "17b5007b7eb78927",
+   "debut": "- `questions.ts` : `estQuestionSavoir` (une forme de question **et** u"
+  },
+  {
+   "h": "5f3828875d580c38",
+   "debut": "- `carnet.ts` (`consulterCarnet` : « ça a marché » = réponse immédiate"
+  },
+  {
+   "h": "6e442f8ae5717400",
+   "debut": "- **Bureau** (`apps/desktop/src/main/savoir/savoirPC.ts`, `SavoirPC`) "
+  },
+  {
+   "h": "c9773679517a054d",
+   "debut": "- **Branchement** : réglage `savoir` (`enabled`, `claudeCapPerMonthEur"
+  },
+  {
+   "h": "68de7fdd5911bc49",
+   "debut": "- **Essais réels du 2 décembre** (copie d'essai, 134 questions inventé"
+  },
+  {
+   "h": "f56fa0612626d15e",
+   "debut": "- **Recopier depuis Jarvis Live, coffre compris** (2 décembre, `5.1.0-"
+  },
+  {
+   "h": "1b1c5da1baf20dea",
+   "debut": "- **« Non, pas ça » reste sur le sujet** (3 décembre, `5.1.0-test.14`)"
+  },
+  {
+   "h": "492a70260065c42e",
+   "debut": "- `questions.ts` : le mot du domaine est ajouté à la recherche (`avecD"
+  },
+  {
+   "h": "61ed455c5c21261e",
+   "debut": "- Langue étrangère (`estLangueEtrangere`) : jamais citée ni montrée te"
+  },
+  {
+   "h": "c54eb124e4dd10d9",
+   "debut": "- **Examen** (`apps/desktop/src/main/savoir/examen-grille.ts`, `examen"
+  },
+  {
+   "h": "75bc8973ff9cfb85",
+   "debut": "- Mesure avec la grille : 33 bonnes et 29 fausses avant ; 34 bonnes, 1"
+  },
+  {
+   "h": "82bd1b9a6d3e2e68",
+   "debut": "- **Une pièce demandée comme un ordre** (`5.1.0-test.12`, `demandeDePi"
+  },
+  {
+   "h": "4bf06b72a16bb914",
+   "debut": "- À ne pas casser : une valeur de la mauvaise sorte n'est jamais gardé"
+  },
+  {
+   "h": "660f79798d7eeb54",
+   "debut": "- réglage absent ou coupé, chef d'orchestre coupé, ou Jarvis Live : le"
+  },
+  {
+   "h": "d675e25b4092b6f7",
+   "debut": "- un fait n'est gardé que si sa phrase est retrouvée dans le texte lu "
+  },
+  {
+   "h": "83a82fbc65acd0f4",
+   "debut": "- la confiance, les désaccords et l'avertissement d'un sujet dangereux"
+  },
+  {
+   "h": "21997151d1eb1fdb",
+   "debut": "- une entrée « c'était faux » n'est plus jamais donnée, et le raté par"
+  },
+  {
+   "h": "87ef73ecc42f5992",
+   "debut": "- Claude : seulement dans ses trois cas, toujours sur la carte, jamais"
+  },
+  {
+   "h": "94938692d86a4c5d",
+   "debut": "- l'ajout d'un document garde sa confirmation ; les documents, la fich"
+  },
+  {
+   "h": "b21a211bdd506ab7",
+   "debut": "Cahier `docs/specs/surveillance-qui-agit.md`, rapport `rapports/2026-1"
+  },
+  {
+   "h": "a58d518e68d6fbf3",
+   "debut": "- **Reprise** : `PrinterWatchClient` n'a toujours aucun moyen de repre"
+  },
+  {
+   "h": "0c8d25136647e2c2",
+   "debut": "- **Mode essai** (`veille-impressions.ps1 essai`, `imprimanteAvecEssai"
+  },
+  {
+   "h": "bb9f65d6eeffcaae",
+   "debut": "- coupée ou paquet absent : aucun POST vers l'imprimante, aucune lectu"
+  },
+  {
+   "h": "d71c53ad16e581f7",
+   "debut": "- aucune règle de surveillance dans le script de la veille ni dans `ve"
+  },
+  {
+   "h": "36fe3fd9a0823b3a",
+   "debut": "- un geste ne part jamais d'après la caméra ou le modèle de vision ;"
+  },
+  {
+   "h": "eb2d959e4c8ddb31",
+   "debut": "- « vérifié » n'est dit qu'après relecture de l'imprimante ; la repris"
+  },
+  {
+   "h": "9424f4b281bed51b",
+   "debut": "- une notification ne contient jamais le nom du fichier d'impression ;"
+  },
+  {
+   "h": "5cd8e11dc7081314",
+   "debut": "- **Un programme à part.** Le détecteur d'Obico est sous licence AGPL-"
+  },
+  {
+   "h": "fe6b0a46294710db",
+   "debut": "- **À la fin**, le questionnaire compare (`bilanDetecteur`, pur) : lec"
+  },
+  {
+   "h": "f3f9c5bc07dbc6f9",
+   "debut": "- **gemma3:4b n'est plus appelé par la veille** : plus d'Ollama, plus "
+  },
+  {
+   "h": "de16ec434737b60c",
+   "debut": "- **« Trop sombre » retiré.** Seule une image vraiment noire n'est pas"
+  },
+  {
+   "h": "32e4abfa2ca01c29",
+   "debut": "- **Voix Piper** : les adresses des voix visent une révision figée du "
+  },
+  {
+   "h": "4b2695a1b61ac673",
+   "debut": "- Essais : `apps/desktop/scripts/veille-detecteur.test.ts` (règles pur"
+  },
+  {
+   "h": "8eeb3c09dc82519b",
+   "debut": "- le détecteur d'Obico n'entre jamais dans le dépôt ni dans l'installa"
+  },
+  {
+   "h": "dc67788d452b7dfe",
+   "debut": "- ses seuils sont ceux d'Obico, jamais réglés sur les photos d'examen "
+  },
+  {
+   "h": "b0d4a587c4b9c84c",
+   "debut": "- les étiquettes viennent seulement des réponses de l'utilisateur ; le"
+  },
+  {
+   "h": "16df1ef5ab46582d",
+   "debut": "- la veille n'appelle plus Ollama ; une lecture illisible du détecteur"
+  },
+  {
+   "h": "664a06ac507fb7d7",
+   "debut": "- jamais `resolve/main` pour une voix Piper, et jamais une empreinte c"
+  }
+ ]
+}
