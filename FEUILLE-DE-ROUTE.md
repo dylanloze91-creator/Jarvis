@@ -1,6 +1,6 @@
 # Feuille de route de Jarvis — à lire avant chaque tâche
 
-Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 2 décembre 2026.
+Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 3 décembre 2026.
 
 **Claude Code et Cursor la lisent avant chaque tâche**, en même temps que `AGENTS-COORDINATION.md`. Elle dit vers où va Jarvis, qui fait quoi et dans quel ordre, et ce qui en dépend. Le but : qu'aucun outil ne soit construit sans tenir compte de ceux qui viendront s'y brancher.
 
@@ -14,7 +14,7 @@ Ce fichier ne contient ni secret, ni donnée personnelle, ni nom de réseau : le
 2. **Le chantier unique : « l'assistant qui sait »** (`docs/specs/assistant-qui-sait.md`, branche `claude/assistant-qui-sait`). Jarvis répond juste et court aux questions de l'utilisateur sur ce qu'il ne connaît pas (électricité et électronique de la voiture, électronique, robotique, machines), en disant d'où il le sait et à quel point il en est sûr. Un Jarvis qui sait = un Jarvis qui **cherche bien** (règles écrites, pas le modèle) et qui **connaît le monde de l'utilisateur** (fiche « mon monde », carnet de réponses vérifiées). **Claude seulement en dernier recours**, sur une carte, avec un plafond. Jarvis Test seulement.
 3. **Gelés jusqu'à nouvel ordre** : yeux au-delà de l'impression (étape 2), surveillance qui agit, Model Development, chef de projet, les mains. La veille des impressions déjà en place continue telle quelle.
 
-Ensuite, dans l'ordre (décision du 2 décembre) : **la surveillance qui agit** (`docs/specs/surveillance-qui-agit.md`, branche `claude/surveillance-qui-agit` : pause sur un problème sûr lu dans Klipper, page de décision sur le téléphone, annulation sans réponse, dans la veille), puis **les yeux étape 2** (d'abord comprendre le 0 sur 97). La veille des machines et la lecture OBD2 attendent. L'imprimante est en réparation (extrudeur et kit de chauffe changés pour l'ASA) : le code se fait avec la fausse imprimante, l'essai réel après la réparation.
+Ensuite, dans l'ordre (décision du 2 décembre) : **la surveillance qui agit** (`docs/specs/surveillance-qui-agit.md`, branche `claude/surveillance-qui-agit` : pause sur un problème sûr lu dans Klipper, page de décision sur le téléphone, annulation sans réponse, dans la veille), puis **les yeux étape 2** (d'abord comprendre le 0 sur 97). **Puis le Holo desk** (décision du 3 décembre, remonté avant Model Development et le chef de projet : `docs/specs/holo-desk.md`, branche `claude/holo-desk` ; pièce de l'atelier manipulée à la main dans la vidéo, cotes en direct, pièce redessinée, deux webcams). La veille des machines et la lecture OBD2 attendent. L'imprimante est en réparation (extrudeur et kit de chauffe changés pour l'ASA) : le code se fait avec la fausse imprimante, l'essai réel après la réparation.
 
 ## 0. Où on en est (26 novembre 2026, à lire en premier)
 
