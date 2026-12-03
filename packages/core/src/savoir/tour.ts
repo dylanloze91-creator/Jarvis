@@ -16,9 +16,9 @@
 import type { Avancement } from '../atelier/etape.js';
 import type { ClaudeCaller, RenfortLedger } from '../developer/renfort/renfort.js';
 import { calculSavoir, type CalculEnAttente } from './calculs.js';
-import { ajouterAuCarnet, consulterCarnet, normaliserQuestion, type CarnetSavoir, type EntreeCarnet } from './carnet.js';
+import { ajouterAuCarnet, consulterCarnet, normaliserQuestion, type CarnetSavoir, type EntreeCarnet, marquerRetour } from './carnet.js';
 import { choisirDansReponse, choisirElement, elementsDeLaFiche, type ElementMonde, type FicheMonde } from './monde.js';
-import { analyserQuestion, demandeDePiece, estDemandeClaude, estDemandeExplication, estQuestionSavoir, mesuresDites, sujetDangereux } from './questions.js';
+import { analyserQuestion, correctionSavoir, demandeDePiece, estDemandeClaude, estDemandeExplication, estQuestionSavoir, mesuresDites, questionCorrigee, sujetDangereux } from './questions.js';
 import { chercherSavoir, type DepsSavoir, type SavoirTrouve } from './recherche.js';
 import {
   capsSavoir,
@@ -54,6 +54,8 @@ export interface EtatSavoir {
     /** Heure de la réponse (ms). */
     quand: number;
     trouve: boolean;
+    /** L'entrée du carnet de cette réponse, pour la marquer fausse si l'utilisateur la refuse. */
+    entreeId?: string;
   };
 }
 
@@ -135,7 +137,40 @@ export function sansReponsesDeClaude<T extends { role: string; savoir?: SavoirMe
 /**
  * Un tour. `actif` (réglage et édition) est contrôlé par l'appelant : ici, la phrase seule décide.
  */
+export const SAVOIR_PAS_CA = 'D’accord, ce n’est pas ça. Dis-moi ce que tu cherches à la place, ou ce qui ne va pas : « pas le capteur », « plutôt la pompe ».';
+
+/**
+ * Un tour de savoir. Juste après une réponse, « non, pas ça », « je veux pas le capteur mais la
+ * pièce », « plutôt le thermostat » restent sur le même sujet : la réponse refusée est marquée fausse
+ * au carnet et la même recherche repart, sans les pages qui parlent de ce qui est refusé. Sans cela,
+ * la phrase partait au tri du chef d'orchestre, et une autre équipe répétait la réponse refusée
+ * (Jarvis Test, 3 décembre 2026).
+ */
 export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<SortieTour | null> {
+  const maintenant = deps.maintenant ?? Date.now;
+  const recent = !entree.etat.attente && entree.etat.dernier && maintenant() - entree.etat.dernier.quand <= SAVOIR_SUITE_MS ? entree.etat.dernier : undefined;
+  const correction = recent ? correctionSavoir(entree.texte) : null;
+  if (!recent || !correction) return tourInterne(entree, deps);
+  if (recent.entreeId) {
+    const id = recent.entreeId;
+    await deps.carnet
+      .lire()
+      .then((c) => deps.carnet.ecrire(marquerRetour(c, id, 'faux')))
+      .catch(() => undefined);
+  }
+  // Un refus sec : on reste sur le sujet, et la phrase suivante dira quoi.
+  if (!correction.exclure.length && !correction.vouloir) return { texte: SAVOIR_PAS_CA, etat: { ...entree.etat, dernier: { ...recent, quand: maintenant() } } };
+  // « l'arbre, pas le capteur » : ce qui est voulu est déjà dans la question, elle ne change pas.
+  const mots = (x: string): string[] => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((m) => m.length > 2);
+  const dejaDemande = correction.vouloir !== null && mots(correction.vouloir).every((m) => mots(recent.question).includes(m));
+  const question = questionCorrigee(recent.question, dejaDemande ? null : correction.vouloir);
+  const suite = await tourInterne({ ...entree, texte: question }, deps, { element: recent.element, exclure: correction.exclure });
+  const dAbord = `D’accord${correction.vouloir ? `, ${correction.vouloir}` : ''}${correction.exclure.length ? `, sans ${correction.exclure.join(', ')}` : ''}.`;
+  if (!suite) return { texte: `${dAbord} Mais je ne sais pas chercher ça : redis-moi ta question en entier.`, etat: entree.etat };
+  return { ...suite, texte: `${dAbord} ${suite.texte}` };
+}
+
+async function tourInterne(entree: EntreeTour, deps: DepsTour, repris?: { element: ElementMonde | null; exclure: readonly string[] }): Promise<SortieTour | null> {
   const maintenant = deps.maintenant ?? Date.now;
   const texte = entree.texte.trim();
   if (!texte) return null;
@@ -157,6 +192,8 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
       elementChoisi = choisi;
     }
   }
+  // Une question reprise après « non, pas ça » : même élément, pas de nouvelle analyse de la phrase.
+  if (repris) elementChoisi = repris.element;
 
   if (elementChoisi === undefined) {
     // 2. Un calcul exact.
@@ -217,7 +254,7 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
   if (consulte.kind === 'reponse') {
     const e = consulte.entree;
     const danger = sujetDangereux(question);
-    etat = { ...etat, dernier: { question, reponse: e.reponse, extraits: [], element, quand: maintenant(), trouve: true } };
+    etat = { ...etat, dernier: { question, reponse: e.reponse, extraits: [], element, quand: maintenant(), trouve: true, entreeId: e.id } };
     return {
       texte: [danger?.avertissement ?? '', consulte.texte].filter(Boolean).join(' '),
       savoir: { entreeId: e.id, confiance: e.confiance, carnet: true, ...(e.ia ? { ia: true } : {}), ...(e.retour ? { retour: e.retour } : {}) },
@@ -226,7 +263,7 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
   }
 
   // La recherche vérifiée.
-  const resultat = await chercherSavoir({ question, element }, deps.recherche, deps.avancement, entree.signal);
+  const resultat = await chercherSavoir({ question, element, ...(repris?.exclure.length ? { exclure: repris.exclure } : {}) }, deps.recherche, deps.avancement, entree.signal);
   const trouve = resultat.produit!;
   const mesures = mesuresDites(question);
   const noteMesure = mesures.length ? `Ta mesure, notée comme telle : ${mesures.map((m) => m.affichage).join(', ')}.` : '';
@@ -251,7 +288,7 @@ export async function tourSavoir(entree: EntreeTour, deps: DepsTour): Promise<So
   const entreeCarnet = entreeDuCarnet(trouve, question, courte, element, dateCompte, quand, deps.identifiant ?? idAuHasard);
   await deps.carnet.ecrire(ajouterAuCarnet(carnet, entreeCarnet)).catch(() => undefined);
   const extraits = trouve.faits.map((f) => f.extrait);
-  etat = { ...etat, dernier: { question, reponse: courte, extraits, element, quand: maintenant(), trouve: true } };
+  etat = { ...etat, dernier: { question, reponse: courte, extraits, element, quand: maintenant(), trouve: true, entreeId: entreeCarnet.id } };
   const sortie: SortieTour = {
     texte: ajouterAvantSources(reponse, noteMesure),
     savoir: { entreeId: entreeCarnet.id, confiance: trouve.evaluation.confiance },

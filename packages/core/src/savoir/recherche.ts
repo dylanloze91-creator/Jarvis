@@ -18,6 +18,7 @@ import { resultatEtape, type Avancement, type ResultatEtape } from '../atelier/e
 import { aJuger, attendUneValeur, conformite } from './attendu.js';
 import { consigneJugeSavoir, consigneLectureSavoir, demandeJugeSavoir, demandeLectureSavoir, lireJugeSavoir, REJET_DU_JUGE, lireParRegle, lireReponseLecture, pageDuDomaine, pageNommeLesReferences, pageUtile, passagesSavoir, verifierProposition } from './lecture.js';
 import type { ElementMonde } from './monde.js';
+import { sansAccents } from './verification.js';
 import { analyserQuestion, requetesSavoir, sujetDangereux, type QuestionSavoir, type SujetDangereux } from './questions.js';
 import { evaluerFaits, niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type Evaluation, type FaitSavoir, type NiveauSource, type SourceSavoir } from './sources.js';
 
@@ -108,6 +109,7 @@ export const ECART_PAS_LE_MODELE = 'ne nomme pas le modèle de la fiche';
 export const ECART_SITE_DEJA_LU = 'déjà deux pages lues sur ce site';
 export const ECART_HORS_DOMAINE = 'ne parle pas du domaine de la question';
 export const ECART_PAS_LA_REFERENCE = 'ne nomme pas la référence de la question';
+export const ECART_REFUSE = 'tu as dit que ce n’était pas ça';
 
 export interface SavoirTrouve {
   question: string;
@@ -133,13 +135,30 @@ export const PHRASE_RIEN = 'Je n’ai rien trouvé de sûr là-dessus.';
 export const PHRASE_PAS_LU = 'Je n’ai pas pu lire les pages : je préfère ne rien affirmer.';
 export const PHRASE_PAS_DE_PAGE = 'Je n’ai rien pu lire sur Internet cette fois : les moteurs de recherche n’ont rien rendu, ou leurs pages ne se laissent pas lire.';
 
+/**
+ * Les mots de ce que l'utilisateur a refusé (« pas le capteur »), pour écarter une page. Un mot de la
+ * question elle-même n'écarte rien (sinon plus aucune page ne passerait).
+ */
+export function motsRefuses(exclure: readonly string[], motsDeLaQuestion: readonly string[]): string[] {
+  const racine = (m: string): string => sansAccents(m).replace(/(?:s|x)$/, '');
+  const question = new Set(motsDeLaQuestion.map(racine));
+  return [...new Set(exclure.flatMap((e) => sansAccents(e).split(/[^a-z0-9]+/)).map(racine).filter((m) => m.length >= 4 && !question.has(m)))];
+}
+
+/** La page (son titre ou son adresse) porte-t-elle sur ce qui a été refusé ? */
+export function pageRefusee(titre: string, url: string, refuses: readonly string[]): boolean {
+  if (!refuses.length) return false;
+  const ou = sansAccents(`${titre} ${url}`).replace(/[^a-z0-9]+/g, ' ');
+  return refuses.some((m) => new RegExp(`\\b${m}`).test(ou));
+}
+
 function titreDe(texte: string, url: string): string {
   const premiere = texte.split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? '';
   return premiere && premiere.length <= 120 ? premiere : siteSavoir(url);
 }
 
 export async function chercherSavoir(
-  entree: { question: string; element?: ElementMonde | null },
+  entree: { question: string; element?: ElementMonde | null; /** Ce que l'utilisateur vient de refuser (« pas le capteur »). */ exclure?: readonly string[] },
   deps: DepsSavoir,
   avancement: (a: Avancement) => void = () => undefined,
   signal?: AbortSignal,
@@ -154,6 +173,7 @@ export async function chercherSavoir(
   // Une question générale ne dépend pas du modèle de la fiche : ni dans la requête, ni pour trier les pages.
   const contexte = analyse.sorte?.generale ? '' : (element?.contexte ?? '');
   const requetes = requetesSavoir(analyse, contexte);
+  const refuses = motsRefuses(entree.exclure ?? [], analyse.mots);
   const faits: FaitSavoir[] = [];
   const pages: string[] = [];
   const avertissements: string[] = [];
@@ -241,7 +261,7 @@ export async function chercherSavoir(
     try {
       const trouvees = await deps.chercher(requete, signal);
       journal.requetes.push({ requete, resultats: trouvees.length });
-      for (const url of trouvees.slice(0, 6)) if (!vues.has(url) && !candidats.includes(url)) candidats.push(url);
+      for (const url of trouvees.slice(0, refuses.length ? 10 : 6)) if (!vues.has(url) && !candidats.includes(url)) candidats.push(url);
     } catch (error) {
       journal.requetes.push({ requete, resultats: 0, erreur: error instanceof Error ? error.message.slice(0, 200) : String(error).slice(0, 200) });
       avertissements.push(`La recherche « ${requete} » n’a pas abouti.`);
@@ -287,6 +307,10 @@ export async function chercherSavoir(
       }
       if (!texte) {
         journal.ecartes.push({ url, raison });
+        continue;
+      }
+      if (pageRefusee(titreDe(texte, url), url, refuses)) {
+        journal.ecartes.push({ url, raison: ECART_REFUSE });
         continue;
       }
       if (!pageUtile(texte, analyse, contexte)) {

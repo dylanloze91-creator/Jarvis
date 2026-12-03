@@ -427,6 +427,76 @@ export function estDemandeExplication(texte: string): boolean {
   return /^(?:pourquoi(?: ca| ça| donc)?|explique(?:-moi| moi)?(?: pourquoi| ca| ça| mieux| simplement)?|comment ca|comment ça|c'est-a-dire|c'est a dire|tu peux (?:m')?expliquer|et pourquoi)$/.test(t);
 }
 
+export interface CorrectionSavoir {
+  /** Ce que l'utilisateur ne veut pas (« pas le capteur ») : mots pliés, sans article. */
+  exclure: string[];
+  /** Ce qu'il veut à la place (« plutôt le thermostat »), ou `null` s'il ne le dit pas (« mais la pièce »). */
+  vouloir: string | null;
+}
+
+const ARTICLE = "(?:le|la|les|l'|un|une|du|de la|de l'|des|de|d')";
+/** Un refus qui ne dit rien de plus : « non », « c'est pas ça », « tu te trompes ». */
+const REFUS_SEC =
+  /^(?:non|nan|non non|pas ca|pas du tout|pas vraiment|(?:non[, ]+)?(?:c'est|ce n'est) pas (?:ca|cela|bon|le bon|la bonne|ce que je (?:veux|voulais|cherche|cherchais|demande|demandais|t'ai demande))|(?:non[, ]+)?c'est faux|(?:non[, ]+)?tu te trompes|(?:non[, ]+)?tu t'es trompe|(?:non[, ]+)?mauvaise? (?:piece|reponse|reference))$/;
+/** Ce qui ne nomme rien : « la pièce », « ça », « l'autre ». */
+const SANS_NOM = /^(?:ca|cela|ce|celui-la|celle-la|piece|vraie piece|bonne piece|bon|bonne|vrai|vraie|autre|autre chose|meme|truc|chose|reference|bonne reference)$/;
+
+function nomDit(brut: string): string | null {
+  const nom = brut
+    .replace(new RegExp(`^${ARTICLE}\\s*`), '')
+    .replace(/\s+(?:lui|elle)-meme$/, '')
+    .replace(/\s+(?:s'il te plait|stp|merci)$/, '')
+    .replace(/[.,;:!? ]+$/, '')
+    .trim();
+  if (/^(?:pourquoi|comment|quand|ou|que|quoi|qu'|est-ce|si|oui|non)\b/.test(nom)) return null;
+  return nom.length >= 2 && nom.length <= 60 && !SANS_NOM.test(nom) ? nom : null;
+}
+
+/**
+ * Juste après une réponse de savoir, l'utilisateur la refuse : « non, c'est pas ça », « je veux pas le
+ * capteur mais la pièce », « plutôt le thermostat », « l'arbre, pas le capteur ». Règles seules.
+ * `null` : la phrase n'est pas un refus de la réponse (« non merci », « non, mets de la musique »).
+ * Une phrase qui commence par un refus mais ne dit ni ce qui est refusé ni ce qui est voulu n'est une
+ * correction que si elle n'est QUE ce refus : dans le doute, non.
+ */
+export function correctionSavoir(texte: string): CorrectionSavoir | null {
+  const t = plier(texte).replace(/^jarvis[, ]+/, '').replace(/[.!? ]+$/, '');
+  if (!t || t.length > 200) return null;
+  if (REFUS_SEC.test(t)) return { exclure: [], vouloir: null };
+  if (/^(?:non|nan)[, ]+merci\b/.test(t)) return null;
+  // « Pas de souci », « pas grave », « pas besoin » : des façons de parler, pas un refus de la réponse.
+  if (/^(?:(?:non|nan)[, ]+)?pas (?:de (?:soucis?|problemes?|quoi)|grave|mal|besoin|la peine)\b/.test(t)) return null;
+  const exclure: string[] = [];
+  const pas = new RegExp(`\\bpas?\\s+(${ARTICLE}\\s*[a-z0-9][a-z0-9' -]{1,40}?)(?=\\s*(?:,|;|$|\\bmais\\b|\\bje\\b|\\bplutot\\b|\\bc'est\\b|\\bque\\b|\\bqui\\b|\\bmerci\\b))`, 'g');
+  for (const m of t.matchAll(pas)) {
+    const nom = nomDit(m[1]!);
+    if (nom && !exclure.includes(nom)) exclure.push(nom);
+  }
+  let vouloir: string | null = null;
+  const apres = new RegExp(`(?:${exclure.length ? '\\bmais\\b|' : ''}\\bplutot\\b|\\bje prefere(?:rais)?\\b|\\bje voulais dire\\b|\\bje parl(?:e|ais) de\\b)\\s*(?:plutot\\s+)?(.{2,70})$`).exec(t);
+  if (apres) vouloir = nomDit(apres[1]!.replace(/^(?:je (?:veux|voudrais|cherche)|il me faut)\s+/, ''));
+  // « l'arbre, pas le capteur » : ce qui est voulu est dit avant.
+  const avant = new RegExp(`^(?:non[, ]+)?(?:je (?:veux|voudrais|cherche|parle de|parlais de)\\s+)?(.{2,60}?)[, ]+pas?\\s+${ARTICLE}\\s*[a-z0-9]`).exec(t);
+  // Seulement si ce début nomme une chose (« l'arbre », « la pompe ») : « mets de la musique, pas la radio » est un ordre.
+  const choseAvant = Boolean(avant) && new RegExp(`^${ARTICLE}\\s*[a-z0-9]`).test(avant![1]!) && !/^de\b/.test(avant![1]!);
+  if (!vouloir && choseAvant) vouloir = nomDit(avant![1]!);
+  if (vouloir && exclure.includes(vouloir)) vouloir = null;
+  if (!exclure.length && !vouloir) return null;
+  // Il faut une marque de refus ou de préférence : une phrase quelconque avec « pas » n'en est pas une.
+  const marque =
+    /^(?:non\b|nan\b|pas\b|plutot\b|c'est pas\b|ce n'est pas\b|je (?:ne |n')?(?:veux|voulais|voudrais|cherche|cherchais|parle|parlais|demande|demandais|t'ai) pas?\b|je prefere|je voulais dire|je parl(?:e|ais) de)/.test(t) ||
+    choseAvant;
+  return marque ? { exclure, vouloir } : null;
+}
+
+/** La question reprise après une correction : la même, avec ce qui est voulu à la place s'il est dit. */
+export function questionCorrigee(question: string, vouloir: string | null): string {
+  if (!vouloir) return question;
+  const piece = /^(Quelle référence de )(.+?)( pour .+ \?)$/.exec(question);
+  if (piece) return `${piece[1]}${vouloir}${piece[3]}`;
+  return `${question.replace(/[\s?]+$/, '')} ${vouloir} ?`;
+}
+
 /** « Demande à Claude » : l'utilisateur veut le renfort. */
 export function estDemandeClaude(texte: string): boolean {
   const t = plier(texte);

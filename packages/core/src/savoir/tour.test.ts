@@ -24,8 +24,9 @@ import {
   statsVides,
   type StatsSavoir,
 } from './renfortSavoir.js';
-import { PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU } from './recherche.js';
-import { sansReponsesDeClaude, tourSavoir, type DepsTour, type EtatSavoir, type SortieTour } from './tour.js';
+import { correctionSavoir, questionCorrigee } from './questions.js';
+import { ECART_REFUSE, motsRefuses, pageRefusee, PHRASE_PAS_DE_PAGE, PHRASE_PAS_LU } from './recherche.js';
+import { SAVOIR_PAS_CA, sansReponsesDeClaude, tourSavoir, type DepsTour, type EtatSavoir, type SortieTour } from './tour.js';
 
 const P = PAGES_FUSIBLE;
 const QUESTION = 'Quel fusible pour la clim de ma voiture ?';
@@ -397,5 +398,76 @@ describe('Claude en renfort', () => {
       { role: 'assistant', content: 'De rien.', savoir: { confiance: 'sur' as const } },
     ];
     expect(sansReponsesDeClaude(messages).map((m) => m.content)).toEqual(['Bonjour', 'Bonjour.', 'Merci', 'De rien.']);
+  });
+});
+
+describe('« non, pas ça » juste après une réponse : on reste sur le sujet', () => {
+  it('reconnaît un refus de la réponse, et pas une phrase quelconque', () => {
+    expect(correctionSavoir('je veux pa le capteur mais la piece')).toEqual({ exclure: ['capteur'], vouloir: null });
+    expect(correctionSavoir('Non, c’est pas ça.')).toEqual({ exclure: [], vouloir: null });
+    expect(correctionSavoir('tu te trompes')).toEqual({ exclure: [], vouloir: null });
+    expect(correctionSavoir('plutôt le thermostat')).toEqual({ exclure: [], vouloir: 'thermostat' });
+    expect(correctionSavoir('non pas le capteur mais le joint de culasse')).toEqual({ exclure: ['capteur'], vouloir: 'joint de culasse' });
+    expect(correctionSavoir('l’arbre, pas le capteur')).toEqual({ exclure: ['capteur'], vouloir: 'arbre' });
+    expect(correctionSavoir('c’est pas le capteur que je veux')).toEqual({ exclure: ['capteur'], vouloir: null });
+    expect(correctionSavoir('Je parlais de la courroie de distribution')).toEqual({ exclure: [], vouloir: 'courroie de distribution' });
+    for (const phrase of ['non merci', 'Non, mets de la musique', 'pas de souci merci', 'Non, pas besoin', 'mais pourquoi ?', 'mais non', 'ok merci', 'Mets de la musique, pas la radio', 'Quelle heure est-il ?', 'je ne sais pas']) {
+      expect(correctionSavoir(phrase), phrase).toBeNull();
+    }
+  });
+
+  it('la question reprise garde son sujet, ou prend ce qui est voulu à la place', () => {
+    expect(questionCorrigee('Quelle référence de pompe pour ma voiture ?', null)).toBe('Quelle référence de pompe pour ma voiture ?');
+    expect(questionCorrigee('Quelle référence de pompe pour ma voiture ?', 'thermostat')).toBe('Quelle référence de thermostat pour ma voiture ?');
+    expect(questionCorrigee(QUESTION, 'chauffage')).toBe('Quel fusible pour la clim de ma voiture chauffage ?');
+  });
+
+  it('une page est écartée par son titre ou son adresse, jamais à cause d’un mot de la question', () => {
+    expect(motsRefuses(['capteur'], ['référence', 'arbre', 'cames'])).toEqual(['capteur']);
+    expect(motsRefuses(['fusibles'], ['fusible', 'climatisation'])).toEqual([]);
+    expect(pageRefusee('Capteur d’arbre à cames (page inventée)', 'https://pieces.test/a', ['capteur'])).toBe(true);
+    expect(pageRefusee('Arbre à cames (page inventée)', 'https://pieces.test/capteurs/12', ['capteur'])).toBe(true);
+    expect(pageRefusee('Arbre à cames (page inventée)', 'https://pieces.test/arbre', ['capteur'])).toBe(false);
+    expect(pageRefusee('Capteur', 'https://pieces.test/a', [])).toBe(false);
+  });
+
+  it('« pas la boîte… » : même question, même voiture, la page refusée n’est plus lue, l’ancienne réponse est marquée fausse', async () => {
+    const b = banc({ modele: fauxModele(LECTURES, 'C’est le fusible F23, de 15 A.') });
+    const r1 = (await tour(b, QUESTION))!;
+    const requete = b.web.requetes[0];
+    const luesAvant = b.web.lues.length;
+    const r2 = (await tour(b, 'non je veux pas la boîte', r1.etat))!;
+    expect(r2).not.toBeNull();
+    expect(r2.texte.startsWith('D’accord, sans boite. ')).toBe(true);
+    // La même recherche repart (même question, même voiture de la fiche) : le carnet ne ressert pas la réponse refusée.
+    expect(b.web.requetes.slice(luesAvant ? b.web.requetes.indexOf(requete!) + 1 : 0)).toContain(requete);
+    expect(b.carnet().entrees.find((e) => e.id === 'id-1')?.retour).toBe('faux');
+    expect(r2.recherche?.journal.ecartes).toContainEqual({ url: P.specialiseUn.url, raison: ECART_REFUSE });
+    expect(r2.recherche?.faits.some((f) => f.source.url === P.specialiseUn.url)).toBe(false);
+  });
+
+  it('un refus sec garde le sujet : la phrase suivante dit quoi, et la recherche repart avec', async () => {
+    const b = banc({ modele: fauxModele(LECTURES, 'C’est le fusible F23, de 15 A.') });
+    const r1 = (await tour(b, QUESTION))!;
+    const n = b.web.requetes.length;
+    const r2 = (await tour(b, 'Non, c’est pas ça.', r1.etat))!;
+    expect(r2.texte).toBe(SAVOIR_PAS_CA);
+    expect(b.web.requetes).toHaveLength(n);
+    const r3 = (await tour(b, 'plutôt le chauffage', r2.etat))!;
+    expect(r3.texte.startsWith('D’accord, chauffage. ')).toBe(true);
+    expect(b.web.requetes[n]).toContain('chauffage');
+    expect(b.web.requetes[n]).toContain('Exemple Auto Modèle 5 2016');
+  });
+
+  it('pas une suite : « non merci », une autre demande, ou plus de dix minutes après', async () => {
+    const b = banc({ modele: fauxModele(LECTURES, 'C’est le fusible F23, de 15 A.') });
+    const r1 = (await tour(b, QUESTION))!;
+    expect(await tour(b, 'non merci', r1.etat)).toBeNull();
+    expect(await tour(b, 'Non, mets de la musique', r1.etat)).toBeNull();
+    expect(b.carnet().entrees[0]?.retour).toBeNull();
+    b.horloge.t += 11 * 60 * 1000;
+    expect(await tour(b, 'je veux pas la boîte', r1.etat)).toBeNull();
+    // Sans réponse de savoir avant : rien non plus.
+    expect(await tour(b, 'je veux pas le capteur mais la pièce')).toBeNull();
   });
 });
