@@ -136,6 +136,6 @@ Une seule carte (RTX 2060 6 Go) : un seul agent à la fois lance le banc (`npm r
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (agent Yeux) | Les yeux sur l'électronique : contrôle de la chaîne « regarder » (gemma3:4b, qwen3-vl:4b-instruct, qwen2.5:7b) | 2026-12-04 00:25 |
 
 Pour réserver : passer l'état à `occupée`, remplir les colonnes, commiter et pousser **avant** de lancer. Pour libérer : remettre `libre` et `—`, commiter et pousser.

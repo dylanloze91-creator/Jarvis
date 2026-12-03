@@ -93,6 +93,8 @@ export interface OptionsRegarder {
    * `developer.repoPath`, puis le dossier courant et ses deux parents.
    */
   racines?: () => string[];
+  /** Modèle de vision imposé (banc qui compare deux modèles). Absent : `MODELE_VISION_PROVISOIRE`. */
+  modeleVision?: string;
 }
 
 /** Lit la référence de l'enceinte dans la première copie de Jarvis trouvée ; null si aucune. */
@@ -166,7 +168,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
   return async function regarder(entree) {
     const settings = options.getSettings();
     const { model: modeleChat, baseUrl } = modeleDuChat(settings);
-    const modeleVision = MODELE_VISION_PROVISOIRE;
+    const modeleVision = options.modeleVision ?? MODELE_VISION_PROVISOIRE;
     const question = entree.question.trim() || QUESTION_PAR_DEFAUT;
     const avance = entree.avancement ?? (() => undefined);
 
