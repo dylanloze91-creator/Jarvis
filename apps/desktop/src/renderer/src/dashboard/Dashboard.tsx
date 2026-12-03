@@ -18,7 +18,7 @@ import {
   Code2,
   Eye,
   ImagePlus,
-  type LucideIcon,
+  type LucideIcon, Hand,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { activePersona, formatSeconds, looksLikeQuestionnaireIntent, personaGreeting, userFirstName, type Conversation, type Settings } from '@jarvis/core';
@@ -261,6 +261,11 @@ export function Dashboard({
     setView(next);
   };
 
+  // Holo desk (Jarvis Test) : entrée cachée tant qu'il n'est pas activé. Il s'ouvre dans sa fenêtre.
+  const [holoActif, setHoloActif] = useState(false);
+  useEffect(() => {
+    void window.jarvis.holo?.disponible().then((d) => setHoloActif(d.actif), () => setHoloActif(false));
+  }, [view]);
   // Les yeux (Jarvis Test) : entrée cachée tant qu'aucune caméra n'est réglée.
   const [yeuxDispo, setYeuxDispo] = useState(false);
   useEffect(() => {
@@ -341,6 +346,7 @@ export function Dashboard({
               onClick={() => navigate(view === 'imager' ? 'chat' : 'imager')}
             />
           ) : null}
+          {holoActif ? <SideButton label="Holo desk" icon={Hand} active={false} onClick={() => void window.jarvis.holo?.ouvrir(null)} /> : null}
           {yeuxDispo ? (
             <SideButton label="Yeux" icon={Eye} active={view === 'yeux'} onClick={() => navigate(view === 'yeux' ? 'chat' : 'yeux')} />
           ) : null}

@@ -1355,3 +1355,29 @@ Rapports : `rapports/2026-12-03-yeux-banc.md` (le banc : gemma3:4b et qwen3-vl:4
 - les étiquettes viennent seulement des réponses de l'utilisateur ; les photos d'examen ne servent jamais à entraîner ;
 - la veille n'appelle plus Ollama ; une lecture illisible du détecteur est une erreur notée, jamais un score deviné ;
 - jamais `resolve/main` pour une voix Piper, et jamais une empreinte changée sans avoir compris pourquoi.
+
+## Le Holo desk (branche `claude/holo-desk`, Jarvis Test seulement, coupé par défaut)
+
+Cahier `docs/specs/holo-desk.md`, rapport et façon de l'essayer : `rapports/2026-12-04-holo-desk.md`. **Pas de fusion dans `claude/dev`, rien de publié. Pas essayé avec de vraies mains ni de vraies webcams** : la vraie fenêtre a été lancée avec une fausse caméra (MediaPipe chargé du disque, vrai OpenSCAD pour le redessin).
+
+La pièce de l'atelier dans l'image de la webcam : on l'attrape, on la tourne, on l'agrandit, on étire un côté ; les cotes s'affichent en millimètres ; quand on lâche, l'atelier redessine la pièce à ces cotes.
+
+- **Réservé à Test** : champ `holo` de la table d'édition (`packages/core/src/edition.ts`, absent de Live) ; réglage `settings.holo` (`enabled`, `camFace`, `camGauche`, `arrondi`), facultatif, **sans défaut Zod**. `holoActif(settings, edition)`.
+- **Cœur pur** (`packages/core/src/holo/`, sans Electron, sans caméra) : `gestes.ts` (`MoteurHolo.etape({ t, mains })` : on attrape en **commençant** à pincer sur la pièce, la pièce suit la main et tourne comme la paume, ouvrir lâche, une main perdue ne lâche rien, deux mains alignées avec un côté = étirer ce côté, en diagonale = agrandir le tout, main ouverte tenue une seconde = revenir), `cotes.ts` (`cotesEnDirect`, `limitesCotes`, `redessiner(gabarit, valeurs, demande, volume)` : seules longueur, largeur et hauteur changent, parois et trous gardent leur valeur ; `TROP_GRAND`, `TROP_PETIT`, `AVERTISSEMENT_IMPORTE`), `profondeur.ts` (une webcam : d'après la taille de la main ; deux : `calculerReglage` sur quatre positions, `profondeurDeuxWebcams`), `scene.ts`, `mains.ts`, `filtre.ts`, `phrases.ts` (`lireOrdreHolo`), `fichiers.ts` (`HOLO_FICHIERS` : nom, taille, empreinte, source ; `fichierHoloDemande`).
+- **MediaPipe en local** : `@mediapipe/tasks-vision` 1.3.0 (Apache 2.0, devDependency épinglée). `apps/desktop/scripts/setup-holo.mjs` (appelé par `setup:voice`) copie les deux fichiers WebAssembly du paquet et télécharge le modèle des mains dans `voice-assets/holo/`, empreintes SHA-256 contrôlées. `after-pack.cjs` les copie dans l'installateur **seulement pour Test** (`electron-builder.yml` et l'installateur de Live ne changent pas). Rien dans Git.
+- **Fenêtre à part** (`apps/desktop/src/main/holo/holoFenetre.ts`) : session `holo-desk` (`HOLO_PARTITION`) qui n'accorde que la vidéo, et seulement à cette fenêtre ; son propre `jarvis-oww://holo/` (`servirFichierHolo` : les trois fichiers de la liste, taille contrôlée) ; `sandbox`, navigation bloquée, Échap ferme, fermer = `destroy()` donc la caméra s'éteint. Page `renderer/holo.html` (CSP : `default-src 'none'`, `wasm-unsafe-eval`, aucune adresse Internet) et `renderer/src/holo/` (`main.ts`, `sceneHolo.ts` qui reprend les programmes WebGL de `visionneuse.ts`, `suiviMains.ts` : carte graphique puis processeur).
+- **Préparation de la fenêtre** (`preload/holo.ts`) : n'importe qu'Electron, noms des canaux écrits en dur (une fenêtre `sandbox` ne charge aucun autre fichier ; vu en vrai : la page restait sur « Démarrage… »). Un essai les compare à `shared/holoCanaux.ts`.
+- **Côté PC** (`holoService.ts`) : la pièce vient de l'état de l'atelier (ou une boîte d'essai) ; `redessiner` appelle `fabriquerVersion` de l'atelier (`fabricationPC`, extrait de `atelierPC.ts`) et ajoute une version ; `annuler` choisit la version d'avant sans rien effacer ; un STL importé est mis à l'échelle. Réglage de profondeur dans `userData/holo.json` (écriture sûre). Le service n'a aucun moyen d'imprimer.
+- **Discussion** (`holoDiscussion.ts`, `creerHoloDiscussion`) : enveloppe la dépendance `atelier` de la session, **`session.ts` ne change pas**. « ouvre / ferme le Holo desk » par règles, sans modèle ; refusé depuis une enceinte ou le téléphone ; « annule » et « remets la pièce en place » seulement fenêtre ouverte ; la pièce redessinée est donnée à l'atelier comme sa dernière pièce (« imprime-la » vise la bonne version, par la carte habituelle).
+- **Interface** : Réglages → « Holo desk » (`HoloSettingsSection.tsx`), bouton « Ouvrir dans le Holo desk » sous une pièce (`AtelierEcran`), entrée du tableau de bord ; `window.jarvis.holo` (`disponible`, `ouvrir`).
+- **Coût mesuré** (RTX 2060, fausse caméra, sans main) : 9 ms par image sur la carte graphique, 26 % d'occupation, 130 Mo de mémoire vidéo. Pas de réservation `gpu.json`.
+
+À ne pas casser :
+
+- la session de la fenêtre de Jarvis refuse toujours la caméra ; celle du Holo desk n'accorde que la vidéo, jamais le micro ;
+- aucun fichier de MediaPipe ne vient d'Internet au lancement ; jamais `unsafe-eval` ; aucune adresse Internet dans la page ni dans `renderer/src/holo/` ;
+- la caméra s'éteint dès que la fenêtre se ferme ; rien n'est enregistré, sauf le réglage de profondeur ;
+- aucun geste n'imprime, et la fenêtre du Holo desk n'a ni discussion, ni outil, ni impression ;
+- le redessin passe par l'atelier (`fabriquerVersion`), jamais par une mise à l'échelle du maillage, sauf pour un STL importé, avec son avertissement ;
+- `preload/holo.ts` n'importe qu'Electron ;
+- Live n'a pas le Holo desk ; `parseSettings({})` ne gagne aucune clé ; aucun `__golden__` régénéré.

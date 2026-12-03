@@ -6,7 +6,7 @@ import type { EvenementFenetreHolo, PontHolo } from '../shared/holo';
  * Rien d'autre de Jarvis n'y est exposé (ni discussion, ni outils, ni impression).
  *
  * Les noms des canaux sont écrits ici, sans import : cette fenêtre est isolée (`sandbox`) et son
- * fichier de préparation ne peut charger qu'Electron. `holoCanaux.test.ts` vérifie qu'ils sont
+ * fichier de préparation ne peut charger qu'Electron. `main/holo/holo.test.ts` vérifie qu'ils sont
  * ceux de `shared/holoCanaux.ts`.
  */
 const pont: PontHolo = {
