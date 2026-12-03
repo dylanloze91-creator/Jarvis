@@ -5,6 +5,7 @@ import { setComposerDraftTarget } from '@/lib/composerDraft';
 import { VIDEO_JOINTE_MIME, type ChatAttachmentInput } from '../../../shared/ipc';
 import { QUESTION_VIDEO_PAR_DEFAUT } from '@jarvis/core';
 import { estVideo, lireVideoPourLesYeux, VIDEO_TYPES } from './yeux/videoYeux';
+import { reduirePhotoJointe } from './yeux/photoYeux';
 
 /** Photo choisie, pas encore envoyée : octets en base64 pour le processus principal, aperçu pour l'écran. */
 export interface PendingAttachment extends ChatAttachmentInput {
@@ -152,7 +153,10 @@ export function Composer({ busy, onSend, onCancel }: ComposerProps) {
         setNotice(`« ${file.name} » dépasse 20 Mo.`);
         continue;
       }
-      const dataUrl = await readAsDataUrl(file);
+      // Yeux actifs : une grande photo JPEG (iPhone) est redressée et réduite, comme celle du téléphone.
+      // Sans les yeux (Jarvis Live), la photo part telle quelle, comme avant.
+      const reduite = videoPossible ? await reduirePhotoJointe(file) : null;
+      const dataUrl = reduite?.dataUrl ?? (await readAsDataUrl(file));
       const comma = dataUrl.indexOf(',');
       next.push({
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,

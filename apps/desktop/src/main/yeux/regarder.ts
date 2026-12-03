@@ -43,6 +43,7 @@ import {
   reponseYeuxSansModele,
   resolveLocalSummaryModel,
   searchWithFallback,
+  sujetElectronique,
   webProviderOrder,
   type DepsRechercheReference,
   type LectureVision,
@@ -58,6 +59,13 @@ import { guardUrl } from '../tools/web.js';
 export const VISION_DELAI_MS = 120_000;
 export const RECHERCHE_DELAI_MS = 90_000;
 export const REPONSE_DELAI_MS = 90_000;
+/** Contexte du modèle de vision : une photo de 1 600 px au plus y tient (environ 2 100 morceaux d'image). */
+export const VISION_NUM_CTX = 4096;
+
+/** Ollama a-t-il refusé parce que la photo et la consigne dépassent le contexte ? */
+export function photoTropGrande(error: unknown): boolean {
+  return /HTTP 400\b.*exceeds the available context size/i.test(error instanceof Error ? error.message : String(error));
+}
 
 export interface EntreeRegarder {
   photo: PhotoYeux;
@@ -143,7 +151,14 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       body: JSON.stringify({ stream: false, ...body }),
       signal: signalAvec(delaiMs, signal),
     });
-    if (!res.ok) throw new Error(`Ollama a répondu HTTP ${res.status} (${String(body.model)})`);
+    if (!res.ok) {
+      // Le corps dit pourquoi (« request (4248 tokens) exceeds the available context size ») : on le garde.
+      const detail = await res
+        .json()
+        .then((j: unknown) => (j && typeof j === 'object' && typeof (j as { error?: unknown }).error === 'string' ? (j as { error: string }).error : ''))
+        .catch(() => '');
+      throw new Error(`Ollama a répondu HTTP ${res.status} (${String(body.model)})${detail ? ` : ${detail.slice(0, 200)}` : ''}`);
+    }
     const payload = (await res.json()) as { message?: { content?: string } };
     return payload.message?.content ?? '';
   }
@@ -179,7 +194,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       if (m.name !== modeleVision) await ollama.unload(m.name);
     }
     let noteReference = '';
-    const voir = (consigne: string, demande: string, numPredict: number) =>
+    const voirAvec = (consigne: string, demande: string, numPredict: number, numCtx: number) =>
       chat(
         baseUrl,
         {
@@ -190,11 +205,25 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
             { role: 'system', content: consigne },
             { role: 'user', content: demande, images: [base64(entree.photo.octets)] },
           ],
-          options: { temperature: 0, num_ctx: 4096, num_predict: numPredict },
+          options: { temperature: 0, num_ctx: numCtx, num_predict: numPredict },
         },
         VISION_DELAI_MS,
         entree.signal,
       );
+    /**
+     * Une photo très grande (12 Mpx d'un iPhone, jointe sans être réduite) donne plus de morceaux
+     * d'image que le contexte habituel n'en tient : Ollama refuse (HTTP 400). Un seul nouvel essai
+     * avec un contexte double, plus lent (mesuré le 4 décembre 2026 : 17 à 90 s au lieu de 4 s).
+     */
+    const voir = async (consigne: string, demande: string, numPredict: number): Promise<string> => {
+      try {
+        return await voirAvec(consigne, demande, numPredict, VISION_NUM_CTX);
+      } catch (error) {
+        if (entree.signal?.aborted || !photoTropGrande(error)) throw error;
+        avance('La photo est très grande : je la regarde plus lentement…');
+        return voirAvec(consigne, demande, numPredict, VISION_NUM_CTX * 2);
+      }
+    };
 
     // Point 3 : « mon câblage de l'enceinte est bon ? » → comparaison à config.h, sans modèle du chat.
     if (questionCablage(question) && referenceDemandee(question) === 'enceinte') {
@@ -263,7 +292,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
           {
             model: modeleChat,
             messages: [
-              { role: 'system', content: consigneReponseYeux(entree.oral) },
+              { role: 'system', content: consigneReponseYeux(entree.oral, { electronique: sujetElectronique({ question, texteLu: vision.texteLu, references }) }) },
               { role: 'user', content: demandeReponseYeux({ question, vision, recherches }) },
             ],
             options: { temperature: 0.3, num_predict: entree.oral ? 200 : 600, num_ctx: 8192 },

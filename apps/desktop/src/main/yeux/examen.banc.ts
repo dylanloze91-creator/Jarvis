@@ -13,7 +13,8 @@
  * `JARVIS_REGARDER_MODELE` (modèle du chat, `qwen2.5:7b` par défaut), `JARVIS_EXAMEN_SEULEMENT`
  * (identifiants à repasser, séparés par des virgules), `JARVIS_EXAMEN_CONTROLE=1` (contrôle de la
  * chaîne sur les questions pas encore validées : la photo part, le modèle répond, la recherche
- * tourne ; durées et mémoire seulement, **aucune note**).
+ * tourne ; durées et mémoire seulement, **aucune note**), `JARVIS_EXAMEN_BRUT=1` (photo envoyée
+ * telle quelle ; sinon elle est redressée et ramenée à 1 600 px, comme la fenêtre et le téléphone).
  * Le passage réel : modèle de vision, recherche web vérifiée et modèle du chat, comme dans la fenêtre.
  * Résultats (chiffres et réponses, jamais les photos) : `C:\dev\jarvis-data\yeux\banc\`.
  */
@@ -21,13 +22,14 @@ import { execFile, execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'vitest';
-import { createWebSearchRegistry, parseSettings } from '@jarvis/core';
+import { createWebSearchRegistry, parseSettings, PHOTO_COTE_MAX } from '@jarvis/core';
 import { creerRegarder } from './regarder.js';
 import { etatExamen, noterPassage, resumer, type FichierExamen, type LigneBanc, type QuestionExamen } from './examenNotes.js';
 
 const DOSSIER = process.env.JARVIS_EXAMEN_DIR ?? 'C:\\dev\\jarvis-data\\yeux\\examen';
 const SORTIE = join(DOSSIER, '..', 'banc');
 const CONTROLE = process.env.JARVIS_EXAMEN_CONTROLE === '1';
+const BRUT = process.env.JARVIS_EXAMEN_BRUT === '1';
 const PASSAGES = Math.max(1, Number(process.env.JARVIS_BANC_PASSAGES ?? 3) || 3);
 const MODELES = (process.env.JARVIS_VISION_MODELES ?? 'gemma3:4b,qwen3-vl:4b-instruct').split(',').map((m) => m.trim()).filter(Boolean);
 const SEULEMENT = (process.env.JARVIS_EXAMEN_SEULEMENT ?? '').split(',').map((m) => m.trim()).filter(Boolean);
@@ -45,7 +47,14 @@ function taille(photo: string): number {
 function image(q: QuestionExamen): { octets: Uint8Array; type: 'image/jpeg' | 'image/png'; depuisVideo: boolean } {
   const chemin = join(DOSSIER, q.photo);
   const brut = readFileSync(chemin);
-  if (brut.length > 3 && brut[0] === 0xff && brut[1] === 0xd8) return { octets: new Uint8Array(brut), type: 'image/jpeg', depuisVideo: false };
+  const jpegDirect = brut.length > 3 && brut[0] === 0xff && brut[1] === 0xd8;
+  if (jpegDirect && !BRUT) {
+    // Comme la fenêtre et le téléphone : photo remise dans son sens et ramenée à 1 600 px (ffmpeg applique le sens noté par l'appareil).
+    const c = PHOTO_COTE_MAX;
+    const reduit = execFileSync('ffmpeg', ['-v', 'error', '-i', chemin, '-vf', `scale='if(gt(iw,ih),min(${c},iw),-2)':'if(gt(iw,ih),-2,min(${c},ih))'`, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '3', '-'], { maxBuffer: 64 * 1024 * 1024 });
+    return { octets: new Uint8Array(reduit), type: 'image/jpeg', depuisVideo: false };
+  }
+  if (jpegDirect) return { octets: new Uint8Array(brut), type: 'image/jpeg', depuisVideo: false };
   if (brut.length > 3 && brut[0] === 0x89 && brut[1] === 0x50) return { octets: new Uint8Array(brut), type: 'image/png', depuisVideo: false };
   if (!brut.length) throw new Error(`${q.photo} est vide (0 octet)`);
   const jpeg = execFileSync('ffmpeg', ['-v', 'error', '-ss', String(q.image_a_s ?? 0), '-i', chemin, '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-q:v', '2', '-'], {
