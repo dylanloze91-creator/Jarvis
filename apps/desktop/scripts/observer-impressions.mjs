@@ -616,8 +616,8 @@ async function tick() {
       dernierePhotoA = Date.now();
       dernierDetecteurA = Date.now();
       await prendrePhoto(nom, etat); // regardée aussi par le détecteur
-    } else if (Date.now() - dernierDetecteurA >= INTERVALLE_DETECTEUR_MS - 5_000 && commandeDetecteur()) {
-      // Une photo par minute pour le détecteur d'Obico : notée, rien d'autre.
+    } else if (ps.state === 'printing' && Date.now() - dernierDetecteurA >= INTERVALLE_DETECTEUR_MS - 5_000 && commandeDetecteur()) {
+      // Une photo par minute pour le détecteur d'Obico, seulement quand ça imprime (pas pendant une pause) : notée, rien d'autre.
       dernierDetecteurA = Date.now();
       await photoMinute(nom, etat);
     }
