@@ -372,6 +372,20 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * Le Holo desk (Jarvis Test, `docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la
+   * main dans la vidéo de la webcam. Facultatif, sans défaut : absent ou coupé, rien ne change.
+   * `camFace` / `camGauche` : nom des deux webcams (absent : la webcam par défaut, seule).
+   * `arrondi` : cotes au dixième de millimètre (absent) ou au millimètre.
+   */
+  holo: z
+    .object({
+      enabled: z.boolean().optional(),
+      camFace: z.string().max(120).optional(),
+      camGauche: z.string().max(120).optional(),
+      arrondi: z.enum(['dixieme', 'mm']).optional(),
+    })
+    .optional(),
+  /**
    * « L'assistant qui sait » (Jarvis Test, `docs/specs/assistant-qui-sait.md`) : questions de savoir
    * (voiture, électronique, robotique, machines) cherchées et vérifiées par des règles, fiche « mon
    * monde », carnet de réponses, calculs exacts. Facultatif, sans défaut : absent ou coupé, rien ne

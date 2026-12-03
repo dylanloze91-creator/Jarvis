@@ -641,6 +641,7 @@ export * from './appendices/index.js';
 export * from './impression/index.js';
 export * from './atelier/index.js';
 export * from './yeux/index.js';
+export * from './holo/index.js';
 export * from './savoir/index.js';
 export * from './images/index.js';
 export * from './developer/index.js';
