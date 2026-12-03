@@ -201,3 +201,13 @@ export function redessiner(g: Gabarit, valeursActuelles: Valeurs, demande: Vec3,
   }
   return { ok: true, valeurs: piece.valeurs, taille: piece.taille, changement: `Holo desk : ${direCotes(avant)} → ${direCotes(piece.taille)}.`, notes };
 }
+
+/**
+ * Un STL importé (pas né d'un gabarit) : seulement mis à l'échelle. Rend les triangles étirés,
+ * à écrire par `ecrireStlBinaire`. Les parois et les trous grandissent aussi : c'est dit.
+ */
+export function etirerPositions(positions: Float32Array, echelle: Vec3): Float32Array {
+  const out = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 1) out[i] = positions[i]! * echelle[i % 3]!;
+  return out;
+}

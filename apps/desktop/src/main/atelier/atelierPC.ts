@@ -23,7 +23,7 @@ import { guardUrl } from '../tools/web.js';
 import type { DepsChercherCotes } from './chercherCotes.js';
 import { texteDuPdf } from './pdfTexte.js';
 import { preparerPresetsOrca, rendreImage, rendreStl, rendreVues, trancher, trouverOpenscad, trouverOrca } from './programmes.js';
-import { nomSimple, tourAtelier, type AtelierEntree, type AtelierSortie } from './tourAtelier.js';
+import { nomSimple, tourAtelier, type AtelierDeps, type AtelierEntree, type AtelierSortie } from './tourAtelier.js';
 
 /** Dossier des pièces (cahier de l'atelier) : hors du dépôt, à côté des autres données de Jarvis. */
 export const ATELIER_RACINE = process.platform === 'win32' ? 'C:\\dev\\jarvis-data\\atelier' : join(process.cwd(), 'jarvis-data', 'atelier');
@@ -213,23 +213,12 @@ export function creerAtelierPC(
    */
   options: { live?: boolean; ouvrirDossier?: (chemin: string) => void } = {},
 ): (input: AtelierEntree) => Promise<AtelierSortie | null> {
-  const dossierOrca = join(racine, '_orca');
   const recherche = searchRegistry ? rechercheCotesPC(getSettings, searchRegistry) : undefined;
+  const fabrication = fabricationPC(racine, racineOrca);
   return (input) =>
     tourAtelier(input, {
-      racine,
+      ...fabrication,
       ...(recherche ? { chercherCotes: recherche } : {}),
-      jour: () => {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      },
-      volume: async () => {
-        try {
-          return (await preparerPresetsOrca(dossierOrca, {}, racineOrca)).volume ?? LIMITE_PRUDENTE;
-        } catch {
-          return LIMITE_PRUDENTE;
-        }
-      },
       telephonePeutLancer: () => phoneMayStartPrint(getSettings().printer),
       ...(options.live ? { sansAutreImprimante: true } : {}),
       ...(options.ouvrirDossier ? { ouvrirDossier: options.ouvrirDossier } : {}),
@@ -238,25 +227,47 @@ export function creerAtelierPC(
         const adresse = adresseImprimante(printer, options.live === true);
         return adresse ? new MoonrakerClient(adresse, printer?.apiKey ?? '') : null;
       },
-      programmes: {
-        openscad: () => trouverOpenscad(),
-        rendreStl,
-        rendreImage,
-        rendreVues,
-        trancher: async (stl, sortie) => {
-          const orca = trouverOrca();
-          if (!orca) return { ok: false, message: "OrcaSlicer n'est pas installé : je ne peux pas préparer le fichier d'impression.", gcode: null, infos: null };
-          let copies;
-          try {
-            copies = await preparerPresetsOrca(dossierOrca, {}, racineOrca);
-          } catch (error) {
-            const raison = error instanceof Error ? error.message : String(error);
-            return { ok: false, message: `Je n'ai pas pu lire tes préréglages OrcaSlicer : ${raison}`, gcode: null, infos: null };
-          }
-          return trancher(orca, stl, copies, sortie, PLAQUE_ORCA);
-        },
-      },
     });
+}
+
+/**
+ * Ce qu'il faut pour fabriquer une version sur ce PC (dossier, jour, limite, OpenSCAD, OrcaSlicer),
+ * sans imprimante ni discussion : la discussion de l'atelier et le Holo desk s'en servent.
+ */
+export function fabricationPC(racine = ATELIER_RACINE, racineOrca = ORCA_RACINE): Pick<AtelierDeps, 'racine' | 'jour' | 'volume' | 'programmes'> {
+  const dossierOrca = join(racine, '_orca');
+  return {
+    racine,
+    jour: () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    },
+    volume: async () => {
+      try {
+        return (await preparerPresetsOrca(dossierOrca, {}, racineOrca)).volume ?? LIMITE_PRUDENTE;
+      } catch {
+        return LIMITE_PRUDENTE;
+      }
+    },
+    programmes: {
+      openscad: () => trouverOpenscad(),
+      rendreStl,
+      rendreImage,
+      rendreVues,
+      trancher: async (stl, sortie) => {
+        const orca = trouverOrca();
+        if (!orca) return { ok: false, message: "OrcaSlicer n'est pas installé : je ne peux pas préparer le fichier d'impression.", gcode: null, infos: null };
+        let copies;
+        try {
+          copies = await preparerPresetsOrca(dossierOrca, {}, racineOrca);
+        } catch (error) {
+          const raison = error instanceof Error ? error.message : String(error);
+          return { ok: false, message: `Je n'ai pas pu lire tes préréglages OrcaSlicer : ${raison}`, gcode: null, infos: null };
+        }
+        return trancher(orca, stl, copies, sortie, PLAQUE_ORCA);
+      },
+    },
+  };
 }
 
 /**

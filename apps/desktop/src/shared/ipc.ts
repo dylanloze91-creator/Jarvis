@@ -99,6 +99,8 @@ export interface ListeningIndicatorState {
   active: boolean;
 }
 
+import { HoloCanal } from './holoCanaux';
+
 export const IpcChannel = {
   chatSend: 'chat:send',
   chatCancel: 'chat:cancel',
@@ -137,6 +139,8 @@ export const IpcChannel = {
   /** Atelier 3D (Jarvis Test) : fichier d'une pièce (STL de l'écran 3D), et son dossier. */
   atelierFichier: 'atelier:fichier',
   atelierOuvrirDossier: 'atelier:ouvrir-dossier',
+  /** Holo desk (Jarvis Test) : voir `holoCanaux.ts`. */
+  ...HoloCanal,
   /** Les yeux (Jarvis Test) : une photo gardée en mémoire dans le PC, par sa référence. */
   yeuxPhoto: 'yeux:photo',
   /** Écran « Yeux » : disponible, une vue (image + état + file, lecture seule), garder une photo. */
@@ -1019,6 +1023,14 @@ export interface JarvisApi {
   atelier?: {
     fichier(dossier: string, fichier: string): Promise<{ ok: true; data: Uint8Array } | { ok: false; error: string }>;
     ouvrirDossier(dossier: string): Promise<{ ok: true } | { ok: false; error: string }>;
+  };
+  /**
+   * Holo desk (Jarvis Test). Absent de l'aperçu hors Electron. Ouvre la fenêtre à part avec la
+   * pièce affichée (`null` : la dernière, ou la boîte d'essai). `existe` : l'édition l'a ; `actif` : et il est activé.
+   */
+  holo?: {
+    disponible(): Promise<{ existe: boolean; actif: boolean }>;
+    ouvrir(etat: AtelierEtat | null): Promise<{ ok: true } | { ok: false; raison: string }>;
   };
   /** Les yeux (Jarvis Test). Absent de l'aperçu hors Electron. Une photo en mémoire, par sa référence. */
   yeux?: {

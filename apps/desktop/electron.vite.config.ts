@@ -30,6 +30,7 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/preload/index.ts'),
           indicator: resolve(__dirname, 'src/preload/indicator.ts'),
+          holo: resolve(__dirname, 'src/preload/holo.ts'),
         },
       },
     },
@@ -56,6 +57,7 @@ export default defineConfig({
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),
           indicator: resolve(__dirname, 'src/renderer/indicator.html'),
+          holo: resolve(__dirname, 'src/renderer/holo.html'),
         },
       },
     },

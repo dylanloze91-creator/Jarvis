@@ -6,3 +6,4 @@ export * from './gestes.js';
 export * from './cotes.js';
 export * from './profondeur.js';
 export * from './phrases.js';
+export * from './fichiers.js';

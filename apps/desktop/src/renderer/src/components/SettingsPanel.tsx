@@ -19,6 +19,7 @@ import { BriefingSettingsSection } from '@/components/BriefingSettingsSection';
 import { NotesSettingsSection } from '@/components/NotesSettingsSection';
 import { CarnetSavoirSection } from '@/components/savoir/CarnetSavoirSection';
 import { SavoirSettingsSection } from '@/components/savoir/SavoirSettingsSection';
+import { HoloSettingsSection } from '@/components/HoloSettingsSection';
 import { RoutinesSettingsSection } from '@/components/RoutinesSettingsSection';
 import { PrinterSettingsSection } from '@/components/PrinterSettingsSection';
 import { AuditPanel } from '@/components/AuditPanel';
@@ -288,6 +289,11 @@ export function SettingsPanel({
   const [savoirDisponible, setSavoirDisponible] = useState(false);
   useEffect(() => {
     void window.jarvis.savoir?.etat().then((etat) => setSavoirDisponible(etat.disponible));
+  }, []);
+  // Le Holo desk : Jarvis Test seulement (dans Live, la section n'existe pas).
+  const [holoExiste, setHoloExiste] = useState(false);
+  useEffect(() => {
+    void window.jarvis.holo?.disponible().then((etat) => setHoloExiste(etat.existe));
   }, []);
   const brainActive = category === 'brain';
 
@@ -703,6 +709,9 @@ export function SettingsPanel({
             onYeuxChange={(yeux) => patch({ yeux })}
           />,
         )}
+        {holoExiste
+          ? accordion('holo', 'Holo desk', 'La pièce de l’atelier manipulée à la main, dans la webcam', <HoloSettingsSection value={draft.holo} onChange={(holo) => patch({ holo })} />)
+          : null}
         {accordion(
           'routines',
           'Routines',

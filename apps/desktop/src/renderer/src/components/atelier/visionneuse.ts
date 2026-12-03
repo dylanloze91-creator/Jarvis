@@ -53,7 +53,7 @@ void main() {
   gl_Position = uMatrice * vec4(aPosition + uDecalage, 1.0);
 }`;
 
-const FS_PIECE = `
+export const FS_PIECE = `
 precision mediump float;
 uniform vec3 uCouleur;
 uniform vec3 uVersCamera;
@@ -68,24 +68,24 @@ void main() {
   gl_FragColor = vec4(uCouleur * d + vec3(bord * 0.4, bord * 0.9, bord), 1.0);
 }`;
 
-const VS_LIGNE = `
+export const VS_LIGNE = `
 attribute vec3 aPosition;
 uniform mat4 uMatrice;
 uniform vec3 uDecalage;
 void main() { gl_Position = uMatrice * vec4(aPosition + uDecalage, 1.0); }`;
 
-const FS_LIGNE = `
+export const FS_LIGNE = `
 precision mediump float;
 uniform vec4 uCouleur;
 void main() { gl_FragColor = uCouleur; }`;
 
-interface Programme {
+export interface Programme {
   programme: WebGLProgram;
   attributs: Record<string, number>;
   uniformes: Record<string, WebGLUniformLocation | null>;
 }
 
-function compiler(gl: WebGLRenderingContext, vs: string, fs: string, attributs: string[], uniformes: string[]): Programme {
+export function compiler(gl: WebGLRenderingContext, vs: string, fs: string, attributs: string[], uniformes: string[]): Programme {
   const shader = (type: number, source: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, source);
@@ -105,7 +105,7 @@ function compiler(gl: WebGLRenderingContext, vs: string, fs: string, attributs: 
   };
 }
 
-function tampon(gl: WebGLRenderingContext, donnees: Float32Array): WebGLBuffer {
+export function tampon(gl: WebGLRenderingContext, donnees: Float32Array): WebGLBuffer {
   const b = gl.createBuffer()!;
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, donnees, gl.STATIC_DRAW);
