@@ -56,3 +56,6 @@ apps/desktop/build-test/
 
 # Copies de travail des agents (git worktree) : plusieurs agents travaillent en même temps.
 .claude/worktrees/
+
+# Paquet de la surveillance qui agit : fabriqué par « npm run build:veille » à partir du cœur.
+apps/desktop/scripts/surveillance-veille.mjs

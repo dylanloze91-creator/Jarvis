@@ -1311,3 +1311,24 @@ Principe : **bien chercher, c'est du code, pas le modèle.** Le modèle local ne
 - Claude : seulement dans ses trois cas, toujours sur la carte, jamais depuis une enceinte, plafond revérifié avant l'appel, coût réel compté après, registre illisible = pas d'appel ; sa réponse est au niveau `ia`, marquée, jamais dans l'apprentissage ni un jeu d'entraînement ;
 - l'ajout d'un document garde sa confirmation ; les documents, la fiche et le carnet restent dans `userData`, jamais dans le dépôt ;
 - les essais n'utilisent que des pages, des fiches et des questions inventées (`fauxWeb.testkit.ts`, adresses en `.test`).
+
+## La surveillance qui agit, dans la veille des impressions (branche `claude/surveillance-qui-agit`)
+
+Cahier `docs/specs/surveillance-qui-agit.md`, rapport `rapports/2026-12-02-surveillance-qui-agit.md`. **Coupée par défaut. Rien essayé sur la vraie imprimante (en réparation), veille du PC non réinstallée, pas de fusion dans `claude/dev`, rien de publié.** L'application Jarvis (Live et Test) n'est pas touchée.
+
+- **Les règles restent dans `packages/core/src/impression/surveillance.ts`**, sans changement. `veilleAgit.ts` (même dossier, pur) fait le branchement : `SurveillanceVeille` lit Klipper (`ImprimanteVeille`), passe la lecture à `stepSurveillance`, fait les gestes (pause, annulation, coupure de la prise si `prise.json` existe), décide des notifications (sans le nom du fichier), ouvre une alerte avec un jeton, et sert `/decision` et `/surveillance` (`repondreRequete`). Ni `camera` ni `vision` dans l'observation.
+- **Paquet autonome** : `npm run build:veille --workspace @jarvis/desktop` (`apps/desktop/scripts/build-veille.mjs`, esbuild) fabrique `apps/desktop/scripts/surveillance-veille.mjs` (non commité), copié par `veille-impressions.ps1 installer` à côté de `observer-impressions.mjs`. Sans lui, la veille reste en lecture seule.
+- **Veille** (`observer-impressions.mjs`) : une boucle à part (`boucleSurveillance`, 10 s pendant une impression, 30 s sinon). Fichiers hors dépôt dans `veille\` : `surveillance.json` (réglage), `surveillance-etat.json` (état repris après un redémarrage, empreintes des jetons seulement), `prise.json` (facultatif), `essai-surveillance.json` (mode essai, 30 min au plus).
+- **Reprise** : `PrinterWatchClient` n'a toujours aucun moyen de reprendre (`devices.test.ts`). La reprise est dans `ImprimanteVeille.resume`, appelée seulement par « Reprendre » puis « Oui, reprendre ».
+- **Mode essai** (`veille-impressions.ps1 essai`, `imprimanteAvecEssai`) : décale la température de buse lue, jamais la vraie. Baisser la consigne depuis Mainsail ne déclenche rien (les règles comparent à la consigne) : c'est voulu, et testé.
+- Essais : `impression/veilleAgit.test.ts` (faux Moonraker qui compte les requêtes), `apps/desktop/scripts/veille-surveillance.test.ts` (vraie veille, vrai paquet, faux Moonraker en HTTP ; l'adresse d'Ollama y est remplacée).
+
+À ne pas casser :
+
+- coupée ou paquet absent : aucun POST vers l'imprimante, aucune lecture en plus ;
+- aucune règle de surveillance dans le script de la veille ni dans `veilleAgit.ts` ;
+- un geste ne part jamais d'après la caméra ou le modèle de vision ;
+- « vérifié » n'est dit qu'après relecture de l'imprimante ; la reprise n'est jamais automatique ;
+- le jeton n'est écrit ni au journal ni sur le disque (empreinte seulement), et meurt avec l'alerte ;
+- une notification ne contient jamais le nom du fichier d'impression ; pas de sujet de notification ni d'adresse du tailnet dans le dépôt ;
+- gestes en POST seulement, hôte du tailnet et origine vérifiés.

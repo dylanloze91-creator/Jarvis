@@ -1,10 +1,21 @@
 #!/usr/bin/env node
 /**
  * Observe les impressions de l'imprimante (Klipper + Moonraker) pour bâtir la base des yeux :
- * « une impression qui se passe bien ou mal ». OBSERVATION SEULEMENT.
+ * « une impression qui se passe bien ou mal ». Et, SEULEMENT SI L'UTILISATEUR L'A ACTIVÉE, « la
+ * surveillance qui agit » (cahier docs/specs/surveillance-qui-agit.md).
  *
- * - Lecture seule : uniquement des requêtes GET vers Moonraker (état, métadonnées, photo de la caméra).
- *   Aucune commande n'est jamais envoyée à l'imprimante, même si le modèle voit un problème.
+ * - Par défaut, lecture seule : uniquement des requêtes GET vers Moonraker (état, métadonnées, photo
+ *   de la caméra). Aucune commande n'est envoyée à l'imprimante.
+ * - Surveillance qui agit, coupée par défaut. Elle s'active sur la page /surveillance (réglage dans
+ *   veille\surveillance.json). Activée, et seulement d'après ce que dit Klipper (température qui
+ *   s'écarte de sa consigne, impression qui n'avance plus), la veille peut envoyer à l'imprimante :
+ *     POST /printer/print/pause   sur un problème sûr ;
+ *     POST /printer/print/cancel  sans réponse au bout du délai choisi, ou « Annuler » sur la page ;
+ *     POST /printer/print/resume  seulement « Reprendre » puis « Oui, reprendre » sur la page /decision.
+ *   Jamais de lancement, de chauffe ni de G-code. Les règles ne sont pas ici : elles sont dans
+ *   packages/core/src/impression/, rassemblées dans surveillance-veille.mjs (npm run build:veille),
+ *   posé à côté de ce script. Sans ce fichier, la veille reste en lecture seule.
+ * - Ce que voit le modèle de vision ne déclenche jamais rien, même s'il voit un problème.
  * - Une photo toutes les 10 minutes pendant une impression, une dernière à la fin.
  * - Pour chaque photo : heure, avancement, couche, températures, état de Klipper, et la réponse de
  *   gemma3:4b à la question « L'impression se passe-t-elle bien ? ».
@@ -23,11 +34,12 @@
  *   node observer-impressions.mjs [--sans-git] [--port 53190] [--une-fois]
  */
 import { execFileSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { createServer } from 'node:http';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ARGS = process.argv.slice(2);
 const arg = (nom, defaut) => {
@@ -35,7 +47,7 @@ const arg = (nom, defaut) => {
   return i >= 0 && ARGS[i + 1] ? ARGS[i + 1] : defaut;
 };
 const MOONRAKER = arg('--imprimante', 'http://mainsailos.local');
-const OLLAMA = 'http://127.0.0.1:11434';
+const OLLAMA = arg('--ollama', 'http://127.0.0.1:11434');
 const MODELE = 'gemma3:4b';
 const QUESTION = "L'impression se passe-t-elle bien ?";
 const RACINE = arg('--dossier', 'C:\\dev\\jarvis-data\\yeux\\impressions');
@@ -50,6 +62,14 @@ const FICHIER_PAUSE = join(VEILLE, 'pause');
 const FICHIER_PID = join(VEILLE, 'veille.json');
 const RESERVATION_GPU = arg('--reservation-gpu', 'C:\\dev\\jarvis-data\\coordination\\gpu.json');
 const NOTIFICATION = join(VEILLE, 'notification.json');
+// La surveillance qui agit : réglage choisi sur la page /surveillance, état gardé pour un redémarrage
+// de la veille pendant une alerte (empreintes des jetons seulement), prise facultative.
+const FICHIER_SURVEILLANCE = join(VEILLE, 'surveillance.json');
+const FICHIER_ETAT_SURVEILLANCE = join(VEILLE, 'surveillance-etat.json');
+const FICHIER_PRISE = join(VEILLE, 'prise.json');
+// Mode essai (« veille-impressions.ps1 essai ») : { "ecartBuse": -30, "depuis": "<date>" }, valable 30 minutes.
+const FICHIER_ESSAI = join(VEILLE, 'essai-surveillance.json');
+const PAQUET_SURVEILLANCE = arg('--paquet', join(dirname(fileURLToPath(import.meta.url)), 'surveillance-veille.mjs'));
 const EN_COURS = new Set(['printing', 'paused']);
 const FINS = new Set(['complete', 'cancelled', 'error']);
 const JOURNAL = join(RACINE, 'observateur.log');
@@ -486,7 +506,15 @@ export function decrireSupports(t) {
   return 'sans supports';
 }
 
-async function prendrePhoto(nomImp, etat, { derniere = false } = {}) {
+let filePhotos = Promise.resolve();
+/** Une photo à la fois (la veille et la surveillance peuvent en demander en même temps). Rend l'image, ou null. */
+function prendrePhoto(nomImp, etat, options = {}) {
+  const suite = filePhotos.then(() => prendreUnePhoto(nomImp, etat, options));
+  filePhotos = suite.catch(() => undefined);
+  return suite;
+}
+
+async function prendreUnePhoto(nomImp, etat, { derniere = false, alerte = false } = {}) {
   const dossier = join(RACINE, nomImp);
   const imp = lireJson(join(dossier, 'impression.json'));
   const photos = lireLignes(join(dossier, 'journal.jsonl'));
@@ -495,8 +523,9 @@ async function prendrePhoto(nomImp, etat, { derniere = false } = {}) {
   const nomPhoto = `photo-${pad(n, 3)}_${pad(maintenant.getHours())}-${pad(maintenant.getMinutes())}${derniere ? '_fin' : ''}.jpg`;
   let erreurPhoto = null;
   let lumiere = null;
+  let jpeg = null;
   try {
-    const jpeg = await photoCamera();
+    jpeg = await photoCamera();
     writeFileSync(join(dossier, 'photos', nomPhoto), jpeg);
     lumiere = lumierePhoto(join(dossier, 'photos', nomPhoto));
   } catch (e) {
@@ -508,14 +537,16 @@ async function prendrePhoto(nomImp, etat, { derniere = false } = {}) {
     erreurPhoto,
     heure: maintenant.toISOString(),
     derniere,
+    ...(alerte ? { alerte: true } : {}),
     lumiere,
     ...releve(etat, imp.meta),
     modele: erreurPhoto ? null : { etat: 'en-attente' },
   };
   appendFileSync(join(dossier, 'journal.jsonl'), JSON.stringify(entree) + '\n');
   log(
-    `${nomImp} : photo ${n}${derniere ? ' (fin)' : ''} — ${entree.etatImpression}, ${entree.avancementFichier ?? '?'} %, couche ${entree.couche ?? '?'}/${entree.totalCouches ?? '?'}, buse ${entree.buse.temperature} °C, plateau ${entree.plateau.temperature} °C${erreurPhoto ? `, PHOTO RATÉE : ${erreurPhoto}` : ''}`,
+    `${nomImp} : photo ${n}${derniere ? ' (fin)' : ''}${alerte ? ' (alerte)' : ''} — ${entree.etatImpression}, ${entree.avancementFichier ?? '?'} %, couche ${entree.couche ?? '?'}/${entree.totalCouches ?? '?'}, buse ${entree.buse.temperature} °C, plateau ${entree.plateau.temperature} °C${erreurPhoto ? `, PHOTO RATÉE : ${erreurPhoto}` : ''}`,
   );
+  return erreurPhoto ? null : jpeg;
 }
 
 function reecrireJournal(dossier, entrees) {
@@ -665,6 +696,100 @@ async function prevenir(nom, imp) {
   }
 }
 
+// ---------------------------------------------------------------- la surveillance qui agit
+
+/** Le moteur du paquet surveillance-veille.mjs, ou null (paquet absent : la veille reste en lecture seule). */
+let surveillance = null;
+
+const adresseNotification = (u) => typeof u === 'string' && (/^https:\/\//.test(u) || /^http:\/\/127\.0\.0\.1[:/]/.test(u));
+
+/**
+ * Notification de la surveillance : la raison en une phrase et, pendant une alerte, le lien de la
+ * page de décision (en-tête Click). Jamais le nom du fichier d'impression. Les boutons d'action de
+ * ntfy ne sont pas fiables sur l'iPhone : tout passe par le lien. La photo n'est pas envoyée à ntfy
+ * (elle resterait sur un serveur extérieur) : elle est sur la page, servie par ce PC.
+ */
+export function messageSurveillance(base, n) {
+  const racine = String(base).replace(/\/+$/, '');
+  const lien = n.decision ? `${racine}/decision?j=${encodeURIComponent(n.decision)}` : null;
+  return {
+    lien,
+    priorite: n.priorite === 'haute' ? 'high' : n.priorite === 'basse' ? 'low' : 'default',
+    corps: lien ? `${n.texte}\nPour décider : ${lien}` : n.texte,
+  };
+}
+
+async function notifierSurveillance(n) {
+  const reglage = lireJson(NOTIFICATION);
+  if (!adresseNotification(reglage?.ntfy) || !reglage.lien) {
+    log('surveillance : pas de notification réglée (veille\\notification.json), le message reste au journal');
+    return;
+  }
+  const { lien, priorite, corps } = messageSurveillance(reglage.lien, n);
+  const r = await fetch(reglage.ntfy, {
+    method: 'POST',
+    headers: { Priority: priorite, Title: 'Jarvis - imprimante', ...(lien ? { Click: lien } : {}), 'content-type': 'text/plain; charset=utf-8' },
+    body: corps,
+    signal: AbortSignal.timeout(15_000),
+  });
+  log(`surveillance : notification envoyée (${r.status}, priorité ${priorite}${lien ? ', avec le lien de décision' : ''})`);
+}
+
+/** Photo au moment de l'alerte : rangée dans la base des yeux si l'impression y est ouverte, et rendue pour la page. */
+async function photoAlerte() {
+  try {
+    const etat = await etatImprimante();
+    const fichier = etat.print_stats?.filename;
+    const nom = fichier ? impressionOuverte(fichier) : null;
+    return nom ? await prendrePhoto(nom, etat, { alerte: true }) : await photoCamera();
+  } catch (e) {
+    log(`surveillance : photo de l'alerte ratée (${e.message ?? e})`);
+    return null;
+  }
+}
+
+async function chargerSurveillance() {
+  if (!existsSync(PAQUET_SURVEILLANCE)) {
+    log(`surveillance qui agit : paquet absent (${PAQUET_SURVEILLANCE}) — la veille reste en lecture seule. Fabrique-le par « npm run build:veille --workspace @jarvis/desktop », puis « veille-impressions.ps1 installer ».`);
+    return null;
+  }
+  try {
+    const paquet = await import(pathToFileURL(PAQUET_SURVEILLANCE).href);
+    const prise = lireJson(FICHIER_PRISE);
+    const avecPrise = prise && typeof prise.adresse === 'string' && prise.adresse;
+    const moteur = new paquet.SurveillanceVeille(
+      {
+        imprimante: paquet.imprimanteAvecEssai(new paquet.ImprimanteVeille(MOONRAKER, '', fetch, 8_000), () => paquet.lireEssai(lireJson(FICHIER_ESSAI), Date.now()), log),
+        ...(avecPrise
+          ? { prise: new paquet.ShellyPlug(prise.adresse, typeof prise.motDePasse === 'string' ? prise.motDePasse : ''), seuilChauffeWatts: typeof prise.seuilWatts === 'number' ? prise.seuilWatts : null }
+          : {}),
+        photo: photoAlerte,
+        notifier: notifierSurveillance,
+        journal: log,
+        jeton: () => randomBytes(32).toString('hex'),
+        empreinte: (jeton) => createHash('sha256').update(String(jeton)).digest('hex'),
+        enregistrerReglage: (r) => ecrireJson(FICHIER_SURVEILLANCE, r),
+        enregistrerEtat: (e) => {
+          if (e) ecrireJson(FICHIER_ETAT_SURVEILLANCE, e);
+          else if (existsSync(FICHIER_ETAT_SURVEILLANCE)) unlinkSync(FICHIER_ETAT_SURVEILLANCE);
+        },
+        attendre: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+        maintenant: () => Date.now(),
+      },
+      { reglage: lireJson(FICHIER_SURVEILLANCE), etat: lireJson(FICHIER_ETAT_SURVEILLANCE) },
+    );
+    log(
+      moteur.active
+        ? `surveillance qui agit : ACTIVÉE (pause sur un problème sûr, annulation après ${moteur.reglageCourant.delaiMin} min sans réponse${avecPrise ? ', prise réglée' : ''}). Pour la couper : page /surveillance.`
+        : 'surveillance qui agit : coupée (lecture seule). Pour l’activer : page /surveillance.',
+    );
+    return moteur;
+  } catch (e) {
+    log(`surveillance qui agit : paquet illisible (${e.message ?? e}) — la veille reste en lecture seule`);
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------- questionnaire (téléphone)
 
 const DEFAUTS = ['décollement', 'spaghetti', 'couches décalées', 'fils', 'sous-extrusion', 'autre'];
@@ -710,7 +835,8 @@ function pageIndex() {
       return `<div class="carte"><b>${echapper(imp.fichier)}</b><div class="info">${echapper(new Date(imp.debut).toLocaleString('fr-FR'))} · ${n} photos · ${imp.jeu === 'examen' ? 'examen' : 'entraînement'}</div>${lien}</div>`;
     })
     .join('');
-  return page('Impressions observées', `<h1>Impressions observées</h1>${lignes || '<p>Aucune impression pour l’instant.</p>'}`);
+  const etatSurveillance = surveillance ? `<div class="carte">Surveillance qui agit : <b>${surveillance.active ? 'activée' : 'coupée'}</b> · <a href="/surveillance">régler</a></div>` : '';
+  return page('Impressions observées', `<h1>Impressions observées</h1>${etatSurveillance}${lignes || '<p>Aucune impression pour l’instant.</p>'}`);
 }
 
 function pageQuestionnaire(nom) {
@@ -857,6 +983,19 @@ const serveur = createServer(async (req, res) => {
   try {
     if (!hoteAccepte(req.headers.host)) return envoyer(403, 'text/plain; charset=utf-8', 'hôte refusé');
     const url = new URL(req.url, 'http://x');
+    if (/^\/(decision|surveillance)(\/|$)/.test(url.pathname)) {
+      if (!surveillance) return envoyer(503, 'text/plain; charset=utf-8', 'La surveillance qui agit n’est pas installée sur ce PC (paquet absent).');
+      const r = await surveillance.repondreRequete({
+        methode: req.method ?? 'GET',
+        hote: req.headers.host,
+        origine: req.headers.origin,
+        chemin: url.pathname,
+        recherche: url.searchParams,
+        typeContenu: req.headers['content-type'],
+        corps: () => lireCorps(req),
+      });
+      if (r) return envoyer(r.code, r.type, r.corps);
+    }
     const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
     if (req.method === 'GET' && url.pathname === '/') return envoyer(200, 'text/html; charset=utf-8', pageIndex());
     if (req.method === 'GET' && url.pathname === '/questionnaire') {
@@ -944,7 +1083,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     writeFileSync(FICHIER_PID, JSON.stringify({ pid: process.pid, depuis: new Date().toISOString(), port: PORT, script: fileURLToPath(import.meta.url) }, null, 2));
     log(`questionnaire servi sur http://127.0.0.1:${PORT}/ (téléphone : tailscale serve)`);
     log(`veille lancée (pid ${process.pid}, imprimante ${MOONRAKER}, ${MODELE}, relevé toutes les ${TICK_MS / 1000} s, une photo toutes les ${INTERVALLE_PHOTO_MS / 60_000} min, réservation de la carte : ${RESERVATION_GPU})`);
-    void boucle();
+    void (async () => {
+      surveillance = await chargerSurveillance();
+      void boucle();
+      void boucleSurveillance();
+    })();
   });
   const fermer = () => {
     try {
@@ -956,6 +1099,21 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   };
   process.on('SIGINT', fermer);
   process.on('SIGTERM', fermer);
+  // La surveillance qui agit a sa propre boucle : toutes les 10 s pendant une impression, 30 s sinon.
+  // Coupée (ou veille en pause), elle ne lit rien et n'envoie rien.
+  const boucleSurveillance = async () => {
+    let attente = TICK_MS;
+    try {
+      if (surveillance && !existsSync(FICHIER_PAUSE)) {
+        await surveillance.tic();
+        attente = surveillance.rythmeMs;
+      }
+    } catch (e) {
+      log(`surveillance : erreur (${e.stack ?? e})`);
+    }
+    if (ARGS.includes('--une-fois')) return;
+    setTimeout(boucleSurveillance, attente);
+  };
   let enPause = false;
   const boucle = async () => {
     try {
