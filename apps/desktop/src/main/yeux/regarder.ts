@@ -28,7 +28,16 @@ import {
   type ComparaisonCablage,
   type LectureCablage,
   assessHtml,
+  capsYeux,
   chercherReference,
+  consigneClaudeYeux,
+  demandeClaudeYeux,
+  empechementRenfortYeux,
+  finirReponseClaudeYeux,
+  mentionClaudeYeux,
+  noteSansClaude,
+  raisonRenfortYeux,
+  regarderAvecClaude,
   consigneReponseYeux,
   consigneVision,
   demandeReponseYeux,
@@ -45,7 +54,10 @@ import {
   searchWithFallback,
   sujetElectronique,
   webProviderOrder,
+  type ClaudeCaller,
   type DepsRechercheReference,
+  type RaisonRenfortYeux,
+  type RenfortLedger,
   type LectureVision,
   type PhotoYeux,
   type RechercheReference,
@@ -85,6 +97,21 @@ export interface SortieRegarder {
   cablage?: { lecture: LectureCablage; comparaison: ComparaisonCablage };
   /** Vrai si le modèle du chat a écrit la réponse ; faux : réponse assemblée sans lui. */
   parLeChat: boolean;
+  /** Présent quand Claude a regardé la photo (renfort) : pourquoi, et ce que l'appel a coûté. */
+  claude?: { raison: RaisonRenfortYeux; modele: string; eur: number };
+}
+
+/**
+ * Claude en renfort pour les photos (`yeux/renfortYeux.ts` du cœur). Absent : jamais appelé.
+ * `registre.lire` lève une erreur si le fichier des dépenses est illisible : pas d'appel.
+ */
+export interface ClaudeYeux {
+  /** Le réglage `yeux.claude.enabled`. */
+  actif(): boolean;
+  /** La clé Anthropic du coffre, ou vide. */
+  cle(): string;
+  caller(cle: string): ClaudeCaller;
+  registre: { lire(): Promise<RenfortLedger>; ecrire(ledger: RenfortLedger): Promise<void> };
 }
 
 export type Regarder = (entree: EntreeRegarder) => Promise<SortieRegarder>;
@@ -103,6 +130,8 @@ export interface OptionsRegarder {
   racines?: () => string[];
   /** Modèle de vision imposé (banc qui compare deux modèles). Absent : `MODELE_VISION_PROVISOIRE`. */
   modeleVision?: string;
+  /** Claude en renfort (Jarvis Test, réglage `yeux.claude`). Absent : tout reste local. */
+  claude?: ClaudeYeux;
 }
 
 /** Lit la référence de l'enceinte dans la première copie de Jarvis trouvée ; null si aucune. */
@@ -187,12 +216,99 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     const question = entree.question.trim() || QUESTION_PAR_DEFAUT;
     const avance = entree.avancement ?? (() => undefined);
 
+    /**
+     * Claude en renfort : un appel compté, ou la raison pour laquelle il n'a pas eu lieu. Le registre
+     * est relu juste avant (plafond) et réécrit juste après (coût réel), même si la réponse ne sert pas.
+     */
+    const claude = options.claude?.actif() ? options.claude : null;
+    let noteClaude = '';
+    const demanderAClaude = async (
+      systeme: string,
+      demande: string,
+      etape: string,
+    ): Promise<{ texte: string; modele: string; eur: number; mention: string } | null> => {
+      if (!claude) return null;
+      let ledger: RenfortLedger;
+      try {
+        ledger = await claude.registre.lire();
+      } catch {
+        noteClaude = noteSansClaude('le registre de ses dépenses est illisible');
+        return null;
+      }
+      const caps = capsYeux(settings.yeux?.claude);
+      const taux = settings.developer?.renfort?.usdToEur;
+      const cle = claude.cle();
+      const non = empechementRenfortYeux({
+        enceinte: entree.oral,
+        cle: Boolean(cle),
+        photo: entree.photo,
+        ledger,
+        caps,
+        now: maintenant(),
+        ...(taux !== undefined ? { usdToEur: taux } : {}),
+      });
+      if (non) {
+        noteClaude = noteSansClaude(non);
+        return null;
+      }
+      avance('Je demande à Claude de regarder la photo…');
+      const r = await regarderAvecClaude({
+        photo: entree.photo,
+        systeme,
+        demande,
+        etape,
+        ledger,
+        caps,
+        caller: claude.caller(cle),
+        now: maintenant,
+        ...(taux !== undefined ? { usdToEur: taux } : {}),
+        ...(entree.signal ? { signal: entree.signal } : {}),
+      });
+      if (r.ledger !== ledger) await claude.registre.ecrire(r.ledger).catch(() => undefined);
+      if (entree.signal?.aborted) throw new Error('Arrêté.');
+      if (!r.ok) {
+        noteClaude = noteSansClaude(r.raison);
+        return null;
+      }
+      return {
+        texte: r.texte,
+        modele: r.modele.nom,
+        eur: r.appel.eur,
+        mention: mentionClaudeYeux({ modele: r.modele.nom, appel: r.appel, ledger: r.ledger, caps, now: maintenant() }),
+      };
+    };
+    const reponseDeClaude = async (raison: RaisonRenfortYeux, vision?: LectureVision): Promise<SortieRegarder | null> => {
+      const r = await demanderAClaude(consigneClaudeYeux(entree.oral), demandeClaudeYeux(question), 'photo regardée');
+      if (!r) return null;
+      return {
+        texte: finirReponseClaudeYeux({ texte: r.texte, question, mention: r.mention }),
+        vision: vision ?? { description: '', texteLu: [], reponse: '', doutes: [], brute: false },
+        recherches: [],
+        modeleVision: r.modele,
+        parLeChat: false,
+        claude: { raison, modele: r.modele, eur: r.eur },
+      };
+    };
+    const cablageEnceinte = questionCablage(question) && referenceDemandee(question) === 'enceinte';
+    // Sécurité ou « demande à Claude » : décidé par la question seule, avant le modèle local (plus rapide).
+    // Le câblage de l'enceinte garde son chemin : Claude y lit les fils, le code compare à la référence.
+    const raisonAvant = claude ? raisonRenfortYeux({ question }) : null;
+    if (raisonAvant && !cablageEnceinte) {
+      const sortie = await reponseDeClaude(raisonAvant);
+      if (sortie) return sortie;
+    }
+
     // 1. Regarder. La carte graphique est libérée d'abord : le 7B et le modèle de vision n'y tiennent pas ensemble.
     avance('Je regarde la photo…');
     const ollama = new OllamaControl(baseUrl, fetchImpl);
-    for (const m of await ollama.loaded()) {
-      if (m.name !== modeleVision) await ollama.unload(m.name);
-    }
+    let carteLiberee = false;
+    const libererLaCarte = async () => {
+      if (carteLiberee) return;
+      carteLiberee = true;
+      for (const m of await ollama.loaded()) {
+        if (m.name !== modeleVision) await ollama.unload(m.name);
+      }
+    };
     let noteReference = '';
     const voirAvec = (consigne: string, demande: string, numPredict: number, numCtx: number) =>
       chat(
@@ -216,6 +332,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
      * avec un contexte double, plus lent (mesuré le 4 décembre 2026 : 17 à 90 s au lieu de 4 s).
      */
     const voir = async (consigne: string, demande: string, numPredict: number): Promise<string> => {
+      // Seulement quand le modèle local regarde vraiment : si Claude répond, le 7B reste chargé.
+      await libererLaCarte();
       try {
         return await voirAvec(consigne, demande, numPredict, VISION_NUM_CTX);
       } catch (error) {
@@ -226,21 +344,27 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     };
 
     // Point 3 : « mon câblage de l'enceinte est bon ? » → comparaison à config.h, sans modèle du chat.
-    if (questionCablage(question) && referenceDemandee(question) === 'enceinte') {
+    if (cablageEnceinte) {
       const racines = options.racines?.() ?? [settings.developer?.repoPath ?? '', process.cwd(), resolve(process.cwd(), '..'), resolve(process.cwd(), '..', '..')];
       const source = await lireReferenceEnceinte(racines);
       if (source) {
         avance('Je suis les fils et je compare à la référence de l’enceinte…');
         const reference = referenceEnceinte(source.texte);
-        const lecture = lireReponseCablage(await voir(consigneCablage(reference), demandeCablage(question), 900));
+        // Avec le renfort, c'est Claude qui lit les fils (même consigne, même JSON) ; la comparaison reste du code.
+        const parClaude = await demanderAClaude(consigneCablage(reference), demandeCablage(question), 'câblage de l’enceinte');
+        const lecture = lireReponseCablage(parClaude ? parClaude.texte : await voir(consigneCablage(reference), demandeCablage(question), 900));
         const comparaison = comparerCablage(reference, lecture.fils);
+        const vuPar = parClaude ? parClaude.modele : modeleVision;
+        const texteCablage = reponseCablage({ comparaison, lecture, modeleVision: vuPar, oral: entree.oral });
+        const suite = entree.oral ? '' : parClaude ? parClaude.mention : noteClaude;
         return {
-          texte: reponseCablage({ comparaison, lecture, modeleVision, oral: entree.oral }),
+          texte: suite ? `${texteCablage}\n\n${suite}` : texteCablage,
           vision: { description: lecture.description, texteLu: [], reponse: '', doutes: lecture.doutes, brute: lecture.brute },
           recherches: [],
-          modeleVision,
+          modeleVision: vuPar,
           cablage: { lecture, comparaison },
           parLeChat: false,
+          ...(parClaude ? { claude: { raison: 'securite' as const, modele: parClaude.modele, eur: parClaude.eur } } : {}),
         };
       }
       noteReference = `Je n'ai pas trouvé la référence de l'enceinte (\`${FICHIER_REFERENCE_ENCEINTE}\`) : je regarde sans comparer.`;
@@ -248,6 +372,12 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     }
 
     const vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700));
+
+    // Le modèle local dit lui-même qu'il ne voit pas : Claude regarde à sa place (s'il n'a pas déjà été essayé).
+    if (claude && !raisonAvant && raisonRenfortYeux({ question, vision }) === 'pas-vu') {
+      const sortie = await reponseDeClaude('pas-vu', vision);
+      if (sortie) return sortie;
+    }
 
     // 2. Les références lues sur la photo partent en recherche web ; celles de la question seulement
     //    si la photo n'en montre aucune (« c'est bien un INMP441 ? » sur une photo sans texte lisible).
@@ -309,7 +439,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     }
     return {
       texte: finirReponseYeux({
-        texte: noteReference ? `${noteReference}\n\n${texte}` : texte,
+        texte: [noteReference, texte, entree.oral ? '' : noteClaude].filter(Boolean).join('\n\n'),
         question,
         recherches,
         modeleVision,

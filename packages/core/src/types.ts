@@ -69,6 +69,8 @@ export interface PhotoDiscussion {
   photoId: string;
   prisA: number;
   camera: string;
+  /** Claude a regardé cette photo (renfort des yeux) : la question et sa réponse n'entrent jamais dans l'apprentissage. */
+  parClaude?: boolean;
 }
 
 export interface ChatMessage {

@@ -118,9 +118,15 @@ function idAuHasard(): string {
 }
 
 /** Les assistants dont la réponse a été écrite par Claude, et la question qui la précède : jamais dans l'apprentissage. */
-export function sansReponsesDeClaude<T extends { role: string; savoir?: SavoirMessage }>(messages: readonly T[]): T[] {
+export function sansReponsesDeClaude<T extends { role: string; savoir?: SavoirMessage; yeux?: { parClaude?: boolean } }>(messages: readonly T[]): T[] {
   const retirer = new Set<number>();
   messages.forEach((m, i) => {
+    // Renfort des yeux : la marque est sur la question (avec la photo) ; la réponse qui suit part avec.
+    if (m.role === 'user' && m.yeux?.parClaude) {
+      retirer.add(i);
+      for (let j = i + 1; j < messages.length && messages[j]!.role !== 'user'; j += 1) retirer.add(j);
+      return;
+    }
     if (m.role !== 'assistant' || !m.savoir?.ia) return;
     retirer.add(i);
     for (let j = i - 1; j >= 0; j -= 1) {

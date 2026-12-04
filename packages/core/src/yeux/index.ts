@@ -6,4 +6,5 @@ export * from './reponse.js';
 export * from './fakeOeil.testkit.js';
 export * from './regarder.js';
 export * from './cablage.js';
+export * from './renfortYeux.js';
 export * from './video.js';

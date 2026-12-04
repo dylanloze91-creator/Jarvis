@@ -450,7 +450,22 @@ export interface ClaudeReply {
 }
 
 /** Un appel à Claude. Les essais passent un faux ; le PC passe `callClaude` avec la clé du coffre. */
-export type ClaudeCaller = (input: { model: string; system: string; prompt: string; maxTokens: number; signal?: AbortSignal }) => Promise<ClaudeReply>;
+export type ClaudeCaller = (input: {
+  model: string;
+  system: string;
+  prompt: string;
+  maxTokens: number;
+  /** Images jointes à la demande (les yeux) : base64 sans retour à la ligne. Absent : texte seul, comme avant. */
+  images?: readonly ClaudeImage[];
+  signal?: AbortSignal;
+}) => Promise<ClaudeReply>;
+
+/** Une image envoyée à Claude avec la demande. */
+export interface ClaudeImage {
+  mediaType: 'image/jpeg' | 'image/png';
+  /** Base64, sans retour à la ligne. */
+  data: string;
+}
 
 export class ClaudeCallError extends Error {
   constructor(
@@ -471,14 +486,18 @@ export class ClaudeCallError extends Error {
  * Ni `temperature`, ni `thinking`, ni réponse amorcée : les modèles de 2026 les refusent (400).
  */
 export function callClaude(fetchImpl: typeof fetch, apiKey: string, baseUrl = 'https://api.anthropic.com'): ClaudeCaller {
-  return async ({ model, system, prompt, maxTokens, signal }) => {
+  return async ({ model, system, prompt, maxTokens, images, signal }) => {
     if (!apiKey.trim()) throw new ClaudeCallError('Clé Anthropic absente.', null);
+    // Sans image : le corps d'avant, au caractère près. Avec : les images d'abord, puis le texte.
+    const content = images?.length
+      ? [...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.data } })), { type: 'text', text: prompt }]
+      : prompt;
     let res: Response;
     try {
       res = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/v1/messages`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': apiKey.trim(), 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: prompt }] }),
+        body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content }] }),
         ...(signal ? { signal } : {}),
       });
     } catch (error) {
@@ -615,14 +634,29 @@ export async function meteredClaudeCall(input: {
   now: () => number;
   usdToEur?: number;
   signal?: AbortSignal;
+  /** Images jointes (les yeux). Leur coût d'entrée est compté par `jetonsImages`. */
+  images?: readonly ClaudeImage[];
+  /** Jetons d'entrée comptés pour les images, pour le plafond (au plus large). */
+  jetonsImages?: number;
+  /** Jetons de sortie au plus pour cet appel (absent : `RENFORT_MAX_OUTPUT_TOKENS`). */
+  maxTokens?: number;
 }): Promise<{ text: string; stopReason: string; appel: RenfortCall; ledger: RenfortLedger }> {
   const taux = usdToEur(input.usdToEur);
   const system = redactSecrets(input.system);
   const prompt = redactSecrets(input.prompt);
-  const auPlusEur = claudeCostUsd(input.modele, { inputTokens: estimateClaudeTokens(system.length + prompt.length) + 600, outputTokens: RENFORT_MAX_OUTPUT_TOKENS }) * taux;
+  const maxTokens = Math.min(RENFORT_MAX_OUTPUT_TOKENS, Math.max(1, Math.floor(input.maxTokens ?? RENFORT_MAX_OUTPUT_TOKENS)));
+  const entree = estimateClaudeTokens(system.length + prompt.length) + 600 + Math.max(0, input.jetonsImages ?? 0);
+  const auPlusEur = claudeCostUsd(input.modele, { inputTokens: entree, outputTokens: maxTokens }) * taux;
   const budget = checkRenfortBudget(input.ledger, input.appId, auPlusEur, input.caps, input.now());
   if (!budget.ok) throw new RenfortCapError(budget.phrase);
-  const reponse = await input.caller({ model: input.modele.id, system, prompt, maxTokens: RENFORT_MAX_OUTPUT_TOKENS, ...(input.signal ? { signal: input.signal } : {}) });
+  const reponse = await input.caller({
+    model: input.modele.id,
+    system,
+    prompt,
+    maxTokens,
+    ...(input.images?.length ? { images: input.images } : {}),
+    ...(input.signal ? { signal: input.signal } : {}),
+  });
   const usd = claudeCostUsd(input.modele, reponse.usage);
   const appel: RenfortCall = {
     quand: input.now(),
