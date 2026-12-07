@@ -48,6 +48,39 @@ const CACHE = process.env.JARVIS_EXAMEN_CACHE?.trim() ?? '';
 const SORTIE = process.env.JARVIS_EXAMEN_SORTIE?.trim() ?? '';
 const IDS = (process.env.JARVIS_EXAMEN_IDS ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const MODELE = process.env.JARVIS_EXAMEN_MODELE?.trim() || 'qwen2.5:7b';
+/**
+ * Banc des deux cartes (7 décembre 2026) : le même examen avec un serveur qui parle comme OpenAI
+ * (`llama-server` de llama.cpp), en boucle locale seulement. Même demande que l'appel Ollama du banc
+ * (température 0, réponse JSON, 800 jetons). `JARVIS_EXAMEN_MODELE` ne sert alors qu'à nommer les
+ * réponses gardées. Rien de Jarvis n'utilise ce chemin.
+ */
+const OPENAI_URL = (process.env.JARVIS_EXAMEN_OPENAI_URL ?? '').trim().replace(/\/+$/, '');
+const OPENAI_PLUS = process.env.JARVIS_EXAMEN_OPENAI_PLUS ? (JSON.parse(process.env.JARVIS_EXAMEN_OPENAI_PLUS) as Record<string, unknown>) : {};
+if (OPENAI_URL && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(OPENAI_URL)) throw new Error('JARVIS_EXAMEN_OPENAI_URL : boucle locale seulement (http://127.0.0.1:port).');
+const tempsModele: number[] = [];
+
+async function modeleOpenAI(systeme: string, demande: string): Promise<string> {
+  const res = await fetch(`${OPENAI_URL}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: MODELE,
+      stream: false,
+      temperature: 0,
+      max_tokens: 800,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systeme },
+        { role: 'user', content: demande },
+      ],
+      ...OPENAI_PLUS,
+    }),
+    signal: AbortSignal.timeout(10 * 60_000),
+  });
+  if (!res.ok) throw new Error(`Le serveur a répondu HTTP ${res.status}`);
+  const payload = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return payload.choices?.[0]?.message?.content ?? '';
+}
 
 interface LignePasse {
   id: string;
@@ -143,7 +176,10 @@ it('examen de l’assistant qui sait : la grille note une passe', { timeout: 6 *
     modele: async (systeme, demande) => {
       const brut = await garder('modele', cle(`${MODELE}\n${systeme}\n${demande}`), async () => {
         appelsModele += 1;
-        return vrai.modele(systeme, demande).catch(() => '');
+        const depart = Date.now();
+        const texte = await (OPENAI_URL ? modeleOpenAI(systeme, demande) : vrai.modele(systeme, demande)).catch(() => '');
+        tempsModele.push(Date.now() - depart);
+        return texte;
       });
       if (process.env.JARVIS_EXAMEN_BRUT) console.log(`   modèle ← ${demande.replace(/\s+/g, ' ').slice(-260)}\n   modèle → ${brut.replace(/\s+/g, ' ').slice(0, 900)}`);
       return brut;
@@ -176,5 +212,9 @@ it('examen de l’assistant qui sait : la grille note une passe', { timeout: 6 *
     if (SORTIE) appendFileSync(SORTIE, `${JSON.stringify({ ...ligne, question: c.question, issue: trouve?.issue ?? null, journal: trouve?.journal ?? null })}\n`, 'utf8');
   }
   console.log(`\n${direBilan(bilanExamen(lignes))}\nAppels au modèle local (hors réponses déjà gardées) : ${appelsModele}`);
+  if (tempsModele.length) {
+    const tri = [...tempsModele].sort((a, b) => a - b);
+    console.log(`Temps par appel au modèle : médiane ${(tri[Math.floor(tri.length / 2)]! / 1000).toFixed(1)} s, total ${Math.round(tri.reduce((a, b) => a + b, 0) / 1000)} s`);
+  }
   expect(lignes.length).toBeGreaterThan(0);
 });

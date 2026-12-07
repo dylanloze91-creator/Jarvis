@@ -142,3 +142,15 @@ Règles de ce chantier : voir `CLAUDE.md`, section « Règles par chantier », �
 - L’installateur publié est `Jarvis-Setup-5.0.79.exe` (release GitHub `v5.0.79`, 18 novembre).
 - apps/desktop/                Electron (version 5.0.79)
 - Dernière publication : **5.0.79** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.79`)
+
+## Les deux cartes graphiques et le Qwen4-35B-A3B (7 décembre 2026, branche `claude/cartes`)
+
+Une RTX 3080 de 10 Go a été ajoutée à côté de la RTX 2060 de 6 Go. Banc seulement : aucun réglage de Jarvis changé, rien de publié. Rapport complet : `rapports/2026-12-07-cartes-qwen4.md`.
+
+- Hors du dépôt, dans `F:\IA\` : llama.cpp b13047 (archive officielle CUDA 12.4) et le Qwen4-35B-A3B en Q4_K_M (`ggml-org`, Apache 2.0, 31 Go, avec sa partie vision).
+- Vitesse (`scripts/cartes/banc-llama.mjs`, `llama-server` sur 127.0.0.1) : 53 jetons par seconde sur la 3080 seule avec `--cpu-moe --moe-cache-mib 3800 --load-mode none` (8,9 Go pris) ; 14 à 22 sans le cache d'experts ; 37 en partageant avec la 2060. Le contexte de 32 768 tient sur la 3080 seule (8,2 Go, 43 à 48 jetons par seconde, 81 s pour lire 28 000 jetons). Premier chargement à froid : 124 s, puis 12 s.
+- Les deux ensemble : `qwen3-vl:4b-instruct` tient sur la 2060 (5 Go, 72 jetons par seconde) pendant que le Qwen4 travaille sur la 3080, mais seulement avec un Ollama limité à la 2060 (`CUDA_VISIBLE_DEVICES` et `OLLAMA_VULKAN=false`) ; l'Ollama normal choisit la 3080 et la fait déborder.
+- Savoir, les 21 questions « pourquoi » et « comment », mêmes pages que le 3 décembre : `qwen2.5:7b` 9 bonnes, 6 fausses, 6 rien (9 s par question) ; Qwen4 sans réflexion 10 bonnes, 3 fausses, 8 rien (29 s) ; réflexion courte 10 bonnes, 1 vague, 2 fausses, 8 rien (54 s). 13 à 20 phrases par passe sont jetées par la règle « la phrase ne nomme pas le sujet de la question ».
+- Photos, examen validé, 3 passages : Qwen4 seul 16 sur 30 ; modèles actuels 9 sur 30 avec `JARVIS_EXAMEN_CTX_VISION=8192` ; tels quels 3 sur 30 avec 27 erreurs.
+- **Défaut trouvé, pas corrigé ici** : avec Ollama 0.40.21 une photo de l'examen pèse environ 4 000 jetons, et `yeux/regarder.ts` ne réserve que 4 096 jetons au modèle de vision : Ollama répond HTTP 400.
+- Bancs modifiés (hors de `npm test`) : `savoir/examen-savoir.banc.ts` (`JARVIS_EXAMEN_OPENAI_URL`, `JARVIS_EXAMEN_OPENAI_PLUS`, temps par appel) et `yeux/examen.banc.ts` (`JARVIS_EXAMEN_OPENAI_URL`, `JARVIS_EXAMEN_OPENAI_NOM`, `JARVIS_EXAMEN_CTX_VISION`). L'adresse n'est acceptée qu'en boucle locale. Les grilles ne sont pas touchées.

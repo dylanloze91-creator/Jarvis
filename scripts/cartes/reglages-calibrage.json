@@ -1,0 +1,5 @@
+[
+  { "nom": "cal-3080-experts-tous-en-ram", "contexte": 8192, "args": ["-dev", "CUDA0", "-ngl", "all", "--cpu-moe", "--fit", "off"] },
+  { "nom": "cal-3080-experts-36-couches-en-ram", "contexte": 8192, "args": ["-dev", "CUDA0", "-ngl", "all", "--n-cpu-moe", "36", "--fit", "off"] },
+  { "nom": "cal-3080-contexte-32000", "contexte": 32768, "args": ["-dev", "CUDA0", "-ngl", "all", "--cpu-moe", "--fit", "off"] }
+]

@@ -634,3 +634,13 @@ Détail : `docs/historique/application.md`.
 - aucun paramètre d'échantillonnage n'est envoyé à Anthropic ; les blocs de réflexion ne sont jamais écrits sur le disque ;
 - Jarvis ne retire jamais la réservation vivante d'un autre (seulement une réservation périmée), et ne décharge rien pour la prendre ;
 - le chat sans orchestre et les `__golden__` ne changent pas.
+
+### Banc des deux cartes graphiques et du Qwen4-35B-A3B (7 décembre, branche `claude/cartes`, aucun réglage de Jarvis changé)
+
+Détail : `docs/historique/application.md` et `rapports/2026-12-07-cartes-qwen4.md`.
+
+À ne pas casser :
+
+- llama.cpp et ses modèles restent hors du dépôt et hors de l'installateur ; `llama-server` n'écoute que sur `127.0.0.1` ;
+- le chemin « comme OpenAI » des bancs du savoir et des photos n'accepte qu'une adresse en boucle locale, et ne sert qu'à mesurer : les grilles ne sont pas retouchées et rien n'entre dans un jeu d'entraînement ;
+- Jarvis ne change jamais les variables du serveur Ollama pour choisir une carte (`CUDA_VISIBLE_DEVICES`, `OLLAMA_VULKAN`) : il les montre, l'utilisateur les règle.

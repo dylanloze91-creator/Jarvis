@@ -36,6 +36,53 @@ const TOUT = process.env.JARVIS_EXAMEN_TOUT === '1';
 const PASSAGES = Math.max(1, Number(process.env.JARVIS_BANC_PASSAGES ?? 3) || 3);
 const OLLAMA = 'http://127.0.0.1:11434';
 
+/**
+ * Banc des deux cartes (7 décembre 2026) : le même examen avec un serveur qui parle comme OpenAI
+ * (`llama-server`, boucle locale seulement) à la place d'Ollama, pour la vision et pour le chat.
+ * Les appels `/api/chat` du passage sont traduits ici ; rien de Jarvis n'utilise ce chemin.
+ *   JARVIS_EXAMEN_OPENAI_URL=http://127.0.0.1:8090   JARVIS_EXAMEN_OPENAI_NOM=qwen4-35b-a3b
+ */
+const OPENAI_URL = (process.env.JARVIS_EXAMEN_OPENAI_URL ?? '').trim().replace(/\/+$/, '');
+const OPENAI_NOM = process.env.JARVIS_EXAMEN_OPENAI_NOM?.trim() || 'serveur-openai';
+if (OPENAI_URL && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(OPENAI_URL)) throw new Error('JARVIS_EXAMEN_OPENAI_URL : boucle locale seulement.');
+
+const reponseJson = (corps: unknown): Response => new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' } });
+
+const fetchOpenAI: typeof fetch = async (entree, init) => {
+  const url = String(entree);
+  if (url.endsWith('/api/ps')) return reponseJson({ models: [] });
+  if (url.endsWith('/api/generate')) return reponseJson({});
+  if (!url.endsWith('/api/chat')) return fetch(entree, init);
+  const b = JSON.parse(String(init?.body)) as { format?: string; options?: { temperature?: number; num_predict?: number }; messages: { role: string; content: string; images?: string[] }[] };
+  const messages = b.messages.map((m) =>
+    m.images?.length
+      ? { role: m.role, content: [{ type: 'text', text: m.content }, ...m.images.map((i) => ({ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${i}` } }))] }
+      : { role: m.role, content: m.content },
+  );
+  const res = await fetch(`${OPENAI_URL}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ messages, stream: false, temperature: b.options?.temperature ?? 0, max_tokens: b.options?.num_predict ?? 600, ...(b.format === 'json' ? { response_format: { type: 'json_object' } } : {}) }),
+    ...(init?.signal ? { signal: init.signal } : {}),
+  });
+  if (!res.ok) return res;
+  const p = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  return reponseJson({ message: { content: p.choices?.[0]?.message?.content ?? '' } });
+};
+
+/**
+ * 7 décembre 2026 : avec Ollama 0.40.21, une photo de l'examen pèse environ 4 000 jetons pour le
+ * modèle de vision, et le passage ne lui en réserve que 4 096 : Ollama refuse (HTTP 400). Pour
+ * mesurer quand même, `JARVIS_EXAMEN_CTX_VISION=8192` agrandit ce contexte dans le banc seulement.
+ */
+const CTX_VISION = Number(process.env.JARVIS_EXAMEN_CTX_VISION ?? 0) || 0;
+const fetchCtxVision: typeof fetch = async (entree, init) => {
+  if (!String(entree).endsWith('/api/chat')) return fetch(entree, init);
+  const b = JSON.parse(String(init?.body)) as { model?: string; options?: Record<string, unknown> };
+  if (b.model !== MODELE_VISION_PROVISOIRE) return fetch(entree, init);
+  return fetch(entree, { ...init, body: JSON.stringify({ ...b, options: { ...b.options, num_ctx: CTX_VISION } }) });
+};
+
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[\s\-_]/g, '');
 const minus = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
@@ -103,7 +150,7 @@ describe('banc des yeux sur l’examen (essai réel)', () => {
       const examen = JSON.parse(readFileSync(join(DOSSIER, 'examen.json'), 'utf8')) as { questions: QuestionExamen[] };
       const questions = examen.questions.filter((q) => q.valide || TOUT);
       const settings = parseSettings({ provider: 'ollama', model: process.env.JARVIS_REGARDER_MODELE ?? 'qwen2.5:7b' });
-      const regarder = creerRegarder({ getSettings: () => settings, searchRegistry: createWebSearchRegistry() });
+      const regarder = creerRegarder({ getSettings: () => settings, searchRegistry: createWebSearchRegistry(), ...(OPENAI_URL ? { fetchImpl: fetchOpenAI } : CTX_VISION ? { fetchImpl: fetchCtxVision } : {}) });
       const resultats: Record<string, unknown>[] = [];
       for (let passage = 1; passage <= PASSAGES; passage++) {
         for (const q of questions) {
@@ -145,8 +192,8 @@ describe('banc des yeux sur l’examen (essai réel)', () => {
         }
       }
       mkdirSync(SORTIE, { recursive: true });
-      const nom = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}-${MODELE_VISION_PROVISOIRE.replace(/[:/]/g, '-')}`;
-      writeFileSync(join(SORTIE, `${nom}.json`), JSON.stringify({ modeleVision: MODELE_VISION_PROVISOIRE, passages: PASSAGES, resultats }, null, 2));
+      const nom = `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}-${(OPENAI_URL ? OPENAI_NOM : MODELE_VISION_PROVISOIRE).replace(/[:/]/g, '-')}${!OPENAI_URL && CTX_VISION ? `-ctx${CTX_VISION}` : ''}`;
+      writeFileSync(join(SORTIE, `${nom}.json`), JSON.stringify({ modeleVision: OPENAI_URL ? OPENAI_NOM : MODELE_VISION_PROVISOIRE, passages: PASSAGES, resultats }, null, 2));
       console.log(`Résultats : ${join(SORTIE, `${nom}.json`)}`);
     },
     3_600_000,
