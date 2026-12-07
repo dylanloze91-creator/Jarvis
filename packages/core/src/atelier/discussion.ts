@@ -7,6 +7,7 @@
  * Le rendu (OpenSCAD), le contrôle, le tranchage et l'imprimante sont faits ailleurs, côté PC ;
  * ici, seulement des décisions.
  */
+import { demandeModelisation, formeApprochee, objetLogiciel, parleDeLogiciel, type Approche } from './approche.js';
 import { estChoix, fabriquer, gabarit, GABARITS, type Gabarit, type Mesure, type MesureNombre, type Valeurs } from './gabarits.js';
 import { appliquerDecoupes, avecDecoupes, decoupesAffichees, decoupesDe, lireDecoupes, sePerce } from './decoupes.js';
 import { ajoutsAffiches, appliquerAjouts, avecAjouts, lireAjouts } from './ajouts.js';
@@ -919,6 +920,8 @@ export function pourAtelier(text: string, messages: readonly { role: string; ate
  * `rien` : la phrase n'est pas pour l'atelier, le tour suit son chemin habituel.
  */
 export function deciderAtelier(text: string, precedentDonne: AtelierEtat | null, contexte: ContexteAtelier = {}): AtelierDecision {
+  // « crée un jeu de morpion de 3 par 3 cases » : un logiciel, pour l'équipe Code, jamais une pièce.
+  if (objetLogiciel(text)) return { kind: 'rien' };
   // « Tu peux me montrer où est le fichier STL du support ? », puis le nom du fichier dicté
   // (« support téléphone 2026-11-26 v1 ») : les fichiers de la pièce à l'écran, jamais une mesure
   // (Live, 26 novembre : la date du nom était lue comme une largeur de 2021 mm).
@@ -960,7 +963,81 @@ export function deciderAtelier(text: string, precedentDonne: AtelierEtat | null,
       texte: `Je n'ai pas d'${oublie} dans ma bibliothèque : je ne lui fais pas de place tout seul. Quand la boîte sera là, dis-moi sa fenêtre (« une fenêtre de 110 par 65 sur le dessus »), ou donne-moi sa référence. ${decision.texte}`,
     };
   }
-  return decision;
+  // Une demande de modélisation va toujours à l'atelier, même pour un objet qu'il ne connaît pas :
+  // jamais à l'équipe Code, jamais à Imager (essai de la Live 5.0.82, 7 décembre).
+  if (decision.kind === 'rien' && demandeModelisation(text)) {
+    return decisionApprochee(formeApprochee(text), precedentDonne?.etape === 'piece' ? precedentDonne : null);
+  }
+  return garderBlocPlein(decision);
+}
+
+/** « 80 × 50 × 30 mm » : la taille d'une pièce proposée, mesures manquantes à leur valeur proposée. */
+function tailleDite(g: Gabarit | undefined, v: Valeurs): string {
+  if (!g) return `${nombre(Number(v.longueur))} × ${nombre(Number(v.largeur))} × ${nombre(Number(v.hauteur))} mm`;
+  const complet: Valeurs = { ...v };
+  for (const m of g.mesures) if (!(m.id in complet)) complet[m.id] = m.defaut;
+  try {
+    return `${g.taille(complet).map((x) => nombre(Math.round(x * 10) / 10)).join(' × ')} mm`;
+  } catch {
+    return 'ces cotes';
+  }
+}
+
+/** La décision pour un objet sans modèle : la forme approchante proposée, ou rien d'approchant. */
+function decisionApprochee(approche: Approche, base: Extract<AtelierEtat, { etape: 'piece' }> | null): AtelierDecision {
+  if (approche.kind === 'aucune') {
+    const quoi = approche.objet ? `de modèle de ${approche.objet}` : 'de modèle pour ça';
+    return {
+      kind: 'dire',
+      texte: `Je n'ai pas ${quoi}, et rien d'approchant. Je sais faire : ${piecesConnues()}, et un boîtier pour une carte électronique (Raspberry Pi 5, ESP32). Dis-moi laquelle s'en approche.`,
+      etat: { etape: 'choix' },
+    };
+  }
+  const g = gabarit(approche.gabarit)!;
+  const valeurs: Valeurs = approche.gabarit === 'cale' ? { ...approche.valeurs, plein: 1 } : approche.valeurs;
+  const avant = `Je n'ai pas de modèle de ${approche.objet}`;
+  if (approche.manque) {
+    const mesure = g.mesures.find((m) => m.id === approche.manque)!;
+    return {
+      kind: 'dire',
+      texte: `${avant} : je te fais ${approche.dit}. ${majuscule(mesure.nom)} : je propose ${valeurDite(mesure, mesure.defaut)}. Ça te va, ou tu veux autre chose ?`,
+      etat: { etape: 'question', gabarit: g.id, valeurs, mesure: mesure.id },
+    };
+  }
+  // Une cote hors des limites de la forme approchante : elle est dite, jamais rognée en silence.
+  for (const m of g.mesures) {
+    if (!(m.id in valeurs)) continue;
+    const refus = horsBornes(m, valeurs[m.id]!);
+    if (!refus) continue;
+    const { [m.id]: _hors, ...reste } = valeurs;
+    const pleinMax = approche.gabarit === 'boite' ? '' : ' Plein, je monte à 10 cm de haut au plus.';
+    return {
+      kind: 'dire',
+      texte: `${avant}. Le plus proche serait ${approche.dit}, mais ${refus.charAt(0).toLowerCase()}${refus.slice(1)}${pleinMax} Quelle ${m.nom} veux-tu ?`,
+      etat: { etape: 'question', gabarit: g.id, valeurs: reste, mesure: m.id },
+    };
+  }
+  const creuse = approche.creuse ? ' (plein, je ne monte qu’à 10 cm)' : '';
+  return {
+    kind: 'dire',
+    texte: `${avant} : je te fais ${approche.dit}${creuse}, ça te va ? Dis « oui », ou donne-moi d'autres cotes.`,
+    etat: { etape: 'proposition', gabarit: g.id, valeurs, base },
+  };
+}
+
+/**
+ * Un bloc plein dessiné avec la cale (ses deux bouts à la même hauteur) le reste : quand la hauteur
+ * change, le côté bas suit. La marque `plein` n'est jamais envoyée au rendu.
+ */
+function garderBlocPlein(decision: AtelierDecision): AtelierDecision {
+  if (decision.kind !== 'fabriquer' || decision.gabarit.id !== 'cale') return decision;
+  const { plein, ...valeurs } = decision.valeurs;
+  const actuelle = decision.base?.versions.find((v) => v.numero === decision.base!.versionChoisie)?.valeurs;
+  const etaitPlein = plein !== undefined || (actuelle !== undefined && actuelle.haut !== undefined && actuelle.haut === actuelle.bas);
+  if (!etaitPlein) return decision;
+  if (actuelle && valeurs.bas !== actuelle.bas && valeurs.haut === actuelle.haut) return { ...decision, valeurs };
+  if (valeurs.haut !== undefined) valeurs.bas = valeurs.haut;
+  return { ...decision, valeurs };
 }
 
 const LIEU_FICHIER =
@@ -1078,7 +1155,7 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
     const v = proposition.valeurs;
     return {
       kind: 'dire',
-      texte: `Je n'ai pas compris. Pour la ${g?.nom ?? 'pièce'} de ${nombre(Number(v.longueur))} × ${nombre(Number(v.largeur))} × ${nombre(Number(v.hauteur))} mm, dis « oui » ; sinon redis-moi la pièce autrement.`,
+      texte: `Je n'ai pas compris. Pour la ${g?.nom ?? 'pièce'} de ${tailleDite(g, v)}, dis « oui » ; sinon redis-moi la pièce autrement.`,
       etat: proposition,
     };
   }
@@ -1227,6 +1304,12 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
   // « une boîte pour mon raspberry pi 4 » : le « 4 » n'est pas une longueur. Le nom d'une carte que
   // la bibliothèque n'a pas est retiré avant de lire les mesures.
   const carteInconnue = composantNomme(` ${plier(text)} `) ? null : CARTE_INCONNUE.exec(plier(text));
+  // « modélise-moi une tour de 5 cm de haut par 6 de large » : pas de modèle de tour, la forme connue
+  // la plus proche aux cotes dites (essai de la Live 5.0.82, 7 décembre). Pas quand une pièce est à
+  // l'écran : « fais un trou de 8 », « fais-la en 60 par 60 » la changent.
+  const modelisation = precedent?.etape !== 'piece' && !carteInconnue && demandeModelisation(text) && !comprendre(text).gabarit;
+  const approche = modelisation ? formeApprochee(text) : null;
+  if (approche?.kind === 'forme') return decisionApprochee(approche, null);
   const nouvelle = demandePiece(carteInconnue ? plier(text).replace(carteInconnue[0], 'ma carte') : text, mesures, produits);
   if (nouvelle) {
     if (nouvelle.question) {
@@ -1255,10 +1338,15 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
     return demanderOuFabriquer(nouvelle.gabarit, nouvelle.valeurs, avant);
   }
 
+  // « modélise-moi un vase » : rien d'approchant, dit avec ce que l'atelier sait faire.
+  // « modélise-moi un truc » garde la liste (plus bas).
+  if (approche?.kind === 'aucune' && approche.objet && !/^(?:truc|machin|chose|objet|piece|pieces|bidule|quelque|ca)\b/.test(plier(approche.objet))) {
+    return decisionApprochee(approche, null);
+  }
   // « tu sais faire quoi comme pièces en 3D », « j'aimerais imprimer un truc », « modélise-moi ça » :
   // l'atelier dit ce qu'il sait faire (aucune équipe du chef d'orchestre ne le sait).
   const envie = ENVIE_3D.test(tn) || ENVIE_3D.test(t) || /^(?:imprime|modelise|fabrique)(?: moi| nous)? (?:un truc|quelque chose|un objet|une piece|ca|un machin)\b/.test(tn);
-  if (CAPACITES.test(tn) || CAPACITES.test(t) || (envie && !SUJET_AUTRE.test(tn) && !/\b(?:document|page|pdf|fichier|photo|image|texte|mail|facture|feuille)s?\b/.test(tn))) {
+  if (CAPACITES.test(tn) || CAPACITES.test(t) || (envie && !SUJET_AUTRE.test(tn) && !parleDeLogiciel(tn) && !/\b(?:document|page|pdf|fichier|photo|image|texte|mail|facture|feuille)s?\b/.test(tn))) {
     return { kind: 'dire', texte: `En 3D, je sais dessiner et préparer pour l'imprimante : ${piecesConnues()}, et un boîtier pour une carte électronique (Raspberry Pi 5, ESP32). Dis-moi laquelle, avec ses mesures si tu les as : « fais-moi une boîte de 80 par 50 par 30 ».`, etat: { etape: 'choix' } };
   }
   // Dans une discussion d'atelier (une pièce, une question), « fais-moi un pot de fleurs » demande une

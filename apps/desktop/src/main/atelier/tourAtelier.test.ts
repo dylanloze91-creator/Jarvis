@@ -461,6 +461,18 @@ describe('« où est le fichier STL ? » (Live 5.0.81, 26 novembre)', () => {
     expect(sortie?.texte).not.toContain('Je l’ouvre.');
   });
 
+  it('objet sans modèle (Live 5.0.82, 7 décembre) : la forme approchante, de la fenêtre, du téléphone et d’une enceinte', async () => {
+    for (const place of ['fenetre', 'telephone', 'enceinte'] as const) {
+      const messages: ChatMessage[] = [];
+      const d = deps();
+      const proposition = await dire(messages, 'Je souhaite que tu modélises une tour de 5 cm de haut par 6 de large.', d, { place });
+      expect(proposition?.texte, place).toBe("Je n'ai pas de modèle de tour : je te fais un bloc plein de 6 × 6 × 5 cm, ça te va ? Dis « oui », ou donne-moi d'autres cotes.");
+      const piece = await dire(messages, 'oui', d, { place });
+      expect(piece?.etat, place).toMatchObject({ etape: 'piece', gabarit: 'socle' });
+      if (piece?.etat?.etape === 'piece') expect(piece.etat.versions[0]?.taille, place).toEqual([60, 60, 50]);
+    }
+  });
+
   it('depuis le téléphone ou une enceinte : rien n’est ouvert sur le PC', async () => {
     const messages: ChatMessage[] = [];
     const ouverts: string[] = [];
