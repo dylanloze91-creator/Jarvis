@@ -116,7 +116,7 @@ import { VoiceBridge } from './voice.js';
 import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
-import { ModelIdleRelease } from './modelIdleRelease.js';
+import { ModelIdleRelease, releaseBeforeQuit } from './modelIdleRelease.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
 import { isCopyableText } from './copyText.js';
@@ -1425,11 +1425,18 @@ app.on('window-all-closed', () => {
   // L'assistant vit dans la zone de notification : fermer la fenêtre ne quitte pas.
 });
 
-app.on('will-quit', () => {
+/** La sortie attend une fois la libération des modèles (essai 4 de la 5.0.82 : sans attente, le 7B restait chargé). */
+let modelsReleasedForQuit = false;
+app.on('will-quit', (event) => {
+  if (modelsReleasedForQuit) return;
+  modelsReleasedForQuit = true;
+  event.preventDefault();
   globalShortcut.unregisterAll();
-  // Jarvis fermé : ses modèles ne restent pas chargés derrière lui (au mieux : la demande part, sans attendre).
+  // Jarvis fermé : ses modèles ne restent pas chargés derrière lui. La demande est attendue (borné à
+  // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
+  // et la demande de déchargement.
   modelIdle.stop();
-  void modelIdle.releaseNow();
+  void releaseBeforeQuit(() => modelIdle.releaseNow()).finally(() => app.quit());
   void phone.stop();
   void speakers.stop();
   void piper.stop();

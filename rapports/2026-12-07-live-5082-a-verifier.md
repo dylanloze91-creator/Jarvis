@@ -2,7 +2,7 @@
 
 Écrit par Claude Code le 7 décembre 2026. Branche `claude/live-5082`. **Rien de publié, pas de tag, pas fusionnée dans `main`.**
 
-Installateur : `C:\dev\Jarvis-live-5082\apps\desktop\release\Jarvis-Setup-5.0.82.exe` (même numéro 5.0.82, jamais publié ; refait le 7 décembre avec le correctif de l'atelier ; **non installé** par Claude).
+Installateur : `C:\dev\Jarvis-live-5082\apps\desktop\release\Jarvis-Setup-5.0.82.exe` (même numéro 5.0.82, jamais publié ; refait le 8 décembre vers 0 h 15 avec le correctif de l'atelier et celui de la fermeture, voir l'essai 4 ; **non installé** par Claude).
 
 ## Les essais
 
@@ -39,4 +39,11 @@ Limite connue, pas changée : « fabrique-moi un cylindre de 4 cm de diamètre �
 
 ## Essai 4 fait par Claude
 
-_En attente : la session Cartes tient Ollama et les deux cartes graphiques (réservation jusqu'au 8 décembre à 4 h au plus tard)._
+Fait le 8 décembre vers minuit, une fois Ollama rendu par la session Cartes. Méthode : Jarvis lancé avec les ports de débogage, une phrase (« Réponds juste : bonjour. ») pour charger le modèle, discussion d'essai retirée de l'historique, puis `app.quit()`, comme « Quitter » du menu. `ollama ps` est relevé chaque seconde.
+
+- **Ta Live 5.0.82 installée : raté.** Le modèle `qwen2.5:7b` (5,1 Go sur la carte) est resté chargé 20 s après la fermeture, puis encore « 25 minutes ». Dans le journal d'Ollama, aucune demande de déchargement n'est arrivée. La cause : Jarvis quittait sans attendre. Le processus s'arrêtait entre la lecture de la liste des modèles et la demande de déchargement.
+- **Correction** (`apps/desktop/src/main/index.ts`, `modelIdleRelease.ts` : `releaseBeforeQuit`) : en quittant, Jarvis attend la libération de ses modèles, **4 secondes au plus**. Si Ollama est arrêté ou ne répond pas, Jarvis quitte quand même. Essai automatique ajouté dans `modelIdleRelease.test.ts`.
+- **Installateur refait avec la correction : réussi.** Même essai sur le programme construit (`release/win-unpacked`) : `ollama ps` est vide dès la première seconde après la fermeture.
+- Ta Live installée a été relancée normalement, sans ports de débogage. Elle est inchangée : la correction n'y sera qu'après l'installation du nouvel installateur.
+
+**À refaire de ton côté après l'installation : l'essai 4** (fermer Jarvis par « Quitter » du menu, puis `ollama ps` doit être vide), en plus de l'essai 5.

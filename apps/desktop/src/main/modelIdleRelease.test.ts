@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MODEL_IDLE_RELEASE_MS, parseSettings } from '@jarvis/core';
-import { ModelIdleRelease } from './modelIdleRelease.js';
+import { ModelIdleRelease, releaseBeforeQuit } from './modelIdleRelease.js';
 
 const settings = parseSettings({ provider: 'ollama', model: 'qwen2.5:3b', orchestra: { enabled: true, brain: 'qwen2.5:7b' } });
 
@@ -94,6 +94,19 @@ describe('modèles libérés après usage (Ollama simulé)', () => {
     const { repos, appels } = monter(charges);
     expect(await repos.releaseNow()).toEqual(['qwen2.5:7b']);
     expect(appels).toEqual(['liste', 'décharge qwen2.5:7b (0)']);
+  });
+
+  it('en quittant : la sortie attend la demande de déchargement (essai 4 de la 5.0.82), au plus quelques secondes', async () => {
+    const charges = ['qwen2.5:7b'];
+    const { repos, appels } = monter(charges);
+    await releaseBeforeQuit(() => repos.releaseNow());
+    // Avant, Jarvis quittait entre la liste et la demande : le 7B restait chargé.
+    expect(appels).toEqual(['liste', 'décharge qwen2.5:7b (0)']);
+    // Ollama qui ne répond pas : Jarvis quitte quand même, sans erreur.
+    const debut = Date.now();
+    await releaseBeforeQuit(() => new Promise(() => undefined), 50);
+    expect(Date.now() - debut).toBeLessThan(2000);
+    await releaseBeforeQuit(() => Promise.reject(new Error('Ollama arrêté')), 50);
   });
 
   it('Ollama arrêté : pas d’erreur, et un nouvel essai au contrôle suivant', async () => {
