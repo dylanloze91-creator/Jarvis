@@ -1,6 +1,7 @@
 # Coordination des agents
 
-Deux agents travaillent sur ce dépôt : **Claude Code** (sur le PC Windows) et **Cursor** (souvent en agent cloud). Ce fichier dit qui travaille sur quoi. Les règles sont dans `CLAUDE.md` (section « Travail à deux agents ») et dans `.cursor/rules/coordination.mdc`.
+Deux age| Claude Code (copie `C:/dev/Jarvis-live-5082`) | `claude/live-5082` | Correctif dans la Live 5.0.82 avant publication : une demande de modélisation 3D va toujours à l’atelier (« modélise-moi une tour… » partait à l’équipe Code, « dessine-moi une tour de 5 cm… » chez Imager) ; objet sans modèle = forme connue la plus proche, dite. Règles et essais seulement : **ni Ollama ni carte graphique** (la session Cartes les tient). Installateur refait, non installé, rien de publié. | `packages/core/src/atelier/approche.ts` (nouveau), `atelier/discussion.ts`, leurs essais, `apps/desktop/src/main/atelier-session.test.ts`, `atelier/tourAtelier.test.ts` | 2026-12-07 | en cours |
+nts travaillent sur ce dépôt : **Claude Code** (sur le PC Windows) et **Cursor** (souvent en agent cloud). Ce fichier dit qui travaille sur quoi. Les règles sont dans `CLAUDE.md` (section « Travail à deux agents ») et dans `.cursor/rules/coordination.mdc`.
 
 Mode d'emploi :
 
