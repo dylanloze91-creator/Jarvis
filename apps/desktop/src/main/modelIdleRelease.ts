@@ -29,6 +29,22 @@ export interface ModelIdleReleaseDeps {
   checkMs?: number;
 }
 
+/** Le plus long que Jarvis attend, en quittant, la libération de ses modèles. */
+export const QUIT_RELEASE_MAX_MS = 4_000;
+
+/**
+ * Attend la libération des modèles avant de quitter, sans jamais bloquer la sortie plus de
+ * `maxMs` ni lever (Ollama arrêté, lent : Jarvis quitte quand même).
+ */
+export async function releaseBeforeQuit(release: () => Promise<unknown>, maxMs = QUIT_RELEASE_MAX_MS): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([release().catch(() => undefined), new Promise<void>((resolve) => (timer = setTimeout(resolve, maxMs)))]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export class ModelIdleRelease {
   private timer: ReturnType<typeof setInterval> | null = null;
   private lastUse: number;
