@@ -49,3 +49,7 @@ La pièce de l'atelier dans l'image de la webcam : on l'attrape, on la tourne, o
 - **Coût mesuré** (RTX 2060, fausse caméra, sans main) : 9 ms par image sur la carte graphique, 26 % d'occupation, 130 Mo de mémoire vidéo. Pas de réservation `gpu.json`.
 
 Règles de ce chantier : voir `CLAUDE.md`, section « Règles par chantier », « Le Holo desk ».
+
+## Correctif de la Live 5.0.82, reporté dans Jarvis Test (10 décembre 2026)
+
+- **Correctif du 7 décembre (avant publication)** : une demande de modélisation 3D va toujours à l'atelier (`demandeModelisation`, `packages/core/src/atelier/approche.ts` : modélise, fabrique-moi, imprime-moi un objet, fais-moi en 3D, ou « dessine » avec des cotes ou un mot de pièce ; « dessine-moi un chat » reste à Imager, un logiciel reste à l'équipe Code, `objetLogiciel`). Objet sans modèle : la forme connue la plus proche aux cotes dites (`formeApprochee` : tour, bloc, cube = socle carré plein ; disque, colonne = socle rond ; base rectangulaire = cale aux deux bouts égaux, qui le reste quand la hauteur change, `garderBlocPlein` ; plus haut que 10 cm = boîte creuse, dite), proposée avec « ça te va ? » ; une cote manquante est demandée, une cote hors limites est dite ; rien d'approchant = dit, avec ce que l'atelier sait faire. Seulement sans pièce à l'écran (« fais un trou de 8 » change la pièce). Essais : `approche.test.ts` (31 phrases atelier, 15 Imager, 15 Code), `atelier-session.test.ts`, `tourAtelier.test.ts` (fenêtre, téléphone, enceinte).
