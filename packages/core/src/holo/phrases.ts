@@ -1,0 +1,45 @@
+/**
+ * Holo desk — les phrases dites à Jarvis, lues par règles (aucun modèle) :
+ * « ouvre le Holo desk », « ferme le Holo desk », « annule », « remets la pièce en place ».
+ *
+ * La phrase entière doit être l'ordre. « annule » et « remets… » ne comptent que si le Holo desk
+ * est ouvert : c'est l'appelant qui le vérifie. Aucune phrase d'ici ne lance une impression.
+ */
+import { plier } from '../atelier/lecture.js';
+import type { Settings } from '../settings.js';
+
+export type OrdreHolo = 'ouvrir' | 'fermer' | 'annuler' | 'remettre';
+
+/** « holo desk » et ce que la dictée en fait : « holodesk », « olo desk », « hollow desk », « au lot desque »… */
+const NOM = '(?:h?ol+o+w?|au lot?|allo|halo) ?d(?:e|i)s(?:k|que|c)';
+const TETE = '(?:(?:dis |ok |hey |eh )?jarvis )?(?:s il te plait )?(?:tu peux |peux tu |est ce que tu peux )?';
+const FIN = '(?: s il te plait| jarvis| merci)*';
+
+const OUVRIR = new RegExp(`^${TETE}(?:ouvre|ouvrir|lance|lancer|affiche|afficher|montre|demarre|demarrer|mets)(?: moi)? (?:le |l |mon )?${NOM}${FIN}$`);
+const FERMER = new RegExp(`^${TETE}(?:ferme|fermer|quitte|quitter|coupe|couper|arrete|arreter|eteins|eteindre)(?: moi)? (?:le |l |mon )?${NOM}${FIN}$`);
+const ANNULER = new RegExp(`^${TETE}(?:annule|annuler|annule ca|annule le dernier changement|reviens en arriere|version d avant|la version d avant|remets la version d avant)${FIN}$`);
+const REMETTRE = new RegExp(`^${TETE}(?:remets|remettre|replace|replacer) (?:la piece|la) (?:en place|a sa place|au milieu|au centre)${FIN}$`);
+
+export function lireOrdreHolo(texte: string): OrdreHolo | null {
+  const t = plier(texte)
+    .replace(/[.,]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!t || t.length > 80) return null;
+  if (OUVRIR.test(t)) return 'ouvrir';
+  if (FERMER.test(t)) return 'fermer';
+  if (ANNULER.test(t)) return 'annuler';
+  if (REMETTRE.test(t)) return 'remettre';
+  return null;
+}
+
+/** Le Holo desk n'existe que dans l'édition qui l'a (Jarvis Test) et seulement s'il est activé. */
+export function holoActif(settings: Pick<Settings, 'holo'>, edition: { holo?: boolean }): boolean {
+  return edition.holo === true && settings.holo?.enabled === true;
+}
+
+export const HOLO_COUPE = 'Le Holo desk est coupé. Active-le dans Réglages → Ce que Jarvis sait faire → Holo desk.';
+export const HOLO_OUVERT = 'Holo desk ouvert. Pince la pièce pour l’attraper.';
+export const HOLO_FERME = 'Holo desk fermé, la caméra est coupée.';
+export const HOLO_PAS_OUVERT = 'Le Holo desk n’est pas ouvert.';
+export const HOLO_ENCEINTE = 'Le Holo desk s’ouvre sur le PC : demande-le-moi depuis la fenêtre de Jarvis.';

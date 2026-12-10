@@ -1,0 +1,523 @@
+/**
+ * Holo desk — la page de sa fenêtre : la vidéo de la webcam, les mains dessinées dessus, la pièce
+ * de l'atelier dans l'image, les cotes en direct.
+ *
+ * Tout ce qui décide (gestes, cotes, profondeur) est dans le cœur, testé sans caméra. Ici : ouvrir
+ * la caméra, faire lire chaque image par MediaPipe, dessiner, et demander au PC de faire redessiner
+ * la pièce quand on la lâche. Rien n'est gardé : ni image, ni vidéo, ni points des mains.
+ * Aucun geste n'imprime : cette page n'a aucun moyen de le demander.
+ */
+import {
+  calculerReglage,
+  CONSIGNES_REGLAGE,
+  cotesEnDirect,
+  facteurAffichage,
+  lireStl,
+  mainValide,
+  MoteurHolo,
+  placeMain,
+  POSITIONS_REGLAGE,
+  SuiviProfondeur,
+  tailleImage,
+  type ArrondiHolo,
+  type MainVue,
+  type MesureReglage,
+  type ReglageProfondeur,
+  type SortieHolo,
+  type Vec3,
+} from '@jarvis/core';
+import type { PieceHolo, PontHolo, ReponseHolo } from '../../../shared/holo';
+import { COULEUR_PIECE, COULEUR_REFUS, COULEUR_TENUE, SceneHolo } from './sceneHolo';
+import { SuiviMains } from './suiviMains';
+
+declare global {
+  interface Window {
+    jarvisHolo: PontHolo;
+  }
+}
+
+const pont = window.jarvisHolo;
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const video = $<HTMLVideoElement>('video');
+const videoCote = $<HTMLVideoElement>('videoCote');
+const cadre = $<HTMLDivElement>('cadre');
+const toileMains = $<HTMLCanvasElement>('mains');
+const scene = new SceneHolo($<HTMLCanvasElement>('piece'));
+
+// ── état ───────────────────────────────────────────────────────────────────────────────────────
+
+let piece: PieceHolo | null = null;
+let facteur = 1;
+let arrondi: ArrondiHolo = 'dixieme';
+let reglage: ReglageProfondeur | null = null;
+let camFace = '';
+let camGauche = '';
+let rapport = 16 / 9;
+const moteur = new MoteurHolo({ rapport, tailleMm: [80, 50, 30], facteur: facteurAffichage([80, 50, 30]) });
+let profondeur = new SuiviProfondeur(rapport);
+let suivi: SuiviMains | null = null;
+let suiviCote: SuiviMains | null = null;
+let fluxFace: MediaStream | null = null;
+let fluxCote: MediaStream | null = null;
+let mainsFace: MainVue[] = [];
+let mainsCote: MainVue[] = [];
+let sortie: SortieHolo | null = null;
+let enAttente = false;
+let refus = false;
+let dernierTemps = -1;
+let image = 0;
+let ferme = false;
+/** Mesure du coût, affichée en bas : durée moyenne du suivi et images par seconde. */
+const mesure = { suiviMs: 0, images: 0, depuis: performance.now(), parSeconde: 0 };
+
+// ── messages ───────────────────────────────────────────────────────────────────────────────────
+
+let finMessage = 0;
+function dire(texte: string, options: { erreur?: boolean; duree?: number } = {}): void {
+  const el = $('message');
+  el.textContent = texte;
+  el.classList.toggle('erreur', options.erreur === true);
+  window.clearTimeout(finMessage);
+  if (texte && options.duree !== 0) finMessage = window.setTimeout(() => (el.textContent = ''), options.duree ?? 5000);
+}
+
+function temoin(allume: boolean): void {
+  $('temoin').classList.toggle('allume', allume);
+  $('temoinTexte').textContent = allume ? 'Caméra allumée · rien n’est enregistré' : 'Caméra éteinte';
+}
+
+// ── la pièce ───────────────────────────────────────────────────────────────────────────────────
+
+function poserPiece(nouvelle: PieceHolo, garderPlace: boolean): void {
+  piece = nouvelle;
+  try {
+    scene.afficher(lireStl(nouvelle.stl));
+  } catch {
+    scene.afficher(null);
+    dire('Le fichier de la pièce est illisible.', { erreur: true });
+  }
+  // Redessinée après un geste : elle garde la taille à l'écran que la main lui a donnée.
+  if (!garderPlace) facteur = facteurAffichage(nouvelle.tailleMm);
+  moteur.changerPiece(nouvelle.tailleMm, facteur, garderPlace);
+  refus = false;
+  $('nom').textContent = nouvelle.nom;
+  $('sous').textContent =
+    nouvelle.genre === 'essai'
+      ? 'Pièce d’essai : demande une pièce à l’atelier pour la voir ici.'
+      : nouvelle.genre === 'importee'
+        ? 'Fichier STL importé'
+        : `Version ${nouvelle.version ?? 1} de l’atelier`;
+  $<HTMLButtonElement>('annuler').disabled = !nouvelle.peutAnnuler;
+  if (nouvelle.avertissement) dire(nouvelle.avertissement, { duree: 9000 });
+}
+
+async function chargerPiece(garderPlace: boolean): Promise<void> {
+  const recue = await pont.piece();
+  if (recue) poserPiece(recue, garderPlace);
+}
+
+function recevoir(reponse: ReponseHolo, garderPlace: boolean): void {
+  if (reponse.ok) {
+    poserPiece(reponse.piece, garderPlace);
+    dire([reponse.message, ...reponse.notes].join(' '), { duree: 9000 });
+  } else {
+    // Refusé : la pièce reprend la taille fabriquée, là où elle est.
+    if (piece) moteur.changerPiece(piece.tailleMm, facteur, true);
+    dire(reponse.raison, { erreur: true, duree: 9000 });
+  }
+}
+
+/** La pièce vient d'être lâchée à une autre taille : l'atelier la redessine à ces cotes. */
+async function redessiner(echelle: Vec3): Promise<void> {
+  if (!piece || enAttente) return;
+  const cotes = cotesEnDirect(piece.tailleMm, echelle, { arrondi, volume: volumeDe(piece), ...(piece.minimum ? { minimum: piece.minimum } : {}) });
+  if (cotes.phrase) {
+    moteur.changerPiece(piece.tailleMm, facteur, true);
+    dire(`${cotes.phrase} La pièce garde sa taille.`, { erreur: true, duree: 8000 });
+    return;
+  }
+  enAttente = true;
+  dire(piece.genre === 'importee' ? 'J’agrandis le fichier…' : 'L’atelier redessine la pièce à ces cotes…', { duree: 0 });
+  try {
+    recevoir(await pont.redessiner(cotes.mm), true);
+  } catch {
+    if (piece) moteur.changerPiece(piece.tailleMm, facteur, true);
+    dire('Le PC n’a pas répondu.', { erreur: true });
+  } finally {
+    enAttente = false;
+  }
+}
+
+async function annuler(): Promise<void> {
+  if (enAttente) return;
+  enAttente = true;
+  try {
+    recevoir(await pont.annuler(), true);
+  } finally {
+    enAttente = false;
+  }
+}
+
+function remettre(): void {
+  if (!piece) return;
+  facteur = facteurAffichage(piece.tailleMm);
+  moteur.changerPiece(piece.tailleMm, facteur, false);
+  moteur.remettreEnPlace();
+}
+
+function volumeDe(p: PieceHolo): { x: number; y: number; z: number } {
+  return { x: p.volume[0], y: p.volume[1], z: p.volume[2] };
+}
+
+// ── la caméra ──────────────────────────────────────────────────────────────────────────────────
+
+function arreter(flux: MediaStream | null): void {
+  for (const piste of flux?.getTracks() ?? []) piste.stop();
+}
+
+async function webcams(): Promise<MediaDeviceInfo[]> {
+  return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+}
+
+async function ouvrirWebcam(nom: string): Promise<MediaStream> {
+  const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  const appareil = nom ? (await webcams()).find((d) => d.label === nom) : undefined;
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: appareil ? { ...base, deviceId: { exact: appareil.deviceId } } : base });
+}
+
+function cadrer(): void {
+  const largeur = window.innerWidth;
+  const hauteur = window.innerHeight;
+  const l = Math.min(largeur, hauteur * rapport);
+  cadre.style.width = `${Math.round(l)}px`;
+  cadre.style.height = `${Math.round(l / rapport)}px`;
+  cadre.style.aspectRatio = 'auto';
+}
+
+async function allumerCameras(): Promise<void> {
+  arreter(fluxFace);
+  arreter(fluxCote);
+  fluxFace = null;
+  fluxCote = null;
+  temoin(false);
+  try {
+    // Première ouverture sans nom : Windows donne alors les noms des webcams.
+    fluxFace = await ouvrirWebcam('');
+    const noms = (await webcams()).map((d) => d.label);
+    if (camFace && noms.includes(camFace) && fluxFace.getVideoTracks()[0]?.label !== camFace) {
+      arreter(fluxFace);
+      fluxFace = await ouvrirWebcam(camFace);
+    }
+  } catch (error) {
+    const nom = error instanceof DOMException ? error.name : '';
+    dire(
+      nom === 'NotAllowedError'
+        ? 'Windows refuse la caméra : Paramètres → Confidentialité → Caméra, autorise les applications de bureau.'
+        : nom === 'NotFoundError'
+          ? 'Je ne trouve aucune webcam sur ce PC.'
+          : nom === 'NotReadableError'
+            ? 'La webcam est prise par une autre application. Ferme-la, puis rouvre le Holo desk.'
+            : `La webcam ne s’ouvre pas (${nom || String(error)}).`,
+      { erreur: true, duree: 0 },
+    );
+    return;
+  }
+  if (ferme) return arreter(fluxFace);
+  video.srcObject = fluxFace;
+  await video.play().catch(() => undefined);
+  temoin(true);
+  const reglages = fluxFace.getVideoTracks()[0]?.getSettings();
+  if (reglages?.width && reglages.height) rapport = reglages.width / reglages.height;
+  moteur.changerRapport(rapport);
+  profondeur = new SuiviProfondeur(rapport);
+  cadrer();
+
+  const face = fluxFace.getVideoTracks()[0]?.label ?? '';
+  if (camGauche && camGauche !== face) {
+    try {
+      fluxCote = await ouvrirWebcam(camGauche);
+      if (fluxCote.getVideoTracks()[0]?.label !== camGauche) throw new Error('autre webcam');
+      videoCote.srcObject = fluxCote;
+      await videoCote.play().catch(() => undefined);
+      suiviCote ??= await SuiviMains.creer();
+    } catch {
+      arreter(fluxCote);
+      fluxCote = null;
+      dire('La webcam de gauche ne s’ouvre pas : je continue avec celle d’en face seule (profondeur moins précise).', { erreur: true, duree: 9000 });
+    }
+  }
+  await remplirListes();
+}
+
+async function remplirListes(): Promise<void> {
+  const noms = (await webcams()).map((d) => d.label).filter(Boolean);
+  const face = fluxFace?.getVideoTracks()[0]?.label ?? '';
+  const remplir = (id: string, choisi: string, vide: string | null) => {
+    const liste = $<HTMLSelectElement>(id);
+    liste.replaceChildren();
+    if (vide !== null) liste.append(new Option(vide, ''));
+    for (const nom of noms) liste.append(new Option(nom, nom));
+    liste.value = noms.includes(choisi) ? choisi : '';
+  };
+  remplir('camFace', face, null);
+  remplir('camGauche', fluxCote ? camGauche : '', 'Aucune (une seule webcam)');
+  $('profondeurEtat').textContent = !fluxCote
+    ? 'Profondeur : une seule webcam, d’après la taille de ta main. Moins précis.'
+    : reglage
+      ? `Profondeur : deux webcams, réglage du ${reglage.faitLe || 'jour'}.`
+      : 'Profondeur : deux webcams, mais le réglage n’est pas fait. En attendant : la taille de ta main (moins précis).';
+  $<HTMLButtonElement>('regler').disabled = !fluxCote;
+  $<HTMLButtonElement>('oublier').disabled = !reglage;
+}
+
+// ── le réglage de profondeur ───────────────────────────────────────────────────────────────────
+
+let etalonnage: { etape: number; debut: number; mesures: MesureReglage[]; face: number[]; cote: number[] } | null = null;
+const ATTENTE_MS = 3500;
+const MESURE_MS = 1200;
+
+function commencerReglage(): void {
+  if (!fluxCote) return;
+  etalonnage = { etape: 0, debut: performance.now(), mesures: [], face: [], cote: [] };
+  $('reglages').classList.remove('ouvert');
+  $('etalonnage').classList.add('ouvert');
+}
+
+function finirReglage(texte: string, erreur: boolean): void {
+  etalonnage = null;
+  $('etalonnage').classList.remove('ouvert');
+  dire(texte, { erreur, duree: 9000 });
+  void remplirListes();
+}
+
+function avancerReglage(t: number): void {
+  const e = etalonnage;
+  if (!e) return;
+  const position = POSITIONS_REGLAGE[e.etape]!;
+  const ecoule = t - e.debut;
+  $('etalonnageTexte').textContent = `${e.etape + 1} sur 4 — ${CONSIGNES_REGLAGE[position]}`;
+  if (ecoule < ATTENTE_MS) {
+    $('etalonnageSous').textContent = `Une seule main, ouverte. Je mesure dans ${Math.ceil((ATTENTE_MS - ecoule) / 1000)} s…`;
+    return;
+  }
+  $('etalonnageSous').textContent = 'Ne bouge plus…';
+  const face = mainsFace.filter(mainValide)[0];
+  const cote = [...mainsCote.filter(mainValide)].sort((a, b) => tailleImage(b, rapport) - tailleImage(a, rapport))[0];
+  if (face && cote) {
+    e.face.push(placeMain(face));
+    e.cote.push(placeMain(cote));
+  }
+  if (ecoule < ATTENTE_MS + MESURE_MS) return;
+  if (e.face.length < 5) {
+    // Les deux webcams doivent voir la main : on refait cette position.
+    e.debut = t;
+    e.face = [];
+    e.cote = [];
+    dire('Je ne vois pas ta main dans les deux webcams à la fois. On refait cette position.', { erreur: true });
+    return;
+  }
+  const moyenne = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
+  e.mesures.push({ position, face: moyenne(e.face), cote: moyenne(e.cote) });
+  e.etape += 1;
+  e.debut = t;
+  e.face = [];
+  e.cote = [];
+  if (e.etape < POSITIONS_REGLAGE.length) return;
+  const d = new Date();
+  const jour = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+  const calcul = calculerReglage(e.mesures, jour);
+  if (!calcul.ok) return finirReglage(calcul.raison, true);
+  reglage = calcul.reglage;
+  void pont.garderProfondeur(reglage);
+  finirReglage('Réglage de profondeur enregistré. Avance et recule la main en tenant la pièce pour voir.', false);
+}
+
+// ── le dessin ──────────────────────────────────────────────────────────────────────────────────
+
+const OS: [number, number][] = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
+];
+
+function dessinerMains(): void {
+  const ratio = window.devicePixelRatio || 1;
+  const largeur = Math.max(1, Math.round(toileMains.clientWidth * ratio));
+  const hauteur = Math.max(1, Math.round(toileMains.clientHeight * ratio));
+  if (toileMains.width !== largeur || toileMains.height !== hauteur) {
+    toileMains.width = largeur;
+    toileMains.height = hauteur;
+  }
+  const c = toileMains.getContext('2d');
+  if (!c) return;
+  c.clearRect(0, 0, largeur, hauteur);
+  c.lineCap = 'round';
+  mainsFace.forEach((main, i) => {
+    const etat = sortie?.mains[i];
+    c.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+    c.lineWidth = 2 * ratio;
+    c.beginPath();
+    for (const [a, b] of OS) {
+      c.moveTo(main.points[a]!.x * largeur, main.points[a]!.y * hauteur);
+      c.lineTo(main.points[b]!.x * largeur, main.points[b]!.y * hauteur);
+    }
+    c.stroke();
+    // Les deux doigts qui pincent : gris ouverts, verts pincés, jaunes quand ils tiennent la pièce.
+    c.fillStyle = etat?.tient ? '#ffd45c' : etat?.pincee ? '#63e6a0' : 'rgba(200, 220, 240, 0.9)';
+    for (const bout of [4, 8]) {
+      c.beginPath();
+      c.arc(main.points[bout]!.x * largeur, main.points[bout]!.y * hauteur, (etat?.pincee ? 9 : 6) * ratio, 0, Math.PI * 2);
+      c.fill();
+    }
+  });
+}
+
+function afficherCotes(): void {
+  if (!piece || !sortie) return;
+  const cotes = cotesEnDirect(piece.tailleMm, sortie.pose.echelle, { arrondi, volume: volumeDe(piece), ...(piece.minimum ? { minimum: piece.minimum } : {}) });
+  refus = cotes.phrase !== null;
+  cotes.cotes.forEach((cote, i) => {
+    const ligne = $(`cote${i}`);
+    ligne.lastElementChild!.textContent = cote.texte;
+    ligne.classList.toggle('refus', cote.etat !== 'ok');
+    ligne.classList.toggle('actif', sortie!.mode === 'agrandir' || (sortie!.mode === 'etirer' && sortie!.axe === i));
+  });
+  $('alerte').textContent = cotes.phrase ?? '';
+}
+
+function afficherEtat(): void {
+  const maintenant = performance.now();
+  if (maintenant - mesure.depuis >= 1000) {
+    mesure.parSeconde = Math.round((mesure.images * 1000) / (maintenant - mesure.depuis));
+    mesure.images = 0;
+    mesure.depuis = maintenant;
+  }
+  const mode =
+    !sortie || !fluxFace
+      ? ''
+      : sortie.gelee
+        ? 'Je ne vois plus ta main : la pièce t’attend.'
+        : sortie.mode === 'tenue'
+          ? 'Pièce tenue : bouge et tourne la main. Ouvre-la pour lâcher.'
+          : sortie.mode === 'agrandir'
+            ? 'Deux mains : écarte pour agrandir, rapproche pour rétrécir.'
+            : sortie.mode === 'etirer'
+              ? `Deux mains : tu étires ${['la longueur', 'la largeur', 'la hauteur'][sortie.axe ?? 0]}.`
+              : mainsFace.length
+                ? 'Pince la pièce (pouce et index) pour l’attraper.'
+                : 'Montre tes mains à la webcam.';
+  const cout = suivi ? ` · ${mesure.parSeconde} images/s · suivi ${mesure.suiviMs.toFixed(0)} ms (${suivi.calcul})` : '';
+  $('etat').textContent = `${mode}${cout}`;
+  $('revenir').style.width = `${Math.round((sortie?.revenir ?? 0) * 100)}%`;
+}
+
+function boucle(): void {
+  if (ferme) return;
+  requestAnimationFrame(boucle);
+  const t = performance.now();
+  if (suivi && fluxFace && video.readyState >= 2 && video.currentTime !== dernierTemps) {
+    dernierTemps = video.currentTime;
+    image += 1;
+    const debut = performance.now();
+    try {
+      mainsFace = suivi.detecter(video, t);
+      // La webcam de gauche : une image sur deux suffit pour la profondeur.
+      if (suiviCote && fluxCote && videoCote.readyState >= 2 && image % 2 === 0) mainsCote = suiviCote.detecter(videoCote, t);
+    } catch {
+      mainsFace = [];
+    }
+    mesure.suiviMs = mesure.suiviMs * 0.9 + (performance.now() - debut) * 0.1;
+    mesure.images += 1;
+    if (etalonnage) {
+      avancerReglage(t);
+    } else {
+      const vues = profondeur.mains(mainsFace, fluxCote ? mainsCote : null, fluxCote ? reglage : null);
+      sortie = moteur.etape({ t, mains: vues.mains });
+      for (const evenement of sortie.evenements) {
+        if (evenement.type === 'lache' && evenement.change) void redessiner(sortie.pose.echelle);
+        else if (evenement.type === 'perdue') dire('Je ne vois plus ta main : la pièce reste où elle était.');
+        else if (evenement.type === 'revenir') {
+          if (evenement.dejaEnPlace) void annuler();
+          else {
+            remettre();
+            dire('Pièce remise en place. Refais le geste pour revenir à la version d’avant.');
+          }
+        }
+      }
+    }
+  }
+  const pose = sortie?.pose ?? moteur.poseCourante();
+  const tenue = sortie !== null && sortie.mode !== 'libre';
+  scene.dessiner(pose, facteur, refus ? COULEUR_REFUS : tenue ? COULEUR_TENUE : COULEUR_PIECE, tenue || refus);
+  dessinerMains();
+  afficherCotes();
+  afficherEtat();
+}
+
+// ── démarrage ──────────────────────────────────────────────────────────────────────────────────
+
+function fermer(): void {
+  ferme = true;
+  arreter(fluxFace);
+  arreter(fluxCote);
+  suivi?.fermer();
+  suiviCote?.fermer();
+  temoin(false);
+}
+
+async function demarrer(): Promise<void> {
+  window.addEventListener('resize', cadrer);
+  window.addEventListener('pagehide', fermer);
+  $('fermer').addEventListener('click', () => {
+    fermer();
+    pont.fermer();
+  });
+  $('annuler').addEventListener('click', () => void annuler());
+  $('remettre').addEventListener('click', remettre);
+  $('importer').addEventListener('click', async () => {
+    const reponse = await pont.importer();
+    if (reponse) recevoir(reponse, false);
+  });
+  $('ouvrirReglages').addEventListener('click', () => $('reglages').classList.toggle('ouvert'));
+  $('regler').addEventListener('click', commencerReglage);
+  $('oublier').addEventListener('click', () => {
+    reglage = null;
+    void pont.garderProfondeur(null);
+    void remplirListes();
+  });
+  const choisir = async () => {
+    camFace = $<HTMLSelectElement>('camFace').value;
+    camGauche = $<HTMLSelectElement>('camGauche').value;
+    if (camGauche === camFace) camGauche = '';
+    await pont.garderWebcams({ camFace, camGauche });
+    await allumerCameras();
+  };
+  $('camFace').addEventListener('change', () => void choisir());
+  $('camGauche').addEventListener('change', () => void choisir());
+  pont.surEvenement((evenement) => {
+    if (evenement.type === 'piece') void chargerPiece(false);
+    else if (evenement.type === 'remettre') remettre();
+    else recevoir(evenement.reponse, true);
+  });
+
+  if (!scene.disponible) dire('L’affichage 3D (WebGL) est coupé sur cet écran : la pièce ne peut pas être dessinée.', { erreur: true, duree: 0 });
+  cadrer();
+  const reglages = await pont.reglages();
+  if (reglages) {
+    arrondi = reglages.arrondi;
+    reglage = reglages.profondeur;
+    camFace = reglages.camFace;
+    camGauche = reglages.camGauche;
+  }
+  await chargerPiece(false);
+  requestAnimationFrame(boucle);
+  $('etat').textContent = 'Je prépare le suivi des mains…';
+  try {
+    suivi = await SuiviMains.creer();
+  } catch {
+    dire('Le suivi des mains ne démarre pas : ses fichiers manquent sur ce PC (réinstalle Jarvis Test).', { erreur: true, duree: 0 });
+    return;
+  }
+  await allumerCameras();
+}
+
+void demarrer();

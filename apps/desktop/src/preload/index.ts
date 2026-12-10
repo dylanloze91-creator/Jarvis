@@ -72,6 +72,10 @@ const api: JarvisApi = {
     fichier: (dossier: string, fichier: string) => ipcRenderer.invoke(IpcChannel.atelierFichier, dossier, fichier),
     ouvrirDossier: (dossier: string) => ipcRenderer.invoke(IpcChannel.atelierOuvrirDossier, dossier),
   },
+  holo: {
+    disponible: () => ipcRenderer.invoke(IpcChannel.holoDisponible),
+    ouvrir: (etat: unknown) => ipcRenderer.invoke(IpcChannel.holoOuvrir, etat),
+  },
   yeux: {
     photo: (photoId: string) => ipcRenderer.invoke(IpcChannel.yeuxPhoto, photoId),
     disponible: () => ipcRenderer.invoke(IpcChannel.yeuxDisponible),

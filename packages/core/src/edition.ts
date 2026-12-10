@@ -94,6 +94,11 @@ export interface Edition {
    * et vérifiées, fiche « mon monde », carnet de réponses. Absent dans Live : rien n'existe pour elle.
    */
   savoir?: boolean;
+  /**
+   * Le Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans la
+   * vidéo de la webcam, fenêtre à part. Absent dans Live : rien n'existe pour elle.
+   */
+  holo?: boolean;
 }
 
 const PHONE_OFFSET = 6;
@@ -162,6 +167,7 @@ export const TEST_EDITION: Edition = {
   yeux: true,
   easyDeveloper: true,
   savoir: true,
+  holo: true,
 };
 
 export function readEditionId(input: { env?: string; baked?: string } = {}): EditionId {

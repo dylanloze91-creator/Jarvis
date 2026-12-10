@@ -634,3 +634,17 @@ Détail : `docs/historique/application.md`.
 - aucun paramètre d'échantillonnage n'est envoyé à Anthropic ; les blocs de réflexion ne sont jamais écrits sur le disque ;
 - Jarvis ne retire jamais la réservation vivante d'un autre (seulement une réservation périmée), et ne décharge rien pour la prendre ;
 - le chat sans orchestre et les `__golden__` ne changent pas.
+
+### Le Holo desk (branche `claude/holo-desk`, Jarvis Test seulement, coupé par défaut)
+
+Détail : `docs/historique/atelier.md` ; cahier `docs/specs/holo-desk.md` ; rapport `rapports/2026-12-04-holo-desk.md`. Fusionné dans `claude/dev` le 10 décembre 2026.
+
+À ne pas casser :
+
+- la session de la fenêtre de Jarvis refuse toujours la caméra ; celle du Holo desk n'accorde que la vidéo, jamais le micro ;
+- aucun fichier de MediaPipe ne vient d'Internet au lancement ; jamais `unsafe-eval` ; aucune adresse Internet dans la page ni dans `renderer/src/holo/` ;
+- la caméra s'éteint dès que la fenêtre se ferme ; rien n'est enregistré, sauf le réglage de profondeur ;
+- aucun geste n'imprime, et la fenêtre du Holo desk n'a ni discussion, ni outil, ni impression ;
+- le redessin passe par l'atelier (`fabriquerVersion`), jamais par une mise à l'échelle du maillage, sauf pour un STL importé, avec son avertissement ;
+- `preload/holo.ts` n'importe qu'Electron ;
+- Live n'a pas le Holo desk ; `parseSettings({})` ne gagne aucune clé ; aucun `__golden__` régénéré.

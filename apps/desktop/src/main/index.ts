@@ -42,6 +42,7 @@ import {
   ollamaDescriptor,
   ollamaLoadOptions,
   parseSettings,
+  holoActif,
   sanitizeQuestionnaireSetPatch,
   searchOpenMeteoPlaces,
   testOllamaConnection,
@@ -124,7 +125,10 @@ import { ChatSession } from './session.js';
 import { CarnetHub } from './carnet/hub.js';
 import { createMorningBriefing } from './quotidien/morning.js';
 import { runPrinterReply } from './quotidien/printerReply.js';
-import { creerAtelierPC, dossierAtelier, lireFichierAtelier, rechercheCotesPC } from './atelier/atelierPC.js';
+import { creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier, rechercheCotesPC } from './atelier/atelierPC.js';
+import { creerHoloDiscussion } from './holo/holoDiscussion.js';
+import { HoloFenetre } from './holo/holoFenetre.js';
+import { HoloService } from './holo/holoService.js';
 import { SavoirPC } from './savoir/savoirPC.js';
 import { creerYeuxPC } from './yeux/yeuxPC.js';
 import { creerRegarder } from './yeux/regarder.js';
@@ -523,6 +527,61 @@ function settingsForWindow(): Settings {
 const atelierReply = edition().atelier
   ? creerAtelierPC(() => settings, undefined, undefined, searchRegistry, { ouvrirDossier: (chemin) => void shell.openPath(chemin) })
   : undefined;
+/**
+ * Holo desk (Jarvis Test, `docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main
+ * dans la vidéo de la webcam, dans une fenêtre à part (sa session autorise la vidéo seulement).
+ * `null` dans Live. Coupé tant que `settings.holo.enabled` n'est pas vrai.
+ */
+const holoService =
+  edition().holo && atelierReply
+    ? new HoloService({
+        fabrication: fabricationPC(),
+        fichierReglage: () => join(app.getPath('userData'), 'holo.json'),
+        reglage: () => settings.holo,
+        garderWebcams: async (choix) => {
+          settings = parseSettings({ ...settings, holo: { ...settings.holo, ...choix } }, settings);
+          await writeSettings(settings);
+        },
+      })
+    : null;
+const holoFenetre = holoService
+  ? new HoloFenetre({
+      service: holoService,
+      racineFichiers: () => join(currentVoiceAssetsRoot(), 'holo'),
+      preload: join(__dirname, '../preload/holo.js'),
+      charger: (fenetre) => loadRenderer(fenetre, 'holo.html'),
+      titre: `Holo desk — ${edition().productName}`,
+      actif: () => holoActif(settings, edition()),
+      journal: (message) => console.log(message),
+    })
+  : null;
+/** L'atelier vu par les sessions : avec le Holo desk devant lui quand il existe. */
+const atelierDiscussion =
+  atelierReply && holoService && holoFenetre
+    ? creerHoloDiscussion(
+        {
+          actif: () => holoActif(settings, edition()),
+          ouvert: () => holoFenetre.ouvert(),
+          ouvrir: (etat) => {
+            holoService.prendre(etat);
+            holoFenetre.ouvrir();
+          },
+          fermer: () => holoFenetre.fermer(),
+          annuler: async () => {
+            const reponse = await holoService.annuler();
+            holoFenetre.envoyer({ type: 'reponse', reponse });
+            return reponse;
+          },
+          remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          etatModifie: () => holoService.etatModifie(),
+          discussionAJour: (etat) => {
+            holoService.discussionAJour(etat);
+            if (etat?.etape === 'piece') holoFenetre.envoyer({ type: 'piece' });
+          },
+        },
+        atelierReply,
+      )
+    : atelierReply;
 // Les yeux (Jarvis Test) : caméra de l'imprimante en lecture seule, photos en mémoire seulement.
 const yeuxPC = edition().yeux
   ? creerYeuxPC({
@@ -641,7 +700,7 @@ const session = new ChatSession({
   notes: notesReply,
   routines: routineReply,
   printer: printerReply,
-  atelier: atelierReply,
+  atelier: atelierDiscussion,
   yeux: yeuxReply,
   savoir: savoirReply,
   regarder: regarderYeux,
@@ -675,7 +734,7 @@ const phoneSession = new ChatSession({
   notes: notesReply,
   routines: routineReply,
   printer: printerReply,
-  atelier: atelierReply,
+  atelier: atelierDiscussion,
   yeux: yeuxReply,
   savoir: savoirReply,
   regarder: regarderYeux,
@@ -802,7 +861,7 @@ const speakers = new SpeakerService({
       notes: notesReply,
       routines: routineReply,
       printer: printerReply,
-      atelier: atelierReply,
+      atelier: atelierDiscussion,
       yeux: yeuxReply,
       savoir: savoirReply,
       stopAll: stopAllReply,
@@ -1251,6 +1310,12 @@ function createTray(): void {
 
 function registerIpc(): void {
   localLearning.registerIpc(ipcMain);
+  // Holo desk (Jarvis Test). Dans Live : indisponible, rien ne s'ouvre.
+  if (holoFenetre) holoFenetre.brancher(ipcMain, () => overlay?.browserWindow.webContents ?? null);
+  else {
+    ipcMain.handle(IpcChannel.holoDisponible, () => ({ existe: false, actif: false }));
+    ipcMain.handle(IpcChannel.holoOuvrir, () => ({ ok: false, raison: 'Le Holo desk n’existe pas dans cette édition.' }));
+  }
   ipcMain.handle(IpcChannel.printerTest, async () => {
     try {
       const printer = new MoonrakerClient(settings.printer?.baseUrl ?? '', settings.printer?.apiKey ?? '');
@@ -2169,6 +2234,7 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  holoFenetre?.fermer();
   void phone.stop();
   void speakers.stop();
   void piper.stop();
