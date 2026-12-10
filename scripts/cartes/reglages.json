@@ -1,0 +1,283 @@
+[
+  {
+    "nom": "3080-experts-en-ram",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--fit",
+      "off"
+    ]
+  },
+  {
+    "nom": "3080-9-couches-d-experts",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--n-cpu-moe",
+      "31",
+      "--fit",
+      "off"
+    ]
+  },
+  {
+    "nom": "3080-9-couches-sans-mmap",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--n-cpu-moe",
+      "31",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "3080-cache-d-experts",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--moe-cache-mib",
+      "3800",
+      "--fit",
+      "off"
+    ]
+  },
+  {
+    "nom": "3080-cache-d-experts-sans-mmap",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--moe-cache-mib",
+      "3800",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "3080-experts-en-ram-sans-mmap",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "3080-reglage-automatique",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "--fit",
+      "on",
+      "--fit-target",
+      "700"
+    ]
+  },
+  {
+    "nom": "deux-cartes-18-couches-d-experts",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0,CUDA1",
+      "-ngl",
+      "all",
+      "--n-cpu-moe",
+      "22",
+      "-ts",
+      "30,10",
+      "--fit",
+      "off"
+    ]
+  },
+  {
+    "nom": "deux-cartes-18-couches-sans-mmap",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0,CUDA1",
+      "-ngl",
+      "all",
+      "--n-cpu-moe",
+      "22",
+      "-ts",
+      "30,10",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "deux-cartes-cache-d-experts-sans-mmap",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0,CUDA1",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--moe-cache-mib",
+      "8000",
+      "-ts",
+      "3,2",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "deux-cartes-reglage-automatique",
+    "contexte": 8192,
+    "longs": [
+      6000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0,CUDA1",
+      "--fit",
+      "on",
+      "--fit-target",
+      "700,500"
+    ]
+  },
+  {
+    "nom": "3080-cache-d-experts-sans-mmap-32000",
+    "contexte": 32768,
+    "longs": [
+      6000,
+      28000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--moe-cache-mib",
+      "3200",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "3080-8-couches-sans-mmap-32000",
+    "contexte": 32768,
+    "longs": [
+      6000,
+      28000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--n-cpu-moe",
+      "32",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "3080-experts-en-ram-sans-mmap-32000",
+    "contexte": 32768,
+    "longs": [
+      28000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  },
+  {
+    "nom": "deux-cartes-cache-d-experts-sans-mmap-32000",
+    "contexte": 32768,
+    "longs": [
+      28000
+    ],
+    "args": [
+      "-dev",
+      "CUDA0,CUDA1",
+      "-ngl",
+      "all",
+      "--cpu-moe",
+      "--moe-cache-mib",
+      "7400",
+      "-ts",
+      "3,2",
+      "--fit",
+      "off",
+      "--load-mode",
+      "none"
+    ]
+  }
+]
