@@ -1,10 +1,22 @@
 # Feuille de route de Jarvis — à lire avant chaque tâche
 
-Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 3 décembre 2026.
+Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 10 décembre 2026.
 
 **Claude Code et Cursor la lisent avant chaque tâche**, en même temps que `AGENTS-COORDINATION.md`. Elle dit vers où va Jarvis, qui fait quoi et dans quel ordre, et ce qui en dépend. Le but : qu'aucun outil ne soit construit sans tenir compte de ceux qui viendront s'y brancher.
 
 Ce fichier ne contient ni secret, ni donnée personnelle, ni nom de réseau : le dépôt est public.
+
+## 0 ter. Fin des chantiers du 10 décembre 2026 (passe avant tout le reste)
+
+Demande de l'utilisateur : **tout finaliser pour repartir sur une base saine et propre.** Aucun nouveau chantier ne commence avant que ces trois points soient faits.
+
+1. **Jarvis Live 5.0.82** (`claude/live-5082`, à jour de `main`) : correctif de l'atelier (une demande de modélisation va toujours à l'atelier) et libération des modèles en quittant. Publiée sur la demande de l'utilisateur du 10 décembre, après les contrôles de `release.sh` sur le PC.
+2. **Jarvis Test** : `claude/fin-des-chantiers` réunit `claude/dev`, le Holo desk, les yeux sur l'électronique (Claude en renfort pour les photos, coupé par défaut) et le banc des deux cartes. Contrôles officiels sur le PC, puis `claude/dev` avancé sur cette branche et installateur de Test refait.
+3. **Ménage** : `AGENTS-COORDINATION.md` sans ligne ouverte ; les branches fusionnées ne reçoivent plus de travail.
+
+**Clos, sans suite immédiate** : l'assistant qui sait (dans Test ; la règle qui jette des bonnes explications et les pistes pour les « pourquoi » attendent le prochain tour du savoir), la surveillance qui agit (dans Test ; essai réel après la réparation de l'imprimante), les yeux étape 2 (dans Test ; contexte des photos à mesurer avec Ollama à jour).
+
+**Ensuite** : un seul chantier, choisi avec l'utilisateur sur cette base propre. Proposition du chef d'équipe : brancher le Qwen4-35B-A3B et les deux cartes dans Jarvis Test (`rapports/2026-12-07-cartes-qwen4.md`), puis Model Development (dictionnaire de la voix, base de ses mots).
 
 ## 0 bis. Décision du 29 novembre 2026 (passe avant le § 0)
 
