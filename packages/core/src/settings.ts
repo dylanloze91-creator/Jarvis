@@ -369,6 +369,18 @@ export const settingsSchema = z.object({
     .object({
       enabled: z.boolean().optional(),
       camera: z.string().max(100).optional(),
+      /**
+       * Claude en renfort pour les photos (`yeux/renfortYeux.ts`) : absent ou coupé, jamais appelé.
+       * Activé : appel automatique, sans carte, pour une question de sécurité ou quand le modèle
+       * local dit qu'il ne voit pas. `capPerMonthEur` : plafond par mois (absent : 2 €). La clé est
+       * celle du renfort (`developer.renfort.apiKey`, dans le coffre).
+       */
+      claude: z
+        .object({
+          enabled: z.boolean().optional(),
+          capPerMonthEur: z.number().min(0).max(100).optional(),
+        })
+        .optional(),
     })
     .optional(),
   /**

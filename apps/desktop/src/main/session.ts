@@ -1484,6 +1484,7 @@ export class ChatSession {
       });
       if (!r) return null;
       if (!userMessage.yeux) userMessage.yeux = r.photo;
+      else if (r.photo.parClaude) userMessage.yeux = { ...userMessage.yeux, parClaude: true };
       if (commence) emit({ type: 'tool_result', callId, toolName: 'regarder', status: 'ok', content: 'Fait.' });
       return r.texte;
     } catch (error) {

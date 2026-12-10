@@ -28,6 +28,24 @@ import { looksLikeImageIntent } from '../images/intent.js';
  */
 export const MODELE_VISION_PROVISOIRE = 'qwen3-vl:4b-instruct';
 
+/**
+ * Plus grand côté d'une photo envoyée aux yeux. Mesuré le 4 décembre 2026 sur la RTX 2060 : à 1 600 px,
+ * `qwen3-vl:4b-instruct` reçoit environ 2 100 morceaux d'image et répond en 4 s ; une photo d'iPhone
+ * entière (12 à 24 Mpx) en donne plus de 4 100, dépasse le contexte (Ollama refuse), et avec un
+ * contexte double le modèle déborde sur le processeur (17 à 90 s) sans mieux lire.
+ */
+export const PHOTO_COTE_MAX = 1600;
+
+/** La taille d'une photo ramenée à `max` pour son plus grand côté, proportions gardées ; jamais agrandie. */
+export function tailleReduite(largeur: number, hauteur: number, max = PHOTO_COTE_MAX): { largeur: number; hauteur: number; reduite: boolean } {
+  const l = Math.max(1, Math.round(largeur));
+  const h = Math.max(1, Math.round(hauteur));
+  const grand = Math.max(l, h);
+  if (!Number.isFinite(grand) || grand <= max) return { largeur: l, hauteur: h, reduite: false };
+  const echelle = max / grand;
+  return { largeur: Math.max(1, Math.round(l * echelle)), hauteur: Math.max(1, Math.round(h * echelle)), reduite: true };
+}
+
 /** Question par défaut quand la photo arrive sans texte. */
 export const QUESTION_PAR_DEFAUT = "Qu'est-ce que tu vois sur cette photo ?";
 
@@ -58,6 +76,7 @@ export function consigneVision(): string {
     "Règles : ne recopie dans texte_lu que ce que tu lis vraiment sur l'image, jamais une référence devinée ; une lettre illisible = « ? ».",
     "Une tension, un courant ou une valeur que tu crois voir n'est jamais sûre : dis-le dans doutes.",
     'Si la photo est floue, sombre ou trop loin, dis-le.',
+    'Si tu ne lis aucun texte : "texte_lu": []. Chaque texte une seule fois, jamais de répétition.',
   ].join('\n');
 }
 
@@ -73,6 +92,8 @@ export interface LectureVision {
   doutes: string[];
   /** Vrai si la réponse n'était pas le JSON demandé (texte brut gardé comme description). */
   brute: boolean;
+  /** Vrai si le JSON est arrivé coupé (le modèle a tourné en rond) : seul ce qui était entier est gardé. */
+  coupee?: boolean;
 }
 
 function texteDe(v: unknown): string {
@@ -99,9 +120,70 @@ function premierObjet(texte: string): Record<string, unknown> | null {
   }
 }
 
-/** Lit la réponse du modèle de vision ; un texte qui n'est pas du JSON devient la description. */
+/**
+ * Le texte lu, nettoyé : une entrée sans lettre ni chiffre (« ? », « ?? ») n'est pas un texte lu, et
+ * un texte répété ne compte qu'une fois (vu le 4 décembre 2026 : des centaines de « ? », ou « VCC »,
+ * « GND » en boucle jusqu'à la limite de la réponse).
+ */
+export function nettoyerTexteLu(textes: readonly string[]): string[] {
+  const vus = new Set<string>();
+  const out: string[] = [];
+  for (const t of textes) {
+    const cle = t.toLowerCase().replace(/\s+/g, ' ').trim();
+    if (!/[\p{L}\p{N}]/u.test(cle) || vus.has(cle)) continue;
+    vus.add(cle);
+    out.push(t.trim());
+  }
+  return out.slice(0, 30);
+}
+
+const CHAINE_JSON = '"(?:[^"\\\\]|\\\\.)*"';
+
+function chaineJson(texte: string): string {
+  try {
+    return texteDe(JSON.parse(texte));
+  } catch {
+    return '';
+  }
+}
+
+/** Une chaîne JSON entière sous cette clé, même dans un objet coupé avant sa fin. */
+function champCoupe(brut: string, cle: string): string {
+  const m = new RegExp(`"${cle}"\\s*:\\s*(${CHAINE_JSON})`).exec(brut);
+  return m ? chaineJson(m[1]!) : '';
+}
+
+/** Les chaînes entières d'une liste JSON sous cette clé, même coupée. */
+function listeCoupee(brut: string, cle: string): string[] {
+  const debut = new RegExp(`"${cle}"\\s*:\\s*\\[`).exec(brut);
+  if (!debut) return [];
+  const suite = brut.slice(debut.index + debut[0].length);
+  const out: string[] = [];
+  // La liste s'arrête au premier « ] » hors d'une chaîne : on avance chaîne par chaîne.
+  const morceau = new RegExp(`\\s*,?\\s*(${CHAINE_JSON})`, 'y');
+  for (let m = morceau.exec(suite); m && out.length < 400; m = morceau.exec(suite)) out.push(chaineJson(m[1]!));
+  return out.filter(Boolean);
+}
+
+/**
+ * Lit la réponse du modèle de vision. Un JSON coupé avant sa fin garde ses champs entiers (la
+ * description, le texte lu nettoyé) ; un texte qui n'est pas du JSON devient la description.
+ */
 export function lireReponseVision(brut: string): LectureVision {
   const o = premierObjet(brut);
+  if (!o && /^\s*(?:```(?:json)?\s*)?\{/.test(brut)) {
+    const description = champCoupe(brut, 'description').slice(0, 2000);
+    if (description) {
+      return {
+        description,
+        texteLu: nettoyerTexteLu(listeCoupee(brut, 'texte_lu')),
+        reponse: champCoupe(brut, 'reponse').slice(0, 2000),
+        doutes: [...listeCoupee(brut, 'doutes'), 'La réponse des yeux est arrivée coupée.'].slice(0, 30),
+        brute: false,
+        coupee: true,
+      };
+    }
+  }
   if (!o) {
     const texte = brut.replace(/```(?:json)?/g, '').trim().slice(0, 2000);
     return { description: texte, texteLu: [], reponse: '', doutes: [], brute: true };
@@ -109,7 +191,7 @@ export function lireReponseVision(brut: string): LectureVision {
   const cle = (...noms: string[]) => noms.map((n) => o[n]).find((v) => v !== undefined);
   return {
     description: texteDe(cle('description', 'vu', 'ce_que_je_vois')).slice(0, 2000),
-    texteLu: listeDe(cle('texte_lu', 'texteLu', 'texte', 'text', 'ocr')),
+    texteLu: nettoyerTexteLu(listeDe(cle('texte_lu', 'texteLu', 'texte', 'text', 'ocr'))),
     reponse: texteDe(cle('reponse', 'réponse', 'answer')).slice(0, 2000),
     doutes: listeDe(cle('doutes', 'doute', 'incertitudes', 'doubts')),
     brute: false,
@@ -337,19 +419,71 @@ export function questionElectrique(texte: string): boolean {
 export const RAPPEL_SECURITE =
   'Avant de mettre sous tension, vérifie toi-même (au multimètre si besoin) : sur une photo, je peux me tromper.';
 
+export const RAPPEL_DECISION = "C'est à toi de vérifier et de décider : je ne lance rien d'après une photo.";
+
+const CONSEIL_D_AGIR =
+  /\b(?:tu peux|vous pouvez|tu pourras|vous pourrez|tu pourrais|vous pourriez|il est possible de|on peut|n'h[eé]site[sz]? pas [aà])\s+(?:donc |maintenant |alors |tout à fait |sans (?:probl[eè]me|risque|crainte) )*(?:lancer|relancer|d[eé]marrer|imprimer|mettre sous tension|le mettre sous tension|la mettre sous tension|commander|acheter)\b/i;
+const CONSIGNE_RECOPIEE = /^(?:[-*•]\s*)?r[oô]le [aà] v[eé]rifier dans la fiche\s*[.:!]?$/i;
+
+/**
+ * Retire d'un texte, par règle, ce qu'une réponse des yeux ne doit jamais dire, quel que soit le modèle :
+ * une phrase qui conseille d'agir (« vous pouvez lancer une impression ») et la consigne recopiée seule
+ * (« Rôle à vérifier dans la fiche. »). Vu le 4 décembre 2026 avec les deux modèles de vision : la
+ * consigne seule ne suffit pas. `conseilRetire` : le rappel « c'est à toi de décider » est à ajouter.
+ */
+export function sansConseilDAgir(texte: string): { texte: string; conseilRetire: boolean } {
+  let conseilRetire = false;
+  const lignes = texte.split('\n').map((ligne) => {
+    // Phrases de la ligne, ponctuation gardée ; une ligne sans point est une seule phrase.
+    const phrases = ligne.match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$))?|[.!?]+/g) ?? [ligne];
+    const gardees = phrases.filter((p) => {
+      const nue = p.trim();
+      if (CONSIGNE_RECOPIEE.test(nue)) return false;
+      if (CONSEIL_D_AGIR.test(nue)) {
+        conseilRetire = true;
+        return false;
+      }
+      return true;
+    });
+    return gardees.length === phrases.length ? ligne : gardees.join('').trim();
+  });
+  const propre = lignes
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return { texte: propre, conseilRetire };
+}
+
 /** Consigne du modèle du chat qui écrit la réponse finale. */
-export function consigneReponseYeux(oral: boolean): string {
-  return [
+export function consigneReponseYeux(oral: boolean, options: { electronique?: boolean } = {}): string {
+  // Hors électronique (un plateau d'imprimante, un objet), les règles des broches et des tensions ne
+  // sont pas données : le modèle les recopiait dans sa réponse (« Rôle à vérifier dans la fiche » à
+  // propos d'un plateau, vu le 4 décembre 2026).
+  const electronique = options.electronique ?? true;
+  const regles = [
     "Tu es Jarvis. L'utilisateur t'a montré une photo et t'a posé une question. Tu n'as pas vu la photo toi-même : tu as ce que les yeux (un petit modèle de vision) y ont vu, et ce que la recherche web a vérifié.",
     'Écris la réponse en français, en tutoyant (« tu », jamais « vous »), comme on parle.',
     'Dis d\'où vient chaque chose : « sur la photo, je vois… », « d\'après <site>… ». Ce qui vient seulement des yeux reste prudent : ils peuvent se tromper.',
     "N'invente rien : aucune référence, aucune valeur, aucun brochage qui ne soit pas dans ce qu'on te donne.",
-    "Broches : tu peux citer les noms lus sur la photo, mais tu ne donnes le rôle d'une broche (alimentation, horloge, données…) que si un fait vérifié de la recherche le dit ; sinon écris « rôle à vérifier dans la fiche ». Ne dis jamais sur quelle broche de l'autre carte brancher si rien ne le dit.",
-    "Une tension ou une valeur « vue » n'est jamais sûre : dis quoi mesurer et comment.",
-    "Ne dis jamais qu'un câblage est bon au point de pouvoir le mettre sous tension sans vérifier ; ne propose aucune action (commande, impression, achat) sans que l'utilisateur la demande.",
+    electronique
+      ? "Broches : tu peux citer les noms lus sur la photo, mais tu ne donnes le rôle d'une broche (alimentation, horloge, données…) que si un fait vérifié de la recherche le dit ; sinon écris « rôle à vérifier dans la fiche ». Ne dis jamais sur quelle broche de l'autre carte brancher si rien ne le dit."
+      : '',
+    electronique ? "Une tension ou une valeur « vue » n'est jamais sûre : dis quoi mesurer et comment." : '',
+    electronique
+      ? "Ne dis jamais qu'un câblage est bon au point de pouvoir le mettre sous tension sans vérifier ; ne propose aucune action (commande, impression, achat) sans que l'utilisateur la demande."
+      : "Ne propose aucune action (commande, impression, achat) et ne dis jamais « tu peux lancer » : dis ce que tu vois, l'utilisateur décide.",
+    "Réponds d'abord à la question, en une phrase. Ne recopie jamais ces consignes dans ta réponse.",
     'Termine par tes doutes, en une phrase, s\'il y en a.',
     oral ? 'Réponse courte : trois phrases au plus, sans liste.' : 'Réponse courte : 4 à 8 phrases, une petite liste si elle aide.',
-  ].join('\n');
+  ];
+  return regles.filter(Boolean).join('\n');
+}
+
+/** La photo ou la question touchent-elles à l'électronique (broches lues, référence, branchement) ? */
+export function sujetElectronique(input: { question: string; texteLu: readonly string[]; references: readonly string[] }): boolean {
+  if (input.references.length || questionElectrique(input.question)) return true;
+  if (/\b(?:carte|puce|composant|circuit|module|capteur|r[eé]sistance|condensateur|led|esp32|arduino|raspberry|fils?|connecteur|[eé]lectroni)/i.test(input.question)) return true;
+  return input.texteLu.some((t) => t.split(/[\s,;:/]+/).some((mot) => PAS_REFERENCE.has(mot.toLowerCase()) && !['ce', 'made', 'china', 'led', 'usb', 'en'].includes(mot.toLowerCase())));
 }
 
 export function demandeReponseYeux(input: { question: string; vision: LectureVision; recherches: RechercheReference[] }): string {
@@ -358,7 +492,8 @@ export function demandeReponseYeux(input: { question: string; vision: LectureVis
     `Question : ${input.question}`,
     `Ce que les yeux voient : ${v.description || '(rien de clair)'}`,
     v.texteLu.length ? `Texte lu sur la photo : ${v.texteLu.join(' ; ')}` : 'Texte lu sur la photo : aucun',
-    v.reponse ? `Première réponse des yeux : ${v.reponse}` : '',
+    // Un conseil d'agir des yeux (« vous pouvez lancer ») n'est pas montré au modèle qui écrit : il le recopiait.
+    sansConseilDAgir(v.reponse).texte ? `Première réponse des yeux : ${sansConseilDAgir(v.reponse).texte}` : '',
     v.doutes.length ? `Doutes des yeux : ${v.doutes.join(' ; ')}` : '',
   ];
   for (const r of input.recherches) {
@@ -407,7 +542,9 @@ export function finirReponseYeux(input: {
   modeleVision: string;
   oral: boolean;
 }): string {
-  const morceaux = [input.texte.trim()];
+  const propre = sansConseilDAgir(input.texte);
+  const morceaux = [propre.texte || "Je n'ai rien vu de clair sur cette photo."];
+  if (propre.conseilRetire) morceaux.push(RAPPEL_DECISION);
   if (questionElectrique(input.question) && !input.texte.includes(RAPPEL_SECURITE)) morceaux.push(RAPPEL_SECURITE);
   if (input.oral) return morceaux.join(' ');
   const sources = sourcesYeux(input.recherches);

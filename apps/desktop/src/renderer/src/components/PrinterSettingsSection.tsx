@@ -91,6 +91,37 @@ export function PrinterSettingsSection({
               }}
             />
           </label>
+          <label className="mt-2 flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={yeux?.claude?.enabled === true}
+              onChange={(event) => onYeuxChange({ ...(yeux ?? {}), claude: { ...(yeux?.claude ?? {}), enabled: event.target.checked } })}
+            />
+            Claude pour les photos difficiles (payant, avec ta clé)
+          </label>
+          <p className="text-slate-400">
+            Sans te demander : pour une question de sécurité (soudure, câblage, fil dénudé, mise sous tension), ou quand
+            le petit modèle local dit qu'il ne voit pas, la photo part chez Anthropic et Claude répond (environ un centime
+            la photo). C'est écrit sous la réponse à chaque fois, avec le coût. Jamais depuis une enceinte. Le plafond
+            atteint, tout reste local. La clé est celle de Réglages → Développeur → « Claude en renfort ».
+          </p>
+          {yeux?.claude?.enabled ? (
+            <label className="flex flex-col gap-1">
+              Plafond par mois (€), 2 si tu ne mets rien
+              <input
+                className="w-24 rounded border border-white/10 bg-transparent px-1"
+                inputMode="decimal"
+                value={yeux.claude.capPerMonthEur === undefined ? '' : String(yeux.claude.capPerMonthEur)}
+                placeholder="2"
+                onChange={(event) => {
+                  const texte = event.target.value.trim().replace(',', '.');
+                  const n = Number(texte);
+                  const { capPerMonthEur: _ancien, ...reste } = yeux.claude ?? {};
+                  onYeuxChange({ ...yeux, claude: texte && Number.isFinite(n) && n >= 0 && n <= 100 ? { ...reste, capPerMonthEur: n } : reste });
+                }}
+              />
+            </label>
+          ) : null}
         </>
       ) : null}
     </div>

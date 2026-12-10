@@ -37,7 +37,7 @@ const { PersonalizationStore } = await import('./personalization.js');
 const { KnowledgeStore } = await import('./knowledge.js');
 const { creerYeuxPC } = await import('./yeux/yeuxPC.js');
 const { YeuxStore } = await import('./yeux/store.js');
-const { creerRegarder } = await import('./yeux/regarder.js');
+const { creerRegarder, photoTropGrande } = await import('./yeux/regarder.js');
 let numero = 0;
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array(500).fill(7), 0xff, 0xd9]);
@@ -273,7 +273,7 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
     'It operates from a 2.5V to 5.5V supply.',
   ].join('\n');
 
-  async function fauxOllama(options: { chatEnPanne?: boolean; vision?: string } = {}) {
+  async function fauxOllama(options: { chatEnPanne?: boolean; vision?: string; photoTropGrande?: boolean } = {}) {
     const appels: { chemin: string; corps: Record<string, unknown> }[] = [];
     const server: Server = createServer((req, res) => {
       let data = '';
@@ -287,6 +287,10 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
         const model = corps.model as string;
         const messages = corps.messages as { role: string; content: string }[];
         let content = '';
+        if (model === 'qwen3-vl:4b-instruct' && options.photoTropGrande && ((corps.options as { num_ctx?: number })?.num_ctx ?? 0) <= 4096) {
+          res.statusCode = 400;
+          return res.end(JSON.stringify({ error: 'request (4248 tokens) exceeds the available context size (4096 tokens), try increasing it' }));
+        }
         if (model === 'qwen3-vl:4b-instruct' && options.vision) {
           content = options.vision;
         } else if (model === 'qwen3-vl:4b-instruct') {
@@ -397,5 +401,25 @@ describe('le regard : vision, recherche vérifiée, réponse', () => {
     } finally {
       await o.fermer();
     }
+  });
+
+  it('photo trop grande pour le contexte : un seul nouvel essai avec un contexte double, et c’est dit', async () => {
+    const o = await fauxOllama({ photoTropGrande: true });
+    try {
+      const etapes: string[] = [];
+      const r = await regarderAvec(o.url)({ photo, question: 'c’est quoi ?', oral: false, avancement: (m) => etapes.push(m) });
+      const vision = o.appels.filter((a) => a.corps.model === 'qwen3-vl:4b-instruct');
+      expect(vision.map((a) => (a.corps.options as { num_ctx: number }).num_ctx)).toEqual([4096, 8192]);
+      expect(etapes).toContain('La photo est très grande : je la regarde plus lentement…');
+      expect(r.vision.texteLu).toContain('MAX98357A');
+    } finally {
+      await o.fermer();
+    }
+  });
+
+  it('une autre erreur du modèle de vision n’est pas réessayée, et garde la raison donnée par Ollama', () => {
+    expect(photoTropGrande(new Error('Ollama a répondu HTTP 400 (m) : request (4248 tokens) exceeds the available context size (4096 tokens)'))).toBe(true);
+    expect(photoTropGrande(new Error('Ollama a répondu HTTP 500 (m)'))).toBe(false);
+    expect(photoTropGrande(new Error('Ollama a répondu HTTP 400 (m) : invalid image'))).toBe(false);
   });
 });

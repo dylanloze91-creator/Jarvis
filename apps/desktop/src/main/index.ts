@@ -132,6 +132,7 @@ import { HoloService } from './holo/holoService.js';
 import { SavoirPC } from './savoir/savoirPC.js';
 import { creerYeuxPC } from './yeux/yeuxPC.js';
 import { creerRegarder } from './yeux/regarder.js';
+import { creerClaudeYeux } from './yeux/claudeYeux.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { YeuxStore } from './yeux/store.js';
 import { creerWebcam } from './yeux/webcam.js';
@@ -598,7 +599,12 @@ const yeuxPC = edition().yeux
       webcam: creerWebcam(ouvrirFenetreWebcam),
       telephone: true,
       // Étape 2 : regarder une photo et répondre (modèle de vision, recherche web vérifiée, modèle du chat).
-      regarder: creerRegarder({ getSettings: () => settings, searchRegistry }),
+      regarder: creerRegarder({
+        getSettings: () => settings,
+        searchRegistry,
+        // Claude en renfort pour les photos : coupé tant que `yeux.claude.enabled` n'est pas coché.
+        claude: creerClaudeYeux({ getSettings: () => settings, dossier: () => join(app.getPath('userData'), 'yeux') }),
+      }),
       // Point 4 : une vidéo (images clés tirées par la fenêtre ou l'iPhone), son transcrit par Whisper dans la fenêtre.
       regarderVideo: creerRegarderVideo({
         getSettings: () => settings,

@@ -8,7 +8,8 @@
  *   npm run banc:regarder --workspace @jarvis/desktop
  *
  * La photo est lue en mémoire seulement ; rien n'est écrit, sauf le résultat (texte, durées) sur la
- * console. `JARVIS_REGARDER_MODELE` : modèle du chat (sinon `qwen2.5:7b`).
+ * console. `JARVIS_REGARDER_MODELE` : modèle du chat (sinon `qwen2.5:7b`) ; `JARVIS_VISION_MODELE` : modèle
+ * de vision (sinon celui de Jarvis).
  */
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'vitest';
@@ -25,7 +26,8 @@ describe('regarder (essai réel)', () => {
       const octets = new Uint8Array(readFileSync(chemin));
       const type = octets[0] === 0x89 ? ('image/png' as const) : ('image/jpeg' as const);
       const settings = parseSettings({ provider: 'ollama', model: process.env.JARVIS_REGARDER_MODELE ?? 'qwen2.5:7b' });
-      const regarder = creerRegarder({ getSettings: () => settings, searchRegistry: createWebSearchRegistry() });
+      const modeleVision = process.env.JARVIS_VISION_MODELE;
+      const regarder = creerRegarder({ getSettings: () => settings, searchRegistry: createWebSearchRegistry(), ...(modeleVision ? { modeleVision } : {}) });
       const debut = Date.now();
       const etapes: string[] = [];
       const r = await regarder({

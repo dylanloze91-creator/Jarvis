@@ -481,7 +481,8 @@ export function creerYeuxPC(options: YeuxPCOptions): YeuxPC {
         ...(input.avancement ? { avancement: input.avancement } : {}),
         ...(input.signal ? { signal: input.signal } : {}),
       });
-      return { texte: r.texte, photo: ref };
+      // Claude a regardé : la référence de la photo le porte, pour que ce tour reste hors de l'apprentissage.
+      return { texte: r.texte, photo: r.claude ? { ...ref, parClaude: true } : ref };
     },
   };
 }
