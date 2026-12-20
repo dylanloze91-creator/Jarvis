@@ -32,6 +32,9 @@ import {
   readHelloHeaders,
   isWavContentType,
   readCaptureMs,
+  BARGE_IN_ECHO_MEMORY_MS,
+  SPEAKER_HEADER_BARGE_IN,
+  classifyBargeIn,
   SPEAKER_SCREEN_HEADER,
   speakerScreenHeader,
   speakerScreenSeconds,
@@ -144,6 +147,10 @@ interface SpeakerState {
   image: { chat: SpeakerChat; conversationId: string | null } | null;
   /** Réponse déjà partie : la suite du modèle continue sans être annulée par la phrase d'après. */
   live: { chat: SpeakerChat; conversationId: string | null } | null;
+  /** Phrases envoyées à la carte (pour retirer leur écho d'une phrase dite en coupant la parole). */
+  spoken: Array<{ text: string; at: number }>;
+  /** Flux de son en cours vers la carte (réponse, ou sa suite après « Le détail est sur le PC »). */
+  streams: Set<SpeakerStream>;
 }
 
 /** Lien avec la carte pendant une phrase : rompu (fermé ou trop long) = plus rien ne lui est dû. */
@@ -172,6 +179,8 @@ interface SpeakerStream {
   discard(): void;
   /** Attend la fin de la file et termine la réponse. */
   finish(): Promise<void>;
+  /** Coupure demandée par la carte : plus rien n'est synthétisé ni envoyé, la réponse se termine. */
+  stop(): void;
 }
 
 interface ChatOutcome {
@@ -375,7 +384,17 @@ export class SpeakerServer {
   private stateFor(speaker: Speaker): SpeakerState {
     let state = this.states.get(speaker.id);
     if (!state) {
-      state = { speaker, chat: null, conversationId: null, lastTurnAt: 0, busy: false, image: null, live: null };
+      state = {
+        speaker,
+        chat: null,
+        conversationId: null,
+        lastTurnAt: 0,
+        busy: false,
+        image: null,
+        live: null,
+        spoken: [],
+        streams: new Set(),
+      };
       this.states.set(speaker.id, state);
     }
     return state;
@@ -430,6 +449,13 @@ export class SpeakerServer {
       this.screenOnHeaders(res, speaker.id);
       return this.turn(req, res, speaker);
     }
+    if (path === '/api/speaker/interrupt') {
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const stopped = this.interrupt(speaker);
+      res.writeHead(204, { [SPEAKER_HEADER_CONTINUE]: '0', 'X-Jarvis-Interrupted': stopped ? '1' : '0' });
+      res.end();
+      return;
+    }
     if (path === '/api/speaker/wake') {
       if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
       res.writeHead(204);
@@ -454,6 +480,38 @@ export class SpeakerServer {
       }
       return writeHead(...args);
     }) as ServerResponse['writeHead'];
+  }
+
+  /**
+   * Couper la parole (la carte a entendu « Jarvis » ou « stop » pendant qu'elle parlait) : le son en
+   * cours s'arrête, le modèle et les outils de la réponse sont annulés. Une image en cours sur sa propre
+   * session continue (elle n'est pas « en train de parler »). Vrai si quelque chose a été coupé.
+   */
+  private interrupt(speaker: Speaker): boolean {
+    const state = this.stateFor(speaker);
+    const streams = [...state.streams];
+    for (const stream of streams) stream.stop();
+    state.streams.clear();
+    const talking = streams.length > 0 || state.busy || state.live !== null;
+    state.chat?.cancel();
+    state.live?.chat.cancel();
+    if (state.live) {
+      // La suite détachée est abandonnée : la session revient à l'enceinte pour la phrase d'après.
+      if (state.chat === null) {
+        state.chat = state.live.chat;
+        state.conversationId = state.live.conversationId;
+      }
+      state.live = null;
+    }
+    this.deps.log?.(`[enceinte] ${speaker.name} : parole coupée${talking ? '' : ' (rien en cours)'}`);
+    return talking;
+  }
+
+  /** Phrases dites récemment à cette enceinte, pour reconnaître leur écho. */
+  private recentSpoken(state: SpeakerState): string[] {
+    const since = this.now() - BARGE_IN_ECHO_MEMORY_MS;
+    state.spoken = state.spoken.filter((entry) => entry.at >= since);
+    return state.spoken.map((entry) => entry.text);
   }
 
   private scheduleWarm(): void {
@@ -492,6 +550,12 @@ export class SpeakerServer {
     };
     const body = await readBody(req, SPEAKER_MAX_BODY_BYTES);
     const state = this.stateFor(speaker);
+    const bargeIn = String(req.headers[SPEAKER_HEADER_BARGE_IN] ?? '') === '1';
+    if (bargeIn && state.busy) {
+      // La carte a coupé la parole puis enchaîné : la réponse coupée finit de se refermer (2 s au plus).
+      this.interrupt(speaker);
+      for (let waited = 0; state.busy && waited < 2_000; waited += 50) await new Promise((done) => setTimeout(done, 50));
+    }
     // Une phrase à la fois : la seconde est refusée tout de suite, sans refaire
     // la transcription (le test et la carte comptent sur ce 429 immédiat).
     if (state.busy) {
@@ -521,7 +585,9 @@ export class SpeakerServer {
     const voice = this.deps.voiceSettings();
     const wake = { word: voice.wakeWord, variants: voice.wakeWordVariants };
     const classifiedAt = this.now();
-    const decision = classifySpokenTurn(transcript, followUp ? 'follow-up' : 'command', wake);
+    const decision = bargeIn
+      ? classifyBargeIn(transcript, this.recentSpoken(state), wake)
+      : classifySpokenTurn(transcript, followUp ? 'follow-up' : 'command', wake);
     mark.decisionMs = Math.max(0, this.now() - classifiedAt);
     // Un « stop » n'attend ni la phrase en cours, ni la fin de la transcription suivante.
     if (decision.kind === 'stop') {
@@ -566,6 +632,7 @@ export class SpeakerServer {
       const stream = this.openStream(
         res,
         link,
+        state,
         (first) => ({
           [SPEAKER_HEADER_CONTINUE]: followUpWindowMs(voice) > 0 || isSpotifyDeviceQuestion(first) ? '1' : '0',
           [SPEAKER_HEADER_TRANSCRIPT]: encodeURIComponent(transcript),
@@ -728,10 +795,12 @@ export class SpeakerServer {
   private openStream(
     res: ServerResponse,
     link: TurnLink,
+    state: SpeakerState,
     headersFor: (firstSentence: string) => Record<string, string>,
     onFirstSound: () => void,
     onSynth: (ms: number) => void,
   ): SpeakerStream {
+    let stopped = false;
     const stream: SpeakerStream = {
       started: false,
       queued: 0,
@@ -740,11 +809,18 @@ export class SpeakerServer {
         generation += 1;
         if (!stream.started) stream.queued = 0;
       },
+      stop: () => {
+        stopped = true;
+        generation += 1;
+        state.streams.delete(stream);
+        if (stream.started && !res.writableEnded) res.end();
+      },
       enqueue: (sentence: string) => {
+        if (stopped) return;
         stream.queued += 1;
         const mine = generation;
         chain = chain.then(async () => {
-          if (link.gone || stream.failed || mine !== generation) return;
+          if (link.gone || stream.failed || stopped || mine !== generation) return;
           let wav: Uint8Array;
           const synthStarted = this.now();
           try {
@@ -755,7 +831,8 @@ export class SpeakerServer {
             return;
           }
           onSynth(Math.max(0, this.now() - synthStarted));
-          if (link.gone) return;
+          if (link.gone || stopped || mine !== generation) return;
+          state.spoken.push({ text: sentence, at: this.now() });
           if (!stream.started) {
             stream.started = true;
             res.writeHead(200, { 'Content-Type': 'audio/wav', ...headersFor(sentence) });
@@ -771,11 +848,18 @@ export class SpeakerServer {
       },
       finish: async () => {
         await chain;
+        state.streams.delete(stream);
         if (stream.started && !res.writableEnded) res.end();
+        else if (stopped && !res.headersSent) {
+          // Coupé avant le premier son : rien à jouer, la carte écoute déjà la suite.
+          res.writeHead(204, { [SPEAKER_HEADER_CONTINUE]: '0' });
+          res.end();
+        }
       },
     };
     let chain: Promise<void> = Promise.resolve();
     let generation = 0;
+    state.streams.add(stream);
     return stream;
   }
 
