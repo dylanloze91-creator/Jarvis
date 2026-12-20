@@ -67,19 +67,22 @@ export function normaliserPhrase(texte: string): string {
     .trim();
 }
 
-const TICS = new Set(['euh', 'heu', 'du', 'coup', 'voila', 'genre', 'bah', 'bon', 'ben', 'hein', 'en', 'gros', 'tu', 'vois', 'enfin', 'jarvis']);
+/**
+ * Tics de langage : ils ne disent rien de la demande, ils comptent beaucoup moins que les autres mots.
+ * Les petits mots (« où », « quoi », « est »…) restent : mesuré sur le recueil, les retirer fait
+ * baisser le bon outil parmi les cinq voisins de 72 % à 67 % (ils portent le sens des questions).
+ */
+const MOTS_VIDES = new Set(['euh', 'heu', 'du', 'coup', 'voila', 'genre', 'bah', 'bon', 'ben', 'hein', 'en', 'gros', 'tu', 'vois', 'enfin', 'jarvis', 'jervis', 'jarvi']);
 
 function morceaux(texte: string): Map<string, number> {
-  // Les tics de langage ne disent rien de la demande : ils sont retirés avant de comparer.
-  const mots = normaliserPhrase(texte)
-    .split(' ')
-    .filter((m) => m && !TICS.has(m));
+  const mots = normaliserPhrase(texte).split(' ').filter(Boolean);
   const compte = new Map<string, number>();
   const ajouter = (cle: string, poids: number) => compte.set(cle, (compte.get(cle) ?? 0) + poids);
   for (const mot of mots) {
-    ajouter(`=${mot}`, 2); // le mot entier compte double
+    const vide = MOTS_VIDES.has(mot);
+    if (!vide) ajouter(`=${mot}`, 2); // un mot qui porte du sens compte double, en entier
     const borde = ` ${mot} `;
-    for (let i = 0; i + 3 <= borde.length; i += 1) ajouter(borde.slice(i, i + 3), 1);
+    for (let i = 0; i + 3 <= borde.length; i += 1) ajouter(borde.slice(i, i + 3), vide ? 0.5 : 1);
   }
   return compte;
 }
