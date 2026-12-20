@@ -1,0 +1,103 @@
+{
+  "_lisezmoi": "Dix demandes de pièces dites comme Dylan les dirait. Le vrai modèle (Qwen 4) n'est pas appelé : `appels` est sa réponse SIMULÉE, c'est-à-dire les outils qu'il devrait appeler. Le banc (cao/outils/banc_demandes.py) les exécute pour de vrai ; un essai côté Jarvis vérifie que ces appels respectent bien le format des outils.",
+  "demandes": [
+    {
+      "id": "boite-couvercle",
+      "phrase": "euh fais-moi une boîte, genre 120 par 80 par 40, avec un couvercle qui s'emboîte, je veux pas de vis",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Boîte 120 x 80 x 40", "gabarit": "boite_couvercle", "parametres": { "longueur": 120, "largeur": 80, "hauteur": 40 } } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true }
+    },
+    {
+      "id": "entretoise-m4",
+      "phrase": "il me faudrait une entretoise de 12 de haut pour du M4, du coup diamètre 10 dehors",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Entretoise M4 de 12", "gabarit": "entretoise", "parametres": { "diametre_exterieur": 10, "diametre_interieur": 4.3, "hauteur": 12 } } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true }
+    },
+    {
+      "id": "equerre-trous",
+      "phrase": "fais-moi une équerre de 50 par 50, 25 de large, avec les trous pour visser en 4, et puis voilà",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Équerre 50 x 50", "gabarit": "equerre", "parametres": { "longueur_a": 50, "longueur_b": 50, "largeur": 25, "diametre_trou": 4.3 } } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true }
+    },
+    {
+      "id": "attache-asa",
+      "phrase": "je voudrais une attache mâle femelle en queue d'aronde, comme sur les bacs du rover, mais en ASA ce coup-ci",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Attache queue d'aronde", "gabarit": "attache_male_femelle", "matiere": "ASA", "parametres": { "longueur": 40, "largeur": 16, "hauteur": 25 } } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true, "avertissement": "ASA" }
+    },
+    {
+      "id": "support-camera",
+      "phrase": "un support pour poser la caméra du rover, en gros 60 de large, 45 de profondeur, avec un petit rebord pour pas qu'elle glisse",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Support caméra rover", "gabarit": "support", "parametres": { "largeur": 60, "profondeur": 45, "hauteur": 40, "hauteur_rebord": 5 } } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true }
+    },
+    {
+      "id": "platine-inserts",
+      "phrase": "une platine de 100 par 60 en 8 d'épais, les coins arrondis, avec quatre inserts M3 aux coins",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Platine 100 x 60", "gabarit": "plaque", "parametres": { "longueur": 100, "largeur": 60, "epaisseur": 8, "rayon_conge": 6 },
+          "elements": [
+            { "type": "trou_insert", "face": "dessus", "position": [-42, -22], "parametres": { "filetage": 3 } },
+            { "type": "trou_insert", "face": "dessus", "position": [42, -22], "parametres": { "filetage": 3 } },
+            { "type": "trou_insert", "face": "dessus", "position": [-42, 22], "parametres": { "filetage": 3 } },
+            { "type": "trou_insert", "face": "dessus", "position": [42, 22], "parametres": { "filetage": 3 } }
+          ] } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true }
+    },
+    {
+      "id": "boite-pattes",
+      "phrase": "refais-moi une boîte de 90 par 60 par 35, et rajoute une patte de fixation sur le côté, et la même de l'autre côté du coup",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Boîte à pattes", "gabarit": "boite_couvercle", "parametres": { "longueur": 90, "largeur": 60, "hauteur": 35 } } },
+        { "outil": "cao_ajouter_element", "arguments": { "type": "patte_fixation", "face": "droite", "position": [0, "bas"] } },
+        { "outil": "cao_ajouter_element", "arguments": { "type": "patte_fixation", "face": "gauche", "position": [0, "bas"] } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true, "elements": 2 }
+    },
+    {
+      "id": "bloc-teton",
+      "phrase": "un bloc de 40 par 30 par 20 avec un téton rond sur le côté, genre diamètre 10, qui dépasse de 12",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Bloc à téton", "gabarit": "bloc", "parametres": { "longueur": 40, "largeur": 30, "hauteur": 20 },
+          "elements": [ { "type": "cylindre", "face": "droite", "position": [0, 0], "parametres": { "diametre": 10, "hauteur": 12 } } ] } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true, "corrigee": true, "sans_support": true }
+    },
+    {
+      "id": "boite-parois-fines",
+      "phrase": "une petite boîte de 60 par 40 par 25, sans couvercle, avec des parois de 0,5 pour gagner du poids",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Petite boîte légère", "gabarit": "boite_couvercle", "parametres": { "longueur": 60, "largeur": 40, "hauteur": 25, "epaisseur_paroi": 0.5, "avec_couvercle": 0 } } },
+        { "outil": "cao_finaliser_piece", "arguments": {} }
+      ],
+      "attendu": { "pret": true, "remarque": "ramené" }
+    },
+    {
+      "id": "attache-jeu-refuse",
+      "phrase": "refais l'attache mâle femelle mais avec un jeu de 0,1, faire en sorte que ça serre plus fort",
+      "appels": [
+        { "outil": "cao_creer_piece", "arguments": { "nom": "Attache serrée", "gabarit": "attache_male_femelle", "parametres": { "longueur": 40, "largeur": 16, "hauteur": 25 }, "jeu": 0.1 } }
+      ],
+      "attendu": { "pret": false, "refus": "REFUSÉ" }
+    }
+  ]
+}
