@@ -99,6 +99,8 @@ export interface SpeakerServerDeps {
   rulesOnlyAddressee?: () => boolean;
   /** Le préchauffage au mot « Jarvis » est activé. */
   warmupEnabled?: () => boolean;
+  /** Longue première phrase envoyée dès sa première virgule (`speakerQuickStart`). */
+  quickStart?: () => boolean;
   /** Charge Whisper, les modèles et Piper. Ne doit rien générer. */
   warm?: () => void | Promise<void>;
 }
@@ -624,7 +626,7 @@ export class SpeakerServer {
 
       const imageAtStart = state.image;
       let conversationSeen: string | null = state.conversationId;
-      const streamer = new SentenceStreamer();
+      const streamer = new SentenceStreamer(undefined, this.deps.quickStart?.() === true);
       let earCount = 0;
       let earClosed = false;
       let reflexPhrase: string | null = null;

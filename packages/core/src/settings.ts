@@ -250,6 +250,11 @@ export const settingsSchema = z.object({
   /** Active d'un coup Piper (s'il est prêt), Whisper, préchauffage, règles et modèle éveillé. */
   speakerFastMode: z.boolean().optional(),
   /**
+   * Enceinte : une longue première phrase part dès sa première virgule (le son commence plus tôt).
+   * Absent : la première phrase entière, comme avant.
+   */
+  speakerQuickStart: z.boolean().optional(),
+  /**
    * Plafond de volume (0–100) pour les appareils Spotify de type Speaker
    * quand Jarvis règle le volume. Les ordinateurs ne sont pas plafonnés.
    * Absent des réglages par défaut : 70 en code (`SpotifyBridge`).
@@ -465,6 +470,10 @@ export function speakerWarmupEnabled(settings: { speakerFastMode?: boolean; spea
 
 export function speakerRulesOnly(settings: { speakerFastMode?: boolean; speakerRulesAddressee?: boolean }): boolean {
   return settings.speakerFastMode === true || settings.speakerRulesAddressee === true;
+}
+
+export function speakerQuickStartOn(settings: { speakerQuickStart?: boolean }): boolean {
+  return settings.speakerQuickStart === true;
 }
 
 export function speakerStaysAwake(settings: { speakerFastMode?: boolean; speakerKeepAwake?: boolean }): boolean {

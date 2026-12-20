@@ -257,3 +257,20 @@ describe('réponse en flux (phrase par phrase)', () => {
     expect(decodeWav(bounded).samples.length).toBe(2 * Math.round(0.01 * SPEAKER_SAMPLE_RATE));
   });
 });
+
+describe('SentenceStreamer — début rapide (speakerQuickStart)', () => {
+  it('une longue première phrase part dès la première virgule assez loin du début ; la suite reste par phrases', () => {
+    const quick = new SentenceStreamer(undefined, true);
+    expect(quick.push('Oui, ')).toEqual([]);
+    expect(quick.push('la mémoire vive sert à garder les programmes, ')).toEqual(['Oui, la mémoire vive sert à garder les programmes,']);
+    expect(quick.push('et elle se vide, ')).toEqual([]);
+    expect(quick.push('quand on éteint. Ensuite')).toEqual(['et elle se vide, quand on éteint.']);
+    expect(quick.flush()).toEqual(['Ensuite']);
+  });
+
+  it('éteint (absent) : rien ne change, la phrase attend son point', () => {
+    const normal = new SentenceStreamer();
+    expect(normal.push('Oui, la mémoire vive sert à garder les programmes, ')).toEqual([]);
+    expect(normal.push('et voilà. ')).toEqual(['Oui, la mémoire vive sert à garder les programmes, et voilà.']);
+  });
+});

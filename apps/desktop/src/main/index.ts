@@ -39,6 +39,7 @@ import {
   speakerStaysAwake,
   speakerUsesPiper,
   speakerWarmupEnabled,
+  speakerQuickStartOn,
   speakerWhisperHeld,
   homeInterface,
   parseNetStatus,
@@ -484,6 +485,7 @@ const speakers = new SpeakerService({
   chrono: speakerChrono,
   rulesOnlyAddressee: () => speakerRulesOnly(settings),
   warmupEnabled: () => speakerWarmupEnabled(settings),
+  quickStart: () => speakerQuickStartOn(settings),
   warm: () => {
     void warmSpeakerSide();
   },

@@ -226,6 +226,15 @@ export function SpeakerSettingsSection() {
           disabled={!settings}
           onChange={(on) => setPiece('speakerKeepAwake', on)}
         />
+        <div data-settings-highlight="speaker-quick-start">
+          <Toggle
+            label="Début de réponse plus rapide"
+            hint="Une longue première phrase est dite dès sa première virgule, sans attendre le point."
+            checked={settings?.speakerQuickStart === true}
+            disabled={!settings}
+            onChange={(on) => saveSpeaker({ speakerQuickStart: on })}
+          />
+        </div>
       </Disclosure>
 
       <div>
