@@ -107,7 +107,7 @@ class Session:
         apercu = self._apercu()
         apercu["ms_total"] = ms_dessin + apercu["ms"]
         self._enregistrer()
-        notes = list(remarques or []) + c.remarques + rapide["avertissements"]
+        notes = list(dict.fromkeys(list(remarques or []) + c.remarques + rapide["avertissements"]))  # sans redite
         return {"ok": True, "message": action + (" " + " ".join(notes) if notes else ""), "piece": self._etat(), "apercu": apercu, "remarques": notes}
 
     # ── commandes ───────────────────────────────────────────────────────────────────────────
