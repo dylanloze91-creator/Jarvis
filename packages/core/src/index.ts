@@ -628,4 +628,6 @@ export * from './vault/index.js';
 export * from './privacy/index.js';
 export * from './vitesse/options.js';
 export * from './atelier/index.js';
+export * from './cao/index.js';
+export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';

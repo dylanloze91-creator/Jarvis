@@ -2,6 +2,7 @@ import {
   type ChatAttachment,
   ToolManager,
   type MarketDataProviderRegistry,
+  type PorteCao,
   type SearchProviderRegistry,
   type Settings,
 } from '@jarvis/core';
@@ -37,6 +38,7 @@ import type { GoogleRuntime } from '../google/runtime.js';
 import { createGoogleTools } from './google.js';
 import type { RoverClient } from '../rover/RoverClient.js';
 import { createRoverTools } from './rover.js';
+import { createCaoTools } from './cao.js';
 import type { ImagesService } from '../images/ImagesService.js';
 import { createImagesTools } from './images.js';
 import { createSpeakerScreenTools, type SpeakerScreenPort } from './speakerScreen.js';
@@ -63,6 +65,8 @@ export interface ToolManagerDeps {
   google?: GoogleRuntime;
   /** Robot Jarvis Rover. Ses outils ne sont proposés qu'une fois son adresse réglée, et seulement sur un tour qui parle du robot. */
   rover?: RoverClient;
+  /** Modélisation 3D (FreeCAD). Ses outils `cao_*` ne sont dans le catalogue que si cette porte est donnée. */
+  cao?: PorteCao;
   /** Module images (Forge + SDXL). Ses outils ne sont proposés que si `images.enabled` est vrai. */
   images?: ImagesService;
   /** Module images : ouvre une image produite dans la visionneuse (`shell.openPath`, côté main). */
@@ -131,6 +135,7 @@ function createFullToolManager(deps: ToolManagerDeps): ToolManager {
     ...(deps.google ? createGoogleTools(deps.google) : []),
     // Robot — absents du catalogue tant qu'aucune adresse n'est réglée
     ...(deps.rover ? createRoverTools(deps.rover) : []),
+    ...(deps.cao ? createCaoTools(deps.cao) : []),
     // Images — absents du catalogue tant que le module n'est pas activé
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
@@ -164,6 +169,7 @@ function createModestToolManager(deps: ToolManagerDeps): ToolManager {
     ...spotify,
     ...(deps.google ? createGoogleTools(deps.google) : []),
     ...(deps.rover ? createRoverTools(deps.rover) : []),
+    ...(deps.cao ? createCaoTools(deps.cao) : []),
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
   ]);
