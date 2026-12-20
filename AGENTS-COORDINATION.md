@@ -14,6 +14,7 @@ Statuts possibles : `en cours`, `en pause`, `bloqué`, `terminé`.
 ## Qui travaille sur quoi
 
 | Agent | Branche | Tâche | Fichiers concernés | Début | Statut |
+| Claude Code (nuit du 20 au 21 déc.) | `qwen4-cerveau` | Cerveau Qwen 4 35B-A3B (réglage pour choisir 7B ou Qwen 4), banc de 50+ demandes en français, chrono des enceintes, couper la parole à Jarvis ; rapport `RAPPORT-JARVIS.md` ; pas de fusion, pas de publication, rien de flashé. Carte graphique occupée toute la nuit (l'agent `outils-qwen4` n'utilise pas la carte). | `packages/core/src/agent/orchestra*.ts`, `packages/core/src/settings.ts`, `apps/desktop/src/main/speaker/`, `packages/core/src/speaker/`, `tests/` | 2026-12-21 | en cours |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code (copie `C:/dev/Jarvis-live-5082`) | `claude/live-5082` | Correctif dans la Live 5.0.82 avant publication : une demande de modélisation 3D va toujours à l’atelier (« modélise-moi une tour… » partait à l’équipe Code, « dessine-moi une tour de 5 cm… » chez Imager) ; objet sans modèle = forme connue la plus proche, dite. Règles et essais seulement : **ni Ollama ni carte graphique** (la session Cartes les tient). Installateur refait, non installé, rien de publié. Essai 4 fait après le retour d'Ollama : raté sur la Live installée (le 7B restait chargé après « Quitter »), corrigé (`releaseBeforeQuit`, 4 s au plus) et réussi sur l'installateur refait ; rapport `rapports/2026-12-07-live-5082-a-verifier.md`. | — | 2026-12-07 | terminé |
 | Claude Code (agent Yeux) | `claude/yeux-etape-1` | Yeux, étape 2, point 4 : la vidéo branchée dans la fenêtre (images clés et son tirés par la fenêtre, vidéo jointe dans la zone de saisie) et sur l'iPhone (« Montrer à Jarvis » accepte une vidéo) ; puis le banc du modèle de vision sur les photos d'électronique de l'utilisateur. Jarvis Test seulement, coupé par défaut. Carte graphique : réservation locale (`gpu.json`) pour les essais courts, table pour le banc. | `apps/desktop/src/main/yeux/`, `packages/core/src/yeux/`, `apps/desktop/src/renderer/src/components/yeux/`, `apps/desktop/src/renderer/src/voice/videoYeux.ts`, `Composer.tsx` (vidéo jointe), `main/phone/server.ts` et `page.ts` (route vidéo des yeux), `main/index.ts` (branchement des yeux) | 2026-11-26 | en pause : vidéo branchée et poussée (`31a56fb`), essai en vrai à faire quand Jarvis Test et la carte seront libres ; image trop sombre = « je ne peux pas juger » (`7a1183a`) ; rapport `rapports/2026-11-27-yeux-vers-la-live.md` ; banc de l'examen en attente de la validation de l'utilisateur ; la veille des impressions continue (réservation locale `gpu.json`) |
@@ -94,7 +95,7 @@ Une seule carte (RTX 2060 6 Go) : un seul agent à la fois lance le banc (`npm r
 
 | État | Par qui | Pour quoi | Depuis |
 | --- | --- | --- | --- |
-| libre | — | — | — |
+| occupée | Claude Code (`qwen4-cerveau`) | Qwen 4 : installation, banc des deux cerveaux, chrono des enceintes (toute la nuit du 20 au 21 décembre) | 2026-12-21 00:35 |
 
 Pour réserver : passer l'état à `occupée`, remplir les colonnes, commiter et pousser **avant** de lancer. Pour libérer : remettre `libre` et `—`, commiter et pousser.
 
