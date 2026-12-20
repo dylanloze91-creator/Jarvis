@@ -3,6 +3,7 @@ import { DEFAULT_SYSTEM_PROMPT } from './agent/agent.js';
 import { FIX_ATTEMPTS_MAX, FIX_ATTEMPTS_MIN } from './developer/taskPlan.js';
 import { SPECIALIST_ROLES } from './developer/engine/roles.js';
 import { MODEL_PLACES, ORCHESTRA_TEAMS } from './agent/orchestraTeams.js';
+import { BRAIN_CHOICES } from './agent/brainChoice.js';
 import { PERSONA_STYLES } from './agent/persona.js';
 import { DEFAULT_SITEBLOCK_BASE_URL } from './siteblock/url.js';
 import { defaultCategoryPolicies } from './tools/permissions.js';
@@ -370,6 +371,13 @@ export const settingsSchema = z.object({
       trieurDataDir: z.string().max(500).optional(),
       /** Proposer ✓ / Changer sous la pastille d'équipe (nécessite `trieurDataDir`). */
       teamValidation: z.boolean().optional(),
+      /**
+       * Cerveau choisi (`agent/brainChoice.ts`). Absent ou `actuel` : `brain`, `teams` et `router`
+       * comme avant. `qwen4` : Qwen 4 trie et répond pour toutes les équipes. Pas de défaut Zod.
+       */
+      cerveau: z.enum(BRAIN_CHOICES).optional(),
+      /** Étiquette Ollama de Qwen 4. Absente : `qwen4:35b-a3b`. */
+      qwen4Model: z.string().max(200).optional(),
     })
     .optional(),
   /**

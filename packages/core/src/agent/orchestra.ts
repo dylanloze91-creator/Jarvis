@@ -36,8 +36,10 @@ import {
   type OrchestraConfig,
   type OrchestraTeam,
 } from './orchestraTeams.js';
+import { applyBrainChoice, type BrainChoice } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
+export * from './brainChoice.js';
 
 /* ------------------------------------------------------------------ */
 /* 1. Calcul exact, sans modèle                                        */
@@ -408,8 +410,8 @@ export function orchestraProviderConfig(
     ollama: {
       ...(place === 'processeur' ? { numGpu: 0 } : {}),
       keepAlive: brain ? BRAIN_KEEP_ALIVE : TEAM_KEEP_ALIVE,
-      // Qwen3, 3.5, 3.6 : la « réflexion » ralentit sans rien apporter ici.
-      ...(/^qwen3/i.test(model) ? { think: false } : {}),
+      // Qwen3, 3.5, 3.6, Qwen 4 : la « réflexion » ralentit sans rien apporter ici.
+      ...(/^qwen[34]/i.test(model) ? { think: false } : {}),
       // Décision 5.0.60 : en mode orchestre, un appel d'outil écrit en texte est relu (petits modèles).
       recoverToolCalls: true,
     },
@@ -449,6 +451,8 @@ export interface OrchestraSettingsLike {
   brain: string;
   teams?: OrchestraConfig['teams'];
   router?: { model: string; place: ModelPlace };
+  cerveau?: BrainChoice;
+  qwen4Model?: string;
 }
 
 /** Modèle trieur actif (orchestre allumé, modèle renseigné). */
@@ -456,7 +460,7 @@ export function activeRouter(settings: {
   provider: string;
   orchestra?: OrchestraSettingsLike | undefined;
 }): { model: string; place: ModelPlace } | null {
-  const orchestra = settings.orchestra;
+  const orchestra = applyBrainChoice(settings.orchestra);
   if (!orchestra?.enabled || settings.provider !== 'ollama') return null;
   const model = orchestra.router?.model?.trim();
   if (!model) return null;
@@ -468,7 +472,8 @@ export function activeOrchestra(settings: {
   provider: string;
   orchestra?: OrchestraSettingsLike | undefined;
 }): OrchestraConfig | null {
-  const orchestra = settings.orchestra;
+  // Qwen 4 choisi (`orchestra.cerveau`) : cerveau et équipes = Qwen 4 ; sinon les réglages tels quels.
+  const orchestra = applyBrainChoice(settings.orchestra);
   if (!orchestra?.enabled || settings.provider !== 'ollama' || !orchestra.brain.trim()) return null;
   return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
 }

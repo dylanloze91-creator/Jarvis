@@ -1,5 +1,7 @@
 import {
   ORCHESTRA_TEAMS,
+  QWEN4_DEFAULT_MODEL,
+  qwen4ModelOf,
   SUGGESTED_ORCHESTRA,
   TEAM_SPECS,
   type ModelPlace,
@@ -91,6 +93,29 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
       />
       {current.enabled ? (
         <>
+          <Field
+            label="Quel cerveau ?"
+            hint={`« 7B actuel » : les réglages ci-dessous, comme avant. « Qwen 4 » : un seul grand modèle (${QWEN4_DEFAULT_MODEL}, environ 37 Go, réparti sur les cartes graphiques et la mémoire) trie et répond pour toutes les équipes ; les réglages ci-dessous sont gardés pour le retour au 7B.`}
+          >
+            <Select
+              data-settings-highlight="orchestra-cerveau"
+              value={current.cerveau ?? 'actuel'}
+              onChange={(event) => {
+                const choice = event.target.value;
+                if (choice === 'qwen4') {
+                  onChange({ ...current, cerveau: 'qwen4' });
+                  return;
+                }
+                const { cerveau: _removed, ...rest } = current;
+                onChange(rest as Orchestra);
+              }}
+            >
+              <option value="actuel">7B actuel ({current.brain || SUGGESTED_ORCHESTRA.brain})</option>
+              <option value="qwen4">
+                Qwen 4 ({qwen4ModelOf(current)}){missing(qwen4ModelOf(current)) ? ' (non installé)' : ''}
+              </option>
+            </Select>
+          </Field>
           <Field
             label="Cerveau (choisit l’équipe, garde la carte graphique)"
             hint="Un 7B est conseillé : assez fin pour bien trier, assez léger pour rester chargé. Si un trieur est choisi ci-dessous, c’est lui qui trie ; le cerveau garde la conversation."
