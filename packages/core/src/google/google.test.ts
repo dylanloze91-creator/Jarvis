@@ -157,6 +157,14 @@ describe('intention Google', () => {
     expect(looksLikeGoogleIntent('finance')).toBe(false);
   });
 
+  it('« c’est quoi le programme demain » est l’agenda ; le programme télé ne l’est pas (banc qwen4-cerveau)', () => {
+    expect(looksLikeGoogleIntent('c’est quoi le programme demain')).toBe(true);
+    expect(looksLikeGoogleIntent('C’est quoi mon programme de la journée ?')).toBe(true);
+    expect(looksLikeGoogleIntent('le programme pour samedi')).toBe(true);
+    expect(looksLikeGoogleIntent('c’est quoi le programme télé ce soir')).toBe(false);
+    expect(looksLikeGoogleIntent('désinstalle ce programme')).toBe(false);
+  });
+
   it('ne vole ni la recherche web, ni Chrome, ni la musique, ni les fichiers locaux', () => {
     for (const prompt of [
       'Cherche sur Google le prix du cuivre',
