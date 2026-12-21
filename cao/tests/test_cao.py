@@ -296,6 +296,36 @@ class PorteDEntree(unittest.TestCase):
         self.assertEqual({c for c, _ in OUTILS.values()} - set(Session.commandes()), set())
 
 
+class Matiere(unittest.TestCase):
+    """Décision du 21 décembre 2026 : PETG par défaut ; ASA et PA-CF préviennent que le jeu n'est pas vérifié."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.s = Session(racine=self.tmp.name, tolerances=TOL)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_petg_par_defaut_sans_avertissement(self):
+        r = self.s.appeler({"commande": "creer", "gabarit": "attache_male_femelle"})
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["piece"]["matiere"], "PETG")
+        self.assertNotIn("pas vérifié", r["message"])
+
+    def test_asa_et_pacf_previennent(self):
+        r = self.s.appeler({"commande": "creer", "gabarit": "attache_male_femelle", "matiere": "ASA"})
+        self.assertTrue(r["ok"], r)
+        self.assertIn("pas vérifié en ASA (valeurs recopiées du PETG)", r["message"])
+        self.assertIn("éprouvette", r["message"])
+        r = self.s.appeler({"commande": "changer_matiere", "matiere": "PA-CF"})
+        self.assertIn("pas vérifié en PA-CF", r["message"])
+        r = self.s.appeler({"commande": "changer_matiere", "matiere": "PETG"})
+        self.assertNotIn("pas vérifié", r["message"])
+        v = self.s.appeler({"commande": "changer_matiere", "matiere": "ASA"})
+        v = self.s.appeler({"commande": "verifier"})
+        self.assertIn("pas encore vérifiés en ASA", controle(v["verification"], "emboitements")["detail"])
+
+
 class Boucle(unittest.TestCase):
     def test_piece_mal_posee_tournee_toute_seule(self):
         d = {"gabarit": "bloc", "nom": "Bloc à téton", "elements": [{"type": "cylindre", "face": "droite", "position": [0, 0], "parametres": {"diametre": 10, "hauteur": 12}}]}

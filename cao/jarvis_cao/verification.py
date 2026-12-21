@@ -163,12 +163,14 @@ def verifier(c: Construction, tol: Tolerances | None = None, complet: bool = Tru
     utilise = bool(c.emboitements or c.jeux_demandes)
     controles.append(_controle("emboitements", not ecarts,
                                ("Emboîtement REFUSÉ : " + " ; ".join(ecarts) + ".") if ecarts else
-                               (f"Les emboîtements utilisent les réglages de référence ({m})" + (", jeux mesurés : " + ", ".join(f"{x['mesure_mm']:g} mm" for x in mesures) if mesures else "") + "."
+                               ((f"Les emboîtements utilisent les jeux du PETG, pas encore vérifiés en {m}" if tol.provisoire(m) else f"Les emboîtements utilisent les réglages de référence ({m})") + (", jeux mesurés : " + ", ".join(f"{x['mesure_mm']:g} mm" for x in mesures) if mesures else "") + "."
                                 if utilise else "Aucun emboîtement dans cette pièce."),
                                mesures=mesures, valeurs=[{"ou": e["ou"], "cle": e["cle"], "valeur": e["valeur"]} for e in c.emboitements]))
     avertissements = list(c.remarques)
-    if utilise and tol.provisoire(m):
-        avertissements.append(f"Jeux en {m} : {tol.note_matiere(m)}")
+    if tol.provisoire(m):
+        # Décision de l'utilisateur (21 décembre 2026) : il n'a que du PETG ; toute autre matière est signalée.
+        avertissements.append(f"Attention : le jeu des emboîtements n'est pas vérifié en {m} (valeurs recopiées du PETG)."
+                              + (" Imprime une éprouvette avant de compter sur cet emboîtement." if utilise else ""))
     ok = all(x["ok"] for x in controles if x["bloquant"])
     return {"ok": ok, "matiere": m, "taille_mm": [tx, ty, tz], "controles": controles, "avertissements": avertissements,
             "problemes": [x["detail"] for x in controles if not x["ok"] and x["bloquant"]],
