@@ -1,0 +1,578 @@
+{
+ "tranchage": true,
+ "resultats": [
+  {
+   "id": "boite-couvercle",
+   "phrase": "euh fais-moi une boîte, genre 120 par 80 par 40, avec un couvercle qui s'emboîte, je veux pas de vis",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Boîte 120 x 80 x 40."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Boîte 120 x 80 x 40 » est prête à imprimer (PETG) : 250 × 80 × 40 mm sur le plateau. Impression : environ 3 h 19, 81 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG), jeux mesurés : 0.3 mm."
+    }
+   ],
+   "resume": "« Boîte 120 x 80 x 40 » est prête à imprimer (PETG) : 250 × 80 × 40 mm sur le plateau. Impression : environ 3 h 19, 81 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG), jeux mesurés : 0.3 mm.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 11916,
+    "duree": "3 h 19",
+    "filament_g": 81.48,
+    "filament_mm": 26675.16,
+    "couches": 200.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003754-boite-120-x-80-x-40\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003754-boite-120-x-80-x-40\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003754-boite-120-x-80-x-40\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003754-boite-120-x-80-x-40\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003754-boite-120-x-80-x-40\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    250.0,
+    80.0,
+    40.0
+   ],
+   "duree_s": 2.0,
+   "image": "banc/images\\boite-couvercle.png"
+  },
+  {
+   "id": "entretoise-m4",
+   "phrase": "il me faudrait une entretoise de 12 de haut pour du M4, du coup diamètre 10 dehors",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Entretoise M4 de 12."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Entretoise M4 de 12 » est prête à imprimer (PETG) : 10 × 10 × 12 mm sur le plateau. Impression : environ 9 min, 1 g de filament, sans support."
+    }
+   ],
+   "resume": "« Entretoise M4 de 12 » est prête à imprimer (PETG) : 10 × 10 × 12 mm sur le plateau. Impression : environ 9 min, 1 g de filament, sans support.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 542,
+    "duree": "9 min",
+    "filament_g": 1.04,
+    "filament_mm": 338.93,
+    "couches": 60.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003756-entretoise-m4-de-12\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003756-entretoise-m4-de-12\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003756-entretoise-m4-de-12\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003756-entretoise-m4-de-12\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003756-entretoise-m4-de-12\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    10.0,
+    10.0,
+    12.0
+   ],
+   "duree_s": 1.1,
+   "image": "banc/images\\entretoise-m4.png"
+  },
+  {
+   "id": "equerre-trous",
+   "phrase": "fais-moi une équerre de 50 par 50, 25 de large, avec les trous pour visser en 4, et puis voilà",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Équerre 50 x 50."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Équerre 50 x 50 » est prête à imprimer (PETG) : 50 × 25 × 50 mm sur le plateau. Impression : environ 46 min, 10 g de filament, sans support. Corrigée toute seule en 2 essais : supports coupés (dans la copie du profil) : il ne reste que de petits ponts que l'imprimante sait franchir."
+    }
+   ],
+   "resume": "« Équerre 50 x 50 » est prête à imprimer (PETG) : 50 × 25 × 50 mm sur le plateau. Impression : environ 46 min, 10 g de filament, sans support. Corrigée toute seule en 2 essais : supports coupés (dans la copie du profil) : il ne reste que de petits ponts que l'imprimante sait franchir.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [
+      "surplombs : 13 mm², le trancheur a mis des supports"
+     ],
+     "correction": "supports coupés (dans la copie du profil) : il ne reste que de petits ponts que l'imprimante sait franchir"
+    },
+    {
+     "essai": 2,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 2771,
+    "duree": "46 min",
+    "filament_g": 9.94,
+    "filament_mm": 3255.32,
+    "couches": 250.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 18,
+    "surplomb_mm2": 13.5,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": true
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003758-equerre-50-x-50\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003758-equerre-50-x-50\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003758-equerre-50-x-50\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003758-equerre-50-x-50\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003758-equerre-50-x-50\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    50.0,
+    25.0,
+    50.0
+   ],
+   "duree_s": 2.9,
+   "image": "banc/images\\equerre-trous.png"
+  },
+  {
+   "id": "attache-asa",
+   "phrase": "je voudrais une attache mâle femelle en queue d'aronde, comme sur les bacs du rover, mais en ASA ce coup-ci",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Attache queue d'aronde. Jeux en ASA : PAS ENCORE MESURÉ : mêmes valeurs que le PETG en attendant une éprouvette en ASA."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Attache queue d'aronde » est prête à imprimer (ASA) : 90 × 22 × 25 mm sur le plateau. Impression : environ 44 min, 17 g de filament, sans support. Les emboîtements utilisent les réglages de référence (ASA), jeux mesurés : 0.3 mm. Corrigée toute seule en 2 essais : supports coupés (dans la copie du profil) : il ne reste que de petits ponts que l'imprimante sait franchir. Attention : Jeux en ASA : PAS ENCORE MESURÉ : mêmes valeurs que le PETG en attendant une éprouvette en ASA."
+    }
+   ],
+   "resume": "« Attache queue d'aronde » est prête à imprimer (ASA) : 90 × 22 × 25 mm sur le plateau. Impression : environ 44 min, 17 g de filament, sans support. Les emboîtements utilisent les réglages de référence (ASA), jeux mesurés : 0.3 mm. Corrigée toute seule en 2 essais : supports coupés (dans la copie du profil) : il ne reste que de petits ponts que l'imprimante sait franchir. Attention : Jeux en ASA : PAS ENCORE MESURÉ : mêmes valeurs que le PETG en attendant une éprouvette en ASA.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [
+      "surplombs : 0 mm², le trancheur a mis des supports"
+     ],
+     "correction": "supports coupés (dans la copie du profil) : il ne reste que de petits ponts que l'imprimante sait franchir"
+    },
+    {
+     "essai": 2,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 2648,
+    "duree": "44 min",
+    "filament_g": 17.41,
+    "filament_mm": 5700.13,
+    "couches": 125.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 2,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": true
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003800-attache-queue-d-aronde\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003800-attache-queue-d-aronde\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003800-attache-queue-d-aronde\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003800-attache-queue-d-aronde\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003800-attache-queue-d-aronde\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    90.0,
+    22.0,
+    25.0
+   ],
+   "duree_s": 2.8,
+   "image": "banc/images\\attache-asa.png"
+  },
+  {
+   "id": "support-camera",
+   "phrase": "un support pour poser la caméra du rover, en gros 60 de large, 45 de profondeur, avec un petit rebord pour pas qu'elle glisse",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Support caméra rover."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Support caméra rover » est prête à imprimer (PETG) : 45 × 60 × 45 mm sur le plateau. Impression : environ 55 min, 20 g de filament, sans support."
+    }
+   ],
+   "resume": "« Support caméra rover » est prête à imprimer (PETG) : 45 × 60 × 45 mm sur le plateau. Impression : environ 55 min, 20 g de filament, sans support.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 3313,
+    "duree": "55 min",
+    "filament_g": 19.54,
+    "filament_mm": 6396.06,
+    "couches": 225.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003803-support-camera-rover\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003803-support-camera-rover\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003803-support-camera-rover\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003803-support-camera-rover\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003803-support-camera-rover\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    45.0,
+    60.0,
+    45.0
+   ],
+   "duree_s": 1.2,
+   "image": "banc/images\\support-camera.png"
+  },
+  {
+   "id": "platine-inserts",
+   "phrase": "une platine de 100 par 60 en 8 d'épais, les coins arrondis, avec quatre inserts M3 aux coins",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Platine 100 x 60."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Platine 100 x 60 » est prête à imprimer (PETG) : 100 × 60 × 8 mm sur le plateau. Impression : environ 1 h 03, 22 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG)."
+    }
+   ],
+   "resume": "« Platine 100 x 60 » est prête à imprimer (PETG) : 100 × 60 × 8 mm sur le plateau. Impression : environ 1 h 03, 22 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG).",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 3780,
+    "duree": "1 h 03",
+    "filament_g": 22.19,
+    "filament_mm": 7263.84,
+    "couches": 40.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003804-platine-100-x-60\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003804-platine-100-x-60\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003804-platine-100-x-60\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003804-platine-100-x-60\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003804-platine-100-x-60\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    100.0,
+    60.0,
+    8.0
+   ],
+   "duree_s": 1.4,
+   "image": "banc/images\\platine-inserts.png"
+  },
+  {
+   "id": "boite-pattes",
+   "phrase": "refais-moi une boîte de 90 par 60 par 35, et rajoute une patte de fixation sur le côté, et la même de l'autre côté du coup",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Boîte à pattes."
+    },
+    {
+     "outil": "cao_ajouter_element",
+     "ok": true,
+     "message": "Patte de fixation ajouté(e) sur la face « droite »."
+    },
+    {
+     "outil": "cao_ajouter_element",
+     "ok": true,
+     "message": "Patte de fixation ajouté(e) sur la face « gauche »."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Boîte à pattes » est prête à imprimer (PETG) : 226 × 60 × 35 mm sur le plateau. Impression : environ 2 h 10, 52 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG), jeux mesurés : 0.3 mm."
+    }
+   ],
+   "resume": "« Boîte à pattes » est prête à imprimer (PETG) : 226 × 60 × 35 mm sur le plateau. Impression : environ 2 h 10, 52 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG), jeux mesurés : 0.3 mm.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 7788,
+    "duree": "2 h 10",
+    "filament_g": 51.9,
+    "filament_mm": 16989.88,
+    "couches": 175.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003806-boite-a-pattes\\final-v3\\piece.step",
+    "stl": "banc/pieces\\20261221-003806-boite-a-pattes\\final-v3\\piece.stl",
+    "glb": "banc/pieces\\20261221-003806-boite-a-pattes\\final-v3\\piece.glb",
+    "png": "banc/pieces\\20261221-003806-boite-a-pattes\\final-v3\\piece.png",
+    "gcode": "banc/pieces\\20261221-003806-boite-a-pattes\\final-v3\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    226.0,
+    60.0,
+    35.0
+   ],
+   "duree_s": 2.5,
+   "image": "banc/images\\boite-pattes.png"
+  },
+  {
+   "id": "bloc-teton",
+   "phrase": "un bloc de 40 par 30 par 20 avec un téton rond sur le côté, genre diamètre 10, qui dépasse de 12",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Bloc à téton."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Bloc à téton » est prête à imprimer (PETG) : 20 × 30 × 52 mm sur le plateau. Impression : environ 43 min, 12 g de filament, sans support. Corrigée toute seule en 2 essais : pièce tournée pour s'imprimer avec moins de supports : « bloc » sur le côté droit."
+    }
+   ],
+   "resume": "« Bloc à téton » est prête à imprimer (PETG) : 20 × 30 × 52 mm sur le plateau. Impression : environ 43 min, 12 g de filament, sans support. Corrigée toute seule en 2 essais : pièce tournée pour s'imprimer avec moins de supports : « bloc » sur le côté droit.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [
+      "surplombs : 84 mm², le trancheur a mis des supports"
+     ],
+     "correction": "pièce tournée pour s'imprimer avec moins de supports : « bloc » sur le côté droit"
+    },
+    {
+     "essai": 2,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 2588,
+    "duree": "43 min",
+    "filament_g": 11.67,
+    "filament_mm": 3820.11,
+    "couches": 260.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003808-bloc-a-teton\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003808-bloc-a-teton\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003808-bloc-a-teton\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003808-bloc-a-teton\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003808-bloc-a-teton\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    20.0,
+    30.0,
+    52.0
+   ],
+   "duree_s": 1.8,
+   "image": "banc/images\\bloc-teton.png"
+  },
+  {
+   "id": "boite-parois-fines",
+   "phrase": "une petite boîte de 60 par 40 par 25, sans couvercle, avec des parois de 0,5 pour gagner du poids",
+   "conforme": true,
+   "ecarts": [],
+   "prete": true,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": true,
+     "message": "Pièce créée : Petite boîte légère. Épaisseur des parois ramené à 0.8 mm (limites 0.8 à 10). Épaisseur des parois ramené à 0.8 mm (limites 0.8 à 10)."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "ok": true,
+     "message": "« Petite boîte légère » est prête à imprimer (PETG) : 60 × 40 × 25 mm sur le plateau. Impression : environ 35 min, 10 g de filament, sans support."
+    }
+   ],
+   "resume": "« Petite boîte légère » est prête à imprimer (PETG) : 60 × 40 × 25 mm sur le plateau. Impression : environ 35 min, 10 g de filament, sans support.",
+   "essais": [
+    {
+     "essai": 1,
+     "problemes": [],
+     "correction": null
+    }
+   ],
+   "impression": {
+    "duree_s": 2104,
+    "duree": "35 min",
+    "filament_g": 9.58,
+    "filament_mm": 3135.67,
+    "couches": 125.0,
+    "supports_generes": false,
+    "zones_support": 0,
+    "zones_pont_ou_surplomb": 0,
+    "surplomb_mm2": 0.0,
+    "profil": {
+     "machine": "MyKlipper 0.4 nozzle - Copie",
+     "process": "0.20mm Standard @MyKlipper - Copie",
+     "filament": "Generic PETG @System - Copie"
+    },
+    "supports_coupes": false
+   },
+   "fichiers": {
+    "step": "banc/pieces\\20261221-003810-petite-boite-legere\\final-v1\\piece.step",
+    "stl": "banc/pieces\\20261221-003810-petite-boite-legere\\final-v1\\piece.stl",
+    "glb": "banc/pieces\\20261221-003810-petite-boite-legere\\final-v1\\piece.glb",
+    "png": "banc/pieces\\20261221-003810-petite-boite-legere\\final-v1\\piece.png",
+    "gcode": "banc/pieces\\20261221-003810-petite-boite-legere\\final-v1\\tranche\\plate_1.gcode"
+   },
+   "taille_mm": [
+    60.0,
+    40.0,
+    25.0
+   ],
+   "duree_s": 1.2,
+   "image": "banc/images\\boite-parois-fines.png"
+  },
+  {
+   "id": "attache-jeu-refuse",
+   "phrase": "refais l'attache mâle femelle mais avec un jeu de 0,1, faire en sorte que ça serre plus fort",
+   "conforme": true,
+   "ecarts": [],
+   "prete": false,
+   "reponses": [
+    {
+     "outil": "cao_creer_piece",
+     "ok": false,
+     "message": "Emboîtement REFUSÉ : Attache mâle / femelle : jeu demandé 0.1 mm, la référence PETG est 0.3 mm (bacs du rover V3.7)."
+    }
+   ],
+   "resume": "Emboîtement REFUSÉ : Attache mâle / femelle : jeu demandé 0.1 mm, la référence PETG est 0.3 mm (bacs du rover V3.7).",
+   "essais": null,
+   "impression": null,
+   "fichiers": null,
+   "taille_mm": null,
+   "duree_s": 0.2
+  }
+ ]
+}
