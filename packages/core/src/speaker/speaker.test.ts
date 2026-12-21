@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeWav, encodeWav } from '../speech/wav.js';
+import { speakerNativeWhisperOn, speakerQuickStartOn } from '../settings.js';
 import {
   SPEAKER_MAX_SPEECH_CHARS,
   SentenceStreamer,
@@ -255,5 +256,33 @@ describe('réponse en flux (phrase par phrase)', () => {
     expect(fixed.getUint32(4, true)).toBe(bounded.byteLength - 8);
     expect(fixed.getUint32(40, true)).toBe(2 * (clip.byteLength - 44));
     expect(decodeWav(bounded).samples.length).toBe(2 * Math.round(0.01 * SPEAKER_SAMPLE_RATE));
+  });
+});
+
+describe('SentenceStreamer — début rapide (speakerQuickStart)', () => {
+  it('une longue première phrase part dès la première virgule assez loin du début ; la suite reste par phrases', () => {
+    const quick = new SentenceStreamer(undefined, true);
+    expect(quick.push('Oui, ')).toEqual([]);
+    expect(quick.push('la mémoire vive sert à garder les programmes, ')).toEqual(['Oui, la mémoire vive sert à garder les programmes,']);
+    expect(quick.push('et elle se vide, ')).toEqual([]);
+    expect(quick.push('quand on éteint. Ensuite')).toEqual(['et elle se vide, quand on éteint.']);
+    expect(quick.flush()).toEqual(['Ensuite']);
+  });
+
+  it('Whisper natif des enceintes : allumé par défaut (21 décembre 2026), coupé seulement par false', () => {
+    expect(speakerNativeWhisperOn({})).toBe(true);
+    expect(speakerNativeWhisperOn({ speakerNativeWhisper: false })).toBe(false);
+  });
+
+  it('réglage : allumé par défaut (21 décembre 2026), coupé seulement par false', () => {
+    expect(speakerQuickStartOn({})).toBe(true);
+    expect(speakerQuickStartOn({ speakerQuickStart: true })).toBe(true);
+    expect(speakerQuickStartOn({ speakerQuickStart: false })).toBe(false);
+  });
+
+  it('streamer sans début rapide : rien ne change, la phrase attend son point', () => {
+    const normal = new SentenceStreamer();
+    expect(normal.push('Oui, la mémoire vive sert à garder les programmes, ')).toEqual([]);
+    expect(normal.push('et voilà. ')).toEqual(['Oui, la mémoire vive sert à garder les programmes, et voilà.']);
   });
 });

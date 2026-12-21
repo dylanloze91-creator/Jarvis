@@ -3,6 +3,7 @@ import { DEFAULT_SYSTEM_PROMPT } from './agent/agent.js';
 import { FIX_ATTEMPTS_MAX, FIX_ATTEMPTS_MIN } from './developer/taskPlan.js';
 import { SPECIALIST_ROLES } from './developer/engine/roles.js';
 import { MODEL_PLACES, ORCHESTRA_TEAMS } from './agent/orchestraTeams.js';
+import { BRAIN_CHOICES } from './agent/brainChoice.js';
 import { PERSONA_STYLES } from './agent/persona.js';
 import { DEFAULT_SITEBLOCK_BASE_URL } from './siteblock/url.js';
 import { defaultCategoryPolicies } from './tools/permissions.js';
@@ -249,6 +250,19 @@ export const settingsSchema = z.object({
   /** Active d'un coup Piper (s'il est prêt), Whisper, préchauffage, règles et modèle éveillé. */
   speakerFastMode: z.boolean().optional(),
   /**
+   * Enceinte : une longue première phrase part dès sa première virgule (le son commence plus tôt).
+   * Absent : allumé (décision de l'utilisateur, 21 décembre 2026) ; `false` : la première phrase
+   * entière, comme avant.
+   */
+  speakerQuickStart: z.boolean().optional(),
+  /**
+   * Enceinte : Whisper tourne dans le processus principal (moteur ONNX natif, environ 2 s par
+   * phrase au lieu de 4,7 s dans la fenêtre). Absent : allumé (décision de l'utilisateur,
+   * 21 décembre 2026) ; `false` : la fenêtre transcrit, comme avant. Si le moteur natif manque,
+   * la fenêtre reprend d'elle-même.
+   */
+  speakerNativeWhisper: z.boolean().optional(),
+  /**
    * Plafond de volume (0–100) pour les appareils Spotify de type Speaker
    * quand Jarvis règle le volume. Les ordinateurs ne sont pas plafonnés.
    * Absent des réglages par défaut : 70 en code (`SpotifyBridge`).
@@ -370,6 +384,18 @@ export const settingsSchema = z.object({
       trieurDataDir: z.string().max(500).optional(),
       /** Proposer ✓ / Changer sous la pastille d'équipe (nécessite `trieurDataDir`). */
       teamValidation: z.boolean().optional(),
+      /**
+       * Cerveau choisi (`agent/brainChoice.ts`). Absent ou `actuel` : `brain`, `teams` et `router`
+       * comme avant. `qwen4` : Qwen 4 trie et répond pour toutes les équipes. Pas de défaut Zod.
+       */
+      cerveau: z.enum(BRAIN_CHOICES).optional(),
+      /** Étiquette Ollama de Qwen 4. Absente : `qwen4:35b-a3b`. */
+      qwen4Model: z.string().max(200).optional(),
+      /**
+       * La « tête » (Qwen 4) pour le travail lourd, quand le cerveau est le 7B. Absent : proposée
+       * au cerveau si son modèle est installé (sinon rien ne change) ; `false` : jamais.
+       */
+      tete: z.boolean().optional(),
     })
     .optional(),
   /**
@@ -457,6 +483,16 @@ export function speakerWarmupEnabled(settings: { speakerFastMode?: boolean; spea
 
 export function speakerRulesOnly(settings: { speakerFastMode?: boolean; speakerRulesAddressee?: boolean }): boolean {
   return settings.speakerFastMode === true || settings.speakerRulesAddressee === true;
+}
+
+/** Allumé sauf si l'utilisateur l'a coupé (décision du 21 décembre 2026 : allumé par défaut). */
+export function speakerQuickStartOn(settings: { speakerQuickStart?: boolean }): boolean {
+  return settings.speakerQuickStart !== false;
+}
+
+/** Whisper des enceintes dans le processus principal, sauf si l'utilisateur l'a coupé. */
+export function speakerNativeWhisperOn(settings: { speakerNativeWhisper?: boolean }): boolean {
+  return settings.speakerNativeWhisper !== false;
 }
 
 export function speakerStaysAwake(settings: { speakerFastMode?: boolean; speakerKeepAwake?: boolean }): boolean {

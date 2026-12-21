@@ -14,7 +14,11 @@ export interface SpeakerWhisperDeps {
 }
 
 /** Whisper vaut la peine d'être chargé dès que le pont écoute réellement (interrupteur sur « on » et port ouvert). */
-export function shouldWarmWhisper(status: Pick<SpeakerStatus, 'enabled' | 'running'> | null | undefined): boolean {
+export function shouldWarmWhisper(
+  status: Pick<SpeakerStatus, 'enabled' | 'running' | 'nativeWhisper'> | null | undefined,
+): boolean {
+  // Whisper des enceintes dans le processus principal : la fenêtre ne charge rien pour elles.
+  if (status?.nativeWhisper === true) return false;
   return status?.enabled === true && status.running === true;
 }
 
@@ -39,7 +43,7 @@ export function createSpeakerWhisperBridge(deps: SpeakerWhisperDeps): () => void
   const speaker = window.jarvis.speaker;
   let warming: Promise<unknown> | null = null;
   let warmed = false;
-  const warmIfNeeded = (status: Pick<SpeakerStatus, 'enabled' | 'running'> | null | undefined): void => {
+  const warmIfNeeded = (status: Pick<SpeakerStatus, 'enabled' | 'running' | 'nativeWhisper'> | null | undefined): void => {
     if (warmed || warming || !shouldWarmWhisper(status)) return;
     deps.log?.('[enceinte] chargement de Whisper à l’avance (enceintes activées)');
     warming = deps

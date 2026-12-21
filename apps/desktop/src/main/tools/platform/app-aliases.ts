@@ -15,9 +15,14 @@ export interface AppAlias {
  * absentes retombent sur la résolution générique (recherche dans les
  * dossiers d'installation usuels, ou `which` sur Linux).
  */
+/*
+ * 21 décembre 2026 (banc du cerveau) : les noms tels que Whisper les écrit à l'enceinte (« crôme »,
+ * « discorde », « spot ifaï », « blo de note ») sont ajoutés : le modèle les recopie tels quels dans
+ * `open_application` / `close_application`.
+ */
 export const APP_ALIASES: AppAlias[] = [
   {
-    names: ['chrome', 'google chrome'],
+    names: ['chrome', 'google chrome', 'crome', 'krome', 'google crome'],
     win: 'chrome.exe',
     mac: 'Google Chrome',
     linux: ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'],
@@ -30,7 +35,7 @@ export const APP_ALIASES: AppAlias[] = [
     linux: ['microsoft-edge', 'microsoft-edge-stable'],
   },
   {
-    names: ['bloc-notes', 'bloc notes', 'notepad'],
+    names: ['bloc-notes', 'bloc notes', 'notepad', 'bloc note', 'bloc de notes', 'blo de note', 'blo de notes', 'blocnote'],
     win: 'notepad.exe',
     mac: 'TextEdit',
     linux: ['gedit', 'xed', 'gnome-text-editor', 'kate'],
@@ -56,7 +61,7 @@ export const APP_ALIASES: AppAlias[] = [
   },
   { names: ['outlook', 'microsoft outlook'], win: 'outlook.exe', mac: 'Microsoft Outlook' },
   { names: ['photoshop', 'adobe photoshop'], win: 'Photoshop.exe', mac: 'Adobe Photoshop 2024' },
-  { names: ['spotify'], win: 'Spotify.exe', mac: 'Spotify', linux: ['spotify'] },
+  { names: ['spotify', 'spot ifai', 'spotifai', 'spotifaille', 'spotifie', 'potifie', 'spoti fi'], win: 'Spotify.exe', mac: 'Spotify', linux: ['spotify'] },
   {
     names: ['vscode', 'visual studio code', 'code', 'vs code'],
     win: 'Code.exe',
@@ -74,9 +79,9 @@ export const APP_ALIASES: AppAlias[] = [
     names: ['powershell', 'windows powershell'],
     win: 'powershell.exe',
   },
-  { names: ['discord'], win: 'Discord.exe', mac: 'Discord', linux: ['discord'] },
+  { names: ['discord', 'discorde'], win: 'Discord.exe', mac: 'Discord', linux: ['discord'] },
   { names: ['slack'], win: 'slack.exe', mac: 'Slack', linux: ['slack'] },
-  { names: ['steam'], win: 'steam.exe', mac: 'Steam', linux: ['steam'] },
+  { names: ['steam', 'stime'], win: 'steam.exe', mac: 'Steam', linux: ['steam'] },
   { names: ['vlc'], win: 'vlc.exe', mac: 'VLC', linux: ['vlc'] },
 ];
 
@@ -85,6 +90,8 @@ export function normalizeAppName(name: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
+    .replace(/[.!?]+$/u, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 

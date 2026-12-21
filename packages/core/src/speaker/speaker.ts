@@ -244,14 +244,32 @@ const SOURCES_FOOTER = /\n\s*Sources \(recherche web/u;
  * (`speechTextForSpeaker`), sans le bloc des sources ni les blocs de code, dans la limite de
  * `SPEAKER_MAX_SPEECH_CHARS`. `push` rend les phrases finies ; `flush` ce qui reste.
  */
+/** Début minimal d'un premier morceau coupé à la virgule : assez pour une intonation naturelle. */
+export const QUICK_START_MIN_CHARS = 25;
+
 export class SentenceStreamer {
   private pending = '';
   private spokenChars = 0;
   private closed = false;
 
-  constructor(private readonly limit = SPEAKER_MAX_SPEECH_CHARS) {}
+  private emitted = false;
+
+  /**
+   * `quickStart` : la toute première phrase, si elle s'allonge, part dès une virgule placée après
+   * `QUICK_START_MIN_CHARS` caractères (Piper commence à parler sans attendre le point).
+   */
+  constructor(
+    private readonly limit = SPEAKER_MAX_SPEECH_CHARS,
+    private readonly quickStart = false,
+  ) {}
 
   push(delta: string): string[] {
+    const out = this.pushInner(delta);
+    if (out.length > 0) this.emitted = true;
+    return out;
+  }
+
+  private pushInner(delta: string): string[] {
     if (this.closed) return [];
     this.pending += delta;
     const footer = SOURCES_FOOTER.exec(this.pending);
@@ -264,7 +282,8 @@ export class SentenceStreamer {
     // Un bloc de code ouvert : ce qui le précède est prêt, lui attend sa fin (il sera retiré en entier).
     const fenceOpen = (this.pending.match(/```/g) ?? []).length % 2 === 1;
     const scan = fenceOpen ? this.pending.slice(0, this.pending.lastIndexOf("```")) : this.pending;
-    const boundary = this.lastBoundary(scan);
+    let boundary = this.lastBoundary(scan);
+    if (boundary < 0 && this.quickStart && !this.emitted && !fenceOpen) boundary = this.firstComma(scan);
     if (boundary < 0) return [];
     const ready = this.pending.slice(0, boundary);
     this.pending = this.pending.slice(boundary);
@@ -276,6 +295,16 @@ export class SentenceStreamer {
     this.pending = '';
     this.closed = true;
     return this.take(rest, true);
+  }
+
+  /** Première virgule (ou deux-points, point-virgule) suivie d'un blanc, assez loin du début. */
+  private firstComma(text: string): number {
+    const pattern = /[,;:](?=\s)/gu;
+    for (const match of text.matchAll(pattern)) {
+      const end = match.index + match[0].length;
+      if (speechTextForSpeaker(text.slice(0, end), Number.MAX_SAFE_INTEGER).length >= QUICK_START_MIN_CHARS) return end;
+    }
+    return -1;
   }
 
   /** Dernière fin de phrase suivie d'un blanc (ou d'un retour à la ligne) : tout ce qui précède est prêt. */

@@ -5,6 +5,8 @@
  * combien de temps il reste en mémoire, un nombre négatif le garde).
  */
 
+import { qwen4ModelOf } from '../agent/brainChoice.js';
+
 export const SPEAKER_WAKE_KEEP_ALIVE = '10m';
 /** Négatif : Ollama garde le modèle jusqu'à un déchargement explicite. */
 export const SPEAKER_AWAKE_KEEP_ALIVE = -1;
@@ -28,6 +30,8 @@ export interface SpeakerWarmupSettings {
     brain?: string;
     router?: { model?: string };
     teams?: { conversation?: { model?: string } };
+    cerveau?: 'actuel' | 'qwen4';
+    qwen4Model?: string;
   };
   speakerKeepAwake?: boolean;
   speakerFastMode?: boolean;
@@ -44,7 +48,9 @@ function named(value: string | undefined): string | null {
  */
 export function speakerWarmupRequests(settings: SpeakerWarmupSettings): OllamaLoadRequest[] {
   if (settings.provider !== 'ollama') return [];
-  const orchestra = settings.orchestra;
+  const orchestra = settings.orchestra?.cerveau === 'qwen4'
+    ? { enabled: settings.orchestra.enabled, brain: qwen4ModelOf(settings.orchestra) }
+    : settings.orchestra;
   const orchestraOn = orchestra?.enabled === true;
   const brain = orchestraOn ? named(orchestra?.brain) : null;
   const chat = named(settings.model);

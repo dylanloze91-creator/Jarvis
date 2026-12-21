@@ -33,6 +33,8 @@ const GOOGLE_VOCABULARY = [
   /\bde prevu\b/,
   /\b(?:suis-je|je suis|est-ce que je suis) (?:libre|dispo)/,
   /\bj'ai quoi\b/,
+  // « c'est quoi le programme demain », « mon programme de la journée » (pas « le programme télé »).
+  /\b(?:le|mon) programme (?:de |d'|du |pour )?(?:la journee|la semaine|aujourd'hui|demain|ce matin|ce soir|cet apres-midi|cette semaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\b/,
   /\bqu'est-ce que j'ai (?:aujourd'hui|demain|ce|cette|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/,
   /\bevenements? (?:dans|de|a) (?:mon|l')agenda\b/,
   /\b(?:google )?drive\b/,

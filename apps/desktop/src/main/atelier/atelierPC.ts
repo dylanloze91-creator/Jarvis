@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import {
+  applyBrainChoice,
   assessHtml,
   checkRoverBaseUrl,
   extractReadableText,
@@ -94,7 +95,9 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
     modele: async (systeme, demande, signal) => {
       const settings = getSettings();
       const local = resolveLocalSummaryModel(settings);
-      const model = settings.orchestra?.enabled && settings.orchestra.brain ? settings.orchestra.brain : local.model;
+      // Qwen 4 choisi (`orchestra.cerveau`) : son étiquette ; sinon le cerveau réglé, comme avant.
+      const orchestra = applyBrainChoice(settings.orchestra);
+      const model = orchestra?.enabled && orchestra.brain ? orchestra.brain : local.model;
       const res = await fetch(`${local.baseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
