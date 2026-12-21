@@ -316,7 +316,8 @@ function chercheGoesToWeb(folded: string): boolean {
     return true;
   }
   if (/\b(?:mon|ma|mes|ton|ta|tes|notre|votre)\b/.test(folded)) return false;
-  if (/\b(?:fichiers?|dossiers?|documents?|photos?|pc|ordinateurs?|disques?|e-?mails?|mails?)\b/.test(folded)) return false;
+  // 21 décembre 2026 : Whisper écrit « fichié » (« Cherche le fichié facture EDF. » partait sur Internet).
+  if (/\b(?:fichiers?|fichies?|fichiez|dossiers?|documents?|photos?|pc|ordinateurs?|disques?|e-?mails?|mails?|pdf|cv)\b/.test(folded)) return false;
   return true;
 }
 

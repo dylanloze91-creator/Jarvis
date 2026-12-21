@@ -94,9 +94,13 @@ describe('chef d’orchestre — chemin express', () => {
     expect(express('Wikipédia Nvidia')).toBe('web');
     expect(express('cherche sur Google le prix du cuivre')).toBe('web');
     expect(looksLikeExpressWeb('cherche sur Google')).toBe(true);
-    expect(express('Cherche le fichier devis dans mes documents')).toBeNull();
-    expect(express('cherche mes photos de vacances')).toBeNull();
-    expect(express('cherche le dossier Jarvis sur le PC')).toBeNull();
+    // Jamais Internet ; depuis le 21 décembre 2026, la règle `chercher-fichier` les envoie à l'équipe Fichiers.
+    expect(express('Cherche le fichier devis dans mes documents')).toBe('fichiers');
+    expect(express('cherche mes photos de vacances')).toBe('fichiers');
+    expect(express('cherche le dossier Jarvis sur le PC')).toBe('fichiers');
+    expect(express('Cherche le fichié facture EDF.')).toBe('fichiers');
+    expect(looksLikeExpressWeb('Cherche le fichié facture EDF.')).toBe(false);
+    expect(express('cherche la recette des crêpes')).toBe('web');
     expect(looksLikeExpressWeb('Cherche le fichier devis dans mes documents')).toBe(false);
     expect(looksLikeExpressWeb('cherche mes photos de vacances')).toBe(false);
     expect(looksLikeExpressWeb('cherche le dossier Jarvis sur le PC')).toBe(false);

@@ -291,6 +291,71 @@ export const EXPRESS_RULES: readonly ExpressRule[] = [
       'Ouvre mes favoris Chrome',
     ],
   },
+  {
+    // 21 décembre 2026, banc du cerveau : « Cherche le fichié facture EDF. » (« fichier » mal
+    // transcrit) partait sur Internet, 12 passages sur 12, avec n'importe quel cerveau. Chercher un
+    // fichier, un document ou ses photos sur le PC : équipe Fichiers, sans demander au cerveau.
+    id: 'chercher-fichier',
+    team: 'fichiers',
+    declencheurs: [
+      'cherche le fichier',
+      'cherche le fichié',
+      'cherche les fichiers',
+      'cherche mon fichier',
+      'cherche mes fichiers',
+      'trouve le fichier',
+      'trouve le fichié',
+      'trouve mon fichier',
+      'trouve les fichiers',
+      'retrouve le fichier',
+      'retrouve mon fichier',
+      'cherche le document',
+      'cherche mon document',
+      'trouve le document',
+      'trouve mon document',
+      'cherche mon cv',
+      'trouve mon cv',
+      'cherche mes photos',
+      'cherche les photos',
+      'trouve mes photos',
+      'trouve les photos',
+      'cherche le dossier',
+      'trouve le dossier',
+      'cherche mon dossier',
+      'trouve mon dossier',
+    ],
+    empechements: [
+      // Ailleurs que sur le PC : Internet, Google, les mails.
+      'internet',
+      'web',
+      'en ligne',
+      'google',
+      'drive',
+      'mail',
+      'mails',
+      'gmail',
+      'wikipédia',
+      // Une écriture ou une suppression : le modèle de l'équipe s'en occupe avec ses cartes,
+      // mais seulement si le cerveau l'a choisie.
+      'supprime',
+      'efface',
+      'envoie',
+    ],
+    pour: [
+      'Cherche le fichié facture EDF.',
+      'trouve mon CV',
+      'cherche les photos de vacances',
+      'Trouve le dossier Rover',
+      'cherche mon fichier budget et lis-le moi',
+    ],
+    contre: [
+      'Cherche le fichier facture EDF sur Internet',
+      'trouve le document dans mon Drive',
+      'cherche les photos de la tour Eiffel en ligne',
+      'Cherche le mail avec le fichier de Paul',
+      'supprime le fichier test',
+    ],
+  },
 ];
 
 /** Minuscules, sans accent, ponctuation remplacée par des espaces, apostrophes comprises. */

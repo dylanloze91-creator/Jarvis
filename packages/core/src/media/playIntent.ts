@@ -20,6 +20,24 @@ import {
 const OPEN_SPOTIFY_ONLY =
   /^(?:jarvis[,:]?\s*)?(?:ouvre|ouvrir|lance|lancer|démarre|demarrer)\s+spotify\s*[.!]?\s*$/iu;
 
+/**
+ * 21 décembre 2026 (banc du cerveau, `tests/banc-cerveau`) : « lance Steam » partait à l'équipe
+ * Musique, qui jouait un morceau nommé « Steam », avec n'importe quel cerveau. « Ouvre » ou
+ * « lance » suivi seulement du nom d'une application du PC n'est jamais un morceau. Seule la
+ * phrase entière compte : « mets Paint It Black » reste de la musique.
+ */
+const PC_APPLICATION =
+  String.raw`(?:steam|discord|discorde|obs(?: studio)?|vlc|paint|bloc[- ]?notes?|blo de notes?|notepad|calculatrice|explorateur(?: de fichiers| windows)?|gestionnaire des t[âa]ches|panneau de configuration|param[èe]tres|teams|outlook|epic games(?: launcher)?|battle\.?net|blender|photoshop|gimp|audacity|davinci resolve|cura|prusa ?slicer|bambu studio|whatsapp|telegram|chrome|cr[ôo]me|firefox|edge|word|excel|powerpoint|vs ?code|visual studio code|minecraft)`;
+const OPEN_PC_APPLICATION_ONLY = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:ouvre|ouvrir|ouf|lance|lancer|d[ée]marre|d[ée]marrer)\s+(?:moi\s+)?(?:le\s+|la\s+|l['’]\s*|les\s+|l['’]appli(?:cation)?\s+)?${PC_APPLICATION}\s*[.!]?\s*$`,
+  'iu',
+);
+
+/** Vrai si la phrase ne fait qu'ouvrir une application du PC (« lance Steam »), jamais un morceau. */
+export function isOpenPcApplicationOnly(prompt: string): boolean {
+  return OPEN_PC_APPLICATION_ONLY.test(prompt.trim());
+}
+
 /** Verbes d'écoute, pas « lance Chrome ». */
 const LISTEN_PREFIX =
   /^(?:jarvis[,:]?\s*)?(?:(?:est-ce que tu peux|peux-tu|pourrais-tu|je (?:veux|voudrais|aimerais)|j['’]aimerais)\s+)?(?:écouter|ecouter|écoute|ecoute|jouer|joue)\s+(?:moi\s+)?(?:un peu\s+(?:de\s+)?)?/iu;
@@ -153,6 +171,7 @@ export function isMusicIntent(prompt: string): boolean {
   const trimmed = prompt.trim();
   if (!trimmed) return false;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return false;
+  if (OPEN_PC_APPLICATION_ONLY.test(trimmed)) return false;
   if (isCurrentTrackQuestion(trimmed)) return true;
   if (isSpotifyPausePhrase(trimmed)) return true;
   if (isSpotifyResumePhrase(trimmed)) return true;
@@ -215,6 +234,7 @@ export function extractSpotifyPlayQuery(prompt: string): string | null {
   const trimmed = prompt.trim();
   if (!trimmed) return null;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return null;
+  if (OPEN_PC_APPLICATION_ONLY.test(trimmed)) return null;
   // Une demande d'image (« génère une image de Hinata de Naruto ») n'est jamais un morceau :
   // dite à l'enceinte, elle commençait par une majuscule et « … de Naruto » passait pour « titre de artiste ».
   if (looksLikeImageIntent(trimmed)) return null;
