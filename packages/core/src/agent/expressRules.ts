@@ -220,6 +220,77 @@ export const EXPRESS_RULES: readonly ExpressRule[] = [
       'Ouvre le Bloc-notes',
     ],
   },
+  {
+    // 21 décembre 2026, banc du cerveau (tests/banc-cerveau, branche qwen4-cerveau) : « ouvre le
+    // Bloc-notes » mal transcrit (« Ouf le blo de note ») ou « ouvre Discorde » partaient, selon le
+    // cerveau, aux équipes Mémoire ou Fichiers, qui n'ont pas l'outil pour ouvrir une application
+    // (3 passages sur 3 avec Qwen 4). Le nom d'une application courante suffit : équipe PC.
+    id: 'ouvrir-application',
+    team: 'pc',
+    declencheurs: [
+      'bloc notes',
+      'bloc de notes',
+      'blo de note',
+      'blo de notes',
+      'discord',
+      'discorde',
+      'gestionnaire des tâches',
+      'gestionnaire de tâches',
+      'calculatrice',
+      'paint',
+      'explorateur de fichiers',
+      'panneau de configuration',
+      'chrome',
+      'crôme',
+      'firefox',
+      'steam',
+      'obs',
+      'vlc',
+    ],
+    empechements: [
+      // Une question sur l'application, ou une autre action que l'ouvrir ou la fermer.
+      'c’est quoi',
+      'qu’est ce',
+      'pourquoi',
+      'comment',
+      'installe',
+      'installer',
+      'désinstalle',
+      'désinstaller',
+      'télécharge',
+      'mise à jour',
+      // Une autre équipe : web, mails, fichiers, musique.
+      'internet',
+      'web',
+      'cherche',
+      'recherche',
+      'mail',
+      'fichier',
+      'dossier',
+      'document',
+      'musique',
+      'spotify',
+      'mon',
+      'ma',
+      'mes',
+    ],
+    pour: [
+      'Ouvre le Bloc-notes',
+      'Ouf le blo de note.',
+      'Jarvis, ouvre Discorde.',
+      'Lance la calculatrice',
+      'Ferme Chrome',
+      'Ouvre le gestionnaire des tâches',
+    ],
+    contre: [
+      'C’est quoi Discord ?',
+      'Comment installer Steam ?',
+      'Cherche sur Internet une extension pour Chrome',
+      'Ouvre le fichier notes dans le Bloc-notes',
+      'Mets de la musique sur Spotify',
+      'Ouvre mes favoris Chrome',
+    ],
+  },
 ];
 
 /** Minuscules, sans accent, ponctuation remplacée par des espaces, apostrophes comprises. */

@@ -79,7 +79,9 @@ describe('chef d’orchestre — chemin express', () => {
   });
 
   it('laisse le cerveau décider quand aucune règle ne s’applique', () => {
-    expect(express('Ouvre le Bloc-notes')).toBeNull();
+    // « Ouvre le Bloc-notes » a maintenant sa règle (ouvrir-application, banc du 21 décembre 2026).
+    expect(express('Ouvre le Bloc-notes')).toBe('pc');
+    expect(express('Ouvre Rover')).toBeNull();
     expect(express('Explique-moi la photosynthèse')).toBeNull();
     expect(express('Écris une fonction Python qui trie une liste')).toBeNull();
   });
