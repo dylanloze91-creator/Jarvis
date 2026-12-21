@@ -15,7 +15,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
  * La voix de l'utilisateur est fabriquée par Piper (voix Siwis), celle de Jarvis est UPMC.
  *
  * Lancée seulement à la demande (elle a besoin d'Ollama, de Piper et de Whisper) :
- *   JARVIS_SIMULATION=1 SIM_CERVEAU=7b|qwen4 [SIM_PREMIER_MORCEAU=1] npx vitest run src/main/speaker/simulation.sim.test.ts
+ *   JARVIS_SIMULATION=1 SIM_CERVEAU=7b|qwen4 [SIM_PREMIER_MORCEAU=1] [SIM_TOURS=3] npx vitest run src/main/speaker/simulation.sim.test.ts
  * Résultat : `tests/enceinte-chrono/resultats/<date>-<cerveau>-<variante>.json`.
  */
 const enabled = process.env.JARVIS_SIMULATION === '1';
@@ -206,16 +206,18 @@ describe.skipIf(!enabled)('simulation enceinte (Ollama, Whisper, Piper réels)',
 
     const results: Array<TurnTiming & { chrono: Record<string, unknown> | undefined }> = [];
     try {
-      for (const [index, phrase] of PHRASES.entries()) {
+      const rounds = Math.max(1, Number(process.env.SIM_TOURS ?? '1') || 1);
+      for (const [index, phrase] of Array.from({ length: rounds }, () => PHRASES).flat().entries()) {
         const wav22 = await userVoice.synthesizeWav({ text: phrase, voiceId: 'fr_FR-siwis-medium' });
         const wav16 = core.toSpeakerWav(wav22);
         const before = samples.length;
         // La carte attend 650 ms de silence (SILENCE_AFTER_MS) avant d'envoyer : compté dans le total.
         const timing = await postTurn(server.port!, token, wav16, 650);
         timing.phrase = phrase;
-        results.push({ ...timing, chrono: samples[before] });
+        const { body: _body, ...kept } = timing;
+        results.push({ ...kept, chrono: samples[before] });
         console.log(
-          `[sim ${cerveau} ${variante}] ${index + 1}/${PHRASES.length} ${timing.status} premier son ${timing.premierSonMs} ms, fin ${timing.finMs} ms, « ${timing.transcript.slice(0, 60)} »`,
+          `[sim ${cerveau} ${variante}] ${index + 1}/${PHRASES.length * rounds} ${timing.status} premier son ${timing.premierSonMs} ms, fin ${timing.finMs} ms, « ${timing.transcript.slice(0, 60)} »`,
         );
         // Nouvelle discussion à chaque phrase (le PC oublie après le délai de l'enceinte) : on attend un peu.
         await new Promise((done) => setTimeout(done, 300));
