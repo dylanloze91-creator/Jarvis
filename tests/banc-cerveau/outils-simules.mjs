@@ -117,5 +117,44 @@ export function simulatedTools(core, calls) {
       },
     });
   }
+  // Outil interne du vrai Jarvis (`apps/desktop/src/main/tools/web.ts`) : jamais montré au modèle,
+  // appelé par Jarvis lui-même avant le modèle pour la météo et l'actualité (`detectCurrentInfoIntent`).
+  // Ajouté le 21 décembre 2026 : sans lui, le banc comptait faux les questions de météo.
+  manager.register({
+    name: 'web_search_current',
+    internal: true,
+    description: 'Recherche d’actualité faite par Jarvis avant de répondre (simulée).',
+    risk: 'safe',
+    forceConfirm: false,
+    isDestructive: () => false,
+    jsonSchema: { type: 'object', properties: {} },
+    summarize: () => 'web_search_current',
+    describeCommand: () => undefined,
+    run: async (input) => {
+      calls.push({ name: 'web_search_current', arguments: input ?? {} });
+      const place = String(input?.city ?? input?.homeCoordinates?.label ?? 'Nozay');
+      const data = {
+        searchedAt: new Date().toISOString(),
+        question: String(input?.question ?? ''),
+        query: String(input?.query ?? ''),
+        newsQuery: String(input?.newsQuery ?? ''),
+        sources: [
+          {
+            index: 1,
+            title: `Météo ${place}`,
+            url: 'https://open-meteo.example/',
+            snippet: `${place} : demain pluie l’après-midi, 9 °C, 80 % de risque de pluie. Aujourd’hui : nuageux, 7 °C.`,
+            domain: 'open-meteo.com',
+            providerId: 'open-meteo',
+            providerLabel: 'Open-Meteo',
+            kind: 'weather',
+          },
+        ],
+        attempts: [{ providerId: 'open-meteo', ok: true }],
+        providersUsed: ['open-meteo'],
+      };
+      return { ok: true, content: `[1] Météo ${place} (Open-Meteo) : ${data.sources[0].snippet}`, data };
+    },
+  });
   return manager;
 }

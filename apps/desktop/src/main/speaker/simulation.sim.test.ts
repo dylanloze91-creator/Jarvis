@@ -135,7 +135,7 @@ describe.skipIf(!enabled)('simulation enceinte (Ollama, Whisper, Piper réels)',
       speakerFastMode: true,
       speakerKeepAwake: true,
       speakerWarmup: true,
-      ...(process.env.SIM_PREMIER_MORCEAU === '1' ? { speakerQuickStart: true } : {}),
+      speakerQuickStart: process.env.SIM_PREMIER_MORCEAU === '1',
       voice: { ...(raw.voice as object), ttsVoice: 'fr_FR-upmc-pierre' },
     });
     const getSettings = () => settings;

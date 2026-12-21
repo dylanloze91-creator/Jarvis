@@ -249,6 +249,7 @@ async function runTurn(demande) {
       systemPrompt: system,
       temperature: settings.temperature,
       allowedTools: (name) => core.teamHasTool(team, name),
+      homeLocation: settings.homeLocation ?? null,
     });
   } else {
     // Réponse illisible du cerveau : le chat d'avant (modèle du chat, tout le catalogue).
@@ -258,7 +259,22 @@ async function runTurn(demande) {
     agent = new core.Agent(measuredProvider(chat, stats), tools, {
       systemPrompt: core.withVoiceOriginNotice(core.DEFAULT_SYSTEM_PROMPT, 'voice'),
       temperature: settings.temperature,
+      homeLocation: settings.homeLocation ?? null,
     });
+  }
+  // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture est appelé sans
+  // modèle et son résultat est la réponse, comme `expressToolRun` dans la session.
+  const toolRule = row.how === 'express' ? core.expressToolRule(core.EXPRESS_RULES, text, new Set(TEAMS)) : null;
+  if (toolRule && toolRule.team === team && core.EXPRESS_RULE_TOOLS.includes(toolRule.outil)) {
+    const outcome = await tools.execute({ id: 'express', name: toolRule.outil, arguments: {} }, { requestConfirmation: async () => false });
+    if (outcome.status === 'ok' && outcome.content.trim()) {
+      row.modele = 'sans modèle';
+      row.reply = core.expressToolReply(toolRule, outcome.content);
+      row.calls = calls.map((call) => ({ name: call.name, arguments: call.arguments }));
+      row.premierMotMs = row.totalMs = Date.now() - started;
+      row.note = grade(demande, row);
+      return row;
+    }
   }
   let firstWordAt = null;
   let firstToolAt = null;

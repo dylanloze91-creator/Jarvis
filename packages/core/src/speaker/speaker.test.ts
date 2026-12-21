@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeWav, encodeWav } from '../speech/wav.js';
+import { speakerQuickStartOn } from '../settings.js';
 import {
   SPEAKER_MAX_SPEECH_CHARS,
   SentenceStreamer,
@@ -268,7 +269,13 @@ describe('SentenceStreamer — début rapide (speakerQuickStart)', () => {
     expect(quick.flush()).toEqual(['Ensuite']);
   });
 
-  it('éteint (absent) : rien ne change, la phrase attend son point', () => {
+  it('réglage : allumé par défaut (21 décembre 2026), coupé seulement par false', () => {
+    expect(speakerQuickStartOn({})).toBe(true);
+    expect(speakerQuickStartOn({ speakerQuickStart: true })).toBe(true);
+    expect(speakerQuickStartOn({ speakerQuickStart: false })).toBe(false);
+  });
+
+  it('streamer sans début rapide : rien ne change, la phrase attend son point', () => {
     const normal = new SentenceStreamer();
     expect(normal.push('Oui, la mémoire vive sert à garder les programmes, ')).toEqual([]);
     expect(normal.push('et voilà. ')).toEqual(['Oui, la mémoire vive sert à garder les programmes, et voilà.']);

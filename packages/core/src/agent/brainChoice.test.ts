@@ -30,7 +30,7 @@ describe('choix du cerveau (7B actuel ou Qwen 4)', () => {
     expect(applyBrainChoice(undefined)).toBeUndefined();
     const config = activeOrchestra({ provider: 'ollama', orchestra: current });
     expect(config?.brain).toBe('qwen2.5:7b');
-    expect(teamAssignment(config!, 'musique')).toEqual({ model: 'qwen2.5:3b', place: 'processeur' });
+    expect(teamAssignment(config!, 'musique')).toEqual({ model: 'qwen2.5:7b', place: 'carte' });
     expect(activeRouter({ provider: 'ollama', orchestra: current })?.model).toBe('jarvis-trieur:latest');
   });
 

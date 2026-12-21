@@ -251,7 +251,8 @@ export const settingsSchema = z.object({
   speakerFastMode: z.boolean().optional(),
   /**
    * Enceinte : une longue première phrase part dès sa première virgule (le son commence plus tôt).
-   * Absent : la première phrase entière, comme avant.
+   * Absent : allumé (décision de l'utilisateur, 21 décembre 2026) ; `false` : la première phrase
+   * entière, comme avant.
    */
   speakerQuickStart: z.boolean().optional(),
   /**
@@ -472,8 +473,9 @@ export function speakerRulesOnly(settings: { speakerFastMode?: boolean; speakerR
   return settings.speakerFastMode === true || settings.speakerRulesAddressee === true;
 }
 
+/** Allumé sauf si l'utilisateur l'a coupé (décision du 21 décembre 2026 : allumé par défaut). */
 export function speakerQuickStartOn(settings: { speakerQuickStart?: boolean }): boolean {
-  return settings.speakerQuickStart === true;
+  return settings.speakerQuickStart !== false;
 }
 
 export function speakerStaysAwake(settings: { speakerFastMode?: boolean; speakerKeepAwake?: boolean }): boolean {

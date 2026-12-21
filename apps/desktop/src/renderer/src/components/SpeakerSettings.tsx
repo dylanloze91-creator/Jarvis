@@ -230,7 +230,7 @@ export function SpeakerSettingsSection() {
           <Toggle
             label="Début de réponse plus rapide"
             hint="Une longue première phrase est dite dès sa première virgule, sans attendre le point."
-            checked={settings?.speakerQuickStart === true}
+            checked={settings?.speakerQuickStart !== false}
             disabled={!settings}
             onChange={(on) => saveSpeaker({ speakerQuickStart: on })}
           />
