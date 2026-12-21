@@ -40,6 +40,8 @@ import {
   speakerUsesPiper,
   speakerWarmupEnabled,
   speakerQuickStartOn,
+  outils3dOn,
+  exemplesOn,
   speakerNativeWhisperOn,
   speakerWhisperHeld,
   homeInterface,
@@ -109,6 +111,8 @@ import { GOOGLE_TOKEN_FILE } from './google/runtime.js';
 import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
+import { ServiceCao } from './cao/serviceCao.js';
+import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
 import { registerDeveloperIpc } from './developer/ipc.js';
 import { projectIdFromPlayArgs } from './developer/project/projectPlayArg.js';
@@ -261,8 +265,25 @@ function openPlayProject(projectId: string | null): void {
   void controller.playProject(projectId);
 }
 
+// Outils 3D (moteur FreeCAD sans fenêtre) et mode « exemples » : décisions de l'utilisateur du
+// 21 décembre 2026. Le moteur n'est lancé qu'au premier outil appelé ; coupés dans les réglages
+// (`orchestra.outils3d`, `orchestra.exemples`) ou sans FreeCAD, Jarvis se comporte comme avant.
+const cheminsCao = cheminsOutils3d(app, process.resourcesPath);
+const serviceCao = new ServiceCao({ dossierMoteur: cheminsCao.moteur, fichierTolerances: cheminsCao.tolerances });
+let caoPresent: { vu: number; oui: boolean } | null = null;
+/** FreeCAD et le moteur sont-ils là ? Regardé au plus une fois par minute (lecture de dossiers). */
+function caoDisponible(): boolean {
+  const maintenant = Date.now();
+  if (!caoPresent || maintenant - caoPresent.vu > 60_000) caoPresent = { vu: maintenant, oui: serviceCao.disponible() };
+  return caoPresent.oui;
+}
+const outils3dActifs = (): boolean => outils3dOn(settings.orchestra) && caoDisponible();
+const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
+
 function buildTools() {
   return createToolManager({
+    cao: serviceCao,
+    caoActif: outils3dActifs,
     getSettings: () => settings,
     searchRegistry,
     marketDataRegistry,
@@ -352,6 +373,7 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
 
@@ -377,6 +399,7 @@ const phoneSession = new ChatSession({
   },
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
@@ -485,6 +508,7 @@ const speakers = new SpeakerService({
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
     });
     return {
@@ -1456,6 +1480,7 @@ app.on('will-quit', () => {
   // Un Forge lancé par Jarvis ne survit pas à Jarvis (un Forge lancé par l'utilisateur n'est pas touché).
   void images.shutdown();
   updateManager.stop();
+  serviceCao.arreter();
 });
 
 /** Photos jointes venues de l'interface : 3 au plus, type image, base64 bornée (≈ 20 Mo d'octets). */

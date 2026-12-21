@@ -77,6 +77,20 @@ extraResources:
     to: speaker-net-status.ps1
   - from: scripts/jarvis-qlora-train.py
     to: learning/jarvis-qlora-train.py
+  # 21 décembre 2026 (décision de l'utilisateur) : outils 3D et mode « exemples » dans la Live.
+  # Le moteur de dessin (Python, lancé avec le FreeCAD du PC), ses réglages d'emboîtement et le
+  # recueil de phrases : à côté de app.asar, lus par `src/main/cao/brancher.ts`.
+  - from: ../../cao
+    to: cao
+    filter:
+      - 'jarvis_cao/*.py'
+      - 'catalogue/**/*.png'
+  - from: ../../config/tolerances.json
+    to: config/tolerances.json
+  - from: ../../data/style-dylan
+    to: style-dylan
+    filter:
+      - '*.jsonl'
 afterPack: scripts/after-pack.cjs
 extraMetadata:
   main: out/main/index.js

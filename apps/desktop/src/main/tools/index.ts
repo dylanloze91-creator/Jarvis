@@ -67,6 +67,8 @@ export interface ToolManagerDeps {
   rover?: RoverClient;
   /** Modélisation 3D (FreeCAD). Ses outils `cao_*` ne sont dans le catalogue que si cette porte est donnée. */
   cao?: PorteCao;
+  /** Outils 3D proposés ou non, lu à chaque tour (réglage `orchestra.outils3d`, FreeCAD présent). Absent : toujours. */
+  caoActif?: () => boolean;
   /** Module images (Forge + SDXL). Ses outils ne sont proposés que si `images.enabled` est vrai. */
   images?: ImagesService;
   /** Module images : ouvre une image produite dans la visionneuse (`shell.openPath`, côté main). */
@@ -135,7 +137,7 @@ function createFullToolManager(deps: ToolManagerDeps): ToolManager {
     ...(deps.google ? createGoogleTools(deps.google) : []),
     // Robot — absents du catalogue tant qu'aucune adresse n'est réglée
     ...(deps.rover ? createRoverTools(deps.rover) : []),
-    ...(deps.cao ? createCaoTools(deps.cao) : []),
+    ...(deps.cao ? createCaoTools(deps.cao, deps.caoActif) : []),
     // Images — absents du catalogue tant que le module n'est pas activé
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
@@ -169,7 +171,7 @@ function createModestToolManager(deps: ToolManagerDeps): ToolManager {
     ...spotify,
     ...(deps.google ? createGoogleTools(deps.google) : []),
     ...(deps.rover ? createRoverTools(deps.rover) : []),
-    ...(deps.cao ? createCaoTools(deps.cao) : []),
+    ...(deps.cao ? createCaoTools(deps.cao, deps.caoActif) : []),
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
   ]);

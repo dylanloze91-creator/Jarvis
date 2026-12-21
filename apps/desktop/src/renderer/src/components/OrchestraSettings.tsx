@@ -133,6 +133,36 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
               />
             </div>
           ) : null}
+          <div data-settings-highlight="orchestra-outils3d">
+            <Toggle
+              label="Outils 3D"
+              hint="Qwen 4 dessine lui-même les pièces que l’atelier ne sait pas faire (queue d’aronde, patte de fixation, inserts…), avec FreeCAD, les jeux d’emboîtement du rover et le tranchage. L’atelier garde ses pièces et l’envoi à l’imprimante. Éteint : seulement l’atelier, comme avant."
+              checked={current.outils3d !== false}
+              onChange={(on) => {
+                if (on) {
+                  const { outils3d: _removed, ...rest } = current;
+                  onChange(rest as Orchestra);
+                  return;
+                }
+                onChange({ ...current, outils3d: false });
+              }}
+            />
+          </div>
+          <div data-settings-highlight="orchestra-exemples">
+            <Toggle
+              label="Mode « exemples »"
+              hint="À chaque demande, Jarvis montre à l’équipe qui répond quelques phrases proches, dites à ta façon, avec ce qu’il fallait faire. Éteint : les consignes d’avant."
+              checked={current.exemples !== false}
+              onChange={(on) => {
+                if (on) {
+                  const { exemples: _removed, ...rest } = current;
+                  onChange(rest as Orchestra);
+                  return;
+                }
+                onChange({ ...current, exemples: false });
+              }}
+            />
+          </div>
           <Field
             label="Cerveau (choisit l’équipe, garde la carte graphique)"
             hint="Un 7B est conseillé : assez fin pour bien trier, assez léger pour rester chargé. Si un trieur est choisi ci-dessous, c’est lui qui trie ; le cerveau garde la conversation."
