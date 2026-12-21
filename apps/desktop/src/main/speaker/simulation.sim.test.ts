@@ -15,7 +15,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
  * La voix de l'utilisateur est fabriquée par Piper (voix Siwis), celle de Jarvis est UPMC.
  *
  * Lancée seulement à la demande (elle a besoin d'Ollama, de Piper et de Whisper) :
- *   JARVIS_SIMULATION=1 SIM_CERVEAU=7b|qwen4 [SIM_PREMIER_MORCEAU=1] [SIM_TOURS=3] npx vitest run src/main/speaker/simulation.sim.test.ts
+ *   JARVIS_SIMULATION=1 SIM_CERVEAU=7b|qwen4 [SIM_PREMIER_MORCEAU=1] [SIM_TOURS=3] [SIM_OLLAMA=http://127.0.0.1:11435] npx vitest run src/main/speaker/simulation.sim.test.ts
  * Résultat : `tests/enceinte-chrono/resultats/<date>-<cerveau>-<variante>.json`.
  */
 const enabled = process.env.JARVIS_SIMULATION === '1';
@@ -127,6 +127,7 @@ describe.skipIf(!enabled)('simulation enceinte (Ollama, Whisper, Piper réels)',
     const orchestra = { ...(raw.orchestra ?? core.SUGGESTED_ORCHESTRA), enabled: true, cerveau: cerveau === 'qwen4' ? 'qwen4' : 'actuel' };
     const settings = core.parseSettings({
       provider: 'ollama',
+      ...(process.env.SIM_OLLAMA ? { baseUrl: process.env.SIM_OLLAMA } : {}),
       model: raw.model ?? 'qwen2.5:3b',
       temperature: raw.temperature,
       orchestra,
@@ -196,7 +197,7 @@ describe.skipIf(!enabled)('simulation enceinte (Ollama, Whisper, Piper réels)',
 
     // Préchauffage, comme « Jarvis » entendu par la carte : cerveau, modèle de la conversation.
     for (const load of core.speakerWarmupRequests(settings)) {
-      await fetch('http://127.0.0.1:11434/api/generate', {
+      await fetch(`${process.env.SIM_OLLAMA ?? 'http://127.0.0.1:11434'}/api/generate`, {
         method: 'POST',
         body: JSON.stringify({ ...load, options: core.ollamaLoadOptions(settings, load.model) }),
       });
@@ -215,6 +216,10 @@ describe.skipIf(!enabled)('simulation enceinte (Ollama, Whisper, Piper réels)',
         const timing = await postTurn(server.port!, token, wav16, 650);
         timing.phrase = phrase;
         const { body: _body, ...kept } = timing;
+        // Le chrono est écrit juste après la fin du flux : on lui laisse le temps d'arriver.
+        for (let waited = 0; samples.length <= before && waited < 3_000; waited += 100) {
+          await new Promise((done) => setTimeout(done, 100));
+        }
         results.push({ ...kept, chrono: samples[before] });
         console.log(
           `[sim ${cerveau} ${variante}] ${index + 1}/${PHRASES.length * rounds} ${timing.status} premier son ${timing.premierSonMs} ms, fin ${timing.finMs} ms, « ${timing.transcript.slice(0, 60)} »`,
