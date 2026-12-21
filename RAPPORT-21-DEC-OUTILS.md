@@ -128,3 +128,11 @@ Sur ton « publie », la version **5.0.83** est publiée depuis la branche `outi
 - **Voix Piper** : l'installateur ne se construisait plus parce que la voix française a été remplacée sur Hugging Face sous le même nom. Jarvis télécharge maintenant la version exacte d'avant : même voix qu'aujourd'hui.
 - **Le numéro 5.0.82 est sauté** : il appartient à un autre correctif (atelier, libération des modèles) jamais publié, qui n'est pas dans cette version.
 - **Pour l'avoir** : quitte Jarvis et rouvre-le deux fois (il télécharge la mise à jour, puis l'installe en se fermant).
+
+## Version 5.0.84 préparée (21 décembre, au soir) : la 5.0.82 est dedans
+
+À ta demande, le correctif 5.0.82 est ajouté à la version publiée. **Pas encore publiée** : dis « publie ».
+
+- **Ce que ça ajoute** : Jarvis rend la carte graphique après dix minutes sans usage et à sa fermeture (Qwen 4 compris) ; l'atelier comprend mieux plusieurs phrases ratées en 5.0.81 ; « où est le fichier STL » ouvre le dossier ; une demande de modélisation ne part plus à l'équipe Code ni aux images.
+- **Partage avec Qwen 4** : un objet que l'atelier ne connaît pas mais qui ressemble à une forme simple (« une tour de 5 cm ») reste à l'atelier, qui propose sa forme. S'il n'a rien d'approchant (« un carter pour le moteur »), c'est Qwen 4 qui dessine.
+- **Vérifié** : tous les tests passent (3 127 du cœur, 976 de l'application). L'installateur de la 5.0.84 n'est pas encore construit, et rien n'a été essayé dans la fenêtre.

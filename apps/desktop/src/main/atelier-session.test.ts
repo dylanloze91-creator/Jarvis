@@ -184,6 +184,23 @@ describe('atelier 3D dans la session', () => {
     expect(imagerAppels).toHaveLength(1);
   });
 
+  it('« modélise-moi une tour… » et « dessine-moi une tour de 7 cm… » : l’atelier, jamais Code ni Imager (Live 5.0.82)', async () => {
+    const { modelCalls, say, imagerAppels, events } = setup(true, { atelierReel: true, imagerActif: true });
+    for (const phrase of [
+      'Je souhaite que tu modélises une tour de 5 cm de haut par 6 de large.',
+      'Dessine-moi une tour de 7 cm de haut par 5 de large',
+      'Modélise-moi un vase de 12 cm de haut',
+    ]) {
+      const messages = await say(phrase);
+      expect(messages.at(-1)?.content, phrase).toMatch(/^Je n'ai pas de modèle de (?:tour|vase)/);
+      expect(events.some((e) => e.type === 'route'), phrase).toBe(false);
+    }
+    expect(modelCalls).toEqual([]);
+    expect(imagerAppels).toEqual([]);
+    await say('Dessine-moi un chat');
+    expect(imagerAppels).toHaveLength(1);
+  });
+
   it('pièce à l’écran : câble, écran, Raspberry Pi vont à l’atelier ; le reste suit son chemin', async () => {
     const { modelCalls, say } = setup(true, { atelierReel: true });
     await say('Fais-moi une boîte de 120 par 80 par 40');

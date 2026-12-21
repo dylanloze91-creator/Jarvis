@@ -126,6 +126,7 @@ import { VoiceBridge } from './voice.js';
 import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
+import { ModelIdleRelease, releaseBeforeQuit } from './modelIdleRelease.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
 import { isCopyableText } from './copyText.js';
@@ -346,7 +347,10 @@ function settingsForWindow(): Settings {
 }
 
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
-const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, { live: true });
+const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
+  live: true,
+  ouvrirDossier: (chemin) => void shell.openPath(chemin),
+});
 
 // La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
 const installedModels = createInstalledModels();
@@ -445,7 +449,24 @@ const nativeWhisper = createNativeWhisper({
   log: (line) => console.info(line),
 });
 
+/**
+ * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
+ * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
+ */
+const modelIdle = new ModelIdleRelease({
+  getSettings: () => settings,
+  busy: () =>
+    chatActivity.busy ||
+    (chatMissionHub?.missionBusy() ?? false) ||
+    localLearning.status().running ||
+    (developerIpc?.current()?.workInProgress() ?? false),
+  log: (line) => console.log(`[jarvis] ${line}`),
+});
+chatActivity.onActivity = () => modelIdle.noteUse();
+
 async function warmSpeakerSide(): Promise<void> {
+  // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
+  modelIdle.noteUse();
   const base =
     settings.provider === 'ollama' && settings.baseUrl.trim()
       ? settings.baseUrl.trim()
@@ -665,6 +686,7 @@ if (!app.requestSingleInstanceLock()) {
 
 async function bootstrap(): Promise<void> {
   app.setName('Jarvis');
+  modelIdle.start();
   settingsFileExisted = await settingsFileExists();
   const [loaded] = await Promise.all([
     settingsFileExisted ? readSettings() : Promise.resolve(parseSettings({})),
@@ -1472,8 +1494,18 @@ app.on('window-all-closed', () => {
   // L'assistant vit dans la zone de notification : fermer la fenêtre ne quitte pas.
 });
 
-app.on('will-quit', () => {
+/** La sortie attend une fois la libération des modèles (essai 4 de la 5.0.82 : sans attente, le 7B restait chargé). */
+let modelsReleasedForQuit = false;
+app.on('will-quit', (event) => {
+  if (modelsReleasedForQuit) return;
+  modelsReleasedForQuit = true;
+  event.preventDefault();
   globalShortcut.unregisterAll();
+  // Jarvis fermé : ses modèles ne restent pas chargés derrière lui. La demande est attendue (borné à
+  // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
+  // et la demande de déchargement.
+  modelIdle.stop();
+  void releaseBeforeQuit(() => modelIdle.releaseNow()).finally(() => app.quit());
   void phone.stop();
   void speakers.stop();
   void piper.stop();

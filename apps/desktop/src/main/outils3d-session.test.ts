@@ -194,6 +194,15 @@ describe('outils 3D dans la discussion : l’atelier et la tête se partagent le
     expect(tour.reponse.startsWith(core.ANNONCE_PIECE_3D)).toBe(true);
   });
 
+  it('5.0.82 : un objet sans modèle mais d’une forme proche (« une tour de 5 cm ») reste à l’atelier, qui propose sa forme', async () => {
+    const phrase = 'modélise-moi une tour de 5 cm de haut';
+    const { dire, pourAtelier } = monter();
+    const tour = await dire(phrase);
+    expect(pourAtelier).toEqual([phrase]);
+    expect(tour.reponse).toContain('pas de modèle de tour');
+    expect(tour.reponse).not.toContain(core.ANNONCE_PIECE_3D);
+  });
+
   it('« fais-la plus large de 10 » après une pièce des outils 3D : retour à la tête ; « merci » non', async () => {
     const { dire, commandes } = monter();
     await dire('rajoute-moi une attache mâle en queue d’aronde de 40 de long');
@@ -229,7 +238,7 @@ describe('outils 3D dans la discussion : l’atelier et la tête se partagent le
       const { dire, pourAtelier } = monter(options);
       const tour = await dire(phrase);
       expect(pourAtelier, JSON.stringify(options)).toEqual([phrase]);
-      expect(tour.reponse).toContain('je sais dessiner');
+      expect(tour.reponse).toContain('Je sais faire');
       expect(tour.reponse).not.toContain(core.ANNONCE_PIECE_3D);
     }
   });
