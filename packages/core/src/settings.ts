@@ -256,6 +256,13 @@ export const settingsSchema = z.object({
    */
   speakerQuickStart: z.boolean().optional(),
   /**
+   * Enceinte : Whisper tourne dans le processus principal (moteur ONNX natif, environ 2 s par
+   * phrase au lieu de 4,7 s dans la fenêtre). Absent : allumé (décision de l'utilisateur,
+   * 21 décembre 2026) ; `false` : la fenêtre transcrit, comme avant. Si le moteur natif manque,
+   * la fenêtre reprend d'elle-même.
+   */
+  speakerNativeWhisper: z.boolean().optional(),
+  /**
    * Plafond de volume (0–100) pour les appareils Spotify de type Speaker
    * quand Jarvis règle le volume. Les ordinateurs ne sont pas plafonnés.
    * Absent des réglages par défaut : 70 en code (`SpotifyBridge`).
@@ -481,6 +488,11 @@ export function speakerRulesOnly(settings: { speakerFastMode?: boolean; speakerR
 /** Allumé sauf si l'utilisateur l'a coupé (décision du 21 décembre 2026 : allumé par défaut). */
 export function speakerQuickStartOn(settings: { speakerQuickStart?: boolean }): boolean {
   return settings.speakerQuickStart !== false;
+}
+
+/** Whisper des enceintes dans le processus principal, sauf si l'utilisateur l'a coupé. */
+export function speakerNativeWhisperOn(settings: { speakerNativeWhisper?: boolean }): boolean {
+  return settings.speakerNativeWhisper !== false;
 }
 
 export function speakerStaysAwake(settings: { speakerFastMode?: boolean; speakerKeepAwake?: boolean }): boolean {

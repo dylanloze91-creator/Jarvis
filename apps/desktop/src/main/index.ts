@@ -40,6 +40,7 @@ import {
   speakerUsesPiper,
   speakerWarmupEnabled,
   speakerQuickStartOn,
+  speakerNativeWhisperOn,
   speakerWhisperHeld,
   homeInterface,
   parseNetStatus,
@@ -94,6 +95,9 @@ import { SpeakerService, localHostName } from './speaker/service.js';
 import { SpeakerStore } from './speaker/store.js';
 import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
+import { createNativeWhisper, transcribeNativeFirst, type TransformersLike } from './speaker/nativeWhisper.js';
+import { createRequire } from 'node:module';
+import { availableParallelism } from 'node:os';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
 import { BackupService } from './backup/service.js';
@@ -407,6 +411,17 @@ const phone = new PhoneService({
   },
 });
 
+// 21 décembre 2026 : Whisper des enceintes dans le processus principal (moteur ONNX natif, livré
+// avec l'installateur) : environ 2 s par phrase au lieu de 4,7 s dans la fenêtre. Chargé à la
+// demande (ou au réveil des enceintes) ; s'il manque, la fenêtre transcrit comme avant.
+const nodeRequire = createRequire(import.meta.url);
+const nativeWhisper = createNativeWhisper({
+  modelRoot: join(currentVoiceAssetsRoot(), 'whisper'),
+  loadTransformers: async () => nodeRequire('@huggingface/transformers') as TransformersLike,
+  threads: Math.min(4, Math.max(1, Math.floor(availableParallelism() / 2))),
+  log: (line) => console.info(line),
+});
+
 async function warmSpeakerSide(): Promise<void> {
   const base =
     settings.provider === 'ollama' && settings.baseUrl.trim()
@@ -418,6 +433,11 @@ async function warmSpeakerSide(): Promise<void> {
   }
   if (speakerWarmupEnabled(settings) || speakerUsesPiper(settings)) {
     await piper.warm(settings.voice.ttsVoice || undefined);
+  }
+  if (speakerNativeWhisperOn(settings)) {
+    await nativeWhisper.warm().catch((error: unknown) => {
+      console.info(`[enceinte] Whisper natif non chargé : ${error instanceof Error ? error.message : String(error)}`);
+    });
   }
 }
 
@@ -480,7 +500,12 @@ const speakers = new SpeakerService({
       cancel: () => speakerSession.cancel(),
     };
   },
-  transcribe: (pcm) => transcribeViaRenderer({ webContents: overlay?.browserWindow.webContents ?? null, pcm }),
+  transcribe: transcribeNativeFirst({
+    native: () => (speakerNativeWhisperOn(settings) ? nativeWhisper : null),
+    fallback: (pcm) => transcribeViaRenderer({ webContents: overlay?.browserWindow.webContents ?? null, pcm }),
+    log: (line) => console.info(line),
+  }),
+  nativeWhisper: () => speakerNativeWhisperOn(settings),
   synthesizer: createSpeakerSynthesizer({
     getSettings: () => settings,
     voice,
@@ -635,7 +660,18 @@ async function bootstrap(): Promise<void> {
   // Coupé par défaut : sans « Accès depuis le téléphone », aucun port n'est ouvert.
   void phone.init().catch((error: unknown) => console.error(error));
   // Coupé par défaut aussi : sans « Enceintes », le port 53131 reste fermé.
-  void speakers.init().catch((error: unknown) => console.error(error));
+  void speakers
+    .init()
+    .then(async () => {
+      // Whisper des enceintes chargé à l'avance (comme la fenêtre le faisait), après le démarrage.
+      if (!speakerNativeWhisperOn(settings) || !(await speakers.status()).running) return;
+      setTimeout(() => {
+        void nativeWhisper.warm().catch((error: unknown) => {
+          console.info(`[enceinte] Whisper natif non chargé : ${error instanceof Error ? error.message : String(error)}`);
+        });
+      }, 10_000);
+    })
+    .catch((error: unknown) => console.error(error));
   void speakerChronoFile.readLast().then((samples) => speakerChrono.replace(samples));
   registerVoiceAssetsProtocol();
   voiceCaptureLog.append(
@@ -672,7 +708,7 @@ async function bootstrap(): Promise<void> {
     isJarvisOrigin: (origin) => isAppDocumentUrl(origin, devServer),
   });
   overlay.browserWindow.webContents.on('did-finish-load', () => {
-    if (speakerWhisperHeld(settings)) {
+    if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) {
       overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
     }
   });
@@ -939,7 +975,7 @@ function registerIpc(): void {
       app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
     }
 
-    if (speakerWhisperHeld(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
+    if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
     if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void warmSpeakerSide();
     return { settings: settingsForWindow(), status: session.status() };
   });
@@ -1241,7 +1277,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.speakerSetEnabled, async (_event, enabled: unknown) => {
     const status = await speakers.setEnabled(enabled === true);
     if (status.running) void warmSpeakerSide();
-    if (speakerWhisperHeld(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
+    if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
     return status;
   });
   ipcMain.handle(IpcChannel.speakerChrono, () => speakerChrono.view());

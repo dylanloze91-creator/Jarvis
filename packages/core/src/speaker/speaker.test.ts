@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeWav, encodeWav } from '../speech/wav.js';
-import { speakerQuickStartOn } from '../settings.js';
+import { speakerNativeWhisperOn, speakerQuickStartOn } from '../settings.js';
 import {
   SPEAKER_MAX_SPEECH_CHARS,
   SentenceStreamer,
@@ -267,6 +267,11 @@ describe('SentenceStreamer — début rapide (speakerQuickStart)', () => {
     expect(quick.push('et elle se vide, ')).toEqual([]);
     expect(quick.push('quand on éteint. Ensuite')).toEqual(['et elle se vide, quand on éteint.']);
     expect(quick.flush()).toEqual(['Ensuite']);
+  });
+
+  it('Whisper natif des enceintes : allumé par défaut (21 décembre 2026), coupé seulement par false', () => {
+    expect(speakerNativeWhisperOn({})).toBe(true);
+    expect(speakerNativeWhisperOn({ speakerNativeWhisper: false })).toBe(false);
   });
 
   it('réglage : allumé par défaut (21 décembre 2026), coupé seulement par false', () => {

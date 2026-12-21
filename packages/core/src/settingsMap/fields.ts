@@ -62,6 +62,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   speakerRulesAddressee: { category: 'services', subcategory: 'speakers', highlight: 'speaker-rules' },
   speakerKeepAwake: { category: 'services', subcategory: 'speakers', highlight: 'speaker-awake' },
   speakerQuickStart: { category: 'services', subcategory: 'speakers', highlight: 'speaker-quick-start' },
+  speakerNativeWhisper: { category: 'services', subcategory: 'speakers', highlight: 'speaker-native-whisper' },
   speakerFastMode: { category: 'services', subcategory: 'speakers', highlight: 'speaker-fast' },
   spotifySpeakerMaxVolume: { category: 'services', subcategory: 'spotify', highlight: 'spotifySpeakerMaxVolume' },
   googleClientId: { category: 'services', subcategory: 'google', highlight: 'googleClientId' },
