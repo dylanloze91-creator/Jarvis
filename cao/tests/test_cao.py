@@ -326,6 +326,27 @@ class Matiere(unittest.TestCase):
         self.assertIn("pas encore vérifiés en ASA", controle(v["verification"], "emboitements")["detail"])
 
 
+class ModeDEmploiDeLaTete(unittest.TestCase):
+    """Les noms de dimensions écrits dans les consignes de la tête (Qwen 4) sont ceux du moteur."""
+
+    def test_noms_des_consignes(self):
+        import re
+        chemin = os.path.join(ICI, "..", "..", "packages", "core", "src", "cao", "aiguillage.ts")
+        texte = open(chemin, encoding="utf-8").read()
+        for debut, table in (("'- gabarits : ", GABARITS), ("'- éléments : ", ELEMENTS)):
+            ligne = next(l.strip() for l in texte.splitlines() if l.strip().startswith(debut))
+            blocs = [b.strip() for b in ligne[len(debut):].split(" ; ")]
+            for nom, fiche in table.items():
+                bloc = next((b for b in blocs if re.match(rf"(?:[a-z_]+ et )?{nom}(?: et [a-z_]+)? \(", b)), None)
+                self.assertIsNotNone(bloc, f"« {nom} » manque dans les consignes de la tête")
+                dedans = bloc[bloc.index("(") + 1:]
+                connus = {p.nom for p in fiche.params}
+                for dimension in connus:
+                    self.assertRegex(dedans, rf"\b{dimension}\b", f"{nom} : « {dimension} » oubliée dans les consignes")
+                inventees = set(re.findall(r"\b[a-z]+_[a-z_]+\b", dedans)) - connus
+                self.assertEqual(inventees, set(), f"{nom} : dimension inconnue du moteur")
+
+
 class Boucle(unittest.TestCase):
     def test_piece_mal_posee_tournee_toute_seule(self):
         d = {"gabarit": "bloc", "nom": "Bloc à téton", "elements": [{"type": "cylindre", "face": "droite", "position": [0, 0], "parametres": {"diametre": 10, "hauteur": 12}}]}

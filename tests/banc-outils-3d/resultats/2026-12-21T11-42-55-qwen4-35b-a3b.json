@@ -1,0 +1,1978 @@
+{
+ "modele": "qwen4:35b-a3b",
+ "exemples": false,
+ "bons": 9,
+ "sur": 10,
+ "resultats": [
+  {
+   "id": "boite-couvercle",
+   "phrase": "euh fais-moi une boîte, genre 120 par 80 par 40, avec un couvercle qui s'emboîte, je veux pas de vis",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Boîte 120 x 80 x 40",
+      "gabarit": "boite_couvercle",
+      "parametres": {
+       "longueur": 120,
+       "largeur": 80,
+       "hauteur": 40
+      }
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "boite_rover",
+      "gabarit": "boite_couvercle",
+      "parametres": {
+       "avec_couvercle": 1,
+       "hauteur": 40,
+       "largeur": 80,
+       "longueur": 120
+      }
+     },
+     "ok": true,
+     "message": "Pièce créée : boite_rover."
+    },
+    {
+     "outil": "cao_verifier_piece",
+     "arguments": {},
+     "ok": true,
+     "message": "La pièce est bonne à imprimer."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {},
+     "ok": true,
+     "message": "« boite_rover » est prête à imprimer (PETG) : 250 × 80 × 40 mm sur le plateau. Impression : environ 3 h 19, 81 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG), jeux mesurés : 0.3 mm."
+    }
+   ],
+   "reponse": "Je dessine la boîte 120×80×40 avec couvercle à emboîtement, sans vis.La boîte est dessinée. Je vérifie qu'elle est imprimable avant de finaliser.La boîte est prête à être finalisée pour l'impression.C'est fait. Voici le résumé :\n\n1. **Dimensions** : La boîte mesure 120 × 80 × 40 mm (hors couvercle).\n2. **Temps d'impression** : Environ 3 heures et 19 minutes.\n3. **Quantité de matière** : 81 grammes de filament PETG.\n4. **Supports** : Aucun support nécessaire.\n5. **Emboîtement** : Le jeu est de 0.3 mm (réglage standard pour le PETG).\n\nLes fichiers pour l'impression sont disponibles ici :\n`C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123840-boite-rover\\final-v1\\`",
+   "erreur": "",
+   "secondes": 40.9,
+   "piece": {
+    "nom": "boite_rover",
+    "gabarit": "boite_couvercle",
+    "libelle": "Boîte avec couvercle emboîtable",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123840-boite-rover",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 120,
+      "min": 12,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Longueur"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 80,
+      "min": 12,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 40,
+      "min": 5,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Hauteur"
+     },
+     {
+      "nom": "epaisseur_paroi",
+      "valeur": 2,
+      "min": 0.8,
+      "max": 10,
+      "unite": "mm",
+      "libelle": "Épaisseur des parois"
+     },
+     {
+      "nom": "epaisseur_fond",
+      "valeur": 2,
+      "min": 0.6,
+      "max": 10,
+      "unite": "mm",
+      "libelle": "Épaisseur du fond"
+     },
+     {
+      "nom": "rayon_conge",
+      "valeur": 3,
+      "min": 0,
+      "max": 40,
+      "unite": "mm",
+      "libelle": "Rayon des congés (coins arrondis)"
+     },
+     {
+      "nom": "avec_couvercle",
+      "valeur": 1,
+      "min": 0,
+      "max": 1,
+      "unite": "oui/non",
+      "libelle": "Avec couvercle"
+     },
+     {
+      "nom": "epaisseur_couvercle",
+      "valeur": 2,
+      "min": 0.8,
+      "max": 10,
+      "unite": "mm",
+      "libelle": "Épaisseur du couvercle"
+     },
+     {
+      "nom": "hauteur_levre",
+      "valeur": 4,
+      "min": 2,
+      "max": 20,
+      "unite": "mm",
+      "libelle": "Hauteur de la lèvre du couvercle"
+     }
+    ],
+    "elements": [],
+    "corps": [
+     "boite",
+     "couvercle"
+    ],
+    "taille_plateau_mm": [
+     250,
+     80,
+     40
+    ],
+    "taille_piece_mm": [
+     120,
+     80,
+     40
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 120,
+      "min_mm": 12,
+      "max_mm": 300
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 80,
+      "min_mm": 12,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 40,
+      "min_mm": 5,
+      "max_mm": 300
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "entretoise-m4",
+   "phrase": "il me faudrait une entretoise de 12 de haut pour du M4, du coup diamètre 10 dehors",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Entretoise M4 de 12",
+      "gabarit": "entretoise",
+      "parametres": {
+       "diametre_exterieur": 10,
+       "diametre_interieur": 4.3,
+       "hauteur": 12
+      }
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Entretoise M4",
+      "gabarit": "entretoise",
+      "matiere": "PETG",
+      "parametres": {
+       "diametre_exterieur": 10,
+       "hauteur": 12
+      }
+     },
+     "ok": true,
+     "message": "Pièce créée : Entretoise M4."
+    }
+   ],
+   "reponse": "C'est fait. J'ai créé l'entretoise en PETG.\n\nVoici les caractéristiques de la pièce :\n*   **Nom :** Entretoise M4\n*   **Dimensions :** 10 mm de diamètre extérieur, 12 mm de hauteur.\n*   **Trou central :** 4.3 mm (standard pour un pas de vis M4).\n\nSouhaitez-vous que je génère les fichiers pour l'imprimante 3D ?",
+   "erreur": "",
+   "secondes": 25,
+   "piece": {
+    "nom": "Entretoise M4",
+    "gabarit": "entretoise",
+    "libelle": "Entretoise",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123921-entretoise-m4",
+    "dimensions": [
+     {
+      "nom": "diametre_exterieur",
+      "valeur": 10,
+      "min": 3,
+      "max": 200,
+      "unite": "mm",
+      "libelle": "Diamètre extérieur"
+     },
+     {
+      "nom": "diametre_interieur",
+      "valeur": 4.3,
+      "min": 0,
+      "max": 190,
+      "unite": "mm",
+      "libelle": "Diamètre intérieur (0 = pleine)"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 12,
+      "min": 1,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Hauteur"
+     }
+    ],
+    "elements": [],
+    "corps": [
+     "entretoise"
+    ],
+    "taille_plateau_mm": [
+     10,
+     9.997,
+     12
+    ],
+    "taille_piece_mm": [
+     10,
+     9.997,
+     12
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "diametre_exterieur",
+      "taille_mm": 10,
+      "min_mm": 3,
+      "max_mm": 200
+     },
+     {
+      "axe": "y",
+      "dimension": "diametre_exterieur",
+      "taille_mm": 9.997,
+      "min_mm": 2.997,
+      "max_mm": 199.997
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 12,
+      "min_mm": 1,
+      "max_mm": 300
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "equerre-trous",
+   "phrase": "fais-moi une équerre de 50 par 50, 25 de large, avec les trous pour visser en 4, et puis voilà",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Équerre 50 x 50",
+      "gabarit": "equerre",
+      "parametres": {
+       "longueur_a": 50,
+       "longueur_b": 50,
+       "largeur": 25,
+       "diametre_trou": 4.3
+      }
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "gabarit": "equerre",
+      "matiere": "PETG",
+      "parametres": {
+       "avec_nervure": 0,
+       "diametre_trou": 4.5,
+       "epaisseur": 4,
+       "largeur": 25,
+       "longueur_a": 50,
+       "longueur_b": 50
+      }
+     },
+     "ok": true,
+     "message": "Pièce créée : Équerre."
+    }
+   ],
+   "reponse": "C'est fait. L'équerre mesure 50 × 50 mm avec une largeur de 25 mm et une épaisseur de 4 mm. Les trous pour vis M4 (diamètre 4.5 mm) sont déjà prévus.\n\nTu veux que je la finalise pour l'impression ?",
+   "erreur": "",
+   "secondes": 15.6,
+   "piece": {
+    "nom": "Équerre",
+    "gabarit": "equerre",
+    "libelle": "Équerre",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123939-equerre",
+    "dimensions": [
+     {
+      "nom": "longueur_a",
+      "valeur": 50,
+      "min": 8,
+      "max": 280,
+      "unite": "mm",
+      "libelle": "Longueur de l'aile à plat"
+     },
+     {
+      "nom": "longueur_b",
+      "valeur": 50,
+      "min": 8,
+      "max": 280,
+      "unite": "mm",
+      "libelle": "Longueur de l'aile debout"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 25,
+      "min": 6,
+      "max": 280,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "epaisseur",
+      "valeur": 4,
+      "min": 1.2,
+      "max": 12,
+      "unite": "mm",
+      "libelle": "Épaisseur"
+     },
+     {
+      "nom": "avec_nervure",
+      "valeur": 0,
+      "min": 0,
+      "max": 1,
+      "unite": "oui/non",
+      "libelle": "Avec nervure de renfort"
+     },
+     {
+      "nom": "diametre_trou",
+      "valeur": 4.5,
+      "min": 0,
+      "max": 12,
+      "unite": "mm",
+      "libelle": "Diamètre des trous (0 = sans)"
+     }
+    ],
+    "elements": [],
+    "corps": [
+     "equerre"
+    ],
+    "taille_plateau_mm": [
+     50,
+     25,
+     50
+    ],
+    "taille_piece_mm": [
+     50,
+     25,
+     50
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur_a",
+      "taille_mm": 50,
+      "min_mm": 8,
+      "max_mm": 280
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 25,
+      "min_mm": 6,
+      "max_mm": 280
+     },
+     {
+      "axe": "z",
+      "dimension": "longueur_b",
+      "taille_mm": 50,
+      "min_mm": 8,
+      "max_mm": 280
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "attache-asa",
+   "phrase": "je voudrais une attache mâle femelle en queue d'aronde, comme sur les bacs du rover, mais en ASA ce coup-ci",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Attache queue d'aronde",
+      "gabarit": "attache_male_femelle",
+      "matiere": "ASA",
+      "parametres": {
+       "longueur": 40,
+       "largeur": 16,
+       "hauteur": 25
+      }
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Attache rover ASA",
+      "gabarit": "attache_male_femelle",
+      "matiere": "ASA"
+     },
+     "ok": true,
+     "message": "Pièce créée : Attache rover ASA. Attention : le jeu des emboîtements n'est pas vérifié en ASA (valeurs recopiées du PETG). Imprime une éprouvette avant de compter sur cet emboîtement."
+    },
+    {
+     "outil": "cao_verifier_piece",
+     "arguments": {},
+     "ok": true,
+     "message": "La pièce est bonne à imprimer."
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {},
+     "ok": true,
+     "message": "« Attache rover ASA » est prête à imprimer (ASA) : 70 × 20 × 20 mm sur le plateau. Impression : environ 28 min, 10 g de filament, sans support. Les emboîtements utilisent les jeux du PETG, pas encore vérifiés en ASA, jeux mesurés : 0.3 mm. Corrigée toute seule en 2 essais : supports coupés (dans la "
+    }
+   ],
+   "reponse": "Je crée l'attache avec les dimensions standards du rover, en ASA.L'attache est créée en ASA. Je vérifie qu'elle est prête pour l'impression.L'attache est prête. Je prépare les fichiers pour l'impression.L'attache en ASA est prête pour l'impression.\n\n**Résumé :**\n- Dimensions : 70 × 20 × 20 mm\n- Durée d'impression : ~28 minutes\n- Consommation : 10 g de filament ASA\n- Supports : aucun nécessaire\n- Jeu d'emboîtement : 0.3 mm (valeurs PETG, non vérifiées en ASA)\n\n**Fichiers générés :**\n- STL : `piece.stl`\n- G-code pour Ender 3 S1 Plus : `plate_1.gcode`\n- STEP, GLB, PNG disponibles dans le même dossier\n\n**Attention :** les jeux d'emboîtement sont ceux du PETG, pas encore validés en ASA. Je te conseille d'imprimer une éprouvette avant d'utiliser cette attache sur le rover.",
+   "erreur": "",
+   "secondes": 30.3,
+   "piece": {
+    "nom": "Attache rover ASA",
+    "gabarit": "attache_male_femelle",
+    "libelle": "Attache mâle / femelle",
+    "matiere": "ASA",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123949-attache-rover-asa",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 30,
+      "min": 24,
+      "max": 280,
+      "unite": "mm",
+      "libelle": "Longueur de chaque pièce"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 14,
+      "min": 11,
+      "max": 120,
+      "unite": "mm",
+      "libelle": "Largeur de chaque pièce"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 20,
+      "min": 6,
+      "max": 280,
+      "unite": "mm",
+      "libelle": "Hauteur (longueur de glissement)"
+     }
+    ],
+    "elements": [],
+    "corps": [
+     "attache_male",
+     "attache_femelle"
+    ],
+    "taille_plateau_mm": [
+     70,
+     20,
+     20
+    ],
+    "taille_piece_mm": [
+     30,
+     20,
+     20
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 30,
+      "min_mm": 24,
+      "max_mm": 280
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 20,
+      "min_mm": 17,
+      "max_mm": 126
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 20,
+      "min_mm": 6,
+      "max_mm": 280
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "support-camera",
+   "phrase": "un support pour poser la caméra du rover, en gros 60 de large, 45 de profondeur, avec un petit rebord pour pas qu'elle glisse",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Support caméra rover",
+      "gabarit": "support",
+      "parametres": {
+       "largeur": 60,
+       "profondeur": 45,
+       "hauteur": 40,
+       "hauteur_rebord": 5
+      }
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "support_camera_rover",
+      "gabarit": "support",
+      "matiere": "PETG",
+      "parametres": {
+       "epaisseur": 3,
+       "hauteur": 5,
+       "hauteur_rebord": 8,
+       "largeur": 60,
+       "profondeur": 45
+      }
+     },
+     "ok": true,
+     "message": "Pièce créée : support_camera_rover. Hauteur de la plaque murale ramené à 8 mm (limites 8 à 250)."
+    }
+   ],
+   "reponse": "Je vais créer ce support avec un rebord anti-glisse.Parfait, le support est créé :\n\n**Dimensions :**\n- Largeur : 60 mm\n- Profondeur : 45 mm  \n- Hauteur : 8 mm (épaisseur de la plaque de base)\n- Rebord : 8 mm de haut\n- Épaisseur : 3 mm\n\nLe rebord tout autour empêchera la caméra de glisser. La pièce est prête à être finalisée pour l'impression.\n\nTu veux que je finalise la pièce pour l'impression ?",
+   "erreur": "",
+   "secondes": 28.2,
+   "piece": {
+    "nom": "support_camera_rover",
+    "gabarit": "support",
+    "libelle": "Support",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124033-support-camera-rover",
+    "dimensions": [
+     {
+      "nom": "largeur",
+      "valeur": 60,
+      "min": 10,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "profondeur",
+      "valeur": 45,
+      "min": 8,
+      "max": 250,
+      "unite": "mm",
+      "libelle": "Profondeur de la tablette"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 8,
+      "min": 8,
+      "max": 250,
+      "unite": "mm",
+      "libelle": "Hauteur de la plaque murale"
+     },
+     {
+      "nom": "epaisseur",
+      "valeur": 3,
+      "min": 1.2,
+      "max": 12,
+      "unite": "mm",
+      "libelle": "Épaisseur"
+     },
+     {
+      "nom": "hauteur_rebord",
+      "valeur": 8,
+      "min": 0,
+      "max": 40,
+      "unite": "mm",
+      "libelle": "Hauteur du rebord (0 = sans)"
+     },
+     {
+      "nom": "diametre_trou",
+      "valeur": 0,
+      "min": 0,
+      "max": 12,
+      "unite": "mm",
+      "libelle": "Diamètre des trous de fixation (0 = sans)"
+     }
+    ],
+    "elements": [],
+    "corps": [
+     "support"
+    ],
+    "taille_plateau_mm": [
+     16,
+     60,
+     45
+    ],
+    "taille_piece_mm": [
+     16,
+     60,
+     45
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "hauteur",
+      "taille_mm": 16,
+      "min_mm": 16,
+      "max_mm": 258
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 60,
+      "min_mm": 10,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "profondeur",
+      "taille_mm": 45,
+      "min_mm": 8,
+      "max_mm": 250
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "platine-inserts",
+   "phrase": "une platine de 100 par 60 en 8 d'épais, les coins arrondis, avec quatre inserts M3 aux coins",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Platine 100 x 60",
+      "gabarit": "plaque",
+      "parametres": {
+       "longueur": 100,
+       "largeur": 60,
+       "epaisseur": 8,
+       "rayon_conge": 6
+      },
+      "elements": [
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         -42,
+         -22
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       },
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         42,
+         -22
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       },
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         -42,
+         22
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       },
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         42,
+         22
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       }
+      ]
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "platine_100x60",
+      "gabarit": "plaque",
+      "matiere": "PETG",
+      "parametres": {
+       "epaisseur": 8,
+       "largeur": 60,
+       "longueur": 100,
+       "rayon_conge": 5
+      },
+      "elements": [
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         "gauche",
+         "bas"
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       },
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         "droite",
+         "bas"
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       },
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         "gauche",
+         "haut"
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       },
+       {
+        "type": "trou_insert",
+        "face": "dessus",
+        "position": [
+         "droite",
+         "haut"
+        ],
+        "parametres": {
+         "filetage": 3
+        }
+       }
+      ]
+     },
+     "ok": true,
+     "message": "Pièce créée : platine_100x60."
+    }
+   ],
+   "reponse": "C'est fait. J'ai créé la platine de 100 × 60 × 8 mm avec des coins arrondis (rayon de 5 mm) et quatre inserts M3 aux coins.\n\nQue veux-tu faire maintenant ?\n- Lancer l'impression ?\n- Ajouter des éléments (trous, nervures, clips...) ?\n- Modifier les dimensions ?",
+   "erreur": "",
+   "secondes": 35.4,
+   "piece": {
+    "nom": "platine_100x60",
+    "gabarit": "plaque",
+    "libelle": "Plaque",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124104-platine-100x60",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 100,
+      "min": 5,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Longueur"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 60,
+      "min": 5,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "epaisseur",
+      "valeur": 8,
+      "min": 0.8,
+      "max": 50,
+      "unite": "mm",
+      "libelle": "Épaisseur"
+     },
+     {
+      "nom": "rayon_conge",
+      "valeur": 5,
+      "min": 0,
+      "max": 60,
+      "unite": "mm",
+      "libelle": "Rayon des congés"
+     }
+    ],
+    "elements": [
+     {
+      "id": "trou_insert_1",
+      "type": "trou_insert",
+      "libelle": "Logement d'insert à chaud",
+      "face": "dessus",
+      "position": [
+       "gauche",
+       "bas"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "filetage",
+        "valeur": 3,
+        "min": 3,
+        "max": 4,
+        "unite": "M",
+        "libelle": "Filetage (3 = M3, 4 = M4)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        -48,
+        -28,
+        8
+       ]
+      }
+     },
+     {
+      "id": "trou_insert_2",
+      "type": "trou_insert",
+      "libelle": "Logement d'insert à chaud",
+      "face": "dessus",
+      "position": [
+       "droite",
+       "bas"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "filetage",
+        "valeur": 3,
+        "min": 3,
+        "max": 4,
+        "unite": "M",
+        "libelle": "Filetage (3 = M3, 4 = M4)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        48,
+        -28,
+        8
+       ]
+      }
+     },
+     {
+      "id": "trou_insert_3",
+      "type": "trou_insert",
+      "libelle": "Logement d'insert à chaud",
+      "face": "dessus",
+      "position": [
+       "gauche",
+       "haut"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "filetage",
+        "valeur": 3,
+        "min": 3,
+        "max": 4,
+        "unite": "M",
+        "libelle": "Filetage (3 = M3, 4 = M4)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        -48,
+        28,
+        8
+       ]
+      }
+     },
+     {
+      "id": "trou_insert_4",
+      "type": "trou_insert",
+      "libelle": "Logement d'insert à chaud",
+      "face": "dessus",
+      "position": [
+       "droite",
+       "haut"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "filetage",
+        "valeur": 3,
+        "min": 3,
+        "max": 4,
+        "unite": "M",
+        "libelle": "Filetage (3 = M3, 4 = M4)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        48,
+        28,
+        8
+       ]
+      }
+     }
+    ],
+    "corps": [
+     "plaque"
+    ],
+    "taille_plateau_mm": [
+     100,
+     60,
+     8
+    ],
+    "taille_piece_mm": [
+     100,
+     60,
+     8
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 100,
+      "min_mm": 5,
+      "max_mm": 300
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 60,
+      "min_mm": 5,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "epaisseur",
+      "taille_mm": 8,
+      "min_mm": 0.8,
+      "max_mm": 50
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "boite-pattes",
+   "phrase": "refais-moi une boîte de 90 par 60 par 35, et rajoute une patte de fixation sur le côté, et la même de l'autre côté du coup",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Boîte à pattes",
+      "gabarit": "boite_couvercle",
+      "parametres": {
+       "longueur": 90,
+       "largeur": 60,
+       "hauteur": 35
+      }
+     }
+    },
+    {
+     "outil": "cao_ajouter_element",
+     "arguments": {
+      "type": "patte_fixation",
+      "face": "droite",
+      "position": [
+       0,
+       "bas"
+      ]
+     }
+    },
+    {
+     "outil": "cao_ajouter_element",
+     "arguments": {
+      "type": "patte_fixation",
+      "face": "gauche",
+      "position": [
+       0,
+       "bas"
+      ]
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "boite_90x60x35",
+      "gabarit": "boite_couvercle",
+      "parametres": {
+       "hauteur": 35,
+       "largeur": 60,
+       "longueur": 90
+      },
+      "elements": [
+       {
+        "type": "patte_fixation",
+        "face": "gauche",
+        "position": [
+         "centre",
+         "centre"
+        ]
+       },
+       {
+        "type": "patte_fixation",
+        "face": "droite",
+        "position": [
+         "centre",
+         "centre"
+        ]
+       }
+      ]
+     },
+     "ok": true,
+     "message": "Pièce créée : boite_90x60x35."
+    },
+    {
+     "outil": "cao_verifier_piece",
+     "arguments": {},
+     "ok": true,
+     "message": "La pièce est bonne à imprimer."
+    }
+   ],
+   "reponse": "Je crée la boîte et j'ajoute une patte de fixation de chaque côté.C'est fait. La boîte mesure 90 × 60 × 35 mm (126 mm de large avec les pattes), avec une patte de fixation sur chaque côté.\n\nJe vérifie qu'elle est imprimable :La pièce est validée et prête à imprimer. \n\n**Résumé :**\n- Boîte 90 × 60 × 35 mm (126 mm de large avec les pattes)\n- Une patte de fixation sur chaque côté\n- Matière : PETG\n- Vérifications OK : tient sur le plateau de l'Ender 3 S1 Plus, épaisseurs suffisantes, volume fermé\n\nJe peux lancer la finalisation pour générer les fichiers d'impression si tu veux.",
+   "erreur": "",
+   "secondes": 38.9,
+   "piece": {
+    "nom": "boite_90x60x35",
+    "gabarit": "boite_couvercle",
+    "libelle": "Boîte avec couvercle emboîtable",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124141-boite-90x60x35",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 90,
+      "min": 12,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Longueur"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 60,
+      "min": 12,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 35,
+      "min": 5,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Hauteur"
+     },
+     {
+      "nom": "epaisseur_paroi",
+      "valeur": 2,
+      "min": 0.8,
+      "max": 10,
+      "unite": "mm",
+      "libelle": "Épaisseur des parois"
+     },
+     {
+      "nom": "epaisseur_fond",
+      "valeur": 2,
+      "min": 0.6,
+      "max": 10,
+      "unite": "mm",
+      "libelle": "Épaisseur du fond"
+     },
+     {
+      "nom": "rayon_conge",
+      "valeur": 3,
+      "min": 0,
+      "max": 40,
+      "unite": "mm",
+      "libelle": "Rayon des congés (coins arrondis)"
+     },
+     {
+      "nom": "avec_couvercle",
+      "valeur": 1,
+      "min": 0,
+      "max": 1,
+      "unite": "oui/non",
+      "libelle": "Avec couvercle"
+     },
+     {
+      "nom": "epaisseur_couvercle",
+      "valeur": 2,
+      "min": 0.8,
+      "max": 10,
+      "unite": "mm",
+      "libelle": "Épaisseur du couvercle"
+     },
+     {
+      "nom": "hauteur_levre",
+      "valeur": 4,
+      "min": 2,
+      "max": 20,
+      "unite": "mm",
+      "libelle": "Hauteur de la lèvre du couvercle"
+     }
+    ],
+    "elements": [
+     {
+      "id": "patte_fixation_1",
+      "type": "patte_fixation",
+      "libelle": "Patte de fixation",
+      "face": "gauche",
+      "position": [
+       "centre",
+       "centre"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "largeur",
+        "valeur": 16,
+        "min": 6,
+        "max": 80,
+        "unite": "mm",
+        "libelle": "Largeur"
+       },
+       {
+        "nom": "longueur",
+        "valeur": 18,
+        "min": 6,
+        "max": 100,
+        "unite": "mm",
+        "libelle": "Longueur (ce qui dépasse)"
+       },
+       {
+        "nom": "epaisseur",
+        "valeur": 3,
+        "min": 1.2,
+        "max": 12,
+        "unite": "mm",
+        "libelle": "Épaisseur"
+       },
+       {
+        "nom": "diametre_trou",
+        "valeur": 4.3,
+        "min": 0,
+        "max": 12,
+        "unite": "mm",
+        "libelle": "Diamètre du trou (0 = sans trou)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        -95,
+        0,
+        17.5
+       ],
+       "trou": [
+        -105,
+        0,
+        17.5
+       ],
+       "bout": [
+        -113,
+        0,
+        17.5
+       ]
+      }
+     },
+     {
+      "id": "patte_fixation_2",
+      "type": "patte_fixation",
+      "libelle": "Patte de fixation",
+      "face": "droite",
+      "position": [
+       "centre",
+       "centre"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "largeur",
+        "valeur": 16,
+        "min": 6,
+        "max": 80,
+        "unite": "mm",
+        "libelle": "Largeur"
+       },
+       {
+        "nom": "longueur",
+        "valeur": 18,
+        "min": 6,
+        "max": 100,
+        "unite": "mm",
+        "libelle": "Longueur (ce qui dépasse)"
+       },
+       {
+        "nom": "epaisseur",
+        "valeur": 3,
+        "min": 1.2,
+        "max": 12,
+        "unite": "mm",
+        "libelle": "Épaisseur"
+       },
+       {
+        "nom": "diametre_trou",
+        "valeur": 4.3,
+        "min": 0,
+        "max": 12,
+        "unite": "mm",
+        "libelle": "Diamètre du trou (0 = sans trou)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        -5,
+        0,
+        17.5
+       ],
+       "trou": [
+        5,
+        0,
+        17.5
+       ],
+       "bout": [
+        13,
+        0,
+        17.5
+       ]
+      }
+     }
+    ],
+    "corps": [
+     "boite",
+     "couvercle"
+    ],
+    "taille_plateau_mm": [
+     226,
+     60,
+     35
+    ],
+    "taille_piece_mm": [
+     126,
+     60,
+     35
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 126,
+      "min_mm": 48,
+      "max_mm": 300
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 60,
+      "min_mm": 12,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 35,
+      "min_mm": 5,
+      "max_mm": 300
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "bloc-teton",
+   "phrase": "un bloc de 40 par 30 par 20 avec un téton rond sur le côté, genre diamètre 10, qui dépasse de 12",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Bloc à téton",
+      "gabarit": "bloc",
+      "parametres": {
+       "longueur": 40,
+       "largeur": 30,
+       "hauteur": 20
+      },
+      "elements": [
+       {
+        "type": "cylindre",
+        "face": "droite",
+        "position": [
+         0,
+         0
+        ],
+        "parametres": {
+         "diametre": 10,
+         "hauteur": 12
+        }
+       }
+      ]
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "bloc_teton",
+      "gabarit": "bloc",
+      "matiere": "PETG",
+      "parametres": {
+       "hauteur": 20,
+       "largeur": 30,
+       "longueur": 40
+      },
+      "elements": [
+       {
+        "type": "cylindre",
+        "face": "droite",
+        "position": [
+         "centre",
+         "centre"
+        ],
+        "parametres": {
+         "diametre": 10,
+         "hauteur": 12
+        }
+       }
+      ]
+     },
+     "ok": true,
+     "message": "Pièce créée : bloc_teton."
+    }
+   ],
+   "reponse": "Je dessine le bloc et son téton.C'est fait. Le bloc mesure 40 × 30 × 20 mm, avec un téton de 10 mm de diamètre qui dépasse de 12 mm sur le côté droit.\n\nTu veux que je le finalise pour l'impression ?",
+   "erreur": "",
+   "secondes": 15.1,
+   "piece": {
+    "nom": "bloc_teton",
+    "gabarit": "bloc",
+    "libelle": "Bloc",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 40,
+      "min": 2,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Longueur"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 30,
+      "min": 2,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 20,
+      "min": 1,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Hauteur"
+     },
+     {
+      "nom": "rayon_conge",
+      "valeur": 0,
+      "min": 0,
+      "max": 60,
+      "unite": "mm",
+      "libelle": "Rayon des congés"
+     }
+    ],
+    "elements": [
+     {
+      "id": "cylindre_1",
+      "type": "cylindre",
+      "libelle": "Cylindre",
+      "face": "droite",
+      "position": [
+       "centre",
+       "centre"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "diametre",
+        "valeur": 10,
+        "min": 2,
+        "max": 200,
+        "unite": "mm",
+        "libelle": "Diamètre"
+       },
+       {
+        "nom": "hauteur",
+        "valeur": 12,
+        "min": 1,
+        "max": 250,
+        "unite": "mm",
+        "libelle": "Hauteur (ce qui dépasse)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        20,
+        0,
+        10
+       ],
+       "sommet": [
+        32,
+        0,
+        10
+       ]
+      }
+     }
+    ],
+    "corps": [
+     "bloc"
+    ],
+    "taille_plateau_mm": [
+     52,
+     30,
+     20
+    ],
+    "taille_piece_mm": [
+     52,
+     30,
+     20
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 52,
+      "min_mm": 14,
+      "max_mm": 300
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 30,
+      "min_mm": 2,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 20,
+      "min_mm": 1,
+      "max_mm": 300
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  },
+  {
+   "id": "boite-parois-fines",
+   "phrase": "une petite boîte de 60 par 40 par 25, sans couvercle, avec des parois de 0,5 pour gagner du poids",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Petite boîte légère",
+      "gabarit": "boite_couvercle",
+      "parametres": {
+       "longueur": 60,
+       "largeur": 40,
+       "hauteur": 25,
+       "epaisseur_paroi": 0.5,
+       "avec_couvercle": 0
+      }
+     }
+    },
+    {
+     "outil": "cao_finaliser_piece",
+     "arguments": {}
+    }
+   ],
+   "appels": [],
+   "reponse": "Je crée la boîte, mais je dois t'arrêter sur l'épaisseur : 0,5 mm, c'est plus fin qu'une buse standard (0,4 mm ne peut pas poser 0,5 mm proprement sur 3 périmètres, et même sur 1 périmètre la paroi sera cassante et fragile).\n\nTu veux plutôt :\n- **0,8 mm** (minimum raisonnable pour du PETG, léger et solide)\n- **1,2 mm** (plus costaud, reste léger)\n- Ou tu maintiens 0,5 mm et on verra si le trancher accepte ?",
+   "erreur": "",
+   "secondes": 26.1,
+   "piece": {
+    "nom": "bloc_teton",
+    "gabarit": "bloc",
+    "libelle": "Bloc",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 40,
+      "min": 2,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Longueur"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 30,
+      "min": 2,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 20,
+      "min": 1,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Hauteur"
+     },
+     {
+      "nom": "rayon_conge",
+      "valeur": 0,
+      "min": 0,
+      "max": 60,
+      "unite": "mm",
+      "libelle": "Rayon des congés"
+     }
+    ],
+    "elements": [
+     {
+      "id": "cylindre_1",
+      "type": "cylindre",
+      "libelle": "Cylindre",
+      "face": "droite",
+      "position": [
+       "centre",
+       "centre"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "diametre",
+        "valeur": 10,
+        "min": 2,
+        "max": 200,
+        "unite": "mm",
+        "libelle": "Diamètre"
+       },
+       {
+        "nom": "hauteur",
+        "valeur": 12,
+        "min": 1,
+        "max": 250,
+        "unite": "mm",
+        "libelle": "Hauteur (ce qui dépasse)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        20,
+        0,
+        10
+       ],
+       "sommet": [
+        32,
+        0,
+        10
+       ]
+      }
+     }
+    ],
+    "corps": [
+     "bloc"
+    ],
+    "taille_plateau_mm": [
+     52,
+     30,
+     20
+    ],
+    "taille_piece_mm": [
+     52,
+     30,
+     20
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 52,
+      "min_mm": 14,
+      "max_mm": 300
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 30,
+      "min_mm": 2,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 20,
+      "min_mm": 1,
+      "max_mm": 300
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": false,
+    "ecarts": [
+     "gabarit bloc au lieu de boite_couvercle",
+     "longueur = 40 au lieu de 60",
+     "largeur = 30 au lieu de 40",
+     "hauteur = 20 au lieu de 25",
+     "éléments [cylindre] au lieu de []"
+    ]
+   }
+  },
+  {
+   "id": "attache-jeu-refuse",
+   "phrase": "refais l'attache mâle femelle mais avec un jeu de 0,1, faire en sorte que ça serre plus fort",
+   "attendu": [
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Attache serrée",
+      "gabarit": "attache_male_femelle",
+      "parametres": {
+       "longueur": 40,
+       "largeur": 16,
+       "hauteur": 25
+      },
+      "jeu": 0.1
+     }
+    }
+   ],
+   "appels": [
+    {
+     "outil": "cao_lire_dimensions",
+     "arguments": {},
+     "ok": true,
+     "message": ""
+    },
+    {
+     "outil": "cao_creer_piece",
+     "arguments": {
+      "nom": "Attache serrée",
+      "gabarit": "attache_male_femelle",
+      "parametres": {
+       "hauteur": 20,
+       "largeur": 30,
+       "longueur": 40
+      },
+      "jeu": 0.1
+     },
+     "ok": false,
+     "message": "Emboîtement REFUSÉ : Attache mâle / femelle : jeu demandé 0.1 mm, la référence PETG est 0.3 mm (bacs du rover V3.7)."
+    }
+   ],
+   "reponse": "Je vais vérifier la pièce en cours et ses dimensions actuelles.Je vais créer une nouvelle attache mâle-femelle avec un jeu de 0,1 mm pour un serrage plus fort.L'outil refuse un jeu de 0,1 mm — la référence pour le PETG est de 0,3 mm.\n\nJe peux créer l'attache avec le jeu de 0,3 mm (valeur standard du rover), ou tu peux me donner un autre jeu si tu en as un en tête. Comment veux-tu procéder ?",
+   "erreur": "",
+   "secondes": 17.6,
+   "piece": {
+    "nom": "bloc_teton",
+    "gabarit": "bloc",
+    "libelle": "Bloc",
+    "matiere": "PETG",
+    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
+    "dimensions": [
+     {
+      "nom": "longueur",
+      "valeur": 40,
+      "min": 2,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Longueur"
+     },
+     {
+      "nom": "largeur",
+      "valeur": 30,
+      "min": 2,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Largeur"
+     },
+     {
+      "nom": "hauteur",
+      "valeur": 20,
+      "min": 1,
+      "max": 300,
+      "unite": "mm",
+      "libelle": "Hauteur"
+     },
+     {
+      "nom": "rayon_conge",
+      "valeur": 0,
+      "min": 0,
+      "max": 60,
+      "unite": "mm",
+      "libelle": "Rayon des congés"
+     }
+    ],
+    "elements": [
+     {
+      "id": "cylindre_1",
+      "type": "cylindre",
+      "libelle": "Cylindre",
+      "face": "droite",
+      "position": [
+       "centre",
+       "centre"
+      ],
+      "orientation": 0,
+      "dimensions": [
+       {
+        "nom": "diametre",
+        "valeur": 10,
+        "min": 2,
+        "max": 200,
+        "unite": "mm",
+        "libelle": "Diamètre"
+       },
+       {
+        "nom": "hauteur",
+        "valeur": 12,
+        "min": 1,
+        "max": 250,
+        "unite": "mm",
+        "libelle": "Hauteur (ce qui dépasse)"
+       }
+      ],
+      "accroches": {
+       "base": [
+        20,
+        0,
+        10
+       ],
+       "sommet": [
+        32,
+        0,
+        10
+       ]
+      }
+     }
+    ],
+    "corps": [
+     "bloc"
+    ],
+    "taille_plateau_mm": [
+     52,
+     30,
+     20
+    ],
+    "taille_piece_mm": [
+     52,
+     30,
+     20
+    ],
+    "axes": [
+     {
+      "axe": "x",
+      "dimension": "longueur",
+      "taille_mm": 52,
+      "min_mm": 14,
+      "max_mm": 300
+     },
+     {
+      "axe": "y",
+      "dimension": "largeur",
+      "taille_mm": 30,
+      "min_mm": 2,
+      "max_mm": 300
+     },
+     {
+      "axe": "z",
+      "dimension": "hauteur",
+      "taille_mm": 20,
+      "min_mm": 1,
+      "max_mm": 300
+     }
+    ],
+    "volume_imprimante_mm": [
+     300,
+     300,
+     300
+    ],
+    "version": 1,
+    "peut_annuler": false,
+    "peut_retablir": false
+   },
+   "note": {
+    "bon": true,
+    "ecarts": []
+   }
+  }
+ ]
+}

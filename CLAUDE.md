@@ -1078,3 +1078,14 @@ Rapport : `RAPPORT-21-DEC.md`. Décisions de l'utilisateur ; exceptions voulues 
 - **Règles** : `isOpenPcApplicationOnly` (« lance Steam » n'est pas un morceau), « fichié » / pdf / cv restent sur le PC, règle `chercher-fichier` (équipe Fichiers), consigne Google « un mail à écrire part en brouillon tout de suite », noms d'applications tels que Whisper les écrit (`app-aliases.ts`).
 - **Whisper natif des enceintes** (`speaker/nativeWhisper.ts`) : mêmes fichiers, réglages et corrections que la fenêtre ; `transcribeNativeFirst` revient à la fenêtre si le moteur natif manque (10 min sans réessayer). `SpeakerStatus.nativeWhisper` : la fenêtre ne charge plus son Whisper pour les enceintes, ni sur `speakerHoldWhisper`.
 - **Banc** : `web_search_current` simulé (outil interne appelé avant le modèle pour la météo), lieu du domicile lu dans les réglages (jamais écrit dans les résultats), règles à outil sans modèle, tête proposée comme dans la session (`--tete non` pour la couper), `demandes-lourdes.json` à part.
+
+## Outils 3D et mode « exemples » (branche `outils-qwen4`, 21 décembre 2026)
+
+- **Moteur** : `cao/jarvis_cao` (Python lancé avec le FreeCAD du PC, sans fenêtre ; une seule porte d'entrée, `Session.appeler`). Jeux d'emboîtement dans `config/tolerances.json` (bacs du rover V3.7, PETG ; ASA et PA-CF recopiés et signalés). Essais : `cao/tests/` avec le Python de FreeCAD (voir `cao/README.md`), hors de `npm test`.
+- **Dans l'appli** : `ServiceCao` (`apps/desktop/src/main/cao/`), treize outils `cao_*` (`tools/cao.ts`), donnés à l'équipe `tete`. `caoActif` (réglage + FreeCAD présent) les retire du catalogue à la volée.
+- **Qui dessine** (`packages/core/src/cao/aiguillage.ts`, `pieceVersTete` dans `session.ts`) : l'atelier garde ce qu'il sait faire et l'envoi à l'imprimante ; la tête prend ce qu'il n'a pas (queue d'aronde, patte de fixation, inserts, nervure…), une pièce qu'il ne connaît pas, et les retouches d'une pièce qu'elle a dessinée. Annonce : `ANNONCE_PIECE_3D`. Sans Qwen 4, sans FreeCAD ou réglage coupé : l'atelier, comme avant.
+- **Consignes de la tête** : `NOTE_TETE_OUTILS_3D` porte les noms exacts des dimensions (sans eux, Qwen 4 les devinait et perdait des allers-retours). Un essai Python vérifie qu'ils suivent le moteur : en ajoutant une pièce ou une dimension, mettre la note à jour.
+- **Mode « exemples »** : recueil `data/style-dylan/` (560 phrases inventées, marquées `synthetique`), `exemplesPourEquipe` : une équipe ne voit que des exemples dont tous les outils sont les siens et existent.
+- **Réglages** : `orchestra.outils3d` et `orchestra.exemples`, absents = allumés, `false` = coupés ; `parseSettings({})` ne gagne aucune clé.
+- **Installateur** : `extraResources` embarque `cao/jarvis_cao`, `cao/catalogue`, `config/tolerances.json` et `style-dylan/*.jsonl` (`cheminsOutils3d`).
+- **Banc avec le vrai Qwen 4** : `node tests/banc-outils-3d/banc.mjs` (carte graphique, vrai moteur).
