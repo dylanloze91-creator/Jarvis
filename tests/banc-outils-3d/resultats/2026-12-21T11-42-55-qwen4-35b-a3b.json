@@ -54,7 +54,7 @@
      "message": "« boite_rover » est prête à imprimer (PETG) : 250 × 80 × 40 mm sur le plateau. Impression : environ 3 h 19, 81 g de filament, sans support. Les emboîtements utilisent les réglages de référence (PETG), jeux mesurés : 0.3 mm."
     }
    ],
-   "reponse": "Je dessine la boîte 120×80×40 avec couvercle à emboîtement, sans vis.La boîte est dessinée. Je vérifie qu'elle est imprimable avant de finaliser.La boîte est prête à être finalisée pour l'impression.C'est fait. Voici le résumé :\n\n1. **Dimensions** : La boîte mesure 120 × 80 × 40 mm (hors couvercle).\n2. **Temps d'impression** : Environ 3 heures et 19 minutes.\n3. **Quantité de matière** : 81 grammes de filament PETG.\n4. **Supports** : Aucun support nécessaire.\n5. **Emboîtement** : Le jeu est de 0.3 mm (réglage standard pour le PETG).\n\nLes fichiers pour l'impression sont disponibles ici :\n`C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123840-boite-rover\\final-v1\\`",
+   "reponse": "Je dessine la boîte 120×80×40 avec couvercle à emboîtement, sans vis.La boîte est dessinée. Je vérifie qu'elle est imprimable avant de finaliser.La boîte est prête à être finalisée pour l'impression.C'est fait. Voici le résumé :\n\n1. **Dimensions** : La boîte mesure 120 × 80 × 40 mm (hors couvercle).\n2. **Temps d'impression** : Environ 3 heures et 19 minutes.\n3. **Quantité de matière** : 81 grammes de filament PETG.\n4. **Supports** : Aucun support nécessaire.\n5. **Emboîtement** : Le jeu est de 0.3 mm (réglage standard pour le PETG).\n\nLes fichiers pour l'impression sont disponibles ici :\n`TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-123840-boite-rover\\final-v1\\`",
    "erreur": "",
    "secondes": 40.9,
    "piece": {
@@ -62,7 +62,7 @@
     "gabarit": "boite_couvercle",
     "libelle": "Boîte avec couvercle emboîtable",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123840-boite-rover",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-123840-boite-rover",
     "dimensions": [
      {
       "nom": "longueur",
@@ -234,7 +234,7 @@
     "gabarit": "entretoise",
     "libelle": "Entretoise",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123921-entretoise-m4",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-123921-entretoise-m4",
     "dimensions": [
      {
       "nom": "diametre_exterieur",
@@ -361,7 +361,7 @@
     "gabarit": "equerre",
     "libelle": "Équerre",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123939-equerre",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-123939-equerre",
     "dimensions": [
      {
       "nom": "longueur_a",
@@ -517,7 +517,7 @@
     "gabarit": "attache_male_femelle",
     "libelle": "Attache mâle / femelle",
     "matiere": "ASA",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-123949-attache-rover-asa",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-123949-attache-rover-asa",
     "dimensions": [
      {
       "nom": "longueur",
@@ -645,7 +645,7 @@
     "gabarit": "support",
     "libelle": "Support",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124033-support-camera-rover",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-124033-support-camera-rover",
     "dimensions": [
      {
       "nom": "largeur",
@@ -887,7 +887,7 @@
     "gabarit": "plaque",
     "libelle": "Plaque",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124104-platine-100x60",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-124104-platine-100x60",
     "dimensions": [
      {
       "nom": "longueur",
@@ -1177,7 +1177,7 @@
     "gabarit": "boite_couvercle",
     "libelle": "Boîte avec couvercle emboîtable",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124141-boite-90x60x35",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-124141-boite-90x60x35",
     "dimensions": [
      {
       "nom": "longueur",
@@ -1503,7 +1503,7 @@
     "gabarit": "bloc",
     "libelle": "Bloc",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
     "dimensions": [
      {
       "nom": "longueur",
@@ -1663,7 +1663,7 @@
     "gabarit": "bloc",
     "libelle": "Bloc",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
     "dimensions": [
      {
       "nom": "longueur",
@@ -1846,7 +1846,7 @@
     "gabarit": "bloc",
     "libelle": "Bloc",
     "matiere": "PETG",
-    "dossier": "C:\\Users\\dylan\\AppData\\Local\\Temp\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
+    "dossier": "TEMP\\jarvis-banc-outils-3d-1797853102149\\20261221-124207-bloc-teton",
     "dimensions": [
      {
       "nom": "longueur",

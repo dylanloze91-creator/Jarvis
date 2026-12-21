@@ -177,6 +177,8 @@ for (const demande of choisies) {
 moteur.stdin.write('{"commande":"quitter"}\n');
 mkdirSync(args.sortie, { recursive: true });
 const fichier = join(args.sortie, `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-${args.modele.replace(/[^a-z0-9]+/gi, '-')}${recueil ? '-exemples' : ''}.json`);
-writeFileSync(fichier, JSON.stringify({ modele: args.modele, exemples: Boolean(recueil), bons: resultats.filter((r) => r.note.bon).length, sur: resultats.length, resultats }, null, 1));
+// Le dossier temporaire (qui porte le nom du compte Windows) n'est pas écrit dans les résultats.
+const sansChemin = (texte) => texte.split(JSON.stringify(tmpdir()).slice(1, -1)).join('TEMP');
+writeFileSync(fichier, sansChemin(JSON.stringify({ modele: args.modele, exemples: Boolean(recueil), bons: resultats.filter((r) => r.note.bon).length, sur: resultats.length, resultats }, null, 1)));
 console.log(`${resultats.filter((r) => r.note.bon).length} sur ${resultats.length} · ${fichier}`);
 process.exit(0);
