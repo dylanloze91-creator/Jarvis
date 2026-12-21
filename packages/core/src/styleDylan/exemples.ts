@@ -174,3 +174,21 @@ export function exemplesPourLeCerveau(index: IndexExemples, demande: string, n =
   const exemples = exemplesProches(index, demande, n);
   return { exemples, bloc: blocExemples(exemples) };
 }
+
+/**
+ * Le mode « exemples » pour une équipe du chef d'orchestre : seules les phrases que `garde`
+ * accepte (celles dont l'outil est un outil de l'équipe) sont montrées, pour ne jamais lui
+ * souffler un outil qu'elle n'a pas. Les exemples trop lointains sont écartés (`seuil`).
+ */
+export function exemplesPourEquipe(
+  index: IndexExemples,
+  demande: string,
+  garde: (phrase: PhraseDylan) => boolean,
+  n = 5,
+  seuil = 0.2,
+): { exemples: ExempleProche[]; bloc: string } {
+  const exemples = exemplesProches(index, demande, n * 6, { seuil })
+    .filter((e) => garde(e.phrase))
+    .slice(0, n);
+  return { exemples, bloc: blocExemples(exemples) };
+}

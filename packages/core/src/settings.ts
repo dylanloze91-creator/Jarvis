@@ -396,6 +396,17 @@ export const settingsSchema = z.object({
        * au cerveau si son modèle est installé (sinon rien ne change) ; `false` : jamais.
        */
       tete: z.boolean().optional(),
+      /**
+       * Outils 3D (`cao_*`, moteur FreeCAD sans fenêtre) donnés à la tête, à côté de l'atelier.
+       * Absent : allumés (décision de l'utilisateur, 21 décembre 2026) ; `false` : coupés, les
+       * demandes de pièce suivent le chemin d'avant (l'atelier).
+       */
+      outils3d: z.boolean().optional(),
+      /**
+       * Mode « exemples » : les phrases du recueil « style Dylan » les plus proches de la demande
+       * sont ajoutées aux consignes de l'équipe. Absent : allumé (même décision) ; `false` : coupé.
+       */
+      exemples: z.boolean().optional(),
     })
     .optional(),
   /**
