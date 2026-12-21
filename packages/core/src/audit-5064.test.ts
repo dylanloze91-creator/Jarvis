@@ -97,7 +97,8 @@ describe('5.0.64 — chef d’orchestre', () => {
       createMessage('assistant', 'Tu as deux mails.'),
     ];
     const available = new Set<OrchestraTeam>(ORCHESTRA_TEAMS);
-    expect(expressTeam({ text: 'ouvre chrome', history, available })).toBeNull();
+    // Depuis la règle ouvrir-application (21 décembre 2026) : directement l'équipe PC, jamais Google.
+    expect(expressTeam({ text: 'ouvre chrome', history, available })).toBe('pc');
     expect(expressTeam({ text: 'Lis mon dernier mail', history, available })).toBe('google');
   });
 });

@@ -36,8 +36,10 @@ import {
   type OrchestraConfig,
   type OrchestraTeam,
 } from './orchestraTeams.js';
+import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
+export * from './brainChoice.js';
 
 /* ------------------------------------------------------------------ */
 /* 1. Calcul exact, sans modèle                                        */
@@ -314,7 +316,8 @@ function chercheGoesToWeb(folded: string): boolean {
     return true;
   }
   if (/\b(?:mon|ma|mes|ton|ta|tes|notre|votre)\b/.test(folded)) return false;
-  if (/\b(?:fichiers?|dossiers?|documents?|photos?|pc|ordinateurs?|disques?|e-?mails?|mails?)\b/.test(folded)) return false;
+  // 21 décembre 2026 : Whisper écrit « fichié » (« Cherche le fichié facture EDF. » partait sur Internet).
+  if (/\b(?:fichiers?|fichies?|fichiez|dossiers?|documents?|photos?|pc|ordinateurs?|disques?|e-?mails?|mails?|pdf|cv)\b/.test(folded)) return false;
   return true;
 }
 
@@ -408,8 +411,8 @@ export function orchestraProviderConfig(
     ollama: {
       ...(place === 'processeur' ? { numGpu: 0 } : {}),
       keepAlive: brain ? BRAIN_KEEP_ALIVE : TEAM_KEEP_ALIVE,
-      // Qwen3, 3.5, 3.6 : la « réflexion » ralentit sans rien apporter ici.
-      ...(/^qwen3/i.test(model) ? { think: false } : {}),
+      // Qwen3, 3.5, 3.6, Qwen 4 : la « réflexion » ralentit sans rien apporter ici.
+      ...(/^qwen[34]/i.test(model) ? { think: false } : {}),
       // Décision 5.0.60 : en mode orchestre, un appel d'outil écrit en texte est relu (petits modèles).
       recoverToolCalls: true,
     },
@@ -449,6 +452,9 @@ export interface OrchestraSettingsLike {
   brain: string;
   teams?: OrchestraConfig['teams'];
   router?: { model: string; place: ModelPlace };
+  cerveau?: BrainChoice;
+  qwen4Model?: string;
+  tete?: boolean;
 }
 
 /** Modèle trieur actif (orchestre allumé, modèle renseigné). */
@@ -456,7 +462,7 @@ export function activeRouter(settings: {
   provider: string;
   orchestra?: OrchestraSettingsLike | undefined;
 }): { model: string; place: ModelPlace } | null {
-  const orchestra = settings.orchestra;
+  const orchestra = applyBrainChoice(settings.orchestra);
   if (!orchestra?.enabled || settings.provider !== 'ollama') return null;
   const model = orchestra.router?.model?.trim();
   if (!model) return null;
@@ -468,9 +474,13 @@ export function activeOrchestra(settings: {
   provider: string;
   orchestra?: OrchestraSettingsLike | undefined;
 }): OrchestraConfig | null {
-  const orchestra = settings.orchestra;
+  // Qwen 4 choisi (`orchestra.cerveau`) : cerveau et équipes = Qwen 4 ; sinon les réglages tels quels.
+  const orchestra = applyBrainChoice(settings.orchestra);
   if (!orchestra?.enabled || settings.provider !== 'ollama' || !orchestra.brain.trim()) return null;
-  return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
+  // La tête (travail lourd) : Qwen 4 sauf autre choix ; avec Qwen 4 pour cerveau, c'est lui.
+  // Proposée au cerveau seulement si la session la dit prête (`teteOn` + modèle installé).
+  if (settings.orchestra?.cerveau === 'qwen4') return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
+  return { brain: orchestra.brain.trim(), teams: { ...(orchestra.teams ?? {}), tete: teteAssignment(settings.orchestra) } };
 }
 
 /** 5.0.64 : « 1 novembre » → « 1er novembre » (dit par la synthèse, lu dans les prompts). */

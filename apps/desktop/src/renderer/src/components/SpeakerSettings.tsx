@@ -226,6 +226,24 @@ export function SpeakerSettingsSection() {
           disabled={!settings}
           onChange={(on) => setPiece('speakerKeepAwake', on)}
         />
+        <div data-settings-highlight="speaker-quick-start">
+          <Toggle
+            label="Début de réponse plus rapide"
+            hint="Une longue première phrase est dite dès sa première virgule, sans attendre le point."
+            checked={settings?.speakerQuickStart !== false}
+            disabled={!settings}
+            onChange={(on) => saveSpeaker({ speakerQuickStart: on })}
+          />
+        </div>
+        <div data-settings-highlight="speaker-native-whisper">
+          <Toggle
+            label="Whisper rapide"
+            hint="Les phrases des enceintes sont transcrites par le programme principal (environ 2 s au lieu de 4,7 s). Coupé : la fenêtre les transcrit, comme avant."
+            checked={settings?.speakerNativeWhisper !== false}
+            disabled={!settings}
+            onChange={(on) => saveSpeaker({ speakerNativeWhisper: on })}
+          />
+        </div>
       </Disclosure>
 
       <div>

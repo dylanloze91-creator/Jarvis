@@ -252,6 +252,11 @@ export interface SpeakerStatus {
   addresses: string[];
   /** Nom `<pc>.local` du PC. */
   hostName: string;
+  /**
+   * Whisper des enceintes dans le processus principal (`speakerNativeWhisper`, 21 décembre 2026) :
+   * la fenêtre n'a pas à charger son propre Whisper pour elles. Absent : comme avant.
+   */
+  nativeWhisper?: boolean;
   speakers: Array<{
     id: string;
     name: string;

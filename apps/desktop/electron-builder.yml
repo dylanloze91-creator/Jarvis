@@ -17,19 +17,36 @@ files:
   # points suivants.
   - '!node_modules/@jarvis/core/src/**'
   - '!node_modules/@jarvis/core/tsconfig.json'
-  # @huggingface/transformers et onnxruntime-web sont bundlés par Vite dans le
-  # renderer (devDependencies) : jamais chargés par require() côté main. Ces
-  # exclusions ne sont qu'un filet de sécurité — onnxruntime-node (transitif
-  # de transformers.js) pèse ~550 Mo à lui seul.
-  - '!node_modules/@huggingface/**'
-  - '!node_modules/onnxruntime-node/**'
-  - '!node_modules/onnxruntime-common/**'
+  # 21 décembre 2026 (décision de l'utilisateur, « Whisper rapide ») : le processus principal
+  # transcrit les phrases des enceintes avec transformers.js (build Node) et onnxruntime-node
+  # (`src/main/speaker/nativeWhisper.ts`). Seuls les fichiers utiles partent : le moteur Windows
+  # x64 sans DirectML (inutilisé, ~38 Mo), le build Node de transformers.js, sharp pour Windows.
+  # onnxruntime-web reste bundlé par Vite dans la fenêtre : jamais dans node_modules du paquet.
   - '!node_modules/onnxruntime-web/**'
-  - '!node_modules/sharp/**'
-  - '!node_modules/@img/**'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/linux/**'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/darwin/**'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll'
+  - '!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxil.dll'
+  - '!node_modules/@huggingface/transformers/dist/transformers.js'
+  - '!node_modules/@huggingface/transformers/dist/transformers.min.js'
+  - '!node_modules/@huggingface/transformers/dist/transformers.web.js'
+  - '!node_modules/@huggingface/transformers/dist/transformers.web.min.js'
+  - '!node_modules/@huggingface/transformers/dist/transformers.node.min.cjs'
+  - '!node_modules/@huggingface/transformers/dist/transformers.node.min.mjs'
+  - '!node_modules/@huggingface/transformers/dist/*.jsep.mjs'
+  - '!node_modules/@huggingface/transformers/src/**'
+  - '!node_modules/@huggingface/transformers/types/**'
+  - '!node_modules/@img/sharp-wasm32/**'
   # Filet de sécurité : aucun modèle ni runtime voix dans l'asar.
   - '!**/*.onnx'
   - '!**/*.wasm'
+# Moteurs natifs (.node et leurs .dll) : hors de l'asar, Windows ne charge pas une DLL dedans.
+asarUnpack:
+  - node_modules/onnxruntime-node/**
+  - node_modules/sharp/**
+  - node_modules/@img/**
 # Runtime ONNX, Whisper, openWakeWord et Vosk : à côté de app.asar, lus par le
 # protocole jarvis-oww: (voir voice-assets/README.md). Jamais dans l'asar :
 # Chromium ne peut pas fetch un .onnx à l'intérieur (ERROR_CODE 6).

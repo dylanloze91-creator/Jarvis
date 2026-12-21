@@ -79,7 +79,9 @@ describe('chef d’orchestre — chemin express', () => {
   });
 
   it('laisse le cerveau décider quand aucune règle ne s’applique', () => {
-    expect(express('Ouvre le Bloc-notes')).toBeNull();
+    // « Ouvre le Bloc-notes » a maintenant sa règle (ouvrir-application, banc du 21 décembre 2026).
+    expect(express('Ouvre le Bloc-notes')).toBe('pc');
+    expect(express('Ouvre Rover')).toBeNull();
     expect(express('Explique-moi la photosynthèse')).toBeNull();
     expect(express('Écris une fonction Python qui trie une liste')).toBeNull();
   });
@@ -92,9 +94,13 @@ describe('chef d’orchestre — chemin express', () => {
     expect(express('Wikipédia Nvidia')).toBe('web');
     expect(express('cherche sur Google le prix du cuivre')).toBe('web');
     expect(looksLikeExpressWeb('cherche sur Google')).toBe(true);
-    expect(express('Cherche le fichier devis dans mes documents')).toBeNull();
-    expect(express('cherche mes photos de vacances')).toBeNull();
-    expect(express('cherche le dossier Jarvis sur le PC')).toBeNull();
+    // Jamais Internet ; depuis le 21 décembre 2026, la règle `chercher-fichier` les envoie à l'équipe Fichiers.
+    expect(express('Cherche le fichier devis dans mes documents')).toBe('fichiers');
+    expect(express('cherche mes photos de vacances')).toBe('fichiers');
+    expect(express('cherche le dossier Jarvis sur le PC')).toBe('fichiers');
+    expect(express('Cherche le fichié facture EDF.')).toBe('fichiers');
+    expect(looksLikeExpressWeb('Cherche le fichié facture EDF.')).toBe(false);
+    expect(express('cherche la recette des crêpes')).toBe('web');
     expect(looksLikeExpressWeb('Cherche le fichier devis dans mes documents')).toBe(false);
     expect(looksLikeExpressWeb('cherche mes photos de vacances')).toBe(false);
     expect(looksLikeExpressWeb('cherche le dossier Jarvis sur le PC')).toBe(false);
@@ -207,9 +213,10 @@ describe('chef d’orchestre — équipes, modèles et réglages', () => {
       provider: 'ollama',
       orchestra: { enabled: true, brain: 'qwen2.5:7b', teams: { code: { model: 'qwen2.5-coder:7b', place: 'processeur' } } },
     });
+    // La tête (Qwen 4) s'ajoute aux équipes ; la session ne la propose que si son modèle est installé.
     expect(activeOrchestra(on)).toEqual({
       brain: 'qwen2.5:7b',
-      teams: { code: { model: 'qwen2.5-coder:7b', place: 'processeur' } },
+      teams: { code: { model: 'qwen2.5-coder:7b', place: 'processeur' }, tete: { model: 'qwen4:35b-a3b', place: 'carte' } },
     });
   });
 

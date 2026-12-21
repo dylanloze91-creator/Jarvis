@@ -52,6 +52,10 @@ import {
   solveArithmetic,
   teamMissedNotice,
   teamAssignment,
+  teteOn,
+  teteIsHandoff,
+  TETE_HANDOFF_NOTICE,
+  TETE_TEAM,
   teamHasTool,
   teamPrompt,
   TEAM_SPECS,
@@ -143,6 +147,15 @@ async function* fixedReply(text: string): AsyncGenerator<AgentEvent> {
   yield { type: 'done' };
 }
 
+/** Une phrase dite avant la réponse de l'équipe (message à part, puis la suite telle quelle). */
+async function* withHandoffNotice(notice: string, run: AsyncGenerator<AgentEvent>): AsyncGenerator<AgentEvent> {
+  yield { type: 'assistant_delta', delta: `${notice}
+
+` };
+  yield { type: 'assistant_message', message: createMessage('assistant', notice) };
+  yield* run;
+}
+
 async function* directMissionIntroStream(intro: string): AsyncGenerator<AgentEvent> {
   yield { type: 'assistant_delta', delta: intro };
   yield { type: 'assistant_message', message: createMessage('assistant', intro) };
@@ -174,6 +187,11 @@ interface SessionDeps {
   saveAttachment?: (input: { name: string; mime: string; data: Buffer }) => Promise<ChatAttachment>;
   /** Bilan de santé, sans modèle. Absent : la phrase suit le chat habituel. */
   healthReport?: () => Promise<HealthReport>;
+  /**
+   * Le modèle est-il installé dans Ollama ? Sert à ne proposer la tête (Qwen 4, travail lourd)
+   * que si elle est là. Absent : la tête n'est jamais proposée (comme avant).
+   */
+  hasModel?: (model: string) => Promise<boolean>;
   /**
    * Atelier 3D : « fais-moi une boîte », questions, versions, « imprime-la ». Règles seules, avant
    * tout modèle. `null` : la phrase n'est pas pour l'atelier. Absent : rien ne change.
@@ -572,6 +590,10 @@ export class ChatSession {
           },
           run,
         );
+      }
+      // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
+      if (team === TETE_TEAM && orchestra && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
+        run = withHandoffNotice(TETE_HANDOFF_NOTICE, run);
       }
     } else {
       const { provider } = this.deps.registry.createOrFallback(chatProviderConfig(settings));
@@ -978,7 +1000,8 @@ export class ChatSession {
       const reply = await this.speakerScreenReply(screen, signal);
       if (reply) return { team: 'pc', label: TEAM_SPECS.pc.label, model: 'sans modèle', how: 'express', reply };
     }
-    const teams = availableTeams(toolNames);
+    const teteReady = await this.teteReady(settings, orchestra);
+    const teams = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
     const available = new Set(teams);
     let team: OrchestraTeam | null = expressTeam({
       text,
@@ -1026,6 +1049,21 @@ export class ChatSession {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, expressTool: toolRule };
     }
     return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider };
+  }
+
+  /**
+   * La tête (Qwen 4, travail lourd) est proposée au cerveau seulement si le réglage ne la coupe pas
+   * et que son modèle est installé. Avec Qwen 4 pour cerveau, elle est toujours là (c'est lui).
+   */
+  private async teteReady(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
+    if (!teteOn(settings.orchestra)) return false;
+    if (settings.orchestra?.cerveau === 'qwen4') return true;
+    if (!this.deps.hasModel) return false;
+    try {
+      return await this.deps.hasModel(teamAssignment(orchestra, TETE_TEAM).model);
+    } catch {
+      return false;
+    }
   }
 
   /** `afficher_sur_enceinte` appelé ici, pas par un modèle ; sa phrase est la réponse. `null` : le modèle s'en occupe. */

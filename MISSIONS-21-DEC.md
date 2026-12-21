@@ -1,18 +1,18 @@
 # Missions du 21 décembre 2026 (décisions de Dylan)
 
-Écrit par Claude (chat), après lecture de RAPPORT-OUTILS.md, avec Dylan. Rapport final en français simple.
-Branche de travail : `outils-qwen4`. Respecte CLAUDE.md et les règles du dépôt.
+Écrit par Claude (chat), après lecture de RAPPORT-JARVIS.md, avec Dylan. Dylan n'est pas développeur : rapport final en français simple.
+Branche de travail : `qwen4-cerveau`. Respecte CLAUDE.md et les règles du dépôt.
 
 ## Décisions validées par Dylan
-1. **Brancher les outils 3D et le mode « exemples » directement dans la version Live** (Dylan n'utilise presque pas Jarvis Test et veut faire ses retours vite).
-2. **Ajouter un interrupteur dans les réglages** pour couper les outils 3D et le mode « exemples » en un clic. Allumé par défaut.
-3. **Le 7B reste le cerveau qui parle ; Qwen 4 est la « tête » pour le travail lourd.** Les outils 3D sont utilisés par Qwen 4 : quand Dylan demande une pièce, le 7B passe la main à Qwen 4 et prévient Dylan que la pièce arrive. Le mode « exemples » sert directement au 7B.
-4. **PETG par défaut.** Dylan n'a que du PETG. Si on demande de l'ASA ou du PA-CF, Jarvis prévient que le jeu d'emboîtement n'est pas vérifié pour cette matière (valeurs recopiées du PETG).
-5. Ne crée pas encore les 6 outils d'imprimante manquants : pas décidé.
-
-## Ordre et conflits
-Un autre agent travaille sur la branche `qwen4-cerveau` (cerveau, équipes, règles express, Whisper). Attends qu'il signale sa branche prête, puis repars d'elle avant de brancher tes outils, pour éviter les conflits dans le chef d'orchestre et `apps/desktop/src/main/index.ts`.
+1. **Le 7B reste le cerveau de Jarvis par défaut.** Qwen 4 n'est pas retiré : il devient la « tête » pour le travail lourd où la vitesse ne compte pas (3D, VX, achats, tâches de nuit). Le 7B lui passe la main quand c'est lourd. Garde le réglage « Quel cerveau ? ».
+2. **Équipes Musique, Concentration et Mémoire sur `qwen2.5:7b`, sur la carte graphique, par défaut.** Dylan t'autorise à modifier ses réglages pour ça (fais une copie de sauvegarde du fichier avant).
+3. **Corriger les règles express.** 7 phrases du banc échouent à cause d'elles, avec n'importe quel cerveau (ex. « lance Steam » envoyé à Musique, « Cherche le fichié facture EDF » envoyé sur Internet, « t'as regardé mes mails ? », « envoie un mail à Paul… », la météo). Corrige les règles, ajoute des tests, relance le banc (3 passages) avec le 7B.
+4. **Whisper rapide : oui.** Faire tourner Whisper dans le programme principal (ajouter `onnxruntime-node` au programme d'installation), pour gagner ~2,5 s par phrase.
+5. **« Début de réponse plus rapide » : allumé par défaut.**
+6. Rien à flasher sur les enceintes pour l'instant (couper la parole : plus tard).
 
 ## Livraison
-Tous les tests doivent passer. Si passer en Live demande de fusionner sur `main`, ouvre une pull request et demande à Dylan de la valider : ne fusionne pas toi-même sur `main`.
-À la fin : RAPPORT-21-DEC.md, en français simple, avec ce que Dylan doit essayer à la voix (ex. « fais-moi une boîte de 120 par 80 avec un couvercle »).
+Dylan veut ces changements **dans la version Live** (il n'utilise presque pas Jarvis Test). Tous les tests doivent passer avant. Si passer en Live demande de fusionner sur `main`, ouvre une pull request et demande à Dylan de la valider : ne fusionne pas toi-même sur `main`.
+Un autre agent (branche `outils-qwen4`) va brancher les outils 3D et le mode « exemples » : préviens dans ton rapport quand ta branche est prête, pour qu'il parte d'elle et éviter les conflits.
+
+À la fin : RAPPORT-21-DEC.md, banc avant/après, ce que Dylan doit tester.

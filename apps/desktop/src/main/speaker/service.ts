@@ -15,6 +15,8 @@ export interface SpeakerServiceDeps extends Omit<SpeakerServerDeps, 'store' | 'o
   /** Adresses IPv4 du PC ; remplaçable dans les tests. */
   localAddresses?: () => string[];
   hostName?: () => string;
+  /** Whisper des enceintes dans le processus principal (la fenêtre ne charge pas le sien pour elles). */
+  nativeWhisper?: () => boolean;
   /** Pousse l'état à l'interface (phrase reçue pendant que les réglages sont ouverts). */
   broadcast?: (status: SpeakerStatus) => void;
   /** Annonce mDNS. Absente si le pont est coupé : on n'appelle pas. */
@@ -126,6 +128,7 @@ export class SpeakerService {
       error: this.error,
       addresses: this.deps.localAddresses?.() ?? localIpv4Addresses(),
       hostName: this.deps.hostName?.() ?? localHostName(),
+      ...(this.deps.nativeWhisper?.() ? { nativeWhisper: true } : {}),
       speakers: this.deps.store.speakers().map((speaker) => ({ ...speaker, lastTurnAt: this.lastTurn.get(speaker.id) ?? null })),
     };
   }

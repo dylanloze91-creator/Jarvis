@@ -136,4 +136,24 @@ describe('Agent et Google', () => {
     expect(provider.requests.length).toBeLessThanOrEqual(7);
     expect(events.at(-1)).toMatchObject({ type: 'error' });
   });
+
+  it('« t’as regardé mes mails ? » : la boîte est lue avant le modèle, qui répond avec le résultat', async () => {
+    const provider = new ScriptedProvider([[{ type: 'text', delta: 'Aucun mail.' }, { type: 'done', finishReason: 'stop' }]]);
+    const events = await run(new Agent(provider, catalog(true), { systemPrompt: DEFAULT_SYSTEM_PROMPT }), [
+      createMessage('user', 't’as regardé mes mails ?'),
+    ]);
+    const started = events.filter((event) => event.type === 'tool_start').map((event) => (event.type === 'tool_start' ? event.call.name : ''));
+    expect(started).toEqual(['google_gmail_search']);
+    // Le modèle voit le résultat de l'outil avant d'écrire.
+    expect(provider.requests).toHaveLength(1);
+    expect(provider.requests[0]!.messages.some((message) => message.role === 'tool' && message.content === 'Aucun mail.')).toBe(true);
+  });
+
+  it('sans compte Google, rien n’est lu avant le modèle', async () => {
+    const provider = new ScriptedProvider([[{ type: 'text', delta: 'ok' }, { type: 'done', finishReason: 'stop' }]]);
+    const events = await run(new Agent(provider, catalog(false), { systemPrompt: DEFAULT_SYSTEM_PROMPT }), [
+      createMessage('user', 't’as regardé mes mails ?'),
+    ]);
+    expect(events.some((event) => event.type === 'tool_start')).toBe(false);
+  });
 });

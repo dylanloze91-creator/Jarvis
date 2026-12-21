@@ -613,6 +613,7 @@ export * from './speaker/diag.js';
 export * from './speaker/signal.js';
 export * from './speaker/pcScreen.js';
 export * from './speaker/chrono.js';
+export * from './speaker/bargeIn.js';
 export * from './speaker/reflex.js';
 export * from './speaker/warmup.js';
 export * from './speaker/screen.js';

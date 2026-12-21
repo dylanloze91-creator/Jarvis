@@ -1,0 +1,390 @@
+#!/usr/bin/env node
+/**
+ * Banc du cerveau de Jarvis : les mêmes demandes en français pour chaque cerveau.
+ *
+ *   node tests/banc-cerveau/banc.mjs --cerveau 7b    [--passages 3] [--etiquette nom]
+ *   node tests/banc-cerveau/banc.mjs --cerveau qwen4 [--modele qwen4:35b-a3b] [--passages 3]
+ *   options : --seulement flou-01,stt-03   --reglages chemin/settings.json   --ollama http://127.0.0.1:11434
+ *             --tete non (ne pas proposer la tête, Qwen 4 pour le travail lourd)
+ *             --demandes demandes-lourdes.json (le travail lourd, pour la tête)
+ *
+ * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
+ * calcul ou horloge sans modèle, règles express, puis le cerveau qui choisit l'équipe ; l'équipe
+ * répond avec le vrai `Agent` de `@jarvis/core`, son modèle et seulement ses outils. Les outils sont
+ * simulés (`outils-simules.mjs`) : rien n'est fait sur le PC. Les réglages sont ceux de l'utilisateur
+ * (`%APPDATA%\@jarvis\desktop\settings.json`), ou la proposition de Jarvis s'ils manquent.
+ *
+ * Mesures par demande : chemin, équipe, outils appelés, temps du choix, temps avant le premier mot
+ * (début de la réponse écrite, ou premier outil s'il n'y a pas de texte avant), durée totale, vitesse
+ * de génération (jetons par seconde, d'après Ollama). Par passage : mémoire de chaque carte graphique
+ * (au repos, au plus haut) et répartition d'Ollama (`/api/ps`). Résultat : `resultats/*.json`.
+ * Le premier passage commence modèles déchargés (chargement compris), les suivants modèles chargés.
+ */
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { grade, summarize } from './notation.mjs';
+import { CATALOG, simulatedTools } from './outils-simules.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = resolve(here, '..', '..');
+const core = await import(pathToFileURL(join(repo, 'packages', 'core', 'dist', 'index.js')).href);
+
+function parseArgs(argv) {
+  const out = { cerveau: '7b', passages: 3, modele: '', etiquette: '', seulement: '', reglages: '', ollama: 'http://127.0.0.1:11434', tete: 'oui', demandes: '' };
+  for (let i = 0; i < argv.length; i += 1) {
+    const key = argv[i].replace(/^--/, '');
+    if (key in out) out[key] = argv[++i] ?? '';
+  }
+  out.passages = Math.max(1, Number(out.passages) || 1);
+  return out;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const ollama = args.ollama.replace(/\/+$/, '');
+
+/* ------------------------------------------------------------------ */
+/* Réglages                                                            */
+/* ------------------------------------------------------------------ */
+
+function userSettingsPath() {
+  if (args.reglages) return args.reglages;
+  const appData = process.env.APPDATA ?? join(homedir(), 'AppData', 'Roaming');
+  return join(appData, '@jarvis', 'desktop', 'settings.json');
+}
+
+function loadSettings() {
+  let raw = {};
+  const file = userSettingsPath();
+  if (existsSync(file)) {
+    try {
+      raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+    } catch {
+      raw = {};
+    }
+  }
+  const orchestra = raw.orchestra?.brain ? raw.orchestra : { enabled: true, ...core.SUGGESTED_ORCHESTRA };
+  const chosen =
+    args.cerveau === 'qwen4'
+      ? { ...orchestra, enabled: true, cerveau: 'qwen4', ...(args.modele ? { qwen4Model: args.modele } : {}) }
+      : { ...orchestra, enabled: true, cerveau: 'actuel', ...(args.modele ? { brain: args.modele } : {}) };
+  // Seules les clés utiles au tour sont gardées : aucune clé d'API ni jeton n'est lu ni écrit.
+  return core.parseSettings({
+    provider: 'ollama',
+    model: raw.model ?? 'qwen2.5:3b',
+    temperature: raw.temperature,
+    orchestra: chosen,
+    // Le lieu du domicile sert à la météo sans ville (comme dans Jarvis) ; il n'est jamais écrit
+    // dans les résultats (l'outil simulé répond « Domicile »).
+    ...(raw.homeLocation ? { homeLocation: raw.homeLocation } : {}),
+  });
+}
+
+const settings = loadSettings();
+const config = core.activeOrchestra(settings);
+if (!config) throw new Error('Chef d’orchestre inactif : réglages illisibles.');
+
+/* ------------------------------------------------------------------ */
+/* Ollama : chargement, mémoire, répartition                           */
+/* ------------------------------------------------------------------ */
+
+async function ollamaJson(path, body) {
+  const response = await fetch(`${ollama}${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json' },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  if (!response.ok) throw new Error(`${path} : HTTP ${response.status} ${await response.text().catch(() => '')}`);
+  return response.json();
+}
+
+async function unloadAll() {
+  const ps = await ollamaJson('/api/ps');
+  for (const model of ps.models ?? []) {
+    await ollamaJson('/api/generate', { model: model.name, keep_alive: 0, prompt: '', stream: false }).catch(() => null);
+  }
+  for (let i = 0; i < 60; i += 1) {
+    const left = await ollamaJson('/api/ps');
+    if (!left.models?.length) return;
+    await new Promise((done) => setTimeout(done, 500));
+  }
+}
+
+async function ollamaPs() {
+  const ps = await ollamaJson('/api/ps');
+  return (ps.models ?? []).map((model) => ({
+    modele: model.name,
+    tailleGo: Number((model.size / 1e9).toFixed(1)),
+    surCartesGo: Number((model.size_vram / 1e9).toFixed(1)),
+    partCartes: model.size ? Number((model.size_vram / model.size).toFixed(2)) : 0,
+    contexte: model.context_length ?? null,
+  }));
+}
+
+/** Échantillonne la mémoire de chaque carte toutes les 500 ms (nvidia-smi). */
+function startGpuSampler() {
+  const peak = new Map();
+  const last = new Map();
+  const names = new Map();
+  let child = null;
+  try {
+    child = spawn('nvidia-smi', ['--query-gpu=index,name,memory.used,memory.total', '--format=csv,noheader,nounits', '-lms', '500'], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+      windowsHide: true,
+    });
+    child.stdout.setEncoding('utf8');
+    let buffer = '';
+    child.stdout.on('data', (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        const [index, name, used, total] = line.split(',').map((part) => part.trim());
+        if (index === undefined || used === undefined) continue;
+        const usedMb = Number(used);
+        names.set(index, { name, totalMb: Number(total) });
+        last.set(index, usedMb);
+        peak.set(index, Math.max(peak.get(index) ?? 0, usedMb));
+      }
+    });
+  } catch {
+    child = null;
+  }
+  return {
+    snapshot: () => Object.fromEntries([...last.entries()].map(([index, used]) => [index, used])),
+    resetPeak: () => {
+      for (const [index, used] of last.entries()) peak.set(index, used);
+    },
+    report: () =>
+      [...names.entries()].map(([index, info]) => ({
+        carte: index,
+        nom: info.name,
+        totaleMo: info.totalMb,
+        plusHautMo: peak.get(index) ?? null,
+      })),
+    stop: () => child?.kill(),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Un tour, comme la session de Jarvis                                 */
+/* ------------------------------------------------------------------ */
+
+/** Fournisseur qui note la vitesse et le premier jeton de chaque appel au modèle. */
+function measuredProvider(inner, stats) {
+  return {
+    id: inner.id,
+    label: inner.label,
+    model: inner.model,
+    requiresApiKey: inner.requiresApiKey,
+    async *streamChat(request) {
+      for await (const event of inner.streamChat(request)) {
+        if ((event.type === 'text' || event.type === 'tool_call') && stats.firstTokenAt === null) stats.firstTokenAt = Date.now();
+        if (event.type === 'done' && event.usage) {
+          stats.calls += 1;
+          stats.loadMs += event.usage.loadMs ?? 0;
+          if (event.usage.outputTokens > 2 && event.usage.outputMs > 0) {
+            stats.speeds.push(Number(((event.usage.outputTokens * 1000) / event.usage.outputMs).toFixed(1)));
+          }
+        }
+        yield event;
+      }
+    },
+  };
+}
+
+function provider(model, place, brain) {
+  return new core.OllamaProvider({ ...core.orchestraProviderConfig({ baseUrl: ollama }, model, place, brain), baseUrl: ollama });
+}
+
+const TOOL_NAMES = CATALOG.map((tool) => tool.name);
+// La tête (Qwen 4, travail lourd) : proposée comme dans la session, si elle n'est pas coupée
+// (`--tete non` ou `orchestra.tete: false`) et que son modèle est installé dans Ollama.
+async function teteInstalled() {
+  if (args.tete === 'non' || !core.teteOn(settings.orchestra)) return false;
+  if (settings.orchestra?.cerveau === 'qwen4') return true;
+  try {
+    const tags = await (await fetch(`${ollama}/api/tags`)).json();
+    const wanted = core.teamAssignment(config, core.TETE_TEAM).model;
+    return (tags.models ?? []).some((entry) => entry.name === wanted || entry.name === `${wanted}:latest`);
+  } catch {
+    return false;
+  }
+}
+const TETE = await teteInstalled();
+const TEAMS = core.availableTeams(TOOL_NAMES).filter((team) => team !== core.TETE_TEAM || TETE);
+const ROUTER_SYSTEM = core.routerSystemPrompt(TEAMS);
+
+async function chooseTeam(text, stats) {
+  const routed = measuredProvider(provider(config.brain, 'carte', true), stats);
+  let reply = '';
+  const deadline = AbortSignal.timeout(120_000);
+  for await (const event of routed.streamChat({
+    system: ROUTER_SYSTEM,
+    messages: [core.createMessage('user', core.routerUserPrompt(text, []))],
+    temperature: 0,
+    maxTokens: 12,
+    signal: deadline,
+  })) {
+    if (event.type === 'text') reply += event.delta;
+  }
+  return { team: core.parseRouterReply(reply, TEAMS), raw: reply.trim().slice(0, 80) };
+}
+
+async function runTurn(demande) {
+  const started = Date.now();
+  const text = demande.texte;
+  const row = { id: demande.id, categorie: demande.categorie, texte: text, how: null, team: null, modele: null, calls: [], reply: '' };
+  const arithmetic = core.solveArithmetic(text);
+  const clock = arithmetic ? null : core.clockReply(text, new Date());
+  if (arithmetic || clock) {
+    row.how = arithmetic ? 'calcul' : 'horloge';
+    row.reply = arithmetic ? arithmetic.reply : clock;
+    row.premierMotMs = row.totalMs = Date.now() - started;
+    row.note = grade(demande, row);
+    return row;
+  }
+  const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
+  let team = core.expressTeam({ text, history: [], available: new Set(TEAMS) });
+  row.how = team ? 'express' : 'cerveau';
+  if (!team) {
+    const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
+    team = choice.team;
+    row.cerveauBrut = choice.raw;
+  }
+  row.choixMs = Date.now() - started;
+  const calls = [];
+  const tools = simulatedTools(core, calls);
+  let agent;
+  if (team) {
+    const assignment = core.teamAssignment(config, team);
+    const brain = assignment.model === config.brain && assignment.place === 'carte';
+    row.team = team;
+    row.modele = `${assignment.model} (${assignment.place})`;
+    const system = `${core.withVoiceOriginNotice(core.orchestraBasePrompt(''), 'voice')}\n\n${core.teamPrompt(team, null, core.clockLinePrompt(new Date()))}`;
+    agent = new core.Agent(measuredProvider(provider(assignment.model, assignment.place, brain), stats), tools, {
+      systemPrompt: system,
+      temperature: settings.temperature,
+      allowedTools: (name) => core.teamHasTool(team, name),
+      homeLocation: settings.homeLocation ?? null,
+    });
+  } else {
+    // Réponse illisible du cerveau : le chat d'avant (modèle du chat, tout le catalogue).
+    row.how = 'chemin-avant';
+    row.modele = `${settings.model} (chat)`;
+    const chat = new core.OllamaProvider({ provider: 'ollama', model: settings.model, baseUrl: ollama });
+    agent = new core.Agent(measuredProvider(chat, stats), tools, {
+      systemPrompt: core.withVoiceOriginNotice(core.DEFAULT_SYSTEM_PROMPT, 'voice'),
+      temperature: settings.temperature,
+      homeLocation: settings.homeLocation ?? null,
+    });
+  }
+  // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture est appelé sans
+  // modèle et son résultat est la réponse, comme `expressToolRun` dans la session.
+  const toolRule = row.how === 'express' ? core.expressToolRule(core.EXPRESS_RULES, text, new Set(TEAMS)) : null;
+  if (toolRule && toolRule.team === team && core.EXPRESS_RULE_TOOLS.includes(toolRule.outil)) {
+    const outcome = await tools.execute({ id: 'express', name: toolRule.outil, arguments: {} }, { requestConfirmation: async () => false });
+    if (outcome.status === 'ok' && outcome.content.trim()) {
+      row.modele = 'sans modèle';
+      row.reply = core.expressToolReply(toolRule, outcome.content);
+      row.calls = calls.map((call) => ({ name: call.name, arguments: call.arguments }));
+      row.premierMotMs = row.totalMs = Date.now() - started;
+      row.note = grade(demande, row);
+      return row;
+    }
+  }
+  let firstWordAt = null;
+  let firstToolAt = null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 180_000);
+    for await (const event of agent.run([core.createMessage('user', text)], {
+      signal: controller.signal,
+      requestConfirmation: async () => true,
+    })) {
+      if (event.type === 'assistant_delta' && event.delta.trim() && firstWordAt === null) firstWordAt = Date.now();
+      if (event.type === 'assistant_delta') row.reply += event.delta;
+      if (event.type === 'tool_start' && firstToolAt === null) firstToolAt = Date.now();
+      if (event.type === 'assistant_message' && !row.reply) row.reply = event.message.content ?? '';
+      if (event.type === 'error') row.erreur = event.message;
+    }
+    clearTimeout(timer);
+  } catch (error) {
+    row.erreur = error instanceof Error ? error.message : String(error);
+  }
+  const end = Date.now();
+  row.calls = calls.map((call) => ({ name: call.name, arguments: call.arguments }));
+  row.premierMotMs = (firstWordAt ?? firstToolAt ?? end) - started;
+  row.premierJetonEquipeMs = stats.firstTokenAt ? stats.firstTokenAt - started : null;
+  row.totalMs = end - started;
+  row.vitesses = stats.speeds;
+  row.chargementMs = Math.round(stats.loadMs);
+  row.reply = row.reply.trim().slice(0, 600);
+  row.note = grade(demande, row);
+  return row;
+}
+
+/* ------------------------------------------------------------------ */
+/* Passages                                                            */
+/* ------------------------------------------------------------------ */
+
+const demandes = JSON.parse(readFileSync(join(here, args.demandes || 'demandes.json'), 'utf8')).demandes.filter(
+  (demande) => !args.seulement || args.seulement.split(',').includes(demande.id),
+);
+const label = args.etiquette || (args.cerveau === 'qwen4' ? `qwen4-${core.qwen4ModelOf(settings.orchestra).replace(/[^a-z0-9.-]+/gi, '_')}` : '7b');
+const outDir = join(here, 'resultats');
+mkdirSync(outDir, { recursive: true });
+
+const gpu = startGpuSampler();
+await new Promise((done) => setTimeout(done, 1500));
+const passages = [];
+try {
+  for (let passage = 1; passage <= args.passages; passage += 1) {
+    if (passage === 1) {
+      await unloadAll();
+      await new Promise((done) => setTimeout(done, 1500));
+    }
+    const repos = gpu.snapshot();
+    gpu.resetPeak();
+    let chargementMs = null;
+    if (passage === 1) {
+      // Premier chargement du cerveau, mesuré à part (comme le préchauffage des enceintes).
+      const loadStarted = Date.now();
+      await ollamaJson('/api/generate', {
+        model: config.brain,
+        prompt: '',
+        stream: false,
+        keep_alive: core.BRAIN_KEEP_ALIVE,
+        options: core.ollamaLoadOptions(settings, config.brain),
+      });
+      chargementMs = Date.now() - loadStarted;
+    }
+    const rows = [];
+    for (const demande of demandes) {
+      const row = await runTurn(demande);
+      rows.push(row);
+      const mark = row.note.reussie ? 'ok ' : 'RATÉ';
+      console.log(
+        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
+      );
+    }
+    const resume = summarize(rows);
+    const report = { passage, chargementCerveauMs: chargementMs, cartesAuRepos: repos, cartes: gpu.report(), ollama: await ollamaPs(), resume, demandes: rows };
+    passages.push(report);
+    console.log(
+      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s`,
+    );
+  }
+} finally {
+  gpu.stop();
+}
+
+const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+const file = join(outDir, `${stamp}-${label}.json`);
+writeFileSync(
+  file,
+  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, tete: TETE, equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages }, null, 1)}\n`,
+);
+console.log(`Résultat : ${file}`);

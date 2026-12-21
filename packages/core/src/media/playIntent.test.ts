@@ -73,6 +73,16 @@ describe('extractSpotifyPlayQuery', () => {
     expect(isMusicIntent('lance Chrome')).toBe(false);
   });
 
+  it('« lance Steam », « ouvre Discord » : une application du PC, jamais un morceau (banc du 21 décembre)', () => {
+    for (const text of ['lance Steam', 'Lance Steam.', 'Jarvis, ouvre Discord', 'ouvre discorde', 'lance OBS', 'démarre VLC', 'lance moi Blender']) {
+      expect(extractSpotifyPlayQuery(text), text).toBeNull();
+      expect(isMusicIntent(text), text).toBe(false);
+    }
+    // Un titre qui commence par un nom d'application reste un morceau.
+    expect(isMusicIntent('mets Paint It Black des Rolling Stones')).toBe(true);
+    expect(isMusicIntent('lance Steam sur Spotify')).toBe(true);
+  });
+
   it('reconnaît pause / volume / suivant comme de la musique, pas une recherche', () => {
     expect(extractSpotifyPlayQuery('pause')).toBeNull();
     expect(isMusicIntent('pause')).toBe(true);

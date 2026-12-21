@@ -53,6 +53,8 @@ describe('Whisper chargé à l’avance pour les enceintes', () => {
   it('quand faut-il charger : interrupteur sur « on » et port ouvert', () => {
     expect(shouldWarmWhisper(status({ enabled: true, running: true }))).toBe(true);
     expect(shouldWarmWhisper(status({ enabled: true, running: false }))).toBe(false);
+    // Whisper natif (processus principal) : la fenêtre ne charge rien pour les enceintes.
+    expect(shouldWarmWhisper(status({ enabled: true, running: true, nativeWhisper: true }))).toBe(false);
     expect(shouldWarmWhisper(status({ enabled: false, running: false }))).toBe(false);
     expect(shouldWarmWhisper(null)).toBe(false);
   });

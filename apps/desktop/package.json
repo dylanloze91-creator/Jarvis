@@ -20,13 +20,13 @@
     "package:dir": "npm run build && electron-builder --dir --publish never"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.0",
     "@jarvis/core": "*",
     "electron-updater": "^6.8.9",
     "esptool-js": "0.7.1",
     "multicast-dns": "7.2.5"
   },
   "devDependencies": {
-    "@huggingface/transformers": "^4.3.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22.18.12",
     "@types/react": "^19.3.0",

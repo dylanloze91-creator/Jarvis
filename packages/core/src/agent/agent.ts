@@ -2,6 +2,7 @@ import type { LLMProvider } from '../providers/types.js';
 import type { ToolManager } from '../tools/manager.js';
 import type { ToolContext } from '../tools/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
+import { forcedReadsFor } from './forcedReads.js';
 import {
   isGoogleToolName,
   looksLikeGoogleIntent,
@@ -391,6 +392,18 @@ export class Agent {
         }
         currentSearch = search.result;
         toolSchemas = toolSchemas.filter((tool) => WEB_TOOL_NAMES.has(tool.name));
+      }
+
+      // Lecture claire (« t'as regardé mes mails ? », « qu'est-ce que tu sais sur moi ? ») :
+      // l'outil de lecture est appelé avant le modèle, qui répond avec le résultat
+      // (`forcedReads.ts`). Seulement un outil sûr et proposé pour ce tour.
+      if (round === 0 && !currentPlan && !musicTurn && !roverTurn) {
+        for (const read of forcedReadsFor(lastUser)) {
+          const tool = this.tools.get(read.name);
+          if (!tool || tool.risk !== 'safe' || !toolSchemas.some((schema) => schema.name === read.name)) continue;
+          if (context.signal?.aborted) break;
+          yield* this.runForcedCall({ id: randomId(), name: read.name, arguments: read.arguments }, conversation, context);
+        }
       }
 
       let text = '';
