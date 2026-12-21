@@ -36,7 +36,7 @@ Un fichier JSONL par thème, 70 phrases chacun :
 
 Pour coller à son style, l'historique réel de Jarvis sur le PC a été lu (527 messages) : longueur des phrases, tics de langage, erreurs de transcription. **Cet historique est resté sur le PC** (`C:\dev\jarvis-data\style-dylan\source-locale.txt`, hors du dépôt) : rien n'en a été recopié ici, et il ne doit jamais être mis sur GitHub.
 
-À savoir avant un entraînement : le dépôt a une règle, « aucun texte écrit par Claude ou Cursor n'entre dans les données d'entraînement » de l'élève codeur et du trieur (`CLAUDE.md`). Ce recueil est un jeu à part, demandé par Dylan pour Qwen 4 ; il n'est mélangé à aucun autre jeu de données. Le champ `source` permet de le reconnaître et de l'écarter.
+**Décision de Dylan (21 décembre 2026) : ce recueil peut servir à entraîner Qwen 4.** La règle du dépôt « aucun texte écrit par Claude ou Cursor n'entre dans les données d'entraînement » (`CLAUDE.md`) reste valable pour l'élève codeur et le trieur : ce recueil ne doit pas être mélangé à leurs jeux de données. Le champ `source` (`synthetique`) permet de le reconnaître.
 
 ## Les outils cités
 

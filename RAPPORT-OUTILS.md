@@ -122,7 +122,7 @@ Mesuré en simulation, sur le recueil lui-même :
 - **Le mode « exemples » n'est pas branché non plus**, pour la même raison.
 - **Six outils cités dans les phrases n'existent pas encore** : `imprimante_etat`, `imprimante_lancer`, `imprimante_pause`, `imprimante_annuler`, `imprimante_temperature`, `rappel_creer`. Il faudra les créer, ou renommer ces phrases, avant un entraînement.
 - **Pour les outils hors 3D, seuls les noms sont contrôlés** dans les phrases, pas le détail de leurs réglages. Pour les outils 3D, tout est contrôlé contre le vrai moteur (55 appels, 0 refusé).
-- **Les phrases sont écrites par Claude.** Le dépôt a une règle : aucun texte de Claude dans les données d'entraînement de l'élève codeur et du trieur. Ce recueil est rangé à part et marqué « synthetique » ; à toi de dire s'il peut servir à entraîner Qwen 4, ou seulement d'exemples.
+- **Les phrases sont écrites par Claude.** Le dépôt interdit ce genre de texte dans les données d'entraînement de l'élève codeur et du trieur. **Tu as dit oui le 21 décembre : elles peuvent servir à entraîner Qwen 4.** Elles restent rangées à part et marquées « synthetique », pour ne pas se mélanger aux deux autres jeux.
 - **Holodesk affiche aujourd'hui du STL**, l'aperçu rapide est en `.glb` : un petit ajout sera à faire d'un côté ou de l'autre.
 - **Aucun essai avec de vraies mains ni de vraies caméras.**
 - Les sous-ensembles longs (30 % de phrases longues visés) sont un peu en dessous : environ 20 à 27 % selon les thèmes.
