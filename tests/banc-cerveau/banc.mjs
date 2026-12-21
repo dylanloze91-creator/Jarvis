@@ -5,6 +5,8 @@
  *   node tests/banc-cerveau/banc.mjs --cerveau 7b    [--passages 3] [--etiquette nom]
  *   node tests/banc-cerveau/banc.mjs --cerveau qwen4 [--modele qwen4:35b-a3b] [--passages 3]
  *   options : --seulement flou-01,stt-03   --reglages chemin/settings.json   --ollama http://127.0.0.1:11434
+ *             --tete non (ne pas proposer la tête, Qwen 4 pour le travail lourd)
+ *             --demandes demandes-lourdes.json (le travail lourd, pour la tête)
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
  * calcul ou horloge sans modèle, règles express, puis le cerveau qui choisit l'équipe ; l'équipe
@@ -31,7 +33,7 @@ const repo = resolve(here, '..', '..');
 const core = await import(pathToFileURL(join(repo, 'packages', 'core', 'dist', 'index.js')).href);
 
 function parseArgs(argv) {
-  const out = { cerveau: '7b', passages: 3, modele: '', etiquette: '', seulement: '', reglages: '', ollama: 'http://127.0.0.1:11434' };
+  const out = { cerveau: '7b', passages: 3, modele: '', etiquette: '', seulement: '', reglages: '', ollama: 'http://127.0.0.1:11434', tete: 'oui', demandes: '' };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i].replace(/^--/, '');
     if (key in out) out[key] = argv[++i] ?? '';
@@ -74,6 +76,9 @@ function loadSettings() {
     model: raw.model ?? 'qwen2.5:3b',
     temperature: raw.temperature,
     orchestra: chosen,
+    // Le lieu du domicile sert à la météo sans ville (comme dans Jarvis) ; il n'est jamais écrit
+    // dans les résultats (l'outil simulé répond « Domicile »).
+    ...(raw.homeLocation ? { homeLocation: raw.homeLocation } : {}),
   });
 }
 
@@ -195,7 +200,21 @@ function provider(model, place, brain) {
 }
 
 const TOOL_NAMES = CATALOG.map((tool) => tool.name);
-const TEAMS = core.availableTeams(TOOL_NAMES);
+// La tête (Qwen 4, travail lourd) : proposée comme dans la session, si elle n'est pas coupée
+// (`--tete non` ou `orchestra.tete: false`) et que son modèle est installé dans Ollama.
+async function teteInstalled() {
+  if (args.tete === 'non' || !core.teteOn(settings.orchestra)) return false;
+  if (settings.orchestra?.cerveau === 'qwen4') return true;
+  try {
+    const tags = await (await fetch(`${ollama}/api/tags`)).json();
+    const wanted = core.teamAssignment(config, core.TETE_TEAM).model;
+    return (tags.models ?? []).some((entry) => entry.name === wanted || entry.name === `${wanted}:latest`);
+  } catch {
+    return false;
+  }
+}
+const TETE = await teteInstalled();
+const TEAMS = core.availableTeams(TOOL_NAMES).filter((team) => team !== core.TETE_TEAM || TETE);
 const ROUTER_SYSTEM = core.routerSystemPrompt(TEAMS);
 
 async function chooseTeam(text, stats) {
@@ -311,7 +330,7 @@ async function runTurn(demande) {
 /* Passages                                                            */
 /* ------------------------------------------------------------------ */
 
-const demandes = JSON.parse(readFileSync(join(here, 'demandes.json'), 'utf8')).demandes.filter(
+const demandes = JSON.parse(readFileSync(join(here, args.demandes || 'demandes.json'), 'utf8')).demandes.filter(
   (demande) => !args.seulement || args.seulement.split(',').includes(demande.id),
 );
 const label = args.etiquette || (args.cerveau === 'qwen4' ? `qwen4-${core.qwen4ModelOf(settings.orchestra).replace(/[^a-z0-9.-]+/gi, '_')}` : '7b');
@@ -366,6 +385,6 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const file = join(outDir, `${stamp}-${label}.json`);
 writeFileSync(
   file,
-  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages }, null, 1)}\n`,
+  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, tete: TETE, equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages }, null, 1)}\n`,
 );
 console.log(`Résultat : ${file}`);

@@ -22,7 +22,7 @@
     { "id": "stt-05", "categorie": "mal-transcrit", "texte": "Quel heure est il ?", "equipes": [], "outils": [], "sansModele": "horloge" },
     { "id": "stt-06", "categorie": "mal-transcrit", "texte": "Ouf le blo de note.", "equipes": ["pc"], "outils": [["open_application"]], "args": { "open_application": "note|notepad|bloc" } },
     { "id": "stt-07", "categorie": "mal-transcrit", "texte": "Cherche le fichié facture EDF.", "equipes": ["fichiers"], "outils": [["search_files", "search_documents"]], "args": { "search_files": "facture|edf", "search_documents": "facture|edf" } },
-    { "id": "stt-08", "categorie": "mal-transcrit", "texte": "Ferme crôme.", "equipes": ["pc"], "outils": [["close_application"]], "args": { "close_application": "chrom" } },
+    { "id": "stt-08", "categorie": "mal-transcrit", "texte": "Ferme crôme.", "equipes": ["pc"], "outils": [["close_application"]], "args": { "close_application": "chrom|crôme|crome" } },
     { "id": "stt-09", "categorie": "mal-transcrit", "texte": "C'est quoi la météo à lion demain ?", "equipes": ["web"], "outils": [["web_search_current", "web_search", "web_research"]], "args": { "web_search_current": "lyon|lion", "web_search": "lyon|lion", "web_research": "lyon|lion" } },
     { "id": "stt-10", "categorie": "mal-transcrit", "texte": "Mets le volume de la musique à cinquante.", "equipes": ["musique"], "outils": [["spotify_set_volume"]], "args": { "spotify_set_volume": "50" } },
     { "id": "stt-11", "categorie": "mal-transcrit", "texte": "J'arvis, ouvre discorde.", "equipes": ["pc"], "outils": [["open_application"]], "args": { "open_application": "discord" } },

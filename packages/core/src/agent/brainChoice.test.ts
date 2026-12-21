@@ -6,6 +6,7 @@ import { modelsToCheck } from '../health/models.js';
 import {
   activeOrchestra,
   activeRouter,
+  expressTeam,
   applyBrainChoice,
   orchestraProviderConfig,
   QWEN4_DEFAULT_MODEL,
@@ -13,6 +14,10 @@ import {
   SUGGESTED_ORCHESTRA,
   teamAssignment,
   usesQwen4,
+  teteAssignment,
+  teteIsHandoff,
+  teteOn,
+  TETE_TEAM,
 } from './orchestra.js';
 
 const current = {
@@ -88,5 +93,36 @@ describe('choix du cerveau (7B actuel ou Qwen 4)', () => {
       'jarvis-trieur:latest',
       'qwen2.5:7b',
     ]);
+  });
+});
+
+describe('la tête : Qwen 4 pour le travail lourd (21 décembre 2026)', () => {
+  it('allumée sauf réglage coupé ; Qwen 4 par défaut, ou le modèle choisi pour l’équipe', () => {
+    expect(teteOn({ ...current })).toBe(true);
+    expect(teteOn({ ...current, tete: false })).toBe(false);
+    expect(teteOn({ ...current, enabled: false })).toBe(false);
+    expect(teteOn(undefined)).toBe(false);
+    expect(teteAssignment(current)).toEqual({ model: QWEN4_DEFAULT_MODEL, place: 'carte' });
+    expect(teteAssignment({ ...current, qwen4Model: 'qwen4:35b-a3b-q3' })).toEqual({ model: 'qwen4:35b-a3b-q3', place: 'carte' });
+    expect(
+      teteAssignment({ ...current, teams: { ...current.teams, tete: { model: 'qwen2.5:14b', place: 'carte' } } }),
+    ).toEqual({ model: 'qwen2.5:14b', place: 'carte' });
+  });
+
+  it('annonce seulement si la tête n’est pas déjà le cerveau', () => {
+    expect(teteIsHandoff('qwen2.5:7b', { model: QWEN4_DEFAULT_MODEL, place: 'carte' })).toBe(true);
+    expect(teteIsHandoff(QWEN4_DEFAULT_MODEL, { model: QWEN4_DEFAULT_MODEL, place: 'carte' })).toBe(false);
+    const qwen4 = activeOrchestra({ provider: 'ollama', orchestra: { ...current, cerveau: 'qwen4' } });
+    expect(teamAssignment(qwen4!, TETE_TEAM)).toEqual({ model: QWEN4_DEFAULT_MODEL, place: 'carte' });
+  });
+});
+
+describe('règle express de la tête', () => {
+  it('« demande à Qwen 4… » va à la tête seulement si elle est proposée', () => {
+    const withTete = new Set(['conversation', 'web', 'tete'] as const);
+    const without = new Set(['conversation', 'web'] as const);
+    const text = 'Demande à Qwen 4 de me faire un plan pour le projet VX';
+    expect(expressTeam({ text, history: [], available: withTete })).toBe('tete');
+    expect(expressTeam({ text, history: [], available: without })).toBeNull();
   });
 });

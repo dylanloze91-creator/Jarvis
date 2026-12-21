@@ -36,7 +36,7 @@ import {
   type OrchestraConfig,
   type OrchestraTeam,
 } from './orchestraTeams.js';
-import { applyBrainChoice, type BrainChoice } from './brainChoice.js';
+import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
 export * from './brainChoice.js';
@@ -454,6 +454,7 @@ export interface OrchestraSettingsLike {
   router?: { model: string; place: ModelPlace };
   cerveau?: BrainChoice;
   qwen4Model?: string;
+  tete?: boolean;
 }
 
 /** Modèle trieur actif (orchestre allumé, modèle renseigné). */
@@ -476,7 +477,10 @@ export function activeOrchestra(settings: {
   // Qwen 4 choisi (`orchestra.cerveau`) : cerveau et équipes = Qwen 4 ; sinon les réglages tels quels.
   const orchestra = applyBrainChoice(settings.orchestra);
   if (!orchestra?.enabled || settings.provider !== 'ollama' || !orchestra.brain.trim()) return null;
-  return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
+  // La tête (travail lourd) : Qwen 4 sauf autre choix ; avec Qwen 4 pour cerveau, c'est lui.
+  // Proposée au cerveau seulement si la session la dit prête (`teteOn` + modèle installé).
+  if (settings.orchestra?.cerveau === 'qwen4') return { brain: orchestra.brain.trim(), teams: orchestra.teams ?? {} };
+  return { brain: orchestra.brain.trim(), teams: { ...(orchestra.teams ?? {}), tete: teteAssignment(settings.orchestra) } };
 }
 
 /** 5.0.64 : « 1 novembre » → « 1er novembre » (dit par la synthèse, lu dans les prompts). */

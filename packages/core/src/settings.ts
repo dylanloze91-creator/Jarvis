@@ -384,6 +384,11 @@ export const settingsSchema = z.object({
       cerveau: z.enum(BRAIN_CHOICES).optional(),
       /** Étiquette Ollama de Qwen 4. Absente : `qwen4:35b-a3b`. */
       qwen4Model: z.string().max(200).optional(),
+      /**
+       * La « tête » (Qwen 4) pour le travail lourd, quand le cerveau est le 7B. Absent : proposée
+       * au cerveau si son modèle est installé (sinon rien ne change) ; `false` : jamais.
+       */
+      tete: z.boolean().optional(),
     })
     .optional(),
   /**

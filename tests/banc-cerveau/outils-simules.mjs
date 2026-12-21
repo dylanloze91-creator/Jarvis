@@ -132,7 +132,7 @@ export function simulatedTools(core, calls) {
     describeCommand: () => undefined,
     run: async (input) => {
       calls.push({ name: 'web_search_current', arguments: input ?? {} });
-      const place = String(input?.city ?? input?.homeCoordinates?.label ?? 'Nozay');
+      const place = String(input?.city ?? 'Domicile');
       const data = {
         searchedAt: new Date().toISOString(),
         question: String(input?.question ?? ''),

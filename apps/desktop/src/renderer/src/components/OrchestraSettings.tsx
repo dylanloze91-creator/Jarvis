@@ -116,6 +116,23 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
               </option>
             </Select>
           </Field>
+          {current.cerveau !== 'qwen4' ? (
+            <div data-settings-highlight="orchestra-tete">
+              <Toggle
+                label="Qwen 4 pour le travail lourd"
+                hint={`Le 7B garde la parole ; pour un travail lourd où la vitesse ne compte pas (pièce 3D à concevoir, projet vidéo VX, comparer avant un achat, tâche pour la nuit), il passe la main à Qwen 4 (${qwen4ModelOf(current)}) et le dit. La première réponse peut prendre une à deux minutes.${missing(qwen4ModelOf(current)) ? ' Qwen 4 n’est pas installé : rien ne change tant qu’il manque.' : ''}`}
+                checked={current.tete !== false}
+                onChange={(on) => {
+                  if (on) {
+                    const { tete: _removed, ...rest } = current;
+                    onChange(rest as Orchestra);
+                    return;
+                  }
+                  onChange({ ...current, tete: false });
+                }}
+              />
+            </div>
+          ) : null}
           <Field
             label="Cerveau (choisit l’équipe, garde la carte graphique)"
             hint="Un 7B est conseillé : assez fin pour bien trier, assez léger pour rester chargé. Si un trieur est choisi ci-dessous, c’est lui qui trie ; le cerveau garde la conversation."
@@ -214,7 +231,7 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
                 Proposition pour ce PC
               </Button>
             </div>
-            {ORCHESTRA_TEAMS.map((team) => {
+            {ORCHESTRA_TEAMS.filter((team) => team !== 'tete').map((team) => {
               const assignment = current.teams?.[team];
               return (
                 <div key={team} className="grid grid-cols-[1fr_1.4fr_0.9fr] items-center gap-2">

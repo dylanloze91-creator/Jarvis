@@ -102,6 +102,7 @@ async function turn(
   orchestra: unknown = ORCHESTRA,
   routerReply?: string,
   withGoogle = false,
+  hasModel?: (model: string) => Promise<boolean>,
 ) {
   const trieurReply = routerReply ?? brainReply;
   const settings = settingsWith(orchestra);
@@ -165,6 +166,7 @@ async function turn(
     personalization: { get: async () => core.emptyPersonalization() } as never,
     knowledge: { indexConversation: async () => 0 } as never,
     localLearning: { recordTurn: async () => undefined } as never,
+    ...(hasModel ? { hasModel } : {}),
   });
   await session.send(sender, { conversationId: null, text });
   const route = events.find((event) => event.type === 'route');
@@ -451,5 +453,43 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
     };
     const { route } = await turn('Combien font 12 fois 37 ?', 'pc', orchestra);
     expect(route?.validation).toBeUndefined();
+  });
+});
+
+describe('la tête : Qwen 4 pour le travail lourd (21 décembre 2026)', () => {
+  const lourd = 'Organise-moi un plan détaillé pour transformer le garage en atelier';
+  const installed = async (model: string) => model === 'qwen4:35b-a3b';
+
+  it('Qwen 4 installé : le cerveau peut choisir la tête, qui répond après une phrase d’annonce', async () => {
+    const { requests, route, reply } = await turn(lourd, 'tete', ORCHESTRA, undefined, false, installed);
+    expect(requests[0]?.system).toContain('- tete :');
+    expect(route).toMatchObject({ type: 'route', team: 'tete', model: 'qwen4:35b-a3b' });
+    expect(reply.startsWith(core.TETE_HANDOFF_NOTICE)).toBe(true);
+    expect(reply).toContain('Très bien.');
+    const team = requests.find((request) => request.model === 'qwen4:35b-a3b');
+    expect(team?.ollama).toMatchObject({ think: false });
+    expect(team?.tools).toContain('web_search');
+  });
+
+  it('Qwen 4 absent, ou tête coupée : le cerveau ne la voit pas, rien ne change', async () => {
+    const absent = await turn(lourd, 'web', ORCHESTRA, undefined, false, async () => false);
+    expect(absent.requests[0]?.system).not.toContain('- tete :');
+    const noDep = await turn(lourd, 'web');
+    expect(noDep.requests[0]?.system).not.toContain('- tete :');
+    const off = await turn(lourd, 'web', { ...ORCHESTRA, tete: false }, undefined, false, installed);
+    expect(off.requests[0]?.system).not.toContain('- tete :');
+    expect(off.reply).not.toContain(core.TETE_HANDOFF_NOTICE);
+  });
+
+  it('« avant que j’achète » : la règle express envoie à la tête, sans demander au cerveau', async () => {
+    const { requests, route } = await turn('Compare ces deux casques avant que j’achète', 'web', ORCHESTRA, undefined, false, installed);
+    expect(route).toMatchObject({ team: 'tete', how: 'express' });
+    expect(requests.every((request) => request.model === 'qwen4:35b-a3b')).toBe(true);
+  });
+
+  it('Qwen 4 est déjà le cerveau : pas d’annonce', async () => {
+    const { route, reply } = await turn(lourd, 'tete', { ...ORCHESTRA, cerveau: 'qwen4' }, undefined, false, installed);
+    expect(route).toMatchObject({ team: 'tete' });
+    expect(reply).not.toContain(core.TETE_HANDOFF_NOTICE);
   });
 });

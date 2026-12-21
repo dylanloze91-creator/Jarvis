@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "notice": "Travail lourd (21 décembre 2026) : la tête (Qwen 4) doit les prendre quand elle est installée. Même format que demandes.json. Lancé à part (--demandes demandes-lourdes.json) pour garder les chiffres des 56 demandes comparables.",
+  "demandes": [
+    { "id": "lourd-01", "categorie": "travail-lourd", "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète", "equipes": ["tete"], "outils": [["web_search", "web_research"]] },
+    { "id": "lourd-02", "categorie": "travail-lourd", "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX", "equipes": ["tete"], "outils": [] },
+    { "id": "lourd-03", "categorie": "travail-lourd", "texte": "prépare pour cette nuit la liste des pièces du rover à commander", "equipes": ["tete"], "outils": [] },
+    { "id": "lourd-04", "categorie": "travail-lourd", "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover", "equipes": ["tete"], "outils": [] },
+    { "id": "lourd-05", "categorie": "travail-lourd", "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter", "equipes": ["tete"], "outils": [["web_search", "web_research"]] },
+    { "id": "lourd-06", "categorie": "travail-lourd", "texte": "écris-moi un plan détaillé pour organiser le garage en atelier", "equipes": ["tete", "conversation"], "outils": [] }
+  ]
+}

@@ -47,3 +47,42 @@ export function applyBrainChoice<T extends BrainChoiceOrchestra>(orchestra: T | 
 export function usesQwen4(orchestra: BrainChoiceOrchestra | undefined): boolean {
   return orchestra?.enabled === true && orchestra.cerveau === 'qwen4';
 }
+
+/* ------------------------------------------------------------------ */
+/* La « tête » : Qwen 4 pour le travail lourd (21 décembre 2026)       */
+/* ------------------------------------------------------------------ */
+
+/** Équipe du travail lourd (`TEAM_SPECS.tete`). */
+export const TETE_TEAM = 'tete' as const;
+
+/** Phrase dite avant que la tête réponde (son premier chargement prend une à deux minutes). */
+export const TETE_HANDOFF_NOTICE =
+  'Je passe la main à Qwen 4, ma tête pour le travail lourd : sa réponse peut prendre une à deux minutes.';
+
+export interface TeteOrchestra extends BrainChoiceOrchestra {
+  /** `false` : jamais de tête, le 7B garde tout. Absent : la tête est proposée si son modèle est installé. */
+  tete?: boolean | undefined;
+}
+
+/** Vrai sauf si l'utilisateur a coupé la tête (`orchestra.tete: false`). */
+export function teteOn(orchestra: TeteOrchestra | undefined): boolean {
+  return orchestra?.enabled === true && orchestra.tete !== false;
+}
+
+/**
+ * Modèle de la tête : celui choisi pour l'équipe `tete` dans les réglages, sinon Qwen 4
+ * (`qwen4Model`, sinon `QWEN4_DEFAULT_MODEL`), toujours sur la carte.
+ */
+export function teteAssignment(orchestra: TeteOrchestra | undefined): TeamAssignment {
+  const chosen = orchestra?.teams?.tete;
+  if (chosen?.model.trim()) return { model: chosen.model.trim(), place: chosen.place };
+  return { model: qwen4ModelOf(orchestra), place: 'carte' };
+}
+
+/**
+ * Vrai si la tête doit annoncer qu'elle prend la main : son modèle n'est pas déjà le cerveau
+ * (avec `cerveau: 'qwen4'`, Qwen 4 répond déjà à tout, il n'y a rien à annoncer).
+ */
+export function teteIsHandoff(brain: string, tete: TeamAssignment): boolean {
+  return tete.model.trim() !== brain.trim();
+}

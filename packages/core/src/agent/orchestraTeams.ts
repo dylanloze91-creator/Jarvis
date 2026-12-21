@@ -18,6 +18,7 @@ export const ORCHESTRA_TEAMS = [
   'google',
   'code',
   'images',
+  'tete',
 ] as const;
 
 export type OrchestraTeam = (typeof ORCHESTRA_TEAMS)[number];
@@ -165,6 +166,32 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     tools: ['generer_image', 'images_etat'],
     prompt:
       'Pour toute image, tu passes par Jarvis Imager : appelle generer_image tout de suite, sans phrase d’introduction ni annonce (l’outil prévient lui-même l’utilisateur et met une à trois minutes). Tu n’écris pas la consigne Stable Diffusion toi-même : transmets dans « demande » les mots de l’utilisateur (français accepté), le projet (jarvis, vx pour la vidéo, drivers-ink pour un sticker vinyle, perso ; perso si rien ne l’indique), le « type » (personne, objet, paysage, logo-sticker, scene si plusieurs personnes dans un décor, autre), « nombrePersonnes » si la demande en parle, et « rendu » : anime si l’utilisateur parle d’anime, de manga, de dessin animé ou d’un personnage de série (Naruto, One Piece…), realiste s’il veut une photo, rien sinon ; Imager écrit la consigne, choisit le modèle (un modèle anime pour le rendu anime), la taille et les retouches. Ne passe que les options demandées (format, nombre d’images, graine, LoRA, agrandir). Si le message porte une « Photo jointe », passe son chemin dans photoDeBase (et fidelite entre 0 et 1 si l’utilisateur dit à quel point rester proche de la photo). Ta réponse finale, après le résultat de l’outil, reprend les chemins des fichiers renvoyés, tels quels, sans décrire une image que l’outil n’a pas produite. Ne dis jamais « je vais générer » sans appeler l’outil.',
+  },
+  // 21 décembre 2026 (décision de l'utilisateur) : le 7B reste le cerveau qui parle ; Qwen 4
+  // 35B-A3B devient la « tête » pour le travail lourd, quand la vitesse ne compte pas. Équipe
+  // proposée au cerveau seulement si son modèle est installé et le réglage `orchestra.tete` n'est
+  // pas coupé (`teteModelOf`, session de l'appli). Les outils 3D (`cao_*`) lui reviennent.
+  tete: {
+    id: 'tete',
+    label: 'Tête (Qwen 4)',
+    description:
+      'travail lourd, quand la vitesse ne compte pas : pièce 3D à concevoir, projet vidéo VX, comparer avant un achat, tâche pour la nuit, plan détaillé',
+    tools: [
+      'web_search',
+      'web_research',
+      'fetch_page',
+      'search_files',
+      'read_file',
+      'search_documents',
+      'read_document',
+      'search_jarvis_memory',
+      'google_calendar_list',
+      'google_gmail_search',
+      'google_drive_search',
+      'cao_*',
+    ],
+    prompt:
+      `Tu es la tête de Jarvis, pour le travail lourd : prends le temps de bien faire. Commence par une phrase courte qui dit ce que tu vas faire, puis donne un résultat complet et organisé en étapes numérotées. Cherche ce qui te manque avec les outils (Internet, fichiers, mémoire) plutôt que de l’inventer, et cite les sources d’un prix ou d’un produit. Si une information indispensable manque, pose une seule question. ${FRANK_ADVICE_PROMPT}`,
   },
 };
 

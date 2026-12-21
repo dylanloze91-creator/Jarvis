@@ -356,6 +356,54 @@ export const EXPRESS_RULES: readonly ExpressRule[] = [
       'supprime le fichier test',
     ],
   },
+  {
+    // 21 décembre 2026 (décision de l'utilisateur) : « demande à Qwen 4 », « prends ton temps »,
+    // « compare avant que j'achète », « prépare ça pour cette nuit » vont à la tête (Qwen 4) sans
+    // demander au cerveau. La règle ne vaut que si la tête est proposée (Qwen 4 installé, réglage
+    // `orchestra.tete` pas coupé) : sinon l'équipe est absente et le cerveau décide comme avant.
+    id: 'tete-travail-lourd',
+    team: 'tete',
+    declencheurs: [
+      'qwen 4',
+      'qwen4',
+      'avec ta tête',
+      'demande à ta tête',
+      'réfléchis bien',
+      'prends ton temps',
+      'prends le temps',
+      'avant d’acheter',
+      'avant que j’achète',
+      'avant que j achète',
+      'pour cette nuit',
+      'pendant la nuit',
+      'cette nuit pendant que je dors',
+    ],
+    empechements: [
+      // Une demande courte qui a déjà sa règle ou son équipe : l'heure, la météo, la musique.
+      'quelle heure',
+      'météo',
+      'quel temps',
+      'musique',
+      'spotify',
+      'réveil',
+      'rappel',
+      'rappelle moi',
+    ],
+    pour: [
+      'Demande à Qwen 4 de me faire un plan pour le projet VX',
+      'Prends ton temps et compare les trois meilleures imprimantes 3D à moins de 500 euros',
+      'Compare ces deux casques avant que j’achète',
+      'Prépare-moi pour cette nuit la liste des pièces du rover à commander',
+      'réfléchis bien à une pièce pour tenir la caméra du rover',
+    ],
+    contre: [
+      'Quelle heure est-il, prends ton temps',
+      'Quel temps fera-t-il pendant la nuit ?',
+      'Mets de la musique pour cette nuit',
+      'Mets un réveil pour cette nuit',
+      'Rappelle-moi pendant la nuit de boire',
+    ],
+  },
 ];
 
 /** Minuscules, sans accent, ponctuation remplacée par des espaces, apostrophes comprises. */

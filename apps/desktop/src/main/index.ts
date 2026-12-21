@@ -78,6 +78,7 @@ import { createGoogleRuntime } from './google/runtime.js';
 import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
 import { ChatSession } from './session.js';
+import { createInstalledModels } from './ollamaInstalled.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
@@ -322,6 +323,9 @@ function settingsForWindow(): Settings {
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, { live: true });
 
+// La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
+const installedModels = createInstalledModels();
+
 const session = new ChatSession({
   registry,
   get tools() {
@@ -343,6 +347,7 @@ const session = new ChatSession({
   // Module images : une photo jointe est enregistrée dans le dossier des images (sous _references).
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
+  hasModel: (model) => installedModels.has(settings.baseUrl, model),
   atelier: atelierReply,
 });
 
@@ -367,6 +372,7 @@ const phoneSession = new ChatSession({
     currentTurn.value = turn;
   },
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
+  hasModel: (model) => installedModels.has(settings.baseUrl, model),
   atelier: atelierReply,
 });
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
@@ -458,6 +464,7 @@ const speakers = new SpeakerService({
         currentTurn.value = turn;
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
+      hasModel: (model) => installedModels.has(settings.baseUrl, model),
       atelier: atelierReply,
     });
     return {

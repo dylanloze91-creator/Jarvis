@@ -143,6 +143,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'orchestra.teamValidation': { category: 'brain', subcategory: 'orchestra', highlight: 'teamValidation' },
   'orchestra.cerveau': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-cerveau' },
   'orchestra.qwen4Model': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-cerveau' },
+  'orchestra.tete': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-tete' },
   'persona.enabled': { category: 'moi', subcategory: 'persona', highlight: 'persona-enabled' },
   'persona.style': { category: 'moi', subcategory: 'persona', highlight: 'persona-style' },
   'persona.humour': { category: 'moi', subcategory: 'persona', highlight: 'persona-humour' },

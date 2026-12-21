@@ -213,9 +213,10 @@ describe('chef d’orchestre — équipes, modèles et réglages', () => {
       provider: 'ollama',
       orchestra: { enabled: true, brain: 'qwen2.5:7b', teams: { code: { model: 'qwen2.5-coder:7b', place: 'processeur' } } },
     });
+    // La tête (Qwen 4) s'ajoute aux équipes ; la session ne la propose que si son modèle est installé.
     expect(activeOrchestra(on)).toEqual({
       brain: 'qwen2.5:7b',
-      teams: { code: { model: 'qwen2.5-coder:7b', place: 'processeur' } },
+      teams: { code: { model: 'qwen2.5-coder:7b', place: 'processeur' }, tete: { model: 'qwen4:35b-a3b', place: 'carte' } },
     });
   });
 
