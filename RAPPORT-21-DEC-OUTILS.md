@@ -120,3 +120,11 @@ Dis-moi surtout : est-ce que les nombres dictés sont bien compris, et est-ce qu
 | Dossier du programme construit | moteur, réglages et phrases présents ; le moteur démarre depuis ce dossier |
 
 **Testé en vrai : PAS FAIT** pour la fenêtre de Jarvis, la voix et l'impression. **FAIT** pour Qwen 4 et le moteur de dessin, hors de la fenêtre.
+
+## Publication (21 décembre, au soir)
+
+Sur ton « publie », la version **5.0.83** est publiée depuis la branche `outils-qwen4`. `main` n'a pas été touché : la demande de fusion n° 3 reste à valider.
+
+- **Voix Piper** : l'installateur ne se construisait plus parce que la voix française a été remplacée sur Hugging Face sous le même nom. Jarvis télécharge maintenant la version exacte d'avant : même voix qu'aujourd'hui.
+- **Le numéro 5.0.82 est sauté** : il appartient à un autre correctif (atelier, libération des modèles) jamais publié, qui n'est pas dans cette version.
+- **Pour l'avoir** : quitte Jarvis et rouvre-le deux fois (il télécharge la mise à jour, puis l'installe en se fermant).
