@@ -246,11 +246,11 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
   });
 
   it('cerveau → équipe PC : le 7B choisit, puis répond avec les seuls outils du PC et une consigne courte', async () => {
-    const { requests, route, reply } = await turn('Ouvre le Bloc-notes', 'pc');
+    const { requests, route, reply } = await turn('Ouvre l’appli Rover', 'pc');
     expect(requests).toHaveLength(2);
     const [brain, team] = requests;
     expect(brain).toMatchObject({ model: 'qwen2.5:7b', tools: [], ollama: { keepAlive: '30m', recoverToolCalls: true } });
-    expect(brain!.lastUser).toContain('Demande : Ouvre le Bloc-notes');
+    expect(brain!.lastUser).toContain('Demande : Ouvre l’appli Rover');
     expect(route).toMatchObject({ team: 'pc', how: 'cerveau', model: 'qwen2.5:7b', label: 'PC et applications' });
     expect(team!.model).toBe('qwen2.5:7b');
     expect(team!.tools).toContain('open_application');
@@ -270,7 +270,7 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
   });
 
   it('réponse illisible du cerveau : le chat d’avant (modèle, catalogue et prompt habituels)', async () => {
-    const { requests, route } = await turn('Ouvre le Bloc-notes', 'banane');
+    const { requests, route } = await turn('Ouvre l’appli Rover', 'banane');
     expect(route).toBeUndefined();
     const normal = requests[1]!;
     expect(normal.model).toBe('qwen2.5:3b');
@@ -291,7 +291,7 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
       ...ORCHESTRA,
       router: { model: 'jarvis-trieur', place: 'carte' as const },
     };
-    const ok = await turn('Ouvre le Bloc-notes', 'pc', orchestra);
+    const ok = await turn('Ouvre l’appli Rover', 'pc', orchestra);
     expect(ok.route).toMatchObject({ how: 'trieur', team: 'pc' });
     expect(ok.requests[0]).toMatchObject({
       model: 'jarvis-trieur',
@@ -431,7 +431,7 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
       knowledge: { indexConversation: async () => 0 } as never,
       localLearning: { recordTurn: async () => undefined } as never,
     });
-    await session.send(sender, { conversationId: null, text: 'Ouvre le Bloc-notes' });
+    await session.send(sender, { conversationId: null, text: 'Ouvre l’appli Rover' });
     const done = events.find((event) => event.type === 'done');
     expect(events.find((event) => event.type === 'route')).toMatchObject({ team: 'web', how: 'cerveau' });
     const conversationId = done && done.type === 'done' ? done.conversationId : '';

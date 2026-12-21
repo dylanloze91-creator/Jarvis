@@ -44,7 +44,10 @@ function voiceWav(seconds = 1): Uint8Array {
 /** Synthèse un peu lente, comme Piper : 40 ms par phrase. */
 class SlowSynth implements SpeakerSynthesizer {
   spoken: string[] = [];
+  /** Synthèses commencées (une synthèse déjà en route au moment de la coupure peut finir après). */
+  started = 0;
   async synthesize(text: string): Promise<Uint8Array> {
+    this.started += 1;
     await new Promise((done) => setTimeout(done, 40));
     this.spoken.push(text);
     return silenceWav(400);
@@ -195,11 +198,11 @@ describe('couper la parole à Jarvis sur une enceinte', () => {
     const stopMs = streamed.endAt - interruptedAt;
     console.log(`[coupure] son arrêté ${Math.round(stopMs)} ms après l'ordre`);
     expect(stopMs).toBeLessThan(300);
-    // Moins de phrases dites que la réponse complète (6), et plus rien de synthétisé après la coupure.
+    // Moins de phrases dites que la réponse complète (6), et aucune synthèse commencée après la coupure.
     expect(ctx.synth.spoken.length).toBeLessThan(LONG_ANSWER.length);
-    const spokenAtStop = ctx.synth.spoken.length;
+    const startedAtStop = ctx.synth.started;
     await new Promise((done) => setTimeout(done, 400));
-    expect(ctx.synth.spoken.length).toBe(spokenAtStop);
+    expect(ctx.synth.started).toBe(startedAtStop);
   });
 
   it('« interrupt » sans rien en cours : 204, rien de coupé', async () => {

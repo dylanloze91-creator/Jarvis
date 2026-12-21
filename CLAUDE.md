@@ -1054,3 +1054,16 @@ Feuille de route, tâche 1 quater. Essayées d'abord dans Jarvis Test (`claude/c
 - un nom d'outil seul entre accolades n'est un appel que pour un outil proposé sans paramètre obligatoire, et jamais dans le chat sans orchestre ;
 - après « suivant » ou « précédent », Spotify est relu : jamais « Morceau suivant » sans savoir ce qui joue ;
 - les données de Live ne sont jamais modifiées par un banc : copie temporaire seulement.
+
+## Cerveau Qwen 4, banc du cerveau, couper la parole (branche `qwen4-cerveau`, nuit du 21 décembre 2026)
+
+Rapport : `RAPPORT-JARVIS.md`.
+
+- **Choix du cerveau** (`agent/brainChoice.ts`) : `orchestra.cerveau` (`'actuel'` | `'qwen4'`, absent = actuel) et `orchestra.qwen4Model` (défaut `qwen4:35b-a3b`). `applyBrainChoice` : avec Qwen 4, cerveau = Qwen 4, `teams: {}` (toutes les équipes sur Qwen 4), pas de trieur ; les équipes enregistrées restent dans le fichier et reviennent avec « 7B actuel ». Utilisé par `activeOrchestra`, `activeRouter`, le préchauffage des enceintes, `modelsToCheck` et l'atelier. `think: false` pour `qwen3*` et `qwen4*`.
+- **Banc du cerveau** (`tests/banc-cerveau/`, mode d'emploi `README.md`) : 56 demandes, outils simulés, même chemin que la session (calcul/heure → express → cerveau → équipe). Lit `packages/core/dist` (construire d'abord). `comparer.mjs` fait le tableau. Les scripts npm de la racine sont figés par `profiles/jarvis.test.ts` : ne pas y ajouter le banc.
+- **Simulation d'enceinte** (`speaker/simulation.sim.test.ts`, seulement avec `JARVIS_SIMULATION=1`) : faux ESP32 → `SpeakerServer` → Whisper (transformers.js dans Node, processeur) → vraie `ChatSession` (outils simulés) → Piper. `tests/enceinte-chrono/comparer.mjs` pour les médianes.
+- **`speakerQuickStart`** : la première phrase longue part dès sa première virgule (≥ 25 caractères, `SentenceStreamer(limit, quickStart)`). Absent : comme avant.
+- **Couper la parole (enceinte)** : `POST /api/speaker/interrupt` arrête les flux de son (`SpeakerStream.stop`) et annule la réponse et sa suite détachée ; une phrase avec `X-Jarvis-Barge-In: 1` passe par `classifyBargeIn` (`speaker/bargeIn.ts` : écho des phrases dites dans les 30 s retiré, puis règles habituelles) et attend jusqu'à 2 s qu'une réponse coupée se referme au lieu d'un 429. Sans l'en-tête, rien ne change. La carte n'envoie encore ni l'un ni l'autre : `docs/specs/enceinte-couper-la-parole.md`.
+- **Règle express `ouvrir-application`** (équipe PC) et agenda « le programme demain » (Google) : trouvées par le banc.
+
+À ne pas casser : une enceinte non modifiée garde exactement le même comportement ; `orchestra.cerveau` absent = 7B et équipes comme avant ; un réglage inconnu de `cerveau` n'efface que le bloc orchestre (règle de `parseSettings`).
