@@ -7,6 +7,7 @@
  * Le rendu (OpenSCAD), le contrôle, le tranchage et l'imprimante sont faits ailleurs, côté PC ;
  * ici, seulement des décisions.
  */
+import { demandeModelisation, formeApprochee, objetLogiciel, parleDeLogiciel, type Approche } from './approche.js';
 import { estChoix, fabriquer, gabarit, GABARITS, type Gabarit, type Mesure, type MesureNombre, type Valeurs } from './gabarits.js';
 import { appliquerDecoupes, avecDecoupes, decoupesAffichees, decoupesDe, lireDecoupes, sePerce } from './decoupes.js';
 import { ajoutsAffiches, appliquerAjouts, avecAjouts, lireAjouts } from './ajouts.js';
@@ -147,6 +148,8 @@ export type AtelierDecision =
   /** « le plateau est vide, lance la suivante » : la première pièce de la file. */
   | { kind: 'lancerSuivante' }
   | { kind: 'choisir'; etat: Extract<AtelierEtat, { etape: 'piece' }>; numero: number }
+  /** « où est le fichier STL du support ? » : le PC dit où sont les fichiers de la pièce à l'écran. */
+  | { kind: 'fichiers'; etat: Extract<AtelierEtat, { etape: 'piece' }> }
   /**
    * Une mesure donnée : le PC la garde (`composants-mesures.json`), puis relit `reprise.texte` avec
    * `reprise.piece` et les mesures à jour (question suivante, ou la pièce).
@@ -344,7 +347,7 @@ const DEMANDE = new RegExp(
   `^(?:jarvis )?(?:(?:est ce que )?(?:tu peux|peux tu|pourrais tu|tu pourrais) )?(?:me |m )?${VERBES}(?: moi| nous)?(?: en 3d)? (?:un|une|des|deux|trois|quatre|le|la|mon|ma)\\b`,
 );
 const VOULOIR =
-  /^(?:jarvis )?(?:je voudrais|j aimerais|il me faut|il me faudrait|j ai besoin d|j aurais besoin d|je veux|je cherche|on va faire|on fait|on peut faire|on pourrait faire|tu me fais|tu peux me faire|fais nous) (?:un|une|des)\b/;
+  /^(?:jarvis )?(?:(?:je souhaiterais|je souhaite|j aimerais|je voudrais|je veux|il faudrait|faudrait)(?: de ta part)? que tu (?:me |m )?(?:fasses?|dessines?|imprimes?|fabriques?|crees?|modelises?|concoives?)|je souhaiterais|je souhaite|je voudrais|j aimerais|il me faut|il me faudrait|j ai besoin d|j aurais besoin d|je veux|je cherche|on va faire|on fait|on peut faire|on pourrait faire|tu me fais|tu peux me faire|fais nous) (?:un|une|des)\b/;
 const EN_3D = /\b(?:en 3d|imprimante 3d|impression 3d|a imprimer|pour l imprimante)\b/;
 /**
  * Une pièce nommée sans verbe : « une boîte de 100 par 60 par 30 pour un Raspberry Pi ». Il faut
@@ -917,7 +920,40 @@ export function pourAtelier(text: string, messages: readonly { role: string; ate
  * `rien` : la phrase n'est pas pour l'atelier, le tour suit son chemin habituel.
  */
 export function deciderAtelier(text: string, precedentDonne: AtelierEtat | null, contexte: ContexteAtelier = {}): AtelierDecision {
+  // « crée un jeu de morpion de 3 par 3 cases » : un logiciel, pour l'équipe Code, jamais une pièce.
+  if (objetLogiciel(text)) return { kind: 'rien' };
+  // « Tu peux me montrer où est le fichier STL du support ? », puis le nom du fichier dicté
+  // (« support téléphone 2026-11-26 v1 ») : les fichiers de la pièce à l'écran, jamais une mesure
+  // (Live, 26 novembre : la date du nom était lue comme une largeur de 2021 mm).
+  if (precedentDonne?.etape === 'piece' && demandeLesFichiers(text)) {
+    const { refus: _refus, nombre: _nombre, ...piece } = precedentDonne;
+    return { kind: 'fichiers', etat: piece };
+  }
+  // Une proposition pour le Raspberry Pi seul attend sa réponse, et l'utilisateur nomme l'écran de
+  // 7 pouces : c'est le boîtier à écran qu'il veut.
+  if (
+    precedentDonne?.etape === 'proposition' &&
+    !DEMANDE.test(plier(text)) &&
+    produitsNommes(` ${plier(text)} `).some((n) => n.composant.id === 'touch_display_2_7')
+  ) {
+    const suite = decider(`fais-moi un boîtier pour mon Raspberry Pi 5 ${text}`, precedentDonne.base, contexte);
+    if (suite.kind !== 'rien') return suite;
+  }
   const decision = decider(text, precedentDonne, contexte);
+  // « un boîtier pour mon Raspberry Pi 5 avec un écran, un micro et une caméra » : ce qui n'est pas
+  // nommé assez précisément n'est ni refusé par une phrase obscure, ni oublié sans rien dire (Live,
+  // 26 novembre). L'atelier dit ce qu'il sait faire avec, puis propose le boîtier du Pi seul.
+  const flous = decision.kind === 'dire' && decision.etat?.etape !== 'piece' ? accessoiresFlous(text) : null;
+  if (flous) {
+    const seul = decider('fais-moi un boîtier pour mon Raspberry Pi 5', precedentDonne?.etape === 'piece' ? precedentDonne : null, contexte);
+    if (seul.kind === 'dire' && seul.etat?.etape === 'proposition') {
+      const micro = flous.micro ? ' Le micro, je ne sais pas encore lui faire sa place.' : '';
+      return {
+        ...seul,
+        texte: `Avec un écran, je sais faire le boîtier à écran : le Raspberry Pi 5, l’écran tactile officiel de 7 pouces et la caméra grand angle. Pour celui-là, dis « avec l’écran 7 pouces et la caméra ».${micro} Sinon, le Raspberry Pi seul : ${seul.texte.replace(/^Boîte avec le Raspberry Pi 5/, 'boîte avec la carte')}`,
+      };
+    }
+  }
   // Un écran d'une taille que la bibliothèque n'a pas (« un écran de 5 pouces ») : la réponse le dit,
   // au lieu de l'oublier sans rien dire (essai du 25 novembre).
   const oublie = decision.kind === 'dire' && decision.etat && decision.etat.etape !== 'piece' ? ecranInconnu(text) : null;
@@ -927,7 +963,114 @@ export function deciderAtelier(text: string, precedentDonne: AtelierEtat | null,
       texte: `Je n'ai pas d'${oublie} dans ma bibliothèque : je ne lui fais pas de place tout seul. Quand la boîte sera là, dis-moi sa fenêtre (« une fenêtre de 110 par 65 sur le dessus »), ou donne-moi sa référence. ${decision.texte}`,
     };
   }
-  return decision;
+  // Une demande de modélisation va toujours à l'atelier, même pour un objet qu'il ne connaît pas :
+  // jamais à l'équipe Code, jamais à Imager (essai de la Live 5.0.82, 7 décembre).
+  if (decision.kind === 'rien' && demandeModelisation(text)) {
+    return decisionApprochee(formeApprochee(text), precedentDonne?.etape === 'piece' ? precedentDonne : null);
+  }
+  return garderBlocPlein(decision);
+}
+
+/** « 80 × 50 × 30 mm » : la taille d'une pièce proposée, mesures manquantes à leur valeur proposée. */
+function tailleDite(g: Gabarit | undefined, v: Valeurs): string {
+  if (!g) return `${nombre(Number(v.longueur))} × ${nombre(Number(v.largeur))} × ${nombre(Number(v.hauteur))} mm`;
+  const complet: Valeurs = { ...v };
+  for (const m of g.mesures) if (!(m.id in complet)) complet[m.id] = m.defaut;
+  try {
+    return `${g.taille(complet).map((x) => nombre(Math.round(x * 10) / 10)).join(' × ')} mm`;
+  } catch {
+    return 'ces cotes';
+  }
+}
+
+/** La décision pour un objet sans modèle : la forme approchante proposée, ou rien d'approchant. */
+function decisionApprochee(approche: Approche, base: Extract<AtelierEtat, { etape: 'piece' }> | null): AtelierDecision {
+  if (approche.kind === 'aucune') {
+    const quoi = approche.objet ? `de modèle de ${approche.objet}` : 'de modèle pour ça';
+    return {
+      kind: 'dire',
+      texte: `Je n'ai pas ${quoi}, et rien d'approchant. Je sais faire : ${piecesConnues()}, et un boîtier pour une carte électronique (Raspberry Pi 5, ESP32). Dis-moi laquelle s'en approche.`,
+      etat: { etape: 'choix' },
+    };
+  }
+  const g = gabarit(approche.gabarit)!;
+  const valeurs: Valeurs = approche.gabarit === 'cale' ? { ...approche.valeurs, plein: 1 } : approche.valeurs;
+  const avant = `Je n'ai pas de modèle de ${approche.objet}`;
+  if (approche.manque) {
+    const mesure = g.mesures.find((m) => m.id === approche.manque)!;
+    return {
+      kind: 'dire',
+      texte: `${avant} : je te fais ${approche.dit}. ${majuscule(mesure.nom)} : je propose ${valeurDite(mesure, mesure.defaut)}. Ça te va, ou tu veux autre chose ?`,
+      etat: { etape: 'question', gabarit: g.id, valeurs, mesure: mesure.id },
+    };
+  }
+  // Une cote hors des limites de la forme approchante : elle est dite, jamais rognée en silence.
+  for (const m of g.mesures) {
+    if (!(m.id in valeurs)) continue;
+    const refus = horsBornes(m, valeurs[m.id]!);
+    if (!refus) continue;
+    const { [m.id]: _hors, ...reste } = valeurs;
+    const pleinMax = approche.gabarit === 'boite' ? '' : ' Plein, je monte à 10 cm de haut au plus.';
+    return {
+      kind: 'dire',
+      texte: `${avant}. Le plus proche serait ${approche.dit}, mais ${refus.charAt(0).toLowerCase()}${refus.slice(1)}${pleinMax} Quelle ${m.nom} veux-tu ?`,
+      etat: { etape: 'question', gabarit: g.id, valeurs: reste, mesure: m.id },
+    };
+  }
+  const creuse = approche.creuse ? ' (plein, je ne monte qu’à 10 cm)' : '';
+  return {
+    kind: 'dire',
+    texte: `${avant} : je te fais ${approche.dit}${creuse}, ça te va ? Dis « oui », ou donne-moi d'autres cotes.`,
+    etat: { etape: 'proposition', gabarit: g.id, valeurs, base },
+  };
+}
+
+/**
+ * Un bloc plein dessiné avec la cale (ses deux bouts à la même hauteur) le reste : quand la hauteur
+ * change, le côté bas suit. La marque `plein` n'est jamais envoyée au rendu.
+ */
+function garderBlocPlein(decision: AtelierDecision): AtelierDecision {
+  if (decision.kind !== 'fabriquer' || decision.gabarit.id !== 'cale') return decision;
+  const { plein, ...valeurs } = decision.valeurs;
+  const actuelle = decision.base?.versions.find((v) => v.numero === decision.base!.versionChoisie)?.valeurs;
+  const etaitPlein = plein !== undefined || (actuelle !== undefined && actuelle.haut !== undefined && actuelle.haut === actuelle.bas);
+  if (!etaitPlein) return decision;
+  if (actuelle && valeurs.bas !== actuelle.bas && valeurs.haut === actuelle.haut) return { ...decision, valeurs };
+  if (valeurs.haut !== undefined) valeurs.bas = valeurs.haut;
+  return { ...decision, valeurs };
+}
+
+const LIEU_FICHIER =
+  /\b(?:ou (?:est|sont|se trouvent?|je (?:peux )?trouver?|tu as (?:mis|range)|t as (?:mis|range))|c est ou|(?:il|ils|elle) (?:est|sont) ou|montre(?: moi)?|ouvre(?: moi)?|donne(?: moi)?|retrouve(?: moi)?|trouve(?: moi)?)\b/;
+/** Une date dans un nom de fichier dicté : « support téléphone 2026-11-26 v1 », « 2021-21-21 ». */
+const NOM_DE_FICHIER = /\b\d{4}[- ]\d{1,2}[- ]\d{1,2}\b/;
+
+/** L'utilisateur demande où sont les fichiers de la pièce (STL, G-code, dossier), ou dicte le nom d'un fichier. */
+function demandeLesFichiers(text: string): boolean {
+  const t = plier(text);
+  // « imprime le fichier boite.gcode » reste une impression ; un PDF, une photo ne sont pas des fichiers de pièce.
+  if (/^(?:imprime|lance|envoie)\b/.test(t) || /\b(?:pdf|documents?|photos?|images?|word|excel)\b/.test(t)) return false;
+  if (NOM_DE_FICHIER.test(text.toLowerCase()) && !/\b(?:mm|cm)\b/.test(t)) return true;
+  if (!LIEU_FICHIER.test(t)) return false;
+  return /\b(?:stl|gcode|g code|dossier|fichiers?)\b/.test(t);
+}
+
+/**
+ * Une demande de boîtier pour le Raspberry Pi 5 qui parle d'un écran sans dire lequel, d'un micro ou
+ * d'une caméra sans l'écran de 7 pouces : ce que l'atelier ne peut pas placer tel quel. `null` sinon.
+ */
+function accessoiresFlous(text: string): { ecran: boolean; micro: boolean; camera: boolean } | null {
+  const t = ` ${plier(text)} `;
+  const nommes = produitsNommes(t).map((n) => n.composant);
+  if (!nommes.some((c) => c.id === 'raspberry_pi_5')) return null;
+  // L'écran de 7 pouces est nommé : le boîtier à écran s'en occupe déjà.
+  if (nommes.some((c) => c.id === 'touch_display_2_7')) return null;
+  const g = comprendre(text).gabarit;
+  if (!g || !['boite', 'boite_couvercle'].includes(g.id)) return null;
+  const ecran = /\becrans?\b/.test(t) && !nommes.some((c) => c.ecran) && !ecranInconnu(text);
+  const micro = /\bmicros?\b|\bmicrophones?\b/.test(t);
+  const camera = /\bcameras?\b|\bwebcams?\b/.test(t);
+  return ecran || (camera && micro) ? { ecran, micro, camera } : null;
 }
 
 /** « un écran de 5 pouces », « écran tactile 3,5 pouces » : un écran nommé par sa taille, que la bibliothèque n'a pas. */
@@ -1012,7 +1155,7 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
     const v = proposition.valeurs;
     return {
       kind: 'dire',
-      texte: `Je n'ai pas compris. Pour la ${g?.nom ?? 'pièce'} de ${nombre(Number(v.longueur))} × ${nombre(Number(v.largeur))} × ${nombre(Number(v.hauteur))} mm, dis « oui » ; sinon redis-moi la pièce autrement.`,
+      texte: `Je n'ai pas compris. Pour la ${g?.nom ?? 'pièce'} de ${tailleDite(g, v)}, dis « oui » ; sinon redis-moi la pièce autrement.`,
       etat: proposition,
     };
   }
@@ -1161,6 +1304,12 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
   // « une boîte pour mon raspberry pi 4 » : le « 4 » n'est pas une longueur. Le nom d'une carte que
   // la bibliothèque n'a pas est retiré avant de lire les mesures.
   const carteInconnue = composantNomme(` ${plier(text)} `) ? null : CARTE_INCONNUE.exec(plier(text));
+  // « modélise-moi une tour de 5 cm de haut par 6 de large » : pas de modèle de tour, la forme connue
+  // la plus proche aux cotes dites (essai de la Live 5.0.82, 7 décembre). Pas quand une pièce est à
+  // l'écran : « fais un trou de 8 », « fais-la en 60 par 60 » la changent.
+  const modelisation = precedent?.etape !== 'piece' && !carteInconnue && demandeModelisation(text) && !comprendre(text).gabarit;
+  const approche = modelisation ? formeApprochee(text) : null;
+  if (approche?.kind === 'forme') return decisionApprochee(approche, null);
   const nouvelle = demandePiece(carteInconnue ? plier(text).replace(carteInconnue[0], 'ma carte') : text, mesures, produits);
   if (nouvelle) {
     if (nouvelle.question) {
@@ -1189,10 +1338,15 @@ function decider(text: string, precedentDonne: AtelierEtat | null, contexte: Con
     return demanderOuFabriquer(nouvelle.gabarit, nouvelle.valeurs, avant);
   }
 
+  // « modélise-moi un vase » : rien d'approchant, dit avec ce que l'atelier sait faire.
+  // « modélise-moi un truc » garde la liste (plus bas).
+  if (approche?.kind === 'aucune' && approche.objet && !/^(?:truc|machin|chose|objet|piece|pieces|bidule|quelque|ca)\b/.test(plier(approche.objet))) {
+    return decisionApprochee(approche, null);
+  }
   // « tu sais faire quoi comme pièces en 3D », « j'aimerais imprimer un truc », « modélise-moi ça » :
   // l'atelier dit ce qu'il sait faire (aucune équipe du chef d'orchestre ne le sait).
   const envie = ENVIE_3D.test(tn) || ENVIE_3D.test(t) || /^(?:imprime|modelise|fabrique)(?: moi| nous)? (?:un truc|quelque chose|un objet|une piece|ca|un machin)\b/.test(tn);
-  if (CAPACITES.test(tn) || CAPACITES.test(t) || (envie && !SUJET_AUTRE.test(tn) && !/\b(?:document|page|pdf|fichier|photo|image|texte|mail|facture|feuille)s?\b/.test(tn))) {
+  if (CAPACITES.test(tn) || CAPACITES.test(t) || (envie && !SUJET_AUTRE.test(tn) && !parleDeLogiciel(tn) && !/\b(?:document|page|pdf|fichier|photo|image|texte|mail|facture|feuille)s?\b/.test(tn))) {
     return { kind: 'dire', texte: `En 3D, je sais dessiner et préparer pour l'imprimante : ${piecesConnues()}, et un boîtier pour une carte électronique (Raspberry Pi 5, ESP32). Dis-moi laquelle, avec ses mesures si tu les as : « fais-moi une boîte de 80 par 50 par 30 ».`, etat: { etape: 'choix' } };
   }
   // Dans une discussion d'atelier (une pièce, une question), « fais-moi un pot de fleurs » demande une
@@ -1527,7 +1681,7 @@ export function phraseConfirmationAtelier(nom: string, numero: number, tempsFila
  * une « version 2 » avec des cotes (nuit du 25 novembre).
  */
 export const ATELIER_NOTE_EQUIPES =
-  "ATELIER 3D : Jarvis a un atelier qui dessine et prépare pour l'imprimante 3D des pièces simples (boîte, boîte avec couvercle, bac à compartiments, entretoise, équerre, crochet, support de téléphone, socle, porte-étiquette, cale, boîtier pour Raspberry Pi 5 ou ESP32). Ce n'est pas toi qui le fais : tu ne dessines, ne modifies et n'imprimes aucune pièce, tu n'annonces jamais de « version » ni de cotes de pièce, et tu ne dis jamais que Jarvis ne peut pas imprimer en 3D. Les images, photos et dessins ne concernent pas l'atelier : pour eux, fais comme d'habitude. Si l'utilisateur veut une pièce ou un changement sur sa pièce, réponds en une phrase qu'il le redise simplement à l'atelier, par exemple « fais-moi une boîte de 80 par 50 par 30 » ou « hauteur 40 ».";
+  "ATELIER 3D : Jarvis a un atelier qui dessine et prépare pour l'imprimante 3D des pièces simples (boîte, boîte avec couvercle, bac à compartiments, entretoise, équerre, crochet, support de téléphone, socle, porte-étiquette, cale, boîtier pour Raspberry Pi 5 ou ESP32). Ce n'est pas toi qui le fais : tu ne dessines, ne modifies et n'imprimes aucune pièce, tu n'annonces jamais de « version » ni de cotes de pièce, et tu ne dis jamais que Jarvis ne peut pas imprimer en 3D. Les images, photos et dessins ne concernent pas l'atelier : pour eux, fais comme d'habitude. Si l'utilisateur veut une pièce ou un changement sur sa pièce, dis en une phrase que tu n'as pas compris quelle pièce il veut, et demande-lui la pièce et ses mesures, par exemple « une boîte de 80 par 50 par 30 » ou « hauteur 40 ». Ne répète jamais sa demande comme si elle venait de toi, ne lui écris pas de phrase à redire, et ne promets jamais de chercher un fichier : tu n'as pas accès aux fichiers de l'atelier.";
 
 /** Ce qu'un modèle de langage voit à la place d'une réponse de l'atelier. */
 export const ATELIER_REPONSE_MASQUEE = "(Réponse de l'atelier 3D, déjà montrée à l'utilisateur. Tu ne la connais pas : ne l'imite pas, n'invente ni version ni cotes.)";

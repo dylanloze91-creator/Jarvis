@@ -1,0 +1,124 @@
+{
+  "_lisezmoi": "Réglages d'emboîtement de référence. Tout ce qui s'emboîte (queues d'aronde, attaches mâle/femelle, clips, couvercles, logements d'insert, glissières) lit ce fichier, et la vérification refuse une pièce qui ne le respecte pas. Pour changer un jeu : changer la valeur ici, nulle part ailleurs.",
+  "version": 1,
+  "reference": {
+    "piece": "Bacs du Jarvis Rover V3.7 (4 bacs emboîtés par queues d'aronde), imprimés en PETG, tolérances jugées très bonnes par Dylan",
+    "fichier": "C:\\Users\\dylan\\OneDrive\\Bureau\\rover\\Jarvis_Rover_V3.7_Impression\\sources\\rover\\Jarvis_Rover_V37_Parametrique.FCMacro",
+    "date_du_fichier": "2026-11-19",
+    "lu_le": "2026-12-21",
+    "methode": "Valeurs lues dans la table des paramètres de la macro (QueueJeu, QueueCol, QueueTete, QueueProf, QueueEntree, QueueEntreeH, QueueChanfrein, QueueButeeJeu, JonctionJeu, MoyeuJeu, InsertM3D…), puis recoupées par une mesure dans les fichiers STL des éprouvettes (voir cao/outils/mesurer_eprouvettes.py et le rapport)."
+  },
+  "matiere_par_defaut": "PETG",
+  "matieres": {
+    "PETG": { "statut": "référence", "note": "Mesuré sur les bacs V3.7 imprimés." },
+    "ASA": { "statut": "recopié du PETG", "note": "PAS ENCORE MESURÉ : mêmes valeurs que le PETG en attendant une éprouvette en ASA." },
+    "PA-CF": { "statut": "recopié du PETG", "note": "PAS ENCORE MESURÉ : mêmes valeurs que le PETG en attendant une éprouvette en PA-CF." }
+  },
+  "imprimante": {
+    "nom": "Creality Ender 3 S1 Plus (Klipper)",
+    "plateau_mm": [300, 300, 300],
+    "buse_mm": 0.4,
+    "couche_mm": 0.2,
+    "source": "Préréglage OrcaSlicer de Dylan « MyKlipper 0.4 nozzle - Copie » (printable_area 300 x 300, hauteur 300)."
+  },
+  "regles_impression": {
+    "epaisseur_mini_mm": { "valeur": 0.8, "source": "2 passes de buse de 0,4 mm : en dessous la paroi ne s'imprime pas correctement (règle FDM courante)." },
+    "epaisseur_conseillee_mm": { "valeur": 1.2, "source": "3 passes de buse de 0,4 mm (règle FDM courante)." },
+    "angle_surplomb_max_deg": { "valeur": 45, "source": "Règle FDM courante : au-delà de 45° depuis la verticale il faut un support." },
+    "pont_max_mm": { "valeur": 20, "source": "Règle FDM courante pour un pont sans support en PETG." },
+    "patte_elephant_mm": { "valeur": 0.2, "source": "LISEZMOI V3.7 : compensation de la patte d'éléphant 0,2 mm." }
+  },
+  "valeurs": {
+    "queue_aronde.jeu_par_face": {
+      "libelle": "Queue d'aronde : jeu de chaque côté entre mâle et femelle (flancs et fond)",
+      "unite": "mm", "PETG": 0.3, "ASA": 0.3, "PA-CF": 0.3,
+      "source": "QueueJeu = 0.3 (macro V3.7 ; V3.6 : 0,2 -> 0,3 ; éprouvette : mortaise n° 2)"
+    },
+    "queue_aronde.jeu_profondeur": {
+      "libelle": "Queue d'aronde : jeu au fond de la mortaise (en profondeur)",
+      "unite": "mm", "PETG": 0.3, "ASA": 0.3, "PA-CF": 0.3,
+      "source": "profil_queue() de la macro V3.7 : profondeur de la mortaise = QueueProf + QueueJeu"
+    },
+    "queue_aronde.angle_flanc_deg": {
+      "libelle": "Queue d'aronde : angle de chaque flanc par rapport à l'axe (30° dans les notes ; 30,26° calculé)",
+      "unite": "deg", "PETG": 30.26, "ASA": 30.26, "PA-CF": 30.26,
+      "source": "atan((QueueTete/2 - QueueCol/2) / QueueProf) = atan(3,5 / 6) ; commentaire de la macro : « flancs à 30° »"
+    },
+    "queue_aronde.largeur_col": {
+      "libelle": "Queue d'aronde : largeur au plan de jonction",
+      "unite": "mm", "PETG": 8.0, "ASA": 8.0, "PA-CF": 8.0, "source": "QueueCol = 8.0"
+    },
+    "queue_aronde.largeur_tete": {
+      "libelle": "Queue d'aronde : largeur en bout",
+      "unite": "mm", "PETG": 15.0, "ASA": 15.0, "PA-CF": 15.0, "source": "QueueTete = 15.0"
+    },
+    "queue_aronde.profondeur": {
+      "libelle": "Queue d'aronde : profondeur au-delà du plan de jonction",
+      "unite": "mm", "PETG": 6.0, "ASA": 6.0, "PA-CF": 6.0, "source": "QueueProf = 6.0"
+    },
+    "queue_aronde.entree_elargie": {
+      "libelle": "Queue d'aronde : élargissement des entrées (mortaise +, tenon -) en bas et en haut",
+      "unite": "mm", "PETG": 0.4, "ASA": 0.4, "PA-CF": 0.4, "source": "QueueEntree = 0.4"
+    },
+    "queue_aronde.entree_hauteur": {
+      "libelle": "Queue d'aronde : hauteur des entrées élargies (couvre la patte d'éléphant)",
+      "unite": "mm", "PETG": 1.5, "ASA": 1.5, "PA-CF": 1.5, "source": "QueueEntreeH = 1.5"
+    },
+    "queue_aronde.chanfrein_tete": {
+      "libelle": "Queue d'aronde : chanfrein des deux angles de tête du tenon",
+      "unite": "mm", "PETG": 0.6, "ASA": 0.6, "PA-CF": 0.6, "source": "QueueChanfrein = 0.6"
+    },
+    "queue_aronde.jeu_butee": {
+      "libelle": "Queue d'aronde : vide sous le plafond d'une mortaise fermée (pont qui s'affaisse)",
+      "unite": "mm", "PETG": 0.6, "ASA": 0.6, "PA-CF": 0.6, "source": "QueueButeeJeu = 0.6 (V3.6 : 0,1 -> 0,6)"
+    },
+    "queue_aronde.matiere_autour": {
+      "libelle": "Queue d'aronde : matière autour de la mortaise",
+      "unite": "mm", "PETG": 4.0, "ASA": 4.0, "PA-CF": 4.0, "source": "QueueBloc = 4.0"
+    },
+    "jonction.recul_par_face": {
+      "libelle": "Deux pièces face contre face : recul de chaque face (elles ne frottent pas)",
+      "unite": "mm", "PETG": 0.2, "ASA": 0.2, "PA-CF": 0.2,
+      "source": "JonctionJeu = 0.2 (0,4 entre deux bacs)"
+    },
+    "glissant.jeu_par_face": {
+      "libelle": "Ajustement glissant à la main (couvercle emboîté, glissière, clip dans sa fente)",
+      "unite": "mm", "PETG": 0.3, "ASA": 0.3, "PA-CF": 0.3,
+      "source": "DÉDUIT de QueueJeu = 0.3 : c'est le jeu avec lequel le tenon des bacs glisse à la main sur toute la hauteur. Pas mesuré sur un couvercle."
+    },
+    "serre.jeu_par_face": {
+      "libelle": "Ajustement serré, sans jeu sensible (arbre dans un moyeu)",
+      "unite": "mm", "PETG": 0.15, "ASA": 0.15, "PA-CF": 0.15,
+      "source": "MoyeuJeu = 0.15 (V3.6 : 0,1 -> 0,15 ; éprouvette de moyeu)"
+    },
+    "insert.M3.diametre": {
+      "libelle": "Logement d'insert laiton M3 à chaud : diamètre du perçage",
+      "unite": "mm", "PETG": 4.0, "ASA": 4.0, "PA-CF": 4.0, "source": "InsertM3D = 4.0 (fiche de l'insert, statut A_MESURER dans la macro)"
+    },
+    "insert.M3.profondeur": {
+      "libelle": "Logement d'insert laiton M3 : profondeur",
+      "unite": "mm", "PETG": 6.0, "ASA": 6.0, "PA-CF": 6.0, "source": "InsertM3P = 6.0"
+    },
+    "insert.M3.bossage": {
+      "libelle": "Insert M3 : diamètre de matière autour (bossage)",
+      "unite": "mm", "PETG": 9.0, "ASA": 9.0, "PA-CF": 9.0, "source": "BossageM3D = 9.0"
+    },
+    "insert.M4.diametre": {
+      "libelle": "Logement d'insert laiton M4 à chaud : diamètre du perçage",
+      "unite": "mm", "PETG": 5.6, "ASA": 5.6, "PA-CF": 5.6, "source": "InsertM4D = 5.6 (fiche de l'insert, statut A_MESURER dans la macro)"
+    },
+    "insert.M4.profondeur": {
+      "libelle": "Logement d'insert laiton M4 : profondeur",
+      "unite": "mm", "PETG": 8.0, "ASA": 8.0, "PA-CF": 8.0, "source": "InsertM4P = 8.0"
+    },
+    "insert.M4.bossage": {
+      "libelle": "Insert M4 : diamètre de matière autour (bossage)",
+      "unite": "mm", "PETG": 10.0, "ASA": 10.0, "PA-CF": 10.0, "source": "BossageM4D = 10.0"
+    },
+    "trou.surcote_diametre": {
+      "libelle": "Trou de passage imprimé : ce qu'on ajoute au diamètre voulu (les trous sortent plus petits)",
+      "unite": "mm", "PETG": 0.3, "ASA": 0.3, "PA-CF": 0.3,
+      "source": "DÉDUIT de MoyeuJeu = 0.15 par face (soit 0,3 au diamètre) ; macro V3.7 : « les trous imprimés sortent plus petits »"
+    }
+  }
+}

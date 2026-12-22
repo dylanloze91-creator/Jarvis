@@ -105,6 +105,13 @@ import {
   looksLikeImageIntent,
   isImageToolName,
   type ImageProject,
+  ANNONCE_PIECE_3D,
+  NOTE_TETE_OUTILS_3D,
+  atelierPasseLaMain,
+  demandeOutils3d,
+  suiteDePiece3d,
+  deciderAtelier,
+  dernierAtelier,
 } from '@jarvis/core';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
@@ -193,6 +200,12 @@ interface SessionDeps {
    */
   hasModel?: (model: string) => Promise<boolean>;
   /**
+   * Mode « exemples » : le bloc de consignes des phrases du recueil les plus proches de la demande,
+   * pour cette équipe et ses outils présents ('' : rien d'assez proche, ou mode coupé). Absent :
+   * les consignes des équipes sont celles d'avant, à l'identique.
+   */
+  exemplesStyle?: (demande: string, equipe: OrchestraTeam, outils: readonly string[]) => string;
+  /**
    * Atelier 3D : « fais-moi une boîte », questions, versions, « imprime-la ». Règles seules, avant
    * tout modèle. `null` : la phrase n'est pas pour l'atelier. Absent : rien ne change.
    */
@@ -269,6 +282,8 @@ export class ChatSession {
   private readonly spotifyVoiceSessionId = randomId();
   /** Dernière équipe d'un tour d'orchestre, pour une correction (« non », « passe par »). */
   private readonly lastTeamByConversation = new Map<string, string>();
+  /** Discussions où la dernière pièce a été dessinée par les outils 3D (`cao_*`) : ses retouches retournent à la tête. */
+  private readonly pieceOutils3d = new Set<string>();
 
   constructor(private readonly deps: SessionDeps) {}
 
@@ -395,8 +410,12 @@ export class ChatSession {
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
-    const pourLAtelier = Boolean(this.deps.atelier) && pourAtelier(input.text, conversation.messages);
-    const direct = attachments.length || pourLAtelier ? null : await this.directImageRequest(input.text, conversation.messages);
+    // Outils 3D (21 décembre 2026) : ce que l'atelier n'a pas (queue d'aronde, patte de fixation,
+    // insert…, ou une pièce qu'il ne connaît pas) va à la tête, qui a les outils `cao_*`.
+    const pieceVersTete = attachments.length ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete ? undefined : this.deps.atelier;
+    const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
+    const direct = attachments.length || pourLAtelier || pieceVersTete ? null : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', input.text, {
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
@@ -416,9 +435,8 @@ export class ChatSession {
     const source = input.source ?? 'text';
     const atelierCallId = randomId();
     let atelierStarted = false;
-    const atelierReply = this.deps.atelier
-      ? await this.deps
-          .atelier({
+    const atelierReply = atelier
+      ? await atelier({
             text: input.text,
             messages: conversation.messages,
             place: input.place?.kind ?? 'fenetre',
@@ -454,8 +472,11 @@ export class ChatSession {
           messages,
           controller.signal,
           this.lastTeamByConversation.get(conversation.id) ?? null,
+          pieceVersTete ? TETE_TEAM : undefined,
         )
       : null;
+    // L'atelier a pris la demande : la pièce en cours est la sienne.
+    if (atelierText) this.pieceOutils3d.delete(conversation.id);
     if (route) this.lastTeamByConversation.set(conversation.id, route.team);
 
     const chatMissionHub = this.deps.getChatMissionHub?.() ?? null;
@@ -559,9 +580,17 @@ export class ChatSession {
         chatMissionsOn && chatMissionHub
           ? this.deps.tools.compose(createProposerMissionTool(chatMissionHub))
           : this.deps.tools;
+      // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
+      // « ce n'est pas toi qui dessines » des autres équipes.
+      const nomsOutils = this.deps.tools.schemas().map((tool) => tool.name);
+      const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
+      const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
+      // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
+      const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
+      const exemples = blocExemples ? `\n\n${blocExemples}` : '';
       const agent = new Agent(route.provider, turnTools, {
         // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-        systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : ''}`,
+        systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${exemples}`,
         temperature: settings.temperature,
         homeLocation: settings.homeLocation ?? null,
         allowedTools: (name) =>
@@ -593,7 +622,7 @@ export class ChatSession {
       }
       // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
       if (team === TETE_TEAM && orchestra && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
-        run = withHandoffNotice(TETE_HANDOFF_NOTICE, run);
+        run = withHandoffNotice(pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE, run);
       }
     } else {
       const { provider } = this.deps.registry.createOrFallback(chatProviderConfig(settings));
@@ -674,6 +703,7 @@ export class ChatSession {
             } else {
               visibleReply = true;
               messages.push(event.message);
+              if (event.outcome.name.startsWith('cao_') && event.outcome.status === 'ok') this.pieceOutils3d.add(conversation.id);
               emit({
                 type: 'tool_result',
                 callId: event.outcome.callId,
@@ -980,6 +1010,8 @@ export class ChatSession {
     messages: ChatMessage[],
     signal: AbortSignal,
     previousTeam: string | null,
+    /** Équipe déjà décidée par la session (pièce pour les outils 3D) ; ignorée si elle n'est pas proposée. */
+    forced?: OrchestraTeam,
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -1003,13 +1035,16 @@ export class ChatSession {
     const teteReady = await this.teteReady(settings, orchestra);
     const teams = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
     const available = new Set(teams);
-    let team: OrchestraTeam | null = expressTeam({
-      text,
-      history: messages,
-      available,
-      hasImageAttachment: lastUserHasImageAttachment(messages),
-      speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
-    });
+    let team: OrchestraTeam | null =
+      forced && available.has(forced)
+        ? forced
+        : expressTeam({
+            text,
+            history: messages,
+            available,
+            hasImageAttachment: lastUserHasImageAttachment(messages),
+            speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
+          });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
@@ -1055,6 +1090,29 @@ export class ChatSession {
    * La tête (Qwen 4, travail lourd) est proposée au cerveau seulement si le réglage ne la coupe pas
    * et que son modèle est installé. Avec Qwen 4 pour cerveau, elle est toujours là (c'est lui).
    */
+  /**
+   * Cette phrase est-elle une pièce pour les outils 3D de la tête, plutôt que pour l'atelier ?
+   * Jamais si les outils `cao_*` ne sont pas proposés (réglage coupé, FreeCAD absent) ou si la
+   * tête n'est pas prête : l'atelier garde alors tout, comme avant.
+   */
+  private async pieceVersTete(settings: Settings, text: string, conversation: Conversation): Promise<boolean> {
+    const orchestra = activeOrchestra(settings);
+    if (!orchestra) return false;
+    if (!this.deps.tools.schemas().some((tool) => tool.name.startsWith('cao_'))) return false;
+    const suite = this.pieceOutils3d.has(conversation.id) && suiteDePiece3d(text);
+    const precedent = this.deps.atelier ? dernierAtelier(conversation.messages) : null;
+    // Une pièce des outils 3D est en cours : l'atelier ne reprend la main que pour une pièce neuve qu'il connaît.
+    const decision = this.deps.atelier ? deciderAtelier(text, suite ? null : precedent) : null;
+    const etape = decision?.kind === 'dire' ? decision.etat?.etape : undefined;
+    const neuveDeLAtelier = decision !== null && decision.kind !== 'rien' && etape !== 'choix';
+    const pour =
+      demandeOutils3d(text) ||
+      (suite && !neuveDeLAtelier) ||
+      (decision !== null && atelierPasseLaMain(text, etape, precedent !== null));
+    if (!pour) return false;
+    return this.teteReady(settings, orchestra);
+  }
+
   private async teteReady(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
     if (!teteOn(settings.orchestra)) return false;
     if (settings.orchestra?.cerveau === 'qwen4') return true;

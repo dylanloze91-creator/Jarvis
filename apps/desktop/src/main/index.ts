@@ -40,6 +40,8 @@ import {
   speakerUsesPiper,
   speakerWarmupEnabled,
   speakerQuickStartOn,
+  outils3dOn,
+  exemplesOn,
   speakerNativeWhisperOn,
   speakerWhisperHeld,
   homeInterface,
@@ -109,6 +111,8 @@ import { GOOGLE_TOKEN_FILE } from './google/runtime.js';
 import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
+import { ServiceCao } from './cao/serviceCao.js';
+import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
 import { registerDeveloperIpc } from './developer/ipc.js';
 import { projectIdFromPlayArgs } from './developer/project/projectPlayArg.js';
@@ -122,6 +126,7 @@ import { VoiceBridge } from './voice.js';
 import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
+import { ModelIdleRelease, releaseBeforeQuit } from './modelIdleRelease.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
 import { isCopyableText } from './copyText.js';
@@ -261,8 +266,25 @@ function openPlayProject(projectId: string | null): void {
   void controller.playProject(projectId);
 }
 
+// Outils 3D (moteur FreeCAD sans fenêtre) et mode « exemples » : décisions de l'utilisateur du
+// 21 décembre 2026. Le moteur n'est lancé qu'au premier outil appelé ; coupés dans les réglages
+// (`orchestra.outils3d`, `orchestra.exemples`) ou sans FreeCAD, Jarvis se comporte comme avant.
+const cheminsCao = cheminsOutils3d(app, process.resourcesPath);
+const serviceCao = new ServiceCao({ dossierMoteur: cheminsCao.moteur, fichierTolerances: cheminsCao.tolerances });
+let caoPresent: { vu: number; oui: boolean } | null = null;
+/** FreeCAD et le moteur sont-ils là ? Regardé au plus une fois par minute (lecture de dossiers). */
+function caoDisponible(): boolean {
+  const maintenant = Date.now();
+  if (!caoPresent || maintenant - caoPresent.vu > 60_000) caoPresent = { vu: maintenant, oui: serviceCao.disponible() };
+  return caoPresent.oui;
+}
+const outils3dActifs = (): boolean => outils3dOn(settings.orchestra) && caoDisponible();
+const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
+
 function buildTools() {
   return createToolManager({
+    cao: serviceCao,
+    caoActif: outils3dActifs,
     getSettings: () => settings,
     searchRegistry,
     marketDataRegistry,
@@ -325,7 +347,10 @@ function settingsForWindow(): Settings {
 }
 
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
-const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, { live: true });
+const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
+  live: true,
+  ouvrirDossier: (chemin) => void shell.openPath(chemin),
+});
 
 // La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
 const installedModels = createInstalledModels();
@@ -352,6 +377,7 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
 
@@ -377,6 +403,7 @@ const phoneSession = new ChatSession({
   },
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
@@ -422,7 +449,24 @@ const nativeWhisper = createNativeWhisper({
   log: (line) => console.info(line),
 });
 
+/**
+ * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
+ * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
+ */
+const modelIdle = new ModelIdleRelease({
+  getSettings: () => settings,
+  busy: () =>
+    chatActivity.busy ||
+    (chatMissionHub?.missionBusy() ?? false) ||
+    localLearning.status().running ||
+    (developerIpc?.current()?.workInProgress() ?? false),
+  log: (line) => console.log(`[jarvis] ${line}`),
+});
+chatActivity.onActivity = () => modelIdle.noteUse();
+
 async function warmSpeakerSide(): Promise<void> {
+  // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
+  modelIdle.noteUse();
   const base =
     settings.provider === 'ollama' && settings.baseUrl.trim()
       ? settings.baseUrl.trim()
@@ -485,6 +529,7 @@ const speakers = new SpeakerService({
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
     });
     return {
@@ -641,6 +686,7 @@ if (!app.requestSingleInstanceLock()) {
 
 async function bootstrap(): Promise<void> {
   app.setName('Jarvis');
+  modelIdle.start();
   settingsFileExisted = await settingsFileExists();
   const [loaded] = await Promise.all([
     settingsFileExisted ? readSettings() : Promise.resolve(parseSettings({})),
@@ -1448,14 +1494,25 @@ app.on('window-all-closed', () => {
   // L'assistant vit dans la zone de notification : fermer la fenêtre ne quitte pas.
 });
 
-app.on('will-quit', () => {
+/** La sortie attend une fois la libération des modèles (essai 4 de la 5.0.82 : sans attente, le 7B restait chargé). */
+let modelsReleasedForQuit = false;
+app.on('will-quit', (event) => {
+  if (modelsReleasedForQuit) return;
+  modelsReleasedForQuit = true;
+  event.preventDefault();
   globalShortcut.unregisterAll();
+  // Jarvis fermé : ses modèles ne restent pas chargés derrière lui. La demande est attendue (borné à
+  // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
+  // et la demande de déchargement.
+  modelIdle.stop();
+  void releaseBeforeQuit(() => modelIdle.releaseNow()).finally(() => app.quit());
   void phone.stop();
   void speakers.stop();
   void piper.stop();
   // Un Forge lancé par Jarvis ne survit pas à Jarvis (un Forge lancé par l'utilisateur n'est pas touché).
   void images.shutdown();
   updateManager.stop();
+  serviceCao.arreter();
 });
 
 /** Photos jointes venues de l'interface : 3 au plus, type image, base64 bornée (≈ 20 Mo d'octets). */

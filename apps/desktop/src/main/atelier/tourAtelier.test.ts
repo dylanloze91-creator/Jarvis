@@ -431,3 +431,57 @@ describe('atelier dans la discussion, côté PC', () => {
     expect(dossierAtelier('boite-2026-11-23-1', racine)).toBe(join(racine, 'boite-2026-11-23-1'));
   });
 });
+
+describe('« où est le fichier STL ? » (Live 5.0.81, 26 novembre)', () => {
+  it('dit le dossier de la pièce et ses fichiers, et l’ouvre depuis la fenêtre', async () => {
+    const messages: ChatMessage[] = [];
+    const ouverts: string[] = [];
+    const d = deps({ ouvrirDossier: (chemin) => ouverts.push(chemin) });
+    await dire(messages, 'Fais-moi une boîte de 80 par 50 par 30', d);
+    const sortie = await dire(messages, 'Tu peux me montrer où est le fichier STL de la boîte ?', d);
+    const dossier = join(racine, 'boite-2026-11-23-1');
+    expect(sortie?.texte).toContain(`Les fichiers de cette pièce sont dans le dossier ${dossier}.`);
+    expect(sortie?.texte).toContain('Pour la version 1 : v1.stl.');
+    expect(sortie?.texte).toContain('Je l’ouvre.');
+    expect(ouverts).toEqual([dossier]);
+    // La pièce reste à l'écran : la phrase suivante la change toujours.
+    expect(sortie?.etat).toMatchObject({ etape: 'piece', versionChoisie: 1 });
+    const suite = await dire(messages, 'plus haute', d);
+    expect(suite?.texte).toContain('Version 2');
+  });
+
+  it('un nom de fichier dicté avec sa date : les fichiers, jamais une mesure', async () => {
+    const messages: ChatMessage[] = [];
+    const d = deps();
+    await dire(messages, 'Fais-moi une boîte de 80 par 50 par 30', d);
+    const sortie = await dire(messages, 'boîte 2026-11-23 v1', d);
+    expect(sortie?.texte).toContain('Les fichiers de cette pièce sont dans le dossier');
+    expect(sortie?.texte).not.toContain('hors des limites');
+    // Sans moyen d'ouvrir (téléphone, essais) : le chemin est dit, rien n'est ouvert.
+    expect(sortie?.texte).not.toContain('Je l’ouvre.');
+  });
+
+  it('objet sans modèle (Live 5.0.82, 7 décembre) : la forme approchante, de la fenêtre, du téléphone et d’une enceinte', async () => {
+    for (const place of ['fenetre', 'telephone', 'enceinte'] as const) {
+      const messages: ChatMessage[] = [];
+      const d = deps();
+      const proposition = await dire(messages, 'Je souhaite que tu modélises une tour de 5 cm de haut par 6 de large.', d, { place });
+      expect(proposition?.texte, place).toBe("Je n'ai pas de modèle de tour : je te fais un bloc plein de 6 × 6 × 5 cm, ça te va ? Dis « oui », ou donne-moi d'autres cotes.");
+      const piece = await dire(messages, 'oui', d, { place });
+      expect(piece?.etat, place).toMatchObject({ etape: 'piece', gabarit: 'socle' });
+      if (piece?.etat?.etape === 'piece') expect(piece.etat.versions[0]?.taille, place).toEqual([60, 60, 50]);
+    }
+  });
+
+  it('depuis le téléphone ou une enceinte : rien n’est ouvert sur le PC', async () => {
+    const messages: ChatMessage[] = [];
+    const ouverts: string[] = [];
+    const d = deps({ ouvrirDossier: (chemin) => ouverts.push(chemin) });
+    await dire(messages, 'Fais-moi une boîte de 80 par 50 par 30', d);
+    const telephone = await dire(messages, 'où est le fichier stl', d, { place: 'telephone' });
+    expect(telephone?.texte).toContain('v1.stl');
+    const enceinte = await dire(messages, 'où est le fichier stl', d, { place: 'enceinte' });
+    expect(enceinte?.texte).toContain('sur le PC');
+    expect(ouverts).toEqual([]);
+  });
+});

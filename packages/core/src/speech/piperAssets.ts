@@ -13,7 +13,14 @@ export const PIPER_WINDOWS_X64_ARCHIVE_SHA256 =
 export const PIPER_LINUX_X64_URL = `https://github.com/rhasspy/piper/releases/download/${PIPER_RELEASE}/piper_linux_x86_64.tar.gz`;
 export const PIPER_WINDOWS_X64_URL = `https://github.com/rhasspy/piper/releases/download/${PIPER_RELEASE}/piper_windows_amd64.zip`;
 
-const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main';
+/**
+ * Version figée du dépôt des voix (celle du 2026-11-02, jour où les empreintes ont été relevées).
+ * Ne pas viser `main` : les voix y sont réentraînées et remplacées sous le même nom (siwis le
+ * 2026-11-09, upmc le 2026-11-30), ce qui cassait l'empreinte et aurait changé la voix de Jarvis.
+ * Changer de voix = changer cette version ET les empreintes, après écoute.
+ */
+export const PIPER_VOICES_REVISION = 'e7229f7d33a10e145e109b886d661984201ac3c4';
+const HF = `https://huggingface.co/rhasspy/piper-voices/resolve/${PIPER_VOICES_REVISION}`;
 
 export interface PiperModelAsset {
   /** Nom de fichier dans `voice-assets/piper/models/`. */

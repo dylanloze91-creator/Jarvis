@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { PIPER_WINDOWS_BUNDLE_CHECKS, resolvePiperBinaryTarget } from './piperAssets.js';
+import {
+  PIPER_MODEL_ASSETS,
+  PIPER_VOICES_REVISION,
+  PIPER_WINDOWS_BUNDLE_CHECKS,
+  resolvePiperBinaryTarget,
+} from './piperAssets.js';
 
 describe('resolvePiperBinaryTarget', () => {
   it('force win-x64 quand JARVIS_PIPER_TARGET=win-x64 sur Linux', () => {
@@ -21,5 +26,17 @@ describe('PIPER_WINDOWS_BUNDLE_CHECKS', () => {
     expect(paths).toContain('bin/win-x64/piper/piper.exe');
     expect(paths).toContain('bin/win-x64/piper/espeak-ng-data/fr_dict');
     expect(paths.some((path) => path.endsWith('.dll'))).toBe(true);
+  });
+});
+
+describe('PIPER_MODEL_ASSETS', () => {
+  it('télécharge les voix à une version figée, jamais sur `main` (les voix y sont remplacées sous le même nom)', () => {
+    expect(PIPER_VOICES_REVISION).toMatch(/^[0-9a-f]{40}$/);
+    for (const model of PIPER_MODEL_ASSETS) {
+      for (const url of [model.onnxUrl, model.jsonUrl]) {
+        expect(url).toContain(`/resolve/${PIPER_VOICES_REVISION}/`);
+        expect(url).not.toContain('/resolve/main/');
+      }
+    }
   });
 });

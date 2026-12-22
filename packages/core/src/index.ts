@@ -103,6 +103,7 @@ export {
   type MessageOrigin,
 } from './agent/voiceOriginNotice.js';
 export * from './agent/orchestra.js';
+export * from './agent/modelIdle.js';
 export * from './agent/expressRules.js';
 export {
   teamValidationEnabled,
@@ -629,4 +630,6 @@ export * from './vault/index.js';
 export * from './privacy/index.js';
 export * from './vitesse/options.js';
 export * from './atelier/index.js';
+export * from './cao/index.js';
+export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';
