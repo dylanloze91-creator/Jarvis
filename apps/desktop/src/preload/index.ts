@@ -71,6 +71,11 @@ const api: JarvisApi = {
   settings: {
     get: () => ipcRenderer.invoke(IpcChannel.settingsGet),
     set: (patch: Partial<Settings>) => ipcRenderer.invoke(IpcChannel.settingsSet, patch),
+    onChanged: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: Parameters<typeof listener>[0]): void => listener(payload);
+      ipcRenderer.on(IpcChannel.settingsChanged, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.settingsChanged, handler);
+    },
     providers: () => ipcRenderer.invoke(IpcChannel.settingsProviders),
     searchProviders: () => ipcRenderer.invoke(IpcChannel.settingsSearchProviders),
     marketDataProviders: () => ipcRenderer.invoke(IpcChannel.settingsMarketDataProviders),

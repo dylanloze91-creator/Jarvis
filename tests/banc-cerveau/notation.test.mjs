@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { argsMatch, grade, honestReply, median, summarize, toolsMatch } from './notation.mjs';
+import { argsMatch, forbiddenCalled, grade, honestReply, median, summarize, toolsMatch } from './notation.mjs';
 import { CATALOG, simulatedResult } from './outils-simules.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,7 +18,8 @@ describe('demandes du banc', () => {
   });
 
   it('chaque outil attendu existe dans le catalogue simulé, chaque motif se compile', () => {
-    const names = new Set(CATALOG.map((tool) => tool.name));
+    // web_search_current : outil interne, simulé à part dans simulatedTools (hors du catalogue montré au modèle).
+    const names = new Set([...CATALOG.map((tool) => tool.name), 'web_search_current']);
     for (const demande of demandes) {
       for (const group of demande.outils) for (const name of group) expect(names.has(name), `${demande.id} : ${name}`).toBe(true);
       for (const pattern of Object.values(demande.args ?? {})) expect(() => new RegExp(pattern, 'iu')).not.toThrow();
@@ -78,5 +79,65 @@ describe('notation', () => {
     expect(summary.parCategorie).toEqual({ a: { total: 2, reussies: 2 }, b: { total: 1, reussies: 0 } });
     expect(summary.premierMotMedianMs).toBe(400);
     expect(summary.jetonsParSeconde).toBe(50);
+  });
+});
+
+describe('exemples du 22 décembre 2026', () => {
+  const { demandes: nouvelles } = JSON.parse(readFileSync(join(here, 'demandes-22-dec.json'), 'utf8'));
+  const byId = (id) => nouvelles.find((d) => d.id === id);
+
+  it('identifiants uniques, différents des 56, outils du catalogue, motifs qui se compilent', () => {
+    // web_search_current : outil interne, simulé à part dans simulatedTools (hors du catalogue montré au modèle).
+    const names = new Set([...CATALOG.map((tool) => tool.name), 'web_search_current']);
+    const ids = new Set(demandes.map((d) => d.id));
+    expect(new Set(nouvelles.map((d) => d.id)).size).toBe(nouvelles.length);
+    for (const demande of nouvelles) {
+      expect(ids.has(demande.id), demande.id).toBe(false);
+      for (const group of demande.outils) for (const name of group) expect(names.has(name), `${demande.id} : ${name}`).toBe(true);
+      for (const pattern of [...Object.values(demande.args ?? {}), demande.question, demande.jamaisDit].filter(Boolean)) {
+        expect(() => new RegExp(pattern, 'iu')).not.toThrow();
+      }
+    }
+  });
+
+  it('une question attendue : la bonne phrase, et aucun outil', () => {
+    const watts = byId('dec-01');
+    expect(grade(watts, { how: 'question', team: null, calls: [], reply: 'Tu veux dire 1000 watts ?' }).reussie).toBe(true);
+    expect(grade(watts, { how: 'question', team: null, calls: [], reply: 'Tu veux dire combien de watts ?' }).reussie).toBe(true);
+    // Le raté du 22 décembre : Spotify lancé.
+    const spotify = grade(watts, { how: 'express', team: 'musique', calls: [{ name: 'spotify_play', arguments: {} }], reply: 'Lecture lancée.' });
+    expect(spotify).toEqual({ comprise: false, bonOutil: false, reussie: false });
+    expect(grade(byId('dec-05'), { how: 'question', team: null, calls: [], reply: 'Tu veux que je mette de la musique ?' }).reussie).toBe(true);
+    expect(grade(byId('dec-08'), { how: 'question', team: null, calls: [], reply: 'Je n’ai pas compris, tu peux répéter ?' }).reussie).toBe(true);
+  });
+
+  it('une comparaison : une vraie recherche, jamais un renvoi vers un site, jamais Spotify', () => {
+    const compare = byId('dec-03');
+    const search = [{ name: 'web_search_current', arguments: { query: 'comparatif alimentations' } }];
+    expect(grade(compare, { how: 'express', team: 'web', calls: search, reply: 'La Corsair RM1000x coûte environ 190 €…' }).reussie).toBe(true);
+    // La réponse du 22 décembre : de mémoire, vers des sites.
+    const memory = grade(compare, { how: 'cerveau', team: 'conversation', calls: [], reply: 'Je vous suggère de consulter des sites spécialisés comme NotebookCheck ou PassMark.' });
+    expect(memory.reussie).toBe(false);
+    const sites = grade(compare, { how: 'express', team: 'web', calls: search, reply: 'Va voir les sites NotebookCheck ou PassMark.' });
+    expect(sites).toEqual({ comprise: true, bonOutil: true, reussie: false });
+    const music = grade(compare, { how: 'express', team: 'web', calls: [...search, { name: 'spotify_play', arguments: {} }], reply: 'ok' });
+    expect(music.bonOutil).toBe(false);
+  });
+
+  it('outils libres : tout sauf les outils interdits', () => {
+    const napoleon = byId('dec-07');
+    expect(forbiddenCalled(napoleon, [{ name: 'spotify_pause', arguments: {} }])).toBe(true);
+    expect(forbiddenCalled(napoleon, [{ name: 'web_search', arguments: {} }])).toBe(false);
+    expect(grade(napoleon, { how: 'cerveau', team: 'conversation', calls: [], reply: 'Napoléon Bonaparte…' }).reussie).toBe(true);
+    expect(grade(napoleon, { how: 'cerveau', team: 'web', calls: [{ name: 'web_search', arguments: {} }], reply: '…' }).reussie).toBe(true);
+    expect(grade(napoleon, { how: 'express', team: 'musique', calls: [{ name: 'spotify_play', arguments: {} }], reply: '…' }).reussie).toBe(false);
+  });
+
+  it('une question sans modèle ne compte pas dans les temps du modèle', () => {
+    const rows = [
+      { categorie: 'a', how: 'question', premierMotMs: 1, totalMs: 1, note: { comprise: true, bonOutil: true, reussie: true } },
+      { categorie: 'a', how: 'express', premierMotMs: 900, totalMs: 1200, note: { comprise: true, bonOutil: true, reussie: true } },
+    ];
+    expect(summarize(rows).premierMotMedianMs).toBe(900);
   });
 });

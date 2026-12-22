@@ -63,6 +63,8 @@ export function useChat(options: UseChatOptions = {}) {
   const [busy, setBusy] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<PendingConfirmation | null>(null);
+  /** Nouvelle d'attente (« Je charge Qwen 4… ») : affichée près de la saisie, jamais dans la discussion. */
+  const [waiting, setWaiting] = useState<string | null>(null);
   const onAssistantFinal = useRef(options.onAssistantFinal);
   onAssistantFinal.current = options.onAssistantFinal;
   const onNotAddressed = useRef(options.onNotAddressed);
@@ -73,8 +75,13 @@ export function useChat(options: UseChatOptions = {}) {
   useEffect(() => {
     return window.jarvis.chat.onEvent((event: ChatEvent) => {
       switch (event.type) {
+        case 'waiting': {
+          setWaiting(event.message);
+          break;
+        }
         case 'started': {
           turnRunning.current = true;
+          setWaiting(null);
           setConversationId(event.conversationId);
           setItems((current) => [
             ...closeStreaming(current),
@@ -90,6 +97,8 @@ export function useChat(options: UseChatOptions = {}) {
         case 'delta': {
           const id = nextId();
           setItems((current) => appendDelta(current, id, event.text));
+          // L'annonce « Je passe la main à Qwen 4 » n'efface pas la nouvelle : la réponse, si.
+          if (event.text.trim() && !event.text.startsWith('Je passe la main')) setWaiting(null);
           break;
         }
         case 'route': {
@@ -191,6 +200,7 @@ export function useChat(options: UseChatOptions = {}) {
         }
         case 'done': {
           turnRunning.current = false;
+          setWaiting(null);
           setConfirmation(null);
           setBusy(false);
           setConversationId(event.conversationId);
@@ -238,6 +248,7 @@ export function useChat(options: UseChatOptions = {}) {
   const cancel = useCallback(() => {
     void window.jarvis.chat.cancel();
     setConfirmation(null);
+    setWaiting(null);
     setBusy(false);
   }, []);
 
@@ -259,7 +270,7 @@ export function useChat(options: UseChatOptions = {}) {
     void window.jarvis.chat.reloadConversationMissions(conversation.id);
   }, []);
 
-  return { items, busy, confirmation, conversationId, send, cancel, respond, reset, load };
+  return { items, busy, waiting, confirmation, conversationId, send, cancel, respond, reset, load };
 }
 
 /**

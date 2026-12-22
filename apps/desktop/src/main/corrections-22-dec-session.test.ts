@@ -1,0 +1,385 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { ChatEvent } from '../shared/ipc.js';
+
+/**
+ * Bugs trouvés par l'utilisateur sur son téléphone le 22 décembre 2026, rejoués dans une vraie
+ * session de chat (modèles et outils simulés, aucun réseau) :
+ * - « Réfléchis bien compare-moi deux alimentations de B ouates » lançait Spotify ;
+ * - « Compare-moi deux alimentations de 1000 W » renvoyait vers des sites, sans chercher ;
+ * - Qwen 4 ne donnait plus de nouvelles pendant son chargement.
+ */
+const userData = mkdtempSync(join(tmpdir(), 'jarvis-22-dec-'));
+
+vi.mock('electron', () => ({
+  app: { getPath: () => userData, getVersion: () => '5.0.84', isPackaged: false },
+  shell: { openExternal: async () => undefined },
+  desktopCapturer: {},
+  screen: {},
+  clipboard: {},
+  nativeImage: {},
+}));
+
+const core = await import('@jarvis/core');
+const { createToolManager } = await import('./tools/index.js');
+const { ChatSession } = await import('./session.js');
+const { SpotifyBridge } = await import('./media/SpotifyBridge.js');
+const { SiteBlockBridge } = await import('./siteblock/SiteBlockBridge.js');
+const { PersonalizationStore } = await import('./personalization.js');
+const { KnowledgeStore } = await import('./knowledge.js');
+
+afterAll(() => rmSync(userData, { recursive: true, force: true }));
+
+const PHRASE = 'Réfléchis bien compare-moi deux alimentations de B ouates';
+
+interface Captured {
+  model: string;
+  system: string;
+  tools: string[];
+  lastUser: string;
+  transport: unknown;
+}
+
+interface BuildOptions {
+  orchestra?: unknown;
+  /** Réponse du cerveau qui trie. */
+  brain?: string;
+  /** Qwen 4 installé ? */
+  qwen4?: boolean;
+  /** Attente avant le premier mot du modèle d'équipe (ms). */
+  slowMs?: number;
+  /** Le modèle d'équipe ne répond jamais (jusqu'à l'arrêt). */
+  never?: boolean;
+  heavyFetch?: typeof fetch;
+  isModelLoaded?: (model: string) => Promise<boolean | null>;
+  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
+}
+
+function build(options: BuildOptions = {}) {
+  const settings = core.parseSettings({
+    provider: 'ollama',
+    model: 'qwen2.5:3b',
+    ...(options.orchestra === null ? {} : { orchestra: options.orchestra ?? { enabled: true, brain: 'qwen2.5:7b' } }),
+  });
+  const getSettings = () => settings;
+  const requests: Captured[] = [];
+  const toolCalls: Array<{ name: string; arguments: unknown }> = [];
+  const registry = new core.ProviderRegistry().register({ ...core.ollamaDescriptor }, (config) => ({
+    id: 'ollama',
+    label: 'Ollama',
+    model: config.model,
+    requiresApiKey: false,
+    async *streamChat(request) {
+      const system = request.system ?? '';
+      requests.push({
+        model: config.model,
+        system,
+        tools: (request.tools ?? []).map((tool) => tool.name),
+        lastUser: [...request.messages].reverse().find((message) => message.role === 'user')?.content ?? '',
+        transport: config.fetch,
+      });
+      if (system.includes('chef d’orchestre')) {
+        yield { type: 'text' as const, delta: options.brain ?? 'conversation' };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
+      }
+      if (options.never) {
+        await new Promise<void>((resolve) => {
+          if (request.signal?.aborted) resolve();
+          request.signal?.addEventListener('abort', () => resolve(), { once: true });
+        });
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
+      }
+      if (options.slowMs) await new Promise((resolve) => setTimeout(resolve, options.slowMs));
+      yield { type: 'text' as const, delta: 'Voici ma réponse.' };
+      yield { type: 'done' as const, finishReason: 'stop' as const };
+    },
+  }));
+  const tools = createToolManager({
+    getSettings,
+    searchRegistry: core.createDefaultSearchRegistry(),
+    marketDataRegistry: core.createDefaultMarketDataRegistry(),
+    spotify: new SpotifyBridge(getSettings),
+    siteBlock: new SiteBlockBridge(getSettings),
+    personalization: new PersonalizationStore(),
+    knowledge: new KnowledgeStore({ getUserDataPath: () => userData }),
+  });
+  // Aucun réseau ni Spotify dans les essais : les outils appelés avant le modèle sont simulés ici.
+  const realExecute = tools.execute.bind(tools);
+  tools.execute = async (call, context) => {
+    toolCalls.push({ name: call.name, arguments: call.arguments });
+    const fake = (content: string, data?: unknown) =>
+      ({
+        callId: call.id,
+        name: call.name,
+        status: 'ok',
+        content,
+        arguments: call.arguments,
+        decision: 'auto',
+        durationMs: 1,
+        ...(data ? { data } : {}),
+      }) as Awaited<ReturnType<typeof realExecute>>;
+    if (call.name === 'web_search_current') {
+      return fake('Résultats de la recherche (simulés).', {
+        searchedAt: '2026-12-22T18:49:00.000Z',
+        question: 'q',
+        query: 'q',
+        newsQuery: 'q',
+        attempts: [],
+        providersUsed: ['duckduckgo'],
+        sources: [
+          {
+            index: 1,
+            title: 'Comparatif des alimentations 1000 W',
+            url: 'https://exemple.test/comparatif',
+            snippet: 'Corsair RM1000x contre be quiet! Straight Power 12.',
+            domain: 'exemple.test',
+            providerId: 'duckduckgo',
+            providerLabel: 'DuckDuckGo',
+            kind: 'web',
+          },
+        ],
+      });
+    }
+    if (call.name === 'web_research') return fake('Pages lues et comparées (simulé).');
+    if (call.name === 'spotify_play') return fake('Lecture lancée (simulée).');
+    return realExecute(call, context);
+  };
+  const store = new core.InMemoryConversationStore();
+  const session = new ChatSession({
+    registry,
+    tools,
+    store,
+    auditLog: new core.InMemoryAuditLogStore(),
+    getSettings,
+    voice: { hasApiKey: () => false } as never,
+    personalization: { get: async () => core.emptyPersonalization() } as never,
+    knowledge: { indexConversation: async () => 0 } as never,
+    localLearning: { recordTurn: async () => undefined } as never,
+    hasModel: async () => options.qwen4 === true,
+    ...(options.heavyFetch ? { heavyFetch: options.heavyFetch } : {}),
+    ...(options.isModelLoaded ? { isModelLoaded: options.isModelLoaded } : {}),
+    ...(options.waitingClock ? { waitingClock: options.waitingClock } : {}),
+  });
+  let conversationId: string | null = null;
+  const say = async (text: string) => {
+    const events: ChatEvent[] = [];
+    const sender = {
+      isDestroyed: () => false,
+      send: (_channel: string, event: ChatEvent) => events.push(event),
+    } as unknown as Electron.WebContents;
+    const before = requests.length;
+    const toolsBefore = toolCalls.length;
+    await session.send(sender, { conversationId, text });
+    const started = events.find((event): event is Extract<ChatEvent, { type: 'started' }> => event.type === 'started');
+    conversationId = started?.conversationId ?? conversationId;
+    return {
+      events,
+      reply: events
+        .filter((event): event is Extract<ChatEvent, { type: 'delta' }> => event.type === 'delta')
+        .map((event) => event.text)
+        .join(''),
+      route: events.find((event): event is Extract<ChatEvent, { type: 'route' }> => event.type === 'route'),
+      requests: requests.slice(before),
+      tools: toolCalls.slice(toolsBefore).map((call) => call.name),
+      toolCalls: toolCalls.slice(toolsBefore),
+      waiting: events.filter((event): event is Extract<ChatEvent, { type: 'waiting' }> => event.type === 'waiting'),
+      errors: events.filter((event): event is Extract<ChatEvent, { type: 'error' }> => event.type === 'error'),
+    };
+  };
+  const saved = async () => (conversationId ? ((await store.get(conversationId))?.messages ?? []) : []);
+  return { say, saved, requests, toolCalls };
+}
+
+describe('une phrase mal transcrite ne lance jamais la musique', () => {
+  it('la phrase du 22 décembre : Jarvis demande la valeur, puis Qwen 4 compare pour de vrai', async () => {
+    const { say, saved } = build({ qwen4: true });
+    const first = await say(PHRASE);
+    expect(first.reply).toBe('Tu veux dire combien de watts ?');
+    expect(first.tools).toEqual([]);
+    expect(first.requests).toEqual([]);
+
+    const second = await say('1000');
+    expect(second.route).toMatchObject({ team: 'tete', how: 'express', model: 'qwen4:35b-a3b' });
+    expect(second.tools).toEqual(['web_search_current', 'web_research']);
+    expect(second.tools).not.toContain('spotify_play');
+    const request = second.requests.at(-1)!;
+    expect(request.model).toBe('qwen4:35b-a3b');
+    expect(request.lastUser).toContain('Réfléchis bien compare-moi deux alimentations de 1000 watts');
+    expect(request.system).toContain('PROTOCOLE COMPARAISON');
+    expect(request.system).toContain('ne le renvoie jamais vers un site');
+    expect(second.reply.startsWith(core.TETE_HANDOFF_NOTICE)).toBe(true);
+    expect(second.reply).toContain('Voici ma réponse.');
+    // Ce qui est enregistré reste ce que l'utilisateur a dit.
+    const users = (await saved()).filter((message) => message.role === 'user').map((message) => message.content);
+    expect(users).toEqual([PHRASE, '1000']);
+  });
+
+  it('avec la valeur dite juste avant : « Tu veux dire 1000 watts ? », puis « oui »', async () => {
+    const { say } = build({ qwen4: true });
+    await say('Compare-moi deux alimentations de 1000 W');
+    const asked = await say(PHRASE);
+    expect(asked.reply).toBe('Tu veux dire 1000 watts ?');
+    expect(asked.tools).toEqual([]);
+    const yes = await say('Oui');
+    expect(yes.route).toMatchObject({ team: 'tete' });
+    expect(yes.requests.at(-1)?.lastUser).toContain('alimentations de 1000 watts');
+    expect(yes.tools).not.toContain('spotify_play');
+  });
+
+  it('« non » abandonne la demande, sans rien lancer', async () => {
+    const { say } = build({ qwen4: true });
+    await say(PHRASE);
+    const no = await say('Non');
+    expect(no.reply).toBe('D’accord. Redis-moi ta demande avec la bonne valeur.');
+    expect(no.tools).toEqual([]);
+    expect(no.requests).toEqual([]);
+  });
+
+  it('un titre dit sans verbe de musique : Jarvis demande, « oui » lance la lecture', async () => {
+    const { say } = build();
+    const asked = await say('On Verra de Nekfeu');
+    expect(asked.reply).toBe('Tu veux que je mette de la musique ?');
+    expect(asked.tools).toEqual([]);
+    expect(asked.requests).toEqual([]);
+    const yes = await say('oui');
+    expect(yes.route).toMatchObject({ team: 'musique' });
+    expect(yes.toolCalls).toEqual([{ name: 'spotify_play', arguments: { query: 'On Verra de Nekfeu' } }]);
+  });
+
+  it('« non » : pas de musique ; une autre phrase est une nouvelle demande', async () => {
+    const { say } = build();
+    await say('On Verra de Nekfeu');
+    const no = await say('non merci');
+    expect(no.reply).toBe('D’accord, pas de musique. Redis-moi ce que tu voulais.');
+    expect(no.tools).toEqual([]);
+    await say('On Verra de Nekfeu');
+    const other = await say('Bonjour, comment vas-tu ?');
+    expect(other.reply).toBe('Voici ma réponse.');
+    expect(other.tools).toEqual([]);
+    // La question n'attend plus : « oui » plus tard ne lance rien.
+    const late = await say('oui');
+    expect(late.tools).toEqual([]);
+  });
+
+  it('la musique demandée clairement part toujours tout de suite', async () => {
+    const { say } = build();
+    const clear = await say('Mets On Verra de Nekfeu');
+    expect(clear.route).toMatchObject({ team: 'musique', how: 'express' });
+    expect(clear.toolCalls).toEqual([{ name: 'spotify_play', arguments: { query: 'On Verra de Nekfeu' } }]);
+  });
+
+  it('le cerveau choisit la musique pour une phrase qui n’en parle pas : Jarvis demande d’abord', async () => {
+    const { say } = build({ brain: 'musique' });
+    const asked = await say('explique-moi le truc de machin chose bidule');
+    expect(asked.reply).toBe('Tu veux que je mette de la musique ?');
+    expect(asked.tools).toEqual([]);
+    // Seul le cerveau a été appelé, pas le modèle de l'équipe.
+    expect(asked.requests.map((request) => request.system.includes('chef d’orchestre'))).toEqual([true]);
+    const yes = await say('oui');
+    expect(yes.route).toMatchObject({ team: 'musique' });
+    expect(yes.requests.at(-1)?.lastUser).toContain('explique-moi le truc de machin chose bidule');
+  });
+
+  it('une phrase que le cerveau ne comprend pas : « Je n’ai pas compris, tu peux répéter ? »', async () => {
+    const { say } = build({ brain: 'incompris' });
+    const lost = await say('bidule machin de la tralala pouet');
+    expect(lost.reply).toBe('Je n’ai pas compris, tu peux répéter ?');
+    expect(lost.tools).toEqual([]);
+    expect(lost.requests).toHaveLength(1);
+    expect(lost.requests[0]?.system).toContain('réponds : incompris');
+    expect(lost.route).toMatchObject({ team: 'incompris', label: 'Pas compris' });
+  });
+
+  it('une hésitation seule : même phrase, sans aucun modèle', async () => {
+    const { say } = build();
+    const lost = await say('Euh…');
+    expect(lost.reply).toBe('Je n’ai pas compris, tu peux répéter ?');
+    expect(lost.requests).toEqual([]);
+  });
+
+  it('sans chef d’orchestre : un titre dit seul ne lance plus Spotify non plus', async () => {
+    const { say } = build({ orchestra: null });
+    const asked = await say('On Verra de Nekfeu');
+    expect(asked.reply).toBe('Tu veux que je mette de la musique ?');
+    expect(asked.tools).toEqual([]);
+    const yes = await say('oui');
+    expect(yes.toolCalls).toEqual([{ name: 'spotify_play', arguments: { query: 'On Verra de Nekfeu' } }]);
+  });
+});
+
+describe('« compare », « quel est le meilleur », « avant d’acheter » : une vraie recherche', () => {
+  it('sans Qwen 4 : l’équipe Internet cherche avant de répondre, jamais de mémoire', async () => {
+    const { say } = build();
+    const turn = await say('Compare-moi deux alimentations de 1000 W');
+    expect(turn.route).toMatchObject({ team: 'web', how: 'express' });
+    expect(turn.tools).toEqual(['web_search_current', 'web_research']);
+    const search = turn.toolCalls[0]?.arguments as { query: string };
+    expect(search.query).toBe('comparatif alimentations de 1000 W 2026');
+    const request = turn.requests.at(-1)!;
+    expect(request.system).toContain('PROTOCOLE COMPARAISON');
+    expect(request.tools.every((name) => name.startsWith('web_') || name === 'fetch_page')).toBe(true);
+  });
+
+  it('avec Qwen 4 : un achat passe à la tête, avec la même recherche', async () => {
+    const { say } = build({ qwen4: true });
+    const turn = await say('Quel est le meilleur écran 27 pouces pour jouer ?');
+    expect(turn.route).toMatchObject({ team: 'tete', model: 'qwen4:35b-a3b' });
+    expect(turn.tools[0]).toBe('web_search_current');
+  });
+});
+
+describe('des nouvelles pendant que Qwen 4 travaille', () => {
+  it('« Je charge Qwen 4… » puis « Qwen 4 réfléchit… », et plus rien dès que la réponse arrive', async () => {
+    let asked = 0;
+    const patient = (async () => new Response('')) as typeof fetch;
+    const { say } = build({
+      qwen4: true,
+      slowMs: 400,
+      heavyFetch: patient,
+      isModelLoaded: async () => (asked++ < 2 ? false : true),
+      waitingClock: { everyMs: 60 },
+    });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    expect(turn.route).toMatchObject({ team: 'tete' });
+    const news = turn.waiting.map((event) => event.message);
+    expect(news.length).toBeGreaterThanOrEqual(3);
+    expect(news[0]).toMatch(/^Je charge Qwen 4… \(\d+ s\)$/);
+    expect(news.some((message) => message.startsWith('Qwen 4 réfléchit…'))).toBe(true);
+    expect(turn.waiting.every((event) => event.overdue === undefined)).toBe(true);
+    // La première nouvelle part tout de suite, avant même la réponse du modèle.
+    const types = turn.events.map((event) => event.type);
+    expect(types.indexOf('waiting')).toBeLessThan(types.lastIndexOf('delta'));
+    expect(types.lastIndexOf('waiting')).toBeLessThan(types.lastIndexOf('delta'));
+    expect(turn.reply).toContain('Voici ma réponse.');
+    // Le transport sans délai va à la tête seulement, jamais au cerveau qui trie.
+    const tete = turn.requests.find((request) => request.model === 'qwen4:35b-a3b');
+    expect(tete?.transport).toBe(patient);
+  });
+
+  it('un tour ordinaire ne dit rien, et garde le transport habituel', async () => {
+    const patient = (async () => new Response('')) as typeof fetch;
+    const { say } = build({ qwen4: true, slowMs: 150, heavyFetch: patient, waitingClock: { everyMs: 40 } });
+    const turn = await say('Bonjour, comment vas-tu ?');
+    expect(turn.waiting).toEqual([]);
+    expect(turn.requests.every((request) => request.transport === undefined)).toBe(true);
+  });
+
+  it('un tour ordinaire qui traîne finit par donner des nouvelles', async () => {
+    const { say } = build({ slowMs: 400, waitingClock: { everyMs: 50, quietMs: 100 } });
+    const turn = await say('Bonjour, comment vas-tu ?');
+    expect(turn.waiting.length).toBeGreaterThanOrEqual(1);
+    expect(turn.waiting[0]?.message).toMatch(/^Je travaille toujours dessus… \(\d+ s\)$/);
+  });
+
+  it('au-delà du plafond, Jarvis arrête et le dit', async () => {
+    const { say } = build({ qwen4: true, never: true, waitingClock: { everyMs: 50, deadlineMs: 300 } });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    expect(turn.errors).toHaveLength(1);
+    expect(turn.errors[0]?.message).toContain('Qwen 4 n’a pas fini');
+    expect(turn.events.at(-1)?.type).toBe('done');
+  });
+});

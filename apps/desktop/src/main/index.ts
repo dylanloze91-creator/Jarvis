@@ -16,11 +16,13 @@ import {
   shell,
 } from 'electron';
 import {
+  applyPhoneSettingChange,
   applySecretEdit,
   checkOllamaStatus,
   isKnowCategoryId,
   manifestIsValid,
   maskSecrets,
+  phoneSettingsView,
   coderLearningPrompt,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
@@ -82,6 +84,8 @@ import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
 import { ChatSession } from './session.js';
 import { createInstalledModels } from './ollamaInstalled.js';
+import { createLoadedModels } from './ollamaLoaded.js';
+import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
@@ -346,6 +350,42 @@ function settingsForWindow(): Settings {
   return maskSecrets(settings, vault.secretsNow());
 }
 
+/**
+ * Enregistre un changement de réglages : le chemin du bouton « Enregistrer » de la fenêtre (coffre des
+ * clés, fichier écrit sans les clés, masquage au clic ailleurs, raccourci, lancement au démarrage,
+ * enceintes). L'onglet « Réglages » du téléphone passe par ici lui aussi.
+ */
+async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
+  const edited = applySecretEdit(settings, patch, await vault.load(), vault.encryptionAvailable());
+  const next = edited.settings;
+  if (vault.encryptionAvailable()) await vault.save(edited.secrets);
+  const hotkeyChanged = next.hotkey !== settings.hotkey;
+  settings = next;
+  await writeSettings(edited.disk);
+
+  overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+  if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
+    registerHotkey('Control+Space');
+    settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
+    await writeSettings(settings);
+  }
+  if (app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
+  }
+
+  if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
+  if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void warmSpeakerSide();
+}
+
+let settingsSaves: Promise<unknown> = Promise.resolve();
+
+/** Un enregistrement à la fois (fenêtre et téléphone) : chacun part des réglages laissés par le précédent. */
+function queueSettingsSave<T>(job: () => Promise<T>): Promise<T> {
+  const run = settingsSaves.then(job);
+  settingsSaves = run.catch(() => undefined);
+  return run;
+}
+
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
@@ -354,6 +394,10 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
 
 // La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
 const installedModels = createInstalledModels();
+// 22 décembre 2026 — Qwen 4 met plusieurs minutes à se charger à froid, et le `fetch` de Node coupe
+// une réponse sans en-têtes au bout de 300 s : la tête (et elle seule) passe par une requête sans ce
+// délai. `loadedModels` sert aux nouvelles d'attente (« Je charge Qwen 4… » ou « Qwen 4 réfléchit… »).
+const loadedModels = createLoadedModels();
 
 const session = new ChatSession({
   registry,
@@ -377,6 +421,8 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  heavyFetch: patientFetch,
+  isModelLoaded: (model) => loadedModels.isLoaded(settings.baseUrl, model),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
@@ -403,6 +449,8 @@ const phoneSession = new ChatSession({
   },
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  heavyFetch: patientFetch,
+  isModelLoaded: (model) => loadedModels.isLoaded(settings.baseUrl, model),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
@@ -431,6 +479,26 @@ const phone = new PhoneService({
     phoneVoiceMode(settings.voice.ttsProvider, await piper.isReady(settings.voice.ttsVoice || undefined)),
   synthesizeSpeech: async (text: string) =>
     piper.synthesizeWav({ text, voiceId: settings.voice.ttsVoice || undefined }),
+  // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
+  settings: {
+    view: () => phoneSettingsView(settingsForWindow()),
+    change: (path, value) =>
+      queueSettingsSave(async () => {
+        // Calculé sur les réglages tels que la fenêtre les voit (clés remplacées par le marqueur) : le
+        // changement est celui qu'elle enverrait, et il suit le même chemin d'enregistrement.
+        const result = applyPhoneSettingChange(settingsForWindow(), path, value);
+        if (!result.ok) return result;
+        if (result.changed) {
+          await saveSettingsPatch(result.patch);
+          // La fenêtre du PC reprend les réglages tout de suite (voix, panneau Réglages ouvert).
+          const contents = overlay?.browserWindow.webContents;
+          if (contents && !contents.isDestroyed()) {
+            contents.send(IpcChannel.settingsChanged, { settings: settingsForWindow(), status: session.status() });
+          }
+        }
+        return { ok: true };
+      }),
+  },
   log: (line) => console.info(line),
   broadcast: (status) => {
     const contents = overlay?.browserWindow.webContents;
@@ -529,6 +597,8 @@ const speakers = new SpeakerService({
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
+      heavyFetch: patientFetch,
+      isModelLoaded: (model) => loadedModels.isLoaded(settings.baseUrl, model),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
     });
@@ -1004,25 +1074,7 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.settingsGet, () => ({ settings: settingsForWindow(), status: session.status() }));
   ipcMain.handle(IpcChannel.settingsSet, async (_event, patch: Partial<Settings>) => {
-    const edited = applySecretEdit(settings, patch, await vault.load(), vault.encryptionAvailable());
-    const next = edited.settings;
-    if (vault.encryptionAvailable()) await vault.save(edited.secrets);
-    const hotkeyChanged = next.hotkey !== settings.hotkey;
-    settings = next;
-    await writeSettings(edited.disk);
-
-    overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
-    if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
-      registerHotkey('Control+Space');
-      settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
-      await writeSettings(settings);
-    }
-    if (app.isPackaged) {
-      app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
-    }
-
-    if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
-    if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void warmSpeakerSide();
+    await queueSettingsSave(() => saveSettingsPatch(patch));
     return { settings: settingsForWindow(), status: session.status() };
   });
 

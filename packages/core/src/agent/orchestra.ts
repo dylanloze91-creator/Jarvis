@@ -22,6 +22,7 @@ import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikeGoogleIntent } from '../google/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isMusicIntent } from '../media/playIntent.js';
+import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
@@ -265,6 +266,13 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (extractYoutubeUrl(text)) return pick('web');
   // Écran d'une enceinte : seulement si une enceinte est reliée (sinon, le chemin d'avant).
   if (input.speakerScreen && looksLikeSpeakerScreenIntent(text)) return pick('pc');
+  // 22 décembre 2026 : « Réfléchis bien … » dit à qui la demande s'adresse. Elle gagne même si un
+  // mot mal dicté fait ressembler la suite à autre chose (« … de B ouates » partait à la musique).
+  // Les empêchements de la règle (« musique », « Spotify », l'heure, la météo…) restent.
+  if (callsTheHead(text)) {
+    const heavy = matchExpressRules(EXPRESS_RULES, text, input.available);
+    if (heavy?.team === 'tete') return heavy.team;
+  }
   if (isMusicIntent(text) || isCurrentTrackQuestion(text)) return pick('musique');
   // 5.0.64 : le suivi d'un tour Google n'est plus forcé vers l'équipe Google (« ouvre Chrome »
   // juste après un mail y partait, sans outil du PC) : le cerveau tranche avec les derniers échanges.
@@ -280,6 +288,14 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const images = pick('images');
     if (images) return images;
   }
+  // 22 décembre 2026 : « compare », « quel est le meilleur », « avant d'acheter ». Un achat va à
+  // la tête (Qwen 4) si elle est là, sinon à l'équipe Internet ; dans les deux cas la recherche
+  // est faite avant le modèle (`comparisonSearchPlan`), il ne renvoie plus vers des sites.
+  const comparison = detectComparisonIntent(text);
+  if (comparison) {
+    const team = (comparison.kind === 'achat' ? pick('tete') : null) ?? pick('web');
+    if (team) return team;
+  }
   // Avant le modèle : Yahoo, une recherche, Wikipédia. « cherche sur Google » n'est pas Gmail
   // (`looksLikeGoogleIntent` reste faux) et part ici, ou via la recherche web juste dessous.
   if (looksLikeExpressWeb(text)) return pick('web');
@@ -287,6 +303,16 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   // Règles ajoutées par l'outil des règles express (`expressRules.ts`), chacune avec ses essais.
   // Elles passent après les règles en place, et ne décident rien dans le doute.
   return matchExpressRules(EXPRESS_RULES, text, input.available)?.team ?? null;
+}
+
+/** La phrase appelle la tête par son nom : « réfléchis bien », « prends ton temps », « Qwen 4 ». */
+export function callsTheHead(text: string): boolean {
+  const folded = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[’']/g, ' ');
+  return /\b(?:reflechis(?:[- ]y)? bien|prends (?:bien )?(?:ton|le) temps|qwen ?4|avec ta tete|demande a ta tete)\b/.test(folded);
 }
 
 /**
@@ -341,15 +367,39 @@ export function teamMissedNotice(team: string): string {
 /* 3. Le cerveau choisit l'équipe                                      */
 /* ------------------------------------------------------------------ */
 
-export function routerSystemPrompt(available: readonly OrchestraTeam[]): string {
+/** Mot que le cerveau répond à la place d'une équipe quand la phrase n'a aucun sens. */
+export const ROUTER_NOT_UNDERSTOOD = 'incompris';
+
+/**
+ * `incompris` (22 décembre 2026) : le cerveau peut répondre « incompris » à une phrase sans queue
+ * ni tête (dictée ratée) ; Jarvis dit alors « Je n'ai pas compris, tu peux répéter ? » au lieu
+ * d'envoyer la phrase à une équipe. Absent : la consigne d'avant, mot pour mot (le trieur entraîné
+ * ne connaît pas ce mot, il garde la sienne).
+ */
+export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean } = {}): string {
   return [
     'Tu es le chef d’orchestre de Jarvis, l’assistant de l’utilisateur sur son PC.',
     'Tu ne réponds jamais à la demande : tu choisis l’équipe qui va la traiter.',
     'Équipes :',
     ...available.map((team) => `- ${team} : ${TEAM_SPECS[team].description}`),
     'L’équipe google : seulement les mails, l’agenda, Drive, Docs ou Sheets. Le mot « Google » seul, ou « finance », n’est pas cette équipe.',
+    ...(options.incompris
+      ? [
+          `Une phrase dictée peut contenir des fautes : devine la demande et choisis quand même l’équipe. Seulement si la phrase n’a aucun sens (des mots sans suite, impossible de deviner ce qui est demandé), réponds : ${ROUTER_NOT_UNDERSTOOD}`,
+        ]
+      : []),
     'Réponds par un seul mot : le nom de l’équipe, sans rien d’autre.',
   ].join('\n');
+}
+
+/** Le cerveau a répondu « incompris » (et aucune équipe avant ce mot). */
+export function routerSaysNotUnderstood(reply: string, available: readonly OrchestraTeam[]): boolean {
+  const words = plain(reply).match(/[a-z]+/g) ?? [];
+  for (const word of words) {
+    if (available.some((candidate) => candidate === word)) return false;
+    if (word === ROUTER_NOT_UNDERSTOOD) return true;
+  }
+  return false;
 }
 
 /** Demande montrée au cerveau : les derniers échanges (pour « et ferme-le »), puis la demande. */

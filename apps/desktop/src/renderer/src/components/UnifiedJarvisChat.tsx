@@ -33,6 +33,7 @@ export function UnifiedJarvisChat({
   chat: {
     items: ChatItem[];
     busy: boolean;
+    waiting?: string | null;
     confirmation: PendingConfirmation | null;
     send: (text: string, source?: 'voice' | 'text', extra?: { attachments?: ChatAttachmentInput[] }) => void;
     cancel: () => void;
@@ -162,7 +163,7 @@ export function UnifiedJarvisChat({
         />
       ) : null}
       {learningLine ? <p className="dash-learning-hint no-drag">{learningLine}</p> : null}
-      <Composer busy={busy} onSend={(text, attachments) => submit(text, 'text', attachments)} onCancel={chat.cancel} />
+      <Composer busy={busy} waiting={chat.waiting ?? null} onSend={(text, attachments) => submit(text, 'text', attachments)} onCancel={chat.cancel} />
       <VoiceBar
         voice={voice}
         voiceEnabled={settings?.voice.enabled ?? false}

@@ -230,7 +230,62 @@ function finalizeSpotifyPlayQuery(query: string): string {
   return cleaned;
 }
 
+/**
+ * 22 décembre 2026 (téléphone) : « Réfléchis bien compare-moi deux alimentations de B ouates » a
+ * lancé Spotify. Une phrase qui commence par une majuscule et finit par « de Majuscule » passait
+ * pour « titre de artiste », sans aucun mot de musique. Décision de l'utilisateur : la musique ne
+ * se lance que si la demande est clairement musicale ; dans le doute, Jarvis demande.
+ *
+ * - `clear` : un verbe de musique (« écoute », « joue », « mets », « lance »), « sur Spotify »,
+ *   et une suite qui ressemble à un titre. Lecture tout de suite, comme avant.
+ * - `doubt` : un titre nu (« On Verra de Nekfeu », sans verbe), ou un verbe de musique suivi
+ *   d'une vraie phrase (« Écoute je voudrais que tu compares… »). Rien n'est lancé : la session
+ *   demande « Tu veux que je mette de la musique ? ».
+ * - `null` : pas de la musique (« Parle-moi de Napoléon », « Compare-moi … de B ouates »).
+ */
+export interface SpotifyPlayRead {
+  query: string;
+  certainty: 'clear' | 'doubt';
+}
+
+/** Mots d'une demande faite à Jarvis, qu'on ne trouve pas dans un titre dit seul. */
+const REQUEST_MARKERS =
+  /(?:^|[\s,;:'’])(?:compar\p{L}*|r[ée]fl[ée]chi\p{L}*|expliqu\p{L}*|(?:re)?cherch\p{L}*|trouv\p{L}*|calcul\p{L}*|r[ée]sum\p{L}*|tradui\p{L}*|rappell\p{L}*|analys\p{L}*|v[ée]rifi\p{L}*|est-ce qu\p{L}*|qu['’]est-ce|peux-tu|pourrais-tu|sais-tu|je (?:voudrais|veux|aimerais) (?:que|savoir)|j['’]aimerais (?:que|savoir)|(?:dis|donne|parle|raconte|montre|conseille|propose|aide|fais|envoie|[ée]cris|lis)-(?:moi|nous|lui))(?=$|[\s,;:.!?'’-])/iu;
+
+/** Un verbe à l'impératif collé à « -moi », « -nous »… en tête : une demande, jamais un titre nu. */
+const IMPERATIVE_HEAD = /^(?:jarvis[,:]?\s*)?\p{L}+-(?:moi|nous|toi|lui|leur|le|la|les)(?=$|[\s,.!?])/iu;
+
+const MAX_TITLE_WORDS = 8;
+
+function wordCount(text: string): number {
+  return text.split(/\s+/u).filter(Boolean).length;
+}
+
+/** La suite d'un verbe de musique ressemble à une phrase, pas à un titre. */
+function looksLikeRequestSentence(body: string): boolean {
+  return REQUEST_MARKERS.test(body) || wordCount(body) > MAX_TITLE_WORDS + 2;
+}
+
+function clearOrDoubt(query: string): SpotifyPlayRead {
+  return { query, certainty: looksLikeRequestSentence(query) ? 'doubt' : 'clear' };
+}
+
+/** La requête de lecture, seulement si la demande est clairement musicale. */
 export function extractSpotifyPlayQuery(prompt: string): string | null {
+  const read = readSpotifyPlay(prompt);
+  return read && read.certainty === 'clear' ? read.query : null;
+}
+
+/**
+ * Ce que Jarvis jouerait si l'utilisateur confirme (« oui ») : un titre nu ou une demande douteuse.
+ * `null` : la demande est claire (elle part toute seule) ou n'a rien de musical.
+ */
+export function musicDoubtQuery(prompt: string): string | null {
+  const read = readSpotifyPlay(prompt);
+  return read && read.certainty === 'doubt' ? read.query : null;
+}
+
+export function readSpotifyPlay(prompt: string): SpotifyPlayRead | null {
   const trimmed = prompt.trim();
   if (!trimmed) return null;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return null;
@@ -256,14 +311,14 @@ export function extractSpotifyPlayQuery(prompt: string): string | null {
       .trim();
     const query = (afterVerb || withoutSuffix).replace(/[.!?]+$/u, '').trim();
     if (query && !/^spotify$/i.test(query) && !NOT_A_TRACK.test(query))
-      return finalizeSpotifyPlayQuery(query);
+      return clearOrDoubt(finalizeSpotifyPlayQuery(query));
   }
 
   const metsDu = trimmed.match(
     /^(?:jarvis[,:]?\s*)?mets\s+(?:du|de la|de l['’])\s+(.+?)\s*[.!]?\s*$/iu,
   );
   if (metsDu?.[1] && !NOT_A_TRACK.test(metsDu[1]))
-    return finalizeSpotifyPlayQuery(metsDu[1].trim());
+    return clearOrDoubt(finalizeSpotifyPlayQuery(metsDu[1].trim()));
 
   if (LISTEN_PREFIX.test(trimmed)) {
     const rest = trimmed
@@ -271,7 +326,7 @@ export function extractSpotifyPlayQuery(prompt: string): string | null {
       .replace(/[.!?]+$/u, '')
       .trim();
     if (rest && !/^spotify$/i.test(rest) && !NOT_A_TRACK.test(rest))
-      return finalizeSpotifyPlayQuery(rest);
+      return clearOrDoubt(finalizeSpotifyPlayQuery(rest));
   }
 
   if (LAUNCH_TRACK_PREFIX.test(trimmed)) {
@@ -284,15 +339,39 @@ export function extractSpotifyPlayQuery(prompt: string): string | null {
       .replace(/[.!?]+$/u, '')
       .trim();
     const bodyOk = Boolean(body) && !/^spotify$/i.test(body) && !NOT_A_TRACK.test(body);
-    if (hint && bodyOk) return hint.kind === 'named' ? raw : body;
+    if (hint && bodyOk) return clearOrDoubt(hint.kind === 'named' ? raw : body);
     // « mets Daft Punk », « mets autre chose » : lecture express, sans exiger « Titre de Artiste ».
-    if (bodyOk) return finalizeSpotifyPlayQuery(body);
+    if (bodyOk) return clearOrDoubt(finalizeSpotifyPlayQuery(body));
   }
 
+  // Un titre nu, sans verbe de musique : jamais lancé tout seul, Jarvis demande d'abord.
   if (looksLikeBareTrackDeArtist(trimmed))
-    return finalizeSpotifyPlayQuery(trimmed.replace(/[.!?]+$/u, '').trim());
+    return { query: finalizeSpotifyPlayQuery(trimmed.replace(/[.!?]+$/u, '').trim()), certainty: 'doubt' };
 
   return null;
+}
+
+/**
+ * La phrase parle-t-elle de musique, de son ou de lecture ? Sert quand le cerveau choisit l'équipe
+ * Musique sans qu'aucune règle l'ait vu : sans un seul de ces mots, Jarvis demande avant de jouer.
+ */
+const MUSIC_VOCABULARY =
+  /(?:^|[\s,;:.!?'’-])(?:spotify|deezer|musiques?|musical\p{L}*|morceaux?|chansons?|playlists?|albums?|titres?|pistes?|artistes?|chanteu(?:r|se)s?|groupes?|sons?|volume|[ée]cout\p{L}*|jou(?:e|es|er|ez)|chant(?:e|es|er|ez|eur|euse)s?|mets|mettre|remets|lance|lancer|relance|radio|rap|rock|jazz|pop|[ée]lectro|techno|classique|lo-?fi|reggae|piano|guitare|ambiance|pause|play|lecture|stop|stoppe|arr[êe]te|coupe|[ée]teins|reprends?|suivante?|pr[ée]c[ée]dente?|baisse|monte|augmente|diminue|plus fort|moins fort|enceintes?|devialet|phantom|shuffle|al[ée]atoire|concert)(?=$|[\s,;:.!?'’-])/iu;
+
+export function mentionsMusic(prompt: string): boolean {
+  return MUSIC_VOCABULARY.test(prompt.trim());
+}
+
+/**
+ * Le cerveau a choisi l'équipe Musique pour une phrase qu'aucune règle n'a reconnue. Sans un seul
+ * mot de musique, et si elle ressemble à une demande d'autre chose (« compare », « explique »…)
+ * ou à une longue phrase, c'est un doute : Jarvis demande avant de jouer. « Un truc calme pour
+ * bosser » (court, sans mot de demande) reste de la musique.
+ */
+export function musicChoiceIsDoubtful(prompt: string): boolean {
+  const trimmed = prompt.trim();
+  if (!trimmed || mentionsMusic(trimmed)) return false;
+  return REQUEST_MARKERS.test(trimmed) || wordCount(trimmed) > MAX_TITLE_WORDS + 2;
 }
 
 function isPlaybackControlOnly(prompt: string): boolean {
@@ -315,6 +394,10 @@ function looksLikeBareTrackDeArtist(prompt: string): boolean {
   if (/[?]/.test(prompt)) return false;
   if (NOT_A_TRACK.test(prompt)) return false;
   if (CREATION_VERB_PREFIX.test(prompt)) return false;
+  // 22 décembre 2026 : une vraie phrase n'est pas un titre (« Réfléchis bien compare-moi deux
+  // alimentations de B ouates », « Parle-moi de Napoléon »).
+  if (IMPERATIVE_HEAD.test(prompt) || REQUEST_MARKERS.test(prompt)) return false;
+  if (wordCount(prompt) > MAX_TITLE_WORDS) return false;
   if (
     /^(?:le|la|les|l['’]|un|une|des|du|de la|cette?|mon|ma|mes|ton|ta|tes|quel(?:le)?s?)\b/iu.test(
       prompt,

@@ -65,6 +65,20 @@ import {
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
   looksLikeHealthIntent,
+  musicDoubt,
+  misheardQuantity,
+  looksUnintelligible,
+  resolveClarification,
+  musicChoiceIsDoubtful,
+  routerSaysNotUnderstood,
+  MUSIC_DOUBT_QUESTION,
+  NOT_UNDERSTOOD_REPLY,
+  waitingNews,
+  isWaitingOverdue,
+  heavyModelLabel,
+  WAITING_EVERY_MS,
+  WAITING_QUIET_MS,
+  HEAVY_TURN_DEADLINE_MS,
   ATELIER_NOTE_EQUIPES,
   masquerAtelier,
   pourAtelier,
@@ -112,6 +126,7 @@ import {
   suiteDePiece3d,
   deciderAtelier,
   dernierAtelier,
+  type PendingClarification,
 } from '@jarvis/core';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
@@ -133,7 +148,7 @@ const BRAIN_DEADLINE_MS = 90_000;
 const ADDRESSEE_DEADLINE_MS = 10_000;
 
 interface TurnRoute {
-  team: OrchestraTeam | 'calcul' | 'horloge' | 'bourse';
+  team: OrchestraTeam | 'calcul' | 'horloge' | 'bourse' | 'incompris';
   label: string;
   model: string;
   how: 'calcul' | 'express' | 'cerveau' | 'trieur';
@@ -145,6 +160,10 @@ interface TurnRoute {
    * qui ne sert que si l'outil échoue.
    */
   expressTool?: ExpressRule;
+  /** Jarvis pose une question au lieu d'agir (doute sur la musique) : à retenir pour la réponse. */
+  clarify?: PendingClarification;
+  /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
+  heavy?: { label: string; model: string };
 }
 
 /** Réponse fixe, au même format que les événements de l'agent. */
@@ -199,6 +218,17 @@ interface SessionDeps {
    * que si elle est là. Absent : la tête n'est jamais proposée (comme avant).
    */
   hasModel?: (model: string) => Promise<boolean>;
+  /**
+   * 22 décembre 2026 — transport des modèles lents (la tête, Qwen 4) : un `fetch` sans délai
+   * d'en-têtes. Celui de Node coupe à 300 s une réponse qui n'a pas commencé ; Qwen 4 a mis plus
+   * de 5 minutes à se charger et sa demande a été coupée. Absent : le `fetch` global, comme le
+   * reste du chat (qui le garde dans tous les cas).
+   */
+  heavyFetch?: typeof fetch;
+  /** Le modèle est-il chargé dans Ollama ? Sert aux nouvelles (« Je charge Qwen 4… »). Absent : on ne sait pas. */
+  isModelLoaded?: (model: string) => Promise<boolean | null>;
+  /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
+  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
   /**
    * Mode « exemples » : le bloc de consignes des phrases du recueil les plus proches de la demande,
    * pour cette équipe et ses outils présents ('' : rien d'assez proche, ou mode coupé). Absent :
@@ -284,6 +314,8 @@ export class ChatSession {
   private readonly lastTeamByConversation = new Map<string, string>();
   /** Discussions où la dernière pièce a été dessinée par les outils 3D (`cao_*`) : ses retouches retournent à la tête. */
   private readonly pieceOutils3d = new Set<string>();
+  /** 22 décembre 2026 : question posée par Jarvis dans le doute (« Tu veux dire 1000 watts ? »), par discussion. */
+  private readonly pendingClarifications = new Map<string, PendingClarification>();
 
   constructor(private readonly deps: SessionDeps) {}
 
@@ -372,7 +404,9 @@ export class ChatSession {
     resolve(approved);
   }
 
-  async send(sender: WebContents, input: SendChatInput): Promise<void> {
+  async send(sender: WebContents, received: SendChatInput): Promise<void> {
+    /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
+    let input = received;
     const emit = (event: ChatEvent): void => {
       if (!sender.isDestroyed()) sender.send(IpcChannel.chatEvent, event);
     };
@@ -407,6 +441,18 @@ export class ChatSession {
     // Photos jointes : enregistrées sur le disque avant le tour ; seul leur chemin ira au modèle.
     const attachments = await this.saveAttachments(input);
     this.deps.noteUserTurn?.({ text: input.text, attachments });
+    // 22 décembre 2026 — Jarvis avait posé une question dans le doute (« Tu veux dire 1000 watts ? »,
+    // « Tu veux que je mette de la musique ? ») : « oui » rejoue la demande corrigée, « non » l'abandonne,
+    // autre chose est une nouvelle demande. Le message enregistré reste ce que l'utilisateur a dit.
+    const said = input.text;
+    const asked = this.pendingClarifications.get(conversation.id);
+    this.pendingClarifications.delete(conversation.id);
+    const answer = asked && !attachments.length ? resolveClarification(asked, said) : null;
+    const replayed = answer?.action === 'replay';
+    if (answer?.action === 'replay') input = { ...input, text: answer.text };
+    // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
+    const quantity = replayed || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
+    if (quantity?.corrected) input = { ...input, text: quantity.corrected };
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
@@ -416,14 +462,17 @@ export class ChatSession {
     const atelier = pieceVersTete ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
     const direct = attachments.length || pourLAtelier || pieceVersTete ? null : await this.directImageRequest(input.text, conversation.messages);
-    const userMessage = createMessage('user', input.text, {
+    const userMessage = createMessage('user', said, {
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
     });
     const messages: ChatMessage[] = [...conversation.messages, userMessage];
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
     // Les réponses de l'atelier 3D sont masquées : un modèle qui les lisait les imitait.
-    const modelMessages = withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)]));
+    const modelMessages = withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
+      // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
+      message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+    );
 
     emit({ type: 'started', conversationId: conversation.id, message: userMessage });
 
@@ -432,10 +481,25 @@ export class ChatSession {
       return;
     }
 
+    // Dans le doute, Jarvis demande au lieu d'agir (règles seules, aucun modèle) : un chiffre ou une
+    // unité mal transcrits, ou rien à comprendre. Le doute sur la musique (un titre dit sans verbe)
+    // vient plus bas, après les règles sûres : il ne passe devant aucune d'elles.
+    const clarifiable = !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
+    const question = clarifiable ? (quantity?.clarification ?? null) : null;
+    if (question) this.pendingClarifications.set(conversation.id, question.pending);
+    const clarifyText =
+      answer?.action === 'drop'
+        ? answer.reply
+        : question
+          ? question.question
+          : clarifiable && looksUnintelligible(input.text)
+            ? NOT_UNDERSTOOD_REPLY
+            : null;
+
     const source = input.source ?? 'text';
     const atelierCallId = randomId();
     let atelierStarted = false;
-    const atelierReply = atelier
+    const atelierReply = atelier && !clarifyText
       ? await atelier({
             text: input.text,
             messages: conversation.messages,
@@ -462,9 +526,9 @@ export class ChatSession {
       emit({ type: 'tool_result', callId: atelierCallId, toolName: 'atelier', status: 'ok', content: 'Fait.' });
     }
     const atelierText = atelierReply?.texte ?? null;
-    const healthIntent = !atelierText && looksLikeHealthIntent(input.text);
+    const healthIntent = !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
     const orchestra = activeOrchestra(settings);
-    const route = !atelierText && !healthIntent && orchestra
+    const route = !atelierText && !clarifyText && !healthIntent && orchestra
       ? await this.routeTurn(
           settings,
           orchestra,
@@ -472,12 +536,18 @@ export class ChatSession {
           messages,
           controller.signal,
           this.lastTeamByConversation.get(conversation.id) ?? null,
-          pieceVersTete ? TETE_TEAM : undefined,
+          // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
+          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : undefined,
         )
       : null;
+    if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
+    // Sans chef d'orchestre : même question avant de jouer un titre dit sans verbe de musique.
+    const plainDoubt =
+      !orchestra && clarifiable && !clarifyText && !atelierText && !healthIntent ? musicDoubt(input.text) : null;
+    if (plainDoubt) this.pendingClarifications.set(conversation.id, plainDoubt.pending);
     // L'atelier a pris la demande : la pièce en cours est la sienne.
     if (atelierText) this.pieceOutils3d.delete(conversation.id);
-    if (route) this.lastTeamByConversation.set(conversation.id, route.team);
+    if (route && route.team !== 'incompris') this.lastTeamByConversation.set(conversation.id, route.team);
 
     const chatMissionHub = this.deps.getChatMissionHub?.() ?? null;
     const chatMissionsOn =
@@ -521,7 +591,9 @@ export class ChatSession {
 
     let run: AsyncGenerator<AgentEvent>;
     let appendMissionProposal: (() => void) | null = null;
-    if (atelierText) {
+    if (clarifyText) {
+      run = fixedReply(clarifyText);
+    } else if (atelierText) {
       run = fixedReply(atelierText);
     } else if (healthIntent) {
       let reply = "Je n'ai pas pu faire le bilan.";
@@ -559,9 +631,11 @@ export class ChatSession {
           voiceHint: recorded.voiceHint,
         });
       };
+    } else if (plainDoubt) {
+      run = fixedReply(plainDoubt.question);
     } else if (route?.reply !== undefined) {
       run = fixedReply(route.reply);
-    } else if (route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse') {
+    } else if (route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
       const team = route.team;
       const turn = await this.turnContext(settings, input.text, source, {
         base: orchestraBasePrompt(settings.systemPrompt),
@@ -650,11 +724,57 @@ export class ChatSession {
 
     let visibleReply = false;
     let missionProposed = false;
+    // 22 décembre 2026 — des nouvelles tant qu'aucun texte n'arrive (« Je charge Qwen 4… », « Je
+    // cherche sur Internet… »), et le dire au-delà de 3 minutes. Un tour ordinaire ne dit rien avant
+    // 15 secondes de silence ; un modèle lent (la tête) donne des nouvelles tout de suite.
+    const heavy = clarifyText || atelierText || healthIntent ? undefined : route?.heavy;
+    const turnStartedAt = Date.now();
+    const clock = this.deps.waitingClock;
+    const everyMs = clock?.everyMs ?? WAITING_EVERY_MS;
+    const quietMs = heavy ? 0 : (clock?.quietMs ?? WAITING_QUIET_MS);
+    let lastOutputAt = turnStartedAt;
+    let lastNewsAt = 0;
+    let runningTool: string | null = null;
+    let waitingStopped = false;
+    let timedOut = false;
+    const tellNews = async (): Promise<void> => {
+      // Une carte de confirmation attend l'utilisateur : ce n'est pas Jarvis qui travaille.
+      if (waitingStopped || controller.signal.aborted || this.pendingConfirmations.size > 0) return;
+      const at = Date.now();
+      if (at - lastOutputAt < quietMs || at - lastNewsAt < everyMs) return;
+      lastNewsAt = at;
+      const loaded = heavy && this.deps.isModelLoaded ? await this.deps.isModelLoaded(heavy.model).catch(() => null) : null;
+      if (waitingStopped || controller.signal.aborted) return;
+      const elapsedMs = Date.now() - turnStartedAt;
+      emit({
+        type: 'waiting',
+        message: waitingNews({ elapsedMs, label: heavy?.label ?? null, loaded, tool: runningTool }),
+        elapsedMs,
+        ...(isWaitingOverdue(elapsedMs) ? { overdue: true } : {}),
+      });
+    };
+    const newsTimer = setInterval(() => void tellNews(), Math.max(20, Math.min(2_000, Math.floor(everyMs / 4))));
+    if (heavy) void tellNews();
+    // Plafond d'un modèle lent : il a un transport sans délai, il lui faut une fin (et le bouton Arrêter reste).
+    const heavyDeadline = heavy
+      ? setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS)
+      : null;
+    const stopNews = (): void => {
+      waitingStopped = true;
+      clearInterval(newsTimer);
+      if (heavyDeadline) clearTimeout(heavyDeadline);
+    };
+    const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
     try {
       for await (const event of run) {
         switch (event.type) {
           case 'assistant_delta':
             if (event.delta.trim()) visibleReply = true;
+            // L'annonce « Je passe la main à Qwen 4 » n'est pas encore la réponse : les nouvelles continuent.
+            if (!handoffNotice || !event.delta.startsWith(handoffNotice)) lastOutputAt = Date.now();
             emit({ type: 'delta', text: event.delta });
             break;
           case 'assistant_message': {
@@ -671,6 +791,7 @@ export class ChatSession {
           }
           case 'tool_start':
             if (chatMissionsOn && event.call.name === PROPOSER_MISSION_TOOL_NAME) break;
+            runningTool = event.call.name;
             emit({
               type: 'tool_start',
               callId: event.call.id,
@@ -682,6 +803,7 @@ export class ChatSession {
             emit({ type: 'tool_progress', callId: event.callId, message: event.message });
             break;
           case 'tool_result':
+            runningTool = null;
             if (chatMissionsOn && event.outcome.name === PROPOSER_MISSION_TOOL_NAME) {
               const payload = event.outcome.data as ChatMissionProposalPayload | undefined;
               if (payload) {
@@ -730,7 +852,16 @@ export class ChatSession {
         emit({ type: 'error', message: error instanceof Error ? error.message : String(error) });
       }
     } finally {
+      stopNews();
       if (this.controller === controller) this.controller = null;
+    }
+    // Le plafond du modèle lent est passé : c'est dit, ce n'est pas un arrêt demandé par l'utilisateur.
+    if (timedOut && heavy && !superseded()) {
+      visibleReply = true;
+      emit({
+        type: 'error',
+        message: `${heavy.label} n’a pas fini au bout de ${Math.round((clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS) / 60_000)} minutes : j’ai arrêté. Redemande-le-moi, ou pose la question sans « réfléchis bien » pour une réponse rapide.`,
+      });
     }
 
     if (appendMissionProposal && !controller.signal.aborted && !superseded()) {
@@ -1055,17 +1186,46 @@ export class ChatSession {
         : null;
     const notice =
       !team && previousTeam && isTeamCorrection(text) ? teamMissedNotice(previousTeam) : undefined;
+    // 22 décembre 2026 — un titre dit sans verbe de musique (« On Verra de Nekfeu ») qu'aucune règle
+    // n'a pris : avant, Spotify partait tout de suite (et une phrase mal transcrite aussi). Jarvis
+    // demande d'abord ; « oui » lance la lecture.
+    const doubt = !team && !forced && available.has('musique') ? musicDoubt(text) : null;
+    if (doubt) {
+      return {
+        team: 'musique',
+        label: TEAM_SPECS.musique.label,
+        model: 'sans modèle',
+        how: 'express',
+        reply: doubt.question,
+        clarify: doubt.pending,
+      };
+    }
     if (!team) {
       const router = activeRouter(settings);
       if (router) {
         team = await this.askRouter(settings, router, teams, text, messages.slice(0, -1), signal, notice);
         if (team) how = 'trieur';
-        else {
-          team = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice);
-          if (team) how = 'cerveau';
+      }
+      if (!team) {
+        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice);
+        // 22 décembre 2026 : une phrase sans queue ni tête n'est plus envoyée à une équipe.
+        if (choice === 'incompris') {
+          return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
         }
-      } else {
-        team = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice);
+        team = choice;
+        if (team) how = 'cerveau';
+      }
+      // Le cerveau (ou le trieur) choisit la musique pour une phrase qui n'en parle pas : dans le
+      // doute, Jarvis demande avant de jouer quoi que ce soit.
+      if (team === 'musique' && musicChoiceIsDoubtful(text)) {
+        return {
+          team,
+          label: TEAM_SPECS[team].label,
+          model: 'sans modèle',
+          how,
+          reply: MUSIC_DOUBT_QUESTION,
+          clarify: { kind: 'musique', original: text, replay: text, askedAt: Date.now() },
+        };
       }
     }
     if (!team) {
@@ -1074,16 +1234,21 @@ export class ChatSession {
     }
     const assignment = teamAssignment(orchestra, team);
     const brain = assignment.model === orchestra.brain && assignment.place === 'carte';
-    const { provider } = this.deps.registry.createOrFallback(
-      orchestraProviderConfig(settings, assignment.model, assignment.place, brain),
-    );
+    // Modèle lent : la tête (Qwen 4), ou toute équipe quand Qwen 4 est le cerveau. Son transport
+    // n'a pas le délai de 300 s du `fetch` de Node (chargement de plus de 5 minutes le 22 décembre).
+    const heavy = team === TETE_TEAM || settings.orchestra?.cerveau === 'qwen4';
+    const { provider } = this.deps.registry.createOrFallback({
+      ...orchestraProviderConfig(settings, assignment.model, assignment.place, brain),
+      ...(heavy && this.deps.heavyFetch ? { fetch: this.deps.heavyFetch } : {}),
+    });
+    const slow = heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {};
     if (settings.debugLogging) {
       debugLog(true, 'orchestre', `${how} → ${team} · ${assignment.model} (${assignment.place})`);
     }
     if (toolRule) {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, expressTool: toolRule };
     }
-    return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider };
+    return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider, ...slow };
   }
 
   /**
@@ -1214,7 +1379,7 @@ export class ChatSession {
     history: ChatMessage[],
     signal: AbortSignal,
     notice?: string,
-  ): Promise<OrchestraTeam | null> {
+  ): Promise<OrchestraTeam | 'incompris' | null> {
     const { provider } = this.deps.registry.createOrFallback(
       orchestraProviderConfig(settings, orchestra.brain, 'carte', true),
     );
@@ -1226,7 +1391,7 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: routerSystemPrompt(teams),
+        system: routerSystemPrompt(teams, { incompris: true }),
         messages: [createMessage('user', routerUserPrompt(text, history, notice))],
         temperature: 0,
         maxTokens: 12,
@@ -1241,7 +1406,7 @@ export class ChatSession {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
     }
-    return parseRouterReply(reply, teams);
+    return parseRouterReply(reply, teams) ?? (routerSaysNotUnderstood(reply, teams) ? 'incompris' : null);
   }
 
   private askUser(

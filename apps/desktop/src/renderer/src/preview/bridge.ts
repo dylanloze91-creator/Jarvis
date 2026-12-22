@@ -233,6 +233,7 @@ export function installPreviewBridge(): void {
     },
     settings: {
       get: async () => ({ settings, status: status() }),
+      onChanged: () => () => undefined,
       imagesStatus: async () => ({
         enabled: false,
         forgeDir: 'C:\\dev\\Forge',

@@ -6,6 +6,8 @@ import {
   isSpotifyPausePhrase,
   isSpotifyPreviousPhrase,
   isSpotifyResumePhrase,
+  mentionsMusic,
+  musicDoubtQuery,
   searchQueryVariants,
 } from './playIntent.js';
 
@@ -21,8 +23,12 @@ describe('extractSpotifyPlayQuery', () => {
     );
   });
 
-  it('extrait un titre nu « On Verra de Nekfeu »', () => {
-    expect(extractSpotifyPlayQuery('On Verra de Nekfeu')).toBe('On Verra de Nekfeu');
+  // 22 décembre 2026, décision de l'utilisateur : un titre dit seul, sans verbe de musique, ne
+  // lance plus rien tout seul. C'est un doute : Jarvis demande, et joue ce titre si on dit oui.
+  it('un titre nu « On Verra de Nekfeu » est un doute, plus une lecture directe', () => {
+    expect(extractSpotifyPlayQuery('On Verra de Nekfeu')).toBeNull();
+    expect(isMusicIntent('On Verra de Nekfeu')).toBe(false);
+    expect(musicDoubtQuery('On Verra de Nekfeu')).toBe('On Verra de Nekfeu');
   });
 
   it('extrait « lance Get Lucky de Daft Punk » sans exiger « sur Spotify »', () => {
@@ -64,8 +70,9 @@ describe('extractSpotifyPlayQuery', () => {
       expect(extractSpotifyPlayQuery(text), text).toBeNull();
       expect(isMusicIntent(text), text).toBe(false);
     }
-    // Un vrai titre nu reste un morceau.
-    expect(extractSpotifyPlayQuery('Get Lucky de Daft Punk')).toBe('Get Lucky de Daft Punk');
+    // Un vrai titre nu reste reconnu, comme un doute (22 décembre 2026) : Jarvis demande avant de jouer.
+    expect(musicDoubtQuery('Get Lucky de Daft Punk')).toBe('Get Lucky de Daft Punk');
+    expect(extractSpotifyPlayQuery('lance Get Lucky de Daft Punk')).toBe('Get Lucky de Daft Punk');
   });
 
   it('ne prend pas « lance Chrome » pour une lecture', () => {
@@ -136,7 +143,7 @@ describe('extractSpotifyPlayQuery', () => {
   });
 
   it('garde un titre entier « Sur la route de Memphis »', () => {
-    expect(extractSpotifyPlayQuery('Sur la route de Memphis')).toBe('Sur la route de Memphis');
+    expect(musicDoubtQuery('Sur la route de Memphis')).toBe('Sur la route de Memphis');
     expect(extractSpotifyPlayQuery('mets Sur la route de Memphis sur l’enceinte')).toBe(
       'Sur la route de Memphis',
     );
@@ -205,6 +212,89 @@ describe('suivant et précédent sans modèle (20 novembre 2026)', () => {
     ]) {
       expect(isSpotifyNextPhrase(phrase), phrase).toBe(false);
       expect(isSpotifyPreviousPhrase(phrase), phrase).toBe(false);
+    }
+  });
+});
+
+/**
+ * 22 décembre 2026, sur le téléphone : « Réfléchis bien compare-moi deux alimentations de B ouates »
+ * a lancé Spotify (la phrase entière comme titre). Cause : une majuscule en tête et « de Majuscule »
+ * à la fin passaient pour « titre de artiste ».
+ */
+describe('une phrase mal transcrite ne lance jamais la musique (22 décembre 2026)', () => {
+  const PAS_DE_MUSIQUE = [
+    'Réfléchis bien compare-moi deux alimentations de B ouates',
+    'Réfléchis bien, compare-moi deux alimentations de 1000 watts',
+    'Compare-moi deux alimentations de 1000 W',
+    'Compare-moi deux alimentations de B ouates',
+    'Parle-moi de Napoléon',
+    'Raconte-moi l’histoire de France',
+    'Explique-moi la théorie de Darwin',
+    'Résume le dernier livre de Victor Hugo',
+    'Cherche la recette de Cyril Lignac',
+    'Donne-moi le prix de la RTX 5090 de Nvidia',
+    'Trouve-moi un bon restaurant près de Lyon',
+    'Je voudrais que tu compares les deux offres de Free',
+    'Peux-tu vérifier les horaires de la mairie de Massy',
+    'Alors voilà ce que je pense de tout ça et de ce que tu viens de dire sur le projet de Paul',
+  ];
+
+  it('ni lecture, ni doute, ni équipe Musique', () => {
+    for (const text of PAS_DE_MUSIQUE) {
+      expect(extractSpotifyPlayQuery(text), text).toBeNull();
+      expect(musicDoubtQuery(text), text).toBeNull();
+      expect(isMusicIntent(text), text).toBe(false);
+    }
+  });
+
+  it('les demandes clairement musicales partent toujours tout de suite', () => {
+    const CLAIRES: Array<[string, string]> = [
+      ['Mets de la musique', 'musique'],
+      ['mets Daft Punk', 'Daft Punk'],
+      ['mets du Jul', 'Jul'],
+      ['écouter On Verra de Nekfeu', 'On Verra de Nekfeu'],
+      ['joue Get Lucky de Daft Punk', 'Get Lucky de Daft Punk'],
+      ['lance Get Lucky de Daft Punk', 'Get Lucky de Daft Punk'],
+      ['Mets Daft Punk sur Spotify', 'Daft Punk'],
+      ['je veux écouter un versat de Necfeu', 'un versat de Necfeu'],
+      ['mets Il pleut sur la ville', 'Il pleut sur la ville'],
+    ];
+    for (const [text, query] of CLAIRES) {
+      expect(extractSpotifyPlayQuery(text), text).toBe(query);
+      expect(musicDoubtQuery(text), text).toBeNull();
+      expect(isMusicIntent(text), text).toBe(true);
+    }
+    for (const text of ['pause', 'stop la musique', 'morceau suivant', 'monte le volume', 'reprends la musique']) {
+      expect(isMusicIntent(text), text).toBe(true);
+    }
+  });
+
+  it('un verbe de musique suivi d’une vraie phrase est un doute, pas une lecture', () => {
+    for (const text of [
+      'Écoute je voudrais que tu me compares deux alimentations',
+      'Lance une recherche et compare-moi les deux alimentations de 1000 watts',
+      'Mets-toi au travail et explique-moi comment marche une alimentation',
+      'Joue pas avec ça et dis-moi plutôt lequel des deux tu prendrais',
+    ]) {
+      expect(extractSpotifyPlayQuery(text), text).toBeNull();
+      expect(isMusicIntent(text), text).toBe(false);
+    }
+    expect(musicDoubtQuery('Écoute je voudrais que tu me compares deux alimentations')).toBe(
+      'je voudrais que tu me compares deux alimentations',
+    );
+  });
+
+  it('mentionsMusic : un mot de musique, de son ou de lecture', () => {
+    for (const text of ['Baisse un peu le son', 'un peu de jazz', 'Monte le volume', 'la chanson d’avant', 'mets autre chose']) {
+      expect(mentionsMusic(text), text).toBe(true);
+    }
+    for (const text of [
+      'Réfléchis bien compare-moi deux alimentations de B ouates',
+      'B ouates de alimentations',
+      'Quel jour on est',
+      'Le chantier avance bien',
+    ]) {
+      expect(mentionsMusic(text), text).toBe(false);
     }
   });
 });

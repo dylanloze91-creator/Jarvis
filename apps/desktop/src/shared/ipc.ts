@@ -87,6 +87,8 @@ export const IpcChannel = {
   orchestraRouterScore: 'orchestra:router-score',
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
+  /** Les réglages ont été changés ailleurs que dans la fenêtre (onglet Réglages du téléphone). */
+  settingsChanged: 'settings:changed',
   settingsProviders: 'settings:providers',
   settingsSearchProviders: 'settings:search-providers',
   settingsMarketDataProviders: 'settings:market-data-providers',
@@ -615,6 +617,13 @@ export type ChatEvent =
     }
   | { type: 'error'; message: string }
   /**
+   * 22 décembre 2026 — une nouvelle pendant qu'un modèle lent travaille (« Je charge Qwen 4… »,
+   * « Je cherche sur Internet… »). Ce n'est pas un message : rien n'est enregistré ni lu à voix
+   * haute. `overdue` : plus de 3 minutes sans réponse, Jarvis le dit. Sur le téléphone, ces lignes
+   * empêchent aussi la connexion de rester muette.
+   */
+  | { type: 'waiting'; message: string; elapsedMs: number; overdue?: boolean }
+  /**
    * 5.0.62 — la phrase de suivi ne s'adressait pas à Jarvis (conversation dans la pièce) :
    * pas de tour, pas d'historique, et la discussion vocale se ferme. Seul événement envoyé.
    */
@@ -823,6 +832,8 @@ export interface JarvisApi {
   settings: {
     get(): Promise<{ settings: Settings; status: RuntimeStatus }>;
     set(patch: Partial<Settings>): Promise<{ settings: Settings; status: RuntimeStatus }>;
+    /** Réglages changés depuis le téléphone : la fenêtre les reprend tout de suite. Rend la fonction d'arrêt. */
+    onChanged(listener: (payload: { settings: Settings; status: RuntimeStatus }) => void): () => void;
     providers(): Promise<ProviderDescriptor[]>;
     searchProviders(): Promise<SearchProviderDescriptor[]>;
     marketDataProviders(): Promise<MarketDataProviderDescriptor[]>;
