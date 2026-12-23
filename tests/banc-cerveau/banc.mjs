@@ -31,6 +31,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { masquerLieu } from './lieu.mjs';
 import { grade, summarize } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
 
@@ -92,7 +93,8 @@ function loadSettings() {
     temperature: raw.temperature,
     orchestra: chosen,
     // Le lieu du domicile sert à la météo sans ville (comme dans Jarvis) ; il n'est jamais écrit
-    // dans les résultats (l'outil simulé répond « Domicile »).
+    // dans les résultats : tout ce qui est écrit passe par `masquerLieu` (lieu.mjs), parce que les
+    // arguments de l'outil simulé et les réponses du modèle le contiennent.
     ...(raw.homeLocation ? { homeLocation: raw.homeLocation } : {}),
   });
 }
@@ -254,7 +256,32 @@ async function chooseTeam(text, stats) {
     if (event.type === 'text') reply += event.delta;
   }
   const team = core.parseRouterReply(reply, TEAMS);
-  return { team, incompris: !team && core.routerSaysNotUnderstood(reply, TEAMS), raw: reply.trim().slice(0, 80) };
+  if (team || !core.routerSaysNotUnderstood(reply, TEAMS)) return { team, incompris: false, raw: reply.trim().slice(0, 80) };
+  // Comme la session depuis le 23 décembre : « incompris » seulement si le cerveau confirme qu'on ne
+  // peut pas deviner la demande ; sinon l'équipe Conversation (elle dit ce qu'elle ne sait pas faire).
+  let second = '';
+  try {
+    for await (const event of routed.streamChat({
+      system: core.UNDERSTANDABLE_SYSTEM_PROMPT,
+      messages: [core.createMessage('user', core.understandableUserPrompt(text))],
+      temperature: 0,
+      maxTokens: 8,
+      signal: AbortSignal.timeout(10_000),
+    })) {
+      if (event.type === 'text') second += event.delta;
+    }
+  } catch {
+    second = '';
+  }
+  const lost = core.saysNotUnderstandable(second);
+  const orphan = !lost && TEAMS.includes('conversation');
+  return {
+    team: orphan ? 'conversation' : null,
+    incompris: lost,
+    // Demande claire qu'aucune équipe ne sait faire : la Conversation reçoit la consigne de le dire.
+    note: orphan ? core.NO_TEAM_NOTE : undefined,
+    raw: `${reply.trim().slice(0, 60)} / ${second.trim().slice(0, 20)}`,
+  };
 }
 
 async function runTurn(demande) {
@@ -285,12 +312,14 @@ async function runTurn(demande) {
   const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
   let team = core.expressTeam({ text, history: [], available: new Set(TEAMS) });
   row.how = team ? 'express' : 'cerveau';
+  let teamNote = '';
   if (!team) {
     // Un titre dit sans verbe de musique : Jarvis demande avant de jouer.
     const doubt = TEAMS.includes('musique') ? core.musicDoubt(text) : null;
     if (doubt) return ask(doubt.question);
     const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
     team = choice.team;
+    teamNote = choice.note ? `\n\n${choice.note}` : '';
     row.cerveauBrut = choice.raw;
     row.choixMs = Date.now() - started;
     if (choice.incompris) return ask(core.NOT_UNDERSTOOD_REPLY, 'cerveau');
@@ -305,7 +334,7 @@ async function runTurn(demande) {
     const brain = assignment.model === config.brain && assignment.place === 'carte';
     row.team = team;
     row.modele = `${assignment.model} (${assignment.place})`;
-    const system = `${core.withVoiceOriginNotice(core.orchestraBasePrompt(''), 'voice')}\n\n${core.teamPrompt(team, null, core.clockLinePrompt(new Date()))}`;
+    const system = `${core.withVoiceOriginNotice(core.orchestraBasePrompt(''), 'voice')}\n\n${core.teamPrompt(team, null, core.clockLinePrompt(new Date()))}${teamNote}`;
     const server = team === core.TETE_TEAM ? ollamaTete : ollama;
     agent = new core.Agent(measuredProvider(provider(assignment.model, assignment.place, brain, server), stats), tools, {
       systemPrompt: system,
@@ -447,6 +476,6 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const file = join(outDir, `${stamp}-${label}.json`);
 writeFileSync(
   file,
-  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, tete: TETE, serveurs, fichiers: args.demandes || 'demandes.json', ordre: args.ordre || 'fichier', equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages }, null, 1)}\n`,
+  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, tete: TETE, serveurs, fichiers: args.demandes || 'demandes.json', ordre: args.ordre || 'fichier', equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages: masquerLieu(passages, settings.homeLocation) }, null, 1)}\n`,
 );
 console.log(`Résultat : ${file}`);

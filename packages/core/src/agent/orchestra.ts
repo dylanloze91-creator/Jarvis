@@ -385,11 +385,49 @@ export function routerSystemPrompt(available: readonly OrchestraTeam[], options:
     'L’équipe google : seulement les mails, l’agenda, Drive, Docs ou Sheets. Le mot « Google » seul, ou « finance », n’est pas cette équipe.',
     ...(options.incompris
       ? [
-          `Une phrase dictée peut contenir des fautes : devine la demande et choisis quand même l’équipe. Seulement si la phrase n’a aucun sens (des mots sans suite, impossible de deviner ce qui est demandé), réponds : ${ROUTER_NOT_UNDERSTOOD}`,
+          `Une phrase dictée peut contenir des fautes : devine la demande et choisis quand même l’équipe.`,
+          `Une demande claire est toujours comprise, même si aucune équipe ne sait la faire : choisis alors conversation, qui le dira.`,
+          `Seulement si la phrase n’est pas une phrase (des mots sans suite, impossible de deviner ce qui est demandé), réponds : ${ROUTER_NOT_UNDERSTOOD}`,
         ]
       : []),
     'Réponds par un seul mot : le nom de l’équipe, sans rien d’autre.',
   ].join('\n');
+}
+
+/**
+ * Seconde question, posée au cerveau seulement quand il vient de répondre « incompris »
+ * (23 décembre 2026). Mesuré sur le 7B et le 4B : la consigne du tri seule lui faisait dire
+ * « incompris » pour une demande claire qu'aucune équipe ne sait faire (« ferme les volets »,
+ * « commande-moi une pizza », « allume le salon »), et Jarvis répondait « je n'ai pas compris » à
+ * une phrase parfaitement dite. Jarvis ne le dit donc que si le cerveau répond aussi « charabia »
+ * ici ; sinon la demande va à l'équipe Conversation, qui dit honnêtement ce qu'elle ne sait pas faire.
+ * Deux étiquettes plutôt que « oui / non » : mesuré sur 62 phrases hors banc, le 7B passait de 29 à
+ * 32 sur 32 (« oui » pour « truc chose bidule » avec oui / non), le 4B et le 9B restent bons.
+ */
+export const UNDERSTANDABLE_SYSTEM_PROMPT = [
+  'On te donne une phrase dictée à un assistant vocal, parfois mal transcrite.',
+  'Réponds par un seul mot :',
+  'demande — si la phrase demande ou dit quelque chose qu’on peut comprendre, même si l’assistant ne sait pas le faire ;',
+  'charabia — si ce sont des mots sans suite qui ne veulent rien dire.',
+].join('\n');
+
+export function understandableUserPrompt(text: string): string {
+  return `Phrase : « ${text.replace(/\s+/g, ' ').trim()} »`;
+}
+
+/**
+ * Ajoutée aux consignes de l'équipe Conversation quand la demande est claire mais qu'aucune équipe
+ * n'a d'outil pour elle (le cerveau a dit « incompris », puis « demande »). Sans elle, le modèle
+ * répondait parfois « D'accord, je vais allumer le salon » (mesuré le 23 décembre).
+ */
+export const NO_TEAM_NOTE =
+  'AUCUN OUTIL POUR CETTE DEMANDE : aucune équipe de Jarvis ne sait la faire. Dis-le simplement, en une phrase : tu ne peux pas le faire. ' +
+  'Ne prétends pas agir : ni « d’accord », ni « je vais le faire », ni « je vérifie », et n’invente aucun réglage ni aucun appareil. ' +
+  'Si quelque chose d’approchant est possible sur ce PC, propose-le en une phrase.';
+
+/** Vrai seulement sur un « charabia » clair : un doute, une erreur ou une réponse illisible = comprise. */
+export function saysNotUnderstandable(reply: string): boolean {
+  return (plain(reply).match(/[a-z]+/g) ?? [])[0] === 'charabia';
 }
 
 /** Le cerveau a répondu « incompris » (et aucune équipe avant ce mot). */

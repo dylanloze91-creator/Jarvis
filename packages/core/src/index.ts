@@ -108,6 +108,7 @@ export * from './agent/expressRules.js';
 export * from './agent/compareIntent.js';
 export * from './agent/clarify.js';
 export * from './agent/waitingNews.js';
+export * from './agent/gpuSplit.js';
 export {
   teamValidationEnabled,
   validationPathForHow,

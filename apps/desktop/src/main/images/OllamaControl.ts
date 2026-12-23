@@ -18,12 +18,29 @@ export class OllamaControl {
     private readonly fetchImpl: typeof fetch = fetch,
     /** Jarvis Test : mêmes `num_ctx` / `num_gpu` que le chat, sinon Ollama recharge le modèle. */
     private readonly optionsFor?: (model: string) => OllamaLoadOptions,
+    /**
+     * Une carte graphique par modèle : les autres serveurs de modèles à vider avant une image
+     * (`baseUrl` est alors celui du cerveau qui parle, où le modèle est rechargé). Vide : comme avant.
+     */
+    private readonly others: readonly string[] = [],
   ) {}
 
-  /** Modèles actuellement chargés (`/api/ps`). Ollama arrêté : liste vide. */
+  /** Modèles actuellement chargés (`/api/ps`), tous serveurs confondus. Ollama arrêté : liste vide. */
   async loaded(): Promise<LoadedModel[]> {
+    const all: LoadedModel[] = [];
+    for (const url of this.servers()) {
+      for (const model of await this.loadedOn(url)) if (!all.some((entry) => entry.name === model.name)) all.push(model);
+    }
+    return all;
+  }
+
+  private servers(): string[] {
+    return [...new Set([this.baseUrl, ...this.others])];
+  }
+
+  private async loadedOn(url: string): Promise<LoadedModel[]> {
     try {
-      const response = await this.fetchImpl(`${this.baseUrl}/api/ps`, { signal: AbortSignal.timeout(5_000) });
+      const response = await this.fetchImpl(`${url}/api/ps`, { signal: AbortSignal.timeout(5_000) });
       if (!response.ok) return [];
       const body = (await response.json()) as { models?: { name?: string; model?: string; size_vram?: number }[] };
       return (body.models ?? [])
@@ -36,14 +53,15 @@ export class OllamaControl {
 
   /** Décharge tous les modèles chargés (`keep_alive: 0`). Renvoie les noms déchargés. */
   async unloadAll(): Promise<string[]> {
-    const models = await this.loaded();
     const unloaded: string[] = [];
-    for (const model of models) {
-      try {
-        await this.generate(model.name, 0, 30_000);
-        unloaded.push(model.name);
-      } catch {
-        // Un modèle qui refuse de se décharger : Forge le verra dans la mémoire restante ; on continue.
+    for (const url of this.servers()) {
+      for (const model of await this.loadedOn(url)) {
+        try {
+          await this.generate(model.name, 0, 30_000, url);
+          if (!unloaded.includes(model.name)) unloaded.push(model.name);
+        } catch {
+          // Un modèle qui refuse de se décharger : Forge le verra dans la mémoire restante ; on continue.
+        }
       }
     }
     return unloaded;
@@ -59,8 +77,8 @@ export class OllamaControl {
     }
   }
 
-  private async generate(model: string, keepAlive: string | number, timeoutMs: number): Promise<void> {
-    const response = await this.fetchImpl(`${this.baseUrl}/api/generate`, {
+  private async generate(model: string, keepAlive: string | number, timeoutMs: number, url = this.baseUrl): Promise<void> {
+    const response = await this.fetchImpl(`${url}/api/generate`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

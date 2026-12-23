@@ -47,3 +47,35 @@ node tests/banc-cerveau/banc.mjs --demandes demandes.json,demandes-22-dec.json,d
   --ordre melange --passages 3 --etiquette deux-serveurs \
   --ollama http://127.0.0.1:11435 --ollama-tete http://127.0.0.1:11436
 ```
+
+### Le lieu du domicile ne sort jamais dans les résultats (23 décembre 2026)
+
+Le banc lit le lieu du domicile dans les réglages, pour la météo sans ville, comme Jarvis. Ce lieu se retrouvait
+dans les résultats (arguments de l'outil de recherche simulé, réponses du modèle) alors que le dépôt est public.
+Tout ce que le banc écrit passe maintenant par `masquerLieu` (`lieu.mjs`, test `lieu.test.mjs`) : le nom du lieu
+devient « Domicile », ses coordonnées 0. Avant d'envoyer un fichier de résultats fait autrement (à la main, par un
+autre script), vérifier qu'il ne contient ni lieu, ni nom de machine, ni identifiant de matériel.
+
+### Mesurer « une carte graphique par modèle » à la main (23 décembre 2026)
+
+Deux serveurs Ollama de plus, chacun avec une seule carte (les identifiants `GPU-…` viennent de
+`nvidia-smi --query-gpu=uuid,name --format=csv`). Sans `OLLAMA_VULKAN=false`, l'autre carte reste
+visible par Vulkan et le serveur s'en sert quand même. Le serveur Ollama habituel (11434) reste tel quel.
+
+```sh
+OLLAMA_VULKAN=false OLLAMA_HOST=127.0.0.1:11435 CUDA_VISIBLE_DEVICES=GPU-<carte A> ollama serve
+OLLAMA_VULKAN=false OLLAMA_HOST=127.0.0.1:11436 CUDA_VISIBLE_DEVICES=GPU-<carte B> ollama serve
+# 24 demandes mélangées (18 courtes, 6 lourdes), 3 passages : un serveur, puis deux
+SEL=flou-01,flou-04,flou-05,flou-10,stt-03,stt-06,stt-09,stt-13,simple-02,simple-04,simple-06,outil-03,outil-07,outil-11,outil-13,etapes-01,etapes-05,etapes-08,lourd-01,lourd-02,lourd-03,lourd-04,lourd-05,lourd-06
+node banc.mjs --cerveau 7b --demandes demandes.json,demandes-lourdes.json --seulement "$SEL" --ordre melange --passages 3 --etiquette un-serveur
+node banc.mjs --cerveau 7b --demandes demandes.json,demandes-lourdes.json --seulement "$SEL" --ordre melange --passages 3 \
+  --ollama http://127.0.0.1:11435 --ollama-tete http://127.0.0.1:11436 --etiquette deux-serveurs
+node cartes.mjs resultats/<un-serveur>.json resultats/<deux-serveurs>.json
+```
+
+Avant chaque mesure : décharger les modèles restés sur les autres serveurs (`keep_alive: 0`), sinon ils
+occupent la carte et faussent la mesure. Résultats du 23 décembre : `resultats/*cartes-*.json`.
+
+Depuis le 23 décembre, le banc pose aussi la seconde question de la session quand le cerveau répond
+« incompris » (« demande » ou « charabia » ?) : « Je n'ai pas compris » seulement sur un « charabia » clair,
+sinon l'équipe Conversation.

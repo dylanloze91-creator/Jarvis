@@ -32,6 +32,7 @@ interface OrchestraSettingsProps {
 export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, active = true }: OrchestraSettingsProps) {
   const [installed, setInstalled] = useState<string[]>([]);
   const [score, setScore] = useState<{ line: string; advice: string } | null>(null);
+  const [cartes, setCartes] = useState<{ wanted: boolean; state: string; detail: string } | null>(null);
 
   useEffect(() => {
     if (!active) return;
@@ -54,6 +55,29 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
       });
     return () => {
       cancelled = true;
+    };
+  }, [active]);
+
+  // « Une carte graphique par modèle » : l'état des deux serveurs de Jarvis (réglages enregistrés, pas le brouillon).
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    const read = (): void => {
+      void window.jarvis.orchestra
+        .gpuSplitStatus()
+        .then((next) => {
+          if (!cancelled) setCartes(next);
+        })
+        .catch(() => {
+          if (!cancelled) setCartes(null);
+        });
+    };
+    read();
+    // Les serveurs mettent quelques secondes à démarrer après « Enregistrer ».
+    const timer = setInterval(read, 4_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
     };
   }, [active]);
 
@@ -160,6 +184,23 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
                   return;
                 }
                 onChange({ ...current, exemples: false });
+              }}
+            />
+          </div>
+          <div data-settings-highlight="orchestra-cartes">
+            <Toggle
+              label="Une carte graphique par modèle"
+              hint={`Pour un PC à deux cartes graphiques. Le cerveau qui parle et Qwen 4 ont chacun leur carte : ils ne se gênent plus. Le cerveau qui parle prend la petite carte s’il y tient en entier, sinon la grande ; Qwen 4 prend l’autre. Jarvis lance pour ça deux serveurs de modèles à lui, après « Enregistrer » ; ton Ollama habituel n’est pas touché. Éteint : un seul serveur, comme avant.${
+                current.cartes === 'separees' && cartes?.wanted ? ` État : ${cartes.detail}` : ''
+              }`}
+              checked={current.cartes === 'separees'}
+              onChange={(on) => {
+                if (on) {
+                  onChange({ ...current, cartes: 'separees' });
+                  return;
+                }
+                const { cartes: _removed, ...rest } = current;
+                onChange(rest as Orchestra);
               }}
             />
           </div>

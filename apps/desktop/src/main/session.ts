@@ -46,6 +46,7 @@ import {
   stockNotFoundReply,
   orchestraBasePrompt,
   orchestraProviderConfig,
+  modelServerRole,
   parseRouterReply,
   routerSystemPrompt,
   routerUserPrompt,
@@ -71,6 +72,10 @@ import {
   resolveClarification,
   musicChoiceIsDoubtful,
   routerSaysNotUnderstood,
+  NO_TEAM_NOTE,
+  saysNotUnderstandable,
+  UNDERSTANDABLE_SYSTEM_PROMPT,
+  understandableUserPrompt,
   MUSIC_DOUBT_QUESTION,
   NOT_UNDERSTOOD_REPLY,
   waitingNews,
@@ -108,6 +113,8 @@ import {
   type ProviderRegistry,
   type HealthReport,
   type Settings,
+  type ModelServerRole,
+  type ProviderConfig,
   type ToolCall,
   type ToolManager,
   parseImageCommand,
@@ -141,6 +148,8 @@ import { createProposerMissionTool } from './chatMission/proposerMissionTool.js'
 
 /** Délai du cerveau pour choisir une équipe, chargement compris. */
 const BRAIN_DEADLINE_MS = 90_000;
+/** Seconde question au cerveau quand il a dit « incompris » : un mot, modèle déjà chargé. */
+const UNDERSTANDABLE_DEADLINE_MS = 10_000;
 /**
  * 5.0.62 — délai de la question « est-ce pour Jarvis ? ». Au-delà, la phrase est traitée comme
  * une demande : mieux vaut répondre pour rien que perdre une vraie question.
@@ -164,6 +173,8 @@ interface TurnRoute {
   clarify?: PendingClarification;
   /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
   heavy?: { label: string; model: string };
+  /** Consigne de plus pour l'équipe, ce tour seulement (demande claire qu'aucune équipe ne sait faire). */
+  note?: string;
 }
 
 /** Réponse fixe, au même format que les événements de l'agent. */
@@ -229,6 +240,12 @@ interface SessionDeps {
   isModelLoaded?: (model: string) => Promise<boolean | null>;
   /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
+  /**
+   * Une carte graphique par modèle (réglage `orchestra.cartes`) : l'adresse du serveur de modèles
+   * de ce rôle quand les deux serveurs de Jarvis sont prêts, sinon `null`. Absent ou `null` : le
+   * serveur habituel (`settings.baseUrl`), comme avant. Ne concerne que le chef d'orchestre.
+   */
+  ollamaUrlFor?: (role: ModelServerRole) => string | null;
   /**
    * Mode « exemples » : le bloc de consignes des phrases du recueil les plus proches de la demande,
    * pour cette équipe et ses outils présents ('' : rien d'assez proche, ou mode coupé). Absent :
@@ -664,7 +681,7 @@ export class ChatSession {
       const exemples = blocExemples ? `\n\n${blocExemples}` : '';
       const agent = new Agent(route.provider, turnTools, {
         // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-        systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${exemples}`,
+        systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${exemples}${route.note ? `\n\n${route.note}` : ''}`,
         temperature: settings.temperature,
         homeLocation: settings.homeLocation ?? null,
         allowedTools: (name) =>
@@ -741,7 +758,10 @@ export class ChatSession {
       // Une carte de confirmation attend l'utilisateur : ce n'est pas Jarvis qui travaille.
       if (waitingStopped || controller.signal.aborted || this.pendingConfirmations.size > 0) return;
       const at = Date.now();
-      if (at - lastOutputAt < quietMs || at - lastNewsAt < everyMs) return;
+      // Une fois la réponse commencée, plus de nouvelles tant que le texte arrive : seulement s'il
+      // se tait de nouveau (la tête qui repart chercher, par exemple).
+      const quietNeeded = lastOutputAt > turnStartedAt ? Math.max(quietMs, everyMs) : quietMs;
+      if (at - lastOutputAt < quietNeeded || at - lastNewsAt < everyMs) return;
       lastNewsAt = at;
       const loaded = heavy && this.deps.isModelLoaded ? await this.deps.isModelLoaded(heavy.model).catch(() => null) : null;
       if (waitingStopped || controller.signal.aborted) return;
@@ -1085,7 +1105,7 @@ export class ChatSession {
       : [];
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
-      orchestra ? orchestraProviderConfig(settings, orchestra.brain, 'carte', true) : chatProviderConfig(settings),
+      orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),
     );
     const deadline = new AbortController();
     const timer = setTimeout(() => deadline.abort(), ADDRESSEE_DEADLINE_MS);
@@ -1177,6 +1197,7 @@ export class ChatSession {
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
+    let note: string | undefined;
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;
@@ -1212,7 +1233,13 @@ export class ChatSession {
         if (choice === 'incompris') {
           return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
         }
-        team = choice;
+        // Demande claire, mais aucune équipe n'a d'outil pour elle : la Conversation le dit, sans prétendre agir.
+        if (choice === 'aucune') {
+          team = available.has('conversation') ? 'conversation' : null;
+          if (team) note = NO_TEAM_NOTE;
+        } else {
+          team = choice;
+        }
         if (team) how = 'cerveau';
       }
       // Le cerveau (ou le trieur) choisit la musique pour une phrase qui n'en parle pas : dans le
@@ -1238,7 +1265,7 @@ export class ChatSession {
     // n'a pas le délai de 300 s du `fetch` de Node (chargement de plus de 5 minutes le 22 décembre).
     const heavy = team === TETE_TEAM || settings.orchestra?.cerveau === 'qwen4';
     const { provider } = this.deps.registry.createOrFallback({
-      ...orchestraProviderConfig(settings, assignment.model, assignment.place, brain),
+      ...this.onServer(settings, team, orchestraProviderConfig(settings, assignment.model, assignment.place, brain)),
       ...(heavy && this.deps.heavyFetch ? { fetch: this.deps.heavyFetch } : {}),
     });
     const slow = heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {};
@@ -1248,7 +1275,7 @@ export class ChatSession {
     if (toolRule) {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, expressTool: toolRule };
     }
-    return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider, ...slow };
+    return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider, ...slow, ...(note ? { note } : {}) };
   }
 
   /**
@@ -1344,7 +1371,7 @@ export class ChatSession {
     notice?: string,
   ): Promise<OrchestraTeam | null> {
     const { provider } = this.deps.registry.createOrFallback(
-      orchestraProviderConfig(settings, router.model, router.place, true),
+      this.onServer(settings, null, orchestraProviderConfig(settings, router.model, router.place, true)),
     );
     const deadline = new AbortController();
     const timer = setTimeout(() => deadline.abort(), BRAIN_DEADLINE_MS);
@@ -1379,9 +1406,9 @@ export class ChatSession {
     history: ChatMessage[],
     signal: AbortSignal,
     notice?: string,
-  ): Promise<OrchestraTeam | 'incompris' | null> {
+  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | null> {
     const { provider } = this.deps.registry.createOrFallback(
-      orchestraProviderConfig(settings, orchestra.brain, 'carte', true),
+      this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
     );
     // Premier chargement du cerveau compris (environ 20 s sur la RTX 2060).
     const deadline = new AbortController();
@@ -1406,7 +1433,49 @@ export class ChatSession {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
     }
-    return parseRouterReply(reply, teams) ?? (routerSaysNotUnderstood(reply, teams) ? 'incompris' : null);
+    const team = parseRouterReply(reply, teams);
+    if (team || !routerSaysNotUnderstood(reply, teams)) return team;
+    // « incompris » : seulement si le cerveau confirme qu'on ne peut pas deviner ce qui est demandé.
+    // Une demande claire que personne ne sait faire va à l'équipe Conversation, qui le dit.
+    return (await this.cannotBeUnderstood(provider, text, signal)) ? 'incompris' : 'aucune';
+  }
+
+  /** Seconde question au cerveau (un mot, 10 s au plus). Vrai seulement sur un « charabia » clair. */
+  private async cannotBeUnderstood(provider: LLMProvider, text: string, signal: AbortSignal): Promise<boolean> {
+    const deadline = new AbortController();
+    const timer = setTimeout(() => deadline.abort(), UNDERSTANDABLE_DEADLINE_MS);
+    const onAbort = (): void => deadline.abort();
+    signal.addEventListener('abort', onAbort, { once: true });
+    let reply = '';
+    try {
+      for await (const event of provider.streamChat({
+        system: UNDERSTANDABLE_SYSTEM_PROMPT,
+        messages: [createMessage('user', understandableUserPrompt(text))],
+        temperature: 0,
+        // « charabia » tient en 3 ou 4 jetons selon le modèle : un peu de marge.
+        maxTokens: 8,
+        signal: deadline.signal,
+      })) {
+        if (event.type === 'text') reply += event.delta;
+        if (event.type === 'error') return false;
+      }
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+    }
+    return saysNotUnderstandable(reply);
+  }
+
+  /**
+   * Une carte graphique par modèle : la demande part au serveur de modèles de son rôle (la tête sur
+   * sa carte, le cerveau qui trie et les équipes sur l'autre). Serveurs de Jarvis absents ou pas
+   * prêts : la configuration ne change pas (serveur habituel).
+   */
+  private onServer(settings: Settings, team: string | null, config: ProviderConfig): ProviderConfig {
+    const url = this.deps.ollamaUrlFor?.(modelServerRole(team, settings.orchestra));
+    return url ? { ...config, baseUrl: url } : config;
   }
 
   private askUser(

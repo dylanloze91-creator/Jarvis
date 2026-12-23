@@ -16,6 +16,7 @@ import {
   shell,
 } from 'electron';
 import {
+  modelServerRole,
   applyPhoneSettingChange,
   applySecretEdit,
   checkOllamaStatus,
@@ -85,6 +86,7 @@ import { KnowledgeStore } from './knowledge.js';
 import { ChatSession } from './session.js';
 import { createInstalledModels } from './ollamaInstalled.js';
 import { createLoadedModels } from './ollamaLoaded.js';
+import { OllamaSplit } from './ollamaSplit.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { PhoneService } from './phone/service.js';
@@ -232,8 +234,21 @@ const spotify = new SpotifyBridge(() => settings);
 const siteBlock = new SiteBlockBridge(() => settings);
 const rover = new RoverClient(() => settings);
 // Module images : Forge (Stable Diffusion) lancé au besoin, modèle de langage déchargé puis rechargé.
+/**
+ * 22 décembre 2026 — une carte graphique par modèle (réglage `orchestra.cartes`, absent = comme
+ * avant) : deux serveurs de modèles lancés par Jarvis, un par carte. Le serveur Ollama de
+ * l'utilisateur n'est jamais touché. Tant qu'ils ne sont pas prêts, tout passe par le serveur habituel.
+ */
+const ollamaSplit = new OllamaSplit({
+  getSettings: () => settings,
+  mainUrl: () => (settings.provider === 'ollama' ? settings.baseUrl : ''),
+  stateFile: () => join(app.getPath('userData'), 'ollama-cartes.json'),
+  log: (line) => console.info(line),
+});
+
 const images = new ImagesService({
   getSettings: () => settings,
+  splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
   // Rechargement après une image et reformulation : mêmes options que le chat.
   ollamaOptions: (model: string) => ollamaLoadOptions(settings, model),
@@ -374,7 +389,9 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   }
 
   if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
-  if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void warmSpeakerSide();
+  // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
+  const cartes = ollamaSplit.sync().catch(() => undefined);
+  if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
 }
 
 let settingsSaves: Promise<unknown> = Promise.resolve();
@@ -422,7 +439,8 @@ const session = new ChatSession({
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
   heavyFetch: patientFetch,
-  isModelLoaded: (model) => loadedModels.isLoaded(settings.baseUrl, model),
+  isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+  ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
@@ -450,7 +468,8 @@ const phoneSession = new ChatSession({
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
   heavyFetch: patientFetch,
-  isModelLoaded: (model) => loadedModels.isLoaded(settings.baseUrl, model),
+  isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+  ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
@@ -523,6 +542,7 @@ const nativeWhisper = createNativeWhisper({
  */
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
+  extraBaseUrls: () => Object.values(ollamaSplit.servers() ?? {}),
   busy: () =>
     chatActivity.busy ||
     (chatMissionHub?.missionBusy() ?? false) ||
@@ -536,9 +556,10 @@ async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
   const base =
-    settings.provider === 'ollama' && settings.baseUrl.trim()
+    ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ??
+    (settings.provider === 'ollama' && settings.baseUrl.trim()
       ? settings.baseUrl.trim()
-      : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434');
+      : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) {
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
     await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model));
@@ -598,7 +619,8 @@ const speakers = new SpeakerService({
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
       heavyFetch: patientFetch,
-      isModelLoaded: (model) => loadedModels.isLoaded(settings.baseUrl, model),
+      isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+      ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
     });
@@ -766,6 +788,8 @@ async function bootstrap(): Promise<void> {
   settings = migrated.memory;
   setSettingsDiskStripsSecrets(vault.encryptionAvailable());
   if (migrated.changed) await writeSettings(migrated.disk);
+  // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
+  void ollamaSplit.sync().catch(() => undefined);
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
     void spotify.status();
@@ -1052,6 +1076,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.orchestraValidateTeam, (_event, input: TeamValidationInput) =>
     appendTeamValidation(settings, teamValidationPayload(input)),
   );
+  ipcMain.handle(IpcChannel.orchestraGpuSplitStatus, () => ollamaSplit.status());
   ipcMain.handle(IpcChannel.orchestraRouterScore, () => {
     const userData = app.getPath('userData');
     const appPath = app.getAppPath();
@@ -1557,7 +1582,11 @@ app.on('will-quit', (event) => {
   // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
   // et la demande de déchargement.
   modelIdle.stop();
-  void releaseBeforeQuit(() => modelIdle.releaseNow()).finally(() => app.quit());
+  // Les deux serveurs de modèles lancés par Jarvis (réglage « une carte par modèle ») s'arrêtent avec lui.
+  void Promise.all([
+    releaseBeforeQuit(() => modelIdle.releaseNow()),
+    releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
+  ]).finally(() => app.quit());
   void phone.stop();
   void speakers.stop();
   void piper.stop();

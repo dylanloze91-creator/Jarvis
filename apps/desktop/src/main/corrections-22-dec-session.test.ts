@@ -40,21 +40,29 @@ interface Captured {
   tools: string[];
   lastUser: string;
   transport: unknown;
+  /** Serveur de modèles visé par la demande. */
+  baseUrl: string | undefined;
 }
 
 interface BuildOptions {
   orchestra?: unknown;
   /** Réponse du cerveau qui trie. */
   brain?: string;
+  /** Réponse du cerveau à la seconde question (« demande » ou « charabia » ?). Absent : « charabia ». */
+  understandable?: string | 'erreur';
   /** Qwen 4 installé ? */
   qwen4?: boolean;
   /** Attente avant le premier mot du modèle d'équipe (ms). */
   slowMs?: number;
   /** Le modèle d'équipe ne répond jamais (jusqu'à l'arrêt). */
   never?: boolean;
+  /** Le modèle d'équipe écrit sa réponse en plusieurs morceaux, un tous les `everyMs`. */
+  stream?: { chunks: number; everyMs: number };
   heavyFetch?: typeof fetch;
   isModelLoaded?: (model: string) => Promise<boolean | null>;
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
+  /** Une carte graphique par modèle : adresse du serveur de chaque rôle (ou `null` : pas prêt). */
+  ollamaUrlFor?: (role: 'parole' | 'tete') => string | null;
 }
 
 function build(options: BuildOptions = {}) {
@@ -79,9 +87,16 @@ function build(options: BuildOptions = {}) {
         tools: (request.tools ?? []).map((tool) => tool.name),
         lastUser: [...request.messages].reverse().find((message) => message.role === 'user')?.content ?? '',
         transport: config.fetch,
+        baseUrl: config.baseUrl,
       });
       if (system.includes('chef d’orchestre')) {
         yield { type: 'text' as const, delta: options.brain ?? 'conversation' };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
+      }
+      if (system.includes('des mots sans suite qui ne veulent rien dire')) {
+        if (options.understandable === 'erreur') throw new Error('Ollama ne répond plus');
+        yield { type: 'text' as const, delta: options.understandable ?? 'charabia' };
         yield { type: 'done' as const, finishReason: 'stop' as const };
         return;
       }
@@ -94,6 +109,12 @@ function build(options: BuildOptions = {}) {
         return;
       }
       if (options.slowMs) await new Promise((resolve) => setTimeout(resolve, options.slowMs));
+      if (options.stream) {
+        for (let index = 0; index < options.stream.chunks; index += 1) {
+          yield { type: 'text' as const, delta: `morceau ${index + 1}. ` };
+          await new Promise((resolve) => setTimeout(resolve, options.stream?.everyMs));
+        }
+      }
       yield { type: 'text' as const, delta: 'Voici ma réponse.' };
       yield { type: 'done' as const, finishReason: 'stop' as const };
     },
@@ -163,6 +184,7 @@ function build(options: BuildOptions = {}) {
     ...(options.heavyFetch ? { heavyFetch: options.heavyFetch } : {}),
     ...(options.isModelLoaded ? { isModelLoaded: options.isModelLoaded } : {}),
     ...(options.waitingClock ? { waitingClock: options.waitingClock } : {}),
+    ...(options.ollamaUrlFor ? { ollamaUrlFor: options.ollamaUrlFor } : {}),
   });
   let conversationId: string | null = null;
   const say = async (text: string) => {
@@ -289,9 +311,36 @@ describe('une phrase mal transcrite ne lance jamais la musique', () => {
     const lost = await say('bidule machin de la tralala pouet');
     expect(lost.reply).toBe('Je n’ai pas compris, tu peux répéter ?');
     expect(lost.tools).toEqual([]);
-    expect(lost.requests).toHaveLength(1);
+    // Le tri, puis la seconde question (« demande » ou « charabia » ? → charabia) : aucune équipe n'est appelée.
+    expect(lost.requests).toHaveLength(2);
     expect(lost.requests[0]?.system).toContain('réponds : incompris');
+    expect(lost.requests[1]?.system).toContain('des mots sans suite qui ne veulent rien dire');
+    expect(lost.requests[1]?.lastUser).toBe('Phrase : « bidule machin de la tralala pouet »');
     expect(lost.route).toMatchObject({ team: 'incompris', label: 'Pas compris' });
+  });
+
+  it('une demande claire que personne ne sait faire n’est pas « incomprise » : l’équipe Conversation répond (mesuré le 23 décembre)', async () => {
+    // Le 7B et le 4B répondaient « incompris » au tri pour « ferme les volets » ou « commande-moi une pizza ».
+    const { say } = build({ brain: 'incompris', understandable: 'Demande.' });
+    const clear = await say('ferme les volets du salon');
+    expect(clear.reply).not.toContain('Je n’ai pas compris');
+    expect(clear.reply).toContain('Voici ma réponse.');
+    expect(clear.route).toMatchObject({ team: 'conversation' });
+    expect(clear.requests).toHaveLength(3);
+    expect(clear.tools).toEqual([]);
+    // L'équipe sait qu'aucun outil ne fait ça : elle le dit, sans prétendre agir.
+    expect(clear.requests[2]?.system).toContain('AUCUN OUTIL POUR CETTE DEMANDE');
+    // Une demande ordinaire ne reçoit pas cette consigne.
+    const usual = await build({ brain: 'conversation' }).say('Bonjour, comment vas-tu ?');
+    expect(usual.requests.at(-1)?.system).not.toContain('AUCUN OUTIL POUR CETTE DEMANDE');
+  });
+
+  it('la seconde question échoue ou répond autre chose que « charabia » : jamais « je n’ai pas compris » sur un doute', async () => {
+    const broken = await build({ brain: 'incompris', understandable: 'erreur' }).say('ferme les volets du salon');
+    expect(broken.route).toMatchObject({ team: 'conversation' });
+    expect(broken.reply).toContain('Voici ma réponse.');
+    const vague = await build({ brain: 'incompris', understandable: 'peut-être' }).say('ferme les volets du salon');
+    expect(vague.route).toMatchObject({ team: 'conversation' });
   });
 
   it('une hésitation seule : même phrase, sans aucun modèle', async () => {
@@ -360,6 +409,24 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     expect(tete?.transport).toBe(patient);
   });
 
+  it('pendant que la réponse de Qwen 4 s’écrit, plus de « Qwen 4 réfléchit… » (essai réel du 23 décembre : il continuait)', async () => {
+    const { say } = build({
+      qwen4: true,
+      slowMs: 150,
+      // La réponse s'écrit pendant 600 ms, un morceau toutes les 30 ms : jamais 60 ms de silence.
+      stream: { chunks: 20, everyMs: 30 },
+      isModelLoaded: async () => true,
+      waitingClock: { everyMs: 60 },
+    });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    expect(turn.waiting.length).toBeGreaterThanOrEqual(1);
+    const firstPiece = turn.events.findIndex((event) => event.type === 'delta' && event.text.startsWith('morceau 1.'));
+    const lastNews = turn.events.map((event) => event.type).lastIndexOf('waiting');
+    expect(firstPiece).toBeGreaterThan(-1);
+    expect(lastNews).toBeLessThan(firstPiece);
+    expect(turn.reply).toContain('morceau 20.');
+  });
+
   it('un tour ordinaire ne dit rien, et garde le transport habituel', async () => {
     const patient = (async () => new Response('')) as typeof fetch;
     const { say } = build({ qwen4: true, slowMs: 150, heavyFetch: patient, waitingClock: { everyMs: 40 } });
@@ -381,5 +448,55 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     expect(turn.errors).toHaveLength(1);
     expect(turn.errors[0]?.message).toContain('Qwen 4 n’a pas fini');
     expect(turn.events.at(-1)?.type).toBe('done');
+  });
+});
+
+describe('une carte graphique par modèle : chaque demande va au serveur de son rôle', () => {
+  const PAROLE = 'http://127.0.0.1:11435';
+  const TETE = 'http://127.0.0.1:11436';
+  const split = (role: 'parole' | 'tete'): string => (role === 'tete' ? TETE : PAROLE);
+
+  it('le cerveau qui trie et l’équipe qui parle vont sur une carte, Qwen 4 sur l’autre', async () => {
+    const { say } = build({ qwen4: true, brain: 'conversation', ollamaUrlFor: split });
+    const light = await say('Raconte-moi une blague sur les pingouins');
+    expect(light.requests.map((request) => [request.model, request.baseUrl])).toEqual([
+      ['qwen2.5:7b', PAROLE],
+      ['qwen2.5:7b', PAROLE],
+    ]);
+
+    const heavy = await say('Réfléchis bien, fais-moi un plan détaillé pour ranger mon garage');
+    expect(heavy.route).toMatchObject({ team: 'tete', model: 'qwen4:35b-a3b' });
+    expect(heavy.requests.at(-1)).toMatchObject({ model: 'qwen4:35b-a3b', baseUrl: TETE });
+    expect(heavy.requests.filter((request) => request.model === 'qwen4:35b-a3b').every((request) => request.baseUrl === TETE)).toBe(true);
+  });
+
+  it('serveurs pas prêts (ou réglage absent) : le serveur habituel, exactement comme avant', async () => {
+    const before = build({ qwen4: true, brain: 'conversation' });
+    const notReady = build({ qwen4: true, brain: 'conversation', ollamaUrlFor: () => null });
+    for (const text of ['Raconte-moi une blague sur les pingouins', 'Réfléchis bien, fais-moi un plan détaillé pour ranger mon garage']) {
+      const a = await before.say(text);
+      const b = await notReady.say(text);
+      expect(b.requests.map((request) => [request.model, request.baseUrl])).toEqual(a.requests.map((request) => [request.model, request.baseUrl]));
+      expect(b.requests.some((request) => request.baseUrl === PAROLE || request.baseUrl === TETE)).toBe(false);
+    }
+  });
+
+  it('Qwen 4 choisi comme cerveau de tout : tout va sur sa carte', async () => {
+    const { say } = build({
+      qwen4: true,
+      brain: 'conversation',
+      orchestra: { enabled: true, brain: 'qwen2.5:7b', cerveau: 'qwen4' },
+      ollamaUrlFor: split,
+    });
+    const turn = await say('Raconte-moi une blague sur les pingouins');
+    expect(turn.requests.length).toBeGreaterThan(0);
+    expect(turn.requests.every((request) => request.model === 'qwen4:35b-a3b' && request.baseUrl === TETE)).toBe(true);
+  });
+
+  it('sans chef d’orchestre, le chat ne passe jamais par les serveurs de Jarvis', async () => {
+    const { say } = build({ orchestra: null, ollamaUrlFor: split });
+    const turn = await say('Raconte-moi une blague sur les pingouins');
+    expect(turn.requests.length).toBeGreaterThan(0);
+    expect(turn.requests.some((request) => request.baseUrl === PAROLE || request.baseUrl === TETE)).toBe(false);
   });
 });

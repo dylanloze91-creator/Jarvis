@@ -85,6 +85,7 @@ export const IpcChannel = {
   chatMissionReload: 'chat:mission-reload',
   orchestraValidateTeam: 'orchestra:validate-team',
   orchestraRouterScore: 'orchestra:router-score',
+  orchestraGpuSplitStatus: 'orchestra:gpu-split-status',
   settingsGet: 'settings:get',
   settingsSet: 'settings:set',
   /** Les réglages ont été changés ailleurs que dans la fenêtre (onglet Réglages du téléphone). */
@@ -816,6 +817,8 @@ export interface JarvisApi {
     validateTeam(input: TeamValidationInput): Promise<{ ok: true } | { ok: false; error: string }>;
     /** Dernier score mesuré du trieur, s'il existe. N'active rien. */
     routerScore(): Promise<{ line: string; advice: string } | null>;
+    /** « Une carte graphique par modèle » : où en sont les deux serveurs de modèles de Jarvis. */
+    gpuSplitStatus(): Promise<{ wanted: boolean; state: 'coupe' | 'demarrage' | 'pret' | 'indisponible'; detail: string }>;
   };
   images: {
     /** Ouvre dans la visionneuse une image ou un fichier du dossier des images de Jarvis (rien d'autre). */

@@ -55,6 +55,7 @@ const api: JarvisApi = {
     validateTeam: (input: TeamValidationInput) =>
       ipcRenderer.invoke(IpcChannel.orchestraValidateTeam, input),
     routerScore: () => ipcRenderer.invoke(IpcChannel.orchestraRouterScore),
+    gpuSplitStatus: () => ipcRenderer.invoke(IpcChannel.orchestraGpuSplitStatus),
   },
   images: {
     open: (path: string) => ipcRenderer.invoke(IpcChannel.imagesOpen, path),

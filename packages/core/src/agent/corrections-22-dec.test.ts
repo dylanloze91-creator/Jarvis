@@ -6,10 +6,15 @@ import {
   parseRouterReply,
   ROUTER_NOT_UNDERSTOOD,
   routerSaysNotUnderstood,
+  saysNotUnderstandable,
+  NO_TEAM_NOTE,
+  UNDERSTANDABLE_SYSTEM_PROMPT,
+  understandableUserPrompt,
   routerSystemPrompt,
   type OrchestraTeam,
 } from './orchestra.js';
 import { musicChoiceIsDoubtful } from '../media/playIntent.js';
+import { TEAM_SPECS } from './orchestraTeams.js';
 
 /**
  * Bugs trouvés par l'utilisateur sur son téléphone le 22 décembre 2026 (discussion de 18 h 47) :
@@ -89,6 +94,21 @@ describe('le cerveau peut dire « incompris »', () => {
     expect(withLabel).toContain('réponds : incompris');
     expect(withLabel).toContain('devine la demande');
     expect(withLabel.split('\n').at(-1)).toBe(before.split('\n').at(-1));
+  });
+
+  it('seconde question : « incompris » n’est gardé que sur un « charabia » clair', () => {
+    expect(UNDERSTANDABLE_SYSTEM_PROMPT).toContain('même si l’assistant ne sait pas le faire');
+    expect(understandableUserPrompt('  ferme   les volets\n')).toBe('Phrase : « ferme les volets »');
+    for (const reply of ['charabia', 'Charabia.', ' CHARABIA — des mots sans suite', 'charabia\n']) expect(saysNotUnderstandable(reply), reply).toBe(true);
+    for (const reply of ['demande', 'Demande.', '', 'peut-être', 'non', 'demande, pas charabia', 'charabiaesque']) expect(saysNotUnderstandable(reply), reply).toBe(false);
+  });
+
+  it('une demande claire que personne ne sait faire : l’équipe Conversation dit qu’elle ne peut pas, sans prétendre agir', () => {
+    // Mesuré le 23 décembre : « allume le salon » recevait parfois « J'ai allumé les lumières du salon ».
+    expect(TEAM_SPECS.conversation.prompt).toContain('ne dis jamais que c’est fait');
+    expect(TEAM_SPECS.conversation.tools).toEqual([]);
+    expect(NO_TEAM_NOTE).toContain('tu ne peux pas le faire');
+    expect(NO_TEAM_NOTE).toContain('Ne prétends pas agir');
   });
 
   it('lit « incompris », jamais à la place d’une équipe nommée', () => {
