@@ -32,3 +32,9 @@ Base : AUDIT-OUTILS-23-DEC.md (lecture du code, rien testé). Dylan confirme que
 
 ## 5. Test réel
 À la fin, tester chaque outil (anciens et nouveaux) pour de vrai sur le PC, une phrase par outil, et compléter AUDIT-OUTILS-23-DEC.md : marche / marche mal / ne marche pas, avec la raison.
+
+## 6. Savoir travailler avec ses outils (ajouté le 23 décembre, 23 h 55)
+- **Les suites et corrections** : exemple réel, « une photo d'un chat qui marche sur un toit », puis « non, le toit je le veux jaune » → Jarvis répond à côté. Correction : le cerveau (et plus tard le trieur) reçoit aussi le dernier échange de la discussion. Quand la nouvelle phrase corrige ou complète la demande précédente, elle **reste dans la même famille** et Jarvis refait l'action précédente avec la modification (même demande à Forge, toit jaune ; même recherche avec un autre critère ; etc.). Ce n'est **pas** une nouvelle famille : c'est un repère « c'est la suite » (garder peu de familles, le cerveau est un 4B).
+- **Les demandes en plusieurs étapes** : le cerveau écrit d'abord un petit plan (2 à 4 lignes), fait une étape, vérifie le résultat, coche, puis passe à la suivante. Au-delà de 3 ou 4 étapes, il passe la main à Qwen 4.
+- **Mémoire commune automatique** : après chaque échange, en arrière-plan (sans ralentir la réponse), le cerveau se demande « y a-t-il ici quelque chose de durable sur Dylan ou ses projets : un choix, une décision, une préférence, un fait qui sera encore vrai dans un mois ? ». Si oui, il le range dans la mémoire commune de Jarvis (une seule mémoire pour le PC, le téléphone et les enceintes). Ce qui passe vite (la météo du jour, une demande ponctuelle) n'est pas gardé. Dylan peut voir, corriger et effacer ce qui a été retenu.
+- Banc d'essai : ajouter des enchaînements de 2 à 3 phrases (demande puis correction), et des demandes en 3 étapes.
