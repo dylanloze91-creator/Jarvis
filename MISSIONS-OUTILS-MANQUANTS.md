@@ -45,3 +45,17 @@ Base : AUDIT-OUTILS-23-DEC.md (lecture du code, rien testé). Dylan confirme que
 - **Réponses courtes à l'oral** : sur les enceintes, des réponses brèves ; le détail reste disponible à l'écran ou si Dylan le demande.
 - **Le micro qui ne se coupe pas** : détecteur de silence plus fiable (coupe après environ 1,5 s sans voix), filtre « c'est pour moi ? » (si la phrase ne s'adresse visiblement pas à Jarvis, par exemple Dylan parle à un ami, il l'ignore et se rendort au lieu de répondre), et coupure de sécurité au bout de 30 s quoi qu'il arrive.
 - **On garde Whisper.** Ne pas changer de moteur de transcription (Kyutai éventuellement plus tard, au banc, avec Whisper en secours). Rien à flasher sur les enceintes pour ces changements ; si un changement côté enceinte devient nécessaire, le dire au lieu de le faire.
+
+## 8. Vérifier avant de dire « c'est fait » (ajouté le 24 décembre)
+- Après chaque action, Jarvis **contrôle le résultat réel** avant d'annoncer qu'elle est faite : l'application est-elle vraiment ouverte (processus présent, fenêtre visible) ? la note est-elle dans le fichier ? le rappel est-il programmé ? le morceau joue-t-il ? la lumière a-t-elle changé d'état ? le fichier existe-t-il ?
+- Si l'action a raté, il le **dit franchement**, explique en une phrase, et réessaie une fois ou propose une autre solution. Il ne prétend **jamais** avoir fait ce qu'il n'a pas fait (aucun « c'est fait » sans vérification).
+- Chaque outil qui agit renvoie un résultat vérifiable (succès confirmé / échec avec raison), et le cerveau s'appuie dessus.
+- Banc d'essai : des cas où l'action échoue exprès (application introuvable, fichier verrouillé, Spotify déconnecté), pour vérifier qu'il le dit.
+
+## 9. Prendre les devants : un assistant qui se débrouille (après le point 8)
+Dylan veut un assistant qui prend l'initiative. Une fois la vérification en place :
+- **Ce qui reste à faire** : quand Dylan revient (premier message de la journée, ou présence détectée plus tard par le hub), Jarvis lui dit brièvement les tâches du jour, les rappels proches et ce qui attend une décision.
+- **Prévenir de lui-même** : fin d'une impression 3D (quand la famille imprimante existe), fin d'un montage VX, fin d'un long travail de Qwen 4, rappel qui approche, tâche qui traîne depuis plusieurs jours.
+- **Proposer, pas imposer** : il propose la suite logique (« l'impression est finie, je lance la suivante ? ») et attend un oui pour toute action qui ne se défait pas.
+- **Ne pas déranger pour rien** : pas d'annonce la nuit (plage réglable), regroupement des petites nouvelles, réglage simple du niveau d'initiative (discret / normal / bavard).
+- Ces messages arrivent sur l'enceinte de la pièce où il est, et sur le téléphone s'il n'est pas à la maison.
