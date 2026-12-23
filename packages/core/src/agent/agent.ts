@@ -40,6 +40,7 @@ import {
 import { extractYoutubeUrl } from '../youtube/url.js';
 import { localTimeZone } from '../search/dates.js';
 import type { CurrentSearchResult } from '../search/currentSearch.js';
+import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import type { CurrentInfoPlan } from './currentInfo.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
 import type { HomeLocation } from '../settings.js';
@@ -265,7 +266,7 @@ export class Agent {
     if (imagesOffered) system = `${system} ${imagesTurnPrompt()}`;
     // Date et protocole seulement pour la recherche forcée : les autres tours gardent leur prompt.
     if (currentPlan)
-      system = `${system} ${currentDatePrompt(now, timeZone)} ${CURRENT_INFO_TURN_PROMPT}`;
+      system = `${system} ${currentDatePrompt(now, timeZone)} ${currentPlan.kind === 'compare' ? COMPARE_TURN_PROMPT : CURRENT_INFO_TURN_PROMPT}`;
     let currentSearch: CurrentSearchResult | null = null;
     let learningRetried = false;
     let reviewSystem: string | null = null;

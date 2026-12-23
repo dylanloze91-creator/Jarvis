@@ -56,6 +56,7 @@ export const PHONE_HTML = String.raw`<!doctype html>
       </div>
     </div>
     <div class="header-actions">
+      <button id="open-settings" type="button" class="icon" aria-label="Réglages" hidden>⚙</button>
       <button id="speak" type="button" class="icon" aria-label="Lecture des réponses">🔊</button>
       <button id="new" type="button" class="icon" aria-label="Nouvelle discussion">＋</button>
     </div>
@@ -67,6 +68,18 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <textarea id="input" rows="1" placeholder="Demande à Jarvis…" enterkeyhint="send"></textarea>
     <button id="send" type="submit" class="send" aria-label="Envoyer">➤</button>
   </form>
+</main>
+<main id="view-settings" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-settings" type="button" class="ghost back" aria-label="Retour à la discussion">‹ Discussion</button>
+      <div>
+        <h1>Réglages</h1>
+        <p id="settings-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <div id="settings-list" class="settings-list"></div>
 </main>
 </body>
 </html>
@@ -120,6 +133,8 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .msg.user { align-self: flex-end; background: var(--accent); color: #031018; border-bottom-right-radius: 6px; }
 .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
 .msg.note { align-self: flex-start; font-size: 12px; color: var(--muted); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
+.msg.note.waiting { font-style: italic; border-radius: 14px; white-space: normal; }
+.msg.note.waiting.late { color: var(--danger); }
 .msg.error { align-self: stretch; max-width: 100%; color: var(--danger); background: rgba(251, 113, 133, 0.08); border: 1px solid rgba(251, 113, 133, 0.25); font-size: 14px; }
 .msg.hint { align-self: center; text-align: center; color: var(--muted); font-size: 14px; margin-top: 30%; }
 .sources-compact { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
@@ -153,6 +168,24 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .atelier-changement { color: var(--accent); font-size: 14px; }
 .atelier-3d { display: block; width: 100%; height: 280px; border-radius: 10px; touch-action: none; }
 .mic.listening { background: var(--danger); animation: pulse 1.2s infinite; }
+.settings { height: 100%; display: flex; flex-direction: column; }
+button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
+.settings-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 12px calc(env(safe-area-inset-bottom) + 24px); }
+.settings-list h2 { margin: 20px 4px 8px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.settings-list h3 { margin: 14px 4px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.setting { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.setting-label { font-weight: 600; }
+.setting-value { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.setting-help { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.setting-note { margin: 6px 0 0; font-size: 12px; color: #fbbf24; }
+.setting-state { margin: 4px 0 0; font-size: 12px; min-height: 1.3em; color: #6ee7b7; }
+.setting-state.bad { color: var(--danger); }
+.setting input[type="checkbox"] { flex: none; width: 26px; height: 26px; accent-color: var(--accent); }
+.setting input[type="range"] { display: block; width: 100%; margin: 12px 0 2px; accent-color: var(--accent); }
+.setting select, .setting input[type="text"] { display: block; width: 100%; margin-top: 10px; font: inherit; font-size: 16px; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; outline: none; }
+.setting select:focus, .setting input[type="text"]:focus { border-color: rgba(56, 217, 245, 0.5); }
+.settings-foot { margin: 20px 4px 0; font-size: 13px; color: var(--muted); text-align: center; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(251, 113, 133, 0); } }
 `;
 
@@ -200,6 +233,17 @@ export const PHONE_JS = String.raw`(function () {
   var controller = null;
   var current = null;
   var tools = {};
+  /* Attente et reprise (22 décembre 2026) : voir « Attente et reprise » plus bas. */
+  var TURN_SEEN_KEY = 'jarvis.phone.turn-seen';
+  var STALL_MS = 35000;
+  var POLL_MS = 3000;
+  var lastDataAt = 0;
+  var watchdog = null;
+  var followTimer = null;
+  var following = false;
+  var waitingBubble = null;
+  var pendingBubble = null;
+  var streamTurnId = '';
 
   var list = $('messages');
   var input = $('input');
@@ -209,6 +253,7 @@ export const PHONE_JS = String.raw`(function () {
   function show(view) {
     $('view-pair').hidden = view !== 'pair';
     $('view-chat').hidden = view !== 'chat';
+    $('view-settings').hidden = view !== 'settings';
   }
 
   function setStatus(text, bad) {
@@ -873,7 +918,15 @@ export const PHONE_JS = String.raw`(function () {
         conversationId = event.conversationId;
         save(CONVERSATION_KEY, conversationId);
         break;
+      case 'ping':
+        /* Ligne envoyée par le PC pour que la connexion ne reste jamais muette. */
+        break;
+      case 'waiting':
+        showWaiting(event.message, event.overdue === true);
+        break;
       case 'delta':
+        /* « Je passe la main à Qwen 4 » n'est pas encore la réponse : la nouvelle d'attente reste. */
+        if (event.text.indexOf('Je passe la main') !== 0) clearWaiting();
         if (!current) current = bubble('assistant', '');
         current._raw = (current._raw || '') + event.text;
         fillAssistant(current, current._raw);
@@ -907,10 +960,13 @@ export const PHONE_JS = String.raw`(function () {
         break;
       case 'error':
         current = null;
+        clearWaiting();
         bubble('error', event.message);
+        if (streamTurnId) save(TURN_SEEN_KEY, streamTurnId);
         break;
       case 'done': {
         current = null;
+        clearWaiting();
         if (event.conversationId) {
           conversationId = event.conversationId;
           save(CONVERSATION_KEY, conversationId);
@@ -950,6 +1006,7 @@ export const PHONE_JS = String.raw`(function () {
     var buffer = '';
     function pump() {
       return reader.read().then(function (chunk) {
+        lastDataAt = Date.now();
         if (chunk.done) {
           if (buffer.trim()) handle(JSON.parse(buffer));
           return;
@@ -972,12 +1029,16 @@ export const PHONE_JS = String.raw`(function () {
     unlockSpeech();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (controller) controller.abort();
+    if (following) endFollow();
+    clearWaiting();
     clearHint();
     current = null;
     bubble('user', trimmed);
     var mine = typeof AbortController === 'function' ? new AbortController() : null;
     controller = mine;
+    streamTurnId = '';
     setBusy(true);
+    startWatchdog(mine);
     api('/api/chat', { text: trimmed, conversationId: conversationId, source: source || 'text' }, mine ? mine.signal : undefined)
       .then(function (response) {
         if (response.status === 401) {
@@ -995,16 +1056,18 @@ export const PHONE_JS = String.raw`(function () {
           );
         }
         if ($('status').classList.contains('bad')) setStatus('Relié à Jarvis', false);
+        streamTurnId = (response.headers && response.headers.get('X-Jarvis-Turn')) || '';
         return readStream(response);
       })
       .catch(function (error) {
         if (error && error.name === 'AbortError') return;
-        bubble('error', 'Connexion perdue : le PC est-il allumé, avec Jarvis ouvert et Tailscale connecté ? La réponse sera dans l’historique.');
-        setStatus('PC injoignable', true);
+        /* Le flux est tombé (téléphone verrouillé, réseau) : le PC continue ; la page va chercher la suite. */
+        if (controller === mine) followTurn(mine);
       })
       .then(function () {
         if (controller === mine) {
           controller = null;
+          stopWatchdog();
           setBusy(false);
         }
       });
@@ -1013,6 +1076,9 @@ export const PHONE_JS = String.raw`(function () {
   function stop() {
     if (controller) controller.abort();
     controller = null;
+    stopWatchdog();
+    if (following) endFollow();
+    clearWaiting();
     setBusy(false);
     api('/api/cancel', {}).catch(function () {
       /* rien */
@@ -1029,11 +1095,183 @@ export const PHONE_JS = String.raw`(function () {
     conversationId = null;
     save(CONVERSATION_KEY, null);
     list.textContent = '';
+    waitingBubble = null;
+    pendingBubble = null;
     emptyHint();
+  }
+
+  /* ---------- Attente et reprise (22 décembre 2026) ---------- */
+  /* Tant que Jarvis travaille, le PC envoie des nouvelles (« Je charge Qwen 4… ») et au moins une
+     ligne toutes les 10 secondes. Si plus rien n'arrive, si le flux tombe ou si la page est
+     rechargée, la page demande au PC où en est la demande (/api/turn) et affiche la suite. */
+
+  function showWaiting(text, late) {
+    if (waitingBubble) waitingBubble.remove();
+    waitingBubble = bubble('note', text);
+    waitingBubble.className = late ? 'msg note waiting late' : 'msg note waiting';
+  }
+
+  function clearWaiting() {
+    if (waitingBubble) waitingBubble.remove();
+    waitingBubble = null;
+  }
+
+  function stopWatchdog() {
+    if (watchdog) clearTimeout(watchdog);
+    watchdog = null;
+  }
+
+  /* Plus rien reçu depuis 35 s alors qu'une ligne arrive au moins toutes les 10 s : le flux est mort. */
+  function startWatchdog(mine) {
+    stopWatchdog();
+    lastDataAt = Date.now();
+    function check() {
+      watchdog = null;
+      if (controller !== mine || following) return;
+      if (Date.now() - lastDataAt > STALL_MS) {
+        followTurn(mine);
+        return;
+      }
+      watchdog = setTimeout(check, 5000);
+    }
+    watchdog = setTimeout(check, 5000);
+  }
+
+  function endFollow() {
+    following = false;
+    if (followTimer) clearTimeout(followTimer);
+    followTimer = null;
+    clearWaiting();
+    pendingBubble = null;
+    setBusy(false);
+  }
+
+  /* Le flux de la réponse est perdu : on le ferme (sans arrêter le tour sur le PC) et on suit par /api/turn. */
+  function followTurn(mine) {
+    if (following) return;
+    following = true;
+    stopWatchdog();
+    if (mine && controller === mine) {
+      controller = null;
+      mine.abort();
+    }
+    pendingBubble = current;
+    current = null;
+    setBusy(true);
+    showWaiting('Connexion coupée : je récupère la réponse sur le PC…', false);
+    pollTurn(0);
+  }
+
+  function adoptConversation(turn) {
+    if (turn && turn.conversationId) {
+      conversationId = turn.conversationId;
+      save(CONVERSATION_KEY, conversationId);
+    }
+  }
+
+  function showPending(turn) {
+    if (turn.reply && turn.reply.trim()) {
+      if (!pendingBubble) pendingBubble = bubble('assistant', '');
+      fillAssistant(pendingBubble, turn.reply);
+    }
+    showWaiting(turn.news || 'Jarvis travaille toujours sur ta demande…', turn.elapsedMs >= 180000);
+  }
+
+  /* Le tour est fini sur le PC : la discussion enregistrée est relue, l'erreur éventuelle montrée. */
+  function finishFollow(turn) {
+    endFollow();
+    adoptConversation(turn);
+    return loadConversation().then(function () {
+      if (!turn) return;
+      save(TURN_SEEN_KEY, turn.id);
+      if (turn.error) bubble('error', turn.error);
+    });
+  }
+
+  function pollTurn(failures) {
+    followTimer = null;
+    if (!following) return;
+    api('/api/turn')
+      .then(function (response) {
+        if (response.status === 401) {
+          endFollow();
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return null;
+        }
+        if (!response.ok) throw new Error('turn');
+        return response.json();
+      })
+      .then(function (data) {
+        if (!data || !following) return;
+        if ($('status').classList.contains('bad')) setStatus('Relié à Jarvis', false);
+        var turn = data.turn;
+        if (turn && turn.active) {
+          adoptConversation(turn);
+          showPending(turn);
+          followTimer = setTimeout(function () {
+            pollTurn(0);
+          }, POLL_MS);
+          return;
+        }
+        return finishFollow(turn);
+      })
+      .catch(function () {
+        if (!following) return;
+        setStatus('PC injoignable', true);
+        showWaiting('PC injoignable pour le moment : je réessaie. La réponse sera gardée dans la discussion.', true);
+        followTimer = setTimeout(function () {
+          pollTurn(failures + 1);
+        }, Math.min(15000, POLL_MS * (failures + 1)));
+      });
+  }
+
+  /* À l'ouverture ou au retour sur la page : une demande est-elle encore en cours sur le PC, ou
+     s'est-elle finie par une erreur que la page n'a pas vue ? */
+  function checkTurn() {
+    if (busy || following) return Promise.resolve();
+    return api('/api/turn')
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (data) {
+        var turn = data && data.turn;
+        if (!turn || busy || following) return;
+        if (turn.active) {
+          var known = !turn.conversationId || turn.conversationId === conversationId;
+          adoptConversation(turn);
+          return (known ? Promise.resolve() : loadConversation()).then(function () {
+            if (busy || following) return;
+            clearHint();
+            /* La demande en cours n'est pas encore dans la discussion enregistrée. */
+            bubble('user', turn.text);
+            following = true;
+            setBusy(true);
+            showPending(turn);
+            followTimer = setTimeout(function () {
+              pollTurn(0);
+            }, POLL_MS);
+          });
+        }
+        if (load(TURN_SEEN_KEY) === turn.id) return;
+        save(TURN_SEEN_KEY, turn.id);
+        if (!conversationId && turn.conversationId) {
+          adoptConversation(turn);
+          return loadConversation().then(function () {
+            if (turn.error) bubble('error', turn.error);
+          });
+        }
+        if (turn.error && (!turn.conversationId || turn.conversationId === conversationId)) bubble('error', turn.error);
+      })
+      .catch(function () {
+        /* PC injoignable : rien à reprendre pour le moment */
+      });
   }
 
   function loadConversation() {
     list.textContent = '';
+    waitingBubble = null;
+    pendingBubble = null;
+    current = null;
     if (!conversationId) {
       emptyHint();
       return Promise.resolve();
@@ -1069,13 +1307,266 @@ export const PHONE_JS = String.raw`(function () {
         return response.json().then(function (data) {
           piperVoice = data.voice === 'piper';
           setStatus('Relié à Jarvis ' + (data.version || ''), false);
-          return loadConversation();
+          offerSettings();
+          return loadConversation().then(checkTurn);
         });
       })
       .catch(function () {
         setStatus('PC injoignable', true);
         emptyHint();
       });
+  }
+
+  /* ---------- Réglages ---------- */
+  /* Le PC n'envoie que les réglages permis au téléphone ; tout texte est posé par textContent. */
+
+  var settingsList = $('settings-list');
+  var SETTINGS_READY = 'Chaque changement est enregistré tout de suite.';
+  var NOT_SAVED = 'PC injoignable : le réglage n’a pas été enregistré.';
+
+  function settingsStatus(text, bad) {
+    var status = $('settings-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function settingState(path, text, bad) {
+    var rows = settingsList.querySelectorAll('.setting');
+    for (var index = 0; index < rows.length; index += 1) {
+      if (rows[index].getAttribute('data-path') !== path) continue;
+      var state = rows[index].querySelector('.setting-state');
+      state.textContent = text;
+      state.className = bad ? 'setting-state bad' : 'setting-state';
+    }
+  }
+
+  function shownNumber(value) {
+    return String(value).replace('.', ',');
+  }
+
+  function changeSetting(path, value, control, restore) {
+    control.disabled = true;
+    settingsStatus('Enregistrement…', false);
+    api('/api/settings', { path: path, value: value })
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return;
+        }
+        return response
+          .json()
+          .then(
+            function (data) {
+              return data || {};
+            },
+            function () {
+              return {};
+            },
+          )
+          .then(function (data) {
+            if (response.ok && data.view) {
+              renderSettings(data.view);
+              settingsStatus('Enregistré.', false);
+              settingState(path, 'Enregistré.', false);
+              return;
+            }
+            var message = data.error || 'Le réglage n’a pas été enregistré.';
+            control.disabled = false;
+            restore();
+            return loadSettings().then(function () {
+              settingsStatus(message, true);
+              settingState(path, message, true);
+            });
+          });
+      })
+      .catch(function () {
+        control.disabled = false;
+        restore();
+        settingsStatus(NOT_SAVED, true);
+        settingState(path, NOT_SAVED, true);
+      });
+  }
+
+  function settingControl(field, id, line) {
+    var control;
+    if (field.kind === 'toggle') {
+      control = document.createElement('input');
+      control.type = 'checkbox';
+      control.checked = field.value === true;
+      control.addEventListener('change', function () {
+        changeSetting(field.path, control.checked, control, function () {
+          control.checked = field.value === true;
+        });
+      });
+      line.appendChild(control);
+    } else if (field.kind === 'choice') {
+      control = document.createElement('select');
+      var known = false;
+      (field.options || []).forEach(function (option) {
+        var item = document.createElement('option');
+        item.value = option.value;
+        item.textContent = option.label;
+        if (option.value === field.value) {
+          item.selected = true;
+          known = true;
+        }
+        control.appendChild(item);
+      });
+      if (!known) {
+        var other = document.createElement('option');
+        other.value = '';
+        other.textContent = 'Autre choix, réglé sur le PC';
+        other.disabled = true;
+        other.selected = true;
+        control.appendChild(other);
+      }
+      control.addEventListener('change', function () {
+        if (!control.value) return;
+        changeSetting(field.path, control.value, control, function () {
+          control.value = known ? field.value : '';
+        });
+      });
+    } else if (field.kind === 'number') {
+      var shown = document.createElement('span');
+      shown.className = 'setting-value';
+      shown.textContent = shownNumber(field.value);
+      line.appendChild(shown);
+      control = document.createElement('input');
+      control.type = 'range';
+      control.min = String(field.min);
+      control.max = String(field.max);
+      control.step = String(field.step || 1);
+      control.value = String(field.value);
+      control.addEventListener('input', function () {
+        shown.textContent = shownNumber(control.value);
+      });
+      control.addEventListener('change', function () {
+        var wanted = Number(control.value);
+        if (!isFinite(wanted) || wanted === field.value) return;
+        changeSetting(field.path, wanted, control, function () {
+          control.value = String(field.value);
+          shown.textContent = shownNumber(field.value);
+        });
+      });
+    } else {
+      control = document.createElement('input');
+      control.type = 'text';
+      control.value = typeof field.value === 'string' ? field.value : '';
+      if (field.maxLength) control.maxLength = field.maxLength;
+      control.setAttribute('autocomplete', 'off');
+      control.setAttribute('autocapitalize', 'off');
+      control.setAttribute('autocorrect', 'off');
+      control.setAttribute('enterkeyhint', 'done');
+      control.spellcheck = false;
+      control.addEventListener('change', function () {
+        changeSetting(field.path, control.value, control, function () {
+          control.value = typeof field.value === 'string' ? field.value : '';
+        });
+      });
+    }
+    control.id = id;
+    return control;
+  }
+
+  function settingRow(field, id) {
+    var row = document.createElement('div');
+    row.className = 'setting';
+    row.setAttribute('data-path', field.path);
+    var line = document.createElement('div');
+    line.className = 'setting-row';
+    var label = document.createElement('label');
+    label.className = 'setting-label';
+    label.htmlFor = id;
+    label.textContent = field.label;
+    line.appendChild(label);
+    row.appendChild(line);
+    var control = settingControl(field, id, line);
+    if (field.kind !== 'toggle') row.appendChild(control);
+    if (field.help) {
+      var help = document.createElement('p');
+      help.className = 'setting-help';
+      help.textContent = field.help;
+      row.appendChild(help);
+    }
+    if (field.note) {
+      var note = document.createElement('p');
+      note.className = 'setting-note';
+      note.textContent = field.note;
+      row.appendChild(note);
+    }
+    var state = document.createElement('p');
+    state.className = 'setting-state';
+    state.setAttribute('role', 'status');
+    row.appendChild(state);
+    return row;
+  }
+
+  function renderSettings(view) {
+    var top = settingsList.scrollTop;
+    var count = 0;
+    settingsList.textContent = '';
+    (view.sections || []).forEach(function (section) {
+      var title = document.createElement('h2');
+      title.textContent = section.title;
+      settingsList.appendChild(title);
+      var group = '';
+      (section.fields || []).forEach(function (field) {
+        if (field.group && field.group !== group) {
+          group = field.group;
+          var sub = document.createElement('h3');
+          sub.textContent = group;
+          settingsList.appendChild(sub);
+        }
+        count += 1;
+        settingsList.appendChild(settingRow(field, 'setting-' + count));
+      });
+    });
+    if (view.pcOnly) {
+      var foot = document.createElement('p');
+      foot.className = 'settings-foot';
+      foot.textContent = view.pcOnly;
+      settingsList.appendChild(foot);
+    }
+    settingsList.scrollTop = top;
+  }
+
+  function loadSettings() {
+    return api('/api/settings')
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        if (!response.ok) return false;
+        return response.json().then(function (view) {
+          renderSettings(view);
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  /* Le bouton n'apparaît que si ce Jarvis sait servir les réglages. */
+  function offerSettings() {
+    if (!$('open-settings').hidden) return;
+    api('/api/settings')
+      .then(function (response) {
+        if (response.ok) $('open-settings').hidden = false;
+      })
+      .catch(function () {
+        /* PC injoignable : le bouton reste caché */
+      });
+  }
+
+  function openSettings() {
+    show('settings');
+    settingsStatus('Chargement…', false);
+    loadSettings().then(function (ok) {
+      if (!token) return;
+      settingsStatus(ok ? SETTINGS_READY : 'PC injoignable : réglages non chargés.', !ok);
+    });
   }
 
   /* ---------- Branchements ---------- */
@@ -1106,6 +1597,10 @@ export const PHONE_JS = String.raw`(function () {
     }
   });
   $('new').addEventListener('click', newConversation);
+  $('open-settings').addEventListener('click', openSettings);
+  $('close-settings').addEventListener('click', function () {
+    show('chat');
+  });
   $('speak').addEventListener('click', function () {
     speakReplies = !speakReplies;
     save(SPEAK_KEY, speakReplies ? 'on' : 'off');
@@ -1124,6 +1619,13 @@ export const PHONE_JS = String.raw`(function () {
   }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && token && !busy) start();
+    /* Retour sur la page pendant une réponse : si le flux s'est tu, on va chercher la suite sur le PC. */
+    else if (document.visibilityState === 'visible' && token && busy && !following && controller && Date.now() - lastDataAt > 15000) {
+      followTurn(controller);
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && token && !$('view-settings').hidden) loadSettings();
   });
 
   renderSpeakButton();

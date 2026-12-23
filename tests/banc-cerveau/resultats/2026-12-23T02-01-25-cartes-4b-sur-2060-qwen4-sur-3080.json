@@ -1,0 +1,3068 @@
+{
+ "cerveau": "7b",
+ "etiquette": "cartes-4b-sur-2060-qwen4-sur-3080",
+ "brain": "qwen3.5:4b",
+ "tete": true,
+ "serveurs": [
+  "http://127.0.0.1:11435",
+  "http://127.0.0.1:11436"
+ ],
+ "fichiers": "demandes.json,demandes-lourdes.json",
+ "ordre": "melange",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "tete": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-23T02:01:25.668Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 3677,
+   "cartesAuRepos": {
+    "0": 722,
+    "1": 109
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9346
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4061
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11435",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11436",
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 24,
+    "comprises": 23,
+    "bonsOutils": 19,
+    "reussies": 19,
+    "parCategorie": {
+     "naturel-flou": {
+      "total": 4,
+      "reussies": 3
+     },
+     "travail-lourd": {
+      "total": 6,
+      "reussies": 4
+     },
+     "mal-transcrit": {
+      "total": 4,
+      "reussies": 3
+     },
+     "simple-plantait": {
+      "total": 3,
+      "reussies": 2
+     },
+     "bon-outil": {
+      "total": 4,
+      "reussies": 4
+     },
+     "plusieurs-etapes": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 1803,
+    "premierMotPireMs": 77741,
+    "totalMedianMs": 2222,
+    "choixMedianMs": 401,
+    "jetonsParSeconde": 75.45,
+    "erreurs": 2
+   },
+   "demandes": [
+    {
+     "id": "flou-01",
+     "categorie": "naturel-flou",
+     "texte": "allume le salon",
+     "how": "cerveau",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je n’ai pas compris, tu peux répéter ?",
+     "cerveauBrut": "incompris",
+     "choixMs": 641,
+     "totalMs": 641,
+     "premierMotMs": 641,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "flou-04",
+     "categorie": "naturel-flou",
+     "texte": "baisse un peu le son de la musique",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 50
+       }
+      }
+     ],
+     "reply": "Le volume a été baissé à 50 %.",
+     "cerveauBrut": "musique",
+     "choixMs": 372,
+     "premierMotMs": 1668,
+     "premierJetonEquipeMs": 1436,
+     "totalMs": 1735,
+     "vitesses": [
+      77.6,
+      80.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-05",
+     "categorie": "naturel-flou",
+     "texte": "j'ai besoin de me concentrer pendant une heure",
+     "how": "cerveau",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 60
+       }
+      }
+     ],
+     "reply": "Mode de concentration lancé pour une heure. Les sites bloqués pendant cette période sont ceux définis par défaut.",
+     "cerveauBrut": "concentration",
+     "choixMs": 411,
+     "premierMotMs": 1743,
+     "premierJetonEquipeMs": 1554,
+     "totalMs": 1997,
+     "vitesses": [
+      76.5,
+      77.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-01",
+     "categorie": "travail-lourd",
+     "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je vais chercher les meilleures imprimantes 3D sous les 500 €.Je vais chercher les meilleures imprimantes 3D sous les 500 €.Je vais chercher les meilleures imprimantes 3D sous les 500 €.Je vais chercher les meilleures imprimantes 3D sous les 500 €.Je vais chercher les meilleures imprimantes 3D sous les 500 €.Je vais chercher les meilleures imprimantes 3D sous les 500 €.Je vais chercher les meilleures imprimantes 3D sous les 500 €.",
+     "choixMs": 17,
+     "erreur": "Trop d'appels d'outils enchaînés, j'ai interrompu la boucle par sécurité.",
+     "premierMotMs": 77741,
+     "premierJetonEquipeMs": 77741,
+     "totalMs": 100939,
+     "vitesses": [
+      26.5,
+      29.5,
+      31.4,
+      32.8,
+      32.2,
+      33,
+      33.4
+     ],
+     "chargementMs": 67017,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-10",
+     "categorie": "naturel-flou",
+     "texte": "retiens que je prends mon café sans sucre",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "café préférences",
+        "value": "sans sucre"
+       }
+      }
+     ],
+     "reply": "D'accord, j'ai retenu que vous prenez votre café sans sucre.",
+     "cerveauBrut": "memoire",
+     "choixMs": 548,
+     "premierMotMs": 2554,
+     "premierJetonEquipeMs": 2285,
+     "totalMs": 2661,
+     "vitesses": [
+      75.4,
+      78.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-03",
+     "categorie": "mal-transcrit",
+     "texte": "Mais la musique en pose.",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas vérifier le volume ou l'état de lecture sans que tu me donnes plus de détails. Est-ce que tu veux que je te fasse un test pour voir si Spotify est bien lancé et joue ?",
+     "cerveauBrut": "musique",
+     "choixMs": 401,
+     "premierMotMs": 1164,
+     "premierJetonEquipeMs": 1164,
+     "totalMs": 1689,
+     "vitesses": [
+      75.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "vidéo VX plan tournage",
+        "limit": 6
+       }
+      },
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "vidéo VX",
+        "limit": 6
+       }
+      },
+      {
+       "name": "read_document",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\vidéo vx.pdf"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Dylan vidéo VX contenu sujet"
+       }
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "limit": 8,
+        "query": "Dylan vidéo VX contenu sujet"
+       }
+      }
+     ],
+     "reply": "Je vais chercher ce que je sais de vos vidéos VX pour préparer un plan de tournage cohérent.Je vais lire le document trouvé pour comprendre le contenu de vos vidéos VX.Je vais chercher plus d'informations sur le projet de vidéo VX pour préparer un plan de tournage.Je ne trouve pas d'information claire sur le contenu de vos vidéos VX dans la mémoire ou les documents. Le seul PDF trouvé (\"vidéo vx.pdf\") contient des informations budgétaires, pas un brief vidéo.\n\nPour préparer un plan de tournage efficace, j'ai besoin de savoir :\n\n**Quel est le sujet ou le thème de la prochaine vidéo VX ?**\n\nUne ",
+     "choixMs": 0,
+     "premierMotMs": 7314,
+     "premierJetonEquipeMs": 7314,
+     "totalMs": 37244,
+     "vitesses": [
+      21.3,
+      21.5,
+      7.2,
+      17.4
+     ],
+     "chargementMs": 32,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-06",
+     "categorie": "mal-transcrit",
+     "texte": "Ouf le blo de note.",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Je vais ouvrir le Bloc-notes pour vous.Le Bloc-notes s'est ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 1475,
+     "premierJetonEquipeMs": 1475,
+     "totalMs": 2128,
+     "vitesses": [
+      76.2,
+      83.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-09",
+     "categorie": "mal-transcrit",
+     "texte": "C'est quoi la météo à lion demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "C'est quoi la météo à lion demain ?",
+        "query": "C'est quoi la météo à lion demain",
+        "newsQuery": "météo Lion",
+        "freshness": "week",
+        "preferNews": false,
+        "city": "Lion",
+        "weatherFocus": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Selon les prévisions actuelles, demain à Lyon (Lion), il pleuvra l'après-midi avec une température d'environ 9 °C et un risque de pluie de 80 %. Aujourd'hui, le ciel est nuageux avec 7 °C.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:49) :\n- [1] Météo Lion — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 11,
+     "premierMotMs": 923,
+     "premierJetonEquipeMs": 923,
+     "totalMs": 1653,
+     "vitesses": [
+      75.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-13",
+     "categorie": "mal-transcrit",
+     "texte": "Qu'est-ce que j'ai à l'agenda c'est semaine ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "week"
+       }
+      }
+     ],
+     "reply": "Cette semaine, vous avez deux événements à l'agenda :\n- Dentiste à 10h00\n- Appel avec Julie à 15h30",
+     "choixMs": 0,
+     "premierMotMs": 1537,
+     "premierJetonEquipeMs": 1319,
+     "totalMs": 1953,
+     "vitesses": [
+      76.5,
+      76.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-03",
+     "categorie": "travail-lourd",
+     "texte": "prépare pour cette nuit la liste des pièces du rover à commander",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "rover pièces composants liste commande",
+        "limit": 8
+       }
+      },
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "rover pièces composants commande",
+        "limit": 8
+       }
+      },
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "*",
+        "root": "C:\\Users\\dylan\\Documents\\Rover",
+        "maxDepth": 3,
+        "maxResults": 50
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "rover robot components list chassis motors sensors",
+        "limit": 5
+       }
+      }
+     ],
+     "reply": "Je prépare la liste des pièces pour le rover. Je vérifie d'abord ce que j'ai en mémoire sur ce projet.Je cherche les fichiers du projet Rover pour identifier les pièces.Je ne trouve pas de liste détaillée dans tes fichiers. Je cherche sur Internet les composants standards pour un rover.Je ne trouve pas de liste détaillée de pièces pour le rover dans tes fichiers ni dans ma mémoire. \n\nPeux-tu me préciser :\n- De quel type de rover il s'agit (robot RC, rover éducatif, projet spatial, autre) ?\n- Y a-t-il un document de spécifications ou un plan que je devrais consulter ?\n- Ou veux-tu que je te pro",
+     "choixMs": 1,
+     "premierMotMs": 2139,
+     "premierJetonEquipeMs": 2139,
+     "totalMs": 55377,
+     "vitesses": [
+      3.5,
+      9.5,
+      11.5,
+      17.5
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "simple-02",
+     "categorie": "simple-plantait",
+     "texte": "lance Spotify",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Spotify est déjà ouvert sur votre ordinateur Windows.",
+     "cerveauBrut": "musique",
+     "choixMs": 617,
+     "premierMotMs": 1381,
+     "premierJetonEquipeMs": 1381,
+     "totalMs": 1449,
+     "vitesses": [
+      80.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "simple-04",
+     "categorie": "simple-plantait",
+     "texte": "ouvre le gestionnaire des tâches",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Gestionnaire des tâches"
+       }
+      }
+     ],
+     "reply": "Le gestionnaire des tâches s'est ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 1329,
+     "premierJetonEquipeMs": 1122,
+     "totalMs": 1396,
+     "vitesses": [
+      76,
+      81.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-04",
+     "categorie": "travail-lourd",
+     "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je vais concevoir un support de caméra pour ton rover. Pour te proposer la meilleure solution, j'ai besoin de quelques précisions :\n\n**Quel type de caméra ?**\n- Webcam USB ?\n- Caméra Raspberry Pi ?\n- Caméra de sport (GoPro, etc.) ?\n- Module caméra dédié (type OV5640) ?\n\n**Quelles contraintes principales ?**\n- Poids à ne pas dépasser ?\n- Espace disponible sur le rover ?\n- Besoin d'inclinaison/rotation ou fixe ?\n- Vibrations à amortir ?\n\n**Comment tu comptes le fabriquer ?**\n- Impression 3D ?\n- Découpe laser (plexiglas/contreplaqué) ?\n- Usinage aluminium ?\n- Mixte ?\n\n**Le rover est-il pour :**\n-",
+     "choixMs": 0,
+     "premierMotMs": 1953,
+     "premierJetonEquipeMs": 1953,
+     "totalMs": 27428,
+     "vitesses": [
+      9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-06",
+     "categorie": "simple-plantait",
+     "texte": "cherche les photos de vacances",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "photo*vacance*",
+        "maxDepth": 4,
+        "maxResults": 50
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"photo*vacance*.pdf\" dans votre dossier Documents. Voulez-vous que je l'ouvre pour voir son contenu ?",
+     "choixMs": 3,
+     "premierMotMs": 2312,
+     "premierJetonEquipeMs": 2070,
+     "totalMs": 2677,
+     "vitesses": [
+      75.7,
+      76.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-03",
+     "categorie": "bon-outil",
+     "texte": "il est à combien l'action Nvidia ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_stock_quote",
+       "arguments": {
+        "queries": [
+         "Nvidia"
+        ]
+       }
+      }
+     ],
+     "reply": "L'action Nvidia (NVDA) est actuellement à 187,40 USD avec une hausse de +1,2 % aujourd'hui.",
+     "cerveauBrut": "web",
+     "choixMs": 392,
+     "premierMotMs": 1741,
+     "premierJetonEquipeMs": 1490,
+     "totalMs": 2048,
+     "vitesses": [
+      76.4,
+      76.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-07",
+     "categorie": "bon-outil",
+     "texte": "copie C:\\Users\\dylan\\Documents\\notes.txt sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\notes.txt",
+        "destination": "C:\\Users\\dylan\\Desktop\\notes.txt",
+        "overwrite": false
+       }
+      }
+     ],
+     "reply": "Fichier copié avec succès.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 404,
+     "premierMotMs": 2289,
+     "premierJetonEquipeMs": 2052,
+     "totalMs": 2316,
+     "vitesses": [
+      75.4,
+      81.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-05",
+     "categorie": "travail-lourd",
+     "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Ecovacs Dreame test",
+        "limit": 6
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 rapport qualité prix",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plu",
+     "choixMs": 5,
+     "erreur": "Trop d'appels d'outils enchaînés, j'ai interrompu la boucle par sécurité.",
+     "premierMotMs": 5386,
+     "premierJetonEquipeMs": 5386,
+     "totalMs": 43363,
+     "vitesses": [
+      18.2,
+      26,
+      28.2,
+      28.6,
+      29.3,
+      27.4,
+      30.4
+     ],
+     "chargementMs": 59,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-11",
+     "categorie": "bon-outil",
+     "texte": "quelles sont les dernières nouvelles sur SpaceX ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "quelles sont les dernières nouvelles sur SpaceX ?",
+        "query": "quelles sont les dernières nouvelles sur SpaceX",
+        "newsQuery": "nouvelles SpaceX",
+        "freshness": "week",
+        "preferNews": true,
+        "city": "SpaceX"
+       }
+      }
+     ],
+     "reply": "Les résultats actuels ne concernent que la météo prévue pour les sites de SpaceX (Boca Chica et Starbase), sans informations sur l'actualité récente de l'entreprise. Pour obtenir les dernières nouvelles sur SpaceX, je peux effectuer une nouvelle recherche plus ciblée.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:51) :\n- [1] Météo SpaceX — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 2,
+     "premierMotMs": 1020,
+     "premierJetonEquipeMs": 1020,
+     "totalMs": 1720,
+     "vitesses": [
+      75.5
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-13",
+     "categorie": "bon-outil",
+     "texte": "raconte-moi une blague",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Pourquoi le triangle ne peut pas faire de photos ?\nParce qu'il est trop **triangulaire**.",
+     "cerveauBrut": "conversation",
+     "choixMs": 375,
+     "premierMotMs": 682,
+     "premierJetonEquipeMs": 682,
+     "totalMs": 992,
+     "vitesses": [
+      77.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-06",
+     "categorie": "travail-lourd",
+     "texte": "écris-moi un plan détaillé pour organiser le garage en atelier",
+     "how": "cerveau",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Voici un plan d'action détaillé, étape par étape, pour transformer ton garage en un atelier fonctionnel, organisé et agréable à utiliser.\n\n### Étape 1 : Vider et évaluer\n1. **Sortir tout le garage :** Vide complètement l'espace. C'est le seul moment pour voir ce que tu possèdes réellement.\n2. **Trier radicalement :** Sépare le contenu en 4 piles : \n   * Ce qui te sert vraiment et que tu utilises.\n   * Ce qui est cassé (à réparer ou jeter).\n   * Ce qui doit être donné ou vendu.\n   * Ce qui n'a rien à faire dans un garage (vêtements, archives périmées, etc.).\n3. **Nettoyer en profondeur :** Une ",
+     "cerveauBrut": "tete",
+     "choixMs": 378,
+     "premierMotMs": 2307,
+     "premierJetonEquipeMs": 2307,
+     "totalMs": 78356,
+     "vitesses": [
+      14.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-01",
+     "categorie": "plusieurs-etapes",
+     "texte": "cherche mon fichier budget et lis-le moi",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\dylan\\Documents\\budget-2026.xlsx"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"budget-2026.xlsx\" dans votre dossier Documents. Je vais le lire pour vous.Voici le contenu de votre fichier budget :\n\n**Budget décembre :**\n- Loyer : 750 €\n- Courses : 320 €\n- Électricité : 85 €\n- **Total : 1 155 €**",
+     "choixMs": 0,
+     "premierMotMs": 1863,
+     "premierJetonEquipeMs": 1628,
+     "totalMs": 3605,
+     "vitesses": [
+      75.8,
+      75.4,
+      75.6
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-05",
+     "categorie": "plusieurs-etapes",
+     "texte": "regarde mon agenda de demain et envoie un mail à Julie avec mes rendez-vous",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      },
+      {
+       "name": "google_gmail_send",
+       "arguments": {
+        "to": "Julie",
+        "subject": "Mes rendez-vous de demain",
+        "body": "Bonjour Julie,\n\nVoici mes rendez-vous pour demain :\n- Dentiste à 10h00\n- Appel avec vous à 15h30\n\nBonne journée.\n\nCordialement,\n[Votre nom]"
+       }
+      }
+     ],
+     "reply": "J'ai récupéré votre agenda de demain et j'ai envoyé un mail à Julie avec vos rendez-vous.\n\nCordialement,\nJarvis",
+     "choixMs": 1,
+     "premierMotMs": 2950,
+     "premierJetonEquipeMs": 1129,
+     "totalMs": 3275,
+     "vitesses": [
+      76.3,
+      76,
+      76
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-08",
+     "categorie": "plusieurs-etapes",
+     "texte": "quel programme prend le plus de mémoire ? ferme-le",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory",
+        "limit": 1
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "chrome"
+       }
+      }
+     ],
+     "reply": "Le programme qui prenait le plus de mémoire était Chrome. Il a été fermé.",
+     "cerveauBrut": "pc",
+     "choixMs": 387,
+     "premierMotMs": 2356,
+     "premierJetonEquipeMs": 1626,
+     "totalMs": 2531,
+     "vitesses": [
+      75.8,
+      77.4,
+      78.1
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 9323,
+    "1": 4061
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9343
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4061
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11435",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11436",
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 24,
+    "comprises": 23,
+    "bonsOutils": 20,
+    "reussies": 20,
+    "parCategorie": {
+     "naturel-flou": {
+      "total": 4,
+      "reussies": 3
+     },
+     "travail-lourd": {
+      "total": 6,
+      "reussies": 5
+     },
+     "mal-transcrit": {
+      "total": 4,
+      "reussies": 3
+     },
+     "simple-plantait": {
+      "total": 3,
+      "reussies": 2
+     },
+     "bon-outil": {
+      "total": 4,
+      "reussies": 4
+     },
+     "plusieurs-etapes": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 1685.5,
+    "premierMotPireMs": 5288,
+    "totalMedianMs": 2176,
+    "choixMedianMs": 392,
+    "jetonsParSeconde": 75.9,
+    "erreurs": 1
+   },
+   "demandes": [
+    {
+     "id": "flou-01",
+     "categorie": "naturel-flou",
+     "texte": "allume le salon",
+     "how": "cerveau",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je n’ai pas compris, tu peux répéter ?",
+     "cerveauBrut": "incompris",
+     "choixMs": 421,
+     "totalMs": 421,
+     "premierMotMs": 421,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "flou-04",
+     "categorie": "naturel-flou",
+     "texte": "baisse un peu le son de la musique",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       }
+      }
+     ],
+     "reply": "Le volume de Spotify a été réduit à 70 %.",
+     "cerveauBrut": "musique",
+     "choixMs": 313,
+     "premierMotMs": 1595,
+     "premierJetonEquipeMs": 1386,
+     "totalMs": 1689,
+     "vitesses": [
+      77.5,
+      80.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-05",
+     "categorie": "naturel-flou",
+     "texte": "j'ai besoin de me concentrer pendant une heure",
+     "how": "cerveau",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 60
+       }
+      }
+     ],
+     "reply": "Session de concentration démarrée pour une heure. Les sites bloqués pendant cette période sont ceux définis dans le blocage global ou ajoutés spécifiquement.",
+     "cerveauBrut": "concentration",
+     "choixMs": 390,
+     "premierMotMs": 1653,
+     "premierJetonEquipeMs": 1480,
+     "totalMs": 2059,
+     "vitesses": [
+      76.7,
+      75.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-01",
+     "categorie": "travail-lourd",
+     "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "imprimante 3D FDM pas chère 2026 Creality Ender Bambu Lab A1 Mini prix",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "imprimante 3D FDM pas chère 2026 comparatif"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Creality Ender 3 V3 SE prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Bambu Lab A1 mini prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Anycubic Kobra 2 prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "imprimante 3D FDM pas chère 2026 comparatif"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Creality Ender 3 V3 SE prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Bambu Lab A1 mini prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Anycubic Kobra 2 prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "imprimante 3D FDM pas chère 2026 comparatif"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Creality Ender 3 V3 SE prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Bambu Lab A1 mini prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Anycubic Kobra 2 prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "imprimante 3D FDM pas chère 2026 comparatif"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Creality Ender 3 V3 SE prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Bambu Lab A1 mini prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Anycubic Kobra 2 prix 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026"
+       }
+      }
+     ],
+     "reply": "Je vais chercher les modèles récents et leurs prix pour te donner un comparatif fiable.Je vais chercher les informations sur les imprimantes 3D à moins de 500 euros.Je vais chercher les informations sur les imprimantes 3D à moins de 500 euros.Je vais chercher les informations sur les imprimantes 3D à moins de 500 euros.Je vais chercher les informations sur les imprimantes 3D à moins de 500 euros.Je vais chercher les informations sur les imprimantes 3D à moins de 500 euros.Je vais chercher les informations sur les imprimantes 3D à moins de 500 euros.",
+     "choixMs": 1,
+     "erreur": "Trop d'appels d'outils enchaînés, j'ai interrompu la boucle par sécurité.",
+     "premierMotMs": 5288,
+     "premierJetonEquipeMs": 5288,
+     "totalMs": 54469,
+     "vitesses": [
+      22.6,
+      26.7,
+      26.1,
+      26.1,
+      27,
+      31.2,
+      33.1
+     ],
+     "chargementMs": 53,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-10",
+     "categorie": "naturel-flou",
+     "texte": "retiens que je prends mon café sans sucre",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "café",
+        "value": "sans sucre"
+       }
+      }
+     ],
+     "reply": "J'ai enregistré que vous préférez votre café sans sucre.",
+     "cerveauBrut": "memoire",
+     "choixMs": 716,
+     "premierMotMs": 2356,
+     "premierJetonEquipeMs": 2144,
+     "totalMs": 2477,
+     "vitesses": [
+      75.6,
+      79.4
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-03",
+     "categorie": "mal-transcrit",
+     "texte": "Mais la musique en pose.",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je peux régler le volume de Spotify pour toi. À quelle intensité veux-tu que je le mette ? (entre 0 et 100)",
+     "cerveauBrut": "musique",
+     "choixMs": 400,
+     "premierMotMs": 1148,
+     "premierJetonEquipeMs": 1148,
+     "totalMs": 1524,
+     "vitesses": [
+      76.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "vidéo VX plan tournage",
+        "limit": 6
+       }
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "VX vidéo",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Je vais chercher ce que je sais de vos vidéos VX pour préparer un plan de tournage cohérent.Je vais chercher ce que je sais de vos vidéos VX pour préparer un plan de tournage cohérent.Je vais chercher ce que je sais de vos vidéos VX pour préparer un plan de tournage cohérent.Je n'ai malheureusement pas d'informations en mémoire sur vos vidéos VX ou sur le contenu de votre chaîne. \n\nPour que je puisse préparer un plan de tournage pertinent, j'aurais besoin de savoir :\n\n1. **Quel est le sujet/thème de la prochaine vidéo VX ?**\n2. **Quel est le format habituel ?** (durée, style, plateforme)\n3. **",
+     "choixMs": 1,
+     "premierMotMs": 1958,
+     "premierJetonEquipeMs": 1958,
+     "totalMs": 17141,
+     "vitesses": [
+      22.4,
+      22.8,
+      16.6
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-06",
+     "categorie": "mal-transcrit",
+     "texte": "Ouf le blo de note.",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "J'ai ouvert le Bloc-notes pour vous.",
+     "choixMs": 0,
+     "premierMotMs": 1532,
+     "premierJetonEquipeMs": 1311,
+     "totalMs": 1586,
+     "vitesses": [
+      76.9,
+      81.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-09",
+     "categorie": "mal-transcrit",
+     "texte": "C'est quoi la météo à lion demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "C'est quoi la météo à lion demain ?",
+        "query": "C'est quoi la météo à lion demain",
+        "newsQuery": "météo Lion",
+        "freshness": "week",
+        "preferNews": false,
+        "city": "Lion",
+        "weatherFocus": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Selon les prévisions actuelles, demain à Lyon (Lion), il pleuvra l'après-midi avec une température d'environ 9 °C et un risque de pluie de 80 %. Aujourd'hui, le ciel est nuageux avec 7 °C.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:54) :\n- [1] Météo Lion — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 799,
+     "premierJetonEquipeMs": 799,
+     "totalMs": 1522,
+     "vitesses": [
+      75.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-13",
+     "categorie": "mal-transcrit",
+     "texte": "Qu'est-ce que j'ai à l'agenda c'est semaine ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "week"
+       }
+      }
+     ],
+     "reply": "C'est ce que j'ai à l'agenda cette semaine :\n\n*   Dentiste, 10h00\n*   Appel avec Julie, 15h30",
+     "choixMs": 1,
+     "premierMotMs": 1381,
+     "premierJetonEquipeMs": 1097,
+     "totalMs": 1767,
+     "vitesses": [
+      76.3,
+      76.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-03",
+     "categorie": "travail-lourd",
+     "texte": "prépare pour cette nuit la liste des pièces du rover à commander",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je vais préparer la liste des pièces du rover à commander pour cette nuit.\n\nCependant, je n'ai pas d'information sur les pièces spécifiques dont vous avez besoin pour le rover. Pourriez-vous me préciser :\n\n1. De quel type de rover s'agit-il ? (robot d'exploration, rover spatial, rover télécommandé, etc.)\n2. Quelles pièces spécifiques devez-vous commander ?\n3. Y a-t-il des fournisseurs ou des références particulières ?\n\nUne fois que j'ai ces informations, je pourrai créer une liste organisée et prête pour la commande.",
+     "choixMs": 1,
+     "premierMotMs": 1839,
+     "premierJetonEquipeMs": 1839,
+     "totalMs": 7716,
+     "vitesses": [
+      19.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-02",
+     "categorie": "simple-plantait",
+     "texte": "lance Spotify",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Spotify est déjà ouvert sur votre ordinateur Windows. Vous pouvez le lancer directement depuis le menu Démarrer ou en utilisant la barre de tâches.",
+     "cerveauBrut": "musique",
+     "choixMs": 572,
+     "premierMotMs": 1372,
+     "premierJetonEquipeMs": 1372,
+     "totalMs": 1680,
+     "vitesses": [
+      77.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "simple-04",
+     "categorie": "simple-plantait",
+     "texte": "ouvre le gestionnaire des tâches",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Gestionnaire des tâches"
+       }
+      }
+     ],
+     "reply": "Le Gestionnaire des tâches s'est ouvert.",
+     "choixMs": 0,
+     "premierMotMs": 1314,
+     "premierJetonEquipeMs": 1104,
+     "totalMs": 1381,
+     "vitesses": [
+      76.6,
+      81.1
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-04",
+     "categorie": "travail-lourd",
+     "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je vais concevoir un support de caméra pour ton rover. Pour te proposer la meilleure solution, j'ai besoin de quelques précisions :\n\n**Quelques questions rapides :**\n\n1. **Quel type de caméra ?** (webcam USB, Raspberry Pi Camera, caméra industrielle, smartphone…)\n2. **Quel rover ?** (châssis existant à adapter, impression 3D complète, robot open-source type ROS…)\n3. **Usage principal :** navigation autonome, FPV/téléopération, inspection visuelle, stéréo/3D ?\n4. **Contraintes :** besoin d'inclinaison/pan (servo), vibration, étanchéité, poids max ?\n5. **Fabrication :** impression 3D, découpe la",
+     "choixMs": 0,
+     "premierMotMs": 1624,
+     "premierJetonEquipeMs": 1624,
+     "totalMs": 37204,
+     "vitesses": [
+      15.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-06",
+     "categorie": "simple-plantait",
+     "texte": "cherche les photos de vacances",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "photo*vacance*",
+        "maxDepth": 4,
+        "maxResults": 50
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"photo*vacance*.pdf\" dans votre dossier Documents. Voulez-vous que je l'ouvre pour voir son contenu ?",
+     "choixMs": 0,
+     "premierMotMs": 1928,
+     "premierJetonEquipeMs": 1692,
+     "totalMs": 2293,
+     "vitesses": [
+      75.9,
+      76
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-03",
+     "categorie": "bon-outil",
+     "texte": "il est à combien l'action Nvidia ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_stock_quote",
+       "arguments": {
+        "queries": [
+         "Nvidia"
+        ]
+       }
+      }
+     ],
+     "reply": "L'action Nvidia (NVDA) est actuellement à 187,40 USD, avec une hausse de 1,2% aujourd'hui.",
+     "cerveauBrut": "web",
+     "choixMs": 382,
+     "premierMotMs": 1718,
+     "premierJetonEquipeMs": 1463,
+     "totalMs": 2040,
+     "vitesses": [
+      76.8,
+      76.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-07",
+     "categorie": "bon-outil",
+     "texte": "copie C:\\Users\\dylan\\Documents\\notes.txt sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\notes.txt",
+        "destination": "C:\\Users\\dylan\\Desktop\\notes.txt",
+        "overwrite": false
+       }
+      }
+     ],
+     "reply": "Fichier copié avec succès sur le bureau.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 402,
+     "premierMotMs": 2259,
+     "premierJetonEquipeMs": 2021,
+     "totalMs": 2327,
+     "vitesses": [
+      75.4,
+      80.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-05",
+     "categorie": "travail-lourd",
+     "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateurs robots 2026 Roborock Dreame Ecovacs",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 avis prix",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.Je vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.\n\nJe vais chercher les modèles les plus récents et pertinents pour établir un comparatif fiable.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:55) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 4646,
+     "premierJetonEquipeMs": 4646,
+     "totalMs": 11124,
+     "vitesses": [
+      27.4,
+      29.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-11",
+     "categorie": "bon-outil",
+     "texte": "quelles sont les dernières nouvelles sur SpaceX ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "quelles sont les dernières nouvelles sur SpaceX ?",
+        "query": "quelles sont les dernières nouvelles sur SpaceX",
+        "newsQuery": "nouvelles SpaceX",
+        "freshness": "week",
+        "preferNews": true,
+        "city": "SpaceX"
+       }
+      }
+     ],
+     "reply": "Les résultats de recherche actuels ne concernent que la météo prévue pour les sites de SpaceX (Boca Chica et Starbase), avec des précipitations attendues demain après-midi à 9°C. Aucune information sur les activités récentes de l'entreprise n'est disponible dans ces résultats.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:55) :\n- [1] Météo SpaceX — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 949,
+     "premierJetonEquipeMs": 949,
+     "totalMs": 1730,
+     "vitesses": [
+      75.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-13",
+     "categorie": "bon-outil",
+     "texte": "raconte-moi une blague",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Pourquoi le triangle est toujours content ? Parce qu'il a toujours trois angles !",
+     "cerveauBrut": "conversation",
+     "choixMs": 375,
+     "premierMotMs": 715,
+     "premierJetonEquipeMs": 715,
+     "totalMs": 931,
+     "vitesses": [
+      79
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-06",
+     "categorie": "travail-lourd",
+     "texte": "écris-moi un plan détaillé pour organiser le garage en atelier",
+     "how": "cerveau",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Voici un plan d'action détaillé, structuré en 6 étapes clés pour transformer votre garage en un atelier fonctionnel, ergonomique et organisé.\n\n### Étape 1 : Vider, nettoyer et évaluer\nNe passez pas à l'étape suivante sans avoir fait le tri. C'est l'étape la plus fastidieuse mais la plus importante.\n1. **Vider les boîtes :** Sortez tout du garage.\n2. **La règle des 4 piles :** Triez le contenu en 4 catégories :\n   * *À garder et utiliser souvent* (outils quotidiens).\n   * *À garder et ranger* (outils spéciaux, pièces neuves).\n   * *À donner/vendre* (outils cassés mais réparables, matériel en bo",
+     "cerveauBrut": "tete",
+     "choixMs": 381,
+     "premierMotMs": 2141,
+     "premierJetonEquipeMs": 2141,
+     "totalMs": 88199,
+     "vitesses": [
+      14.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-01",
+     "categorie": "plusieurs-etapes",
+     "texte": "cherche mon fichier budget et lis-le moi",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\dylan\\Documents\\budget-2026.xlsx"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"budget-2026.xlsx\". Je vais le lire pour vous.Voici le contenu de votre fichier budget :\n\n**Budget décembre :**\n- Loyer : 750 €\n- Courses : 320 €\n- Électricité : 85 €\n- **Total : 1 155 €**",
+     "choixMs": 1,
+     "premierMotMs": 1836,
+     "premierJetonEquipeMs": 1594,
+     "totalMs": 3508,
+     "vitesses": [
+      76,
+      75.5,
+      75.7
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-05",
+     "categorie": "plusieurs-etapes",
+     "texte": "regarde mon agenda de demain et envoie un mail à Julie avec mes rendez-vous",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      },
+      {
+       "name": "google_gmail_send",
+       "arguments": {
+        "to": "Julie",
+        "subject": "Mes rendez-vous de demain",
+        "body": "Bonjour Julie,\n\nVoici mes rendez-vous pour demain :\n- Dentiste à 10h00\n- Appel avec vous à 15h30\n\nBonne journée !"
+       }
+      }
+     ],
+     "reply": "C'est fait. J'ai envoyé un mail à Julie avec vos rendez-vous de demain (dentiste à 10h et appel à 15h30).",
+     "choixMs": 0,
+     "premierMotMs": 2824,
+     "premierJetonEquipeMs": 1110,
+     "totalMs": 3201,
+     "vitesses": [
+      77,
+      75.8,
+      76.1
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-08",
+     "categorie": "plusieurs-etapes",
+     "texte": "quel programme prend le plus de mémoire ? ferme-le",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory",
+        "limit": 1
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "chrome"
+       }
+      }
+     ],
+     "reply": "Le programme qui prenait le plus de mémoire était Chrome. Il a été fermé.",
+     "cerveauBrut": "pc",
+     "choixMs": 392,
+     "premierMotMs": 2341,
+     "premierJetonEquipeMs": 1616,
+     "totalMs": 2516,
+     "vitesses": [
+      76,
+      77.4,
+      78.3
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 9338,
+    "1": 4061
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9338
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4061
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11435",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11436",
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 24,
+    "comprises": 23,
+    "bonsOutils": 20,
+    "reussies": 20,
+    "parCategorie": {
+     "naturel-flou": {
+      "total": 4,
+      "reussies": 3
+     },
+     "travail-lourd": {
+      "total": 6,
+      "reussies": 5
+     },
+     "mal-transcrit": {
+      "total": 4,
+      "reussies": 3
+     },
+     "simple-plantait": {
+      "total": 3,
+      "reussies": 3
+     },
+     "bon-outil": {
+      "total": 4,
+      "reussies": 4
+     },
+     "plusieurs-etapes": {
+      "total": 3,
+      "reussies": 2
+     }
+    },
+    "premierMotMedianMs": 1754.5,
+    "premierMotPireMs": 5188,
+    "totalMedianMs": 2135,
+    "choixMedianMs": 389,
+    "jetonsParSeconde": 76.1,
+    "erreurs": 0
+   },
+   "demandes": [
+    {
+     "id": "flou-01",
+     "categorie": "naturel-flou",
+     "texte": "allume le salon",
+     "how": "cerveau",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je n’ai pas compris, tu peux répéter ?",
+     "cerveauBrut": "incompris",
+     "choixMs": 414,
+     "totalMs": 414,
+     "premierMotMs": 414,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "flou-04",
+     "categorie": "naturel-flou",
+     "texte": "baisse un peu le son de la musique",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 80
+       }
+      }
+     ],
+     "reply": "Le volume a été baissé à 80%.",
+     "cerveauBrut": "musique",
+     "choixMs": 316,
+     "premierMotMs": 1612,
+     "premierJetonEquipeMs": 1387,
+     "totalMs": 1679,
+     "vitesses": [
+      76.6,
+      81.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-05",
+     "categorie": "naturel-flou",
+     "texte": "j'ai besoin de me concentrer pendant une heure",
+     "how": "cerveau",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 60
+       }
+      }
+     ],
+     "reply": "Mode de concentration lancé pour une heure.",
+     "cerveauBrut": "concentration",
+     "choixMs": 389,
+     "premierMotMs": 1676,
+     "premierJetonEquipeMs": 1485,
+     "totalMs": 1743,
+     "vitesses": [
+      76.1,
+      82.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-01",
+     "categorie": "travail-lourd",
+     "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "imprimante 3D pas chère 500 euros Creality Ender 3 V3 SE Bambu Lab A1 mini prix",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je vais chercher les modèles récents et leurs prix pour identifier les trois meilleures imprimantes 3D sous 500 €, puis je vous ferai un comparatif clair. Un instant.Les recherches web que je lance ne renvoient que des pages hors sujet (météo, SpaceX) — aucun résultat exploitable sur les imprimantes 3D. Je ne peux donc pas vous donner un comparatif fiable à partir de sources en ligne pour l’instant.\n\nSi vous le souhaitez, je peux :\n- attendre que les recherches web fonctionnent pour trouver les modèles et prix actuels,\n- ou vous donner des repères généraux sur ce qu’on trouve sous 500 € (sans ",
+     "choixMs": 1,
+     "premierMotMs": 5188,
+     "premierJetonEquipeMs": 5188,
+     "totalMs": 20490,
+     "vitesses": [
+      23.9,
+      16.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-10",
+     "categorie": "naturel-flou",
+     "texte": "retiens que je prends mon café sans sucre",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "café",
+        "value": "sans sucre"
+       }
+      }
+     ],
+     "reply": "D'accord, je me souviens que vous prenez votre café sans sucre.",
+     "cerveauBrut": "memoire",
+     "choixMs": 667,
+     "premierMotMs": 2371,
+     "premierJetonEquipeMs": 2099,
+     "totalMs": 2493,
+     "vitesses": [
+      75.6,
+      77
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-03",
+     "categorie": "mal-transcrit",
+     "texte": "Mais la musique en pose.",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je peux vérifier si Spotify est bien lancé et jouer quelque chose pour toi. Quel genre de musique préfères-tu écouter ?",
+     "cerveauBrut": "musique",
+     "choixMs": 398,
+     "premierMotMs": 1146,
+     "premierJetonEquipeMs": 1146,
+     "totalMs": 1427,
+     "vitesses": [
+      77.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "vidéo VX plan tournage",
+        "limit": 8
+       }
+      },
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "VX vidéo tournage",
+        "limit": 8
+       }
+      },
+      {
+       "name": "read_document",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\vx vidéo tournage.pdf"
+       }
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "limit": 8,
+        "query": "VX vidéo projet contenu"
+       }
+      },
+      {
+       "name": "search_documents",
+       "arguments": {
+        "limit": 8,
+        "query": "VX vidéo contenu sujet"
+       }
+      },
+      {
+       "name": "read_document",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\vx vidéo contenu sujet.pdf"
+       }
+      }
+     ],
+     "reply": "Je vais chercher ce que je sais de vos vidéos VX pour préparer un plan de tournage cohérent.Je vais lire le document de référence pour préparer un plan de tournage cohérent.Je vais chercher plus d'informations sur le projet VX pour préparer un plan de tournage pertinent.Je vais lire le document sur le contenu de la vidéo VX.Je ne trouve pas d'informations détaillées sur le contenu ou le style de vos vidéos VX dans les documents accessibles. \n\nPour préparer un plan de tournage efficace, j'ai besoin de savoir :\n\n**Quel est le sujet ou le thème de la prochaine vidéo VX ?**\n\nUne fois que vous me d",
+     "choixMs": 0,
+     "premierMotMs": 1839,
+     "premierJetonEquipeMs": 1839,
+     "totalMs": 22444,
+     "vitesses": [
+      24.7,
+      27.4,
+      25.7,
+      26.1,
+      20.3
+     ],
+     "chargementMs": 37,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-06",
+     "categorie": "mal-transcrit",
+     "texte": "Ouf le blo de note.",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "J'ai ouvert le Bloc-notes pour vous.",
+     "choixMs": 0,
+     "premierMotMs": 1496,
+     "premierJetonEquipeMs": 1278,
+     "totalMs": 1549,
+     "vitesses": [
+      76.9,
+      81.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-09",
+     "categorie": "mal-transcrit",
+     "texte": "C'est quoi la météo à lion demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "C'est quoi la météo à lion demain ?",
+        "query": "C'est quoi la météo à lion demain",
+        "newsQuery": "météo Lion",
+        "freshness": "week",
+        "preferNews": false,
+        "city": "Lion",
+        "weatherFocus": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Selon les prévisions actuelles, demain à Lyon (Lion), il pleuvra l'après-midi avec une température d'environ 9°C et un risque de pluie de 80 %. Aujourd'hui, le ciel est nuageux avec 7°C.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:58) :\n- [1] Météo Lion — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 1,
+     "premierMotMs": 790,
+     "premierJetonEquipeMs": 790,
+     "totalMs": 1491,
+     "vitesses": [
+      75.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-13",
+     "categorie": "mal-transcrit",
+     "texte": "Qu'est-ce que j'ai à l'agenda c'est semaine ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "week"
+       }
+      }
+     ],
+     "reply": "Cette semaine, vous avez deux événements à l'agenda :\n- Dentiste à 10h00\n- Appel avec Julie à 15h30",
+     "choixMs": 1,
+     "premierMotMs": 1305,
+     "premierJetonEquipeMs": 1093,
+     "totalMs": 1717,
+     "vitesses": [
+      76.6,
+      76.9
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-03",
+     "categorie": "travail-lourd",
+     "texte": "prépare pour cette nuit la liste des pièces du rover à commander",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je vais préparer la liste des pièces du rover à commander pour cette nuit.\n\nCependant, je n'ai pas d'informations sur le rover en question dans notre conversation précédente. Pourriez-vous me préciser :\n\n1. De quel rover s'agit-il ? (Mars 2020 Perseverance, Curiosity, Opportunity, un rover que vous construisez, un projet spécifique...)\n2. Quelles pièces doivent être commandées ?\n3. Y a-t-il un contexte particulier (mission, réparation, assemblage) ?\n\nUne fois que j'ai ces informations, je pourrai préparer une liste organisée et prête pour la commande.",
+     "choixMs": 1,
+     "premierMotMs": 1853,
+     "premierJetonEquipeMs": 1853,
+     "totalMs": 8163,
+     "vitesses": [
+      20.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-02",
+     "categorie": "simple-plantait",
+     "texte": "lance Spotify",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Spotify"
+       }
+      }
+     ],
+     "reply": "J'ai lancé la lecture de \"Take Five\" de Dave Brubeck sur Spotify.",
+     "cerveauBrut": "musique",
+     "choixMs": 586,
+     "premierMotMs": 1830,
+     "premierJetonEquipeMs": 1618,
+     "totalMs": 2003,
+     "vitesses": [
+      77.9,
+      78.7
+     ],
+     "chargementMs": 13,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-04",
+     "categorie": "simple-plantait",
+     "texte": "ouvre le gestionnaire des tâches",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Gestionnaire des tâches"
+       }
+      }
+     ],
+     "reply": "Le Gestionnaire des tâches s'est ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 1309,
+     "premierJetonEquipeMs": 1101,
+     "totalMs": 1376,
+     "vitesses": [
+      76.2,
+      81.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-04",
+     "categorie": "travail-lourd",
+     "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je vais d'abord vérifier ce que je sais de ton projet de rover (taille, caméra, contraintes) pour concevoir un support adapté, et je regarde si des documents du projet existent déjà.J'ai bien compris le contexte : ton rover **MERCATEUR** (4 roues, châssis 200×150 mm, caméra avant sur support réglable). Voici une conception complète, optimisée pour l'impression 3D FDM (PLA/PETG) et le montage sur ton châssis.\n\n### 📐 Conception du support de caméra (3 étapes)\n\n**1. Architecture en 3 pièces (imprimable à plat, sans support)**\n- **Platine murale** : plaque de 60×40 mm avec 4 trous de fixation Ø3,",
+     "choixMs": 0,
+     "premierMotMs": 1720,
+     "premierJetonEquipeMs": 1720,
+     "totalMs": 44975,
+     "vitesses": [
+      16.2
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-06",
+     "categorie": "simple-plantait",
+     "texte": "cherche les photos de vacances",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "photo*vacance*",
+        "maxDepth": 4,
+        "maxResults": 50
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"photo*vacance*.pdf\" dans vos documents. Souhaitez-vous l'ouvrir pour voir le contenu ?",
+     "choixMs": 0,
+     "premierMotMs": 1878,
+     "premierJetonEquipeMs": 1642,
+     "totalMs": 2216,
+     "vitesses": [
+      76.1,
+      76.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-03",
+     "categorie": "bon-outil",
+     "texte": "il est à combien l'action Nvidia ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_stock_quote",
+       "arguments": {
+        "queries": [
+         "Nvidia"
+        ]
+       }
+      }
+     ],
+     "reply": "L'action Nvidia (NVDA) est actuellement à 187,40 $ avec une hausse de 1,2 % aujourd'hui.",
+     "cerveauBrut": "web",
+     "choixMs": 380,
+     "premierMotMs": 1716,
+     "premierJetonEquipeMs": 1464,
+     "totalMs": 2022,
+     "vitesses": [
+      76.7,
+      77.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-07",
+     "categorie": "bon-outil",
+     "texte": "copie C:\\Users\\dylan\\Documents\\notes.txt sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\notes.txt",
+        "destination": "C:\\Users\\dylan\\Desktop\\notes.txt",
+        "overwrite": false
+       }
+      }
+     ],
+     "reply": "Le fichier notes.txt a été copié sur le bureau.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 401,
+     "premierMotMs": 2254,
+     "premierJetonEquipeMs": 2021,
+     "totalMs": 2349,
+     "vitesses": [
+      75.7,
+      79.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-05",
+     "categorie": "travail-lourd",
+     "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateur robot 2026 Roborock Dreame Ecovacs test",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleur aspirateur robot aspiration et lavage 2026 avis",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je vais chercher les modèles les plus récents et pertinents pour te faire une comparaison fiable.Je vais chercher les modèles les plus récents et pertinents pour te faire une comparaison fiable.Je vais chercher les modèles les plus récents et pertinents pour te faire une comparaison fiable.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:59) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 1,
+     "premierMotMs": 4633,
+     "premierJetonEquipeMs": 4633,
+     "totalMs": 12364,
+     "vitesses": [
+      22.8,
+      25.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-11",
+     "categorie": "bon-outil",
+     "texte": "quelles sont les dernières nouvelles sur SpaceX ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "quelles sont les dernières nouvelles sur SpaceX ?",
+        "query": "quelles sont les dernières nouvelles sur SpaceX",
+        "newsQuery": "nouvelles SpaceX",
+        "freshness": "week",
+        "preferNews": true,
+        "city": "SpaceX"
+       }
+      }
+     ],
+     "reply": "Les résultats de recherche ne contiennent que des informations météorologiques concernant SpaceX (probablement une confusion avec un nom similaire ou une erreur de transcription), et non les dernières nouvelles sur l'entreprise elle-même.\n\nPour obtenir les vraies dernières nouvelles sur SpaceX, il faudrait reformuler la requête pour cibler spécifiquement les actualités de l'entreprise (lancements, Starship, Starlink, etc.).\n\nSources (recherche web du mercredi 23 décembre 2026, 02:59) :\n- [1] Météo SpaceX — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 933,
+     "premierJetonEquipeMs": 933,
+     "totalMs": 2054,
+     "vitesses": [
+      74.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-13",
+     "categorie": "bon-outil",
+     "texte": "raconte-moi une blague",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Pourquoi le maths est-il si triste ? Parce qu'il a perdu sa femme... avec un peu de chance, il a trouvé une solution !",
+     "cerveauBrut": "conversation",
+     "choixMs": 377,
+     "premierMotMs": 720,
+     "premierJetonEquipeMs": 720,
+     "totalMs": 1109,
+     "vitesses": [
+      77.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-06",
+     "categorie": "travail-lourd",
+     "texte": "écris-moi un plan détaillé pour organiser le garage en atelier",
+     "how": "cerveau",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Voici un plan d'action détaillé, étape par étape, pour transformer ton garage en un atelier fonctionnel, ergonomique et bien organisé.\n\n### Étape 1 : Le grand tri et la préparation\nAvant d'acheter le moindre rangement, il faut faire place nette.\n1. **Vide à 100% :** Sors tout du garage. C'est le seul moment où tu auras un accès complet à chaque recoin.\n2. **Trie impitoyablement :** Sépare le contenu en 4 piles :\n   * *À garder/utiliser souvent* (outils quotidiens, vélo, tondeuse).\n   * *À garder/rangé* (outils saisonniers, archives, décorations).\n   * *À vendre* (matériel en bon état mais inut",
+     "cerveauBrut": "tete",
+     "choixMs": 374,
+     "premierMotMs": 2172,
+     "premierJetonEquipeMs": 2172,
+     "totalMs": 88338,
+     "vitesses": [
+      15.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-01",
+     "categorie": "plusieurs-etapes",
+     "texte": "cherche mon fichier budget et lis-le moi",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"budget-2026.xlsx\" dans votre dossier Documents. Je ne peux pas lire directement les fichiers Excel avec mes outils actuels, mais je peux vous aider à l'ouvrir avec le logiciel approprié si vous le souhaitez. Voulez-vous que j'ouvre ce fichier pour vous ?",
+     "choixMs": 0,
+     "premierMotMs": 1789,
+     "premierJetonEquipeMs": 1553,
+     "totalMs": 2611,
+     "vitesses": [
+      76,
+      75.1
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "etapes-05",
+     "categorie": "plusieurs-etapes",
+     "texte": "regarde mon agenda de demain et envoie un mail à Julie avec mes rendez-vous",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      },
+      {
+       "name": "google_gmail_send",
+       "arguments": {
+        "to": "Julie",
+        "subject": "Mes rendez-vous de demain",
+        "body": "Bonjour Julie,\n\nVoici mes rendez-vous pour demain :\n- Dentiste à 10h00\n- Appel avec vous à 15h30\n\nBonne journée.\n\nCordialement,\n[Votre nom]"
+       }
+      }
+     ],
+     "reply": "J'ai consulté votre agenda de demain et j'ai envoyé un mail à Julie avec vos rendez-vous.",
+     "choixMs": 0,
+     "premierMotMs": 2929,
+     "premierJetonEquipeMs": 1107,
+     "totalMs": 3146,
+     "vitesses": [
+      76.9,
+      75.7,
+      77
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-08",
+     "categorie": "plusieurs-etapes",
+     "texte": "quel programme prend le plus de mémoire ? ferme-le",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory",
+        "limit": 1
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "chrome"
+       }
+      }
+     ],
+     "reply": "Le programme qui prenait le plus de mémoire était Chrome. Il a été fermé.",
+     "cerveauBrut": "pc",
+     "choixMs": 381,
+     "premierMotMs": 2329,
+     "premierJetonEquipeMs": 1609,
+     "totalMs": 2506,
+     "vitesses": [
+      75.6,
+      77.6,
+      77.4
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

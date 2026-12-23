@@ -25,6 +25,7 @@ import {
   speakerReplyForEars,
   speakerReflexPhrase,
   followUpWindowMs,
+  isClarificationQuestion,
   isSpotifyDeviceQuestion,
   looksLikeImageIntent,
   isPrivateAddress,
@@ -636,7 +637,9 @@ export class SpeakerServer {
         link,
         state,
         (first) => ({
-          [SPEAKER_HEADER_CONTINUE]: followUpWindowMs(voice) > 0 || isSpotifyDeviceQuestion(first) ? '1' : '0',
+          // Une question de Jarvis (appareil Spotify, « Tu veux dire 1000 watts ? », « tu peux répéter ? ») attend sa réponse.
+          [SPEAKER_HEADER_CONTINUE]:
+            followUpWindowMs(voice) > 0 || isSpotifyDeviceQuestion(first) || isClarificationQuestion(first) ? '1' : '0',
           [SPEAKER_HEADER_TRANSCRIPT]: encodeURIComponent(transcript),
         }),
         () => {

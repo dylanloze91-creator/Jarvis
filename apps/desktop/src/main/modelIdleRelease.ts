@@ -22,6 +22,11 @@ export interface ModelIdleReleaseDeps {
   getSettings: () => Settings;
   /** Vrai tant qu'un tour, une mission, une image ou un entraînement est en cours. */
   busy: () => boolean;
+  /**
+   * Une carte graphique par modèle : les serveurs de modèles lancés par Jarvis, quand ils tournent.
+   * Leurs modèles sont libérés comme ceux du serveur habituel. Absent : le serveur habituel seul.
+   */
+  extraBaseUrls?: () => string[];
   fetch?: typeof fetch;
   now?: () => number;
   log?: (line: string) => void;
@@ -94,22 +99,31 @@ export class ModelIdleRelease {
         return [];
       }
       const doFetch = this.deps.fetch ?? fetch;
-      const base = this.baseUrl();
-      const response = await doFetch(`${base}/api/ps`, { signal: AbortSignal.timeout(LIST_DEADLINE_MS) });
-      const body = (await response.json()) as { models?: { name?: unknown }[] };
-      const loaded = (body.models ?? []).flatMap((model) => (typeof model.name === 'string' ? [model.name] : []));
       const freed: string[] = [];
-      for (const model of modelsToRelease(settings, loaded)) {
-        // Un tour a pu commencer pendant la lecture de la liste : on ne décharge plus rien.
-        if (now ? this.deps.busy() : !this.idle()) return freed;
-        const answer = await doFetch(`${base}/api/generate`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ model, keep_alive: 0 }),
-          signal: AbortSignal.timeout(UNLOAD_DEADLINE_MS),
-        });
-        await answer.text();
-        if (answer.ok) freed.push(model);
+      const extra = (this.deps.extraBaseUrls?.() ?? []).map((url) => url.replace(/\/+$/, ''));
+      for (const base of [...new Set([this.baseUrl(), ...extra])]) {
+        let loaded: string[] = [];
+        try {
+          const response = await doFetch(`${base}/api/ps`, { signal: AbortSignal.timeout(LIST_DEADLINE_MS) });
+          const body = (await response.json()) as { models?: { name?: unknown }[] };
+          loaded = (body.models ?? []).flatMap((model) => (typeof model.name === 'string' ? [model.name] : []));
+        } catch (error) {
+          // Le serveur habituel injoignable : comme avant, on réessaiera. Un serveur de Jarvis arrêté : on passe.
+          if (base === this.baseUrl()) throw error;
+          continue;
+        }
+        for (const model of modelsToRelease(settings, loaded)) {
+          // Un tour a pu commencer pendant la lecture de la liste : on ne décharge plus rien.
+          if (now ? this.deps.busy() : !this.idle()) return freed;
+          const answer = await doFetch(`${base}/api/generate`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ model, keep_alive: 0 }),
+            signal: AbortSignal.timeout(UNLOAD_DEADLINE_MS),
+          });
+          await answer.text();
+          if (answer.ok) freed.push(model);
+        }
       }
       this.released = true;
       if (freed.length) this.deps.log?.(`[modèles] au repos : ${freed.join(', ')} libéré${freed.length > 1 ? 's' : ''} (carte graphique rendue).`);

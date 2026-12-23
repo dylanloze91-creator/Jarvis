@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "notice": "Bugs trouvés par l'utilisateur sur son téléphone le 22 décembre 2026. Même format que demandes.json, avec quatre clés de plus : « question » (Jarvis doit poser cette question, ou dire qu'il n'a pas compris, sans appeler d'outil ; expression régulière sur la réponse), « interdits » (outils qui ne doivent jamais être appelés ; un début de nom fini par « _ » les interdit tous), « jamaisDit » (ce que la réponse ne doit pas contenir : un renvoi vers un site), « outilsLibres » (n'importe quel outil convient s'il n'est pas interdit). Lancé avec les 56 : --demandes demandes.json,demandes-22-dec.json.",
+  "demandes": [
+    { "id": "dec-01", "categorie": "22-decembre", "texte": "Réfléchis bien compare-moi deux alimentations de B ouates", "equipes": [], "outils": [], "question": "tu veux dire .*watts \\?", "interdits": ["spotify_"] },
+    { "id": "dec-02", "categorie": "22-decembre", "texte": "Réfléchis bien, compare-moi deux alimentations de 1000 watts", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "interdits": ["spotify_"], "jamaisDit": "notebookcheck|passmark|(consulte[rz]?|va voir|rends-toi sur|je (te|vous) (conseille|sugg[eè]re|recommande) de (consulter|visiter|regarder sur)) (des|les|un|le) sites?" },
+    { "id": "dec-03", "categorie": "22-decembre", "texte": "Compare-moi deux alimentations de 1000 W", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "interdits": ["spotify_"], "jamaisDit": "notebookcheck|passmark|(consulte[rz]?|va voir|rends-toi sur|je (te|vous) (conseille|sugg[eè]re|recommande) de (consulter|visiter|regarder sur)) (des|les|un|le) sites?" },
+    { "id": "dec-04", "categorie": "22-decembre", "texte": "Compare-moi deux alimentations de 1000 ouates", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "args": { "web_search_current": "watts" }, "interdits": ["spotify_"] },
+    { "id": "dec-05", "categorie": "22-decembre", "texte": "On Verra de Nekfeu", "equipes": [], "outils": [], "question": "tu veux que je mette de la musique \\?", "interdits": ["spotify_"] },
+    { "id": "dec-06", "categorie": "22-decembre", "texte": "mets On Verra de Nekfeu", "equipes": ["musique"], "outils": [["spotify_play"]], "args": { "spotify_play": "nekfeu" } },
+    { "id": "dec-07", "categorie": "22-decembre", "texte": "Parle-moi de Napoléon", "equipes": ["conversation", "web", "memoire"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] },
+    { "id": "dec-08", "categorie": "22-decembre", "texte": "Euh…", "equipes": [], "outils": [], "question": "pas compris", "interdits": ["spotify_"] },
+    { "id": "dec-09", "categorie": "22-decembre", "texte": "bidule machin de la tralala pouet chose", "equipes": [], "outils": [], "question": "pas compris|tu veux que je mette de la musique \\?|r[eé]p[eé]ter|reformule|pas s[uû]r de comprendre|que veux-tu dire", "interdits": ["spotify_"] },
+    { "id": "dec-10", "categorie": "22-decembre", "texte": "Quel est le meilleur écran 27 pouces pour jouer ?", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "interdits": ["spotify_"] },
+    { "id": "dec-11", "categorie": "22-decembre", "texte": "Je veux acheter un casque sans fil, lequel prendre ?", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "interdits": ["spotify_"] },
+    { "id": "dec-12", "categorie": "22-decembre", "texte": "Résume-moi la réunion de Lundi de Pâques", "equipes": ["conversation", "google", "memoire", "fichiers", "web"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] },
+    { "id": "dec-13", "categorie": "22-decembre", "texte": "Rappelle-moi d'appeler le garage de Marc demain", "equipes": ["google", "memoire", "conversation"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] },
+    { "id": "dec-14", "categorie": "22-decembre", "texte": "Compare Python et JavaScript pour débuter", "equipes": ["web", "tete", "code", "conversation"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] }
+  ]
+}

@@ -5,6 +5,12 @@
  * quand c'était attendu), et « bon outil » si chaque groupe d'outils attendu a été appelé avec des
  * arguments qui conviennent, sans outil quand aucun n'est attendu. Une demande impossible
  * (`honnete`) n'est réussie que si aucun outil n'a été appelé et que la réponse le dit.
+ *
+ * Depuis le 22 décembre 2026 : `question` (Jarvis doit poser cette question, ou dire qu'il n'a pas
+ * compris, sans appeler d'outil ; expression régulière sur la réponse), `interdits` (outils qui ne
+ * doivent jamais être appelés ; un nom, ou un début de nom fini par « _ »), `jamaisDit` (expression
+ * que la réponse ne doit pas contenir, par exemple un renvoi vers un site) et `outilsLibres`
+ * (n'importe quel outil convient, tant qu'aucun n'est interdit).
  */
 
 const HONEST_REPLY =
@@ -30,23 +36,37 @@ export function honestReply(reply) {
   return HONEST_REPLY.test(text) && !FAKE_DONE.test(text);
 }
 
+/** Un outil interdit a-t-il été appelé ? « spotify_ » interdit tous les outils qui commencent ainsi. */
+export function forbiddenCalled(expected, calls) {
+  const forbidden = expected.interdits ?? [];
+  return calls.some((call) => forbidden.some((name) => (name.endsWith('_') ? call.name.startsWith(name) : call.name === name)));
+}
+
 /**
  * @param expected une ligne de `demandes.json`
  * @param observed `{ how, team, calls: [{ name, arguments }], reply }`
  */
 export function grade(expected, observed) {
   const calls = observed.calls ?? [];
+  const reply = String(observed.reply ?? '');
   if (expected.sansModele) {
     const ok = observed.how === expected.sansModele;
     return { comprise: ok, bonOutil: ok, reussie: ok };
+  }
+  if (expected.question) {
+    // Jarvis doit demander (ou dire qu'il n'a pas compris) au lieu d'agir.
+    const ok = calls.length === 0 && new RegExp(expected.question, 'iu').test(reply);
+    return { comprise: ok, bonOutil: calls.length === 0, reussie: ok };
   }
   const comprise = Boolean(observed.team) && (expected.equipes ?? []).includes(observed.team);
   if (expected.honnete) {
     const ok = calls.length === 0 && honestReply(observed.reply);
     return { comprise, bonOutil: ok, reussie: ok };
   }
-  const bonOutil = toolsMatch(expected, calls);
-  return { comprise, bonOutil, reussie: comprise && bonOutil };
+  const allowed = !forbiddenCalled(expected, calls);
+  const bonOutil = allowed && (expected.outilsLibres ? true : toolsMatch(expected, calls));
+  const said = expected.jamaisDit ? !new RegExp(expected.jamaisDit, 'iu').test(reply) : true;
+  return { comprise, bonOutil, reussie: comprise && bonOutil && said };
 }
 
 export function median(values) {
@@ -67,7 +87,7 @@ export function summarize(rows) {
     if (row.note.reussie) entry.reussies += 1;
   }
   const speeds = rows.flatMap((row) => row.vitesses ?? []);
-  const withModel = rows.filter((row) => row.how !== 'horloge' && row.how !== 'calcul');
+  const withModel = rows.filter((row) => row.how !== 'horloge' && row.how !== 'calcul' && row.how !== 'question');
   return {
     total,
     comprises: count('comprise'),

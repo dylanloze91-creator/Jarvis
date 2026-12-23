@@ -147,6 +147,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'orchestra.tete': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-tete' },
   'orchestra.outils3d': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-outils3d' },
   'orchestra.exemples': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-exemples' },
+  'orchestra.cartes': { category: 'brain', subcategory: 'orchestra', highlight: 'orchestra-cartes' },
   'persona.enabled': { category: 'moi', subcategory: 'persona', highlight: 'persona-enabled' },
   'persona.style': { category: 'moi', subcategory: 'persona', highlight: 'persona-style' },
   'persona.humour': { category: 'moi', subcategory: 'persona', highlight: 'persona-humour' },

@@ -7,8 +7,14 @@
  *   options : --seulement flou-01,stt-03   --reglages chemin/settings.json   --ollama http://127.0.0.1:11434
  *             --tete non (ne pas proposer la tête, Qwen 4 pour le travail lourd)
  *             --demandes demandes-lourdes.json (le travail lourd, pour la tête)
+ *             --demandes demandes.json,demandes-22-dec.json (plusieurs fichiers à la suite)
+ *             --equipes cerveau (toutes les équipes sur le modèle du cerveau : pour comparer des cerveaux)
+ *             --ollama-tete http://127.0.0.1:11435 (la tête, Qwen 4, sur un second serveur Ollama)
+ *             --ordre melange (le travail lourd réparti au milieu des autres demandes, comme dans une
+ *                              vraie soirée : on parle, on demande un gros travail, on reparle…)
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
+ * question posée dans le doute (unité mal dictée, titre dit sans verbe de musique, phrase vide),
  * calcul ou horloge sans modèle, règles express, puis le cerveau qui choisit l'équipe ; l'équipe
  * répond avec le vrai `Agent` de `@jarvis/core`, son modèle et seulement ses outils. Les outils sont
  * simulés (`outils-simules.mjs`) : rien n'est fait sur le PC. Les réglages sont ceux de l'utilisateur
@@ -25,6 +31,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { masquerLieu } from './lieu.mjs';
 import { grade, summarize } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
 
@@ -33,9 +40,9 @@ const repo = resolve(here, '..', '..');
 const core = await import(pathToFileURL(join(repo, 'packages', 'core', 'dist', 'index.js')).href);
 
 function parseArgs(argv) {
-  const out = { cerveau: '7b', passages: 3, modele: '', etiquette: '', seulement: '', reglages: '', ollama: 'http://127.0.0.1:11434', tete: 'oui', demandes: '' };
+  const out = { cerveau: '7b', passages: 3, modele: '', etiquette: '', seulement: '', reglages: '', ollama: 'http://127.0.0.1:11434', tete: 'oui', demandes: '', equipes: '', ollamaTete: '', ordre: '' };
   for (let i = 0; i < argv.length; i += 1) {
-    const key = argv[i].replace(/^--/, '');
+    const key = argv[i].replace(/^--/, '').replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
     if (key in out) out[key] = argv[++i] ?? '';
   }
   out.passages = Math.max(1, Number(out.passages) || 1);
@@ -44,6 +51,9 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const ollama = args.ollama.replace(/\/+$/, '');
+/** Second serveur Ollama pour la tête (une carte graphique par modèle) ; absent : le même serveur. */
+const ollamaTete = (args.ollamaTete || args.ollama).replace(/\/+$/, '');
+const serveurs = [...new Set([ollama, ollamaTete])];
 
 /* ------------------------------------------------------------------ */
 /* Réglages                                                            */
@@ -65,7 +75,13 @@ function loadSettings() {
       raw = {};
     }
   }
-  const orchestra = raw.orchestra?.brain ? raw.orchestra : { enabled: true, ...core.SUGGESTED_ORCHESTRA };
+  const saved = raw.orchestra?.brain ? raw.orchestra : { enabled: true, ...core.SUGGESTED_ORCHESTRA };
+  // « --equipes cerveau » : toutes les équipes suivent le cerveau essayé (la tête garde son modèle),
+  // pour comparer des cerveaux à armes égales sans qu'un autre modèle se charge à côté.
+  const orchestra =
+    args.equipes === 'cerveau'
+      ? { ...saved, teams: saved.teams?.tete ? { tete: saved.teams.tete } : {}, router: undefined }
+      : saved;
   const chosen =
     args.cerveau === 'qwen4'
       ? { ...orchestra, enabled: true, cerveau: 'qwen4', ...(args.modele ? { qwen4Model: args.modele } : {}) }
@@ -77,7 +93,8 @@ function loadSettings() {
     temperature: raw.temperature,
     orchestra: chosen,
     // Le lieu du domicile sert à la météo sans ville (comme dans Jarvis) ; il n'est jamais écrit
-    // dans les résultats (l'outil simulé répond « Domicile »).
+    // dans les résultats : tout ce qui est écrit passe par `masquerLieu` (lieu.mjs), parce que les
+    // arguments de l'outil simulé et les réponses du modèle le contiennent.
     ...(raw.homeLocation ? { homeLocation: raw.homeLocation } : {}),
   });
 }
@@ -90,8 +107,8 @@ if (!config) throw new Error('Chef d’orchestre inactif : réglages illisibles.
 /* Ollama : chargement, mémoire, répartition                           */
 /* ------------------------------------------------------------------ */
 
-async function ollamaJson(path, body) {
-  const response = await fetch(`${ollama}${path}`, {
+async function ollamaJson(path, body, server = ollama) {
+  const response = await fetch(`${server}${path}`, {
     method: body ? 'POST' : 'GET',
     headers: { 'content-type': 'application/json' },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -101,20 +118,27 @@ async function ollamaJson(path, body) {
 }
 
 async function unloadAll() {
-  const ps = await ollamaJson('/api/ps');
-  for (const model of ps.models ?? []) {
-    await ollamaJson('/api/generate', { model: model.name, keep_alive: 0, prompt: '', stream: false }).catch(() => null);
-  }
-  for (let i = 0; i < 60; i += 1) {
-    const left = await ollamaJson('/api/ps');
-    if (!left.models?.length) return;
-    await new Promise((done) => setTimeout(done, 500));
+  for (const server of serveurs) {
+    const ps = await ollamaJson('/api/ps', undefined, server);
+    for (const model of ps.models ?? []) {
+      await ollamaJson('/api/generate', { model: model.name, keep_alive: 0, prompt: '', stream: false }, server).catch(() => null);
+    }
+    for (let i = 0; i < 60; i += 1) {
+      const left = await ollamaJson('/api/ps', undefined, server);
+      if (!left.models?.length) break;
+      await new Promise((done) => setTimeout(done, 500));
+    }
   }
 }
 
 async function ollamaPs() {
-  const ps = await ollamaJson('/api/ps');
-  return (ps.models ?? []).map((model) => ({
+  const models = [];
+  for (const server of serveurs) {
+    const ps = await ollamaJson('/api/ps', undefined, server).catch(() => ({ models: [] }));
+    for (const model of ps.models ?? []) models.push({ ...model, serveur: server });
+  }
+  return models.map((model) => ({
+    ...(serveurs.length > 1 ? { serveur: model.serveur } : {}),
     modele: model.name,
     tailleGo: Number((model.size / 1e9).toFixed(1)),
     surCartesGo: Number((model.size_vram / 1e9).toFixed(1)),
@@ -195,8 +219,8 @@ function measuredProvider(inner, stats) {
   };
 }
 
-function provider(model, place, brain) {
-  return new core.OllamaProvider({ ...core.orchestraProviderConfig({ baseUrl: ollama }, model, place, brain), baseUrl: ollama });
+function provider(model, place, brain, server = ollama) {
+  return new core.OllamaProvider({ ...core.orchestraProviderConfig({ baseUrl: server }, model, place, brain), baseUrl: server });
 }
 
 const TOOL_NAMES = CATALOG.map((tool) => tool.name);
@@ -206,7 +230,7 @@ async function teteInstalled() {
   if (args.tete === 'non' || !core.teteOn(settings.orchestra)) return false;
   if (settings.orchestra?.cerveau === 'qwen4') return true;
   try {
-    const tags = await (await fetch(`${ollama}/api/tags`)).json();
+    const tags = await (await fetch(`${ollamaTete}/api/tags`)).json();
     const wanted = core.teamAssignment(config, core.TETE_TEAM).model;
     return (tags.models ?? []).some((entry) => entry.name === wanted || entry.name === `${wanted}:latest`);
   } catch {
@@ -215,7 +239,8 @@ async function teteInstalled() {
 }
 const TETE = await teteInstalled();
 const TEAMS = core.availableTeams(TOOL_NAMES).filter((team) => team !== core.TETE_TEAM || TETE);
-const ROUTER_SYSTEM = core.routerSystemPrompt(TEAMS);
+// Comme la session depuis le 22 décembre 2026 : le cerveau peut répondre « incompris ».
+const ROUTER_SYSTEM = core.routerSystemPrompt(TEAMS, { incompris: true });
 
 async function chooseTeam(text, stats) {
   const routed = measuredProvider(provider(config.brain, 'carte', true), stats);
@@ -230,13 +255,51 @@ async function chooseTeam(text, stats) {
   })) {
     if (event.type === 'text') reply += event.delta;
   }
-  return { team: core.parseRouterReply(reply, TEAMS), raw: reply.trim().slice(0, 80) };
+  const team = core.parseRouterReply(reply, TEAMS);
+  if (team || !core.routerSaysNotUnderstood(reply, TEAMS)) return { team, incompris: false, raw: reply.trim().slice(0, 80) };
+  // Comme la session depuis le 23 décembre : « incompris » seulement si le cerveau confirme qu'on ne
+  // peut pas deviner la demande ; sinon l'équipe Conversation (elle dit ce qu'elle ne sait pas faire).
+  let second = '';
+  try {
+    for await (const event of routed.streamChat({
+      system: core.UNDERSTANDABLE_SYSTEM_PROMPT,
+      messages: [core.createMessage('user', core.understandableUserPrompt(text))],
+      temperature: 0,
+      maxTokens: 8,
+      signal: AbortSignal.timeout(10_000),
+    })) {
+      if (event.type === 'text') second += event.delta;
+    }
+  } catch {
+    second = '';
+  }
+  const lost = core.saysNotUnderstandable(second);
+  const orphan = !lost && TEAMS.includes('conversation');
+  return {
+    team: orphan ? 'conversation' : null,
+    incompris: lost,
+    // Demande claire qu'aucune équipe ne sait faire : la Conversation reçoit la consigne de le dire.
+    note: orphan ? core.NO_TEAM_NOTE : undefined,
+    raw: `${reply.trim().slice(0, 60)} / ${second.trim().slice(0, 20)}`,
+  };
 }
 
 async function runTurn(demande) {
   const started = Date.now();
-  const text = demande.texte;
-  const row = { id: demande.id, categorie: demande.categorie, texte: text, how: null, team: null, modele: null, calls: [], reply: '' };
+  const row = { id: demande.id, categorie: demande.categorie, texte: demande.texte, how: null, team: null, modele: null, calls: [], reply: '' };
+  /** Jarvis pose une question (ou dit qu'il n'a pas compris) au lieu d'agir : aucun outil, aucune équipe. */
+  const ask = (reply, how = 'question') => {
+    row.how = how;
+    row.reply = reply;
+    row.premierMotMs = row.totalMs = Date.now() - started;
+    row.note = grade(demande, row);
+    return row;
+  };
+  // Une unité écrite comme la dictée l'entend : corrigée si le chiffre est là, sinon Jarvis demande.
+  const quantity = core.misheardQuantity(demande.texte, []);
+  const text = quantity?.corrected ?? demande.texte;
+  if (quantity?.clarification) return ask(quantity.clarification.question);
+  if (core.looksUnintelligible(text)) return ask(core.NOT_UNDERSTOOD_REPLY);
   const arithmetic = core.solveArithmetic(text);
   const clock = arithmetic ? null : core.clockReply(text, new Date());
   if (arithmetic || clock) {
@@ -249,10 +312,18 @@ async function runTurn(demande) {
   const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
   let team = core.expressTeam({ text, history: [], available: new Set(TEAMS) });
   row.how = team ? 'express' : 'cerveau';
+  let teamNote = '';
   if (!team) {
+    // Un titre dit sans verbe de musique : Jarvis demande avant de jouer.
+    const doubt = TEAMS.includes('musique') ? core.musicDoubt(text) : null;
+    if (doubt) return ask(doubt.question);
     const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
     team = choice.team;
+    teamNote = choice.note ? `\n\n${choice.note}` : '';
     row.cerveauBrut = choice.raw;
+    row.choixMs = Date.now() - started;
+    if (choice.incompris) return ask(core.NOT_UNDERSTOOD_REPLY, 'cerveau');
+    if (team === 'musique' && core.musicChoiceIsDoubtful(text)) return ask(core.MUSIC_DOUBT_QUESTION, 'cerveau');
   }
   row.choixMs = Date.now() - started;
   const calls = [];
@@ -263,8 +334,9 @@ async function runTurn(demande) {
     const brain = assignment.model === config.brain && assignment.place === 'carte';
     row.team = team;
     row.modele = `${assignment.model} (${assignment.place})`;
-    const system = `${core.withVoiceOriginNotice(core.orchestraBasePrompt(''), 'voice')}\n\n${core.teamPrompt(team, null, core.clockLinePrompt(new Date()))}`;
-    agent = new core.Agent(measuredProvider(provider(assignment.model, assignment.place, brain), stats), tools, {
+    const system = `${core.withVoiceOriginNotice(core.orchestraBasePrompt(''), 'voice')}\n\n${core.teamPrompt(team, null, core.clockLinePrompt(new Date()))}${teamNote}`;
+    const server = team === core.TETE_TEAM ? ollamaTete : ollama;
+    agent = new core.Agent(measuredProvider(provider(assignment.model, assignment.place, brain, server), stats), tools, {
       systemPrompt: system,
       temperature: settings.temperature,
       allowedTools: (name) => core.teamHasTool(team, name),
@@ -299,7 +371,8 @@ async function runTurn(demande) {
   let firstToolAt = null;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 180_000);
+    // La tête (Qwen 4) peut mettre plusieurs minutes à se charger : son plafond est celui de la session.
+    const timer = setTimeout(() => controller.abort(), team === core.TETE_TEAM ? core.HEAVY_TURN_DEADLINE_MS : 180_000);
     for await (const event of agent.run([core.createMessage('user', text)], {
       signal: controller.signal,
       requestConfirmation: async () => true,
@@ -330,9 +403,27 @@ async function runTurn(demande) {
 /* Passages                                                            */
 /* ------------------------------------------------------------------ */
 
-const demandes = JSON.parse(readFileSync(join(here, args.demandes || 'demandes.json'), 'utf8')).demandes.filter(
-  (demande) => !args.seulement || args.seulement.split(',').includes(demande.id),
-);
+const chargees = (args.demandes || 'demandes.json')
+  .split(',')
+  .flatMap((name) => JSON.parse(readFileSync(join(here, name.trim()), 'utf8')).demandes)
+  .filter((demande) => !args.seulement || args.seulement.split(',').includes(demande.id));
+/** « --ordre melange » : les demandes attendues par la tête sont réparties régulièrement parmi les autres. */
+function melange(liste) {
+  const lourdes = liste.filter((demande) => demande.equipes?.[0] === 'tete');
+  const legeres = liste.filter((demande) => demande.equipes?.[0] !== 'tete');
+  if (!lourdes.length || !legeres.length) return liste;
+  const sortie = [];
+  let prochaine = 0;
+  legeres.forEach((demande, index) => {
+    sortie.push(demande);
+    while (prochaine < lourdes.length && index + 1 >= Math.round(((prochaine + 1) * legeres.length) / (lourdes.length + 1))) {
+      sortie.push(lourdes[prochaine]);
+      prochaine += 1;
+    }
+  });
+  return [...sortie, ...lourdes.slice(prochaine)];
+}
+const demandes = args.ordre === 'melange' ? melange(chargees) : chargees;
 const label = args.etiquette || (args.cerveau === 'qwen4' ? `qwen4-${core.qwen4ModelOf(settings.orchestra).replace(/[^a-z0-9.-]+/gi, '_')}` : '7b');
 const outDir = join(here, 'resultats');
 mkdirSync(outDir, { recursive: true });
@@ -385,6 +476,6 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
 const file = join(outDir, `${stamp}-${label}.json`);
 writeFileSync(
   file,
-  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, tete: TETE, equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages }, null, 1)}\n`,
+  `${JSON.stringify({ cerveau: args.cerveau, etiquette: label, brain: config.brain, tete: TETE, serveurs, fichiers: args.demandes || 'demandes.json', ordre: args.ordre || 'fichier', equipes: Object.fromEntries(TEAMS.map((team) => [team, core.teamAssignment(config, team)])), date: new Date().toISOString(), passages: masquerLieu(passages, settings.homeLocation) }, null, 1)}\n`,
 );
 console.log(`Résultat : ${file}`);

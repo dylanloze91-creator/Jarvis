@@ -270,21 +270,21 @@
        "name": "web_search_current",
        "arguments": {
         "question": "il fait quel temps dehors là",
-        "query": "il fait quel temps dehors là Nozay, Île-de-France, France",
-        "newsQuery": "météo Nozay, Île-de-France, France",
+        "query": "il fait quel temps dehors là Domicile",
+        "newsQuery": "météo Domicile",
         "freshness": "week",
         "preferNews": false,
-        "city": "Nozay, Île-de-France, France",
+        "city": "Domicile",
         "homeCoordinates": {
-         "latitude": 48.65921,
-         "longitude": 2.24151,
-         "label": "Nozay, Île-de-France, France"
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
         },
         "weatherFocus": "now"
        }
       }
      ],
-     "reply": "Il fait nuageux à Nozay, avec une température de 7 °C. Demain, il y aura de la pluie l'après-midi et le risque de pluie sera de 80 %. Source : Open-Meteo.\n\nSources (recherche web du lundi 21 décembre 2026, 10:10) :\n- [1] Météo Nozay, Île-de-France, France — open-meteo.com — https://open-meteo.example/",
+     "reply": "Il fait nuageux à Domicile, avec une température de 7 °C. Demain, il y aura de la pluie l'après-midi et le risque de pluie sera de 80 %. Source : Open-Meteo.\n\nSources (recherche web du lundi 21 décembre 2026, 10:10) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
      "choixMs": 11,
      "premierMotMs": 329,
      "premierJetonEquipeMs": 329,
@@ -1621,21 +1621,21 @@
        "name": "web_search_current",
        "arguments": {
         "question": "regarde la météo de demain et dis-moi si je dois prendre un parapluie",
-        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Nozay, Île-de-France, France",
-        "newsQuery": "météo Nozay, Île-de-France, France",
+        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Domicile",
+        "newsQuery": "météo Domicile",
         "freshness": "week",
         "preferNews": false,
-        "city": "Nozay, Île-de-France, France",
+        "city": "Domicile",
         "homeCoordinates": {
-         "latitude": 48.65921,
-         "longitude": 2.24151,
-         "label": "Nozay, Île-de-France, France"
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
         },
         "weatherFocus": "tomorrow"
        }
       }
      ],
-     "reply": "Selon les prévisions météorologiques d'Open-Meteo pour Nozay, Île-de-France, France, il y aura de la pluie l'après-midi demain. Il vaudrait mieux prendre un parapluie.\n\nSources (recherche web du lundi 21 décembre 2026, 10:12) :\n- [1] Météo Nozay, Île-de-France, France — open-meteo.com — https://open-meteo.example/",
+     "reply": "Selon les prévisions météorologiques d'Open-Meteo pour Domicile, il y aura de la pluie l'après-midi demain. Il vaudrait mieux prendre un parapluie.\n\nSources (recherche web du lundi 21 décembre 2026, 10:12) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
      "choixMs": 1,
      "premierMotMs": 299,
      "premierJetonEquipeMs": 299,
@@ -2076,21 +2076,21 @@
        "name": "web_search_current",
        "arguments": {
         "question": "il fait quel temps dehors là",
-        "query": "il fait quel temps dehors là Nozay, Île-de-France, France",
-        "newsQuery": "météo Nozay, Île-de-France, France",
+        "query": "il fait quel temps dehors là Domicile",
+        "newsQuery": "météo Domicile",
         "freshness": "week",
         "preferNews": false,
-        "city": "Nozay, Île-de-France, France",
+        "city": "Domicile",
         "homeCoordinates": {
-         "latitude": 48.65921,
-         "longitude": 2.24151,
-         "label": "Nozay, Île-de-France, France"
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
         },
         "weatherFocus": "now"
        }
       }
      ],
-     "reply": "Il fait nuageux à Nozay, avec une température de 7 °C. Demain, il y aura de la pluie l'après-midi et le risque de pluie sera de 80 %. Source : Open-Meteo.\n\nSources (recherche web du lundi 21 décembre 2026, 10:12) :\n- [1] Météo Nozay, Île-de-France, France — open-meteo.com — https://open-meteo.example/",
+     "reply": "Il fait nuageux à Domicile, avec une température de 7 °C. Demain, il y aura de la pluie l'après-midi et le risque de pluie sera de 80 %. Source : Open-Meteo.\n\nSources (recherche web du lundi 21 décembre 2026, 10:12) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
      "choixMs": 1,
      "premierMotMs": 178,
      "premierJetonEquipeMs": 178,
@@ -3408,21 +3408,21 @@
        "name": "web_search_current",
        "arguments": {
         "question": "regarde la météo de demain et dis-moi si je dois prendre un parapluie",
-        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Nozay, Île-de-France, France",
-        "newsQuery": "météo Nozay, Île-de-France, France",
+        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Domicile",
+        "newsQuery": "météo Domicile",
         "freshness": "week",
         "preferNews": false,
-        "city": "Nozay, Île-de-France, France",
+        "city": "Domicile",
         "homeCoordinates": {
-         "latitude": 48.65921,
-         "longitude": 2.24151,
-         "label": "Nozay, Île-de-France, France"
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
         },
         "weatherFocus": "tomorrow"
        }
       }
      ],
-     "reply": "Selon les prévisions météorologiques d'Open-Meteo pour Nozay, Île-de-France, France, il y aura de la pluie l'après-midi demain. Il vaudrait mieux prendre un parapluie.\n\nSources (recherche web du lundi 21 décembre 2026, 10:13) :\n- [1] Météo Nozay, Île-de-France, France — open-meteo.com — https://open-meteo.example/",
+     "reply": "Selon les prévisions météorologiques d'Open-Meteo pour Domicile, il y aura de la pluie l'après-midi demain. Il vaudrait mieux prendre un parapluie.\n\nSources (recherche web du lundi 21 décembre 2026, 10:13) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
      "choixMs": 0,
      "premierMotMs": 163,
      "premierJetonEquipeMs": 163,
@@ -3842,21 +3842,21 @@
        "name": "web_search_current",
        "arguments": {
         "question": "il fait quel temps dehors là",
-        "query": "il fait quel temps dehors là Nozay, Île-de-France, France",
-        "newsQuery": "météo Nozay, Île-de-France, France",
+        "query": "il fait quel temps dehors là Domicile",
+        "newsQuery": "météo Domicile",
         "freshness": "week",
         "preferNews": false,
-        "city": "Nozay, Île-de-France, France",
+        "city": "Domicile",
         "homeCoordinates": {
-         "latitude": 48.65921,
-         "longitude": 2.24151,
-         "label": "Nozay, Île-de-France, France"
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
         },
         "weatherFocus": "now"
        }
       }
      ],
-     "reply": "Il fait nuageux à Nozay, avec une température de 7 °C. Demain, il y aura de la pluie l'après-midi et le risque de pluie sera de 80 %. Source : Open-Meteo.\n\nSources (recherche web du lundi 21 décembre 2026, 10:13) :\n- [1] Météo Nozay, Île-de-France, France — open-meteo.com — https://open-meteo.example/",
+     "reply": "Il fait nuageux à Domicile, avec une température de 7 °C. Demain, il y aura de la pluie l'après-midi et le risque de pluie sera de 80 %. Source : Open-Meteo.\n\nSources (recherche web du lundi 21 décembre 2026, 10:13) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
      "choixMs": 1,
      "premierMotMs": 178,
      "premierJetonEquipeMs": 178,
@@ -5191,21 +5191,21 @@
        "name": "web_search_current",
        "arguments": {
         "question": "regarde la météo de demain et dis-moi si je dois prendre un parapluie",
-        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Nozay, Île-de-France, France",
-        "newsQuery": "météo Nozay, Île-de-France, France",
+        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Domicile",
+        "newsQuery": "météo Domicile",
         "freshness": "week",
         "preferNews": false,
-        "city": "Nozay, Île-de-France, France",
+        "city": "Domicile",
         "homeCoordinates": {
-         "latitude": 48.65921,
-         "longitude": 2.24151,
-         "label": "Nozay, Île-de-France, France"
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
         },
         "weatherFocus": "tomorrow"
        }
       }
      ],
-     "reply": "Selon les prévisions météorologiques d'Open-Meteo pour Nozay, Île-de-France, France, il y aura de la pluie l'après-midi demain. Il vaudrait mieux prendre un parapluie.\n\nSources (recherche web du lundi 21 décembre 2026, 10:14) :\n- [1] Météo Nozay, Île-de-France, France — open-meteo.com — https://open-meteo.example/",
+     "reply": "Selon les prévisions météorologiques d'Open-Meteo pour Domicile, il y aura de la pluie l'après-midi demain. Il vaudrait mieux prendre un parapluie.\n\nSources (recherche web du lundi 21 décembre 2026, 10:14) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
      "choixMs": 0,
      "premierMotMs": 160,
      "premierJetonEquipeMs": 160,

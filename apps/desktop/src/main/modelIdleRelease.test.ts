@@ -127,3 +127,53 @@ describe('modèles libérés après usage (Ollama simulé)', () => {
     expect(await repos.check()).toEqual([]);
   });
 });
+
+describe('une carte graphique par modèle : les serveurs de Jarvis sont libérés eux aussi', () => {
+  function serveurs(charges: Record<string, string[]>, arretes: string[] = []) {
+    const appels: string[] = [];
+    const faux = (async (url: string | URL | Request, init?: RequestInit) => {
+      const adresse = new URL(String(url));
+      if (arretes.includes(adresse.origin)) throw new Error('ECONNREFUSED');
+      const liste = (charges[adresse.origin] ??= []);
+      if (adresse.pathname === '/api/ps') return new Response(JSON.stringify({ models: liste.map((name) => ({ name })) }));
+      const corps = JSON.parse(String(init?.body)) as { model: string; keep_alive: number };
+      appels.push(`${adresse.port} décharge ${corps.model}`);
+      charges[adresse.origin] = liste.filter((name) => name !== corps.model);
+      return new Response('{}');
+    }) as typeof fetch;
+    return { faux, appels };
+  }
+
+  it('au repos : le 7B est libéré sur le serveur de sa carte, comme sur le serveur habituel', async () => {
+    let maintenant = 1_000_000;
+    const charges = { 'http://127.0.0.1:11434': ['qwen2.5vl:3b'], 'http://127.0.0.1:11435': ['qwen2.5:7b'], 'http://127.0.0.1:11436': [] as string[] };
+    const { faux, appels } = serveurs(charges);
+    const repos = new ModelIdleRelease({
+      getSettings: () => settings,
+      busy: () => false,
+      extraBaseUrls: () => ['http://127.0.0.1:11435', 'http://127.0.0.1:11436/'],
+      fetch: faux,
+      now: () => maintenant,
+    });
+    maintenant += MODEL_IDLE_RELEASE_MS;
+    expect(await repos.check()).toEqual(['qwen2.5:7b']);
+    expect(appels).toEqual(['11435 décharge qwen2.5:7b']);
+    expect(charges['http://127.0.0.1:11434']).toEqual(['qwen2.5vl:3b']);
+  });
+
+  it('un serveur de Jarvis arrêté entre-temps ne bloque pas la libération des autres', async () => {
+    let maintenant = 1_000_000;
+    const charges = { 'http://127.0.0.1:11434': ['qwen2.5:7b'] };
+    const { faux, appels } = serveurs(charges, ['http://127.0.0.1:11435']);
+    const repos = new ModelIdleRelease({
+      getSettings: () => settings,
+      busy: () => false,
+      extraBaseUrls: () => ['http://127.0.0.1:11435'],
+      fetch: faux,
+      now: () => maintenant,
+    });
+    maintenant += MODEL_IDLE_RELEASE_MS;
+    expect(await repos.check()).toEqual(['qwen2.5:7b']);
+    expect(appels).toEqual(['11434 décharge qwen2.5:7b']);
+  });
+});

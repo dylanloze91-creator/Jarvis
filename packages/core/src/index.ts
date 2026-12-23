@@ -105,6 +105,10 @@ export {
 export * from './agent/orchestra.js';
 export * from './agent/modelIdle.js';
 export * from './agent/expressRules.js';
+export * from './agent/compareIntent.js';
+export * from './agent/clarify.js';
+export * from './agent/waitingNews.js';
+export * from './agent/gpuSplit.js';
 export {
   teamValidationEnabled,
   validationPathForHow,
@@ -224,7 +228,12 @@ export {
   isSpotifyPausePhrase,
   isSpotifyPreviousPhrase,
   isSpotifyResumePhrase,
+  mentionsMusic,
+  musicChoiceIsDoubtful,
+  musicDoubtQuery,
+  readSpotifyPlay,
   searchQueryVariants,
+  type SpotifyPlayRead,
 } from './media/playIntent.js';
 export {
   extractSpotifyPlayDeviceHint,
@@ -604,6 +613,7 @@ export {
 } from './speech/conversationSession.js';
 export * from './google/index.js';
 export * from './phone/phone.js';
+export * from './phone/phoneSettings.js';
 export * from './speaker/speaker.js';
 export * from './speaker/manifest.js';
 export * from './speaker/provisioning.js';

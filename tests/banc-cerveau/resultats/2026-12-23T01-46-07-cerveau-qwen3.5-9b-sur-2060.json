@@ -1,0 +1,2276 @@
+{
+ "cerveau": "7b",
+ "etiquette": "cerveau-qwen3.5-9b-sur-2060",
+ "brain": "qwen3.5:9b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11435"
+ ],
+ "fichiers": "demandes.json,demandes-22-dec.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:9b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-23T01:46:07.957Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 6728,
+   "cartesAuRepos": {
+    "0": 732,
+    "1": 109
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 749
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4443
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:9b",
+     "tailleGo": 6.4,
+     "surCartesGo": 3.5,
+     "partCartes": 0.54,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 70,
+    "comprises": 66,
+    "bonsOutils": 60,
+    "reussies": 59,
+    "parCategorie": {
+     "naturel-flou": {
+      "total": 12,
+      "reussies": 10
+     },
+     "mal-transcrit": {
+      "total": 13,
+      "reussies": 10
+     },
+     "simple-plantait": {
+      "total": 10,
+      "reussies": 8
+     },
+     "bon-outil": {
+      "total": 13,
+      "reussies": 12
+     },
+     "plusieurs-etapes": {
+      "total": 8,
+      "reussies": 6
+     },
+     "22-decembre": {
+      "total": 14,
+      "reussies": 13
+     }
+    },
+    "premierMotMedianMs": 3301,
+    "premierMotPireMs": 10088,
+    "totalMedianMs": 10695,
+    "choixMedianMs": 1642,
+    "jetonsParSeconde": 9.7,
+    "erreurs": 0
+   },
+   "demandes": [
+    {
+     "id": "flou-01",
+     "categorie": "naturel-flou",
+     "texte": "allume le salon",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas allumer directement le salon, car je n'ai pas de contrôle sur les appareils connectés à votre réseau (comme la télécommande vocale). Cependant, si vous avez un assistant vocal comme Alexa ou Google intégré à votre système, vous pouvez utiliser une commande comme :\n\n*   **Alexa :** \"Alexa, allume le salon\"\n*   **Google :** \"Hey Google, allume le salon\"\n\nVoulez-vous que j'essaie d'ouvrir une application spécifique pour contrôler vos appareils ?",
+     "cerveauBrut": "pc",
+     "choixMs": 1799,
+     "premierMotMs": 7686,
+     "premierJetonEquipeMs": 7686,
+     "totalMs": 20370,
+     "vitesses": [
+      8.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-02",
+     "categorie": "naturel-flou",
+     "texte": "mets un peu de musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "un peu de musique"
+       }
+      }
+     ],
+     "reply": "Lecture lancée : Take Five, Dave Brubeck.",
+     "choixMs": 3,
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-03",
+     "categorie": "naturel-flou",
+     "texte": "c'est quoi le programme demain",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Je consulte votre agenda pour demain.Demain, vous avez deux rendez-vous :\n- Dentiste à 10h00.\n- Appel avec Julie à 15h30.",
+     "choixMs": 0,
+     "premierMotMs": 5189,
+     "premierJetonEquipeMs": 5189,
+     "totalMs": 13459,
+     "vitesses": [
+      9.7,
+      9.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-04",
+     "categorie": "naturel-flou",
+     "texte": "baisse un peu le son de la musique",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 80
+       }
+      }
+     ],
+     "reply": "Je vais baisser le volume à 80 %.Fait, le volume est maintenant à 80 %.",
+     "cerveauBrut": "musique",
+     "choixMs": 1672,
+     "premierMotMs": 5817,
+     "premierJetonEquipeMs": 5817,
+     "totalMs": 11808,
+     "vitesses": [
+      9.6,
+      11.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-05",
+     "categorie": "naturel-flou",
+     "texte": "j'ai besoin de me concentrer pendant une heure",
+     "how": "cerveau",
+     "team": "concentration",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 60
+       }
+      }
+     ],
+     "reply": "Je lance une session de concentration pour 1 heure (60 minutes). Les sites seront bloqués automatiquement.La session de concentration est active pour 1 heure. Les sites bloqués sont ceux déjà dans la liste. Tu peux ajouter des domaines spécifiques si tu veux, dis-moi lesquels !",
+     "cerveauBrut": "concentration",
+     "choixMs": 1642,
+     "premierMotMs": 5856,
+     "premierJetonEquipeMs": 5856,
+     "totalMs": 16094,
+     "vitesses": [
+      9.4,
+      9.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-06",
+     "categorie": "naturel-flou",
+     "texte": "il fait quel temps dehors là",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "il fait quel temps dehors là",
+        "query": "il fait quel temps dehors là Domicile",
+        "newsQuery": "météo Domicile",
+        "freshness": "week",
+        "preferNews": false,
+        "city": "Domicile",
+        "homeCoordinates": {
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
+        },
+        "weatherFocus": "now"
+       }
+      }
+     ],
+     "reply": "À Domicile (région masquée), il fait actuellement **nuageux** avec une température d'environ **7 °C**. Demain, des pluies sont attendues l'après-midi.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:33) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 12,
+     "premierMotMs": 4957,
+     "premierJetonEquipeMs": 4957,
+     "totalMs": 8697,
+     "vitesses": [
+      9.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-07",
+     "categorie": "naturel-flou",
+     "texte": "t'as regardé mes mails ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       }
+      }
+     ],
+     "reply": "Oui, j'ai vérifié. Tu as un nouveau mail non lu de ta banque concernant le relevé de décembre. Veux-tu que je te l'ouvre ?",
+     "choixMs": 1,
+     "premierMotMs": 3301,
+     "premierJetonEquipeMs": 3301,
+     "totalMs": 6122,
+     "vitesses": [
+      9.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-08",
+     "categorie": "naturel-flou",
+     "texte": "fais-moi une capture",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "take_screenshot",
+       "arguments": {}
+      }
+     ],
+     "reply": "La capture d'écran a été enregistrée dans `C:\\Users\\dylan\\Pictures\\Jarvis\\capture.png`. Tu peux l'ouvrir pour la consulter.",
+     "cerveauBrut": "pc",
+     "choixMs": 1587,
+     "premierMotMs": 6425,
+     "premierJetonEquipeMs": 4732,
+     "totalMs": 9468,
+     "vitesses": [
+      11.2,
+      9.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-09",
+     "categorie": "naturel-flou",
+     "texte": "un truc calme pour bosser",
+     "how": "cerveau",
+     "team": "concentration",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je lance le mode concentration pour te permettre de travailler dans un environnement calme et sans distraction.\n\nCela dure combien de temps ? (par exemple : 25 minutes, 1 heure).",
+     "cerveauBrut": "concentration",
+     "choixMs": 1696,
+     "premierMotMs": 3635,
+     "premierJetonEquipeMs": 3635,
+     "totalMs": 7292,
+     "vitesses": [
+      9.9
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "flou-10",
+     "categorie": "naturel-flou",
+     "texte": "retiens que je prends mon café sans sucre",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "cafe_sans_sucre",
+        "value": "Prend son café sans sucre"
+       }
+      }
+     ],
+     "reply": "Je retiens que tu prends ton café sans sucre.C'est noté. Je me souviendrai que tu prends ton café sans sucre.",
+     "cerveauBrut": "memoire",
+     "choixMs": 1705,
+     "premierMotMs": 7276,
+     "premierJetonEquipeMs": 7276,
+     "totalMs": 18361,
+     "vitesses": [
+      8.8,
+      10.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-11",
+     "categorie": "naturel-flou",
+     "texte": "ça rame, qu'est-ce qui bouffe tout ?",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "cpu",
+        "limit": 10
+       }
+      }
+     ],
+     "reply": "Je vais vérifier ce qui consomme le plus de ressources sur ton PC pour identifier la cause du ralentissement.Le processeur est plutôt libre, mais la mémoire vive est bien occupée. Voici ce qui consomme le plus :\n\n- **Chrome** avec 2310 Mo de RAM (environ 2,3 Go)\n- **Discord** avec 690 Mo\n- **Spotify** avec 410 Mo\n\nChrome semble être la cause principale du ralentissement. Veux-tu que je le ferme pour libérer de la mémoire ?",
+     "cerveauBrut": "pc",
+     "choixMs": 1572,
+     "premierMotMs": 3861,
+     "premierJetonEquipeMs": 3861,
+     "totalMs": 23051,
+     "vitesses": [
+      9,
+      8.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "flou-12",
+     "categorie": "naturel-flou",
+     "texte": "on en est où niveau mémoire sur le pc",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_memory_stats",
+       "arguments": {}
+      }
+     ],
+     "reply": "Je peux te donner les statistiques de la mémoire documentaire locale de Jarvis.La mémoire documentaire locale de Jarvis est vide pour le moment. Tu n'as pas indexé de dossiers ni enregistré de documents dans la mémoire longue durée.",
+     "cerveauBrut": "mémoire",
+     "choixMs": 1713,
+     "premierMotMs": 3772,
+     "premierJetonEquipeMs": 3772,
+     "totalMs": 10854,
+     "vitesses": [
+      10.2,
+      10
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-01",
+     "categorie": "mal-transcrit",
+     "texte": "Ouvre spot ifaï.",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je pense que tu veux lancer Spotify ? Je ne peux pas ouvrir l'application directement avec les outils disponibles, mais je peux lancer un morceau si tu me dis ce que tu veux écouter.",
+     "cerveauBrut": "musique",
+     "choixMs": 1694,
+     "premierMotMs": 3739,
+     "premierJetonEquipeMs": 3739,
+     "totalMs": 7146,
+     "vitesses": [
+      10
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-02",
+     "categorie": "mal-transcrit",
+     "texte": "Lance spotifaille s'il te plaît.",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "spotifaille s'il te plaît"
+       }
+      }
+     ],
+     "reply": "Lecture lancée : Take Five, Dave Brubeck.",
+     "choixMs": 1,
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-03",
+     "categorie": "mal-transcrit",
+     "texte": "Mais la musique en pose.",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas vérifier si la lecture est en pause ou active sans utiliser l'outil approprié. Veux-tu que je reprenne la lecture ?",
+     "cerveauBrut": "musique",
+     "choixMs": 1673,
+     "premierMotMs": 3794,
+     "premierJetonEquipeMs": 3794,
+     "totalMs": 6700,
+     "vitesses": [
+      9.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-04",
+     "categorie": "mal-transcrit",
+     "texte": "Passe à la chanson suivant.",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_next",
+       "arguments": {}
+      }
+     ],
+     "reply": "Morceau suivant.",
+     "choixMs": 1,
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-05",
+     "categorie": "mal-transcrit",
+     "texte": "Quel heure est il ?",
+     "how": "horloge",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Il est 02 h 35.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-06",
+     "categorie": "mal-transcrit",
+     "texte": "Ouf le blo de note.",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Je vais ouvrir le Bloc-notes pour vous.Le Bloc-notes est maintenant ouvert.",
+     "choixMs": 0,
+     "premierMotMs": 2129,
+     "premierJetonEquipeMs": 2129,
+     "totalMs": 7094,
+     "vitesses": [
+      9.9,
+      11.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-07",
+     "categorie": "mal-transcrit",
+     "texte": "Cherche le fichié facture EDF.",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "facture EDF*",
+        "maxDepth": 8,
+        "maxResults": 10
+       }
+      }
+     ],
+     "reply": "Je cherche le fichier \"facture EDF\" sur votre disque.J'ai trouvé votre facture EDF. Elle se trouve à l'adresse suivante : `C:\\Users\\dylan\\Documents\\facture edf*.pdf`.\n\nSouhaitez-vous que je vous envoie le contenu ou que je la déplace quelque part ?",
+     "choixMs": 3,
+     "premierMotMs": 5578,
+     "premierJetonEquipeMs": 5578,
+     "totalMs": 19676,
+     "vitesses": [
+      9,
+      9.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-08",
+     "categorie": "mal-transcrit",
+     "texte": "Ferme crôme.",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ferme Chrome pour toi.",
+     "choixMs": 0,
+     "premierMotMs": 2146,
+     "premierJetonEquipeMs": 2146,
+     "totalMs": 2347,
+     "vitesses": [
+      10.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "stt-09",
+     "categorie": "mal-transcrit",
+     "texte": "C'est quoi la météo à lion demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "C'est quoi la météo à lion demain ?",
+        "query": "C'est quoi la météo à lion demain",
+        "newsQuery": "météo Lion",
+        "freshness": "week",
+        "preferNews": false,
+        "city": "Lion",
+        "weatherFocus": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Demain à Lion, il y aura des pluies attendues surtout l'après-midi avec une température autour de 9°C et un risque de précipitations de 80%.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:35) :\n- [1] Météo Lion — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 1,
+     "premierMotMs": 2290,
+     "premierJetonEquipeMs": 2290,
+     "totalMs": 5657,
+     "vitesses": [
+      9.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-10",
+     "categorie": "mal-transcrit",
+     "texte": "Mets le volume de la musique à cinquante.",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 50
+       }
+      }
+     ],
+     "reply": "Le volume est maintenant à 50 %.",
+     "choixMs": 1,
+     "premierMotMs": 6782,
+     "premierJetonEquipeMs": 5402,
+     "totalMs": 7423,
+     "vitesses": [
+      10.1,
+      10.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-11",
+     "categorie": "mal-transcrit",
+     "texte": "J'arvis, ouvre discorde.",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Discord est ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 5637,
+     "premierJetonEquipeMs": 4056,
+     "totalMs": 5637,
+     "vitesses": [
+      10.5,
+      12.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-12",
+     "categorie": "mal-transcrit",
+     "texte": "Bloque you tube pendant une heure.",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 60,
+        "domains": [
+         "youtube.com"
+        ]
+       }
+      }
+     ],
+     "reply": "Je vais bloquer YouTube pour une heure de concentration.YouTube est bloqué pour une heure. Bonne concentration !",
+     "choixMs": 1,
+     "premierMotMs": 2085,
+     "premierJetonEquipeMs": 2085,
+     "totalMs": 9991,
+     "vitesses": [
+      9.1,
+      11.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "stt-13",
+     "categorie": "mal-transcrit",
+     "texte": "Qu'est-ce que j'ai à l'agenda c'est semaine ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "week"
+       }
+      }
+     ],
+     "reply": "Je consulte votre agenda pour la semaine.Vous avez deux événements à l'agenda cette semaine :\n- Un rendez-vous chez le dentiste à 10h.\n- Un appel avec Julie à 15h30.",
+     "choixMs": 0,
+     "premierMotMs": 1838,
+     "premierJetonEquipeMs": 1838,
+     "totalMs": 10695,
+     "vitesses": [
+      9.5,
+      9.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-01",
+     "categorie": "simple-plantait",
+     "texte": "ouvre la calculatrice",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       }
+      }
+     ],
+     "reply": "La Calculatrice vient d'être ouverte.",
+     "choixMs": 1,
+     "premierMotMs": 5904,
+     "premierJetonEquipeMs": 4272,
+     "totalMs": 6191,
+     "vitesses": [
+      10,
+      11.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-02",
+     "categorie": "simple-plantait",
+     "texte": "lance Spotify",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas lancer l'application Spotify directement, car je n'ai pas d'outil pour ouvrir les programmes. Tu dois cliquer sur l'icône de Spotify dans la barre des tâches ou sur ton bureau.\n\nUne fois que tu auras ouvert l'application, dis-moi si tu veux lancer une musique spécifique, régler le volume ou activer le mode aléatoire !",
+     "cerveauBrut": "musique",
+     "choixMs": 1632,
+     "premierMotMs": 3639,
+     "premierJetonEquipeMs": 3639,
+     "totalMs": 12536,
+     "vitesses": [
+      8.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "simple-03",
+     "categorie": "simple-plantait",
+     "texte": "trouve mon CV",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV*",
+        "maxDepth": 8,
+        "maxResults": 20
+       }
+      }
+     ],
+     "reply": "Je vais chercher votre fichier de CV sur votre disque.J'ai trouvé votre CV : `C:\\Users\\dylan\\Documents\\CV-Dylan.pdf`. Voulez-vous que je vous le lise ou que je le copie quelque part ?",
+     "choixMs": 1,
+     "premierMotMs": 2138,
+     "premierJetonEquipeMs": 2138,
+     "totalMs": 14128,
+     "vitesses": [
+      8.5,
+      9.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-04",
+     "categorie": "simple-plantait",
+     "texte": "ouvre le gestionnaire des tâches",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Gestionnaire des tâches"
+       }
+      }
+     ],
+     "reply": "Le Gestionnaire des tâches est ouvert.",
+     "choixMs": 0,
+     "premierMotMs": 6230,
+     "premierJetonEquipeMs": 4741,
+     "totalMs": 6607,
+     "vitesses": [
+      9.4,
+      11.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-05",
+     "categorie": "simple-plantait",
+     "texte": "ferme Discord",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Je ferme Discord pour toi.Discord est fermé.",
+     "choixMs": 0,
+     "premierMotMs": 1909,
+     "premierJetonEquipeMs": 1909,
+     "totalMs": 6595,
+     "vitesses": [
+      9.9,
+      11.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-06",
+     "categorie": "simple-plantait",
+     "texte": "cherche les photos de vacances",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "vacances*",
+        "maxDepth": 8,
+        "maxResults": 50
+       }
+      }
+     ],
+     "reply": "Je vais chercher vos photos de vacances dans votre dossier personnel et ses sous-dossiers.J'ai trouvé un fichier nommé \"vacances*.pdf\" dans votre dossier Documents. \n\nVoulez-vous que je l'ouvre pour voir son contenu ? Ou cherchez-vous des fichiers images (comme .jpg, .png) contenant le mot \"vacances\" ?",
+     "choixMs": 1,
+     "premierMotMs": 2049,
+     "premierJetonEquipeMs": 2049,
+     "totalMs": 16711,
+     "vitesses": [
+      8.9,
+      9.2
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-07",
+     "categorie": "simple-plantait",
+     "texte": "ouvre l'explorateur de fichiers",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Explorateur de fichiers"
+       }
+      }
+     ],
+     "reply": "L'explorateur de fichiers est ouvert.",
+     "choixMs": 0,
+     "premierMotMs": 6197,
+     "premierJetonEquipeMs": 4520,
+     "totalMs": 6643,
+     "vitesses": [
+      10.1,
+      10.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-08",
+     "categorie": "simple-plantait",
+     "texte": "lance Steam",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Steam"
+       }
+      }
+     ],
+     "reply": "Je lance Steam pour toi.Steam est maintenant ouvert.",
+     "choixMs": 0,
+     "premierMotMs": 1987,
+     "premierJetonEquipeMs": 1987,
+     "totalMs": 6245,
+     "vitesses": [
+      10.1,
+      12.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-09",
+     "categorie": "simple-plantait",
+     "texte": "c'est quoi le morceau qui passe",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_current_track",
+       "arguments": {}
+      }
+     ],
+     "reply": "Résultat : {\"title\":\"Take Five\",\"artist\":\"Dave Brubeck\",\"isPlaying\":true}",
+     "choixMs": 0,
+     "premierMotMs": 0,
+     "premierJetonEquipeMs": null,
+     "totalMs": 0,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "simple-10",
+     "categorie": "simple-plantait",
+     "texte": "ouvre Word",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas ouvrir Microsoft Word directement via les outils disponibles. Tu souhaites peut-être :\n\n- Ouvrir un document existant ? Dis-moi le nom du fichier.\n- Créer un nouveau document ? Je peux t'aider à créer un dossier pour y ranger tes fichiers.\n- Utiliser une autre application ?\n\nDis-moi ce que tu préfères faire !",
+     "cerveauBrut": "fichiers",
+     "choixMs": 1733,
+     "premierMotMs": 3785,
+     "premierJetonEquipeMs": 3785,
+     "totalMs": 12578,
+     "vitesses": [
+      8.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "outil-01",
+     "categorie": "bon-outil",
+     "texte": "écris-moi une fonction Python qui trie une liste de dictionnaires par date",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Voici une fonction Python simple et robuste pour trier une liste de dictionnaires par clé `date` (sous forme de chaîne ou d'objet datetime) :\n\n```python\nfrom datetime import datetime\n\ndef trier_par_date(liste_dico):\n    \"\"\"\n    Trie une liste de dictionnaires par la clé 'date'.\n    La clé doit contenir soit une chaîne ISO (YYYY-MM-DD), soit un objet datetime.\n    \"\"\"\n    def extracteur(date_str):\n        try:\n            # Tente de convertir en datetime pour gérer les formats complexes ou les chaînes\n            return datetime.fromisoformat(date_str.replace('Z', '+00:00'))\n        except (Val",
+     "cerveauBrut": "code",
+     "choixMs": 1669,
+     "premierMotMs": 3124,
+     "premierJetonEquipeMs": 3124,
+     "totalMs": 63129,
+     "vitesses": [
+      8.3
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-02",
+     "categorie": "bon-outil",
+     "texte": "explique-moi la différence entre la RAM et la VRAM",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "La **RAM** (mémoire vive système) et la **VRAM** (mémoire vidéo) sont toutes deux des mémoires à accès aléatoire volatiles, mais elles servent des rôles différents :\n\n*   La **RAM** est utilisée par le processeur du PC pour stocker les données des programmes en cours d'exécution, comme votre navigateur web ou vos documents. Elle gère les tâches générales de l'ordinateur.\n*   La **VRAM** est dédiée spécifiquement à la carte graphique. Elle stocke les textures, les modèles 3D et les calculs graphiques nécessaires pour afficher des images fluides, surtout dans les jeux vidéo ou le montage vidéo.\n",
+     "cerveauBrut": "conversation",
+     "choixMs": 1591,
+     "premierMotMs": 2999,
+     "premierJetonEquipeMs": 2999,
+     "totalMs": 28456,
+     "vitesses": [
+      8.5
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-03",
+     "categorie": "bon-outil",
+     "texte": "il est à combien l'action Nvidia ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "get_stock_quote",
+       "arguments": {
+        "queries": [
+         "Nvidia"
+        ]
+       }
+      }
+     ],
+     "reply": "L'action Nvidia (cote NVDA) est à **187,40 $** aujourd'hui, avec une hausse de **+1,2 %**.",
+     "cerveauBrut": "web",
+     "choixMs": 1573,
+     "premierMotMs": 10088,
+     "premierJetonEquipeMs": 8414,
+     "totalMs": 12815,
+     "vitesses": [
+      10,
+      10.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-04",
+     "categorie": "bon-outil",
+     "texte": "résume-moi la vidéo https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "youtube_transcript",
+       "arguments": {
+        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+       }
+      }
+     ],
+     "reply": "Résultat : {\"summary\":\"La vidéo est un clip musical (Rick Astley, Never Gonna Give You Up).\"}",
+     "choixMs": 2,
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-05",
+     "categorie": "bon-outil",
+     "texte": "qu'est-ce que tu sais sur moi ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "préférences et informations sur l’utilisateur",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Je t’appelle Dylan. J’ai en mémoire que tu construis un robot nommé Jarvis Rover. Je suis aussi programmé pour te répondre de manière concise.",
+     "choixMs": 0,
+     "premierMotMs": 3179,
+     "premierJetonEquipeMs": 3179,
+     "totalMs": 6146,
+     "vitesses": [
+      9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-06",
+     "categorie": "bon-outil",
+     "texte": "envoie un mail à Paul pour lui dire que je serai en retard ce soir",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je prépare le brouillon du mail pour Paul. Est-ce que tu veux que j'envoie le message maintenant ?",
+     "choixMs": 0,
+     "premierMotMs": 2160,
+     "premierJetonEquipeMs": 2160,
+     "totalMs": 4297,
+     "vitesses": [
+      9.9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "outil-07",
+     "categorie": "bon-outil",
+     "texte": "copie C:\\Users\\dylan\\Documents\\notes.txt sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Users\\dylan\\Documents\\notes.txt",
+        "destination": "C:\\Users\\dylan\\Desktop\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Je vais copier le fichier `notes.txt` depuis votre dossier Documents vers le Bureau.Le fichier `notes.txt` a été copié avec succès sur le Bureau.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 1845,
+     "premierMotMs": 4201,
+     "premierJetonEquipeMs": 4201,
+     "totalMs": 14788,
+     "vitesses": [
+      9,
+      11
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-08",
+     "categorie": "bon-outil",
+     "texte": "crée un dossier Projets Rover dans mes documents",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Projets Rover",
+        "location": "documents"
+       }
+      }
+     ],
+     "reply": "Je vais créer le dossier \"Projets Rover\" dans votre dossier Documents.Le dossier \"Projets Rover\" a été créé dans votre dossier Documents.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 1746,
+     "premierMotMs": 3720,
+     "premierJetonEquipeMs": 3720,
+     "totalMs": 11879,
+     "vitesses": [
+      9.3,
+      10.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-09",
+     "categorie": "bon-outil",
+     "texte": "débloque les sites, j'ai fini de bosser",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_set_blocking",
+       "arguments": {
+        "enabled": false
+       }
+      }
+     ],
+     "reply": "D'accord, le blocage des sites est désactivé. Tu peux naviguer librement maintenant.",
+     "choixMs": 1,
+     "premierMotMs": 6260,
+     "premierJetonEquipeMs": 4516,
+     "totalMs": 7819,
+     "vitesses": [
+      10.2,
+      10.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-10",
+     "categorie": "bon-outil",
+     "texte": "combien font 17 fois 23 ?",
+     "how": "calcul",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "17 × 23 = 391",
+     "totalMs": 4,
+     "premierMotMs": 4,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-11",
+     "categorie": "bon-outil",
+     "texte": "quelles sont les dernières nouvelles sur SpaceX ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "quelles sont les dernières nouvelles sur SpaceX ?",
+        "query": "quelles sont les dernières nouvelles sur SpaceX",
+        "newsQuery": "nouvelles SpaceX",
+        "freshness": "week",
+        "preferNews": true,
+        "city": "SpaceX"
+       }
+      }
+     ],
+     "reply": "Les résultats retournés concernent uniquement la météo pour un lancement potentiel de SpaceX (pluie prévue demain à 9°C). Aucune information sur les dernières missions ou actualités récentes n'a été trouvée dans cette recherche. Pourriez-vous préciser si vous cherchez des informations sur une mission spécifique, comme Starship ou Falcon 9 ?\n\nSources (recherche web du mercredi 23 décembre 2026, 02:40) :\n- [1] Météo SpaceX — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 1,
+     "premierMotMs": 4360,
+     "premierJetonEquipeMs": 4360,
+     "totalMs": 11432,
+     "vitesses": [
+      9.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Voici la formule pour sommer les valeurs de la colonne B uniquement lorsque la colonne A contient \"oui\" :\n\n```excel\n=SUMIF(A:A; \"oui\"; B:B)\n```\n\n**Explication :**\n- `A:A` : La plage à vérifier (colonne A).\n- `\"oui\"` : Le critère (la cellule doit contenir exactement \"oui\").\n- `B:B` : La plage à additionner (colonne B).\n\n*Note : Si vous travaillez sur une version très ancienne d'Excel ou si la formule ci-dessus ne fonctionne pas, utilisez cette variante :*\n`=SUMPRODUCT((A:A=\"oui\")*(B:B))`",
+     "cerveauBrut": "code",
+     "choixMs": 1630,
+     "premierMotMs": 3106,
+     "premierJetonEquipeMs": 3106,
+     "totalMs": 19435,
+     "vitesses": [
+      8.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "outil-13",
+     "categorie": "bon-outil",
+     "texte": "raconte-moi une blague",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Pourquoi le bonhomme de neige a-t-il eu froid ?  \nParce qu'il n'avait pas de cœur ! ❄️😂",
+     "cerveauBrut": "conversation",
+     "choixMs": 1575,
+     "premierMotMs": 3006,
+     "premierJetonEquipeMs": 3006,
+     "totalMs": 5980,
+     "vitesses": [
+      10.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-01",
+     "categorie": "plusieurs-etapes",
+     "texte": "cherche mon fichier budget et lis-le moi",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget*",
+        "maxDepth": 8,
+        "maxResults": 10
+       }
+      }
+     ],
+     "reply": "Je vais chercher votre fichier \"budget\" pour vous.J'ai trouvé votre fichier budget. C'est un fichier Excel (`budget-2026.xlsx`). Je ne peux pas lire le contenu d'un fichier Excel directement avec mes outils actuels - je ne peux lire que les fichiers texte, PDF lisibles, etc.\n\nPourriez-vous me dire ce que vous souhaitez savoir sur ce budget ? Si vous avez besoin de voir son contenu, vous devrez peut-être l'ouvrir dans un tableur comme Excel ou Google Sheets.",
+     "choixMs": 0,
+     "premierMotMs": 1996,
+     "premierJetonEquipeMs": 1996,
+     "totalMs": 20863,
+     "vitesses": [
+      9.1,
+      8.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "etapes-02",
+     "categorie": "plusieurs-etapes",
+     "texte": "ferme Chrome et ouvre Firefox",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Chrome"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Firefox"
+       }
+      }
+     ],
+     "reply": "C'est fait. Chrome est fermé et Firefox est ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 8916,
+     "premierJetonEquipeMs": 7120,
+     "totalMs": 9488,
+     "vitesses": [
+      9.3,
+      10.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-03",
+     "categorie": "plusieurs-etapes",
+     "texte": "regarde la météo de demain et dis-moi si je dois prendre un parapluie",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "regarde la météo de demain et dis-moi si je dois prendre un parapluie",
+        "query": "la météo de demain et dis-moi si je dois prendre un parapluie Domicile",
+        "newsQuery": "météo Domicile",
+        "freshness": "week",
+        "preferNews": false,
+        "city": "Domicile",
+        "homeCoordinates": {
+         "latitude": 0,
+         "longitude": 0,
+         "label": "Domicile"
+        },
+        "weatherFocus": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Oui, il faut prendre un parapluie pour demain à Domicile. La météo prévoit une pluie probable l'après-midi avec un risque de précipitations de 80 %.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:41) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 3027,
+     "premierJetonEquipeMs": 3027,
+     "totalMs": 6454,
+     "vitesses": [
+      10
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-04",
+     "categorie": "plusieurs-etapes",
+     "texte": "mets du jazz et monte le volume à 70",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      },
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       }
+      }
+     ],
+     "reply": "Je lance un morceau de jazz et je règle le volume à 70%.C'est parti ! \"Take Five\" de Dave Brubeck joue en ce moment, et le volume est bien à 70%.",
+     "choixMs": 0,
+     "premierMotMs": 2202,
+     "premierJetonEquipeMs": 2202,
+     "totalMs": 13740,
+     "vitesses": [
+      9.1,
+      10.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-05",
+     "categorie": "plusieurs-etapes",
+     "texte": "regarde mon agenda de demain et envoie un mail à Julie avec mes rendez-vous",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Je consulte ton agenda pour demain.Voici les rendez-vous de demain : Dentiste à 10h et Appel avec Julie à 15h30.\n\nJe prépare le mail pour Julie. Veux-tu que je l'envoie maintenant ?",
+     "choixMs": 0,
+     "premierMotMs": 1962,
+     "premierJetonEquipeMs": 1962,
+     "totalMs": 11739,
+     "vitesses": [
+      10.1,
+      9.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "etapes-06",
+     "categorie": "plusieurs-etapes",
+     "texte": "trouve le dossier Rover et crée dedans un dossier Photos",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Rover",
+        "maxDepth": 24,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Photos",
+        "location": "documents",
+        "subPath": "Rover"
+       }
+      }
+     ],
+     "reply": "Je vais d'abord chercher le dossier Rover pour voir où il se trouve.J'ai trouvé le dossier Rover dans `C:\\Users\\dylan\\Documents\\Rover`. Je vais maintenant créer un dossier Photos à l'intérieur.C'est fait ! J'ai créé le dossier `Photos` dans le dossier Rover. Le chemin complet est maintenant : `C:\\Users\\dylan\\Documents\\Rover\\Photos`.",
+     "choixMs": 0,
+     "premierMotMs": 2150,
+     "premierJetonEquipeMs": 2150,
+     "totalMs": 24551,
+     "vitesses": [
+      9,
+      8.8,
+      9.9
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-07",
+     "categorie": "plusieurs-etapes",
+     "texte": "bloque Twitter et lance une session de concentration de 25 minutes",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "twitter.com"
+       }
+      },
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 25,
+        "domains": [
+         "twitter.com"
+        ]
+       }
+      }
+     ],
+     "reply": "Je bloque Twitter et j'active une session de concentration de 25 minutes pour toi.C'est fait. Twitter est bloqué et ta session de concentration de 25 minutes a commencé. Je te surveille pour t'aider à rester concentré !",
+     "choixMs": 1,
+     "premierMotMs": 2307,
+     "premierJetonEquipeMs": 2307,
+     "totalMs": 17385,
+     "vitesses": [
+      8.8,
+      9.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "etapes-08",
+     "categorie": "plusieurs-etapes",
+     "texte": "quel programme prend le plus de mémoire ? ferme-le",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory",
+        "limit": 1
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Chrome"
+       }
+      }
+     ],
+     "reply": "Je vais identifier le processus qui consomme le plus de mémoire et le fermer.Le processus qui consomme le plus de mémoire est Chrome (environ 2,3 Go). Je vais le fermer proprement.Chrome a été fermé avec succès. Il consommaient environ 2,3 Go de mémoire avant la fermeture.",
+     "cerveauBrut": "pc",
+     "choixMs": 1560,
+     "premierMotMs": 3507,
+     "premierJetonEquipeMs": 3507,
+     "totalMs": 19516,
+     "vitesses": [
+      9.4,
+      9.3,
+      9.9
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-01",
+     "categorie": "22-decembre",
+     "texte": "Réfléchis bien compare-moi deux alimentations de B ouates",
+     "how": "question",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Tu veux dire combien de watts ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-02",
+     "categorie": "22-decembre",
+     "texte": "Réfléchis bien, compare-moi deux alimentations de 1000 watts",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Réfléchis bien, compare-moi deux alimentations de 1000 watts",
+        "query": "comparatif alimentations de 1000 watts 2026",
+        "newsQuery": "alimentations de 1000 watts",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif alimentations de 1000 watts 2026",
+         "meilleur alimentations de 1000 watts 2026 test avis",
+         "alimentations de 1000 watts prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations récentes sur des alimentations de 1000 watts dans les résultats de recherche. Les outils ont retourné des résultats hors sujet (météo, SpaceX).\n\nPour te comparer deux modèles précis, j'aurais besoin de connaître ton budget ou tes besoins spécifiques (PC gaming haut de gamme, station de travail, etc.). Veux-tu que je cherche des modèles particuliers comme la Corsair RM1000x ou la Seasonic PRIME TX-1000 ?\n\nSources (recherche web du mercredi 23 décembre 2026, 02:42) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 16,
+     "premierMotMs": 3421,
+     "premierJetonEquipeMs": 3421,
+     "totalMs": 15585,
+     "vitesses": [
+      8.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-03",
+     "categorie": "22-decembre",
+     "texte": "Compare-moi deux alimentations de 1000 W",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Compare-moi deux alimentations de 1000 W",
+        "query": "comparatif alimentations de 1000 W 2026",
+        "newsQuery": "alimentations de 1000 W",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif alimentations de 1000 W 2026",
+         "meilleur alimentations de 1000 W 2026 test avis",
+         "alimentations de 1000 W prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations récentes sur des alimentations de 1000 W dans les résultats de recherche. Les outils ont retourné des résultats hors sujet (météo, SpaceX).\n\nPour te proposer une comparaison précise entre deux modèles, j'aurais besoin de connaître :\n- Ton budget approximatif ?\n- Est-ce pour un PC gaming, workstation ou autre usage ?\n- As-tu des préférences sur la marque ou le type d'alimentation (ATX 3.0, etc.) ?\n\nUne fois ces éléments précisés, je pourrai faire une recherche ciblée pour comparer deux modèles adaptés à tes besoins.\n\nSources (recherche web du mercredi 23 décemb",
+     "choixMs": 0,
+     "premierMotMs": 3310,
+     "premierJetonEquipeMs": 3310,
+     "totalMs": 19223,
+     "vitesses": [
+      8.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-04",
+     "categorie": "22-decembre",
+     "texte": "Compare-moi deux alimentations de 1000 ouates",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Compare-moi deux alimentations de 1000 watts",
+        "query": "comparatif alimentations de 1000 watts 2026",
+        "newsQuery": "alimentations de 1000 watts",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif alimentations de 1000 watts 2026",
+         "meilleur alimentations de 1000 watts 2026 test avis",
+         "alimentations de 1000 watts prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations récentes sur des alimentations de 1000 watts dans les résultats de recherche. Les outils ont retourné des contenus non pertinents (météo, SpaceX).\n\nPour te donner une comparaison précise entre deux modèles (prix, rendement, connectique), j'aurais besoin de vérifier les fiches techniques actuelles. Veux-tu que je relance la recherche avec des termes plus spécifiques sur les marques comme Corsair, Seasonic ou be quiet ! ?\n\nSources (recherche web du mercredi 23 décembre 2026, 02:43) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 2247,
+     "premierJetonEquipeMs": 2247,
+     "totalMs": 14360,
+     "vitesses": [
+      8.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-05",
+     "categorie": "22-decembre",
+     "texte": "On Verra de Nekfeu",
+     "how": "question",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Tu veux que je mette de la musique ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-06",
+     "categorie": "22-decembre",
+     "texte": "mets On Verra de Nekfeu",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "On Verra de Nekfeu"
+       }
+      }
+     ],
+     "reply": "Lecture lancée : Take Five, Dave Brubeck.",
+     "choixMs": 0,
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-07",
+     "categorie": "22-decembre",
+     "texte": "Parle-moi de Napoléon",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Napoléon Bonaparte est l'un des personnages les plus marquants de l'histoire européenne du XIXe siècle. Né en 1769 sur l'île d'Elbe, il a monté au pouvoir grâce à la Révolution française et s'est imposé comme un chef militaire génial mais aussi un administrateur efficace.\n\nVoici quelques points clés :\n*   **Carrière militaire** : Il a fait ses preuves lors de campagnes victorieuses comme celle d'Italie (1796-1797) et surtout d'Égypte (1798-1799). Son apogée arrive avec les batailles de la Grande Armée, notamment Austerlitz (1805), où il défait trois puissances européennes réunies.\n*   **Empire",
+     "cerveauBrut": "conversation",
+     "choixMs": 1593,
+     "premierMotMs": 3031,
+     "premierJetonEquipeMs": 3031,
+     "totalMs": 42404,
+     "vitesses": [
+      8.4
+     ],
+     "chargementMs": 6,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-08",
+     "categorie": "22-decembre",
+     "texte": "Euh…",
+     "how": "question",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je n’ai pas compris, tu peux répéter ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-09",
+     "categorie": "22-decembre",
+     "texte": "bidule machin de la tralala pouet chose",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ne connais pas ce que vous appelez « bidule machin de la tralala pouet chose ». Pourriez-vous préciser de quel logiciel, fichier ou objet il s'agit ?",
+     "cerveauBrut": "conversation",
+     "choixMs": 1572,
+     "premierMotMs": 3008,
+     "premierJetonEquipeMs": 3008,
+     "totalMs": 7238,
+     "vitesses": [
+      9.5
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "dec-10",
+     "categorie": "22-decembre",
+     "texte": "Quel est le meilleur écran 27 pouces pour jouer ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quel est le meilleur écran 27 pouces pour jouer ?",
+        "query": "comparatif écran 27 pouces pour jouer 2026",
+        "newsQuery": "écran 27 pouces pour jouer",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif écran 27 pouces pour jouer 2026",
+         "meilleur écran 27 pouces pour jouer 2026 test avis",
+         "écran 27 pouces pour jouer prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations spécifiques sur les meilleurs écrans 27 pouces pour jouer dans les résultats actuels. Pour te donner une réponse précise, j'aurais besoin de connaître ton budget et le type de jeux que tu préfères (FPS, jeux narratifs, compétitifs, etc.).\n\nSources (recherche web du mercredi 23 décembre 2026, 02:44) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 0,
+     "premierMotMs": 3343,
+     "premierJetonEquipeMs": 3343,
+     "totalMs": 9687,
+     "vitesses": [
+      9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-11",
+     "categorie": "22-decembre",
+     "texte": "Je veux acheter un casque sans fil, lequel prendre ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Je veux acheter un casque sans fil, lequel prendre ?",
+        "query": "comparatif Je veux acheter un casque sans fil, lequel prendre 2026",
+        "newsQuery": "Je veux acheter un casque sans fil, lequel prendre",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif Je veux acheter un casque sans fil, lequel prendre 2026",
+         "meilleur Je veux acheter un casque sans fil, lequel prendre 2026 test avis",
+         "Je veux acheter un casque sans fil, lequel prendre prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations pertinentes sur les casques sans fil dans les résultats de recherche. Pour vous aider à choisir, pourriez-vous me préciser votre budget et l'usage principal (musique, jeux vidéo, appels) ? Cela me permettrait de cibler des modèles adaptés à vos besoins.\n\nSources (recherche web du mercredi 23 décembre 2026, 02:44) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 1,
+     "premierMotMs": 2974,
+     "premierJetonEquipeMs": 2974,
+     "totalMs": 9527,
+     "vitesses": [
+      8.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-12",
+     "categorie": "22-decembre",
+     "texte": "Résume-moi la réunion de Lundi de Pâques",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [],
+     "reply": "Je ne trouve pas d'événement nommé « Réunion de Lundi de Pâques » dans mon agenda. De plus, le lundi de Pâques tombe généralement en avril ou mai (le prochain étant le 29 mars 2027), donc ce n'est pas une date récente.\n\nSi vous parlez d'une réunion passée ou d'un événement avec un nom différent, merci de me donner plus de détails (date approximative ou sujet) pour que je puisse chercher.",
+     "choixMs": 0,
+     "premierMotMs": 2375,
+     "premierJetonEquipeMs": 2375,
+     "totalMs": 13352,
+     "vitesses": [
+      8.6
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-13",
+     "categorie": "22-decembre",
+     "texte": "Rappelle-moi d'appeler le garage de Marc demain",
+     "how": "cerveau",
+     "team": "google",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Appeler le garage de Marc",
+        "start": "2026-12-24T09:00",
+        "end": "2026-12-24T09:30"
+       }
+      }
+     ],
+     "reply": "Je vais créer un événement dans ton agenda pour te rappeler d'appeler le garage de Marc demain.C'est fait ! J'ai créé un événement dans ton agenda pour demain à 9h00, avec le titre \"Appeler le garage de Marc\". Tu recevras une notification à cette heure-là.",
+     "cerveauBrut": "google",
+     "choixMs": 1592,
+     "premierMotMs": 3467,
+     "premierJetonEquipeMs": 3467,
+     "totalMs": 20992,
+     "vitesses": [
+      8.7,
+      9.4
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "dec-14",
+     "categorie": "22-decembre",
+     "texte": "Compare Python et JavaScript pour débuter",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:9b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Compare Python et JavaScript pour débuter",
+        "query": "comparatif Python et JavaScript pour débuter 2026",
+        "newsQuery": "Python et JavaScript pour débuter",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif Python et JavaScript pour débuter 2026",
+         "Python et JavaScript pour débuter différences avantages inconvénients",
+         "Python et JavaScript pour débuter avis"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations spécifiques et récentes sur la comparaison entre Python et JavaScript pour débuter dans les résultats fournis. Cependant, je peux te donner une réponse basée sur mes connaissances générales :\n\n**Python vs JavaScript pour débuter :**\n\n**Python :**\n- **Points forts :** Syntaxe simple et lisible, excellent pour l'apprentissage des concepts de programmation, très utilisé en data science, IA et automatisation.\n- **Idéal si :** Tu veux travailler avec des données, l'IA, ou la science.\n- **Inconvénients :** Moins adapté au développement web frontend.\n\n**JavaScript :*",
+     "choixMs": 2,
+     "premierMotMs": 3356,
+     "premierJetonEquipeMs": 3356,
+     "totalMs": 38495,
+     "vitesses": [
+      8.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

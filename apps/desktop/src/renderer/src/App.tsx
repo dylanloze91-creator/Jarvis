@@ -144,6 +144,16 @@ export default function App() {
     }
   }, []);
 
+  // Réglages changés depuis le téléphone : la fenêtre les reprend sans redémarrer.
+  useEffect(
+    () =>
+      window.jarvis.settings.onChanged((payload) => {
+        setSettings(payload.settings);
+        setStatus(payload.status);
+      }),
+    [],
+  );
+
   useEffect(() => {
     let cancelled = false;
     void Promise.all([

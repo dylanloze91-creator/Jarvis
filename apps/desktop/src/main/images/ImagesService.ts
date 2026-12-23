@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
+  modelServerRole,
   BRAIN_KEEP_ALIVE,
   type OllamaLoadOptions,
   DEFAULT_IMAGES_ROOT_WINDOWS,
@@ -220,6 +221,12 @@ export interface ImagesServiceDeps {
   getSettings: () => Settings;
   fetchImpl?: typeof fetch;
   ollamaUrl?: string;
+  /**
+   * Une carte graphique par modèle : les deux serveurs de modèles de Jarvis quand ils sont prêts.
+   * Ils sont vidés eux aussi avant une image, et le modèle de langage est rechargé sur le sien.
+   * Absent ou `null` : le serveur habituel seul, comme avant.
+   */
+  splitServers?: () => { parole: string; tete: string } | null;
   now?: () => Date;
   log?: (line: string) => void;
   processDeps?: ForgeProcessDeps;
@@ -468,8 +475,8 @@ export class ImagesService {
     const init = request.initImage ? await this.readInitImage(request.initImage.path) : null;
     // Format : celui demandé, sinon celui de la photo de départ, sinon celui du type (personne → portrait, scène → paysage) s'il convient au projet.
     const format = request.format ?? (init ? closestFormatForAspect(init.width, init.height) : defaultFormatFor(rules, subjectType, preset));
-    const ollamaUrl = this.deps.ollamaUrl ?? (settings.baseUrl?.trim() || 'http://127.0.0.1:11434');
-    const ollama = new OllamaControl(ollamaUrl, this.deps.fetchImpl, this.deps.ollamaOptions);
+    const { url: ollamaUrl, others: otherOllama } = this.ollamaServers(settings);
+    const ollama = new OllamaControl(ollamaUrl, this.deps.fetchImpl, this.deps.ollamaOptions, otherOllama);
 
     // Reformulation en consigne SDXL par le modèle de langage, tant qu'il est encore chargé.
     let refined: RefineOutcome | null = null;
@@ -687,6 +694,18 @@ export class ImagesService {
   }
 
   /** Libère Forge (arrêt s'il a été lancé ici, sinon déchargement du modèle) puis recharge le modèle de langage. */
+  /**
+   * Le serveur du modèle de langage, et les autres serveurs à vider avant une image. Un seul
+   * serveur (cas habituel) : lui, et rien d'autre.
+   */
+  private ollamaServers(settings: Settings): { url: string; others: string[] } {
+    const main = this.deps.ollamaUrl ?? (settings.baseUrl?.trim() || 'http://127.0.0.1:11434');
+    const split = this.deps.splitServers?.() ?? null;
+    if (!split) return { url: main, others: [] };
+    const home = split[modelServerRole(null, settings.orchestra)];
+    return { url: home, others: [split.parole, split.tete, main].filter((url) => url !== home) };
+  }
+
   private async release(
     forge: ForgeProcess,
     client: ForgeClient,
@@ -826,8 +845,8 @@ export class ImagesService {
     warnings.push(...ruleWarnings);
     const preset = presets[request.project];
     const improve = request.improve ?? rules.direct.ameliorer;
-    const ollamaUrl = this.deps.ollamaUrl ?? (settings.baseUrl?.trim() || 'http://127.0.0.1:11434');
-    const ollama = new OllamaControl(ollamaUrl, this.deps.fetchImpl, this.deps.ollamaOptions);
+    const { url: ollamaUrl, others: otherOllama } = this.ollamaServers(settings);
+    const ollama = new OllamaControl(ollamaUrl, this.deps.fetchImpl, this.deps.ollamaOptions, otherOllama);
 
     // Modèle : celui du panneau (fichier), sinon pour « améliorer » le choix d'Imager selon le rendu, sinon le modèle courant de Forge.
     const byFile = Object.entries(rules.checkpoints).find(([, profile]) => profile.fichier.toLowerCase() === request.checkpoint?.toLowerCase());

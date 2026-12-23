@@ -13,6 +13,8 @@ export interface PendingAttachment extends ChatAttachmentInput {
 
 interface ComposerProps {
   busy: boolean;
+  /** Nouvelle d'attente du tour en cours (« Je charge Qwen 4… ») ; absente : « Jarvis réfléchit… ». */
+  waiting?: string | null;
   onSend: (text: string, attachments: ChatAttachmentInput[]) => void;
   onCancel: () => void;
 }
@@ -22,7 +24,7 @@ const MAX_ATTACHMENTS = 3;
 const MAX_BYTES = 20 * 1024 * 1024;
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp'];
 
-export function Composer({ busy, onSend, onCancel }: ComposerProps) {
+export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   const [value, setValue] = useState('');
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -167,7 +169,7 @@ export function Composer({ busy, onSend, onCancel }: ComposerProps) {
         />
         <div className="composer-meta">
           <span>{notice ?? 'Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne · glisse une photo ici'}</span>
-          {busy ? <span className="composer-thinking">Jarvis réfléchit…</span> : null}
+          {busy ? <span className="composer-thinking">{waiting ?? 'Jarvis réfléchit…'}</span> : null}
         </div>
         <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={onPick} />
         <Button

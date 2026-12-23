@@ -1,4 +1,5 @@
 import type { HomeLocation } from '../settings.js';
+import { comparisonSearchPlan } from './compareIntent.js';
 import { detectCurrentInfoIntent, extractCity, type CurrentInfoPlan } from './currentInfo.js';
 
 export const LOCATION_ASK_REPLY = 'Pour quel endroit ?';
@@ -57,6 +58,10 @@ export function planCurrentInfoTurn(
   now: Date,
   home?: HomeLocation | null,
 ): CurrentInfoTurnPlan {
+  // 22 décembre 2026 : « compare », « quel est le meilleur », « avant d'acheter » : la recherche
+  // est faite avant le modèle (comparatifs, tests, prix), il ne répond plus de mémoire.
+  const comparison = comparisonSearchPlan(prompt, now);
+  if (comparison) return { action: 'search', plan: comparison };
   let plan = detectCurrentInfoIntent(prompt, now);
   if (!plan && isLocalPlaceQuestion(prompt)) {
     plan = buildLocalPlan(prompt);

@@ -4,6 +4,7 @@ import { FIX_ATTEMPTS_MAX, FIX_ATTEMPTS_MIN } from './developer/taskPlan.js';
 import { SPECIALIST_ROLES } from './developer/engine/roles.js';
 import { MODEL_PLACES, ORCHESTRA_TEAMS } from './agent/orchestraTeams.js';
 import { BRAIN_CHOICES } from './agent/brainChoice.js';
+import { GPU_LAYOUTS } from './agent/gpuSplit.js';
 import { PERSONA_STYLES } from './agent/persona.js';
 import { DEFAULT_SITEBLOCK_BASE_URL } from './siteblock/url.js';
 import { defaultCategoryPolicies } from './tools/permissions.js';
@@ -407,6 +408,12 @@ export const settingsSchema = z.object({
        * sont ajoutées aux consignes de l'équipe. Absent : allumé (même décision) ; `false` : coupé.
        */
       exemples: z.boolean().optional(),
+      /**
+       * 22 décembre 2026 — une carte graphique par modèle (`agent/gpuSplit.ts`). Absent ou
+       * `partagees` : un seul serveur de modèles, comme avant. `separees` : Jarvis lance deux
+       * serveurs à lui, le cerveau qui parle sur une carte, Qwen 4 seul sur l'autre. Pas de défaut Zod.
+       */
+      cartes: z.enum(GPU_LAYOUTS).optional(),
     })
     .optional(),
   /**

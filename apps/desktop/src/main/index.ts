@@ -16,11 +16,14 @@ import {
   shell,
 } from 'electron';
 import {
+  modelServerRole,
+  applyPhoneSettingChange,
   applySecretEdit,
   checkOllamaStatus,
   isKnowCategoryId,
   manifestIsValid,
   maskSecrets,
+  phoneSettingsView,
   coderLearningPrompt,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
@@ -82,6 +85,9 @@ import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
 import { ChatSession } from './session.js';
 import { createInstalledModels } from './ollamaInstalled.js';
+import { createLoadedModels } from './ollamaLoaded.js';
+import { OllamaSplit } from './ollamaSplit.js';
+import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
@@ -228,8 +234,21 @@ const spotify = new SpotifyBridge(() => settings);
 const siteBlock = new SiteBlockBridge(() => settings);
 const rover = new RoverClient(() => settings);
 // Module images : Forge (Stable Diffusion) lancé au besoin, modèle de langage déchargé puis rechargé.
+/**
+ * 22 décembre 2026 — une carte graphique par modèle (réglage `orchestra.cartes`, absent = comme
+ * avant) : deux serveurs de modèles lancés par Jarvis, un par carte. Le serveur Ollama de
+ * l'utilisateur n'est jamais touché. Tant qu'ils ne sont pas prêts, tout passe par le serveur habituel.
+ */
+const ollamaSplit = new OllamaSplit({
+  getSettings: () => settings,
+  mainUrl: () => (settings.provider === 'ollama' ? settings.baseUrl : ''),
+  stateFile: () => join(app.getPath('userData'), 'ollama-cartes.json'),
+  log: (line) => console.info(line),
+});
+
 const images = new ImagesService({
   getSettings: () => settings,
+  splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
   // Rechargement après une image et reformulation : mêmes options que le chat.
   ollamaOptions: (model: string) => ollamaLoadOptions(settings, model),
@@ -346,6 +365,44 @@ function settingsForWindow(): Settings {
   return maskSecrets(settings, vault.secretsNow());
 }
 
+/**
+ * Enregistre un changement de réglages : le chemin du bouton « Enregistrer » de la fenêtre (coffre des
+ * clés, fichier écrit sans les clés, masquage au clic ailleurs, raccourci, lancement au démarrage,
+ * enceintes). L'onglet « Réglages » du téléphone passe par ici lui aussi.
+ */
+async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
+  const edited = applySecretEdit(settings, patch, await vault.load(), vault.encryptionAvailable());
+  const next = edited.settings;
+  if (vault.encryptionAvailable()) await vault.save(edited.secrets);
+  const hotkeyChanged = next.hotkey !== settings.hotkey;
+  settings = next;
+  await writeSettings(edited.disk);
+
+  overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
+  if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
+    registerHotkey('Control+Space');
+    settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
+    await writeSettings(settings);
+  }
+  if (app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
+  }
+
+  if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
+  // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
+  const cartes = ollamaSplit.sync().catch(() => undefined);
+  if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
+}
+
+let settingsSaves: Promise<unknown> = Promise.resolve();
+
+/** Un enregistrement à la fois (fenêtre et téléphone) : chacun part des réglages laissés par le précédent. */
+function queueSettingsSave<T>(job: () => Promise<T>): Promise<T> {
+  const run = settingsSaves.then(job);
+  settingsSaves = run.catch(() => undefined);
+  return run;
+}
+
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
@@ -354,6 +411,10 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
 
 // La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
 const installedModels = createInstalledModels();
+// 22 décembre 2026 — Qwen 4 met plusieurs minutes à se charger à froid, et le `fetch` de Node coupe
+// une réponse sans en-têtes au bout de 300 s : la tête (et elle seule) passe par une requête sans ce
+// délai. `loadedModels` sert aux nouvelles d'attente (« Je charge Qwen 4… » ou « Qwen 4 réfléchit… »).
+const loadedModels = createLoadedModels();
 
 const session = new ChatSession({
   registry,
@@ -377,6 +438,9 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  heavyFetch: patientFetch,
+  isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+  ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
@@ -403,6 +467,9 @@ const phoneSession = new ChatSession({
   },
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
+  heavyFetch: patientFetch,
+  isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+  ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
 });
@@ -431,6 +498,26 @@ const phone = new PhoneService({
     phoneVoiceMode(settings.voice.ttsProvider, await piper.isReady(settings.voice.ttsVoice || undefined)),
   synthesizeSpeech: async (text: string) =>
     piper.synthesizeWav({ text, voiceId: settings.voice.ttsVoice || undefined }),
+  // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
+  settings: {
+    view: () => phoneSettingsView(settingsForWindow()),
+    change: (path, value) =>
+      queueSettingsSave(async () => {
+        // Calculé sur les réglages tels que la fenêtre les voit (clés remplacées par le marqueur) : le
+        // changement est celui qu'elle enverrait, et il suit le même chemin d'enregistrement.
+        const result = applyPhoneSettingChange(settingsForWindow(), path, value);
+        if (!result.ok) return result;
+        if (result.changed) {
+          await saveSettingsPatch(result.patch);
+          // La fenêtre du PC reprend les réglages tout de suite (voix, panneau Réglages ouvert).
+          const contents = overlay?.browserWindow.webContents;
+          if (contents && !contents.isDestroyed()) {
+            contents.send(IpcChannel.settingsChanged, { settings: settingsForWindow(), status: session.status() });
+          }
+        }
+        return { ok: true };
+      }),
+  },
   log: (line) => console.info(line),
   broadcast: (status) => {
     const contents = overlay?.browserWindow.webContents;
@@ -455,6 +542,7 @@ const nativeWhisper = createNativeWhisper({
  */
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
+  extraBaseUrls: () => Object.values(ollamaSplit.servers() ?? {}),
   busy: () =>
     chatActivity.busy ||
     (chatMissionHub?.missionBusy() ?? false) ||
@@ -468,9 +556,10 @@ async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
   const base =
-    settings.provider === 'ollama' && settings.baseUrl.trim()
+    ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ??
+    (settings.provider === 'ollama' && settings.baseUrl.trim()
       ? settings.baseUrl.trim()
-      : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434');
+      : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) {
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
     await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model));
@@ -529,6 +618,9 @@ const speakers = new SpeakerService({
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
+      heavyFetch: patientFetch,
+      isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+      ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
     });
@@ -696,6 +788,8 @@ async function bootstrap(): Promise<void> {
   settings = migrated.memory;
   setSettingsDiskStripsSecrets(vault.encryptionAvailable());
   if (migrated.changed) await writeSettings(migrated.disk);
+  // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
+  void ollamaSplit.sync().catch(() => undefined);
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
     void spotify.status();
@@ -982,6 +1076,7 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.orchestraValidateTeam, (_event, input: TeamValidationInput) =>
     appendTeamValidation(settings, teamValidationPayload(input)),
   );
+  ipcMain.handle(IpcChannel.orchestraGpuSplitStatus, () => ollamaSplit.status());
   ipcMain.handle(IpcChannel.orchestraRouterScore, () => {
     const userData = app.getPath('userData');
     const appPath = app.getAppPath();
@@ -1004,25 +1099,7 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.settingsGet, () => ({ settings: settingsForWindow(), status: session.status() }));
   ipcMain.handle(IpcChannel.settingsSet, async (_event, patch: Partial<Settings>) => {
-    const edited = applySecretEdit(settings, patch, await vault.load(), vault.encryptionAvailable());
-    const next = edited.settings;
-    if (vault.encryptionAvailable()) await vault.save(edited.secrets);
-    const hotkeyChanged = next.hotkey !== settings.hotkey;
-    settings = next;
-    await writeSettings(edited.disk);
-
-    overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
-    if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
-      registerHotkey('Control+Space');
-      settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
-      await writeSettings(settings);
-    }
-    if (app.isPackaged) {
-      app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
-    }
-
-    if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
-    if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void warmSpeakerSide();
+    await queueSettingsSave(() => saveSettingsPatch(patch));
     return { settings: settingsForWindow(), status: session.status() };
   });
 
@@ -1505,7 +1582,11 @@ app.on('will-quit', (event) => {
   // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
   // et la demande de déchargement.
   modelIdle.stop();
-  void releaseBeforeQuit(() => modelIdle.releaseNow()).finally(() => app.quit());
+  // Les deux serveurs de modèles lancés par Jarvis (réglage « une carte par modèle ») s'arrêtent avec lui.
+  void Promise.all([
+    releaseBeforeQuit(() => modelIdle.releaseNow()),
+    releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
+  ]).finally(() => app.quit());
   void phone.stop();
   void speakers.stop();
   void piper.stop();

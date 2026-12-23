@@ -6,11 +6,14 @@ import {
   phoneChatRequestSchema,
   phoneConfirmRequestSchema,
   phonePairRequestSchema,
+  phoneSettingChangeSchema,
   phoneSpeakRequestSchema,
   phoneTeamValidationSchema,
   speechTextForSpeaker,
   type AtelierEtat,
   type Conversation,
+  type PhoneSettingValue,
+  type PhoneSettingsView,
 } from '@jarvis/core';
 import type { ChatEvent, SendChatInput, TeamValidationInput } from '../../shared/ipc.js';
 import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST } from './page.js';
@@ -37,6 +40,17 @@ export interface PhoneChat {
   cancel(): void;
 }
 
+/**
+ * Onglet « Réglages » du téléphone (22 décembre 2026). La liste blanche et les contrôles vivent
+ * dans le cœur (`phoneSettings.ts`) : le serveur ne fait que passer la vue et le changement.
+ */
+export interface PhoneSettingsBridge {
+  /** Les réglages offerts au téléphone : jamais une clé, une adresse ni un dossier. */
+  view: () => PhoneSettingsView;
+  /** Applique un changement par le chemin d'enregistrement du PC. Refusé : la phrase à montrer, rien n'est écrit. */
+  change: (path: string, value: PhoneSettingValue) => Promise<{ ok: true } | { ok: false; error: string }>;
+}
+
 export interface PhoneServerDeps {
   store: Pick<PhoneStore, 'verify' | 'addDevice'>;
   chat: PhoneChat;
@@ -55,9 +69,42 @@ export interface PhoneServerDeps {
    * pièce sur le téléphone, le texte seulement.
    */
   fichierAtelier?: (dossier: string, fichier: string) => Promise<Uint8Array>;
+  /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
+  settings?: PhoneSettingsBridge;
+  /** Silence au bout duquel le flux d'une réponse envoie une ligne « ping » (essais). Absent : 10 s. */
+  keepAliveMs?: number;
   log?: (line: string) => void;
   now?: () => number;
 }
+
+/**
+ * 22 décembre 2026 — le tour en cours (ou le dernier) d'un téléphone, gardé en mémoire seulement.
+ * Le 22 décembre, « Je passe la main à Qwen 4 » n'a été suivi de rien pendant plus de 8 minutes :
+ * rien ne partait vers le téléphone pendant l'attente (sa connexion pouvait se couper sans bruit),
+ * et une erreur dite pendant ce temps n'était écrite nulle part. Désormais le flux envoie une
+ * ligne au moins toutes les 10 secondes, et `GET /api/turn` dit où en est la demande : la page
+ * qui a perdu sa connexion, ou qui a été rechargée, retrouve la suite.
+ */
+export interface PhoneTurn {
+  id: string;
+  conversationId: string | null;
+  /** La demande du téléphone (rendue à lui seul). */
+  text: string;
+  /** Le texte de la réponse reçu jusqu'ici. */
+  reply: string;
+  /** Dernière nouvelle d'attente (« Je charge Qwen 4… »). */
+  news: string | null;
+  error: string | null;
+  active: boolean;
+  startedAt: number;
+  endedAt: number | null;
+}
+
+/** Silence maximal du flux d'une réponse : au-delà, une ligne « ping » part vers le téléphone. */
+export const PHONE_KEEPALIVE_MS = 10_000;
+/** Un tour fini reste lisible par `/api/turn` pendant ce temps (erreur à montrer après un rechargement). */
+export const PHONE_TURN_KEPT_MS = 30 * 60_000;
+const MAX_TURN_REPLY = 20_000;
 
 /** Lien d'un fichier de l'atelier vers le téléphone : à usage unique, 2 minutes, un seul appareil. */
 export const PHONE_ATELIER_TTL_MS = 2 * 60_000;
@@ -267,6 +314,14 @@ export class PhoneServer {
         .map((message) => ({ role: message.role, content: message.content }));
       return sendJson(res, 200, { id: conversation.id, title: conversation.title, messages });
     }
+    if (path === '/api/turn' && method === 'GET') {
+      const turn = this.turns.get(device.id);
+      if (turn && !turn.active && turn.endedAt !== null && this.now() - turn.endedAt > PHONE_TURN_KEPT_MS) {
+        this.turns.delete(device.id);
+        return sendJson(res, 200, { turn: null });
+      }
+      return sendJson(res, 200, { turn: turn ? { ...turn, elapsedMs: (turn.endedAt ?? this.now()) - turn.startedAt } : null });
+    }
     if (path === '/api/chat' && method === 'POST') {
       const parsed = phoneChatRequestSchema.safeParse(await readJson(req));
       if (!parsed.success) throw new HttpError(400, 'Message vide ou trop long.');
@@ -304,6 +359,18 @@ export class PhoneServer {
       res.writeHead(200, { 'Content-Type': type, 'Content-Length': octets.byteLength, 'Cache-Control': 'no-store' });
       res.end(Buffer.from(octets));
       return;
+    }
+    if (path === '/api/settings' && this.deps.settings) {
+      const bridge = this.deps.settings;
+      if (method === 'GET') return sendJson(res, 200, bridge.view());
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const parsed = phoneSettingChangeSchema.safeParse(await readJson(req));
+      if (!parsed.success) throw new HttpError(400, 'Réglage illisible.');
+      // Un changement à la fois : deux réglages du même bloc envoyés ensemble ne s'écrasent pas.
+      const result = await this.queueSettingChange(() => bridge.change(parsed.data.path, parsed.data.value));
+      if (!result.ok) throw new HttpError(400, result.error);
+      this.deps.log?.(`[téléphone] réglage changé par « ${device.name} » : ${parsed.data.path}`);
+      return sendJson(res, 200, { ok: true, view: bridge.view() });
     }
     if (path === '/api/speak' && method === 'POST') {
       if ((await this.deps.phoneVoice()) !== 'piper') throw new HttpError(503, 'La voix Piper n’est pas disponible sur ce PC.');
@@ -350,6 +417,18 @@ export class PhoneServer {
       return;
     }
     throw new HttpError(404, 'Introuvable.');
+  }
+
+  /** Tour en cours ou dernier tour de chaque téléphone (mémoire seulement, rien sur le disque). */
+  private readonly turns = new Map<string, PhoneTurn>();
+
+  private settingsQueue: Promise<unknown> = Promise.resolve();
+
+  /** Les changements de réglages passent l'un après l'autre, même si l'un d'eux échoue. */
+  private queueSettingChange<T>(job: () => Promise<T>): Promise<T> {
+    const run = this.settingsQueue.then(job);
+    this.settingsQueue = run.catch(() => undefined);
+    return run;
   }
 
   private readonly liensAtelier = new Map<string, { dossier: string; fichier: string; appareil: string; expire: number }>();
@@ -409,22 +488,68 @@ export class PhoneServer {
     device: PhoneDevice,
     res: ServerResponse,
   ): Promise<void> {
+    const turnId = randomBytes(8).toString('hex');
     res.writeHead(200, {
       'Content-Type': 'application/x-ndjson; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Accel-Buffering': 'no',
+      // Numéro du tour : la page sait quelle erreur elle a déjà montrée (voir `/api/turn`).
+      'X-Jarvis-Turn': turnId,
     });
     res.flushHeaders();
     let closed = false;
     const listeners = new Set<() => void>();
+    const turn: PhoneTurn = {
+      id: turnId,
+      conversationId: input.conversationId ?? null,
+      text: input.text,
+      reply: '',
+      news: null,
+      error: null,
+      active: true,
+      startedAt: this.now(),
+      endedAt: null,
+    };
+    this.turns.set(device.id, turn);
+    // La connexion ne reste jamais muette : sans rien à dire depuis 10 s, une ligne « ping » part.
+    const keepAliveMs = this.deps.keepAliveMs ?? PHONE_KEEPALIVE_MS;
+    let lastWriteAt = Date.now();
+    const write = (line: string): void => {
+      lastWriteAt = Date.now();
+      res.write(line);
+    };
+    const beat = setInterval(
+      () => {
+        if (closed || res.writableEnded) return;
+        if (Date.now() - lastWriteAt >= keepAliveMs) write('{"type":"ping"}\n');
+      },
+      Math.max(10, Math.floor(keepAliveMs / 4)),
+    );
     res.on('close', () => {
       closed = true;
+      clearInterval(beat);
+      if (turn.active) {
+        // Le tour continue sans le téléphone : la réponse sera dans la discussion, et `/api/turn` le dit.
+        this.deps.log?.(
+          `[téléphone] connexion de « ${device.name} » fermée avant la fin de la réponse (après ${Math.round((this.now() - turn.startedAt) / 1000)} s) : le tour continue`,
+        );
+      }
       for (const listener of listeners) listener();
       listeners.clear();
     });
     const sender: PhoneSender = {
       isDestroyed: () => closed || res.writableEnded,
       send: (_channel, event) => {
+        // Le journal du tour se remplit même si le téléphone n'écoute plus.
+        if (event.type === 'started') turn.conversationId = event.conversationId;
+        else if (event.type === 'delta') turn.reply = (turn.reply + event.text).slice(0, MAX_TURN_REPLY);
+        else if (event.type === 'waiting') turn.news = event.message;
+        else if (event.type === 'error') turn.error = event.message;
+        else if (event.type === 'done') {
+          turn.active = false;
+          turn.endedAt = this.now();
+          if (event.conversationId) turn.conversationId = event.conversationId;
+        }
         if (closed || res.writableEnded) return;
         // Une pièce de l'atelier part comme une carte avec des liens à usage unique, jamais l'état
         // brut (dossier, noms de fichiers). Sans lecteur de fichiers, elle n'est pas envoyée.
@@ -436,7 +561,7 @@ export class PhoneServer {
             : event.type === 'done'
               ? { ...event, messages: event.messages.map(({ atelier: _atelier, ...message }) => message) }
               : event;
-        if (sortie) res.write(`${JSON.stringify(sortie)}\n`);
+        if (sortie) write(`${JSON.stringify(sortie)}\n`);
       },
       once: (_event, listener) => {
         listeners.add(listener);
@@ -457,6 +582,11 @@ export class PhoneServer {
       sender.send('', { type: 'error', message: error instanceof Error ? error.message : String(error) });
       sender.send('', { type: 'done', conversationId: input.conversationId ?? '', messages: [] });
     } finally {
+      clearInterval(beat);
+      if (turn.active) {
+        turn.active = false;
+        turn.endedAt = this.now();
+      }
       if (!res.writableEnded) res.end();
     }
   }

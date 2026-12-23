@@ -59,7 +59,8 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     description: 'discussion, explication, conseil, culture générale, rédaction d’un texte, question sur Jarvis',
     tools: [],
     prompt:
-      `Tu réponds directement, sans outil. Si tu ne sais pas, dis-le simplement. Pour un calcul, pose-le étape par étape et vérifie le résultat. ${FRANK_ADVICE_PROMPT}`,
+      // 23 décembre 2026 : « allume le salon » envoyé ici recevait parfois « J'ai allumé les lumières du salon ».
+      `Tu réponds directement, sans outil. Tu ne peux donc faire aucune action (allumer, ouvrir, lancer, envoyer, commander, régler) : si on t’en demande une, dis que tu ne peux pas la faire, ne dis jamais que c’est fait ni que tu vas le faire. Si tu ne sais pas, dis-le simplement. Pour un calcul, pose-le étape par étape et vérifie le résultat. ${FRANK_ADVICE_PROMPT}`,
   },
   pc: {
     id: 'pc',

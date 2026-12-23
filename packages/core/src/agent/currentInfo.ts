@@ -17,7 +17,9 @@ export type CurrentInfoKind =
   | 'version'
   | 'office'
   | 'figure'
-  | 'generic';
+  | 'generic'
+  /** 22 décembre 2026 : comparaison ou achat (`compareIntent.ts`), cherché pour de vrai avant le modèle. */
+  | 'compare';
 
 export interface CurrentInfoPlan {
   kind: CurrentInfoKind;
