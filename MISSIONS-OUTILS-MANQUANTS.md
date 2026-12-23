@@ -1,0 +1,34 @@
+# Mission : les outils qui manquent à chaque famille (décidée par Dylan le 23 décembre)
+
+À faire **après** MISSIONS-BASES-QUOTIDIEN.md (mêmes règles : branche `bases-quotidien` ou une branche qui en part, pull request, Dylan valide, rapport en français simple, banc d'essai complété dans le style de Dylan).
+Base : AUDIT-OUTILS-23-DEC.md (lecture du code, rien testé). Dylan confirme que l'atelier 3D, Google et Spotify marchent bien : on n'y touche que pour les ajouts listés ici.
+
+## 1. Le filet de sécurité, commun à toutes les familles (priorité)
+- **changer_de_famille** : quand le cerveau voit qu'il n'a pas les bons outils pour la demande, il appelle cet outil au lieu de bricoler ; la phrase repart vers la bonne famille, et le couple (phrase, bonne famille) est noté pour le futur trieur.
+- **demander_precision** : le cerveau pose une question courte à Dylan au lieu de deviner (avec, si possible, 2 ou 3 choix). La phrase de départ est gardée et complétée par la réponse.
+- Ces deux outils sont présents dans **toutes** les familles.
+
+## 2. Les pièges à corriger
+- **« commande » (run_command)** : seulement quand aucun outil dédié n'existe, toujours avec confirmation de Dylan, et jamais pour ce qu'un outil dédié sait faire. Le banc doit vérifier qu'il n'est plus choisi à la place d'un bon outil.
+- **Mémoire** : regrouper les outils de mémoire et de personnalisation en 2 ou 3 outils clairs (par ex. « retenir / oublier », « chercher dans ce que je sais », « mes préférences »), sans perdre de fonction.
+- **Recherche** : les 4 outils proches (chercher des fichiers, chercher dans les documents, indexer un dossier, indexer pour la mémoire) avec des noms et des descriptions très distincts, ou fusionnés s'ils font la même chose.
+
+## 3. Ce qui manque, famille par famille
+- **Fichiers** : écrire / créer un fichier texte (dans les dossiers autorisés), renommer, compresser en zip, ouvrir un fichier dans son application, envoyer un fichier au téléphone.
+- **PC** : régler le volume du PC (monter, baisser, couper), mettre en veille, redémarrer, éteindre (avec confirmation), presse-papiers (lire / écrire).
+- **Enceintes** : volume de chaque enceinte, choisir quelle enceinte parle, annonce sur toutes les enceintes.
+- **Images** : montrer l'image sur le téléphone, retrouver les dernières images, refaire / modifier la dernière image.
+- **Internet** : ouvrir une page dans le navigateur, actualités ; vérifier que la météo a un vrai outil (sinon en ajouter un, gratuit, sans clé si possible).
+- **Musique** : ajouter à la file d'attente, aimer un titre, ajouter à une playlist, chercher sans lancer.
+- **Google** : contacts (chercher un numéro, une adresse e-mail), pièces jointes Gmail (lire / enregistrer).
+- **Imprimante 3D (nouvelle famille)** : Klipper / Moonraker : état, lancer une impression (fichier tranché), pause, reprise, annulation (avec confirmation), températures, temps restant ; brancher la surveillance par caméra si elle existe déjà dans le dépôt.
+- **Maison (nouvelle famille)** : lumières **AwoX** (pièce à vivre) et **Elgato** (bureau) : allumer, éteindre, intensité, couleur si possible. Cherche d'abord comment les piloter en local (Elgato Key Light a une interface locale ; pour AwoX, vérifier le protocole) ; si un appareil ne se pilote pas sans service tiers, dis-le dans le rapport au lieu de bricoler.
+
+## 4. Pour chaque nouvel outil
+- Une description courte et sans ambiguïté (le cerveau est un 4B).
+- Rangé dans sa famille (liste des familles dans l'audit, pour le futur trieur CamemBERT).
+- Au moins 3 phrases de test dans le style de Dylan (dont une mal dictée).
+- Les actions qui ne se défont pas (éteindre, supprimer, annuler une impression, envoyer) demandent confirmation.
+
+## 5. Test réel
+À la fin, tester chaque outil (anciens et nouveaux) pour de vrai sur le PC, une phrase par outil, et compléter AUDIT-OUTILS-23-DEC.md : marche / marche mal / ne marche pas, avec la raison.
