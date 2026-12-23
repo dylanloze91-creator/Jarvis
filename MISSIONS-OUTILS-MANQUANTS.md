@@ -23,6 +23,7 @@ Base : AUDIT-OUTILS-23-DEC.md (lecture du code, rien testé). Dylan confirme que
 - **Google** : contacts (chercher un numéro, une adresse e-mail), pièces jointes Gmail (lire / enregistrer).
 - **Imprimante 3D (nouvelle famille)** : Klipper / Moonraker : état, lancer une impression (fichier tranché), pause, reprise, annulation (avec confirmation), températures, temps restant ; brancher la surveillance par caméra si elle existe déjà dans le dépôt.
 - **Maison (nouvelle famille)** : lumières **AwoX** (pièce à vivre) et **Elgato** (bureau) : allumer, éteindre, intensité, couleur si possible. Cherche d'abord comment les piloter en local (Elgato Key Light a une interface locale ; pour AwoX, vérifier le protocole) ; si un appareil ne se pilote pas sans service tiers, dis-le dans le rapport au lieu de bricoler.
+  - **Aspirateur Roomba** (Roomba Plus série 500, logiciel 9.4.9) : ce modèle récent ne se pilote pas en local ; décision de Dylan : **passer par le cloud d'iRobot** (son compte iRobot), avec une bibliothèque libre qui le fait déjà. Lancer, mettre en pause, renvoyer à la base, état et batterie. Identifiants dans le fichier de secrets local (jamais sur GitHub). Pas de solution bricolée qui imite le cloud d'iRobot.
 
 ## 4. Pour chaque nouvel outil
 - Une description courte et sans ambiguïté (le cerveau est un 4B).
