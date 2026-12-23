@@ -59,3 +59,8 @@ Dylan veut un assistant qui prend l'initiative. Une fois la vérification en pla
 - **Proposer, pas imposer** : il propose la suite logique (« l'impression est finie, je lance la suivante ? ») et attend un oui pour toute action qui ne se défait pas.
 - **Ne pas déranger pour rien** : pas d'annonce la nuit (plage réglable), regroupement des petites nouvelles, réglage simple du niveau d'initiative (discret / normal / bavard).
 - Ces messages arrivent sur l'enceinte de la pièce où il est, et sur le téléphone s'il n'est pas à la maison.
+
+### Précision de Dylan (24 décembre, minuit) : mode maison / mode extérieur
+- **À la maison** : Jarvis parle sur l'enceinte (Dylan adore ce côté-là).
+- **Mode extérieur** (Dylan n'est pas chez lui) : les annonces deviennent des **notifications sur son téléphone**, en passant par **l'application de notification déjà installée** chez Dylan, celle qui sert déjà pour l'impression 3D (avec les questionnaires de fin d'impression). Retrouve laquelle c'est (côté Klipper / Moonraker, le Raspberry de l'imprimante ou le PC) et réutilise-la, au lieu d'ajouter un nouveau service. Les questions de Jarvis (« je lance la suivante ? ») doivent pouvoir avoir une réponse depuis la notification, comme les questionnaires.
+- Passage d'un mode à l'autre : à la voix (« je sors », « je suis rentré »), depuis le téléphone, et automatiquement si c'est fiable (par exemple, le téléphone n'est plus sur le réseau de la maison). Le mode actuel se voit dans les réglages.
