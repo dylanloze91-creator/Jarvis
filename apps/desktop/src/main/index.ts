@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   BrowserWindow,
   Menu,
+  Notification,
   Tray,
   app,
   dialog,
@@ -11,6 +12,7 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  powerMonitor,
   safeStorage,
   session as electronSession,
   shell,
@@ -33,6 +35,8 @@ import {
   ollamaDescriptor,
   ollamaLoadOptions,
   parseSettings,
+  NOTES_FOLDER_NAME,
+  pensebeteActionSchema,
   sanitizeQuestionnaireSetPatch,
   searchOpenMeteoPlaces,
   testOllamaConnection,
@@ -80,6 +84,8 @@ import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
 import { creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
+import { PenseBeteService } from './pensebete/service.js';
+import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
 import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
@@ -302,6 +308,7 @@ const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
 
 function buildTools() {
   return createToolManager({
+    pensebete,
     cao: serviceCao,
     caoActif: outils3dActifs,
     getSettings: () => settings,
@@ -403,6 +410,38 @@ function queueSettingsSave<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/**
+ * Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes.
+ * Données hors de `settings.json` (`userData/pensebete/`), notes dans Documents → « Notes de Jarvis ».
+ */
+const pensebete = new PenseBeteService({
+  dir: () => join(app.getPath('userData'), 'pensebete'),
+  notesDir: () => join(app.getPath('documents'), NOTES_FOLDER_NAME),
+  log: (message) => console.info(`[quotidien] ${message}`),
+});
+pensebete.onChange(() => {
+  const contents = overlay?.browserWindow.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IpcChannel.pensebeteChanged);
+});
+// Sorties d'un rappel qui sonne. La fenêtre du PC d'abord ; les enceintes et le téléphone se branchent de la même façon.
+pensebete.addChannel(
+  windowAnnounceChannel({
+    send: (payload) => {
+      const contents = overlay?.browserWindow.webContents;
+      if (contents && !contents.isDestroyed()) contents.send(IpcChannel.pensebeteAnnounce, payload);
+    },
+    quiet: () => {
+      const contents = overlay?.browserWindow.webContents;
+      if (contents && !contents.isDestroyed()) contents.send(IpcChannel.pensebeteAnnounce, null);
+    },
+    // Notification de Windows muette (le son vient de la fenêtre) : visible même fenêtre cachée.
+    notify: (title, body) => {
+      if (!app.isReady() || !Notification.isSupported()) return;
+      new Notification({ title, body: body.slice(0, 240), silent: true }).show();
+    },
+  }),
+);
+
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
@@ -443,6 +482,7 @@ const session = new ChatSession({
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
+  pensebete,
 });
 
 // 5.0.63 — téléphone : une session de chat à part (un tour sur le téléphone n'annule pas celui de
@@ -472,6 +512,7 @@ const phoneSession = new ChatSession({
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
+  pensebete,
 });
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
 const phone = new PhoneService({
@@ -498,6 +539,15 @@ const phone = new PhoneService({
     phoneVoiceMode(settings.voice.ttsProvider, await piper.isReady(settings.voice.ttsVoice || undefined)),
   synthesizeSpeech: async (text: string) =>
     piper.synthesizeWav({ text, voiceId: settings.voice.ttsVoice || undefined }),
+  // Listes, rappels et notes sur le téléphone : les mêmes actions que la fenêtre du PC.
+  pensebete: {
+    snapshot: () => pensebete.snapshot(),
+    act: async (action) => {
+      const result = await pensebete.act(action);
+      return { ok: result.ok, text: result.text };
+    },
+    readNote: (name) => pensebete.readNote(name),
+  },
   // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
   settings: {
     view: () => phoneSettingsView(settingsForWindow()),
@@ -623,6 +673,7 @@ const speakers = new SpeakerService({
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
+      pensebete,
     });
     return {
       send: async (sender, input) => {
@@ -868,6 +919,11 @@ async function bootstrap(): Promise<void> {
   );
   // Le bilan attend la première image (0.4.14) : il ne bloque pas l'ouverture.
   void healthMonitor?.run();
+  // Rappels, minuteurs, réveils : l'horloge repart quelques secondes après la fenêtre (elle annonce
+  // alors ce qui a été manqué pendant que le PC était éteint), et se recale à la sortie de veille.
+  void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
+  powerMonitor.on('resume', () => void pensebete.resync());
+  powerMonitor.on('unlock-screen', () => void pensebete.resync());
   backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
@@ -1392,6 +1448,30 @@ function registerIpc(): void {
     if (typeof level === 'number' && Number.isFinite(level)) listeningIndicator?.setLevel(level);
   });
 
+  // Bases du quotidien : l'écran des listes, des rappels et des notes. Chaque action est bornée par le schéma.
+  ipcMain.handle(IpcChannel.pensebeteGet, () => pensebete.snapshot());
+  ipcMain.handle(IpcChannel.pensebeteAct, async (_event, raw: unknown) => {
+    const parsed = pensebeteActionSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, text: 'Action refusée.' };
+    try {
+      const result = await pensebete.act(parsed.data);
+      return { ok: result.ok, text: result.text };
+    } catch (error) {
+      return { ok: false, text: error instanceof Error ? error.message : String(error) };
+    }
+  });
+  ipcMain.handle(IpcChannel.pensebeteNote, (_event, name: unknown) =>
+    typeof name === 'string' && name.length > 0 && name.length <= 120 ? pensebete.readNote(name) : null,
+  );
+  // Le dossier ouvert est toujours celui des notes : rien ne vient de la fenêtre.
+  ipcMain.handle(IpcChannel.pensebeteOpenNotes, async () => {
+    try {
+      return (await shell.openPath(await pensebete.ensureNotesFolder())) === '';
+    } catch {
+      return false;
+    }
+  });
+
   ipcMain.handle(IpcChannel.phoneStatus, () => phone.status());
   ipcMain.handle(IpcChannel.phoneSetEnabled, (_event, enabled: unknown) => phone.setEnabled(enabled === true));
   ipcMain.handle(IpcChannel.phoneStartPairing, () => phone.startPairing());
@@ -1561,6 +1641,9 @@ function sanitizeRoverCredentials(credentials: unknown): { baseUrl?: string; tok
   };
 }
 
+/** Bases du quotidien : l'horloge des rappels attend que la fenêtre soit prête à sonner. */
+const PENSEBETE_FIRST_TICK_MS = 8_000;
+
 /** Vrai dès `before-quit` : la fenêtre principale se laisse fermer (voir `window.ts`). */
 let quitting = false;
 app.on('before-quit', () => {
@@ -1587,6 +1670,7 @@ app.on('will-quit', (event) => {
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
   ]).finally(() => app.quit());
+  pensebete.stop();
   void phone.stop();
   void speakers.stop();
   void piper.stop();

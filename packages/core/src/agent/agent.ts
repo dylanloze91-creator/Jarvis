@@ -11,6 +11,7 @@ import {
 import { googleTurnPrompt } from '../google/prompt.js';
 import { isRoverToolName, looksLikeRoverIntent, recentlyUsedRoverTools } from '../rover/intent.js';
 import { imagesTurnPrompt, isImageToolName, looksLikeImageIntent, recentlyUsedImageTools } from '../images/intent.js';
+import { isPenseBeteToolName, looksLikePenseBeteIntent, pensebeteTurnPrompt, recentlyUsedPenseBeteTools } from '../pensebete/intent.js';
 import { roverTurnPrompt } from '../rover/prompt.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import {
@@ -229,13 +230,18 @@ export class Agent {
     const imagesAvailable = this.tools.schemas().some((tool) => isImageToolName(tool.name));
     const imagesTurn =
       imagesAvailable && !youtubeTurn && !roverTurn && (looksLikeImageIntent(lastUser) || recentlyUsedImageTools(conversation));
+    // Bases du quotidien (listes, rappels, notes) : sans ces outils enregistrés, ce tour est celui d'avant.
+    const pensebeteAvailable = this.tools.schemas().some((tool) => isPenseBeteToolName(tool.name));
+    const pensebeteTurn =
+      pensebeteAvailable && !youtubeTurn && !roverTurn && (looksLikePenseBeteIntent(lastUser) || recentlyUsedPenseBeteTools(conversation));
     // « Arrête le robot » ne doit jamais partir vers Spotify.
     const musicTurn = !youtubeTurn && !roverTurn && isMusicIntent(lastUser);
     const now = this.options.now?.() ?? new Date();
     const timeZone = this.options.timeZone ?? localTimeZone();
     const googleTurn = looksLikeGoogleIntent(lastUser) || recentlyUsedGoogleTools(conversation);
     const currentInfoTurn =
-      youtubeTurn || musicTurn || googleTurn || roverTurn
+      // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
+      youtubeTurn || musicTurn || googleTurn || roverTurn || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
         ? null
         : this.resolveCurrentInfoTurn(conversation, lastUser, now);
     const locationAsk = currentInfoTurn === 'ask';
@@ -254,7 +260,9 @@ export class Agent {
       .filter((tool) => roverTurn || !isRoverToolName(tool.name))
       // Outils d'image : seulement sur un tour qui parle d'image (ou son suivi), et jamais
       // retirés quand l'appelant a donné sa propre liste (`allowedTools`, équipe de l'orchestre).
-      .filter((tool) => allowed || imagesTurn || !isImageToolName(tool.name));
+      .filter((tool) => allowed || imagesTurn || !isImageToolName(tool.name))
+      // Listes, rappels, notes : même règle que les images.
+      .filter((tool) => allowed || pensebeteTurn || !isPenseBeteToolName(tool.name));
     // Sans compte Google connecté, aucun outil google_* n'est disponible :
     // prompt et catalogue restent ceux d'avant.
     const googleOffered = toolSchemas.some((tool) => isGoogleToolName(tool.name));
@@ -264,6 +272,7 @@ export class Agent {
     let system = googleOffered ? `${composed} ${googleTurnPrompt()}` : composed;
     if (roverOffered) system = `${system} ${roverTurnPrompt()}`;
     if (imagesOffered) system = `${system} ${imagesTurnPrompt()}`;
+    if (!allowed && toolSchemas.some((tool) => isPenseBeteToolName(tool.name))) system = `${system} ${pensebeteTurnPrompt()}`;
     // Date et protocole seulement pour la recherche forcée : les autres tours gardent leur prompt.
     if (currentPlan)
       system = `${system} ${currentDatePrompt(now, timeZone)} ${currentPlan.kind === 'compare' ? COMPARE_TURN_PROMPT : CURRENT_INFO_TURN_PROMPT}`;

@@ -19,6 +19,7 @@ import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
+import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeGoogleIntent } from '../google/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isMusicIntent } from '../media/playIntent.js';
@@ -282,6 +283,12 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   }
   if (extractSiteBlockIntent(text)) return pick('concentration');
   if (extractKnowledgeIntent(text)) return pick('memoire');
+  // Bases du quotidien : une phrase qui parle de liste, de rappel, de minuteur ou de note et que les
+  // règles d'avant le modèle n'ont pas faite va à l'équipe Quotidien. Équipe absente : chemin d'avant.
+  if (looksLikePenseBeteIntent(text)) {
+    const daily = pick('quotidien');
+    if (daily) return daily;
+  }
   // Module images : « génère une image… », « dessine-moi… » partent à l'équipe Images sans
   // demander au cerveau. Équipe absente (module coupé) : le chemin d'avant, inchangé.
   if (looksLikeImageIntent(text) || input.hasImageAttachment) {

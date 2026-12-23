@@ -134,6 +134,13 @@ import {
   deciderAtelier,
   dernierAtelier,
   type PendingClarification,
+  readPenseBete,
+  resolvePending,
+  summaryForAction,
+  toolCallForAction,
+  type PenseBeteAction,
+  type PenseBetePending,
+  type PenseBeteReply,
 } from '@jarvis/core';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
@@ -253,6 +260,11 @@ interface SessionDeps {
    */
   exemplesStyle?: (demande: string, equipe: OrchestraTeam, outils: readonly string[]) => string;
   /**
+   * Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes.
+   * Les demandes claires sont lues par règles et faites avant tout modèle. Absent : rien ne change.
+   */
+  pensebete?: PenseBeteSessionPort;
+  /**
    * Atelier 3D : « fais-moi une boîte », questions, versions, « imprime-la ». Règles seules, avant
    * tout modèle. `null` : la phrase n'est pas pour l'atelier. Absent : rien ne change.
    */
@@ -263,6 +275,24 @@ interface SessionDeps {
     confirm: (summary: string) => Promise<boolean>;
     progress: (message: string) => void;
   }) => Promise<{ texte: string; etat?: AtelierEtat } | null>;
+}
+
+/** Ce que la session attend du service des bases du quotidien (`main/pensebete/service.ts`). */
+export interface PenseBeteSessionPort {
+  /** Listes et notes qui existent, et si quelque chose sonne : de quoi lire la phrase. */
+  context(): Promise<{ lists: string[]; notes: string[]; ringing: boolean }>;
+  act(action: PenseBeteAction): Promise<PenseBeteReply & { confirm?: PenseBeteAction; nothing?: boolean }>;
+  /** L'utilisateur parle à Jarvis : les répétitions d'une sonnerie s'arrêtent. */
+  hush?(): Promise<void>;
+  /** L'heure du PC (essais). */
+  now?(): number;
+}
+
+/** Un tour pris par les bases du quotidien : la réponse, et l'action faite s'il y en a une. */
+interface PenseBeteTurn {
+  reply: string;
+  pending?: PenseBetePending;
+  done?: { name: string; arguments: Record<string, unknown>; summary: string; ok: boolean; content: string; durationMs: number };
 }
 
 /**
@@ -333,6 +363,8 @@ export class ChatSession {
   private readonly pieceOutils3d = new Set<string>();
   /** 22 décembre 2026 : question posée par Jarvis dans le doute (« Tu veux dire 1000 watts ? »), par discussion. */
   private readonly pendingClarifications = new Map<string, PendingClarification>();
+  /** Bases du quotidien : question de Jarvis en attente (« Qu'est-ce que je note ? », « Oui ou non ? »), par discussion. */
+  private readonly pensebetePending = new Map<string, PenseBetePending>();
 
   constructor(private readonly deps: SessionDeps) {}
 
@@ -475,10 +507,13 @@ export class ChatSession {
     // Atelier 3D : une demande de pièce passe avant (« dessine-moi un boîtier… »).
     // Outils 3D (21 décembre 2026) : ce que l'atelier n'a pas (queue d'aronde, patte de fixation,
     // insert…, ou une pièce qu'il ne connaît pas) va à la tête, qui a les outils `cao_*`.
-    const pieceVersTete = attachments.length ? false : await this.pieceVersTete(settings, input.text, conversation);
+    // Bases du quotidien (24 décembre 2026) : liste de choses à faire, rappel, minuteur, réveil, note.
+    // Une demande claire est faite ici, par règles, avant l'atelier, Imager et tout modèle.
+    const daily = attachments.length || answer?.action === 'drop' ? null : await this.pensebeteRequest(conversation.id, input);
+    const pieceVersTete = attachments.length || daily ? false : await this.pieceVersTete(settings, input.text, conversation);
     const atelier = pieceVersTete ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
-    const direct = attachments.length || pourLAtelier || pieceVersTete ? null : await this.directImageRequest(input.text, conversation.messages);
+    const direct = attachments.length || pourLAtelier || pieceVersTete || daily ? null : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
@@ -495,6 +530,10 @@ export class ChatSession {
 
     if (direct) {
       await this.directImageTurn(emit, conversation, messages, direct, controller, superseded);
+      return;
+    }
+    if (daily) {
+      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded);
       return;
     }
 
@@ -1086,6 +1125,104 @@ export class ChatSession {
       emit({ type: 'error', message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}` });
     }
     // Rien pour la mémoire ni pour l'apprentissage : un tour direct ne nourrit aucun modèle.
+    emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+  }
+
+  /**
+   * Bases du quotidien : la phrase est-elle une demande claire de liste, de rappel, de minuteur, de
+   * réveil ou de note (ou la réponse à une question que Jarvis vient de poser) ? Règles seules, aucun
+   * modèle. L'action est faite ici : une action « douce » qui ne trouve rien (« j'ai acheté le pain »
+   * sans tâche de ce nom) rend la phrase à son chemin habituel. `null` : pas pour les bases du quotidien.
+   */
+  private async pensebeteRequest(conversationId: string, input: SendChatInput): Promise<PenseBeteTurn | null> {
+    const port = this.deps.pensebete;
+    if (!port) return null;
+    const pending = this.pensebetePending.get(conversationId);
+    this.pensebetePending.delete(conversationId);
+    const text = input.text;
+    if (!text.trim() || text.trimStart().startsWith('/')) return null;
+    const spoken = input.source === 'voice' || input.place?.kind === 'enceinte';
+    try {
+      const known = await port.context();
+      // Parler à Jarvis pendant une sonnerie suffit à l'arrêter de se répéter.
+      if (known.ringing) void port.hush?.().catch(() => undefined);
+      const now = port.now?.() ?? Date.now();
+      const context = { now: new Date(now), lists: known.lists, notes: known.notes, ringing: known.ringing };
+      const decision = (pending ? resolvePending(pending, text, context) : null) ?? readPenseBete(text, context);
+      if (decision.kind === 'none') return null;
+      if (decision.kind === 'say') return { reply: decision.text };
+      if (decision.kind === 'ask') return { reply: decision.question, pending: decision.pending };
+      const started = Date.now();
+      const result = await port.act(decision.action);
+      if (decision.soft && (result.nothing || !result.ok)) return null;
+      const call = toolCallForAction(decision.action);
+      const done = {
+        name: call.name,
+        arguments: call.arguments,
+        summary: summaryForAction(decision.action),
+        ok: result.ok,
+        content: result.text,
+        durationMs: Date.now() - started,
+      };
+      return {
+        reply: spoken ? (result.spoken ?? result.text) : result.text,
+        done,
+        ...(result.confirm ? { pending: { kind: 'confirm' as const, action: result.confirm, askedAt: now } } : {}),
+      };
+    } catch (error) {
+      console.error('[jarvis] bases du quotidien :', error);
+      return { reply: `Je n'ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+
+  /**
+   * Un tour des bases du quotidien : pastille de route, bulle d'outil, journal d'audit, réponse. La
+   * discussion garde l'appel et son résultat comme si le modèle avait appelé l'outil (même raison que
+   * les règles express à outil : sans trace, le modèle imite ensuite la réponse sans rien appeler).
+   */
+  private async pensebeteTurn(
+    emit: (event: ChatEvent) => void,
+    conversation: Conversation,
+    messages: ChatMessage[],
+    turn: PenseBeteTurn,
+    controller: AbortController,
+    superseded: () => boolean,
+  ): Promise<void> {
+    emit({ type: 'route', team: 'quotidien', label: TEAM_SPECS.quotidien.label, model: 'règle, sans modèle', how: 'direct' });
+    if (turn.pending) this.pensebetePending.set(conversation.id, turn.pending);
+    const done = turn.done;
+    if (done) {
+      const callId = randomId();
+      const status = done.ok ? ('ok' as const) : ('error' as const);
+      emit({ type: 'tool_start', callId, toolName: done.name, summary: done.summary });
+      emit({ type: 'tool_result', callId, toolName: done.name, status, content: done.content });
+      void this.deps.auditLog
+        .append(
+          buildAuditEntry({
+            callId,
+            name: done.name,
+            status,
+            content: done.content,
+            arguments: done.arguments,
+            decision: 'auto',
+            durationMs: done.durationMs,
+            outcome: done.ok ? 'success' : 'recoverable',
+          }),
+        )
+        .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+      messages.push(createMessage('assistant', '', { toolCalls: [{ id: callId, name: done.name, arguments: done.arguments }] }));
+      messages.push(createMessage('tool', done.content, { toolCallId: callId, toolName: done.name, toolStatus: status }));
+    }
+    if (this.controller === controller) this.controller = null;
+    if (superseded()) return;
+    emit({ type: 'delta', text: turn.reply });
+    messages.push(createMessage('assistant', turn.reply));
+    const updated = withMessages(conversation, messages);
+    try {
+      await this.deps.store.save(updated);
+    } catch (error) {
+      emit({ type: 'error', message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}` });
+    }
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 

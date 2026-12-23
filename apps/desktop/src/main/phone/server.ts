@@ -9,9 +9,12 @@ import {
   phoneSettingChangeSchema,
   phoneSpeakRequestSchema,
   phoneTeamValidationSchema,
+  pensebeteActionSchema,
   speechTextForSpeaker,
   type AtelierEtat,
   type Conversation,
+  type PenseBeteAction,
+  type PenseBeteSnapshot,
   type PhoneSettingValue,
   type PhoneSettingsView,
 } from '@jarvis/core';
@@ -51,6 +54,24 @@ export interface PhoneSettingsBridge {
   change: (path: string, value: PhoneSettingValue) => Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
+/**
+ * Bases du quotidien sur le téléphone : listes de choses à faire, rappels, notes. Le téléphone voit
+ * les mêmes données que le PC, sans le chemin du dossier des notes.
+ */
+export interface PhonePenseBeteBridge {
+  snapshot: () => Promise<PenseBeteSnapshot>;
+  act: (action: PenseBeteAction) => Promise<{ ok: boolean; text: string }>;
+  readNote: (name: string) => Promise<{ name: string; content: string; updatedAt: number } | null>;
+}
+
+/** Le texte d'une note envoyé au téléphone, au plus (le reste se lit sur le PC). */
+export const PHONE_NOTE_MAX_CHARS = 60_000;
+
+/** Ce que le téléphone reçoit : jamais le dossier des notes du PC. */
+function phoneDailyView(snapshot: PenseBeteSnapshot): Omit<PenseBeteSnapshot, 'notesFolder'> {
+  return { lists: snapshot.lists, reminders: snapshot.reminders, notes: snapshot.notes, now: snapshot.now };
+}
+
 export interface PhoneServerDeps {
   store: Pick<PhoneStore, 'verify' | 'addDevice'>;
   chat: PhoneChat;
@@ -69,6 +90,8 @@ export interface PhoneServerDeps {
    * pièce sur le téléphone, le texte seulement.
    */
   fichierAtelier?: (dossier: string, fichier: string) => Promise<Uint8Array>;
+  /** Listes, rappels et notes. Absent : `/api/quotidien` répond 404 et le bouton reste caché. */
+  pensebete?: PhonePenseBeteBridge;
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
   /** Silence au bout duquel le flux d'une réponse envoie une ligne « ping » (essais). Absent : 10 s. */
@@ -359,6 +382,24 @@ export class PhoneServer {
       res.writeHead(200, { 'Content-Type': type, 'Content-Length': octets.byteLength, 'Cache-Control': 'no-store' });
       res.end(Buffer.from(octets));
       return;
+    }
+    if (path === '/api/quotidien' && this.deps.pensebete) {
+      const bridge = this.deps.pensebete;
+      if (method === 'GET') return sendJson(res, 200, phoneDailyView(await bridge.snapshot()));
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      // Même schéma que la fenêtre du PC : textes bornés, aucune action hors de la liste.
+      const parsed = pensebeteActionSchema.safeParse(await readJson(req));
+      if (!parsed.success) throw new HttpError(400, 'Action illisible.');
+      const result = await bridge.act(parsed.data);
+      return sendJson(res, 200, { ok: result.ok, text: result.text.slice(0, 2_000), view: phoneDailyView(await bridge.snapshot()) });
+    }
+    if (path === '/api/quotidien/note' && method === 'GET' && this.deps.pensebete) {
+      const name = url.searchParams.get('name') ?? '';
+      if (!name || name.length > 120) throw new HttpError(400, 'Note inconnue.');
+      const note = await this.deps.pensebete.readNote(name);
+      if (!note) throw new HttpError(404, 'Note introuvable.');
+      const cut = note.content.length > PHONE_NOTE_MAX_CHARS;
+      return sendJson(res, 200, { name: note.name, content: cut ? note.content.slice(-PHONE_NOTE_MAX_CHARS) : note.content, cut, updatedAt: note.updatedAt });
     }
     if (path === '/api/settings' && this.deps.settings) {
       const bridge = this.deps.settings;

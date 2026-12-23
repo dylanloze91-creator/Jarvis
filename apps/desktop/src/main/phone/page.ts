@@ -56,6 +56,7 @@ export const PHONE_HTML = String.raw`<!doctype html>
       </div>
     </div>
     <div class="header-actions">
+      <button id="open-daily" type="button" class="icon" aria-label="Listes, rappels et notes" hidden>☑</button>
       <button id="open-settings" type="button" class="icon" aria-label="Réglages" hidden>⚙</button>
       <button id="speak" type="button" class="icon" aria-label="Lecture des réponses">🔊</button>
       <button id="new" type="button" class="icon" aria-label="Nouvelle discussion">＋</button>
@@ -68,6 +69,23 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <textarea id="input" rows="1" placeholder="Demande à Jarvis…" enterkeyhint="send"></textarea>
     <button id="send" type="submit" class="send" aria-label="Envoyer">➤</button>
   </form>
+</main>
+<main id="view-daily" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-daily" type="button" class="ghost back" aria-label="Retour à la discussion">‹ Discussion</button>
+      <div>
+        <h1>Listes, rappels, notes</h1>
+        <p id="daily-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <nav class="daily-tabs" aria-label="Listes, rappels et notes">
+    <button id="daily-tab-listes" type="button" class="ghost">Listes</button>
+    <button id="daily-tab-rappels" type="button" class="ghost">Rappels</button>
+    <button id="daily-tab-notes" type="button" class="ghost">Notes</button>
+  </nav>
+  <div id="daily-body" class="settings-list"></div>
 </main>
 <main id="view-settings" class="settings" hidden>
   <header>
@@ -186,6 +204,28 @@ button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 .setting select, .setting input[type="text"] { display: block; width: 100%; margin-top: 10px; font: inherit; font-size: 16px; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; outline: none; }
 .setting select:focus, .setting input[type="text"]:focus { border-color: rgba(56, 217, 245, 0.5); }
 .settings-foot { margin: 20px 4px 0; font-size: 13px; color: var(--muted); text-align: center; }
+.daily-tabs { display: flex; gap: 8px; padding: 4px 12px 8px; }
+.daily-tabs button { flex: 1; padding: 9px 6px; font-size: 15px; }
+.daily-tabs button.on { background: var(--accent); color: #031018; }
+.daily-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.daily-chips button { padding: 7px 12px; font-size: 14px; }
+.daily-chips button.on { background: var(--accent); color: #031018; }
+.daily-form { display: flex; gap: 8px; margin: 0 0 10px; }
+.daily-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; padding: 10px; outline: none; }
+.daily-form input:focus { border-color: rgba(56, 217, 245, 0.5); }
+.daily-form button { padding: 10px 14px; }
+.daily-row { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+.daily-row.ringing { border-color: rgba(251, 191, 36, 0.6); }
+.daily-row.past { opacity: 0.6; }
+.daily-row.past .daily-text { text-decoration: line-through; }
+.daily-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.daily-sub { display: block; font-size: 12px; color: var(--muted); }
+.daily-row button { flex: none; padding: 8px 10px; font-size: 14px; }
+.daily-row button.check { width: 34px; height: 34px; padding: 0; border-radius: 9px; background: transparent; border: 2px solid rgba(255, 255, 255, 0.35); color: var(--accent); }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+.daily-actions button { padding: 7px 10px; font-size: 13px; }
+.daily-note { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; font: inherit; }
+.daily-empty { margin: 14px 4px; color: var(--muted); font-size: 14px; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(251, 113, 133, 0); } }
 `;
 
@@ -254,6 +294,7 @@ export const PHONE_JS = String.raw`(function () {
     $('view-pair').hidden = view !== 'pair';
     $('view-chat').hidden = view !== 'chat';
     $('view-settings').hidden = view !== 'settings';
+    $('view-daily').hidden = view !== 'daily';
   }
 
   function setStatus(text, bad) {
@@ -1308,6 +1349,7 @@ export const PHONE_JS = String.raw`(function () {
           piperVoice = data.voice === 'piper';
           setStatus('Relié à Jarvis ' + (data.version || ''), false);
           offerSettings();
+          offerDaily();
           return loadConversation().then(checkTurn);
         });
       })
@@ -1569,6 +1611,458 @@ export const PHONE_JS = String.raw`(function () {
     });
   }
 
+  /* ---------- Listes, rappels, notes ---------- */
+  /* Les mêmes données et les mêmes actions que sur le PC ; tout texte est posé par textContent. */
+
+  var dailyBody = $('daily-body');
+  var dailyTab = 'listes';
+  var dailyView = null;
+  var dailyList = '';
+  var dailyNote = '';
+  var dailyNoteText = null;
+  var dailyNoteLoading = '';
+  var dailyArmed = '';
+  var dailyPast = false;
+  var dailyTimer = null;
+
+  function dailyStatus(text, bad) {
+    var status = $('daily-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeButton(label, className, onClick) {
+    var button = make('button', className, label);
+    button.type = 'button';
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function firstLine(text) {
+    return String(text || '').split('\n')[0];
+  }
+
+  function dailyAct(action) {
+    dailyStatus('Enregistrement…', false);
+    return api('/api/quotidien', action)
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        return response.json().then(function (data) {
+          if (data.view) {
+            data.view.receivedAt = Date.now();
+            dailyView = data.view;
+          }
+          if (action.type === 'note-write' || action.type === 'note-delete') dailyNoteText = null;
+          renderDaily();
+          var good = response.ok && data.ok !== false;
+          dailyStatus(firstLine(data.text || data.error || (good ? 'C’est fait.' : 'Le PC a refusé.')), !good);
+          return good;
+        });
+      })
+      .catch(function () {
+        dailyStatus('PC injoignable : rien n’a été changé.', true);
+        return false;
+      });
+  }
+
+  function dailyForm(placeholder, label, maxLength, onSubmit) {
+    var form = make('form', 'daily-form');
+    form.autocomplete = 'off';
+    var field = make('input');
+    field.type = 'text';
+    field.placeholder = placeholder;
+    field.maxLength = maxLength;
+    field.setAttribute('aria-label', placeholder);
+    var button = make('button', '', label);
+    button.type = 'submit';
+    form.appendChild(field);
+    form.appendChild(button);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var value = field.value.trim();
+      if (!value) return;
+      field.value = '';
+      /* false : la demande n'est pas partie, le texte reste dans le champ. */
+      if (onSubmit(value) === false) field.value = value;
+    });
+    return form;
+  }
+
+  /* Bouton à deux temps : le premier appui demande « Sûr ? », le second agit. */
+  function armedButton(key, label, sure, onConfirm) {
+    var armed = dailyArmed === key;
+    return makeButton(armed ? sure : label, 'ghost', function () {
+      if (dailyArmed === key) {
+        dailyArmed = '';
+        onConfirm();
+      } else {
+        dailyArmed = key;
+        renderDaily();
+      }
+    });
+  }
+
+  function countdown(ms) {
+    if (ms <= 0) return 'maintenant';
+    var total = Math.ceil(ms / 1000);
+    var hours = Math.floor(total / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var seconds = total % 60;
+    if (hours >= 24) return 'dans ' + Math.floor(hours / 24) + ' j ' + (hours % 24) + ' h';
+    if (hours > 0) return 'dans ' + hours + ' h ' + (minutes < 10 ? '0' : '') + minutes;
+    if (minutes > 0) return 'dans ' + minutes + ' min ' + (seconds < 10 ? '0' : '') + seconds + ' s';
+    return 'dans ' + seconds + ' s';
+  }
+
+  function renderLists(view) {
+    var lists = view.lists || [];
+    var current = null;
+    lists.forEach(function (list) {
+      if (list.id === dailyList) current = list;
+    });
+    if (!current) current = lists[0];
+    if (!current) {
+      dailyBody.appendChild(make('p', 'daily-empty', 'Aucune liste.'));
+      return;
+    }
+    dailyList = current.id;
+    var chips = make('div', 'daily-chips');
+    lists.forEach(function (list) {
+      chips.appendChild(
+        makeButton(list.name + ' · ' + list.open.length, list.id === current.id ? 'ghost on' : 'ghost', function () {
+          dailyList = list.id;
+          dailyArmed = '';
+          renderDaily();
+        })
+      );
+    });
+    dailyBody.appendChild(chips);
+    dailyBody.appendChild(
+      dailyForm('Ajouter à « ' + current.name + ' »…', 'Ajouter', 200, function (value) {
+        dailyAct({ type: 'task-add', texts: [value], list: current.name });
+      })
+    );
+    if (!current.open.length) dailyBody.appendChild(make('p', 'daily-empty', 'Rien à faire sur cette liste.'));
+    current.open.forEach(function (item) {
+      var row = make('div', 'daily-row');
+      var check = makeButton('', 'check', function () {
+        dailyAct({ type: 'task-check', query: item.text, list: current.name });
+      });
+      check.setAttribute('aria-label', 'Cocher : ' + item.text);
+      row.appendChild(check);
+      row.appendChild(make('span', 'daily-text', item.text));
+      var remove = makeButton('Retirer', 'ghost', function () {
+        dailyAct({ type: 'task-delete', query: item.text, list: current.name });
+      });
+      row.appendChild(remove);
+      dailyBody.appendChild(row);
+    });
+    if (current.past.length) {
+      var actions = make('div', 'daily-actions');
+      actions.appendChild(
+        makeButton((dailyPast ? 'Cacher' : 'Voir') + ' ce qui est coché ou retiré (' + current.past.length + ')', 'ghost', function () {
+          dailyPast = !dailyPast;
+          renderDaily();
+        })
+      );
+      dailyBody.appendChild(actions);
+      if (dailyPast) {
+        current.past.forEach(function (item) {
+          var row = make('div', 'daily-row past');
+          row.appendChild(make('span', 'daily-text', item.text));
+          row.appendChild(
+            makeButton('Reprendre', 'ghost', function () {
+              dailyAct({ type: 'task-uncheck', query: item.text, list: current.name });
+            })
+          );
+          dailyBody.appendChild(row);
+        });
+      }
+    }
+    dailyBody.appendChild(make('h3', '', 'Autre liste'));
+    dailyBody.appendChild(
+      dailyForm('Nom d’une nouvelle liste…', 'Créer', 40, function (value) {
+        dailyAct({ type: 'list-create', name: value });
+      })
+    );
+    var foot = make('div', 'daily-actions');
+    foot.appendChild(
+      armedButton('list:' + current.id, current.main ? 'Vider cette liste' : 'Supprimer cette liste', 'Sûr ? Appuie encore', function () {
+        dailyAct({ type: 'list-delete', name: current.name, clear: !!current.main, confirmed: true });
+      })
+    );
+    dailyBody.appendChild(foot);
+  }
+
+  function renderReminders(view) {
+    var skew = Date.now() - (view.receivedAt || Date.now());
+    var now = (view.now || Date.now()) + skew;
+    var live = [];
+    var past = [];
+    (view.reminders || []).forEach(function (reminder) {
+      (reminder.state === 'attente' || reminder.state === 'sonne' ? live : past).push(reminder);
+    });
+    var whenField = null;
+    var form = dailyForm('Me rappeler de…', 'Créer', 200, function (value) {
+      var when = whenField.value.trim();
+      if (!when) {
+        dailyStatus('Dis quand : « demain à 8 h », « dans 1 heure »…', true);
+        return false;
+      }
+      whenField.value = '';
+      dailyAct({ type: 'reminder-create', kind: 'rappel', when: when, text: value });
+    });
+    whenField = make('input');
+    whenField.type = 'text';
+    whenField.placeholder = 'Quand ? demain à 8 h…';
+    whenField.maxLength = 60;
+    whenField.setAttribute('aria-label', 'Quand');
+    form.insertBefore(whenField, form.lastChild);
+    dailyBody.appendChild(form);
+    var timers = make('div', 'daily-chips');
+    [5, 10, 15, 30, 60].forEach(function (minutes) {
+      timers.appendChild(
+        makeButton('Minuteur ' + (minutes === 60 ? '1 h' : minutes + ' min'), 'ghost', function () {
+          dailyAct({ type: 'reminder-create', kind: 'minuteur', durationMs: minutes * 60000 });
+        })
+      );
+    });
+    dailyBody.appendChild(timers);
+    if (!live.length) dailyBody.appendChild(make('p', 'daily-empty', 'Aucun rappel, minuteur ni réveil en attente.'));
+    live.forEach(function (reminder) {
+      var ringing = reminder.state === 'sonne';
+      var row = make('div', ringing ? 'daily-row ringing' : 'daily-row');
+      var text = make('span', 'daily-text', reminder.label);
+      text.appendChild(
+        make('span', 'daily-sub', ringing ? (reminder.missed ? 'Manqué pendant que le PC était éteint ou en veille' : 'A sonné, sans réponse') : countdown(reminder.dueAt - now))
+      );
+      row.appendChild(text);
+      if (ringing) {
+        row.appendChild(
+          makeButton('C’est bon', '', function () {
+            dailyAct({ type: 'reminder-ack', id: reminder.id });
+          })
+        );
+      }
+      dailyBody.appendChild(row);
+      var actions = make('div', 'daily-actions');
+      [['+ 10 min', 600000], ['+ 1 h', 3600000], ['+ 1 jour', 86400000]].forEach(function (choice) {
+        actions.appendChild(
+          makeButton(choice[0], 'ghost', function () {
+            dailyAct({ type: 'reminder-postpone', id: reminder.id, byMs: choice[1] });
+          })
+        );
+      });
+      if (!ringing) {
+        actions.appendChild(
+          makeButton('Annuler', 'ghost', function () {
+            dailyAct({ type: 'reminder-cancel', id: reminder.id });
+          })
+        );
+      }
+      dailyBody.appendChild(actions);
+    });
+    if (past.length) {
+      dailyBody.appendChild(make('h3', '', 'Derniers passés'));
+      past.forEach(function (reminder) {
+        var row = make('div', 'daily-row past');
+        var text = make('span', 'daily-text', reminder.label);
+        text.appendChild(make('span', 'daily-sub', reminder.state === 'annule' ? 'annulé' : reminder.missed ? 'manqué' : 'fait'));
+        row.appendChild(text);
+        dailyBody.appendChild(row);
+      });
+    }
+    dailyBody.appendChild(
+      make('p', 'settings-foot', 'Un rappel sonne sur le PC et les enceintes, pas encore sur ce téléphone. Le PC doit être allumé et pas en veille.')
+    );
+  }
+
+  function loadNote(name) {
+    dailyNote = name;
+    dailyNoteText = null;
+    dailyNoteLoading = name;
+    return api('/api/quotidien/note?name=' + encodeURIComponent(name))
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (dailyNoteLoading === name) dailyNoteLoading = '';
+          if (dailyNote !== name) return;
+          dailyNoteText = response.ok ? (data.cut ? '[…]\n' : '') + String(data.content || '') : 'Note introuvable.';
+          renderDaily();
+        });
+      })
+      .catch(function () {
+        if (dailyNoteLoading === name) dailyNoteLoading = '';
+        if (dailyNote !== name) return;
+        dailyNoteText = 'PC injoignable : note non chargée.';
+        renderDaily();
+      });
+  }
+
+  function renderNotes(view) {
+    var notes = view.notes || [];
+    var current = null;
+    notes.forEach(function (note) {
+      if (note.name === dailyNote) current = note;
+    });
+    if (!current) current = notes[0];
+    if (notes.length) {
+      var chips = make('div', 'daily-chips');
+      notes.forEach(function (note) {
+        chips.appendChild(
+          makeButton(note.name, current && note.name === current.name ? 'ghost on' : 'ghost', function () {
+            dailyArmed = '';
+            loadNote(note.name);
+            renderDaily();
+          })
+        );
+      });
+      dailyBody.appendChild(chips);
+    }
+    dailyBody.appendChild(
+      dailyForm(current ? 'Ajouter à « ' + current.name + ' »…' : 'Écrire une note…', 'Noter', 1000, function (value) {
+        var action = { type: 'note-write', text: value };
+        if (current) action.note = current.name;
+        dailyAct(action);
+      })
+    );
+    if (!current) {
+      dailyBody.appendChild(make('p', 'daily-empty', 'Aucune note pour l’instant. Dis à Jarvis : « note que… ».'));
+    } else {
+      if (current.name !== dailyNote || dailyNoteText === null) {
+        dailyBody.appendChild(make('p', 'daily-empty', 'Chargement de la note…'));
+        if (dailyNoteLoading !== current.name) loadNote(current.name);
+      } else {
+        dailyBody.appendChild(make('pre', 'daily-note', dailyNoteText.trim() || 'Cette note est vide.'));
+        var foot = make('div', 'daily-actions');
+        foot.appendChild(
+          armedButton('note:' + current.name, 'Mettre à la corbeille des notes', 'Sûr ? Appuie encore', function () {
+            dailyAct({ type: 'note-delete', note: current.name });
+          })
+        );
+        dailyBody.appendChild(foot);
+      }
+    }
+    dailyBody.appendChild(make('h3', '', 'Autre note'));
+    var nameField = null;
+    var other = dailyForm('Texte de la nouvelle note…', 'Créer', 1000, function (value) {
+      var name = nameField.value.trim();
+      if (!name) {
+        dailyStatus('Donne un nom à la nouvelle note.', true);
+        return false;
+      }
+      nameField.value = '';
+      dailyNote = name;
+      dailyAct({ type: 'note-write', text: value, note: name });
+    });
+    nameField = make('input');
+    nameField.type = 'text';
+    nameField.placeholder = 'Nom…';
+    nameField.maxLength = 60;
+    nameField.setAttribute('aria-label', 'Nom de la nouvelle note');
+    other.insertBefore(nameField, other.firstChild);
+    dailyBody.appendChild(other);
+    dailyBody.appendChild(make('p', 'settings-foot', 'Tes notes sont des fichiers texte sur le PC, dans le dossier « Notes de Jarvis ».'));
+  }
+
+  /* Un champ rempli : l'écran n'est pas redessiné sous les doigts par l'horloge. */
+  function dailyTyping() {
+    var fields = dailyBody.querySelectorAll('input');
+    for (var i = 0; i < fields.length; i += 1) if (fields[i].value) return true;
+    return false;
+  }
+
+  function refreshDaily() {
+    if (!dailyTyping()) renderDaily();
+  }
+
+  function renderDaily() {
+    if (!dailyView) return;
+    var top = dailyBody.scrollTop;
+    dailyBody.textContent = '';
+    ['listes', 'rappels', 'notes'].forEach(function (tab) {
+      $('daily-tab-' + tab).className = tab === dailyTab ? 'ghost on' : 'ghost';
+    });
+    if (dailyTab === 'listes') renderLists(dailyView);
+    else if (dailyTab === 'rappels') renderReminders(dailyView);
+    else renderNotes(dailyView);
+    dailyBody.scrollTop = top;
+  }
+
+  function loadDaily() {
+    return api('/api/quotidien')
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        if (!response.ok) return false;
+        return response.json().then(function (view) {
+          view.receivedAt = Date.now();
+          dailyView = view;
+          refreshDaily();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  /* Le bouton n'apparaît que si ce Jarvis sait servir les listes, les rappels et les notes. */
+  function offerDaily() {
+    if (!$('open-daily').hidden) return;
+    api('/api/quotidien')
+      .then(function (response) {
+        if (response.ok) $('open-daily').hidden = false;
+      })
+      .catch(function () {
+        /* PC injoignable : le bouton reste caché */
+      });
+  }
+
+  function stopDailyTimer() {
+    if (dailyTimer) clearInterval(dailyTimer);
+    dailyTimer = null;
+  }
+
+  function openDaily() {
+    show('daily');
+    dailyArmed = '';
+    dailyStatus('Chargement…', false);
+    loadDaily().then(function (ok) {
+      if (!token) return;
+      dailyStatus(ok ? '' : 'PC injoignable : rien n’a été chargé.', !ok);
+    });
+    stopDailyTimer();
+    /* Comptes à rebours à l'écran, et relecture sur le PC toutes les 20 s (un rappel a pu sonner). */
+    var ticks = 0;
+    dailyTimer = setInterval(function () {
+      if ($('view-daily').hidden) {
+        stopDailyTimer();
+        return;
+      }
+      ticks += 1;
+      if (ticks % 20 === 0) loadDaily();
+      else if (dailyTab === 'rappels') refreshDaily();
+    }, 1000);
+  }
+
+  function setDailyTab(tab) {
+    dailyTab = tab;
+    dailyArmed = '';
+    renderDaily();
+  }
+
   /* ---------- Branchements ---------- */
 
   $('pair-form').addEventListener('submit', function (event) {
@@ -1598,6 +2092,20 @@ export const PHONE_JS = String.raw`(function () {
   });
   $('new').addEventListener('click', newConversation);
   $('open-settings').addEventListener('click', openSettings);
+  $('open-daily').addEventListener('click', openDaily);
+  $('close-daily').addEventListener('click', function () {
+    stopDailyTimer();
+    show('chat');
+  });
+  $('daily-tab-listes').addEventListener('click', function () {
+    setDailyTab('listes');
+  });
+  $('daily-tab-rappels').addEventListener('click', function () {
+    setDailyTab('rappels');
+  });
+  $('daily-tab-notes').addEventListener('click', function () {
+    setDailyTab('notes');
+  });
   $('close-settings').addEventListener('click', function () {
     show('chat');
   });
@@ -1626,6 +2134,7 @@ export const PHONE_JS = String.raw`(function () {
   });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && token && !$('view-settings').hidden) loadSettings();
+    if (document.visibilityState === 'visible' && token && !$('view-daily').hidden) loadDaily();
   });
 
   renderSpeakButton();

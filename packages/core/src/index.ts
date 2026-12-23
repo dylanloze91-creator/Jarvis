@@ -640,6 +640,8 @@ export * from './vault/index.js';
 export * from './privacy/index.js';
 export * from './vitesse/options.js';
 export * from './atelier/index.js';
+// Bases du quotidien : listes de choses à faire, rappels, minuteurs, réveils, carnet de notes.
+export * from './pensebete/index.js';
 export * from './cao/index.js';
 export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';
