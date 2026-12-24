@@ -83,6 +83,17 @@ export function simulatedResult(name, args = {}) {
       return { name: 'Dylan', rules: ['réponses courtes'] };
     case 'search_jarvis_memory':
       return { results: [{ text: 'Dylan construit un robot, Jarvis Rover.' }] };
+    // Mission « outils manquants » (24 décembre 2026) : les outils que les équipes atteignent par
+    // leurs outils regroupés (memoire_*, mes_preferences, dossier_indexer) et la commande.
+    case 'get_jarvis_memory_stats':
+      return { documents: 12, passages: 240, souvenirs: 34 };
+    case 'remember_jarvis':
+    case 'remember_video':
+      return { ok: true, saved: true };
+    case 'index_jarvis_folder':
+      return { ok: true };
+    case 'run_command':
+      return { exitCode: 0, stdout: 'Commande simulée : rien n’a été lancé sur le PC.' };
     default:
       if (name.startsWith('taches_') || name.startsWith('rappels_') || name.startsWith('carnet_')) return resultatQuotidien(name, args) ?? { ok: true };
       if (name.startsWith('spotify_') || name.startsWith('siteblock_') || name.startsWith('google_')) return { ok: true };

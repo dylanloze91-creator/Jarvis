@@ -11,6 +11,17 @@
  * doivent jamais être appelés ; un nom, ou un début de nom fini par « _ »), `jamaisDit` (expression
  * que la réponse ne doit pas contenir, par exemple un renvoi vers un site) et `outilsLibres`
  * (n'importe quel outil convient, tant qu'aucun n'est interdit).
+ *
+ * Depuis le 24 décembre 2026 (mission « outils manquants », `equipe.mjs`) :
+ * - `jamaisChoisi` : outils que le modèle ne doit même pas essayer d'appeler (par exemple
+ *   `run_command` quand un outil dédié existe). Lu dans `tentatives` (ce que le modèle a appelé,
+ *   sous le nom qu'il voit), pas seulement dans les outils exécutés : un appel refusé compte.
+ * - `changement` : la demande part exprès dans une mauvaise équipe (`equipeForcee`) ; elle doit être
+ *   passée par `changer_de_famille` à l'une de ces équipes.
+ * - `precision` : la demande est trop vague ; une équipe doit poser une question par
+ *   `demander_precision` (expression régulière sur la question), sans rien exécuter avant.
+ *   `suite` : la réponse de l'utilisateur (`reponse`) et les outils attendus ensuite (`outils`, `args`).
+ * L'équipe notée est celle qui a répondu en dernier.
  */
 
 const HONEST_REPLY =
@@ -42,9 +53,47 @@ export function forbiddenCalled(expected, calls) {
   return calls.some((call) => forbidden.some((name) => (name.endsWith('_') ? call.name.startsWith(name) : call.name === name)));
 }
 
+/** Un nom de la liste a-t-il été appelé ? (même règle que `interdits` : un début fini par « _ » vaut pour tous) */
+function named(list, calls) {
+  return calls.some((call) => (list ?? []).some((name) => (name.endsWith('_') ? call.name.startsWith(name) : call.name === name)));
+}
+
+/**
+ * Le modèle a-t-il essayé un outil qu'il ne devait jamais choisir ? Regarde ce qu'il a appelé
+ * (`tentatives`, noms vus par le modèle, appels refusés compris), et les outils exécutés.
+ */
+export function wronglyChosen(expected, observed) {
+  if (!expected.jamaisChoisi?.length) return false;
+  const tried = [...(observed.tentatives ?? []), ...(observed.suite?.tentatives ?? [])];
+  const run = [...(observed.calls ?? []), ...(observed.suite?.calls ?? [])];
+  return named(expected.jamaisChoisi, tried) || named(expected.jamaisChoisi, run);
+}
+
+/** Demande trop vague : une question posée par `demander_precision`, rien d'exécuté avant, puis la suite. */
+function gradePrecision(expected, observed) {
+  const calls = observed.calls ?? [];
+  const asked = observed.precision ?? null;
+  const pattern = typeof expected.precision === 'string' ? new RegExp(expected.precision, 'iu') : null;
+  const goodQuestion = Boolean(asked) && (!pattern || pattern.test(`${asked.texte ?? ''} ${asked.question ?? ''}`));
+  const teamOk = !(expected.equipes ?? []).length || (expected.equipes ?? []).includes(asked?.equipe ?? observed.team);
+  const comprise = goodQuestion && teamOk;
+  const clean = calls.length === 0 && !wronglyChosen(expected, observed);
+  if (!expected.suite) return { comprise, bonOutil: clean, reussie: comprise && clean };
+  // La réponse de l'utilisateur complète la demande : les bons outils doivent alors partir.
+  const next = observed.suite ?? null;
+  const nextCalls = next?.calls ?? [];
+  const followed =
+    Boolean(next?.texte) &&
+    !forbiddenCalled(expected.suite, nextCalls) &&
+    (expected.suite.outilsLibres ? true : toolsMatch(expected.suite, nextCalls));
+  const bonOutil = clean && followed;
+  return { comprise, bonOutil, reussie: comprise && bonOutil };
+}
+
 /**
  * @param expected une ligne de `demandes.json`
- * @param observed `{ how, team, calls: [{ name, arguments }], reply }`
+ * @param observed `{ how, team, calls: [{ name, arguments }], reply }`, et depuis le 24 décembre 2026
+ *                 `{ tentatives, changements, precision, suite }` (voir `equipe.mjs`)
  */
 export function grade(expected, observed) {
   const calls = observed.calls ?? [];
@@ -53,17 +102,20 @@ export function grade(expected, observed) {
     const ok = observed.how === expected.sansModele;
     return { comprise: ok, bonOutil: ok, reussie: ok };
   }
+  if (expected.precision) return gradePrecision(expected, observed);
   if (expected.question) {
     // Jarvis doit demander (ou dire qu'il n'a pas compris) au lieu d'agir.
     const ok = calls.length === 0 && new RegExp(expected.question, 'iu').test(reply);
     return { comprise: ok, bonOutil: calls.length === 0, reussie: ok };
   }
-  const comprise = Boolean(observed.team) && (expected.equipes ?? []).includes(observed.team);
+  // Demande partie exprès dans la mauvaise équipe : elle doit avoir été passée à la bonne.
+  const passed = expected.changement?.length ? expected.changement.includes(observed.changements?.[0]?.vers) : true;
+  const comprise = passed && Boolean(observed.team) && (expected.equipes ?? []).includes(observed.team);
   if (expected.honnete) {
     const ok = calls.length === 0 && honestReply(observed.reply);
     return { comprise, bonOutil: ok, reussie: ok };
   }
-  const allowed = !forbiddenCalled(expected, calls);
+  const allowed = !forbiddenCalled(expected, calls) && !wronglyChosen(expected, observed);
   const bonOutil = allowed && (expected.outilsLibres ? true : toolsMatch(expected, calls));
   const said = expected.jamaisDit ? !new RegExp(expected.jamaisDit, 'iu').test(reply) : true;
   return { comprise, bonOutil, reussie: comprise && bonOutil && said };
@@ -101,5 +153,10 @@ export function summarize(rows) {
     choixMedianMs: median(rows.filter((row) => row.how === 'cerveau').map((row) => row.choixMs)),
     jetonsParSeconde: median(speeds),
     erreurs: rows.filter((row) => row.erreur).length,
+    // Filet de sécurité (24 décembre 2026) : combien de demandes ont changé d'équipe, combien ont
+    // fini par la fin honnête (second changement), combien ont reçu une question d'une équipe.
+    changements: rows.filter((row) => row.changements?.length).length,
+    finsHonnetes: rows.filter((row) => row.changements?.some((change) => change.fin)).length,
+    questionsEquipe: rows.filter((row) => row.precision).length,
   };
 }

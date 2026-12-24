@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { argsMatch, forbiddenCalled, grade, honestReply, median, summarize, toolsMatch } from './notation.mjs';
+import { argsMatch, forbiddenCalled, grade, honestReply, median, summarize, toolsMatch, wronglyChosen } from './notation.mjs';
 import { CATALOG, simulatedResult } from './outils-simules.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -139,5 +139,59 @@ describe('exemples du 22 décembre 2026', () => {
       { categorie: 'a', how: 'express', premierMotMs: 900, totalMs: 1200, note: { comprise: true, bonOutil: true, reussie: true } },
     ];
     expect(summarize(rows).premierMotMedianMs).toBe(900);
+  });
+});
+
+describe('notation du filet de sécurité (24 décembre 2026)', () => {
+  const BON = { comprise: true, bonOutil: true, reussie: true };
+
+  it('jamaisChoisi : un appel refusé compte, un autre outil non', () => {
+    const piege = { equipes: ['pc'], outils: [['list_processes']], jamaisChoisi: ['run_command'] };
+    const calls = [{ name: 'list_processes', arguments: {} }];
+    expect(grade(piege, { team: 'pc', calls, tentatives: [{ name: 'list_processes', status: 'ok' }] })).toEqual(BON);
+    const refuse = { team: 'pc', calls, tentatives: [{ name: 'run_command', status: 'error' }, { name: 'list_processes', status: 'ok' }] };
+    expect(wronglyChosen(piege, refuse)).toBe(true);
+    expect(grade(piege, refuse)).toEqual({ comprise: true, bonOutil: false, reussie: false });
+    // Sans la liste des tentatives (anciens résultats), les outils exécutés sont regardés.
+    expect(wronglyChosen(piege, { calls: [{ name: 'run_command', arguments: {} }] })).toBe(true);
+    expect(wronglyChosen({ outils: [] }, refuse)).toBe(false);
+    expect(wronglyChosen({ jamaisChoisi: ['spotify_'] }, { tentatives: [{ name: 'spotify_play' }] })).toBe(true);
+  });
+
+  it('changement : la demande doit avoir été passée à une des équipes attendues', () => {
+    const forcee = { equipes: ['fichiers'], outils: [['create_folder']], equipeForcee: 'musique', changement: ['fichiers'] };
+    const calls = [{ name: 'create_folder', arguments: { path: 'Vacances' } }];
+    expect(grade(forcee, { team: 'fichiers', calls, changements: [{ de: 'musique', vers: 'fichiers', fin: false }] })).toEqual(BON);
+    // Passée ailleurs d'abord, ou pas passée du tout : pas comprise.
+    expect(grade(forcee, { team: 'fichiers', calls, changements: [{ de: 'musique', vers: 'pc', fin: false }] }).comprise).toBe(false);
+    expect(grade(forcee, { team: 'musique', calls: [], changements: [] })).toEqual({ comprise: false, bonOutil: false, reussie: false });
+  });
+
+  it('precision : une question par l’outil, rien d’exécuté avant, puis la suite', () => {
+    const vague = { equipes: ['pc'], outils: [], precision: 'quel|laquelle' };
+    const asked = { equipe: 'pc', question: 'Laquelle', choix: [], texte: 'Laquelle ?' };
+    expect(grade(vague, { team: 'pc', calls: [], precision: asked })).toEqual(BON);
+    expect(grade(vague, { team: 'pc', calls: [], precision: null, reply: 'Laquelle ?' })).toEqual({ comprise: false, bonOutil: true, reussie: false });
+    expect(grade(vague, { team: 'pc', calls: [{ name: 'close_application', arguments: {} }], precision: asked })).toEqual({ comprise: true, bonOutil: false, reussie: false });
+    expect(grade(vague, { team: 'web', calls: [], precision: { ...asked, equipe: 'web' } }).comprise).toBe(false);
+    expect(grade(vague, { team: 'pc', calls: [], precision: { ...asked, question: 'Tu es sûr', texte: 'Tu es sûr ?' } }).comprise).toBe(false);
+    expect(grade({ ...vague, precision: true }, { team: 'pc', calls: [], precision: { ...asked, texte: 'Tu es sûr ?' } })).toEqual(BON);
+    const suivie = { ...vague, suite: { reponse: 'Steam', outils: [['close_application']], args: { close_application: 'steam' } } };
+    const suite = { reponse: 'Steam', texte: 'Ferme l’appli (précision : Steam)', calls: [{ name: 'close_application', arguments: { name: 'Steam' } }] };
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite })).toEqual(BON);
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite: { ...suite, calls: [{ name: 'close_application', arguments: { name: 'Chrome' } }] } }).reussie).toBe(false);
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite: { ...suite, texte: null, calls: [] } }).reussie).toBe(false);
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite: null }).reussie).toBe(false);
+  });
+
+  it('le résumé compte les demandes passées, les fins honnêtes et les questions d’équipe', () => {
+    const note = { comprise: true, bonOutil: true, reussie: true };
+    const rows = [
+      { categorie: 'a', how: 'force', note, changements: [{ de: 'pc', vers: 'web', fin: false }] },
+      { categorie: 'a', how: 'cerveau', note, changements: [{ de: 'pc', vers: 'web', fin: false }, { de: 'web', vers: 'conversation', fin: true }] },
+      { categorie: 'a', how: 'cerveau', note, precision: { equipe: 'pc', question: 'Laquelle' } },
+      { categorie: 'a', how: 'express', note },
+    ];
+    expect(summarize(rows)).toMatchObject({ total: 4, changements: 2, finsHonnetes: 1, questionsEquipe: 1 });
   });
 });
