@@ -20,6 +20,7 @@ import {
   SentenceStreamer,
   checkTurnWav,
   streamingWavHeader,
+  scaleSpeakerWav,
   wavPcmBytes,
   classifySpokenTurn,
   collapseRepeatedSentences,
@@ -122,6 +123,15 @@ export interface SpeakerAnnouncement {
   /** La phrase dite après la sonnerie. */
   text: string;
 }
+
+/** Une annonce demandée par l'utilisateur : « stop » ou « j'ai vu » dit à un rappel ne l'efface pas. */
+const SPOKEN_ANNOUNCE_PREFIX = 'annonce-';
+/** Délai d'une annonce : carte qui pose la question toutes les 5 s, ou à son signe de vie (30 s). */
+export const SPEAKER_ANNOUNCE_SOON_SECONDS = 5;
+export const SPEAKER_ANNOUNCE_HELLO_SECONDS = 30;
+/** Sans nouvelle depuis ce temps, une enceinte est dite injoignable (deux signes de vie manqués). */
+const SPEAKER_SILENT_MS = 75_000;
+const SPEAKER_ASKS_MS = 20_000;
 
 /** Sans appel de la carte pendant ce temps, l'annonce est jetée (le PC la répète de lui-même). */
 export const SPEAKER_ANNOUNCE_TTL_MS = 90_000;
@@ -285,6 +295,9 @@ export class SpeakerServer {
   private readonly screens = new Map<string, PendingScreen[]>();
   /** Annonces à faire sonner, par enceinte (au plus `SPEAKER_ANNOUNCE_QUEUE_MAX`). */
   private readonly announcements = new Map<string, PendingAnnouncement[]>();
+  /** Dernier appel de chaque enceinte, et dernière question « as-tu une annonce ? ». */
+  private readonly seen = new Map<string, { at: number; asked?: number }>();
+  private announceCount = 0;
 
   constructor(private readonly deps: SpeakerServerDeps) {}
 
@@ -414,26 +427,69 @@ export class SpeakerServer {
    * pose la question toutes les 5 s (`GET /api/speaker/annonce`) ; une carte plus ancienne la reçoit
    * à son signe de vie (30 s au plus), qui lui dit de « se faire reconnaître » : le son qu'elle vient
    * alors chercher est l'annonce. Jetée après `SPEAKER_ANNOUNCE_TTL_MS` sans appel. Rend le nombre
-   * d'enceintes servies (0 : pont coupé, aucune enceinte, texte vide).
+   * d'enceintes servies (0 : pont coupé, aucune enceinte, texte vide). Si une enceinte est choisie
+   * pour les rappels (`setReminderSpeaker`), elle seule sonne ; retirée, toutes sonnent à nouveau.
    */
   announce(info: SpeakerAnnouncement, ttlMs: number = SPEAKER_ANNOUNCE_TTL_MS): number {
     if (!this.server) return 0;
     const text = speechTextForSpeaker(info.text);
     if (!text) return 0;
-    const speakers = this.deps.store.speakers().filter((speaker) => !speaker.pending);
-    const expiresAt = this.now() + ttlMs;
-    for (const speaker of speakers) {
-      const queue = (this.announcements.get(speaker.id) ?? []).filter((pending) => pending.id !== info.id);
-      queue.push({ id: info.id, kind: info.kind, text, expiresAt });
-      while (queue.length > SPEAKER_ANNOUNCE_QUEUE_MAX) queue.shift();
-      this.announcements.set(speaker.id, queue);
-    }
+    const linked = this.deps.store.speakers().filter((speaker) => !speaker.pending);
+    const chosen = linked.filter((speaker) => speaker.reminders);
+    const speakers = chosen.length > 0 ? chosen : linked;
+    for (const speaker of speakers) this.queueAnnouncement(speaker.id, { id: info.id, kind: info.kind, text }, ttlMs);
     return speakers.length;
   }
 
-  /** Tout ce qui sonnait a reçu une réponse : les annonces pas encore parties sont oubliées. */
+  private queueAnnouncement(speakerId: string, info: SpeakerAnnouncement, ttlMs: number): void {
+    const queue = (this.announcements.get(speakerId) ?? []).filter((pending) => pending.id !== info.id);
+    queue.push({ ...info, expiresAt: this.now() + ttlMs });
+    while (queue.length > SPEAKER_ANNOUNCE_QUEUE_MAX) queue.shift();
+    this.announcements.set(speakerId, queue);
+  }
+
+  /** Tout ce qui sonnait a reçu une réponse : les rappels pas encore partis sont oubliés. */
   quietAnnouncements(): void {
-    this.announcements.clear();
+    for (const [speakerId, queue] of this.announcements) {
+      const kept = queue.filter((pending) => pending.id.startsWith(SPOKEN_ANNOUNCE_PREFIX));
+      if (kept.length > 0) this.announcements.set(speakerId, kept);
+      else this.announcements.delete(speakerId);
+    }
+  }
+
+  /** Dans combien de secondes, au plus, cette enceinte jouera une annonce ; `null` : elle ne répond plus. */
+  private announceDelay(speaker: Speaker): number | null {
+    const seen = this.seen.get(speaker.id);
+    const now = this.now();
+    if (now - Math.max(seen?.at ?? 0, speaker.lastHelloAt ?? 0) > SPEAKER_SILENT_MS) return null;
+    return now - (seen?.asked ?? 0) <= SPEAKER_ASKS_MS ? SPEAKER_ANNOUNCE_SOON_SECONDS : SPEAKER_ANNOUNCE_HELLO_SECONDS;
+  }
+
+  /**
+   * « Annonce sur toutes les enceintes que… » (outils manquants, lot 3b) : la même file que les
+   * rappels, sur les enceintes demandées. Une enceinte qui ne répond plus ne reçoit rien (`seconds: null`).
+   */
+  say(speakerIds: readonly string[], text: string): Array<{ id: string; seconds: number | null }> {
+    const said = speechTextForSpeaker(text);
+    const id = `${SPOKEN_ANNOUNCE_PREFIX}${(this.announceCount += 1)}`;
+    return this.deps.store
+      .speakers()
+      .filter((speaker) => !speaker.pending && speakerIds.includes(speaker.id))
+      .map((speaker) => {
+        const seconds = this.server && said ? this.announceDelay(speaker) : null;
+        if (seconds !== null) this.queueAnnouncement(speaker.id, { id, kind: 'rappel', text: said }, SPEAKER_ANNOUNCE_TTL_MS);
+        return { id: speaker.id, seconds };
+      });
+  }
+
+  /** Le son d'une enceinte, à son volume. Tout ce qui part vers une carte passe par ici. */
+  private atVolume(speakerId: string, wav: Uint8Array): Uint8Array {
+    const speaker = this.deps.store.speakers().find((item) => item.id === speakerId);
+    return scaleSpeakerWav(wav, speaker?.muted ? 0 : speaker?.volume);
+  }
+
+  private async voice(speakerId: string, text: string): Promise<Uint8Array> {
+    return this.atVolume(speakerId, await this.deps.synthesizer.synthesize(text));
   }
 
   private liveAnnouncements(speakerId: string): PendingAnnouncement[] {
@@ -455,18 +511,19 @@ export class SpeakerServer {
   }
 
   /** La sonnerie puis la phrase, en un seul WAV ; sans voix disponible, la sonnerie seule. */
-  private async announcementWav(pending: PendingAnnouncement): Promise<Uint8Array> {
+  private async announcementWav(speakerId: string, pending: PendingAnnouncement): Promise<Uint8Array> {
     const speech = await this.deps.synthesizer.synthesize(pending.text).catch((error: unknown) => {
       this.deps.log?.(`[enceinte] annonce sans voix : ${error instanceof Error ? error.message : String(error)}`);
       return null;
     });
-    return wavWithChime(pending.kind, speech);
+    return this.atVolume(speakerId, wavWithChime(pending.kind, speech));
   }
 
   /** Enceinte retirée : sa discussion est oubliée. */
   forget(speakerId: string): void {
     this.screens.delete(speakerId);
     this.announcements.delete(speakerId);
+    this.seen.delete(speakerId);
     const state = this.states.get(speakerId);
     if (!state) return;
     state.chat?.cancel();
@@ -508,6 +565,7 @@ export class SpeakerServer {
 
     const speaker = this.deps.store.verify(bearer(req));
     if (!speaker) throw new HttpError(401, 'Cette enceinte n’est pas reliée à Jarvis : vérifie le jeton dans secrets.h.');
+    this.seen.set(speaker.id, { ...this.seen.get(speaker.id), at: this.now(), ...(path === '/api/speaker/annonce' ? { asked: this.now() } : {}) });
 
     if (path === '/api/speaker/hello') {
       if (method !== 'GET') throw new HttpError(405, 'Méthode refusée.');
@@ -532,7 +590,7 @@ export class SpeakerServer {
     if (path === '/api/speaker/greeting') {
       if (method !== 'GET') throw new HttpError(405, 'Méthode refusée.');
       const pending = this.takeAnnouncement(speaker.id);
-      const wav = pending ? await this.announcementWav(pending) : await this.deps.synthesizer.synthesize(speakerGreeting(speaker.name));
+      const wav = pending ? await this.announcementWav(speaker.id, pending) : await this.voice(speaker.id, speakerGreeting(speaker.name));
       if (pending) this.deps.log?.(`[enceinte] ${speaker.name} : annonce (${pending.kind}) partie avec le signe de vie`);
       res.writeHead(200, {
         'Content-Type': 'audio/wav',
@@ -554,7 +612,7 @@ export class SpeakerServer {
         res.end();
         return;
       }
-      const wav = await this.announcementWav(pending);
+      const wav = await this.announcementWav(speaker.id, pending);
       this.deps.log?.(`[enceinte] ${speaker.name} : annonce (${pending.kind})`);
       res.writeHead(200, {
         'Content-Type': 'audio/wav',
@@ -699,7 +757,7 @@ export class SpeakerServer {
       note();
       state.busy = false;
       this.deps.log?.(`[enceinte] ${speaker.name} : transcription impossible (${error instanceof Error ? error.message : String(error)})`);
-      return this.errorWav(res, 503, SPEAKER_TRANSCRIBE_FAILED);
+      return this.errorWav(res, 503, SPEAKER_TRANSCRIBE_FAILED, speaker.id);
     }
     mark.transcriptionMs = Math.max(0, this.now() - transcribeStarted);
     const followUp = String(req.headers[SPEAKER_HEADER_FOLLOW_UP] ?? '') === '1';
@@ -964,7 +1022,7 @@ export class SpeakerServer {
           let wav: Uint8Array;
           const synthStarted = this.now();
           try {
-            wav = await this.deps.synthesizer.synthesize(sentence);
+            wav = await this.voice(state.speaker.id, sentence);
           } catch (error) {
             stream.failed = error instanceof Error ? error.message : String(error);
             this.deps.log?.(`[enceinte] synthèse impossible : ${stream.failed}`);
@@ -1060,10 +1118,10 @@ export class SpeakerServer {
   }
 
   /** Court WAV d'erreur (Whisper indisponible) ; si même la voix manque, JSON. */
-  private async errorWav(res: ServerResponse, status: number, text: string): Promise<void> {
+  private async errorWav(res: ServerResponse, status: number, text: string, speakerId: string): Promise<void> {
     let wav: Uint8Array;
     try {
-      wav = await this.deps.synthesizer.synthesize(text);
+      wav = await this.voice(speakerId, text);
     } catch {
       return sendJson(res, status, { error: text }, { [SPEAKER_HEADER_CONTINUE]: '0' });
     }
@@ -1122,7 +1180,7 @@ export class SpeakerServer {
       state.chat = imageChat;
       state.conversationId = id;
     });
-    const wav = await this.deps.synthesizer.synthesize(SPEAKER_IMAGE_WAIT);
+    const wav = await this.voice(speaker.id, SPEAKER_IMAGE_WAIT);
     if (res.headersSent) return;
     res.writeHead(200, {
       'Content-Type': 'audio/wav',

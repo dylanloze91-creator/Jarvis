@@ -32,6 +32,7 @@ import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
+import { looksLikeSpeakerVoice } from '../speaker/voiceControl.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
 import { DEFAULT_SYSTEM_PROMPT, looksLikeWebResearchIntent } from './agent.js';
 import { detectCurrentInfoIntent } from './currentInfo.js';
@@ -265,6 +266,8 @@ export interface ExpressInput {
   fromSpeaker?: boolean;
   /** Une enceinte est reliée : l'outil `afficher_sur_enceinte` est proposé (équipe PC). */
   speakerScreen?: boolean;
+  /** Une enceinte est reliée : son volume, les annonces (`voiceControl.ts`, équipe PC). */
+  speakerVoice?: boolean;
 }
 
 /** Équipe désignée par une règle de Jarvis, sans modèle ; `null` : le cerveau décide. */
@@ -275,6 +278,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (extractYoutubeUrl(text)) return pick('web');
   // Écran d'une enceinte : seulement si une enceinte est reliée (sinon, le chemin d'avant).
   if (input.speakerScreen && looksLikeSpeakerScreenIntent(text)) return pick('pc');
+  if (input.speakerVoice && looksLikeSpeakerVoice(text, input.fromSpeaker)) return pick('pc');
   // 22 décembre 2026 : « Réfléchis bien … » dit à qui la demande s'adresse. Elle gagne même si un
   // mot mal dicté fait ressembler la suite à autre chose (« … de B ouates » partait à la musique).
   // Les empêchements de la règle (« musique », « Spotify », l'heure, la météo…) restent.

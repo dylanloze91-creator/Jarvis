@@ -65,6 +65,8 @@ export interface ToolTurn {
   request: string;
   /** D'où vient la phrase. */
   place: 'fenetre' | 'telephone' | 'enceinte';
+  /** `enceinte` : son nom (« baisse ta voix » vise celle-là). */
+  speaker?: string;
   /** Dernière réponse de Jarvis avant ce tour (« copie ça »). Vide s'il n'y en a pas. */
   lastReply: string;
   /** Ce que les outils ont rendu pendant ce tour et les derniers échanges : une adresse de page doit en venir. */

@@ -44,7 +44,7 @@ const REASON_MAX = 200;
 /** Ce que fait chaque équipe, en quelques mots, pour le modèle qui choisit où passer la demande. */
 export const TEAM_HINTS: Record<OrchestraTeam, string> = {
   conversation: 'discuter, expliquer, donner un avis, rédiger un texte',
-  pc: 'applications à ouvrir ou fermer, programmes en cours, état du PC, capture d’écran',
+  pc: 'applications, programmes en cours, état du PC, capture d’écran, annonce sur une enceinte',
   fichiers: 'trouver, lire, ranger, copier ou supprimer des fichiers et des dossiers',
   web: 'chercher sur Internet, actualité, météo, prix, bourse, vidéo YouTube',
   musique: 'Spotify : lancer, pause, suivant, volume',

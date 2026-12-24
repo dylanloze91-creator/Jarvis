@@ -1680,5 +1680,75 @@
     }
    }
   }
+ },
+ {
+  "name": "volume_enceinte",
+  "description": "Volume de la voix de Jarvis sur ses enceintes (chambre, salon…) : le lire, le monter, le baisser, le régler à un pourcentage, couper ou remettre le son. Pas la musique, pas le son du PC.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "lire",
+      "monter",
+      "baisser",
+      "regler",
+      "couper",
+      "remettre"
+     ]
+    },
+    "valeur": {
+     "description": "regler : le pourcentage voulu. monter ou baisser : de combien (20 si vide).",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "enceinte": {
+     "description": "Le nom dit par l’utilisateur (« chambre »), ou « toutes ». Vide s’il ne l’a pas dit.",
+     "type": "string",
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "annonce_vocale",
+  "description": "Fait dire une phrase à voix haute par les enceintes de la maison : « annonce que le repas est prêt ». Sur toutes, ou sur celle que l’utilisateur nomme. Pas pour répondre à l’utilisateur.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "description": "La phrase à dire, avec les mots de l’utilisateur.",
+     "type": "string",
+     "maxLength": 400
+    },
+    "enceinte": {
+     "description": "Le nom dit par l’utilisateur (« chambre »), ou « toutes ». Vide s’il ne l’a pas dit.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "choisir_enceinte",
+  "description": "Choisit l’enceinte qui sonne pour les rappels, les minuteurs et les réveils : une seule, ou « toutes ». Sans enceinte : dit laquelle est choisie.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "enceinte": {
+     "description": "Le nom dit par l’utilisateur (« chambre »), ou « toutes ». Vide s’il ne l’a pas dit.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
  }
 ]

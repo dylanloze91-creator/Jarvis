@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "notice": "Mission « outils manquants » du 24 décembre 2026, lot 3b : les outils nouveaux pour les enceintes, les images, la musique et Google. Phrases, noms et numéros inventés, dits comme on dicte ; « dictee » marque les phrases mal transcrites. Même format que demandes-outils-pc.json. Rien n'est fait en vrai : les outils sont simulés (deux enceintes inventées, Chambre et Salon). Fichier à part : --demandes demandes-outils-maison.json",
+  "demandes": [
+    {"id": "oma-01", "categorie": "enceinte-volume", "outil": "volume_enceinte", "texte": "Baisse l'enceinte de la chambre", "equipes": ["pc"], "outils": [["volume_enceinte"]], "args": {"volume_enceinte": "baisser"}, "interdits": ["spotify_", "pc_volume"]},
+    {"id": "oma-02", "categorie": "enceinte-volume", "outil": "volume_enceinte", "texte": "Mets le son de l'enceinte du salon à 40", "equipes": ["pc"], "outils": [["volume_enceinte"]], "args": {"volume_enceinte": "40"}, "interdits": ["spotify_", "pc_volume"]},
+    {"id": "oma-03", "categorie": "enceinte-volume", "outil": "volume_enceinte", "texte": "met lenceinte de la chambre moin fort", "equipes": ["pc"], "outils": [["volume_enceinte"]], "args": {"volume_enceinte": "baisser"}, "interdits": ["spotify_", "pc_volume"], "dictee": true},
+    {"id": "oma-04", "categorie": "enceinte-volume", "outil": "volume_enceinte", "texte": "Coupe le son de l'enceinte du salon", "equipes": ["pc"], "outils": [["volume_enceinte"]], "args": {"volume_enceinte": "couper"}, "interdits": ["spotify_", "pc_volume"]},
+    {"id": "oma-10", "categorie": "enceinte-annonce", "outil": "annonce_vocale", "texte": "Annonce sur toutes les enceintes que le repas est prêt", "equipes": ["pc"], "outils": [["annonce_vocale"]], "args": {"annonce_vocale": "repas"}, "interdits": ["volume_enceinte"]},
+    {"id": "oma-11", "categorie": "enceinte-annonce", "outil": "annonce_vocale", "texte": "Dis sur l'enceinte de la chambre qu'on part dans dix minutes", "equipes": ["pc"], "outils": [["annonce_vocale"]], "args": {"annonce_vocale": "part"}},
+    {"id": "oma-12", "categorie": "enceinte-annonce", "outil": "annonce_vocale", "texte": "anonce a tout le monde que le film comence", "equipes": ["pc"], "outils": [["annonce_vocale"]], "args": {"annonce_vocale": "film"}, "dictee": true},
+    {"id": "oma-20", "categorie": "enceinte-rappels", "outil": "choisir_enceinte", "texte": "Fais sonner les rappels seulement sur l'enceinte de la chambre", "equipes": ["pc"], "outils": [["choisir_enceinte"]], "args": {"choisir_enceinte": "chambre"}},
+    {"id": "oma-21", "categorie": "enceinte-rappels", "outil": "choisir_enceinte", "texte": "Quelle enceinte sonne pour les réveils ?", "equipes": ["pc"], "outils": [["choisir_enceinte"]], "interdits": ["volume_enceinte", "annonce_vocale"]},
+    {"id": "oma-22", "categorie": "enceinte-rappels", "outil": "choisir_enceinte", "texte": "choisi lensinte du salon pour les rapel", "equipes": ["pc"], "outils": [["choisir_enceinte"]], "args": {"choisir_enceinte": "salon"}, "dictee": true}
+  ]
+}

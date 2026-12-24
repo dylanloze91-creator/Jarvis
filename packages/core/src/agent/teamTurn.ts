@@ -19,6 +19,7 @@ import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop } from './safetyNet.js';
 import { teamToolView } from './teamFacades.js';
+import { mentionsSpeakers, SPEAKER_VOICE_TOOLS } from '../speaker/voiceControl.js';
 
 /** Dit à la seconde équipe d'où vient la demande, et de ne pas prétendre agir si elle ne peut pas non plus. */
 export function passedRequestNote(from: OrchestraTeam, reason?: string): string {
@@ -124,8 +125,11 @@ export function teamTurnSetup(
   const extraNames = new Set(extra.map((tool) => tool.name));
   // « Mets le PC en veille » : le modèle l'annulait aussitôt lui-même (mesure du 24 décembre 2026).
   const hidden = powerAction(options.request ?? '') !== null ? CANCEL_POWER_TOOL : null;
+  // Les outils des enceintes : seulement si l'échange en parle (l'équipe PC a déjà beaucoup d'outils).
+  const said = [options.request ?? '', ...(options.turn?.before ?? []).slice(-1)];
+  const speakers = said.some((text) => mentionsSpeakers(text));
   const allowed = (name: string): boolean =>
-    (teamHasTool(team, name) && name !== hidden) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);
+    (teamHasTool(team, name) && name !== hidden && (speakers || !SPEAKER_VOICE_TOOLS.includes(name))) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);
   return {
     tools,
     allowed,

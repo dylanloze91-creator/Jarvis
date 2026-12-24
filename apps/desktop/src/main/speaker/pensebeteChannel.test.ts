@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,6 +10,8 @@ import {
   chimeSamples,
   encodeWav,
   parseSpeakerScreenHeader,
+  speakerGain,
+  wavPcmBytes,
   silenceWav,
 } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../../shared/ipc.js';
@@ -17,6 +19,7 @@ import { PenseBeteService } from '../pensebete/service.js';
 import { speakerAnnounceChannel } from './pensebeteChannel.js';
 import { SPEAKER_ANNOUNCE_TTL_MS, SpeakerServer, type SpeakerSender } from './server.js';
 import { SpeakerStore } from './store.js';
+import { createSpeakersPort } from './voicePort.js';
 import type { SpeakerSynthesizer } from './synth.js';
 
 /**
@@ -63,10 +66,12 @@ function call(port: number, path: string, options: { method?: string; token?: st
 class FakeSynth implements SpeakerSynthesizer {
   spoken: string[] = [];
   fail = false;
+  /** Une vraie sinusoïde, pour mesurer le volume. */
+  loud = false;
   async synthesize(text: string): Promise<Uint8Array> {
     if (this.fail) throw new Error('pas de voix');
     this.spoken.push(text);
-    return silenceWav(100 + text.length);
+    return this.loud ? voiceWav() : silenceWav(100 + text.length);
   }
 }
 
@@ -283,5 +288,86 @@ describe('un rappel sonne sur les enceintes', () => {
     plain.setTranscript('Jarvis, note que la buse est usée');
     const done = await call(plain.port, '/api/speaker/turn', { token: plain.token, body: voiceWav() });
     expect(done.headers['x-jarvis-continue']).toBe('0');
+  });
+});
+
+/** Outils manquants, lot 3b : volume par enceinte, annonce demandée, enceinte des rappels. */
+describe('la voix des enceintes', () => {
+  const peak = (body: Buffer): number => {
+    const pcm = wavPcmBytes(new Uint8Array(body));
+    const view = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+    let max = 0;
+    for (let at = 0; at + 1 < pcm.byteLength; at += 2) max = Math.max(max, Math.abs(view.getInt16(at, true)));
+    return max;
+  };
+
+  it('tout ce qui part vers la carte est à son volume : réponse, bonjour, annonce ; et c’est gardé sur le disque', async () => {
+    const all = await setup();
+    const { store, server, port, token, synth } = all;
+    await store.setEnabled(true);
+    synth.loud = true;
+    all.setTranscript('Jarvis, raconte');
+    const sounds = async (): Promise<number[]> => {
+      const turn = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      const greeting = await call(port, '/api/speaker/greeting', { token });
+      server.announce({ id: 'r', kind: 'rappel', text: 'Le pain.' });
+      const announce = await call(port, '/api/speaker/annonce', { token });
+      return [turn, greeting, announce].map((reply) => (expect(reply.status).toBe(200), peak(reply.body)));
+    };
+    const before = await sounds();
+    expect(before.every((level) => level > 1_000)).toBe(true);
+    const voice = createSpeakersPort(store, () => server);
+    const id = voice.linked()[0]!.id;
+    await voice.setVolume(new Map([[id, { volume: 50, muted: false }]]));
+    expect(voice.linked()).toEqual([{ id, name: 'Salon', volume: 50, muted: false, reminders: false }]);
+    (await sounds()).forEach((level, index) => expect(level / before[index]!).toBeCloseTo(speakerGain(50), 2));
+    await voice.setVolume(new Map([[id, { volume: 50, muted: true }]]));
+    expect(await sounds()).toEqual([0, 0, 0]);
+    const again = new SpeakerStore(() => (store as unknown as { filePath: () => string }).filePath());
+    await again.load();
+    expect(again.speakers()[0]).toMatchObject({ volume: 50, muted: true });
+    // De retour à 100 % : le fichier est celui d'avant, sans clé en plus.
+    await voice.setVolume(new Map([[id, { volume: 100, muted: false }]]));
+    expect(readFileSync((store as unknown as { filePath: () => string }).filePath(), 'utf8')).not.toMatch(/volume|muted|reminders/);
+    expect(await sounds()).toEqual(before);
+    await store.setEnabled(false);
+    expect(voice.linked()).toEqual([]);
+  });
+
+  it('une annonce demandée : seulement sur l’enceinte dite, avec le délai de sa carte ; « stop » ne l’efface pas', async () => {
+    const { store, server, port, token, advance, synth } = await setup();
+    const chambre = await store.addSpeaker('Chambre');
+    const [salon] = store.speakers();
+    // Jamais entendue : rien n'est mis en file.
+    expect(server.say([salon!.id], 'Le repas est prêt')).toEqual([{ id: salon!.id, seconds: null }]);
+    // Signe de vie seulement (programme 5.0.80) : 30 s ; carte qui pose la question : 5 s.
+    await call(port, '/api/speaker/hello', { token });
+    await call(port, '/api/speaker/annonce', { token: chambre.token });
+    expect(server.say([salon!.id, chambre.speaker.id], 'Le repas est prêt').map((item) => item.seconds)).toEqual([30, 5]);
+    server.quietAnnouncements();
+    const hello = await call(port, '/api/speaker/hello', { token });
+    expect(JSON.parse(hello.body.toString('utf8'))).toMatchObject({ identify: true });
+    const sound = await call(port, '/api/speaker/greeting', { token });
+    expect(sound.headers['x-jarvis-annonce']).toBe('rappel');
+    expect((await call(port, '/api/speaker/annonce', { token: chambre.token })).status).toBe(200);
+    expect(synth.spoken).toEqual(['Le repas est prêt', 'Le repas est prêt']);
+    // Deux signes de vie manqués : dite injoignable.
+    await advance(80_000);
+    expect(server.say([salon!.id], 'À table')).toEqual([{ id: salon!.id, seconds: null }]);
+  });
+
+  it('les rappels sonnent seulement sur l’enceinte choisie ; retirée, partout à nouveau', async () => {
+    const { store, server, port, token } = await setup();
+    const chambre = await store.addSpeaker('Chambre');
+    const voice = createSpeakersPort(store, () => server);
+    await voice.setReminders(chambre.speaker.id);
+    expect(server.announce({ id: 'r1', kind: 'reveil', text: 'Il est 7 h.' })).toBe(1);
+    expect((await call(port, '/api/speaker/annonce', { token })).status).toBe(204);
+    expect((await call(port, '/api/speaker/annonce', { token: chambre.token })).status).toBe(200);
+    await voice.setReminders(null);
+    expect(server.announce({ id: 'r2', kind: 'rappel', text: 'Le pain.' })).toBe(2);
+    await voice.setReminders(chambre.speaker.id);
+    await store.removeSpeaker(chambre.speaker.id);
+    expect(server.announce({ id: 'r3', kind: 'rappel', text: 'Le pain.' })).toBe(1);
   });
 });

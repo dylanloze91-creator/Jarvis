@@ -150,6 +150,24 @@ export const PANNES = {
     dire: (nom, args) => `Échec : je n’ai trouvé aucun article récent${args.sujet ? ` sur « ${args.sujet} »` : ''}.`,
     source: ['equipes/internet.ts', 'Échec : je n’ai trouvé aucun article récent'],
   },
+  'volume-enceinte-perdu': {
+    outils: ['volume_enceinte'],
+    issue: 'definitive',
+    dire: () => 'Échec : le réglage n’a pas pu être enregistré, le volume de l’enceinte Salon n’a pas changé.',
+    source: ['equipes/enceintes.ts', 'Échec : le réglage n’a pas pu être enregistré, le volume de '],
+  },
+  'enceintes-muettes': {
+    outils: ['annonce_vocale'],
+    issue: 'definitive',
+    dire: () => 'Échec : l’annonce n’est pas partie. L’enceinte Salon ne répond plus : rien n’y sera dit.',
+    source: ['equipes/enceintes.ts', 'Échec : l’annonce n’est pas partie. '],
+  },
+  'choix-enceinte-perdu': {
+    outils: ['choisir_enceinte'],
+    issue: 'definitive',
+    dire: () => 'Échec : le choix n’a pas pu être enregistré, rien n’a changé.',
+    source: ['equipes/enceintes.ts', 'Échec : le choix n’a pas pu être enregistré, rien n’a changé.'],
+  },
   'spotify-deconnecte': {
     outils: ['spotify_'],
     issue: 'definitive',

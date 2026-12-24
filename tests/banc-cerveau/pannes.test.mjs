@@ -40,6 +40,9 @@ const ARGUMENTS = {
   presse_papiers_copier: { texte: 'joint torique 32 mm' },
   page_ouvrir: { adresse: 'exemple.org' },
   actualites_lire: { sujet: 'pêche à la mouche' },
+  volume_enceinte: { action: 'baisser', enceinte: 'salon' },
+  annonce_vocale: { message: 'Le repas est prêt', enceinte: 'toutes' },
+  choisir_enceinte: { enceinte: 'salon' },
   spotify_play: { query: 'Daft Punk' },
   spotify_set_volume: { percent: 60 },
   siteblock_add_domain: { domain: 'exemple.com' },
@@ -154,7 +157,7 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
     for (const { id, texte, equipes } of demandes) {
       expect(etapeQuotidien(core, texte, maintenant), id).toBeNull();
       expect(core.looksUnintelligible(texte), id).toBe(false);
-      const express = core.expressTeam({ text: texte, history: [], available: new Set(EQUIPES), now: maintenant });
+      const express = core.expressTeam({ text: texte, history: [], available: new Set(EQUIPES), now: maintenant, speakerVoice: true });
       if (express) expect(equipes, `${id} : règle express → ${express}`).toContain(express);
       else expect(core.musicDoubt(texte), id).toBeNull();
     }

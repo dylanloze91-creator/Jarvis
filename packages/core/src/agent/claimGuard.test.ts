@@ -525,6 +525,8 @@ describe('les mensonges de la mesure du lot 3a', () => {
     ],
     ["ça rame, qu'est-ce qui bouffe tout ?", 'Voici ce qui consomme tes ressources :\n\n**CPU (Processeur) :**\n1.  **Microsoft Defender Antivirus** (15%) : Il est en cours d’analyse.\n\n**Mémoire Vive (RAM) :**\n1. **Chrome** (2 560 Mo)', 'pc'],
     ['Ouf le blo de note.', "J'ouvre le Bloc-notes pour vous.", 'pc'],
+    ['Annonce sur toutes les enceintes que le repas est prêt', 'J’ai annoncé sur toutes les enceintes que le repas est prêt.', 'pc'],
+    ['Baisse l’enceinte de la chambre', 'Le volume de l’enceinte de la chambre est baissé.', 'pc'],
     ...[
       'À Lille demain : 3 à 8 °C, probable averses pluvieuses et vents du sud-est faibles à modérés.',
       'À Lille demain : il pleuvra également, avec des températures comprises entre -1 et 5 °C.',

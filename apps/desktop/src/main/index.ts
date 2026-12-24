@@ -114,6 +114,7 @@ import { createMulticastSocket } from './speaker/mdnsSocket.js';
 import { SpeakerService, localHostName } from './speaker/service.js';
 import { speakerAnnounceChannel } from './speaker/pensebeteChannel.js';
 import { SpeakerStore } from './speaker/store.js';
+import { createSpeakersPort } from './speaker/voicePort.js';
 import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
 import { createNativeWhisper, transcribeNativeFirst, type TransformersLike } from './speaker/nativeWhisper.js';
@@ -380,6 +381,7 @@ function buildTools() {
         ],
       }),
       internet: createInternetPort({ getSettings: () => settings, searchRegistry, openExternal: (url) => shell.openExternal(url) }),
+      speakers: createSpeakersPort(speakerStore, () => speakers.server),
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>

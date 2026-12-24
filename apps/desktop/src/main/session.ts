@@ -109,6 +109,7 @@ import {
   withAttachmentNotes,
   lastUserHasImageAttachment,
   SPEAKER_SCREEN_TOOL,
+  SPEAKER_VOLUME_TOOL,
   parseSpeakerScreenRequest,
   type SpeakerScreenRequest,
   MAX_ATTACHMENTS_PER_MESSAGE,
@@ -802,7 +803,7 @@ export class ChatSession {
           {
             request: input.text,
             // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
-            turn: { place: input.place?.kind ?? 'fenetre', ...facts },
+            turn: { place: input.place?.kind ?? 'fenetre', ...(input.place?.kind === 'enceinte' ? { speaker: input.place.name } : {}), ...facts },
           },
         );
         const turnTools = setup.tools;
@@ -1528,6 +1529,7 @@ export class ChatSession {
             available,
             hasImageAttachment: lastUserHasImageAttachment(messages),
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
+            speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
             fromSpeaker,
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';

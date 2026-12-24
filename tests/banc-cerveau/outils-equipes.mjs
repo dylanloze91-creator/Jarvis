@@ -56,6 +56,18 @@ Samedi : 1 à 7 °C, ciel dégagé, risque de pluie 5 %, vent jusqu’à 10 km/h
    Lien : https://gazette.example/trains
 3. Un musée rouvre ses portes après deux ans de travaux — Le Courrier, 23 décembre 2026
    Lien : https://courrier.example/musee`;
+    // Enceintes de Jarvis (lot 3b) : deux enceintes inventées, Chambre et Salon, à 60 %.
+    case 'volume_enceinte': {
+      const nom = /salon/i.test(args.enceinte ?? '') ? 'Salon' : 'Chambre';
+      if (args.action === 'lire') return `${nom} : 60 %.`;
+      if (args.action === 'couper') return `Enceinte ${nom} : son coupé. Les rappels et les réveils ne s’y entendront plus.`;
+      const niveau = args.action === 'monter' ? 60 + (args.valeur ?? 20) : args.action === 'baisser' ? 60 - (args.valeur ?? 20) : (args.valeur ?? 60);
+      return `Enceinte ${nom} : ${Math.max(0, Math.min(100, niveau))} % (elle était à 60 %).`;
+    }
+    case 'annonce_vocale':
+      return `Annonce en route vers ${args.enceinte && !/tout/i.test(args.enceinte) ? `l’enceinte ${args.enceinte}` : 'les enceintes Chambre, Salon'} : « ${args.message ?? 'Message'} ». Elle sera dite dans 30 secondes au plus.`;
+    case 'choisir_enceinte':
+      return `Les rappels, minuteurs et réveils sonnent seulement sur l’enceinte ${/salon/i.test(args.enceinte ?? '') ? 'Salon' : 'Chambre'}, et sur le PC comme avant.`;
     default:
       return null;
   }

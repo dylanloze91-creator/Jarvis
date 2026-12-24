@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
 import { join } from 'node:path';
-import { SPEAKER_MAX_SPEAKERS, cleanSpeakerName } from '@jarvis/core';
+import { SPEAKER_MAX_SPEAKERS, SPEAKER_VOLUME_MAX, cleanSpeakerName, speakerVolume } from '@jarvis/core';
 
 /**
  * 5.0.64 — état des enceintes, dans `userData/speakers.json` (hors de `settings.json`, comme le
@@ -21,6 +21,12 @@ export interface Speaker {
   ip?: string;
   /** Nom en attente du prochain hello. */
   rename?: string;
+  /** Volume du son envoyé par le PC, 0 à 100 (lot 3b). Absent : 100, le son d'avant. */
+  volume?: number;
+  /** Son coupé ; `volume` garde la valeur à remettre. */
+  muted?: boolean;
+  /** Les rappels, minuteurs et réveils ne sonnent que sur celle-ci. Sur aucune : partout. */
+  reminders?: boolean;
 }
 
 interface StoredSpeaker extends Speaker {
@@ -84,6 +90,9 @@ function readFileState(raw: unknown): SpeakerFile {
         const rename = optionalText(speaker.rename, 24);
         if (rename) stored.rename = rename;
         if (speaker.identify === true) stored.identify = true;
+        if (typeof speaker.volume === 'number' && speakerVolume(speaker.volume) < SPEAKER_VOLUME_MAX) stored.volume = speakerVolume(speaker.volume);
+        if (speaker.muted === true) stored.muted = true;
+        if (speaker.reminders === true) stored.reminders = true;
         return [stored];
       })
     : [];
@@ -148,6 +157,35 @@ export class SpeakerStore {
     speaker.rename = cleaned;
     await this.save();
     return true;
+  }
+
+  /** Volume de la voix de ces enceintes. Rien n'est changé si l'écriture échoue (l'erreur remonte). */
+  setVolume(changes: ReadonlyMap<string, { volume: number; muted: boolean }>): Promise<void> {
+    return this.change((speaker) => {
+      const next = changes.get(speaker.id);
+      if (!next) return speaker;
+      const { volume: _volume, muted: _muted, ...rest } = speaker;
+      const volume = speakerVolume(next.volume);
+      return { ...rest, ...(volume < SPEAKER_VOLUME_MAX ? { volume } : {}), ...(next.muted ? { muted: true } : {}) };
+    });
+  }
+
+  /** L'enceinte qui sonne pour les rappels ; `null` : toutes. */
+  setReminderSpeaker(id: string | null): Promise<void> {
+    return this.change(({ reminders: _reminders, ...speaker }) => (speaker.id === id ? { ...speaker, reminders: true } : speaker));
+  }
+
+  private async change(edit: (speaker: StoredSpeaker) => StoredSpeaker): Promise<void> {
+    await this.load();
+    const before = this.state.speakers;
+    this.state = { ...this.state, speakers: before.map(edit) };
+    const after = this.state.speakers;
+    try {
+      await this.save();
+    } catch (error) {
+      if (this.state.speakers === after) this.state = { ...this.state, speakers: before };
+      throw error;
+    }
   }
 
   /**

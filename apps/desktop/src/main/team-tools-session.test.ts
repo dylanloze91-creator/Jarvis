@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PowerAction } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
+import type { LinkedSpeaker } from './tools/equipes/enceintes.js';
 import type { TeamToolsPort } from './tools/equipes/index.js';
 
 /**
@@ -43,6 +44,8 @@ let elsewhere: string | null = null;
 let clip = '';
 let pages: string[] = [];
 let weatherFails = false;
+let speakers: LinkedSpeaker[] = [];
+let announced: string[] = [];
 
 beforeEach(() => {
   rmSync(documents, { recursive: true, force: true });
@@ -55,6 +58,8 @@ beforeEach(() => {
   clip = '';
   pages = [];
   weatherFails = false;
+  speakers = [];
+  announced = [];
 });
 
 const port = (): TeamToolsPort => ({
@@ -120,6 +125,12 @@ const port = (): TeamToolsPort => ({
         { title: 'Autre titre', url: 'https://autre.example/b', snippet: '', source: 'autre.example' },
       ],
     }),
+  },
+  speakers: {
+    linked: () => speakers,
+    setVolume: async (changes) => void (speakers = speakers.map((speaker) => ({ ...speaker, ...changes.get(speaker.id) }))),
+    setReminders: async (id) => void (speakers = speakers.map((speaker) => ({ ...speaker, reminders: speaker.id === id }))),
+    say: (ids, text) => (announced.push(`${ids.join('+')} ${text}`), ids.map((id) => ({ id, seconds: 30 }))),
   },
 });
 
@@ -442,5 +453,41 @@ describe('équipe Internet : ouvrir une page, la météo et les titres dans un v
     await jarvis.say('donne moi les zactus');
     await jarvis.say('ouvre le deuxième lien');
     expect(pages).toEqual(['https://autre.example/b']);
+  });
+});
+
+/** Lot 3b : les enceintes de Jarvis. */
+describe('les enceintes', () => {
+  const linked = (): LinkedSpeaker[] => ['Chambre', 'Salon'].map((name) => ({ id: name, name, volume: 100, muted: false, reminders: false }));
+
+  it('« annonce sur toutes les enceintes… » : sans le cerveau, avec les mots dits', async () => {
+    speakers = linked();
+    const jarvis = setup({ scripts: { 'PC ET APPLICATIONS': [{ call: { name: 'annonce_vocale', arguments: { message: 'Venez manger !' } } }, { say: 'L’annonce part dans 30 secondes au plus.' }] } });
+    const turn = await jarvis.say('Annonce sur toutes les enceintes que le repas est prêt');
+    expect(turn.requests.map((request) => request.who)).toEqual(['PC ET APPLICATIONS', 'PC ET APPLICATIONS']);
+    expect(turn.requests[0]!.tools).toEqual(expect.arrayContaining(['volume_enceinte', 'annonce_vocale', 'choisir_enceinte']));
+    expect(turn.cards).toEqual([]);
+    expect(announced).toEqual(['Chambre+Salon Le repas est prêt']);
+    expect(turn.reply).toBe('L’annonce part dans 30 secondes au plus.');
+  });
+
+  it('« parle moins fort » dit à une enceinte : la sienne', async () => {
+    speakers = linked();
+    const jarvis = setup({ scripts: { 'PC ET APPLICATIONS': [{ call: { name: 'volume_enceinte', arguments: { action: 'baisser' } } }, { say: 'C’est baissé.' }] } });
+    const turn = await jarvis.say('Parle moins fort', { source: 'voice', place: { kind: 'enceinte', name: 'Salon' } });
+    expect(turn.requests[0]!.who).toBe('PC ET APPLICATIONS');
+    expect(speakers.map((speaker) => speaker.volume)).toEqual([100, 80]);
+  });
+
+  it('aucune enceinte reliée : la phrase suit le chemin d’avant ; hors sujet, les outils restent cachés', async () => {
+    const jarvis = setup({ brain: ['pc'] });
+    const without = await jarvis.say('Annonce que le repas est prêt');
+    expect(without.requests[0]!.who).toBe('tri');
+    expect(without.requests[1]!.tools).not.toContain('annonce_vocale');
+    speakers = linked();
+    const other = await setup().say('Coupe le son du PC');
+    expect(other.requests[0]!.who).toBe('PC ET APPLICATIONS');
+    expect(other.requests[0]!.tools).toContain('pc_volume');
+    expect(other.requests[0]!.tools).not.toContain('volume_enceinte');
   });
 });

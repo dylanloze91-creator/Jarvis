@@ -338,7 +338,7 @@ async function runTurn(demande) {
     return row;
   }
   const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
-  let team = forced ?? core.expressTeam({ text, history: [], available: new Set(TEAMS) });
+  let team = forced ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true });
   row.how = forced ? 'force' : team ? 'express' : 'cerveau';
   let teamNote = '';
   if (!team) {

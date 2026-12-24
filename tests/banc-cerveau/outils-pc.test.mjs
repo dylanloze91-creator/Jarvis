@@ -40,8 +40,10 @@ describe.skipIf(!core)('demandes-outils-pc.json (sans modèle)', () => {
 
   it('chaque nouvel outil a au moins trois phrases, dont une mal dictée, et un raté dans demandes-pannes.json', () => {
     const pannes = new Set(lire('demandes-pannes.json').flatMap((demande) => demande.outils.flat()));
+    // Les outils du lot 3b ont leurs phrases dans demandes-outils-maison.json.
+    const toutes = [...demandes, ...lire('demandes-outils-maison.json')];
     for (const outil of NOUVEAUX) {
-      const phrases = demandes.filter((demande) => demande.outil === outil);
+      const phrases = toutes.filter((demande) => demande.outil === outil);
       expect(phrases.length, outil).toBeGreaterThanOrEqual(3);
       expect(phrases.some((demande) => demande.dictee === true), `${outil} : une phrase mal dictée`).toBe(true);
       expect(pannes.has(outil), `${outil} : un raté`).toBe(true);

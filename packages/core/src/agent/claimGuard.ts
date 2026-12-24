@@ -126,6 +126,8 @@ const VERBS: readonly Verb[] = [
   { group: 'change', inf: 'baisser', pres: 'baisses?', pp: 'baissée?s?', device: true },
   { group: 'change', inf: 'monter', pres: 'montes?', pp: 'montée?s?', device: true },
   { group: 'envoi', inf: 'envoyer', pres: 'envoies?', pp: 'envoyée?s?', device: true },
+  { group: 'envoi', inf: 'annoncer', pres: 'annonces?', pp: 'annoncée?s?', device: true },
+  { group: 'envoi', inf: 'diffuser', pres: 'diffuses?', pp: 'diffusée?s?', device: true },
   { group: 'envoi', inf: 'transférer', pres: 'transf[èe]res?', pp: 'transférée?s?', device: true },
   { group: 'envoi', inf: 'partager', pres: 'partages?', pp: 'partagée?s?' },
   { group: 'envoi', inf: 'imprimer', pres: 'imprimes?', pp: 'imprimée?s?', device: true },
@@ -165,7 +167,7 @@ function plain(text: string): string {
 }
 
 const THINGS =
-  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page";
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
 const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
 
 // --- la demande de l'utilisateur -------------------------------------------------------------------
@@ -214,7 +216,7 @@ const LIVE_DATA = [
 
 const ORDER = new RegExp(`(?<![\\p{L}\\p{N}-])(${any(VERBS, 'pres')}|${any(VERBS, 'inf')})${END}`, 'gu');
 /** « La note », « une règle », « le programme » : des noms, pas des ordres. */
-const NOUN_FORM = /^(?:notes?|r[èe]gles?|programmes?|commandes?|copies?|coupes?|archives?|partages?)$/u;
+const NOUN_FORM = /^(?:notes?|r[èe]gles?|programmes?|commandes?|copies?|coupes?|archives?|partages?|annonces?)$/u;
 const DETERMINER = /(?<!\p{L})(?:le|la|les|l'|un|une|des|du|de|ma|mes|ta|tes|ce|cette|ces|quels?|quelles?|nouvelles?)\s*$/u;
 
 export interface RequestRead {
@@ -252,6 +254,8 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       const verb = verbOf(match[1]!, 'pres') ?? verbOf(match[1]!, 'inf');
       if (!verb || READING_ORDER.test(text.slice(match.index + match[0].length))) continue;
       if (named && verb.inf === 'appeler') continue;
+      // « Annonce-moi les titres du jour » : une lecture.
+      if (verb.inf === 'annoncer' && /^[- ]moi(?!\p{L})/u.test(text.slice(match.index + match[0].length))) continue;
       if (NOUN_FORM.test(match[1]!) && DETERMINER.test(text.slice(0, match.index))) continue;
       orders += 1;
       if (verb.inf !== 'créer' && verb.inf !== 'générer') creates = false;
@@ -425,7 +429,7 @@ function sameKind(asked: Set<Group>, said: Group | undefined): boolean {
  * Lit le début d'une proposition. `closed` : elle est entière. `wait` : encore quelques mots avant
  * de savoir ; borné par `MAX_WAIT_WORDS`, donc jamais une réponse entière.
  */
-const MAX_WAIT_WORDS = 8;
+const MAX_WAIT_WORDS = 10;
 
 const QUOTED_SUBJECT = /^(?:«[^»]{1,80}»|"[^"]{1,80}"|“[^”]{1,80}”|`[^`]{1,80}`) (?=(?:a|ont|est|sont|s'est|se sont)(?: |$))/u;
 /** Le guillemet, ou le mot qui suit, n'est pas encore arrivé. */

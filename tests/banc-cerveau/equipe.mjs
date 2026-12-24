@@ -181,7 +181,7 @@ export async function jouerEquipes(core, options) {
   // « Le son du PC ou de la musique ? — la musique » : la demande change d'équipe (lot 3a).
   if (depart === 'conversation' || (depart === 'pc' && core.musicSoundOrder(complete))) {
     depart =
-      core.expressTeam({ text: complete, history: [], available: new Set(options.equipes) }) ??
+      core.expressTeam({ text: complete, history: [], available: new Set(options.equipes), speakerVoice: true }) ??
       (await options.trier?.(complete)) ??
       depart;
   }

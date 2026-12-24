@@ -50,6 +50,12 @@ const port = {
     weather: async () => ({ days: [], hours: [] }),
     news: async () => ({ providerId: '', label: '', results: [], attempts: [] }),
   },
+  speakers: {
+    linked: () => [{ id: 'a', name: 'Chambre', volume: 100, muted: false, reminders: false }],
+    setVolume: async () => undefined,
+    setReminders: async () => undefined,
+    say: () => [],
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {
