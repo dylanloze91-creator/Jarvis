@@ -616,6 +616,7 @@ export * from './phone/phone.js';
 export * from './phone/phoneSettings.js';
 export * from './phone/push.js';
 export * from './phone/partage.js';
+export * from './phone/siri.js';
 export * from './speaker/speaker.js';
 export * from './speaker/manifest.js';
 export * from './speaker/provisioning.js';

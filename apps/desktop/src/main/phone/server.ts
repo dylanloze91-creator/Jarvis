@@ -8,7 +8,13 @@ import {
   phonePairRequestSchema,
   phonePushRequestSchema,
   phoneSettingChangeSchema,
+  phoneShortcutRequestSchema,
   scrubSharedPaths,
+  SIRI_BAD_KEY,
+  SIRI_LATE_FAILED,
+  SIRI_LATE_READY,
+  SIRI_PATH,
+  siriRequestText,
   SharedPathStream,
   type PhoneSharedFile,
   type ScrubOptions,
@@ -27,6 +33,7 @@ import type { ChatEvent, SendChatInput, TeamValidationInput } from '../../shared
 import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST, PHONE_SW } from './page.js';
 import type { PhoneFilesBridge } from './partage.js';
 import type { PhonePushBridge } from './push.js';
+import { PhoneSiri, type PhoneSiriDeps } from './siri.js';
 import type { PhoneDevice, PhoneStore } from './store.js';
 
 /**
@@ -80,7 +87,7 @@ function phoneDailyView(snapshot: PenseBeteSnapshot): Omit<PenseBeteSnapshot, 'n
 }
 
 export interface PhoneServerDeps {
-  store: Pick<PhoneStore, 'verify' | 'addDevice'>;
+  store: Pick<PhoneStore, 'verify' | 'addDevice' | 'shortcutOf' | 'createShortcut' | 'removeShortcut' | 'verifyShortcut'>;
   chat: PhoneChat;
   validateTeam: (input: TeamValidationInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   conversation: (id: string) => Promise<Conversation | null>;
@@ -111,6 +118,11 @@ export interface PhoneServerDeps {
    * `/api/push` répond 404 et la page ne propose rien.
    */
   push?: PhonePushBridge;
+  /**
+   * Raccourci de l'iPhone (« Dis Siri, Jarvis ») : une session de chat par clé de raccourci.
+   * Absent : `/api/siri` et `/api/raccourci` répondent 404 et la page ne propose rien.
+   */
+  siri?: Pick<PhoneSiriDeps, 'chatFor' | 'conversations' | 'deadlineMs'>;
   /** Silence au bout duquel le flux d'une réponse envoie une ligne « ping » (essais). Absent : 10 s. */
   keepAliveMs?: number;
   log?: (line: string) => void;
@@ -268,7 +280,36 @@ export class PhoneServer {
   private pairing: (PhonePairing & { attempts: number }) | null = null;
   private boundPort: number | null = null;
 
-  constructor(private readonly deps: PhoneServerDeps) {}
+  /** Le raccourci de l'iPhone, s'il est branché. */
+  private readonly siri: PhoneSiri | null;
+
+  constructor(private readonly deps: PhoneServerDeps) {
+    this.siri = deps.siri
+      ? new PhoneSiri({
+          ...deps.siri,
+          files: deps.files,
+          now: () => this.now(),
+          log: deps.log,
+          // La réponse est arrivée après la phrase d'attente : une notification, si ce téléphone en reçoit.
+          onLateAnswer: (deviceId, ok) => {
+            void deps.push
+              ?.notifyDevice?.(deviceId, {
+                title: 'Jarvis',
+                body: ok ? SIRI_LATE_READY : SIRI_LATE_FAILED,
+                tag: 'raccourci',
+                ttlSeconds: 3600,
+                url: '/#siri',
+              })
+              .catch(() => undefined);
+          },
+        })
+      : null;
+  }
+
+  /** Un téléphone vient d'être retiré : sa clé de raccourci n'existe plus, sa discussion s'arrête. */
+  forgetDevice(deviceId: string): void {
+    this.siri?.forgetDevice(deviceId);
+  }
 
   private now(): number {
     return this.deps.now?.() ?? Date.now();
@@ -317,6 +358,7 @@ export class PhoneServer {
     this.pairing = null;
     if (!server) return;
     this.deps.chat.cancel();
+    this.siri?.stop();
     await new Promise<void>((resolve) => {
       server.close(() => resolve());
       server.closeAllConnections?.();
@@ -358,8 +400,43 @@ export class PhoneServer {
       return this.pair(await readJson(req), res);
     }
 
+    // Le raccourci de l'iPhone a sa propre clé, qui n'ouvre que cette route.
+    if (path === SIRI_PATH) return this.siriTurn(req, res, method);
+
     const device = this.deps.store.verify(bearer(req));
     if (!device) throw new HttpError(401, 'Ce téléphone n’est pas relié à Jarvis.');
+
+    if (path === '/api/raccourci') {
+      const siri = this.siri;
+      if (!siri) throw new HttpError(404, 'Raccourci indisponible.');
+      const { store } = this.deps;
+      // Ce que la page montre : la date de la clé (jamais la clé), la discussion du raccourci, une réponse en attente.
+      const view = (): Record<string, unknown> => {
+        const shortcut = store.shortcutOf(device.id);
+        return { key: shortcut ? { createdAt: shortcut.createdAt } : null, path: SIRI_PATH, ...siri.view(shortcut) };
+      };
+      if (method === 'GET') return sendJson(res, 200, view());
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const parsed = phoneShortcutRequestSchema.safeParse(await readJson(req));
+      if (!parsed.success) throw new HttpError(400, 'Demande incomplète.');
+      const previous = store.shortcutOf(device.id);
+      if (parsed.data.action === 'seen') {
+        siri.seen(previous);
+        return sendJson(res, 200, { ok: true, ...view() });
+      }
+      // Clé supprimée ou remplacée : l'ancienne ne marche plus, sa discussion s'arrête là.
+      if (previous) siri.forget(previous.id);
+      if (parsed.data.action === 'remove') {
+        await store.removeShortcut(device.id);
+        this.deps.log?.(`[téléphone] clé de raccourci supprimée pour ${device.name}`);
+        return sendJson(res, 200, { ok: true, ...view() });
+      }
+      const made = await store.createShortcut(device.id, this.now());
+      if (!made) throw new HttpError(401, 'Ce téléphone n’est pas relié à Jarvis.');
+      this.deps.log?.(`[téléphone] clé de raccourci créée pour ${device.name}`);
+      // La clé n'est rendue que cette fois-ci : le PC n'en garde que l'empreinte.
+      return sendJson(res, 200, { ok: true, secret: made.token, ...view() });
+    }
 
     if (path === '/api/me' && method === 'GET') {
       const voice = await this.deps.phoneVoice();
@@ -520,6 +597,31 @@ export class PhoneServer {
       return;
     }
     throw new HttpError(404, 'Introuvable.');
+  }
+
+  /**
+   * Le raccourci de l'iPhone : une phrase dictée, une réponse courte à dire (pas de flux). La clé du
+   * raccourci n'ouvre que cette route ; le jeton d'un téléphone n'y est pas accepté. Chaque refus
+   * porte une phrase à dire (`dire`) : le raccourci la lit telle quelle.
+   */
+  private async siriTurn(req: IncomingMessage, res: ServerResponse, method: string): Promise<void> {
+    const siri = this.siri;
+    if (!siri) throw new HttpError(404, 'Raccourci indisponible.');
+    const say = (status: number, dire: string): void => sendJson(res, status, { dire, continuer: 'non', error: dire });
+    if (method !== 'POST') return say(405, 'Méthode refusée.');
+    const found = this.deps.store.verifyShortcut(bearer(req));
+    if (!found) return say(401, SIRI_BAD_KEY);
+    let body: unknown;
+    try {
+      body = await readJson(req);
+    } catch (error) {
+      if (error instanceof HttpError) return say(error.status, error.message);
+      throw error;
+    }
+    const request = siriRequestText(body);
+    if (!request.ok) return say(request.status, request.dire);
+    const result = await siri.ask(found.shortcut, request.text);
+    sendJson(res, result.status, result.body);
   }
 
   private async serveStatic(path: string, res: ServerResponse): Promise<void> {

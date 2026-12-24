@@ -161,6 +161,8 @@ export interface PhonePushBridge {
   subscribe(deviceId: string, subscription: PhonePushSubscription): Promise<{ ok: true } | { ok: false; error: string }>;
   unsubscribe(deviceId: string): Promise<void>;
   test(deviceId: string): Promise<{ ok: true } | { ok: false; error: string }>;
+  /** Une notification pour ce téléphone seulement (réponse arrivée après coup). Faux : rien n'est parti. */
+  notifyDevice?(deviceId: string, notification: PhoneNotification): Promise<boolean>;
 }
 
 const REFUSED_ENDPOINT = 'Ce service de notification n’est pas reconnu par Jarvis.';

@@ -62,6 +62,10 @@ export const PHONE_HTML = String.raw`<!doctype html>
       <button id="new" type="button" class="icon" aria-label="Nouvelle discussion">＋</button>
     </div>
   </header>
+  <div id="siri-banner" class="banner" hidden>
+    <span id="siri-banner-text"></span>
+    <button id="siri-banner-open" type="button" class="ghost">Voir</button>
+  </div>
   <div id="messages" class="messages" aria-live="polite"></div>
   <p id="tip" class="tip" hidden>Astuce : le micro du clavier permet de dicter.</p>
   <form id="composer" class="composer" autocomplete="off">
@@ -127,6 +131,50 @@ export const PHONE_HTML = String.raw`<!doctype html>
           <button id="push-disable" type="button" class="ghost" hidden>Désactiver</button>
         </div>
       </div>
+    </section>
+    <section id="siri-section" hidden>
+      <h2>Raccourci Siri</h2>
+      <div class="setting">
+        <p class="setting-label">Parler à Jarvis sans ouvrir cette page</p>
+        <p class="setting-help">Un raccourci de l’iPhone, à fabriquer une seule fois dans l’app Raccourcis : tu dis « Dis Siri, Jarvis », tu dictes ta demande, et Siri dit la réponse. Il lui faut deux choses : l’adresse ci-dessous et une clé.</p>
+        <p class="setting-help">Adresse à recopier :</p>
+        <p id="siri-url" class="copy-box"></p>
+        <div class="device-actions">
+          <button id="siri-copy-url" type="button" class="ghost">Copier l’adresse</button>
+        </div>
+      </div>
+      <div class="setting">
+        <p id="siri-state" class="setting-label"></p>
+        <p id="siri-help" class="setting-help"></p>
+        <div id="siri-secret-box" hidden>
+          <p id="siri-secret" class="copy-box"></p>
+          <div class="device-actions">
+            <button id="siri-copy-secret" type="button">Copier la clé</button>
+          </div>
+        </div>
+        <div class="device-actions">
+          <button id="siri-create" type="button">Créer la clé</button>
+          <button id="siri-remove" type="button" class="ghost" hidden>Supprimer la clé</button>
+        </div>
+      </div>
+      <div id="siri-talk" class="setting" hidden>
+        <p class="setting-label">Ce que tu as demandé avec le raccourci</p>
+        <p class="setting-help">La discussion du raccourci est gardée sur le PC. Tu peux la relire et la continuer ici.</p>
+        <div class="device-actions">
+          <button id="siri-open" type="button" class="ghost">Voir la discussion du raccourci</button>
+        </div>
+      </div>
+      <details class="setting steps">
+        <summary>Fabriquer le raccourci en 5 étapes</summary>
+        <ol>
+          <li>Ouvre l’app <strong>Raccourcis</strong>, touche <strong>+</strong> et nomme le raccourci <strong>Jarvis</strong>.</li>
+          <li>Ajoute l’action <strong>Dicter du texte</strong>.</li>
+          <li>Ajoute <strong>Obtenir le contenu de l’URL</strong> et colle l’adresse. Touche « En afficher plus » : Méthode <strong>POST</strong> ; dans En-têtes, ajoute <strong>Authorization</strong> avec la valeur <strong>Bearer</strong>, un espace, puis ta clé ; « Demander le corps » : <strong>JSON</strong>, avec un champ de type Texte nommé <strong>texte</strong> dont la valeur est la variable <strong>Texte dicté</strong>.</li>
+          <li>Ajoute <strong>Obtenir la valeur du dictionnaire</strong> : la valeur de la clé <strong>dire</strong>.</li>
+          <li>Ajoute <strong>Énoncer le texte</strong>. C’est prêt : « Dis Siri, Jarvis ».</li>
+        </ol>
+        <p class="setting-help">Les noms peuvent changer un peu d’une version d’iOS à l’autre. Ce raccourci n’a encore jamais été essayé sur un vrai iPhone : le guide complet (bouton Action, dépannage) est dans le fichier docs/raccourci-siri-jarvis.md du projet.</p>
+      </details>
     </section>
   </div>
 </main>
@@ -268,6 +316,12 @@ button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 .device-entry button { width: 100%; padding: 10px 12px; font-size: 15px; }
 .device-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .device-actions button { flex: 1; min-width: 140px; }
+.copy-box { margin: 8px 0 0; padding: 9px 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; -webkit-user-select: all; user-select: all; }
+.steps summary { font-weight: 600; cursor: pointer; }
+.steps ol { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
+.steps li { margin-bottom: 8px; }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px 8px; padding: 8px 12px; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.banner button { flex: none; padding: 6px 14px; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(251, 113, 133, 0); } }
 `;
 
@@ -303,7 +357,7 @@ export const PHONE_JS = String.raw`(function () {
   var hashMatch = /code=(\d{6})/.exec(window.location.hash || '');
   var hashCode = hashMatch ? hashMatch[1] : '';
   /* Page ouverte depuis une notification : l'onglet à montrer une fois reliée. */
-  var startView = /rappels/.test(window.location.hash || '') ? 'rappels' : '';
+  var startView = /rappels/.test(window.location.hash || '') ? 'rappels' : /siri/.test(window.location.hash || '') ? 'siri' : '';
   if (window.location.hash && window.history && window.history.replaceState) {
     window.history.replaceState(null, '', window.location.pathname);
   }
@@ -1535,6 +1589,10 @@ export const PHONE_JS = String.raw`(function () {
                 startView = '';
                 openReminders();
               }
+              if (startView === 'siri') {
+                startView = '';
+                loadSiri().then(openSiriTalk);
+              }
             });
         });
       })
@@ -2475,21 +2533,203 @@ export const PHONE_JS = String.raw`(function () {
       });
   }
 
+  /* ---------- Ce téléphone : raccourci Siri ---------- */
+  /* Une clé à part, créée ici, pour le raccourci « Jarvis » de l'iPhone. Elle n'est montrée qu'une
+     fois et n'ouvre que la route du raccourci. */
+
+  var siriOffered = false;
+  var siriData = null;
+  var siriSecret = '';
+  var siriArmed = '';
+  var siriTimer = null;
+
+  function siriAddress() {
+    return window.location.origin + ((siriData && siriData.path) || '/api/siri');
+  }
+
+  function siriDate(ms) {
+    try {
+      return new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (error) {
+      return '';
+    }
+  }
+
+  /* Une demande faite avec Siri n'a pas eu sa réponse à voix haute : elle se lit ici. */
+  function renderSiriBanner() {
+    var pending = siriData && siriData.key ? siriData.pending : null;
+    $('siri-banner').hidden = !pending;
+    if (!pending) return;
+    $('siri-banner-text').textContent =
+      pending === 'ready'
+        ? 'Ta demande faite avec Siri : la réponse est prête.'
+        : 'Ta demande faite avec Siri : Jarvis y travaille encore.';
+    $('siri-banner-open').hidden = !siriData.conversationId;
+  }
+
+  function renderSiri() {
+    $('siri-section').hidden = !siriOffered;
+    if (!siriOffered) return;
+    var has = !!(siriData && siriData.key);
+    var day = has ? siriDate(siriData.key.createdAt) : '';
+    $('siri-url').textContent = siriAddress();
+    $('siri-state').textContent = has ? 'Clé créée' + (day ? ' le ' + day : '') + '.' : 'Pas encore de clé.';
+    $('siri-help').textContent = siriSecret
+      ? 'Voici ta clé. Copie-la maintenant et colle-la dans le raccourci : elle ne sera plus jamais montrée.'
+      : has
+        ? 'La clé n’est plus affichée : le PC n’en garde qu’une empreinte. Si tu l’as perdue, crée-en une nouvelle (l’ancienne cessera de marcher).'
+        : 'La clé ne sert qu’au raccourci : elle ne donne accès ni à tes réglages, ni à tes discussions, ni à tes fichiers. Et depuis le raccourci, Jarvis ne fait rien qui demande ton accord.';
+    $('siri-secret-box').hidden = !siriSecret;
+    $('siri-secret').textContent = siriSecret;
+    $('siri-create').textContent =
+      siriArmed === 'create' ? 'Confirmer : remplacer la clé' : has ? 'Créer une nouvelle clé' : 'Créer la clé';
+    $('siri-remove').hidden = !has;
+    $('siri-remove').textContent = siriArmed === 'remove' ? 'Confirmer : supprimer la clé' : 'Supprimer la clé';
+    $('siri-talk').hidden = !(has && siriData.conversationId);
+  }
+
+  /* Tant qu'une demande faite avec Siri travaille encore, la page redemande où elle en est. */
+  function watchSiri() {
+    if (siriTimer) {
+      clearTimeout(siriTimer);
+      siriTimer = null;
+    }
+    if (!token || !siriData || siriData.pending !== 'running' || document.visibilityState === 'hidden') return;
+    siriTimer = setTimeout(function () {
+      siriTimer = null;
+      loadSiri().then(function () {
+        renderSiriBanner();
+        if (!$('view-device').hidden) renderSiri();
+      });
+    }, 5000);
+  }
+
+  function loadSiri() {
+    return api('/api/raccourci')
+      .then(function (response) {
+        if (!response.ok) return false;
+        return response.json().then(function (data) {
+          siriOffered = true;
+          siriData = data;
+          watchSiri();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function siriRequest(action, waiting) {
+    deviceStatus(waiting, false);
+    return api('/api/raccourci', { action: action }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok) throw new Error(data.error || 'Demande refusée par le PC.');
+        return data;
+      });
+    });
+  }
+
+  function siriFailed(reason) {
+    var message = reason && reason.message;
+    renderSiri();
+    deviceStatus(message && message !== 'Failed to fetch' && message !== 'Load failed' ? message : 'PC injoignable : réessaie.', true);
+  }
+
+  function createSiriKey() {
+    /* Remplacer une clé casse le raccourci déjà fabriqué : deux appuis. */
+    if (siriData && siriData.key && siriArmed !== 'create') {
+      siriArmed = 'create';
+      renderSiri();
+      deviceStatus('L’ancienne clé cessera de marcher : il faudra coller la nouvelle dans le raccourci.', false);
+      return;
+    }
+    siriArmed = '';
+    siriRequest('create', 'Création de la clé…')
+      .then(function (data) {
+        siriSecret = typeof data.secret === 'string' ? data.secret : '';
+        delete data.secret;
+        siriData = data;
+        renderSiri();
+        renderSiriBanner();
+        deviceStatus(siriSecret ? 'Clé créée : copie-la maintenant.' : 'Clé non reçue : réessaie.', !siriSecret);
+      })
+      .catch(siriFailed);
+  }
+
+  function removeSiriKey() {
+    if (siriArmed !== 'remove') {
+      siriArmed = 'remove';
+      renderSiri();
+      deviceStatus('Sans clé, le raccourci ne pourra plus parler à Jarvis.', false);
+      return;
+    }
+    siriArmed = '';
+    siriRequest('remove', 'Suppression de la clé…')
+      .then(function (data) {
+        siriSecret = '';
+        siriData = data;
+        renderSiri();
+        renderSiriBanner();
+        deviceStatus('Clé supprimée : le raccourci ne peut plus parler à Jarvis.', false);
+      })
+      .catch(siriFailed);
+  }
+
+  function copyForShortcut(text, done) {
+    if (!text) return;
+    if (!nav.clipboard || !nav.clipboard.writeText) {
+      deviceStatus('Copie impossible ici : appuie longtemps sur le texte pour le copier.', true);
+      return;
+    }
+    nav.clipboard
+      .writeText(text)
+      .then(function () {
+        deviceStatus(done, false);
+      })
+      .catch(function () {
+        deviceStatus('Copie refusée par le téléphone : appuie longtemps sur le texte pour le copier.', true);
+      });
+  }
+
+  /* La discussion du raccourci devient celle de la page : on y lit la réponse, on peut la continuer. */
+  function openSiriTalk() {
+    if (!siriData || !siriData.conversationId) return;
+    if (busy) {
+      setStatus('Jarvis répond encore ici : réessaie à la fin.', true);
+      deviceStatus('Jarvis répond encore dans la discussion : réessaie à la fin.', true);
+      return;
+    }
+    conversationId = siriData.conversationId;
+    save(CONVERSATION_KEY, conversationId);
+    if (siriData.pending === 'ready') {
+      siriData.pending = null;
+      api('/api/raccourci', { action: 'seen' }).catch(function () {});
+    }
+    renderSiriBanner();
+    show('chat');
+    loadConversation();
+  }
+
   function renderDevice() {
     renderPush();
+    renderSiri();
   }
 
   /* Les entrées n'apparaissent que si ce Jarvis sait servir cet écran. */
   function offerDevice() {
-    loadPush().then(function () {
-      var offered = pushOffered;
-      $('device-entry').hidden = !offered;
+    return Promise.all([loadPush(), loadSiri()]).then(function () {
+      $('device-entry').hidden = !(pushOffered || siriOffered);
+      $('open-device').textContent =
+        '📱 Ce téléphone : ' + (pushOffered && siriOffered ? 'notifications, raccourci Siri' : siriOffered ? 'raccourci Siri' : 'notifications');
       $('daily-push').hidden = !pushOffered;
+      renderSiriBanner();
       if (!$('view-device').hidden) renderDevice();
     });
   }
 
   function openDevice(back) {
+    siriArmed = '';
     deviceBack = back;
     show('device');
     deviceStatus('', false);
@@ -2551,6 +2791,9 @@ export const PHONE_JS = String.raw`(function () {
     openDevice('daily');
   });
   $('close-device').addEventListener('click', function () {
+    /* La clé du raccourci ne reste pas à l'écran une fois l'écran quitté. */
+    siriSecret = '';
+    siriArmed = '';
     if (deviceBack === 'daily') openDaily();
     else if (deviceBack === 'settings') openSettings();
     else show('chat');
@@ -2558,11 +2801,22 @@ export const PHONE_JS = String.raw`(function () {
   $('push-enable').addEventListener('click', enablePush);
   $('push-disable').addEventListener('click', disablePush);
   $('push-test').addEventListener('click', testPush);
+  $('siri-copy-url').addEventListener('click', function () {
+    copyForShortcut(siriAddress(), 'Adresse copiée.');
+  });
+  $('siri-copy-secret').addEventListener('click', function () {
+    copyForShortcut(siriSecret, 'Clé copiée : colle-la dans le raccourci.');
+  });
+  $('siri-create').addEventListener('click', createSiriKey);
+  $('siri-remove').addEventListener('click', removeSiriKey);
+  $('siri-open').addEventListener('click', openSiriTalk);
+  $('siri-banner-open').addEventListener('click', openSiriTalk);
   /* Toucher une notification pendant que Jarvis est déjà ouvert : le service worker le dit à la page. */
   if (nav.serviceWorker && nav.serviceWorker.addEventListener) {
     nav.serviceWorker.addEventListener('message', function (event) {
       var data = event && event.data;
       if (token && data && data.type === 'jarvis-open' && /rappels/.test(String(data.url || ''))) openReminders();
+      if (token && data && data.type === 'jarvis-open' && /siri/.test(String(data.url || ''))) loadSiri().then(openSiriTalk);
     });
   }
   $('speak').addEventListener('click', function () {
@@ -2592,6 +2846,7 @@ export const PHONE_JS = String.raw`(function () {
     if (document.visibilityState === 'visible' && token && !$('view-settings').hidden) loadSettings();
     if (document.visibilityState === 'visible' && token && !$('view-daily').hidden) loadDaily();
     if (document.visibilityState === 'visible' && token && !$('view-device').hidden) offerDevice();
+    if (document.visibilityState === 'visible' && token && siriOffered && $('view-device').hidden) loadSiri().then(renderSiriBanner);
   });
 
   renderSpeakButton();

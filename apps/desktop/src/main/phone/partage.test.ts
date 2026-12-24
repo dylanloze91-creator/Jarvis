@@ -421,7 +421,10 @@ describe('la page du téléphone montre le fichier et le laisse enregistrer', ()
   const pageFor = async (script: Script, navigator: Record<string, unknown> = {}) => {
     const made = await setup(script);
     const page = runPhonePage({ port: made.port, token: made.phone.token, navigator });
-    await waitFor(() => page.requests.includes('GET /api/me'), 'la page reliée');
+    // La page finit de s'ouvrir (discussion relue, tour en cours demandé au PC) avant qu'on lui parle :
+    // sinon sa question « où en est la demande ? » croiserait la demande de l'essai.
+    await waitFor(() => page.requests.includes('GET /api/turn'), 'la page ouverte');
+    await new Promise((resolve) => setTimeout(resolve, 60));
     const say = (text: string): void => {
       page.byId('input').value = text;
       page.byId('composer').dispatch('submit');

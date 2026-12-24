@@ -492,33 +492,37 @@ const session = new ChatSession({
 
 // 5.0.63 — téléphone : une session de chat à part (un tour sur le téléphone n'annule pas celui de
 // la fenêtre), mêmes outils, même historique, mêmes confirmations (affichées sur le téléphone).
-const phoneSession = new ChatSession({
-  registry,
-  get tools() {
-    return tools;
-  },
-  store,
-  auditLog,
-  voice,
-  getSettings: () => settings,
-  personalization,
-  knowledge,
-  localLearning,
-  getChatMissionHub: () => chatMissionHub,
-  images,
-  openImagePath: (path) => shell.openPath(path),
-  noteUserTurn: (turn) => {
-    currentTurn.value = turn;
-  },
-  healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
-  hasModel: (model) => installedModels.has(settings.baseUrl, model),
-  heavyFetch: patientFetch,
-  isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
-  ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
-  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
-  atelier: atelierReply,
-  pensebete,
-});
+/** Une session de chat « côté téléphone » : mêmes outils, même historique, mêmes confirmations. */
+function newPhoneSession(): ChatSession {
+  return new ChatSession({
+    registry,
+    get tools() {
+      return tools;
+    },
+    store,
+    auditLog,
+    voice,
+    getSettings: () => settings,
+    personalization,
+    knowledge,
+    localLearning,
+    getChatMissionHub: () => chatMissionHub,
+    images,
+    openImagePath: (path) => shell.openPath(path),
+    noteUserTurn: (turn) => {
+      currentTurn.value = turn;
+    },
+    healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
+    hasModel: (model) => installedModels.has(settings.baseUrl, model),
+    heavyFetch: patientFetch,
+    isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+    ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
+    exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+    atelier: atelierReply,
+    pensebete,
+  });
+}
+const phoneSession = newPhoneSession();
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
 const phoneStore = PhoneStore.inUserData(() => app.getPath('userData'));
 // Notifications des rappels sur les téléphones reliés (Web Push de la page installée sur l'écran
@@ -558,6 +562,27 @@ const phone = new PhoneService({
     },
     respondConfirmation: (requestId, approved) => phoneSession.respondConfirmation(requestId, approved),
     cancel: () => phoneSession.cancel(),
+  },
+  // Raccourci de l'iPhone (« Dis Siri, Jarvis ») : une session de chat par clé de raccourci. Un tour
+  // demandé par Siri n'annule ni celui de la page du téléphone, ni celui de la fenêtre. Une carte
+  // de confirmation y est refusée d'office (`phone/siri.ts`).
+  siri: {
+    conversations: store,
+    chatFor: () => {
+      const siriSession = newPhoneSession();
+      return {
+        send: async (sender, input) => {
+          chatActivity.begin();
+          try {
+            await siriSession.send(sender as unknown as Electron.WebContents, input);
+          } finally {
+            chatActivity.end();
+          }
+        },
+        respondConfirmation: (requestId, approved) => siriSession.respondConfirmation(requestId, approved),
+        cancel: () => siriSession.cancel(),
+      };
+    },
   },
   validateTeam: (input) => appendTeamValidation(settings, teamValidationPayload(input)),
   conversation: (id) => store.get(id),

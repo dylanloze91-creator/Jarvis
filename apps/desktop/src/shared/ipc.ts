@@ -331,8 +331,11 @@ export interface PhoneStatus {
   url: string | null;
   /** Commande à taper une fois dans PowerShell. */
   serveCommand: string;
-  /** `notifications` : cet appareil a activé les notifications des rappels. */
-  devices: Array<{ id: string; name: string; createdAt: number; notifications?: boolean }>;
+  /**
+   * `notifications` : cet appareil a activé les notifications des rappels.
+   * `shortcut` : une clé de raccourci (« Dis Siri, Jarvis ») a été créée depuis cet appareil.
+   */
+  devices: Array<{ id: string; name: string; createdAt: number; notifications?: boolean; shortcut?: boolean }>;
   /** Code de jumelage en cours (6 chiffres, 10 minutes) et adresse du QR code. */
   pairing: { code: string; expiresAt: number; url: string | null } | null;
 }

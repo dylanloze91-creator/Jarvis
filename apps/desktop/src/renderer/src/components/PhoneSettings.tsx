@@ -169,6 +169,7 @@ export function PhoneSettingsSection() {
                     <p className="text-[11px] text-slate-500">
                       Relié le {new Date(device.createdAt).toLocaleDateString('fr-FR')}
                       {device.notifications ? ' · notifications des rappels activées' : ''}
+                      {device.shortcut ? ' · raccourci Siri créé' : ''}
                     </p>
                   </div>
                   <Button size="sm" variant="danger" onClick={() => run(() => window.jarvis.phone.revoke(device.id))}>

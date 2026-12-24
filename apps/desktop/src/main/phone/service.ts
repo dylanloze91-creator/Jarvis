@@ -102,6 +102,7 @@ export class PhoneService {
       devices: this.deps.store.devices().map((device) => ({
         ...device,
         ...(this.deps.deviceNotifications?.(device.id) ? { notifications: true } : {}),
+        ...(this.deps.store.shortcutOf(device.id) ? { shortcut: true } : {}),
       })),
       pairing: pairing
         ? {
@@ -126,7 +127,10 @@ export class PhoneService {
 
   async revoke(id: string): Promise<PhoneStatus> {
     const removed = await this.deps.store.removeDevice(id);
-    if (removed) await Promise.resolve(this.deps.onDeviceRemoved?.(id)).catch(() => undefined);
+    if (removed) {
+      this.server.forgetDevice(id);
+      await Promise.resolve(this.deps.onDeviceRemoved?.(id)).catch(() => undefined);
+    }
     return this.status(false);
   }
 
