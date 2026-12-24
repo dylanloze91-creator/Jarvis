@@ -82,6 +82,11 @@ describe('listes de choses à faire : ce qui est pris', () => {
     expect(action('nouvelle liste Driver’s Ink')).toEqual({ type: 'list-create', name: 'Driver’s Ink' });
     expect(action('crée une liste de courses')).toEqual({ type: 'list-create', name: 'courses' });
     expect(action('fais-moi une liste vacances')).toEqual({ type: 'list-create', name: 'vacances' });
+    // Essai avec le vrai modèle du 24 décembre : dite en question, la phrase partait au modèle, qui
+    // répondait une fois sur trois « je ne peux pas ».
+    expect(action('Tu peux me faire une liste de courses ?')).toEqual({ type: 'list-create', name: 'courses' });
+    expect(action('tu pourrais me créer une liste rover')).toEqual({ type: 'list-create', name: 'rover' });
+    expect(action('faut que tu me fasses une liste de courses')).toEqual({ type: 'list-create', name: 'courses' });
     expect(action('supprime la liste rover')).toEqual({ type: 'list-delete', name: 'rover' });
     expect(action('vide ma liste')).toEqual({ type: 'list-delete', clear: true });
     expect(action('restaure la liste rover')).toEqual({ type: 'list-restore', name: 'rover' });
@@ -283,6 +288,10 @@ describe('ce qui n’est jamais pris', () => {
     // Questions au modèle
     'fais-moi une liste des capitales d’Europe',
     'donne-moi la liste des meilleurs films de 2025',
+    'Tu peux me faire une liste des meilleurs films de 2025 ?',
+    'tu peux me faire une liste de 10 idées de cadeaux',
+    'tu peux me faire la liste des processus',
+    'tu peux me faire une liste de lecture',
     'c’est quoi un minuteur',
     'rappelle-moi la capitale de l’Australie',
     'quelle note a eu le film',

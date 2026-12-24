@@ -431,8 +431,8 @@ function readTasksRequest(reading: Reading): PenseBeteDecision | null {
     if (name) return { kind: 'act', action: { type: 'list-restore', name } };
   }
 
-  // Créer une liste.
-  if ((m = match('^(?<verb>cree[rsz]?|nouvelle|ouvre[rsz]?|commence[rsz]?|demarre[rsz]?|ajoute[rsz]?|fai[st]|faire|mets?) (?:moi )?(?:une )?(?:nouvelle )?liste (?<link>(?:de|des|du|d|pour|appelee|nommee|qui s appelle|intitulee|sur|:) )?(?:(?:le|la|l|les|mon|ma|mes) )?(?<name>.+)$', p))) {
+  // Créer une liste. « Tu peux me faire une liste de courses ? » : après l'amorce, il reste « me faire… ».
+  if ((m = match(`^${ME}(?<verb>cree[rsz]?|nouvelle|ouvre[rsz]?|commence[rsz]?|demarre[rsz]?|ajoute[rsz]?|fai[st]|faire|fasses?|mets?) (?:moi )?(?:une )?(?:nouvelle )?liste (?<link>(?:de|des|du|d|pour|appelee|nommee|qui s appelle|intitulee|sur|:) )?(?:(?:le|la|l|les|mon|ma|mes) )?(?<name>.+)$`, p))) {
     const sure = /^(?:cree|nouvelle)/.test(m.text('verb'));
     const name = listNameOf(reading, m.span('name'));
     const plainName = m.text('name');

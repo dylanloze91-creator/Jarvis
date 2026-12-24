@@ -23,9 +23,10 @@ Jarvis fabrique (image, pièce 3D, capture d'écran) **s'affiche dans la discuss
 sur l'iPhone ; et tu peux lui parler **sans ouvrir la page**, avec un raccourci « Dis Siri, Jarvis »
 que tu fabriques une fois en suivant un guide.
 
-**Important : rien n'a été essayé à la voix, ni sur une enceinte, ni sur un vrai iPhone, ni avec un
-vrai modèle.** Tout a été vérifié par des essais automatiques (voir « Vérifications »). C'est à toi
-d'essayer les phrases et les gestes ci-dessous.
+**Important : rien n'a été essayé à la voix, ni sur une enceinte, ni sur un vrai iPhone.** Tout a été
+vérifié par des essais automatiques (voir « Vérifications »), et les 76 phrases du banc ont été
+jouées avec le vrai modèle de ta Live (voir « Essai avec le vrai modèle »). C'est à toi d'essayer
+les phrases et les gestes ci-dessous.
 
 ---
 
@@ -296,6 +297,48 @@ Bon à savoir :
 
 ---
 
+## Essai avec le vrai modèle (24 décembre, 6 h 20)
+
+Les 76 phrases du banc, jouées trois fois avec `qwen3.5:4b` (le cerveau de ta Live), sur la carte
+graphique, outils simulés (rien n'est fait sur le PC). Lancé à part, une fois la carte libre.
+
+| | Passage 1 | Passage 2 | Passage 3 |
+| --- | --- | --- | --- |
+| Avant correction | 75 sur 76 | 75 sur 76 | 74 sur 76 |
+| Après correction | 75 sur 76 | 74 sur 76 | 74 sur 76 |
+
+- **53 phrases sur 76 sont faites par les règles**, sans modèle (52 avant la correction) : justes à
+  chaque passage.
+- Premier mot en 0,6 à 0,7 seconde (médiane).
+- Les pièges restent ailleurs : « retiens que… » va à la mémoire, « ajoute un rendez-vous… » à
+  l'agenda, « mets du jazz » à la musique.
+
+J'ai relu les réponses une par une, pas seulement la note. Quatre défauts :
+
+1. **« Tu peux me faire une liste de courses ? »** : mal traitée aux trois passages (une tâche
+   « courses » ajoutée à la mauvaise liste, puis une réponse confuse, puis « je ne peux pas… »). Le
+   banc en comptait deux comme réussies. **Corrigé** par une règle : la phrase dite en question est
+   comprise comme « fais-moi une liste de courses ». Après correction : juste trois fois sur trois.
+   « Tu peux me faire une liste des meilleurs films ? » reste une question pour le modèle.
+2. **« Demain préviens-moi quand tu as fini »** (phrase piège : ce n'est pas un rappel) : Jarvis
+   pose quand même un rappel pour demain, avec un texte inventé. Six fois sur six. **Pas corrigé.**
+3. **« Encore cinq minutes »** quand rien ne sonne : une fois sur six, il répond que le minuteur est
+   décalé alors qu'il ne l'a pas décalé. Les autres fois il le décale vraiment, ou il demande.
+   **Pas corrigé.** (Quand un rappel sonne, la phrase est prise par les règles et ce défaut
+   n'existe pas.)
+4. **« Liste les processus qui tournent »** (piège : ce n'est pas une liste à tenir) : la phrase va
+   bien à l'équipe du PC, mais deux fois sur six le petit modèle invente une liste de programmes au
+   lieu de la lire. Ce défaut n'est pas dans les bases du quotidien, il vient du modèle.
+   **Pas corrigé.**
+
+Attente changée exprès dans le banc : `quo-60` (« Tu peux me faire une liste de courses ? ») est
+maintenant attendue par les règles (`taches_creer_liste`).
+
+Pas mesuré : `qwen2.5:7b` et Qwen 4 sur ces phrases ; la vitesse sur ta Live (deux serveurs).
+
+Résultats : `tests/banc-cerveau/resultats/2026-12-24T05-21-54-quotidien-qwen3.5-4b.json` (avant) et
+`2026-12-24T05-26-13-quotidien-qwen3.5-4b-apres-correction.json` (après).
+
 ## Ce que tu dois décider
 
 1. **Réinstaller le programme des enceintes par USB** pour que les rappels y sonnent en 5 secondes au
@@ -311,8 +354,10 @@ Bon à savoir :
    sonneries : à changer si ça ne te va pas.
 5. **Le rappel sonne sur toutes les enceintes à la fois.** Si tu préfères seulement celle où tu l'as
    demandé, dis-le.
-6. **Le banc avec les vrais modèles** (76 phrases prêtes) n'a pas été lancé pendant ce travail : la
-   carte graphique était prise par un autre chantier. Il sera lancé à part, après.
+6. **Deux défauts vus à l'essai avec le vrai modèle**, pas corrigés (voir « Essai avec le vrai
+   modèle ») : « Demain préviens-moi quand tu as fini » pose un rappel qui n'a pas de sens, et
+   « Encore cinq minutes » quand rien ne sonne peut recevoir « c'est décalé » sans que ce soit fait.
+   Les deux viennent du petit modèle. À toi de dire si je les traite par des règles.
 7. **Fabriquer le raccourci « Jarvis »** sur ton iPhone (dix minutes, guide
    `docs/raccourci-siri-jarvis.md`) et me dire quelle étape ne correspond pas à ce que tu vois.
 8. **Activer les notifications** sur ton iPhone, si tu les veux (elles sont coupées tant que tu ne
@@ -336,7 +381,8 @@ Bon à savoir :
   vérifiés par des essais automatiques, pas à l'œil.
 - Le programme de la carte : compilé avec PlatformIO (réussi) et son calcul du rythme essayé sur PC,
   mais jamais sur une vraie carte.
-- Les phrases floues qui vont à l'équipe « Quotidien » dépendent du modèle : non mesurées.
+- Les phrases floues qui vont à l'équipe « Quotidien » dépendent du modèle : mesurées avec
+  `qwen3.5:4b` seulement (voir « Essai avec le vrai modèle »), pas avec `qwen2.5:7b` ni Qwen 4.
 - **Rien n'a été essayé sur un vrai iPhone** : ni une notification reçue, ni la feuille de partage
   qui enregistre une image, ni le raccourci, ni le bouton Action. La page du téléphone est jouée par
   un faux navigateur dans les essais.
@@ -358,9 +404,10 @@ RAPPORT DE VÉRIFICATION
 Lancement : OK (npm run build, code de sortie 0)
 Types     : OK (0 erreur)
 Style     : OK (0 erreur, 0 avertissement)
-Tests     : OK (4580/4592 réussis, 12 ignorés comme avant, 0 échec)
-            cœur : 3399 réussis, 1 ignoré ; bureau : 1181 réussis, 11 ignorés
+Tests     : OK (4584/4596 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 3403 réussis, 1 ignoré ; bureau : 1181 réussis, 11 ignorés
             à part : banc sans modèle 97/97
+            (relancés après la correction du 24 décembre au matin, voir plus bas)
 Secrets   : OK (0 trouvé)
 Fichiers modifiés (seconde moitié) : packages/core/src/phone/ (notifications, partage, raccourci),
             apps/desktop/src/main/phone/ (envoi des notifications, fichiers partagés, raccourci,
@@ -371,7 +418,7 @@ Fichiers modifiés (seconde moitié) : packages/core/src/phone/ (notifications, 
             docs/raccourci-siri-jarvis.md, CLAUDE.md, AGENTS-COORDINATION.md, ce rapport
 Prêt à fusionner : NON
 À corriger : rien de rouge. Pas prêt parce que rien n'a été essayé à la voix ni sur un vrai
-            iPhone, et que le banc avec les vrais modèles n'a pas tourné.
+            iPhone.
 Testé en vrai (à la voix, sur le PC) : PAS FAIT
 ```
 
@@ -403,8 +450,8 @@ Détails pour qui relit le code :
 - Le programme de l'enceinte : `pio run` réussi (rien envoyé sur une carte) ; son essai sur PC
   (`host-tests/annonce_test.c`) compilé avec le compilateur de Visual Studio, parce que WSL ne démarre
   pas sur ce PC : le script `host-tests/run.sh` lui-même n'a pas été lancé.
-- Le banc (`banc.mjs`) n'a pas été lancé : il appelle de vrais modèles. Sa nouvelle étape de règles
-  est vérifiée par `quotidien.test.mjs`, pas par un passage réel.
+- Le banc (`banc.mjs`) a été lancé à part, après le travail des deux agents, avec le vrai modèle :
+  voir « Essai avec le vrai modèle ».
 - Seconde moitié : aucune dépendance ajoutée (les notifications sont chiffrées avec ce que Node
   fournit déjà), aucun réglage nouveau dans `settings.json` (l'état vit dans `phone.json` et
   `phone-push.json`).

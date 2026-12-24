@@ -27,7 +27,10 @@ Les scripts npm de la racine ne sont pas modifiés : un test les fige (`profiles
   minuteurs et réveils, et le carnet de notes, dites comme on dicte (« rappel moi », « minuterie de dix
   minute », mot de réveil écorché), plus des pièges qui doivent rester ailleurs (mémoire, agenda,
   musique, fichiers, horloge). Fichier à part : `--demandes demandes-quotidien.json`.
-  **Pas encore lancé avec les vrais modèles.**
+  Lancé le 24 décembre avec `qwen3.5:4b`, trois passages : 75, 75 et 74 sur 76, puis 75, 74 et 74
+  après une correction (`quo-60`, « Tu peux me faire une liste de courses ? », maintenant prise par les
+  règles). Reste raté : `quo-88` à chaque passage, `quo-73` deux fois sur six (liste de processus
+  inventée par le modèle). Détail dans `RAPPORT-BASES-QUOTIDIEN.md`.
 - `quotidien.mjs` : la même étape « règles avant tout modèle » que la session (`etapeQuotidien`), sur
   trois listes et deux notes inventées. Une demande faite par règles a le chemin `quotidien`, sans
   modèle ; une question de Jarvis (« qu'est-ce que je note ? ») n'appelle aucun outil.
