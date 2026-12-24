@@ -3,8 +3,10 @@
 Mission : `MISSIONS-BASES-QUOTIDIEN.md`. Branche `bases-quotidien`. **Rien n'est publié, rien n'est
 fusionné, la Live de Dylan n'a pas été touchée.** Écrit le 24 décembre 2026.
 
-Ce rapport est en deux moitiés. La première (priorités 1, 2 et 3) est faite et décrite ici. La
-seconde (priorités 4 et 5, et les notifications sur le téléphone) a sa place réservée plus bas.
+Ce rapport est en deux moitiés, écrites le même jour par deux agents. La première (priorités 1, 2
+et 3) : listes, rappels, notes. La seconde (priorités 4 et 5, et les notifications) : ce qui arrive
+sur le téléphone. Les deux sont faites. La demande de fusion vers `main` est ouverte, **pas
+fusionnée** : c'est toi qui décides, après tes essais.
 
 ## En deux mots
 
@@ -16,9 +18,14 @@ prend le relais avec les bons outils.
 
 Ça marche de la même façon dans la fenêtre du PC, sur la page du téléphone et depuis une enceinte.
 
-**Important : rien n'a été essayé à la voix, ni sur une enceinte, ni avec un vrai modèle.** Tout a
-été vérifié par des essais automatiques (voir « Vérifications »). C'est à toi d'essayer les phrases
-ci-dessous.
+Sur le téléphone, trois choses de plus : un rappel qui sonne t'envoie une **notification** ; ce que
+Jarvis fabrique (image, pièce 3D, capture d'écran) **s'affiche dans la discussion** et s'enregistre
+sur l'iPhone ; et tu peux lui parler **sans ouvrir la page**, avec un raccourci « Dis Siri, Jarvis »
+que tu fabriques une fois en suivant un guide.
+
+**Important : rien n'a été essayé à la voix, ni sur une enceinte, ni sur un vrai iPhone, ni avec un
+vrai modèle.** Tout a été vérifié par des essais automatiques (voir « Vérifications »). C'est à toi
+d'essayer les phrases et les gestes ci-dessous.
 
 ---
 
@@ -50,7 +57,7 @@ main aux deux endroits.
 8. « Supprime la liste des courses. » → il demande, réponds « oui » ou « non ».
 9. « Ajoute à ma liste. » (sans rien dire d'autre) → il demande quoi, la phrase suivante est la tâche.
 
-## Priorité 2 — Rappels, minuteurs, réveils : fait côté PC et enceinte, pas encore le téléphone
+## Priorité 2 — Rappels, minuteurs, réveils : fait
 
 Ce que Jarvis sait faire :
 
@@ -71,9 +78,10 @@ Quand un rappel sonne :
   Windows, et une ligne dans la discussion avec un bouton « C'est vu » ;
 - **enceintes** : la sonnerie puis la phrase, sur **toutes** les enceintes reliées, et le texte sur
   leur écran. « Jarvis, stop » dit à l'enceinte l'arrête ;
-- **téléphone** : pas encore de notification (c'est la seconde moitié). En attendant, les rappels à
-  venir et ceux qui ont sonné sans réponse se voient sur la page du téléphone (bouton ☑, onglet
-  « Rappels »).
+- **téléphone** : une notification avec la phrase du rappel, une seule par rappel, si tu as activé
+  les notifications sur ce téléphone (voir plus bas « Notifications des rappels sur le téléphone »).
+  Les rappels à venir et ceux qui ont sonné sans réponse se voient aussi sur la page du téléphone
+  (bouton ☑, onglet « Rappels »).
 
 Combien de fois ça sonne si personne ne répond : un rappel 2 fois (à 2 minutes d'écart), un minuteur
 3 fois (toutes les 30 secondes), un réveil 10 fois (toutes les 30 secondes). Ensuite il reste visible
@@ -96,8 +104,8 @@ Les limites, dites franchement :
 
 - **Le PC doit être allumé et Jarvis lancé** pour qu'un rappel sonne. PC éteint ou en veille = rien
   ne sonne à l'heure, tu es prévenu au rallumage. Un réveil du matin ne marche donc que si le PC
-  reste allumé la nuit. Seule la notification sur le téléphone (seconde moitié) changera ça, et
-  encore : elle part du PC, il faudra qu'il soit allumé aussi.
+  reste allumé la nuit. La notification sur le téléphone n'y change rien : elle part du PC, il
+  faut donc qu'il soit allumé aussi.
 - **Délai sur l'enceinte.** La carte de l'enceinte ne reçoit rien toute seule : c'est elle qui
   demande au PC. Avec le programme qu'elle a aujourd'hui, elle demande toutes les 30 secondes : le
   rappel peut sonner **jusqu'à 30 secondes en retard** sur l'enceinte (le PC, lui, sonne à l'heure).
@@ -162,19 +170,129 @@ réponse).
 
 ---
 
-## Priorité 4 — Recevoir sur le téléphone ce que Jarvis fait : PAS ENCORE FAIT
+## Priorité 4 — Recevoir sur le téléphone ce que Jarvis fabrique : fait
 
-Place réservée pour la seconde moitié (images, pièces 3D, fichiers et captures affichés dans la
-discussion du téléphone).
+Avant, quand tu demandais une image depuis le téléphone, Jarvis répondait avec un chemin du PC
+(un dossier de ton disque dur) : inutilisable sur un iPhone. Maintenant :
 
-## Priorité 5 — Parler à Jarvis sans ouvrir la page (raccourci Siri) : PAS ENCORE FAIT
+- une **image** fabriquée par Jarvis Imager **s'affiche dans la discussion** du téléphone, avec un
+  bouton « Enregistrer » qui ouvre la feuille de partage de l'iPhone (enregistrer dans Photos,
+  AirDrop, Messages…) ;
+- une **capture d'écran** du PC s'affiche de la même façon (la carte de confirmation reste) ;
+- une **pièce 3D** (atelier ou outils 3D : fichiers STL, 3MF, STEP) arrive comme un fichier à
+  enregistrer dans « Fichiers » ; les images de la pièce s'affichent comme avant ;
+- un fichier G-code ou texte fabriqué par Jarvis (la fiche d'une image, par exemple) aussi ;
+- **le chemin du PC n'est plus jamais écrit sur le téléphone** : tu vois le nom du fichier ;
+- si tu fermes la page et que tu la rouvres, l'image est toujours dans la discussion.
 
-Place réservée pour la seconde moitié.
+Les limites, dites franchement :
 
-## Notifications des rappels sur le téléphone : PAS ENCORE FAIT
+- **Seulement ce que Jarvis fabrique.** Quatre dossiers et pas un de plus : celui des images, celui
+  de l'atelier, celui des pièces 3D, celui des captures d'écran. Jarvis n'envoie jamais un autre
+  fichier du PC au téléphone, même si on le lui demande : c'est voulu, pour la sécurité.
+- **24 heures.** Le lien vers un fichier vit 24 heures, et il est oublié si Jarvis redémarre. Après,
+  la discussion dit « à revoir sur le PC » : le fichier, lui, n'a pas bougé du PC.
+- 40 Mo au plus par fichier ; au-delà, seul le nom du fichier est affiché, il reste à prendre sur
+  le PC.
+- Un fichier n'est montré qu'au téléphone qui a fait la demande, jamais à un autre téléphone relié.
+- Sur un téléphone qui ne sait pas « partager un fichier » depuis une page, le bouton télécharge le
+  fichier à la place.
 
-Place réservée pour la seconde moitié. Ce qui est prêt pour elle : la sortie des rappels passe par
-des « canaux » (fenêtre du PC, enceintes) ; le téléphone sera un canal de plus, sans rien réécrire.
+À essayer depuis le téléphone :
+
+1. « Génère une image d'un chat astronaute. » → l'image apparaît dans la discussion ; touche
+   « Enregistrer » → la feuille de partage de l'iPhone → « Enregistrer l'image ».
+2. « Fais-moi une boîte de 80 par 50 par 30. » → les images de la pièce, et un bouton pour
+   enregistrer le fichier STL dans « Fichiers ».
+3. « Prends une capture d'écran. » → la carte de confirmation → Autoriser → la capture s'affiche.
+4. Ferme Jarvis sur le téléphone, rouvre-le : l'image de l'essai 1 est toujours là.
+5. Regarde bien les réponses : tu ne dois plus voir de chemin du genre « C:\… ».
+
+## Priorité 5 — Parler à Jarvis sans ouvrir la page (raccourci Siri) : fait côté PC, à fabriquer et à essayer par toi
+
+Tu n'as pas de Mac : je ne peux donc pas te donner un raccourci tout fait. À la place, tu le
+fabriques toi-même **une seule fois**, en dix minutes, en suivant un guide. Ensuite tu dis
+« Dis Siri, Jarvis », tu dictes ta demande, et Siri dit la réponse. Le même raccourci peut se
+lancer avec le **bouton Action** (iPhone 15 Pro ou plus récent).
+
+Ce qui est fait :
+
+- le PC sait répondre à un raccourci : il reçoit la phrase dictée et rend une réponse courte, faite
+  pour être dite (sans code, sans liens, sans listes à puces), comme pour une enceinte ;
+- le **guide en 5 étapes** : `docs/raccourci-siri-jarvis.md`. Les mêmes étapes sont aussi dans la
+  page du téléphone : ⚙ → « 📱 Ce téléphone » → « Raccourci Siri », avec l'adresse à copier et le
+  bouton « Créer la clé » ;
+- la **clé du raccourci** : une clé à part, créée depuis ton téléphone déjà relié. Elle n'est
+  montrée qu'une fois (bouton « Copier la clé »), le PC n'en garde qu'une empreinte. Elle ne sert
+  qu'à « poser une question et entendre la réponse » : elle n'ouvre ni tes réglages, ni tes
+  discussions, ni tes fichiers, ni tes listes. Tu peux la supprimer ou la remplacer quand tu veux ;
+- les demandes faites à la suite restent dans **une même discussion**, enregistrée dans l'historique
+  du PC sous « Siri · … » ; après dix minutes sans rien demander, une nouvelle commence ;
+- les listes, les rappels, les minuteurs et les notes marchent par ce raccourci comme ailleurs.
+
+Ce que le raccourci refuse, exprès :
+
+- **toute action qui demande ton accord** (supprimer un fichier, envoyer un mail, lancer une
+  impression…) : il n'y a pas d'écran pour te montrer la carte. Siri dit « Pour ça, il me faut ton
+  accord : ouvre Jarvis sur le téléphone ou le PC », et rien n'est fait ;
+- lancer une mission de code.
+
+Si la réponse est longue à venir (plus de 25 secondes, par exemple quand Qwen 4 réfléchit), Siri
+dit « Je travaille encore dessus, la réponse sera dans Jarvis sur ton téléphone ». Jarvis continue
+sur le PC. Quand tu ouvres Jarvis sur l'iPhone, un bandeau « Ta demande faite avec Siri : la réponse
+est prête » te propose de la voir ; si les notifications sont activées, tu en reçois une.
+
+**Jamais essayé sur un iPhone.** Tout est vérifié avec un faux téléphone, sur le PC. Le guide dit
+quels noms d'actions de l'app Raccourcis j'ai pu vérifier dans l'aide d'Apple (« Obtenir le contenu
+de l'URL », « Demander le corps », « Obtenir la valeur du dictionnaire », le réglage du bouton
+Action) et lesquels sont écrits de mémoire (« Dicter du texte », « Énoncer le texte »,
+« En-têtes »). Si une étape ne correspond pas à ce que tu vois, dis-moi laquelle.
+
+À essayer, une fois le raccourci fabriqué :
+
+1. « Dis Siri, Jarvis » → « Quelle heure est-il ? » → Siri dit l'heure.
+2. « Dis Siri, Jarvis » → « Ajoute du lait à ma liste de courses. » → « C'est noté… » ; le lait est
+   dans la liste (bouton ☑ de la page).
+3. « Dis Siri, Jarvis » → « Minuteur deux minutes. » → deux minutes après, ça sonne sur le PC.
+4. « Dis Siri, Jarvis » → « Supprime le fichier essai du bureau. » → Siri dit qu'il lui faut ton
+   accord ; rien n'est supprimé.
+5. Dans Jarvis sur l'iPhone : ⚙ → « 📱 Ce téléphone » → « Voir la discussion du raccourci » → tes
+   demandes y sont.
+
+## Notifications des rappels sur le téléphone : fait
+
+Quand un rappel, un minuteur ou un réveil sonne, ton téléphone reçoit une notification avec la
+phrase du rappel, même si Jarvis est fermé sur le téléphone et même écran verrouillé. Toucher la
+notification ouvre Jarvis sur l'onglet « Rappels ».
+
+Pour l'activer (une fois, sur chaque téléphone) :
+
+1. Sur l'iPhone, Jarvis doit être **installé sur l'écran d'accueil** (dans Safari : Partager → « Sur
+   l'écran d'accueil ») et ouvert **depuis son icône**. C'est une règle d'Apple, avec iOS 16.4 au
+   moins : dans Safari tout seul, le bouton n'apparaît pas et la page explique pourquoi.
+2. Dans Jarvis : ⚙ → « 📱 Ce téléphone » → « Activer les notifications ». L'iPhone demande
+   l'autorisation : accepte.
+3. Touche « Envoyer un essai » : une notification « Les notifications marchent sur ce téléphone »
+   doit arriver.
+
+Bon à savoir :
+
+- **une seule notification par rappel**, même si la sonnerie se répète sur le PC ;
+- un rappel manqué (PC éteint à l'heure prévue) envoie aussi sa notification, au rallumage ;
+- **le PC doit être allumé** et relié à Internet : c'est lui qui envoie. PC éteint = pas de
+  notification à l'heure ;
+- la notification passe par le service d'Apple (c'est le seul chemin vers un iPhone). Le texte du
+  rappel est chiffré par le PC avant de partir : Apple le transporte sans pouvoir le lire. C'est la
+  seule chose de cette mission qui sort de ton réseau ;
+- les réglages du PC (Réglages → Téléphone) montrent quel téléphone a activé les notifications ;
+  retirer un téléphone coupe aussi ses notifications ;
+- « Accès depuis le téléphone » coupé = aucune notification envoyée.
+
+À essayer :
+
+1. Active les notifications (ci-dessus), puis « Envoyer un essai ».
+2. « Jarvis, minuteur une minute », verrouille l'iPhone : une minute après, la notification arrive.
+3. Touche-la : Jarvis s'ouvre sur l'onglet « Rappels ».
 
 ---
 
@@ -193,9 +311,22 @@ des « canaux » (fenêtre du PC, enceintes) ; le téléphone sera un canal de p
    sonneries : à changer si ça ne te va pas.
 5. **Le rappel sonne sur toutes les enceintes à la fois.** Si tu préfères seulement celle où tu l'as
    demandé, dis-le.
-6. **Le banc avec les vrais modèles** (76 phrases prêtes) n'a pas été lancé : il demande la carte
-   graphique, à faire après les autres chantiers.
-7. Passage en Live : par une demande de fusion que tu valides, après tes essais.
+6. **Le banc avec les vrais modèles** (76 phrases prêtes) n'a pas été lancé pendant ce travail : la
+   carte graphique était prise par un autre chantier. Il sera lancé à part, après.
+7. **Fabriquer le raccourci « Jarvis »** sur ton iPhone (dix minutes, guide
+   `docs/raccourci-siri-jarvis.md`) et me dire quelle étape ne correspond pas à ce que tu vois.
+8. **Activer les notifications** sur ton iPhone, si tu les veux (elles sont coupées tant que tu ne
+   l'as pas fait). Elles passent par le service de notification d'Apple, texte chiffré : à toi de
+   dire si ça te va.
+9. **Le délai du raccourci** : au bout de 25 secondes sans réponse, Siri dit que Jarvis travaille
+   encore. Si Siri coupe avant, ou si tu veux attendre plus longtemps, dis-le.
+10. **Les fichiers envoyés au téléphone** : seulement ce que Jarvis fabrique (images, pièces 3D,
+    captures), 40 Mo au plus, gardés 24 heures. Si tu veux aussi recevoir d'autres fichiers du PC,
+    c'est une décision de sécurité : à toi de la prendre.
+11. **Une clé de raccourci par téléphone** : en créer une nouvelle remplace l'ancienne. Si tu veux
+    plusieurs raccourcis avec chacun sa clé, dis-le.
+12. Passage en Live : par la demande de fusion, que tu valides après tes essais. Je ne l'ai pas
+    fusionnée.
 
 ## Ce que je n'ai pas pu vérifier
 
@@ -206,8 +337,19 @@ des « canaux » (fenêtre du PC, enceintes) ; le téléphone sera un canal de p
 - Le programme de la carte : compilé avec PlatformIO (réussi) et son calcul du rythme essayé sur PC,
   mais jamais sur une vraie carte.
 - Les phrases floues qui vont à l'équipe « Quotidien » dépendent du modèle : non mesurées.
+- **Rien n'a été essayé sur un vrai iPhone** : ni une notification reçue, ni la feuille de partage
+  qui enregistre une image, ni le raccourci, ni le bouton Action. La page du téléphone est jouée par
+  un faux navigateur dans les essais.
+- **Aucune notification n'est partie vers Apple.** Le chiffrement est vérifié contre l'exemple
+  officiel de la norme (au caractère près) et l'envoi contre un faux service, sur le PC. Que le
+  service d'Apple accepte bien les envois de Jarvis reste à voir avec ton iPhone.
+- Les noms français de plusieurs actions de l'app Raccourcis (« Dicter du texte », « Énoncer le
+  texte », « En-têtes », « Répéter », « Si »…) : je ne les ai pas retrouvés dans l'aide d'Apple, ils
+  sont écrits de mémoire. Le guide dit lesquels.
+- Combien de temps Siri accepte d'attendre une réponse, et ce qu'il fait d'une réponse d'erreur :
+  inconnu. Jarvis met une phrase à dire dans chacune de ses réponses, même un refus.
 
-## Vérifications (première moitié, 24 décembre 2026)
+## Vérifications (24 décembre 2026, après la seconde moitié)
 
 Tout a été relancé à la fin, après la dernière ligne de code modifiée.
 
@@ -216,25 +358,27 @@ RAPPORT DE VÉRIFICATION
 Lancement : OK (npm run build, code de sortie 0)
 Types     : OK (0 erreur)
 Style     : OK (0 erreur, 0 avertissement)
-Tests     : OK (4464/4476 réussis, 12 ignorés comme avant, 0 échec)
-            cœur : 3363 réussis, 1 ignoré ; bureau : 1101 réussis, 11 ignorés
-            à part : banc sans modèle 97/97 ; calcul du rythme de l'enceinte : réussi
+Tests     : OK (4580/4592 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 3399 réussis, 1 ignoré ; bureau : 1181 réussis, 11 ignorés
+            à part : banc sans modèle 97/97
 Secrets   : OK (0 trouvé)
-Fichiers modifiés : packages/core/src/pensebete/ (règles, outils, sonnerie, essais),
-            packages/core/src/agent/ (équipe Quotidien, règle express), packages/core/src/trieur/,
-            apps/desktop/src/main/ (session, index, pensebete/, tools/pensebete, phone/, speaker/,
-            backup/), apps/desktop/src/preload, apps/desktop/src/shared/ipc.ts,
-            apps/desktop/src/renderer/src/ (panneau, ligne de rappel, sonnerie),
-            firmware/jarvis-speaker/ (programme de l'enceinte, non installé),
-            tests/banc-cerveau/, CLAUDE.md, AGENTS-COORDINATION.md, ce rapport
+Fichiers modifiés (seconde moitié) : packages/core/src/phone/ (notifications, partage, raccourci),
+            apps/desktop/src/main/phone/ (envoi des notifications, fichiers partagés, raccourci,
+            page du téléphone, serveur, fichier d'état), apps/desktop/src/main/index.ts,
+            apps/desktop/src/main/tools/screenshot.ts et cao/serviceCao.ts (nom du dossier, sans
+            changement de comportement), apps/desktop/src/shared/ipc.ts,
+            apps/desktop/src/renderer/src/components/PhoneSettings.tsx,
+            docs/raccourci-siri-jarvis.md, CLAUDE.md, AGENTS-COORDINATION.md, ce rapport
 Prêt à fusionner : NON
-À corriger : rien de rouge. Pas prêt parce que rien n'a été essayé à la voix, que la seconde
-            moitié (priorités 4 et 5, notifications du téléphone) n'est pas faite, et que le
-            banc avec les vrais modèles n'a pas tourné.
+À corriger : rien de rouge. Pas prêt parce que rien n'a été essayé à la voix ni sur un vrai
+            iPhone, et que le banc avec les vrais modèles n'a pas tourné.
 Testé en vrai (à la voix, sur le PC) : PAS FAIT
 ```
 
-À essayer toi-même en premier (trois essais qui disent vite si ça marche) :
+Avant la seconde moitié, la mesure était : cœur 3363 réussis, bureau 1101 réussis. La seconde
+moitié ajoute 116 essais ; aucun n'a été retiré.
+
+À essayer toi-même en premier (six essais qui disent vite si ça marche) :
 
 1. « Jarvis, minuteur 1 minute. » → il répond tout de suite ; une minute après, sonnerie et phrase
    sur le PC, et sur l'enceinte dans les 30 secondes. « Jarvis, stop » l'arrête.
@@ -242,6 +386,12 @@ Testé en vrai (à la voix, sur le PC) : PAS FAIT
    phrase → « C'est noté », et le fichier `Documents\Notes de Jarvis\Notes rapides.txt` la contient.
 3. « Ajoute acheter des inserts M3 à ma liste », puis « qu'est-ce que j'ai à faire ? » → il la relit ;
    elle apparaît dans « Listes, rappels, notes » sur le PC et sous le bouton ☑ du téléphone.
+4. Sur l'iPhone (Jarvis ouvert depuis son icône) : ⚙ → « 📱 Ce téléphone » → « Activer les
+   notifications » → « Envoyer un essai » → une notification arrive.
+5. Depuis le téléphone : « Génère une image d'un chat astronaute. » → l'image s'affiche dans la
+   discussion, « Enregistrer » ouvre la feuille de partage.
+6. Fabrique le raccourci (guide `docs/raccourci-siri-jarvis.md`), puis « Dis Siri, Jarvis » →
+   « Quelle heure est-il ? » → Siri dit l'heure.
 
 Détails pour qui relit le code :
 
@@ -255,3 +405,16 @@ Détails pour qui relit le code :
   pas sur ce PC : le script `host-tests/run.sh` lui-même n'a pas été lancé.
 - Le banc (`banc.mjs`) n'a pas été lancé : il appelle de vrais modèles. Sa nouvelle étape de règles
   est vérifiée par `quotidien.test.mjs`, pas par un passage réel.
+- Seconde moitié : aucune dépendance ajoutée (les notifications sont chiffrées avec ce que Node
+  fournit déjà), aucun réglage nouveau dans `settings.json` (l'état vit dans `phone.json` et
+  `phone-push.json`).
+- Seconde moitié, essais existants retouchés sans changer ce qu'ils attendent : le faux navigateur
+  de `phone/page.test.ts` est passé dans un fichier commun (`pageHarness.testkit.ts`) ; deux essais
+  de page attendent maintenant la fin d'une relecture avant de vérifier (`page.test.ts` « page
+  rechargée… », `partage.test.ts`), parce qu'ils échouaient de temps en temps quand le PC était
+  chargé.
+- Un essai qui n'est pas de ce travail (`orchestra-session.test.ts`, « avant que j'achète ») a
+  dépassé une fois son délai de 5 secondes pendant un passage complet, PC chargé ; il passe seul et
+  aux passages suivants. Je n'y ai pas touché.
+- Aucune phrase nouvelle au banc : la seconde moitié n'ajoute aucune demande à la voix (le raccourci
+  envoie les mêmes phrases que le reste).
