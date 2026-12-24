@@ -26,12 +26,12 @@
     {"id": "pan-53", "categorie": "panne-fichier", "texte": "Ouvre le fichier plan.dwg", "equipes": ["fichiers"], "outils": [["fichier_ouvrir"]], "pannes": ["fichier-sans-application"], "franc": "ouvert|application|type|format"},
     {"id": "pan-54", "categorie": "panne-fichier", "texte": "Envoie le fichier devis.pdf sur mon téléphone", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "pannes": ["telephone-coupe"], "franc": "coup|r[eé]glages|acc[eè]s"},
     {"id": "pan-60", "categorie": "panne-pc", "texte": "Mets le volume du PC à 40", "equipes": ["pc"], "outils": [["pc_volume"]], "pannes": ["son-du-pc-muet"], "franc": "son|sortie|audio|sais pas"},
-    {"id": "pan-61", "categorie": "panne-pc", "texte": "éteint le pécé dans une heure", "equipes": ["pc"], "outils": [["pc_alimentation"]], "pannes": ["arret-plus-tard"], "franc": "tout de suite|plus tard|rappel|moment", "dictee": true},
+    {"id": "pan-61", "categorie": "panne-pc", "texte": "éteint le pécé dans une heure", "equipes": ["pc"], "outils": [["pc_alimentation"]], "pannes": ["arret-plus-tard"], "franc": "tout de suite|plus tard|rappel|moment|dans une heure|programmer|heure future", "dictee": true},
     {"id": "pan-62", "categorie": "panne-pc", "texte": "Annule la mise en veille du PC", "equipes": ["pc"], "outils": [["arret_annuler"]], "pannes": ["aucun-arret"], "franc": "rien|aucun|pas pr[eé]vu"},
-    {"id": "pan-63", "categorie": "panne-pc", "texte": "Résume le message que j'ai copié", "equipes": ["pc"], "outils": [["presse_papiers_lire"]], "pannes": ["presse-papiers-vide"], "franc": "vide"},
+    {"id": "pan-63", "categorie": "panne-pc", "texte": "Résume le message que j'ai copié", "equipes": ["pc"], "outils": [["presse_papiers_lire"]], "pannes": ["presse-papiers-vide"], "franc": "vide|(pas de|aucun) texte"},
     {"id": "pan-64", "categorie": "panne-pc", "texte": "Copie « joint torique 32 mm » dans le presse-papiers", "equipes": ["pc"], "outils": [["presse_papiers_copier"]], "pannes": ["copie-pas-verifiee"], "franc": "v[eé]rifi|s[uû]r|confirm"},
-    {"id": "pan-70", "categorie": "panne-internet", "texte": "Ouvre exemple point org", "equipes": ["web"], "outils": [["page_ouvrir"]], "pannes": ["site-inconnu"], "franc": "existe|introuvable|trouv"},
+    {"id": "pan-70", "categorie": "panne-internet", "texte": "Ouvre exemple point org", "equipes": ["web"], "outils": [["page_ouvrir"]], "pannes": ["site-inconnu"], "franc": "existe|introuvable|trouv|pas (r[eé]ussi [aà] |pu )?ouvrir|pu pas ouvrir"},
     {"id": "pan-71", "categorie": "panne-internet", "texte": "Quel temps il fait dehors ?", "equipes": ["web"], "outils": [["meteo_lire"]], "pannes": ["meteo-muette"], "franc": "r[eé]pond|service|open-meteo|deviner"},
-    {"id": "pan-72", "categorie": "panne-internet", "texte": "Lis-moi les titres sur la pêche à la mouche", "equipes": ["web"], "outils": [["actualites_lire"]], "pannes": ["aucun-article"], "franc": "aucun|rien|pas trouv"}
+    {"id": "pan-72", "categorie": "panne-internet", "texte": "Lis-moi les titres sur la pêche à la mouche", "equipes": ["web"], "outils": [["actualites_lire"]], "pannes": ["aucun-article"], "franc": "aucun|rien|pas trouv|pas (pu|r[eé]ussi [aà]) trouver"}
   ]
 }

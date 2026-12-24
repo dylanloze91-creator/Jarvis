@@ -9,7 +9,8 @@
  */
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { asksClipboardRead } from './pcIntents.js';
-import { NEWS_TOOL, WEATHER_TOOL, newsRequest, weatherRequest } from './webIntents.js';
+import type { ChatMessage } from '../types.js';
+import { NEWS_TOOL, WEATHER_TOOL, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 
 export interface ForcedRead {
   name: string;
@@ -46,6 +47,9 @@ const PROCESS_LIST =
   /\b(?:liste|listes|montre|affiche|donne|dis|regarde|voir|quels?|quelles?|c'est quoi)\b.{0,20}\b(?:progr?am\w*|processus|process|applis?|applications?|logiciels?)\b.{0,12}\b(?:qui )?(?:tourn\w*|sont (?:ouverts?|ouvertes?|lances?|lancees?|actifs?)|en (?:cours|marche|route|execution))\b/;
 const WHAT_RUNS =
   /\b(?:qu'est-ce qui|qu'est ce qui|ce qui|c'est quoi qui) (?:tourne sur (?:mon|le|ce) (?:pc|ordi|ordinateur)|(?:bouffe|mange|prend|utilise|consomme|pompe|occupe) (?:toute? |autant de |tant de |le plus de )?(?:ma |la |mon |le |de )?(?:memoire|ram|processeur|cpu|proc))\b/;
+/** « Ça rame, qu'est-ce qui bouffe tout ? » : le PC n'est pas nommé, le ralentissement le dit. */
+const SLOW_WHY =
+  /\b(?:ca|il|le pc|mon pc|l'ordi|mon ordi|l'ordinateur) (?:rame|lag\w*|freeze|est (?:tres |trop |super )?lent)\b.{0,30}\b(?:qu'est-ce qui|qu'est ce qui|c'est quoi qui|quoi) (?:\w+ )?(?:bouffe|mange|prend|consomme|pompe|tourne|ralentit|fait ramer)\b|\b(?:qu'est-ce qui|qu'est ce qui|c'est quoi qui) (?:fait ramer|ralentit) (?:tout|le pc|mon pc|l'ordi|mon ordi|l'ordinateur)\b/;
 /** Une action (« ferme les programmes qui tournent »), un fichier ou une question de savoir : le modèle décide. */
 const NOT_A_LIST = /\b(?:ferme|fermer|arrete|arreter|tue|coupe|quitte|lance|ouvre|installe|desinstalle|pourquoi|comment|imprimante|imprime|lave|musique|chanson|morceau|video|film|tele|television|cinema|internet|enceinte|minuteurs?|rappels?|missions?)\b/;
 
@@ -55,11 +59,24 @@ const NOT_A_LIST = /\b(?:ferme|fermer|arrete|arreter|tue|coupe|quitte|lance|ouvr
  */
 export function isProcessListRequest(prompt: string): boolean {
   const text = fold(prompt);
-  return Boolean(text) && !NOT_A_LIST.test(text) && (PROCESS_LIST.test(text) || WHAT_RUNS.test(text));
+  return Boolean(text) && !NOT_A_LIST.test(text) && (PROCESS_LIST.test(text) || WHAT_RUNS.test(text) || SLOW_WHY.test(text));
 }
 
-/** Lectures à faire avant le modèle pour ce message, dans l'ordre (liste vide : aucune). */
-export function forcedReadsFor(prompt: string): ForcedRead[] {
+/**
+ * Les trois demandes d'avant `text`, la plus récente en dernier (`weatherFollowUp`). `history` peut
+ * finir par `text` lui-même (le message du tour) : il n'est pas compté.
+ */
+export function requestsBefore(history: readonly ChatMessage[], text: string): string[] {
+  const said = history.filter((message) => message.role === 'user').map((message) => message.content);
+  if (said.at(-1)?.trim() === text.trim()) said.pop();
+  return said.slice(-3);
+}
+
+/**
+ * Lectures à faire avant le modèle pour ce message, dans l'ordre (liste vide : aucune).
+ * `before` : les demandes d'avant (« et à Lille ? » après une question de météo).
+ */
+export function forcedReadsFor(prompt: string, before: readonly string[] = []): ForcedRead[] {
   const text = prompt.trim();
   if (!text) return [];
   if (isInboxCheck(text)) return [{ name: 'google_gmail_search', arguments: { maxResults: 5 } }];
@@ -84,6 +101,10 @@ export function forcedReadsFor(prompt: string): ForcedRead[] {
   // La météo : même règle. L'outil relit le jour et le lieu dans la phrase ; la ville est rappelée pour la carte.
   const weather = weatherRequest(text);
   if (weather) return [{ name: WEATHER_TOOL, arguments: weather.city ? { ville: weather.city } : {} }];
+  const followUp = weatherFollowUp(text, before);
+  if (followUp) {
+    return [{ name: WEATHER_TOOL, arguments: { ...(followUp.city ? { ville: followUp.city } : {}), ...(followUp.day ? { jour: followUp.day } : {}) } }];
+  }
   // Les titres dits autrement que ce que connaît la recherche d'actualité, qui garde la main (`agent.ts`).
   const news = newsRequest(text);
   if (news) return [{ name: NEWS_TOOL, arguments: news.subject ? { sujet: news.subject } : {} }];

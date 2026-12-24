@@ -768,6 +768,7 @@ export class ChatSession {
       const startProvider = route.provider;
       const teamsNow = route.teams ?? [];
       const afterQuestion = endsWithQuestion(conversation.messages);
+      const facts = turnFacts(conversation.messages);
       /** Le tour d'une équipe sur la demande : la première (choisie par le tri), ou celle à qui on l'a passée. */
       const teamRun = async (hop: SafetyNetHop): Promise<AsyncGenerator<AgentEvent>> => {
         const team = hop.team;
@@ -801,7 +802,7 @@ export class ChatSession {
           {
             request: input.text,
             // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
-            turn: { place: input.place?.kind ?? 'fenetre', ...turnFacts(conversation.messages) },
+            turn: { place: input.place?.kind ?? 'fenetre', ...facts },
           },
         );
         const turnTools = setup.tools;
@@ -904,6 +905,8 @@ export class ChatSession {
           guard: {
             request: input.text,
             recent: recentTools(messages.slice(0, -1)),
+            before: facts.before ?? [],
+            known: [facts.lastReply, ...facts.read],
             // Phrase gardée par l'apprentissage de Jarvis (`turnContext`) : « c'est noté » est alors vrai.
             remembered: () =>
               settings.localLearning?.enabled !== false &&

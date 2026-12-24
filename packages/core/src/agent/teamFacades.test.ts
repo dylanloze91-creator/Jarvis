@@ -155,6 +155,11 @@ describe('recherche : trois noms qui ne se ressemblent plus', () => {
     expect(resolve('documents_chercher', { question: 'garantie' })).toEqual({ name: 'search_documents', arguments: { query: 'garantie' } });
     expect(resolve('documents_chercher', {})).toHaveProperty('error');
     expect(resolve('dossier_indexer', {})).toHaveProperty('error');
+    // Lot 3a bis : « ouvre la calculatrice » → un chemin inventé vers un programme.
+    for (const dossier of ['C:\\Users\\Public\\Desktop\\JavaSE16\\calculatrice.exe', 'D:/Jeux/lance.lnk', 'outil.PS1']) {
+      expect(resolve('dossier_indexer', { dossier }), dossier).toEqual({ error: expect.stringMatching(/programme, pas un dossier.*équipe pc/) });
+    }
+    expect(resolve('dossier_indexer', { dossier: 'D:/Projets/mon.appli' })).not.toHaveProperty('error');
   });
 });
 

@@ -267,6 +267,8 @@ export interface SafetyNetHop {
    * une seule fois par tour, avec le reproche dans sa consigne.
    */
   retry?: boolean;
+  /** Le reproche exact de cette relance. Absent : `CLAIM_RETRY_NOTE`. */
+  retryNote?: string;
   /** L'équipe qui vient de passer la demande, et sa raison. */
   from?: OrchestraTeam;
   reason?: string;
@@ -334,7 +336,7 @@ export async function* runWithSafetyNet(
       index,
       team,
       last,
-      ...(retry ? { retry } : {}),
+      ...(retry ? { retry, ...(guard ? { retryNote: guard.retryNote } : {}) } : {}),
       ...(from ? { from } : {}),
       ...(reason ? { reason } : {}),
     });

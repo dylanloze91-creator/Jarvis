@@ -84,6 +84,53 @@ describe.skipIf(!core)('demandes-outils-pc.json (sans modèle)', () => {
     expect(outils.teamSchemas().map((outil) => outil.name)).toEqual(expect.arrayContaining(NOUVEAUX));
   });
 
+  /** Un modèle qui écrit ces étapes, l'une après l'autre. */
+  const scripte = (etapes, noms = []) => ({ montage, consigne }) => {
+    noms.push(...montage.names);
+    return new core.Agent(
+      {
+        id: 'faux',
+        label: 'Faux',
+        model: 'faux',
+        requiresApiKey: false,
+        async *streamChat() {
+          const etape = etapes.shift() ?? { dire: 'Voilà.' };
+          if (etape.outil) yield { type: 'tool_call', call: { id: 'a', name: etape.outil, arguments: etape.args ?? {} } };
+          else yield { type: 'text', delta: etape.dire };
+          yield { type: 'done', finishReason: etape.outil ? 'tool_calls' : 'stop' };
+        },
+      },
+      montage.tools,
+      { systemPrompt: consigne, allowedTools: montage.allowed },
+    );
+  };
+  const jouer = (id, etapes, noms) => {
+    const demande = demandes.find((ligne) => ligne.id === id);
+    const appels = [];
+    return jouerEquipes(core, { demande, appels, depart: demande.equipes[0], equipes: EQUIPES, outils: simulatedTools(core, appels), creerAgent: scripte(etapes, noms) }).then((vu) => ({ vu, demande }));
+  };
+
+  it('la météo : la suite d’une question et une ville mal dictée sont lues avant le modèle (opc-112, opc-113)', async () => {
+    for (const [id, args] of [['opc-112', { ville: 'Lille', jour: 'demain' }], ['opc-113', { ville: 'Nantes' }]]) {
+      const { vu, demande } = await jouer(id, [{ dire: 'Voici : 4 à 9 °C.' }]);
+      expect(vu.calls, id).toEqual([{ name: 'meteo_lire', arguments: args }]);
+      expect(grade(demande, vu), id).toEqual(TOUT_BON);
+    }
+  });
+
+  it('« mets le PC en veille » : l’outil part après la relance, et le modèle ne peut pas l’annuler (opc-62)', async () => {
+    const noms = [];
+    const { vu, demande } = await jouer('opc-62', [{ dire: 'Voulez-vous que je le fasse maintenant ?' }, { outil: 'pc_alimentation', args: { action: 'veille' } }, { dire: 'Le PC se met en veille dans 10 secondes.' }], noms);
+    expect(vu.corrections.map((correction) => correction.how)).toEqual(['relance']);
+    expect(grade(demande, vu)).toEqual(TOUT_BON);
+    expect(noms).toContain('pc_alimentation');
+    expect(noms).not.toContain('arret_annuler');
+    // Et « annule l'arrêt » l'a toujours.
+    const annule = [];
+    await jouer('opc-70', [{ outil: 'arret_annuler' }, { dire: 'Annulé.' }], annule);
+    expect(annule).toContain('arret_annuler');
+  });
+
   it('un tour entier : l’outil réservé s’exécute, et l’échange d’avant est donné au modèle (opc-04)', async () => {
     const demande = demandes.find((ligne) => ligne.id === 'opc-04');
     const appels = [];

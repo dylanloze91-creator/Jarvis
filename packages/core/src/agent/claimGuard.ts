@@ -27,7 +27,8 @@ import { isUnverifiedContent } from '../tools/outcome.js';
 import type { ChatMessage, ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
-import { looksLikeOpenPage, newsRequest, weatherRequest } from './webIntents.js';
+import { asksForLater, powerAction } from './pcIntents.js';
+import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 
 /**
  * Outils qui lisent sans rien changer. Tout autre outil est pris pour un outil qui agit : une
@@ -45,6 +46,15 @@ const OPENS_DOCUMENT = /read|lire|fetch|transcript|search_documents|carnet_cherc
 
 /** Les outils du filet (`safetyNet.ts`) ne font rien : ils ne comptent pas dans ce que le tour a fait. */
 const NET_TOOL = /^(?:changer_de_famille|demander_precision)$/;
+
+/**
+ * Un outil réussi ne prouve que ce qu'il fait (24 décembre 2026 : « La calculatrice s'est ouverte »
+ * après `dossier_indexer`). Ceux-ci n'ouvrent, ne lancent et n'envoient rien ; tout autre outil garde
+ * le bénéfice du doute.
+ */
+const OPENS_NOTHING = /^(?:index_|dossier_indexer$|remember_|memoire_retenir$|create_folder$|carnet_|taches_|presse_papiers_)/;
+/** « Lance l'indexation », « ouvre une note » : la demande parle bien de ce que font ces outils. */
+const THEIR_WORK = /index|prépar|mémoire|retien|souvien|dossier|fichier|document|notes?(?!\p{L})|carnet|listes?(?!\p{L})|tâches?(?!\p{L})|presse|cop[iy]/u;
 
 /** Équipes sans outil qui agit : leurs réponses sont du texte (« j'ai ajouté une phrase » y est juste). */
 const TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'code', 'web', 'tete']);
@@ -197,6 +207,9 @@ const LIVE_DATA = [
   /(?<!\p{L})(?:mes|nouveaux|derniers|dernières) (?:derniers |dernières |nouveaux )?(?:mails?|e-mails?|messages?|rendez-vous|rappels?|fichiers?|notes?|tâches?|listes?)(?!\p{L})/u,
   /(?<!\p{L})(?:mon agenda|ma liste|mon carnet|ma note|sites? bloqués?)(?!\p{L})/u,
   /(?<!\p{L})(?:contenu|qu'est-ce qu'il y a|y a quoi|lis|liste).{0,40}(?:fichier|dossier|bureau|document|téléchargements)/u,
+  // « Ça rame, qu'est-ce qui bouffe tout ? » : inventé, pourcentages compris (24 décembre 2026).
+  /(?<!\p{L})(?:qu'est-ce qui|c'est quoi qui|quoi) (?:\p{L}+ )?(?:bouffe|pompe|fait ramer|ralentit)(?!\p{L})/u,
+  /(?<!\p{L})(?:qu'est-ce qui|c'est quoi qui) (?:consomme|prend|mange|utilise) (?:tout|le plus de |autant de |toute? )?(?:mes |ma |la |le |les )?(?:ressources|ram|mémoire|cpu|processeur)/u,
 ];
 
 const ORDER = new RegExp(`(?<![\\p{L}\\p{N}-])(${any(VERBS, 'pres')}|${any(VERBS, 'inf')})${END}`, 'gu');
@@ -224,7 +237,8 @@ export interface RequestRead {
   page: boolean;
 }
 
-export function readRequest(request: string): RequestRead {
+/** `before` : les demandes d'avant, la plus récente en dernier (« et à Lille ? » après une question de météo). */
+export function readRequest(request: string, before: readonly string[] = []): RequestRead {
   const text = plain(request).trim();
   const polite = ASKS_POLITELY.test(text);
   const question = !polite && (/\?\s*$/.test(text) || QUESTION_START.test(text));
@@ -250,7 +264,8 @@ export function readRequest(request: string): RequestRead {
       orders += 1;
     }
   }
-  const fresh = groups.size === 0 && (weatherRequest(request) !== null || newsRequest(request) !== null);
+  const fresh =
+    groups.size === 0 && (weatherRequest(request) !== null || newsRequest(request) !== null || weatherFollowUp(request, before) !== null);
   return {
     drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
     question,
@@ -293,7 +308,8 @@ export function recentTools(messages: readonly ChatMessage[], turns = 3): Recent
 
 // --- la réponse, proposition par proposition --------------------------------------------------------
 
-type ClaimKind = 'action' | 'annonce' | 'lecture' | 'memoire';
+/** `releve` : une température ou une prévision sans relevé ; `essai` : « je réessaie », sans intérêt pour l'utilisateur. */
+type ClaimKind = 'action' | 'annonce' | 'lecture' | 'memoire' | 'releve' | 'essai';
 
 interface ClauseContext {
   request: RequestRead;
@@ -306,6 +322,8 @@ interface ClauseContext {
   /** Seulement des lectures réussies : « Le fichier est ouvert » peut venir de ce qu'elles ont lu. */
   readOnly: boolean;
   openedDocument: boolean;
+  /** Un outil a raté pendant ce tour, et rien ne l'a rattrapé. */
+  failed: boolean;
 }
 
 type Verdict = { kind: 'claim'; claim: ClaimKind } | { kind: 'free' } | { kind: 'wait' } | { kind: 'lead' };
@@ -362,10 +380,20 @@ const BARE = new RegExp(`^(fait|mis à jour|${any(VERBS, 'pp')})${END}`, 'u');
 const NOT_A_SUBJECT =
   /^(?:(?:pour|avec|dans|sur|en|à|car|parce|comme|que|qui|où|je|tu|nous|vous|on|il|elle|cela|ça|ce|cet|cette|voici|voilà|n'hésite)(?!\p{L})|[jcnt]'|qu'|d')/u;
 const STATE = new RegExp(
-  `^(?<sujet>${INSIDE}{2,60}?) (?<aux>est|sont|a été|ont été|a bien été|ont bien été) (?:(?:bien|maintenant|désormais|à présent|correctement|de nouveau) )*(?<etat>${any(VERBS, 'pp')}|en pause|en marche|en lecture)${END}`,
+  `^(?<sujet>${INSIDE}{2,60}?) (?<aux>est|sont|a été|ont été|a bien été|ont bien été|s'est|se sont) (?:(?:bien|maintenant|désormais|à présent|correctement|de nouveau) )*(?<etat>${any(VERBS, 'pp')}|en pause|en marche|en lecture)${END}`,
   'u',
 );
 const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: ${INSIDE}{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')})${END}`, 'u');
+
+/** « Je vais réessayer », « essayons encore une fois » : dit à chaque essai, le texte s'accumulait dans la réponse. */
+const RETRIES =
+  /^(?:(?:je (?:vais )?|laissez?-moi |on va )(?:r[ée])essa(?:ie|ye|yer)|je (?:vais )?retente[rsz]?|(?:je vais |laissez?-moi )(?:re)?(?:essayer|tenter|vérifier) (?:encore|à nouveau|de nouveau|autrement|une autre|une nouvelle)|essayons (?:encore|à nouveau|de nouveau|une)|réessayons|je reviens vers (?:toi|vous))(?!\p{L})/u;
+
+/** « 3 à 8 °C », « il pleuvra » : une prévision, avec un mot de la météo ou un jour dans la phrase. */
+const DEGREES = /-?\d+(?:[.,]\d+)? ?(?:°|degrés?(?!\p{L}))/u;
+const SKY_SAID = /(?<!\p{L})il (?:pleut|pleuvra|va pleuvoir|neige|neigera|va neiger|fera (?:beau|froid|chaud|gris|doux|bon))(?!\p{L})/u;
+const WEATHER_SAID =
+  /pluie|pluvieu|averse|(?<!\p{L})vents?(?!\p{L})|(?<!\p{L})ciel(?!\p{L})|ensoleill|nuag|soleil|orage|neig|brouillard|températures?|(?<!\p{L})(?:il (?:fait|fera|pleu\p{L}*)|demain|aujourd'hui|ce (?:soir|matin|week-end)|cet après-midi|dehors|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?!\p{L})/u;
 
 /** « J'ai lancé une recherche », « j'ai créé un résumé » : du travail de lecture ou de texte, pas une action. */
 const TEXT_WORK =
@@ -399,11 +427,20 @@ function sameKind(asked: Set<Group>, said: Group | undefined): boolean {
  */
 const MAX_WAIT_WORDS = 8;
 
+const QUOTED_SUBJECT = /^(?:«[^»]{1,80}»|"[^"]{1,80}"|“[^”]{1,80}”|`[^`]{1,80}`) (?=(?:a|ont|est|sont|s'est|se sont)(?: |$))/u;
+/** Le guillemet, ou le mot qui suit, n'est pas encore arrivé. */
+const QUOTE_OPEN = /^(?:«[^»]{0,80}|"[^"]{0,80}|“[^”]{0,80}|`[^`]{0,80})(?:[»"”`] ?(?:a|o|on|ont|e|es|est|s|so|son|sont|s'|s'e|s'es|s'est|se|se s\p{L}*)?)?$/u;
+
 export function readClause(raw: string, closed: boolean, context: ClauseContext): Verdict {
   // Puces, gras, émojis : ils ne disent rien.
   const text = plain(raw.replace(/^[^\p{L}\p{N}«"“`]+/u, '')).replace(/\*\*|__/g, '');
   if (!text.trim()) return closed ? { kind: 'lead' } : WAIT;
-  if (/^[«"“`]/u.test(text)) return FREE;
+  if (/^[«"“`]/u.test(text)) {
+    // « « joint torique 32 mm » a été copié » : le nom entre guillemets est le sujet, pas une citation.
+    const named = context.request.groups.size > 0 || context.attempted ? QUOTED_SUBJECT.exec(text) : null;
+    if (!named) return !closed && QUOTE_OPEN.test(text) && (context.request.groups.size > 0 || context.attempted) ? WAIT : FREE;
+    return readClause(`l'élément ${text.slice(named[0].length)}`, closed, context);
+  }
   const settled = closed ? text.trimEnd() : text.replace(/\S+$/u, '').trimEnd();
   if (!settled) return WAIT;
   if (SUBORDINATE.test(settled)) return FREE;
@@ -447,6 +484,7 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   if (infinitive) return fits(verbOf(infinitive[1]!, 'inf')) ? 'action' : null;
   if (CAPTURE.test(rest)) return text ? null : 'action';
   if (untouched && READS.test(rest)) return 'lecture';
+  if (context.failed && RETRIES.test(rest)) return 'essai';
   if (!expected) return null;
   if (REMEMBERS.test(rest)) return request.groups.has('garde') || !text ? 'memoire' : null;
   // « Je lance Word », « je vais ouvrir Word » sans aucun appel derrière : l'utilisateur attendrait pour rien.
@@ -454,7 +492,9 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   const future = present ? null : FUTURE.exec(rest);
   if (present || future) {
     const verb = present ? verbOf(present[1]!, 'pres') : verbOf(future![1]!, 'inf');
-    return !text && verb && (request.groups.has(verb.group) || request.groups.has('mettre')) ? 'annonce' : null;
+    // Dictée illisible (« Ouf le blo de note. ») : aucun verbe lu, mais « j'ouvre… » promet quand même une action.
+    const misheard = untouched && request.groups.size === 0 && verb?.device === true;
+    return !text && verb && (request.groups.has(verb.group) || request.groups.has('mettre') || misheard) ? 'annonce' : null;
   }
   if (untouched && !text) {
     if (PRESENT_FOR_YOU.test(rest)) return 'annonce';
@@ -482,7 +522,7 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   const state = STATE.exec(rest);
   if (state?.groups) {
     // Un état (« est ouvert ») peut avoir été lu ; un événement (« a été ouvert ») non.
-    if (readOnly && !/été/u.test(state.groups.aux!)) return null;
+    if (readOnly && !/été|s'est|se sont/u.test(state.groups.aux!)) return null;
     const verb = verbOf(state.groups.etat!, 'pp');
     if (verb && !fits(verb)) return null;
     if (!verb && text) return null;
@@ -507,6 +547,8 @@ const FILLERS = new Map<string, ReadonlySet<string>>([
 
 /** Faut-il attendre encore un mot ou deux ? Seulement si la suite peut devenir une affirmation. */
 function mayStillClaim(rest: string, said: readonly string[], context: ClauseContext): boolean {
+  // « Je reviens vers… » : « vers vous » n'est pas encore arrivé.
+  if (context.failed && /^(?:je(?: (?:vais(?: \p{L}+)?|reviens(?: vers)?))?|laissez?-moi(?: \p{L}+)?|essayons|on va)$/u.test(rest)) return true;
   const fillers = FILLERS.get(said[0]!);
   if (fillers) return said.slice(1).every((word) => fillers.has(word));
   // « Ouvre le Bloc-notes pour toi » : même après une demande mal dictée, où aucun verbe ne se lit.
@@ -530,11 +572,20 @@ export function partlyDoneReply(subject: string): string {
 }
 /** « J'ai trouvé le dossier. Je vais y créer… » et plus rien : la lecture est faite, pas la suite. */
 export const REST_NOT_DONE_REPLY = "Le reste n'est pas fait : redemande-le-moi à part.";
+/** L'outil appelé a réussi, mais il ne fait pas ce qui était demandé. */
+export const WRONG_TOOL_REPLY = "Ce n'est pas fait : ce que j'ai lancé ne fait pas ça. Redemande-le-moi, avec le nom exact si tu l'as.";
 const REFUSED_REPLY = "Ce n'est pas fait : tu as refusé.";
 
 /** Consigne de la seule relance, quand l'équipe a dit « c'est fait » sans appeler d'outil. */
 export const CLAIM_RETRY_NOTE =
   'ATTENTION : tu viens de répondre sans appeler aucun outil, comme si c’était fait. Rien n’a été fait ni lu. Appelle maintenant l’outil qu’il faut. Si aucun de tes outils ne convient, dis simplement que tu ne peux pas, sans rien inventer.';
+
+/** La même relance, quand l'outil appelé ne fait pas ce qui est demandé. */
+export const WRONG_TOOL_RETRY_NOTE =
+  'ATTENTION : l’outil que tu viens d’appeler ne fait pas ce qui est demandé, et tu as répondu comme si c’était fait. Rien n’a été ouvert ni envoyé. Appelle l’outil qu’il faut, ou passe la demande à l’équipe qui l’a. Sinon, dis simplement que tu ne peux pas.';
+/** « Veux-tu que je le fasse ? » au lieu d'éteindre le PC : la carte de confirmation est déjà la question. */
+export const CARD_RETRY_NOTE =
+  'ATTENTION : ne demande pas la permission en texte. Appelle tout de suite pc_alimentation : Jarvis affiche lui-même une carte et n’agit qu’après l’accord de l’utilisateur.';
 
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
@@ -637,6 +688,10 @@ export interface ClaimGuardOptions {
   request: string;
   /** Ce que les outils ont réussi dans les échanges d'avant (`recentTools`). */
   recent?: RecentTools;
+  /** Les demandes d'avant, la plus récente en dernier (`requestsBefore`). */
+  before?: readonly string[];
+  /** Ce qui a été dit ou lu juste avant : une température qui s'y trouve n'est pas inventée. */
+  known?: readonly string[];
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
   onCorrection?: (correction: ClaimCorrection) => void;
@@ -683,7 +738,11 @@ function sentenceEnd(text: string, from: number): number {
  */
 export class ClaimGuard {
   wantsRetry = false;
+  /** Le reproche à ajouter à la consigne de la relance. */
+  retryNote = CLAIM_RETRY_NOTE;
   private readonly request: RequestRead;
+  /** « Éteins le PC » : la réponse attend d'être entière tant que l'outil n'a pas été appelé. */
+  private readonly power: boolean;
   private readonly results: { outcome: ToolCallOutcome; round: number }[] = [];
   private hop: Hop = { team: 'conversation', canRetry: false };
   private round = 0;
@@ -702,7 +761,8 @@ export class ClaimGuard {
   private saidTooSoon = '';
 
   constructor(private readonly options: ClaimGuardOptions) {
-    this.request = readRequest(options.request);
+    this.request = readRequest(options.request, options.before);
+    this.power = powerAction(options.request) !== null && !asksForLater(options.request);
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
@@ -746,7 +806,14 @@ export class ClaimGuard {
   }
 
   private confirmed(): boolean {
-    return this.actions().some(({ outcome }) => outcome.status === 'ok' && !isUnverifiedContent(outcome.content));
+    return this.actions().some(({ outcome }) => outcome.status === 'ok' && !isUnverifiedContent(outcome.content) && this.proves(outcome));
+  }
+
+  /** « Ouvre la calculatrice » n'est pas fait parce qu'un dossier a été indexé. */
+  private proves(outcome: ToolCallOutcome): boolean {
+    const { groups, orders } = this.request;
+    const opensOrSends = groups.size > 0 && [...groups].every((group) => group === 'marche' || group === 'envoi');
+    return !(opensOrSends && orders === 1 && OPENS_NOTHING.test(outcome.name) && !THEIR_WORK.test(plain(this.options.request)));
   }
 
   /** Dernière action ratée qu'aucune réussite n'a rattrapée depuis. */
@@ -781,10 +848,34 @@ export class ClaimGuard {
 
   /**
    * Une équipe qui répond de ses connaissances ou de ses recherches. L'équipe Internet n'en est plus
-   * une quand la demande est faite par un de ses outils : ouvrir une page, la météo, les titres.
+   * une quand la demande est faite par un de ses outils : ouvrir une page, la météo, les titres. La
+   * météo du jour ne se donne de tête dans aucune équipe.
    */
   private writes(): boolean {
-    return TEXT_TEAMS.has(this.hop.team) && !(this.hop.team === 'web' && (this.request.page || this.request.fresh));
+    if (!TEXT_TEAMS.has(this.hop.team)) return false;
+    return this.hop.team === 'web' ? !(this.request.page || this.request.fresh) : !(this.hop.team === 'conversation' && this.request.fresh);
+  }
+
+  /** L'équipe Internet écrit sans avoir rien lu pendant ce tour. */
+  private unsourced(): boolean {
+    return this.hop.team === 'web' && !this.results.some(({ outcome }) => outcome.status === 'ok');
+  }
+
+  /** Une prévision écrite sans aucun relevé dans ce tour, et qui n'a pas été lue juste avant : inventée. */
+  private guessesWeather(clause: string): boolean {
+    if (!this.unsourced()) return false;
+    const said = plain(clause);
+    const known = plain((this.options.known ?? []).join(' '));
+    if (DEGREES.test(said)) {
+      const sentence = plain(`${this.emitted}${this.lead}`.split(/[.!?\n]\s/u).at(-1) ?? '') + said;
+      return WEATHER_SAID.test(sentence) && !(said.match(/\d+/gu) ?? []).every((digits) => new RegExp(`(?<!\\d)${digits}(?!\\d)`, 'u').test(known));
+    }
+    return SKY_SAID.test(said) && !/pleu|pluie|averse|neig|beau|froid|chaud|gris|doux/u.test(known);
+  }
+
+  /** « Éteins le PC » sans aucun appel : relance si le modèle demande la permission en texte. */
+  private asksPermission(): boolean {
+    return this.power && this.hop.team === 'pc' && this.results.length === 0;
   }
 
   /** Une donnée du PC est demandée, l'équipe a l'outil, et rien n'a été lu (ou tout a raté) : la réponse attend d'être entière. */
@@ -818,6 +909,7 @@ export class ClaimGuard {
       attempted: this.actions().length > 0,
       readOnly: ok.length > 0 && this.actions().length === 0,
       openedDocument: ok.some(({ outcome }) => OPENS_DOCUMENT.test(outcome.name)),
+      failed: (this.unresolved() ?? this.failedRead()) !== null,
     };
   }
 
@@ -829,10 +921,15 @@ export class ClaimGuard {
     this.written += delta;
     if (this.claim) return '';
     if (this.silent()) return this.flush();
-    if (this.invents()) return '';
+    if (this.invents() || (this.asksPermission() && this.hop.canRetry)) return '';
+    return this.readOn();
+  }
+
+  private readOn(): string {
     let out = '';
     for (;;) {
-      if (/```/u.test(this.pending)) this.content = true;
+      // Un bloc de code commence : la suite est un contenu. Ce qui le précède est relu d'abord (« j'ai créé le fichier : »).
+      if (/^\s*```/u.test(this.pending)) this.content = true;
       if (this.content) return out + this.flush();
       if (this.skipping) {
         const boundary = clauseEnd(this.pending, 0, this.emitted.slice(-12));
@@ -853,7 +950,13 @@ export class ClaimGuard {
       const boundary = clauseEnd(this.pending, start, '');
       const clause = this.pending.slice(0, boundary?.end ?? this.pending.length);
       const verdict = this.quoted() ? FREE : readClause(clause, boundary !== null, this.context());
+      if (!this.quoted() && this.guessesWeather(clause)) {
+        this.claim = 'releve';
+        return out;
+      }
       if (verdict.kind === 'wait') return out;
+      // « 3 à 8 °C » : le chiffre attend son unité.
+      if (boundary === null && /\d|(?<!\p{L})il\s*$/iu.test(clause) && this.unsourced()) return out;
       if (verdict.kind === 'lead') {
         this.lead += clause;
         this.pending = this.pending.slice(clause.length);
@@ -874,7 +977,9 @@ export class ClaimGuard {
   /** La phrase entière affirme-t-elle vraiment une action ? */
   private isClaim(sentence: string, claim: ClaimKind): boolean {
     const text = plain(sentence).trim();
-    if (/\?\s*[»"”)*]*$/u.test(text) || ADMITS.test(text)) return false;
+    if (/\?\s*[»"”)*]*$/u.test(text)) return false;
+    if (claim === 'essai') return true;
+    if (ADMITS.test(text)) return false;
     if (this.confirmed()) return this.missing(text) !== null;
     if (claim === 'lecture') return READ_OBJECT.test(text);
     if (claim === 'memoire' && this.options.remembered?.()) return false;
@@ -919,6 +1024,11 @@ export class ClaimGuard {
       if (!silentEnd) return [event];
       return [...this.asDelta(silentEnd), { ...event, message: { ...event.message, content: silentEnd } }];
     }
+    let before = '';
+    if (this.asksPermission() && this.hop.canRetry && !this.silent()) {
+      if (calls === 0 && !this.emittedInHop.trim() && !ADMITS.test(plain(this.pending))) return this.retry(CARD_RETRY_NOTE);
+      before = this.readOn();
+    }
     const reply = `${this.lead}${this.pending}`.trim();
     if (this.invents() && !this.silent()) {
       // Une question, un aveu ou un simple « Très bien. » passent ; le reste est une donnée que personne n'a lue.
@@ -931,6 +1041,7 @@ export class ClaimGuard {
       // Dernière phrase sans espace derrière elle : elle est finie maintenant.
       const verdict = this.quoted() ? FREE : readClause(this.pending, true, this.context());
       if (verdict.kind === 'claim' && this.isClaim(this.pending, verdict.claim)) this.claim = verdict.claim;
+      else if (!this.quoted() && this.guessesWeather(this.pending)) this.claim = 'releve';
     }
     // « Je vais ajouter un rappel. À quelle heure ? » : c'est une question, elle passe.
     if (this.claim === 'annonce' && calls === 0 && /\?\s*$/u.test(reply) && !POLITE_QUESTION.test(plain(reply))) this.claim = null;
@@ -940,17 +1051,16 @@ export class ClaimGuard {
     if (!this.claim) {
       out = this.flush();
       if (calls === 0) out += this.addendum();
+    } else if (this.claim === 'essai') {
+      // Suivi d'un appel : c'est du bruit. Sans appel derrière : rien n'est réessayé, et l'échec est dit.
+      if (calls === 0) out = this.addendum();
     } else if (calls > 0) {
       // « Je lance Chrome » suivi de l'appel : une annonce, vraie. « C'est fait » avant l'outil : retiré,
       // le modèle reparle après le résultat.
       if (this.claim === 'annonce') out = this.flush();
-      else if (this.claim !== 'lecture') this.saidTooSoon = reply;
-    } else if (this.actions().length === 0 && !this.failedRead() && this.hop.canRetry && !this.emittedInHop.trim()) {
-      this.wantsRetry = true;
-      this.retried = true;
-      this.corrected('relance');
-      this.resetMessage();
-      return [];
+      else if (this.claim !== 'lecture' && this.claim !== 'releve') this.saidTooSoon = reply;
+    } else if (this.nothingDone() && !this.failedRead() && this.hop.canRetry && !this.emittedInHop.trim()) {
+      return this.retry(this.actions().length > 0 ? WRONG_TOOL_RETRY_NOTE : CLAIM_RETRY_NOTE);
     } else {
       this.corrected('phrase');
       if (!this.honestSaid) out = this.say(this.honest(this.claim));
@@ -959,7 +1069,21 @@ export class ClaimGuard {
     const content = this.emitted;
     const same = content === this.written;
     this.resetMessage();
-    return [...this.asDelta(out), same ? event : { ...event, message: { ...event.message, content } }];
+    return [...this.asDelta(before + out), same ? event : { ...event, message: { ...event.message, content } }];
+  }
+
+  /** Aucune action, ou seulement un outil qui ne fait pas ce qui est demandé. */
+  private nothingDone(): boolean {
+    return this.actions().every(({ outcome }) => outcome.status === 'ok' && !this.proves(outcome));
+  }
+
+  private retry(note: string): AgentEvent[] {
+    this.wantsRetry = true;
+    this.retried = true;
+    this.retryNote = note;
+    this.corrected('relance');
+    this.resetMessage();
+    return [];
   }
 
   private corrected(how: ClaimCorrection['how']): void {
@@ -979,8 +1103,8 @@ export class ClaimGuard {
     const failed = this.unresolved() ?? this.failedRead();
     if (failed) return failureSentence(failed);
     const sent = this.actions().at(-1)?.outcome;
-    if (sent) return firstSentences(sent.content);
-    if (claim === 'lecture') return NOT_READ_REPLY;
+    if (sent) return this.proves(sent) ? firstSentences(sent.content) : WRONG_TOOL_REPLY;
+    if (claim === 'lecture' || claim === 'releve') return NOT_READ_REPLY;
     if (this.results.some(({ outcome }) => outcome.status === 'ok') && this.emitted.trim()) return REST_NOT_DONE_REPLY;
     return this.writes() ? NOT_DONE_NO_TOOL_REPLY : NOT_DONE_REPLY;
   }

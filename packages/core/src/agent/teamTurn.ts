@@ -15,6 +15,8 @@ import { detectStockRequest } from '../market/stockIntent.js';
 import { clockReply, expressTeam, NO_TEAM_NOTE, solveArithmetic } from './orchestra.js';
 import { TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 import { CLAIM_RETRY_NOTE } from './claimGuard.js';
+import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
+import { requestsBefore } from './forcedReads.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop } from './safetyNet.js';
 import { teamToolView } from './teamFacades.js';
 
@@ -73,7 +75,7 @@ const READ_TURNS = 3;
  * Jarvis (« copie ça »), et ce que les outils ont lu dans les derniers échanges (l'adresse d'une page
  * à ouvrir doit en venir, jamais de la tête du modèle). `history` : sans la phrase du tour.
  */
-export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'lastReply' | 'read'> {
+export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'lastReply' | 'read' | 'before'> {
   const read: string[] = [];
   let lastReply = '';
   let users = 0;
@@ -84,7 +86,7 @@ export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'last
     if (message.role === 'assistant' && !lastReply) lastReply = message.content.trim();
     if (message.role === 'tool' && message.toolStatus === 'ok') read.unshift(message.content);
   }
-  return { lastReply, read };
+  return { lastReply, read, before: requestsBefore(history, '') };
 }
 
 export interface TeamTurnSetup {
@@ -120,8 +122,10 @@ export function teamTurnSetup(
   const net = hop.last ? [] : createSafetyNetTools({ team, teams });
   const tools = teamToolView(base, team, options).compose(...extra, ...net);
   const extraNames = new Set(extra.map((tool) => tool.name));
+  // « Mets le PC en veille » : le modèle l'annulait aussitôt lui-même (mesure du 24 décembre 2026).
+  const hidden = powerAction(options.request ?? '') !== null ? CANCEL_POWER_TOOL : null;
   const allowed = (name: string): boolean =>
-    teamHasTool(team, name) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);
+    (teamHasTool(team, name) && name !== hidden) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);
   return {
     tools,
     allowed,
@@ -130,6 +134,6 @@ export function teamTurnSetup(
       .map((schema) => schema.name)
       .filter(allowed),
     safetyNet: net.length > 0,
-    safetyNetNote: [net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? CLAIM_RETRY_NOTE : ''].filter(Boolean).join('\n\n'),
+    safetyNetNote: [net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
   };
 }

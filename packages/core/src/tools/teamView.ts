@@ -171,7 +171,7 @@ export class TeamToolView extends ToolManager {
 
   private turn(): ToolTurn {
     const { request = '', turn = {} } = this.options;
-    return { request, place: turn.place ?? 'fenetre', lastReply: turn.lastReply ?? '', read: this.state.read };
+    return { request, place: turn.place ?? 'fenetre', lastReply: turn.lastReply ?? '', read: this.state.read, ...(turn.before ? { before: turn.before } : {}) };
   }
 
   /**

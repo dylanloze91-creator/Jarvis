@@ -26,6 +26,7 @@ import {
   toolSuccess,
   toolUnverified,
   weatherCity,
+  weatherFollowUp,
   weatherRequest,
   weatherWhen,
   type ChainedSearchResponse,
@@ -176,7 +177,8 @@ function weatherTool(port: TeamInternetPort): RegisteredTool {
     execute: async ({ ville, jour }, context) => {
       const now = port.now?.() ?? new Date();
       const request = context.turn?.request ?? '';
-      const asked = request ? weatherRequest(request, now) : null;
+      // « Et à Lille ? » : la suite de la question d'avant, son jour compris.
+      const asked = request ? (weatherRequest(request, now) ?? weatherFollowUp(request, context.turn?.before ?? [], now)) : null;
       // Le jour et la ville de la phrase d'abord : un petit modèle oublie « demain » ou met « Paris ».
       const said = asked && !asked.when.now ? asked.when : null;
       const when = said ?? weatherWhen(jour?.trim() || request, now);

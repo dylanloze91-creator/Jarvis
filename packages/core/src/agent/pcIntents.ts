@@ -8,7 +8,7 @@ import { redactSecrets } from '../security/redact.js';
 import type { ChatMessage } from '../types.js';
 import { foldRequest, HOW_TO, order } from './teamIntents.js';
 
-const PC = "(?:pc|ordi|ordis|ordinateurs?|windows)(?![a-z])";
+const PC = "(?:pc|ordi|ordis|lordi|ordinateurs?|windows)(?![a-z])";
 /** « le PC », « mon ordi », « l'ordinateur ». */
 const THE_PC = `(?:(?:le|mon|ce|cet|la) |l')?${PC}`;
 
@@ -26,7 +26,7 @@ const NAMES_PC = new RegExp(`\\b${PC}|\\bbarre des taches\\b`, 'u');
 const OTHER_SOUND =
   /\b(?:musiques?|spotify|morceaux?|chansons?|playlists?|titres?|albums?|radio|devialet|phantom|enceintes?|salon|chambre|cuisine|tele|television|voix|jarvis|alarme|reveil|sonnerie|minuteur|rappels?|notifications?|micro|telephone|iphone|casque)\b/u;
 const SOUND_ORDER = new RegExp(
-  `${order('monte|monter|augmente|augmenter|hausse|remonte|remonter|baisse|baisser|diminue|diminuer|rebaisse|reduis|coupe|couper|mets|mettre|met|regle|regler|remets|remettre|remet|retablis|rallume')}(?:[- ]moi)?(?: (?:un (?:petit )?peu|legerement|encore|beaucoup|plus))* (?:(?:le |du )?volumm?e|(?:le |du )son)(?![a-z])`,
+  `${order('monte|monter|augmente|augmenter|hausse|remonte|remonter|baisse|baisser|diminue|diminuer|rebaisse|reduis|coupe[sz]?|coup|couper|mets|mettre|met|regle|regler|remets|remettre|remet|retablis|rallume')}(?:[- ]moi)?(?: (?:un (?:petit )?peu|legerement|encore|beaucoup|plus))* (?:(?:le |du )?volumm?e|(?:le |du )son)(?![a-z])`,
   'u',
 );
 /** « Le son de Chrome », « le volume de la vidéo » : une application, que Windows règle à part. */
@@ -72,8 +72,8 @@ export type PowerAction = 'veille' | 'eteindre' | 'redemarrer';
 
 const OFF = new RegExp(`${order('eteins|eteindre|eteint|eteind|etteins|arrete|arreter|coupe|ferme')}(?:[- ]moi)?(?: tout)? ${THE_PC}(?! (?:update|defender|explorer|du ))`, 'u');
 const REBOOT = new RegExp(`${order("redemarre|redemarrer|redemare|re-demarre|relance|relancer|reboote|rebooter|reboot|fais redemarrer|fais un redemarrage (?:du|de)")}(?:[- ]moi)? ${THE_PC}(?! (?:update|defender|explorer))`, 'u');
-const SLEEP_WORD = "(?:veilles?|veil|vieilles?)(?![a-z])";
-const SLEEP = new RegExp(`${order('mets|mettre|met|passe|passer')} (?:${THE_PC} en (?:mode )?${SLEEP_WORD}|en (?:mode )?${SLEEP_WORD}(?: ${THE_PC})?[ .!?]*$)`, 'u');
+const SLEEP_WORD = "(?:veilles?|veil|vieilles?|veyes?|veille[rz])(?![a-z])";
+const SLEEP = new RegExp(`${order('mets|mettre|met|mes?|passe|passer')} (?:${THE_PC} en (?:mode )?${SLEEP_WORD}|en (?:mode )?${SLEEP_WORD}(?: ${THE_PC})?[ .!?]*$)`, 'u');
 
 /** « Éteins le PC », « redémarre l'ordi », « mets le PC en veille » ; `null` : autre chose. */
 export function powerAction(text: string): PowerAction | null {
@@ -130,7 +130,7 @@ const CLIP = '(?:presses?[- ]?papiers?|presse[- ]?papie|press papiers?|clipboard
 const COPIED = "(?:ce (?:que|qu')(?: j'ai|j'ai| je viens de| j'avais) copie[rz]?|(?:texte|message|lien|passage|paragraphe|mail|truc|code)(?: que j'ai)? copie)(?![a-z])";
 const READ_CLIP = new RegExp(`\\b${CLIP}|\\b${COPIED}`, 'u');
 /** Y mettre quelque chose, le vider, son historique : ce n'est pas le lire. */
-const NOT_READ_CLIP = new RegExp(`\\b(?:mets|mettre|met|copie|copier|copies|colle|place|ajoute|garde)\\b.{0,60}\\b(?:dans|sur) (?:le |mon )?${CLIP}|\\b(?:vide|vider|efface|effacer|historique)\\b`, 'u');
+const NOT_READ_CLIP = new RegExp(`\\b(?:mets|mettre|met|copie|copier|copies|copi|colle|place|ajoute|garde)\\b.{0,60}\\b(?:dans|sur) (?:le |mon )?${CLIP}|\\b(?:vide|vider|efface|effacer|historique)\\b`, 'u');
 
 /** « Lis ce que j'ai copié », « qu'est-ce qu'il y a dans mon presse-papiers ? », « résume le texte copié ». */
 export function asksClipboardRead(text: string): boolean {

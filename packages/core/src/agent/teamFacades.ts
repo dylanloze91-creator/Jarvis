@@ -371,6 +371,10 @@ const indexFolder: ToolFacade = {
   resolve(args, has) {
     const path = str(args, 'dossier', 'path', 'chemin');
     if (!path) return missing(INDEX_FOLDER_TOOL, '« dossier » (le chemin complet du dossier)');
+    // 24 décembre 2026 : « ouvre la calculatrice » → dossier_indexer(« …\\calculatrice.exe »).
+    if (/\.(?:exe|lnk|msi|bat|cmd|com|ps1|url|dll)["']?$/iu.test(path)) {
+      return { error: `« ${path} » est un programme, pas un dossier : ${INDEX_FOLDER_TOOL} n’ouvre rien. Rien n’a été fait. Pour ouvrir un programme, passe la demande à l’équipe pc.` };
+    }
     return { name: has('index_folder') ? 'index_folder' : 'index_jarvis_folder', arguments: { path } };
   },
   reverse(name, args) {

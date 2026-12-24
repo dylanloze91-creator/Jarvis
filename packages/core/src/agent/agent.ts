@@ -2,7 +2,7 @@ import type { LLMProvider } from '../providers/types.js';
 import type { ToolManager } from '../tools/manager.js';
 import type { ToolContext } from '../tools/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
-import { forcedReadsFor } from './forcedReads.js';
+import { forcedReadsFor, requestsBefore } from './forcedReads.js';
 import {
   isGoogleToolName,
   looksLikeGoogleIntent,
@@ -44,7 +44,7 @@ import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import type { CurrentInfoPlan } from './currentInfo.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
-import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherRequest } from './webIntents.js';
+import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherFollowUp, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
 import { SPEAKER_SCREEN_TOOL } from '../speaker/screen.js';
 import {
@@ -222,6 +222,8 @@ export class Agent {
       HARD_TOOL_ROUND_CAP,
     );
     const lastUser = lastUserMessage(conversation);
+    // « Et à Lille ? » se lit avec la demande d'avant.
+    const before = requestsBefore(conversation, lastUser);
     const youtubeTurn = extractYoutubeUrl(lastUser) !== null;
     // Robot réglé seulement : sans outil rover_* disponible, ce tour est celui d'avant.
     const roverAvailable = this.tools.schemas().some((tool) => isRoverToolName(tool.name));
@@ -246,7 +248,7 @@ export class Agent {
     // par `page_ouvrir`, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
     const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
     const ownWebTool =
-      (teamHas(WEATHER_TOOL) && weatherRequest(lastUser, now) !== null) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser));
+      (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser));
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
       youtubeTurn || musicPhrase || googleTurn || roverTurn || ownWebTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
@@ -417,7 +419,7 @@ export class Agent {
       // l'outil de lecture est appelé avant le modèle, qui répond avec le résultat
       // (`forcedReads.ts`). Seulement un outil sûr et proposé pour ce tour.
       if (round === 0 && !currentPlan && !musicTurn && !roverTurn) {
-        for (const read of forcedReadsFor(lastUser)) {
+        for (const read of forcedReadsFor(lastUser, before)) {
           const tool = this.tools.get(read.name);
           if (!tool || tool.risk !== 'safe') continue;
           // Équipe du chef d'orchestre : l'outil de lecture est proposé sous son nom regroupé

@@ -174,6 +174,14 @@ describe('meteo_lire', () => {
     expect((await use('meteo_lire', { ville: 'Rome' }, 'Quel temps fait-il dans la capitale de l’Italie ?')).content).toContain('Rome');
   });
 
+  it('« et à Lille ? » : la question d’avant, ailleurs ; un nom mal entendu ne devient jamais « chez toi »', async () => {
+    const turn = { before: ['Quel temps fera-t-il demain à Nantes ?'], lastReply: 'Demain à Nantes : 4 à 9 °C.' };
+    expect((await use('meteo_lire', {}, 'Et à Lille ?', { turn })).content).toMatch(/^Météo : Lille, .*\nDemain/);
+    expect((await use('meteo_lire', { ville: 'Nantes', jour: 'samedi' }, 'Et samedi ?', { turn: { ...turn, lastReply: '' } })).content).toMatch(/^Météo : Nantes, .*\nSamedi/);
+    expect((await use('meteo_lire', {}, 'la meteo a nente samedi')).content).toMatch(/^Météo : Nantes, .*\nSamedi/);
+    expect(read).not.toContainEqual({ latitude: 10, longitude: 20 });
+  });
+
   it('pas de lieu, une région ou une ville inconnue : une question, jamais un relevé d’ailleurs', async () => {
     home = null;
     expect(await use('meteo_lire', {}, 'Quel temps fait-il ?')).toMatchObject({ status: 'error', ask: { question: 'Pour quel endroit ?' } });

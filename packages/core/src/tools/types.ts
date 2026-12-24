@@ -69,6 +69,8 @@ export interface ToolTurn {
   lastReply: string;
   /** Ce que les outils ont rendu pendant ce tour et les derniers échanges : une adresse de page doit en venir. */
   read: readonly string[];
+  /** Les trois demandes d'avant, la plus récente en dernier : « et à Lille ? » se lit avec elles. */
+  before?: readonly string[];
 }
 
 /**

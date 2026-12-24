@@ -93,7 +93,15 @@ export async function tourEquipes(core, options) {
       },
     },
     // Le garde « le modèle ne peut pas prétendre » (§ 8), comme dans la session.
-    { signal, guard: { request: texte, onCorrection: (correction) => suivi.corrections.push(correction) } },
+    {
+      signal,
+      guard: {
+        request: texte,
+        before: core.turnFacts(avant).before,
+        known: [core.turnFacts(avant).lastReply],
+        onCorrection: (correction) => suivi.corrections.push(correction),
+      },
+    },
   );
   try {
     for await (const event of events) {

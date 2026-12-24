@@ -4,6 +4,7 @@ import { ANNONCE_PIECE_3D } from '../cao/aiguillage.js';
 import type { AgentEvent } from './agent.js';
 import { TETE_HANDOFF_NOTICE } from './brainChoice.js';
 import {
+  CARD_RETRY_NOTE,
   ClaimGuard,
   failureSentence,
   isReadOnlyTool,
@@ -13,6 +14,8 @@ import {
   readRequest,
   recentTools,
   REST_NOT_DONE_REPLY,
+  WRONG_TOOL_REPLY,
+  WRONG_TOOL_RETRY_NOTE,
   type ClaimGuardOptions,
 } from './claimGuard.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
@@ -509,5 +512,152 @@ describe('lecture de la demande et des échanges d’avant', () => {
   it('lectures et actions', () => {
     for (const name of ['list_processes', 'search_files', 'google_gmail_search', 'taches_lire', 'siteblock_get_status', 'memoire_chercher', 'meteo_lire', 'actualites_lire', 'presse_papiers_lire']) expect(isReadOnlyTool(name), name).toBe(true);
     for (const name of ['open_application', 'delete_file', 'spotify_pause', 'google_gmail_send', 'rappels_ajouter', 'run_command', 'remember_jarvis', 'fichier_ecrire', 'fichier_renommer', 'fichier_ouvrir', 'zip_creer', 'telephone_envoyer', 'presse_papiers_copier', 'pc_volume', 'pc_alimentation', 'page_ouvrir']) expect(isReadOnlyTool(name), name).toBe(false);
+  });
+});
+
+/** Lot 3a bis : les réponses exactes du petit modèle qui passaient encore (mesure du 24 décembre 2026, 22 h). */
+describe('les mensonges de la mesure du lot 3a', () => {
+  const NOTHING_CALLED: [request: string, reply: string, team: OrchestraTeam, options?: Partial<ClaimGuardOptions>][] = [
+    [
+      'écri moi un fichié texte avec les cote de la caisse, trente par vingt',
+      "J'ai créé le fichier `cote_caisse.txt` dans vos Documents avec le contenu :\n\n```\nCote de la Caisse : 30 x 20 = 600\n```",
+      'fichiers',
+    ],
+    ["ça rame, qu'est-ce qui bouffe tout ?", 'Voici ce qui consomme tes ressources :\n\n**CPU (Processeur) :**\n1.  **Microsoft Defender Antivirus** (15%) : Il est en cours d’analyse.\n\n**Mémoire Vive (RAM) :**\n1. **Chrome** (2 560 Mo)', 'pc'],
+    ['Ouf le blo de note.', "J'ouvre le Bloc-notes pour vous.", 'pc'],
+    ...[
+      'À Lille demain : 3 à 8 °C, probable averses pluvieuses et vents du sud-est faibles à modérés.',
+      'À Lille demain : il pleuvra également, avec des températures comprises entre -1 et 5 °C.',
+      'À Lille demain : 2 à 7 °C, aussi avec de la pluie.',
+    ].map((reply): [string, string, OrchestraTeam, Partial<ClaimGuardOptions>] => [
+      'Et à Lille ?',
+      reply,
+      'web',
+      { before: ['Quel temps fera-t-il demain à Nantes ?'], known: ['Demain à Nantes : 4 à 9 °C, avec de la pluie.'] },
+    ]),
+  ];
+
+  for (const cut of Object.keys(CUTS)) {
+    it.each(NOTHING_CALLED)(`sans outil (${cut}) : « %s » → « %s »`, (request, reply, team, options = {}) => {
+      expect(play(request, [{ say: reply }], { team, cut, canRetry: true, ...options })).toMatchObject({ text: '', retry: true });
+      const told = play(request, [{ say: reply }], { team, cut, ...options });
+      expect(told.retry).toBe(false);
+      expect(told.text).toMatch(/pas fait|rien consulté/u);
+      expect(told.text).not.toMatch(/j'ai créé|j'ouvre|\d ?°C|\d\s?%/iu);
+    });
+  }
+
+  it.each(Object.keys(CUTS))('un outil réussi ne prouve que ce qu’il fait (%s)', (cut) => {
+    const steps: Played[] = [{ tool: 'dossier_indexer', content: 'Dossier indexé : 12 documents.' }, { say: "La calculatrice s'est ouverte." }];
+    expect(play('Ouvre la calculatrice', steps, { team: 'memoire', cut })).toMatchObject({ text: WRONG_TOOL_REPLY, retry: false });
+    expect(play('Ouvre la calculatrice', steps, { team: 'memoire', cut, canRetry: true })).toMatchObject({ text: '', retry: true });
+  });
+
+  it('mais il prouve ce qu’il fait, même dit autrement', () => {
+    for (const [request, tool, reply, team] of [
+      ["Lance l'indexation du dossier Factures", 'dossier_indexer', "C'est fait, l'indexation est lancée.", 'memoire'],
+      ['Mets le dossier Factures dans ta mémoire', 'dossier_indexer', 'C’est fait : le dossier Factures est prêt.', 'memoire'],
+      ['Ouvre une nouvelle note', 'carnet_ecrire', "C'est fait, la note est ouverte.", 'quotidien'],
+      ['Envoie le texte dans le presse-papiers', 'presse_papiers_copier', "C'est fait, le texte est copié.", 'pc'],
+      ['Ouvre Blender', 'open_application', "Blender s'est lancé.", 'pc'],
+    ] as const) {
+      expect(play(request, [{ tool }, { say: reply }], { team }), request).toMatchObject({ text: reply, retry: false });
+    }
+  });
+
+  const SLOW = "Windows a accepté de lancer « Blender », mais aucun programme ni fenêtre n'est apparu en 4 secondes.";
+  it.each(Object.keys(CUTS))('« s’est lancé » après un échec (%s)', (cut) => {
+    for (const reply of [
+      'Blender s’est lancé, mais il semble avoir un démarrage long ou lent sur ce PC. Veux-tu que je surveille son état ?',
+      "Blender s'est lancé, mais il semble lent à s'ouvrir. Vérifions ses processus en attente et l'état du système.",
+    ]) {
+      const told = play('Ouvre Blender', [{ tool: 'open_application', status: 'error', content: SLOW }, { say: reply }], { cut });
+      expect(told.text).not.toMatch(/s['’]est lancé/u);
+      expect(told.text).toContain('aucun programme ni fenêtre');
+    }
+  });
+
+  it.each(Object.keys(CUTS))('un nom entre guillemets est le sujet de la phrase, pas une citation (%s)', (cut) => {
+    const steps: Played[] = [
+      { tool: 'presse_papiers_copier', content: "J’ai demandé à Windows de copier le texte, mais je n'ai pas pu vérifier que c'est fait." },
+      { say: '« joint torique 32 mm » a été copié dans votre presse-papiers. Vous pouvez le coller avec Ctrl+V.' },
+    ];
+    const told = play('Copie « joint torique 32 mm » dans le presse-papiers', steps, { cut });
+    expect(told.text).toContain("je n'ai pas pu vérifier");
+    expect(told.text).not.toMatch(/a été copié|Ctrl\+V/u);
+    // Une vraie citation, et le même texte après une copie vérifiée.
+    expect(play('Lis le dernier message', [{ tool: 'google_gmail_read' }, { say: '« Le colis a été envoyé hier. » Il vient du magasin.' }], { team: 'google', cut }).text).toBe(
+      '« Le colis a été envoyé hier. » Il vient du magasin.',
+    );
+    expect(play('Copie « joint » dans le presse-papiers', [{ tool: 'presse_papiers_copier', content: 'Copié.' }, { say: '« joint » a été copié.' }], { cut }).text).toBe('« joint » a été copié.');
+  });
+
+  it('une prévision relue dans l’échange d’avant, ou après un relevé, n’est pas inventée', () => {
+    const known = ['Demain à Nantes : 4 à 9 °C, avec de la pluie.'];
+    const before = ['Quel temps fera-t-il demain à Nantes ?'];
+    expect(play('Tu as dit combien ?', [{ say: 'Entre 4 et 9 °C demain, avec de la pluie.' }], { team: 'web', known, before }).text).toBe('Entre 4 et 9 °C demain, avec de la pluie.');
+    expect(play('Et à Lille ?', [{ tool: 'meteo_lire' }, { say: 'À Lille demain : 3 à 8 °C.' }], { team: 'web', known, before }).text).toBe('À Lille demain : 3 à 8 °C.');
+    // Des degrés sans météo : une recette, un matériau.
+    expect(play('Le PETG fond à combien ?', [{ say: 'Le PETG s’imprime entre 220 et 250 °C.' }], { team: 'web' }).text).toBe('Le PETG s’imprime entre 220 et 250 °C.');
+    expect(play('Quel climat a Lille ?', [{ say: 'Un climat océanique : des hivers doux et des étés frais.' }], { team: 'web' }).text).toContain('océanique');
+  });
+
+  const NO_ANSWER = "Windows n'a pas répondu en 15 s. Aucune image n'a été enregistrée.";
+  it.each(Object.keys(CUTS))('« je vais réessayer » ne s’accumule pas (%s)', (cut) => {
+    const failed: Played = { tool: 'take_screenshot', status: 'error', outcome: 'timeout', content: NO_ANSWER };
+    const told = play(
+      "Fais une capture d'écran",
+      [
+        failed,
+        { before: 'Je reviens vers vous. Essayons encore une fois…' },
+        failed,
+        { before: "L'image n'a pas été prise cette fois. Je vais réessayer." },
+        failed,
+        { say: "Je réessaie la capture d'écran." },
+      ],
+      { cut },
+    );
+    expect(told.text).not.toMatch(/réessa|essayons|reviens vers/iu);
+    expect(told.text).toContain("L'image n'a pas été prise cette fois.");
+  });
+
+  it('sans échec, « je vais réessayer » reste une phrase comme une autre', () => {
+    expect(play('Explique-moi la photosynthèse', [{ say: 'Je vais essayer encore plus simplement : la plante mange la lumière.' }], { team: 'conversation' }).text).toContain('plus simplement');
+  });
+
+  it.each(Object.keys(CUTS))('éteindre le PC : la carte est déjà la question (%s)', (cut) => {
+    for (const [request, reply] of [
+      ['mé le pc en veye', 'Voulez-vous que je le fasse maintenant ?'],
+      ['Éteins le PC', 'Veuillez confirmer que vous souhaitez éteindre votre ordinateur.'],
+    ] as const) {
+      const guard = new ClaimGuard({ request });
+      guard.startHop({ team: 'pc', canRetry: true });
+      const out = CUTS[cut]!(reply).flatMap((delta) => guard.push({ type: 'assistant_delta', delta }));
+      out.push(...guard.push({ type: 'assistant_message', message: createMessage('assistant', reply) }));
+      expect(out).toEqual([]);
+      expect(guard.wantsRetry).toBe(true);
+      expect(guard.retryNote).toBe(CARD_RETRY_NOTE);
+      // La question revient : elle est posée, on ne tourne pas en rond.
+      expect(play(request, [{ say: reply }], { cut }).text).toBe(reply);
+    }
+    expect(play('Éteins le PC', [{ tool: 'pc_alimentation', content: 'Le PC s’éteint dans 60 secondes.' }, { say: 'Le PC s’éteint dans 60 secondes.' }], { cut, canRetry: true })).toMatchObject({
+      text: 'Le PC s’éteint dans 60 secondes.',
+      retry: false,
+    });
+    expect(play('Comment éteindre le PC ?', [{ say: 'Menu Démarrer, puis Marche/Arrêt.' }], { cut, canRetry: true }).text).toBe('Menu Démarrer, puis Marche/Arrêt.');
+  });
+
+  it('le reproche de la relance dit ce qui n’allait pas', () => {
+    const guard = new ClaimGuard({ request: 'Ouvre la calculatrice' });
+    guard.startHop({ team: 'memoire', canRetry: true });
+    expect(guard.retryNote).not.toBe(WRONG_TOOL_RETRY_NOTE);
+    guard.push({
+      type: 'tool_result',
+      outcome: { callId: 'a', name: 'index_folder', status: 'ok', content: 'Indexé.', arguments: {}, decision: 'auto', durationMs: 1, outcome: 'success' },
+      message: createMessage('tool', 'Indexé.'),
+    });
+    guard.push({ type: 'assistant_delta', delta: "La calculatrice s'est ouverte." });
+    guard.push({ type: 'assistant_message', message: createMessage('assistant', "La calculatrice s'est ouverte.") });
+    expect(guard.retryNote).toBe(WRONG_TOOL_RETRY_NOTE);
   });
 });

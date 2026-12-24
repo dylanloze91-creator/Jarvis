@@ -16,7 +16,7 @@
  * L'équipe choisie répond avec son modèle et seulement ses outils.
  */
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
-import { isProcessListRequest } from './forcedReads.js';
+import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
@@ -24,7 +24,7 @@ import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from './pcIntents.js';
-import { looksLikeOpenPage, newsRequest, weatherRequest } from './webIntents.js';
+import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
@@ -338,7 +338,9 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   }
   // « Je prends un parapluie ? », « il pleut demain ? » : la météo, avec un vrai relevé (`meteo_lire`).
   // « Donne-moi les zactus », « les titres sur l'espace » : les journaux du jour (`actualites_lire`).
-  if (weatherRequest(text, input.now ?? new Date()) || newsRequest(text)) {
+  // « Et à Lille ? » juste après : la même question, ailleurs.
+  const now = input.now ?? new Date();
+  if (weatherRequest(text, now) || newsRequest(text) || weatherFollowUp(text, requestsBefore(input.history, text), now)) {
     const web = pick('web');
     if (web) return web;
   }

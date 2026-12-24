@@ -1,8 +1,23 @@
 import { describe, expect, it } from 'vitest';
+import { createMessage } from '../types.js';
 import { expressTeam } from './orchestra.js';
 import { ORCHESTRA_TEAMS } from './orchestraTeams.js';
 import { forcedReadsFor } from './forcedReads.js';
-import { addressesIn, asksToOpenPage, choosePage, looksLikeOpenPage, newsRequest, saidLinkNumber, saysNoPlace, weatherCity, weatherRequest, weatherWhen } from './webIntents.js';
+import {
+  addressesIn,
+  asksToOpenPage,
+  choosePage,
+  cityByEar,
+  HEARD_CITIES,
+  looksLikeOpenPage,
+  newsRequest,
+  saidLinkNumber,
+  saysNoPlace,
+  weatherCity,
+  weatherFollowUp,
+  weatherRequest,
+  weatherWhen,
+} from './webIntents.js';
 
 /** Jeudi 24 décembre 2026, 10 h. */
 const NOW = new Date(2026, 11, 24, 10, 0, 0);
@@ -276,5 +291,68 @@ describe('l’adresse n’est jamais inventée', () => {
     expect(asksToOpenPage('Qu’est-ce que dit cet article ?')).toBe(false);
     expect(asksToOpenPage('Cherche une recette de tartiflette et ouvre-la')).toBe(true);
     expect(asksToOpenPage('Ouvre YouTube')).toBe(true);
+  });
+});
+
+describe('la suite d’une question de météo (lot 3a bis)', () => {
+  const NANTES = ['Quel temps fera-t-il demain à Nantes ?'];
+
+  it.each([
+    ['Et à Lille ?', 'Lille', 'demain'],
+    ['et a lil ?', 'Lille', 'demain'],
+    ['Et à Trifouillis ?', 'Trifouillis', 'demain'],
+    ['Et Bordeaux ?', 'Bordeaux', 'demain'],
+    ['Et samedi ?', 'Nantes', 'samedi'],
+    ['Et à Lyon samedi soir ?', 'Lyon', 'samedi soir'],
+    ['pour ce week-end ?', 'Nantes', 'ce week-end'],
+  ])('« %s » → %s, %s', (text, city, day) => {
+    expect(weatherFollowUp(text, NANTES, NOW)).toMatchObject({ city, day });
+    expect(forcedReadsFor(text, NANTES)).toEqual([{ name: 'meteo_lire', arguments: { ville: city, jour: day } }]);
+    const history = [createMessage('user', NANTES[0]!), createMessage('assistant', 'Demain à Nantes : 4 à 9 °C.')];
+    expect(expressTeam({ text, history, available: new Set(ORCHESTRA_TEAMS), now: NOW })).toBe('web');
+  });
+
+  it('se suit d’une question à l’autre', () => {
+    expect(weatherFollowUp('Et samedi ?', [...NANTES, 'Et à Lille ?'], NOW)).toMatchObject({ city: 'Lille', day: 'samedi' });
+  });
+
+  it.each(['Et la bourse ?', 'Et tu fais quoi ?', 'Merci !', 'Et à midi ?', 'Et à part ça ?', 'Mets du jazz', 'Et à quelle heure ?', 'Et pourquoi ?', 'Ouvre Chrome', 'Et le PC ?', 'Et moi ?'])(
+    'autre chose : « %s »',
+    (text) => {
+      expect(weatherFollowUp(text, NANTES, NOW)).toBeNull();
+    },
+  );
+
+  it('rien sans question de météo juste avant', () => {
+    expect(weatherFollowUp('Et à Lille ?', [], NOW)).toBeNull();
+    expect(weatherFollowUp('Et à Lille ?', ['Combien d’habitants à Nantes ?'], NOW)).toBeNull();
+    expect(weatherFollowUp('Et à Lille ?', [...NANTES, 'Mets du jazz'], NOW)).toBeNull();
+    expect(forcedReadsFor('Et à Lille ?')).toEqual([]);
+  });
+});
+
+describe('un lieu dit n’est jamais remplacé par « chez toi » (lot 3a bis)', () => {
+  it.each([
+    ['la meteo a nente samedi', 'Nantes'],
+    ['meteo a strasbour demain', 'Strasbourg'],
+    ['il fait combien a grenobl', 'Grenoble'],
+    ['Quel temps fait-il à Trifouillis demain ?', 'Trifouillis'],
+  ])('« %s » → %s', (text, city) => {
+    expect(weatherCity(text)).toBe(city);
+    expect(weatherRequest(text)?.city).toBe(city);
+  });
+
+  it.each(['il y a du vent dehors ?', 'Quel temps à midi ?', 'il va pleuvoir a quel moment', 'météo à la maison', 'on a de la pluie demain ?', 'je vais au travail à pied, il pleut ?', 'La météo à partir de demain'])(
+    'aucun lieu dans « %s »',
+    (text) => {
+      expect(weatherCity(text)).toBeUndefined();
+    },
+  );
+
+  it('une ville retrouvée à l’oreille n’en cache pas une autre', () => {
+    for (const city of HEARD_CITIES) expect(weatherCity(`météo à ${city}`), city).toBe(city);
+    // Deux villes au même son : le nom dit est cherché tel quel.
+    const alike = HEARD_CITIES.filter((city) => HEARD_CITIES.some((other) => other !== city && cityByEar(other) === cityByEar(city)));
+    expect(alike.length).toBeLessThanOrEqual(4);
   });
 });

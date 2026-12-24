@@ -148,7 +148,7 @@ function powerTool(port: TeamPcPort): RegisteredTool {
   return defineTool({
     name: 'pc_alimentation',
     description:
-      'Met le PC en veille, le redémarre ou l’éteint. Toujours après l’accord de l’utilisateur, et tout de suite seulement : pas à une heure donnée.',
+      'Met le PC en veille, le redémarre ou l’éteint. Appelle-le tout de suite, sans demander la permission en texte : Jarvis affiche lui-même une carte et n’agit qu’après l’accord. Pas à une heure donnée.',
     risk: 'confirm',
     // Une carte à chaque fois, quelle que soit la politique ; refusée d'office depuis une enceinte et Siri.
     forceConfirm: true,

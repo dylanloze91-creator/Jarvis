@@ -32,6 +32,7 @@ describe('le son : celui du PC, un autre, ou on ne sait pas', () => {
     'mute le pc',
     'Le volume du PC est à combien ?',
     'Monte le son (précision : le PC)',
+    'coup le son de lordi',
   ])('le PC : « %s »', (text) => {
     expect(soundOrder(text)).toBe('pc');
     expect(looksLikePcGesture(text)).toBe(true);
@@ -228,5 +229,25 @@ describe('quelle équipe, sans demander au cerveau', () => {
   it('le presse-papiers est lu avant le modèle', () => {
     expect(forcedReadsFor('Résume le texte copié')).toEqual([{ name: 'presse_papiers_lire', arguments: {} }]);
     expect(forcedReadsFor('Copie ça')).toEqual([]);
+  });
+});
+
+describe('dictées de la mesure du lot 3a', () => {
+  it('« copi… dans le press papier » y copie, ne le lit pas', () => {
+    const text = 'copi la référense ABX 42 dans le press papier';
+    expect(asksClipboardRead(text)).toBe(false);
+    expect(asksClipboardCopy(text)).toBe(true);
+    expect(forcedReadsFor(text)).toEqual([]);
+    expect(asksClipboardRead('lis ce que j’ai copié')).toBe(true);
+  });
+
+  it('« mé le pc en veye » : la veille', () => {
+    expect(powerAction('mé le pc en veye')).toBe('veille');
+    expect(powerAction('mets le pc en vente')).toBeNull();
+  });
+
+  it('un coup de main n’est pas un volume', () => {
+    expect(soundOrder('coup de main pour le son')).toBeNull();
+    expect(soundOrder('coup de fil à lordi')).toBeNull();
   });
 });

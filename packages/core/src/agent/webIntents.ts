@@ -140,15 +140,74 @@ const NOT_A_CITY = new RegExp(`^(?:${DAY_WORD}|chez|ici|la|le|les|du|de|des|jour
 const COMPLETED = /\(précision\s*:\s*(?:à |a |pour |sur )?([^)]+)\)\s*$/iu;
 const REGION = /(?:^|\s)(?:en|au|aux|dans (?:le|la|les|l['’]))\s?(\p{Lu}[\p{L}'-]+(?:[- ]\p{Lu}[\p{L}'-]+)*)/u;
 
-/** La ville dite pour la météo, dictée comprise (« météo lyon », « à lion »). */
+/** Les villes qu'une dictée peut écorcher (« nente » pour Nantes) : retrouvées à l'oreille, jamais devinées autrement. */
+export const HEARD_CITIES: readonly string[] = [
+  'Paris', 'Marseille', 'Lyon', 'Toulouse', 'Nice', 'Nantes', 'Montpellier', 'Strasbourg', 'Bordeaux', 'Lille', 'Rennes', 'Reims',
+  'Toulon', 'Saint-Étienne', 'Le Havre', 'Grenoble', 'Dijon', 'Angers', 'Nîmes', 'Villeurbanne', 'Clermont-Ferrand', 'Brest', 'Tours',
+  'Amiens', 'Limoges', 'Annecy', 'Perpignan', 'Metz', 'Besançon', 'Orléans', 'Rouen', 'Mulhouse', 'Caen', 'Nancy', 'Avignon', 'Poitiers',
+  'La Rochelle', 'Bayonne', 'Biarritz', 'Cannes', 'Antibes', 'Calais', 'Dunkerque', 'Valence', 'Troyes', 'Lorient', 'Quimper', 'Vannes',
+  'Chambéry', 'Colmar', 'Bourges', 'Le Mans', 'Niort', 'Cherbourg', 'Béziers', 'Narbonne', 'Carcassonne', 'Ajaccio', 'Bastia', 'Bruxelles', 'Genève',
+];
+
+/** Ce qu'on entend d'un nom : « nente » et « Nantes » donnent la même chose. */
+export function cityByEar(name: string): string {
+  return foldRequest(name)
+    .replace(/[^a-z]+/gu, '')
+    .replace(/ph/gu, 'f')
+    .replace(/qu|ck|k/gu, 'c')
+    .replace(/y/gu, 'i')
+    .replace(/e?au/gu, 'o')
+    .replace(/[ae][nm](?=[^aeiounm]|$)/gu, 'an')
+    .replace(/(.)\1/gu, '$1')
+    .replace(/(?<=.{3})(?:[estdxzg]+)$/u, '');
+}
+
+/** La ville entendue. Deux villes au même son (Caen, Cannes) : aucune, le nom dit est cherché tel quel. */
+function heardCity(name: string): string | undefined {
+  const exact = HEARD_CITIES.find((city) => foldRequest(city) === foldRequest(name));
+  if (exact) return exact;
+  const alike = HEARD_CITIES.filter((city) => cityByEar(city) === cityByEar(name));
+  return alike.length === 1 ? alike[0] : undefined;
+}
+
+/** « à nente », « a lil » : le mot qui suit « à », « vers » ou « sur ». */
+const AFTER_A = /(?:^|[ ,])(?:a|vers|sur) ([a-z][a-z'-]{2,})/gu;
+/** « il y a », « on a » : le verbe avoir, pas « à ». */
+const HAS = /(?:^|[^a-z])(?:y|il|elle|on|ca|tu|qui)$/u;
+const NOT_A_PLACE =
+  /^(?:peu|quel(?:le)?s?|ton|mon|son|votre|notre|leur|midi|minuit|partir|priori|nouveau|part|cote|propos|cause|fond|plus|peine|verse|exterieur|interieur|heure|travers|proximite|domicile|droite|gauche|pied|velo|moto|internet|google|jamais|toute?|tous|beaucoup|trop|combien|suivre|prevoir|venir|voir|savoir|attendre|craindre|court|long|terme|mesure|moitie|base|fait|place|maison|boulot|travail|bureau|route|terre|mer|montagne|campagne|plage|une?|cet?|cette|ces|laquelle|quoi|qui|tout)$/u;
+
+/** Les mots tels qu'ils ont été dits, avec leurs accents et leurs majuscules. */
+function asSaid(text: string, folded: string): string {
+  const said = text.normalize('NFC').split(/[^\p{L}'’-]+/u).filter(Boolean);
+  const count = folded.split(' ').length;
+  for (let index = 0; index + count <= said.length; index += 1) {
+    const words = said.slice(index, index + count).join(' ');
+    if (foldRequest(words) === folded) return words;
+  }
+  return folded;
+}
+
+/** Un lieu dit que `extractCity` ne connaît pas : il doit être cherché, jamais remplacé par « chez toi ». */
+function unknownPlace(text: string): string | undefined {
+  const folded = foldRequest(text);
+  for (const match of folded.matchAll(AFTER_A)) {
+    const word = match[1]!;
+    if (HAS.test(folded.slice(0, match.index)) || EMPTY_WORDS.test(word) || NOT_A_CITY.test(word) || NOT_A_PLACE.test(word)) continue;
+    return asSaid(text, word);
+  }
+  return undefined;
+}
+
+/** La ville dite pour la météo, dictée comprise (« météo lyon », « à lion », « a nente »). */
 export function weatherCity(text: string): string | undefined {
   const completed = COMPLETED.exec(text)?.[1]?.trim();
   if (completed) return weatherCity(`météo à ${completed}`) ?? completed;
-  const found = extractCity(text) ?? AFTER_WEATHER.exec(text)?.[1];
+  const known = extractCity(text) ?? AFTER_WEATHER.exec(text)?.[1];
+  const isPlace = (name: string): boolean => !NOT_A_CITY.test(foldRequest(name)) && !NOT_A_PLACE.test(foldRequest(name).split(' ')[0]!);
+  const found = known && isPlace(known) ? known : unknownPlace(text);
   if (!found) return undefined;
-  const word = foldRequest(found);
-  if (NOT_A_CITY.test(word)) return undefined;
-  const heard = MISHEARD_CITIES[found.toLowerCase()];
+  const heard = MISHEARD_CITIES[found.toLowerCase()] ?? heardCity(found);
   return heard ?? found.charAt(0).toLocaleUpperCase('fr-FR') + found.slice(1);
 }
 
@@ -169,6 +228,56 @@ export function weatherRequest(text: string, now: Date = new Date()): WeatherReq
   const city = weatherCity(text);
   const region = city ? undefined : REGION.exec(text)?.[1];
   return { when, ...(city ? { city } : {}), ...(region && !/^(?:No[ëe]l|Jarvis)$/u.test(region) ? { region } : {}) };
+}
+
+const DAY_SAID = new RegExp(
+  `(?<![a-z])(?:apres-demain|demain|aujourd'hui|ce (?:matin|soir|midi|week-end)|cet apres-midi|cette (?:nuit|semaine)|la semaine prochaine|(?:le )?week-end(?: prochain)?|(?:${WEEKDAYS.join('|')})(?: prochain)?|(?:a |le jour de )?noel|dans (?:\\d+|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix) jours|le (?:\\d{1,2}|premier|1er) (?:${MONTHS}))(?: (?:matin|midi|soir|apres-midi|dans la (?:matinee|soiree|nuit)))?(?![a-z])`,
+  'u',
+);
+const FOLLOWS = /^(?:(?:et|ok|alors|du coup|sinon|mais|bon|pareil|meme chose|la meme(?: chose)?|puis|la meteo|le temps|pour|jarvis)(?:[ ,]+|$))+/u;
+
+export interface WeatherFollowUp extends WeatherRequest {
+  /** Le jour, en mots (« demain », « samedi soir ») : celui de la phrase, sinon celui d'avant. Vide : maintenant. */
+  day: string;
+}
+
+/** « samedi soir », « dans trois jours » : les mots du jour, pour l'outil. */
+function sayDay(text: string): string {
+  const said = foldRequest(text).replace(/week end|weekend/gu, 'week-end').replace(/apres demain/gu, 'apres-demain');
+  return (DAY_SAID.exec(said)?.[0] ?? '').replace(/apres-/gu, 'après-').replace(/noel/gu, 'Noël');
+}
+
+/**
+ * « Et à Lille ? », « et samedi ? » juste après une question de météo : la même question, ailleurs ou
+ * un autre jour (24 décembre 2026 : l'équipe Internet inventait les degrés trois fois sur trois).
+ * `before` : les demandes d'avant, la plus récente en dernier. `null` : autre chose.
+ */
+export function weatherFollowUp(text: string, before: readonly string[], now: Date = new Date()): WeatherFollowUp | null {
+  const previous = before.at(-1);
+  if (!previous || weatherRequest(text, now) !== null) return null;
+  const asked = weatherRequest(previous, now);
+  const earlier: WeatherFollowUp | null = asked ? { ...asked, day: sayDay(previous) } : weatherFollowUp(previous, before.slice(0, -1), now);
+  if (!earlier) return null;
+  const said = foldRequest(text).replace(/week end|weekend/gu, 'week-end').replace(/apres demain/gu, 'apres-demain').replace(/[ .!?]+$/u, '');
+  if (!FOLLOWS.test(said) && !/\?\s*$/u.test(text)) return null;
+  const day = sayDay(text);
+  const rest = said.replace(FOLLOWS, '').replace(DAY_SAID, ' ').replace(/\s+/gu, ' ').trim();
+  const [, preposition, where = ''] = /^((?:a|au|aux|en|sur|vers|pour) )?([a-z][a-z' -]*)?$/u.exec(rest) ?? [];
+  // Un lieu, un jour, ou les deux, et rien d'autre : « et la bourse ? », « et tu fais quoi ? » n'en sont pas.
+  if (rest ? !where : !day) return null;
+  if (where && heardCity(where) === undefined) {
+    const first = where.split(' ')[0]!;
+    const named = preposition !== undefined || /\s\p{Lu}[\p{L}'’-]+[\s.!?]*$/u.test(text);
+    if (!named || where.split(' ').length > 4 || EMPTY_WORDS.test(first) || NOT_A_PLACE.test(first)) return null;
+  }
+  const city = where ? (weatherCity(`météo à ${asSaid(text, where)}`) ?? asSaid(text, where)) : earlier.city;
+  const words = day || earlier.day;
+  return {
+    when: day ? weatherWhen(day, now) : earlier.when,
+    day: words,
+    ...(city ? { city } : {}),
+    ...(!city && earlier.region ? { region: earlier.region } : {}),
+  };
 }
 
 const EMPTY_WORDS =
