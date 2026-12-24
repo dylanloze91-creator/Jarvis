@@ -591,6 +591,7 @@ export class ChatSession {
     const source = input.source ?? 'text';
     const atelierCallId = randomId();
     let atelierStarted = false;
+    let atelierFailed = false;
     const atelierReply = atelier && !clarifyText
       ? await atelier({
             text: input.text,
@@ -610,12 +611,22 @@ export class ChatSession {
               } else emit({ type: 'tool_progress', callId: atelierCallId, message });
             },
           })
-          .catch((error: unknown): { texte: string; etat?: AtelierEtat } => ({
-            texte: `L'atelier a eu un problème : ${error instanceof Error ? error.message : String(error)}`,
-          }))
+          .catch((error: unknown): { texte: string; etat?: AtelierEtat } => {
+            atelierFailed = true;
+            return {
+              texte: `L'atelier a eu un problème : ${error instanceof Error ? error.message : String(error)}`,
+            };
+          })
       : null;
     if (atelierStarted) {
-      emit({ type: 'tool_result', callId: atelierCallId, toolName: 'atelier', status: 'ok', content: 'Fait.' });
+      // Le résultat est dans la réponse : la bulle dit seulement que l'atelier a fini, jamais « Fait ».
+      emit({
+        type: 'tool_result',
+        callId: atelierCallId,
+        toolName: 'atelier',
+        status: atelierFailed ? 'error' : 'ok',
+        content: atelierFailed ? "L'atelier s'est arrêté sur un problème." : "L'atelier a terminé : le résultat est dans la réponse.",
+      });
     }
     const atelierText = atelierReply?.texte ?? null;
     const healthIntent = !atelierText && !clarifyText && looksLikeHealthIntent(input.text);

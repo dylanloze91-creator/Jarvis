@@ -2,7 +2,8 @@ import { mkdir, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { app } from 'electron';
 import { z } from 'zod';
-import { defineTool } from '@jarvis/core';
+import { defineTool, toolFailure, toolSuccess } from '@jarvis/core';
+import { fileFailure } from './platform/fileCheck.js';
 
 const locationSchema = z.enum(['documents', 'desktop', 'downloads', 'home']);
 type Location = z.infer<typeof locationSchema>;
@@ -56,8 +57,24 @@ export const createFolderTool = defineTool({
       return { ok: false, content: `Le dossier existe déjà : ${target}` };
     }
 
-    await mkdir(target, { recursive: true });
-    return { ok: true, content: `Dossier créé : ${target}`, data: { path: target } };
+    try {
+      await mkdir(target, { recursive: true });
+    } catch (error) {
+      return fileFailure(`le dossier « ${target} » n'a pas été créé`, error);
+    }
+    // « Dossier créé » n'est dit que si le disque le montre (§ 8, 24 décembre 2026).
+    const isThere = await stat(target).then(
+      (info) => info.isDirectory(),
+      () => false,
+    );
+    if (!isThere) {
+      return toolFailure(
+        'definitive',
+        `Échec : Windows n'a pas signalé d'erreur, mais je ne trouve pas le dossier « ${target} ».`,
+        'dossier absent après mkdir',
+      );
+    }
+    return toolSuccess(`Dossier créé : ${target}`, { path: target });
   },
 });
 

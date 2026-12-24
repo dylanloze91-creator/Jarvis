@@ -10,9 +10,12 @@ import {
   spotifyDeviceQuestion,
   stripSpotifyPlayDeviceSuffix,
   takeSpotifyPlayDeviceHint,
+  toolUnverified,
+  type PlaybackState,
   type Settings,
   type SpotifyPlayDeviceHint,
   type ToolContext,
+  type ToolResult,
 } from '@jarvis/core';
 import {
   listConnectSpeakers,
@@ -59,6 +62,22 @@ const SINGLE_TRACK_MESSAGE = {
   précédent:
     "Il n'y a pas de morceau précédent : Spotify joue un morceau seul. Pour revenir en arrière, demande un album ou une playlist.",
 } as const;
+
+/** Spotify met un instant à tenir compte d'une commande : l'état est relu, deux fois au plus. */
+const STATE_RECHECK_WAIT_MS = 500;
+/** Une enceinte arrondit son volume : 42 % demandés peuvent se lire 41 %. */
+const VOLUME_TOLERANCE = 2;
+
+/** « Pas connecté », « pas configuré » : il manque quelque chose, ce n'est pas un raté de Spotify. */
+function spotifyFailure(error: unknown, content: string): ToolResult {
+  const message = describeError(error);
+  const outcome = /pas connecté|n'est pas configuré|identifiant client|Reconnecte/i.test(message)
+    ? ('missing_dependency' as const)
+    : /\b(?:429|50[0-4])\b/.test(message)
+      ? ('recoverable' as const)
+      : ('definitive' as const);
+  return { ok: false, outcome, content };
+}
 
 const NO_ACTIVE_DEVICE_MESSAGE =
   "Spotify n'a aucune lecture en cours, sur aucun appareil. Demande d'abord un morceau (« mets … »).";
@@ -264,10 +283,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
           data: track,
         };
       } catch (error) {
-        return {
-          ok: false,
-          content: describeSpotifyFailure(error),
-        };
+        return spotifyFailure(error, describeSpotifyFailure(error));
       }
     },
   });
@@ -282,6 +298,27 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
     } catch {
       return null;
     }
+  };
+
+  /**
+   * § 8 (24 décembre 2026) : relit l'état jusqu'à ce qu'il montre ce qui a été demandé. Une lecture
+   * suffit presque toujours ; une seconde, une demi-seconde plus tard, si Spotify n'a pas suivi.
+   * `null` : rien ne joue ; `'illisible'` : on ne sait pas, et on ne prétend pas savoir.
+   */
+  const stateWhen = async (
+    done: (state: PlaybackState | null) => boolean,
+  ): Promise<PlaybackState | null | 'illisible'> => {
+    let last: PlaybackState | null | 'illisible' = 'illisible';
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (attempt > 0) await wait(STATE_RECHECK_WAIT_MS);
+      try {
+        last = await getSpotify().getPlaybackState();
+        if (done(last)) return last;
+      } catch {
+        last = 'illisible';
+      }
+    }
+    return last;
   };
 
   /**
@@ -314,6 +351,15 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
     execute: async () => {
       try {
         await getSpotify().pause();
+        const after = await stateWhen((state) => !state?.isPlaying);
+        if (after === 'illisible') return toolUnverified("J'ai demandé la pause à Spotify");
+        if (after?.isPlaying) {
+          return {
+            ok: false,
+            outcome: 'recoverable',
+            content: "Échec : Spotify joue encore, la pause n'a pas été prise en compte.",
+          };
+        }
         return { ok: true, content: 'Spotify est en pause.' };
       } catch (error) {
         // Rien ne joue : la pause est déjà là. Ce n'est pas un raté (journal d'audit, 12 et 17 novembre 2026).
@@ -324,7 +370,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
           return { ok: true, content: 'Spotify était déjà en pause.' };
         }
         if (isRestrictionViolated(error)) return { ok: false, content: RESTRICTED_MESSAGE };
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });
@@ -345,7 +391,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
           return { ok: true, content: 'Spotify joue déjà.' };
         }
         if (isRestrictionViolated(error)) return { ok: false, content: RESTRICTED_MESSAGE };
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });
@@ -363,7 +409,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
       } catch (error) {
         if (isNoActiveDevice(error)) return { ok: false, outcome: 'recoverable', content: NO_ACTIVE_DEVICE_MESSAGE };
         if (isRestrictionViolated(error)) return { ok: false, outcome: 'recoverable', content: SINGLE_TRACK_MESSAGE.suivant };
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });
@@ -382,7 +428,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
       } catch (error) {
         if (isNoActiveDevice(error)) return { ok: false, outcome: 'recoverable', content: NO_ACTIVE_DEVICE_MESSAGE };
         if (isRestrictionViolated(error)) return { ok: false, outcome: 'recoverable', content: SINGLE_TRACK_MESSAGE.précédent };
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });
@@ -399,17 +445,25 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
     execute: async ({ percent }) => {
       try {
         await getSpotify().setVolume(percent);
-        const state = await getSpotify().getPlaybackState();
-        const applied = state?.volumePercent ?? percent;
+        const near = (value: number | undefined) =>
+          value !== undefined && Math.abs(value - percent) <= VOLUME_TOLERANCE;
+        const after = await stateWhen((state) => state?.volumePercent === undefined || near(state.volumePercent));
+        const applied = after === 'illisible' ? undefined : after?.volumePercent;
+        if (applied === undefined) return toolUnverified(`J'ai demandé le volume ${percent} % à Spotify`);
+        if (near(applied)) return { ok: true, content: `Volume Spotify réglé à ${percent} %.` };
         if (applied < percent) {
           return {
             ok: true,
             content: `Volume Spotify réglé à ${applied} % (plafond de sécurité pour l'enceinte).`,
           };
         }
-        return { ok: true, content: `Volume Spotify réglé à ${percent} %.` };
+        return {
+          ok: false,
+          outcome: 'recoverable',
+          content: `Échec : le volume de Spotify est resté à ${applied} %, pas ${percent} %.`,
+        };
       } catch (error) {
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });
@@ -426,12 +480,26 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
     execute: async ({ enabled }) => {
       try {
         await getSpotify().setShuffle(enabled);
+        const after = await stateWhen((state) => state?.shuffle === undefined || state.shuffle === enabled);
+        const applied = after === 'illisible' ? undefined : after?.shuffle;
+        if (applied === undefined) {
+          return toolUnverified(
+            `J'ai demandé à Spotify ${enabled ? "d'activer" : 'de couper'} la lecture aléatoire`,
+          );
+        }
+        if (applied !== enabled) {
+          return {
+            ok: false,
+            outcome: 'recoverable',
+            content: `Échec : la lecture aléatoire de Spotify est restée ${applied ? 'activée' : 'coupée'}.`,
+          };
+        }
         return {
           ok: true,
-          content: `Shuffle Spotify ${enabled ? 'activé' : 'désactivé'}.`,
+          content: `Lecture aléatoire Spotify ${enabled ? 'activée' : 'désactivée'}.`,
         };
       } catch (error) {
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });
@@ -470,10 +538,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
           content: `La musique joue maintenant sur « ${deviceName} ».`,
         };
       } catch (error) {
-        return {
-          ok: false,
-          content: describeSpotifyFailure(error),
-        };
+        return spotifyFailure(error, describeSpotifyFailure(error));
       }
     },
   });
@@ -506,7 +571,7 @@ export function createSpotifyTools(deps: SpotifyToolsDeps) {
           data: state,
         };
       } catch (error) {
-        return { ok: false, content: `Spotify : ${describeError(error)}` };
+        return spotifyFailure(error, `Spotify : ${describeError(error)}`);
       }
     },
   });

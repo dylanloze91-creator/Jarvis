@@ -218,6 +218,10 @@ export class KnowledgeStore {
       capIndex(index);
     });
     await this.appendMemorySection(section, { title, text: chunk.text, updatedAt: chunk.updatedAt });
+    // § 8 (24 décembre 2026) : « mémorisé » n'est dit que si le fichier relu porte bien le souvenir.
+    if (!(await this.readDisk(true)).chunks.some((item) => item.id === chunk.id)) {
+      throw new Error("La mémoire n'a pas été enregistrée : je ne la retrouve pas dans le fichier.");
+    }
     return chunk;
   }
 
@@ -441,6 +445,12 @@ export class KnowledgeStore {
     // 5.0.64 : les textes de `remember_jarvis` sont aussi copiés dans `memory/*.json` ;
     // « effacer la mémoire » les retirait de l'index mais les laissait sur le disque.
     await rm(this.memoryRoot(), { recursive: true, force: true }).catch(() => undefined);
+    // § 8 (24 décembre 2026) : « effacée » n'est dit que si le disque ne porte plus rien.
+    const left = (await this.readDisk(true)).chunks.length;
+    const files = await readdir(this.memoryRoot()).catch(() => [] as string[]);
+    if (left > 0 || files.length > 0) {
+      throw new Error("La mémoire n'est pas entièrement effacée : il reste des fichiers sur le disque.");
+    }
   }
 
   async listChunks(): Promise<KnowledgeChunk[]> {

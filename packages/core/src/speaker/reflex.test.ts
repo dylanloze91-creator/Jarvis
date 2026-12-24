@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { speakerReflexPhrase } from './reflex.js';
 
 describe('phrases réflexes de l’enceinte', () => {
+  it('§ 8 : un résultat non vérifié n’est jamais résumé, et le volume dit est le vrai', () => {
+    expect(
+      speakerReflexPhrase('spotify_pause', 'pause', "J'ai demandé la pause à Spotify, mais je n'ai pas pu vérifier que c'est fait."),
+    ).toBeNull();
+    expect(
+      speakerReflexPhrase('spotify_next', 'suivant', "Morceau suivant demandé à Spotify (je n'ai pas pu vérifier ce qui joue)."),
+    ).toBeNull();
+    expect(speakerReflexPhrase('spotify_pause', 'pause', 'Spotify est en pause.')).toBe('En pause.');
+    expect(
+      speakerReflexPhrase('spotify_set_volume', 'mets le volume à 100', "Volume Spotify réglé à 70 % (plafond de sécurité pour l'enceinte)."),
+    ).toBe('Volume à 70.');
+  });
+
   it('raccourcit les commandes Spotify déjà reconnues', () => {
     expect(speakerReflexPhrase('spotify_play', 'mets Daft Punk')).toBe('C’est parti.');
     expect(speakerReflexPhrase('spotify_pause', 'pause')).toBe('En pause.');

@@ -21,6 +21,8 @@ export class FakeRover {
   nextStatus = 'termine';
   /** Délai avant la réponse d'un mouvement (ms). */
   movementDelayMs = 0;
+  /** L'arrêt échoue : le robot ne confirme rien. */
+  stopFails = false;
   mode = 'simulation';
   private server: Server | null = null;
   /** Position cumulée (m) : un ordre refusé ne doit rien faire bouger. */
@@ -82,6 +84,7 @@ export class FakeRover {
     if (req.method === 'GET' && path === '/api/sante') return send(res, 200, { ok: true, version: '0.1.0', mode: this.mode });
     if (req.method === 'GET' && path === '/api/etat') return send(res, 200, this.state());
     if (req.method === 'GET' && path === '/api/verifier') return needToken() ?? send(res, 200, { ok: true });
+    if (req.method === 'POST' && path === '/api/stop' && this.stopFails) return send(res, 500, { erreur: 'Moteurs injoignables.' });
     if (req.method === 'POST' && path === '/api/stop') return send(res, 200, { ok: true, etat: this.state() });
     if (req.method === 'POST' && path === '/api/arret_urgence') {
       const active = body.actif ?? true;

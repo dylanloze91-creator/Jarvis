@@ -73,6 +73,7 @@ type SpotifyDevicesResponse = {
 
 type SpotifyPlayback = {
   is_playing?: boolean;
+  shuffle_state?: boolean;
   item?: {
     uri?: string;
     name?: string;
@@ -697,6 +698,7 @@ export class SpotifyProvider implements MediaProvider {
         },
         deviceName: state.device?.name ?? undefined,
         volumePercent: state.device?.volume_percent ?? undefined,
+        ...(typeof state.shuffle_state === 'boolean' ? { shuffle: state.shuffle_state } : {}),
       };
     } catch (error) {
       if (error instanceof SpotifyApiError && error.status === 204) return null;

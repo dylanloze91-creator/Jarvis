@@ -221,6 +221,8 @@ interface ChatOutcome {
   conversationId: string | null;
   missionProposal: boolean;
   tools: string[];
+  /** Dernier texte rendu par chacun de ces outils (le vrai volume, « je n'ai pas pu vérifier »). */
+  toolTexts: Record<string, string>;
   /** Une équipe a posé une question (`demander_precision`) : l'enceinte garde le micro ouvert pour la réponse. */
   asked: boolean;
   path: SpeakerChronoPath;
@@ -832,7 +834,7 @@ export class SpeakerServer {
             }
             if (reflexPhrase || outcome.refused) return;
             for (const toolName of outcome.tools) {
-              const phrase = speakerReflexPhrase(toolName, decision.text);
+              const phrase = speakerReflexPhrase(toolName, decision.text, outcome.toolTexts[toolName]);
               if (!phrase) continue;
               reflexPhrase = phrase;
               mark.path = 'reflexe';
@@ -1151,6 +1153,7 @@ export class SpeakerServer {
       conversationId,
       missionProposal: false,
       tools: [],
+      toolTexts: {},
       asked: false,
       path: 'cerveau',
       firstAt: null,
@@ -1183,7 +1186,10 @@ export class SpeakerServer {
           case 'tool_result':
             // 5.0.77 : « Sur la Devialet ou sur le PC ? » est un résultat « ok » de spotify_play qui
             // n'a rien lancé : pas de phrase réflexe « C'est parti » à sa place, la question est dite.
-            if (event.status === 'ok' && !isSpotifyDeviceQuestion(event.content)) outcome.tools.push(event.toolName);
+            if (event.status === 'ok' && !isSpotifyDeviceQuestion(event.content)) {
+              outcome.tools.push(event.toolName);
+              outcome.toolTexts[event.toolName] = event.content;
+            }
             // La question d'une équipe arrive juste après ce résultat : elle est dite, et sa réponse attendue.
             if (event.status === 'ok' && event.toolName === ASK_PRECISION_TOOL) outcome.asked = true;
             hooks?.onUpdate?.(outcome, false);

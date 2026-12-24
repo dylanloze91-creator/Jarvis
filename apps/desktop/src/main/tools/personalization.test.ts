@@ -109,6 +109,32 @@ describe('createPersonalizationTools', () => {
     expect(store.profile.assistant.tone).toBe('direct');
   });
 
+  it('§ 8 : une préférence inconnue n’est jamais annoncée « supprimée »', async () => {
+    const store = new MemoryStore();
+    store.profile.user.preferredName = 'Monsieur';
+    const forgetTool = createPersonalizationTools(store as unknown as PersonalizationStore).find(
+      (tool) => tool.name === 'forget_jarvis_personalization',
+    )!;
+    const result = await forgetTool.run({ scope: 'user', key: 'prenom' }, fakeContext());
+    expect(result.ok).toBe(false);
+    expect(result.content).toBe(
+      "Je n'ai rien supprimé : aucune préférence « prenom » n'est enregistrée. Celles que je connais : preferredName.",
+    );
+  });
+
+  it('§ 8 : une écriture qui n’a rien changé est dite comme un échec', async () => {
+    const store = new MemoryStore();
+    store.set = async () => structuredClone(store.profile);
+    store.addRule = async () => structuredClone(store.profile);
+    const tools = createPersonalizationTools(store as unknown as PersonalizationStore);
+    const set = tools.find((tool) => tool.name === 'set_jarvis_personalization')!;
+    const rule = tools.find((tool) => tool.name === 'add_jarvis_personalization_rule')!;
+    expect((await set.run({ scope: 'user', key: 'ton', value: 'direct' }, fakeContext())).ok).toBe(false);
+    const kept = await rule.run({ rule: 'Réponses courtes.' }, fakeContext());
+    expect(kept.ok).toBe(false);
+    expect(kept.content).toMatch(/^Échec : la règle n'est pas dans ma fiche/);
+  });
+
   it('efface toute la mémoire persistante', async () => {
     const store = new MemoryStore();
     store.profile.user.preferredName = 'Monsieur';

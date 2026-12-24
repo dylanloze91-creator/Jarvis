@@ -19,6 +19,8 @@ export interface PlaybackState {
   track?: MediaTrack;
   deviceName?: string;
   volumePercent?: number;
+  /** Lecture aléatoire, quand le service la donne (relue après « mode aléatoire »). */
+  shuffle?: boolean;
 }
 
 /**

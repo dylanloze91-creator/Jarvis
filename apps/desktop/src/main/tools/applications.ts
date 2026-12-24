@@ -1,8 +1,16 @@
 import { spawn } from 'node:child_process';
 import { z } from 'zod';
-import { defineTool } from '@jarvis/core';
+import { defineTool, toolUnverified, type ToolResult } from '@jarvis/core';
 import { launchSpotifyDesktop } from '../media/launchSpotifyDesktop.js';
 import { findAlias, normalizeAppName } from './platform/app-aliases.js';
+import {
+  APP_WATCH_MS,
+  buildLaunchScript,
+  buildSearchLaunchScript,
+  describeLaunch,
+  readLaunchReport,
+  watchApplication,
+} from './platform/appWatch.js';
 import { psQuote, run, runPowerShell } from './platform/exec.js';
 
 export const openApplicationTool = defineTool({
@@ -60,10 +68,14 @@ function isSpotifyAppName(name: string): boolean {
   return findAlias(name)?.names.includes('spotify') === true || normalizeAppName(name) === 'spotify';
 }
 
-async function openSpotify() {
+async function openSpotify(): Promise<ToolResult> {
   const launched = await launchSpotifyDesktop();
   if (launched.ok) {
-    return { ok: true, content: `Application lancée : Spotify (${launched.detail}).` };
+    const sighting =
+      process.platform === 'win32'
+        ? await watchApplication({ process: 'Spotify', title: 'Spotify' }).catch(() => 'unknown' as const)
+        : 'unknown';
+    return describeLaunch('Spotify', launched.detail, sighting);
   }
   return {
     ok: false,
@@ -73,30 +85,32 @@ async function openSpotify() {
 
 // --- Windows ---------------------------------------------------------------
 
-async function openWindows(name: string) {
+/** Marge au-dessus des 4 s de contrôle : démarrage de PowerShell et lecture des programmes. */
+const LAUNCH_MARGIN_MS = 10_000;
+const SEARCH_MARGIN_MS = 20_000;
+
+/** « C:\Outils\Blender.exe » → « Blender » ; « chrome.exe » → « chrome » ; « ms-settings: » tel quel. */
+function processNameOf(candidate: string): string {
+  return (candidate.split(/[\\/]/u).at(-1) ?? candidate).replace(/\.(?:exe|lnk|bat|cmd)$/iu, '').replace(/:$/u, '');
+}
+
+async function openWindows(name: string): Promise<ToolResult> {
   const alias = findAlias(name);
   const candidate = alias?.win ?? name;
+  const hints = { process: processNameOf(candidate), title: normalizeAppName(name) };
 
-  const directTry = await runPowerShell(`Start-Process ${psQuote(candidate)} -ErrorAction Stop`, {
-    timeoutMs: 10_000,
+  const directTry = await runPowerShell(buildLaunchScript(candidate, hints), {
+    timeoutMs: APP_WATCH_MS + LAUNCH_MARGIN_MS,
   });
-  if (directTry.code === 0) {
-    return { ok: true, content: `Application lancée : ${candidate}` };
-  }
+  const direct = readLaunchReport(directTry, candidate);
+  if (direct.launched) return describeLaunch(name, direct.target, direct.sighting);
 
   const query = normalizeAppName(name).replace(/\s+/g, '*');
-  const searchScript = `
-$query = ${psQuote(query)}
-$roots = @($env:ProgramFiles, \${env:ProgramFiles(x86)}, "$env:LOCALAPPDATA\\Programs", $env:LOCALAPPDATA) | Where-Object { $_ }
-$match = Get-ChildItem -Path $roots -Recurse -Depth 3 -Filter ('*' + $query + '*.exe') -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($match) { Start-Process -FilePath $match.FullName -ErrorAction Stop; Write-Output $match.FullName }
-else { throw "introuvable" }
-`.trim();
-
-  const searchTry = await runPowerShell(searchScript, { timeoutMs: 20_000 });
-  if (searchTry.code === 0 && searchTry.stdout.trim()) {
-    return { ok: true, content: `Application lancée : ${searchTry.stdout.trim()}` };
-  }
+  const searchTry = await runPowerShell(buildSearchLaunchScript(query, hints), {
+    timeoutMs: APP_WATCH_MS + SEARCH_MARGIN_MS,
+  });
+  const found = readLaunchReport(searchTry, candidate);
+  if (found.launched) return describeLaunch(name, found.target, found.sighting);
 
   return {
     ok: false,
@@ -199,11 +213,12 @@ export async function closeWindows(name: string, forceKill: boolean) {
  * `DENIED=` (revue, point 5) : processus dont l'état n'a pas pu être lu ou qui n'ont
  * pas pu être arrêtés (accès refusé) ; dit tel quel, jamais « fermé ».
  */
-export function describeCloseResult(name: string, stdout: string): { ok: boolean; content: string } {
+export function describeCloseResult(name: string, stdout: string): ToolResult {
   const gone = /^GONE=(.*)$/m.exec(stdout)?.[1]?.trim() ?? '';
   const still = /^STILL=(.*)$/m.exec(stdout)?.[1]?.trim() ?? '';
   const denied = /^DENIED=(.*)$/m.exec(stdout)?.[1]?.trim() ?? '';
-  if (!gone && !still && !denied) return { ok: true, content: `Fermé : ${stdout.trim() || name}` };
+  // Aucune des trois lignes : Windows n'a rien dit du résultat. Avant le 24 décembre 2026, « Fermé » était dit quand même.
+  if (!gone && !still && !denied) return toolUnverified(`J'ai demandé à « ${name} » de se fermer`);
   const stillNames = new Set(
     still
       .split(',')

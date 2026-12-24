@@ -101,6 +101,17 @@ describe('createKnowledgeTools', () => {
     expect(store.remembered).toEqual([{ text: 'un fait', title: 'Note' }]);
   });
 
+  it('§ 8 : un dossier sans document lisible n’est pas une indexation réussie', async () => {
+    const store = new FakeStore();
+    store.indexFolder = async () => ({ files: 0, chunks: 0 });
+    const tools = createKnowledgeTools(store as unknown as KnowledgeStore, () => defaultSettings);
+    for (const name of ['index_folder', 'index_jarvis_folder']) {
+      const result = await tools.find((tool) => tool.name === name)!.run({ path: 'C:/vide' }, fakeContext());
+      expect(result.ok, name).toBe(false);
+      expect(result.content, name).toMatch(/rien indexé/);
+    }
+  });
+
   it('efface l’index', async () => {
     const store = new FakeStore();
     const clear = createKnowledgeTools(

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { defineTool } from '@jarvis/core';
+import { defineTool, toolFailure } from '@jarvis/core';
 import type { PersonalizationStore } from '../personalization.js';
 
 const scopeSchema = z.enum(['assistant', 'user']);
@@ -21,6 +21,13 @@ function summary(profile: {
       .join('\n') || 'Aucune personnalisation enregistrée.'
   );
 }
+
+/**
+ * § 8 (24 décembre 2026) : la fiche est relue après chaque changement ; « enregistrée », « supprimée »
+ * et « effacée » ne sont dits que si elle le montre. Une écriture ratée sur le disque lève déjà.
+ */
+const notKept = (what: string) =>
+  toolFailure('definitive', `Échec : ${what}. Rien n'a changé.`, 'absent de la fiche relue');
 
 export function createPersonalizationTools(store: PersonalizationStore) {
   const getTool = defineTool({
@@ -50,7 +57,11 @@ export function createPersonalizationTools(store: PersonalizationStore) {
     summarize: ({ scope, key, value }) =>
       `Enregistrer la personnalisation ${scope}.${key} = « ${value} ».`,
     execute: async ({ scope, key, value }) => {
-      const profile = await store.set(scope, key, value);
+      await store.set(scope, key, value);
+      const profile = await store.get();
+      if (profile[scope][key.trim()] !== value.trim()) {
+        return notKept(`la préférence « ${key} » n'est pas dans ma fiche`);
+      }
       return {
         ok: true,
         content: `Personnalisation enregistrée : ${scope}.${key}.`,
@@ -71,7 +82,9 @@ export function createPersonalizationTools(store: PersonalizationStore) {
     }),
     summarize: ({ rule }) => `Ajouter une règle permanente à Jarvis : « ${rule} ».`,
     execute: async ({ rule }) => {
-      const profile = await store.addRule(rule);
+      await store.addRule(rule);
+      const profile = await store.get();
+      if (!profile.rules.includes(rule.trim())) return notKept("la règle n'est pas dans ma fiche");
       return {
         ok: true,
         content: 'Règle de personnalisation enregistrée.',
@@ -92,7 +105,23 @@ export function createPersonalizationTools(store: PersonalizationStore) {
     }),
     summarize: ({ scope, key }) => `Supprimer la personnalisation ${scope}.${key}.`,
     execute: async ({ scope, key }) => {
-      const profile = await store.forget(scope, key);
+      // Une clé qui n'existe pas : avant, « supprimée » était dit quand même.
+      const before = (await store.get())[scope];
+      if (before[key.trim()] === undefined) {
+        const known = Object.keys(before);
+        return toolFailure(
+          'definitive',
+          `Je n'ai rien supprimé : aucune préférence « ${key} » n'est enregistrée.${
+            known.length ? ` Celles que je connais : ${known.join(', ')}.` : ''
+          }`,
+          `clé absente : ${scope}.${key}`,
+        );
+      }
+      await store.forget(scope, key);
+      const profile = await store.get();
+      if (profile[scope][key.trim()] !== undefined) {
+        return notKept(`la préférence « ${key} » est toujours dans ma fiche`);
+      }
       return {
         ok: true,
         content: `Personnalisation supprimée : ${scope}.${key}.`,
@@ -111,6 +140,16 @@ export function createPersonalizationTools(store: PersonalizationStore) {
     summarize: () => 'Effacer toute la personnalisation persistante de Jarvis.',
     execute: async () => {
       await store.reset();
+      const profile = await store.get();
+      const left =
+        Object.keys(profile.assistant).length + Object.keys(profile.user).length + profile.rules.length;
+      if (left > 0) {
+        return toolFailure(
+          'definitive',
+          `Échec : ${left} élément(s) sont toujours dans ma fiche.`,
+          'fiche non vide après effacement',
+        );
+      }
       return {
         ok: true,
         content: 'Toute la personnalisation persistante de Jarvis a été effacée.',

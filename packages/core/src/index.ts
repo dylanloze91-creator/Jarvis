@@ -68,10 +68,12 @@ export type { FacadeResolution, ToolFacade } from './tools/teamView.js';
 export {
   TOOL_OUTCOME_KINDS,
   classifyThrownError,
+  isUnverifiedContent,
   outcomeFromResult,
   presentUserContent,
   toolFailure,
   toolSuccess,
+  toolUnverified,
   type ClassifiedToolFailure,
 } from './tools/outcome.js';
 export { redactSecrets, redactValue } from './security/redact.js';

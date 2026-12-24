@@ -44,8 +44,14 @@ async function movementResult(robot: RoverClient, movement: RoverMovementState):
   if (movement.statut === 'termine') return toolSuccess(text, movement);
   if (movement.statut === 'en_cours') {
     // Le service a rendu la main avant la fin : on ne laisse pas le robot rouler seul.
-    await robot.stop().catch(() => undefined);
-    return toolFailure('timeout', `${text} Le mouvement a pris trop de temps : robot arrêté.`, 'statut en_cours', movement);
+    const stopped = await robot.stop().then(
+      () => true,
+      () => false,
+    );
+    const end = stopped
+      ? 'robot arrêté.'
+      : "j'ai demandé l'arrêt, mais le robot n'a pas répondu. Vérifie qu'il est immobile, sinon appuie sur son bouton d'arrêt.";
+    return toolFailure('timeout', `${text} Le mouvement a pris trop de temps : ${end}`, 'statut en_cours', movement);
   }
   const outcome = movement.statut === 'bloque' || movement.statut === 'erreur' ? 'definitive' : 'cancelled';
   return toolFailure(outcome, text, `statut ${movement.statut}`, movement);

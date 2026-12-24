@@ -165,6 +165,17 @@ describe('outils du robot', () => {
     const outcome = await manager.execute(call('rover_move', { distanceM: 1 }), context().ctx);
     expect(outcome.status).toBe('error');
     expect(fake.paths()).toContain('POST /api/stop');
+    expect(outcome.content).toContain('robot arrêté');
+  });
+
+  it('§ 8 : l’arrêt lui-même rate → jamais « robot arrêté »', async () => {
+    const { manager } = setup();
+    fake.nextStatus = 'en_cours';
+    fake.stopFails = true;
+    const outcome = await manager.execute(call('rover_move', { distanceM: 1 }), context().ctx);
+    expect(outcome.status).toBe('error');
+    expect(outcome.content).not.toContain('robot arrêté');
+    expect(outcome.content).toContain('appuie sur son bouton d');
   });
 
   it('tour de chat annulé pendant un mouvement : le robot reçoit un stop', async () => {
