@@ -46,6 +46,23 @@ export function isOpenPcApplicationOnly(prompt: string): boolean {
 const COMMAND_OR_BLOCKED_SITES =
   /^(?:jarvis[,:]?\s*)?(?:lancer?|mets|mettre)\s+(?:moi\s+)?(?:la|une|cette)\s+commande(?=\s+\S)|\bsites?\s+(?:web\s+|internet\s+)?(?:bloqu[ée]|[àa]\s+bloquer)/iu;
 
+/**
+ * 24 décembre 2026 (mesures du 4B et banc des pannes) : « lance git status » jouait un morceau nommé
+ * « git status », « lance le mode concentration » un morceau nommé « le mode concentration ». Un
+ * programme en ligne de commande connu, un mode ou une séance de travail ne sont jamais des titres.
+ */
+const COMMAND_LINE_PROGRAMS = String.raw`(?:git|npm|npx|node|nodejs|yarn|pnpm|python3?|pip3?|ip ?config|ip[ée] ?config|ping(?!\s+pong)|tracert|nslookup|netstat|tasklist|taskkill|robocopy|chkdsk|sfc|dism|winget|docker|ollama|ffmpeg|curl|ssh|dotnet|powershell|cmd)`;
+const COMMAND_LINE = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:lancer?|ex[ée]cuter?|fais|fait|faire|tape)\s+(?:moi\s+)?(?:un\s+|une\s+|le\s+|la\s+)?${COMMAND_LINE_PROGRAMS}(?=$|[\s.!?])`,
+  'iu',
+);
+const FOCUS_MODE = /(?<!\p{L})(?:mode|s[ée][ae]nces?|sessions?)\s+(?:de\s+)?(?:travail|concentration|focus)(?!\p{L})/iu;
+
+/** « lance git status », « fais un ipconfig » (et « ipé config », tel que la dictée l'écrit) : une commande du PC. */
+export function isCommandLineRequest(prompt: string): boolean {
+  return COMMAND_LINE.test(prompt.trim());
+}
+
 /** Verbes d'écoute, pas « lance Chrome ». */
 const LISTEN_PREFIX =
   /^(?:jarvis[,:]?\s*)?(?:(?:est-ce que tu peux|peux-tu|pourrais-tu|je (?:veux|voudrais|aimerais)|j['’]aimerais)\s+)?(?:écouter|ecouter|écoute|ecoute|jouer|joue)\s+(?:moi\s+)?(?:un peu\s+(?:de\s+)?)?/iu;
@@ -298,7 +315,9 @@ export function readSpotifyPlay(prompt: string): SpotifyPlayRead | null {
   if (!trimmed) return null;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return null;
   if (OPEN_PC_APPLICATION_ONLY.test(trimmed)) return null;
-  if (COMMAND_OR_BLOCKED_SITES.test(trimmed)) return null;
+  if (COMMAND_OR_BLOCKED_SITES.test(trimmed) || isCommandLineRequest(trimmed)) return null;
+  // « lance la playlist mode concentration » reste de la musique : le mot est dit.
+  if (FOCUS_MODE.test(trimmed) && !MUSIC_CONTROL.test(trimmed)) return null;
   // Une demande d'image (« génère une image de Hinata de Naruto ») n'est jamais un morceau :
   // dite à l'enceinte, elle commençait par une majuscule et « … de Naruto » passait pour « titre de artiste ».
   if (looksLikeImageIntent(trimmed)) return null;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extractSpotifyPlayQuery, isMusicIntent, musicDoubtQuery } from '../media/playIntent.js';
+import { extractSpotifyPlayQuery, isCommandLineRequest, isMusicIntent, musicDoubtQuery } from '../media/playIntent.js';
 import { readPenseBete } from '../pensebete/lecture.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { expressTeam } from './orchestra.js';
@@ -68,7 +68,49 @@ describe('une commande du PC n’est pas un morceau', () => {
     expect(express('lance une commande pour vider le cache DNS')).toBeNull();
   });
 
+  it.each(['Lance git status', 'lance npm test', 'Fais un ipconfig', 'fais un ipé config pour voir mon adresse', 'Jarvis, lance un ping vers la box'])(
+    '« %s » : un programme connu, sans dire « la commande », va à l’équipe PC',
+    (text) => {
+      expect(isMusicIntent(text)).toBe(false);
+      expect(extractSpotifyPlayQuery(text)).toBeNull();
+      expect(musicDoubtQuery(text)).toBeNull();
+      expect(isCommandLineRequest(text)).toBe(true);
+      expect(express(text)).toBe('pc');
+    },
+  );
+
+  it('un titre qui ressemble à un programme reste un titre', () => {
+    for (const text of ['Mets Ping Pong', 'Mets Cargo de nuit', 'Mets la chanson Curl', 'Fais une recette de cuisine']) {
+      expect(isCommandLineRequest(text), text).toBe(false);
+    }
+  });
+
   it('« lance… » suivi d’un titre reste de la musique', () => {
     for (const text of ['Lance la playlist sport', 'Lance Daft Punk', 'Mets du jazz']) expect(express(text), text).toBe('musique');
+  });
+});
+
+describe('le mode concentration n’est pas un morceau (banc des pannes)', () => {
+  it.each([
+    'lance le mode concentration',
+    'Lance une séance de concentration de vingt minutes',
+    'lance une séence de concentration de vingt minute',
+    'Lance une session de focus de 25 minutes',
+  ])('« %s »', (text) => {
+    expect(isMusicIntent(text)).toBe(false);
+    expect(extractSpotifyPlayQuery(text)).toBeNull();
+    expect(musicDoubtQuery(text)).toBeNull();
+    expect(extractSiteBlockIntent(text)?.tool).toBe('siteblock_start_focus');
+    expect(express(text)).toBe('concentration');
+  });
+
+  it('« arrête la séance de concentration » l’arrête, elle n’en lance pas une', () => {
+    expect(extractSiteBlockIntent('Arrête la séance de concentration')?.tool).toBe('siteblock_stop_focus');
+  });
+
+  it('une musique pour se concentrer reste de la musique', () => {
+    for (const text of ['Lance la playlist concentration', 'Mets de la musique de concentration', 'lance ma playlist mode travail']) {
+      expect(express(text), text).toBe('musique');
+    }
   });
 });

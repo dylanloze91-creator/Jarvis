@@ -22,7 +22,7 @@ import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeGoogleIntent } from '../google/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
-import { isMusicIntent } from '../media/playIntent.js';
+import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
 import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { looksLikeImageIntent } from '../images/intent.js';
@@ -275,6 +275,8 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const heavy = matchExpressRules(EXPRESS_RULES, text, input.available);
     if (heavy?.team === 'tete') return heavy.team;
   }
+  // 24 décembre 2026 : « lance git status », « fais un ipconfig » : l'équipe PC, `run_command` et sa carte.
+  if (isCommandLineRequest(text)) return pick('pc');
   if (isMusicIntent(text) || isCurrentTrackQuestion(text)) return pick('musique');
   // 5.0.64 : le suivi d'un tour Google n'est plus forcé vers l'équipe Google (« ouvre Chrome »
   // juste après un mail y partait, sans outil du PC) : le cerveau tranche avec les derniers échanges.

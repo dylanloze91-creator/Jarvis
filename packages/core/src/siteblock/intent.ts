@@ -101,7 +101,7 @@ function isStatusRequest(normalized: string): boolean {
 
 function isStopFocusRequest(normalized: string): boolean {
   return (
-    /(?:arr[êe]te|stoppe|coupe|d[ée]sactive)\s+(?:le\s+|mon\s+|la\s+)?(?:mode\s+)?(?:travail|concentration|focus)/i.test(
+    /(?:arr[êe]te|stoppe|coupe|d[ée]sactive)\s+(?:le\s+|mon\s+|la\s+|ma\s+)?(?:mode\s+|(?:session|s[ée][ae]nce)\s+de\s+)?(?:travail|concentration|focus)/i.test(
       normalized,
     ) || /(?:arr[êe]te|stoppe)\s+(?:le\s+)?focus/i.test(normalized)
   );
@@ -117,7 +117,8 @@ function extractFocusRequest(text: string, normalized: string): SiteBlockToolPla
       normalized,
     ) ||
     /mode\s+(?:travail|concentration|focus)\s+pendant/i.test(normalized) ||
-    /session\s+de\s+concentration/i.test(normalized);
+    // « séence » : la faute de dictée la plus courante (24 décembre 2026, banc des pannes).
+    /(?:session|s[ée][ae]nce)s?\s+de\s+(?:concentration|focus)/i.test(normalized);
 
   const duration = extractDurationMinutes(normalized);
   const domain = extractDomain(text, [

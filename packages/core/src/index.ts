@@ -233,6 +233,7 @@ export {
 export * from './media/types.js';
 export {
   extractSpotifyPlayQuery,
+  isCommandLineRequest,
   isMusicIntent,
   isSpotifyNextPhrase,
   isSpotifyPausePhrase,
