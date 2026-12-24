@@ -65,6 +65,12 @@ const port = {
     opensAfter: () => false,
     phone: { devices: () => null, send: () => null, notify: async () => false },
   },
+  music: {
+    configured: () => true,
+    library: () => {
+      throw new Error('Spotify n’est pas appelé ici.');
+    },
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {

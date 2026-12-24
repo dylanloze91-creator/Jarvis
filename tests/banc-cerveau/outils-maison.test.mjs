@@ -113,6 +113,12 @@ function argumentsPour(nom, motif, demande) {
       return motif === 'telephone' ? { ou: 'telephone' } : {};
     case 'image_refaire':
       return { changement: motif };
+    case 'musique_chercher':
+      return { recherche: motif };
+    case 'file_attente_ajouter':
+      return motif ? { titre: motif } : {};
+    case 'playlist_ajouter':
+      return { playlist: motif };
     default:
       return {};
   }

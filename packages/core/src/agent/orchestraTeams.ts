@@ -134,8 +134,10 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     id: 'musique',
     label: 'Musique',
     description: 'Spotify : lancer un morceau, pause, reprise, suivant, précédent, volume de la musique, aléatoire, morceau en cours',
-    tools: ['spotify_*'],
-    prompt: 'Tu pilotes Spotify avec les outils spotify_*. Ta réponse se base uniquement sur le résultat de l’outil.',
+    tools: ['spotify_*', 'musique_chercher', 'file_attente_ajouter', 'titre_aimer', 'playlist_ajouter'],
+    prompt:
+      'Tu pilotes Spotify avec les outils spotify_*. Ta réponse se base uniquement sur le résultat de l’outil. ' +
+      'Chercher sans lancer : musique_chercher. Mettre à la suite : file_attente_ajouter. Aimer, liker : titre_aimer. Ranger dans une playlist : playlist_ajouter. « Ce morceau » est celui qui passe : laisse alors « titre » vide.',
   },
   concentration: {
     id: 'concentration',

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MadeImage, PowerAction } from '@jarvis/core';
+import type { MadeImage, MediaTrack, PowerAction } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
 import type { LinkedSpeaker } from './tools/equipes/enceintes.js';
 import type { TeamToolsPort } from './tools/equipes/index.js';
@@ -48,6 +48,7 @@ let speakers: LinkedSpeaker[] = [];
 let announced: string[] = [];
 let pictures: MadeImage[] = [];
 let remade: string[] = [];
+let music: string[] | null = null;
 
 beforeEach(() => {
   rmSync(documents, { recursive: true, force: true });
@@ -64,6 +65,7 @@ beforeEach(() => {
   announced = [];
   pictures = [];
   remade = [];
+  music = null;
 });
 
 const port = (): TeamToolsPort => ({
@@ -146,9 +148,25 @@ const port = (): TeamToolsPort => ({
     windowTitled: async () => true,
     phone: { devices: () => [{ id: 'tel-1', name: 'iPhone' }], send: (_device, path) => (sent.push(path), { id: 'b'.repeat(32), nom: 'x.png', genre: 'image', taille: 12, quand: 1 }), notify: async () => true },
   },
+  // Faux Spotify : deux morceaux inventés, le premier passe. `null` : Spotify pas réglé.
+  music: {
+    configured: () => music !== null,
+    library: () => {
+      const song = (title: string): MediaTrack => ({ provider: 'spotify', uri: title, title, artists: ['Les Exemples'] }) as MediaTrack;
+      return {
+        searchTracks: async (query, max) => [song('Nuit claire'), song('Route du nord')].filter((track) => query === 'Les Exemples' || query.toLowerCase().includes(track.title.toLowerCase())).slice(0, max),
+        getPlaybackState: async () => ({ track: song('Nuit claire'), isPlaying: true }) as never,
+        queueTrack: async (uri) => (music!.push(`file ${uri}`), true),
+        isLiked: async (uri) => music!.includes(`aimé ${uri}`),
+        likeTrack: async (uri) => void music!.push(`aimé ${uri}`),
+        editablePlaylists: async () => [{ id: 'r', name: 'Route', total: 0 }, { id: 's', name: 'Sport', total: 0 }],
+        addToPlaylist: async (playlist, uri) => (music!.push(`${playlist.name} ${uri}`), 'ajoute'),
+      };
+    },
+  },
 });
 
-function setup(options: { orchestra?: boolean; brain?: string[]; scripts?: Record<string, Step[]> } = {}) {
+function setup(options: { orchestra?: boolean; brain?: string[]; scripts?: Record<string, Step[]>; atelier?: boolean } = {}) {
   const settings = core.parseSettings({
     provider: 'ollama',
     model: 'qwen2.5:3b',
@@ -200,6 +218,14 @@ function setup(options: { orchestra?: boolean; brain?: string[]; scripts?: Recor
     auditLog: audit,
     getSettings,
     powerPending: () => power !== null,
+    ...(options.atelier
+      ? {
+          atelier: async ({ text, messages }: { text: string; messages: Parameters<typeof core.dernierAtelier>[0] }) => {
+            const decision = core.deciderAtelier(text, core.dernierAtelier(messages));
+            return decision.kind === 'dire' ? { texte: decision.texte } : null;
+          },
+        }
+      : {}),
     voice: { hasApiKey: () => false } as never,
     personalization: { get: async () => core.emptyPersonalization() } as never,
     knowledge: { indexConversation: async (_id: string, text: string) => (indexed.push(text), 0) } as never,
@@ -557,5 +583,81 @@ describe('les images déjà faites', () => {
     const turn = await setup({ brain: ['fichiers'] }).say('Montre-moi la dernière image');
     expect(turn.requests[0]!.who).toBe('tri');
     expect(turn.requests.flatMap((request) => request.tools)).not.toContain('image_montrer');
+  });
+});
+
+/** Lot 3b : chercher sans lancer, file d'attente, titre aimé, playlist. Aucun appel à Spotify. */
+describe('la musique : chercher, ranger, mettre à la suite', () => {
+  const script = (...steps: Step[]) => ({ scripts: { MUSIQUE: steps } });
+
+  it('chercher ne lance rien ; « ajoute la deuxième à la file », « lance la deuxième » parlent de la liste', async () => {
+    music = [];
+    const jarvis = setup(
+      script(
+        { call: { name: 'musique_chercher', arguments: { recherche: 'Les Exemples' } } },
+        { say: 'J’en ai trouvé deux.' },
+        { call: { name: 'file_attente_ajouter', arguments: { titre: 'la deuxième' } } },
+        { say: 'Elle passera après.' },
+      ),
+    );
+    const found = await jarvis.say('Cherche des morceaux de Les Exemples sans les lancer');
+    expect(found.requests.map((request) => request.who)).toEqual(['MUSIQUE', 'MUSIQUE']);
+    expect(found.requests[0]!.tools).toEqual(expect.arrayContaining(['musique_chercher', 'file_attente_ajouter', 'titre_aimer', 'playlist_ajouter', 'spotify_play']));
+    expect(music).toEqual([]);
+    const queued = await jarvis.say('Ajoute la deuxième à la file');
+    expect(queued.reply).toBe('Elle passera après.');
+    expect(music).toEqual(['file Route du nord']);
+    // Spotify n'est pas relié ici : seule compte la demande qui lui est faite, sans modèle.
+    const played = await jarvis.say('Lance la deuxième');
+    expect(played.requests).toEqual([]);
+    expect((await jarvis.audit.list()).find((entry) => entry.toolName === 'spotify_play')?.arguments).toEqual({ query: 'Route du nord Les Exemples' });
+  });
+
+  it('« like cette chanson » : celle qui passe, quoi que le modèle écrive ; pas de carte', async () => {
+    music = [];
+    const jarvis = setup(script({ call: { name: 'titre_aimer', arguments: { titre: 'cette chanson' } } }, { say: 'C’est dans tes titres aimés.' }));
+    const turn = await jarvis.say('Like cette chanson');
+    expect(music).toEqual(['aimé Nuit claire']);
+    expect(turn.reply).toBe('C’est dans tes titres aimés.');
+    expect(turn.cards).toEqual([]);
+  });
+
+  it('playlist inconnue : la question, puis la réponse suffit', async () => {
+    music = [];
+    const jarvis = setup(
+      script(
+        { call: { name: 'playlist_ajouter', arguments: { playlist: 'Vacances' } } },
+        { call: { name: 'playlist_ajouter', arguments: { playlist: 'Sport' } } },
+        { say: 'C’est rangé dans Sport.' },
+      ),
+    );
+    const asked = await jarvis.say('Mets ce morceau dans ma playlist Vacances');
+    expect(asked.reply).toMatch(/^Tu n’as pas de playlist « vacances »\. Dans quelle playlist \?/);
+    expect(music).toEqual([]);
+    const done = await jarvis.say('Sport');
+    expect(music).toEqual(['Sport Nuit claire']);
+    expect(done.reply).toBe('C’est rangé dans Sport.');
+  });
+
+  it('« mets-la dans la file » : la file de Spotify juste après une chanson, l’atelier 3D sinon', async () => {
+    music = [];
+    const steps: Step[] = [{ call: { name: 'titre_aimer', arguments: {} } }, { say: 'C’est aimé.' }, { call: { name: 'file_attente_ajouter', arguments: {} } }, { say: 'Elle passera après.' }];
+    const jarvis = setup({ ...script(...steps), atelier: true });
+    expect((await jarvis.say('Mets-la dans la file')).reply).toContain('pas de pièce à imprimer');
+    await jarvis.say('Like cette chanson');
+    expect((await jarvis.say('Mets-la dans la file')).reply).toBe('Elle passera après.');
+    expect(music).toEqual(['aimé Nuit claire', 'file Nuit claire']);
+  });
+
+  it('« c’est ajouté » sans outil : jamais dit', async () => {
+    music = [];
+    const turn = await setup(script({ say: 'C’est ajouté à la file !' }, { say: 'C’est ajouté à la file !' })).say('Ajoute ce morceau à la file');
+    expect(turn.reply).not.toContain('C’est ajouté');
+    expect(music).toEqual([]);
+  });
+
+  it('Spotify pas réglé : les outils ne sont pas proposés', async () => {
+    const turn = await setup(script({ say: 'Spotify n’est pas réglé.' })).say('Ajoute ce morceau à la file');
+    expect(turn.requests[0]!.tools).not.toContain('file_attente_ajouter');
   });
 });

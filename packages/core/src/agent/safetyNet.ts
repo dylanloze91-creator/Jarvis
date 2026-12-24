@@ -47,7 +47,7 @@ export const TEAM_HINTS: Record<OrchestraTeam, string> = {
   pc: 'applications, programmes en cours, état du PC, capture d’écran, annonce sur une enceinte',
   fichiers: 'trouver, lire, ranger, copier ou supprimer des fichiers et des dossiers',
   web: 'chercher sur Internet, actualité, météo, prix, bourse, vidéo YouTube',
-  musique: 'Spotify : lancer, pause, suivant, volume',
+  musique: 'Spotify : lancer, chercher, pause, volume, file d’attente, titres aimés, playlists',
   concentration: 'bloquer des sites, mode concentration',
   memoire: 'retenir ou retrouver ce que Jarvis sait, préférences de l’utilisateur',
   google: 'mails, agenda, Drive, Docs, Sheets',

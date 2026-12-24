@@ -52,7 +52,7 @@ export const REPEAT_WAIT_MS = 700;
  * Un relevé de météo n'y est pas : il se relit en une seconde, sans rien changer.
  */
 const NEVER_REPEATED =
-  /^(?:spotify_(?:next|previous)|generer_image|image_|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|actualites_|telephone_|fichier_ouvrir|volume_enceinte|annonce_vocale|choisir_enceinte|changer_de_famille|demander_precision|proposer_mission)/;
+  /^(?:spotify_(?:next|previous)|generer_image|image_|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|actualites_|telephone_|fichier_ouvrir|musique_|file_attente_|titre_aimer|playlist_|volume_enceinte|annonce_vocale|choisir_enceinte|changer_de_famille|demander_precision|proposer_mission)/;
 
 /**
  * § 8 des outils manquants : une seule nouvelle tentative, et seulement pour un raté passager

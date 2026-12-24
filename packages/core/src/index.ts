@@ -239,6 +239,8 @@ export {
 } from './agent/homePlace.js';
 
 export * from './media/types.js';
+export * from './media/library.js';
+export * from './agent/nameMatch.js';
 export {
   extractSpotifyPlayQuery,
   isCommandLineRequest,

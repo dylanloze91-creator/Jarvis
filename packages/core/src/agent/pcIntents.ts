@@ -4,6 +4,7 @@
  * pour envoyer la phrase à l'équipe PC (`orchestra.ts`), et dans les outils eux-mêmes
  * (`tools/equipes/pc.ts`), pour qu'un petit modèle ne fasse pas autre chose que ce qui a été demandé.
  */
+import { MUSIC_LIBRARY_TOOLS } from '../media/library.js';
 import { redactSecrets } from '../security/redact.js';
 import type { ChatMessage } from '../types.js';
 import { foldRequest, HOW_TO, order } from './teamIntents.js';
@@ -58,7 +59,7 @@ export function musicJustPlayed(history: readonly ChatMessage[]): boolean {
   let users = 0;
   for (let index = history.length - 1; index >= 0; index -= 1) {
     const message = history[index]!;
-    if (message.role === 'tool' && message.toolName?.startsWith('spotify_')) return true;
+    if (message.role === 'tool' && (message.toolName?.startsWith('spotify_') || MUSIC_LIBRARY_TOOLS.includes(message.toolName ?? ''))) return true;
     if (message.role === 'user' && (users += 1) > 2) return false;
   }
   return false;

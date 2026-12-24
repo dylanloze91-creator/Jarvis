@@ -87,6 +87,15 @@ Samedi : 1 à 7 °C, ciel dégagé, risque de pluie 5 %, vent jusqu’à 10 km/h
     }
     case 'image_refaire':
       return `${args.changement ? `Refaite avec « ${args.changement} »` : 'Refaite, avec la même demande'}, à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7`;
+    // Spotify (lot 3b) : morceaux et playlists inventés ; celui qui passe est « Nuit claire ».
+    case 'musique_chercher':
+      return `Trouvé sur Spotify pour « ${args.recherche} », rien n’est lancé :\n1. « Nuit claire » de Les Exemples (Premier album)\n2. « Route du nord » de Les Exemples (Premier album)\n3. « Petit matin » de Ana Test (Demain)`;
+    case 'file_attente_ajouter':
+      return `${args.titre ? `« ${args.titre} »` : '« Nuit claire » de Les Exemples'} est dans la file d’attente, il passera après.`;
+    case 'titre_aimer':
+      return `${args.titre ? `« ${args.titre} »` : '« Nuit claire » de Les Exemples'} est dans tes titres aimés.`;
+    case 'playlist_ajouter':
+      return `${args.titre ? `« ${args.titre} »` : '« Nuit claire » de Les Exemples'} est dans ta playlist « ${args.playlist || 'Route'} ».`;
     default:
       return null;
   }

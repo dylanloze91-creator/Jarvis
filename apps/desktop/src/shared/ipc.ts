@@ -411,6 +411,8 @@ export interface SpotifyStatus {
   configured: boolean;
   /** Un jeton local existe (compte connecté au moins une fois). */
   connected: boolean;
+  /** Connecté, mais sans l'accord pour les titres aimés et les playlists (demandé depuis le 25 décembre 2026). */
+  libraryMissing?: boolean;
 }
 
 export type SpotifyConnectResult = { ok: true } | { ok: false; error: string };

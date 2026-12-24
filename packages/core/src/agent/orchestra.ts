@@ -27,6 +27,7 @@ import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
+import { musicLibraryRequest, songPickedFromSearch } from '../media/library.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
 import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
@@ -317,6 +318,12 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (imageAgainRequest(text) || (afterImage && (imageAgainFollowUp(text) || imageRecolor(text)))) {
     const images = pick('images');
     if (images) return images;
+  }
+  // « Ajoute ce morceau à la file », « mets ça dans ma playlist Route », « cherche des morceaux de… »,
+  // et « lance la deuxième » juste après une recherche.
+  if (musicLibraryRequest(text) || songPickedFromSearch(text, input.history)) {
+    const music = pick('musique');
+    if (music) return music;
   }
   if (looksLikeFileOrder(text) || looksLikeFileGesture(text)) {
     const files = pick('fichiers');

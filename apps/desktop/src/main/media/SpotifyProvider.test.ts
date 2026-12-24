@@ -1073,3 +1073,121 @@ describe('SpotifyProvider', () => {
     },
   );
 });
+
+describe('file d’attente, titres aimés, playlists (25 décembre 2026)', () => {
+  const LIBRARY =
+    'user-read-playback-state user-library-read user-library-modify playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';
+  async function seedScope(scope: string | undefined): Promise<void> {
+    await seedValidToken();
+    const { writeFile } = await import('node:fs/promises');
+    await writeFile(tokenPath(), JSON.stringify({ ...(await readTokenFile()), ...(scope ? { scope } : {}) }), 'utf8');
+  }
+  const calls = (mock: ReturnType<typeof vi.fn>): string[] =>
+    mock.mock.calls.map(([url, init]) => `${((init as RequestInit | undefined)?.method ?? 'GET').toUpperCase()} ${String(url).replace('https://api.spotify.com/v1', '')}`);
+
+  it('cherche plusieurs morceaux sans rien lancer, un seul par titre et artiste', async () => {
+    await seedValidToken();
+    const item = (name: string, uri: string) => ({ uri, name, artists: [{ name: 'Bob' }], album: { name: 'Disque' } });
+    const fetchMock = vi.fn(async () => jsonResponse({ tracks: { items: [item('A', 'u:1'), item('A', 'u:2'), null, item('B', 'u:3')] } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const found = await playProvider().searchTracks('bob', 5);
+    expect(found.map((track) => track.uri)).toEqual(['u:1', 'u:3']);
+    expect(calls(fetchMock).every((call) => call.startsWith('GET /search'))).toBe(true);
+  });
+
+  it('file d’attente : ajoute avec la connexion d’avant, puis relit la file', async () => {
+    await seedScope(undefined);
+    let queue: { uri: string }[] = [];
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        queue = [{ uri: 'spotify:track:1' }];
+        return new Response(null, { status: 204 });
+      }
+      return jsonResponse({ queue });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(playProvider().queueTrack('spotify:track:1')).resolves.toBe(true);
+    expect(calls(fetchMock)[1]).toBe('POST /me/player/queue?uri=spotify%3Atrack%3A1');
+    // Déjà dans la file avant : il faut une fois de plus.
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL, init?: RequestInit) => (init?.method === 'POST' ? new Response(null, { status: 204 }) : jsonResponse({ queue }))));
+    await expect(playProvider().queueTrack('spotify:track:1')).resolves.toBe(false);
+  });
+
+  it('droits d’avant : rien n’est écrit, la phrase dit quoi cliquer, et la lecture marche toujours', async () => {
+    await seedScope('user-read-playback-state user-modify-playback-state user-read-currently-playing');
+    openExternalMock.mockClear();
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = playProvider();
+    await expect(provider.canEditLibrary()).resolves.toBe(false);
+    for (const attempt of [provider.isLiked('u'), provider.likeTrack('u'), provider.editablePlaylists(), provider.addToPlaylist({ id: 'p' }, 'u')]) {
+      await expect(attempt).rejects.toThrow(/clique une fois sur « Se connecter »/);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(provider.pause()).resolves.toBeUndefined();
+    expect(openExternalMock).not.toHaveBeenCalled();
+  });
+
+  it('jeton sans liste de droits : le refus de Spotify donne la même phrase', async () => {
+    await seedScope(undefined);
+    vi.stubGlobal('fetch', vi.fn(async () => jsonResponse({ error: { status: 403, message: 'Insufficient client scope' } }, 403)));
+    await expect(playProvider().likeTrack('u')).rejects.toThrow(/clique une fois sur « Se connecter »/);
+  });
+
+  it('titre aimé : les adresses de 2026', async () => {
+    await seedScope(LIBRARY);
+    const fetchMock = vi.fn(async (_url: string | URL, init?: RequestInit) => (init?.method === 'PUT' ? new Response(null, { status: 200 }) : jsonResponse([true])));
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = playProvider();
+    await provider.likeTrack('spotify:track:1');
+    await expect(provider.isLiked('spotify:track:1')).resolves.toBe(true);
+    expect(calls(fetchMock)).toEqual(['PUT /me/library?uris=spotify%3Atrack%3A1', 'GET /me/library/contains?uris=spotify%3Atrack%3A1']);
+  });
+
+  it('playlists : seulement celles où il peut ajouter ; ajoute à la fin et relit, jamais en double', async () => {
+    await seedScope(LIBRARY);
+    const inside = ['spotify:track:0'];
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      const url = new URL(input.toString());
+      if (url.pathname.endsWith('/v1/me')) return jsonResponse({ id: 'moi' });
+      if (url.pathname.endsWith('/me/playlists')) {
+        return jsonResponse({
+          items: [
+            { id: 'a', name: 'À moi', owner: { id: 'moi' }, items: { total: 1 } },
+            { id: 'b', name: 'Suivie', owner: { id: 'autre' } },
+            null,
+            { id: 'c', name: 'À plusieurs', owner: { id: 'autre' }, collaborative: true },
+          ],
+          next: null,
+        });
+      }
+      if (init?.method === 'POST') {
+        inside.push(...(JSON.parse(String(init.body)) as { uris: string[] }).uris);
+        return jsonResponse({ snapshot_id: 'x' }, 201);
+      }
+      const offset = Number(url.searchParams.get('offset'));
+      return jsonResponse({ total: inside.length, items: inside.slice(offset).map((uri) => ({ item: { uri } })) });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = playProvider();
+    await expect(provider.editablePlaylists()).resolves.toEqual([
+      { id: 'a', name: 'À moi', total: 1 },
+      { id: 'c', name: 'À plusieurs', total: 0 },
+    ]);
+    await expect(provider.addToPlaylist({ id: 'a' }, 'spotify:track:1')).resolves.toBe('ajoute');
+    await expect(provider.addToPlaylist({ id: 'a' }, 'spotify:track:1')).resolves.toBe('deja');
+    expect(inside).toEqual(['spotify:track:0', 'spotify:track:1']);
+    expect(calls(fetchMock).filter((call) => call.startsWith('POST'))).toEqual(['POST /playlists/a/items']);
+  });
+
+  it('les droits rendus par Spotify sont gardés au rafraîchissement', async () => {
+    await seedExpiredToken();
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL) =>
+      input.toString().includes('/api/token') ? jsonResponse({ access_token: 'neuf', expires_in: 3600, scope: LIBRARY }) : new Response(null, { status: 204 }),
+    ));
+    const provider = playProvider();
+    await provider.getPlaybackState();
+    expect(await readTokenFile()).toMatchObject({ accessToken: 'neuf', scope: LIBRARY });
+    await expect(provider.canEditLibrary()).resolves.toBe(true);
+  });
+});

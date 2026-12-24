@@ -14,6 +14,7 @@ import { imagesTurnPrompt, isImageToolName, looksLikeImageIntent, recentlyUsedIm
 import { isPenseBeteToolName, looksLikePenseBeteIntent, pensebeteTurnPrompt, recentlyUsedPenseBeteTools } from '../pensebete/intent.js';
 import { roverTurnPrompt } from '../rover/prompt.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
+import { MUSIC_SEARCH_TOOL, musicLibraryRequest, songPickedFromSearch } from '../media/library.js';
 import {
   extractSpotifyPlayQuery,
   isMusicIntent,
@@ -245,19 +246,19 @@ export class Agent {
     const timeZone = this.options.timeZone ?? localTimeZone();
     const googleTurn = looksLikeGoogleIntent(lastUser) || recentlyUsedGoogleTools(conversation);
     // Outils réservés aux équipes (lot 3a) : la météo est lue par `meteo_lire` et une page est ouverte
-    // par `page_ouvrir`, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
+    // par `page_ouvrir`, un morceau est cherché sur Spotify, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
     const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
-    const ownWebTool =
-      (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser));
+    const ownTool =
+      (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
-      youtubeTurn || musicPhrase || googleTurn || roverTurn || ownWebTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
+      youtubeTurn || musicPhrase || googleTurn || roverTurn || ownTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
         ? null
         : this.resolveCurrentInfoTurn(conversation, lastUser, now);
     const locationAsk = currentInfoTurn === 'ask';
     const currentPlan = currentInfoTurn && currentInfoTurn !== 'ask' ? currentInfoTurn : null;
     const webTurn =
-      !youtubeTurn && !roverTurn && !ownWebTool && currentPlan === null && looksLikeWebResearchIntent(lastUser);
+      !youtubeTurn && !roverTurn && !ownTool && currentPlan === null && looksLikeWebResearchIntent(lastUser);
     const allowed = this.options.allowedTools;
     let toolSchemas = (
       allowed
@@ -836,7 +837,8 @@ export class Agent {
         target: transfer.kind === 'named' ? transfer.name : transfer.kind,
       });
 
-    const query = extractSpotifyPlayQuery(prompt);
+    // 25 décembre 2026 : « lance la deuxième » après une recherche : le morceau de la liste.
+    const query = songPickedFromSearch(prompt, conversation.slice(0, lastUserIndex)) ?? extractSpotifyPlayQuery(prompt);
     if (!query) return null;
     stashSpotifyPlayDeviceHint(extractSpotifyPlayDeviceHint(prompt));
     return this.forcedCall('spotify_play', { query });

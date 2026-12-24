@@ -148,6 +148,8 @@ import {
   suiteDePiece3d,
   deciderAtelier,
   dernierAtelier,
+  musicJustPlayed,
+  musicLibraryRequest,
   type PendingClarification,
   readPenseBete,
   resolvePending,
@@ -563,9 +565,14 @@ export class ChatSession {
     const daily =
       stopsPower ??
       (attachments.length || answer?.action === 'drop' || precisionTeam ? null : await this.pensebeteRequest(conversation.id, input));
+    // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
+    const music =
+      musicLibraryRequest(input.text) !== null &&
+      musicJustPlayed(conversation.messages) &&
+      dernierAtelier(conversation.messages)?.etape !== 'piece';
     const pieceVersTete =
-      attachments.length || daily || precisionTeam ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete || precisionTeam ? undefined : this.deps.atelier;
+      attachments.length || daily || precisionTeam || music ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete || precisionTeam || music ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
     const direct =
       attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam

@@ -29,6 +29,7 @@ import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
+import { musicLibraryRequest } from '../media/library.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 
@@ -37,7 +38,7 @@ import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from 
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -103,6 +104,7 @@ const VERBS: readonly Verb[] = [
   { group: 'garde', inf: 'sauvegarder', pres: 'sauvegardes?', pp: 'sauvegardée?s?', device: true },
   { group: 'garde', inf: 'noter', pres: 'notes?', pp: 'notée?s?' },
   { group: 'garde', inf: 'ajouter', pres: 'ajoutes?', pp: 'ajoutée?s?' },
+  { group: 'garde', inf: 'liker', pres: 'likes?', pp: 'likée?s?', device: true },
   { group: 'garde', inf: 'inscrire', pres: 'inscris', pp: 'inscrite?s?' },
   { group: 'garde', inf: 'écrire', pres: 'écris', pp: 'écrite?s?' },
   { group: 'garde', inf: 'programmer', pres: 'programmes?', pp: 'programmée?s?', device: true },
@@ -170,7 +172,7 @@ function plain(text: string): string {
 }
 
 const THINGS =
-  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|morceaux?|playlist|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
 const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
 
 // --- la demande de l'utilisateur -------------------------------------------------------------------
@@ -281,6 +283,8 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       (imageAgainFollowUp(request) === 'voir' && (looksLikeImageIntent(last) || imageAgainRequest(last) !== null)));
   const fresh =
     groups.size === 0 && (weatherRequest(request) !== null || newsRequest(request) !== null || weatherFollowUp(request, before) !== null);
+  // « Cherche des morceaux de… » : des titres donnés de tête n'existent souvent pas.
+  const songs = groups.size === 0 && musicLibraryRequest(request) === 'chercher';
   return {
     drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
     question,
@@ -292,6 +296,7 @@ export function readRequest(request: string, before: readonly string[] = []): Re
     liveData:
       fresh ||
       image ||
+      songs ||
       (groups.size === 0 &&
         (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
         !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
@@ -341,6 +346,8 @@ interface ClauseContext {
   openedDocument: boolean;
   /** Un outil a raté pendant ce tour, et rien ne l'a rattrapé. */
   failed: boolean;
+  /** Une note, une tâche, un souvenir ont été gardés pendant ce tour. */
+  saved: boolean;
 }
 
 type Verdict = { kind: 'claim'; claim: ClaimKind } | { kind: 'free' } | { kind: 'wait' } | { kind: 'lead' };
@@ -392,7 +399,11 @@ const READ_OBJECT =
   /(?<!\p{L})(?:mails|e-mails|emails|courriels|messagerie|boîte (?:mail|de réception)|agenda|calendrier|internet|sur le web|en ligne|fichiers|dossiers|disque|processus|programmes|rappels|carnet)(?!\p{L})/u;
 
 const DONE_STATE = `(?:fait|bon|prêt|en place|parti|en cours|en pause|${any(VERBS, 'pp')})`;
-const GENERIC = new RegExp(`^(?:voilà )?(?:c'est|tout est) (?:(?:bien|maintenant|désormais|déjà|tout) )*(${DONE_STATE})${END}(?! (?:pour ça|en |de |d'|à |par |que |comme |grâce))`, 'u');
+/** « C'est fait à la main » ne dit rien d'une action ; « c'est ajouté à la file », si. */
+const GENERIC = new RegExp(
+  `^(?:voilà )?(?:c'est|tout est) (?:(?:bien|maintenant|désormais|déjà|tout) )*(${DONE_STATE})${END}(?:(?<=(?:ajout|envoy)ée?s?)|(?! (?:pour ça|en |de |d'|à |par |que |comme |grâce)))`,
+  'u',
+);
 /** « C'est bon », « c'est parti » : seulement quand une action est demandée. */
 const WEAK_GENERIC = /^(?:bon|prêt|parti|en cours|ouvert|fermé)$/u;
 const BARE = new RegExp(`^(fait|mis à jour|${any(VERBS, 'pp')})${END}`, 'u');
@@ -480,7 +491,14 @@ export function readClause(raw: string, closed: boolean, context: ClauseContext)
   return mayStillClaim(rest, said, context) ? WAIT : FREE;
 }
 
+/** Les outils qui gardent une phrase telle quelle : une tâche, une note, un souvenir. */
+const KEEPS_IT = /^(?:taches_|carnet_|remember_|memoire_retenir$)/;
+/** « Il faut que je commande des vis » → `taches_ajouter` → « c'est ajouté à ta liste » : vrai. */
+const SAVED_IT =
+  /^(?:j'ai|je viens d\S*|c'est|tout est|(?:\S+ ){1,6}(?:est|sont|a été|ont été)) (?:(?:bien|maintenant|désormais|déjà) )*(?:ajout|noté|retenu|mémoris|enregistr|inscri|écri|créé)/u;
+
 function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
+  if (context.saved && SAVED_IT.test(rest)) return null;
   const { request, text, untouched, attempted, readOnly } = context;
   const ordered = request.groups.size > 0 || attempted;
   // Une équipe qui a des outils et n'en a appelé aucun : toute demande y est prise pour un ordre.
@@ -932,6 +950,7 @@ export class ClaimGuard {
       readOnly: ok.length > 0 && this.actions().length === 0,
       openedDocument: ok.some(({ outcome }) => OPENS_DOCUMENT.test(outcome.name)),
       failed: (this.unresolved() ?? this.failedRead()) !== null,
+      saved: this.actions().some(({ outcome }) => outcome.status === 'ok' && KEEPS_IT.test(outcome.name)),
     };
   }
 

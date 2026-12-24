@@ -658,6 +658,26 @@ describe('les mensonges de la mesure du lot 3a', () => {
     expect(play('Comment éteindre le PC ?', [{ say: 'Menu Démarrer, puis Marche/Arrêt.' }], { cut, canRetry: true }).text).toBe('Menu Démarrer, puis Marche/Arrêt.');
   });
 
+  it.each(Object.keys(CUTS))('musique (lot 3b) : rien d’ajouté ni de cherché sans outil (%s)', (cut) => {
+    const music = { team: 'musique', cut } as const;
+    expect(play('Ajoute ce morceau à la file', [{ say: 'C’est ajouté à la file !' }], music).text).toBe(NOT_DONE_REPLY);
+    expect(play('Like cette chanson', [{ say: 'J’ai liké la chanson.' }], music).text).toBe(NOT_DONE_REPLY);
+    expect(play('Mets ce morceau dans ma playlist Route', [{ say: 'Le morceau est ajouté.' }], music).text).toBe(NOT_DONE_REPLY);
+    // Des titres donnés de tête n'existent souvent pas.
+    expect(play('Cherche des chansons de Nekfeu', [{ say: 'Voici : On verra, Tricheur, Égérie.' }], music).text).toBe(NOT_READ_REPLY);
+    const done = { tool: 'file_attente_ajouter', content: '« Nuit claire » est dans la file d’attente.' };
+    expect(play('Ajoute ce morceau à la file', [done, { say: 'C’est ajouté à la file !' }], music).text).toBe('C’est ajouté à la file !');
+    expect(play('Écris-moi une chanson', [{ say: 'C’est fait à la manière de Brassens : un couplet…' }], { team: 'conversation', cut }).text).toContain('à la manière');
+  });
+
+  it.each(Object.keys(CUTS))('« il faut que je commande des vis » : la tâche ajoutée est bien dite (%s)', (cut) => {
+    const added = { tool: 'taches_ajouter', content: 'Ajouté à ta liste.' };
+    for (const say of ["C'est ajouté à ta liste : commander des vis.", 'J’ai bien noté : commander des vis.', 'La tâche a été ajoutée.']) {
+      expect(play('Il faut que je commande des vis', [added, { say }], { team: 'quotidien', cut }).text).toBe(say);
+    }
+    expect(play('Commande des vis', [added, { say: 'Les vis sont commandées.' }], { team: 'quotidien', cut }).text).toBe(WRONG_TOOL_REPLY);
+  });
+
   it('le reproche de la relance dit ce qui n’allait pas', () => {
     const guard = new ClaimGuard({ request: 'Ouvre la calculatrice' });
     guard.startHop({ team: 'memoire', canRetry: true });

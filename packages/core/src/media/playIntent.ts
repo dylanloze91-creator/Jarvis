@@ -10,6 +10,7 @@
 
 import { looksLikeImageIntent } from '../images/intent.js';
 import { isCurrentTrackQuestion } from './currentTrackIntent.js';
+import { musicLibraryRequest } from './library.js';
 import {
   extractSpotifyPlayDeviceHintFromQuery,
   extractSpotifyTransferTarget,
@@ -327,6 +328,8 @@ export function readSpotifyPlay(prompt: string): SpotifyPlayRead | null {
   if (looksLikeImageIntent(trimmed)) return null;
   if (isCurrentTrackQuestion(trimmed)) return null;
   if (isPlaybackControlOnly(trimmed)) return null;
+  // 25 décembre 2026 : « mets ce titre dans ma playlist Route » jouait un morceau de ce nom.
+  if (musicLibraryRequest(trimmed)) return null;
   if (isSpotifyTransferPhrase(trimmed)) return null;
 
   const normalized = trimmed.toLowerCase();

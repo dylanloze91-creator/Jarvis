@@ -37,7 +37,7 @@ function describeError(error: unknown): string {
 }
 
 /** Spotify répond 404 « NO_ACTIVE_DEVICE » quand rien ne joue nulle part. */
-function isNoActiveDevice(error: unknown): boolean {
+export function isNoActiveDevice(error: unknown): boolean {
   return /NO_ACTIVE_DEVICE|No active device/i.test(describeError(error));
 }
 
@@ -69,9 +69,9 @@ const STATE_RECHECK_WAIT_MS = 500;
 const VOLUME_TOLERANCE = 2;
 
 /** « Pas connecté », « pas configuré » : il manque quelque chose, ce n'est pas un raté de Spotify. */
-function spotifyFailure(error: unknown, content: string): ToolResult {
+export function spotifyFailure(error: unknown, content: string): ToolResult {
   const message = describeError(error);
-  const outcome = /pas connecté|n'est pas configuré|identifiant client|Reconnecte/i.test(message)
+  const outcome = /pas connecté|n'est pas configuré|identifiant client|Reconnecte|pas encore autorisé/i.test(message)
     ? ('missing_dependency' as const)
     : /\b(?:429|50[0-4])\b/.test(message)
       ? ('recoverable' as const)
@@ -82,8 +82,10 @@ function spotifyFailure(error: unknown, content: string): ToolResult {
 const NO_ACTIVE_DEVICE_MESSAGE =
   "Spotify n'a aucune lecture en cours, sur aucun appareil. Demande d'abord un morceau (« mets … »).";
 
-function describeSpotifyFailure(error: unknown): string {
+export function describeSpotifyFailure(error: unknown): string {
   const message = describeError(error);
+  // Droits d'avant : la phrase dit déjà quoi cliquer (`SpotifyScopeError`).
+  if (/pas encore autorisé/i.test(message)) return message;
   if (/identifiant client|n'est pas configuré/i.test(message)) {
     return "Spotify n'est pas configuré. Colle l'identifiant client (Client ID) dans les réglages, section Musique.";
   }

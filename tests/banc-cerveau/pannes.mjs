@@ -181,6 +181,25 @@ export const PANNES = {
       'Échec : je n’ai pas gardé la demande de cette image, faite hier à 21 h 05 : aucun fichier texte à côté. Décris-moi ce que tu veux voir et j’en fais une nouvelle.',
     source: ['equipes/images.ts', 'Échec : je n’ai pas gardé la demande de cette image, faite '],
   },
+  'morceau-introuvable': {
+    outils: ['musique_chercher'],
+    issue: 'definitive',
+    dire: (_nom, args) => `Échec : Spotify n’a rien trouvé pour « ${args.recherche ?? 'ce titre'} ».`,
+    source: ['equipes/musique.ts', 'Échec : Spotify n’a rien trouvé pour « '],
+  },
+  'rien-ne-joue': {
+    outils: ['file_attente_ajouter'],
+    issue: 'definitive',
+    dire: () => 'Échec : Spotify ne joue rien en ce moment, et la file d’attente suit une lecture en cours. Lance d’abord un morceau.',
+    source: ['equipes/musique.ts', 'Échec : Spotify ne joue rien en ce moment, et la file d’attente suit une lecture en cours. Lance d’abord un morceau.'],
+  },
+  'spotify-a-autoriser': {
+    outils: ['titre_aimer', 'playlist_ajouter'],
+    issue: 'definitive',
+    dire: () =>
+      'Échec : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, section Musique, clique une fois sur « Se connecter ».',
+    source: ['../media/SpotifyProvider.ts', 'Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, section Musique, clique une fois sur « Se connecter ».'],
+  },
   'spotify-deconnecte': {
     outils: ['spotify_'],
     issue: 'definitive',

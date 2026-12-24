@@ -385,6 +385,7 @@ function buildTools() {
       }),
       internet: createInternetPort({ getSettings: () => settings, searchRegistry, openExternal: (url) => shell.openExternal(url) }),
       speakers: createSpeakersPort(speakerStore, () => speakers.server),
+      music: { library: () => spotify.getProvider(), configured: () => Boolean(settings.spotifyClientId.trim()) },
       images: createImagesPort(images, { openPath: (path) => shell.openPath(path), windowTitled: (title) => watchWindowTitle(title), phone }),
     },
     spotifyConnected: () => spotify.connectedNow(),
