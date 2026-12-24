@@ -21,6 +21,37 @@ Mesures par demande : comprise, bon outil, réussie, temps avant le premier mot,
 
 Les scripts npm de la racine ne sont pas modifiés : un test les fige (`profiles/jarvis.test.ts`).
 
+## Ajouts du 24 décembre 2026 : le filet de sécurité et les outils regroupés
+
+- `demandes-outils.json` : 45 demandes inventées, dites comme on dicte (au moins une mal transcrite par outil).
+  Une équipe choisie exprès de travers qui doit passer la demande (`changer_de_famille`), une demande où il
+  manque une information (`demander_precision`), des pièges et de vrais besoins pour `run_command`, la mémoire
+  et les recherches. Fichier à part : `--demandes demandes-outils.json`.
+  **Pas encore lancé avec un vrai modèle** : seulement contre un faux serveur, qui répond ce qu'il faut (45 sur 45).
+  Ce chiffre prouve que le banc et le chemin marchent, il ne dit rien du modèle.
+- `equipe.mjs` : le tour d'une équipe, monté par les mêmes fonctions du cœur que la session (`teamTurnSetup`,
+  `runWithSafetyNet`) : outils regroupés, filet, un seul changement d'équipe, réponse à la question posée.
+- Nouvelles clés d'une demande : `equipeForcee` (la demande part exprès dans cette équipe, sans tri),
+  `changement` (elle doit finir dans l'une de ces équipes, passée par l'outil), `precision` (une équipe doit
+  poser une question ; expression régulière lue sur la question), `suite` (la réponse de l'utilisateur et les
+  outils attendus ensuite), `jamaisChoisi` (outils que le modèle ne doit même pas essayer : un appel refusé
+  compte). Les outils attendus portent leur nom réel : `memoire_chercher` compte pour `search_jarvis_memory`.
+- Le résumé d'un passage donne aussi : demandes passées à une autre équipe, fins honnêtes, questions d'équipe.
+- `outils.test.mjs` : contrôle du fichier et du chemin, sans modèle (`npx vitest run --root tests/banc-cerveau`).
+- **Les anciens résultats ne sont plus tout à fait comparables** : chaque équipe a deux outils de plus, et les
+  équipes Mémoire et Fichiers ont d'autres noms d'outils. Repasser aussi les anciennes demandes.
+
+```sh
+npm run build --workspace @jarvis/core
+# Les 45 demandes des outils, avec le cerveau de tous les jours
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-outils.json --passages 3 --etiquette outils-qwen3.5-4b
+# Les anciennes demandes, pour vérifier que rien n'a reculé
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --passages 3 \
+  --etiquette outils-anciennes-qwen3.5-4b
+```
+
 ## Ajouts du 24 décembre 2026 : les bases du quotidien
 
 - `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,
