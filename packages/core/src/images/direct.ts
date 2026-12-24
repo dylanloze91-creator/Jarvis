@@ -9,6 +9,7 @@
 
 import type { ChatMessage } from '../types.js';
 import type { ImageSubjectType } from './imagerRules.js';
+import { imageAgainRequest, readImageChange, withImageChange } from './again.js';
 import { FORMAT_SIZES, IMAGE_FORMATS, IMAGE_PROJECTS, isImageFormat, type ImageFormat, type ImagePreset, type ImageProject } from './presets.js';
 import { DEFAULT_LORA_WEIGHT, MAX_IMAGES_PER_REQUEST, type Txt2ImgPayload } from './request.js';
 
@@ -402,11 +403,13 @@ export function stripImageRequestPrefix(text: string): string {
 export function directFollowUp(text: string, previousPrompt: string): string | null {
   const t = text.trim();
   if (!t || !previousPrompt.trim()) return null;
+  // « Refais la dernière image avec le toit jaune » : « dernière image » n'a rien à faire dans la consigne.
+  if (imageAgainRequest(t) === 'refaire') return withImageChange(previousPrompt, readImageChange(t) ?? '');
   const match =
     /^(?:(?:pas mal|ok|oui|bien|super|cool|top|parfait|nickel|j[\u2019']aime|c[\u2019']est bien)\s*[,.!]?\s*)?(?:mais|mes|la m[êe]me|pareil|m[êe]me chose|refais(?:[- ]?la|[- ]?en)?|encore(?: une)?|en version|plut[ôo]t|cette fois|maintenant|et)\b\s*(.*)$/iu.exec(t);
   if (!match) return null;
   const change = (match[1] ?? '').replace(/^(?:en|mais|mes|avec|,)\s+/iu, '').trim();
-  return change ? `${previousPrompt.trim()}, ${change}` : previousPrompt.trim();
+  return withImageChange(previousPrompt, change);
 }
 
 /* ------------------------------------------------------------------ */

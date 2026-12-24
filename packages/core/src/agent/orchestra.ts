@@ -30,6 +30,7 @@ import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
 import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
+import { imageAgainFollowUp, imageAgainRequest, imageJustMade, imageRecolor, imageRepaint } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
 import { looksLikeSpeakerVoice } from '../speaker/voiceControl.js';
@@ -310,6 +311,13 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const pc = pick('pc');
     if (pc) return pc;
   }
+  // Outils manquants, lot 3b : « montre-moi la dernière image », « refais-la avec le toit jaune » juste
+  // après une image. Avant les fichiers : « envoie la dernière image sur mon téléphone » n'en est pas un.
+  const afterImage = imageJustMade(input.history, text);
+  if (imageAgainRequest(text) || (afterImage && (imageAgainFollowUp(text) || imageRecolor(text)))) {
+    const images = pick('images');
+    if (images) return images;
+  }
   if (looksLikeFileOrder(text) || looksLikeFileGesture(text)) {
     const files = pick('fichiers');
     if (files) return files;
@@ -362,7 +370,9 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (detectCurrentInfoIntent(text, input.now ?? new Date()) || looksLikeWebResearchIntent(text)) return pick('web');
   // Règles ajoutées par l'outil des règles express (`expressRules.ts`), chacune avec ses essais.
   // Elles passent après les règles en place, et ne décident rien dans le doute.
-  return matchExpressRules(EXPRESS_RULES, text, input.available)?.team ?? null;
+  const rule = matchExpressRules(EXPRESS_RULES, text, input.available)?.team;
+  // « Enlève le chien », juste après une image, quand personne d'autre ne l'a pris.
+  return rule ?? (afterImage && imageRepaint(text) ? pick('images') : null);
 }
 
 /** La phrase appelle la tête par son nom : « réfléchis bien », « prends ton temps », « Qwen 4 ». */

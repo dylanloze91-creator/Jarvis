@@ -68,6 +68,25 @@ Samedi : 1 à 7 °C, ciel dégagé, risque de pluie 5 %, vent jusqu’à 10 km/h
       return `Annonce en route vers ${args.enceinte && !/tout/i.test(args.enceinte) ? `l’enceinte ${args.enceinte}` : 'les enceintes Chambre, Salon'} : « ${args.message ?? 'Message'} ». Elle sera dite dans 30 secondes au plus.`;
     case 'choisir_enceinte':
       return `Les rappels, minuteurs et réveils sonnent seulement sur l’enceinte ${/salon/i.test(args.enceinte ?? '') ? 'Salon' : 'Chambre'}, et sur le PC comme avant.`;
+    // Images déjà faites (lot 3b) : trois images inventées, rien n'est ouvert ni envoyé.
+    case 'images_dernieres': {
+      const images = [
+        '1. « une maison au toit rouge » (aujourd’hui à 14 h 10) : C:/Essais/images/141000-une-maison-1.png',
+        '2. « un renard roux dans la neige » (hier à 21 h 05) : C:/Essais/images/210500-un-renard-1.png',
+        '3. « un sticker de moto » (hier à 18 h 30) : C:/Essais/images/183000-un-sticker-1.png',
+      ];
+      if (/renard/i.test(args.mots ?? '')) return `1 image avec « renard » :\n${images[1]}`;
+      const n = Math.min(3, args.nombre ?? 3);
+      return `${n > 1 ? `Les ${n} dernières images` : 'La dernière image'} :\n${images.slice(0, n).join('\n')}`;
+    }
+    case 'image_montrer': {
+      const image = /renard/i.test(args.image ?? '') ? '« un renard roux dans la neige » (hier à 21 h 05)' : '« une maison au toit rouge » (aujourd’hui à 14 h 10)';
+      return args.ou === 'telephone'
+        ? `Envoyée sur « iPhone » : ${image}. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.`
+        : `À l’écran du PC : ${image}. Fichier : C:/Essais/images/141000-une-maison-1.png`;
+    }
+    case 'image_refaire':
+      return `${args.changement ? `Refaite avec « ${args.changement} »` : 'Refaite, avec la même demande'}, à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7`;
     default:
       return null;
   }

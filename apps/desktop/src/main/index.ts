@@ -26,6 +26,7 @@ import {
   manifestIsValid,
   maskSecrets,
   phoneFileNotification,
+  type PhoneSentFile,
   phoneSettingsView,
   coderLearningPrompt,
   memoryRetrievalEnabled,
@@ -114,6 +115,7 @@ import { createMulticastSocket } from './speaker/mdnsSocket.js';
 import { SpeakerService, localHostName } from './speaker/service.js';
 import { speakerAnnounceChannel } from './speaker/pensebeteChannel.js';
 import { SpeakerStore } from './speaker/store.js';
+import { createImagesPort } from './images/teamPort.js';
 import { createSpeakersPort } from './speaker/voicePort.js';
 import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
@@ -328,6 +330,11 @@ const outils3dActifs = (): boolean => outils3dOn(settings.orchestra) && caoDispo
 const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
 
 function buildTools() {
+  const phone = {
+    devices: () => (phoneStore.enabled ? phoneStore.devices() : null),
+    send: (deviceId: string, path: string) => phoneFiles.send(deviceId, path),
+    notify: (deviceId: string, file: PhoneSentFile) => phonePush.notifyDevice(deviceId, phoneFileNotification(file)),
+  };
   return createToolManager({
     pensebete,
     cao: serviceCao,
@@ -364,11 +371,7 @@ function buildTools() {
         privateFolders: () => [app.getPath('userData')],
         openPath: (path) => shell.openPath(path),
         windowTitled: (title) => watchWindowTitle(title),
-        phone: {
-          devices: () => (phoneStore.enabled ? phoneStore.devices() : null),
-          send: (deviceId, path) => phoneFiles.send(deviceId, path),
-          notify: (deviceId, file) => phonePush.notifyDevice(deviceId, phoneFileNotification(file)),
-        },
+        phone,
       },
       pc: createPcPort({
         clipboard,
@@ -382,6 +385,7 @@ function buildTools() {
       }),
       internet: createInternetPort({ getSettings: () => settings, searchRegistry, openExternal: (url) => shell.openExternal(url) }),
       speakers: createSpeakersPort(speakerStore, () => speakers.server),
+      images: createImagesPort(images, { openPath: (path) => shell.openPath(path), windowTitled: (title) => watchWindowTitle(title), phone }),
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>

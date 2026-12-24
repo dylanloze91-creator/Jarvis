@@ -52,7 +52,7 @@ export const TEAM_HINTS: Record<OrchestraTeam, string> = {
   memoire: 'retenir ou retrouver ce que Jarvis sait, préférences de l’utilisateur',
   google: 'mails, agenda, Drive, Docs, Sheets',
   code: 'écrire, expliquer ou corriger du code',
-  images: 'créer une image',
+  images: 'créer, retrouver, montrer ou refaire une image',
   tete: 'travail long et réfléchi : comparer avant un achat, plan détaillé, pièce 3D',
   quotidien: 'listes de choses à faire, rappels, minuteurs, réveils, notes',
 };

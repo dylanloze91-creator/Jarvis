@@ -394,20 +394,23 @@ function plain(text: string): string {
     .trim();
 }
 
-function sendTool(port: TeamFilesPort): RegisteredTool {
-  const phoneFor = (wanted: string | undefined): ToolResult | { id: string; name: string } => {
-    const devices = port.phone.devices();
-    if (devices === null) return refused('Échec : l’accès depuis le téléphone est coupé. Il s’allume dans Réglages, Téléphone.', 'accès téléphone coupé');
-    if (!devices.length) return refused('Échec : aucun téléphone n’est relié à Jarvis. Ça se fait dans Réglages, Téléphone.', 'aucun téléphone');
-    if (devices.length === 1) return devices[0]!;
-    const name = plain(wanted ?? '');
-    const matches = name ? devices.filter((device) => plain(device.name).includes(name) || name.includes(plain(device.name))) : [];
-    if (matches.length === 1) return matches[0]!;
-    return {
-      ...refused('Échec : je n’ai rien envoyé, plusieurs téléphones sont reliés.', 'téléphone à choisir'),
-      ask: { question: 'Sur quel téléphone ?', choices: devices.slice(0, 3).map((device) => device.name) },
-    };
+/** Le téléphone relié, celui dont le nom est dit, ou la question. `notDone` : « je n’ai rien envoyé ». */
+export function choosePhone(phone: PhoneSendPort, wanted: string | undefined, notDone: string): ToolResult | { id: string; name: string } {
+  const devices = phone.devices();
+  if (devices === null) return refused('Échec : l’accès depuis le téléphone est coupé. Il s’allume dans Réglages, Téléphone.', 'accès téléphone coupé');
+  if (!devices.length) return refused('Échec : aucun téléphone n’est relié à Jarvis. Ça se fait dans Réglages, Téléphone.', 'aucun téléphone');
+  if (devices.length === 1) return devices[0]!;
+  const name = plain(wanted ?? '');
+  const matches = name ? devices.filter((device) => plain(device.name).includes(name) || name.includes(plain(device.name))) : [];
+  if (matches.length === 1) return matches[0]!;
+  return {
+    ...refused(`Échec : ${notDone}, plusieurs téléphones sont reliés.`, 'téléphone à choisir'),
+    ask: { question: 'Sur quel téléphone ?', choices: devices.slice(0, 3).map((device) => device.name) },
   };
+}
+
+function sendTool(port: TeamFilesPort): RegisteredTool {
+  const phoneFor = (wanted: string | undefined) => choosePhone(port.phone, wanted, 'je n’ai rien envoyé');
   const checked = (chemin: string): ToolResult | { path: string; size: number } => {
     const found = findPath(chemin, port);
     if (!found.ok) return notFound(found, 'rien n’a été envoyé');

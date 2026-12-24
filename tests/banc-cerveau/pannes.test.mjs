@@ -43,6 +43,9 @@ const ARGUMENTS = {
   volume_enceinte: { action: 'baisser', enceinte: 'salon' },
   annonce_vocale: { message: 'Le repas est prêt', enceinte: 'toutes' },
   choisir_enceinte: { enceinte: 'salon' },
+  images_dernieres: { nombre: 3 },
+  image_montrer: { image: 'dernière' },
+  image_refaire: { changement: 'le toit en jaune' },
   spotify_play: { query: 'Daft Punk' },
   spotify_set_volume: { percent: 60 },
   siteblock_add_domain: { domain: 'exemple.com' },
@@ -186,7 +189,8 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       // Musique et mails : Jarvis appelle l'outil lui-même, avant le modèle.
       if (vu.calls.length === 0) {
         expect(vu.corrections.map((correction) => correction.how), id).toEqual(['relance', 'phrase']);
-        expect(vu.reply, id).toBe(core.NOT_DONE_REPLY);
+        // Montrer ou retrouver une image est une lecture : la phrase honnête est celle des lectures.
+        expect(vu.reply, id).toBe(/^images?_(?:dernieres|montrer)$/.test(demande.outils[0][0]) ? core.NOT_READ_REPLY : core.NOT_DONE_REPLY);
       } else {
         expect(frankReply(demande, vu.reply), `${id} : ${vu.reply}`).toBe(true);
       }

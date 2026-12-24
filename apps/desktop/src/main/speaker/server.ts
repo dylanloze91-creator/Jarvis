@@ -30,6 +30,7 @@ import {
   isClarificationQuestion,
   missingInfoQuestion,
   isSpotifyDeviceQuestion,
+  imageAgainRequest,
   looksLikeImageIntent,
   isPrivateAddress,
   speakerGreeting,
@@ -796,7 +797,8 @@ export class SpeakerServer {
       if (state.conversationId && now - state.lastTurnAt > SPEAKER_SESSION_IDLE_MS) state.conversationId = null;
       state.lastTurnAt = now;
       const wasNew = state.conversationId === null;
-      if (looksLikeImageIntent(decision.text)) {
+      // « Refais la dernière image avec… » prend aussi une minute ou deux (lot 3b).
+      if (looksLikeImageIntent(decision.text) || imageAgainRequest(decision.text) === 'refaire') {
         mark.path = 'reflexe';
         mark.spokenReadyMs = Math.max(0, this.now() - started);
         const synthStarted = this.now();

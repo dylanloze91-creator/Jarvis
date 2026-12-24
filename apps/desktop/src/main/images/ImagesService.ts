@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { existsSync, readdirSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import {
@@ -38,6 +38,7 @@ import {
   imageFileNames,
   isImageAttachmentPath,
   parsePresetsYaml,
+  parseSidecar,
   parseTxt2ImgInfo,
   referenceFileName,
   resolveSubjectType,
@@ -56,6 +57,7 @@ import {
   type ImageProject,
   type ImageRequest,
   type ImagerRules,
+  type MadeImage,
   type ImageSubjectType,
   type ImageRenderStyle,
   type PayloadOptions,
@@ -326,6 +328,47 @@ export class ImagesService {
     const dimensions = imageDimensions(data);
     if (!dimensions) throw new ForgeError('http', `La photo de départ n’est pas lisible comme une image : ${clean}`);
     return { data, ...dimensions, extension: extname(clean).toLowerCase() };
+  }
+
+  /** Ce modèle est-il sur le disque ? */
+  hasCheckpoint(file: string): boolean {
+    return existsSync(this.checkpointPath(this.settings().forgeDir, file));
+  }
+
+  /**
+   * Les images faites par Imager, la plus récente d'abord : `<racine>/<projet>/<AAAA-MM-JJ>/HHMMSS-…-n.png`,
+   * jamais un autre fichier (photo jointe, version agrandie, image posée là à la main, lien).
+   */
+  async recentImages(max: number): Promise<MadeImage[]> {
+    const root = this.settings().outputRoot;
+    const days: { project: ImageProject; day: string }[] = [];
+    for (const project of IMAGE_PROJECTS) {
+      const entries = await readdir(join(root, project), { withFileTypes: true }).catch(() => []);
+      for (const entry of entries) if (entry.isDirectory() && /^\d{4}-\d{2}-\d{2}$/u.test(entry.name)) days.push({ project, day: entry.name });
+    }
+    days.sort((a, b) => b.day.localeCompare(a.day));
+    const found: (MadeImage & { index: number })[] = [];
+    let lastDay = '';
+    for (const { project, day } of days) {
+      if (found.length >= max && day !== lastDay) break;
+      lastDay = day;
+      const folder = join(root, project, day);
+      const files = await readdir(folder, { withFileTypes: true }).catch(() => []);
+      for (const file of files) {
+        const name = /^(\d{2})(\d{2})(\d{2})-.*-(\d+)\.png$/iu.exec(file.name);
+        if (!file.isFile() || !name) continue;
+        const [year, month, date] = day.split('-').map(Number) as [number, number, number];
+        const madeAt = new Date(year, month - 1, date, Number(name[1]), Number(name[2]), Number(name[3])).getTime();
+        found.push({ path: join(folder, file.name), project, madeAt, index: Number(name[4]) });
+      }
+    }
+    found.sort((a, b) => b.madeAt - a.madeAt || a.index - b.index);
+    return Promise.all(
+      found.slice(0, max).map(async ({ index: _index, ...image }) => {
+        const request = parseSidecar(await readFile(image.path.replace(/\.png$/iu, '.txt'), 'utf8').catch(() => ''))?.request;
+        return { ...image, ...(request ? { request } : {}) };
+      }),
+    );
   }
 
   isEnabled(): boolean {

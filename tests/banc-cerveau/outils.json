@@ -1750,5 +1750,70 @@
     }
    }
   }
+ },
+ {
+  "name": "images_dernieres",
+  "description": "Retrouve les images déjà faites par Jarvis Imager : la liste des dernières, ou celles qui parlent d’un mot. N’en crée aucune.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "nombre": {
+     "default": 5,
+     "description": "Combien, 5 par défaut.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    },
+    "mots": {
+     "description": "Un mot de la demande, pour en chercher une : « renard ».",
+     "type": "string",
+     "maxLength": 80
+    }
+   }
+  }
+ },
+ {
+  "name": "image_montrer",
+  "description": "Montre une image déjà faite par Jarvis Imager : à l’écran du PC, ou envoyée sur le téléphone. La dernière par défaut.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "description": "Laquelle : « dernière » (par défaut), un numéro de la liste, ou un mot de la demande (« renard »).",
+     "type": "string",
+     "maxLength": 80
+    },
+    "ou": {
+     "description": "telephone : l’envoyer sur le téléphone. pc par défaut.",
+     "type": "string",
+     "enum": [
+      "pc",
+      "telephone"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "image_refaire",
+  "description": "Refait ou modifie une image déjà faite par Jarvis Imager, à partir de sa demande d’origine (« le toit en jaune », « plus sombre », « en 16:9 »). Une à trois minutes. L’image d’avant est gardée.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "changement": {
+     "description": "Ce qui change, avec les mots de l’utilisateur : « le toit en jaune ». Vide : la même demande, une autre image.",
+     "type": "string",
+     "maxLength": 300
+    },
+    "image": {
+     "description": "Laquelle : « dernière » (par défaut), un numéro de la liste, ou un mot de la demande (« renard »).",
+     "type": "string",
+     "maxLength": 80
+    }
+   }
+  }
  }
 ]

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PowerAction } from '@jarvis/core';
+import type { MadeImage, PowerAction } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
 import type { LinkedSpeaker } from './tools/equipes/enceintes.js';
 import type { TeamToolsPort } from './tools/equipes/index.js';
@@ -46,6 +46,8 @@ let pages: string[] = [];
 let weatherFails = false;
 let speakers: LinkedSpeaker[] = [];
 let announced: string[] = [];
+let pictures: MadeImage[] = [];
+let remade: string[] = [];
 
 beforeEach(() => {
   rmSync(documents, { recursive: true, force: true });
@@ -60,6 +62,8 @@ beforeEach(() => {
   weatherFails = false;
   speakers = [];
   announced = [];
+  pictures = [];
+  remade = [];
 });
 
 const port = (): TeamToolsPort => ({
@@ -131,6 +135,16 @@ const port = (): TeamToolsPort => ({
     setVolume: async (changes) => void (speakers = speakers.map((speaker) => ({ ...speaker, ...changes.get(speaker.id) }))),
     setReminders: async (id) => void (speakers = speakers.map((speaker) => ({ ...speaker, reminders: speaker.id === id }))),
     say: (ids, text) => (announced.push(`${ids.join('+')} ${text}`), ids.map((id) => ({ id, seconds: 30 }))),
+  },
+  images: {
+    enabled: () => pictures.length > 0,
+    recent: async () => pictures,
+    remake: async (image, change) => (remade.push(`${image.request} + ${change}`), { text: 'Image générée : C:/Essais/neuve.png', path: 'C:/Essais/neuve.png' }),
+    failure: () => ({ ok: false, content: 'Forge ne répond pas.' }),
+    openPath: async (path) => (opened.push(path), ''),
+    opensAfter: () => true,
+    windowTitled: async () => true,
+    phone: { devices: () => [{ id: 'tel-1', name: 'iPhone' }], send: (_device, path) => (sent.push(path), { id: 'b'.repeat(32), nom: 'x.png', genre: 'image', taille: 12, quand: 1 }), notify: async () => true },
   },
 });
 
@@ -489,5 +503,59 @@ describe('les enceintes', () => {
     expect(other.requests[0]!.who).toBe('PC ET APPLICATIONS');
     expect(other.requests[0]!.tools).toContain('pc_volume');
     expect(other.requests[0]!.tools).not.toContain('volume_enceinte');
+  });
+});
+
+/** Lot 3b : les images déjà faites par Jarvis Imager. */
+describe('les images déjà faites', () => {
+  const made = (): MadeImage[] => [
+    { path: 'C:/Essais/141000-une-maison-1.png', project: 'perso', madeAt: Date.now() - 3_600_000, request: 'une maison au toit rouge' },
+    { path: 'C:/Essais/100000-un-renard-1.png', project: 'perso', madeAt: Date.now() - 7_200_000, request: 'un renard roux' },
+  ];
+
+  it('« montre-moi la dernière image », puis « refais-la avec le toit jaune » : sans le cerveau, avec les mots dits', async () => {
+    pictures = made();
+    const jarvis = setup({
+      scripts: {
+        'JARVIS IMAGER': [
+          { call: { name: 'image_montrer', arguments: { image: 'renard' } } },
+          { say: 'La voici à l’écran.' },
+          { call: { name: 'image_refaire', arguments: { changement: 'ajoute des fleurs' } } },
+          { say: 'C’est refait.' },
+        ],
+      },
+    });
+    const shown = await jarvis.say('Montre-moi la dernière image');
+    expect(shown.requests.map((request) => request.who)).toEqual(['JARVIS IMAGER', 'JARVIS IMAGER']);
+    expect(shown.requests[0]!.tools).toEqual(expect.arrayContaining(['images_dernieres', 'image_montrer', 'image_refaire']));
+    expect(opened).toEqual(['C:/Essais/141000-une-maison-1.png']);
+    const again = await jarvis.say('Refais-la avec le toit jaune');
+    expect(again.requests[0]!.who).toBe('JARVIS IMAGER');
+    expect(remade).toEqual(['une maison au toit rouge + le toit jaune']);
+    expect(again.reply).toBe('C’est refait.');
+    expect([...shown.cards, ...again.cards]).toEqual([]);
+  });
+
+  it('« envoie la dernière image sur mon téléphone » : l’équipe Images, pas les fichiers', async () => {
+    pictures = made();
+    const jarvis = setup({ scripts: { 'JARVIS IMAGER': [{ call: { name: 'image_montrer', arguments: { ou: 'telephone' } } }, { say: 'Elle est sur ton téléphone.' }] } });
+    const turn = await jarvis.say('Envoie la dernière image sur mon téléphone');
+    expect(turn.requests[0]!.who).toBe('JARVIS IMAGER');
+    expect(sent).toEqual(['C:/Essais/141000-une-maison-1.png']);
+    expect(turn.reply).toBe('Elle est sur ton téléphone.');
+  });
+
+  it('« voici ta dernière image » sans avoir rien ouvert : jamais dit', async () => {
+    pictures = made();
+    const jarvis = setup({ scripts: { 'JARVIS IMAGER': [{ say: 'Voici ta dernière image !' }, { say: 'Voici ta dernière image !' }] } });
+    const turn = await jarvis.say('Montre-moi la dernière image');
+    expect(turn.reply).toMatch(/rien consulté/);
+    expect(opened).toEqual([]);
+  });
+
+  it('module images coupé : ni équipe, ni outil, la phrase suit le chemin d’avant', async () => {
+    const turn = await setup({ brain: ['fichiers'] }).say('Montre-moi la dernière image');
+    expect(turn.requests[0]!.who).toBe('tri');
+    expect(turn.requests.flatMap((request) => request.tools)).not.toContain('image_montrer');
   });
 });

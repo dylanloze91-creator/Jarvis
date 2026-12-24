@@ -27,6 +27,8 @@ import { isUnverifiedContent } from '../tools/outcome.js';
 import type { ChatMessage, ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
+import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
+import { looksLikeImageIntent } from '../images/intent.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 
@@ -35,7 +37,7 @@ import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from 
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -136,6 +138,7 @@ const VERBS: readonly Verb[] = [
   { group: 'envoi', inf: 'acheter', pres: 'ach[èe]tes?', pp: 'achetée?s?', device: true },
   { group: 'envoi', inf: 'appeler', pres: 'appelles?', pp: 'appelée?s?', device: true },
   { group: 'cree', inf: 'générer', pres: 'gén[èe]res?', pp: 'générée?s?' },
+  { group: 'cree', inf: 'refaire', pres: 'refais', pp: 'refaite?s?' },
   { group: 'cree', inf: 'dessiner', pres: 'dessines?', pp: 'dessinée?s?' },
   { group: 'mettre', inf: 'mettre', pres: 'mets|met', pp: 'mise?s?', device: true },
   { group: 'mettre', inf: 'remettre', pres: 'remets', pp: 'remise?s?', device: true },
@@ -235,6 +238,8 @@ export interface RequestRead {
   liveData: boolean;
   /** Météo ou titres du jour : relevés à chaque demande (`meteo_lire`, `actualites_lire`), jamais donnés de tête. */
   fresh: boolean;
+  /** Montrer ou retrouver une image déjà faite : « voici ta dernière image » sans l'avoir ouverte n'est pas vrai. */
+  image: boolean;
   /** Ouvrir une page : l'équipe Internet a l'outil (`page_ouvrir`). */
   page: boolean;
 }
@@ -260,7 +265,8 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       orders += 1;
       if (verb.inf !== 'créer' && verb.inf !== 'générer') creates = false;
       groups.add(verb.group);
-      if (verb.device || NAMES_A_THING.test(text)) device = true;
+      // « Refais la liste des avantages » : du texte. « Refais l'image » : un travail d'Imager.
+      if (verb.device || (verb.inf === 'refaire' ? /image|dessin|illustration|sticker|logo/u : NAMES_A_THING).test(text)) device = true;
     }
     if (named || REMEMBER.test(text)) {
       groups.add('garde');
@@ -268,6 +274,11 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       orders += 1;
     }
   }
+  const last = before.at(-1) ?? '';
+  const image =
+    groups.size === 0 &&
+    (imageAgainRequest(request) === 'voir' ||
+      (imageAgainFollowUp(request) === 'voir' && (looksLikeImageIntent(last) || imageAgainRequest(last) !== null)));
   const fresh =
     groups.size === 0 && (weatherRequest(request) !== null || newsRequest(request) !== null || weatherFollowUp(request, before) !== null);
   return {
@@ -277,8 +288,10 @@ export function readRequest(request: string, before: readonly string[] = []): Re
     groups,
     device,
     orders,
+    image,
     liveData:
       fresh ||
+      image ||
       (groups.size === 0 &&
         (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
         !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
@@ -367,6 +380,8 @@ const NOUN_ECHO = new RegExp(`^(${NOUNS.map(({ noun }) => noun).join('|')}) (?:d
 const BARE_START = new RegExp(`^(?:${any(VERBS, 'pres')}|${NOUNS.map(({ noun }) => noun).join('|')})$`, 'u');
 const FUTURE = new RegExp(`^je vais (?:(?:maintenant|donc|tout de suite|immédiatement) )?${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const REMEMBERS = /^(?:je m'en (?:souviendrai|rappellerai|souviens)|je retiens|je garde (?:ça |cela )?en mémoire)(?!\p{L})/u;
+/** « Voici ton image » sans rien avoir dessiné. */
+const HERE_IS_IMAGE = /^voici (?:ton |ta |votre |la |une |l')(?:nouvelle |dernière )?(?:image|illustration|version|miniature)(?!\p{L})/u;
 const CAPTURE = /^j'ai (?:bien )?(?:pris|fait) (?:une |la |ta )?capture(?!\p{L})/u;
 
 const READ_PP = '(?:vérifié|consulté|regardé|lu|parcouru|relevé|cherché|recherché|fouillé|analysé|scanné)';
@@ -487,6 +502,7 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   const infinitive = PAST_COULD.exec(rest) ?? JUST.exec(rest);
   if (infinitive) return fits(verbOf(infinitive[1]!, 'inf')) ? 'action' : null;
   if (CAPTURE.test(rest)) return text ? null : 'action';
+  if (untouched && !text && request.groups.has('cree') && HERE_IS_IMAGE.test(rest)) return 'action';
   if (untouched && READS.test(rest)) return 'lecture';
   if (context.failed && RETRIES.test(rest)) return 'essai';
   if (!expected) return null;
@@ -555,6 +571,8 @@ function mayStillClaim(rest: string, said: readonly string[], context: ClauseCon
   if (context.failed && /^(?:je(?: (?:vais(?: \p{L}+)?|reviens(?: vers)?))?|laissez?-moi(?: \p{L}+)?|essayons|on va)$/u.test(rest)) return true;
   const fillers = FILLERS.get(said[0]!);
   if (fillers) return said.slice(1).every((word) => fillers.has(word));
+  // « Voici ton image… »
+  if (context.untouched && context.request.groups.has('cree') && /^voici(?: (?:ton|ta|votre|la|une|l'\p{L}*)(?: (?:nouvelle|dernière))?)?$/u.test(rest)) return true;
   // « Ouvre le Bloc-notes pour toi » : même après une demande mal dictée, où aucun verbe ne se lit.
   if (context.untouched && !context.text && BARE_START.test(said[0]!)) return true;
   // « Chrome est maintenant… », « Minuteur de dix minutes… » : seulement si une action est demandée.
@@ -888,7 +906,7 @@ export class ClaimGuard {
       this.request.liveData &&
       (this.results.length === 0 || this.failedRead() !== null) &&
       !this.writes() &&
-      (this.request.fresh || this.options.recent?.used !== true)
+      (this.request.fresh || this.request.image || this.options.recent?.used !== true)
     );
   }
 

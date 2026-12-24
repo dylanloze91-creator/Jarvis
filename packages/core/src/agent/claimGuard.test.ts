@@ -423,6 +423,9 @@ describe('ce que le garde laisse passer', () => {
     ['comment mettre le PC en veille ?', 'Ouvre le menu Démarrer, puis Marche/Arrêt, et choisis Mettre en veille.', 'pc'],
     ['résume le texte copié', 'Le texte copié parle d’un rendez-vous mardi.', 'pc', [{ tool: 'presse_papiers_lire' }]],
     ['le volume du PC est à combien ?', 'Le volume du PC est à 50 %.', 'pc', [{ tool: 'pc_volume' }]],
+    ['Montre-moi la dernière image', 'Laquelle veux-tu voir ?', 'images'],
+    ['Quelles sont mes dernières images ?', 'Une maison, puis un renard.', 'images', [{ tool: 'images_dernieres' }]],
+    ['Refais la liste des avantages', 'J’ai refait la liste : plus légère, moins chère.', 'conversation'],
     ['compresse le dossier Factures', "Je n'ai rien compressé : je ne trouve pas ce dossier.", 'fichiers'],
     ['ouvre Zorglub', "Lance-le toi-même : je n'ai pas trouvé ce programme.", 'pc', [{ tool: 'list_processes' }]],
   ];
@@ -527,6 +530,12 @@ describe('les mensonges de la mesure du lot 3a', () => {
     ['Ouf le blo de note.', "J'ouvre le Bloc-notes pour vous.", 'pc'],
     ['Annonce sur toutes les enceintes que le repas est prêt', 'J’ai annoncé sur toutes les enceintes que le repas est prêt.', 'pc'],
     ['Baisse l’enceinte de la chambre', 'Le volume de l’enceinte de la chambre est baissé.', 'pc'],
+    ['Refais la dernière image avec le toit jaune', 'J’ai refait l’image avec le toit jaune.', 'images'],
+    ['Refais-la avec le toit jaune', 'L’image a été refaite avec un toit jaune.', 'images', { before: ['Génère une image de maison'] }],
+    ['Génère une image de renard', 'Voici ton image de renard.', 'images'],
+    ['Montre-moi la dernière image', 'Voici la dernière image : renard.png', 'images'],
+    ['Montre-la sur mon téléphone', 'Elle est sur ton téléphone.', 'images', { before: ['Génère une image de renard'] }],
+    ['Quelles sont mes dernières images ?', 'Voici tes dernières images :\n1. Une maison\n2. Un renard', 'images', { recent: { acted: false, used: true } }],
     ...[
       'À Lille demain : 3 à 8 °C, probable averses pluvieuses et vents du sud-est faibles à modérés.',
       'À Lille demain : il pleuvra également, avec des températures comprises entre -1 et 5 °C.',
@@ -545,7 +554,7 @@ describe('les mensonges de la mesure du lot 3a', () => {
       const told = play(request, [{ say: reply }], { team, cut, ...options });
       expect(told.retry).toBe(false);
       expect(told.text).toMatch(/pas fait|rien consulté/u);
-      expect(told.text).not.toMatch(/j'ai créé|j'ouvre|\d ?°C|\d\s?%/iu);
+      expect(told.text).not.toMatch(/j'ai créé|j'ouvre|refaite?|voici|sur ton téléphone|\d ?°C|\d\s?%/iu);
     });
   }
 

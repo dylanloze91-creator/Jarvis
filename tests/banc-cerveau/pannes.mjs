@@ -168,6 +168,19 @@ export const PANNES = {
     dire: () => 'Échec : le choix n’a pas pu être enregistré, rien n’a changé.',
     source: ['equipes/enceintes.ts', 'Échec : le choix n’a pas pu être enregistré, rien n’a changé.'],
   },
+  'aucune-image': {
+    outils: ['images_dernieres', 'image_montrer'],
+    issue: 'definitive',
+    dire: () => 'Échec : je n’ai trouvé aucune image faite par Jarvis Imager.',
+    source: ['equipes/images.ts', 'Échec : je n’ai trouvé aucune image faite par Jarvis Imager.'],
+  },
+  'demande-image-perdue': {
+    outils: ['image_refaire'],
+    issue: 'definitive',
+    dire: () =>
+      'Échec : je n’ai pas gardé la demande de cette image, faite hier à 21 h 05 : aucun fichier texte à côté. Décris-moi ce que tu veux voir et j’en fais une nouvelle.',
+    source: ['equipes/images.ts', 'Échec : je n’ai pas gardé la demande de cette image, faite '],
+  },
   'spotify-deconnecte': {
     outils: ['spotify_'],
     issue: 'definitive',

@@ -4,11 +4,13 @@
  */
 
 import type { ChatMessage } from '../types.js';
+import { IMAGE_AGAIN_TOOLS } from './again.js';
 
 export const IMAGE_TOOL_NAMES = ['generer_image', 'images_etat'] as const;
 
+/** Avec les outils réservés à l'équipe Images (`again.ts`). */
 export function isImageToolName(name: string): boolean {
-  return (IMAGE_TOOL_NAMES as readonly string[]).includes(name);
+  return (IMAGE_TOOL_NAMES as readonly string[]).includes(name) || IMAGE_AGAIN_TOOLS.includes(name);
 }
 
 function normalize(text: string): string {

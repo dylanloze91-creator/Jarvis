@@ -56,6 +56,15 @@ const port = {
     setReminders: async () => undefined,
     say: () => [],
   },
+  images: {
+    enabled: () => true,
+    recent: async () => [],
+    remake: async () => ({ text: '', path: '' }),
+    failure: () => ({ ok: false, content: '' }),
+    openPath: async () => '',
+    opensAfter: () => false,
+    phone: { devices: () => null, send: () => null, notify: async () => false },
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {

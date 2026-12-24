@@ -165,7 +165,8 @@ describe('module images — intention', () => {
 describe('module images — orchestre', () => {
   it('l’équipe Images n’existe que si l’outil est enregistré ; le chemin express la désigne', () => {
     expect(ORCHESTRA_TEAMS).toContain('images');
-    expect(TEAM_SPECS.images.tools).toEqual(['generer_image', 'images_etat']);
+    // Lot 3b des outils manquants : retrouver, montrer, refaire une image déjà faite.
+    expect(TEAM_SPECS.images.tools).toEqual(['generer_image', 'images_etat', 'images_dernieres', 'image_montrer', 'image_refaire']);
     expect(teamHasTool('images', 'generer_image')).toBe(true);
     expect(teamHasTool('pc', 'generer_image')).toBe(false);
     // Sans l'outil : la liste d'avant (5.0.60), sans « images ».

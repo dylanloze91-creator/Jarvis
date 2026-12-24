@@ -40,6 +40,7 @@ export {
   recentlyUsedImageTools,
   imagesTurnPrompt,
 } from './intent.js';
+export * from './again.js';
 export {
   DEFAULT_IMAGES_ROOT_WINDOWS,
   dateFolder,

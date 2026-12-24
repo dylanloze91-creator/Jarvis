@@ -107,6 +107,12 @@ function argumentsPour(nom, motif, demande) {
       return { message: `Essai : ${motif}`, enceinte: 'toutes' };
     case 'choisir_enceinte':
       return motif ? { enceinte: motif } : {};
+    case 'images_dernieres':
+      return { nombre: 3 };
+    case 'image_montrer':
+      return motif === 'telephone' ? { ou: 'telephone' } : {};
+    case 'image_refaire':
+      return { changement: motif };
     default:
       return {};
   }
