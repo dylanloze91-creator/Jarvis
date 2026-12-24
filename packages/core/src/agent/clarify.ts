@@ -1,5 +1,6 @@
 import { musicDoubtQuery } from '../media/playIntent.js';
 import type { ChatMessage } from '../types.js';
+import { VAGUE_OFF_CHOICES, VAGUE_OFF_QUESTION, vagueOff } from './pcIntents.js';
 
 /**
  * 22 décembre 2026 — quand Jarvis doute, il demande (décisions de l'utilisateur après ses essais
@@ -296,6 +297,19 @@ export function precisionPending(
   };
 }
 
+/**
+ * « Éteins. », « Éteins tout. » : la musique ou le PC ? (24 décembre 2026, outils manquants, lot 3a.)
+ * La demande complétée (« Éteins (précision : le PC) ») repasse par les règles, d'où l'équipe
+ * Conversation, qui n'a pas d'outil : « la musique » va à la Musique, « le PC » à l'équipe PC.
+ */
+export function vagueOffDoubt(text: string, now: number = Date.now()): Clarification | null {
+  if (!vagueOff(text)) return null;
+  return {
+    question: VAGUE_OFF_QUESTION,
+    pending: precisionPending({ team: 'conversation', original: text, question: VAGUE_OFF_QUESTION, choices: VAGUE_OFF_CHOICES }, now),
+  };
+}
+
 /** La phrase d'origine, complétée par la réponse : c'est elle qui est rejouée dans la même équipe. */
 export function completedRequest(original: string, answer: string): string {
   const request = original.trim().replace(/[\s.!?…:;,]+$/u, '');
@@ -350,5 +364,5 @@ function resolvePrecision(pending: PendingClarification, answer: string, folded:
  */
 export function isClarificationQuestion(text: string): boolean {
   const said = text.trim();
-  return said === MUSIC_DOUBT_QUESTION || said === NOT_UNDERSTOOD_REPLY || /^Tu veux dire [^?]{1,60} \?$/.test(said);
+  return said === MUSIC_DOUBT_QUESTION || said === VAGUE_OFF_QUESTION || said === NOT_UNDERSTOOD_REPLY || /^Tu veux dire [^?]{1,60} \?$/.test(said);
 }

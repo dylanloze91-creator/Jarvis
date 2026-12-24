@@ -386,6 +386,9 @@ const indexFolder: ToolFacade = {
 export const RENAME_TOOL = 'fichier_renommer';
 export const ZIP_TOOL = 'zip_creer';
 export const OPEN_FILE_TOOL = 'fichier_ouvrir';
+export const POWER_TOOL = 'pc_alimentation';
+export const CLIPBOARD_READ_TOOL = 'presse_papiers_lire';
+export const CLIPBOARD_COPY_TOOL = 'presse_papiers_copier';
 
 /** `move_file` sait aussi renommer : dit autrement quand l'équipe a l'outil fait pour ça. */
 const moveFile: ToolFacade = {
@@ -440,6 +443,11 @@ export function dedicatedToolFor(command: string, args: readonly string[] = []):
     if (/\.[a-z0-9]{2,5}$/i.test(rest[0]!) && !isProgramName(rest[0]!)) return { tool: OPEN_FILE_TOOL, what: 'ouvrir un fichier dans son application' };
     return { tool: 'open_application', what: 'ouvrir une application' };
   }
+  // « shutdown /s /t 0 » fermerait tout sans délai ni « annule » : l'outil a les deux.
+  if (program === 'shutdown' && flags.some((flag) => /^[-/][srh]g?$/i.test(flag))) return { tool: POWER_TOOL, what: 'mettre en veille, redémarrer ou éteindre le PC' };
+  if (program === 'stop-computer' || program === 'restart-computer') return { tool: POWER_TOOL, what: 'mettre en veille, redémarrer ou éteindre le PC' };
+  if (program === 'get-clipboard' || program === 'gcb') return { tool: CLIPBOARD_READ_TOOL, what: 'lire le presse-papiers' };
+  if (program === 'set-clipboard' || program === 'scb' || program === 'clip') return { tool: CLIPBOARD_COPY_TOOL, what: 'copier un texte dans le presse-papiers' };
   if (program === 'compress-archive') return { tool: ZIP_TOOL, what: 'compresser un fichier ou un dossier' };
   if (program === 'taskkill' && flags.some((flag) => /^\/im$/i.test(flag)) && plain.length === 1) {
     return { tool: 'close_application', what: 'fermer une application' };

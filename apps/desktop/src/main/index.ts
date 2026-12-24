@@ -118,7 +118,7 @@ import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
 import { createNativeWhisper, transcribeNativeFirst, type TransformersLike } from './speaker/nativeWhisper.js';
 import { createRequire } from 'node:module';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, hostname } from 'node:os';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
 import { BackupService } from './backup/service.js';
@@ -131,6 +131,8 @@ import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
 import { watchWindowTitle } from './tools/platform/appWatch.js';
+import { PowerControl } from './pc/power.js';
+import { createPcPort } from './pc/port.js';
 import { DOSSIER_PIECES_CAO, ServiceCao } from './cao/serviceCao.js';
 import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
@@ -246,6 +248,15 @@ const localLearning = new LocalLearningController(
 localLearning.armPeriodic();
 const spotify = new SpotifyBridge(() => settings);
 const siteBlock = new SiteBlockBridge(() => settings);
+/** Veille, arrêt, redémarrage demandés à Jarvis : délai annulable, et l'échec se dit (personne n'attend la réponse). */
+const power = new PowerControl({
+  onFailure: (action, reason) => {
+    console.error(`[jarvis] ${action} du PC refusé par Windows : ${reason}`);
+    if (!app.isReady() || !Notification.isSupported()) return;
+    const what = { veille: 'mis en veille', redemarrer: 'redémarré', eteindre: 'éteint' }[action];
+    new Notification({ title: 'Jarvis', body: `Le PC n’a pas été ${what} : Windows a refusé.`, silent: true }).show();
+  },
+});
 const rover = new RoverClient(() => settings);
 // Module images : Forge (Stable Diffusion) lancé au besoin, modèle de langage déchargé puis rechargé.
 /**
@@ -357,6 +368,16 @@ function buildTools() {
           notify: (deviceId, file) => phonePush.notifyDevice(deviceId, phoneFileNotification(file)),
         },
       },
+      pc: createPcPort({
+        clipboard,
+        power,
+        hostname: hostname(),
+        playback: () => (spotify.connectedNow() ? spotify.getProvider().getPlaybackState() : null),
+        warnings: () => [
+          ...(chatMissionHub?.missionBusy() || developerIpc?.current()?.workInProgress() ? ['Une mission est en cours : elle sera interrompue.'] : []),
+          ...(localLearning.status().running ? ['Un entraînement est en cours : il sera interrompu.'] : []),
+        ],
+      }),
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>
@@ -494,6 +515,7 @@ const session = new ChatSession({
   store,
   auditLog,
   voice,
+  powerPending: () => power.pending() !== null,
   getSettings: () => settings,
   personalization,
   knowledge,
@@ -529,6 +551,7 @@ function newPhoneSession(): ChatSession {
     store,
     auditLog,
     voice,
+    powerPending: () => power.pending() !== null,
     getSettings: () => settings,
     personalization,
     knowledge,
@@ -738,6 +761,7 @@ const speakers = new SpeakerService({
       store,
       auditLog,
       voice,
+      powerPending: () => power.pending() !== null,
       getSettings: () => settings,
       personalization,
       knowledge,

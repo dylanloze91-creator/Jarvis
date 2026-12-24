@@ -235,13 +235,15 @@ export class Agent {
     const pensebeteTurn =
       pensebeteAvailable && !youtubeTurn && !roverTurn && (looksLikePenseBeteIntent(lastUser) || recentlyUsedPenseBeteTools(conversation));
     // « Arrête le robot » ne doit jamais partir vers Spotify.
-    const musicTurn = !youtubeTurn && !roverTurn && isMusicIntent(lastUser);
+    const musicPhrase = !youtubeTurn && !roverTurn && isMusicIntent(lastUser);
+    // « Coupe le son » confié à l'équipe PC : ni consignes de musique, ni pause de Spotify par règle.
+    const musicTurn = musicPhrase && (this.options.allowedTools?.('spotify_pause') ?? true);
     const now = this.options.now?.() ?? new Date();
     const timeZone = this.options.timeZone ?? localTimeZone();
     const googleTurn = looksLikeGoogleIntent(lastUser) || recentlyUsedGoogleTools(conversation);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
-      youtubeTurn || musicTurn || googleTurn || roverTurn || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
+      youtubeTurn || musicPhrase || googleTurn || roverTurn || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
         ? null
         : this.resolveCurrentInfoTurn(conversation, lastUser, now);
     const locationAsk = currentInfoTurn === 'ask';
@@ -678,6 +680,8 @@ export class Agent {
       toolCallId: call.id,
       toolName: call.name,
       toolStatus: outcome.status,
+      // Lu par règle avant le modèle (le presse-papiers) : même marque que l'appel du modèle.
+      ...(outcome.private ? { private: true as const } : {}),
     });
     conversation.push(toolMessage);
     yield { type: 'tool_result', outcome, message: toolMessage };

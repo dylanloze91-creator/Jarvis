@@ -18,6 +18,8 @@ export interface PlaybackState {
   isPlaying: boolean;
   track?: MediaTrack;
   deviceName?: string;
+  /** Sorte d'appareil donnée par le service (« Computer », « Speaker »…). */
+  deviceType?: string;
   volumePercent?: number;
   /** Lecture aléatoire, quand le service la donne (relue après « mode aléatoire »). */
   shuffle?: boolean;

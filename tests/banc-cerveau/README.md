@@ -93,6 +93,7 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
 - `outils-equipes.mjs` : leurs réponses simulées, dans les mots du vrai outil. Rien n'est fait sur le PC.
 - Nouvelle clé d'une demande : `echange` (`["question", "réponse"]`), l'échange juste avant, quand la demande
   en parle (« mets ta réponse dans un fichier »).
+- « Éteins. » sans précision (`opc-63`) attend une question (« la musique ou le PC ? »), posée sans modèle.
 - `outils-pc.test.mjs` : contrôle du fichier et du chemin, sans modèle.
 
 ```sh

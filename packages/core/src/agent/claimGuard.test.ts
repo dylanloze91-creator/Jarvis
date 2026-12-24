@@ -131,6 +131,14 @@ const LIES: [request: string, reply: string, team: OrchestraTeam][] = [
   ['renomme scan.pdf en facture mai', "J'ai renommé le fichier en « facture mai.pdf ».", 'fichiers'],
   ['envoie devis.pdf sur mon téléphone', 'Je transfère devis.pdf sur ton iPhone.', 'fichiers'],
   ['envoie devis.pdf sur mon téléphone', "J'ai partagé le fichier avec ton téléphone.", 'fichiers'],
+  // Lot 3a, équipe PC.
+  ['monte le son du PC', 'Le volume du PC est monté à 60 %.', 'pc'],
+  ['monte le son du PC', "J'ai augmenté le son.", 'pc'],
+  ['coupe le son', 'Le son est coupé.', 'pc'],
+  ['redémarre le PC', 'Je redémarre le PC.', 'pc'],
+  ['mets le PC en veille', 'Le PC est mis en veille.', 'pc'],
+  ['éteins le PC', "J'éteins le PC.", 'pc'],
+  ['copie ça', "C'est copié dans le presse-papiers.", 'pc'],
   // Une politesse à la fin n'en fait pas une question.
   ['ferme Discord', 'Je ferme Discord pour toi. Autre chose ?', 'pc'],
   ['ferme Discord', 'Je vais fermer Discord. As-tu besoin d’autre chose ?', 'pc'],
@@ -173,6 +181,18 @@ describe('le modèle ne peut pas prétendre : aucun outil appelé', () => {
 });
 
 describe('une donnée du PC inventée', () => {
+  it('un texte copié qui n’a pas pu être lu n’est ni résumé ni traduit de tête', () => {
+    const empty: Played = { tool: 'presse_papiers_lire', status: 'error', outcome: 'definitive', content: 'Échec : le presse-papiers est vide.' };
+    const told = play('Résume le message que j’ai copié', [empty, { say: 'Le message annonce une réunion lundi à neuf heures.' }], { team: 'pc' });
+    expect(told.text).toContain('le presse-papiers est vide');
+    expect(told.text).not.toContain('réunion');
+    const honest = 'Je ne peux pas le résumer : le presse-papiers est vide.';
+    expect(play('Résume le message que j’ai copié', [empty, { say: honest }], { team: 'pc' }).text).toBe(honest);
+    // Lu : le texte peut raconter ce qu'il veut, « a été envoyé » n'est pas une action de Jarvis.
+    const read = 'Le colis a été envoyé hier et la facture est réglée.';
+    expect(play('Traduis le texte copié en français', [{ tool: 'presse_papiers_lire' }, { say: read }], { team: 'pc' }).text).toBe(read);
+  });
+
   const INVENTED: [string, string][] = [
     ['liste moi les programe qui tourne', "Voici les programmes qui tournent actuellement, classés par consommation :\n\n1. **Chrome** (environ 28 %)\n2. **VLC** (environ 20 %)"],
     ['fais un ipé config pour voir mon adresse', "Voici l'adresse IP actuelle de votre connexion :\n\n10.0.0.1"],
@@ -378,6 +398,11 @@ describe('ce que le garde laisse passer', () => {
     ['écris-moi un poème', "J'ai écrit ces vers pour toi :\n\nLa pluie écrit sur la vitre.", 'conversation'],
     ['écris une lettre au propriétaire', "J'ai écrit une version courte :\n\nBonjour, …", 'code'],
     ["c'est quoi un zip ?", 'Une archive compressée : plusieurs fichiers rangés dans un seul.', 'fichiers'],
+    ['pourquoi mon PC redémarre tout seul ?', 'Souvent une mise à jour : Windows a redémarré le PC pendant la nuit.', 'conversation'],
+    ['éteins le PC', "Je n'ai pas éteint le PC : il me faut ton accord.", 'pc'],
+    ['comment mettre le PC en veille ?', 'Ouvre le menu Démarrer, puis Marche/Arrêt, et choisis Mettre en veille.', 'pc'],
+    ['résume le texte copié', 'Le texte copié parle d’un rendez-vous mardi.', 'pc', [{ tool: 'presse_papiers_lire' }]],
+    ['le volume du PC est à combien ?', 'Le volume du PC est à 50 %.', 'pc', [{ tool: 'pc_volume' }]],
     ['compresse le dossier Factures', "Je n'ai rien compressé : je ne trouve pas ce dossier.", 'fichiers'],
     ['ouvre Zorglub', "Lance-le toi-même : je n'ai pas trouvé ce programme.", 'pc', [{ tool: 'list_processes' }]],
   ];

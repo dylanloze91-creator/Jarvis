@@ -120,6 +120,7 @@ export * from './agent/safetyNet.js';
 export * from './agent/textQuestion.js';
 export * from './agent/teamTurn.js';
 export * from './agent/privateTurns.js';
+export * from './agent/pcIntents.js';
 export * from './agent/familyChanges.js';
 export * from './agent/waitingNews.js';
 export * from './agent/gpuSplit.js';

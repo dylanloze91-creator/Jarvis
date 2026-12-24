@@ -23,6 +23,7 @@ import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
 import { looksLikeFileGesture } from './teamIntents.js';
+import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from './pcIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
@@ -259,6 +260,8 @@ export interface ExpressInput {
   now?: Date;
   /** Module images : le message porte une photo jointe (elle sert à faire une image). */
   hasImageAttachment?: boolean;
+  /** La phrase vient d'une enceinte : « monte le son » n'y vise pas forcément le PC, le cerveau décide. */
+  fromSpeaker?: boolean;
   /** Une enceinte est reliée : l'outil `afficher_sur_enceinte` est proposé (équipe PC). */
   speakerScreen?: boolean;
 }
@@ -287,6 +290,18 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     if (memory) return memory;
   }
   if (isProcessListRequest(text)) {
+    const pc = pick('pc');
+    if (pc) return pc;
+  }
+  // Outils manquants, lot 3a (`pcIntents.ts`) : volume de Windows, veille, arrêt, presse-papiers. Un
+  // « monte le son » sans précision vise la musique juste après un tour de musique, sinon le PC (et
+  // l'outil demande lequel si la musique joue ailleurs). Depuis une enceinte : comme avant.
+  const vagueSound = soundOrder(text) === 'flou' && !input.fromSpeaker;
+  if ((vagueSound && musicJustPlayed(input.history)) || musicSoundOrder(text)) {
+    const music = pick('musique');
+    if (music) return music;
+  }
+  if (vagueSound || looksLikePcGesture(text)) {
     const pc = pick('pc');
     if (pc) return pc;
   }

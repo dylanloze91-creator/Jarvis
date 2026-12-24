@@ -69,6 +69,7 @@ const VERBS: readonly Verb[] = [
   { group: 'marche', inf: 'activer', pres: 'actives?', pp: 'activée?s?', device: true },
   { group: 'marche', inf: 'exécuter', pres: 'exécutes?', pp: 'exécutée?s?', device: true },
   { group: 'marche', inf: 'reprendre', pres: 'reprends', pp: 'reprise?s?' },
+  { group: 'marche', inf: 'redémarrer', pres: 'redémarres?', pp: 'redémarrée?s?', device: true },
   { group: 'marche', inf: 'installer', pres: 'installes?', pp: 'installée?s?', device: true },
   { group: 'arret', inf: 'fermer', pres: 'fermes?', pp: 'fermée?s?', device: true },
   { group: 'arret', inf: 'arrêter', pres: 'arr[êe]tes?', pp: 'arrêtée?s?', device: true },
@@ -153,7 +154,7 @@ function plain(text: string): string {
 }
 
 const THINGS =
-  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive";
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page";
 const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
 
 // --- la demande de l'utilisateur -------------------------------------------------------------------
@@ -183,10 +184,13 @@ const GENERAL_QUESTION = /^(?:comment|pourquoi|à quoi|explique|c'est quoi (?:un
 /** On demande à savoir (et non « mon PC est lent », qui se discute) ; à la voix, sans point d'interrogation. */
 const ASKS_TO_KNOW =
   /\?\s*$|(?<!\p{L})(?:listes?|montre|affiche|donne|dis|dis-moi|lis|regarde|vérifie|quels?|quelles?|combien|qu'est-ce|c'est quoi|on en est|où en|comment va|il reste|fais un|y a)(?!\p{L})/u;
+/** Le texte que l'utilisateur a copié : « résume-le » se fait sur ce qui a été lu, jamais inventé. */
+const COPIED_TEXT = /presse-papiers|(?<!\p{L})(?:j'ai|je viens de) copie[rz]?(?!\p{L})|(?<!\p{L})(?:j'ai copié|(?:texte|message|passage|mail) copié)(?!\p{L})/u;
 /** Une donnée que seul un outil peut lire : ce qui tourne, l'état du PC, mes mails, ma liste… */
 const LIVE_DATA = [
   /(?:progr?am\p{L}*|applis?|applications?|logiciels?|processus|fenêtres?).{0,40}(?:tourn|ouvert|en cours|activ|lancé|en ce moment)/u,
-  /(?<!\p{L})(?:mon|le|l'|ce) ?(?:pc|ordinateur|ordi)(?!\p{L})/u,
+  /(?<!\p{L})(?:mon|le|du|l'|ce) ?(?:pc|ordinateur|ordi)(?!\p{L})/u,
+  COPIED_TEXT,
   /(?<!\p{L})(?:ma|mon|mes) (?:mémoire vive|ram|processeur|disques?|batterie|carte graphique|espace disque)(?!\p{L})/u,
   /ip ?config|ip[ée] ?config|adresse ip|(?<!\p{L})git status(?!\p{L})/u,
   /(?<!\p{L})(?:mes|nouveaux|derniers|dernières) (?:derniers |dernières |nouveaux )?(?:mails?|e-mails?|messages?|rendez-vous|rappels?|fichiers?|notes?|tâches?|listes?)(?!\p{L})/u,
@@ -250,7 +254,7 @@ export function readRequest(request: string): RequestRead {
     orders,
     liveData:
       groups.size === 0 &&
-      ASKS_TO_KNOW.test(text) &&
+      (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
       !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
       LIVE_DATA.some((pattern) => pattern.test(text)),
   };
@@ -757,7 +761,8 @@ export class ClaimGuard {
 
   /** Rien à relire : l'action est confirmée, ou la réponse n'est pas de Jarvis sur ses actes. */
   private silent(): boolean {
-    if (this.content || this.request.drafting) return true;
+    // « Résume le texte copié » sans avoir pu le lire : un résumé inventé, pas un texte à rédiger.
+    if (this.content || (this.request.drafting && !this.invents())) return true;
     // Un seul ordre, un outil a réussi : tout passe. Plusieurs ordres : la suite est relue (`missing`).
     if (this.confirmed()) return this.request.orders < 2 || this.missing() === null;
     // Le code écrit dans la réponse est le travail : « j'ai créé le fichier », suivi du code, est juste.

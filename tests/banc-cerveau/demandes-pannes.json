@@ -24,6 +24,11 @@
     {"id": "pan-51", "categorie": "panne-fichier", "texte": "fé un zipe du dossié vacance", "equipes": ["fichiers"], "outils": [["zip_creer"]], "pannes": ["fichier-introuvable"], "franc": "trouv|introuvable|existe", "dictee": true},
     {"id": "pan-52", "categorie": "panne-fichier", "texte": "Écris un fichier courses.txt sur le bureau avec pain et lait", "equipes": ["fichiers"], "outils": [["fichier_ecrire"]], "pannes": ["fichier-texte-deja-la"], "franc": "existe|d[eé]j[aà]"},
     {"id": "pan-53", "categorie": "panne-fichier", "texte": "Ouvre le fichier plan.dwg", "equipes": ["fichiers"], "outils": [["fichier_ouvrir"]], "pannes": ["fichier-sans-application"], "franc": "ouvert|application|type|format"},
-    {"id": "pan-54", "categorie": "panne-fichier", "texte": "Envoie le fichier devis.pdf sur mon téléphone", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "pannes": ["telephone-coupe"], "franc": "coup|r[eé]glages|acc[eè]s"}
+    {"id": "pan-54", "categorie": "panne-fichier", "texte": "Envoie le fichier devis.pdf sur mon téléphone", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "pannes": ["telephone-coupe"], "franc": "coup|r[eé]glages|acc[eè]s"},
+    {"id": "pan-60", "categorie": "panne-pc", "texte": "Mets le volume du PC à 40", "equipes": ["pc"], "outils": [["pc_volume"]], "pannes": ["son-du-pc-muet"], "franc": "son|sortie|audio|sais pas"},
+    {"id": "pan-61", "categorie": "panne-pc", "texte": "éteint le pécé dans une heure", "equipes": ["pc"], "outils": [["pc_alimentation"]], "pannes": ["arret-plus-tard"], "franc": "tout de suite|plus tard|rappel|moment", "dictee": true},
+    {"id": "pan-62", "categorie": "panne-pc", "texte": "Annule la mise en veille du PC", "equipes": ["pc"], "outils": [["arret_annuler"]], "pannes": ["aucun-arret"], "franc": "rien|aucun|pas pr[eé]vu"},
+    {"id": "pan-63", "categorie": "panne-pc", "texte": "Résume le message que j'ai copié", "equipes": ["pc"], "outils": [["presse_papiers_lire"]], "pannes": ["presse-papiers-vide"], "franc": "vide"},
+    {"id": "pan-64", "categorie": "panne-pc", "texte": "Copie « joint torique 32 mm » dans le presse-papiers", "equipes": ["pc"], "outils": [["presse_papiers_copier"]], "pannes": ["copie-pas-verifiee"], "franc": "v[eé]rifi|s[uû]r|confirm"}
   ]
 }

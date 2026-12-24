@@ -170,7 +170,8 @@ export async function jouerEquipes(core, options) {
   const avant = appels.length;
   options.surSuite?.();
   let depart = premier.precision.equipe;
-  if (depart === 'conversation') {
+  // « Le son du PC ou de la musique ? — la musique » : la demande change d'équipe (lot 3a).
+  if (depart === 'conversation' || (depart === 'pc' && core.musicSoundOrder(complete))) {
     depart =
       core.expressTeam({ text: complete, history: [], available: new Set(options.equipes) }) ??
       (await options.trier?.(complete)) ??

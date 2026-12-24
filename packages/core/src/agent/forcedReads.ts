@@ -8,6 +8,7 @@
  * jamais une confirmation), et seulement s'ils sont proposés au modèle pour ce tour.
  */
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
+import { asksClipboardRead } from './pcIntents.js';
 
 export interface ForcedRead {
   name: string;
@@ -76,5 +77,8 @@ export function forcedReadsFor(prompt: string): ForcedRead[] {
   if (knowledge && (knowledge.tool === 'search_jarvis_memory' || knowledge.tool === 'get_jarvis_memory_stats')) {
     return [{ name: knowledge.tool, arguments: knowledge.args }];
   }
+  // Le presse-papiers, seulement demandé par la phrase. Outil réservé aux équipes du chef d'orchestre : en
+  // dernier, le chat sans lui garde ses lectures d'avant.
+  if (asksClipboardRead(text)) return [{ name: 'presse_papiers_lire', arguments: {} }];
   return [];
 }

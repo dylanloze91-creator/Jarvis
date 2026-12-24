@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PowerAction } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
 import type { TeamToolsPort } from './tools/equipes/index.js';
 
@@ -36,12 +37,20 @@ type Step = { call: { name: string; arguments: Record<string, unknown> } } | { s
 const documents = join(userData, 'Documents');
 let sent: string[] = [];
 let opened: string[] = [];
+let volumes: string[] = [];
+let power: PowerAction | null = null;
+let elsewhere: string | null = null;
+let clip = '';
 
 beforeEach(() => {
   rmSync(documents, { recursive: true, force: true });
   mkdirSync(documents, { recursive: true });
   sent = [];
   opened = [];
+  volumes = [];
+  power = null;
+  elsewhere = null;
+  clip = '';
 });
 
 const port = (): TeamToolsPort => ({
@@ -60,6 +69,27 @@ const port = (): TeamToolsPort => ({
         return { id: 'a'.repeat(32), nom: path.split(/[\\/]/).at(-1)!, genre: 'fichier', taille: 12, quand: 1 };
       },
       notify: async () => true,
+    },
+  },
+  pc: {
+    volume: async (action, value) => {
+      volumes.push(`${action} ${value}`);
+      return { ok: true, state: { avant: 50, coupeAvant: false, niveau: action === 'monter' ? 50 + value : 50, coupe: action === 'couper' } };
+    },
+    musicElsewhere: async () => elsewhere,
+    power: {
+      pending: () => (power ? { action: power, at: 1 } : null),
+      schedule: (action) => ((power = action), { action, at: Date.now() + 60_000 }),
+      cancel: () => {
+        const was = power;
+        power = null;
+        return was;
+      },
+      delayMs: () => 60_000,
+    },
+    clipboard: {
+      read: async () => ({ text: clip, other: false, secret: false }),
+      write: async (text) => void (clip = text),
     },
   },
 });
@@ -115,6 +145,7 @@ function setup(options: { orchestra?: boolean; brain?: string[]; scripts?: Recor
     store,
     auditLog: audit,
     getSettings,
+    powerPending: () => power !== null,
     voice: { hasApiKey: () => false } as never,
     personalization: { get: async () => core.emptyPersonalization() } as never,
     knowledge: { indexConversation: async (_id: string, text: string) => (indexed.push(text), 0) } as never,
@@ -225,5 +256,100 @@ describe('équipe Fichiers : les nouveaux outils dans un vrai tour', () => {
     expect(turn.requests[0]!.tools.filter((name) => NEW_FILE_TOOLS.includes(name))).toEqual([]);
     expect(turn.cards).toEqual([]);
     expect(existsSync(join(documents, 'a.txt'))).toBe(false);
+  });
+});
+
+const PC_TOOLS = ['pc_volume', 'pc_alimentation', 'arret_annuler', 'presse_papiers_lire', 'presse_papiers_copier'];
+
+/** Le nom de l'équipe dans sa consigne. */
+const PC = 'PC ET APPLICATIONS';
+
+describe('équipe PC : volume, arrêt, presse-papiers dans un vrai tour', () => {
+  it('« coupe le son du PC » : l’équipe PC sans demander au cerveau, jamais une pause de Spotify', async () => {
+    const jarvis = setup({ scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'couper' } } }, { say: 'Le son du PC est coupé.' }] } });
+    const turn = await jarvis.say('Coupe le son du PC');
+    expect(turn.requests.map((request) => request.who)).toEqual([PC, PC]);
+    expect(turn.requests[0]!.tools).toEqual(expect.arrayContaining(PC_TOOLS));
+    expect(turn.requests[0]!.tools.filter((name) => name.startsWith('spotify_'))).toEqual([]);
+    expect(volumes).toEqual(['couper 10']);
+    expect(turn.reply).toBe('Le son du PC est coupé.');
+  });
+
+  it('« monte le son » pendant que la musique joue au salon : une question ; « la musique » va à la Musique', async () => {
+    elsewhere = 'Enceinte du salon';
+    const jarvis = setup({
+      scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'monter' } } }, { say: 'C’est monté.' }], MUSIQUE: [{ say: 'Je m’en occupe ?' }] },
+    });
+    const first = await jarvis.say('Monte le son');
+    expect(first.reply).toContain('Le son de la musique ou celui du PC ?');
+    expect(first.reply).not.toContain('C’est monté');
+    const second = await jarvis.say('la musique');
+    expect(second.requests[0]!.who).toBe('MUSIQUE');
+    expect(volumes).toEqual([]);
+
+    const other = setup({ scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'monter' } } }, { call: { name: 'pc_volume', arguments: { action: 'monter' } } }, { say: 'Volume monté à 60 %.' }] } });
+    await other.say('Monte le son');
+    const answer = await other.say('le PC');
+    expect(answer.requests[0]!.who).toBe(PC);
+    expect(volumes).toEqual(['monter 10']);
+  });
+
+  it('« éteins » : une question sans modèle ; « le PC » demande encore l’accord ; « annule » arrête tout de suite', async () => {
+    const jarvis = setup({ scripts: { [PC]: [{ call: { name: 'pc_alimentation', arguments: { action: 'eteindre' } } }, { say: 'Le PC s’éteint dans une minute.' }] } });
+    const first = await jarvis.say('Éteins');
+    expect(first.requests).toEqual([]);
+    expect(first.reply).toBe('Qu’est-ce que j’éteins : la musique ou le PC ?');
+    const second = await jarvis.say('le PC');
+    expect(second.cards).toHaveLength(1);
+    expect(power).toBe('eteindre');
+    const third = await jarvis.say('annule');
+    expect(third.requests).toEqual([]);
+    expect(third.reply).toBe('Annulé : le PC ne sera pas éteint.');
+    expect(power).toBeNull();
+    expect((await jarvis.audit.list()).map((entry) => entry.toolName)).toEqual(expect.arrayContaining(['pc_alimentation', 'arret_annuler']));
+  });
+
+  it('accord refusé : rien n’est prévu, et Jarvis ne dit pas le contraire', async () => {
+    const jarvis = setup({ scripts: { [PC]: [{ call: { name: 'pc_alimentation', arguments: { action: 'redemarrer' } } }, { say: 'Je redémarre le PC.' }] } });
+    jarvis.answerCards(false);
+    const turn = await jarvis.say('Redémarre le PC');
+    expect(power).toBeNull();
+    expect(turn.reply).not.toContain('Je redémarre');
+  });
+
+  it('un arrêt annoncé : une phrase sans rapport suit son chemin', async () => {
+    power = 'eteindre';
+    const jarvis = setup({ brain: ['conversation'] });
+    await jarvis.say('raconte-moi une blague');
+    expect(power).toBe('eteindre');
+  });
+
+  it('presse-papiers : lu avant le modèle, puis gardé nulle part', async () => {
+    clip = 'Rendez-vous chez Zorglub mardi';
+    const jarvis = setup({ scripts: { [PC]: [{ say: 'Tu as un rendez-vous chez Zorglub.' }] } });
+    const turn = await jarvis.say('Résume le texte copié');
+    expect(turn.requests).toHaveLength(1);
+    expect(turn.requests[0]!.lastUser).toContain('Zorglub');
+    expect(turn.reply).toContain('Zorglub');
+    expect(JSON.stringify(await jarvis.audit.list())).not.toContain('Zorglub');
+    expect(jarvis.indexed.join()).not.toContain('Zorglub');
+    expect(jarvis.learned.join()).not.toContain('Zorglub');
+    expect(await jarvis.saved()).not.toContain('Rendez-vous chez Zorglub mardi');
+  });
+
+  it('presse-papiers : jamais lu depuis le téléphone ni une enceinte', async () => {
+    clip = 'Rendez-vous chez Zorglub mardi';
+    for (const kind of ['telephone', 'enceinte'] as const) {
+      const jarvis = setup({ scripts: { [PC]: [{ say: 'Je ne peux pas le lire d’ici.' }] } });
+      const turn = await jarvis.say('Lis ce que j’ai copié', { place: { kind } as SendChatInput['place'] });
+      expect(JSON.stringify(turn), kind).not.toContain('Zorglub');
+    }
+  });
+
+  it('« copie ça » : la dernière réponse, mot pour mot', async () => {
+    const jarvis = setup({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Trois œufs et du lait.' }], [PC]: [{ call: { name: 'presse_papiers_copier', arguments: { texte: 'des œufs' } } }, { say: 'C’est copié.' }] } });
+    await jarvis.say('Il faut quoi pour des crêpes ?');
+    await jarvis.say('Copie ça');
+    expect(clip).toBe('Trois œufs et du lait.');
   });
 });

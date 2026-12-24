@@ -1542,5 +1542,89 @@
     "chemin"
    ]
   }
+ },
+ {
+  "name": "pc_volume",
+  "description": "Volume du PC (le son de Windows) : le lire, le monter, le baisser, le régler à un pourcentage, couper le son ou le remettre. Pas le volume de la musique Spotify : c’est l’équipe musique.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "lire",
+      "monter",
+      "baisser",
+      "regler",
+      "couper",
+      "remettre"
+     ]
+    },
+    "valeur": {
+     "description": "regler : le pourcentage voulu. monter ou baisser : de combien (10 si vide).",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "pc_alimentation",
+  "description": "Met le PC en veille, le redémarre ou l’éteint. Toujours après l’accord de l’utilisateur, et tout de suite seulement : pas à une heure donnée.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "veille",
+      "redemarrer",
+      "eteindre"
+     ]
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "arret_annuler",
+  "description": "Annule la veille, l’arrêt ou le redémarrage du PC qui vient d’être demandé, pendant son délai.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "presse_papiers_lire",
+  "description": "Lit le texte que l’utilisateur a copié (le presse-papiers du PC), seulement s’il le demande : « lis ce que j’ai copié ».",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "presse_papiers_copier",
+  "description": "Copie un texte dans le presse-papiers du PC (à coller ensuite avec Ctrl+V). Sans texte : la dernière réponse de Jarvis (« copie ça »).",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "texte": {
+     "description": "Le texte à copier. Vide pour « copie ça » ou « copie ta réponse ».",
+     "type": "string",
+     "maxLength": 100000
+    }
+   }
+  }
  }
 ]

@@ -227,6 +227,11 @@ describe('run_command : le dernier recours', () => {
     ['date /t', [], 'get_current_time'],
     ['Get-Date', [], 'get_current_time'],
     ['curl', ['https://example.com/page'], 'fetch_page'],
+    ['shutdown', ['/s', '/t', '0'], 'pc_alimentation'],
+    ['shutdown.exe -r -f', [], 'pc_alimentation'],
+    ['Restart-Computer', [], 'pc_alimentation'],
+    ['Get-Clipboard', [], 'presse_papiers_lire'],
+    ['Set-Clipboard "bonjour"', [], 'presse_papiers_copier'],
   ])('« %s %j » → l’outil dédié %s', (command, args, tool) => {
     expect(dedicatedToolFor(command, args)?.tool).toBe(tool);
   });
@@ -238,6 +243,8 @@ describe('run_command : le dernier recours', () => {
     ['nvidia-smi', []],
     ['Get-PSDrive', []],
     ['ipconfig', ['/all']],
+    // Annuler un arrêt lancé hors de Jarvis : aucun outil ne le fait, la commande garde sa carte.
+    ['shutdown', ['/a']],
     // Une commande qui fait plus qu'un outil dédié n'est pas jugée : elle garde sa carte.
     ['taskkill /f /im explorer.exe & start explorer.exe', []],
     ['tasklist | findstr chrome', []],

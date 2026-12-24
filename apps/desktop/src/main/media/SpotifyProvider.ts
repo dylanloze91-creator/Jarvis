@@ -697,6 +697,7 @@ export class SpotifyProvider implements MediaProvider {
           album: state.item.album?.name,
         },
         deviceName: state.device?.name ?? undefined,
+        ...(state.device?.type ? { deviceType: state.device.type } : {}),
         volumePercent: state.device?.volume_percent ?? undefined,
         ...(typeof state.shuffle_state === 'boolean' ? { shuffle: state.shuffle_state } : {}),
       };

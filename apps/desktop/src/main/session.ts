@@ -66,6 +66,10 @@ import {
   directMissionRequest,
   looksLikeHealthIntent,
   musicDoubt,
+  musicSoundOrder,
+  CANCEL_POWER_TOOL,
+  stopsPowerAction,
+  vagueOffDoubt,
   misheardQuantity,
   looksUnintelligible,
   resolveClarification,
@@ -282,6 +286,11 @@ interface SessionDeps {
    * Les demandes claires sont lues par règles et faites avant tout modèle. Absent : rien ne change.
    */
   pensebete?: PenseBeteSessionPort;
+  /**
+   * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
+   * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
+   */
+  powerPending?: () => boolean;
   /**
    * Atelier 3D : « fais-moi une boîte », questions, versions, « imprime-la ». Règles seules, avant
    * tout modèle. `null` : la phrase n'est pas pour l'atelier. Absent : rien ne change.
@@ -533,7 +542,9 @@ export class ChatSession {
     // règles ni par le tri. Sauf l'équipe Conversation, qui n'a aucun outil : « ouvre l'appli » s'y était
     // perdu, et la demande complétée (« … (précision : Discord) ») repasse par le tri.
     const precisionTeam =
-      replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam)
+      replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam) &&
+        // « Le son du PC ou de la musique ? — la musique » : la demande change d'équipe, les règles la donnent à la Musique.
+        !(asked.team === 'pc' && musicSoundOrder(input.text))
         ? (asked.team as OrchestraTeam)
         : undefined;
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
@@ -546,8 +557,11 @@ export class ChatSession {
     // insert…, ou une pièce qu'il ne connaît pas) va à la tête, qui a les outils `cao_*`.
     // Bases du quotidien (24 décembre 2026) : liste de choses à faire, rappel, minuteur, réveil, note.
     // Une demande claire est faite ici, par règles, avant l'atelier, Imager et tout modèle.
+    // « Annule » pendant le délai d'un arrêt du PC : tout de suite, avant tout le reste.
+    const stopsPower = Boolean(this.deps.powerPending?.()) && stopsPowerAction(said) ? await this.cancelPower(said, input) : null;
     const daily =
-      attachments.length || answer?.action === 'drop' || precisionTeam ? null : await this.pensebeteRequest(conversation.id, input);
+      stopsPower ??
+      (attachments.length || answer?.action === 'drop' || precisionTeam ? null : await this.pensebeteRequest(conversation.id, input));
     const pieceVersTete =
       attachments.length || daily || precisionTeam ? false : await this.pieceVersTete(settings, input.text, conversation);
     const atelier = pieceVersTete || precisionTeam ? undefined : this.deps.atelier;
@@ -575,7 +589,7 @@ export class ChatSession {
       return;
     }
     if (daily) {
-      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded);
+      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded, stopsPower ? 'pc' : 'quotidien');
       return;
     }
 
@@ -647,6 +661,7 @@ export class ChatSession {
           this.lastTeamByConversation.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
           pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : precisionTeam,
+          input.place?.kind === 'enceinte',
         )
       : null;
     if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
@@ -1330,6 +1345,20 @@ export class ChatSession {
     }
   }
 
+  /** Arrêt du PC annoncé, puis « annule » : l'outil est appelé ici, un modèle prendrait trop de temps. */
+  private async cancelPower(text: string, input: SendChatInput): Promise<PenseBeteTurn> {
+    const summary = 'Annuler l’arrêt du PC.';
+    const started = Date.now();
+    const outcome = await this.deps.tools.execute(
+      { id: randomId(), name: CANCEL_POWER_TOOL, arguments: {} },
+      { requestConfirmation: async () => false, turn: { request: text, place: input.place?.kind ?? 'fenetre', lastReply: '', read: [] } },
+    );
+    return {
+      reply: outcome.content,
+      done: { name: CANCEL_POWER_TOOL, arguments: {}, summary, ok: outcome.status === 'ok', content: outcome.content, durationMs: Date.now() - started },
+    };
+  }
+
   /**
    * Un tour des bases du quotidien : pastille de route, bulle d'outil, journal d'audit, réponse. La
    * discussion garde l'appel et son résultat comme si le modèle avait appelé l'outil (même raison que
@@ -1342,8 +1371,9 @@ export class ChatSession {
     turn: PenseBeteTurn,
     controller: AbortController,
     superseded: () => boolean,
+    team: OrchestraTeam = 'quotidien',
   ): Promise<void> {
-    emit({ type: 'route', team: 'quotidien', label: TEAM_SPECS.quotidien.label, model: 'règle, sans modèle', how: 'direct' });
+    emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
     if (turn.pending) this.pensebetePending.set(conversation.id, turn.pending);
     const done = turn.done;
     if (done) {
@@ -1461,6 +1491,7 @@ export class ChatSession {
     previousTeam: string | null,
     /** Équipe déjà décidée par la session (pièce pour les outils 3D) ; ignorée si elle n'est pas proposée. */
     forced?: OrchestraTeam,
+    fromSpeaker = false,
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -1494,6 +1525,7 @@ export class ChatSession {
             available,
             hasImageAttachment: lastUserHasImageAttachment(messages),
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
+            fromSpeaker,
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     let note: string | undefined;
@@ -1506,6 +1538,11 @@ export class ChatSession {
         : null;
     const notice =
       !team && previousTeam && isTeamCorrection(text) ? teamMissedNotice(previousTeam) : undefined;
+    // « Éteins. » tout court : la musique ou le PC ? Une question, jamais une devinette.
+    const vague = !team && !forced ? vagueOffDoubt(text) : null;
+    if (vague) {
+      return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: vague.question, clarify: vague.pending };
+    }
     // 22 décembre 2026 — un titre dit sans verbe de musique (« On Verra de Nekfeu ») qu'aucune règle
     // n'a pris : avant, Spotify partait tout de suite (et une phrase mal transcrite aussi). Jarvis
     // demande d'abord ; « oui » lance la lecture.

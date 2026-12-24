@@ -37,6 +37,11 @@ const port = {
     openPath: async () => '',
     phone: { devices: () => [], send: () => null, notify: async () => false },
   },
+  pc: {
+    volume: async () => ({ ok: false, reason: '', timedOut: false }),
+    power: { pending: () => null, schedule: (action) => ({ action, at: 0 }), cancel: () => null, delayMs: () => 60_000 },
+    clipboard: { read: async () => ({ text: '', other: false, secret: false }), write: async () => undefined },
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {

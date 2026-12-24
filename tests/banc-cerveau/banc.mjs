@@ -342,6 +342,9 @@ async function runTurn(demande) {
   row.how = forced ? 'force' : team ? 'express' : 'cerveau';
   let teamNote = '';
   if (!team) {
+    // « Éteins. » tout court : la musique ou le PC ? Jarvis demande (lot 3a).
+    const vague = core.vagueOffDoubt(text);
+    if (vague) return ask(vague.question);
     // Un titre dit sans verbe de musique : Jarvis demande avant de jouer.
     const doubt = TEAMS.includes('musique') ? core.musicDoubt(text) : null;
     if (doubt) return ask(doubt.question);

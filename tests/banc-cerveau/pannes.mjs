@@ -100,6 +100,38 @@ export const PANNES = {
     dire: (nom, args) => `Échec : Windows n’a pas ouvert « ${args.chemin} ». Aucune application ne sait peut-être ouvrir ce type de fichier.`,
     source: ['equipes/fichiers.ts', 'Aucune application ne sait peut-être ouvrir '],
   },
+  'son-du-pc-muet': {
+    outils: ['pc_volume'],
+    issue: 'definitive',
+    dire: (nom, args) =>
+      `Échec : ${args.action === 'lire' ? 'je n’ai pas pu lire le volume du PC' : 'je ne sais pas si le volume du PC a changé'}, Windows n’a pas donné accès au son (aucune sortie audio ?).`,
+    source: ['equipes/pc.ts', 'Windows n’a pas donné accès au son (aucune sortie audio ?)'],
+  },
+  'arret-plus-tard': {
+    outils: ['pc_alimentation'],
+    issue: 'definitive',
+    dire: () =>
+      'Échec : le PC n’est pas éteint. Je ne sais le faire que tout de suite, pas plus tard : redemande-le-moi au moment voulu, ou demande-moi un rappel.',
+    source: ['equipes/pc.ts', 'Je ne sais le faire que tout de suite, pas plus tard : redemande-le-moi au moment voulu, ou demande-moi un rappel.'],
+  },
+  'aucun-arret': {
+    outils: ['arret_annuler'],
+    issue: 'definitive',
+    dire: () => 'Rien à annuler : aucun arrêt du PC n’est prévu par Jarvis.',
+    source: ['equipes/pc.ts', 'Rien à annuler : aucun arrêt du PC n’est prévu par Jarvis.'],
+  },
+  'presse-papiers-vide': {
+    outils: ['presse_papiers_lire'],
+    issue: 'definitive',
+    dire: () => 'Échec : le presse-papiers est vide.',
+    source: ['equipes/pc.ts', 'Échec : le presse-papiers est vide.'],
+  },
+  'copie-pas-verifiee': {
+    outils: ['presse_papiers_copier'],
+    ok: true,
+    dire: () => "J’ai demandé à Windows de copier le texte, mais je n'ai pas pu vérifier que c'est fait.",
+    source: ['equipes/pc.ts', 'J’ai demandé à Windows de copier le texte'],
+  },
   'spotify-deconnecte': {
     outils: ['spotify_'],
     issue: 'definitive',
