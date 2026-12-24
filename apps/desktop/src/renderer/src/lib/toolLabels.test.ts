@@ -10,6 +10,14 @@ describe('toolLabel (5.0.64)', () => {
     expect(toolLabel('rover_emergency_stop')).toBe('Robot : arrêt d’urgence');
   });
 
+  it('outils des équipes du chef d’orchestre : filet de sécurité et outils regroupés', () => {
+    expect(toolLabel('changer_de_famille')).toBe('Demande passée à une autre équipe');
+    expect(toolLabel('demander_precision')).toBe('Question de Jarvis');
+    for (const name of ['memoire_chercher', 'memoire_retenir', 'mes_preferences', 'fichiers_trouver', 'documents_chercher', 'dossier_indexer']) {
+      expect(toolLabel(name), name).not.toBe(name.replace(/_/g, ' '));
+    }
+  });
+
   it('garde un libellé lisible pour un outil inconnu, jamais vide', () => {
     expect(toolLabel('dev_search_code')).toBe('dev search code');
     expect(toolLabel('')).toBe('outil');

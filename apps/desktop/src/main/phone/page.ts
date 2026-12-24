@@ -1120,7 +1120,7 @@ export const PHONE_JS = String.raw`(function () {
     wrap.className = 'route-row';
     var note = document.createElement('div');
     note.className = 'msg note';
-    note.textContent = event.label + ' · ' + event.model;
+    note.textContent = event.label + ' · ' + event.model + (event.how === 'changement' && event.from ? ' · demande passée par ' + event.from : '');
     wrap.appendChild(note);
     if (!event.validation) {
       list.appendChild(wrap);

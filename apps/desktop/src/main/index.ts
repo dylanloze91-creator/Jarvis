@@ -95,6 +95,7 @@ import { createLoadedModels } from './ollamaLoaded.js';
 import { OllamaSplit } from './ollamaSplit.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
+import { FamilyChangesStore } from './orchestra/familyChanges.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
 import { PhonePush, PhonePushStore } from './phone/push.js';
@@ -460,6 +461,10 @@ const installedModels = createInstalledModels();
 // délai. `loadedModels` sert aux nouvelles d'attente (« Je charge Qwen 4… » ou « Qwen 4 réfléchit… »).
 const loadedModels = createLoadedModels();
 
+// Filet de sécurité des équipes : les demandes passées d'une équipe à une autre, notées sur ce PC
+// pour le futur trieur (`userData/orchestre/changements-de-famille.json`).
+const familyChanges = FamilyChangesStore.inUserData(() => app.getPath('userData'));
+
 const session = new ChatSession({
   registry,
   get tools() {
@@ -486,6 +491,7 @@ const session = new ChatSession({
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+  familyChanges,
   atelier: atelierReply,
   pensebete,
 });
@@ -518,6 +524,7 @@ function newPhoneSession(): ChatSession {
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
     exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+    familyChanges,
     atelier: atelierReply,
     pensebete,
   });
@@ -725,6 +732,7 @@ const speakers = new SpeakerService({
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+      familyChanges,
       atelier: atelierReply,
       pensebete,
     });

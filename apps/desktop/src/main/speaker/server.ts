@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import {
+  ASK_PRECISION_TOOL,
   SPEAKER_HEADER_CONTINUE,
   SPEAKER_HEADER_FOLLOW_UP,
   SPEAKER_HEADER_TRANSCRIPT,
@@ -220,6 +221,8 @@ interface ChatOutcome {
   conversationId: string | null;
   missionProposal: boolean;
   tools: string[];
+  /** Une équipe a posé une question (`demander_precision`) : l'enceinte garde le micro ouvert pour la réponse. */
+  asked: boolean;
   path: SpeakerChronoPath;
   firstAt: number | null;
   /** Texte du dernier message assistant quand le chat n'a rien diffusé en deltas. */
@@ -749,6 +752,8 @@ export class SpeakerServer {
       let earCount = 0;
       let earClosed = false;
       let reflexPhrase: string | null = null;
+      /** Une équipe a posé une question (`demander_precision`) : le micro reste ouvert pour la réponse. */
+      let teamAsked = false;
       let earFinish: Promise<void> = Promise.resolve();
       const stream = this.openStream(
         res,
@@ -757,7 +762,7 @@ export class SpeakerServer {
         (first) => ({
           // Une question de Jarvis (appareil Spotify, « Tu veux dire 1000 watts ? », « tu peux répéter ? ») attend sa réponse.
           [SPEAKER_HEADER_CONTINUE]:
-            followUpWindowMs(voice) > 0 || isSpotifyDeviceQuestion(first) || isClarificationQuestion(first) || isPenseBeteQuestion(first)
+            followUpWindowMs(voice) > 0 || teamAsked || isSpotifyDeviceQuestion(first) || isClarificationQuestion(first) || isPenseBeteQuestion(first)
               ? '1'
               : '0',
           [SPEAKER_HEADER_TRANSCRIPT]: encodeURIComponent(transcript),
@@ -820,6 +825,7 @@ export class SpeakerServer {
             say(streamer.push(delta), false);
           },
           onUpdate: (outcome) => {
+            if (outcome.asked) teamAsked = true;
             if (outcome.path) mark.path = outcome.path;
             if (outcome.firstAt !== null && mark.firstTextMs === null) {
               mark.firstTextMs = Math.max(0, outcome.firstAt - started);
@@ -1145,6 +1151,7 @@ export class SpeakerServer {
       conversationId,
       missionProposal: false,
       tools: [],
+      asked: false,
       path: 'cerveau',
       firstAt: null,
       fromMessages: '',
@@ -1162,7 +1169,8 @@ export class SpeakerServer {
             onConversation?.(event.conversationId);
             break;
           case 'route':
-            outcome.path = chronoPath(event.how, event.model);
+            // Une équipe a passé la demande à une autre : le chemin du chrono reste celui du départ.
+            if (event.how !== 'changement') outcome.path = chronoPath(event.how, event.model);
             hooks?.onUpdate?.(outcome, false);
             break;
           case 'delta':
@@ -1176,6 +1184,8 @@ export class SpeakerServer {
             // 5.0.77 : « Sur la Devialet ou sur le PC ? » est un résultat « ok » de spotify_play qui
             // n'a rien lancé : pas de phrase réflexe « C'est parti » à sa place, la question est dite.
             if (event.status === 'ok' && !isSpotifyDeviceQuestion(event.content)) outcome.tools.push(event.toolName);
+            // La question d'une équipe arrive juste après ce résultat : elle est dite, et sa réponse attendue.
+            if (event.status === 'ok' && event.toolName === ASK_PRECISION_TOOL) outcome.asked = true;
             hooks?.onUpdate?.(outcome, false);
             break;
           case 'mission_proposal':

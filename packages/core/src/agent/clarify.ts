@@ -19,7 +19,11 @@ export const NOT_UNDERSTOOD_REPLY = 'Je n’ai pas compris, tu peux répéter ?'
 export const CLARIFICATION_TTL_MS = 2 * 60_000;
 
 export interface PendingClarification {
-  kind: 'musique' | 'unite';
+  /**
+   * `precision` (24 décembre 2026) : la question vient d'une équipe du chef d'orchestre
+   * (outil `demander_precision`), pas d'une règle. La réponse complète la phrase d'origine.
+   */
+  kind: 'musique' | 'unite' | 'precision';
   /** La phrase d'origine, mot pour mot. */
   original: string;
   /** La demande rejouée si l'utilisateur dit oui ; `null` : il manque encore la valeur. */
@@ -27,6 +31,11 @@ export interface PendingClarification {
   /** Unité devinée (« watts ») et morceau de phrase à remplacer (« B ouates »). */
   unit?: string;
   heard?: string;
+  /** Genre `precision` : l'équipe qui a posé la question (la demande complétée lui revient). */
+  team?: string;
+  /** Genre `precision` : la question posée, et les choix proposés (trois au plus). */
+  question?: string;
+  choices?: readonly string[];
   askedAt: number;
 }
 
@@ -236,6 +245,7 @@ export function resolveClarification(
   if (now - pending.askedAt > CLARIFICATION_TTL_MS) return { action: 'ignore' };
   const folded = foldSentence(answer);
   if (!folded) return { action: 'ignore' };
+  if (pending.kind === 'precision') return resolvePrecision(pending, answer, folded);
   if (pending.kind === 'unite' && pending.unit && pending.heard) {
     // « non, 850 », « 850 watts », « mille » : la valeur donnée remplace le mot mal entendu.
     const given = /(?:^|\s)(\d+(?:[.,]\d+)?)(?:\s|$)/.exec(folded.replace(/\bmille\b/g, '1000'));
@@ -261,6 +271,73 @@ export function resolveClarification(
     };
   }
   return { action: 'ignore' };
+}
+
+/* ------------------------------------------------------------------ */
+/* La question d'une équipe (`demander_precision`)                     */
+/* ------------------------------------------------------------------ */
+
+/** La question d'une équipe, gardée en attente de la réponse. */
+export function precisionPending(
+  asked: { team: string; original: string; question: string; choices?: readonly string[] },
+  now: number = Date.now(),
+): PendingClarification {
+  return {
+    kind: 'precision',
+    original: asked.original.trim(),
+    replay: null,
+    team: asked.team,
+    question: asked.question,
+    choices: [...(asked.choices ?? [])].slice(0, 3),
+    askedAt: now,
+  };
+}
+
+/** La phrase d'origine, complétée par la réponse : c'est elle qui est rejouée dans la même équipe. */
+export function completedRequest(original: string, answer: string): string {
+  const request = original.trim().replace(/[\s.!?…:;,]+$/u, '');
+  const said = answer.replace(/\s+/g, ' ').trim().replace(/[\s.!…]+$/u, '');
+  return `${request} (précision : ${said})`;
+}
+
+const DROP = /^(?:non|nan|non merci|laisse tomber|annule|oublie|rien|laisse|tant pis|aucun|aucune|ni l un ni l autre)(?: (?:non|merci|laisse tomber|jarvis|c est bon|finalement|tant pis))*$/;
+const ORDINALS: ReadonlyArray<readonly [RegExp, number]> = [
+  [/^(?:1|un|une|premier|premiere|le premier|la premiere|le 1|la 1|le 1er|la 1ere|choix 1|numero 1)$/, 0],
+  [/^(?:2|deux|deuxieme|second|seconde|le deuxieme|la deuxieme|le second|la seconde|le 2|la 2|choix 2|numero 2)$/, 1],
+  [/^(?:3|trois|troisieme|le troisieme|la troisieme|le 3|la 3|choix 3|numero 3)$/, 2],
+];
+const LAST = /^(?:le dernier|la derniere|dernier|derniere)$/;
+const NEW_REQUEST = /^(?:non )?(?:laisse tomber|annule|oublie ca|tant pis|finalement non) ./;
+
+/**
+ * Réponse à la question d'une équipe : « non » ou « laisse tomber » abandonne ; « le deuxième » ou
+ * un des choix proposés donne ce choix ; toute autre réponse courte complète la demande. Une
+ * réponse longue qui ne reprend aucun choix est une nouvelle demande.
+ */
+function resolvePrecision(pending: PendingClarification, answer: string, folded: string): ClarificationAnswer {
+  if (DROP.test(folded)) return { action: 'drop', reply: 'D’accord, je laisse tomber.' };
+  const choices = pending.choices ?? [];
+  const bare = folded
+    .replace(/^(?:(?:oui|ok|alors|euh|ben|bah) )+/, '')
+    .replace(/(?: (?:s il te plait|stp|merci|jarvis))+$/, '')
+    .trim();
+  const picked = LAST.test(bare) ? choices.at(-1) : choices[ORDINALS.find(([pattern]) => pattern.test(bare))?.[1] ?? -1];
+  if (picked) return { action: 'replay', text: completedRequest(pending.original, picked) };
+  for (const choice of choices) {
+    const key = foldSentence(choice);
+    if (key && (bare === key || bare.endsWith(` ${key}`) || bare.startsWith(`${key} `))) {
+      return { action: 'replay', text: completedRequest(pending.original, choice) };
+    }
+  }
+  // « oui » tout seul ne choisit pas entre plusieurs choix ; il répond à une question sans choix, ou à un seul choix.
+  if (YES.test(folded)) {
+    return choices.length >= 2
+      ? { action: 'ignore' }
+      : { action: 'replay', text: completedRequest(pending.original, choices[0] ?? 'oui') };
+  }
+  // « laisse tomber, mets plutôt… » ou une longue phrase : une nouvelle demande, traitée comme d'habitude.
+  if (NEW_REQUEST.test(folded) || folded.split(' ').length > 25) return { action: 'ignore' };
+  return { action: 'replay', text: completedRequest(pending.original, answer) };
 }
 
 /**

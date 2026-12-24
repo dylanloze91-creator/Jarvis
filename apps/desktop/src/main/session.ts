@@ -57,8 +57,6 @@ import {
   teteIsHandoff,
   TETE_HANDOFF_NOTICE,
   TETE_TEAM,
-  teamHasTool,
-  teamToolView,
   teamPrompt,
   TEAM_SPECS,
   ORCHESTRA_TEAMS,
@@ -71,6 +69,13 @@ import {
   misheardQuantity,
   looksUnintelligible,
   resolveClarification,
+  precisionPending,
+  hopNote,
+  isFreshOrder,
+  runWithSafetyNet,
+  teamTurnSetup,
+  TEAM_MEMORY_PROMPT,
+  type SafetyNetHop,
   musicChoiceIsDoubtful,
   routerSaysNotUnderstood,
   NO_TEAM_NOTE,
@@ -169,6 +174,8 @@ interface TurnRoute {
   label: string;
   model: string;
   how: 'calcul' | 'express' | 'cerveau' | 'trieur';
+  /** Les équipes disponibles à ce tour : celles à qui une équipe peut passer la demande (`changer_de_famille`). */
+  teams?: OrchestraTeam[];
   /** Réponse déjà prête (calcul) : aucun modèle n'est appelé. */
   reply?: string;
   provider?: LLMProvider;
@@ -260,6 +267,12 @@ interface SessionDeps {
    * les consignes des équipes sont celles d'avant, à l'identique.
    */
   exemplesStyle?: (demande: string, equipe: OrchestraTeam, outils: readonly string[]) => string;
+  /**
+   * Filet de sécurité (`changer_de_famille`) : une équipe a passé la demande à une autre, qui l'a
+   * gardée. Le couple « phrase, bonne équipe, équipe de départ » est noté sur le PC pour le futur
+   * trieur (`orchestra/familyChanges.ts`). Absent : rien n'est noté.
+   */
+  familyChanges?: { record(change: { phrase: string; team: OrchestraTeam; from: OrchestraTeam }): unknown };
   /**
    * Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes.
    * Les demandes claires sont lues par règles et faites avant tout modèle. Absent : rien ne change.
@@ -374,7 +387,7 @@ export class ChatSession {
     text: string,
     source: 'text' | 'voice',
     /** 5.0.60 (orchestre) : consigne de base et fragments à ajouter. Absent : le prompt d'avant. */
-    orchestra?: { base: string; siteBlock: boolean; knowledge: boolean },
+    orchestra?: { base: string; siteBlock: boolean; knowledge: boolean; learn?: boolean },
     /** Jarvis venait de poser une question : « non… » y répond, ce n'est pas une correction à retenir. */
     afterQuestion = false,
   ): Promise<{
@@ -386,7 +399,9 @@ export class ChatSession {
       withVoiceOriginNotice(orchestra?.base ?? settings.systemPrompt, source) +
       buildPersonalizationPrompt(await this.deps.personalization.get());
     const base = orchestra
-      ? [personal, orchestra.siteBlock ? withSiteBlockPrompt('') : '', orchestra.knowledge ? withKnowledgePrompt('') : '']
+      ? // Équipe Mémoire : sa consigne cite les outils regroupés qu'elle voit (`teamFacades.ts`), pas
+        // ceux du chat sans chef d'orchestre.
+        [personal, orchestra.siteBlock ? withSiteBlockPrompt('') : '', orchestra.knowledge ? TEAM_MEMORY_PROMPT : '']
           .map((part) => part.trim())
           .filter(Boolean)
           .join(' ')
@@ -395,7 +410,8 @@ export class ChatSession {
     if (!learningOn) return { systemPrompt: base };
     const kind = classifyUtterance(text);
     const knowledge = this.deps.knowledge;
-    if (kind !== 'one-off' && knowledge.applyLearning) {
+    // `learn: false` : une seconde équipe reprend la même phrase (filet de sécurité), déjà notée.
+    if (kind !== 'one-off' && knowledge.applyLearning && orchestra?.learn !== false) {
       await knowledge
         .applyLearning(noteToRecord({ id: randomId(), text, now: Date.now(), kind, afterQuestion }))
         .catch(() => undefined);
@@ -497,9 +513,23 @@ export class ChatSession {
     const said = input.text;
     const asked = this.pendingClarifications.get(conversation.id);
     this.pendingClarifications.delete(conversation.id);
-    const answer = asked && !attachments.length ? resolveClarification(asked, said) : null;
+    const read = asked && !attachments.length ? resolveClarification(asked, said) : null;
+    // Un ordre sans rapport donné à la place de la réponse (« mets un minuteur de dix minutes ») :
+    // une nouvelle demande, pas une précision.
+    const answer =
+      asked?.kind === 'precision' &&
+      read?.action === 'replay' &&
+      isFreshOrder(said, asked.team ?? '', new Set(availableTeams(this.deps.tools.schemas().map((tool) => tool.name))))
+        ? null
+        : read;
     const replayed = answer?.action === 'replay';
     if (answer?.action === 'replay') input = { ...input, text: answer.text };
+    // 24 décembre 2026 — la question venait d'une équipe (`demander_precision`) : la demande,
+    // complétée par la réponse, lui revient telle quelle, sans repasser par les règles ni par le tri.
+    const precisionTeam =
+      replayed && asked?.kind === 'precision' && asked.team && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam)
+        ? (asked.team as OrchestraTeam)
+        : undefined;
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
     const quantity = replayed || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
     if (quantity?.corrected) input = { ...input, text: quantity.corrected };
@@ -510,11 +540,16 @@ export class ChatSession {
     // insert…, ou une pièce qu'il ne connaît pas) va à la tête, qui a les outils `cao_*`.
     // Bases du quotidien (24 décembre 2026) : liste de choses à faire, rappel, minuteur, réveil, note.
     // Une demande claire est faite ici, par règles, avant l'atelier, Imager et tout modèle.
-    const daily = attachments.length || answer?.action === 'drop' ? null : await this.pensebeteRequest(conversation.id, input);
-    const pieceVersTete = attachments.length || daily ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete ? undefined : this.deps.atelier;
+    const daily =
+      attachments.length || answer?.action === 'drop' || precisionTeam ? null : await this.pensebeteRequest(conversation.id, input);
+    const pieceVersTete =
+      attachments.length || daily || precisionTeam ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete || precisionTeam ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
-    const direct = attachments.length || pourLAtelier || pieceVersTete || daily ? null : await this.directImageRequest(input.text, conversation.messages);
+    const direct =
+      attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam
+        ? null
+        : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
@@ -594,7 +629,7 @@ export class ChatSession {
           controller.signal,
           this.lastTeamByConversation.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
-          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : undefined,
+          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : precisionTeam,
         )
       : null;
     if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
@@ -648,6 +683,10 @@ export class ChatSession {
 
     let run: AsyncGenerator<AgentEvent>;
     let appendMissionProposal: (() => void) | null = null;
+    /** Les outils du tour tels que l'équipe les voit (résumé d'une bulle d'outil regroupé). */
+    let shownTools: ToolManager = this.deps.tools;
+    /** Filet de sécurité : la demande passe à un modèle lent (la tête) en cours de tour. */
+    let becomeHeavy: ((slow: { label: string; model: string }) => void) | null = null;
     if (clarifyText) {
       run = fixedReply(clarifyText);
     } else if (atelierText) {
@@ -692,70 +731,131 @@ export class ChatSession {
       run = fixedReply(plainDoubt.question);
     } else if (route?.reply !== undefined) {
       run = fixedReply(route.reply);
-    } else if (route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
-      const team = route.team;
-      const turn = await this.turnContext(settings, input.text, source, {
-        base: orchestraBasePrompt(settings.systemPrompt),
-        siteBlock: team === 'concentration',
-        knowledge: team === 'memoire',
-      }, endsWithQuestion(conversation.messages));
-      // Caractère de Jarvis : dans les consignes de l'équipe, comme l'avis franc (5.0.62).
-      // Le cerveau routeur et le chat sans orchestre ne le reçoivent jamais.
-      const character = teamPersonaPrompt(team, activePersona(settings), {
-        now: new Date(),
-        userName: userFirstName((await this.deps.personalization.get()).user),
-        source,
-      });
-      const missionPrompt = chatMissionsOn ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
-      const turnTools =
-        chatMissionsOn && chatMissionHub
-          ? this.deps.tools.compose(createProposerMissionTool(chatMissionHub))
-          : this.deps.tools;
-      // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
-      // « ce n'est pas toi qui dessines » des autres équipes.
-      const nomsOutils = this.deps.tools.schemas().map((tool) => tool.name);
-      const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
-      const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
-      // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
-      const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
-      const exemples = blocExemples ? `\n\n${blocExemples}` : '';
-      // Vue d'équipe : les outils regroupés à la place des outils trop proches (`teamFacades.ts`).
-      const agent = new Agent(route.provider, teamToolView(turnTools, team), {
-        // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-        systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${exemples}${route.note ? `\n\n${route.note}` : ''}`,
-        temperature: settings.temperature,
-        homeLocation: settings.homeLocation ?? null,
-        allowedTools: (name) =>
-          teamHasTool(team, name) || (chatMissionsOn && name === PROPOSER_MISSION_TOOL_NAME),
-        spotifyAskDevice: settings.spotifyAskDevice === true,
-        spotifyVoiceSessionId: this.spotifyVoiceSessionId,
-        ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
-        ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
-      });
-      run = agent.run(modelMessages, {
-        signal: controller.signal,
-        policies: settings.toolPolicies,
-        debug: settings.debugLogging,
-        spotifyVoiceSessionId: this.spotifyVoiceSessionId,
-        requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
-      });
-      if (route.expressTool) {
-        run = expressToolRun(
-          route.expressTool,
+    } else if (orchestra && route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
+      const startTeam = route.team;
+      const startProvider = route.provider;
+      const teamsNow = route.teams ?? [];
+      const afterQuestion = endsWithQuestion(conversation.messages);
+      /** Le tour d'une équipe sur la demande : la première (choisie par le tri), ou celle à qui on l'a passée. */
+      const teamRun = async (hop: SafetyNetHop): Promise<AsyncGenerator<AgentEvent>> => {
+        const team = hop.team;
+        const first = hop.index === 0;
+        const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
+        const missions = chatMissionsOn && team === 'code';
+        const turn = await this.turnContext(settings, input.text, source, {
+          base: orchestraBasePrompt(settings.systemPrompt),
+          siteBlock: team === 'concentration',
+          knowledge: team === 'memoire',
+          learn: first,
+        }, afterQuestion);
+        // Caractère de Jarvis : dans les consignes de l'équipe, comme l'avis franc (5.0.62).
+        // Le cerveau routeur et le chat sans orchestre ne le reçoivent jamais.
+        const character = teamPersonaPrompt(team, activePersona(settings), {
+          now: new Date(),
+          userName: userFirstName((await this.deps.personalization.get()).user),
+          source,
+        });
+        const missionPrompt = missions ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
+        // Filet de sécurité (24 décembre 2026) : chaque équipe peut passer la demande à une autre
+        // (une seule fois par tour) ou poser une question. La dernière étape (fin honnête) ne l'a plus.
+        // Vue d'équipe : les outils regroupés (`teamFacades.ts`) à la place des outils trop proches.
+        // Le catalogue enregistré (`this.deps.tools`) ne change pas ; le chat sans orchestre non plus.
+        // Monté par `teamTurnSetup` (cœur), comme dans le banc du cerveau.
+        const setup = teamTurnSetup(
           this.deps.tools,
-          controller.signal,
-          (outcome) => {
-            void this.deps.auditLog
-              .append(buildAuditEntry(outcome))
-              .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
-          },
-          run,
+          hop,
+          teamsNow,
+          missions && chatMissionHub ? [createProposerMissionTool(chatMissionHub)] : [],
         );
-      }
-      // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
-      if (team === TETE_TEAM && orchestra && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
-        run = withHandoffNotice(pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE, run);
-      }
+        const turnTools = setup.tools;
+        shownTools = turnTools;
+        // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
+        // « ce n'est pas toi qui dessines » des autres équipes.
+        const nomsOutils = turnTools.schemas().map((tool) => tool.name);
+        const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
+        const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
+        // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
+        const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
+        const exemples = blocExemples ? `\n\n${blocExemples}` : '';
+        const note = first ? route.note : hopNote(hop, startTeam);
+        const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
+        const agent = new Agent(provider, turnTools, {
+          // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
+          systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${net}${exemples}${note ? `\n\n${note}` : ''}`,
+          temperature: settings.temperature,
+          homeLocation: settings.homeLocation ?? null,
+          allowedTools: setup.allowed,
+          spotifyAskDevice: settings.spotifyAskDevice === true,
+          spotifyVoiceSessionId: this.spotifyVoiceSessionId,
+          ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
+          ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
+        });
+        let teamTurn = agent.run(modelMessages, {
+          signal: controller.signal,
+          policies: settings.toolPolicies,
+          debug: settings.debugLogging,
+          spotifyVoiceSessionId: this.spotifyVoiceSessionId,
+          requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
+        });
+        if (first && route.expressTool) {
+          teamTurn = expressToolRun(
+            route.expressTool,
+            this.deps.tools,
+            controller.signal,
+            (outcome) => {
+              void this.deps.auditLog
+                .append(buildAuditEntry(outcome))
+                .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+            },
+            teamTurn,
+          );
+        }
+        // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
+        if (team === TETE_TEAM && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
+          teamTurn = withHandoffNotice(first && pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE, teamTurn);
+        }
+        return teamTurn;
+      };
+      run = runWithSafetyNet(
+        startTeam,
+        {
+          run: teamRun,
+          // Une équipe passe la demande : la pastille de la discussion le montre, et la suite des
+          // corrections (« non, pas ça ») vise la bonne équipe.
+          onChange: (change) => {
+            const next = this.teamProvider(settings, orchestra, change.to);
+            this.lastTeamByConversation.set(conversation.id, change.to);
+            if (next.heavy) becomeHeavy?.(next.heavy);
+            emit({
+              type: 'route',
+              team: change.to,
+              label: TEAM_SPECS[change.to].label,
+              model: next.model,
+              how: 'changement',
+              from: TEAM_SPECS[change.from].label,
+            });
+            if (settings.debugLogging) {
+              debugLog(true, 'orchestre', `changement → ${change.to} (depuis ${change.from}${change.final ? ', fin honnête' : ''})`);
+            }
+          },
+          // La seconde équipe a gardé la demande : le couple est noté pour le futur trieur (sur le PC).
+          // Seulement si elle a vraiment agi (un outil réussi), ou si c'est une équipe sans outil.
+          onKept: ({ from, to, acted }) => {
+            if (replayed || attachments.length || !(acted || TEAM_SPECS[to].tools.length === 0)) return;
+            void Promise.resolve(this.deps.familyChanges?.record({ phrase: input.text, team: to, from })).catch(
+              (error: unknown) => console.error('[jarvis] changement de famille non noté :', error),
+            );
+          },
+          // Une équipe pose une question : la demande attend la réponse (deux minutes, comme les autres questions).
+          onQuestion: (question) => {
+            this.pendingClarifications.set(
+              conversation.id,
+              precisionPending({ team: question.team, original: input.text, question: question.question, choices: question.choices }),
+            );
+          },
+        },
+        { signal: controller.signal },
+      );
     } else {
       const { provider } = this.deps.registry.createOrFallback(chatProviderConfig(settings));
       const turn = await this.turnContext(settings, input.text, source, undefined, endsWithQuestion(conversation.messages));
@@ -785,11 +885,10 @@ export class ChatSession {
     // 22 décembre 2026 — des nouvelles tant qu'aucun texte n'arrive (« Je charge Qwen 4… », « Je
     // cherche sur Internet… »), et le dire au-delà de 3 minutes. Un tour ordinaire ne dit rien avant
     // 15 secondes de silence ; un modèle lent (la tête) donne des nouvelles tout de suite.
-    const heavy = clarifyText || atelierText || healthIntent ? undefined : route?.heavy;
+    let heavy = clarifyText || atelierText || healthIntent ? undefined : route?.heavy;
     const turnStartedAt = Date.now();
     const clock = this.deps.waitingClock;
     const everyMs = clock?.everyMs ?? WAITING_EVERY_MS;
-    const quietMs = heavy ? 0 : (clock?.quietMs ?? WAITING_QUIET_MS);
     let lastOutputAt = turnStartedAt;
     let lastNewsAt = 0;
     let runningTool: string | null = null;
@@ -801,6 +900,7 @@ export class ChatSession {
       const at = Date.now();
       // Une fois la réponse commencée, plus de nouvelles tant que le texte arrive : seulement s'il
       // se tait de nouveau (la tête qui repart chercher, par exemple).
+      const quietMs = heavy ? 0 : (clock?.quietMs ?? WAITING_QUIET_MS);
       const quietNeeded = lastOutputAt > turnStartedAt ? Math.max(quietMs, everyMs) : quietMs;
       if (at - lastOutputAt < quietNeeded || at - lastNewsAt < everyMs) return;
       lastNewsAt = at;
@@ -817,27 +917,36 @@ export class ChatSession {
     const newsTimer = setInterval(() => void tellNews(), Math.max(20, Math.min(2_000, Math.floor(everyMs / 4))));
     if (heavy) void tellNews();
     // Plafond d'un modèle lent : il a un transport sans délai, il lui faut une fin (et le bouton Arrêter reste).
-    const heavyDeadline = heavy
-      ? setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-        }, clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS)
-      : null;
+    let heavyDeadline: ReturnType<typeof setTimeout> | null = null;
+    const armDeadline = (): void => {
+      if (!heavy || heavyDeadline) return;
+      heavyDeadline = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS);
+    };
+    armDeadline();
+    becomeHeavy = (slow) => {
+      heavy = slow;
+      armDeadline();
+      void tellNews();
+    };
     const stopNews = (): void => {
       waitingStopped = true;
       clearInterval(newsTimer);
       if (heavyDeadline) clearTimeout(heavyDeadline);
     };
-    const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
     try {
       for await (const event of run) {
         switch (event.type) {
-          case 'assistant_delta':
+          case 'assistant_delta': {
             if (event.delta.trim()) visibleReply = true;
             // L'annonce « Je passe la main à Qwen 4 » n'est pas encore la réponse : les nouvelles continuent.
+            const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
             if (!handoffNotice || !event.delta.startsWith(handoffNotice)) lastOutputAt = Date.now();
             emit({ type: 'delta', text: event.delta });
             break;
+          }
           case 'assistant_message': {
             const proposerOnly =
               chatMissionsOn &&
@@ -857,7 +966,7 @@ export class ChatSession {
               type: 'tool_start',
               callId: event.call.id,
               toolName: event.call.name,
-              ...summaryOf(this.deps.tools, event.call),
+              ...summaryOf(shownTools, event.call),
             });
             break;
           case 'tool_progress':
@@ -1237,6 +1346,12 @@ export class ChatSession {
     const wake = { word: settings.voice.wakeWord, variants: settings.voice.wakeWordVariants };
     const rule = followUpAddressee(input.text, wake);
     if (rule !== 'unsure') return rule === 'yes';
+    // Jarvis attend la réponse à sa question (« Documents », « le deuxième », « 850 ») : une réponse
+    // courte est pour lui, sans demander au modèle, qui jugerait mal une réponse d'un mot. Une phrase
+    // plus longue ou une question (« tu as vu mes clés ? ») reste vérifiée comme d'habitude.
+    const asked = input.conversationId ? this.pendingClarifications.get(input.conversationId) : undefined;
+    const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
+    if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee) return true;
     const history = input.conversationId
@@ -1398,6 +1513,23 @@ export class ChatSession {
       if (settings.debugLogging) debugLog(true, 'orchestre', 'le cerveau n’a pas choisi d’équipe : chemin habituel');
       return null;
     }
+    const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
+    const slow = heavy ? { heavy } : {};
+    if (settings.debugLogging) {
+      debugLog(true, 'orchestre', `${how} → ${team} · ${model} (${place})`);
+    }
+    if (toolRule) {
+      return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
+    }
+    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}) };
+  }
+
+  /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */
+  private teamProvider(
+    settings: Settings,
+    orchestra: OrchestraConfig,
+    team: OrchestraTeam,
+  ): { provider: LLMProvider; model: string; place: ModelPlace; heavy?: { label: string; model: string } } {
     const assignment = teamAssignment(orchestra, team);
     const brain = assignment.model === orchestra.brain && assignment.place === 'carte';
     // Modèle lent : la tête (Qwen 4), ou toute équipe quand Qwen 4 est le cerveau. Son transport
@@ -1407,14 +1539,12 @@ export class ChatSession {
       ...this.onServer(settings, team, orchestraProviderConfig(settings, assignment.model, assignment.place, brain)),
       ...(heavy && this.deps.heavyFetch ? { fetch: this.deps.heavyFetch } : {}),
     });
-    const slow = heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {};
-    if (settings.debugLogging) {
-      debugLog(true, 'orchestre', `${how} → ${team} · ${assignment.model} (${assignment.place})`);
-    }
-    if (toolRule) {
-      return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, expressTool: toolRule };
-    }
-    return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider, ...slow, ...(note ? { note } : {}) };
+    return {
+      provider,
+      model: assignment.model,
+      place: assignment.place,
+      ...(heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {}),
+    };
   }
 
   /**
@@ -1668,7 +1798,14 @@ export class ChatSession {
  * (JSON des arguments) et un `summarize` qui lève sont ignorés : la bulle garde
  * alors un libellé tiré du nom.
  */
-function summaryOf(tools: ToolManager, call: ToolCall): { summary?: string } {
+function summaryOf(tools: ToolManager, shown: ToolCall): { summary?: string } {
+  // Outil regroupé d'une équipe (`TeamToolView`) : le résumé est celui de l'outil réel qui s'exécute.
+  let call = shown;
+  try {
+    call = tools.resolveCall(shown);
+  } catch {
+    call = shown;
+  }
   const tool = tools.get(call.name);
   if (!tool) return {};
   try {

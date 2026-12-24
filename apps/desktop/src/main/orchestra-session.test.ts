@@ -256,7 +256,9 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
     expect(route).toMatchObject({ team: 'pc', how: 'cerveau', model: 'qwen2.5:7b', label: 'PC et applications' });
     expect(team!.model).toBe('qwen2.5:7b');
     expect(team!.tools).toContain('open_application');
-    expect(team!.tools.every((name) => core.teamHasTool('pc', name))).toBe(true);
+    // 24 décembre 2026 : chaque équipe a aussi le filet de sécurité (changer_de_famille, demander_precision).
+    expect(team!.tools.every((name) => core.teamHasTool('pc', name) || core.isSafetyNetTool(name))).toBe(true);
+    expect(team!.tools).toEqual(expect.arrayContaining([core.CHANGE_TEAM_TOOL, core.ASK_PRECISION_TOOL]));
     expect(team!.tools).not.toContain('web_search');
     expect(team!.system).toContain(core.ORCHESTRA_BASE_PROMPT);
     expect(team!.system).toContain('ÉQUIPE PC ET APPLICATIONS');
@@ -264,11 +266,15 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
     expect(reply).toBe('Très bien.');
   });
 
-  it('cerveau → équipe code : modèle de code sur le processeur, sans outil', async () => {
+  it('cerveau → équipe code : modèle de code sur le processeur, sans outil à elle (le filet de sécurité seulement)', async () => {
     const { requests, route } = await turn('Écris une fonction qui inverse une chaîne', 'code');
     expect(route).toMatchObject({ team: 'code', model: 'qwen2.5-coder:7b' });
     const team = requests[1]!;
-    expect(team).toMatchObject({ model: 'qwen2.5-coder:7b', tools: [], ollama: { numGpu: 0, keepAlive: '10m' } });
+    expect(team).toMatchObject({
+      model: 'qwen2.5-coder:7b',
+      tools: [core.CHANGE_TEAM_TOOL, core.ASK_PRECISION_TOOL],
+      ollama: { numGpu: 0, keepAlive: '10m' },
+    });
   });
 
   it('réponse illisible du cerveau : le chat d’avant (modèle, catalogue et prompt habituels)', async () => {

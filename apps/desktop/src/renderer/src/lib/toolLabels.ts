@@ -99,6 +99,15 @@ const TOOL_LABELS: Record<string, string> = {
   carnet_chercher: 'Notes : chercher',
   carnet_supprimer: 'Notes : mettre à la corbeille',
   carnet_reprendre: 'Notes : reprendre',
+  // Équipes du chef d'orchestre (24 décembre 2026) : filet de sécurité et outils regroupés.
+  changer_de_famille: 'Demande passée à une autre équipe',
+  demander_precision: 'Question de Jarvis',
+  memoire_chercher: 'Mémoire : recherche',
+  memoire_retenir: 'Mémoire : retenir',
+  mes_preferences: 'Préférences',
+  fichiers_trouver: 'Recherche de fichiers',
+  documents_chercher: 'Recherche dans les documents',
+  dossier_indexer: 'Préparation d’un dossier',
 };
 
 export function toolLabel(name: string): string {

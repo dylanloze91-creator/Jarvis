@@ -690,6 +690,40 @@ describe('pont des enceintes (5.0.64)', () => {
     expect(synth.spoken).toEqual(['Sur la Devialet ou sur le PC ?']);
   });
 
+  it('la question d’une équipe (demander_precision) est dite et garde le micro ouvert, même si le suivi est à 0', async () => {
+    const { port, token, synth } = await setup({
+      followUpSeconds: 0,
+      script: (sender) => {
+        // Une équipe passe la demande, puis la seconde pose une question au lieu de deviner.
+        sender.send('chat:event', { type: 'route', team: 'pc', label: 'PC et applications', model: 'qwen2.5:7b', how: 'cerveau' });
+        sender.send('chat:event', { type: 'tool_result', callId: 'a', toolName: 'changer_de_famille', status: 'ok', content: 'Demande passée à l’équipe Fichiers.' });
+        sender.send('chat:event', { type: 'route', team: 'fichiers', label: 'Fichiers', model: 'qwen2.5:7b', how: 'changement', from: 'PC et applications' });
+        sender.send('chat:event', { type: 'tool_result', callId: 'b', toolName: 'demander_precision', status: 'ok', content: 'Quel dossier ? Documents ou Bureau ?' });
+        sender.send('chat:event', { type: 'delta', text: 'Quel dossier ? Documents ou Bureau ?' });
+        sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+      },
+    });
+    const reply = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    expect(reply.status).toBe(200);
+    expect(reply.headers['x-jarvis-continue']).toBe('1');
+    expect(synth.spoken).toEqual(['Quel dossier ?', 'Documents ou Bureau ?']);
+  });
+
+  it('un changement d’équipe sans question ne garde pas le micro ouvert', async () => {
+    const { port, token } = await setup({
+      followUpSeconds: 0,
+      script: (sender) => {
+        sender.send('chat:event', { type: 'tool_result', callId: 'a', toolName: 'changer_de_famille', status: 'ok', content: 'Demande passée à l’équipe Internet.' });
+        sender.send('chat:event', { type: 'route', team: 'web', label: 'Internet', model: 'qwen2.5:7b', how: 'changement', from: 'PC et applications' });
+        sender.send('chat:event', { type: 'delta', text: 'Il fera beau demain.' });
+        sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+      },
+    });
+    const reply = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    expect(reply.status).toBe(200);
+    expect(reply.headers['x-jarvis-continue']).toBe('0');
+  });
+
   it('enceinte retirée : son jeton ne marche plus et sa discussion est oubliée', async () => {
     const { port, token, store, server, speaker, chat } = await setup();
     expect((await call(port, '/api/speaker/turn', { token, body: voiceWav() })).status).toBe(200);

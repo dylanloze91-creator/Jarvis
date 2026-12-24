@@ -233,6 +233,7 @@ const ROUTE_HOW: Record<Extract<ChatItem, { kind: 'route' }>['how'], string> = {
   trieur: 'choisi par le trieur',
   'mission-directe': 'mission directe',
   direct: 'Imager direct, sans modèle',
+  changement: 'demande passée',
 };
 
 function RouteItem({ item }: { item: Extract<ChatItem, { kind: 'route' }> }) {
@@ -268,7 +269,9 @@ function RouteItem({ item }: { item: Extract<ChatItem, { kind: 'route' }> }) {
         <span className="max-w-[440px] truncate">
           {item.label} · {item.model}
         </span>
-        <span className="tool-status">{ROUTE_HOW[item.how]}</span>
+        <span className="tool-status">
+          {item.how === 'changement' && item.from ? `demande passée par ${item.from}` : ROUTE_HOW[item.how]}
+        </span>
       </span>
       {validation && !saved ? (
         pickerOpen ? (

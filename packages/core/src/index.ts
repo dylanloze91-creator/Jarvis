@@ -111,6 +111,9 @@ export * from './agent/expressRules.js';
 export * from './agent/compareIntent.js';
 export * from './agent/clarify.js';
 export * from './agent/teamFacades.js';
+export * from './agent/safetyNet.js';
+export * from './agent/teamTurn.js';
+export * from './agent/familyChanges.js';
 export * from './agent/waitingNews.js';
 export * from './agent/gpuSplit.js';
 export {
@@ -596,6 +599,7 @@ export {
   ADDRESSEE_SYSTEM_PROMPT,
   DEFAULT_FOLLOW_UP_SECONDS,
   addresseeCheckEnabled,
+  leadingOrder,
   addresseeUserPrompt,
   followUpAddressee,
   followUpWindowMs,

@@ -23,7 +23,9 @@ export type ChatItem =
       id: string;
       label: string;
       model: string;
-      how: 'calcul' | 'express' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct';
+      how: 'calcul' | 'express' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
+      /** Filet de sécurité : l'équipe qui a passé la demande à celle-ci. */
+      from?: string;
       validation?: {
         phrase: string;
         context: string;
@@ -115,6 +117,7 @@ export function useChat(options: UseChatOptions = {}) {
               label: event.label,
               model: event.model,
               how: event.how,
+              ...(event.from ? { from: event.from } : {}),
               ...(event.validation ? { validation: event.validation } : {}),
             },
           ]);

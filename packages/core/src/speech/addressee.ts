@@ -167,6 +167,12 @@ const SECOND_PERSON_QUESTION =
   /^(?:et\s+)?(?:est[- ]ce que (?:tu|vous)|peux[- ]tu|pourrais[- ]tu|tu (?:peux|pourrais|sais|connais|as|veux|penses|crois)|sais[- ]tu|as[- ]tu|connais[- ]tu)\b/iu;
 const SHORT_FOLLOW_UP = /^(?:et\s+(?:(?:demain|apr[eè]s|maintenant|ensuite|pour|si|le|la|les|l['’]|en|avec|celui|celle|a)\b|à)|merci\b|oui\b|non\b|d['’]accord\b|ok\b|vas[- ]y\b|parfait\b|super\b)/iu;
 
+/** L'ordre qui commence la phrase (« mets… », « rappelle… »), sans le « non » ou le « Jarvis » d'avant ; `null` : pas un ordre. */
+export function leadingOrder(text: string): string | null {
+  const plain = text.trim().replace(/^(?:(?:non|bon|ok|jarvis|en fait|finalement|attends)[\s,.!]+)+/iu, '');
+  return COMMAND_START.test(plain) ? plain : null;
+}
+
 /**
  * Règles sûres pour une parole sans mot de réveil, pendant la discussion. `unsure` : la session
  * demande au modèle.

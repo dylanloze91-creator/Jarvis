@@ -1,0 +1,326 @@
+/**
+ * Le filet de sécurité des équipes du chef d'orchestre (24 décembre 2026, mission « outils
+ * manquants », § 1). Pur : deux outils, leur lecture, et la boucle qui les joue.
+ *
+ * - `changer_de_famille` : une équipe qui voit qu'elle n'a pas l'outil qu'il faut passe la demande
+ *   à l'équipe qui l'a, au lieu d'improviser. La même phrase de l'utilisateur est rejouée là-bas.
+ *   **Un seul changement par tour** : si la seconde équipe veut encore changer, l'équipe
+ *   Conversation finit honnêtement (« je ne peux pas le faire »), sans outil.
+ * - `demander_precision` : une équipe à qui il manque une information pose une question courte
+ *   (0 à 3 choix) au lieu de deviner. La réponse complète la phrase d'origine, rejouée dans la même
+ *   équipe (`clarify.ts`, genre `precision`).
+ *
+ * Les deux outils sont ajoutés au tour de chaque équipe (`ToolManager.compose`), jamais enregistrés
+ * dans le catalogue : le chat sans chef d'orchestre ne les voit pas. Ils ne touchent pas au PC.
+ *
+ * La boucle (`runWithSafetyNet`) est la même pour la session de l'appli et pour le banc du cerveau.
+ */
+import type { RegisteredTool } from '../tools/types.js';
+import { createMessage, type ToolCallOutcome } from '../types.js';
+import type { AgentEvent } from './agent.js';
+import { ORCHESTRA_TEAMS, TEAM_SPECS, type OrchestraTeam } from './orchestraTeams.js';
+
+export const CHANGE_TEAM_TOOL = 'changer_de_famille';
+export const ASK_PRECISION_TOOL = 'demander_precision';
+export const SAFETY_NET_TOOLS: readonly string[] = [CHANGE_TEAM_TOOL, ASK_PRECISION_TOOL];
+
+export function isSafetyNetTool(name: string): boolean {
+  return SAFETY_NET_TOOLS.includes(name);
+}
+
+/** Au plus trois choix, courts : au-delà, la question est mal posée. */
+export const PRECISION_MAX_CHOICES = 3;
+const QUESTION_MAX = 240;
+const CHOICE_MAX = 80;
+const REASON_MAX = 200;
+
+/** Ce que fait chaque équipe, en quelques mots, pour le modèle qui choisit où passer la demande. */
+export const TEAM_HINTS: Record<OrchestraTeam, string> = {
+  conversation: 'discuter, expliquer, donner un avis, rédiger un texte',
+  pc: 'applications à ouvrir ou fermer, programmes en cours, état du PC, capture d’écran',
+  fichiers: 'trouver, lire, ranger, copier ou supprimer des fichiers et des dossiers',
+  web: 'chercher sur Internet, actualité, météo, prix, bourse, vidéo YouTube',
+  musique: 'Spotify : lancer, pause, suivant, volume',
+  concentration: 'bloquer des sites, mode concentration',
+  memoire: 'retenir ou retrouver ce que Jarvis sait, préférences de l’utilisateur',
+  google: 'mails, agenda, Drive, Docs, Sheets',
+  code: 'écrire, expliquer ou corriger du code',
+  images: 'créer une image',
+  tete: 'travail long et réfléchi : comparer avant un achat, plan détaillé, pièce 3D',
+  quotidien: 'listes de choses à faire, rappels, minuteurs, réveils, notes',
+};
+
+/**
+ * Consigne ajoutée aux consignes de chaque équipe (jamais au cerveau qui trie, jamais au chat sans
+ * chef d'orchestre). Courte : le modèle est petit.
+ */
+export const SAFETY_NET_NOTE =
+  `FILET DE SÉCURITÉ. Si la demande a besoin d’un outil que tu n’as pas et qu’une autre équipe l’a, appelle ${CHANGE_TEAM_TOOL}, sans rien écrire : n’improvise pas et ne réponds pas « je ne peux pas » à sa place. ` +
+  `S’il te manque une information pour agir (lequel, où, quand, à qui), appelle ${ASK_PRECISION_TOOL} avec une seule question courte, au lieu de deviner. ` +
+  'Pour une demande que tu sais traiter, ne les appelle pas : fais-la.';
+
+function fold(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/** Ce que le modèle écrit parfois à la place du nom exact de l'équipe. */
+const TEAM_ALIASES: Record<string, OrchestraTeam> = {
+  internet: 'web',
+  recherche: 'web',
+  spotify: 'musique',
+  fichier: 'fichiers',
+  ordinateur: 'pc',
+  image: 'images',
+  imager: 'images',
+  mails: 'google',
+  agenda: 'google',
+  rappels: 'quotidien',
+  listes: 'quotidien',
+  notes: 'quotidien',
+  discussion: 'conversation',
+};
+
+/** L'équipe nommée par le modèle (nom exact, libellé, sans accent ni majuscule), parmi `teams`. */
+export function readTeamName(value: unknown, teams: readonly OrchestraTeam[]): OrchestraTeam | null {
+  if (typeof value !== 'string') return null;
+  const said = fold(value);
+  if (!said) return null;
+  const first = said.split(' ')[0] ?? '';
+  for (const team of teams) {
+    if (said === team || first === team || said === fold(TEAM_SPECS[team].label)) return team;
+  }
+  const alias = TEAM_ALIASES[said] ?? TEAM_ALIASES[first];
+  return alias && teams.includes(alias) ? alias : null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+function oneLine(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+}
+
+/** Les choix écrits par le modèle : du texte court, sans doublon, trois au plus. */
+export function readChoices(value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : typeof value === 'string' && value.trim() ? value.split(/\s*[|;\n]\s*/) : [];
+  const seen = new Set<string>();
+  const choices: string[] = [];
+  for (const item of raw) {
+    const text = oneLine(typeof item === 'number' ? String(item) : item, CHOICE_MAX).replace(/[.?!]+$/, '');
+    const key = fold(text);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    choices.push(text);
+    if (choices.length === PRECISION_MAX_CHOICES) break;
+  }
+  return choices;
+}
+
+/**
+ * La question telle qu'elle est écrite et dite : la question, puis les choix s'il y en a. Le texte
+ * finit toujours par un point d'interrogation : le raccourci Siri n'écoute la suite qu'à cette
+ * condition (`siriContinues`).
+ */
+export function precisionQuestionText(question: string, choices: readonly string[] = []): string {
+  const said = question.replace(/\s+/g, ' ').trim();
+  const asked = /[?？]$/.test(said) ? said : `${said.replace(/[.!…:]+$/, '').trim()} ?`;
+  if (choices.length === 0) return asked;
+  const list = choices.length === 1 ? choices[0]! : `${choices.slice(0, -1).join(', ')} ou ${choices.at(-1)!}`;
+  return `${asked} ${list.charAt(0).toUpperCase()}${list.slice(1)} ?`;
+}
+
+export type SafetyNetStep =
+  | { kind: 'changer'; team: OrchestraTeam; reason: string }
+  | { kind: 'precision'; question: string; choices: string[] };
+
+/** Ce qu'un outil du filet a demandé. `null` : un autre outil, un refus ou un échec. */
+export function readSafetyNet(outcome: ToolCallOutcome): SafetyNetStep | null {
+  if (outcome.status !== 'ok') return null;
+  const data = asRecord(outcome.data);
+  if (outcome.name === CHANGE_TEAM_TOOL) {
+    const team = data.famille;
+    if (typeof team !== 'string' || !ORCHESTRA_TEAMS.includes(team as OrchestraTeam)) return null;
+    return { kind: 'changer', team: team as OrchestraTeam, reason: oneLine(data.raison, REASON_MAX) };
+  }
+  if (outcome.name === ASK_PRECISION_TOOL) {
+    const question = oneLine(data.question, QUESTION_MAX);
+    return question ? { kind: 'precision', question, choices: readChoices(data.choix) } : null;
+  }
+  return null;
+}
+
+/**
+ * Les deux outils du filet pour le tour d'une équipe. `teams` : les équipes disponibles à ce tour ;
+ * l'équipe elle-même en est retirée (on ne se passe pas la demande à soi-même).
+ * `change: false` : seulement la question (aucune autre équipe à qui passer la demande).
+ */
+export function createSafetyNetTools(options: {
+  team: OrchestraTeam;
+  teams: readonly OrchestraTeam[];
+  change?: boolean;
+}): RegisteredTool[] {
+  const others = options.teams.filter((team) => team !== options.team);
+  const base = { risk: 'safe' as const, forceConfirm: false, isDestructive: () => false, describeCommand: () => undefined };
+
+  const precision: RegisteredTool = {
+    ...base,
+    name: ASK_PRECISION_TOOL,
+    description:
+      'Il te manque une information pour agir (lequel, où, quand, à qui, combien) : pose UNE question courte à l’utilisateur au lieu de deviner. Sa réponse complétera sa demande, qui te reviendra. Jusqu’à trois choix possibles.',
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        question: { type: 'string', description: 'La question, courte, en français.' },
+        choix: { type: 'array', items: { type: 'string' }, maxItems: PRECISION_MAX_CHOICES, description: 'Facultatif : jusqu’à trois réponses possibles.' },
+      },
+      required: ['question'],
+    },
+    summarize: (input) => `Question à l’utilisateur : ${oneLine(asRecord(input).question, QUESTION_MAX)}`,
+    validate: (input) =>
+      oneLine(asRecord(input).question, QUESTION_MAX) ? null : `Il manque « question » pour « ${ASK_PRECISION_TOOL} » : écris la question à poser.`,
+    run: async (input) => {
+      const args = asRecord(input);
+      const question = oneLine(args.question, QUESTION_MAX);
+      const choix = readChoices(args.choix ?? args.choices);
+      return { ok: true, content: precisionQuestionText(question, choix), data: { question, choix } };
+    },
+  };
+  if (options.change === false || others.length === 0) return [precision];
+
+  const change: RegisteredTool = {
+    ...base,
+    name: CHANGE_TEAM_TOOL,
+    description:
+      'La demande n’est pas pour ton équipe : tu n’as pas l’outil qu’il faut, une autre équipe l’a. Passe-lui la demande, elle la reprendra telle quelle. N’écris rien d’autre et n’essaie pas de la faire toi-même.',
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        famille: {
+          type: 'string',
+          enum: others,
+          description: `L’équipe qui a l’outil. ${others.map((team) => `${team} : ${TEAM_HINTS[team]}`).join(' ; ')}.`,
+        },
+        raison: { type: 'string', description: 'Pourquoi, en quelques mots.' },
+      },
+      required: ['famille'],
+    },
+    summarize: (input) => {
+      const team = readTeamName(asRecord(input).famille ?? asRecord(input).equipe, others);
+      return team ? `Passer la demande à l’équipe ${TEAM_SPECS[team].label}.` : 'Passer la demande à une autre équipe.';
+    },
+    validate: (input) => {
+      const said = asRecord(input).famille ?? asRecord(input).equipe;
+      if (readTeamName(said, others)) return null;
+      if (readTeamName(said, [options.team])) {
+        return `Tu es déjà l’équipe ${TEAM_SPECS[options.team].label} : fais la demande avec tes outils, ou pose une question avec ${ASK_PRECISION_TOOL}.`;
+      }
+      return `Équipe inconnue pour « ${CHANGE_TEAM_TOOL} ». Choisis « famille » parmi : ${others.join(', ')}.`;
+    },
+    run: async (input) => {
+      const args = asRecord(input);
+      const team = readTeamName(args.famille ?? args.equipe, others);
+      if (!team) return { ok: false, content: `Équipe inconnue. Choisis « famille » parmi : ${others.join(', ')}.` };
+      return {
+        ok: true,
+        content: `Demande passée à l’équipe ${TEAM_SPECS[team].label}.`,
+        data: { famille: team, raison: oneLine(args.raison ?? args.reason, REASON_MAX) },
+      };
+    },
+  };
+  return [change, precision];
+}
+
+/** Une étape de la boucle : quelle équipe travaille, et d'où vient la demande. */
+export interface SafetyNetHop {
+  /** 0 : l'équipe choisie au départ ; 1 : celle à qui elle a passé la demande ; 2 : la fin honnête. */
+  index: number;
+  team: OrchestraTeam;
+  /** Dernière étape : plus aucun outil du filet, l'équipe dit simplement ce qu'elle peut. */
+  last: boolean;
+  /** L'équipe qui vient de passer la demande, et sa raison. */
+  from?: OrchestraTeam;
+  reason?: string;
+}
+
+export interface SafetyNetChange {
+  from: OrchestraTeam;
+  to: OrchestraTeam;
+  reason: string;
+  /** Second changement du tour : la demande finit chez l'équipe qui répond honnêtement. */
+  final: boolean;
+}
+
+export interface SafetyNetHooks {
+  /** Lance l'équipe sur la même demande (avec ou sans les outils du filet selon `hop.last`). */
+  run(hop: SafetyNetHop): AsyncGenerator<AgentEvent> | Promise<AsyncGenerator<AgentEvent>>;
+  /** Une équipe passe la demande, avant que la suivante ne démarre (pastille, journal). */
+  onChange?(change: SafetyNetChange): void | Promise<void>;
+  /**
+   * La seconde équipe a gardé la demande (ni second changement, ni erreur, ni arrêt) : le couple
+   * « phrase, bonne équipe, équipe de départ » est bon à noter pour le futur trieur.
+   * `acted` : elle a réussi au moins un appel d'outil (preuve qu'elle était la bonne).
+   */
+  onKept?(kept: { from: OrchestraTeam; to: OrchestraTeam; acted: boolean }): void | Promise<void>;
+  /** Une équipe pose une question : l'appelant garde la demande en attente de la réponse. */
+  onQuestion?(asked: { team: OrchestraTeam; question: string; choices: string[]; text: string }): void | Promise<void>;
+}
+
+/** L'équipe qui finit honnêtement quand la seconde équipe veut encore passer la demande. */
+export const HONEST_TEAM: OrchestraTeam = 'conversation';
+
+/**
+ * Joue le tour d'une équipe avec le filet : au plus un changement d'équipe, puis la fin honnête.
+ * Rend les événements des équipes à la suite, et un seul `done` à la fin.
+ */
+export async function* runWithSafetyNet(
+  start: OrchestraTeam,
+  hooks: SafetyNetHooks,
+  options: { signal?: AbortSignal } = {},
+): AsyncGenerator<AgentEvent> {
+  let team = start;
+  let from: OrchestraTeam | undefined;
+  let reason: string | undefined;
+  for (let index = 0; index < 3; index += 1) {
+    const last = index === 2;
+    const run = await hooks.run({ index, team, last, ...(from ? { from } : {}), ...(reason ? { reason } : {}) });
+    let step: SafetyNetStep | null = null;
+    let failed = false;
+    let acted = false;
+    for await (const event of run) {
+      if (event.type === 'done') continue;
+      if (event.type === 'error') failed = true;
+      yield event;
+      if (event.type !== 'tool_result') continue;
+      step = last ? null : readSafetyNet(event.outcome);
+      // L'équipe a rendu la main : le reste de son tour (autres outils, relance du modèle) n'a pas lieu.
+      if (step) break;
+      if (event.outcome.status === 'ok' && !isSafetyNetTool(event.outcome.name)) acted = true;
+    }
+    const stopped = options.signal?.aborted === true;
+    if (!step || stopped) {
+      if (index === 1 && !failed && !stopped) await hooks.onKept?.({ from: start, to: team, acted });
+      break;
+    }
+    if (step.kind === 'precision') {
+      const text = precisionQuestionText(step.question, step.choices);
+      await hooks.onQuestion?.({ team, question: step.question, choices: step.choices, text });
+      yield { type: 'assistant_delta', delta: text };
+      yield { type: 'assistant_message', message: createMessage('assistant', text) };
+      if (index === 1) await hooks.onKept?.({ from: start, to: team, acted });
+      break;
+    }
+    const final = index === 1;
+    const to = final ? HONEST_TEAM : step.team;
+    await hooks.onChange?.({ from: team, to, reason: step.reason, final });
+    from = team;
+    reason = step.reason;
+    team = to;
+  }
+  yield { type: 'done' };
+}
