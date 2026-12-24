@@ -83,7 +83,7 @@ import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
-import { creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
+import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
 import { PenseBeteService } from './pensebete/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
@@ -98,6 +98,8 @@ import { appendTeamValidation, type TeamValidationPayload } from './orchestra/te
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
 import { PhonePush, PhonePushStore } from './phone/push.js';
+import { PhoneFileShare } from './phone/partage.js';
+import { screenshotFolder } from './tools/screenshot.js';
 import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
 import { gatherRepoFacts } from './developer/repo.js';
 import { runProcess } from './developer/runner.js';
@@ -126,7 +128,7 @@ import { GOOGLE_TOKEN_FILE } from './google/runtime.js';
 import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
-import { ServiceCao } from './cao/serviceCao.js';
+import { DOSSIER_PIECES_CAO, ServiceCao } from './cao/serviceCao.js';
 import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
 import { registerDeveloperIpc } from './developer/ipc.js';
@@ -528,12 +530,22 @@ const phonePush = new PhonePush({
   enabled: () => phoneStore.enabled,
   log: (line) => console.info(line),
 });
+// Ce que Jarvis fabrique pendant un tour du téléphone lui est envoyé (image, pièce 3D, capture),
+// seulement depuis cette liste fermée de dossiers ; le chemin sur le PC ne part jamais.
+const phoneFiles = new PhoneFileShare({
+  roots: () => [images.settings().outputRoot, ATELIER_RACINE, DOSSIER_PIECES_CAO, screenshotFolder()],
+  log: (line) => console.info(line),
+});
 const phone = new PhoneService({
+  files: phoneFiles,
   // Atelier 3D : images et STL d'une pièce, par liens à usage unique.
   fichierAtelier: (dossier: string, fichier: string) => lireFichierAtelier(dossier, fichier),
   store: phoneStore,
   push: phonePush,
-  onDeviceRemoved: (id) => phonePush.forgetDevice(id),
+  onDeviceRemoved: async (id) => {
+    phoneFiles.forgetDevice(id);
+    await phonePush.forgetDevice(id);
+  },
   deviceNotifications: (id) => phonePush.hasDevice(id),
   chat: {
     send: async (sender, input) => {

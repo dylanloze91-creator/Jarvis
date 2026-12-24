@@ -23,6 +23,13 @@ export class FakeElement {
   selected = false;
   scrollTop = 0;
   scrollHeight = 0;
+  src = '';
+  href = '';
+  alt = '';
+  download = '';
+  type = '';
+  /** Nombre de « clics » faits par le script lui-même (lien de téléchargement). */
+  clicks = 0;
   private text = '';
 
   constructor(readonly tagName: string) {}
@@ -63,6 +70,17 @@ export class FakeElement {
     // Comme un vrai <select> : la valeur est celle de l'option choisie.
     if (this.tagName === 'select' && child.selected) this.value = child.value;
     return child;
+  }
+  insertBefore(child: FakeElement, before: FakeElement | null): FakeElement {
+    child.parent = this;
+    const index = before ? this.children.indexOf(before) : -1;
+    if (index < 0) this.children.push(child);
+    else this.children.splice(index, 0, child);
+    return child;
+  }
+  click(): void {
+    this.clicks += 1;
+    this.dispatch('click');
   }
   get firstChild(): FakeElement | null {
     return this.children[0] ?? null;
@@ -194,6 +212,7 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     encodeURIComponent,
     Uint8Array,
     Blob,
+    File,
     URL,
     JSON,
     Promise,

@@ -438,6 +438,8 @@ describe('phone/page.ts — attente et reprise', () => {
 
     finish();
     await waitFor(() => page.byId('send').textContent === '➤', 'la fin');
+    // La page relit la discussion enregistrée : elle vide la liste puis la remplit (une requête au PC).
+    await waitFor(() => page.bubbles().length === 2, 'la relecture de la discussion');
     expect(page.bubbles()).toEqual([
       { kind: 'user', text: HEAVY },
       { kind: 'assistant', text: 'Je passe la main à Qwen 4. La Corsair RM1000x est la plus sûre.' },

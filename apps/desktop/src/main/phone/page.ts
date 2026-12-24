@@ -215,6 +215,13 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .card.atelier dd { margin: 0; }
 .card.atelier button { width: 100%; }
 .atelier-changement { color: var(--accent); font-size: 14px; }
+.card.atelier button.save { margin-top: 8px; }
+.card.shared { align-self: flex-start; width: 100%; max-width: 420px; }
+.shared-file { margin: 0 0 12px; }
+.shared-file:last-child { margin-bottom: 0; }
+.shared-file img { display: block; width: 100%; border-radius: 10px; background: #0c131c; }
+.shared-name { margin: 6px 0; font-size: 13px; color: var(--muted); word-break: break-all; }
+.shared-file button { width: 100%; }
 .atelier-3d { display: block; width: 100%; height: 280px; border-radius: 10px; touch-action: none; }
 .mic.listening { background: var(--danger); animation: pulse 1.2s infinite; }
 .settings { height: 100%; display: flex; flex-direction: column; }
@@ -310,6 +317,8 @@ export const PHONE_JS = String.raw`(function () {
   var controller = null;
   var current = null;
   var tools = {};
+  /* La carte des fichiers reçus pendant le tour en cours (image, pièce, capture). */
+  var filesBox = null;
   /* Attente et reprise (22 décembre 2026) : voir « Attente et reprise » plus bas. */
   var TURN_SEEN_KEY = 'jarvis.phone.turn-seen';
   var STALL_MS = 35000;
@@ -715,6 +724,116 @@ export const PHONE_JS = String.raw`(function () {
     if (window.navigator.vibrate) window.navigator.vibrate(60);
   }
 
+  /* ---------- Fichiers reçus du PC : image générée, pièce 3D, capture d'écran ---------- */
+  /* Le PC n'envoie jamais un chemin : un nom, une taille et un lien lu avec le jeton du téléphone. */
+
+  function sizeLabel(bytes) {
+    var size = Number(bytes) || 0;
+    if (size < 1024 * 1024) return Math.max(1, Math.round(size / 1024)) + ' Ko';
+    return String(Math.round((size / (1024 * 1024)) * 10) / 10).replace('.', ',') + ' Mo';
+  }
+
+  /* Enregistrer : la feuille de partage d'iOS (« Enregistrer l'image », « Enregistrer dans Fichiers ») */
+  /* quand le téléphone sait partager un fichier, sinon un téléchargement. Appelé dans le geste. */
+  function saveBlob(blob, name) {
+    var browser = window.navigator || {};
+    var shared = null;
+    try {
+      if (typeof File === 'function') shared = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+    } catch (error) {
+      shared = null;
+    }
+    if (shared && browser.share && browser.canShare && browser.canShare({ files: [shared] })) {
+      browser.share({ files: [shared] }).catch(function () {
+        /* feuille de partage fermée sans rien choisir */
+      });
+      return;
+    }
+    var link = document.createElement('a');
+    var address = URL.createObjectURL(blob);
+    link.href = address;
+    link.download = name;
+    link.hidden = true;
+    list.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () {
+      URL.revokeObjectURL(address);
+    }, 60000);
+  }
+
+  function loadShared(shared) {
+    return api(shared.url).then(function (response) {
+      if (response.status === 401) forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+      if (!response.ok) throw new Error('expiré');
+      return response.blob();
+    });
+  }
+
+  /* Une image s'affiche tout de suite ; un autre fichier est une ligne avec son nom. */
+  function sharedFile(shared) {
+    var isImage = shared.genre === 'image';
+    var box = make(isImage ? 'figure' : 'div', 'shared-file');
+    var name = make(isImage ? 'figcaption' : 'p', 'shared-name', shared.nom + ' · ' + sizeLabel(shared.taille));
+    var button = make('button', 'ghost', 'Préparation…');
+    button.type = 'button';
+    button.disabled = true;
+    box.appendChild(name);
+    box.appendChild(button);
+    var ready = null;
+    function fetchIt() {
+      button.disabled = true;
+      button.textContent = 'Préparation…';
+      loadShared(shared)
+        .then(function (blob) {
+          ready = blob;
+          if (isImage) {
+            var img = document.createElement('img');
+            img.alt = shared.nom;
+            img.src = URL.createObjectURL(blob);
+            box.insertBefore(img, name);
+            scrollDown();
+          }
+          button.textContent = 'Enregistrer';
+          button.disabled = false;
+        })
+        .catch(function () {
+          /* Lien expiré (plus d'un jour, ou Jarvis relancé) : jamais un chemin, seulement où le revoir. */
+          name.textContent = shared.nom + ' : à revoir sur le PC (le lien a expiré).';
+          button.remove();
+        });
+    }
+    button.addEventListener('click', function () {
+      if (ready) saveBlob(ready, shared.nom);
+      else fetchIt();
+    });
+    /* Un gros fichier n'est chargé que si on le demande : la 4G n'est pas gratuite. */
+    if (isImage || (Number(shared.taille) || 0) <= 8 * 1024 * 1024) fetchIt();
+    else {
+      button.textContent = 'Préparer le fichier (' + sizeLabel(shared.taille) + ')';
+      button.disabled = false;
+    }
+    return box;
+  }
+
+  function filesCard(files) {
+    var card = make('div', 'card shared');
+    (files || []).forEach(function (shared) {
+      card.appendChild(sharedFile(shared));
+    });
+    list.appendChild(card);
+    scrollDown();
+    return card;
+  }
+
+  function safeName(text) {
+    return (
+      String(text || 'piece')
+        .replace(/[^A-Za-z0-9À-ÿ_-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'piece'
+    );
+  }
+
   /* ---------- Atelier 3D : la pièce rendue ---------- */
 
   /* Lien à usage unique, lu avec le jeton : un fichier (image PNG ou STL) en mémoire. */
@@ -867,8 +986,13 @@ export const PHONE_JS = String.raw`(function () {
         .then(function (buffer) {
           var img = document.createElement('img');
           img.alt = legende.textContent;
-          img.src = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
+          var picture = new Blob([buffer], { type: 'image/png' });
+          img.src = URL.createObjectURL(picture);
           figure.insertBefore(img, legende);
+          var keep = makeButton('Enregistrer l’image', 'ghost save', function () {
+            saveBlob(picture, safeName(event.nom) + '-v' + event.numero + (image.vue === 'dessus' ? '-dessus' : '') + '.png');
+          });
+          figure.appendChild(keep);
           scrollDown();
         })
         .catch(function () {
@@ -901,6 +1025,10 @@ export const PHONE_JS = String.raw`(function () {
           if (!triangles.length) throw new Error('vide');
           bouton.textContent = 'Voir en 3D (tourne-la au doigt)';
           bouton.disabled = false;
+          var keepModel = makeButton('Enregistrer le fichier 3D (STL)', 'ghost save', function () {
+            saveBlob(new Blob([buffer], { type: 'model/stl' }), safeName(event.nom) + '-v' + event.numero + '.stl');
+          });
+          card.appendChild(keepModel);
           bouton.onclick = function () {
             bouton.remove();
             vue3d(card, triangles);
@@ -1037,6 +1165,12 @@ export const PHONE_JS = String.raw`(function () {
         current = null;
         atelierCard(event);
         break;
+      case 'fichier':
+        /* Sous le texte en cours, sans le couper : la suite de la réponse reste dans sa bulle. */
+        if (!filesBox) filesBox = filesCard([]);
+        filesBox.appendChild(sharedFile(event));
+        scrollDown();
+        break;
       case 'error':
         current = null;
         clearWaiting();
@@ -1045,6 +1179,7 @@ export const PHONE_JS = String.raw`(function () {
         break;
       case 'done': {
         current = null;
+        filesBox = null;
         clearWaiting();
         if (event.conversationId) {
           conversationId = event.conversationId;
@@ -1112,6 +1247,7 @@ export const PHONE_JS = String.raw`(function () {
     clearWaiting();
     clearHint();
     current = null;
+    filesBox = null;
     bubble('user', trimmed);
     var mine = typeof AbortController === 'function' ? new AbortController() : null;
     controller = mine;
@@ -1351,6 +1487,7 @@ export const PHONE_JS = String.raw`(function () {
     waitingBubble = null;
     pendingBubble = null;
     current = null;
+    filesBox = null;
     if (!conversationId) {
       emptyHint();
       return Promise.resolve();
@@ -1369,6 +1506,8 @@ export const PHONE_JS = String.raw`(function () {
       return response.json().then(function (data) {
         (data.messages || []).forEach(function (message) {
           bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
+          /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
+          if (message.files && message.files.length) filesCard(message.files);
         });
         emptyHint();
       });

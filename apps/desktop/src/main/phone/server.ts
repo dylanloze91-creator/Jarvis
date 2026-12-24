@@ -8,6 +8,10 @@ import {
   phonePairRequestSchema,
   phonePushRequestSchema,
   phoneSettingChangeSchema,
+  scrubSharedPaths,
+  SharedPathStream,
+  type PhoneSharedFile,
+  type ScrubOptions,
   phoneSpeakRequestSchema,
   phoneTeamValidationSchema,
   pensebeteActionSchema,
@@ -21,6 +25,7 @@ import {
 } from '@jarvis/core';
 import type { ChatEvent, SendChatInput, TeamValidationInput } from '../../shared/ipc.js';
 import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST, PHONE_SW } from './page.js';
+import type { PhoneFilesBridge } from './partage.js';
 import type { PhonePushBridge } from './push.js';
 import type { PhoneDevice, PhoneStore } from './store.js';
 
@@ -97,6 +102,11 @@ export interface PhoneServerDeps {
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
   /**
+   * Fichiers fabriqués pendant un tour du téléphone (image, pièce 3D, capture), offerts à ce
+   * téléphone sous un identifiant opaque. Absent : rien n'est joint et les textes partent tels quels.
+   */
+  files?: PhoneFilesBridge;
+  /**
    * Notifications des rappels (Web Push de la page installée sur l'écran d'accueil). Absent :
    * `/api/push` répond 404 et la page ne propose rien.
    */
@@ -152,6 +162,26 @@ export interface CartePieceTelephone {
   images: { vue: 'trois-quarts' | 'dessus'; url: string }[];
   /** Le STL de la version, pour la vue 3D qu'on tourne au doigt. */
   modele?: string;
+}
+
+/** Un fichier joint à la discussion du téléphone : un nom et un lien, jamais un chemin du PC. */
+export interface FichierTelephone extends PhoneSharedFile {
+  type: 'fichier';
+  url: string;
+}
+
+function fichierTelephone(file: PhoneSharedFile): FichierTelephone {
+  return { type: 'fichier', id: file.id, nom: file.nom, genre: file.genre, taille: file.taille, url: `/api/fichier/${file.id}` };
+}
+
+/** Passe chaque texte d'une valeur (objet, liste) par `clean` ; le reste est recopié tel quel. */
+function mapStrings(value: unknown, clean: (text: string) => string): unknown {
+  if (typeof value === 'string') return clean(value);
+  if (Array.isArray(value)) return value.map((entry) => mapStrings(entry, clean));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, mapStrings(entry, clean)]));
+  }
+  return value;
 }
 
 export interface PhonePairing {
@@ -340,10 +370,27 @@ export class PhoneServer {
       if (!/^[\w-]{1,80}$/.test(id)) throw new HttpError(400, 'Discussion inconnue.');
       const conversation = await this.deps.conversation(id);
       if (!conversation) throw new HttpError(404, 'Discussion introuvable.');
+      const share = this.deps.files;
       const messages = conversation.messages
         .filter((message) => (message.role === 'user' || message.role === 'assistant') && message.content.trim())
         .slice(-MAX_HISTORY)
-        .map((message) => ({ role: message.role, content: message.content }));
+        .map((message) => {
+          if (!share || message.role !== 'assistant') return { role: message.role, content: message.content };
+          // Relecture : jamais un chemin du PC. Un fichier encore offert à ce téléphone revient avec
+          // son lien ; sinon son nom, « à revoir sur le PC ».
+          const cleaned = scrubSharedPaths(message.content, {
+            roots: share.roots(),
+            lookup: (path) => share.known(device.id, path),
+            expiredNote: true,
+          });
+          const files = new Map<string, PhoneSharedFile>();
+          for (const file of [...cleaned.files, ...share.forMessage(device.id, conversation.id, message.id)]) files.set(file.id, file);
+          return {
+            role: message.role,
+            content: cleaned.text,
+            ...(files.size ? { files: [...files.values()].map(fichierTelephone) } : {}),
+          };
+        });
       return sendJson(res, 200, { id: conversation.id, title: conversation.title, messages });
     }
     if (path === '/api/turn' && method === 'GET') {
@@ -390,6 +437,20 @@ export class PhoneServer {
       const type = lien.fichier.toLowerCase().endsWith('.png') ? 'image/png' : 'model/stl';
       res.writeHead(200, { 'Content-Type': type, 'Content-Length': octets.byteLength, 'Cache-Control': 'no-store' });
       res.end(Buffer.from(octets));
+      return;
+    }
+    if (path.startsWith('/api/fichier/') && method === 'GET' && this.deps.files) {
+      // L'identifiant ne vaut que pour ce téléphone ; le PC revérifie le fichier au moment de le lire.
+      const opened = await this.deps.files.open(device.id, path.slice('/api/fichier/'.length));
+      if (!opened) throw new HttpError(404, 'Fichier expiré : à revoir sur le PC.');
+      res.writeHead(200, {
+        'Content-Type': opened.mime,
+        'Content-Length': opened.data.byteLength,
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(opened.nom)}`,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-store',
+      });
+      res.end(Buffer.from(opened.data));
       return;
     }
     if (path === '/api/quotidien' && this.deps.pensebete) {
@@ -609,9 +670,54 @@ export class PhoneServer {
       for (const listener of listeners) listener();
       listeners.clear();
     });
+    // Ce que Jarvis fabrique pendant ce tour (image, pièce 3D, capture) part vers ce téléphone
+    // comme un fichier joint ; son chemin sur le PC est retiré de tout texte envoyé.
+    const share = this.deps.files;
+    const scrub: ScrubOptions | null = share ? { roots: share.roots(), lookup: (path) => share.offer(device.id, turnId, path) } : null;
+    const replyStream = scrub ? new SharedPathStream(scrub) : null;
+    const joined = new Set<string>();
     const sender: PhoneSender = {
       isDestroyed: () => closed || res.writableEnded,
-      send: (_channel, event) => {
+      send: (_channel, raw) => {
+        let event = raw;
+        /** Texte retenu jusque-là, à écrire avant l'événement ; fichiers trouvés, à joindre. */
+        const before: unknown[] = [];
+        const found: FichierTelephone[] = [];
+        const join = (files: readonly PhoneSharedFile[]): void => {
+          for (const file of files) {
+            if (joined.has(file.id)) continue;
+            joined.add(file.id);
+            found.push(fichierTelephone(file));
+          }
+        };
+        if (scrub && replyStream) {
+          if (raw.type === 'delta') {
+            // Un chemin coupé entre deux morceaux est retenu jusqu'à ce qu'il soit entier.
+            const cleaned = replyStream.push(raw.text);
+            join(cleaned.files);
+            event = { ...raw, text: cleaned.text };
+          } else {
+            const held = replyStream.flush();
+            join(held.files);
+            if (held.text) {
+              turn.reply = (turn.reply + held.text).slice(0, MAX_TURN_REPLY);
+              before.push({ type: 'delta', text: held.text });
+            }
+            if (raw.type === 'tool_start' || raw.type === 'tool_progress' || raw.type === 'tool_result' || raw.type === 'error' || raw.type === 'done') {
+              event = mapStrings(raw, (text) => {
+                const cleaned = scrubSharedPaths(text, scrub);
+                join(cleaned.files);
+                return cleaned.text;
+              }) as typeof raw;
+            }
+            if (raw.type === 'done' && share) {
+              // Les fichiers du tour restent rattachés à la réponse, pour la relecture de la discussion.
+              const answer = [...raw.messages].reverse().find((message) => message.role === 'assistant');
+              const conversationId = raw.conversationId || turn.conversationId;
+              if (answer && conversationId) share.anchor(device.id, turnId, conversationId, answer.id);
+            }
+          }
+        }
         // Le journal du tour se remplit même si le téléphone n'écoute plus.
         if (event.type === 'started') turn.conversationId = event.conversationId;
         else if (event.type === 'delta') turn.reply = (turn.reply + event.text).slice(0, MAX_TURN_REPLY);
@@ -623,6 +729,16 @@ export class PhoneServer {
           if (event.conversationId) turn.conversationId = event.conversationId;
         }
         if (closed || res.writableEnded) return;
+        const line = (value: unknown): void => write(`${JSON.stringify(value)}\n`);
+        before.forEach(line);
+        if (event.type === 'delta') {
+          // Le texte d'abord, l'image ou le fichier dessous. Un morceau entièrement retenu (début
+          // d'un chemin) n'est pas une ligne à envoyer.
+          if (event.text) line(event);
+          found.forEach(line);
+          return;
+        }
+        found.forEach(line);
         // Une pièce de l'atelier part comme une carte avec des liens à usage unique, jamais l'état
         // brut (dossier, noms de fichiers). Sans lecteur de fichiers, elle n'est pas envoyée.
         const sortie =

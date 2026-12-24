@@ -37,6 +37,13 @@ export function trouverPythonFreecad(donne?: string): string | null {
   return null;
 }
 
+/**
+ * Dossier où le moteur range les pièces quand `dossierPieces` n'est pas donné : la même valeur que
+ * `RACINE_PAR_DEFAUT` de `cao/jarvis_cao/interface.py`. Sert à la liste fermée des dossiers dont un
+ * fichier peut partir vers le téléphone.
+ */
+export const DOSSIER_PIECES_CAO = 'C:\\dev\\jarvis-data\\cao';
+
 export interface ServiceCaoOptions {
   /** Dossier `cao/` du dépôt (celui qui contient `jarvis_cao/`). */
   dossierMoteur: string;
