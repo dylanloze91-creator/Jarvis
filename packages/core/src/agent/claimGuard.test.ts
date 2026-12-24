@@ -193,6 +193,23 @@ describe('une donnée du PC inventée', () => {
     expect(play('Traduis le texte copié en français', [{ tool: 'presse_papiers_lire' }, { say: read }], { team: 'pc' }).text).toBe(read);
   });
 
+  it('la météo : jamais de tête, même après une recherche ou un relevé raté', () => {
+    const down: Played = { tool: 'meteo_lire', status: 'error', outcome: 'recoverable', content: 'Échec : je n’ai pas la météo, le service Open-Meteo ne répond pas. Je préfère ne pas deviner.' };
+    for (const recent of [undefined, { acted: false, used: true }]) {
+      const told = play('Il fait combien dehors ?', [down, { say: 'Il fait 12 degrés avec un ciel dégagé.' }], { team: 'web', ...(recent ? { recent } : {}) });
+      expect(told.text).toContain('le service Open-Meteo ne répond pas');
+      expect(told.text).not.toContain('12');
+    }
+    const honest = 'Je n’ai pas pu lire la météo : le service ne répond pas.';
+    expect(play('Je prends un parapluie ?', [down, { say: honest }], { team: 'web' }).text).toBe(honest);
+    expect(play('Quel temps fait-il demain ?', [{ say: 'Demain, 14 °C et du soleil.' }], { team: 'web' }).text).not.toContain('14');
+    // Relevée : la réponse passe telle quelle. Une question sur le temps en général aussi.
+    const read = 'Oui, 80 % de risque de pluie demain : prends-le.';
+    expect(play('Je prends un parapluie demain ?', [{ tool: 'meteo_lire' }, { say: read }], { team: 'web' }).text).toBe(read);
+    const general = 'La pluie vient de la condensation de la vapeur d’eau.';
+    expect(play('Pourquoi il pleut ?', [{ say: general }], { team: 'conversation' }).text).toBe(general);
+  });
+
   const INVENTED: [string, string][] = [
     ['liste moi les programe qui tourne', "Voici les programmes qui tournent actuellement, classés par consommation :\n\n1. **Chrome** (environ 28 %)\n2. **VLC** (environ 20 %)"],
     ['fais un ipé config pour voir mon adresse', "Voici l'adresse IP actuelle de votre connexion :\n\n10.0.0.1"],

@@ -120,10 +120,11 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
   web: {
     id: 'web',
     label: 'Internet',
-    description: 'recherche sur Internet, actualité, météo, prix, bourse, vidéo YouTube',
-    tools: ['web_search', 'web_research', 'fetch_page', 'get_stock_quote', 'youtube_transcript'],
+    description: 'recherche sur Internet, ouvrir un site ou une page web, actualité, météo, prix, bourse, vidéo YouTube',
+    tools: ['web_search', 'web_research', 'fetch_page', 'get_stock_quote', 'youtube_transcript', 'page_ouvrir', 'actualites_lire', 'meteo_lire'],
     prompt:
-      'Tu réponds à partir des résultats des outils et tu cites tes sources. Ce que les outils n’ont pas renvoyé, tu ne l’affirmes pas.',
+      'Tu réponds à partir des résultats des outils et tu cites tes sources. Ce que les outils n’ont pas renvoyé, tu ne l’affirmes pas. ' +
+      'Météo : meteo_lire, jamais une recherche. Titres du jour : actualites_lire. Ouvrir une page à l’écran : page_ouvrir, avec l’adresse dite, le nom du site ou le numéro d’un lien trouvé, jamais une adresse devinée.',
   },
   musique: {
     id: 'musique',

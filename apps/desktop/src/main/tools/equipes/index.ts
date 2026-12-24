@@ -12,13 +12,19 @@
  */
 import { teamOnlyTools, type RegisteredTool } from '@jarvis/core';
 import { createTeamFileTools, type TeamFilesPort } from './fichiers.js';
+import { createTeamInternetTools, type TeamInternetPort } from './internet.js';
 import { createTeamPcTools, type TeamPcPort } from './pc.js';
 
 export interface TeamToolsPort {
   files?: TeamFilesPort;
   pc?: TeamPcPort;
+  internet?: TeamInternetPort;
 }
 
 export function createTeamOnlyTools(port: TeamToolsPort): RegisteredTool[] {
-  return teamOnlyTools([...(port.files ? createTeamFileTools(port.files) : []), ...(port.pc ? createTeamPcTools(port.pc) : [])]);
+  return teamOnlyTools([
+    ...(port.files ? createTeamFileTools(port.files) : []),
+    ...(port.pc ? createTeamPcTools(port.pc) : []),
+    ...(port.internet ? createTeamInternetTools(port.internet) : []),
+  ]);
 }

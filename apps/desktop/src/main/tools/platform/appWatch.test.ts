@@ -19,6 +19,7 @@ describe('§ 8 — lancer puis regarder', () => {
       buildSearchLaunchScript(name, { process: name, title: name }),
       buildWatchScript({ process: name, title: name }),
       buildTitleWatchScript(name),
+      buildTitleWatchScript(['YouTube', name]),
     ]) {
       expect(script).toContain(`'${name.replace(/'/g, "''")}'`);
       expect(script).not.toMatch(/"[^"\n]*\$\(calc\)[^"\n]*"/);

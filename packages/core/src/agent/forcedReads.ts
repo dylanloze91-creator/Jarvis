@@ -9,6 +9,7 @@
  */
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { asksClipboardRead } from './pcIntents.js';
+import { NEWS_TOOL, WEATHER_TOOL, newsRequest, weatherRequest } from './webIntents.js';
 
 export interface ForcedRead {
   name: string;
@@ -80,5 +81,11 @@ export function forcedReadsFor(prompt: string): ForcedRead[] {
   // Le presse-papiers, seulement demandé par la phrase. Outil réservé aux équipes du chef d'orchestre : en
   // dernier, le chat sans lui garde ses lectures d'avant.
   if (asksClipboardRead(text)) return [{ name: 'presse_papiers_lire', arguments: {} }];
+  // La météo : même règle. L'outil relit le jour et le lieu dans la phrase ; la ville est rappelée pour la carte.
+  const weather = weatherRequest(text);
+  if (weather) return [{ name: WEATHER_TOOL, arguments: weather.city ? { ville: weather.city } : {} }];
+  // Les titres dits autrement que ce que connaît la recherche d'actualité, qui garde la main (`agent.ts`).
+  const news = newsRequest(text);
+  if (news) return [{ name: NEWS_TOOL, arguments: news.subject ? { sujet: news.subject } : {} }];
   return [];
 }

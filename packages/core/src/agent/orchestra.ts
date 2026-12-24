@@ -24,6 +24,7 @@ import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
 import { looksLikeFileGesture } from './teamIntents.js';
 import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from './pcIntents.js';
+import { looksLikeOpenPage, newsRequest, weatherRequest } from './webIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
@@ -309,6 +310,11 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const files = pick('fichiers');
     if (files) return files;
   }
+  // « Ouvre YouTube », « va sur lemonde.fr », « ouvre le premier lien » : l'équipe Internet (`webIntents.ts`).
+  if (looksLikeOpenPage(text)) {
+    const web = pick('web');
+    if (web) return web;
+  }
   if (isMusicIntent(text) || isCurrentTrackQuestion(text)) return pick('musique');
   // 5.0.64 : le suivi d'un tour Google n'est plus forcé vers l'équipe Google (« ouvre Chrome »
   // juste après un mail y partait, sans outil du PC) : le cerveau tranche avec les derniers échanges.
@@ -329,6 +335,12 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (looksLikeImageIntent(text) || input.hasImageAttachment) {
     const images = pick('images');
     if (images) return images;
+  }
+  // « Je prends un parapluie ? », « il pleut demain ? » : la météo, avec un vrai relevé (`meteo_lire`).
+  // « Donne-moi les zactus », « les titres sur l'espace » : les journaux du jour (`actualites_lire`).
+  if (weatherRequest(text, input.now ?? new Date()) || newsRequest(text)) {
+    const web = pick('web');
+    if (web) return web;
   }
   // 22 décembre 2026 : « compare », « quel est le meilleur », « avant d'acheter ». Un achat va à
   // la tête (Qwen 4) si elle est là, sinon à l'équipe Internet ; dans les deux cas la recherche

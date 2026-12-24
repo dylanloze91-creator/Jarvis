@@ -131,6 +131,7 @@ import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
 import { watchWindowTitle } from './tools/platform/appWatch.js';
+import { createInternetPort } from './web/port.js';
 import { PowerControl } from './pc/power.js';
 import { createPcPort } from './pc/port.js';
 import { DOSSIER_PIECES_CAO, ServiceCao } from './cao/serviceCao.js';
@@ -378,6 +379,7 @@ function buildTools() {
           ...(localLearning.status().running ? ['Un entraînement est en cours : il sera interrompu.'] : []),
         ],
       }),
+      internet: createInternetPort({ getSettings: () => settings, searchRegistry, openExternal: (url) => shell.openExternal(url) }),
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>

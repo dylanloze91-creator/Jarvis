@@ -14,6 +14,7 @@ import type { ToolManager } from '../tools/manager.js';
 import { TeamToolView, type FacadeResolution, type TeamToolViewOptions, type ToolFacade } from '../tools/teamView.js';
 import { isProgramName } from '../files/fileRules.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
+import { OPEN_PAGE_TOOL } from './webIntents.js';
 
 export const MEMORY_SEARCH_TOOL = 'memoire_chercher';
 export const MEMORY_KEEP_TOOL = 'memoire_retenir';
@@ -438,6 +439,9 @@ export function dedicatedToolFor(command: string, args: readonly string[] = []):
     return { tool: 'list_processes', what: 'lister les programmes en cours' };
   }
   if (program === 'systeminfo' || program === 'get-computerinfo') return { tool: 'get_system_info', what: 'lire l’état du PC' };
+  if (['start', 'start-process', 'saps', 'explorer'].includes(program) && rest.length === 1 && /^https?:\/\//i.test(rest[0]!)) {
+    return { tool: OPEN_PAGE_TOOL, what: 'ouvrir une page dans le navigateur' };
+  }
   if ((program === 'start' || program === 'start-process' || program === 'saps') && rest.length === 1 && !/[\\/]/.test(rest[0]!) && !/^https?:/i.test(rest[0]!)) {
     // « start rapport.pdf » : un document, pas une application.
     if (/\.[a-z0-9]{2,5}$/i.test(rest[0]!) && !isProgramName(rest[0]!)) return { tool: OPEN_FILE_TOOL, what: 'ouvrir un fichier dans son application' };

@@ -44,6 +44,7 @@ import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import type { CurrentInfoPlan } from './currentInfo.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
+import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
 import { SPEAKER_SCREEN_TOOL } from '../speaker/screen.js';
 import {
@@ -241,15 +242,20 @@ export class Agent {
     const now = this.options.now?.() ?? new Date();
     const timeZone = this.options.timeZone ?? localTimeZone();
     const googleTurn = looksLikeGoogleIntent(lastUser) || recentlyUsedGoogleTools(conversation);
+    // Outils réservés aux équipes (lot 3a) : la météo est lue par `meteo_lire` et une page est ouverte
+    // par `page_ouvrir`, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
+    const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
+    const ownWebTool =
+      (teamHas(WEATHER_TOOL) && weatherRequest(lastUser, now) !== null) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser));
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
-      youtubeTurn || musicPhrase || googleTurn || roverTurn || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
+      youtubeTurn || musicPhrase || googleTurn || roverTurn || ownWebTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
         ? null
         : this.resolveCurrentInfoTurn(conversation, lastUser, now);
     const locationAsk = currentInfoTurn === 'ask';
     const currentPlan = currentInfoTurn && currentInfoTurn !== 'ask' ? currentInfoTurn : null;
     const webTurn =
-      !youtubeTurn && !roverTurn && currentPlan === null && looksLikeWebResearchIntent(lastUser);
+      !youtubeTurn && !roverTurn && !ownWebTool && currentPlan === null && looksLikeWebResearchIntent(lastUser);
     const allowed = this.options.allowedTools;
     let toolSchemas = (
       allowed
@@ -403,7 +409,8 @@ export class Agent {
           return;
         }
         currentSearch = search.result;
-        toolSchemas = toolSchemas.filter((tool) => WEB_TOOL_NAMES.has(tool.name));
+        // « Cherche une recette de tartiflette et ouvre-la » : la page trouvée peut encore être ouverte.
+        toolSchemas = toolSchemas.filter((tool) => WEB_TOOL_NAMES.has(tool.name) || (tool.name === OPEN_PAGE_TOOL && asksToOpenPage(lastUser)));
       }
 
       // Lecture claire (« t'as regardé mes mails ? », « qu'est-ce que tu sais sur moi ? ») :

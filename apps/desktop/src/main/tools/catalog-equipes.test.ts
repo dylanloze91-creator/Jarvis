@@ -42,6 +42,14 @@ const port = {
     power: { pending: () => null, schedule: (action) => ({ action, at: 0 }), cancel: () => null, delayMs: () => 60_000 },
     clipboard: { read: async () => ({ text: '', other: false, secret: false }), write: async () => undefined },
   },
+  internet: {
+    checkPage: async () => ({ ok: true }),
+    openPage: async () => undefined,
+    home: () => null,
+    places: async () => [],
+    weather: async () => ({ days: [], hours: [] }),
+    news: async () => ({ providerId: '', label: '', results: [], attempts: [] }),
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {

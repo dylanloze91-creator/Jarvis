@@ -338,3 +338,50 @@ describe('Agent — ce qui ne change pas', () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe('Agent — météo et pages web des équipes (outils manquants, lot 3a)', () => {
+  const withTeamTools = () => {
+    const { manager, calls } = catalogue();
+    manager.registerAll([
+      defineTool({
+        name: 'meteo_lire',
+        description: 'météo',
+        risk: 'safe',
+        schema: z.object({ ville: z.string().optional() }),
+        execute: async (args) => (calls.push({ name: 'meteo_lire', args }), { ok: true, content: 'Météo : Lille.\nDemain : 2 à 6 °C, pluie.' }),
+      }),
+      defineTool({ name: 'page_ouvrir', description: 'page', risk: 'safe', schema: z.object({ adresse: z.string() }), execute: async () => ({ ok: true, content: 'ok' }) }),
+    ]);
+    return { manager, calls };
+  };
+  const team = (provider: LLMProvider, manager: ToolManager) =>
+    new Agent(provider, manager, { systemPrompt: BASE, now: () => NOW, timeZone: 'Europe/Paris', allowedTools: (name) => /^(?:web_|fetch_page|meteo_|page_)/.test(name) });
+
+  it('la météo : un relevé, pas de recherche d’actualité', async () => {
+    const provider = new ScriptedProvider([answer('Oui, prends-le.')]);
+    const { manager, calls } = withTeamTools();
+    await run(team(provider, manager), 'Je prends un parapluie demain à Lille ?');
+    expect(calls).toEqual([{ name: 'meteo_lire', args: { ville: 'Lille' } }]);
+    expect(provider.requests[0]?.messages.at(-1)?.content).toContain('2 à 6 °C');
+  });
+
+  it('sans équipe : la météo passe toujours par la recherche d’actualité', async () => {
+    const provider = new ScriptedProvider([answer('Pluie.')]);
+    const { manager, calls } = catalogue();
+    await run(agentWith(provider, manager), 'Quel temps fait-il à Lille ?');
+    expect(calls.map((call) => call.name)).toEqual([CURRENT_INFO_TOOL_NAME]);
+  });
+
+  it('après une recherche, la page peut être ouverte seulement si la phrase le demande', async () => {
+    for (const [said, offered] of [
+      ['Cherche sur internet les actualités sur Ariane 6 et ouvre la première', true],
+      ['Cherche sur internet les actualités sur Ariane 6', false],
+    ] as const) {
+      const provider = new ScriptedProvider([answer('Voilà.')]);
+      const { manager, calls } = withTeamTools();
+      await run(team(provider, manager), said);
+      expect(calls.map((call) => call.name), said).toEqual([CURRENT_INFO_TOOL_NAME]);
+      expect(provider.requests[0]?.tools?.some((tool) => tool.name === 'page_ouvrir'), said).toBe(offered);
+    }
+  });
+});

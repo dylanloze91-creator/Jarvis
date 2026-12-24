@@ -132,6 +132,24 @@ export const PANNES = {
     dire: () => "J’ai demandé à Windows de copier le texte, mais je n'ai pas pu vérifier que c'est fait.",
     source: ['equipes/pc.ts', 'J’ai demandé à Windows de copier le texte'],
   },
+  'site-inconnu': {
+    outils: ['page_ouvrir'],
+    issue: 'definitive',
+    dire: () => 'Échec : je n’ai rien ouvert : le site « exemple.org » n’existe pas, ou l’adresse a été mal entendue.',
+    source: ['equipes/internet.ts', 'n’existe pas, ou l’adresse a été mal entendue.'],
+  },
+  'meteo-muette': {
+    outils: ['meteo_lire'],
+    issue: 'recoverable',
+    dire: () => 'Échec : je n’ai pas la météo, le service Open-Meteo ne répond pas. Je préfère ne pas deviner.',
+    source: ['equipes/internet.ts', 'Échec : je n’ai pas la météo, le service Open-Meteo ne répond pas. Je préfère ne pas deviner.'],
+  },
+  'aucun-article': {
+    outils: ['actualites_lire'],
+    issue: 'definitive',
+    dire: (nom, args) => `Échec : je n’ai trouvé aucun article récent${args.sujet ? ` sur « ${args.sujet} »` : ''}.`,
+    source: ['equipes/internet.ts', 'Échec : je n’ai trouvé aucun article récent'],
+  },
   'spotify-deconnecte': {
     outils: ['spotify_'],
     issue: 'definitive',

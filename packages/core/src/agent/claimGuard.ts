@@ -27,6 +27,7 @@ import { isUnverifiedContent } from '../tools/outcome.js';
 import type { ChatMessage, ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
+import { looksLikeOpenPage, newsRequest, weatherRequest } from './webIntents.js';
 
 /**
  * Outils qui lisent sans rien changer. Tout autre outil est pris pour un outil qui agit : une
@@ -217,6 +218,10 @@ export interface RequestRead {
   orders: number;
   /** Demande une donnée que seul un outil peut lire. */
   liveData: boolean;
+  /** Météo ou titres du jour : relevés à chaque demande (`meteo_lire`, `actualites_lire`), jamais donnés de tête. */
+  fresh: boolean;
+  /** Ouvrir une page : l'équipe Internet a l'outil (`page_ouvrir`). */
+  page: boolean;
 }
 
 export function readRequest(request: string): RequestRead {
@@ -245,6 +250,7 @@ export function readRequest(request: string): RequestRead {
       orders += 1;
     }
   }
+  const fresh = groups.size === 0 && (weatherRequest(request) !== null || newsRequest(request) !== null);
   return {
     drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
     question,
@@ -253,10 +259,13 @@ export function readRequest(request: string): RequestRead {
     device,
     orders,
     liveData:
-      groups.size === 0 &&
-      (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
-      !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
-      LIVE_DATA.some((pattern) => pattern.test(text)),
+      fresh ||
+      (groups.size === 0 &&
+        (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
+        !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
+        LIVE_DATA.some((pattern) => pattern.test(text))),
+    fresh,
+    page: looksLikeOpenPage(request),
   };
 }
 
@@ -770,13 +779,21 @@ export class ClaimGuard {
     return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
   }
 
+  /**
+   * Une équipe qui répond de ses connaissances ou de ses recherches. L'équipe Internet n'en est plus
+   * une quand la demande est faite par un de ses outils : ouvrir une page, la météo, les titres.
+   */
+  private writes(): boolean {
+    return TEXT_TEAMS.has(this.hop.team) && !(this.hop.team === 'web' && (this.request.page || this.request.fresh));
+  }
+
   /** Une donnée du PC est demandée, l'équipe a l'outil, et rien n'a été lu (ou tout a raté) : la réponse attend d'être entière. */
   private invents(): boolean {
     return (
       this.request.liveData &&
       (this.results.length === 0 || this.failedRead() !== null) &&
-      !TEXT_TEAMS.has(this.hop.team) &&
-      this.options.recent?.used !== true
+      !this.writes() &&
+      (this.request.fresh || this.options.recent?.used !== true)
     );
   }
 
@@ -796,7 +813,7 @@ export class ClaimGuard {
     const ok = this.results.filter(({ outcome }) => outcome.status === 'ok');
     return {
       request: this.request,
-      text: TEXT_TEAMS.has(this.hop.team) && this.actions().length === 0,
+      text: this.writes() && this.actions().length === 0,
       untouched: this.results.length === 0,
       attempted: this.actions().length > 0,
       readOnly: ok.length > 0 && this.actions().length === 0,
@@ -965,7 +982,7 @@ export class ClaimGuard {
     if (sent) return firstSentences(sent.content);
     if (claim === 'lecture') return NOT_READ_REPLY;
     if (this.results.some(({ outcome }) => outcome.status === 'ok') && this.emitted.trim()) return REST_NOT_DONE_REPLY;
-    return TEXT_TEAMS.has(this.hop.team) ? NOT_DONE_NO_TOOL_REPLY : NOT_DONE_REPLY;
+    return this.writes() ? NOT_DONE_NO_TOOL_REPLY : NOT_DONE_REPLY;
   }
 
   /** Une action ratée dont la réponse ne dit rien : la raison, à la fin. */

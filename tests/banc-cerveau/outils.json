@@ -1626,5 +1626,59 @@
     }
    }
   }
+ },
+ {
+  "name": "page_ouvrir",
+  "description": "Ouvre une page web dans le navigateur, à l’écran du PC : une adresse dite par l’utilisateur, un site connu par son nom (YouTube, Wikipédia, SNCF…) ou un lien trouvé juste avant. Pour lire une page et en parler : fetch_page.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "adresse": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000,
+     "description": "L’adresse dite, le nom du site, ou le numéro du lien trouvé (1, 2…). Jamais une adresse devinée."
+    }
+   },
+   "required": [
+    "adresse"
+   ]
+  }
+ },
+ {
+  "name": "meteo_lire",
+  "description": "Météo mesurée (Open-Meteo) : temps qu’il fait, pluie, température, vent, et prévisions sur quatorze jours. À utiliser pour toute question de météo, jamais une recherche web.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "ville": {
+     "description": "La ville dite par l’utilisateur. Vide : chez lui.",
+     "type": "string",
+     "maxLength": 80
+    },
+    "jour": {
+     "description": "Le jour dit : demain, ce soir, samedi, ce week-end, cette semaine. Vide : maintenant.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "actualites_lire",
+  "description": "Titres de l’actualité, datés, avec leur journal et leur lien : la une, ou un sujet (sport, espace, une entreprise). Pour une réponse précise à une question : web_search.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "sujet": {
+     "description": "Le sujet dit par l’utilisateur. Vide : la une.",
+     "type": "string",
+     "maxLength": 120
+    }
+   }
+  }
  }
 ]

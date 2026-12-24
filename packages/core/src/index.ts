@@ -121,6 +121,8 @@ export * from './agent/textQuestion.js';
 export * from './agent/teamTurn.js';
 export * from './agent/privateTurns.js';
 export * from './agent/pcIntents.js';
+export * from './agent/webIntents.js';
+export * from './search/providers/openMeteoReport.js';
 export * from './agent/familyChanges.js';
 export * from './agent/waitingNews.js';
 export * from './agent/gpuSplit.js';
@@ -180,6 +182,7 @@ export {
   dedupeResults,
   describeAttempts,
   newsProviderOrder,
+  searchAllMerged,
   searchWithFallback,
   webProviderOrder,
   type ChainSearchOptions,

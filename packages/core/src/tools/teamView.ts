@@ -49,9 +49,10 @@ export const REPEAT_WAIT_MS = 700;
  * Jamais refaits : refaire « suivant » sauterait un morceau, « monte le son » monterait deux fois,
  * une page s'ouvrirait en double, une image prend des minutes, et une recherche (web, liste, rappel,
  * note) rendrait la même chose. Tout ce qui touche au PC, au presse-papiers ou au téléphone y est.
+ * Un relevé de météo n'y est pas : il se relit en une seconde, sans rien changer.
  */
 const NEVER_REPEATED =
-  /^(?:spotify_(?:next|previous)|generer_image|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|meteo_|actualites_|telephone_|fichier_ouvrir|changer_de_famille|demander_precision|proposer_mission)/;
+  /^(?:spotify_(?:next|previous)|generer_image|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|actualites_|telephone_|fichier_ouvrir|changer_de_famille|demander_precision|proposer_mission)/;
 
 /**
  * § 8 des outils manquants : une seule nouvelle tentative, et seulement pour un raté passager

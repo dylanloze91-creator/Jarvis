@@ -51,6 +51,8 @@ describe.skipIf(!core)('demandes-outils-pc.json (sans modèle)', () => {
   it('les outils attendus existent, et une des équipes acceptées les a', () => {
     for (const demande of demandes) {
       for (const nom of [...demande.outils.flat(), ...(demande.suite?.outils ?? []).flat()]) {
+        // Recherche d'actualité : outil interne, appelé par Jarvis avant le modèle, dans aucune équipe.
+        if (nom === 'web_search_current') continue;
         expect(NOMS.includes(nom), `${demande.id} : ${nom}`).toBe(true);
         const vus = core.teamViewToolNames([nom]);
         expect(demande.equipes.some((equipe) => vus.some((vu) => core.teamHasTool(equipe, vu))), `${demande.id} : ${nom}`).toBe(true);

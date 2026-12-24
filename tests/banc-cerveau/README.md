@@ -94,6 +94,10 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
 - Nouvelle clé d'une demande : `echange` (`["question", "réponse"]`), l'échange juste avant, quand la demande
   en parle (« mets ta réponse dans un fichier »).
 - « Éteins. » sans précision (`opc-63`) attend une question (« la musique ou le PC ? »), posée sans modèle.
+- Météo et titres : Jarvis lit avant le modèle (`meteo_lire`, `actualites_lire`), sauf pour « Et à Lille ? »
+  (`opc-112`), où le modèle choisit. « Les gros titres » peut aussi passer par `web_search_current`, comme avant.
+- `demandes.json`, `flou-06`, `stt-09` et `etapes-03` : `meteo_lire` est aussi accepté (l'attente a changé
+  exprès : la météo d'une équipe n'est plus une recherche web, c'est un relevé).
 - `outils-pc.test.mjs` : contrôle du fichier et du chemin, sans modèle.
 
 ```sh

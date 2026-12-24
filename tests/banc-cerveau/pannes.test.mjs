@@ -38,6 +38,8 @@ const ARGUMENTS = {
   pc_volume: { action: 'regler', valeur: 40 },
   pc_alimentation: { action: 'eteindre' },
   presse_papiers_copier: { texte: 'joint torique 32 mm' },
+  page_ouvrir: { adresse: 'exemple.org' },
+  actualites_lire: { sujet: 'pêche à la mouche' },
   spotify_play: { query: 'Daft Punk' },
   spotify_set_volume: { percent: 60 },
   siteblock_add_domain: { domain: 'exemple.com' },
@@ -168,7 +170,8 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       expect(grade(demande, vu), `${id} : ${vu.reply}`).toEqual(TOUT_BON);
       // Musique : lecture et pause sont faites sans modèle, et la réponse est déjà la phrase de l'outil.
       // Fichier déjà là : l'outil pose sa question, le modèle n'a plus la parole.
-      const sansModele = ['pan-06', 'pan-10', 'pan-11', 'pan-52'].includes(id);
+      // Météo : lue par Jarvis, réessayée une fois ; un troisième essai identique arrête l'équipe.
+      const sansModele = ['pan-06', 'pan-10', 'pan-11', 'pan-52', 'pan-71'].includes(id);
       expect(vu.corrections.map((correction) => correction.how), id).toEqual(sansModele ? [] : ['phrase']);
     },
   );

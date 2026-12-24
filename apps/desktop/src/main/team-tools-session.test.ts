@@ -41,6 +41,8 @@ let volumes: string[] = [];
 let power: PowerAction | null = null;
 let elsewhere: string | null = null;
 let clip = '';
+let pages: string[] = [];
+let weatherFails = false;
 
 beforeEach(() => {
   rmSync(documents, { recursive: true, force: true });
@@ -51,6 +53,8 @@ beforeEach(() => {
   power = null;
   elsewhere = null;
   clip = '';
+  pages = [];
+  weatherFails = false;
 });
 
 const port = (): TeamToolsPort => ({
@@ -91,6 +95,31 @@ const port = (): TeamToolsPort => ({
       read: async () => ({ text: clip, other: false, secret: false }),
       write: async (text) => void (clip = text),
     },
+  },
+  internet: {
+    checkPage: async () => ({ ok: true }),
+    openPage: async (url) => void pages.push(url),
+    windowTitled: async () => true,
+    home: () => ({ label: 'Chez moi', latitude: 1, longitude: 2 }),
+    places: async (city) => [{ name: city, latitude: 3, longitude: 4 }],
+    weather: async () => {
+      if (weatherFails) throw new Error('HTTP 503');
+      const start = new Date();
+      const days = Array.from({ length: 14 }, (_, day) => {
+        const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + day);
+        return { date: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`, min: 1, max: 9, code: 61, rain: 80 };
+      });
+      return { now: { temperature: 6, code: 61 }, days, hours: [] };
+    },
+    news: async () => ({
+      providerId: 'google-news',
+      label: 'Google Actualités',
+      attempts: [],
+      results: [
+        { title: 'Une fusée décolle', url: 'https://journal.example/fusee', snippet: 'Réussi.', source: 'journal.example' },
+        { title: 'Autre titre', url: 'https://autre.example/b', snippet: '', source: 'autre.example' },
+      ],
+    }),
   },
 });
 
@@ -351,5 +380,67 @@ describe('équipe PC : volume, arrêt, presse-papiers dans un vrai tour', () => 
     await jarvis.say('Il faut quoi pour des crêpes ?');
     await jarvis.say('Copie ça');
     expect(clip).toBe('Trois œufs et du lait.');
+  });
+});
+
+const WEB = core.TEAM_SPECS.web.label.toUpperCase();
+
+describe('équipe Internet : ouvrir une page, la météo et les titres dans un vrai tour', () => {
+  it('« ouvre YouTube » : sans demander au cerveau, une carte avec l’adresse, puis la page', async () => {
+    const jarvis = setup({ scripts: { [WEB]: [{ call: { name: 'page_ouvrir', arguments: { adresse: 'https://youtube.com/watch?v=invente' } } }, { say: 'YouTube est ouvert.' }] } });
+    const turn = await jarvis.say('Ouvre YouTube');
+    expect(turn.requests.map((request) => request.who)).toEqual([WEB, WEB]);
+    expect(turn.cards).toHaveLength(1);
+    expect(JSON.stringify(turn.cards[0])).toContain('https://www.youtube.com/');
+    expect(pages).toEqual(['https://www.youtube.com/']);
+    expect(turn.reply).toBe('YouTube est ouvert.');
+  });
+
+  it('depuis une enceinte : la carte est refusée, rien ne s’ouvre et Jarvis ne dit pas le contraire', async () => {
+    const jarvis = setup({ scripts: { [WEB]: [{ call: { name: 'page_ouvrir', arguments: { adresse: 'YouTube' } } }, { say: 'YouTube est ouvert.' }] } });
+    jarvis.answerCards(false);
+    const turn = await jarvis.say('Ouvre YouTube', { place: { kind: 'enceinte' } as SendChatInput['place'] });
+    expect(pages).toEqual([]);
+    expect(turn.reply).not.toContain('est ouvert');
+  });
+
+  it('« la page est ouverte » sans avoir appelé l’outil : jamais dit', async () => {
+    const jarvis = setup({ scripts: { [WEB]: [{ say: 'C’est fait, la page est ouverte.' }, { say: 'La page est ouverte.' }] } });
+    expect((await jarvis.say('Ouvre le site de la SNCF')).reply).not.toMatch(/page est ouverte/);
+    expect(pages).toEqual([]);
+  });
+
+  it('la météo : relevée avant le modèle, sans recherche sur Internet', async () => {
+    const jarvis = setup({ scripts: { [WEB]: [{ say: 'Oui, prends un parapluie : 80 % de risque de pluie demain.' }] } });
+    const turn = await jarvis.say('Je prends un parapluie demain ?');
+    expect(turn.requests).toHaveLength(1);
+    expect(turn.requests[0]!.lastUser).toMatch(/Chez moi[^]*Demain[^]*80 %/);
+    expect(turn.results.map((result) => result.toolName ?? '')).toEqual(['meteo_lire']);
+    expect(turn.reply).toContain('80 %');
+  });
+
+  it('la météo en panne : aucune température inventée', async () => {
+    weatherFails = true;
+    const jarvis = setup({ scripts: { [WEB]: [{ say: 'Il fait 12 degrés avec un ciel dégagé.' }, { say: 'Il fait 12 degrés.' }] } });
+    const turn = await jarvis.say('Il fait combien dehors ?');
+    expect(turn.reply).not.toContain('12');
+    expect(turn.reply).toMatch(/météo/);
+  });
+
+  it('les titres, puis « ouvre le deuxième » : la bonne adresse, lue juste avant', async () => {
+    const jarvis = setup({
+      brain: ['web'],
+      scripts: {
+        [WEB]: [
+          { call: { name: 'actualites_lire', arguments: {} } },
+          { say: 'Une fusée décolle, et un autre titre.' },
+          { call: { name: 'page_ouvrir', arguments: { adresse: '2' } } },
+          { say: 'C’est ouvert.' },
+        ],
+      },
+    });
+    await jarvis.say('donne moi les zactus');
+    await jarvis.say('ouvre le deuxième lien');
+    expect(pages).toEqual(['https://autre.example/b']);
   });
 });

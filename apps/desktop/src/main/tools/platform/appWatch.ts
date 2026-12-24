@@ -129,15 +129,17 @@ export function buildWatchScript(hints: AppHints, watchMs = APP_WATCH_MS): strin
 
 /**
  * Un document ouvert par Windows (`fichier_ouvrir`) : une fenêtre porte-t-elle son nom ? `title` : le
- * nom du fichier sans son extension (« rapport - Word », « photo – Photos »). Rien n'est lancé ici.
+ * nom du fichier sans son extension (« rapport - Word », « photo – Photos »), ou les titres possibles
+ * d'une page web (`page_ouvrir`) : un seul suffit. Rien n'est lancé ici.
  */
-export function buildTitleWatchScript(title: string, watchMs = APP_WATCH_MS): string {
+export function buildTitleWatchScript(title: string | readonly string[], watchMs = APP_WATCH_MS): string {
+  const names = (typeof title === 'string' ? [title] : title).map((name) => `('*' + [WildcardPattern]::Escape(${psQuote(name.trim())}) + '*')`);
   return [
-    `$byTitle = ('*' + [WildcardPattern]::Escape(${psQuote(title.trim())}) + '*')`,
+    `$titles = @(${names.join(', ')})`,
     `$deadline = [DateTime]::UtcNow.AddMilliseconds(${watchMs})`,
     "$seen = 'none'",
     'while ($true) {',
-    "  if (@(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like $byTitle }).Count -gt 0) { $seen = 'window'; break }",
+    "  if (@(Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | Where-Object { $name = $_.MainWindowTitle; @($titles | Where-Object { $name -like $_ }).Count -gt 0 }).Count -gt 0) { $seen = 'window'; break }",
     '  if ([DateTime]::UtcNow -ge $deadline) { break }',
     `  Start-Sleep -Milliseconds ${APP_WATCH_STEP_MS}`,
     '}',
@@ -145,7 +147,8 @@ export function buildTitleWatchScript(title: string, watchMs = APP_WATCH_MS): st
   ].join('\n');
 }
 
-export async function watchWindowTitle(title: string): Promise<boolean> {
+export async function watchWindowTitle(title: string | readonly string[]): Promise<boolean> {
+  if (!title.length) return false;
   const result = await runPowerShell(buildTitleWatchScript(title), { timeoutMs: APP_WATCH_MS + 6_000 });
   return /^SEEN=window\s*$/mu.test(result.stdout);
 }
