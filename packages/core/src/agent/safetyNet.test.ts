@@ -413,6 +413,21 @@ describe('une équipe pose une question (demander_precision)', () => {
     ['Ouvre Steam', 'pc', false],
     ['celui de la semaine dernière', 'fichiers', false],
     ['le deuxième', 'fichiers', false],
+    // Une question à la place de la réponse (lot 1 bis : les questions en attente sont plus fréquentes).
+    ['Quelle heure est-il ?', 'pc', true],
+    ['combien font 12 fois 37', 'pc', true],
+    ['C’est quoi un SSD ?', 'pc', true],
+    ['Raconte-moi une blague', 'fichiers', true],
+    ['Merci', 'pc', true],
+    ['Qui a gagné le match ?', 'pc', true],
+    ['Il fait quel temps à Lyon ?', 'pc', true],
+    ['le cours de SPIE', 'pc', true],
+    ['combien tu veux', 'concentration', false],
+    ['Quand je rentre du travail', 'quotidien', false],
+    ['Quel que soit son nom', 'fichiers', false],
+    ['Discord', 'pc', false],
+    ['30 minutes', 'concentration', false],
+    ['reddit.com', 'concentration', false],
   ])('« %s » en réponse à l’équipe %s : nouvelle demande ? %s', (said, team, fresh) => {
     expect(isFreshOrder(said, team, new Set(ORCHESTRA_TEAMS))).toBe(fresh);
   });

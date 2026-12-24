@@ -9,7 +9,8 @@
 import type { ToolManager } from '../tools/manager.js';
 import type { RegisteredTool } from '../tools/types.js';
 import { leadingOrder } from '../speech/addressee.js';
-import { expressTeam, NO_TEAM_NOTE } from './orchestra.js';
+import { detectStockRequest } from '../market/stockIntent.js';
+import { clockReply, expressTeam, NO_TEAM_NOTE, solveArithmetic } from './orchestra.js';
 import { TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 import { CLAIM_RETRY_NOTE } from './claimGuard.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop } from './safetyNet.js';
@@ -31,13 +32,31 @@ export function hopNote(hop: SafetyNetHop, startTeam: OrchestraTeam): string {
   return passedRequestNote(hop.from ?? startTeam, hop.reason);
 }
 
+/** « C'est quoi un SSD ? », « raconte-moi une blague », « merci » : ce n'est pas la réponse à une question. */
+const ASKS_SOMETHING_ELSE =
+  /^(?:jarvis[, ]+)?(?:quels? |quelles? |pourquoi|comment |combien |qu'est-ce|c'est quoi|est-ce que|raconte|explique|merci|bonjour|bonsoir|salut)/u;
+/** « Où est mon fichier ? », « qui a gagné ? » : seulement avec le point d'interrogation (« quand je rentre » répond). */
+const ASKS_WITH_MARK = /^(?:jarvis[, ]+)?(?:où|quand|qui|que|tu|il|elle|on|ça|y a) .{4,}\?$/u;
+/** « Comme tu veux », « combien tu veux », « quel que soit le nom » : c'est bien une réponse. */
+const LEAVES_THE_CHOICE = /(?:tu veux|vous voulez|tu préfères|n'importe|que soit|que soient)/u;
+
+/** Une nouvelle question, à la place de la réponse attendue : l'heure, un calcul, un cours de bourse, autre chose. */
+function isNewQuestion(said: string, now: Date): boolean {
+  const text = said.normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+  if (clockReply(text, now) !== null || solveArithmetic(text) !== null || detectStockRequest(said) !== null) return true;
+  if (LEAVES_THE_CHOICE.test(text)) return false;
+  return ASKS_SOMETHING_ELSE.test(text) || ASKS_WITH_MARK.test(text);
+}
+
 /**
  * Une équipe attend la réponse à sa question, et l'utilisateur donne un ordre qui n'a rien à voir
  * (« mets un minuteur de dix minutes », « mets du jazz ») : une nouvelle demande, pas une précision.
- * Seulement si une règle sûre (`expressTeam`) la donne à une **autre** équipe ; tout le reste
- * (« dans Documents », « mets-le sur le Bureau ») complète la demande en attente.
+ * Seulement si une règle sûre (`expressTeam`) la donne à une **autre** équipe, ou si c'est une
+ * question (« quelle heure est-il ? ») ; tout le reste (« dans Documents », « mets-le sur le
+ * Bureau ») complète la demande en attente.
  */
 export function isFreshOrder(said: string, askedBy: string, available: ReadonlySet<OrchestraTeam>, now?: Date): boolean {
+  if (isNewQuestion(said, now ?? new Date())) return true;
   const order = leadingOrder(said);
   if (!order) return false;
   const team = expressTeam({ text: order, history: [], available, ...(now ? { now } : {}) });

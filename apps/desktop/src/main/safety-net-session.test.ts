@@ -334,6 +334,14 @@ describe('demander_precision : une question courte au lieu de deviner', () => {
     expect(second.requests[0]!.lastUser).toBe('Range-moi ce dossier (précision : Documents)');
   });
 
+  it('« quelle heure est-il ? » à la place de la réponse : l’heure, pas une précision', async () => {
+    const jarvis = setup({ brain: ['fichiers'], scripts: { FICHIERS: [{ say: 'Quel dossier souhaitez-vous ranger ?' }] } });
+    await jarvis.say('Range-moi ce dossier.');
+    const next = await jarvis.say('Quelle heure est-il ?');
+    expect(next.requests).toEqual([]);
+    expect(next.reply).toMatch(/^Il est /);
+  });
+
   it('question posée par la Conversation, qui n’a pas d’outil : la demande complétée repasse par le tri', async () => {
     const jarvis = setup({
       brain: ['conversation'],
