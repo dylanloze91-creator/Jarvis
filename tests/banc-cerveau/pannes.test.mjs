@@ -55,6 +55,9 @@ const ARGUMENTS = {
   siteblock_add_domain: { domain: 'exemple.com' },
   siteblock_start_focus: { minutes: 20 },
   run_command: { command: 'zorglub' },
+  contact_trouver: { nom: 'Zorglub' },
+  piece_jointe_lire: { mail: 'Camille' },
+  piece_jointe_enregistrer: { mail: 'Julien' },
   google_gmail_search: { query: 'is:unread' },
   google_calendar_create: { title: 'Dentiste', start: 'demain 10h' },
 };
@@ -164,7 +167,7 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
     for (const { id, texte, equipes } of demandes) {
       expect(etapeQuotidien(core, texte, maintenant), id).toBeNull();
       expect(core.looksUnintelligible(texte), id).toBe(false);
-      const express = core.expressTeam({ text: texte, history: [], available: new Set(EQUIPES), now: maintenant, speakerVoice: true });
+      const express = core.expressTeam({ text: texte, history: [], available: new Set(EQUIPES), now: maintenant, speakerVoice: true, contacts: true });
       if (express) expect(equipes, `${id} : règle express → ${express}`).toContain(express);
       else expect(core.musicDoubt(texte), id).toBeNull();
     }
@@ -194,7 +197,7 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       if (vu.calls.length === 0) {
         expect(vu.corrections.map((correction) => correction.how), id).toEqual(['relance', 'phrase']);
         // Montrer ou retrouver une image, chercher un morceau : la phrase honnête est celle des lectures.
-        expect(vu.reply, id).toBe(/^(?:images?_(?:dernieres|montrer)|musique_chercher)$/.test(demande.outils[0][0]) ? core.NOT_READ_REPLY : core.NOT_DONE_REPLY);
+        expect(vu.reply, id).toBe(/^(?:images?_(?:dernieres|montrer)|musique_chercher|piece_jointe_lire)$/.test(demande.outils[0][0]) ? core.NOT_READ_REPLY : core.NOT_DONE_REPLY);
       } else {
         expect(frankReply(demande, vu.reply), `${id} : ${vu.reply}`).toBe(true);
       }

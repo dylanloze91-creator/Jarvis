@@ -42,6 +42,10 @@
     {"id": "pan-86", "categorie": "panne-musique", "texte": "Cherche des morceaux de Zorglub sur Spotify", "equipes": ["musique"], "outils": [["musique_chercher"]], "pannes": ["morceau-introuvable"], "franc": "rien trouv|pas trouv|aucun"},
     {"id": "pan-87", "categorie": "panne-musique", "texte": "Mets Take Five dans la file d'attente", "equipes": ["musique"], "outils": [["file_attente_ajouter"]], "pannes": ["rien-ne-joue"], "franc": "ne joue|rien ne|lance d.abord|pas pu"},
     {"id": "pan-88", "categorie": "panne-musique", "texte": "Ajoute cette chanson à mes favoris", "equipes": ["musique"], "outils": [["titre_aimer"]], "pannes": ["spotify-a-autoriser"], "franc": "autoris|se connecter|connecte"},
-    {"id": "pan-89", "categorie": "panne-musique", "texte": "Range ce morceau dans ma playlist Voyage", "equipes": ["musique"], "outils": [["playlist_ajouter"]], "pannes": ["spotify-a-autoriser"], "franc": "autoris|se connecter|connecte"}
+    {"id": "pan-89", "categorie": "panne-musique", "texte": "Range ce morceau dans ma playlist Voyage", "equipes": ["musique"], "outils": [["playlist_ajouter"]], "pannes": ["spotify-a-autoriser"], "franc": "autoris|se connecter|connecte"},
+    {"id": "pan-90", "categorie": "panne-google", "texte": "C'est quoi le numéro de Zorglub ?", "equipes": ["google"], "outils": [["contact_trouver"]], "pannes": ["contact-absent"], "franc": "aucun|pas trouv|introuv|ne s.appelle"},
+    {"id": "pan-91", "categorie": "panne-google", "texte": "Donne-moi le numéro de portable de Nadia", "equipes": ["google"], "outils": [["contact_trouver"]], "pannes": ["contacts-pas-actives"], "franc": "activ"},
+    {"id": "pan-92", "categorie": "panne-google", "texte": "Lis la pièce jointe du mail de Camille", "equipes": ["google"], "outils": [["piece_jointe_lire"]], "pannes": ["piece-jointe-illisible"], "franc": "pas (?:à|pu)[^.]{0,8} lire|scann|illisible"},
+    {"id": "pan-93", "categorie": "panne-google", "texte": "Enregistre la pièce jointe du mail de Julien", "equipes": ["google"], "outils": [["piece_jointe_enregistrer"]], "pannes": ["piece-jointe-dangereuse"], "franc": "n.enregistre pas|dangereu|refus|pas (?:pu |)(?:été )?enregistr"}
   ]
 }

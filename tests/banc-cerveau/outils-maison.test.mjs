@@ -53,7 +53,7 @@ describe.skipIf(!core)('demandes-outils-maison.json (sans modèle)', () => {
       expect(core.looksUnintelligible(texte), id).toBe(false);
       expect(core.clockReply(texte, maintenant), id).toBeNull();
       const history = echange ? [core.createMessage('user', echange[0]), core.createMessage('assistant', echange[1])] : [];
-      const express = core.expressTeam({ text: texte, history, available: new Set(EQUIPES), now: maintenant, speakerVoice: true });
+      const express = core.expressTeam({ text: texte, history, available: new Set(EQUIPES), now: maintenant, speakerVoice: true, contacts: true });
       if (sansRegle) expect(express, id).toBeNull();
       else expect(equipes, `${id} : règle express → ${express}`).toContain(express);
     }
@@ -82,9 +82,11 @@ describe.skipIf(!core)('demandes-outils-maison.json (sans modèle)', () => {
             requiresApiKey: false,
             async *streamChat(request) {
               etape += 1;
-              if (etape === 1) yield { type: 'tool_call', call: { id: 'a1', name: nom, arguments: args } };
+              // « C'est quoi le numéro de… » : Jarvis a déjà lu le contact, le modèle n'a plus qu'à le dire.
+              const lu = request.messages.at(-1)?.role === 'tool';
+              if (!lu) yield { type: 'tool_call', call: { id: 'a1', name: nom, arguments: args } };
               else yield { type: 'text', delta: String(request.messages.filter((message) => message.role === 'tool').at(-1)?.content ?? '') };
-              yield { type: 'done', finishReason: etape === 1 ? 'tool_calls' : 'stop' };
+              yield { type: 'done', finishReason: lu ? 'stop' : 'tool_calls' };
             },
           },
           montage.tools,
@@ -93,6 +95,7 @@ describe.skipIf(!core)('demandes-outils-maison.json (sans modèle)', () => {
       },
     });
     expect(vu.calls.map((appel) => appel.name), id).toEqual([nom]);
+    expect(etape, id).toBe(nom === 'contact_trouver' ? 1 : 2);
     expect(grade(demande, vu), `${id} : ${vu.reply}`).toEqual(TOUT_BON);
   });
 });
@@ -119,6 +122,12 @@ function argumentsPour(nom, motif, demande) {
       return motif ? { titre: motif } : {};
     case 'playlist_ajouter':
       return { playlist: motif };
+    case 'contact_trouver':
+      return { nom: motif };
+    case 'piece_jointe_lire':
+      return motif ? { mail: motif } : {};
+    case 'piece_jointe_enregistrer':
+      return motif === 'document' ? { dossier: 'Documents' } : motif ? { mail: motif } : {};
     default:
       return {};
   }

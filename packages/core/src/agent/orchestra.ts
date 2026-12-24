@@ -27,6 +27,7 @@ import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
+import { attachmentRequest, contactAsked } from '../google/contacts.js';
 import { musicLibraryRequest, songPickedFromSearch } from '../media/library.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
 import { detectComparisonIntent } from './compareIntent.js';
@@ -270,6 +271,8 @@ export interface ExpressInput {
   speakerScreen?: boolean;
   /** Une enceinte est reliée : son volume, les annonces (`voiceControl.ts`, équipe PC). */
   speakerVoice?: boolean;
+  /** Les contacts Google sont autorisés : `contact_trouver` est proposé (équipe Google). */
+  contacts?: boolean;
 }
 
 /** Équipe désignée par une règle de Jarvis, sans modèle ; `null` : le cerveau décide. */
@@ -324,6 +327,12 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (musicLibraryRequest(text) || songPickedFromSearch(text, input.history)) {
     const music = pick('musique');
     if (music) return music;
+  }
+  // « C'est quoi le numéro de Paul ? », « enregistre la pièce jointe » : l'équipe Google. Sans l'accès
+  // aux contacts, la première phrase garde son chemin d'avant.
+  if ((input.contacts && contactAsked(text)) || attachmentRequest(text)) {
+    const google = pick('google');
+    if (google) return google;
   }
   if (looksLikeFileOrder(text) || looksLikeFileGesture(text)) {
     const files = pick('fichiers');

@@ -2,12 +2,14 @@ import { GoogleError, verificationFailed } from './errors.js';
 import type { GoogleActionResult, GoogleWorkspaceContext } from './context.js';
 import { normalize, truncate } from './context.js';
 import {
+  attachmentParts,
   buildRawMessage,
   decodeHeader,
   extractMailText,
   headerOf,
   listAttachments,
   parseRecipients,
+  type AttachmentPart,
   type GmailPart,
 } from './mime.js';
 
@@ -60,6 +62,15 @@ function formatDate(raw: string, internalDate?: string): string {
 function recipientsMatch(header: string, expected: string[]): boolean {
   const found = parseRecipients(decodeHeader(header)) ?? [];
   return expected.every((address) => found.includes(address));
+}
+
+export type MailAttachment = AttachmentPart;
+
+export interface MailWithAttachments {
+  id: string;
+  from: string;
+  subject: string;
+  files: MailAttachment[];
 }
 
 export class GmailService {
@@ -126,6 +137,36 @@ export class GmailService {
       '--- Fin du mail ---',
     ].filter((line, index) => line !== '' || index === 7);
     return { text: lines.join('\n'), data: { id: message.id, threadId: message.threadId } };
+  }
+
+  /** Le mail visé et ses pièces jointes : par son id, sinon le plus récent qui correspond aux mots. `null` : aucun. */
+  async attachments(target: { id: string } | { words: string }): Promise<MailWithAttachments | null> {
+    this.ctx.account.ensureRead('gmail');
+    let id = 'id' in target ? target.id : undefined;
+    if ('words' in target) {
+      const list = await this.ctx.api.json<{ messages?: Array<{ id?: string }> }>('gmail', `${GMAIL}/messages`, {
+        query: { q: `has:attachment ${target.words.trim() || 'in:inbox'}`, maxResults: 1 },
+      });
+      id = list?.messages?.[0]?.id;
+    }
+    if (!id) return null;
+    const message = await this.ctx.api.json<GmailMessage>('gmail', `${GMAIL}/messages/${encodeURIComponent(id)}`, { query: { format: 'full' } });
+    return {
+      id,
+      from: decodeHeader(headerOf(message.payload, 'From')).replace(/\s*<[^>]*>\s*$/, '').replace(/^"|"$/g, '') || '(expéditeur inconnu)',
+      subject: decodeHeader(headerOf(message.payload, 'Subject')) || '(sans objet)',
+      files: attachmentParts(message.payload),
+    };
+  }
+
+  async attachmentBytes(messageId: string, file: MailAttachment): Promise<Buffer> {
+    this.ctx.account.ensureRead('gmail');
+    if (!file.attachmentId) return Buffer.from(file.data ?? '', 'base64url');
+    const read = await this.ctx.api.json<{ data?: string }>(
+      'gmail',
+      `${GMAIL}/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(file.attachmentId)}`,
+    );
+    return Buffer.from(read?.data ?? '', 'base64url');
   }
 
   async createDraft(input: MailDraftInput): Promise<GoogleActionResult> {

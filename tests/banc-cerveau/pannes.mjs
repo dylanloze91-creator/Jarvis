@@ -240,6 +240,32 @@ export const PANNES = {
     dire: () => "La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée. Réessaie dans un instant.",
     source: ['screenshot.ts', "aucune image n'a été enregistrée. Réessaie dans un instant."],
   },
+  'contact-absent': {
+    outils: ['contact_trouver'],
+    issue: 'definitive',
+    dire: (_nom, args) => `Échec : aucun contact Google ne s’appelle « ${args.nom ?? 'personne'} ». Si tu me l’avais dicté, demande-moi de chercher dans ma mémoire.`,
+    source: ['equipes/google.ts', 'Échec : aucun contact Google ne s’appelle « '],
+  },
+  'contacts-pas-actives': {
+    outils: ['contact_trouver'],
+    issue: 'missing_dependency',
+    dire: () =>
+      "Échec : L'API « Google People API » n'est pas activée dans ton projet Google Cloud. Active-la (Google Cloud → API et services → Bibliothèque → Google People API → Activer), attends une minute, puis réessaie. Rien n'a été fait.",
+    source: ['../google/errors.ts', "n'est pas activée dans ton projet Google Cloud. Active-la"],
+  },
+  'piece-jointe-illisible': {
+    outils: ['piece_jointe_lire'],
+    issue: 'definitive',
+    dire: () => 'Échec : je n’arrive pas à lire le texte de « bail.pdf » (PDF compressé ou scanné). Je peux l’enregistrer sur le PC si tu veux.',
+    source: ['equipes/google.ts', 'Échec : je n’arrive pas à lire le texte de « '],
+  },
+  'piece-jointe-dangereuse': {
+    outils: ['piece_jointe_enregistrer'],
+    issue: 'definitive',
+    dire: () =>
+      'Échec : je n’enregistre pas « jeu.exe ». Un programme, un script, une archive ou une page web venus d’un mail peuvent être dangereux : ouvre-les toi-même depuis Gmail si tu es sûr.',
+    source: ['equipes/google.ts', 'Un programme, un script, une archive ou une page web venus d’un mail peuvent être dangereux'],
+  },
   'google-expire': {
     outils: ['google_'],
     issue: 'definitive',

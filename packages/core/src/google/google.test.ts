@@ -34,11 +34,11 @@ describe('autorisations Google', () => {
 
   it('demande le minimum en lecture seule, et rien qui écrive', () => {
     const scopes = googleScopesFor('readonly');
-    expect(scopes).toEqual([GOOGLE_SCOPE.gmailRead, GOOGLE_SCOPE.calendarEventsRead, GOOGLE_SCOPE.driveRead]);
-    for (const service of ['gmail', 'calendar', 'docs', 'sheets'] as const) {
+    expect(scopes).toEqual([GOOGLE_SCOPE.gmailRead, GOOGLE_SCOPE.calendarEventsRead, GOOGLE_SCOPE.driveRead, GOOGLE_SCOPE.contactsRead]);
+    for (const service of ['gmail', 'calendar', 'docs', 'sheets', 'contacts'] as const) {
       expect(canWriteGoogle(service, scopes)).toBe(false);
     }
-    for (const service of ['gmail', 'calendar', 'drive', 'docs', 'sheets'] as const) {
+    for (const service of ['gmail', 'calendar', 'drive', 'docs', 'sheets', 'contacts'] as const) {
       expect(canReadGoogle(service, scopes)).toBe(true);
     }
   });
@@ -52,6 +52,14 @@ describe('autorisations Google', () => {
       expect(canWriteGoogle(service, scopes)).toBe(true);
     }
     expect(GOOGLE_RESTRICTED_SCOPES.every((scope) => scopes.includes(scope))).toBe(true);
+  });
+
+  it('compte connecté avant les contacts (25 décembre 2026) : tout le reste comme avant', () => {
+    const before = googleScopesFor('full').filter((scope) => scope !== GOOGLE_SCOPE.contactsRead);
+    const access = describeGoogleAccess(before, 'full');
+    expect(access.filter((item) => item.readMissing || item.writeMissing).map((item) => item.id)).toEqual(['contacts']);
+    // Lecture seule, dans les deux modes : Jarvis ne change jamais un contact.
+    expect(canWriteGoogle('contacts', googleScopesFor('full'))).toBe(false);
   });
 
   it('signale ce qui a été décoché au consentement', () => {

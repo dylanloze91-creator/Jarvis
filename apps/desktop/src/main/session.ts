@@ -148,6 +148,7 @@ import {
   suiteDePiece3d,
   deciderAtelier,
   dernierAtelier,
+  CONTACT_TOOL,
   musicJustPlayed,
   musicLibraryRequest,
   type PendingClarification,
@@ -1537,6 +1538,7 @@ export class ChatSession {
             hasImageAttachment: lastUserHasImageAttachment(messages),
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
             speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
+            contacts: toolNames.includes(CONTACT_TOOL),
             fromSpeaker,
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';

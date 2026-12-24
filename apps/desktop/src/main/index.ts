@@ -89,6 +89,7 @@ import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, lireFichierAtelier } fr
 import { PenseBeteService } from './pensebete/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
+import type { PathsPort } from './tools/equipes/chemins.js';
 import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
 import { ChatSession } from './session.js';
@@ -335,6 +336,16 @@ function buildTools() {
     send: (deviceId: string, path: string) => phoneFiles.send(deviceId, path),
     notify: (deviceId: string, file: PhoneSentFile) => phonePush.notifyDevice(deviceId, phoneFileNotification(file)),
   };
+  /** Dossiers où les équipes écrivent, et ceux de Jarvis où elles n'écrivent jamais. */
+  const folderPaths: PathsPort = {
+    folders: () => ({
+      documents: app.getPath('documents'),
+      desktop: app.getPath('desktop'),
+      downloads: app.getPath('downloads'),
+      pictures: app.getPath('pictures'),
+    }),
+    privateFolders: () => [app.getPath('userData')],
+  };
   return createToolManager({
     pensebete,
     cao: serviceCao,
@@ -361,14 +372,9 @@ function buildTools() {
     },
     // Outils réservés aux équipes du chef d'orchestre (`tools/equipes/`) : le chat seul ne les voit pas.
     teamTools: {
+      google: { google, paths: folderPaths },
       files: {
-        folders: () => ({
-          documents: app.getPath('documents'),
-          desktop: app.getPath('desktop'),
-          downloads: app.getPath('downloads'),
-          pictures: app.getPath('pictures'),
-        }),
-        privateFolders: () => [app.getPath('userData')],
+        ...folderPaths,
         openPath: (path) => shell.openPath(path),
         windowTitled: (title) => watchWindowTitle(title),
         phone,

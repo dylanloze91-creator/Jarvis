@@ -7,6 +7,7 @@
  * répond avec le résultat sous les yeux. Seulement des outils de lecture (jamais une écriture,
  * jamais une confirmation), et seulement s'ils sont proposés au modèle pour ce tour.
  */
+import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { asksClipboardRead } from './pcIntents.js';
 import type { ChatMessage } from '../types.js';
@@ -98,6 +99,9 @@ export function forcedReadsFor(prompt: string, before: readonly string[] = []): 
   // Le presse-papiers, seulement demandé par la phrase. Outil réservé aux équipes du chef d'orchestre : en
   // dernier, le chat sans lui garde ses lectures d'avant.
   if (asksClipboardRead(text)) return [{ name: 'presse_papiers_lire', arguments: {} }];
+  // « C'est quoi le numéro de Paul ? » : ses contacts Google, si l'accès est donné. Même règle.
+  const contact = contactAsked(text);
+  if (contact) return [{ name: CONTACT_TOOL, arguments: { nom: contact } }];
   // La météo : même règle. L'outil relit le jour et le lieu dans la phrase ; la ville est rappelée pour la carte.
   const weather = weatherRequest(text);
   if (weather) return [{ name: WEATHER_TOOL, arguments: weather.city ? { ville: weather.city } : {} }];

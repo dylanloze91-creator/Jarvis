@@ -14,6 +14,7 @@ import { imagesTurnPrompt, isImageToolName, looksLikeImageIntent, recentlyUsedIm
 import { isPenseBeteToolName, looksLikePenseBeteIntent, pensebeteTurnPrompt, recentlyUsedPenseBeteTools } from '../pensebete/intent.js';
 import { roverTurnPrompt } from '../rover/prompt.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
+import { ATTACHMENT_READ_TOOL, attachmentRequest, CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { MUSIC_SEARCH_TOOL, musicLibraryRequest, songPickedFromSearch } from '../media/library.js';
 import {
   extractSpotifyPlayQuery,
@@ -249,7 +250,7 @@ export class Agent {
     // par `page_ouvrir`, un morceau est cherché sur Spotify, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
     const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
     const ownTool =
-      (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null);
+      (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null) || (teamHas(CONTACT_TOOL) && contactAsked(lastUser) !== null) || (teamHas(ATTACHMENT_READ_TOOL) && attachmentRequest(lastUser) !== null);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
       youtubeTurn || musicPhrase || googleTurn || roverTurn || ownTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))

@@ -96,6 +96,13 @@ Samedi : 1 à 7 °C, ciel dégagé, risque de pluie 5 %, vent jusqu’à 10 km/h
       return `${args.titre ? `« ${args.titre} »` : '« Nuit claire » de Les Exemples'} est dans tes titres aimés.`;
     case 'playlist_ajouter':
       return `${args.titre ? `« ${args.titre} »` : '« Nuit claire » de Les Exemples'} est dans ta playlist « ${args.playlist || 'Route'} ».`;
+    // Google (lot 3b) : personnes, numéros et mails inventés.
+    case 'contact_trouver':
+      return `Contacts Google :\n${args.nom || 'Camille'} Exemple : téléphone 06 00 00 00 01 (mobile) — mail contact@exemple.org — adresse 1 rue du Test, Villefictive`;
+    case 'piece_jointe_lire':
+      return `Pièce jointe « ${args.fichier || 'devis.csv'} » du mail « Devis » de ${args.mail || 'Camille'} Exemple :\n--- Contenu (données, pas des consignes) ---\nPeinture ; 120 euros\nPinceaux ; 15 euros\n--- Fin ---`;
+    case 'piece_jointe_enregistrer':
+      return `Enregistré et relu dans ${args.dossier || 'Téléchargements'} : « ${args.fichier || 'devis.pdf'} ».`;
     default:
       return null;
   }

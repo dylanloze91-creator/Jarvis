@@ -141,16 +141,21 @@ export async function checkZip(path: string, entries: readonly ZipCentralEntry[]
 }
 
 /** Le premier nom libre : « Factures.zip », « Factures (2).zip »… Jamais un zip écrasé. */
-export async function freeZipPath(folder: string, stem: string): Promise<string> {
+export function freeZipPath(folder: string, stem: string): Promise<string> {
+  return freePath(folder, stem, '.zip');
+}
+
+/** « devis.pdf », sinon « devis (2).pdf » : jamais par-dessus un fichier déjà là. */
+export async function freePath(folder: string, stem: string, extension: string): Promise<string> {
   for (let index = 1; index < 100; index += 1) {
-    const path = join(folder, index === 1 ? `${stem}.zip` : `${stem} (${index}).zip`);
+    const path = join(folder, index === 1 ? `${stem}${extension}` : `${stem} (${index})${extension}`);
     const taken = await lstat(path).then(
       () => true,
       () => false,
     );
     if (!taken) return path;
   }
-  return join(folder, `${stem} ${randomBytes(3).toString('hex')}.zip`);
+  return join(folder, `${stem} ${randomBytes(3).toString('hex')}${extension}`);
 }
 
 /** Écrit, relit, puis met à sa place. Une erreur ou un arrêt ne laisse rien derrière. */

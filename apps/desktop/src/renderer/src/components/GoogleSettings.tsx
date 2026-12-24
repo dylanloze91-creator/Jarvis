@@ -85,7 +85,7 @@ export function GoogleSettingsSection({ clientId, clientSecret, access, onChange
       <div className="mt-1 flex flex-col gap-1">
         <span className="text-[11px] font-medium tracking-wide text-slate-400 uppercase">Google Workspace</span>
         <p className="text-xs leading-snug text-slate-500">
-          Gmail, Agenda, Drive, Docs et Sheets avec ton propre accès Google, gratuit. Jarvis lit sans demander ; il
+          Gmail, Agenda, Drive, Docs, Sheets et Contacts avec ton propre accès Google, gratuit. Jarvis lit sans demander ; il
           te demande toujours avant d’écrire, et il n’efface jamais de mail.
         </p>
       </div>
@@ -184,6 +184,13 @@ export function GoogleSettingsSection({ clientId, clientSecret, access, onChange
       </div>
 
       {connected && status ? <ServicesGrid status={status} /> : null}
+      {connected && status?.services.some((service) => service.id === 'contacts' && service.readMissing) ? (
+        <p className="text-xs leading-snug text-amber-200" data-google-contacts>
+          Nouveau : Jarvis peut retrouver un numéro ou une adresse dans tes contacts. Active{' '}
+          <Link href={`${CONSOLE}/apis/library/people.googleapis.com`}>Google People API</Link>, puis clique « Se
+          reconnecter » et laisse la case des contacts cochée. Sans ça, tout le reste marche comme avant.
+        </p>
+      ) : null}
 
       <AlwaysAsks />
 
@@ -255,14 +262,14 @@ function Badge({ tone, icon, children }: { tone: 'ok' | 'warn' | 'idle' | 'info'
 
 function ServicesGrid({ status }: { status: GoogleStatus }) {
   return (
-    <div className="grid grid-cols-5 gap-1.5" aria-label="Accès accordés">
+    <div className="grid grid-cols-6 gap-1.5" aria-label="Accès accordés">
       {status.services.map((service) => (
         <div key={service.id} className="rounded-lg border border-white/8 bg-white/[0.02] px-2 py-2 text-center">
           <p className="text-xs font-medium text-slate-200">{service.label}</p>
           <p className={cn('mt-0.5 text-[11px]', service.read ? 'text-emerald-300' : 'text-amber-300')}>
-            {service.read ? 'lecture' : 'lecture refusée'}
+            {service.read ? 'lecture' : service.id === 'contacts' ? 'à autoriser' : 'lecture refusée'}
           </p>
-          {service.id !== 'drive' ? (
+          {service.id !== 'drive' && service.id !== 'contacts' ? (
             <p
               className={cn(
                 'text-[11px]',
@@ -323,12 +330,13 @@ function Guide({ defaultOpen }: { defaultOpen: boolean }) {
           sélectionne-le en haut de la page.
         </li>
         <li>
-          Active les cinq API (API et services → Bibliothèque → « Activer ») :{' '}
+          Active les six API (API et services → Bibliothèque → « Activer ») :{' '}
           <Link href={`${CONSOLE}/apis/library/gmail.googleapis.com`}>Gmail API</Link>,{' '}
           <Link href={`${CONSOLE}/apis/library/calendar-json.googleapis.com`}>Google Calendar API</Link>,{' '}
           <Link href={`${CONSOLE}/apis/library/drive.googleapis.com`}>Google Drive API</Link>,{' '}
           <Link href={`${CONSOLE}/apis/library/docs.googleapis.com`}>Google Docs API</Link>,{' '}
-          <Link href={`${CONSOLE}/apis/library/sheets.googleapis.com`}>Google Sheets API</Link>.
+          <Link href={`${CONSOLE}/apis/library/sheets.googleapis.com`}>Google Sheets API</Link>,{' '}
+          <Link href={`${CONSOLE}/apis/library/people.googleapis.com`}>Google People API</Link> (les contacts).
         </li>
         <li>
           Écran de consentement : <Link href={`${CONSOLE}/auth/overview`}>Google Auth Platform</Link> → « Commencer »

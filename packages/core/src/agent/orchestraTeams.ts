@@ -161,8 +161,10 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     id: 'google',
     label: 'Google',
     description: 'Gmail et mails, agenda et rendez-vous, Google Drive, Docs, Sheets',
-    tools: ['google_*'],
-    prompt: 'Tu utilises les outils google_*. Une écriture n’est faite que si l’outil le confirme.',
+    tools: ['google_*', 'contact_trouver', 'piece_jointe_lire', 'piece_jointe_enregistrer'],
+    prompt:
+      'Tu utilises les outils google_*. Une écriture n’est faite que si l’outil le confirme. ' +
+      'Numéro, mail ou adresse d’une personne : contact_trouver. Pièce jointe : piece_jointe_lire pour savoir ce qu’elle dit, piece_jointe_enregistrer pour la garder sur le PC ; « le dernier mail » : laisse « mail » vide.',
   },
   code: {
     id: 'code',

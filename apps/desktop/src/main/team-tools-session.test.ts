@@ -6,6 +6,8 @@ import type { MadeImage, MediaTrack, PowerAction } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
 import type { LinkedSpeaker } from './tools/equipes/enceintes.js';
 import type { TeamToolsPort } from './tools/equipes/index.js';
+import { FAKE_CLIENT_ID, FAKE_CLIENT_SECRET, FakeGoogle, fakeCipher } from './google/fakeGoogle.testkit.js';
+import { createGoogleRuntime, type GoogleRuntime } from './google/runtime.js';
 
 /**
  * Outils manquants, lot 3a (24 décembre 2026) : les outils réservés aux équipes, dans une vraie
@@ -49,6 +51,7 @@ let announced: string[] = [];
 let pictures: MadeImage[] = [];
 let remade: string[] = [];
 let music: string[] | null = null;
+let google: GoogleRuntime | null = null;
 
 beforeEach(() => {
   rmSync(documents, { recursive: true, force: true });
@@ -66,6 +69,7 @@ beforeEach(() => {
   pictures = [];
   remade = [];
   music = null;
+  google = null;
 });
 
 const port = (): TeamToolsPort => ({
@@ -148,6 +152,7 @@ const port = (): TeamToolsPort => ({
     windowTitled: async () => true,
     phone: { devices: () => [{ id: 'tel-1', name: 'iPhone' }], send: (_device, path) => (sent.push(path), { id: 'b'.repeat(32), nom: 'x.png', genre: 'image', taille: 12, quand: 1 }), notify: async () => true },
   },
+  ...(google ? { google: { google, paths: { folders: () => ({ documents, desktop: join(userData, 'Desktop'), downloads: documents, pictures: documents }), privateFolders: () => [] } } } : {}),
   // Faux Spotify : deux morceaux inventés, le premier passe. `null` : Spotify pas réglé.
   music: {
     configured: () => music !== null,
@@ -659,5 +664,54 @@ describe('la musique : chercher, ranger, mettre à la suite', () => {
   it('Spotify pas réglé : les outils ne sont pas proposés', async () => {
     const turn = await setup(script({ say: 'Spotify n’est pas réglé.' })).say('Ajoute ce morceau à la file');
     expect(turn.requests[0]!.tools).not.toContain('file_attente_ajouter');
+  });
+});
+
+/** Lot 3b : contacts et pièces jointes, avec un faux Google en mémoire. Noms et numéros inventés. */
+describe('Google : contacts et pièces jointes', () => {
+  async function connect(scopes = core.googleScopesFor('full')): Promise<FakeGoogle> {
+    const fake = new FakeGoogle();
+    fake.contacts = [{ names: [{ displayName: 'Camille Exemple' }], phoneNumbers: [{ value: '06 00 00 00 01', formattedType: 'Mobile' }] }];
+    const tokens = fake.issueTokens(scopes);
+    const record = { version: 1, clientId: FAKE_CLIENT_ID, clientSecret: FAKE_CLIENT_SECRET, accessToken: tokens.access, refreshToken: tokens.refresh, expiresAt: Date.now() + 3_600_000, scopes, mode: 'full', account: 'moi@example.com', connectedAt: 1, needsReconsent: false };
+    writeFileSync(join(userData, 'google-token.bin'), fakeCipher.encryptString(JSON.stringify(record)));
+    google = createGoogleRuntime({ userDataPath: () => userData, cipher: fakeCipher, openExternal: async () => { throw new Error('jamais de navigateur'); }, getSettings: () => core.parseSettings({}), fetch: fake.fetch, sleep: async () => undefined });
+    await google.account.init();
+    return fake;
+  }
+  const script = (...steps: Step[]) => ({ scripts: { GOOGLE: steps } });
+
+  it('« c’est quoi le numéro de Camille ? » : lu avant le modèle, qui n’a plus qu’à le dire', async () => {
+    await connect();
+    const turn = await setup(script({ say: 'C’est le 06 00 00 00 01.' })).say('C’est quoi le numéro de Camille ?');
+    expect(turn.requests.map((request) => request.who)).toEqual(['GOOGLE']);
+    expect(turn.requests[0]!.lastUser).toContain('Camille Exemple : téléphone 06 00 00 00 01 (mobile)');
+    expect(turn.reply).toBe('C’est le 06 00 00 00 01.');
+    expect(turn.cards).toEqual([]);
+  });
+
+  it('personne de ce nom : un numéro inventé n’est jamais dit', async () => {
+    await connect();
+    const turn = await setup(script({ say: 'Son numéro est le 06 12 12 12 12.' }, { say: 'C’est le 06 12 12 12 12.' })).say('C’est quoi le numéro de Zorglub ?');
+    expect(turn.reply).not.toContain('06 12');
+    expect(turn.reply).toMatch(/aucun contact Google ne s’appelle « zorglub »/);
+  });
+
+  it('contacts pas encore autorisés : la phrase suit le chemin d’avant', async () => {
+    await connect(core.googleScopesFor('full').filter((scope) => scope !== core.GOOGLE_SCOPE.contactsRead));
+    const turn = await setup({ brain: ['conversation'] }).say('C’est quoi le numéro de Camille ?');
+    expect(turn.requests.map((request) => request.who)).toEqual(['tri', 'CONVERSATION']);
+  });
+
+  it('« enregistre la pièce jointe du mail de Camille » : une carte, puis le fichier relu', async () => {
+    const fake = await connect();
+    fake.messages.set('m-pj', { id: 'm-pj', threadId: 'm-pj', labelIds: ['INBOX'], headers: { From: 'Camille <camille@example.com>', Subject: 'Bail' }, body: 'Voici.', files: [{ name: 'bail.pdf', content: Buffer.from('%PDF-1.4 bail') }] });
+    const jarvis = setup(script({ call: { name: 'piece_jointe_enregistrer', arguments: { mail: 'camille' } } }, { say: 'C’est enregistré.' }));
+    const turn = await jarvis.say('Enregistre la pièce jointe du mail de Camille');
+    expect(turn.requests[0]!.tools).toEqual(expect.arrayContaining(['contact_trouver', 'piece_jointe_lire', 'piece_jointe_enregistrer']));
+    expect(turn.cards).toHaveLength(1);
+    expect(JSON.stringify(turn.cards[0])).toContain('bail.pdf');
+    expect(readFileSync(join(documents, 'bail.pdf'), 'utf8')).toBe('%PDF-1.4 bail');
+    expect(turn.reply).toBe('C’est enregistré.');
   });
 });

@@ -1890,5 +1890,69 @@
     }
    }
   }
+ },
+ {
+  "name": "contact_trouver",
+  "description": "Trouve une personne dans les contacts Google : numéro de téléphone, adresse mail, adresse postale.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "nom": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80,
+     "description": "Le nom ou le surnom, tel que dit."
+    }
+   },
+   "required": [
+    "nom"
+   ]
+  }
+ },
+ {
+  "name": "piece_jointe_lire",
+  "description": "Lit le texte d’une pièce jointe Gmail (.txt, .csv, .pdf). N’enregistre rien.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "mail": {
+     "description": "L’id du mail, sinon l’expéditeur ou l’objet (« Paul », « devis cuisine »). Vide : le dernier mail avec une pièce jointe.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "fichier": {
+     "description": "Le nom de la pièce jointe, si le mail en a plusieurs.",
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "piece_jointe_enregistrer",
+  "description": "Enregistre sur le PC une pièce jointe Gmail (document, photo). Une carte demande l’accord.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "mail": {
+     "description": "L’id du mail, sinon l’expéditeur ou l’objet (« Paul », « devis cuisine »). Vide : le dernier mail avec une pièce jointe.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "fichier": {
+     "description": "Le nom de la pièce jointe, si le mail en a plusieurs.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "dossier": {
+     "description": "Bureau, Documents, Téléchargements ou un sous-dossier. Vide : Téléchargements.",
+     "type": "string",
+     "maxLength": 260
+    }
+   }
+  }
  }
 ]

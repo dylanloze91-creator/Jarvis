@@ -13,6 +13,7 @@
 import { teamOnlyTools, type RegisteredTool } from '@jarvis/core';
 import { createTeamSpeakerTools, type TeamSpeakersPort } from './enceintes.js';
 import { createTeamFileTools, type TeamFilesPort } from './fichiers.js';
+import { createTeamGoogleTools, type TeamGooglePort } from './google.js';
 import { createTeamImageTools, type TeamImagesPort } from './images.js';
 import { createTeamInternetTools, type TeamInternetPort } from './internet.js';
 import { createTeamMusicTools, type TeamMusicPort } from './musique.js';
@@ -25,6 +26,7 @@ export interface TeamToolsPort {
   speakers?: TeamSpeakersPort;
   images?: TeamImagesPort;
   music?: TeamMusicPort;
+  google?: TeamGooglePort;
 }
 
 export function createTeamOnlyTools(port: TeamToolsPort): RegisteredTool[] {
@@ -35,5 +37,6 @@ export function createTeamOnlyTools(port: TeamToolsPort): RegisteredTool[] {
     ...(port.speakers ? createTeamSpeakerTools(port.speakers) : []),
     ...(port.images ? createTeamImageTools(port.images) : []),
     ...(port.music ? createTeamMusicTools(port.music) : []),
+    ...(port.google ? createTeamGoogleTools(port.google) : []),
   ]);
 }

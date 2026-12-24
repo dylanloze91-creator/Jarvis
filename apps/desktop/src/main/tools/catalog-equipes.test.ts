@@ -65,6 +65,10 @@ const port = {
     opensAfter: () => false,
     phone: { devices: () => null, send: () => null, notify: async () => false },
   },
+  google: {
+    google: { account: { isConnected: () => true, canReadNow: () => true } } as never,
+    paths: { folders: () => ({ documents: 'D', desktop: 'B', downloads: 'T', pictures: 'I' }), privateFolders: () => [] },
+  },
   music: {
     configured: () => true,
     library: () => {

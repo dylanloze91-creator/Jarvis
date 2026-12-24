@@ -29,6 +29,7 @@ import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
+import { attachmentRequest, contactAsked } from '../google/contacts.js';
 import { musicLibraryRequest } from '../media/library.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
@@ -38,7 +39,7 @@ import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from 
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -102,6 +103,7 @@ const VERBS: readonly Verb[] = [
   { group: 'garde', inf: 'mémoriser', pres: 'mémorises?', pp: 'mémorisée?s?', device: true },
   { group: 'garde', inf: 'enregistrer', pres: 'enregistres?', pp: 'enregistrée?s?', device: true },
   { group: 'garde', inf: 'sauvegarder', pres: 'sauvegardes?', pp: 'sauvegardée?s?', device: true },
+  { group: 'garde', inf: 'télécharger', pres: 'télécharges?', pp: 'téléchargée?s?', device: true },
   { group: 'garde', inf: 'noter', pres: 'notes?', pp: 'notée?s?' },
   { group: 'garde', inf: 'ajouter', pres: 'ajoutes?', pp: 'ajoutée?s?' },
   { group: 'garde', inf: 'liker', pres: 'likes?', pp: 'likée?s?', device: true },
@@ -172,7 +174,7 @@ function plain(text: string): string {
 }
 
 const THINGS =
-  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|morceaux?|playlist|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|morceaux?|playlist|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|pièces? jointe|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
 const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
 
 // --- la demande de l'utilisateur -------------------------------------------------------------------
@@ -285,6 +287,8 @@ export function readRequest(request: string, before: readonly string[] = []): Re
     groups.size === 0 && (weatherRequest(request) !== null || newsRequest(request) !== null || weatherFollowUp(request, before) !== null);
   // « Cherche des morceaux de… » : des titres donnés de tête n'existent souvent pas.
   const songs = groups.size === 0 && musicLibraryRequest(request) === 'chercher';
+  // Un numéro, une adresse, le texte d'une pièce jointe : lus chez Google, jamais devinés.
+  const google = groups.size === 0 && (contactAsked(request) !== null || attachmentRequest(request) === 'lire');
   return {
     drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
     question,
@@ -297,6 +301,7 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       fresh ||
       image ||
       songs ||
+      google ||
       (groups.size === 0 &&
         (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
         !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
