@@ -38,6 +38,7 @@ import {
   type OrchestraConfig,
   type OrchestraTeam,
 } from './orchestraTeams.js';
+import { teamViewToolNames } from './teamFacades.js';
 import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
@@ -535,10 +536,16 @@ export function teamPrompt(team: OrchestraTeam, character?: string | null, clock
   return [base, character, clock].filter(Boolean).join('\n\n');
 }
 
-/** Équipes utilisables : sans outil, ou avec au moins un outil enregistré. */
+/**
+ * Équipes utilisables : sans outil, ou avec au moins un outil enregistré.
+ * `toolNames` : les noms du catalogue réel ; ils sont traduits ici vers les noms que voient les
+ * équipes (`teamViewToolNames` : `search_files` → `fichiers_trouver`…), si bien que l'équipe
+ * Mémoire existe dès qu'un de ses onze outils d'avant est enregistré.
+ */
 export function availableTeams(toolNames: readonly string[]): OrchestraTeam[] {
+  const seen = teamViewToolNames(toolNames);
   return ORCHESTRA_TEAMS.filter(
-    (team) => TEAM_SPECS[team].tools.length === 0 || toolNames.some((name) => teamHasTool(team, name)),
+    (team) => TEAM_SPECS[team].tools.length === 0 || seen.some((name) => teamHasTool(team, name)),
   );
 }
 

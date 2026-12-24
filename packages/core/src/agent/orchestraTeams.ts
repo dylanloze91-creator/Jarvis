@@ -81,25 +81,28 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
       'afficher_sur_enceinte',
     ],
     prompt:
-      'Tu agis sur le PC avec les outils fournis. Choisis l’outil le plus simple qui fait la demande ; n’utilise run_command que si aucun autre outil ne convient.',
+      'Tu agis sur le PC avec les outils fournis. Choisis l’outil le plus simple qui fait la demande. run_command est le dernier recours : seulement quand aucun autre outil ne fait la demande, jamais pour ouvrir ou fermer une application, lister les programmes, lire l’état du PC ou l’heure.',
   },
   fichiers: {
     id: 'fichiers',
     label: 'Fichiers',
     description: 'chercher, lire, créer, déplacer, copier ou supprimer des fichiers et des dossiers, documents',
+    // 24 décembre 2026 (outils manquants, § 2) : trois noms de recherche qui ne se ressemblent plus.
+    // Ce sont des outils regroupés (`teamFacades.ts`) : `search_files`, `search_documents` et
+    // `index_folder` s'exécutent derrière, avec leur confirmation d'avant.
     tools: [
-      'search_files',
+      'fichiers_trouver',
       'read_file',
       'create_folder',
       'move_file',
       'copy_file',
       'delete_file',
       'read_document',
-      'search_documents',
-      'index_folder',
+      'documents_chercher',
+      'dossier_indexer',
     ],
     prompt:
-      'Tu travailles sur les fichiers avec les outils fournis. Si le chemin exact manque, cherche d’abord avec search_files. Ne décris jamais le contenu d’un fichier que tu n’as pas lu.',
+      'Tu travailles sur les fichiers avec les outils fournis. Si le chemin exact manque, cherche d’abord le fichier par son nom avec fichiers_trouver. Pour retrouver une phrase écrite dans des documents déjà préparés, c’est documents_chercher. Ne décris jamais le contenu d’un fichier que tu n’as pas lu.',
   },
   web: {
     id: 'web',
@@ -127,21 +130,12 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     id: 'memoire',
     label: 'Mémoire',
     description: 'retenir ou retrouver une information personnelle ou un projet passé, préférences et personnalité de Jarvis',
-    tools: [
-      'search_jarvis_memory',
-      'remember_jarvis',
-      'get_jarvis_memory_stats',
-      'index_jarvis_folder',
-      'clear_jarvis_memory',
-      'remember_video',
-      'get_jarvis_personalization',
-      'set_jarvis_personalization',
-      'add_jarvis_personalization_rule',
-      'forget_jarvis_personalization',
-      'reset_jarvis_personalization',
-    ],
+    // 24 décembre 2026 (outils manquants, § 2) : trois outils clairs au lieu de onze. Ce sont des
+    // outils regroupés (`teamFacades.ts`) : les onze outils d'avant s'exécutent derrière, chacun
+    // avec sa confirmation. Aucune fonction n'est perdue (essai `teamFacades.test.ts`).
+    tools: ['memoire_chercher', 'memoire_retenir', 'mes_preferences', 'dossier_indexer'],
     prompt:
-      'Tu retrouves ou retiens des informations avec les outils de mémoire. N’enregistre rien sans demande explicite, et n’affirme jamais qu’une information vient de la mémoire si l’outil ne l’a pas renvoyée.',
+      'Tu retrouves ou retiens des informations avec les outils de mémoire : memoire_chercher pour retrouver, memoire_retenir pour retenir un fait, mes_preferences pour un prénom, un ton ou une règle à suivre toujours. N’enregistre rien sans demande explicite, et n’affirme jamais qu’une information vient de la mémoire si l’outil ne l’a pas renvoyée.',
   },
   google: {
     id: 'google',
@@ -182,11 +176,11 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
       'web_search',
       'web_research',
       'fetch_page',
-      'search_files',
+      'fichiers_trouver',
       'read_file',
-      'search_documents',
+      'documents_chercher',
       'read_document',
-      'search_jarvis_memory',
+      'memoire_chercher',
       'google_calendar_list',
       'google_gmail_search',
       'google_drive_search',

@@ -157,6 +157,22 @@ export class ToolManager {
     return this.tools.get(name)?.risk;
   }
 
+  /**
+   * Vue d'équipe (`TeamToolView`, chef d'orchestre) : l'appel réel derrière un outil regroupé.
+   * Sans vue d'équipe (le chat de toujours) : l'appel tel quel.
+   */
+  resolveCall(call: ToolCall): ToolCall {
+    return call;
+  }
+
+  /**
+   * Vue d'équipe : l'appel d'outil regroupé qui fait la même chose qu'un appel à un outil réel
+   * (lectures faites avant le modèle, exemples du recueil). Sans vue d'équipe : `null`.
+   */
+  viewCall(_name: string, _args: Record<string, unknown>): { name: string; arguments: Record<string, unknown> } | null {
+    return null;
+  }
+
   /** Catalogue transmis au modèle : les outils `denied`, indisponibles et internes en sont exclus. */
   schemas(): ToolSchema[] {
     return this.list()

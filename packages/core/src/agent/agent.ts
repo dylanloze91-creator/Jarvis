@@ -410,9 +410,15 @@ export class Agent {
       if (round === 0 && !currentPlan && !musicTurn && !roverTurn) {
         for (const read of forcedReadsFor(lastUser)) {
           const tool = this.tools.get(read.name);
-          if (!tool || tool.risk !== 'safe' || !toolSchemas.some((schema) => schema.name === read.name)) continue;
+          if (!tool || tool.risk !== 'safe') continue;
+          // Équipe du chef d'orchestre : l'outil de lecture est proposé sous son nom regroupé
+          // (`TeamToolView.viewCall`). Sans vue d'équipe, `viewCall` rend `null` : comme avant.
+          const offered = (name: string): boolean => toolSchemas.some((schema) => schema.name === name);
+          const viewed = offered(read.name) ? null : this.tools.viewCall(read.name, read.arguments);
+          const forced = viewed && offered(viewed.name) ? viewed : offered(read.name) ? read : null;
+          if (!forced) continue;
           if (context.signal?.aborted) break;
-          yield* this.runForcedCall({ id: randomId(), name: read.name, arguments: read.arguments }, conversation, context);
+          yield* this.runForcedCall({ id: randomId(), name: forced.name, arguments: forced.arguments }, conversation, context);
         }
       }
 

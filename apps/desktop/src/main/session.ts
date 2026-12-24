@@ -58,6 +58,7 @@ import {
   TETE_HANDOFF_NOTICE,
   TETE_TEAM,
   teamHasTool,
+  teamToolView,
   teamPrompt,
   TEAM_SPECS,
   ORCHESTRA_TEAMS,
@@ -718,7 +719,8 @@ export class ChatSession {
       // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
       const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
       const exemples = blocExemples ? `\n\n${blocExemples}` : '';
-      const agent = new Agent(route.provider, turnTools, {
+      // Vue d'équipe : les outils regroupés à la place des outils trop proches (`teamFacades.ts`).
+      const agent = new Agent(route.provider, teamToolView(turnTools, team), {
         // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
         systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${exemples}${route.note ? `\n\n${route.note}` : ''}`,
         temperature: settings.temperature,
