@@ -10,8 +10,11 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 1 | § 1 « le filet de sécurité » et § 2 « les pièges » | fait, **pas essayé avec un vrai modèle ni à la voix** |
 | Lot 1, mesure | la même chose avec `qwen3.5:4b` | mesuré le 24 décembre : 32 sur 45 nouvelles phrases, 140 sur 146 anciennes |
 | Lot 2 | § 8 « vérifier avant de dire “c'est fait” » | fait, **pas essayé avec un vrai modèle ni à la voix** |
-| Lot 1 bis | les ratés montrés par la mesure | fait, **pas encore mesuré à nouveau** |
-| Lots suivants | § 3, 5, 6, 7, 9 et 10 | pas commencés |
+| Lot 1 bis | les ratés montrés par la mesure | fait, mesuré avec le lot 2 |
+| Lot 2, mesure | la même chose avec `qwen3.5:4b` | mesuré le 24 décembre : 41, 38 et 37 sur 45 nouvelles phrases, 138 à 141 sur 146 anciennes |
+| Lot 2 bis | les ratés montrés par cette mesure | fait, **pas encore mesuré à nouveau** |
+| Lot 3a | § 3 et § 4 : outils des familles Fichiers, PC et Internet | fait, **pas essayé avec un vrai modèle ni à la voix** |
+| Lots suivants | les autres familles, et la suite de la mission | pas commencés |
 
 ---
 
@@ -414,3 +417,198 @@ Détails pour qui relit le code :
   déjà de la vitesse du PC au lot 1 (`corrections-22-dec-session.test.ts`, « pendant que la réponse de
   Qwen 4 s'écrit »). Il passe seul, cinq fois sur cinq. Les chiffres du bureau viennent d'un passage
   complet avec moins d'essais en même temps (`--maxWorkers=4`) : 0 échec. Je n'ai pas touché à cet essai.
+
+---
+
+# Lot 2 bis : ce que la mesure du lot 2 a montré
+
+Le lot 2 a été mesuré avec ton vrai modèle (`qwen3.5:4b`, trois passages) :
+
+| Phrases d'essai | Avant le lot 2 | Après |
+| --- | --- | --- |
+| les 45 nouvelles | 32, 31 et 32 réussies | **41, 38 et 37** |
+| les 146 anciennes | 142, 139 et 140 | 138, 139 et 141 (pas de vrai recul) |
+| les 18 où tout rate exprès | pas mesuré | 15, 14 et 12 |
+
+Les ratés qui restaient, corrigés par des règles. **Pas encore mesuré à nouveau.**
+
+| Ce qui arrivait | Maintenant |
+| --- | --- |
+| Un fichier du même nom existait déjà : le modèle l'écrasait tout seul, sans te le dire | rien n'est écrasé sans ton accord : « Un fichier notes.txt existe déjà dans Archives. Je le remplace ? » |
+| La capture ratait, et le modèle la relançait cinq fois | au deuxième raté identique, l'équipe s'arrête et te dit l'échec |
+| « Il semble que la capture ne fonctionne pas », sans la raison | la vraie raison est ajoutée |
+| « Ouvre le Bloc-notes pour toi. », sans rien ouvrir | reconnu comme une fausse annonce |
+| « Bloque ce site. » bloquait un site inventé | un nom qui n'a pas la forme d'un site est refusé avant la carte, et la question est posée |
+| Une question écrite en liste (« 1. À qui… 2. … ») était oubliée | elle est retenue, ta réponse complète la demande |
+
+**La carte s'affiche toujours avant d'écraser un fichier**, même si tu as réglé les fichiers sur
+« ne jamais demander ». Cela vaut aussi sans le chef d'orchestre.
+
+---
+
+# Lot 3a : les outils manquants des fichiers, du PC et d'Internet
+
+## En deux mots
+
+Jarvis sait faire treize choses de plus : écrire, renommer, ouvrir, compresser un fichier, l'envoyer
+sur ton téléphone, régler le son du PC, l'éteindre ou le mettre en veille, lire et remplir le
+presse-papiers, ouvrir une page web, lire la météo et les titres du jour.
+
+Ces outils ne servent que quand le **chef d'orchestre** est allumé. Sans lui, Jarvis garde exactement
+la même liste d'outils qu'avant.
+
+**Important : tout est vérifié par des essais automatiques et un faux modèle. Rien n'a été essayé avec
+ton vrai modèle ni à la voix. Je n'ai ni éteint le PC, ni changé le son, ni touché à ton
+presse-papiers, ni ouvert de page.**
+
+## Ce qui est fait
+
+### Fichiers
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Écris un fichier courses.txt avec pain et lait » | une carte avec le texte, puis le fichier est écrit et relu |
+| « Renomme le fichier scan en facture mai » | une carte, même dossier, jamais par-dessus un autre fichier |
+| « Compresse le dossier Vacances » | une carte, puis un zip relu, 500 Mo au plus |
+| « Ouvre le fichier notice.pdf » | une carte, puis il l'ouvre dans son programme et regarde si la fenêtre apparaît |
+| « Envoie le fichier plan.pdf sur mon téléphone » | une carte **à chaque fois**, avec le nom du fichier et du téléphone |
+
+- Jamais un programme ni un script, ni les fichiers privés de Jarvis.
+- Le fichier envoyé attend 24 heures sur la page du téléphone, tant que Jarvis tourne. Jarvis dit
+  « envoyé », jamais « reçu ».
+- L'envoi se demande sur le PC seulement. Depuis Siri, le téléphone ou une enceinte, c'est refusé.
+
+### PC
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Monte le son du PC », « Mets le volume du PC à 30 » | règle le son de Windows et relit le vrai volume |
+| « Éteins le PC », « Redémarre », « Mets le PC en veille » | une carte **toujours**, puis 60 secondes (10 pour la veille) |
+| « Annule » | arrête tout de suite le compte à rebours, sans modèle |
+| « Lis ce que j'ai copié », « Traduis le texte copié » | lit le presse-papiers, depuis la fenêtre du PC seulement |
+| « Copie ça » | copie sa dernière réponse, mot pour mot |
+
+- Un document pas enregistré **bloque l'arrêt** : Windows te le montre, rien n'est fermé de force.
+- « Éteins », tout court : « La musique ou le PC ? »
+- « Monte le son », tout court : le son du PC. Mais juste après une demande de musique, c'est la
+  musique. Si Spotify joue sur une enceinte, il te demande lequel.
+- Le texte copié ne va ni dans le journal, ni dans la mémoire. S'il ressemble à un mot de passe,
+  Jarvis ne le lit pas.
+
+### Internet
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Ouvre YouTube », « Va sur lemonde point fr », « Ouvre le deuxième lien » | une carte avec la vraie adresse, puis il regarde si la fenêtre apparaît |
+| « Je prends un parapluie demain ? », « Il fait combien dehors ? » | un vrai relevé météo, chez toi ou dans la ville que tu dis |
+| « Lis-moi les titres du jour » | des titres datés, que tu peux ensuite ouvrir |
+
+- **La météo était vraiment à réparer.** « Quel temps fait-il ? » avait un vrai relevé, mais « il
+  pleut demain ? » partait en simple recherche, et « je prends un parapluie ? » n'avait rien du tout.
+  Maintenant c'est toujours un relevé. S'il est en panne, Jarvis le dit et n'invente pas de température.
+- **Une adresse n'est jamais inventée** : elle vient de ta phrase, d'une liste de 50 sites connus, ou
+  de ce qui vient d'être lu. Une adresse du réseau de la maison est refusée. Un site qui n'existe pas
+  est dit avant la carte.
+
+## Ce qui ne marche pas
+
+- **Éteindre plus tard** (« éteins le PC dans une heure ») : pas fait. Jarvis le dit et te propose un
+  rappel. S'il est fermé pendant les 60 secondes, le PC ne s'éteint pas.
+- **« Ouvre Netflix », « Ouvre Spotify »** : c'est l'application. Pour la page, dis « ouvre **le site**
+  de Netflix ». « Ouvre Gmail » et « ouvre mon agenda » restent des questions à Google.
+- **Un site moins connu** (« ouvre le site de la mairie ») : Jarvis ne connaît pas l'adresse et le dit.
+  Demande-lui de chercher d'abord, puis « ouvre le premier lien ».
+- **La météo d'une région** (« en Bretagne ») : il te demande une ville. Et 14 jours au plus.
+- **Un nouvel onglet déjà caché** : si le navigateur ne montre pas la page devant, Jarvis dit qu'il
+  n'a pas pu vérifier, même si elle est ouverte.
+- Vu pendant la mesure, pas corrigé : « Ouvre la calculatrice » part parfois à l'équipe Mémoire.
+
+## Ce que tu dois essayer
+
+Enregistre d'abord ton travail en cours, à cause des phrases 6 et 7.
+
+1. « Jarvis, monte le son du PC. » → le son monte, il dit le vrai volume.
+2. « Coupe le son du PC. », puis « Remets le son du PC. »
+3. « Écris un fichier courses avec pain, lait et œufs. » → une carte avec le texte, puis le fichier est
+   dans tes Documents.
+4. « Envoie le fichier courses sur mon téléphone. » → une carte, une notification si elles sont
+   activées, et le fichier sur la page du téléphone.
+5. Copie une phrase en anglais, puis « Traduis le texte copié. » → la bonne traduction. Puis « Copie
+   ça », et colle avec Ctrl+V.
+6. « Mets le PC en veille. » → une carte, 10 secondes. Dis « Annule » : rien ne se passe.
+7. « Éteins le PC. » → une carte, 60 secondes. Dis « Annule » la première fois. La deuxième fois,
+   laisse faire : **regarde si le PC s'éteint vraiment**, avec Jarvis ouvert.
+8. « Ouvre YouTube. » → une carte avec `https://www.youtube.com/`, puis la page.
+9. « Je prends un parapluie demain ? » → une réponse avec un vrai risque de pluie.
+10. « Lis-moi les titres du jour. », puis « Ouvre le deuxième. » → le bon article.
+11. À l'enceinte : « Éteins le PC. » → il doit refuser, faute de carte.
+
+## Ce que tu dois décider
+
+1. **Une carte avant d'ouvrir une page ?** Aujourd'hui oui, comme pour ouvrir une application. Si ça
+   te fatigue : Réglages → Sécurité → Applications (ouvrir, fermer) → « Ne jamais confirmer ». Cela vaut
+   alors aussi pour ouvrir une application ou un fichier.
+2. **Éteindre depuis le téléphone** marche aujourd'hui, avec la carte sur le téléphone, comme les autres
+   actions du PC. Tu veux garder ça, ou le réserver au PC ?
+3. **« Montre-moi ce qui tourne en ce moment »** : les programmes du PC, ou autre chose ? (déjà demandé)
+
+## Ce qui n'a pas pu être vérifié
+
+- **Éteindre, redémarrer, veille** : jamais essayé pour de vrai. Un point précis à regarder : la fenêtre
+  de Jarvis elle-même ne doit pas empêcher Windows de s'éteindre.
+- **Changer le son** : j'ai seulement lu le vrai volume (moins d'une seconde), sans le changer.
+- **Le presse-papiers, l'envoi au téléphone, l'ouverture d'un fichier ou d'une page** : essayés avec
+  des faux.
+- Vérifié pour de vrai, en lecture seulement : la météo d'une grande ville (une seconde), les 50 sites
+  connus (ils répondent tous), la recherche d'une fenêtre par son titre, et un zip fabriqué puis relu.
+- **Le vrai modèle, la voix, les enceintes, Siri** : rien.
+
+## Vérifications (lots 2 bis et 3a)
+
+Tout a été relancé après la dernière ligne de code modifiée.
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur, 0 avertissement)
+Tests     : OK (5502/5514 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 4120 réussis, 1 ignoré ; bureau : 1382 réussis, 11 ignorés
+            à part : banc sans modèle 240/240
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/agent/, packages/core/src/tools/, packages/core/src/files/,
+            packages/core/src/search/providers/, packages/core/src/phone/, packages/core/src/backup/,
+            packages/core/src/media/, packages/core/src/siteblock/, packages/core/src/audit/,
+            apps/desktop/src/main/ (index, session, tools/, files/, pc/, web/, phone/, speaker/,
+            media/), apps/desktop/src/shared/, apps/desktop/src/renderer/src/lib/,
+            tests/banc-cerveau/, CLAUDE.md, AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle ni la voix n'ont été essayés, et
+            que l'arrêt, la veille, le son, l'envoi au téléphone et l'ouverture d'une page restent à
+            essayer sur le PC.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Pour mesurer ces outils avec ton vrai modèle, après `npm run build --workspace @jarvis/core` :
+
+```sh
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-outils-pc.json --passages 3 --etiquette outils-pc-qwen3.5-4b
+```
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, `parseSettings({})` ne gagne
+  aucune clé, aucune dépendance ajoutée.
+- **Outils réservés aux équipes** : `teamOnlyTools`, `ToolManager.schemas()` contre `teamSchemas()`. Le
+  mode d'emploi pour ajouter un outil est dans `CLAUDE.md` ; `catalog-equipes.test.ts` garde le
+  catalogue du chat sans chef d'orchestre.
+- **Attentes changées exprès** : `pannes.test.mjs` (`pan-06` : écraser demande maintenant un accord) ;
+  `teamFacades.test.ts` (`start https://…` est renvoyé vers `page_ouvrir`) ; `demandes.json` (`flou-06`,
+  `stt-09` et `etapes-03` acceptent le vrai relevé météo).
+- **L'essai qui dépendait de la vitesse du PC est réparé** (`corrections-22-dec-session.test.ts`,
+  « pendant que la réponse de Qwen 4 s'écrit »), dans un commit à part. Il tolérait 60 ms de silence
+  pour des morceaux envoyés toutes les 30 ms : un PC chargé suffisait à le faire échouer. Il a
+  maintenant 500 ms. Contrôlé en remettant le défaut du 23 décembre : il échoue bien.
+- **Le banc des pannes compte maintenant 31 demandes** (18 avant) : son score ne se compare qu'à nombre
+  égal.

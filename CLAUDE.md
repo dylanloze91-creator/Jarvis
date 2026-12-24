@@ -1216,3 +1216,26 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 8, puis corrections tirées de la mes
 - une action confirmée par une carte n'est jamais refaite sans redemander ;
 - une politesse, une offre ou une question de discussion n'est jamais une question en attente ;
 - une phrase d'échec changée dans un outil doit l'être dans `pannes.mjs` ; les règles nouvelles gardent leurs phrases pour et contre (`phrases-24-dec.test.ts`).
+
+## Outils manquants, lots 2 bis et 3a : écraser demande un accord, outils réservés aux équipes (branche `bases-quotidien`, 24 décembre 2026)
+
+Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 3 et § 4 pour les familles **Fichiers, PC et Internet**. Rapport : `RAPPORT-OUTILS-MANQUANTS.md`. **Non fusionné, non publié ; ni vrai modèle ni voix depuis ces changements ; ni arrêt, ni volume, ni page essayés pour de vrai.**
+
+- **Outils réservés aux équipes : le mécanisme à reprendre pour tout nouvel outil.** `ToolDefinition.teamsOnly`, posé par `teamOnlyTools([...])` (`packages/core/src/tools/`). `ToolManager.schemas()` (le chat sans chef d'orchestre) ne les rend jamais, `teamSchemas()` les ajoute à la fin ; appelé hors d'un tour d'équipe (sans `context.turn`), un tel outil répond « Outil inconnu », sans carte. Ajouter un outil : (1) l'écrire dans `apps/desktop/src/main/tools/equipes/<famille>.ts`, avec un port (`TeamToolsPort`) pour tout ce qui touche au PC, donc sans rien d'Electron ; (2) l'ajouter à `createTeamOnlyTools` ; (3) mettre son nom dans `TEAM_SPECS[équipe].tools` ; (4) son libellé (`lib/toolLabels.ts`), le port de `catalog-equipes.test.ts`, les entrées `"equipes": true` d'`outils.json`, trois phrases et un raté au banc. `catalog-equipes.test.ts` garde le catalogue du chat au caractère près, avec et sans eux.
+- **Le tour donné à l'outil** (`ToolContext.turn` : `request`, `place`, `lastReply`, `read`) : la phrase de l'utilisateur, d'où elle vient (fenêtre, téléphone, Siri, enceinte), la dernière réponse, et ce que les outils ont lu dans les trois derniers échanges. `precheck` refuse **avant** la carte ; `ToolResult.ask` pose une question que la réponse complète ; `ToolResult.private` tient un contenu hors du journal, de la mémoire, de l'apprentissage et de la discussion enregistrée.
+- **Lot 2 bis** : `overwrite: true` n'est accepté que si la phrase le demande ou si l'utilisateur a dit oui pour **ce** fichier, et la carte s'affiche quelle que soit la politique ; le même appel raté deux fois n'est plus exécuté dans le tour ; un nom de site doit avoir la forme d'un domaine.
+- **Fichiers** (`equipes/fichiers.ts`, `main/files/zip.ts`, règles `agent/teamIntents.ts`) : `fichier_ecrire`, `fichier_renommer`, `zip_creer` (500 Mo, 2 000 fichiers), `fichier_ouvrir`, `telephone_envoyer` (`forceConfirm`, depuis la fenêtre du PC seulement ; `PhoneFileShare`, 24 h, en mémoire).
+- **PC** (`equipes/pc.ts`, `main/pc/`, règles `agent/pcIntents.ts`) : `pc_volume` (script PowerShell constant, volume relu), `pc_alimentation` (`forceConfirm` ; 60 s, veille 10 s ; compte à rebours tenu par Jarvis, sans `/f`), `arret_annuler`, `presse_papiers_lire` (fenêtre du PC seulement, jamais un texte marqué secret ou qui ressemble à un mot de passe), `presse_papiers_copier`. « Éteins » seul : une question sans modèle.
+- **Internet** (`equipes/internet.ts`, `main/web/`, règles `agent/webIntents.ts`) : `page_ouvrir` (politique des applications ; adresse choisie par `choosePage` : dite, site de `KNOWN_SITES`, ou lien lu juste avant ; `checkPage` regarde le site avant la carte ; fenêtre vérifiée après), `meteo_lire` (relevé Open-Meteo, `search/providers/openMeteoReport.ts`), `actualites_lire`. Dans une équipe, la météo est lue avant le modèle (`forcedReads.ts`) et ne passe plus par `web_search_current` ; sans chef d'orchestre, rien ne change. Le garde (`claimGuard.ts`, `fresh`) arrête une température ou des titres donnés sans relevé.
+- **Banc** : `demandes-outils-pc.json`, `outils-equipes.mjs`, `outils-pc.test.mjs` ; `demandes-pannes.json` compte maintenant plus de ratés, ses scores ne se comparent qu'à nombre égal.
+
+À ne pas casser :
+
+- un nouvel outil est réservé aux équipes : il n'apparaît jamais dans `schemas()`, et les `__golden__` ne sont pas régénérés ;
+- rien n'est écrasé sans l'accord de l'utilisateur pour ce fichier, et un nom de fichier dans la phrase n'est jamais un accord ;
+- un outil d'équipe n'écrit, n'ouvre et n'envoie jamais un programme, un script ni un fichier privé de Jarvis ; un envoi au téléphone montre toujours sa carte, et se dit « envoyé », jamais « reçu » ;
+- arrêt, redémarrage et veille : toujours une carte, toujours un délai annulable, jamais de fermeture forcée ; « annule » n'appelle pas de modèle ;
+- le presse-papiers n'est lu que sur demande, depuis la fenêtre du PC, et son contenu n'est écrit nulle part ;
+- `page_ouvrir` n'ouvre jamais une adresse que seul le modèle a écrite, ni le PC ou le réseau de la maison, même par une redirection ;
+- la météo est un relevé ou un échec dit, jamais une température de tête ; une ville que personne n'a dite est ignorée ;
+- un vrai arrêt, un vrai changement de volume, le vrai presse-papiers et un vrai navigateur ne sont jamais touchés par un essai automatique.
