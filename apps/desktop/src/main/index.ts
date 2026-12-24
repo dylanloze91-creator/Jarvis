@@ -97,6 +97,8 @@ import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
+import { PhonePush, PhonePushStore } from './phone/push.js';
+import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
 import { gatherRepoFacts } from './developer/repo.js';
 import { runProcess } from './developer/runner.js';
 import { QuestionnaireStore } from './questionnaire/store.js';
@@ -516,10 +518,23 @@ const phoneSession = new ChatSession({
   pensebete,
 });
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
+const phoneStore = PhoneStore.inUserData(() => app.getPath('userData'));
+// Notifications des rappels sur les téléphones reliés (Web Push de la page installée sur l'écran
+// d'accueil). État dans `userData/phone-push.json` : la clé privée du PC n'en sort jamais.
+const phonePush = new PhonePush({
+  store: PhonePushStore.inUserData(() => app.getPath('userData')),
+  deviceIds: () => phoneStore.devices().map((device) => device.id),
+  // Accès depuis le téléphone coupé : rien n'est envoyé.
+  enabled: () => phoneStore.enabled,
+  log: (line) => console.info(line),
+});
 const phone = new PhoneService({
   // Atelier 3D : images et STL d'une pièce, par liens à usage unique.
   fichierAtelier: (dossier: string, fichier: string) => lireFichierAtelier(dossier, fichier),
-  store: PhoneStore.inUserData(() => app.getPath('userData')),
+  store: phoneStore,
+  push: phonePush,
+  onDeviceRemoved: (id) => phonePush.forgetDevice(id),
+  deviceNotifications: (id) => phonePush.hasDevice(id),
   chat: {
     send: async (sender, input) => {
       chatActivity.begin();
@@ -741,6 +756,8 @@ pensebete.addChannel(
     show: (target, info) => speakers.server.showOnSpeaker(target, info),
   }),
 );
+// Et arrive sur les téléphones reliés qui ont activé les notifications (une par rappel).
+pensebete.addChannel(phoneAnnounceChannel({ notify: (notification) => phonePush.notifyAll(notification) }));
 
 backupService = new BackupService({
   userData: () => app.getPath('userData'),

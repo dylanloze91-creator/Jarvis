@@ -6,6 +6,7 @@ import {
   phoneChatRequestSchema,
   phoneConfirmRequestSchema,
   phonePairRequestSchema,
+  phonePushRequestSchema,
   phoneSettingChangeSchema,
   phoneSpeakRequestSchema,
   phoneTeamValidationSchema,
@@ -19,7 +20,8 @@ import {
   type PhoneSettingsView,
 } from '@jarvis/core';
 import type { ChatEvent, SendChatInput, TeamValidationInput } from '../../shared/ipc.js';
-import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST } from './page.js';
+import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST, PHONE_SW } from './page.js';
+import type { PhonePushBridge } from './push.js';
 import type { PhoneDevice, PhoneStore } from './store.js';
 
 /**
@@ -94,6 +96,11 @@ export interface PhoneServerDeps {
   pensebete?: PhonePenseBeteBridge;
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
+  /**
+   * Notifications des rappels (Web Push de la page installée sur l'écran d'accueil). Absent :
+   * `/api/push` répond 404 et la page ne propose rien.
+   */
+  push?: PhonePushBridge;
   /** Silence au bout duquel le flux d'une réponse envoie une ligne « ping » (essais). Absent : 10 s. */
   keepAliveMs?: number;
   log?: (line: string) => void;
@@ -163,6 +170,8 @@ const PAGE_POLICY = [
   "img-src 'self' blob:",
   "connect-src 'self'",
   "manifest-src 'self'",
+  // Le service worker des notifications (`/sw.js`), servi par ce serveur et par lui seul.
+  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -413,6 +422,26 @@ export class PhoneServer {
       this.deps.log?.(`[téléphone] réglage changé par « ${device.name} » : ${parsed.data.path}`);
       return sendJson(res, 200, { ok: true, view: bridge.view() });
     }
+    if (path === '/api/push' && this.deps.push) {
+      const bridge = this.deps.push;
+      if (method === 'GET') return sendJson(res, 200, await bridge.status(device.id));
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const parsed = phonePushRequestSchema.safeParse(await readJson(req));
+      if (!parsed.success) throw new HttpError(400, 'Demande illisible.');
+      if (parsed.data.action === 'subscribe') {
+        // L'adresse de l'abonnement vient du téléphone : seuls les services de notification connus passent.
+        const result = await bridge.subscribe(device.id, parsed.data.subscription);
+        if (!result.ok) throw new HttpError(400, result.error);
+        return sendJson(res, 200, { ok: true, subscribed: true });
+      }
+      if (parsed.data.action === 'unsubscribe') {
+        await bridge.unsubscribe(device.id);
+        return sendJson(res, 200, { ok: true, subscribed: false });
+      }
+      const result = await bridge.test(device.id);
+      if (!result.ok) throw new HttpError(502, result.error);
+      return sendJson(res, 200, { ok: true });
+    }
     if (path === '/api/speak' && method === 'POST') {
       if ((await this.deps.phoneVoice()) !== 'piper') throw new HttpError(503, 'La voix Piper n’est pas disponible sur ce PC.');
       if (!this.deps.synthesizeSpeech) throw new HttpError(503, 'Synthèse vocale indisponible.');
@@ -439,6 +468,8 @@ export class PhoneServer {
       '/app.js': { type: 'text/javascript; charset=utf-8', body: PHONE_JS },
       '/app.css': { type: 'text/css; charset=utf-8', body: PHONE_CSS },
       '/manifest.webmanifest': { type: 'application/manifest+json; charset=utf-8', body: PHONE_MANIFEST },
+      // Service worker des notifications : à la racine, pour que sa portée soit toute la page.
+      '/sw.js': { type: 'text/javascript; charset=utf-8', body: PHONE_SW },
     };
     const file = files[path];
     if (file) {

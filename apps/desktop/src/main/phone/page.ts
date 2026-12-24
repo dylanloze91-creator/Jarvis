@@ -85,6 +85,9 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <button id="daily-tab-rappels" type="button" class="ghost">Rappels</button>
     <button id="daily-tab-notes" type="button" class="ghost">Notes</button>
   </nav>
+  <div id="daily-push" class="device-entry" hidden>
+    <button id="daily-open-device" type="button" class="ghost">🔔 Notifications des rappels sur ce téléphone</button>
+  </div>
   <div id="daily-body" class="settings-list"></div>
 </main>
 <main id="view-settings" class="settings" hidden>
@@ -97,7 +100,35 @@ export const PHONE_HTML = String.raw`<!doctype html>
       </div>
     </div>
   </header>
+  <div id="device-entry" class="device-entry" hidden>
+    <button id="open-device" type="button" class="ghost">📱 Ce téléphone : notifications</button>
+  </div>
   <div id="settings-list" class="settings-list"></div>
+</main>
+<main id="view-device" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-device" type="button" class="ghost back" aria-label="Retour">‹ Retour</button>
+      <div>
+        <h1>Ce téléphone</h1>
+        <p id="device-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <div class="settings-list">
+    <section id="push-section" hidden>
+      <h2>Notifications des rappels</h2>
+      <div class="setting">
+        <p id="push-state" class="setting-label"></p>
+        <p id="push-help" class="setting-help"></p>
+        <div class="device-actions">
+          <button id="push-enable" type="button" hidden>Activer les notifications</button>
+          <button id="push-test" type="button" class="ghost" hidden>Envoyer un essai</button>
+          <button id="push-disable" type="button" class="ghost" hidden>Désactiver</button>
+        </div>
+      </div>
+    </section>
+  </div>
 </main>
 </body>
 </html>
@@ -226,6 +257,10 @@ button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 .daily-actions button { padding: 7px 10px; font-size: 13px; }
 .daily-note { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; font: inherit; }
 .daily-empty { margin: 14px 4px; color: var(--muted); font-size: 14px; }
+.device-entry { padding: 4px 12px 8px; }
+.device-entry button { width: 100%; padding: 10px 12px; font-size: 15px; }
+.device-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.device-actions button { flex: 1; min-width: 140px; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(251, 113, 133, 0); } }
 `;
 
@@ -260,6 +295,8 @@ export const PHONE_JS = String.raw`(function () {
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var hashMatch = /code=(\d{6})/.exec(window.location.hash || '');
   var hashCode = hashMatch ? hashMatch[1] : '';
+  /* Page ouverte depuis une notification : l'onglet à montrer une fois reliée. */
+  var startView = /rappels/.test(window.location.hash || '') ? 'rappels' : '';
   if (window.location.hash && window.history && window.history.replaceState) {
     window.history.replaceState(null, '', window.location.pathname);
   }
@@ -295,6 +332,7 @@ export const PHONE_JS = String.raw`(function () {
     $('view-chat').hidden = view !== 'chat';
     $('view-settings').hidden = view !== 'settings';
     $('view-daily').hidden = view !== 'daily';
+    $('view-device').hidden = view !== 'device';
   }
 
   function setStatus(text, bad) {
@@ -1350,7 +1388,15 @@ export const PHONE_JS = String.raw`(function () {
           setStatus('Relié à Jarvis ' + (data.version || ''), false);
           offerSettings();
           offerDaily();
-          return loadConversation().then(checkTurn);
+          offerDevice();
+          return loadConversation()
+            .then(checkTurn)
+            .then(function () {
+              if (startView === 'rappels') {
+                startView = '';
+                openReminders();
+              }
+            });
         });
       })
       .catch(function () {
@@ -2063,6 +2109,255 @@ export const PHONE_JS = String.raw`(function () {
     renderDaily();
   }
 
+  /* Ouvre l'onglet « Rappels » (toucher d'une notification). */
+  function openReminders() {
+    dailyTab = 'rappels';
+    openDaily();
+  }
+
+  /* ---------- Ce téléphone : notifications ---------- */
+  /* La permission n'est demandée que sur un appui : un refus ne se rattrape que dans les réglages du téléphone. */
+
+  var nav = window.navigator || {};
+  var isApple = /iPhone|iPad|iPod/.test(nav.userAgent || '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  var deviceBack = 'chat';
+  var pushOffered = false;
+  var pushKey = '';
+  var pushServer = false;
+  var pushLocal = null;
+  var OTHER_WAY =
+    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Les notifications par l’appli ntfy arriveront avec une prochaine version.';
+
+  function deviceStatus(text, bad) {
+    var status = $('device-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function pushSupported() {
+    return 'serviceWorker' in nav && 'PushManager' in window && 'Notification' in window;
+  }
+
+  function keyBytes(text) {
+    var base = String(text).replace(/-/g, '+').replace(/_/g, '/');
+    while (base.length % 4) base += '=';
+    var raw = window.atob(base);
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function keyText(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var raw = '';
+    for (var i = 0; i < bytes.length; i += 1) raw += String.fromCharCode(bytes[i]);
+    return window.btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function renderPush() {
+    var state = $('push-state');
+    var help = $('push-help');
+    $('push-section').hidden = !pushOffered;
+    $('push-enable').hidden = true;
+    $('push-test').hidden = true;
+    $('push-disable').hidden = true;
+    if (!pushSupported()) {
+      state.textContent = 'Pas de notification possible ici pour l’instant.';
+      help.textContent =
+        (isApple && !standalone
+          ? 'Sur iPhone, Jarvis ne peut envoyer des notifications que s’il est sur l’écran d’accueil (iOS 16.4 ou plus récent) : dans Safari, touche Partager, puis « Sur l’écran d’accueil », ouvre Jarvis depuis sa nouvelle icône et reviens ici. '
+          : 'Ce téléphone ne sait pas recevoir de notifications d’une page (sur iPhone : iOS 16.4 au moins, et Jarvis ouvert depuis son icône de l’écran d’accueil). ') +
+        OTHER_WAY;
+      return;
+    }
+    var permission = window.Notification.permission;
+    if (permission === 'denied') {
+      state.textContent = 'Les notifications sont refusées pour Jarvis sur ce téléphone.';
+      help.textContent =
+        'Le téléphone ne reposera pas la question. Pour les autoriser : Réglages du téléphone → Notifications → Jarvis. Si Jarvis n’y est pas, supprime son icône de l’écran d’accueil, remets-la, puis reviens ici. ' +
+        OTHER_WAY;
+      return;
+    }
+    if (pushLocal && pushServer && permission === 'granted') {
+      state.textContent = 'Notifications activées sur ce téléphone.';
+      help.textContent =
+        'Quand un rappel, un minuteur ou un réveil sonne, le PC envoie une notification ici. Le PC doit être allumé et relié à Internet à ce moment-là.';
+      $('push-test').hidden = false;
+      $('push-disable').hidden = false;
+      return;
+    }
+    state.textContent = 'Notifications pas encore activées.';
+    help.textContent =
+      'En touchant le bouton, le téléphone te demande l’autorisation, une seule fois. Réponds « Autoriser » : si tu refuses, il ne reposera plus la question et il faudra passer par les Réglages du téléphone.';
+    $('push-enable').hidden = false;
+  }
+
+  function sendSubscription(subscription) {
+    return api('/api/push', { action: 'subscribe', subscription: subscription.toJSON() }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok) throw new Error(data.error || 'Abonnement refusé par le PC.');
+        pushServer = true;
+        return true;
+      });
+    });
+  }
+
+  /* L'abonnement de ce téléphone, s'il en a un. */
+  function localSubscription() {
+    if (!pushSupported()) return Promise.resolve(null);
+    return nav.serviceWorker
+      .getRegistration('/')
+      .then(function (registration) {
+        return registration ? registration.pushManager.getSubscription() : null;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function loadPush() {
+    return api('/api/push')
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        if (!response.ok) return false;
+        return response.json().then(function (data) {
+          pushOffered = true;
+          pushKey = data.publicKey || '';
+          pushServer = data.subscribed === true;
+          return localSubscription().then(function (subscription) {
+            pushLocal = subscription || null;
+            /* Le téléphone est abonné mais le PC ne le sait plus : on le lui redit, sans rien demander. */
+            if (pushLocal && !pushServer && window.Notification.permission === 'granted') {
+              return sendSubscription(pushLocal).catch(function () {
+                return true;
+              });
+            }
+            return true;
+          });
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  /* L'abonnement, refait si le PC a changé de clés depuis. */
+  function subscribeWith(registration) {
+    var wanted = { userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) };
+    return registration.pushManager.getSubscription().then(function (existing) {
+      if (!existing) return registration.pushManager.subscribe(wanted);
+      var used = existing.options && existing.options.applicationServerKey;
+      if (!used || keyText(used) === pushKey) return existing;
+      return existing.unsubscribe().then(function () {
+        return registration.pushManager.subscribe(wanted);
+      });
+    });
+  }
+
+  function enablePush() {
+    if (!pushSupported() || !pushKey) return;
+    deviceStatus('Le téléphone demande l’autorisation…', false);
+    var asked;
+    try {
+      /* Appelé dans le geste même : iOS n'affiche la question que sur un appui. */
+      asked = new Promise(function (resolve) {
+        var result = window.Notification.requestPermission(resolve);
+        if (result && result.then) result.then(resolve);
+      });
+    } catch (error) {
+      asked = Promise.resolve('denied');
+    }
+    asked
+      .then(function (permission) {
+        if (permission !== 'granted') {
+          renderPush();
+          deviceStatus('Autorisation non donnée.', true);
+          return;
+        }
+        return nav.serviceWorker
+          .register('/sw.js')
+          .then(function () {
+            return nav.serviceWorker.ready;
+          })
+          .then(subscribeWith)
+          .then(function (subscription) {
+            pushLocal = subscription;
+            return sendSubscription(subscription);
+          })
+          .then(function () {
+            renderPush();
+            deviceStatus('Notifications activées.', false);
+          });
+      })
+      .catch(function (reason) {
+        renderPush();
+        deviceStatus('Notifications non activées : ' + ((reason && reason.message) || 'erreur du téléphone') + '.', true);
+      });
+  }
+
+  function disablePush() {
+    deviceStatus('Désactivation…', false);
+    var local = pushLocal
+      ? pushLocal.unsubscribe().catch(function () {
+          return false;
+        })
+      : Promise.resolve(true);
+    local
+      .then(function () {
+        pushLocal = null;
+        return api('/api/push', { action: 'unsubscribe' });
+      })
+      .then(function () {
+        pushServer = false;
+        renderPush();
+        deviceStatus('Notifications désactivées.', false);
+      })
+      .catch(function () {
+        renderPush();
+        deviceStatus('PC injoignable : réessaie.', true);
+      });
+  }
+
+  function testPush() {
+    deviceStatus('Envoi de l’essai…', false);
+    api('/api/push', { action: 'test' })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok) throw new Error(data.error || 'Essai refusé.');
+          deviceStatus('Essai envoyé : la notification arrive dans quelques secondes.', false);
+        });
+      })
+      .catch(function (reason) {
+        var message = reason && reason.message;
+        deviceStatus(message && message !== 'Failed to fetch' && message !== 'Load failed' ? message : 'PC injoignable : essai non envoyé.', true);
+      });
+  }
+
+  function renderDevice() {
+    renderPush();
+  }
+
+  /* Les entrées n'apparaissent que si ce Jarvis sait servir cet écran. */
+  function offerDevice() {
+    loadPush().then(function () {
+      var offered = pushOffered;
+      $('device-entry').hidden = !offered;
+      $('daily-push').hidden = !pushOffered;
+      if (!$('view-device').hidden) renderDevice();
+    });
+  }
+
+  function openDevice(back) {
+    deviceBack = back;
+    show('device');
+    deviceStatus('', false);
+    renderDevice();
+    offerDevice();
+  }
+
   /* ---------- Branchements ---------- */
 
   $('pair-form').addEventListener('submit', function (event) {
@@ -2109,6 +2404,28 @@ export const PHONE_JS = String.raw`(function () {
   $('close-settings').addEventListener('click', function () {
     show('chat');
   });
+  $('open-device').addEventListener('click', function () {
+    openDevice('settings');
+  });
+  $('daily-open-device').addEventListener('click', function () {
+    stopDailyTimer();
+    openDevice('daily');
+  });
+  $('close-device').addEventListener('click', function () {
+    if (deviceBack === 'daily') openDaily();
+    else if (deviceBack === 'settings') openSettings();
+    else show('chat');
+  });
+  $('push-enable').addEventListener('click', enablePush);
+  $('push-disable').addEventListener('click', disablePush);
+  $('push-test').addEventListener('click', testPush);
+  /* Toucher une notification pendant que Jarvis est déjà ouvert : le service worker le dit à la page. */
+  if (nav.serviceWorker && nav.serviceWorker.addEventListener) {
+    nav.serviceWorker.addEventListener('message', function (event) {
+      var data = event && event.data;
+      if (token && data && data.type === 'jarvis-open' && /rappels/.test(String(data.url || ''))) openReminders();
+    });
+  }
   $('speak').addEventListener('click', function () {
     speakReplies = !speakReplies;
     save(SPEAK_KEY, speakReplies ? 'on' : 'off');
@@ -2135,6 +2452,7 @@ export const PHONE_JS = String.raw`(function () {
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && token && !$('view-settings').hidden) loadSettings();
     if (document.visibilityState === 'visible' && token && !$('view-daily').hidden) loadDaily();
+    if (document.visibilityState === 'visible' && token && !$('view-device').hidden) offerDevice();
   });
 
   renderSpeakButton();
@@ -2146,6 +2464,55 @@ export const PHONE_JS = String.raw`(function () {
     show('pair');
   }
 })();
+`;
+
+/**
+ * Service worker de la page : il ne sert qu'aux notifications. Chaque message reçu du PC est montré
+ * (iOS retire l'abonnement d'une page qui reçoit des messages sans rien afficher). Il ne met rien en
+ * cache et n'intercepte aucune requête : la page se charge toujours depuis le PC.
+ */
+export const PHONE_SW = String.raw`/* Jarvis : notifications du téléphone. */
+self.addEventListener('install', function () {
+  self.skipWaiting();
+});
+self.addEventListener('activate', function (event) {
+  event.waitUntil(self.clients.claim());
+});
+function localPath(value) {
+  return typeof value === 'string' && value.charAt(0) === '/' && value.charAt(1) !== '/' ? value : '/';
+}
+self.addEventListener('push', function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    data = {};
+  }
+  var title = typeof data.title === 'string' && data.title ? data.title : 'Jarvis';
+  var options = {
+    body: typeof data.body === 'string' ? data.body : '',
+    tag: typeof data.tag === 'string' && data.tag ? data.tag : 'jarvis',
+    icon: '/icon.png',
+    badge: '/icon.png',
+    data: { url: localPath(data.url) },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', function (event) {
+  var url = localPath(event.notification && event.notification.data && event.notification.data.url);
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windows) {
+      for (var i = 0; i < windows.length; i += 1) {
+        if (windows[i].focus) {
+          windows[i].postMessage({ type: 'jarvis-open', url: url });
+          return windows[i].focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});
 `;
 
 export const PHONE_MANIFEST = JSON.stringify({

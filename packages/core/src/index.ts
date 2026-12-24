@@ -614,6 +614,7 @@ export {
 export * from './google/index.js';
 export * from './phone/phone.js';
 export * from './phone/phoneSettings.js';
+export * from './phone/push.js';
 export * from './speaker/speaker.js';
 export * from './speaker/manifest.js';
 export * from './speaker/provisioning.js';

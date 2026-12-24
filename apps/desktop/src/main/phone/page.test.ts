@@ -18,6 +18,7 @@ import {
 } from '@jarvis/core';
 import type { SendChatInput } from '../../shared/ipc.js';
 import { PHONE_CSS, PHONE_HTML, PHONE_JS } from './page.js';
+import { FakeElement } from './pageHarness.testkit.js';
 import { PhoneServer, type PhoneSender } from './server.js';
 import { PhoneStore } from './store.js';
 
@@ -40,102 +41,6 @@ describe('phone/page.ts — sources compactes', () => {
  * document (assez pour lui : pas de navigateur dans les essais), face à un vrai serveur du téléphone
  * sur un vrai port. Ce faux document n'a pas d'`innerHTML` : s'en servir ferait échouer l'essai.
  */
-type Listener = (event: { preventDefault: () => void }) => void;
-
-class FakeElement {
-  children: FakeElement[] = [];
-  parent: FakeElement | null = null;
-  attributes: Record<string, string> = {};
-  listeners: Record<string, Listener[]> = {};
-  style: Record<string, string> = {};
-  className = '';
-  id = '';
-  hidden = false;
-  disabled = false;
-  value = '';
-  checked = false;
-  selected = false;
-  scrollTop = 0;
-  scrollHeight = 0;
-  private text = '';
-
-  constructor(readonly tagName: string) {}
-
-  get textContent(): string {
-    return this.text + this.children.map((child) => child.textContent).join('');
-  }
-  set textContent(value: string) {
-    for (const child of this.children) child.parent = null;
-    this.children = [];
-    this.text = String(value);
-  }
-  get innerHTML(): string {
-    throw new Error('innerHTML lu');
-  }
-  set innerHTML(_value: string) {
-    throw new Error('innerHTML écrit : interdit dans la page du téléphone');
-  }
-  get classList() {
-    const names = () => this.className.split(/\s+/).filter(Boolean);
-    return {
-      contains: (name: string) => names().includes(name),
-      add: (name: string) => {
-        if (!names().includes(name)) this.className = [...names(), name].join(' ');
-      },
-      remove: (name: string) => {
-        this.className = names().filter((entry) => entry !== name).join(' ');
-      },
-      toggle: (name: string, on?: boolean) => {
-        const wanted = on ?? !names().includes(name);
-        this.className = [...names().filter((entry) => entry !== name), ...(wanted ? [name] : [])].join(' ');
-      },
-    };
-  }
-  appendChild(child: FakeElement): FakeElement {
-    child.parent = this;
-    this.children.push(child);
-    // Comme un vrai <select> : la valeur est celle de l'option choisie.
-    if (this.tagName === 'select' && child.selected) this.value = child.value;
-    return child;
-  }
-  get firstChild(): FakeElement | null {
-    return this.children[0] ?? null;
-  }
-  removeChild(child: FakeElement): FakeElement {
-    this.children = this.children.filter((entry) => entry !== child);
-    child.parent = null;
-    return child;
-  }
-  remove(): void {
-    if (!this.parent) return;
-    this.parent.children = this.parent.children.filter((child) => child !== this);
-    this.parent = null;
-  }
-  setAttribute(name: string, value: string): void {
-    this.attributes[name] = String(value);
-  }
-  getAttribute(name: string): string | null {
-    return this.attributes[name] ?? null;
-  }
-  addEventListener(type: string, listener: Listener): void {
-    (this.listeners[type] ??= []).push(listener);
-  }
-  dispatch(type: string): void {
-    for (const listener of this.listeners[type] ?? []) listener({ preventDefault: () => undefined });
-  }
-  focus(): void {}
-  all(): FakeElement[] {
-    return this.children.flatMap((child) => [child, ...child.all()]);
-  }
-  querySelectorAll(selector: string): FakeElement[] {
-    const wanted = selector.replace(/^\./, '');
-    return this.all().filter((element) => element.className.split(/\s+/).includes(wanted));
-  }
-  querySelector(selector: string): FakeElement | null {
-    return this.querySelectorAll(selector)[0] ?? null;
-  }
-}
-
 const cleanups: Array<() => Promise<void>> = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();

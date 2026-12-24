@@ -331,7 +331,8 @@ export interface PhoneStatus {
   url: string | null;
   /** Commande à taper une fois dans PowerShell. */
   serveCommand: string;
-  devices: Array<{ id: string; name: string; createdAt: number }>;
+  /** `notifications` : cet appareil a activé les notifications des rappels. */
+  devices: Array<{ id: string; name: string; createdAt: number; notifications?: boolean }>;
   /** Code de jumelage en cours (6 chiffres, 10 minutes) et adresse du QR code. */
   pairing: { code: string; expiresAt: number; url: string | null } | null;
 }

@@ -14,6 +14,10 @@ export interface PhoneServiceDeps extends Omit<PhoneServerDeps, 'store' | 'onPai
   tailscale?: TailscaleRunner;
   /** Pousse l'état à l'interface (appareil relié depuis le téléphone). */
   broadcast?: (status: PhoneStatus) => void;
+  /** Un appareil vient d'être retiré : ce qui lui appartenait (abonnement aux notifications…) part avec lui. */
+  onDeviceRemoved?: (id: string) => void | Promise<void>;
+  /** Vrai si cet appareil a activé les notifications (affiché dans les réglages du PC). */
+  deviceNotifications?: (id: string) => boolean;
 }
 
 export class PhoneService {
@@ -95,7 +99,10 @@ export class PhoneService {
       },
       url: tailscale.dnsName ? phoneAppUrl(tailscale.dnsName) : null,
       serveCommand: tailscaleServeCommand(this.port),
-      devices: this.deps.store.devices(),
+      devices: this.deps.store.devices().map((device) => ({
+        ...device,
+        ...(this.deps.deviceNotifications?.(device.id) ? { notifications: true } : {}),
+      })),
       pairing: pairing
         ? {
             code: pairing.code,
@@ -118,7 +125,8 @@ export class PhoneService {
   }
 
   async revoke(id: string): Promise<PhoneStatus> {
-    await this.deps.store.removeDevice(id);
+    const removed = await this.deps.store.removeDevice(id);
+    if (removed) await Promise.resolve(this.deps.onDeviceRemoved?.(id)).catch(() => undefined);
     return this.status(false);
   }
 
