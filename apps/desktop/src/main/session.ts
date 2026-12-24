@@ -525,10 +525,12 @@ export class ChatSession {
         : read;
     const replayed = answer?.action === 'replay';
     if (answer?.action === 'replay') input = { ...input, text: answer.text };
-    // 24 décembre 2026 — la question venait d'une équipe (`demander_precision`) : la demande,
-    // complétée par la réponse, lui revient telle quelle, sans repasser par les règles ni par le tri.
+    // 24 décembre 2026 — la question venait d'une équipe (`demander_precision`, ou une question écrite en
+    // texte) : la demande, complétée par la réponse, lui revient telle quelle, sans repasser par les
+    // règles ni par le tri. Sauf l'équipe Conversation, qui n'a aucun outil : « ouvre l'appli » s'y était
+    // perdu, et la demande complétée (« … (précision : Discord) ») repasse par le tri.
     const precisionTeam =
-      replayed && asked?.kind === 'precision' && asked.team && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam)
+      replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam)
         ? (asked.team as OrchestraTeam)
         : undefined;
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.

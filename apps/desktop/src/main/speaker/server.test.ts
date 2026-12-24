@@ -709,6 +709,21 @@ describe('pont des enceintes (5.0.64)', () => {
     expect(synth.spoken).toEqual(['Quel dossier ?', 'Documents ou Bureau ?']);
   });
 
+  it('la question écrite en texte par une équipe garde aussi le micro ouvert', async () => {
+    const { port, token } = await setup({
+      followUpSeconds: 0,
+      transcribe: async () => 'Jarvis, ferme l’appli.',
+      script: (sender) => {
+        sender.send('chat:event', { type: 'route', team: 'pc', label: 'PC et applications', model: 'qwen3.5:4b', how: 'cerveau' });
+        sender.send('chat:event', { type: 'delta', text: 'Quel logiciel souhaitez-vous fermer ?' });
+        sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+      },
+    });
+    const reply = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    expect(reply.status).toBe(200);
+    expect(reply.headers['x-jarvis-continue']).toBe('1');
+  });
+
   it('un changement d’équipe sans question ne garde pas le micro ouvert', async () => {
     const { port, token } = await setup({
       followUpSeconds: 0,

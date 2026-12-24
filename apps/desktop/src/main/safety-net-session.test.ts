@@ -320,6 +320,44 @@ describe('demander_precision : une question courte au lieu de deviner', () => {
     expect(next.requests.map((request) => request.who)).toEqual(['tri', 'CONVERSATION']);
     expect(next.requests[1]!.lastUser).toBe('Le premier.');
   });
+
+  it('la question écrite en texte, sans l’outil, attend aussi la réponse', async () => {
+    const jarvis = setup({
+      brain: ['fichiers'],
+      scripts: { FICHIERS: [{ say: 'Quel dossier souhaitez-vous ranger ?' }, { say: 'Ce dossier compte trois fichiers.' }] },
+    });
+    const first = await jarvis.say('Range-moi ce dossier.');
+    // Dite une seule fois, telle que le modèle l'a écrite.
+    expect(first.reply).toBe('Quel dossier souhaitez-vous ranger ?');
+    const second = await jarvis.say('Documents');
+    expect(second.requests.map((request) => request.who)).toEqual(['FICHIERS']);
+    expect(second.requests[0]!.lastUser).toBe('Range-moi ce dossier (précision : Documents)');
+  });
+
+  it('question posée par la Conversation, qui n’a pas d’outil : la demande complétée repasse par le tri', async () => {
+    const jarvis = setup({
+      brain: ['conversation'],
+      scripts: { CONVERSATION: [{ say: 'Quel logiciel souhaitez-vous fermer ?' }], 'PC ET APPLICATIONS': [{ say: 'Je ne trouve pas Discord.' }] },
+    });
+    await jarvis.say('Tu veux bien fermer le logiciel ?');
+    const second = await jarvis.say('Discord');
+    // Une règle express la reconnaît maintenant ; sinon, ce serait le cerveau qui trie.
+    expect(second.routes.map((route) => [route.team, route.how])).toEqual([['pc', 'express']]);
+    expect(second.requests.map((request) => request.who)).toEqual(['PC ET APPLICATIONS']);
+    expect(second.requests[0]!.lastUser).toBe('Tu veux bien fermer le logiciel (précision : Discord)');
+  });
+
+  it('une politesse ou une question de discussion n’attend rien', async () => {
+    const jarvis = setup({
+      brain: ['fichiers', 'conversation', 'conversation'],
+      scripts: { FICHIERS: [{ say: 'Ce dossier est introuvable. Autre chose ?' }], CONVERSATION: [{ say: 'Les films. Et toi, quel film préfères-tu ?' }] },
+    });
+    await jarvis.say('Range-moi ce dossier.');
+    const next = await jarvis.say('Tu aimes plutôt les films ou les livres ?');
+    expect(next.requests.at(-1)!.lastUser).toBe('Tu aimes plutôt les films ou les livres ?');
+    const last = await jarvis.say('Le Grand Bleu');
+    expect(last.requests.at(-1)!.lastUser).toBe('Le Grand Bleu');
+  });
 });
 
 describe('le modèle ne peut pas prétendre (§ 8)', () => {

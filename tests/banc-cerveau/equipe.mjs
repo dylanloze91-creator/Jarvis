@@ -51,7 +51,7 @@ export async function tourEquipes(core, options) {
     equipes: [],
     /** `{ de, vers, raison, fin }` : `fin` = second changement, fin honnête par la Conversation. */
     changements: [],
-    /** La question posée par `demander_precision`, ou null. */
+    /** La question posée, ou null. `parOutil: false` : écrite en texte, sans appeler `demander_precision`. */
     precision: null,
     /** Ce que le modèle a appelé, sous le nom qu'il voit, avec l'issue. */
     tentatives: [],
@@ -85,7 +85,7 @@ export async function tourEquipes(core, options) {
         suivi.gardee = { de: from, par: to, agi: acted };
       },
       onQuestion: (question) => {
-        suivi.precision = { equipe: question.team, question: question.question, choix: [...question.choices], texte: question.text };
+        suivi.precision = { equipe: question.team, question: question.question, choix: [...question.choices], texte: question.text, parOutil: question.written !== true };
       },
     },
     // Le garde « le modèle ne peut pas prétendre » (§ 8), comme dans la session.
@@ -131,6 +131,8 @@ export function demandeCompletee(core, precision, original, reponse) {
  * demande prévoit une réponse (`suite.reponse`), la demande complétée rejouée dans la même équipe.
  *
  * @param options.appels le tableau que les outils simulés remplissent (noms d'origine)
+ * @param options.trier   `(texte) => équipe` : la question venait de la Conversation, qui n'a aucun
+ *                        outil ; la demande complétée repasse par le tri, comme dans la session
  * @param options.surSuite appelé juste avant de rejouer la demande complétée (nouveau délai)
  * @returns ce que la notation lit : `team`, `calls`, `reply`, `changements`, `precision`,
  *          `tentatives`, `suite`
@@ -160,9 +162,17 @@ export async function jouerEquipes(core, options) {
     return observe;
   }
   // Comme la session : pas de tri, la demande complétée revient à l'équipe qui a posé la question.
+  // Sauf la Conversation (aucun outil) : la demande complétée repasse par le tri.
   const avant = appels.length;
   options.surSuite?.();
-  const second = await tourEquipes(core, { ...options, depart: premier.precision.equipe, texte: complete, noteDepart: '' });
+  let depart = premier.precision.equipe;
+  if (depart === 'conversation') {
+    depart =
+      core.expressTeam({ text: complete, history: [], available: new Set(options.equipes) }) ??
+      (await options.trier?.(complete)) ??
+      depart;
+  }
+  const second = await tourEquipes(core, { ...options, depart, texte: complete, noteDepart: '' });
   observe.suite = {
     reponse,
     texte: complete,

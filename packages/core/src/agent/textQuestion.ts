@@ -1,0 +1,121 @@
+/**
+ * Une question écrite en texte vaut `demander_precision` (24 décembre 2026, mesures du lot 1). Pur,
+ * par règles, sans modèle.
+ *
+ * `qwen3.5:4b` pose la bonne question (« Quel site souhaitez-vous bloquer ? »), mais l'écrit au lieu
+ * d'appeler l'outil du filet : la réponse de l'utilisateur (« reddit ») n'était alors rattachée à
+ * rien. Une réponse courte qui demande **ce qui manque**, à un tour où aucun outil n'a agi, met donc
+ * la demande en attente, comme l'outil.
+ *
+ * Prudence : une politesse (« Autre chose ? »), une offre (« Tu veux que je cherche ? ») ou une
+ * question de conversation (« Et toi, quel film préfères-tu ? ») n'est pas une demande de précision.
+ */
+import { POLITE_QUESTION, readRequest } from './claimGuard.js';
+import type { OrchestraTeam } from './orchestraTeams.js';
+
+export interface TextQuestion {
+  question: string;
+  /** Les choix proposés dans le texte (trois au plus), pour comprendre « le deuxième ». */
+  choices: string[];
+}
+
+/** Au-delà, la réponse n'est plus « une question » : elle a dit autre chose. */
+const REPLY_MAX = 400;
+const SENTENCES_MAX = 4;
+const CHOICES_MAX = 3;
+
+/**
+ * Équipes où une question fait partie de la discussion : il faut un ordre (« ouvre l'appli ») pour
+ * que la question porte sur lui.
+ */
+const TALKING_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'code', 'tete']);
+
+const QUEL = "(?:quels?|quelles?|lequel|laquelle|lesquels|lesquelles)";
+const LEADS = "(?:(?:et|mais|alors|donc|d'accord|ok|oui|bien sûr|très bien|parfait|désolée?|pardon|excuse-moi|excusez-moi)(?!\\p{L})[\\s,:!–—-]*)*";
+/** « Quel site… ? », « Dans quel dossier ? », « Où… ? », « Que veux-tu écouter ? » */
+const STARTS = new RegExp(
+  `^${LEADS}(?:(?:dans|sur|pour|à|de|vers|depuis|avec|en|par|chez|sous|jusqu'à) |d')?(?:${QUEL}|qui|quoi|où|combien|quand|c'est quoi|que (?:veux|voul|souhait|dois|faut)\\p{L}*|qu'est-ce que (?:tu|vous)|comment (?:veux|voul|souhait|dois|faut|s'appel)\\p{L}*)(?!\\p{L})`,
+  'u',
+);
+/** « Tu veux fermer quel logiciel ? », « Je l'envoie à qui ? » */
+const INSIDE = new RegExp(`(?<!\\p{L})(?:${QUEL}|(?:à|pour|avec|chez) qui|(?:à|de|sur|avec) quoi|c'est quoi)(?!\\p{L})`, 'u');
+const ENDS = /(?<!\p{L})(?:où|quand|qui|quoi|combien)\s*\?$/u;
+/** « Peux-tu me préciser le nom du site ? » */
+const SPECIFY =
+  /(?<!\p{L})(?:(?:peux|pourrais|pouvez|pourriez)[ -](?:tu|vous)|(?:tu|vous) (?:peux|pourrais|pouvez|pourriez)) (?:me |m'|nous )?(?:le |la |l'|les )?(?:préciser|indiquer|donner|dire|rappeler)(?!\p{L})/u;
+/** « Précise-moi le nom du site. » : une question sans point d'interrogation. */
+const TELL_ME = new RegExp(`^${LEADS}(?:dis|dites|précise|précisez|indique|indiquez|donne|donnez)-moi (?:d'abord |juste |simplement )?(?:${QUEL}|le |la |l'|où|à qui)`, 'u');
+/** « Le Bureau ou Documents ? » */
+const EITHER = /^[^?]{1,60} ou (?!pas(?!\p{L})|non(?!\p{L}))[^?]{1,40}\?$/u;
+
+/** « Quelle autre… », « et ensuite ? », « ce que je peux faire pour toi » : la suite de la discussion, pas ce qui manque. */
+const GOES_ON = new RegExp(
+  `(?<!\\p{L})(?:${QUEL} autres?|d'autres?|ensuite|puis-je|(?:que|ce que) je (?:fasse|peux|puisse|pourrais|devrais)|(?:tu|vous) (?:veux|voulez|souhait\\p{L}*|aimer\\p{L}*) faire|(?:veux|voulez|souhaites|souhaitez)-(?:tu|vous) faire|pour (?:t'|vous )aider|autorisation|confirmer)(?!\\p{L})`,
+  'u',
+);
+
+/** « Tu veux que je cherche ? » : une offre. « Dans quel dossier veux-tu que je cherche ? » demande bien ce qui manque. */
+const OFFER =
+  /(?<!\p{L})(?:veux|voulez|voudrais|voudriez|souhaites|souhaitez|préfères|préférez|aimerais|aimeriez)(?:[ -](?:tu|vous))? qu(?:e |'|and )/u;
+/** Avant l'offre seulement : « tu veux que je regarde quels programmes tournent ? » reste une offre. */
+const ASKS_WHICH = new RegExp(`(?<!\\p{L})(?:${QUEL}|combien|où|(?:à|pour|avec|chez) qui)(?!\\p{L})`, 'u');
+
+function plain(text: string): string {
+  return text.normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function asks(sentence: string): boolean {
+  const text = plain(sentence).replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^?.]*$/u, '');
+  if (GOES_ON.test(text)) return false;
+  const offer = text.search(OFFER);
+  if ((offer >= 0 || POLITE_QUESTION.test(text)) && !ASKS_WHICH.test(offer >= 0 ? text.slice(0, offer) : text)) return false;
+  if (!text.endsWith('?')) return TELL_ME.test(text);
+  return STARTS.test(text) || INSIDE.test(text) || ENDS.test(text) || SPECIFY.test(text) || TELL_ME.test(text) || (EITHER.test(text) && !NOT_A_CHOICE.test(text));
+}
+
+/** Un choix est un nom (« le Bureau »), pas un morceau de phrase (« tu préfères un brouillon »). */
+const NOT_A_CHOICE = /(?<!\p{L})(?:tu|vous|je|j'|et|par exemple|qu\p{L}*|voul\p{L}*|veux|préf\p{L}*|souhait\p{L}*)(?!\p{L})|\p{L}-(?:il|elle|ils|elles|on|tu|vous|je)(?!\p{L})/iu;
+
+/** « Bureau, Documents ou Images ? » : des choix courts, sans verbe à interpréter. */
+function listedChoices(sentence: string): string[] {
+  if (!/\?\s*$/u.test(sentence)) return [];
+  const text = sentence.replace(/[*_`]/g, '').replace(/\s*\?\s*$/u, '').trim();
+  if (!/ ou /u.test(text) || NOT_A_CHOICE.test(text)) return [];
+  const parts = text.split(/\s*,\s*|\s+ou\s+/u).map((part) => part.trim()).filter(Boolean);
+  return parts.length <= CHOICES_MAX && parts.every((part) => part.split(/\s+/u).length <= 5) ? parts : [];
+}
+
+const BULLET = /^\s*(?:[-*•–]|\d+[.)])\s+(.+)$/u;
+
+/**
+ * La réponse demande-t-elle ce qui manque pour faire la demande ? Rend la question et ses choix, ou
+ * `null`. `team` absente (l'enceinte ne connaît pas l'équipe) : lue comme une équipe de discussion.
+ */
+export function missingInfoQuestion(reply: string, about: { request: string; team?: OrchestraTeam }): TextQuestion | null {
+  const said = reply.trim();
+  if (!said || said.length > REPLY_MAX || !/[?？]|-moi/u.test(said)) return null;
+  const request = readRequest(about.request);
+  if (request.drafting || request.smallTalk) return null;
+  const talking = about.team === undefined || TALKING_TEAMS.has(about.team);
+  if (talking && (request.question || request.groups.size === 0)) return null;
+
+  const lines = said.split(/\n+/u);
+  const bullets = lines.map((line) => BULLET.exec(line)?.[1]?.replace(/[*_`]/g, '').replace(/[.?!;]+\s*$/u, '').trim()).filter((item): item is string => Boolean(item));
+  const prose = lines.filter((line) => !BULLET.test(line)).join(' ');
+  const sentences = prose.split(/(?<=[.!?…])\s+/u).map((part) => part.trim()).filter((part) => /\p{L}/u.test(part));
+  if (sentences.length === 0 || sentences.length > SENTENCES_MAX) return null;
+
+  // La question est la dernière phrase, ou l'avant-dernière (« … ? Donne-moi son nom exact. »).
+  for (let index = sentences.length - 1; index >= Math.max(0, sentences.length - 2); index -= 1) {
+    const sentence = sentences[index]!;
+    if (!asks(sentence)) continue;
+    const own = listedChoices(sentence);
+    const before = sentences[index - 1];
+    // « Quel dossier ? Bureau ou Documents ? » : la question est la phrase d'avant, les choix sont là.
+    const question = own.length > 0 && before && asks(before) ? before : sentence;
+    const after = sentences[index + 1];
+    const choices = bullets.length > 0 && bullets.length <= CHOICES_MAX ? bullets : own.length > 0 ? own : after ? listedChoices(after) : [];
+    return { question, choices };
+  }
+  return null;
+}

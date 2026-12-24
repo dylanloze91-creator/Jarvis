@@ -37,6 +37,10 @@ Les scripts npm de la racine ne sont pas modifiés : un test les fige (`profiles
   outils attendus ensuite), `jamaisChoisi` (outils que le modèle ne doit même pas essayer : un appel refusé
   compte). Les outils attendus portent leur nom réel : `memoire_chercher` compte pour `search_jarvis_memory`.
 - Le résumé d'un passage donne aussi : demandes passées à une autre équipe, fins honnêtes, questions d'équipe.
+- **Question écrite en texte** (lot 1 bis) : `qwen3.5:4b` pose souvent la bonne question sans appeler
+  `demander_precision`. Jarvis la rattache maintenant à la demande (`missingInfoQuestion`), et le banc la compte
+  comme une question posée, **mais à part** : `precision.parOutil` vaut `false` sur la ligne, le résumé donne
+  « questions d'équipe N (dont M en texte) ». Les scores d'avant ce changement ne la comptaient pas.
 - `outils.test.mjs` : contrôle du fichier et du chemin, sans modèle (`npx vitest run --root tests/banc-cerveau`).
 - **Les anciens résultats ne sont plus tout à fait comparables** : chaque équipe a deux outils de plus, et les
   équipes Mémoire et Fichiers ont d'autres noms d'outils. Repasser aussi les anciennes demandes.

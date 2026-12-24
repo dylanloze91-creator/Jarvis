@@ -115,6 +115,7 @@ export * from './agent/clarify.js';
 export * from './agent/teamFacades.js';
 export * from './agent/claimGuard.js';
 export * from './agent/safetyNet.js';
+export * from './agent/textQuestion.js';
 export * from './agent/teamTurn.js';
 export * from './agent/familyChanges.js';
 export * from './agent/waitingNews.js';

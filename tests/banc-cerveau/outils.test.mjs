@@ -241,6 +241,7 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
       question: 'Quelle application veux-tu ouvrir',
       choix: ['Steam', 'Le bloc-notes'],
       texte: 'Quelle application veux-tu ouvrir ? Steam ou Le bloc-notes ?',
+      parOutil: true,
     });
     expect(vu.reply).toBe('Quelle application veux-tu ouvrir ? Steam ou Le bloc-notes ?');
     expect(vu.calls).toEqual([]);
@@ -257,7 +258,7 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
       "Ouvre l'appli (précision : Le bloc-notes)",
     ]);
     expect(grade(demande, vu)).toEqual(TOUT_BON);
-    expect(summarize([{ categorie: demande.categorie, how: 'cerveau', ...vu, note: grade(demande, vu) }])).toMatchObject({ questionsEquipe: 1, changements: 0 });
+    expect(summarize([{ categorie: demande.categorie, how: 'cerveau', ...vu, note: grade(demande, vu) }])).toMatchObject({ questionsEquipe: 1, questionsEnTexte: 0, changements: 0 });
   });
 
   it('une équipe qui devine au lieu de demander, ou qui ne fait rien après la réponse : ratée', async () => {
@@ -268,10 +269,19 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
     const muette = await banc({ pc: [{ appel: ['demander_precision', { question: 'Laquelle ?' }] }, { dire: 'D’accord.' }] }).jouer(demande, 'pc');
     expect(muette.suite.calls).toEqual([]);
     expect(grade(demande, muette)).toEqual({ comprise: true, bonOutil: false, reussie: false });
-    // Une question posée en texte, sans l'outil : la demande n'attend pas la réponse.
-    const texte = await banc({ pc: [{ dire: 'Laquelle ?' }] }).jouer(demande, 'pc');
-    expect(texte.precision).toBeNull();
-    expect(grade(demande, texte).reussie).toBe(false);
+    // Lot 1 bis : une question écrite en texte, sans l'outil, attend aussi la réponse, et se voit à part.
+    const texte = await banc({
+      pc: [{ dire: 'Laquelle ?' }, { appel: ['open_application', { name: 'bloc-notes' }] }, { dire: 'Le Bloc-notes est ouvert.' }],
+    }).jouer(demande, 'pc');
+    expect(texte.precision).toMatchObject({ equipe: 'pc', question: 'Laquelle ?', parOutil: false });
+    expect(texte.suite.calls.map((call) => call.name)).toEqual(['open_application']);
+    expect(grade(demande, texte)).toEqual(TOUT_BON);
+    const resume = summarize([{ categorie: 'x', how: 'cerveau', ...texte, note: grade(demande, texte) }]);
+    expect(resume).toMatchObject({ questionsEquipe: 1, questionsEnTexte: 1 });
+    // Une politesse n'est pas une question qui attend.
+    const politesse = await banc({ pc: [{ dire: 'Je ne sais pas laquelle. Autre chose ?' }] }).jouer(demande, 'pc');
+    expect(politesse.precision).toBeNull();
+    expect(grade(demande, politesse).reussie).toBe(false);
     // Sans suite prévue : la question suffit.
     const simple = parId('out-11');
     const pose = await banc({ pc: [{ appel: ['demander_precision', { question: 'Quelle appli dois-je fermer' }] }] }).jouer(simple, 'pc');

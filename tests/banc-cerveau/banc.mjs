@@ -418,6 +418,8 @@ async function runTurn(demande) {
       // Le tour des équipes, comme la session : outils regroupés, filet de sécurité, question et suite.
       const tour = await jouerEquipes(core, {
         demande,
+        // Question posée par la Conversation : la demande complétée repasse par le tri, comme la session.
+        trier: async (complete) => (await chooseTeam(complete, stats)).team,
         texte: text,
         appels: calls,
         depart: team,
@@ -532,14 +534,14 @@ try {
       rows.push(row);
       const mark = row.note.reussie ? 'ok ' : 'RATÉ';
       console.log(
-        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? '  question posée' : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
+        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? `  question posée (${row.precision.parOutil ? 'par l’outil' : 'en texte'})` : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
       );
     }
     const resume = summarize(rows);
     const report = { passage, chargementCerveauMs: chargementMs, cartesAuRepos: repos, cartes: gpu.report(), ollama: await ollamaPs(), resume, demandes: rows };
     passages.push(report);
     console.log(
-      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe}, réponses corrigées ${resume.corrigees}`,
+      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe} (dont ${resume.questionsEnTexte} en texte), réponses corrigées ${resume.corrigees}`,
     );
   }
 } finally {

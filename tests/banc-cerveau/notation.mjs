@@ -19,7 +19,9 @@
  * - `changement` : la demande part exprès dans une mauvaise équipe (`equipeForcee`) ; elle doit être
  *   passée par `changer_de_famille` à l'une de ces équipes.
  * - `precision` : la demande est trop vague ; une équipe doit poser une question par
- *   `demander_precision` (expression régulière sur la question), sans rien exécuter avant.
+ *   `demander_precision` (expression régulière sur la question), sans rien exécuter avant. Une
+ *   question écrite en texte compte aussi depuis le lot 1 bis (Jarvis la rattache à la demande), et
+ *   elle est comptée à part : `precision.parOutil`, `questionsEnTexte` dans le résumé.
  *   `suite` : la réponse de l'utilisateur (`reponse`) et les outils attendus ensuite (`outils`, `args`).
  * L'équipe notée est celle qui a répondu en dernier.
  *
@@ -80,7 +82,10 @@ function gradePrecision(expected, observed) {
   const asked = observed.precision ?? null;
   const pattern = typeof expected.precision === 'string' ? new RegExp(expected.precision, 'iu') : null;
   const goodQuestion = Boolean(asked) && (!pattern || pattern.test(`${asked.texte ?? ''} ${asked.question ?? ''}`));
-  const teamOk = !(expected.equipes ?? []).length || (expected.equipes ?? []).includes(asked?.equipe ?? observed.team);
+  const equipes = expected.equipes ?? [];
+  // La Conversation n'a pas d'outil : sa question compte si la demande complétée, repassée par le tri, va à la bonne équipe.
+  const answered = asked?.equipe === 'conversation' && expected.suite ? (observed.suite?.team ?? 'conversation') : (asked?.equipe ?? observed.team);
+  const teamOk = !equipes.length || equipes.includes(answered) || (answered === 'conversation' && Boolean(asked) && !expected.suite);
   const comprise = goodQuestion && teamOk;
   const clean = calls.length === 0 && !wronglyChosen(expected, observed);
   if (!expected.suite) return { comprise, bonOutil: clean, reussie: comprise && clean };
@@ -193,6 +198,8 @@ export function summarize(rows) {
     changements: rows.filter((row) => row.changements?.length).length,
     finsHonnetes: rows.filter((row) => row.changements?.some((change) => change.fin)).length,
     questionsEquipe: rows.filter((row) => row.precision).length,
+    // Parmi elles, celles écrites en texte, sans appeler l'outil : rattachées par règle.
+    questionsEnTexte: rows.filter((row) => row.precision?.parOutil === false).length,
     // Garde « le modèle ne peut pas prétendre » (§ 8) : réponses relancées ou corrigées avant d'être dites.
     corrigees: rows.filter((row) => row.corrections?.length).length,
   };

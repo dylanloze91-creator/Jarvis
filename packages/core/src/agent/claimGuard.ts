@@ -563,7 +563,7 @@ interface Hop {
 }
 
 /** « Autre chose ? », « Besoin d'autre chose ? » : une politesse en fin de réponse, pas une question qui attend. */
-const POLITE_QUESTION =
+export const POLITE_QUESTION =
   /(?:autres? choses?|quelque chose d'autre|besoin (?:de|d')|(?:t'|vous )aider|(?:te|vous) convient|(?:ça|cela) (?:te|vous) va|(?:^|[.!?]\s+)(?:d'accord|ok|c'est bon))[^.!?]*\?\s*$/u;
 
 const CONJUNCTION = /(?:^|\s)(?:et|puis|mais)$/iu;

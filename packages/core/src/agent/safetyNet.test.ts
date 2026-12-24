@@ -350,6 +350,26 @@ describe('une équipe pose une question (demander_precision)', () => {
     expect(events.at(-2)).toMatchObject({ type: 'assistant_message', message: { role: 'assistant', content: text } });
   });
 
+  it('la question écrite en texte vaut l’outil, une seule fois à l’écran, et se voit (`written`)', async () => {
+    const guard = { request: 'Ouvre le fichier.' };
+    const play = async (reply: string) => {
+      const { run } = runner({ fichiers: [say(reply)] });
+      const asked: unknown[] = [];
+      const events = await collect(runWithSafetyNet('fichiers', { run, onQuestion: (question) => void asked.push(question) }, { guard }));
+      return { asked, text: texts(events) };
+    };
+    const question = 'Quel fichier veux-tu ouvrir ?';
+    expect(await play(question)).toEqual({ asked: [{ team: 'fichiers', question, choices: [], text: question, written: true }], text: question });
+    expect((await play('Je ne le trouve pas. Autre chose ?')).asked).toEqual([]);
+  });
+
+  it('après une vraie action, une question de fin de réponse n’attend rien', async () => {
+    const { run } = runner({ musique: [call('spotify_play', { query: 'du jazz' }), say('C’est parti. Quel volume veux-tu ?')] });
+    const asked: unknown[] = [];
+    await collect(runWithSafetyNet('musique', { run, onQuestion: (question) => void asked.push(question) }, { guard: { request: 'Mets du jazz' } }));
+    expect(asked).toEqual([]);
+  });
+
   it('la réponse complète la phrase d’origine, rejouée dans la même équipe', () => {
     const pending = precisionPending(
       { team: 'fichiers', original: 'Ouvre le fichier.', question: 'Quel fichier veux-tu ouvrir', choices: ['le devis', 'la facture'] },

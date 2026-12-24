@@ -13,6 +13,9 @@
  * Les deux outils sont ajoutés au tour de chaque équipe (`ToolManager.compose`), jamais enregistrés
  * dans le catalogue : le chat sans chef d'orchestre ne les voit pas. Ils ne touchent pas au PC.
  *
+ * Un petit modèle écrit souvent sa question en texte au lieu d'appeler l'outil : si rien n'a été fait
+ * et que la réponse demande ce qui manque (`textQuestion.ts`), elle vaut `demander_precision`.
+ *
  * La boucle (`runWithSafetyNet`) est la même pour la session de l'appli et pour le banc du cerveau.
  * Elle fait aussi passer les réponses par le garde « le modèle ne peut pas prétendre »
  * (`claimGuard.ts`, § 8) : « c'est fait » sans action réussie n'arrive ni à l'écran ni à la voix.
@@ -20,8 +23,9 @@
 import type { RegisteredTool } from '../tools/types.js';
 import { createMessage, type ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
-import { ClaimGuard, type ClaimGuardOptions } from './claimGuard.js';
+import { ClaimGuard, isReadOnlyTool, type ClaimGuardOptions } from './claimGuard.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, type OrchestraTeam } from './orchestraTeams.js';
+import { missingInfoQuestion } from './textQuestion.js';
 
 export const CHANGE_TEAM_TOOL = 'changer_de_famille';
 export const ASK_PRECISION_TOOL = 'demander_precision';
@@ -265,6 +269,16 @@ export interface SafetyNetChange {
   final: boolean;
 }
 
+export interface SafetyNetQuestion {
+  team: OrchestraTeam;
+  question: string;
+  choices: string[];
+  /** Ce que l'utilisateur lit et entend. */
+  text: string;
+  /** Le modèle l'a écrite dans sa réponse, sans appeler `demander_precision`. */
+  written?: boolean;
+}
+
 export interface SafetyNetHooks {
   /** Lance l'équipe sur la même demande (avec ou sans les outils du filet selon `hop.last`). */
   run(hop: SafetyNetHop): AsyncGenerator<AgentEvent> | Promise<AsyncGenerator<AgentEvent>>;
@@ -277,7 +291,7 @@ export interface SafetyNetHooks {
    */
   onKept?(kept: { from: OrchestraTeam; to: OrchestraTeam; acted: boolean }): void | Promise<void>;
   /** Une équipe pose une question : l'appelant garde la demande en attente de la réponse. */
-  onQuestion?(asked: { team: OrchestraTeam; question: string; choices: string[]; text: string }): void | Promise<void>;
+  onQuestion?(asked: SafetyNetQuestion): void | Promise<void>;
 }
 
 /** L'équipe qui finit honnêtement quand la seconde équipe veut encore passer la demande. */
@@ -316,12 +330,20 @@ export async function* runWithSafetyNet(
     let step: SafetyNetStep | null = null;
     let failed = false;
     let acted = false;
+    /** Un outil a changé quelque chose : une question de fin de réponse ne demande plus ce qui manque. */
+    let changed = false;
+    let reply = '';
+    const results: string[] = [];
     for await (const event of run) {
       if (event.type === 'done') continue;
       if (event.type === 'error') failed = true;
-      if (guard) yield* guard.push(event);
-      else yield event;
+      for (const out of guard ? guard.push(event) : [event]) {
+        if (out.type === 'assistant_message') reply = out.message.toolCalls?.length ? '' : out.message.content.trim();
+        yield out;
+      }
       if (event.type !== 'tool_result') continue;
+      results.push(event.outcome.content.trim());
+      if (event.outcome.status === 'ok' && !isReadOnlyTool(event.outcome.name)) changed = true;
       step = last ? null : readSafetyNet(event.outcome);
       // L'équipe a rendu la main : le reste de son tour (autres outils, relance du modèle) n'a pas lieu.
       if (step) break;
@@ -336,6 +358,11 @@ export async function* runWithSafetyNet(
       continue;
     }
     if (!step || stopped) {
+      // La question d'un outil (« Sur la Devialet ou sur le PC ? ») a déjà sa propre attente.
+      if (options.guard && !failed && !stopped && !changed && !results.includes(reply)) {
+        const asked = missingInfoQuestion(reply, { request: options.guard.request, team });
+        if (asked) await hooks.onQuestion?.({ team, ...asked, text: reply, written: true });
+      }
       if (index === 1 && !failed && !stopped) await hooks.onKept?.({ from: start, to: team, acted });
       break;
     }
