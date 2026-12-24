@@ -1,0 +1,257 @@
+# Les bases du quotidien — rapport
+
+Mission : `MISSIONS-BASES-QUOTIDIEN.md`. Branche `bases-quotidien`. **Rien n'est publié, rien n'est
+fusionné, la Live de Dylan n'a pas été touchée.** Écrit le 24 décembre 2026.
+
+Ce rapport est en deux moitiés. La première (priorités 1, 2 et 3) est faite et décrite ici. La
+seconde (priorités 4 et 5, et les notifications sur le téléphone) a sa place réservée plus bas.
+
+## En deux mots
+
+Jarvis sait maintenant tenir des **listes de choses à faire**, poser des **rappels, des minuteurs et
+des réveils**, et tenir un **carnet de notes**. Ces demandes sont comprises **sans modèle**, par des
+règles, avant tout le reste : la réponse est immédiate, et « je ne peux pas » ne sort plus pour
+elles. Quand la phrase est trop floue pour les règles, une équipe « Quotidien » du chef d'orchestre
+prend le relais avec les bons outils.
+
+Ça marche de la même façon dans la fenêtre du PC, sur la page du téléphone et depuis une enceinte.
+
+**Important : rien n'a été essayé à la voix, ni sur une enceinte, ni avec un vrai modèle.** Tout a
+été vérifié par des essais automatiques (voir « Vérifications »). C'est à toi d'essayer les phrases
+ci-dessous.
+
+---
+
+## Priorité 1 — Listes de choses à faire : fait
+
+Ce que Jarvis sait faire :
+
+- ajouter une ou plusieurs choses à ta liste ; la liste par défaut s'appelle « Perso » ;
+- tenir plusieurs listes (« rover », « courses », « Driver's Ink »…) : une liste nommée qui n'existe
+  pas est créée toute seule ;
+- lire une liste, dire quelles listes existent ;
+- cocher, décocher, retirer une chose, la remettre ;
+- vider ou supprimer une liste entière : il te demande d'abord « oui ou non » de vive voix ;
+- **rien n'est jamais effacé pour de bon** : une chose retirée ou une liste supprimée se reprend.
+
+Où le voir : dans la fenêtre du PC, entrée « Listes, rappels, notes » (tableau de bord et petite
+fenêtre) ; sur le téléphone, le bouton ☑ en haut de la page. On peut ajouter, cocher et retirer à la
+main aux deux endroits.
+
+À essayer à la voix :
+
+1. « Jarvis, ajoute acheter des inserts M3 à ma liste. »
+2. « Ajoute sur ma liste de courses du lait et des œufs. » (deux lignes)
+3. « Il faudrait que je pense à nettoyer le plateau de l'imprimante. »
+4. « Ajoute à ma liste rover commander des roues. » (crée la liste « rover » si elle n'existe pas)
+5. « Qu'est-ce que j'ai à faire ? » puis « Lis-moi ma liste rover. »
+6. « Coche acheter des inserts. » ou « J'ai acheté les inserts. »
+7. « Enlève le lait de ma liste de courses. »
+8. « Supprime la liste des courses. » → il demande, réponds « oui » ou « non ».
+9. « Ajoute à ma liste. » (sans rien dire d'autre) → il demande quoi, la phrase suivante est la tâche.
+
+## Priorité 2 — Rappels, minuteurs, réveils : fait côté PC et enceinte, pas encore le téléphone
+
+Ce que Jarvis sait faire :
+
+- « rappelle-moi dans une heure de… », « demain à 8 h », « lundi à 18 h », « le 12 janvier à 9 h » ;
+- « minuteur 10 minutes », « réveille-moi à 7 h », « mets une alarme à 6 h 45 » ;
+- lister (« quels sont mes rappels ? », « il reste combien sur le minuteur ? »), décaler (« décale le
+  rappel du garage d'une heure », « encore cinq minutes »), annuler (« annule le minuteur ») ;
+- s'il manque quelque chose, il pose **une** question courte (« Quand ? », « Un minuteur de combien
+  de temps ? ») et la phrase suivante y répond ;
+- les rappels **survivent à un redémarrage** du PC ou de Jarvis ;
+- si le PC était **éteint ou en veille** à l'heure prévue, Jarvis le dit au rallumage (« Pendant que
+  le PC était éteint… ») ;
+- pour l'arrêter quand ça sonne : « stop », « c'est bon », « merci », ou simplement lui parler.
+
+Quand un rappel sonne :
+
+- **fenêtre du PC** : une petite sonnerie, la phrase dite par la voix de Jarvis, une notification
+  Windows, et une ligne dans la discussion avec un bouton « C'est vu » ;
+- **enceintes** : la sonnerie puis la phrase, sur **toutes** les enceintes reliées, et le texte sur
+  leur écran. « Jarvis, stop » dit à l'enceinte l'arrête ;
+- **téléphone** : pas encore de notification (c'est la seconde moitié). En attendant, les rappels à
+  venir et ceux qui ont sonné sans réponse se voient sur la page du téléphone (bouton ☑, onglet
+  « Rappels »).
+
+Combien de fois ça sonne si personne ne répond : un rappel 2 fois (à 2 minutes d'écart), un minuteur
+3 fois (toutes les 30 secondes), un réveil 10 fois (toutes les 30 secondes). Ensuite il reste visible
+24 heures comme « a sonné, sans réponse ».
+
+À essayer à la voix :
+
+1. « Jarvis, minuteur 2 minutes. » → attends : sonnerie et phrase sur le PC et sur l'enceinte.
+2. Pendant que ça sonne : « Jarvis, stop. »
+3. « Rappel moi dans cinq minutes de sortir le linge. » (dit comme la dictée l'écrit)
+4. « Dans dix minutes fais-moi penser à relancer l'impression. » (le moment dit en premier)
+5. « Rappelle-moi demain à 8 h d'appeler le garage. » puis « Quels sont mes rappels ? »
+6. « Décale le rappel du garage d'une heure. » puis « Annule le rappel du garage. »
+7. « Réveille-moi à 7 h. » puis « C'est quoi ma prochaine alarme ? »
+8. « Rappelle-moi de sortir les poubelles. » → il demande « Quand ? », réponds « ce soir à 19 h ».
+9. Pose un rappel pour dans 3 minutes, **éteins ou mets en veille le PC**, rallume-le 10 minutes plus
+   tard : Jarvis doit te dire qu'il a été manqué.
+
+Les limites, dites franchement :
+
+- **Le PC doit être allumé et Jarvis lancé** pour qu'un rappel sonne. PC éteint ou en veille = rien
+  ne sonne à l'heure, tu es prévenu au rallumage. Un réveil du matin ne marche donc que si le PC
+  reste allumé la nuit. Seule la notification sur le téléphone (seconde moitié) changera ça, et
+  encore : elle part du PC, il faudra qu'il soit allumé aussi.
+- **Délai sur l'enceinte.** La carte de l'enceinte ne reçoit rien toute seule : c'est elle qui
+  demande au PC. Avec le programme qu'elle a aujourd'hui, elle demande toutes les 30 secondes : le
+  rappel peut sonner **jusqu'à 30 secondes en retard** sur l'enceinte (le PC, lui, sonne à l'heure).
+  J'ai écrit la version suivante du programme de la carte, qui demande toutes les 5 secondes. Elle
+  compile, ses essais sur PC passent, mais **elle n'est pas installée sur tes cartes** : il faut les
+  brancher en USB et réinstaller (Réglages → Enceintes), quand tu le décides.
+- **Un rappel manqué ne fait pas de bruit sur l'enceinte** (seulement son écran) : je n'ai pas voulu
+  qu'un vieux rappel te réveille au rallumage du PC. Sur le PC il est dit une fois, sans sonnerie.
+- Jour dit sans heure : « demain » = 9 h, « demain matin » = 8 h, « ce soir » = 19 h. Jarvis le dit
+  dans sa réponse (« tu n'as pas dit d'heure, j'ai pris celle-là »).
+- Pas de rappel qui se répète tous les jours ou toutes les semaines (non demandé, non fait).
+- Un rappel **annulé** ne se reprend pas par une commande (une tâche, une liste ou une note, si) :
+  il faut le reposer.
+- **Aucun son n'a été joué cette nuit** (consigne) : la sonnerie est calculée par le programme et
+  vérifiée par des essais, mais personne ne l'a entendue. Si elle est trop forte, trop faible ou
+  laide, dis-le.
+
+## Priorité 3 — Carnet de notes : fait
+
+Ce que Jarvis sait faire :
+
+- les notes sont de **vrais fichiers texte** dans `Documents\Notes de Jarvis` sur le PC : tu peux les
+  ouvrir, les modifier ou les copier toi-même avec le Bloc-notes ;
+- « note que… » sans nom va dans la note « Notes rapides », avec la date et l'heure devant ;
+- « ajoute à ma note rover que… » écrit dans la note « rover » (créée si besoin) ;
+- relire une note, lister les notes, chercher un mot dans toutes les notes ;
+- supprimer une note la range dans le sous-dossier « Corbeille » (jamais effacée) ; elle se reprend ;
+- « C'est noté » n'est dit qu'**après avoir relu le fichier** : si l'écriture a raté, il le dit ;
+- lisible depuis le téléphone (bouton ☑, onglet « Notes »), et on peut y écrire.
+
+Ce n'est **pas** la mémoire de Jarvis sur toi : « retiens que j'aime le café serré » va toujours
+dans sa mémoire, comme avant. « Note que… » va dans le carnet.
+
+À essayer à la voix (surtout depuis le téléphone, c'est le cas qui t'avait agacé) :
+
+1. « Note-moi un truc. » → il répond « Je t'écoute : qu'est-ce que je note ? », la phrase suivante
+   est la note.
+2. « Note que la buse de 0,4 est usée. »
+3. « Ajoute à ma note rover que les roues avant frottent. »
+4. « Relis-moi mes notes sur le rover. »
+5. « Cherche dans mes notes le mot buse. »
+6. « T'as noté quoi ? »
+7. « Tu peux écrire une note ? » → il demande quoi (avant : « je ne peux pas »).
+8. Ouvre `Documents\Notes de Jarvis` sur le PC : les fichiers doivent y être.
+9. « Retiens que j'aime le café serré. » → ça doit aller dans la **mémoire**, pas dans le carnet.
+
+## Ce qui ne doit pas avoir changé
+
+Ces phrases ne doivent pas être prises pour une liste, un rappel ou une note (vérifié par essais
+automatiques, à confirmer à la voix si tu as un doute) :
+
+- « Ajoute un rendez-vous demain à 14 h chez le dentiste. » → agenda Google, comme avant.
+- « Rappelle-moi mes rendez-vous de demain. » → agenda Google (c'est une question).
+- « Rappelle-moi le nom du dernier morceau. » → une question, pas un rappel.
+- « Mets du jazz », « mets en pause » → musique.
+- « Liste les processus », « ouvre le bloc-notes », « cherche le fichier notes de frais » → PC.
+- « Quelle heure est-il ? », « combien font 25 fois 4 ? » → horloge et calcul, sans modèle.
+
+Une attente du banc a changé exprès : « Rappelle-moi d'appeler le garage de Marc demain » posait
+une question à l'agenda ou à la mémoire ; c'est maintenant un vrai rappel (demain à 9 h, dit dans la
+réponse).
+
+---
+
+## Priorité 4 — Recevoir sur le téléphone ce que Jarvis fait : PAS ENCORE FAIT
+
+Place réservée pour la seconde moitié (images, pièces 3D, fichiers et captures affichés dans la
+discussion du téléphone).
+
+## Priorité 5 — Parler à Jarvis sans ouvrir la page (raccourci Siri) : PAS ENCORE FAIT
+
+Place réservée pour la seconde moitié.
+
+## Notifications des rappels sur le téléphone : PAS ENCORE FAIT
+
+Place réservée pour la seconde moitié. Ce qui est prêt pour elle : la sortie des rappels passe par
+des « canaux » (fenêtre du PC, enceintes) ; le téléphone sera un canal de plus, sans rien réécrire.
+
+---
+
+## Ce que tu dois décider
+
+1. **Réinstaller le programme des enceintes par USB** pour que les rappels y sonnent en 5 secondes au
+   lieu de 30 au pire. Sans ça, tout marche quand même, avec ce retard.
+2. **« Ce que Jarvis sait de moi »** (Réglages → Moi) ne montre pas les listes, les rappels ni les
+   notes. Je ne l'ai pas fait : cet écran sert à voir et à **effacer** ce que Jarvis a appris sur
+   toi, alors que ces trois choses sont à toi et se voient déjà dans leur propre écran. À toi de
+   dire si tu les veux aussi là.
+3. **La sauvegarde** (Réglages → Application) emporte maintenant les listes et les rappels. Elle
+   n'emporte **pas** les notes : ce sont des fichiers de ton dossier Documents, hors du dossier de
+   Jarvis. Si tu veux qu'elles partent aussi dans la sauvegarde, dis-le.
+4. **Les heures par défaut** (demain = 9 h, demain matin = 8 h, ce soir = 19 h) et le nombre de
+   sonneries : à changer si ça ne te va pas.
+5. **Le rappel sonne sur toutes les enceintes à la fois.** Si tu préfères seulement celle où tu l'as
+   demandé, dis-le.
+6. **Le banc avec les vrais modèles** (76 phrases prêtes) n'a pas été lancé : il demande la carte
+   graphique, à faire après les autres chantiers.
+7. Passage en Live : par une demande de fusion que tu valides, après tes essais.
+
+## Ce que je n'ai pas pu vérifier
+
+- Aucun essai à la voix, sur le PC, le téléphone ou une enceinte.
+- Aucun son joué ; aucune carte d'enceinte reprogrammée ; aucun modèle appelé.
+- L'application n'a pas été lancée en vrai : les écrans (panneau du PC, page du téléphone) sont
+  vérifiés par des essais automatiques, pas à l'œil.
+- Le programme de la carte : compilé avec PlatformIO (réussi) et son calcul du rythme essayé sur PC,
+  mais jamais sur une vraie carte.
+- Les phrases floues qui vont à l'équipe « Quotidien » dépendent du modèle : non mesurées.
+
+## Vérifications (première moitié, 24 décembre 2026)
+
+Tout a été relancé à la fin, après la dernière ligne de code modifiée.
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur, 0 avertissement)
+Tests     : OK (4464/4476 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 3363 réussis, 1 ignoré ; bureau : 1101 réussis, 11 ignorés
+            à part : banc sans modèle 97/97 ; calcul du rythme de l'enceinte : réussi
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/pensebete/ (règles, outils, sonnerie, essais),
+            packages/core/src/agent/ (équipe Quotidien, règle express), packages/core/src/trieur/,
+            apps/desktop/src/main/ (session, index, pensebete/, tools/pensebete, phone/, speaker/,
+            backup/), apps/desktop/src/preload, apps/desktop/src/shared/ipc.ts,
+            apps/desktop/src/renderer/src/ (panneau, ligne de rappel, sonnerie),
+            firmware/jarvis-speaker/ (programme de l'enceinte, non installé),
+            tests/banc-cerveau/, CLAUDE.md, AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que rien n'a été essayé à la voix, que la seconde
+            moitié (priorités 4 et 5, notifications du téléphone) n'est pas faite, et que le
+            banc avec les vrais modèles n'a pas tourné.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+À essayer toi-même en premier (trois essais qui disent vite si ça marche) :
+
+1. « Jarvis, minuteur 1 minute. » → il répond tout de suite ; une minute après, sonnerie et phrase
+   sur le PC, et sur l'enceinte dans les 30 secondes. « Jarvis, stop » l'arrête.
+2. Depuis le téléphone : « Note-moi un truc. » → « Je t'écoute : qu'est-ce que je note ? » ; dis une
+   phrase → « C'est noté », et le fichier `Documents\Notes de Jarvis\Notes rapides.txt` la contient.
+3. « Ajoute acheter des inserts M3 à ma liste », puis « qu'est-ce que j'ai à faire ? » → il la relit ;
+   elle apparaît dans « Listes, rappels, notes » sur le PC et sous le bouton ☑ du téléphone.
+
+Détails pour qui relit le code :
+
+- Les 12 essais ignorés le sont depuis avant ce travail (essais qui demandent un vrai modèle, une
+  simulation ou Node 22) : aucun essai n'a été retiré, ignoré ni affaibli.
+- Aucun fichier `__golden__` régénéré ; `chat-unchanged`, `ollama-unchanged`, `orchestra-session`,
+  `machineProfile` et `profiles/jarvis` verts sans y toucher ; `parseSettings({})` ne gagne aucune clé.
+- Une seule attente changée exprès, dans le banc : `dec-13` de `demandes-22-dec.json` (voir plus haut).
+- Le programme de l'enceinte : `pio run` réussi (rien envoyé sur une carte) ; son essai sur PC
+  (`host-tests/annonce_test.c`) compilé avec le compilateur de Visual Studio, parce que WSL ne démarre
+  pas sur ce PC : le script `host-tests/run.sh` lui-même n'a pas été lancé.
+- Le banc (`banc.mjs`) n'a pas été lancé : il appelle de vrais modèles. Sa nouvelle étape de règles
+  est vérifiée par `quotidien.test.mjs`, pas par un passage réel.

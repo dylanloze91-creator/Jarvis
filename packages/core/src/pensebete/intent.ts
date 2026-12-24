@@ -17,7 +17,7 @@ const VOCABULARY = [
   /\bmes (?:taches|listes|choses a faire|trucs a faire)\b/,
   /\b(?:liste de courses|liste de choses a faire|(?:des |de |plein de |tas de )?(?:choses|trucs) a faire)\b/,
   /\bpense bete\b/,
-  /\brap+el+e[sz]? (?:moi|nous|le moi)\b/,
+  /\b(?:rap+el+e[sz]?|rap+el) (?:moi|nous|le moi)\b/,
   /\bme (?:le )?rap+el+er\b/,
   /\bfai[st] (?:moi|nous) (?:y )?penser\b/,
   /\bme (?:faire|fai[st]) penser\b/,
@@ -28,6 +28,7 @@ const VOCABULARY = [
   /\b(?:reveille moi|reveil moi|me reveiller)\b/,
   /\b(?:un|mon|mes) reveils?\b/,
   /\b(?:une|mon) alarme\b/,
+  /\b(?:ma|mon|la|le) prochaine? (?:alarme|reveil|rappel|minuteur|minuterie)\b/,
   /\b(?:mes|dans mes) notes\b/,
   /\bma note\b/,
   /\bmon carnet\b/,
@@ -36,7 +37,8 @@ const VOCABULARY = [
   /\b(?:a|me|te faire) noter\b/,
   /\bque tu (?:me |m )?(?:notes?|rap+el+es?)\b/,
   /\bnoter (?:un truc|quelque chose|ca|cela|une idee|un mot)\b/,
-  /\bj ai note\b/,
+  /\b(?:j ai|t as|tu as|on a) note\b/,
+  /\b(?:ecri[st]?|ecrire|fai[st]|faire|cree[rsz]?) (?:moi )?une note\b/,
   /\b(?:il )?(?:faut|faudrait|faudra) (?:pas |vraiment )?que j(?:e)? (?:n )?(?:pense|oublie pas|me rappelle)\b/,
   /\bje (?:dois|devrais) (?:pas oublier|penser a|me rappeler)\b/,
 ];
@@ -44,10 +46,17 @@ const VOCABULARY = [
 const NOT_OURS =
   /\bplaylists?\b|\bbloc notes?\b|\bnotepad\b|\b(?:ta|la) memoire\b|\bnotes? de (?:frais|musique)\b|\bliste des? (?:processus|fichiers?|dossiers?|applications?)\b|\b(?:python|javascript|typescript|fonction|script|programme|code)\b|^(?:c est quoi|qu est ce qu un|qu est ce qu une|comment marche|comment fonctionne)\b/;
 
+/** « Rappelle-moi le nom de… », « rappelle-moi ce que tu sais… » : une question, pas un rappel à poser. */
+const RECALL =
+  /^(?:rap+el+e[sz]?|rap+el|redis|redit) (?:moi|nous) (?:ce que|ce qu|ce qui|qui|quel|quelle|quels|quelles|comment|ou|pourquoi|combien|le nom|la date|l adresse|le numero|le mot de passe|si|un peu|deja|mes|mon|ma|tes|ton|ta|notre|nos)\b/;
+const OURS_AFTER_RECALL = /\b(?:listes?|todo|taches|choses a faire|trucs a faire|notes?|carnet|pense bete|rappels?|minuteurs?|minuteries?|reveils?|alarmes?)\b/;
+const MOMENT = /\b(?:dans \d|dans (?:un|une|deux|trois|quatre|cinq|six|dix|quinze|vingt|trente)\b|a \d{1,2} ?h|a midi|a minuit)/;
+
 /** La phrase parle-t-elle de listes de choses à faire, de rappels, de minuteurs, de réveils ou de notes ? */
 export function looksLikePenseBeteIntent(text: string): boolean {
   const plain = trimRequest(toPhrase(text)).text;
   if (!plain || NOT_OURS.test(plain)) return false;
+  if (RECALL.test(plain) && !OURS_AFTER_RECALL.test(plain) && !MOMENT.test(plain)) return false;
   return VOCABULARY.some((pattern) => pattern.test(plain));
 }
 

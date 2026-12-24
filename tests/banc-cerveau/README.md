@@ -21,6 +21,25 @@ Mesures par demande : comprise, bon outil, réussie, temps avant le premier mot,
 
 Les scripts npm de la racine ne sont pas modifiés : un test les fige (`profiles/jarvis.test.ts`).
 
+## Ajouts du 24 décembre 2026 : les bases du quotidien
+
+- `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,
+  minuteurs et réveils, et le carnet de notes, dites comme on dicte (« rappel moi », « minuterie de dix
+  minute », mot de réveil écorché), plus des pièges qui doivent rester ailleurs (mémoire, agenda,
+  musique, fichiers, horloge). Fichier à part : `--demandes demandes-quotidien.json`.
+  **Pas encore lancé avec les vrais modèles.**
+- `quotidien.mjs` : la même étape « règles avant tout modèle » que la session (`etapeQuotidien`), sur
+  trois listes et deux notes inventées. Une demande faite par règles a le chemin `quotidien`, sans
+  modèle ; une question de Jarvis (« qu'est-ce que je note ? ») n'appelle aucun outil.
+- `outils.json` gagne les 12 outils `taches_*`, `rappels_*`, `carnet_*` (copiés du vrai catalogue) :
+  l'équipe Quotidien existe donc dans tous les passages, et la consigne du cerveau gagne une ligne.
+  Les résultats d'avant le 24 décembre n'avaient pas cette équipe.
+- `demandes-22-dec.json`, `dec-13` (« Rappelle-moi d'appeler le garage de Marc demain ») : l'attente a
+  changé exprès, c'est maintenant un rappel posé (`rappels_creer`), plus une question à l'agenda.
+- Clé `regles` (true ou false) dans une demande : lue seulement par `quotidien.test.mjs`, qui vérifie
+  sans modèle que les règles prennent ce qu'elles doivent prendre et rien d'autre
+  (`npx vitest run --root tests/banc-cerveau`, après `npm run build --workspace @jarvis/core`).
+
 ## Ajouts du 22 décembre 2026
 
 - `demandes-22-dec.json` : 14 demandes tirées des essais de Dylan sur son téléphone (phrase mal

@@ -1144,5 +1144,283 @@
     "query"
    ]
   }
+ },
+ {
+  "name": "taches_ajouter",
+  "description": "Ajoute une ou plusieurs choses à faire à une liste de l’utilisateur (« il faudrait que je pense à… », « ajoute… à ma liste »). La liste nommée est créée si elle n’existe pas.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "taches": {
+     "minItems": 1,
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "description": "Les choses à faire, une par élément, avec les mots de l’utilisateur."
+    },
+    "liste": {
+     "description": "Nom de la liste (« rover », « courses »). Rien = la liste principale.",
+     "type": "string",
+     "maxLength": 40
+    }
+   },
+   "required": [
+    "taches"
+   ]
+  }
+ },
+ {
+  "name": "taches_lire",
+  "description": "Lit les choses à faire d’une liste (« qu’est-ce que j’ai à faire ? »). Avec toutes=true : le nom des listes.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "liste": {
+     "description": "Nom de la liste (« rover », « courses »). Rien = la liste principale.",
+     "type": "string",
+     "maxLength": 40
+    },
+    "toutes": {
+     "description": "true pour dire quelles listes existent.",
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "taches_cocher",
+  "description": "Coche une chose faite (« j’ai acheté les inserts », « coche… »). Elle reste reprenable.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "tache": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "description": "Quelques mots de la tâche."
+    },
+    "liste": {
+     "description": "Nom de la liste (« rover », « courses »). Rien = la liste principale.",
+     "type": "string",
+     "maxLength": 40
+    }
+   },
+   "required": [
+    "tache"
+   ]
+  }
+ },
+ {
+  "name": "taches_supprimer",
+  "description": "Retire une chose à faire d’une liste (elle reste reprenable). Pour supprimer une liste entière, l’utilisateur dit « supprime la liste … ».",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "tache": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "description": "Quelques mots de la tâche."
+    },
+    "liste": {
+     "description": "Nom de la liste (« rover », « courses »). Rien = la liste principale.",
+     "type": "string",
+     "maxLength": 40
+    }
+   },
+   "required": [
+    "tache"
+   ]
+  }
+ },
+ {
+  "name": "taches_reprendre",
+  "description": "Remet sur la liste une chose cochée ou retirée par erreur.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "tache": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "description": "Quelques mots de la tâche."
+    },
+    "liste": {
+     "description": "Nom de la liste (« rover », « courses »). Rien = la liste principale.",
+     "type": "string",
+     "maxLength": 40
+    }
+   },
+   "required": [
+    "tache"
+   ]
+  }
+ },
+ {
+  "name": "rappels_creer",
+  "description": "Crée un rappel (« rappelle-moi… », « fais-moi penser à… »), un minuteur (« minuteur 10 minutes ») ou un réveil (« réveille-moi à 7 h »). Il sonne et parle sur le PC et les enceintes.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "rappel",
+      "minuteur",
+      "reveil"
+     ],
+     "description": "rappel, minuteur ou reveil."
+    },
+    "quand": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "Le moment, avec les mots de l’utilisateur : « dans une heure », « demain à 8 h », « 10 minutes », « lundi matin »."
+    },
+    "texte": {
+     "description": "Ce qu’il faut rappeler (« appeler le garage »). Vide pour un minuteur ou un réveil simple.",
+     "type": "string",
+     "maxLength": 200
+    }
+   },
+   "required": [
+    "type",
+    "quand"
+   ]
+  }
+ },
+ {
+  "name": "rappels_lire",
+  "description": "Dit les rappels, minuteurs et réveils en attente (« j’ai des rappels ? », « il reste combien au minuteur ? »).",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "description": "Seulement ce type. Rien = tous.",
+     "type": "string",
+     "enum": [
+      "rappel",
+      "minuteur",
+      "reveil"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "rappels_annuler",
+  "description": "Annule un rappel, un minuteur ou un réveil, ou arrête celui qui sonne.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "rappel",
+      "minuteur",
+      "reveil"
+     ]
+    },
+    "texte": {
+     "description": "Quelques mots du rappel visé (« garage »).",
+     "type": "string",
+     "maxLength": 300
+    },
+    "tous": {
+     "description": "true pour tous les annuler.",
+     "type": "boolean"
+    }
+   }
+  }
+ },
+ {
+  "name": "rappels_decaler",
+  "description": "Décale un rappel, un minuteur ou un réveil (« encore dix minutes », « repousse le réveil à 8 h »).",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "quand": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120,
+     "description": "De combien (« 10 minutes ») ou à quel moment (« à 8 h », « demain matin »)."
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "rappel",
+      "minuteur",
+      "reveil"
+     ]
+    },
+    "texte": {
+     "description": "Quelques mots du rappel visé.",
+     "type": "string",
+     "maxLength": 300
+    }
+   },
+   "required": [
+    "quand"
+   ]
+  }
+ },
+ {
+  "name": "carnet_ecrire",
+  "description": "Écrit dans le carnet de notes de l’utilisateur, de vrais fichiers texte sur son PC (« note que… », « ajoute à ma note rover… »). À ne pas confondre avec la mémoire de Jarvis sur l’utilisateur (« retiens que… »).",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "texte": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000,
+     "description": "Ce qu’il faut noter, avec les mots de l’utilisateur."
+    },
+    "note": {
+     "description": "Titre de la note (« rover »). Rien = les notes rapides.",
+     "type": "string",
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "texte"
+   ]
+  }
+ },
+ {
+  "name": "carnet_lire",
+  "description": "Relit une note du carnet (« relis ma note rover »), ou sans titre les dernières notes et la liste des notes.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "note": {
+     "description": "Titre de la note. Rien = les dernières notes.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "carnet_chercher",
+  "description": "Cherche un mot ou un sujet dans toutes les notes du carnet (« qu’est-ce que j’ai noté sur le filament ? »).",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "recherche": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Les mots à chercher."
+    }
+   },
+   "required": [
+    "recherche"
+   ]
+  }
  }
 ]

@@ -88,7 +88,8 @@ export function plainOf(text: string): string {
 /* ------------------------------------------------------------------ */
 
 /** « Jarvis » tel que la dictée l'écrit parfois en tête de phrase. */
-const WAKE = '(?:jarvis|jarvi|djarvis|jarvice|jarviss|charvis|javis|gervais|jarvisse|jar vis)';
+const WAKE =
+  '(?:jarvis|jarvi|jarvy|jarvie|jarvys|jarviz|jarves|jarvish|j arvis|j arvi|djarvis|d jarvis|tjarvis|jarvice|jarviss|charvis|javis|jervis|yarvis|jarbis|gervais|jarvisse|jar vis)';
 const LEAD = new RegExp(
   `^(?:(?:ok|okay|hey|he|eh|dis moi|dis|dit|bon|alors|allo|euh|heu|et|bonjour|salut|bonsoir|s il te plait|stp) )*(?:${WAKE} )?` +
     '(?:(?:s il te plait|stp|bon|alors|euh|heu|dis moi|dis) )*',
@@ -98,6 +99,7 @@ const ASK = new RegExp(
     '(?:peux|pourrais|veux|voudrais|peut) tu (?:s il te plait )?|' +
     '(?:j aimerais|je voudrais|je veux|je souhaite|je souhaiterais|j aimerai|je voudrai) (?:bien )?que tu |' +
     '(?:il faut|il faudrait|faut|faudrait) que tu |' +
+    '(?:j ai|j aurais|j aurai) besoin que tu |(?:ce|ca) serait (?:bien|cool|top) que tu |' +
     '(?:j aimerais|je voudrais|je veux|j aimerai|je voudrai) (?:bien )?(?=(?:que tu |)(?:un |une |le |la |mon |ma )?(?:minuteur|minuterie|timer|rappel|reveil|alarme)\\b)|' +
     'merci de |vas y |va y |allez )',
 );

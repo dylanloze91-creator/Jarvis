@@ -20,7 +20,8 @@ import { DURATION_SOURCE, findWhen, readDuration, type WhenFound } from './temps
 export type PenseBetePending =
   | { kind: 'note-content'; note?: string; askedAt: number }
   | { kind: 'task-text'; list?: string; askedAt: number }
-  | { kind: 'reminder-what'; askedAt: number }
+  /** `dueAt` : le jour est déjà dit (« rappelle-moi demain »), il ne manque que le texte. */
+  | { kind: 'reminder-what'; dueAt?: number; defaultedTime?: boolean; askedAt: number }
   | { kind: 'reminder-when'; text: string; askedAt: number }
   | { kind: 'timer-duration'; label: string; askedAt: number }
   | { kind: 'alarm-time'; label: string; askedAt: number }
@@ -106,7 +107,7 @@ const FILLER =
   /^(?:ca|cela|ceci|le|la|les|l|un truc|des trucs|un petit truc|quelque chose|une chose|des choses|une tache|un element|deux trois trucs|deux ou trois trucs|un truc pour moi|quelque chose pour moi|un truc vite fait|une idee|une info|une information|un numero|une adresse|un rappel|une note|un memo|truc|rien)$/;
 
 const ME = '(?:(?:me|m|nous) )?';
-const V_ADD = '(?:r?ajoute[rsz]?|mets?|met[sz]|mettre|inscri[st]?|inscrire|marque[rsz]?|note[rsz]?|ecri[st]?|ecrire|place[rsz]?|colle[rsz]?)';
+const V_ADD = '(?:r?ajoute[rsz]?|mets?|met[sz]|mettes?|mettre|inscri[st]?|inscrire|marque[rsz]?|note[rsz]?|ecri[st]?|ecrire|place[rsz]?|colle[rsz]?)';
 const LISTWORD = '(?:liste|todo|to do list|todolist|to do|taches?|choses a faire|trucs a faire|pense bete)';
 const TIMER = '(?:minuteurs?|minuteries?|minuteuse|timers?|timeurs?|chronos?|chronometres?|compte a rebours|sablier)';
 const ALARM = '(?:reveils?|reveille matin|alarmes?)';
@@ -142,6 +143,25 @@ function reminderParts(reading: Reading, span: [number, number], bare: 'duree' |
   return { when, text };
 }
 
+/**
+ * Le moment dit avant la demande : `lead` ne doit contenir que lui (« dans vingt minutes », « demain à 8 h »),
+ * le texte du rappel est dans `rest`, qui peut encore préciser l'heure (« demain rappelle-moi à 8 h de… »).
+ */
+function momentFirst(reading: Reading, lead: [number, number], rest: [number, number] | null): { when: WhenFound; text: string } | null {
+  const leadText = reading.text.slice(lead[0], lead[1]);
+  const alone = findWhen(leadText, reading.now, { bare: 'aucun' });
+  if (!alone) return null;
+  let left = leadText;
+  for (const [start, end] of [...alone.spans].sort((a, b) => b[0] - a[0])) left = `${left.slice(0, start)} ${left.slice(end)}`;
+  if (left.replace(/\b(?:et|alors|bon|donc|puis|euh)\b/g, ' ').trim()) return null;
+  if (!rest) return { when: alone, text: '' };
+  const after = reminderParts(reading, rest, 'aucun');
+  if (!after.when) return { when: alone, text: after.text };
+  // Le jour d'un côté, l'heure de l'autre : les deux morceaux lus ensemble.
+  const both = findWhen(`${leadText} ${reading.text.slice(rest[0], rest[1]).trim()}`, reading.now, { bare: 'aucun' });
+  return { when: both ?? after.when, text: after.text };
+}
+
 function createFrom(kind: ReminderKind, when: WhenFound, text: string): PenseBeteDecision {
   if (when.past) return { kind: 'say', text: 'Ce moment est déjà passé. Redis-le-moi avec un autre moment.' };
   return {
@@ -159,6 +179,8 @@ function createFrom(kind: ReminderKind, when: WhenFound, text: string): PenseBet
 
 const CANCEL_VERB = '(?:annule[rsz]?|supprime[rsz]?|arrete[rsz]?|stoppe[rsz]?|stop|enleve[rsz]?|retire[rsz]?|coupe[rsz]?|efface[rsz]?|desactive[rsz]?|etein[st]?|eteindre|vire[rsz]?|oublie[rsz]?)';
 const REMINDER_NOUN = `(?:${TIMER}|${ALARM}|rappels?)`;
+/** « Rappelle-moi ma liste », « rappelle-moi mes notes sur le rover » : nos propres affaires, lues plus bas. */
+const OWN_THINGS = /^(?:(?:ce qu il y a|ce que j ai) (?:sur|dans) )?(?:ma|mes|la|les|mon|le) (?:derniere |dernieres )?(?:liste|listes|todo|taches|choses a faire|trucs a faire|notes?|carnet|pense bete)\b/;
 const RECALL_QUESTION = /^(?:ce que|ce qu|ce qui|qui|quel|quelle|quels|quelles|quand|comment|ou|pourquoi|combien|le nom|la date|l adresse|le numero|le mot de passe|si|mes|mon|ma|tes|ton|ta|notre|nos|un peu|deja)\b/;
 
 function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | null {
@@ -226,10 +248,13 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
   if (/^(?:qu est ce que tu dois me rappeler|tu dois me rappeler quoi|qu est ce que tu as a me rappeler|qu est ce que j ai comme rappels?)$/.test(p)) {
     return { kind: 'act', action: { type: 'reminders-read' } };
   }
+  if ((m = match(`^(?:c est quoi |c est quand |c est a quelle heure |quel est |quelle est |a quelle heure (?:est |sonne |c est )?|quand (?:est |sonne |est ce que sonne )?)(?:mon|ma|le|la) (?:prochain |prochaine )?(?<what>rappel|reveil|alarme|minuteur|minuterie)$`, p))) {
+    return { kind: 'act', action: { type: 'reminders-read', kind: kindOfWord(m.text('what')) } };
+  }
 
   // Minuteur.
   const timer =
-    match(`^${ME}(?:(?<verb>mets?|met[sz]|mettre|lance[rsz]?|demarre[rsz]?|regle[rsz]?|programme[rsz]?|fai[st]|faire|cree[rsz]?|ajoute[rsz]?|declenche[rsz]?|active[rsz]?|commence[rsz]?|prepare[rsz]?|pose[rsz]?|envoie|start) (?:moi |nous )?)?(?:un |une |le |la |mon |ma |du )?(?:nouveau |nouvelle |petit |petite )?(?<what>${TIMER})(?<rest> .+)?$`, p) ??
+    match(`^${ME}(?:(?<verb>mets?|met[sz]|mettes?|mettre|lance[rsz]?|demarre[rsz]?|regle[rsz]?|programme[rsz]?|fai[st]|fasses?|faire|cree[rsz]?|ajoute[rsz]?|declenche[rsz]?|active[rsz]?|commence[rsz]?|prepare[rsz]?|pose[rsz]?|envoie|start) (?:moi |nous )?)?(?:un |une |le |la |mon |ma |du )?(?:nouveau |nouvelle |petit |petite )?(?<what>${TIMER})(?<rest> .+)?$`, p) ??
     match(`^(?:(?:mets?|lance[rsz]?|demarre[rsz]?|compte[rsz]?|decompte[rsz]?|chronometre[rsz]?) )?(?<rest>${DURATION_SOURCE}) (?:de |d |au |sur le |sur la |a la )?(?<what>minuteur|minuterie|timer|chrono|chronometre)$`, p) ??
     match(`^(?:compte[rsz]?|decompte[rsz]?|chronometre[rsz]?) (?<rest>${DURATION_SOURCE})$`, p);
   if (timer && !/^(?:c est quoi|qu est ce|comment|pourquoi)/.test(p)) {
@@ -244,7 +269,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
   // Réveil.
   const alarm =
     match(`^${ME}(?:reveille[rsz]?|reveil) ?(?:moi|nous)?(?<rest> .+)?$`, p) ??
-    match(`^${ME}(?:(?<verb>mets?|met[sz]|mettre|regle[rsz]?|programme[rsz]?|cree[rsz]?|ajoute[rsz]?|active[rsz]?|fai[st]|faire|lance[rsz]?|pose[rsz]?|place[rsz]?|prepare[rsz]?) (?:moi |nous )?)?(?:un |une |le |la |mon |ma )?(?:nouveau |nouvelle )?(?<noun>${ALARM})(?<rest> .+)?$`, p) ??
+    match(`^${ME}(?:(?<verb>mets?|met[sz]|mettes?|mettre|regle[rsz]?|programme[rsz]?|cree[rsz]?|ajoute[rsz]?|active[rsz]?|fai[st]|fasses?|faire|lance[rsz]?|pose[rsz]?|place[rsz]?|prepare[rsz]?) (?:moi |nous )?)?(?:un |une |le |la |mon |ma )?(?:nouveau |nouvelle )?(?<noun>${ALARM})(?<rest> .+)?$`, p) ??
     match('^(?:fai[st] |faire )?sonne[rz]?(?: moi)?(?<rest> .+)$', p);
   if (alarm && !/^(?:c est quoi|qu est ce|comment|pourquoi)/.test(p)) {
     const span = alarm.span('rest');
@@ -255,6 +280,14 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
     // « Le réveil est cassé » : sans verbe ni heure, ce n'est pas une demande.
     if (span && alarm.text('noun') && !alarm.text('verb')) return null;
     return { kind: 'ask', question: 'Un réveil à quelle heure ?', pending: { kind: 'alarm-time', label: parts.text, askedAt: reading.now.getTime() } };
+  }
+
+  // Le moment dit en premier : « dans vingt minutes rappel moi d'éteindre le four », « demain à 7 h réveille-moi ».
+  if ((m = match('^(?<lead>.+?) (?<verb>(?:rap+el+e[sz]?|rap+el) (?:moi|nous)|(?:fai[st]|fais) (?:moi|nous) (?:y )?penser|previen[st]? (?:moi|nous)|(?:reveille[rsz]?|reveil) (?:moi|nous))(?<rest> .+)?$', p))) {
+    // « Demain préviens-moi quand tu as fini » : une condition, pas un rappel.
+    const condition = /^previen/.test(m.text('verb')) && /^ (?:quand|si|des que|lorsque|s il)\b/.test(m.text('rest'));
+    const parts = condition ? null : momentFirst(reading, m.span('lead')!, m.span('rest'));
+    if (parts) return createFrom(/^reveil/.test(m.text('verb')) ? 'reveil' : 'rappel', parts.when, parts.text);
   }
 
   // Rappel.
@@ -268,7 +301,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
     null;
   const noun = strong
     ? null
-    : match(`^${ME}(?:(?<verb>mets?|met[sz]|mettre|cree[rsz]?|ajoute[rsz]?|programme[rsz]?|fai[st]|faire|pose[rsz]?|place[rsz]?|enregistre[rsz]?|note[rsz]?|prevoi[srt]?) (?:moi |nous )?)?(?:un |le |ce |mon )?(?:petit |nouveau )?rappel(?<rest> .+)?$`, p);
+    : match(`^${ME}(?:(?<verb>mets?|met[sz]|mettes?|mettre|cree[rsz]?|ajoute[rsz]?|programme[rsz]?|fai[st]|fasses?|faire|pose[rsz]?|place[rsz]?|enregistre[rsz]?|note[rsz]?|prevoi[srt]?) (?:moi |nous )?)?(?:un |le |ce |mon )?(?:petit |nouveau )?rappel(?<rest> .+)?$`, p);
   const weak = strong || noun ? null : (match('^(?:previen[st]?) (?:moi|nous)(?<rest> .+)$', p) ?? match('^(?:me|nous) prevenir(?<rest> .+)$', p));
   const found = strong ?? noun ?? weak;
   if (found) {
@@ -282,6 +315,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
     if (!parts.when) {
       // « Rappelle-moi ce que tu sais de mes projets », « rappelle-moi la capitale de l'Australie »,
       // « préviens-moi quand c'est fini » : une question, pas un rappel. La phrase n'ira nulle part ailleurs ici.
+      if (OWN_THINGS.test(rest)) return null;
       if (weak || RECALL_QUESTION.test(rest)) return NONE;
       if (strong && !/^(?:de|d|que|qu|a|pour|:)\b/.test(rest)) return NONE;
       // « Rappel des faits » : sans verbe ni moment, ce n'est pas une demande.
@@ -291,6 +325,16 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
         kind: 'ask',
         question: `Quand veux-tu que je te le rappelle ? Par exemple « dans une heure » ou « demain à 8 h ».`,
         pending: { kind: 'reminder-when', text: parts.text, askedAt: reading.now.getTime() },
+      };
+    }
+    // « Rappelle-moi mes rendez-vous de demain » : un jour sans heure après « mes », « ce que », « quel »… est une question.
+    if (parts.when.kind === 'jour' && RECALL_QUESTION.test(rest) && !OWN_THINGS.test(rest)) return NONE;
+    // « Rappelle-moi demain » : le jour est dit, pas la chose.
+    if (parts.when.kind === 'jour' && !parts.text && !parts.when.past) {
+      return {
+        kind: 'ask',
+        question: 'Te rappeler quoi ?',
+        pending: { kind: 'reminder-what', dueAt: parts.when.at.getTime(), ...(parts.when.defaultedTime ? { defaultedTime: true } : {}), askedAt: reading.now.getTime() },
       };
     }
     return createFrom('rappel', parts.when, parts.text);
@@ -446,8 +490,10 @@ function readTasksRequest(reading: Reading): PenseBeteDecision | null {
     return { kind: 'act', action: { type: 'task-check', query: orig(reading, m.span('item')), ...(name ? { list: name } : {}) } };
   }
   // « J'ai acheté les inserts », « les inserts c'est fait » : coché seulement si la tâche existe.
-  if ((m = match('^(?:c est bon |ca y est |ok |voila |au fait )*j ai (?:deja |bien |enfin )?(?<item>(?:fait|fini|termine|achete|rachete|pris|commande|envoye|appele|rappele|paye|regle|range|nettoye|repare|imprime|recupere|poste|rendu|recu) .+)$', p))) {
-    return { kind: 'act', soft: true, action: { type: 'task-check', query: orig(reading, m.span('item')) } };
+  // « J'ai fini de nettoyer le plateau » : le verbe de fin ne fait pas partie de la tâche (« nettoyer le plateau »).
+  if ((m = match('^(?:c est bon |ca y est |ok |voila |au fait )*j ai (?:deja |bien |enfin )?(?:(?:fait|fini|termine) (?:de |d )?(?<done>.+)|(?<item>(?:achete|rachete|pris|commande|envoye|appele|rappele|paye|regle|range|nettoye|repare|imprime|recupere|poste|rendu|recu) .+))$', p))) {
+    const query = orig(reading, m.span('done') ?? m.span('item'));
+    if (query) return { kind: 'act', soft: true, action: { type: 'task-check', query } };
   }
   if ((m = match('^(?<item>.+?) (?:c est|est) (?:fait|bon|regle|termine|fini)$', p)) && !/^(?:ca|c|tout|le travail|ce)$/.test(m.text('item'))) {
     return { kind: 'act', soft: true, action: { type: 'task-check', query: orig(reading, m.span('item')) } };
@@ -466,6 +512,11 @@ function readTasksRequest(reading: Reading): PenseBeteDecision | null {
     if ((!m.span('name') || name) && (/^m/.test(m.text('det')) || knownList(reading, name))) return { kind: 'act', action: { type: 'tasks-read', ...(name ? { list: name } : {}) } };
   }
   if (/^(?:quelles? sont )?mes (?:taches|choses a faire|trucs a faire)(?: (?:a faire|en cours|restantes?|du jour))?$/.test(p)) return { kind: 'act', action: { type: 'tasks-read' } };
+  // « Qu'est-ce qu'il me reste à faire sur le rover » : seulement si « rover » est une liste.
+  if ((m = match('^(?:et |alors |bon |du coup )*(?:(?:qu est ce (?:que |qu )|c est quoi (?:que |qu )?))?(?:j ai|il me reste|il reste|je dois)(?: quoi)?(?: encore| deja)? (?:a faire|faire) (?:sur|pour|dans|cote|niveau|avec) (?:(?:la|ma) liste (?:de |des |du |d )?)?(?:(?:le|la|l|les|mon|ma) )?(?<name>.+)$', p))) {
+    const name = listNameOf(reading, m.span('name'));
+    if (name && reading.lists.some((list) => nameKey(list) === nameKey(name))) return { kind: 'act', action: { type: 'tasks-read', list: name } };
+  }
   if (!DAY_WORD.test(p)) {
     if (/^(?:et |alors |bon |du coup )*(?:(?:qu est ce (?:que |qu )|c est quoi (?:que |qu )?))?(?:j ai|il me reste|il reste|je dois)(?: quoi)?(?: encore| deja| d autre| de beau)? (?:a faire|faire)(?: encore| deja| maintenant| la)?$/.test(p)) {
       return { kind: 'act', action: { type: 'tasks-read' } };
@@ -502,7 +553,7 @@ function noteNameOf(reading: Reading, span: [number, number] | null, maxWords = 
 }
 
 function writeNote(reading: Reading, span: [number, number] | null, note: string | undefined): PenseBeteDecision {
-  const contentSpan = span ? skipLead(reading, span, /^(?:(?::|que|qu|ca|ceci|cela) )+/) : null;
+  const contentSpan = span ? skipLead(reading, span, /^(?:(?::|que|qu|ca|ceci|cela|quelque part|dans un coin|pour plus tard|vite fait) )+/) : null;
   const plain = contentSpan ? reading.text.slice(contentSpan[0], contentSpan[1]).trim() : '';
   const text = contentSpan ? orig(reading, contentSpan) : '';
   if (!text || FILLER.test(plain) || /^(?:un truc|quelque chose|une chose|ca|un petit truc)(?: (?:pour moi|vite fait|rapide|rapidement|s il te plait))?$/.test(plain)) {
@@ -533,7 +584,7 @@ function readNotesRequest(reading: Reading): PenseBeteDecision | null {
   const p = reading.text;
   if (NOT_A_NOTE.test(p)) return null;
   let m: Found | null;
-  const about = '(?:(?:sur|a propos de|a propos du|a propos des|a propos d|concernant|pour|de|du|des|d|qui parlent? de|qui parlent? du|qui parlent? des|qui parlent? d|:) )?(?:(?:le|la|l|les|mon|ma|mes) )?';
+  const about = '(?:(?:sur|a propos de|a propos du|a propos des|a propos d|concernant|pour|de|du|des|d|qui parlent? de|qui parlent? du|qui parlent? des|qui parlent? d|:) )?(?:(?:le|la|l|les|mon|ma|mes) )?(?:(?:mots?|termes?|expression) (?!de passe|d ordre|cles?\\b))?';
 
   // Chercher.
   if ((m = match(`^(?:cherche[rsz]?|recherche[rsz]?|trouve[rsz]?|retrouve[rsz]?|regarde[rsz]?|fouille[rsz]?) (?:moi |nous )?(?<q1>.+? )?(?:dans|parmi|sur) ${NOTE_BOOK}(?: (?:ce que j ai (?:ecrit|note|mis|dit) |ce qu il y a |s il y a (?:quelque chose |un truc )?|si j ai (?:quelque chose |un truc )?|tout ce qui (?:parle|concerne) )?${about}(?<q2>.+))?$`, p))) {
@@ -546,8 +597,15 @@ function readNotesRequest(reading: Reading): PenseBeteDecision | null {
     return { kind: 'act', action: { type: 'notes-search', query: orig(reading, m.span('q')) } };
   }
 
+  if ((m = match(`^(?:dans|parmi|sur) ${NOTE_BOOK} (?:cherche[rsz]?|recherche[rsz]?|trouve[rsz]?|retrouve[rsz]?|regarde[rsz]?) (?:moi )?${about}(?<q>.+)$`, p))) {
+    return { kind: 'act', action: { type: 'notes-search', query: orig(reading, m.span('q')) } };
+  }
+
   // Voir les notes.
   if (/^(?:quelles? (?:sont )?(?:mes |les )?notes(?: (?:j ai|existent|que j ai))?|(?:montre[rsz]?|affiche[rsz]?|liste[rsz]?|donne[rsz]?|enumere|cite) (?:moi )?(?:toutes )?(?:mes|les) notes|mes notes|j ai quelles? notes|j ai combien de notes|qu est ce que j ai (?:comme notes|dans mes notes|note|de note)|qu est ce qu il y a dans (?:mes notes|mon carnet)|j ai note quoi)$/.test(p)) {
+    return { kind: 'act', action: { type: 'notes-list' } };
+  }
+  if (/^(?:qu est ce que |qu est ce qu |c est quoi que )?(?:j ai|t as|tu as|on a|j avais|t avais|tu avais) (?:deja )?note(?: quoi)?(?: (?:hier|avant hier|aujourd hui|ce matin|ce soir|cette semaine|recemment|dernierement|en dernier|la derniere fois|tout a l heure))?$/.test(p)) {
     return { kind: 'act', action: { type: 'notes-list' } };
   }
 
@@ -595,6 +653,11 @@ function readNotesRequest(reading: Reading): PenseBeteDecision | null {
     return writeNote(reading, m.span('name'), undefined);
   }
 
+  // « Tu peux écrire une note ? », « fais-moi une note » : Jarvis demande quoi.
+  if (/^(?:me |m )?(?:ecri[st]?|ecrire|redige[rsz]?|fai[st]|faire|cree[rsz]?|ajoute[rsz]?|mets?|mettre|laisse[rsz]?) (?:moi )?(?:une|des) (?:petites? |nouvelles? )?notes?(?: (?:rapide|vite fait|pour moi|quelque part))?$/.test(p)) {
+    return writeNote(reading, null, undefined);
+  }
+
   // Écrire dans les notes rapides.
   if ((m = match(`^${ME}(?:ecri[st]?|ecrire|inscri[st]?|inscrire|marque[rsz]?|mets?|mettre|r?ajoute[rsz]?|note[rsz]?) (?:(?:moi|nous|aussi|donc) )*(?:(?:a|dans|sur) ${NOTE_BOOK}(?<c1> .+)?|(?<c2>.+?) (?:a|dans|sur) ${NOTE_BOOK})$`, p))) {
     return writeNote(reading, m.span('c1') ?? m.span('c2'), undefined);
@@ -607,6 +670,10 @@ function readNotesRequest(reading: Reading): PenseBeteDecision | null {
     return writeNote(reading, m.span('content'), undefined);
   }
   if ((m = match('^(?:nouvelle note|note rapide|memo|pense bete|a noter)(?: :)? (?<content>.+)$', p))) return writeNote(reading, m.span('content'), undefined);
+  // « Il faudrait noter quelque part que le filament arrive jeudi », « je dois noter que… ».
+  if ((m = match('^(?:(?:il )?(?:faut|faudrait|faudra) (?:que je |que j |qu on )?|je (?:dois|devrais|vais|veux|voudrais) |j aimerais |on (?:doit|devrait|va) )(?:note[rsz]?|ecri(?:re|ve|s|t)) (?<content>(?:(?:quelque part|dans un coin|ca) )*(?:que|qu|:) .+)$', p))) {
+    return writeNote(reading, m.span('content'), undefined);
+  }
   if ((m = match(`^${ME}(?:note[rsz]?) ?(?<content>.*)$`, p)) && !/^(?:note[rsz]?) (?:de |du |des |d )/.test(p.replace(/^(?:me|m|nous) /, ''))) {
     const span = m.span('content');
     return writeNote(reading, span && span[1] > span[0] ? skipLead(reading, span, /^(?:(?:moi|nous|le|bien|aussi|juste|vite|donc|stp) )+/) : null, undefined);
@@ -695,6 +762,10 @@ export function resolvePending(pending: PenseBetePending, text: string, context:
   if (fresh.kind !== 'none') return null;
   const parts = reminderParts(reading, whole, 'heure');
   if (parts.when) return createFrom('rappel', parts.when, parts.text);
+  if (parts.text && pending.dueAt !== undefined) {
+    if (pending.dueAt <= now) return { kind: 'say', text: 'Ce moment est déjà passé. Redis-le-moi avec un autre moment.' };
+    return { kind: 'act', action: { type: 'reminder-create', kind: 'rappel', dueAt: pending.dueAt, text: parts.text, ...(pending.defaultedTime ? { defaultedTime: true } : {}) } };
+  }
   if (parts.text) {
     return { kind: 'ask', question: 'Et quand veux-tu que je te le rappelle ?', pending: { kind: 'reminder-when', text: parts.text, askedAt: now } };
   }

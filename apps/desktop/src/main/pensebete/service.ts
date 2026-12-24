@@ -418,6 +418,9 @@ export class PenseBeteService {
     const temporary = `${target}.${this.id()}.tmp`;
     await writeFile(temporary, content, 'utf8');
     await rename(temporary, target);
+    // « C'est noté » seulement si le fichier relu porte bien le texte.
+    const written = await readFile(target, 'utf8').catch(() => null);
+    if (written !== content) return { ok: false, text: `Je n'ai pas pu écrire dans la note « ${title} » : le fichier n'a pas gardé le texte.` };
     return noteWrittenReply(title, body, !existing && title !== QUICK_NOTE_NAME);
   }
 
