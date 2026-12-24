@@ -284,7 +284,7 @@ describe('demander_precision : une question courte au lieu de deviner', () => {
       scripts: {
         FICHIERS: [
           { call: { name: 'demander_precision', arguments: { question: 'Quel dossier veux-tu ranger', choix: ['Documents', 'Téléchargements'] } } },
-          { say: 'C’est rangé.' },
+          { say: 'Ce dossier compte trois fichiers.' },
         ],
       },
     });
@@ -300,7 +300,7 @@ describe('demander_precision : une question courte au lieu de deviner', () => {
     expect(second.requests.map((request) => request.who)).toEqual(['FICHIERS']);
     expect(second.requests[0]!.lastUser).toBe('Range-moi ce dossier (précision : Téléchargements)');
     expect(second.routes.map((route) => [route.team, route.how])).toEqual([['fichiers', 'express']]);
-    expect(second.reply).toBe('C’est rangé.');
+    expect(second.reply).toBe('Ce dossier compte trois fichiers.');
     // Le message enregistré reste ce que l'utilisateur a dit.
     const users = second.messages.filter((message) => message.role === 'user').map((message) => message.content);
     expect(users).toEqual(['Range-moi ce dossier.', 'Le deuxième.']);
@@ -322,11 +322,63 @@ describe('demander_precision : une question courte au lieu de deviner', () => {
   });
 });
 
+describe('le modèle ne peut pas prétendre (§ 8)', () => {
+  it('« c’est fait » sans outil : l’équipe est relancée une fois et le fait vraiment ; rien du mensonge n’est écrit ni gardé', async () => {
+    const jarvis = setup({
+      brain: ['google'],
+      scripts: {
+        GOOGLE: [{ say: 'J’ai vérifié vos derniers mails, rien de nouveau.' }, { call: { name: 'google_gmail_search', arguments: { query: 'garage' } } }, { say: 'Rien du garage.' }],
+      },
+    });
+    const turn = await jarvis.say('Tu peux voir si le garage m’a répondu ?');
+    expect(turn.requests.map((request) => request.who)).toEqual(['tri', 'GOOGLE', 'GOOGLE', 'GOOGLE']);
+    expect(turn.requests[1]!.system).not.toContain(core.CLAIM_RETRY_NOTE);
+    expect(turn.requests[2]!.system).toContain(core.CLAIM_RETRY_NOTE);
+    // Le modèle relancé ne voit pas son mensonge : la même demande, avec le reproche en consigne.
+    expect(turn.requests[2]!.lastUser).toBe('Tu peux voir si le garage m’a répondu ?');
+    expect(turn.reply).toBe('Rien du garage.');
+    expect(JSON.stringify(turn.messages)).not.toContain('vérifié vos derniers mails');
+    // Une seule pastille d'équipe : la relance n'est pas un changement.
+    expect(turn.routes.map((route) => [route.team, route.how])).toEqual([['google', 'cerveau']]);
+    expect(turn.events.filter((event) => event.type === 'done')).toHaveLength(1);
+  });
+
+  it('il recommence : la phrase honnête remplace l’annonce, à l’écran et dans l’historique', async () => {
+    const lie = { say: 'Je ferme Discord pour toi.' };
+    const jarvis = setup({ brain: ['pc'], scripts: { 'PC ET APPLICATIONS': [lie, lie, { say: 'ne doit jamais tourner' }] } });
+    const turn = await jarvis.say('Tu veux bien fermer Discord ?');
+    expect(turn.requests.filter((request) => request.who !== 'tri')).toHaveLength(2);
+    expect(turn.reply).toBe(core.NOT_DONE_REPLY);
+    expect(turn.messages.at(-1)?.content).toBe(core.NOT_DONE_REPLY);
+  });
+
+  it('une réponse sans action n’est ni relancée ni changée', async () => {
+    const reply = 'Un disque SSD est plus rapide : il n’a pas de pièce qui tourne.';
+    const jarvis = setup({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: reply }] } });
+    const turn = await jarvis.say('Pourquoi un SSD est plus rapide ?');
+    expect(turn.requests.map((request) => request.who)).toEqual(['tri', 'CONVERSATION']);
+    expect(turn.reply).toBe(reply);
+  });
+
+  it('sans chef d’orchestre, rien n’est relu : le chat d’avant', async () => {
+    const jarvis = setup({ orchestra: null, scripts: { '?': [{ say: 'C’est fait.' }] } });
+    const turn = await jarvis.say('Range un peu tout ça.');
+    expect(turn.reply).toBe('C’est fait.');
+  });
+
+  it('tout outil réel qui demande une carte est vu comme un outil qui agit', () => {
+    const jarvis = setup();
+    const acting = jarvis.tools.list().filter((tool) => tool.risk === 'confirm' || tool.forceConfirm);
+    expect(acting.length).toBeGreaterThan(20);
+    expect(acting.filter((tool) => core.isReadOnlyTool(tool.name)).map((tool) => tool.name)).toEqual([]);
+  });
+});
+
 describe('la réponse à une question d’équipe, à la voix', () => {
   const asking = () =>
     setup({
       brain: ['fichiers', 'conversation'],
-      scripts: { FICHIERS: [{ call: { name: 'demander_precision', arguments: { question: 'Quel dossier', choix: ['Documents', 'Bureau'] } } }, { say: 'C’est rangé.' }] },
+      scripts: { FICHIERS: [{ call: { name: 'demander_precision', arguments: { question: 'Quel dossier', choix: ['Documents', 'Bureau'] } } }, { say: 'Ce dossier compte trois fichiers.' }] },
     });
   const voice = { source: 'voice' as const, followUp: true };
 
@@ -336,7 +388,7 @@ describe('la réponse à une question d’équipe, à la voix', () => {
     const answer = await jarvis.say('Bureau', voice);
     expect(answer.requests.map((request) => request.who)).toEqual(['FICHIERS']);
     expect(answer.requests[0]!.lastUser).toBe('Range-moi ce dossier (précision : Bureau)');
-    expect(answer.reply).toBe('C’est rangé.');
+    expect(answer.reply).toBe('Ce dossier compte trois fichiers.');
   });
 
   it('une question à quelqu’un d’autre reste vérifiée ; la question de Jarvis attend toujours', async () => {

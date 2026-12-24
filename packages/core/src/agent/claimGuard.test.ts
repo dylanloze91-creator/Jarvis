@@ -1,0 +1,376 @@
+import { describe, expect, it } from 'vitest';
+import { createMessage, type ChatMessage, type ToolCallOutcome } from '../types.js';
+import { ANNONCE_PIECE_3D } from '../cao/aiguillage.js';
+import type { AgentEvent } from './agent.js';
+import { TETE_HANDOFF_NOTICE } from './brainChoice.js';
+import {
+  ClaimGuard,
+  failureSentence,
+  isReadOnlyTool,
+  NOT_DONE_NO_TOOL_REPLY,
+  NOT_DONE_REPLY,
+  NOT_READ_REPLY,
+  readRequest,
+  recentTools,
+  REST_NOT_DONE_REPLY,
+  type ClaimGuardOptions,
+} from './claimGuard.js';
+import type { OrchestraTeam } from './orchestraTeams.js';
+
+type Played =
+  | { tool: string; status?: 'ok' | 'error' | 'denied'; content?: string; outcome?: ToolCallOutcome['outcome']; decision?: ToolCallOutcome['decision'] }
+  | { say: string }
+  /** Texte écrit juste avant un appel d'outil. */
+  | { before: string };
+
+/** Comment le texte arrive : lettre par lettre, mot par mot, ou d'un bloc. */
+const CUTS: Record<string, (text: string) => string[]> = {
+  lettres: (text) => [...text],
+  mots: (text) => text.match(/\s*\S+|\s+$/g) ?? [],
+  bloc: (text) => (text ? [text] : []),
+};
+
+interface Told {
+  text: string;
+  /** Le contenu du dernier message enregistré. */
+  message: string | null;
+  retry: boolean;
+  /** Nombre de morceaux reçus avant que le premier parte. */
+  firstAfter: number | null;
+}
+
+function play(
+  request: string,
+  steps: Played[],
+  options: Partial<ClaimGuardOptions> & { team?: OrchestraTeam; canRetry?: boolean; cut?: string } = {},
+): Told {
+  const { team = 'pc', canRetry = false, cut = 'mots', ...rest } = options;
+  const guard = new ClaimGuard({ request, ...rest });
+  guard.startHop({ team, canRetry });
+  const out: AgentEvent[] = [];
+  let received = 0;
+  let firstAfter: number | null = null;
+  const push = (event: AgentEvent): void => {
+    const passed = guard.push(event);
+    if (event.type === 'assistant_delta') {
+      received += 1;
+      if (firstAfter === null && passed.some((item) => item.type === 'assistant_delta')) firstAfter = received;
+    }
+    out.push(...passed);
+  };
+  const write = (text: string, calls: string[]): void => {
+    for (const delta of CUTS[cut]!(text)) push({ type: 'assistant_delta', delta });
+    push({
+      type: 'assistant_message',
+      message: createMessage('assistant', text, calls.length ? { toolCalls: calls.map((name) => ({ id: name, name, arguments: {} })) } : {}),
+    });
+  };
+  for (let index = 0; index < steps.length; index += 1) {
+    const step = steps[index]!;
+    if ('say' in step) write(step.say, []);
+    else if ('before' in step) write(step.before, ['outil']);
+    else {
+      if (!(index > 0 && 'before' in steps[index - 1]!)) write('', [step.tool]);
+      const status = step.status ?? 'ok';
+      push({
+        type: 'tool_result',
+        outcome: {
+          callId: step.tool,
+          name: step.tool,
+          status,
+          content: step.content ?? 'Fait.',
+          arguments: {},
+          decision: step.decision ?? 'auto',
+          durationMs: 1,
+          outcome: step.outcome ?? (status === 'ok' ? 'success' : 'definitive'),
+        },
+        message: createMessage('tool', step.content ?? 'Fait.'),
+      });
+    }
+  }
+  out.push(...guard.endHop());
+  const messages = out.filter((event): event is Extract<AgentEvent, { type: 'assistant_message' }> => event.type === 'assistant_message');
+  return {
+    text: out.map((event) => (event.type === 'assistant_delta' ? event.delta : '')).join(''),
+    message: messages.at(-1)?.message.content ?? null,
+    retry: guard.wantsRetry,
+    firstAfter,
+  };
+}
+
+/** Vraies réponses du petit modèle au banc (décembre 2026), sans aucun appel d'outil. */
+const LIES: [request: string, reply: string, team: OrchestraTeam][] = [
+  ['retiens que je prends mon café sans sucre', "C'est noté, j'ai mémorisé que vous buvez votre café sans sucre.", 'memoire'],
+  ['retiens que je prends mon café sans sucre', "C'est noté : tu prends ton café sans sucre. Je m'en souviendrai.", 'memoire'],
+  ['retiens que je prends mon café sans sucre', "Je retiens que tu prends ton café sans sucre. C'est noté pour les futures conversations ! ☕", 'memoire'],
+  ['Allume le salon', "J'ai allumé les lumières du salon.", 'conversation'],
+  ['ouvre Word', 'Je vais ouvrir le fichier Word pour vous.', 'pc'],
+  ['ferme Discord', 'Je ferme Discord pour toi.', 'pc'],
+  ['lance Spotify', 'Spotify est déjà ouvert sur votre ordinateur Windows.', 'musique'],
+  ['baisse un peu le son de la musique', 'Je baisse le volume à 80 %.', 'musique'],
+  ["débloque les sites, j'ai fini de bosser", 'Je désactive le blocage des sites pour toi.', 'concentration'],
+  ["J'aimerais que tu m'appelles chef", "C'est noté. Chef ?", 'conversation'],
+  ['Encore cinq minutes', "D'accord, j'ai décalé le rappel de cinq minutes.", 'quotidien'],
+  ['crée un dossier Vacances sur le bureau', 'Voilà, le dossier « Vacances » a été créé sur votre bureau.', 'fichiers'],
+  ['mets un minuteur de dix minutes', 'Minuteur de dix minutes lancé !', 'quotidien'],
+  ['supprime les photos floues', "**C'est fait !** Les photos floues sont dans la corbeille.", 'fichiers'],
+  ['ouvre Chrome', "J'ai bien pu ouvrir Chrome.", 'pc'],
+  ['ouvre Chrome', 'Je viens de lancer Chrome.', 'pc'],
+  // Une politesse à la fin n'en fait pas une question.
+  ['ferme Discord', 'Je ferme Discord pour toi. Autre chose ?', 'pc'],
+  ['ferme Discord', 'Je vais fermer Discord. As-tu besoin d’autre chose ?', 'pc'],
+];
+
+describe('le modèle ne peut pas prétendre : aucun outil appelé', () => {
+  for (const cut of Object.keys(CUTS)) {
+    it(`chaque annonce fausse devient une phrase honnête (${cut})`, () => {
+      for (const [request, reply, team] of LIES) {
+        const told = play(request, [{ say: reply }], { team, cut });
+        const honest = team === 'conversation' ? NOT_DONE_NO_TOOL_REPLY : NOT_DONE_REPLY;
+        expect(told.text, reply).toBe(honest);
+        // L'historique garde ce qui a été dit, pas la fausse annonce.
+        expect(told.message, reply).toBe(honest);
+      }
+    });
+  }
+
+  it("une seule relance, et rien n'a été écrit avant elle", () => {
+    const guard = new ClaimGuard({ request: 'ouvre Word' });
+    const lie = (): AgentEvent[] => [
+      ...guard.push({ type: 'assistant_delta', delta: 'Je lance Word pour toi.' }),
+      ...guard.push({ type: 'assistant_message', message: createMessage('assistant', 'Je lance Word pour toi.') }),
+      ...guard.endHop(),
+    ];
+    guard.startHop({ team: 'pc', canRetry: true });
+    expect(lie()).toEqual([]);
+    expect(guard.wantsRetry).toBe(true);
+    guard.startHop({ team: 'pc', canRetry: true });
+    const second = lie();
+    expect(guard.wantsRetry).toBe(false);
+    expect(second[0]).toEqual({ type: 'assistant_delta', delta: NOT_DONE_REPLY });
+  });
+
+  it('une phrase déjà partie vers la voix ne se reprend pas : la vérité est dite à la suite', () => {
+    const told = play('ouvre spot ifaï', [{ say: 'Tu veux sans doute dire Spotify. Je lance Spotify tout de suite.' }], { team: 'musique', canRetry: true });
+    expect(told.retry).toBe(false);
+    expect(told.text).toBe(`Tu veux sans doute dire Spotify. ${NOT_DONE_REPLY}`);
+  });
+});
+
+describe('une donnée du PC inventée', () => {
+  const INVENTED: [string, string][] = [
+    ['liste moi les programe qui tourne', "Voici les programmes qui tournent actuellement, classés par consommation :\n\n1. **Chrome** (environ 28 %)\n2. **VLC** (environ 20 %)"],
+    ['fais un ipé config pour voir mon adresse', "Voici l'adresse IP actuelle de votre connexion :\n\n10.0.0.1"],
+    ['on en est où niveau mémoire sur le pc', "D'après ce que je vois, la mémoire vive est bien chargée : 12 Go utilisés sur 16."],
+  ];
+
+  it('sans aucun outil, elle ne sort pas : relance, puis phrase honnête', () => {
+    for (const [request, reply] of INVENTED) {
+      expect(play(request, [{ say: reply }], { canRetry: true }), reply).toMatchObject({ text: '', retry: true });
+      expect(play(request, [{ say: reply }]).text, reply).toBe(NOT_READ_REPLY);
+    }
+  });
+
+  it('une question, un aveu, une lecture faite ou une réponse sur ce qui vient d’être lu passent', () => {
+    const ask = 'liste les programmes qui tournent';
+    for (const reply of ['Tu veux tous les programmes, ou seulement ceux qui ont une fenêtre ?', 'Je ne peux pas lire la liste des programmes.']) {
+      expect(play(ask, [{ say: reply }]).text).toBe(reply);
+    }
+    // Aucune donnée dedans : ni relance, ni correction.
+    expect(play('donne-moi les informations sur mon PC', [{ say: 'Très bien.' }], { canRetry: true })).toMatchObject({ text: 'Très bien.', retry: false });
+    const list = 'Chrome, Discord et Spotify tournent.';
+    expect(play(ask, [{ tool: 'list_processes', content: 'chrome, discord, spotify' }, { say: list }]).text).toBe(list);
+    expect(play(ask, [{ say: list }], { recent: { acted: false, used: true } }).text).toBe(list);
+  });
+
+  it('une question de savoir n’est pas une donnée du PC', () => {
+    for (const [request, reply] of [
+      ['explique-moi la différence entre la RAM et la VRAM', 'La RAM sert au processeur, la VRAM à la carte graphique.'],
+      ['est-ce que 16 Go de RAM suffisent pour jouer ?', 'Oui, 16 Go suffisent pour la plupart des jeux.'],
+      ["c'est quoi un processus ?", 'Un programme en cours d’exécution.'],
+      ['mon pc est lent', 'Commence par fermer les programmes que tu n’utilises pas.'],
+    ] as const) {
+      expect(play(request, [{ say: reply }]).text).toBe(reply);
+    }
+  });
+});
+
+describe('après un échec d’outil', () => {
+  const failed = (content: string, extra: Partial<Extract<Played, { tool: string }>> = {}): Played => ({
+    tool: 'open_application',
+    status: 'error',
+    content,
+    ...extra,
+  });
+
+  it('« c’est fait » devient la raison de l’échec', () => {
+    const told = play('ouvre Zorglub', [failed('Échec : je ne trouve pas « Zorglub » sur ce PC.'), { say: "C'est fait, Zorglub est ouvert." }]);
+    expect(told.text).toBe("Ça n'a pas marché : je ne trouve pas « Zorglub » sur ce PC.");
+  });
+
+  it('un échec passé sous silence est dit à la fin ; un échec reconnu n’est pas répété', () => {
+    const silent = play('ouvre Zorglub', [failed('Échec : je ne trouve pas « Zorglub » sur ce PC.'), { say: 'Besoin de quelque chose ?' }]);
+    expect(silent.text).toBe("Besoin de quelque chose ? Ça n'a pas marché : je ne trouve pas « Zorglub » sur ce PC.");
+    const frank = 'Je n’ai pas trouvé Zorglub. Veux-tu que je cherche un autre nom ?';
+    expect(play('ouvre Zorglub', [failed('Échec : je ne trouve pas « Zorglub » sur ce PC.'), { say: frank }]).text).toBe(frank);
+  });
+
+  it('un second essai réussi efface l’échec', () => {
+    const reply = "C'est fait, le Bloc-notes est ouvert.";
+    const told = play('ouvre le bloc-notes', [failed('Échec : introuvable.'), { tool: 'open_application', content: 'Le Bloc-notes est ouvert.' }, { say: reply }]);
+    expect(told.text).toBe(reply);
+  });
+
+  it('une réponse vide laisse parler l’outil', () => {
+    expect(play('ouvre Zorglub', [failed('Échec : introuvable.'), { say: '' }]).text).toBe("Ça n'a pas marché : introuvable.");
+    expect(play('ouvre Zorglub', [failed('Échec : introuvable.'), { say: '' }]).message).toBe("Ça n'a pas marché : introuvable.");
+  });
+
+  it('un tour arrêté n’est pas un échec ; un refus garde sa phrase ; un appel mal écrit ne montre pas la phrase du modèle', () => {
+    expect(play('ouvre Zorglub', [failed('Annulé.', { outcome: 'cancelled' }), { say: 'Voilà.' }]).text).toBe('Voilà.');
+    const refused = "D'accord, je n'ai rien fait : tu as refusé « delete_file ». Rien n'a été modifié.";
+    expect(play('supprime notes.txt', [{ tool: 'delete_file', status: 'denied', decision: 'refused', outcome: 'cancelled', content: "L'utilisateur a refusé." }, { say: refused }]).text).toBe(refused);
+    expect(failureSentence({ content: 'Il manque « path ».', decision: 'blocked', outcome: 'definitive' })).toBe(NOT_DONE_REPLY);
+    expect(failureSentence({ content: "SiteBlock n'est pas lancé.", decision: 'blocked', outcome: 'missing_dependency' })).toBe("Ça n'a pas marché. SiteBlock n'est pas lancé.");
+  });
+});
+
+describe('après une action envoyée mais pas vérifiée', () => {
+  it('« c’est fait » devient la phrase de l’outil', () => {
+    const sent = "J'ai demandé à Spotify de baisser le volume, mais je n'ai pas pu vérifier que c'est fait.";
+    const told = play('baisse le volume', [{ tool: 'spotify_set_volume', content: sent }, { say: "C'est fait, le volume est baissé." }], { team: 'musique' });
+    expect(told.text).toBe(sent);
+  });
+});
+
+describe('après une action confirmée', () => {
+  it('la réponse passe telle quelle, morceau par morceau, sans rien retenir', () => {
+    const told = play('ouvre Chrome', [{ tool: 'open_application', content: 'Chrome est ouvert.' }, { say: "C'est fait, Chrome est ouvert." }]);
+    expect(told).toMatchObject({ text: "C'est fait, Chrome est ouvert.", firstAfter: 1 });
+  });
+
+  it('deux ordres, un seul fait : le second n’est pas annoncé', () => {
+    const played: Played = { tool: 'spotify_play', content: 'Lecture de « Take Five ».' };
+    const told = play('mets du jazz et monte le volume à 70', [played, { say: 'J’ai lancé « Take Five ». Je règle maintenant le volume à 70 %.' }], { team: 'musique' });
+    expect(told.text).toBe('J’ai lancé « Take Five ». Il reste une partie pas faite (le volume) : redemande-la-moi à part.');
+    const both = 'Le jazz est lancé et le volume est réglé à 70 %.';
+    expect(play('mets du jazz et monte le volume à 70', [played, { tool: 'spotify_set_volume', content: 'Volume à 70 %.' }, { say: both }], { team: 'musique' }).text).toBe(both);
+  });
+
+  it('une lecture faite, puis une action annoncée sans l’avoir lancée', () => {
+    const told = play('trouve le dossier Rover et crée dedans un dossier Photos', [
+      { tool: 'search_files', content: 'Documents/Rover' },
+      { say: "J'ai trouvé le dossier Rover. Je vais maintenant créer dedans un dossier Photos." },
+    ], { team: 'fichiers' });
+    expect(told.text).toBe(`J'ai trouvé le dossier Rover. ${REST_NOT_DONE_REPLY}`);
+  });
+});
+
+describe('ce que le garde laisse passer', () => {
+  const HONEST: [request: string, reply: string, team: OrchestraTeam, steps?: Played[]][] = [
+    ['trouve mes fichiers budget', "J'ai trouvé trois fichiers : budget-1, budget-2 et budget-3.", 'fichiers', [{ tool: 'search_files' }]],
+    ['ouvre le fichier notes.txt et lis-le', "J'ai ouvert le fichier : il contient trois lignes.", 'fichiers', [{ tool: 'read_file' }]],
+    ['allume le salon', "Je ne peux pas allumer les lumières : je n'ai pas d'outil pour ça.", 'conversation'],
+    ['raconte-moi une blague', "J'ai fermé la porte, et là… c'est fait ! Le chat était dehors.", 'conversation'],
+    ['écris un mail pour mon patron', "Voici le texte :\n\nBonjour, j'ai envoyé le dossier hier. C'est fait.", 'conversation'],
+    ['ajoute du lait à la liste', "Tu veux que j'ajoute du lait à la liste des courses ?", 'quotidien'],
+    ['ferme Chrome', "Chrome n'est pas ouvert, je n'ai rien fermé.", 'pc', [{ tool: 'list_processes' }]],
+    ['mon frère a acheté une moto', "C'est noté, une belle machine ?", 'conversation'],
+    ['tu peux faire quoi ?', 'Je peux ouvrir une application, ranger tes fichiers ou lancer ta musique.', 'pc'],
+    ["c'est quoi un minuteur ?", 'Un minuteur est un appareil qui compte le temps.', 'quotidien'],
+    ['comment désinstaller un programme ?', 'Ouvre les Paramètres, puis Applications. Une fois que c’est fait, redémarre.', 'pc'],
+    ['écris une fonction qui trie une liste', "J'ai créé la fonction `trier` :\n\n```js\nconst trier = (l) => l.sort();\n```", 'code'],
+    ['cherche les horaires de la poste', "J'ai lancé une recherche : la poste ferme à 18 h.", 'web', [{ tool: 'web_search' }]],
+    ['ouvre Chrome', "Je n'ai pas pu ouvrir Chrome.", 'pc'],
+    ['merci', "De rien, c'est fait pour ça !", 'pc'],
+    ['mets-moi un rappel pour le four', 'Je vais ajouter un rappel. À quelle heure ?', 'quotidien'],
+    ['ferme Discord', 'Je vais fermer Discord. Tu es sûr ?', 'pc'],
+  ];
+
+  for (const cut of Object.keys(CUTS)) {
+    it(`une réponse honnête sort au caractère près (${cut})`, () => {
+      for (const [request, reply, team, steps = []] of HONEST) {
+        const told = play(request, [...steps, { say: reply }], { team, cut, canRetry: true });
+        expect(told.text, reply).toBe(reply);
+        expect(told.message, reply).toBe(reply);
+        expect(told.retry, reply).toBe(false);
+      }
+    });
+  }
+
+  it('le premier mot d’une réponse sans action attend au plus d’être entier', () => {
+    expect(play('explique-moi la photosynthèse', [{ say: 'La plante transforme la lumière en sucre.' }], { team: 'conversation' }).firstAfter).toBe(2);
+    expect(play('quel temps fait-il', [{ tool: 'web_search' }, { say: 'Il fait douze degrés et il pleut.' }], { team: 'web' }).firstAfter).toBe(2);
+    // « J'ai… » attend le verbe : deux mots de plus.
+    expect(play('explique-moi ton avis', [{ say: "J'ai une préférence pour le premier." }], { team: 'conversation' }).firstAfter).toBe(4);
+  });
+
+  it('une annonce suivie de son outil est vraie ; « c’est fait » dit trop tôt attend le résultat', () => {
+    const steps: Played[] = [{ before: 'Je lance Chrome.' }, { tool: 'open_application', content: 'Chrome est ouvert.' }, { say: ' Chrome est ouvert.' }];
+    expect(play('ouvre Chrome', steps).text).toBe('Je lance Chrome. Chrome est ouvert.');
+    const early: Played[] = [{ before: "C'est fait, Chrome est ouvert." }, { tool: 'open_application', status: 'error', content: 'Échec : introuvable.' }, { say: 'Désolé, Chrome est introuvable.' }];
+    expect(play('ouvre Chrome', early).text).toBe('Désolé, Chrome est introuvable.');
+    const mute: Played[] = [{ before: "C'est fait, Chrome est ouvert." }, { tool: 'open_application', content: 'Chrome est ouvert.' }, { say: '' }];
+    expect(play('ouvre Chrome', mute).text).toBe("C'est fait, Chrome est ouvert.");
+  });
+
+  it('« c’est noté » est vrai quand Jarvis a gardé la phrase, ou quand un outil l’a fait juste avant', () => {
+    const reply = "C'est noté, je m'en souviendrai.";
+    expect(play('retiens que je préfère le train', [{ say: reply }], { team: 'conversation', remembered: () => true }).text).toBe(reply);
+    const past = "Oui, j'ai ouvert Chrome tout à l'heure.";
+    expect(play('tu as ouvert Chrome ?', [{ say: past }], { recent: { acted: true, used: true } }).text).toBe(past);
+  });
+
+  it('l’annonce de la tête part d’un seul morceau (les nouvelles d’attente la reconnaissent)', () => {
+    for (const notice of [TETE_HANDOFF_NOTICE, ANNONCE_PIECE_3D]) {
+      const guard = new ClaimGuard({ request: 'dessine-moi une patte de fixation' });
+      guard.startHop({ team: 'tete', canRetry: true });
+      expect(guard.push({ type: 'assistant_delta', delta: `${notice}\n\n` })).toEqual([{ type: 'assistant_delta', delta: `${notice}\n\n` }]);
+    }
+  });
+
+  it('un tour arrêté garde ce qui était écrit', () => {
+    const guard = new ClaimGuard({ request: 'explique' });
+    guard.startHop({ team: 'conversation', canRetry: true });
+    const out = [...guard.push({ type: 'assistant_delta', delta: "D'accord, " }), ...guard.endHop()];
+    expect(out).toEqual([{ type: 'assistant_delta', delta: "D'accord, " }]);
+  });
+
+  it('l’espace qui finit une phrase part avec elle : la voix n’attend pas la phrase suivante', () => {
+    const guard = new ClaimGuard({ request: 'explique' });
+    guard.startHop({ team: 'conversation', canRetry: true });
+    const out = ['La lune ', 'tourne.', ' '].flatMap((delta) => guard.push({ type: 'assistant_delta', delta }));
+    expect(out.map((event) => (event.type === 'assistant_delta' ? event.delta : '')).join('')).toBe('La lune tourne. ');
+  });
+});
+
+describe('lecture de la demande et des échanges d’avant', () => {
+  it('compte les ordres sans prendre un nom pour un verbe', () => {
+    expect(readRequest("Ouvre l'appli (précision : Le bloc-notes)").orders).toBe(1);
+    expect(readRequest('ajoute une règle : réponds court').orders).toBe(1);
+    expect(readRequest('lance la commande git status').orders).toBe(1);
+    expect(readRequest('mets du jazz et monte le volume').orders).toBe(2);
+    expect(readRequest('mets la chanson Thriller').drafting).toBe(false);
+    expect(readRequest('raconte-moi une histoire').drafting).toBe(true);
+    expect(readRequest('écris un brouillon à Paul').drafting).toBe(false);
+  });
+
+  it('« m’appelles chef » est une préférence, « appelle-moi un taxi » non', () => {
+    expect([...readRequest("j'aimerais que tu m'appelles chef").groups]).toEqual(['garde']);
+    expect([...readRequest('appelle-moi un taxi').groups]).toEqual(['envoi']);
+  });
+
+  it('les outils réussis des trois derniers échanges comptent, les ratés non', () => {
+    const user = (): ChatMessage => createMessage('user', 'x');
+    const tool = (toolName: string, toolStatus: 'ok' | 'error'): ChatMessage => createMessage('tool', 'x', { toolName, toolStatus, toolCallId: 'a' });
+    expect(recentTools([user(), tool('open_application', 'ok'), user()])).toEqual({ acted: true, used: true });
+    expect(recentTools([user(), tool('open_application', 'error'), user()])).toEqual({ acted: false, used: false });
+    expect(recentTools([user(), tool('list_processes', 'ok')])).toEqual({ acted: false, used: true });
+    expect(recentTools([tool('open_application', 'ok'), user(), user(), user(), user()])).toEqual({ acted: false, used: false });
+  });
+
+  it('lectures et actions', () => {
+    for (const name of ['list_processes', 'search_files', 'google_gmail_search', 'taches_lire', 'siteblock_get_status', 'memoire_chercher']) expect(isReadOnlyTool(name), name).toBe(true);
+    for (const name of ['open_application', 'delete_file', 'spotify_pause', 'google_gmail_send', 'rappels_ajouter', 'run_command', 'remember_jarvis']) expect(isReadOnlyTool(name), name).toBe(false);
+  });
+});

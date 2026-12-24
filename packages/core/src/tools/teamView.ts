@@ -39,6 +39,43 @@ export interface ToolFacade {
   reverse?(name: string, args: Record<string, unknown>): Record<string, unknown> | null;
 }
 
+/** Attente avant la seconde et dernière tentative d'une action qui a raté sur un souci passager. */
+export const REPEAT_WAIT_MS = 700;
+
+/**
+ * Jamais refaits : refaire « suivant » sauterait un morceau, une image prend des minutes, et une
+ * recherche (web, liste, rappel, note) rendrait la même chose.
+ */
+const NEVER_REPEATED =
+  /^(?:spotify_(?:next|previous)|generer_image|web_|fetch_page|youtube_|taches_|rappels_|carnet_|changer_de_famille|demander_precision|proposer_mission)/;
+
+/**
+ * § 8 des outils manquants : une seule nouvelle tentative, et seulement pour un raté passager
+ * (`recoverable`) d'une action faite **sans carte**. Une action confirmée par l'utilisateur ne
+ * repart jamais sans qu'il soit redemandé.
+ */
+export function mayRepeat(outcome: ToolCallOutcome): boolean {
+  return (
+    outcome.status === 'error' &&
+    outcome.outcome === 'recoverable' &&
+    outcome.decision === 'auto' &&
+    !NEVER_REPEATED.test(outcome.name)
+  );
+}
+
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
+    const done = (): void => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal?.addEventListener('abort', done, { once: true });
+  });
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
@@ -46,10 +83,12 @@ function asRecord(value: unknown): Record<string, unknown> {
 export class TeamToolView extends ToolManager {
   private readonly base: ToolManager;
   private readonly facades: readonly ToolFacade[];
+  private readonly repeatWaitMs: number;
 
-  constructor(base: ToolManager, facades: readonly ToolFacade[]) {
+  constructor(base: ToolManager, facades: readonly ToolFacade[], options: { repeatWaitMs?: number } = {}) {
     super();
     this.base = base;
+    this.repeatWaitMs = options.repeatWaitMs ?? REPEAT_WAIT_MS;
     for (const tool of base.list()) this.register(tool);
     this.facades = [...facades];
   }
@@ -70,7 +109,7 @@ export class TeamToolView extends ToolManager {
   }
 
   override compose(...extras: RegisteredTool[]): TeamToolView {
-    const next = new TeamToolView(this.base, this.facades);
+    const next = new TeamToolView(this.base, this.facades, { repeatWaitMs: this.repeatWaitMs });
     for (const tool of this.list()) if (!next.get(tool.name)) next.register(tool);
     for (const tool of extras) next.register(tool);
     return next;
@@ -80,9 +119,29 @@ export class TeamToolView extends ToolManager {
    * Un outil réel s'exécute par le gestionnaire d'origine, pas par la copie de la vue : le Tool
    * Manager reste le seul passage. Les outils ajoutés pour ce tour (`compose`) s'exécutent ici.
    */
-  private perform(call: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+  private once(call: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
     const real = this.base.get(call.name);
     return real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events);
+  }
+
+  /** L'appel, et une seule nouvelle tentative s'il a raté sur un souci passager (`mayRepeat`). */
+  private async perform(call: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+    const first = await this.once(call, context, events);
+    if (!mayRepeat(first) || context.signal?.aborted) return first;
+    context.onProgress?.("Ça n'a pas marché, je réessaie une fois…");
+    await pause(this.repeatWaitMs, context.signal);
+    if (context.signal?.aborted) return first;
+    const second = await this.once(call, context, events);
+    if (second.outcome === 'cancelled') return second;
+    return {
+      ...second,
+      durationMs: first.durationMs + second.durationMs,
+      ...(second.status === 'ok' ? {} : { content: `${second.content.trimEnd()} J'ai essayé deux fois.` }),
+      // Le journal d'audit garde la trace des deux essais.
+      technicalDetail: [`1er essai raté : ${first.technicalDetail ?? first.content}`, second.technicalDetail]
+        .filter(Boolean)
+        .join(' | '),
+    };
   }
 
   /** Catalogue de l'équipe : les outils réels non couverts, puis les façades. */

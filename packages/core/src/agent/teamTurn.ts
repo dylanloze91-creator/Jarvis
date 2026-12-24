@@ -11,6 +11,7 @@ import type { RegisteredTool } from '../tools/types.js';
 import { leadingOrder } from '../speech/addressee.js';
 import { expressTeam, NO_TEAM_NOTE } from './orchestra.js';
 import { TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
+import { CLAIM_RETRY_NOTE } from './claimGuard.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop } from './safetyNet.js';
 import { teamToolView } from './teamFacades.js';
 
@@ -52,7 +53,7 @@ export interface TeamTurnSetup {
   names: string[];
   /** Le filet de sécurité est proposé à ce tour (jamais à la dernière étape). */
   safetyNet: boolean;
-  /** La consigne du filet à ajouter à celle de l'équipe (vide sans filet). */
+  /** La consigne du filet à ajouter à celle de l'équipe (vide sans filet), et le reproche d'une relance. */
   safetyNetNote: string;
 }
 
@@ -83,6 +84,6 @@ export function teamTurnSetup(
       .map((schema) => schema.name)
       .filter(allowed),
     safetyNet: net.length > 0,
-    safetyNetNote: net.length > 0 ? SAFETY_NET_NOTE : '',
+    safetyNetNote: [net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? CLAIM_RETRY_NOTE : ''].filter(Boolean).join('\n\n'),
   };
 }

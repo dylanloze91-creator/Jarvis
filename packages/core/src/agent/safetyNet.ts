@@ -14,10 +14,13 @@
  * dans le catalogue : le chat sans chef d'orchestre ne les voit pas. Ils ne touchent pas au PC.
  *
  * La boucle (`runWithSafetyNet`) est la même pour la session de l'appli et pour le banc du cerveau.
+ * Elle fait aussi passer les réponses par le garde « le modèle ne peut pas prétendre »
+ * (`claimGuard.ts`, § 8) : « c'est fait » sans action réussie n'arrive ni à l'écran ni à la voix.
  */
 import type { RegisteredTool } from '../tools/types.js';
 import { createMessage, type ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
+import { ClaimGuard, type ClaimGuardOptions } from './claimGuard.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, type OrchestraTeam } from './orchestraTeams.js';
 
 export const CHANGE_TEAM_TOOL = 'changer_de_famille';
@@ -57,7 +60,8 @@ export const TEAM_HINTS: Record<OrchestraTeam, string> = {
 export const SAFETY_NET_NOTE =
   `FILET DE SÉCURITÉ. Si la demande a besoin d’un outil que tu n’as pas et qu’une autre équipe l’a, appelle ${CHANGE_TEAM_TOOL}, sans rien écrire : n’improvise pas et ne réponds pas « je ne peux pas » à sa place. ` +
   `S’il te manque une information pour agir (lequel, où, quand, à qui), appelle ${ASK_PRECISION_TOOL} avec une seule question courte, au lieu de deviner. ` +
-  'Pour une demande que tu sais traiter, ne les appelle pas : fais-la.';
+  'Pour une demande que tu sais traiter, ne les appelle pas : fais-la. ' +
+  'Dis « fait » seulement si l’outil le confirme ; sinon, dis pourquoi et propose autre chose.';
 
 function fold(text: string): string {
   return text
@@ -243,6 +247,11 @@ export interface SafetyNetHop {
   team: OrchestraTeam;
   /** Dernière étape : plus aucun outil du filet, l'équipe dit simplement ce qu'elle peut. */
   last: boolean;
+  /**
+   * L'équipe avait annoncé l'action sans appeler d'outil (`claimGuard.ts`) : la même étape est rejouée,
+   * une seule fois par tour, avec le reproche dans sa consigne.
+   */
+  retry?: boolean;
   /** L'équipe qui vient de passer la demande, et sa raison. */
   from?: OrchestraTeam;
   reason?: string;
@@ -281,21 +290,37 @@ export const HONEST_TEAM: OrchestraTeam = 'conversation';
 export async function* runWithSafetyNet(
   start: OrchestraTeam,
   hooks: SafetyNetHooks,
-  options: { signal?: AbortSignal } = {},
+  options: {
+    signal?: AbortSignal;
+    /** Relit les réponses : une action annoncée sans outil réussi est corrigée. Absent : rien n'est relu. */
+    guard?: ClaimGuardOptions;
+  } = {},
 ): AsyncGenerator<AgentEvent> {
+  const guard = options.guard ? new ClaimGuard(options.guard) : null;
+  let retry = false;
   let team = start;
   let from: OrchestraTeam | undefined;
   let reason: string | undefined;
   for (let index = 0; index < 3; index += 1) {
     const last = index === 2;
-    const run = await hooks.run({ index, team, last, ...(from ? { from } : {}), ...(reason ? { reason } : {}) });
+    const run = await hooks.run({
+      index,
+      team,
+      last,
+      ...(retry ? { retry } : {}),
+      ...(from ? { from } : {}),
+      ...(reason ? { reason } : {}),
+    });
+    guard?.startHop({ team, canRetry: !last });
+    retry = false;
     let step: SafetyNetStep | null = null;
     let failed = false;
     let acted = false;
     for await (const event of run) {
       if (event.type === 'done') continue;
       if (event.type === 'error') failed = true;
-      yield event;
+      if (guard) yield* guard.push(event);
+      else yield event;
       if (event.type !== 'tool_result') continue;
       step = last ? null : readSafetyNet(event.outcome);
       // L'équipe a rendu la main : le reste de son tour (autres outils, relance du modèle) n'a pas lieu.
@@ -303,6 +328,13 @@ export async function* runWithSafetyNet(
       if (event.outcome.status === 'ok' && !isSafetyNetTool(event.outcome.name)) acted = true;
     }
     const stopped = options.signal?.aborted === true;
+    if (guard) yield* guard.endHop();
+    if (guard?.wantsRetry && !step && !failed && !stopped) {
+      // Rien n'a été écrit ni fait : la même équipe recommence, avec la consigne d'appeler l'outil.
+      retry = true;
+      index -= 1;
+      continue;
+    }
     if (!step || stopped) {
       if (index === 1 && !failed && !stopped) await hooks.onKept?.({ from: start, to: team, acted });
       break;

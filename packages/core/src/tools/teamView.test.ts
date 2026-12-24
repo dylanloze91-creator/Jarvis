@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ToolManager, defineTool } from './manager.js';
-import { TeamToolView, type ToolFacade } from './teamView.js';
+import { mayRepeat, TeamToolView, type ToolFacade } from './teamView.js';
 import type { ConfirmationRequest } from './types.js';
 import type { ToolCallOutcome } from '../types.js';
 
@@ -214,5 +214,79 @@ describe('TeamToolView', () => {
     expect(shown).toHaveLength(1);
     expect(shown[0]!.description).toBe('DERNIER RECOURS.');
     expect(shown[0]!.parameters).toEqual(base.schemas().find((schema) => schema.name === 'other_tool')!.parameters);
+  });
+});
+
+describe('une seule nouvelle tentative après un raté passager (§ 8)', () => {
+  type Try = { ok: boolean; content: string; outcome?: ToolCallOutcome['outcome'] };
+  function flaky(name: string, tries: Try[], risk: 'safe' | 'confirm' = 'safe') {
+    let count = 0;
+    const base = new ToolManager().register(
+      defineTool({
+        name,
+        description: 'Capricieux.',
+        risk,
+        schema: z.object({}),
+        execute: async () => tries[Math.min(count++, tries.length - 1)]!,
+      }),
+    );
+    return { base, view: new TeamToolView(base, [], { repeatWaitMs: 0 }), count: () => count };
+  }
+  const missed: Try = { ok: false, content: 'Échec : SiteBlock ne répond pas.', outcome: 'recoverable' };
+
+  it('le second essai réussit : une seule bulle, un résultat « ok », les deux essais au journal', async () => {
+    const { view, count } = flaky('siteblock_start_focus', [missed, { ok: true, content: 'Concentration lancée.' }]);
+    const finished: ToolCallOutcome[] = [];
+    const progress: string[] = [];
+    const outcome = await view.execute(
+      { id: 'r1', name: 'siteblock_start_focus', arguments: {} },
+      { ...context(), onProgress: (text) => progress.push(text) },
+      { onFinish: (result) => finished.push(result) },
+    );
+    expect(count()).toBe(2);
+    expect(outcome).toMatchObject({ status: 'ok', content: 'Concentration lancée.' });
+    expect(outcome.technicalDetail).toContain('1er essai raté');
+    expect(progress).toEqual(["Ça n'a pas marché, je réessaie une fois…"]);
+  });
+
+  it('deux ratés : on s’arrête là, et on le dit', async () => {
+    const { view, count } = flaky('siteblock_start_focus', [missed]);
+    const outcome = await view.execute({ id: 'r2', name: 'siteblock_start_focus', arguments: {} }, context());
+    expect(count()).toBe(2);
+    expect(outcome).toMatchObject({ status: 'error', content: "Échec : SiteBlock ne répond pas. J'ai essayé deux fois." });
+  });
+
+  it('jamais après une carte acceptée, jamais pour « suivant », jamais pour un raté définitif', async () => {
+    const card = flaky('move_file', [missed], 'confirm');
+    let asked = 0;
+    await card.view.execute({ id: 'r3', name: 'move_file', arguments: {} }, context(() => ((asked += 1), true)));
+    expect([asked, card.count()]).toEqual([1, 1]);
+    const next = flaky('spotify_next', [missed]);
+    await next.view.execute({ id: 'r4', name: 'spotify_next', arguments: {} }, context());
+    expect(next.count()).toBe(1);
+    const lost = flaky('open_application', [{ ok: false, content: 'Échec : introuvable.', outcome: 'definitive' }]);
+    await lost.view.execute({ id: 'r5', name: 'open_application', arguments: {} }, context());
+    expect(lost.count()).toBe(1);
+  });
+
+  it('un tour arrêté ne réessaie pas ; le chat sans chef d’orchestre non plus', async () => {
+    const stopped = flaky('siteblock_start_focus', [missed]);
+    const controller = new AbortController();
+    controller.abort();
+    await stopped.view.execute({ id: 'r6', name: 'siteblock_start_focus', arguments: {} }, { ...context(), signal: controller.signal });
+    expect(stopped.count()).toBeLessThanOrEqual(1);
+    const plain = flaky('siteblock_start_focus', [missed]);
+    await plain.base.execute({ id: 'r7', name: 'siteblock_start_focus', arguments: {} }, context());
+    expect(plain.count()).toBe(1);
+  });
+
+  it('mayRepeat : seulement un raté passager, sans carte', () => {
+    const outcome = (over: Partial<ToolCallOutcome>): ToolCallOutcome => ({
+      callId: 'x', name: 'take_screenshot', status: 'error', content: '', arguments: {}, decision: 'auto', durationMs: 1, outcome: 'recoverable', ...over,
+    });
+    expect(mayRepeat(outcome({}))).toBe(true);
+    for (const over of [{ decision: 'approved' }, { status: 'ok' }, { outcome: 'definitive' }, { outcome: 'timeout' }, { outcome: 'cancelled' }, { name: 'generer_image' }, { name: 'rappels_ajouter' }] as const) {
+      expect(mayRepeat(outcome(over as Partial<ToolCallOutcome>)), JSON.stringify(over)).toBe(false);
+    }
   });
 });

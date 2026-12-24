@@ -72,6 +72,7 @@ import {
   precisionPending,
   hopNote,
   isFreshOrder,
+  recentTools,
   runWithSafetyNet,
   teamTurnSetup,
   TEAM_MEMORY_PROMPT,
@@ -757,7 +758,7 @@ export class ChatSession {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
           knowledge: team === 'memoire',
-          learn: first,
+          learn: first && !hop.retry,
         }, afterQuestion);
         // Caractère de Jarvis : dans les consignes de l'équipe, comme l'avis franc (5.0.62).
         // Le cerveau routeur et le chat sans orchestre ne le reçoivent jamais.
@@ -808,7 +809,7 @@ export class ChatSession {
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
         });
-        if (first && route.expressTool) {
+        if (first && route.expressTool && !hop.retry) {
           teamTurn = expressToolRun(
             route.expressTool,
             this.deps.tools,
@@ -822,7 +823,7 @@ export class ChatSession {
           );
         }
         // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
-        if (team === TETE_TEAM && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
+        if (!hop.retry && team === TETE_TEAM && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
           teamTurn = withHandoffNotice(first && pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE, teamTurn);
         }
         return teamTurn;
@@ -865,7 +866,20 @@ export class ChatSession {
             );
           },
         },
-        { signal: controller.signal },
+        {
+          signal: controller.signal,
+          // « Le modèle ne peut pas prétendre » (§ 8) : ce qu'une équipe annonce est comparé à ce que ses
+          // outils ont vraiment réussi, avant l'écran et avant la voix.
+          guard: {
+            request: input.text,
+            recent: recentTools(messages.slice(0, -1)),
+            // Phrase gardée par l'apprentissage de Jarvis (`turnContext`) : « c'est noté » est alors vrai.
+            remembered: () =>
+              settings.localLearning?.enabled !== false &&
+              Boolean(this.deps.knowledge.applyLearning) &&
+              classifyUtterance(input.text) !== 'one-off',
+          },
+        },
       );
     } else {
       const { provider } = this.deps.registry.createOrFallback(chatProviderConfig(settings));

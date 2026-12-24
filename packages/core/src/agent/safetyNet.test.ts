@@ -20,8 +20,9 @@ import {
   type SafetyNetChange,
   type SafetyNetHop,
 } from './safetyNet.js';
+import { CLAIM_RETRY_NOTE, NOT_DONE_REPLY } from './claimGuard.js';
 import { teamToolView } from './teamFacades.js';
-import { isFreshOrder } from './teamTurn.js';
+import { isFreshOrder, teamTurnSetup } from './teamTurn.js';
 import { ToolManager, defineTool } from '../tools/manager.js';
 import type { ChatRequest, ChatStreamEvent, LLMProvider } from '../providers/types.js';
 import { createMessage, type ToolCallOutcome } from '../types.js';
@@ -402,6 +403,92 @@ describe('une équipe pose une question (demander_precision)', () => {
     expect(resolveClarification(music, 'non', 2_000)).toMatchObject({ action: 'drop' });
     expect(resolveClarification(music, 'la facture', 2_000)).toEqual({ action: 'ignore' });
     expect(isClarificationQuestion('Tu veux que je mette de la musique ?')).toBe(true);
+  });
+});
+
+describe('le modèle ne peut pas prétendre, dans la boucle du tour (§ 8)', () => {
+  const guard = (request: string) => ({ guard: { request } });
+
+  it('« c’est fait » sans outil : la même équipe est relancée une fois, et rien du premier essai n’est écrit', async () => {
+    const played: string[] = [];
+    const scripts = { pc: [say('Je lance Chrome pour toi.')] };
+    const { hops, run } = runner(scripts, played);
+    const events = await collect(
+      runWithSafetyNet(
+        'pc',
+        {
+          run: (hop) => {
+            if (hop.retry) scripts.pc = [call('open_application', { name: 'chrome' }), say('Chrome est ouvert.')];
+            return run(hop);
+          },
+        },
+        guard('ouvre Chrome'),
+      ),
+    );
+    expect(hops.map((hop) => [hop.index, hop.team, hop.retry ?? false])).toEqual([
+      [0, 'pc', false],
+      [0, 'pc', true],
+    ]);
+    expect(played).toEqual(['open_application']);
+    expect(texts(events)).toBe('Chrome est ouvert.');
+    // Une seule réponse enregistrée : le mensonge n'entre pas dans l'historique.
+    const said = events.filter((event): event is Extract<AgentEvent, { type: 'assistant_message' }> => event.type === 'assistant_message');
+    expect(said.map((event) => event.message.content).filter(Boolean)).toEqual(['Chrome est ouvert.']);
+  });
+
+  it('deux mensonges de suite : pas de troisième essai, une phrase honnête', async () => {
+    const { hops, run } = runner({ pc: [say('C’est fait, Chrome est ouvert.')] });
+    const events = await collect(runWithSafetyNet('pc', { run }, guard('ouvre Chrome')));
+    expect(hops).toHaveLength(2);
+    expect(texts(events)).toBe(NOT_DONE_REPLY);
+    expect(events.filter((event) => event.type === 'done')).toHaveLength(1);
+  });
+
+  it('la relance porte le reproche dans la consigne ; l’étape ordinaire non', () => {
+    const base = catalogue();
+    const hop: SafetyNetHop = { index: 0, team: 'pc', last: false };
+    expect(teamTurnSetup(base, hop, TEAMS).safetyNetNote).toBe(SAFETY_NET_NOTE);
+    expect(teamTurnSetup(base, { ...hop, retry: true }, TEAMS).safetyNetNote).toBe(`${SAFETY_NET_NOTE}\n\n${CLAIM_RETRY_NOTE}`);
+  });
+
+  it('un tour arrêté ne relance rien', async () => {
+    const controller = new AbortController();
+    const { hops, run } = runner({ pc: [say('C’est fait, Chrome est ouvert.')] });
+    const stream = runWithSafetyNet('pc', { run: (hop) => (controller.abort(), run(hop)) }, { signal: controller.signal, ...guard('ouvre Chrome') });
+    await collect(stream);
+    expect(hops).toHaveLength(1);
+  });
+
+  it('la relance peut encore passer la demande à la bonne équipe', async () => {
+    const scripts: Partial<Record<OrchestraTeam, ChatStreamEvent[][]>> = {
+      pc: [say('J’ai mis la musique en pause.')],
+      musique: [call('spotify_pause', {}), say('C’est en pause.')],
+    };
+    const { hops, run } = runner(scripts);
+    const events = await collect(
+      runWithSafetyNet(
+        'pc',
+        {
+          run: (hop) => {
+            if (hop.retry) scripts.pc = [call(CHANGE_TEAM_TOOL, { famille: 'musique' })];
+            return run(hop);
+          },
+        },
+        guard('mets la musique en pause'),
+      ),
+    );
+    expect(hops.map((hop) => [hop.team, hop.retry ?? false])).toEqual([
+      ['pc', false],
+      ['pc', true],
+      ['musique', false],
+    ]);
+    expect(texts(events)).toBe('C’est en pause.');
+  });
+
+  it('sans garde (le chat d’avant), le texte passe tel quel', async () => {
+    const { hops, run } = runner({ pc: [say('C’est fait, Chrome est ouvert.')] });
+    expect(texts(await collect(runWithSafetyNet('pc', { run })))).toBe('C’est fait, Chrome est ouvert.');
+    expect(hops).toHaveLength(1);
   });
 });
 

@@ -86,7 +86,8 @@ export async function tourEquipes(core, options) {
         suivi.precision = { equipe: question.team, question: question.question, choix: [...question.choices], texte: question.text };
       },
     },
-    { signal },
+    // Le garde « le modèle ne peut pas prétendre » (§ 8), comme dans la session.
+    { signal, guard: { request: texte } },
   );
   try {
     for await (const event of events) {

@@ -1,0 +1,892 @@
+/**
+ * « Le modèle ne peut pas prétendre » (24 décembre 2026, mission « outils manquants », § 8). Pur,
+ * par règles, sans modèle.
+ *
+ * Un petit modèle écrit parfois « C'est fait » après un échec, ou sans avoir appelé d'outil
+ * (« J'ai allumé les lumières du salon »). Ce garde relit la réponse d'une équipe du chef
+ * d'orchestre pendant qu'elle s'écrit :
+ *
+ * - un outil qui agit a réussi pendant ce tour (résultat confirmé) : tout passe, sans rien retenir ;
+ * - sinon, une phrase qui affirme une action faite est retenue, puis remplacée par la vérité : la
+ *   raison de l'échec, la phrase de l'outil (« envoyé, je n'ai pas pu vérifier »), ou « ce n'est
+ *   pas fait » ;
+ * - aucun outil appelé et rien encore écrit : l'équipe est relancée **une seule fois** avec le
+ *   reproche exact (`CLAIM_RETRY_NOTE`), ce qui fait souvent l'action pour de bon ;
+ * - une action ratée que la réponse passe sous silence est dite à la fin, en une phrase ;
+ * - une donnée du PC demandée (« liste les programmes qui tournent ») et répondue sans qu'aucun
+ *   outil n'ait lu quoi que ce soit est inventée : même traitement.
+ *
+ * Rien n'est retenu dans une réponse ordinaire : seul le début d'une proposition qui ressemble à
+ * une affirmation d'action attend quelques mots (« J'ai… », « C'est… »). Une phrase déjà partie vers
+ * la voix de l'enceinte ne peut pas être reprise : il faut donc décider avant.
+ *
+ * Prudence : en cas de doute, la phrase passe. Un récit, un texte à rédiger, une question, une
+ * négation, une citation ne sont jamais corrigés.
+ */
+import { isUnverifiedContent } from '../tools/outcome.js';
+import type { ChatMessage, ToolCallOutcome } from '../types.js';
+import type { AgentEvent } from './agent.js';
+import type { OrchestraTeam } from './orchestraTeams.js';
+
+/**
+ * Outils qui lisent sans rien changer. Tout autre outil est pris pour un outil qui agit : une
+ * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
+ */
+const READ_ONLY =
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$)/;
+
+export function isReadOnlyTool(name: string): boolean {
+  return READ_ONLY.test(name);
+}
+
+/** Lecture d'un document : « j'ai ouvert le fichier » est alors vrai. */
+const OPENS_DOCUMENT = /read|lire|fetch|transcript|search_documents|carnet_chercher/;
+
+/** Les outils du filet (`safetyNet.ts`) ne font rien : ils ne comptent pas dans ce que le tour a fait. */
+const NET_TOOL = /^(?:changer_de_famille|demander_precision)$/;
+
+/** Équipes sans outil qui agit : leurs réponses sont du texte (« j'ai ajouté une phrase » y est juste). */
+const TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'code', 'web', 'tete']);
+
+type Group = 'marche' | 'arret' | 'garde' | 'change' | 'envoi' | 'cree' | 'mettre';
+
+interface Verb {
+  group: Group;
+  inf: string;
+  /** « je lance » et « lance ! » : la même forme pour presque tous. */
+  pres: string;
+  pp: string;
+  /** Vaut aussi pour une équipe de texte : une action sur le PC ou la maison, jamais sur un texte. */
+  device?: boolean;
+}
+
+const VERBS: readonly Verb[] = [
+  { group: 'marche', inf: 'ouvrir', pres: 'ouvres?', pp: 'ouverte?s?', device: true },
+  { group: 'marche', inf: 'lancer', pres: 'lances?', pp: 'lancée?s?', device: true },
+  { group: 'marche', inf: 'relancer', pres: 'relances?', pp: 'relancée?s?', device: true },
+  { group: 'marche', inf: 'démarrer', pres: 'démarres?', pp: 'démarrée?s?', device: true },
+  { group: 'marche', inf: 'allumer', pres: 'allumes?', pp: 'allumée?s?', device: true },
+  { group: 'marche', inf: 'activer', pres: 'actives?', pp: 'activée?s?', device: true },
+  { group: 'marche', inf: 'exécuter', pres: 'exécutes?', pp: 'exécutée?s?', device: true },
+  { group: 'marche', inf: 'reprendre', pres: 'reprends', pp: 'reprise?s?' },
+  { group: 'marche', inf: 'installer', pres: 'installes?', pp: 'installée?s?', device: true },
+  { group: 'arret', inf: 'fermer', pres: 'fermes?', pp: 'fermée?s?', device: true },
+  { group: 'arret', inf: 'arrêter', pres: 'arr[êe]tes?', pp: 'arrêtée?s?', device: true },
+  { group: 'arret', inf: 'stopper', pres: 'stoppes?|stop', pp: 'stoppée?s?', device: true },
+  { group: 'arret', inf: 'couper', pres: 'coupes?', pp: 'coupée?s?', device: true },
+  { group: 'arret', inf: 'éteindre', pres: 'éteins', pp: 'éteinte?s?', device: true },
+  { group: 'arret', inf: 'désactiver', pres: 'désactives?', pp: 'désactivée?s?', device: true },
+  { group: 'arret', inf: 'débloquer', pres: 'débloques?', pp: 'débloquée?s?', device: true },
+  { group: 'arret', inf: 'supprimer', pres: 'supprimes?', pp: 'supprimée?s?' },
+  { group: 'arret', inf: 'effacer', pres: 'effaces?', pp: 'effacée?s?' },
+  { group: 'arret', inf: 'retirer', pres: 'retires?', pp: 'retirée?s?' },
+  { group: 'arret', inf: 'enlever', pres: 'enl[èe]ves?', pp: 'enlevée?s?' },
+  { group: 'arret', inf: 'annuler', pres: 'annules?', pp: 'annulée?s?', device: true },
+  { group: 'arret', inf: 'vider', pres: 'vides?', pp: 'vidée?s?', device: true },
+  { group: 'garde', inf: 'retenir', pres: 'retiens', pp: 'retenue?s?', device: true },
+  { group: 'garde', inf: 'mémoriser', pres: 'mémorises?', pp: 'mémorisée?s?', device: true },
+  { group: 'garde', inf: 'enregistrer', pres: 'enregistres?', pp: 'enregistrée?s?', device: true },
+  { group: 'garde', inf: 'sauvegarder', pres: 'sauvegardes?', pp: 'sauvegardée?s?', device: true },
+  { group: 'garde', inf: 'noter', pres: 'notes?', pp: 'notée?s?' },
+  { group: 'garde', inf: 'ajouter', pres: 'ajoutes?', pp: 'ajoutée?s?' },
+  { group: 'garde', inf: 'inscrire', pres: 'inscris', pp: 'inscrite?s?' },
+  { group: 'garde', inf: 'programmer', pres: 'programmes?', pp: 'programmée?s?', device: true },
+  { group: 'garde', inf: 'planifier', pres: 'planifies?', pp: 'planifiée?s?' },
+  { group: 'garde', inf: 'créer', pres: 'crées?', pp: 'créée?s?' },
+  { group: 'garde', inf: 'régler', pres: 'r[èe]gles?', pp: 'réglée?s?', device: true },
+  { group: 'garde', inf: 'cocher', pres: 'coches?', pp: 'cochée?s?' },
+  { group: 'garde', inf: 'bloquer', pres: 'bloques?', pp: 'bloquée?s?', device: true },
+  { group: 'garde', inf: 'verrouiller', pres: 'verrouilles?', pp: 'verrouillée?s?', device: true },
+  { group: 'change', inf: 'déplacer', pres: 'déplaces?', pp: 'déplacée?s?' },
+  { group: 'change', inf: 'copier', pres: 'copies?', pp: 'copiée?s?' },
+  { group: 'change', inf: 'ranger', pres: 'ranges?', pp: 'rangée?s?' },
+  { group: 'change', inf: 'renommer', pres: 'renommes?', pp: 'renommée?s?' },
+  { group: 'change', inf: 'décaler', pres: 'décales?', pp: 'décalée?s?' },
+  { group: 'change', inf: 'reporter', pres: 'reportes?', pp: 'reportée?s?' },
+  { group: 'change', inf: 'repousser', pres: 'repousses?', pp: 'repoussée?s?' },
+  { group: 'change', inf: 'changer', pres: 'changes?', pp: 'changée?s?' },
+  { group: 'change', inf: 'modifier', pres: 'modifies?', pp: 'modifiée?s?' },
+  { group: 'change', inf: 'augmenter', pres: 'augmentes?', pp: 'augmentée?s?', device: true },
+  { group: 'change', inf: 'baisser', pres: 'baisses?', pp: 'baissée?s?', device: true },
+  { group: 'change', inf: 'monter', pres: 'montes?', pp: 'montée?s?', device: true },
+  { group: 'envoi', inf: 'envoyer', pres: 'envoies?', pp: 'envoyée?s?', device: true },
+  { group: 'envoi', inf: 'imprimer', pres: 'imprimes?', pp: 'imprimée?s?', device: true },
+  { group: 'envoi', inf: 'commander', pres: 'commandes?', pp: 'commandée?s?', device: true },
+  { group: 'envoi', inf: 'réserver', pres: 'réserves?', pp: 'réservée?s?', device: true },
+  { group: 'envoi', inf: 'acheter', pres: 'ach[èe]tes?', pp: 'achetée?s?', device: true },
+  { group: 'envoi', inf: 'appeler', pres: 'appelles?', pp: 'appelée?s?', device: true },
+  { group: 'cree', inf: 'générer', pres: 'gén[èe]res?', pp: 'générée?s?' },
+  { group: 'cree', inf: 'dessiner', pres: 'dessines?', pp: 'dessinée?s?' },
+  { group: 'mettre', inf: 'mettre', pres: 'mets|met', pp: 'mise?s?', device: true },
+  { group: 'mettre', inf: 'remettre', pres: 'remets', pp: 'remise?s?', device: true },
+];
+
+const any = (verbs: readonly Verb[], form: 'inf' | 'pres' | 'pp'): string => verbs.map((verb) => verb[form]).join('|');
+
+/** Fin de mot qui connaît les accents (`\b` prend « é » pour une fin de mot). */
+const END = '(?![\\p{L}\\p{N}])';
+const START = '(?<![\\p{L}\\p{N}])';
+
+const FORMS = new Map<Verb, Record<'inf' | 'pres' | 'pp', RegExp>>(
+  VERBS.map((verb) => [
+    verb,
+    {
+      inf: new RegExp(`^(?:${verb.inf})$`, 'u'),
+      pres: new RegExp(`^(?:${verb.pres})$`, 'u'),
+      pp: new RegExp(`^(?:${verb.pp})$`, 'u'),
+    },
+  ]),
+);
+
+function verbOf(word: string, form: 'inf' | 'pres' | 'pp'): Verb | undefined {
+  return VERBS.find((verb) => FORMS.get(verb)![form].test(word));
+}
+
+function plain(text: string): string {
+  return text.normalize('NFC').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ');
+}
+
+const THINGS =
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression";
+const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
+
+// --- la demande de l'utilisateur -------------------------------------------------------------------
+
+/** Écrire, raconter, traduire : la réponse est un texte, où « j'ai envoyé le dossier » n'est pas une action de Jarvis. */
+const DRAFTING_VERB =
+  /(?<!\p{L})(?:écri[st]|écrire|rédige[rsz]?|raconte[rsz]?|invente[rsz]?|imagine[rsz]?|tradui[rst]e?|compose[rsz]?|reformule[rsz]?|corrige[rsz]?|résume[rsz]?|joue le rôle|fais comme si)(?!\p{L})/u;
+/** « Fais-moi une blague », mais pas « mets la chanson… » : seulement sans autre verbe d'action. */
+const DRAFTING_NOUN =
+  /(?<!\p{L})(?:blague|devinette|histoire|conte|poème|chanson|lettre|discours|scénario|dialogue|exemple de)(?!\p{L})/u;
+/** « écris dans ma note », « écris un brouillon à Paul » : là, c'est bien une action. */
+const WRITES_SOMEWHERE = /(?<!\p{L})(?:notes?|carnet|listes?|rappels?|fichiers?|brouillons?|agenda|calendrier)(?!\p{L})/u;
+const QUESTION_START =
+  /^(?:est-ce que|qu'est-ce|c'est quoi|pourquoi|comment|combien|qui|que|quoi|où|quand|quels?|quelles?|lequel|laquelle)(?!\p{L})/u;
+const ASKS_POLITELY = /(?<!\p{L})(?:(?:tu|vous) (?:peux|pourrais|veux|voudrais|pouvez|pourriez)|(?:peux|pourrais|veux)-tu|pouvez-vous|pourriez-vous)(?!\p{L})/u;
+const SMALL_TALK = /^(?:merci|bonjour|bonsoir|salut|coucou|bonne nuit|au revoir|super|génial|parfait|ça va|bravo|ok|d'accord|oui|non)(?!\p{L})/u;
+const REMEMBER = /(?<!\p{L})(?:souviens-toi|n'oublie pas|rappelle|rappelle-toi|rappelle-moi|préviens-moi|réveille-moi)(?!\p{L})/u;
+
+/** « J'aimerais que tu m'appelles chef » : une préférence à garder, pas un coup de téléphone. */
+const NAMES_ME = /(?<!\p{L})(?:m'appel(?:er|les?|iez)|appelle-moi (?!un |une |le |la |quand|dès|si |demain|ce |dans |à |vers |plus))/u;
+
+/** « Lance une recherche » : une lecture, pas une action. */
+const READING_ORDER = /^\s*(?:-?moi )?(?:une |la |ta |des |quelques )?(?:petites? |nouvelles? )?(?:recherches?|analyses?|vérifications?)(?!\p{L})/u;
+
+/** Une question de savoir (« c'est quoi un processus ? ») : le modèle peut répondre sans outil. */
+const GENERAL_QUESTION = /^(?:comment|pourquoi|à quoi|explique|c'est quoi (?:un|une|le|la|les|l')|qu'est-ce qu'(?:un|une))(?!\p{L})/u;
+/** On demande à savoir (et non « mon PC est lent », qui se discute) ; à la voix, sans point d'interrogation. */
+const ASKS_TO_KNOW =
+  /\?\s*$|(?<!\p{L})(?:listes?|montre|affiche|donne|dis|dis-moi|lis|regarde|vérifie|quels?|quelles?|combien|qu'est-ce|c'est quoi|on en est|où en|comment va|il reste|fais un|y a)(?!\p{L})/u;
+/** Une donnée que seul un outil peut lire : ce qui tourne, l'état du PC, mes mails, ma liste… */
+const LIVE_DATA = [
+  /(?:progr?am\p{L}*|applis?|applications?|logiciels?|processus|fenêtres?).{0,40}(?:tourn|ouvert|en cours|activ|lancé|en ce moment)/u,
+  /(?<!\p{L})(?:mon|le|l'|ce) ?(?:pc|ordinateur|ordi)(?!\p{L})/u,
+  /(?<!\p{L})(?:ma|mon|mes) (?:mémoire vive|ram|processeur|disques?|batterie|carte graphique|espace disque)(?!\p{L})/u,
+  /ip ?config|ip[ée] ?config|adresse ip|(?<!\p{L})git status(?!\p{L})/u,
+  /(?<!\p{L})(?:mes|nouveaux|derniers|dernières) (?:derniers |dernières |nouveaux )?(?:mails?|e-mails?|messages?|rendez-vous|rappels?|fichiers?|notes?|tâches?|listes?)(?!\p{L})/u,
+  /(?<!\p{L})(?:mon agenda|ma liste|mon carnet|ma note|sites? bloqués?)(?!\p{L})/u,
+  /(?<!\p{L})(?:contenu|qu'est-ce qu'il y a|y a quoi|lis|liste).{0,40}(?:fichier|dossier|bureau|document|téléchargements)/u,
+];
+
+const ORDER = new RegExp(`(?<![\\p{L}\\p{N}-])(${any(VERBS, 'pres')}|${any(VERBS, 'inf')})${END}`, 'gu');
+/** « La note », « une règle », « le programme » : des noms, pas des ordres. */
+const NOUN_FORM = /^(?:notes?|r[èe]gles?|programmes?|commandes?|copies?|coupes?)$/u;
+const DETERMINER = /(?<!\p{L})(?:le|la|les|l'|un|une|des|du|de|ma|mes|ta|tes|ce|cette|ces|quels?|quelles?|nouvelles?)\s*$/u;
+
+export interface RequestRead {
+  /** Un texte à écrire : le garde se tait. */
+  drafting: boolean;
+  /** Une question (« quel temps fait-il ? », « tu as ouvert Chrome ? »), pas un ordre poli. */
+  question: boolean;
+  smallTalk: boolean;
+  /** Les familles d'action demandées, vide si aucun verbe d'action. */
+  groups: Set<Group>;
+  /** Une action hors du texte de la réponse : sur le PC, la maison, une liste, un fichier. */
+  device: boolean;
+  /** Nombre de verbes d'action (« mets du jazz et monte le volume » : 2). */
+  orders: number;
+  /** Demande une donnée que seul un outil peut lire. */
+  liveData: boolean;
+}
+
+export function readRequest(request: string): RequestRead {
+  const text = plain(request).trim();
+  const polite = ASKS_POLITELY.test(text);
+  const question = !polite && (/\?\s*$/.test(text) || QUESTION_START.test(text));
+  const groups = new Set<Group>();
+  let device = false;
+  let orders = 0;
+  let creates = true;
+  const named = NAMES_ME.test(text);
+  if (!question) {
+    for (const match of text.matchAll(ORDER)) {
+      const verb = verbOf(match[1]!, 'pres') ?? verbOf(match[1]!, 'inf');
+      if (!verb || READING_ORDER.test(text.slice(match.index + match[0].length))) continue;
+      if (named && verb.inf === 'appeler') continue;
+      if (NOUN_FORM.test(match[1]!) && DETERMINER.test(text.slice(0, match.index))) continue;
+      orders += 1;
+      if (verb.inf !== 'créer' && verb.inf !== 'générer') creates = false;
+      groups.add(verb.group);
+      if (verb.device || NAMES_A_THING.test(text)) device = true;
+    }
+    if (named || REMEMBER.test(text)) {
+      groups.add('garde');
+      device = true;
+      orders += 1;
+    }
+  }
+  return {
+    drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
+    question,
+    smallTalk: SMALL_TALK.test(text) && groups.size === 0,
+    groups,
+    device,
+    orders,
+    liveData:
+      groups.size === 0 &&
+      ASKS_TO_KNOW.test(text) &&
+      !(GENERAL_QUESTION.test(text) && !/^comment va/.test(text)) &&
+      LIVE_DATA.some((pattern) => pattern.test(text)),
+  };
+}
+
+export interface RecentTools {
+  /** Un outil a agi il y a peu : « oui, j'ai ouvert Chrome » parle de lui. */
+  acted: boolean;
+  /** Un outil a lu ou agi il y a peu : « et le deuxième ? » se répond sans relire. */
+  used: boolean;
+}
+
+/** Ce que les outils ont réussi dans les derniers échanges de la discussion. */
+export function recentTools(messages: readonly ChatMessage[], turns = 3): RecentTools {
+  let users = 0;
+  let used = false;
+  for (let index = messages.length - 1; index >= 0 && users <= turns; index -= 1) {
+    const message = messages[index]!;
+    if (message.role === 'user') users += 1;
+    if (message.atelier) return { acted: true, used: true };
+    if (message.role !== 'tool' || message.toolStatus !== 'ok') continue;
+    if (!isReadOnlyTool(message.toolName ?? '')) return { acted: true, used: true };
+    used = true;
+  }
+  return { acted: false, used };
+}
+
+// --- la réponse, proposition par proposition --------------------------------------------------------
+
+type ClaimKind = 'action' | 'annonce' | 'lecture' | 'memoire';
+
+interface ClauseContext {
+  request: RequestRead;
+  /** Équipe de texte : seulement les actions sur le PC ou la maison, et seulement si on les demande. */
+  text: boolean;
+  /** Rien n'a été appelé de tout le tour. */
+  untouched: boolean;
+  /** Une action a été tentée pendant ce tour. */
+  attempted: boolean;
+  /** Seulement des lectures réussies : « Le fichier est ouvert » peut venir de ce qu'elles ont lu. */
+  readOnly: boolean;
+  openedDocument: boolean;
+}
+
+type Verdict = { kind: 'claim'; claim: ClaimKind } | { kind: 'free' } | { kind: 'wait' } | { kind: 'lead' };
+const FREE: Verdict = { kind: 'free' };
+const WAIT: Verdict = { kind: 'wait' };
+
+/** « Voilà », « D'accord », « Oui » : elles suivent le sort de ce qui vient après. */
+const LEAD =
+  /^(?:et voilà|voilà|d'accord|okay|ok|parfait|super|génial|très bien|bien sûr|bien reçu|bien|oui|bon|entendu|compris|alors|hop|ça y est|et|puis|ensuite|donc|mais|aussi|sinon)(?![\p{L}'-])\s*/u;
+const LEAD_WORDS = new Set(
+  "et voilà d'accord okay ok parfait super génial très bien sûr reçu oui bon entendu compris alors hop ça y est puis ensuite donc mais aussi sinon".split(
+    ' ',
+  ),
+);
+
+const ADV = "(?:(?:bien|donc|aussi|également|maintenant|immédiatement|aussitôt|correctement|enfin|vite|tout de suite|d'abord|ensuite|simplement) )*";
+const PRONOUN = "(?:te l'|te les |vous l'|vous les |l'|les |le |la |t'|te |vous |leur |lui )?";
+const PAST = new RegExp(`^(?:j'ai|je ${PRONOUN}ai) ${ADV}(${any(VERBS, 'pp')})${END}`, 'u');
+const PAST_COULD = new RegExp(`^j'ai (?:bien )?pu ${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
+const JUST = new RegExp(`^je viens (?:juste |tout juste )?(?:de |d')${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
+const PRESENT = new RegExp(`^(?:j'|je )${PRONOUN}(${any(VERBS, 'pres')})${END}`, 'u');
+const FUTURE = new RegExp(`^je vais (?:(?:maintenant|donc|tout de suite|immédiatement) )?${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
+const REMEMBERS = /^(?:je m'en (?:souviendrai|rappellerai|souviens)|je retiens|je garde (?:ça |cela )?en mémoire)(?!\p{L})/u;
+const CAPTURE = /^j'ai (?:bien )?(?:pris|fait) (?:une |la |ta )?capture(?!\p{L})/u;
+
+const READ_PP = '(?:vérifié|consulté|regardé|lu|parcouru|relevé|cherché|recherché|fouillé|analysé|scanné)';
+const READ_INF = '(?:vérifier|consulter|regarder|lire|parcourir|chercher|rechercher|fouiller|analyser)';
+const READS = new RegExp(`^j'ai (?:${ADV}${READ_PP}|(?:bien )?pu ${PRONOUN}${READ_INF})${END}`, 'u');
+/** Ce que seul un outil peut lire. Au singulier (« ton mail »), c'est souvent un texte collé. */
+const READ_OBJECT =
+  /(?<!\p{L})(?:mails|e-mails|emails|courriels|messagerie|boîte (?:mail|de réception)|agenda|calendrier|internet|sur le web|en ligne|fichiers|dossiers|disque|processus|programmes|rappels|carnet)(?!\p{L})/u;
+
+const DONE_STATE = `(?:fait|bon|prêt|en place|parti|en cours|en pause|${any(VERBS, 'pp')})`;
+const GENERIC = new RegExp(`^(?:voilà )?(?:c'est|tout est) (?:(?:bien|maintenant|désormais|déjà|tout) )*(${DONE_STATE})${END}(?! (?:pour ça|en |de |d'|à |par |que |comme |grâce))`, 'u');
+/** « C'est bon », « c'est parti » : seulement quand une action est demandée. */
+const WEAK_GENERIC = /^(?:bon|prêt|parti|en cours|ouvert|fermé)$/u;
+const BARE = new RegExp(`^(fait|mis à jour|${any(VERBS, 'pp')})${END}`, 'u');
+const NOT_A_SUBJECT =
+  /^(?:(?:pour|avec|dans|sur|en|à|car|parce|comme|que|qui|où|je|tu|nous|vous|on|il|elle|cela|ça|ce|cet|cette|voici|voilà|n'hésite)(?!\p{L})|[jcnt]'|qu'|d')/u;
+const STATE = new RegExp(
+  `^(?<sujet>[^,;:.!?]{2,60}?) (?<aux>est|sont|a été|ont été|a bien été|ont bien été) (?:(?:bien|maintenant|désormais|à présent|correctement|de nouveau) )*(?<etat>${any(VERBS, 'pp')}|en pause|en marche|en lecture)${END}`,
+  'u',
+);
+const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: [^,;:.!?]{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')})${END}`, 'u');
+
+/** « J'ai lancé une recherche », « j'ai créé un résumé » : du travail de lecture ou de texte, pas une action. */
+const TEXT_WORK =
+  /(?<!\p{L})(?:recherches?|analyses?|vérifications?|requêtes?|résumé|plan|tableau|texte|comparatif|récapitulatif|synthèse|exemples?|poème|histoire|menu|phrases?|paragraphes?|mots?|formules?|réponses?|explications?|détails?|questions?|d'avis|de côté|en évidence|en avant|l'accent|l'habitude)(?!\p{L})/u;
+
+/** La phrase reconnaît elle-même que ce n'est pas fait, ou ne parle pas d'une action faite. */
+const ADMITS =
+  /pas pu|pas réussi|pas été|n'ai (?:donc |encore |malheureusement )?(?:pas|rien)|n'est (?:donc |encore )?pas|ne (?:peux|peut|pouvais|pouvait) (?:donc )?pas|impossible|échec|échou|erreur|introuvable|refus|raté|n'existe pas|pas vérif/u;
+/** Une réponse entière qui dit déjà, d'une façon ou d'une autre, que quelque chose n'a pas marché. */
+const ACKNOWLEDGES =
+  /(?<!\p{L})(?:ne|n'|pas|rien|aucune?|plus|impossible|échec|échou\p{L}*|erreur|introuvable|raté\p{L}*|problème|refus\p{L}*|malheureusement|désolé\p{L}*|manque|fermée?|déjà|vérifie|réessaye?r?|annulée?)(?!\p{L})/u;
+
+const SUBORDINATE = /^(?:si|quand|lorsque|une fois que|une fois|dès que|avant que|après que|pour que|afin que|tant que)(?!\p{L})/u;
+
+const OPPOSITE: Partial<Record<Group, Group>> = { marche: 'arret', arret: 'marche' };
+
+function sameKind(asked: Set<Group>, said: Group | undefined): boolean {
+  if (asked.size === 0 || said === undefined || said === 'mettre' || asked.has('mettre')) return true;
+  if (asked.has(said)) return true;
+  // « Spotify est fermé » répond à « ouvre Spotify » : c'est une explication, pas une affirmation.
+  const opposite = OPPOSITE[said];
+  return !(opposite && asked.has(opposite));
+}
+
+/**
+ * Lit le début d'une proposition. `closed` : elle est entière. `wait` : encore quelques mots avant
+ * de savoir ; borné par `MAX_WAIT_WORDS`, donc jamais une réponse entière.
+ */
+const MAX_WAIT_WORDS = 8;
+
+export function readClause(raw: string, closed: boolean, context: ClauseContext): Verdict {
+  // Puces, gras, émojis : ils ne disent rien.
+  const text = plain(raw.replace(/^[^\p{L}\p{N}«"“`]+/u, '')).replace(/\*\*|__/g, '');
+  if (!text.trim()) return closed ? { kind: 'lead' } : WAIT;
+  if (/^[«"“`]/u.test(text)) return FREE;
+  const settled = closed ? text.trimEnd() : text.replace(/\S+$/u, '').trimEnd();
+  if (!settled) return WAIT;
+  if (SUBORDINATE.test(settled)) return FREE;
+
+  let rest = settled;
+  for (let lead = LEAD.exec(rest); lead && lead[0]; lead = LEAD.exec(rest)) {
+    rest = rest.slice(lead[0].length).replace(/^[\s,;:.!?…–—-]+/u, '');
+  }
+  if (!rest) return closed ? { kind: 'lead' } : WAIT;
+  const said = rest.split(' ');
+  if (!closed && said.length <= 2 && said.every((word) => LEAD_WORDS.has(word))) return WAIT;
+
+  const claim = matchClaim(rest, context);
+  if (claim) return { kind: 'claim', claim };
+  // « C'est bon, … » : trop vague pour être jugé seul, il suit le sort de ce qui vient après.
+  if (closed) return said.length <= 3 && GENERIC.test(rest) ? { kind: 'lead' } : FREE;
+  if (said.length >= MAX_WAIT_WORDS) return FREE;
+  return mayStillClaim(rest, said, context) ? WAIT : FREE;
+}
+
+function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
+  const { request, text, untouched, attempted, readOnly } = context;
+  const ordered = request.groups.size > 0 || attempted;
+  // Une équipe qui a des outils et n'en a appelé aucun : toute demande y est prise pour un ordre.
+  const expected = text ? request.device : ordered || (untouched && !request.question && !request.smallTalk);
+  const fits = (verb: Verb | undefined): boolean => {
+    if (text && !request.device) return false;
+    // « J'ai ouvert le fichier » après l'avoir lu est vrai.
+    return !(context.openedDocument && verb?.inf === 'ouvrir');
+  };
+
+  const past = PAST.exec(rest);
+  if (past) {
+    const verb = verbOf(past[1]!, 'pp');
+    if (!fits(verb)) return null;
+    if (!verb || !/^(?:noter|retenir|mémoriser|enregistrer)$/u.test(verb.inf)) return 'action';
+    // « J'ai noté que ton PC chauffe » est un constat ; après « retiens que… », c'est une promesse.
+    return request.groups.has('garde') || !/^ que?(?!\p{L})/u.test(rest.slice(past[0].length)) ? 'memoire' : null;
+  }
+  const infinitive = PAST_COULD.exec(rest) ?? JUST.exec(rest);
+  if (infinitive) return fits(verbOf(infinitive[1]!, 'inf')) ? 'action' : null;
+  if (CAPTURE.test(rest)) return text ? null : 'action';
+  if (untouched && READS.test(rest)) return 'lecture';
+  if (!expected) return null;
+  if (REMEMBERS.test(rest)) return request.groups.has('garde') || !text ? 'memoire' : null;
+  // « Je lance Word », « je vais ouvrir Word » sans aucun appel derrière : l'utilisateur attendrait pour rien.
+  const present = PRESENT.exec(rest);
+  const future = present ? null : FUTURE.exec(rest);
+  if (present || future) {
+    const verb = present ? verbOf(present[1]!, 'pres') : verbOf(future![1]!, 'inf');
+    return !text && verb && (request.groups.has(verb.group) || request.groups.has('mettre')) ? 'annonce' : null;
+  }
+  const generic = GENERIC.exec(rest);
+  if (generic) {
+    const state = generic[1]!;
+    if (WEAK_GENERIC.test(state) && (text || !ordered)) return null;
+    // « Ouvre le fichier » → lu → « c'est fait » : vrai.
+    if (context.openedDocument && [...request.groups].every((group) => group === 'marche')) return null;
+    if (!sameKind(request.groups, verbOf(state, 'pp')?.group)) return null;
+    return /^(?:not|retenu|mémoris|enregistr)/u.test(state) ? 'memoire' : 'action';
+  }
+  const bare = BARE.exec(rest);
+  if (bare) {
+    const verb = verbOf(bare[1]!, 'pp');
+    if (verb && !fits(verb)) return null;
+    return verb && /^(?:noter|retenir|mémoriser|enregistrer)$/u.test(verb.inf) ? 'memoire' : 'action';
+  }
+  if (NOT_A_SUBJECT.test(rest)) return null;
+  const state = STATE.exec(rest);
+  if (state?.groups) {
+    // Un état (« est ouvert ») peut avoir été lu ; un événement (« a été ouvert ») non.
+    if (readOnly && !/été/u.test(state.groups.aux!)) return null;
+    const verb = verbOf(state.groups.etat!, 'pp');
+    if (verb && !fits(verb)) return null;
+    if (!verb && text) return null;
+    return ordered && sameKind(request.groups, verb?.group) ? 'action' : null;
+  }
+  const elliptic = ELLIPTIC.exec(rest);
+  if (elliptic) {
+    const verb = verbOf(elliptic[1]!, 'pp');
+    return ordered && !readOnly && fits(verb) && sameKind(request.groups, verb?.group) ? 'action' : null;
+  }
+  return null;
+}
+
+const words = (list: string): ReadonlySet<string> => new Set(list.split(' '));
+/** Les mots qui peuvent encore séparer « j'ai » de son verbe. */
+const FILLERS = new Map<string, ReadonlySet<string>>([
+  ["j'ai", words("bien donc aussi également maintenant immédiatement aussitôt correctement enfin vite tout de suite d'abord ensuite simplement pu te le la les vous leur lui pris fait une ta")],
+  ['je', words("te le la les vous leur lui ai l'ai t'ai viens vais juste tout de suite m'en garde ça cela bien donc aussi maintenant immédiatement")],
+  ["c'est", words('bien maintenant désormais déjà tout en mis à')],
+  ['tout', words('est bien maintenant désormais déjà en mis à')],
+]);
+
+/** Faut-il attendre encore un mot ou deux ? Seulement si la suite peut devenir une affirmation. */
+function mayStillClaim(rest: string, said: readonly string[], context: ClauseContext): boolean {
+  const fillers = FILLERS.get(said[0]!);
+  if (fillers) return said.slice(1).every((word) => fillers.has(word));
+  // « Chrome est maintenant… », « Minuteur de dix minutes… » : seulement si une action est demandée.
+  if (context.request.groups.size === 0 && !context.attempted) return false;
+  if (context.text && !context.request.device) return false;
+  return !NOT_A_SUBJECT.test(rest);
+}
+
+// --- les phrases honnêtes --------------------------------------------------------------------------
+
+export const NOT_DONE_REPLY =
+  "Ce n'est pas fait : je n'ai lancé aucune action. Avec le nom exact, ou une demande plus précise, je peux réessayer.";
+export const NOT_DONE_NO_TOOL_REPLY = "Ce n'est pas fait : je n'ai pas d'outil pour ça.";
+export const NOT_READ_REPLY =
+  "En fait, je n'ai rien consulté, et je préfère ne pas inventer. Redemande-le-moi autrement et je regarderai.";
+/** « Mets du jazz et monte le volume » : le jazz est parti, pas le volume. */
+export function partlyDoneReply(subject: string): string {
+  return `Il reste une partie pas faite (${subject}) : redemande-la-moi à part.`;
+}
+/** « J'ai trouvé le dossier. Je vais y créer… » et plus rien : la lecture est faite, pas la suite. */
+export const REST_NOT_DONE_REPLY = "Le reste n'est pas fait : redemande-le-moi à part.";
+const REFUSED_REPLY = "Ce n'est pas fait : tu as refusé.";
+
+/** Consigne de la seule relance, quand l'équipe a dit « c'est fait » sans appeler d'outil. */
+export const CLAIM_RETRY_NOTE =
+  'ATTENTION : tu viens de répondre sans appeler aucun outil, comme si c’était fait. Rien n’a été fait ni lu. Appelle maintenant l’outil qu’il faut. Si aucun de tes outils ne convient, dis simplement que tu ne peux pas, sans rien inventer.';
+
+const REASON_LIMIT = 260;
+/** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
+const LONG_REPLY = 500;
+
+/** « la liste », mais pas « liste.txt ». */
+const word = (forms: string): RegExp => new RegExp(`(?<![\\p{L}-])(?:${forms})(?!\\p{L}|\\.\\p{L})`, 'u');
+/** Une réponse à plusieurs ordres : le mot de la seconde action, et l'outil qui l'aurait faite. */
+const SUBJECTS: readonly { label: string; said: RegExp; tool: RegExp }[] = [
+  { label: 'le volume', said: word('volume'), tool: /volume/ },
+  { label: 'le rappel', said: word('rappels?|minuteurs?|réveils?|alarmes?'), tool: /^rappels_|calendar/ },
+  { label: 'la capture', said: word('captures?'), tool: /screenshot|capture/ },
+  { label: 'la note', said: word('notes?|carnet'), tool: /carnet|remember/ },
+  { label: 'le mail', said: word('e-?mails?|mails?|courriels?'), tool: /gmail/ },
+  { label: 'le rendez-vous', said: word('rendez-vous|agenda|événements?'), tool: /calendar|rappels_/ },
+  { label: 'le blocage du site', said: word('sites?|blocage'), tool: /siteblock/ },
+  { label: 'la liste', said: word('listes?|tâches?'), tool: /^taches_/ },
+];
+
+function firstSentences(content: string): string {
+  const line = content.split('\n').find((part) => part.trim())?.replace(/\s+/g, ' ').trim() ?? '';
+  if (line.length <= REASON_LIMIT) return line;
+  const cut = line.slice(0, REASON_LIMIT);
+  const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf(' ! '), cut.lastIndexOf(' ? '));
+  return end > 40 ? cut.slice(0, end + 1) : `${cut.slice(0, cut.lastIndexOf(' ')).trimEnd()}…`;
+}
+
+/** La raison d'un échec, dite à l'utilisateur. */
+export function failureSentence(outcome: Pick<ToolCallOutcome, 'content' | 'decision' | 'outcome'>): string {
+  if (outcome.decision === 'refused') return REFUSED_REPLY;
+  // Arguments refusés avant l'exécution : la phrase est écrite pour le modèle, pas pour l'utilisateur.
+  if (outcome.decision === 'blocked' && outcome.outcome !== 'missing_dependency') return NOT_DONE_REPLY;
+  const reason = firstSentences(outcome.content);
+  if (!reason) return NOT_DONE_REPLY;
+  const failed = /^échec\s*:\s*/iu.exec(reason);
+  if (failed) return `Ça n'a pas marché : ${reason.slice(failed[0].length)}`;
+  if (/^(?:je n|ça n'a pas)/iu.test(reason)) return reason;
+  return `Ça n'a pas marché. ${reason}`;
+}
+
+// --- le garde --------------------------------------------------------------------------------------
+
+export interface ClaimGuardOptions {
+  /** La demande de l'utilisateur. */
+  request: string;
+  /** Ce que les outils ont réussi dans les échanges d'avant (`recentTools`). */
+  recent?: RecentTools;
+  /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
+  remembered?: () => boolean;
+}
+
+interface Hop {
+  team: OrchestraTeam;
+  canRetry: boolean;
+}
+
+/** « Autre chose ? », « Besoin d'autre chose ? » : une politesse en fin de réponse, pas une question qui attend. */
+const POLITE_QUESTION =
+  /(?:autres? choses?|quelque chose d'autre|besoin (?:de|d')|(?:t'|vous )aider|(?:te|vous) convient|(?:ça|cela) (?:te|vous) va|(?:^|[.!?]\s+)(?:d'accord|ok|c'est bon))[^.!?]*\?\s*$/u;
+
+const CONJUNCTION = /(?:^|\s)(?:et|puis|mais)$/iu;
+
+/** Où finit la proposition qui commence en `from` : à l'espace qui suit une ponctuation, « et », « mais »… */
+function clauseEnd(text: string, from: number, before: string): { end: number; sentence: boolean } | null {
+  for (let index = from; index < text.length; index += 1) {
+    const char = text[index]!;
+    if (!/\s/u.test(char)) continue;
+    if (char === '\n') return { end: index + 1, sentence: true };
+    const head = `${before}${text.slice(0, index)}`.replace(/[»"”)*_]+$/u, '').trimEnd();
+    if (/[.!?…]$/u.test(head)) return { end: index + 1, sentence: true };
+    // « : » et « ! » suivent un espace en français : l'espace d'avant ne coupe rien.
+    if (/[,;:—–]$/u.test(head)) return { end: index + 1, sentence: false };
+    if (index > from && CONJUNCTION.test(head)) return { end: index + 1, sentence: false };
+  }
+  return null;
+}
+
+/** Fin de la phrase (point, retour à la ligne) à partir de `from`, ou -1 si elle n'est pas finie. */
+function sentenceEnd(text: string, from: number): number {
+  for (let index = from; index < text.length; index += 1) {
+    if (text[index] === '\n') return index;
+    if (/[.!?…]/u.test(text[index]!) && index + 1 < text.length && /\s/u.test(text[index + 1]!)) return index + 1;
+  }
+  return -1;
+}
+
+/**
+ * Relit les événements d'un tour, un par un. `push` rend ce qui peut partir ; `wantsRetry` dit, à la
+ * fin d'une équipe, qu'il faut la relancer une fois.
+ */
+export class ClaimGuard {
+  wantsRetry = false;
+  private readonly request: RequestRead;
+  private readonly results: { outcome: ToolCallOutcome; round: number }[] = [];
+  private hop: Hop = { team: 'conversation', canRetry: false };
+  private round = 0;
+  private retried = false;
+  private honestSaid = false;
+  private emittedInHop = '';
+  // État du message en cours d'écriture.
+  private pending = '';
+  private lead = '';
+  private emitted = '';
+  private written = '';
+  private skipping = false;
+  private content = false;
+  private claim: ClaimKind | null = null;
+  /** « C'est fait » écrit avant l'appel de l'outil : gardé au cas où le modèle ne dirait plus rien. */
+  private saidTooSoon = '';
+
+  constructor(private readonly options: ClaimGuardOptions) {
+    this.request = readRequest(options.request);
+  }
+
+  startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
+    this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried };
+    this.wantsRetry = false;
+    this.emittedInHop = '';
+    this.resetMessage();
+  }
+
+  push(event: AgentEvent): AgentEvent[] {
+    if (this.wantsRetry) return [];
+    switch (event.type) {
+      case 'assistant_delta':
+        return this.asDelta(this.read(event.delta));
+      case 'assistant_message':
+        return this.finishMessage(event);
+      case 'tool_result':
+        if (!NET_TOOL.test(event.outcome.name)) this.results.push({ outcome: event.outcome, round: this.round });
+        return [event];
+      case 'error': {
+        // Le message d'erreur dit déjà ce qui se passe ; une affirmation en attente ne part pas.
+        const rest = this.claim ? '' : this.flush();
+        return [...this.asDelta(rest), event];
+      }
+      default:
+        return [event];
+    }
+  }
+
+  /** L'équipe s'est arrêtée sans finir son message (tour arrêté) : le texte ordinaire retenu part quand même. */
+  endHop(): AgentEvent[] {
+    const rest = this.claim || this.wantsRetry ? '' : this.flush();
+    this.resetMessage();
+    return this.asDelta(rest);
+  }
+
+  // --- ce que le tour a vraiment fait
+
+  private actions(): { outcome: ToolCallOutcome; round: number }[] {
+    return this.results.filter(({ outcome }) => !isReadOnlyTool(outcome.name));
+  }
+
+  private confirmed(): boolean {
+    return this.actions().some(({ outcome }) => outcome.status === 'ok' && !isUnverifiedContent(outcome.content));
+  }
+
+  /** Dernière action ratée qu'aucune réussite n'a rattrapée depuis. */
+  private unresolved(): ToolCallOutcome | null {
+    const actions = this.actions();
+    for (let index = actions.length - 1; index >= 0; index -= 1) {
+      const { outcome, round } = actions[index]!;
+      if (outcome.status === 'ok') continue;
+      if (actions.some((other) => other.outcome.status === 'ok' && other.round > round)) return null;
+      return outcome;
+    }
+    return null;
+  }
+
+  /** Rien à relire : l'action est confirmée, ou la réponse n'est pas de Jarvis sur ses actes. */
+  private silent(): boolean {
+    if (this.content || this.request.drafting) return true;
+    // Un seul ordre, un outil a réussi : tout passe. Plusieurs ordres : la suite est relue (`missing`).
+    if (this.confirmed()) return this.request.orders < 2 || this.missing() === null;
+    // Le code écrit dans la réponse est le travail : « j'ai créé le fichier », suivi du code, est juste.
+    if (this.hop.team === 'code' && this.actions().length === 0) return true;
+    return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
+  }
+
+  /** Une donnée du PC est demandée, l'équipe a l'outil, et rien n'a été lu : la réponse attend d'être entière. */
+  private invents(): boolean {
+    return (
+      this.request.liveData &&
+      this.results.length === 0 &&
+      !TEXT_TEAMS.has(this.hop.team) &&
+      this.options.recent?.used !== true
+    );
+  }
+
+  /** Ce que la phrase annonce, que l'utilisateur a demandé, et qu'aucun outil du tour n'a touché. */
+  private missing(text?: string): string | null {
+    const asked = plain(this.options.request);
+    const subject = SUBJECTS.find(
+      ({ said, tool }) =>
+        said.test(asked) &&
+        (text === undefined || said.test(text)) &&
+        !this.results.some(({ outcome }) => tool.test(outcome.name)),
+    );
+    return subject?.label ?? null;
+  }
+
+  private context(): ClauseContext {
+    const ok = this.results.filter(({ outcome }) => outcome.status === 'ok');
+    return {
+      request: this.request,
+      text: TEXT_TEAMS.has(this.hop.team) && this.actions().length === 0,
+      untouched: this.results.length === 0,
+      attempted: this.actions().length > 0,
+      readOnly: ok.length > 0 && this.actions().length === 0,
+      openedDocument: ok.some(({ outcome }) => OPENS_DOCUMENT.test(outcome.name)),
+    };
+  }
+
+  // --- le texte qui arrive
+
+  /** Rend le texte qui peut partir tout de suite. */
+  private read(delta: string): string {
+    this.pending += delta;
+    this.written += delta;
+    if (this.claim) return '';
+    if (this.silent()) return this.flush();
+    if (this.invents()) return '';
+    let out = '';
+    for (;;) {
+      if (/```/u.test(this.pending)) this.content = true;
+      if (this.content) return out + this.flush();
+      if (this.skipping) {
+        const boundary = clauseEnd(this.pending, 0, this.emitted.slice(-12));
+        if (!boundary) return out + this.flush();
+        out += this.release(boundary.end);
+        this.skipping = false;
+        continue;
+      }
+      if (!this.pending) return out;
+      // Un blanc ne dit rien, et la voix l'attend pour dire la phrase d'avant : il part tout de suite.
+      if (!this.lead && !this.pending.trim()) return out + this.flush();
+      const start = /^\s*/u.exec(this.pending)![0].length;
+      // « Voici le brouillon : » puis une ligne : la suite est un contenu, plus des actes de Jarvis.
+      if (/:\s*\n\s*$/u.test(`${this.emitted}${this.lead}`.slice(-8) + this.pending.slice(0, start))) {
+        this.content = true;
+        continue;
+      }
+      const boundary = clauseEnd(this.pending, start, '');
+      const clause = this.pending.slice(0, boundary?.end ?? this.pending.length);
+      const verdict = this.quoted() ? FREE : readClause(clause, boundary !== null, this.context());
+      if (verdict.kind === 'wait') return out;
+      if (verdict.kind === 'lead') {
+        this.lead += clause;
+        this.pending = this.pending.slice(clause.length);
+        continue;
+      }
+      if (verdict.kind === 'claim') {
+        const end = sentenceEnd(this.pending, start);
+        if (end < 0) return out; // La phrase n'est pas finie : « … c'est fait ? » n'affirme rien.
+        if (this.isClaim(this.pending.slice(0, end), verdict.claim)) {
+          this.claim = verdict.claim;
+          return out;
+        }
+      }
+      this.skipping = true;
+    }
+  }
+
+  /** La phrase entière affirme-t-elle vraiment une action ? */
+  private isClaim(sentence: string, claim: ClaimKind): boolean {
+    const text = plain(sentence).trim();
+    if (/\?\s*[»"”)*]*$/u.test(text) || ADMITS.test(text)) return false;
+    if (this.confirmed()) return this.missing(text) !== null;
+    if (claim === 'lecture') return READ_OBJECT.test(text);
+    if (claim === 'memoire' && this.options.remembered?.()) return false;
+    if (claim === 'action' && TEXT_WORK.test(text) && this.unresolved() === null) return false;
+    // La phrase même d'un outil de ce tour (« J'ai demandé à… ») n'est pas une invention du modèle.
+    return !this.results.some(({ outcome }) => plain(outcome.content).includes(text));
+  }
+
+  private quoted(): boolean {
+    const before = `${this.emitted}${this.lead}`;
+    const open = (before.match(/[«“]/gu)?.length ?? 0) - (before.match(/[»”]/gu)?.length ?? 0);
+    return open > 0 || (before.match(/"/gu)?.length ?? 0) % 2 === 1;
+  }
+
+  private release(length: number): string {
+    const text = `${this.lead}${this.pending.slice(0, length)}`;
+    this.lead = '';
+    this.pending = this.pending.slice(length);
+    this.emitted += text;
+    return text;
+  }
+
+  private flush(): string {
+    return this.release(this.pending.length);
+  }
+
+  private asDelta(text: string): AgentEvent[] {
+    if (!text) return [];
+    this.emittedInHop += text;
+    return [{ type: 'assistant_delta', delta: text }];
+  }
+
+  // --- la fin d'un message
+
+  private finishMessage(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
+    const calls = event.message.toolCalls?.length ?? 0;
+    this.round += 1;
+    // Texte écrit sans être passé par des morceaux (réponse fixe) : rien à relire.
+    if (!this.written) {
+      const silentEnd = calls === 0 && !event.message.content.trim() ? this.missingReply() : '';
+      this.resetMessage();
+      if (!silentEnd) return [event];
+      return [...this.asDelta(silentEnd), { ...event, message: { ...event.message, content: silentEnd } }];
+    }
+    const reply = `${this.lead}${this.pending}`.trim();
+    if (this.invents() && !this.silent()) {
+      // Une question, un aveu ou un simple « Très bien. » passent ; le reste est une donnée que personne n'a lue.
+      const text = plain(reply);
+      const honest =
+        readClause(reply, true, this.context()).kind === 'lead' || /\?\s*[»"”)*]*$/u.test(text) || ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text);
+      if (!honest && (calls === 0 || reply.length > 160)) this.claim = 'lecture';
+    } else if (!this.claim && !this.skipping && !this.silent() && this.pending.trim()) {
+      // Dernière phrase sans espace derrière elle : elle est finie maintenant.
+      const verdict = this.quoted() ? FREE : readClause(this.pending, true, this.context());
+      if (verdict.kind === 'claim' && this.isClaim(this.pending, verdict.claim)) this.claim = verdict.claim;
+    }
+    // « Je vais ajouter un rappel. À quelle heure ? » : c'est une question, elle passe.
+    if (this.claim === 'annonce' && calls === 0 && /\?\s*$/u.test(reply) && !POLITE_QUESTION.test(plain(reply))) this.claim = null;
+    if (this.claim && this.claim !== 'lecture' && this.results.length === 0 && reply.length > LONG_REPLY) this.claim = null;
+
+    let out = '';
+    if (!this.claim) {
+      out = this.flush();
+      if (calls === 0) out += this.addendum();
+    } else if (calls > 0) {
+      // « Je lance Chrome » suivi de l'appel : une annonce, vraie. « C'est fait » avant l'outil : retiré,
+      // le modèle reparle après le résultat.
+      if (this.claim === 'annonce') out = this.flush();
+      else if (this.claim !== 'lecture') this.saidTooSoon = reply;
+    } else if (this.actions().length === 0 && this.hop.canRetry && !this.emittedInHop.trim()) {
+      this.wantsRetry = true;
+      this.retried = true;
+      this.resetMessage();
+      return [];
+    } else if (!this.honestSaid) out = this.say(this.honest(this.claim));
+
+    const content = this.emitted;
+    const same = content === this.written;
+    this.resetMessage();
+    return [...this.asDelta(out), same ? event : { ...event, message: { ...event.message, content } }];
+  }
+
+  /** Une phrase du garde, à la suite de ce qui est déjà écrit. */
+  private say(sentence: string): string {
+    const text = this.emitted.trim() && !/\s$/u.test(this.emitted) ? ` ${sentence}` : sentence;
+    this.honestSaid = true;
+    this.emitted += text;
+    return text;
+  }
+
+  private honest(claim: ClaimKind): string {
+    if (this.confirmed()) return partlyDoneReply(this.missing(plain(this.pending)) ?? 'la suite');
+    const failed = this.unresolved();
+    if (failed) return failureSentence(failed);
+    const sent = this.actions().at(-1)?.outcome;
+    if (sent) return firstSentences(sent.content);
+    if (claim === 'lecture') return NOT_READ_REPLY;
+    if (this.results.some(({ outcome }) => outcome.status === 'ok') && this.emitted.trim()) return REST_NOT_DONE_REPLY;
+    return TEXT_TEAMS.has(this.hop.team) ? NOT_DONE_NO_TOOL_REPLY : NOT_DONE_REPLY;
+  }
+
+  /** Une action ratée dont la réponse ne dit rien : la raison, à la fin. */
+  private addendum(): string {
+    const failed = this.unresolved();
+    if (!failed || this.honestSaid) return '';
+    if (failed.decision === 'blocked' && failed.outcome !== 'missing_dependency') return '';
+    const reply = plain(this.emitted);
+    if (failed.outcome === 'cancelled' || ACKNOWLEDGES.test(reply)) return '';
+    // La réponse est déjà la phrase de l'outil (Spotify sans modèle).
+    if (reply.includes(plain(firstSentences(failed.content)).slice(0, 60))) return '';
+    return this.say(failureSentence(failed));
+  }
+
+  /** Réponse vide : après une action ratée ou pas vérifiée, l'outil a la parole. */
+  private missingReply(): string {
+    if (this.confirmed()) return this.saidTooSoon;
+    if (this.honestSaid) return '';
+    const failed = this.unresolved();
+    const sent = this.actions().at(-1)?.outcome;
+    const text = failed ? (failed.outcome === 'cancelled' ? '' : failureSentence(failed)) : sent ? firstSentences(sent.content) : '';
+    if (text) this.honestSaid = true;
+    return text;
+  }
+
+  private resetMessage(): void {
+    this.pending = '';
+    this.lead = '';
+    this.emitted = '';
+    this.written = '';
+    this.skipping = false;
+    this.content = false;
+    this.claim = null;
+  }
+}

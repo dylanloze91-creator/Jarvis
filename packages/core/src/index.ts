@@ -63,7 +63,7 @@ export {
 export * from './tools/types.js';
 export { ToolManager, defineTool } from './tools/manager.js';
 export type { ToolExecutionEvents } from './tools/manager.js';
-export { TeamToolView } from './tools/teamView.js';
+export { mayRepeat, REPEAT_WAIT_MS, TeamToolView } from './tools/teamView.js';
 export type { FacadeResolution, ToolFacade } from './tools/teamView.js';
 export {
   TOOL_OUTCOME_KINDS,
@@ -113,6 +113,7 @@ export * from './agent/expressRules.js';
 export * from './agent/compareIntent.js';
 export * from './agent/clarify.js';
 export * from './agent/teamFacades.js';
+export * from './agent/claimGuard.js';
 export * from './agent/safetyNet.js';
 export * from './agent/teamTurn.js';
 export * from './agent/familyChanges.js';
