@@ -19,6 +19,7 @@ export const ORCHESTRA_TEAMS = [
   'code',
   'images',
   'tete',
+  'quotidien',
 ] as const;
 
 export type OrchestraTeam = (typeof ORCHESTRA_TEAMS)[number];
@@ -193,6 +194,17 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     ],
     prompt:
       `Tu es la tête de Jarvis, pour le travail lourd : prends le temps de bien faire. Commence par une phrase courte qui dit ce que tu vas faire, puis donne un résultat complet et organisé en étapes numérotées. Cherche ce qui te manque avec les outils (Internet, fichiers, mémoire) plutôt que de l’inventer, et cite les sources d’un prix ou d’un produit. Si une information indispensable manque, pose une seule question. ${FRANK_ADVICE_PROMPT}`,
+  },
+  // Bases du quotidien (24 décembre 2026) : listes de choses à faire, rappels, minuteurs, réveils,
+  // carnet de notes. Les demandes claires sont faites par règles avant tout modèle ; cette équipe
+  // est le filet pour les phrases floues. Disponible seulement si ses outils sont enregistrés.
+  quotidien: {
+    id: 'quotidien',
+    label: 'Quotidien',
+    description: 'liste de choses à faire, rappel, minuteur, réveil, note à écrire ou à relire dans le carnet',
+    tools: ['taches_*', 'rappels_*', 'carnet_*'],
+    prompt:
+      'Tu tiens les listes de choses à faire (taches_*), les rappels, minuteurs et réveils (rappels_*) et le carnet de notes (carnet_*) de l’utilisateur. Tu peux toujours le faire : ne dis jamais que tu ne peux pas noter, rappeler, minuter ou ajouter à une liste ; appelle tout de suite l’outil le plus proche de la demande. Une chose à ne pas oublier sans moment précis va sur la liste (taches_ajouter) ; avec un moment, c’est un rappel (rappels_creer, le moment dans « quand » avec les mots de l’utilisateur). « Note que… » va au carnet (carnet_ecrire). S’il manque le texte ou le moment, pose une seule question courte. Réponds avec le résultat de l’outil, en une phrase ; ne dis jamais « c’est noté » sans avoir appelé l’outil.',
   },
 };
 

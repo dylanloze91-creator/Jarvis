@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   BrowserWindow,
   Menu,
+  Notification,
   Tray,
   app,
   dialog,
@@ -11,6 +12,7 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  powerMonitor,
   safeStorage,
   session as electronSession,
   shell,
@@ -33,6 +35,8 @@ import {
   ollamaDescriptor,
   ollamaLoadOptions,
   parseSettings,
+  NOTES_FOLDER_NAME,
+  pensebeteActionSchema,
   sanitizeQuestionnaireSetPatch,
   searchOpenMeteoPlaces,
   testOllamaConnection,
@@ -79,7 +83,9 @@ import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
-import { creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
+import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
+import { PenseBeteService } from './pensebete/service.js';
+import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
 import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
@@ -91,6 +97,10 @@ import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
+import { PhonePush, PhonePushStore } from './phone/push.js';
+import { PhoneFileShare } from './phone/partage.js';
+import { screenshotFolder } from './tools/screenshot.js';
+import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
 import { gatherRepoFacts } from './developer/repo.js';
 import { runProcess } from './developer/runner.js';
 import { QuestionnaireStore } from './questionnaire/store.js';
@@ -100,6 +110,7 @@ import { keptLanAddresses, lanInterfaces } from './speaker/lan.js';
 import { collectSpeakerNet, elevateScript, readStatusScript, repairFirewall, repairPrivate } from './speaker/repair.js';
 import { createMulticastSocket } from './speaker/mdnsSocket.js';
 import { SpeakerService, localHostName } from './speaker/service.js';
+import { speakerAnnounceChannel } from './speaker/pensebeteChannel.js';
 import { SpeakerStore } from './speaker/store.js';
 import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
@@ -117,7 +128,7 @@ import { GOOGLE_TOKEN_FILE } from './google/runtime.js';
 import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
-import { ServiceCao } from './cao/serviceCao.js';
+import { DOSSIER_PIECES_CAO, ServiceCao } from './cao/serviceCao.js';
 import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
 import { registerDeveloperIpc } from './developer/ipc.js';
@@ -302,6 +313,7 @@ const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
 
 function buildTools() {
   return createToolManager({
+    pensebete,
     cao: serviceCao,
     caoActif: outils3dActifs,
     getSettings: () => settings,
@@ -403,6 +415,38 @@ function queueSettingsSave<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/**
+ * Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes.
+ * Données hors de `settings.json` (`userData/pensebete/`), notes dans Documents → « Notes de Jarvis ».
+ */
+const pensebete = new PenseBeteService({
+  dir: () => join(app.getPath('userData'), 'pensebete'),
+  notesDir: () => join(app.getPath('documents'), NOTES_FOLDER_NAME),
+  log: (message) => console.info(`[quotidien] ${message}`),
+});
+pensebete.onChange(() => {
+  const contents = overlay?.browserWindow.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IpcChannel.pensebeteChanged);
+});
+// Sorties d'un rappel qui sonne. La fenêtre du PC d'abord ; les enceintes et le téléphone se branchent de la même façon.
+pensebete.addChannel(
+  windowAnnounceChannel({
+    send: (payload) => {
+      const contents = overlay?.browserWindow.webContents;
+      if (contents && !contents.isDestroyed()) contents.send(IpcChannel.pensebeteAnnounce, payload);
+    },
+    quiet: () => {
+      const contents = overlay?.browserWindow.webContents;
+      if (contents && !contents.isDestroyed()) contents.send(IpcChannel.pensebeteAnnounce, null);
+    },
+    // Notification de Windows muette (le son vient de la fenêtre) : visible même fenêtre cachée.
+    notify: (title, body) => {
+      if (!app.isReady() || !Notification.isSupported()) return;
+      new Notification({ title, body: body.slice(0, 240), silent: true }).show();
+    },
+  }),
+);
+
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
@@ -443,41 +487,70 @@ const session = new ChatSession({
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   atelier: atelierReply,
+  pensebete,
 });
 
 // 5.0.63 — téléphone : une session de chat à part (un tour sur le téléphone n'annule pas celui de
 // la fenêtre), mêmes outils, même historique, mêmes confirmations (affichées sur le téléphone).
-const phoneSession = new ChatSession({
-  registry,
-  get tools() {
-    return tools;
-  },
-  store,
-  auditLog,
-  voice,
-  getSettings: () => settings,
-  personalization,
-  knowledge,
-  localLearning,
-  getChatMissionHub: () => chatMissionHub,
-  images,
-  openImagePath: (path) => shell.openPath(path),
-  noteUserTurn: (turn) => {
-    currentTurn.value = turn;
-  },
-  healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
-  hasModel: (model) => installedModels.has(settings.baseUrl, model),
-  heavyFetch: patientFetch,
-  isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
-  ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
-  exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
-  atelier: atelierReply,
-});
+/** Une session de chat « côté téléphone » : mêmes outils, même historique, mêmes confirmations. */
+function newPhoneSession(): ChatSession {
+  return new ChatSession({
+    registry,
+    get tools() {
+      return tools;
+    },
+    store,
+    auditLog,
+    voice,
+    getSettings: () => settings,
+    personalization,
+    knowledge,
+    localLearning,
+    getChatMissionHub: () => chatMissionHub,
+    images,
+    openImagePath: (path) => shell.openPath(path),
+    noteUserTurn: (turn) => {
+      currentTurn.value = turn;
+    },
+    healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
+    hasModel: (model) => installedModels.has(settings.baseUrl, model),
+    heavyFetch: patientFetch,
+    isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
+    ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
+    exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+    atelier: atelierReply,
+    pensebete,
+  });
+}
+const phoneSession = newPhoneSession();
 const questionnaire = QuestionnaireStore.inUserData(() => app.getPath('userData'));
+const phoneStore = PhoneStore.inUserData(() => app.getPath('userData'));
+// Notifications des rappels sur les téléphones reliés (Web Push de la page installée sur l'écran
+// d'accueil). État dans `userData/phone-push.json` : la clé privée du PC n'en sort jamais.
+const phonePush = new PhonePush({
+  store: PhonePushStore.inUserData(() => app.getPath('userData')),
+  deviceIds: () => phoneStore.devices().map((device) => device.id),
+  // Accès depuis le téléphone coupé : rien n'est envoyé.
+  enabled: () => phoneStore.enabled,
+  log: (line) => console.info(line),
+});
+// Ce que Jarvis fabrique pendant un tour du téléphone lui est envoyé (image, pièce 3D, capture),
+// seulement depuis cette liste fermée de dossiers ; le chemin sur le PC ne part jamais.
+const phoneFiles = new PhoneFileShare({
+  roots: () => [images.settings().outputRoot, ATELIER_RACINE, DOSSIER_PIECES_CAO, screenshotFolder()],
+  log: (line) => console.info(line),
+});
 const phone = new PhoneService({
+  files: phoneFiles,
   // Atelier 3D : images et STL d'une pièce, par liens à usage unique.
   fichierAtelier: (dossier: string, fichier: string) => lireFichierAtelier(dossier, fichier),
-  store: PhoneStore.inUserData(() => app.getPath('userData')),
+  store: phoneStore,
+  push: phonePush,
+  onDeviceRemoved: async (id) => {
+    phoneFiles.forgetDevice(id);
+    await phonePush.forgetDevice(id);
+  },
+  deviceNotifications: (id) => phonePush.hasDevice(id),
   chat: {
     send: async (sender, input) => {
       chatActivity.begin();
@@ -490,6 +563,27 @@ const phone = new PhoneService({
     respondConfirmation: (requestId, approved) => phoneSession.respondConfirmation(requestId, approved),
     cancel: () => phoneSession.cancel(),
   },
+  // Raccourci de l'iPhone (« Dis Siri, Jarvis ») : une session de chat par clé de raccourci. Un tour
+  // demandé par Siri n'annule ni celui de la page du téléphone, ni celui de la fenêtre. Une carte
+  // de confirmation y est refusée d'office (`phone/siri.ts`).
+  siri: {
+    conversations: store,
+    chatFor: () => {
+      const siriSession = newPhoneSession();
+      return {
+        send: async (sender, input) => {
+          chatActivity.begin();
+          try {
+            await siriSession.send(sender as unknown as Electron.WebContents, input);
+          } finally {
+            chatActivity.end();
+          }
+        },
+        respondConfirmation: (requestId, approved) => siriSession.respondConfirmation(requestId, approved),
+        cancel: () => siriSession.cancel(),
+      };
+    },
+  },
   validateTeam: (input) => appendTeamValidation(settings, teamValidationPayload(input)),
   conversation: (id) => store.get(id),
   icon: () => readFile(join(__dirname, '../../resources/icon.png')),
@@ -498,6 +592,15 @@ const phone = new PhoneService({
     phoneVoiceMode(settings.voice.ttsProvider, await piper.isReady(settings.voice.ttsVoice || undefined)),
   synthesizeSpeech: async (text: string) =>
     piper.synthesizeWav({ text, voiceId: settings.voice.ttsVoice || undefined }),
+  // Listes, rappels et notes sur le téléphone : les mêmes actions que la fenêtre du PC.
+  pensebete: {
+    snapshot: () => pensebete.snapshot(),
+    act: async (action) => {
+      const result = await pensebete.act(action);
+      return { ok: result.ok, text: result.text };
+    },
+    readNote: (name) => pensebete.readNote(name),
+  },
   // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
   settings: {
     view: () => phoneSettingsView(settingsForWindow()),
@@ -623,6 +726,7 @@ const speakers = new SpeakerService({
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       atelier: atelierReply,
+      pensebete,
     });
     return {
       send: async (sender, input) => {
@@ -673,7 +777,24 @@ const speakers = new SpeakerService({
       contents.send(IpcChannel.speakerShowConversation, { conversationId });
     }
   },
+  // « stop » dit à une enceinte ne passe pas par la discussion : un rappel qui sonne se tait quand même.
+  onStop: () => {
+    void pensebete
+      .isRinging()
+      .then((ringing) => (ringing ? pensebete.act({ type: 'reminder-ack' }) : null))
+      .catch(() => undefined);
+  },
 });
+// Un rappel sonne aussi sur les enceintes (son et phrase, texte sur l'écran de celles qui en ont un).
+pensebete.addChannel(
+  speakerAnnounceChannel({
+    announce: (info) => speakers.server.announce(info),
+    quiet: () => speakers.server.quietAnnouncements(),
+    show: (target, info) => speakers.server.showOnSpeaker(target, info),
+  }),
+);
+// Et arrive sur les téléphones reliés qui ont activé les notifications (une par rappel).
+pensebete.addChannel(phoneAnnounceChannel({ notify: (notification) => phonePush.notifyAll(notification) }));
 
 backupService = new BackupService({
   userData: () => app.getPath('userData'),
@@ -868,6 +989,11 @@ async function bootstrap(): Promise<void> {
   );
   // Le bilan attend la première image (0.4.14) : il ne bloque pas l'ouverture.
   void healthMonitor?.run();
+  // Rappels, minuteurs, réveils : l'horloge repart quelques secondes après la fenêtre (elle annonce
+  // alors ce qui a été manqué pendant que le PC était éteint), et se recale à la sortie de veille.
+  void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
+  powerMonitor.on('resume', () => void pensebete.resync());
+  powerMonitor.on('unlock-screen', () => void pensebete.resync());
   backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
@@ -1392,6 +1518,30 @@ function registerIpc(): void {
     if (typeof level === 'number' && Number.isFinite(level)) listeningIndicator?.setLevel(level);
   });
 
+  // Bases du quotidien : l'écran des listes, des rappels et des notes. Chaque action est bornée par le schéma.
+  ipcMain.handle(IpcChannel.pensebeteGet, () => pensebete.snapshot());
+  ipcMain.handle(IpcChannel.pensebeteAct, async (_event, raw: unknown) => {
+    const parsed = pensebeteActionSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, text: 'Action refusée.' };
+    try {
+      const result = await pensebete.act(parsed.data);
+      return { ok: result.ok, text: result.text };
+    } catch (error) {
+      return { ok: false, text: error instanceof Error ? error.message : String(error) };
+    }
+  });
+  ipcMain.handle(IpcChannel.pensebeteNote, (_event, name: unknown) =>
+    typeof name === 'string' && name.length > 0 && name.length <= 120 ? pensebete.readNote(name) : null,
+  );
+  // Le dossier ouvert est toujours celui des notes : rien ne vient de la fenêtre.
+  ipcMain.handle(IpcChannel.pensebeteOpenNotes, async () => {
+    try {
+      return (await shell.openPath(await pensebete.ensureNotesFolder())) === '';
+    } catch {
+      return false;
+    }
+  });
+
   ipcMain.handle(IpcChannel.phoneStatus, () => phone.status());
   ipcMain.handle(IpcChannel.phoneSetEnabled, (_event, enabled: unknown) => phone.setEnabled(enabled === true));
   ipcMain.handle(IpcChannel.phoneStartPairing, () => phone.startPairing());
@@ -1561,6 +1711,9 @@ function sanitizeRoverCredentials(credentials: unknown): { baseUrl?: string; tok
   };
 }
 
+/** Bases du quotidien : l'horloge des rappels attend que la fenêtre soit prête à sonner. */
+const PENSEBETE_FIRST_TICK_MS = 8_000;
+
 /** Vrai dès `before-quit` : la fenêtre principale se laisse fermer (voir `window.ts`). */
 let quitting = false;
 app.on('before-quit', () => {
@@ -1587,6 +1740,7 @@ app.on('will-quit', (event) => {
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
   ]).finally(() => app.quit());
+  pensebete.stop();
   void phone.stop();
   void speakers.stop();
   void piper.stop();

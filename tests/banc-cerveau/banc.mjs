@@ -34,6 +34,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { masquerLieu } from './lieu.mjs';
 import { grade, summarize } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
+import { etapeQuotidien } from './quotidien.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -299,6 +300,20 @@ async function runTurn(demande) {
   const quantity = core.misheardQuantity(demande.texte, []);
   const text = quantity?.corrected ?? demande.texte;
   if (quantity?.clarification) return ask(quantity.clarification.question);
+  // Listes de choses à faire, rappels, minuteurs, notes : lus par règles avant tout modèle, comme dans
+  // la session (`pensebeteRequest`). Une question de Jarvis (« qu'est-ce que je note ? ») n'appelle rien.
+  const daily = TEAMS.includes('quotidien') ? etapeQuotidien(core, text) : null;
+  if (daily && !daily.call) return ask(daily.reply, 'quotidien');
+  if (daily) {
+    row.how = 'quotidien';
+    row.team = 'quotidien';
+    row.modele = 'sans modèle';
+    row.calls = [daily.call];
+    row.reply = daily.reply;
+    row.premierMotMs = row.totalMs = Date.now() - started;
+    row.note = grade(demande, row);
+    return row;
+  }
   if (core.looksUnintelligible(text)) return ask(core.NOT_UNDERSTOOD_REPLY);
   const arithmetic = core.solveArithmetic(text);
   const clock = arithmetic ? null : core.clockReply(text, new Date());

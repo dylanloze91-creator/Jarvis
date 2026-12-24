@@ -27,3 +27,6 @@ ${CXX:-g++} -std=c++17 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined -I
 ${CC:-gcc} -std=c99 -Wall -Wextra -Werror -Wconversion -O1 -fsanitize=address,undefined -I include \
   host-tests/speaker_gain_test.c -lm -o "$out/speaker_gain_test"
 "$out/speaker_gain_test"
+${CC:-gcc} -std=c99 -Wall -Wextra -Werror -Wconversion -O1 -fsanitize=address,undefined -I include \
+  host-tests/annonce_test.c -o "$out/annonce_test"
+"$out/annonce_test"

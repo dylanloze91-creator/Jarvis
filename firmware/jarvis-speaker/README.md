@@ -303,6 +303,12 @@ WAV 16 kHz mono d'une phrase (`--wav phrase.wav`) : il enregistre la réponse de
   qui restait (sa propre voix) est jeté. Le bip de réveil, lui, est très court (≈ 120 ms) et ne coupe
   pas le micro : rien de ce qui suit « Jarvis » n'est perdu. Après la réponse, si le PC envoie `X-Jarvis-Continue: 1`, la carte écoute
   `followUpMs` sans mot de réveil et envoie la phrase avec `X-Jarvis-Follow-Up: 1`.
+- **Rappels, minuteurs, réveils** (bases du quotidien, **écrit et testé sur PC, pas encore envoyé sur une
+  carte**) : la carte ne reçoit rien toute seule, c'est toujours elle qui appelle le PC. Entre deux signes
+  de vie (30 s), elle pose une petite question toutes les 5 s (`GET /api/speaker/annonce`) : `204` = rien,
+  `200` = un son (sonnerie puis phrase) joué tout de suite, micro coupé pendant ce temps. Jamais pendant
+  une phrase. Le rythme est dans `include/annonce.h` (test `host-tests/annonce_test.c`). Une carte qui n'a
+  pas ce programme fait quand même sonner le rappel, mais à son signe de vie : jusqu'à 30 s de retard.
 - **Mémoire** : la carte garde la phrase (jusqu'à 15 s) en PSRAM et envoie un WAV 16 kHz mono 16 bits
   (≤ 480 Ko ; le pont accepte 1,5 Mo). La réponse est jouée au fil de l'eau, sans être stockée : le
   lecteur (`src/wav_stream.c`) n'accepte que du PCM 16 bits mono entre 8 et 48 kHz, un entête de

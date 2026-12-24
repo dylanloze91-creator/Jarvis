@@ -38,7 +38,12 @@ export type ChatItem =
   | { kind: 'imager_offer'; id: string; text: string }
   | { kind: 'chat_mission'; id: string; envelope: ChatMissionEnvelope }
   /** Atelier 3D : la pièce en 3D, sous la réponse qui la décrit. */
-  | { kind: 'atelier'; id: string; etat: Extract<AtelierEtat, { etape: 'piece' }> };
+  | { kind: 'atelier'; id: string; etat: Extract<AtelierEtat, { etape: 'piece' }> }
+  /** Bases du quotidien : un rappel, un minuteur ou un réveil vient de sonner (ligne d'écran, pas enregistrée). */
+  | { kind: 'reminder'; id: string; reminderId: string; title: string; text: string; missed: boolean };
+
+/** Ce qu'il faut pour écrire la ligne d'un rappel qui sonne. */
+export type ReminderNotice = Omit<Extract<ChatItem, { kind: 'reminder' }>, 'kind' | 'id'>;
 
 export interface PendingConfirmation {
   requestId: string;
@@ -270,7 +275,22 @@ export function useChat(options: UseChatOptions = {}) {
     void window.jarvis.chat.reloadConversationMissions(conversation.id);
   }, []);
 
-  return { items, busy, waiting, confirmation, conversationId, send, cancel, respond, reset, load };
+  /** Un rappel sonne : sa ligne s'ajoute à la discussion affichée (rien n'est enregistré). */
+  const notice = useCallback((reminder: ReminderNotice) => {
+    setItems((current) => withReminderNotice(current, { kind: 'reminder', id: nextId(), ...reminder }));
+  }, []);
+
+  return { items, busy, waiting, confirmation, conversationId, send, cancel, respond, reset, load, notice };
+}
+
+/**
+ * La ligne d'un rappel qui sonne. Pendant qu'une réponse s'écrit, elle se place juste avant la bulle
+ * en cours : le texte de la réponse continue dans la même bulle.
+ */
+export function withReminderNotice(items: ChatItem[], reminder: Extract<ChatItem, { kind: 'reminder' }>): ChatItem[] {
+  const last = items.at(-1);
+  if (last?.kind === 'assistant' && last.streaming) return [...items.slice(0, -1), reminder, last];
+  return [...items, reminder];
 }
 
 /**

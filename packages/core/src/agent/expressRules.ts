@@ -404,6 +404,62 @@ export const EXPRESS_RULES: readonly ExpressRule[] = [
       'Rappelle-moi pendant la nuit de boire',
     ],
   },
+  {
+    // 24 décembre 2026 (bases du quotidien) : depuis le téléphone, « note-moi un truc » recevait
+    // « je ne peux pas écrire de notes ». Les demandes claires sont faites par règles avant tout
+    // modèle (`pensebete/lecture.ts`) ; cette règle est le filet : une phrase floue qui parle d'un
+    // pense-bête, d'un minuteur ou du carnet va à l'équipe Quotidien sans demander au cerveau.
+    id: 'quotidien-pense-bete',
+    team: 'quotidien',
+    declencheurs: [
+      'pense bête',
+      'pense-bête',
+      'liste de courses',
+      'choses à faire',
+      'trucs à faire',
+      'minuteur',
+      'minuterie',
+      'compte à rebours',
+      'mes rappels',
+      'mon carnet',
+      'mes notes',
+      'dans mes notes',
+      'à noter',
+      'me noter',
+    ],
+    empechements: [
+      'playlist',
+      'musique',
+      'spotify',
+      'bloc notes',
+      'bloc-notes',
+      'processus',
+      'mémoire',
+      'rendez vous',
+      'rendez-vous',
+      'agenda',
+      'fichier',
+      'c’est quoi un',
+      'c est quoi un',
+      'comment marche',
+      'code',
+      'python',
+    ],
+    pour: [
+      'Il me faudrait un pense-bête pour la vidange de la voiture',
+      'Ça fait combien de temps qu’il tourne, le minuteur ?',
+      'J’ai un tas de trucs à faire, tu peux m’aider à ne rien oublier ?',
+      'Tu pourrais me noter quelque part que la buse de 0,6 est usée ?',
+      'Regarde dans mes notes si j’ai parlé du filament',
+    ],
+    contre: [
+      'Mets ma playlist de choses à faire le dimanche',
+      'C’est quoi un minuteur de cuisine ?',
+      'Ouvre le bloc-notes pour mes notes',
+      'Retrouve dans ta mémoire mes notes sur le rover',
+      'Écris un minuteur en Python',
+    ],
+  },
 ];
 
 /** Minuscules, sans accent, ponctuation remplacée par des espaces, apostrophes comprises. */

@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "annonce.h"
 #include "audio_io.h"
 #include "cfg.h"
 #include "config.h"
@@ -64,6 +65,8 @@ static size_t pre_roll_pos;
 static bool pre_roll_full;
 static uint32_t follow_up_ms = DEFAULT_FOLLOW_UP_MS;
 static int64_t down_since;
+/** Vrai de « Jarvis » entendu jusqu'au retour en veille : pendant ce temps, aucune annonce n'est jouée. */
+static volatile bool phrase_en_cours;
 
 static void note_link(bool up) {
     if (up) down_since = 0;
@@ -166,6 +169,7 @@ static void speak_error(void) {
 static void brain_task(void *arg) {
     (void)arg;
     for (;;) {
+        phrase_en_cours = false;
         if (cfg_key_refused()) {
             led_set(LED_KEY);
             wake_mute(true);
@@ -187,6 +191,7 @@ static void brain_task(void *arg) {
             pre_roll_push(frame.pcm, frame.samples);
             woke = frame.wake_detected;
         }
+        phrase_en_cours = true;
         speech_threshold_update();
         ESP_LOGI(SERIAL_TAG, "« Jarvis » entendu (bruit de la pièce %ld, seuil de parole %ld)", (long)noise_floor,
                  (long)speech_rms_threshold);
@@ -278,17 +283,43 @@ static void probe_room_noise(void) {
     }
 }
 
+/**
+ * Le PC a une annonce (rappel, minuteur, réveil) : la carte va parler, le micro n'écoute pas.
+ * Faux si une phrase vient de commencer : on ne parle pas par-dessus (l'annonce est répétée par le PC).
+ */
+static bool avant_annonce(void) {
+    if (phrase_en_cours || net_busy()) return false;
+    wake_mute(true);
+    led_set(LED_SPEAKING);
+    mascotte_etat_poser(MASCOTTE_PARLE, mascotte_horloge_ms());
+    return true;
+}
+
 static void life_task(void *arg) {
     (void)arg;
+    annonce_rythme_t rythme;
+    annonce_rythme_init(&rythme);
     for (;;) {
-        vTaskDelay(pdMS_TO_TICKS(30000));
-        if (net_busy() || !jarvis_cfg.configured) continue;
+        vTaskDelay(pdMS_TO_TICKS(ANNONCE_TICK_MS));
+        annonce_action_t action =
+            annonce_rythme_tick(&rythme, ANNONCE_TICK_MS, net_busy() || phrase_en_cours, jarvis_cfg.configured);
+        if (action == ANNONCE_DEMANDER) {
+            // Entre deux signes de vie : « as-tu une annonce ? ». Jouée tout de suite si oui.
+            if (net_play_announce(avant_annonce) && !phrase_en_cours) {
+                mascotte_etat_poser(MASCOTTE_DORT, mascotte_horloge_ms());
+                led_set(down_long() ? LED_ERROR : LED_STANDBY);
+                wake_mute(false);
+            }
+            continue;
+        }
+        if (action != ANNONCE_SIGNE_DE_VIE) continue;
         hello_result_t hello = net_hello();
+        annonce_rythme_lien(&rythme, hello.ok);
         if (hello.ok) {
             note_link(true);
             if (hello.follow_up_ms) follow_up_ms = hello.follow_up_ms;
             if (hello.rename[0]) cfg_rename(hello.rename);
-            if (hello.identify && !net_busy()) {
+            if (hello.identify && !net_busy() && !phrase_en_cours) {
                 led_set(LED_IDENTIFY);
                 tone_wake();
                 net_play_greeting();

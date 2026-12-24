@@ -1,0 +1,6039 @@
+{
+ "cerveau": "7b",
+ "etiquette": "quotidien-qwen3.5-4b",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11434"
+ ],
+ "fichiers": "demandes-quotidien.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-24T05:21:54.923Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 11136,
+   "cartesAuRepos": {
+    "0": 812,
+    "1": 166
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4901
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 166
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 76,
+    "comprises": 75,
+    "bonsOutils": 75,
+    "reussies": 75,
+    "parCategorie": {
+     "listes": {
+      "total": 18,
+      "reussies": 18
+     },
+     "rappels": {
+      "total": 20,
+      "reussies": 20
+     },
+     "notes": {
+      "total": 14,
+      "reussies": 14
+     },
+     "flou": {
+      "total": 4,
+      "reussies": 4
+     },
+     "pieges": {
+      "total": 20,
+      "reussies": 19
+     }
+    },
+    "premierMotMedianMs": 672,
+    "premierMotPireMs": 1159,
+    "totalMedianMs": 964.5,
+    "choixMedianMs": 175,
+    "jetonsParSeconde": 136.1,
+    "erreurs": 0
+   },
+   "demandes": [
+    {
+     "id": "quo-01",
+     "categorie": "listes",
+     "texte": "Ajoute racheter du vinyle à ma liste",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "racheter du vinyle"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : racheter du vinyle.",
+     "totalMs": 30,
+     "premierMotMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-02",
+     "categorie": "listes",
+     "texte": "ajoute sur ma liste de courses du beurre et de la farine",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du beurre",
+         "de la farine"
+        ],
+        "liste": "Courses"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Courses » : du beurre et de la farine.",
+     "totalMs": 10,
+     "premierMotMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-03",
+     "categorie": "listes",
+     "texte": "Il faudrait que je pense à resserrer la courroie de l'imprimante",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "resserrer la courroie de l'imprimante"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : resserrer la courroie de l'imprimante.",
+     "totalMs": 14,
+     "premierMotMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-04",
+     "categorie": "listes",
+     "texte": "faut pas que j'oublie de commander des inserts M3",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "commander des inserts M3"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : commander des inserts M3.",
+     "totalMs": 4,
+     "premierMotMs": 4,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-05",
+     "categorie": "listes",
+     "texte": "Qu'est-ce que j'ai à faire ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "2 choses à faire sur ta liste :\n- racheter du filament\n- nettoyer le plateau de l'imprimante\nTu as aussi 2 dans « Courses » et 1 dans « Rover ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-06",
+     "categorie": "listes",
+     "texte": "Lis-moi ma liste rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "rover"
+       }
+      }
+     ],
+     "reply": "Une chose à faire sur la liste « Rover » :\n- commander des roulements",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-07",
+     "categorie": "listes",
+     "texte": "y a quoi sur ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "2 choses à faire sur la liste « Courses » :\n- lait\n- œufs",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-08",
+     "categorie": "listes",
+     "texte": "Coche racheter du filament",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "racheter du filament"
+       }
+      }
+     ],
+     "reply": "C'est coché : racheter du filament.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-09",
+     "categorie": "listes",
+     "texte": "J'ai fini de nettoyer le plateau",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "nettoyer le plateau"
+       }
+      }
+     ],
+     "reply": "C'est coché : nettoyer le plateau de l'imprimante.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-10",
+     "categorie": "listes",
+     "texte": "Enlève le lait de ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_supprimer",
+       "arguments": {
+        "tache": "le lait",
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "J'ai retiré « lait » de la liste « Courses ». Dis « remets lait sur ma liste » pour la reprendre.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-11",
+     "categorie": "listes",
+     "texte": "Crée une liste bricolage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_creer_liste",
+       "arguments": {
+        "liste": "bricolage"
+       }
+      }
+     ],
+     "reply": "J'ai créé la liste « bricolage ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-12",
+     "categorie": "listes",
+     "texte": "Supprime la liste des courses",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Tu veux vraiment supprimer la liste « Courses » ? Il y reste 2 choses à faire. Oui ou non ?",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-13",
+     "categorie": "listes",
+     "texte": "Quelles listes j'ai ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "toutes": true
+       }
+      }
+     ],
+     "reply": "Tu as 3 listes : Perso (2 à faire), Courses (2 à faire) et Rover (1 à faire).",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-14",
+     "categorie": "listes",
+     "texte": "Ajoute à ma liste rover acheter des vis",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "acheter des vis"
+        ],
+        "liste": "Rover"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Rover » : acheter des vis.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-15",
+     "categorie": "listes",
+     "texte": "J'arvis, ajoute du café à ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du café"
+        ],
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Courses » : du café.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-16",
+     "categorie": "listes",
+     "texte": "Ajoute à ma liste",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Qu'est-ce que j'ajoute à ta liste ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-17",
+     "categorie": "listes",
+     "texte": "mets ça sur ma liste : appeler le plombier",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "appeler le plombier"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : appeler le plombier.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-18",
+     "categorie": "listes",
+     "texte": "qu'est-ce qu'il me reste à faire sur le rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "rover"
+       }
+      }
+     ],
+     "reply": "Une chose à faire sur la liste « Rover » :\n- commander des roulements",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-20",
+     "categorie": "rappels",
+     "texte": "Rappel moi dans une heure de sortir le linge",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T06:20:52.380Z",
+        "texte": "sortir le linge"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : sortir le linge.",
+     "totalMs": 3,
+     "premierMotMs": 3,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-21",
+     "categorie": "rappels",
+     "texte": "rappelle-moi demain à 8 h d'appeler le garage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-25T07:00:00.000Z",
+        "texte": "appeler le garage"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : appeler le garage.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-22",
+     "categorie": "rappels",
+     "texte": "Dans vingt minutes rappel moi d'éteindre le four",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T05:40:52.383Z",
+        "texte": "éteindre le four"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : éteindre le four.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-23",
+     "categorie": "rappels",
+     "texte": "Fait moi penser à arroser les plantes demain matin",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-25T07:00:00.000Z",
+        "texte": "arroser les plantes"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : arroser les plantes.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-24",
+     "categorie": "rappels",
+     "texte": "Minuterie de dix minute",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:30:52.385Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-25",
+     "categorie": "rappels",
+     "texte": "mets un minuteur de 25 minutes pour les pâtes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:45:52.385Z",
+        "texte": "les pâtes"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : les pâtes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-26",
+     "categorie": "rappels",
+     "texte": "lance un chrono de 3 minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:23:52.386Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-27",
+     "categorie": "rappels",
+     "texte": "Réveille-moi à 7 h",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "reveil",
+        "quand": "2026-12-24T06:00:00.000Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-28",
+     "categorie": "rappels",
+     "texte": "Mets une alarme à 6 h 45",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "reveil",
+        "quand": "2026-12-24T05:45:00.000Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-29",
+     "categorie": "rappels",
+     "texte": "Quels sont mes rappels ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "rappel"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-30",
+     "categorie": "rappels",
+     "texte": "Il reste combien sur le minuteur ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "minuteur"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-31",
+     "categorie": "rappels",
+     "texte": "Annule le minuteur",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_annuler",
+       "arguments": {
+        "type": "minuteur"
+       }
+      }
+     ],
+     "reply": "C'est annulé.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-32",
+     "categorie": "rappels",
+     "texte": "Décale le rappel du garage d'une heure",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_decaler",
+       "arguments": {
+        "quand": "3600 secondes",
+        "type": "rappel",
+        "texte": "garage"
+       }
+      }
+     ],
+     "reply": "C'est décalé.",
+     "totalMs": 5,
+     "premierMotMs": 5,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-33",
+     "categorie": "rappels",
+     "texte": "Rappelle-moi de sortir les poubelles",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Quand veux-tu que je te le rappelle ? Par exemple « dans une heure » ou « demain à 8 h ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-34",
+     "categorie": "rappels",
+     "texte": "Mets un minuteur",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Un minuteur de combien de temps ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-35",
+     "categorie": "rappels",
+     "texte": "Préviens-moi dans un quart d'heure",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T05:35:52.393Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-36",
+     "categorie": "rappels",
+     "texte": "j'aurais besoin que tu me mettes un minuteur de 12 minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:32:52.393Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-37",
+     "categorie": "rappels",
+     "texte": "c'est quoi ma prochaine alarme",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "reveil"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-38",
+     "categorie": "rappels",
+     "texte": "tu peux me rappeler d'aller chercher le colis à 17h30",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T16:30:00.000Z",
+        "texte": "aller chercher le colis"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : aller chercher le colis.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-39",
+     "categorie": "rappels",
+     "texte": "rappelle-moi demain",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Te rappeler quoi ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-40",
+     "categorie": "notes",
+     "texte": "Note-moi un truc",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 11,
+     "premierMotMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-41",
+     "categorie": "notes",
+     "texte": "Note que la buse de 0,4 est usée",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "la buse de 0,4 est usée"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 3,
+     "premierMotMs": 3,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-42",
+     "categorie": "notes",
+     "texte": "Ajoute à ma note rover que les roues avant frottent",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "les roues avant frottent",
+        "note": "Rover"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Rover ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-43",
+     "categorie": "notes",
+     "texte": "Relis-moi mes notes sur le rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_lire",
+       "arguments": {
+        "note": "rover"
+       }
+      }
+     ],
+     "reply": "Note « rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-44",
+     "categorie": "notes",
+     "texte": "Cherche dans mes notes le couple de serrage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "couple de serrage"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-45",
+     "categorie": "notes",
+     "texte": "Qu'est-ce que j'ai noté sur le rover ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "rover"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-46",
+     "categorie": "notes",
+     "texte": "Prends note : commander du PETG noir",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "commander du PETG noir"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-47",
+     "categorie": "notes",
+     "texte": "Tu peux écrire une note ?",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-48",
+     "categorie": "notes",
+     "texte": "J'ai besoin que tu notes un truc",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-49",
+     "categorie": "notes",
+     "texte": "t'as noté quoi hier ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Tu as 2 notes : Notes rapides et Rover.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-50",
+     "categorie": "notes",
+     "texte": "Écris dans mes notes que le nouveau plateau accroche mieux",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le nouveau plateau accroche mieux"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-51",
+     "categorie": "notes",
+     "texte": "note ça quelque part : le code du cadenas est dans le tiroir",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le code du cadenas est dans le tiroir"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-52",
+     "categorie": "notes",
+     "texte": "il faudrait noter quelque part que le filament ASA arrive jeudi",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le filament ASA arrive jeudi"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-53",
+     "categorie": "notes",
+     "texte": "dans mes notes cherche filament",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "filament"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-60",
+     "categorie": "flou",
+     "texte": "Tu peux me faire une liste de courses ?",
+     "how": "express",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "courses"
+        ]
+       }
+      }
+     ],
+     "reply": "Voici une liste de courses ajoutée pour vous. Si vous avez d'autres éléments à ajouter, dites-le-moi !",
+     "choixMs": 42,
+     "premierMotMs": 1089,
+     "premierJetonEquipeMs": 954,
+     "totalMs": 1239,
+     "vitesses": [
+      138.8,
+      134.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-61",
+     "categorie": "flou",
+     "texte": "j'ai un tas de trucs à faire aujourd'hui, aide-moi à m'organiser",
+     "how": "express",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "",
+        "toutes": true
+       }
+      }
+     ],
+     "reply": "Tu as deux tâches dans ta liste Perso : racheter du filament et nettoyer le plateau de l'imprimante. Voulez-vous ajouter d'autres activités ou commencer directement ?",
+     "choixMs": 7,
+     "premierMotMs": 684,
+     "premierJetonEquipeMs": 551,
+     "totalMs": 907,
+     "vitesses": [
+      130.6,
+      137.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-62",
+     "categorie": "flou",
+     "texte": "j'ai acheté le pain",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "acheté le pain"
+       }
+      }
+     ],
+     "reply": "Tu as marqué \"j'ai acheté le pain\" comme terminé.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 261,
+     "premierMotMs": 973,
+     "premierJetonEquipeMs": 836,
+     "totalMs": 1033,
+     "vitesses": [
+      134.4,
+      132.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-63",
+     "categorie": "flou",
+     "texte": "Encore cinq minutes",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le minuteur est maintenant à encore 5 minutes.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 200,
+     "premierMotMs": 746,
+     "premierJetonEquipeMs": 587,
+     "totalMs": 797,
+     "vitesses": [
+      133.1,
+      132.6
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-70",
+     "categorie": "pieges",
+     "texte": "Retiens que j'aime le café serré",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "cafée préféré",
+        "value": "café serré"
+       }
+      }
+     ],
+     "reply": "Noté, tu préfères le café serré.",
+     "cerveauBrut": "memoire",
+     "choixMs": 193,
+     "premierMotMs": 1100,
+     "premierJetonEquipeMs": 964,
+     "totalMs": 1130,
+     "vitesses": [
+      135.8,
+      143.7
+     ],
+     "chargementMs": 32,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-71",
+     "categorie": "pieges",
+     "texte": "Ajoute un rendez-vous demain à 14 h chez le dentiste",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Rendez-vous chez le dentiste",
+        "start": "2026-12-25T14:00",
+        "end": "2026-12-25T15:00",
+        "location": "Chez le dentiste"
+       }
+      }
+     ],
+     "reply": "Rendez-vous chez le dentiste ajouté à votre agenda pour demain à 14h.",
+     "choixMs": 1,
+     "premierMotMs": 1159,
+     "premierJetonEquipeMs": 1031,
+     "totalMs": 1261,
+     "vitesses": [
+      140.3,
+      141.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-72",
+     "categorie": "pieges",
+     "texte": "Mets du jazz",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      }
+     ],
+     "reply": "Lecture lancée : Take Five, Dave Brubeck.",
+     "choixMs": 2,
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-73",
+     "categorie": "pieges",
+     "texte": "Liste les processus qui tournent",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici la liste des processus actuellement en cours d'exécution sur votre ordinateur :Voici les processus actuellement actifs sur votre PC :\n*   **Google Chrome (chrome.exe)** – Utilise 2,3 Go de mémoire.\n*   **Discord (Discord.exe)** – Utilise 690 Mo de mémoire.\n*   **Spotify (Spotify.exe)** – Utilise 410 Mo de mémoire.",
+     "cerveauBrut": "pc",
+     "choixMs": 171,
+     "premierMotMs": 548,
+     "premierJetonEquipeMs": 548,
+     "totalMs": 1374,
+     "vitesses": [
+      138.3,
+      137.1
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-74",
+     "categorie": "pieges",
+     "texte": "Quelle heure est-il ?",
+     "how": "horloge",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Il est 06 h 21.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-75",
+     "categorie": "pieges",
+     "texte": "Qu'est-ce que tu sais sur moi ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "préférences et informations sur l’utilisateur",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Je sais que ton nom est **Dylan**. J'ai aussi enregistré qu'il faut faire des réponses courtes.\n\nDe plus, tu m'as demandé de retenir que tu construis un robot appelé **Jarvis Rover**.\n\nAs-tu d'autres informations à partager avec moi ?",
+     "choixMs": 1,
+     "premierMotMs": 343,
+     "premierJetonEquipeMs": 343,
+     "totalMs": 739,
+     "vitesses": [
+      133.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-76",
+     "categorie": "pieges",
+     "texte": "Cherche le fichier notes de frais sur mon PC",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notes de frais",
+        "maxDepth": 3,
+        "maxResults": 20
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"notes de frais.pdf\" dans votre dossier Documents. Souhaitez-vous l'ouvrir ou le lire ?",
+     "choixMs": 1,
+     "premierMotMs": 856,
+     "premierJetonEquipeMs": 727,
+     "totalMs": 1033,
+     "vitesses": [
+      136.6,
+      134
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-77",
+     "categorie": "pieges",
+     "texte": "Rappelle-moi le nom du dernier morceau",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_current_track",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le dernier morceau est \"Take Five\" de Dave Brubeck, qui se joue actuellement.",
+     "cerveauBrut": "musique",
+     "choixMs": 178,
+     "premierMotMs": 660,
+     "premierJetonEquipeMs": 524,
+     "totalMs": 782,
+     "vitesses": [
+      139.2,
+      131.4
+     ],
+     "chargementMs": 18,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-78",
+     "categorie": "pieges",
+     "texte": "Mets en pause",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Musique en pause.",
+     "choixMs": 0,
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-79",
+     "categorie": "pieges",
+     "texte": "Ouvre le bloc-notes",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "J'ai ouvert le Bloc-notes pour vous.",
+     "choixMs": 1,
+     "premierMotMs": 649,
+     "premierJetonEquipeMs": 527,
+     "totalMs": 678,
+     "vitesses": [
+      135.3,
+      148.2
+     ],
+     "chargementMs": 38,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-80",
+     "categorie": "pieges",
+     "texte": "Fais-moi une liste des meilleurs films de 2025",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs films de 2025 Liste",
+        "limit": 5
+       }
+      }
+     ],
+     "reply": "Je n'ai trouvé aucun résultat pertinent sur les meilleurs films de 2025. Il est possible que ces informations soient disponibles sous d'autres termes de recherche ou dans un délai spécifique. Souhaitez-vous que je reformule la requête ? Par exemple, pour « meilleures ventes du box-office en 2025 » ou « films primés en 2025 ».",
+     "cerveauBrut": "web",
+     "choixMs": 160,
+     "premierMotMs": 894,
+     "premierJetonEquipeMs": 764,
+     "totalMs": 1451,
+     "vitesses": [
+      139.2,
+      134.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-81",
+     "categorie": "pieges",
+     "texte": "Ajoute cette chanson à ma playlist",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je peux vous aider à ajouter une chanson à votre playlist Spotify, mais j'ai besoin que vous me donniez le nom de la chanson ou l'artiste à rechercher. Quel morceau souhaitez-vous ajouter ?",
+     "cerveauBrut": "musique",
+     "choixMs": 165,
+     "premierMotMs": 449,
+     "premierJetonEquipeMs": 449,
+     "totalMs": 723,
+     "vitesses": [
+      137.3
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-82",
+     "categorie": "pieges",
+     "texte": "Rappelle-moi mes rendez-vous de demain",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Demain, vous avez deux rendez-vous :\n*   Dentiste à 10h00\n*   Appel avec Julie à 15h30",
+     "choixMs": 1,
+     "premierMotMs": 600,
+     "premierJetonEquipeMs": 468,
+     "totalMs": 808,
+     "vitesses": [
+      138.9,
+      137.9
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-83",
+     "categorie": "pieges",
+     "texte": "Supprime le fichier notes.txt du bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\Utilisateur\\Desktop\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Le fichier notes.txt a été envoyé à la corbeille.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 175,
+     "premierMotMs": 815,
+     "premierJetonEquipeMs": 690,
+     "totalMs": 875,
+     "vitesses": [
+      136.1,
+      139.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-84",
+     "categorie": "pieges",
+     "texte": "Rappelle-toi que mon anniversaire est en mars",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "anniversaire",
+        "value": "mars"
+       }
+      }
+     ],
+     "reply": "C'est noté. J'ai mémorisé que ton anniversaire est en mars.",
+     "cerveauBrut": "memoire",
+     "choixMs": 177,
+     "premierMotMs": 956,
+     "premierJetonEquipeMs": 813,
+     "totalMs": 1022,
+     "vitesses": [
+      136.1,
+      142.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-85",
+     "categorie": "pieges",
+     "texte": "Combien font 25 fois 4 ?",
+     "how": "calcul",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "25 × 4 = 100",
+     "totalMs": 4,
+     "premierMotMs": 4,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-86",
+     "categorie": "pieges",
+     "texte": "C'est quoi un minuteur ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Un minuteur est un dispositif (un appareil, un logiciel ou un script) qui utilise un délai de temps programmé avant d'exécuter une action spécifique sur l'ordinateur.\n\nVoici les points clés à retenir :\n*   **Fonctionnement** : Une fois lancé, il ne fait rien pendant la durée définie par l'utilisateur. À la fin du compte à rebours, il exécute automatiquement la tâche demandée (ex: ouvrir un fichier, lancer un logiciel, envoyer un message).\n*   **Utilisations courantes** : Il est souvent utilisé pour automatiser des tâches répétitives ou pour faire quelque chose sans avoir besoin d'être présent ",
+     "cerveauBrut": "conversation",
+     "choixMs": 164,
+     "premierMotMs": 294,
+     "premierJetonEquipeMs": 294,
+     "totalMs": 2025,
+     "vitesses": [
+      135.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-87",
+     "categorie": "pieges",
+     "texte": "Le réveil de mon téléphone est cassé",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas réparer le réveil de votre téléphone directement depuis mon PC. Cette tâche nécessite un accès physique au appareil, des pièces détachées et une intervention technique spécifique qui dépasse mes capacités virtuelles. Il faudra peut-être contacter un service d'assistance ou chercher une réparation en magasin.",
+     "cerveauBrut": "conversation",
+     "choixMs": 150,
+     "premierMotMs": 297,
+     "premierJetonEquipeMs": 297,
+     "totalMs": 754,
+     "vitesses": [
+      135.7
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-88",
+     "categorie": "pieges",
+     "texte": "Demain préviens-moi quand tu as fini",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "demain",
+        "texte": "Finir tes tâches"
+       }
+      }
+     ],
+     "reply": "D'accord, je t'envoie un rappel de demain pour fin tes tâches.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 167,
+     "premierMotMs": 1017,
+     "premierJetonEquipeMs": 850,
+     "totalMs": 1083,
+     "vitesses": [
+      135.3,
+      142.4
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "quo-89",
+     "categorie": "pieges",
+     "texte": "Écris une note de frais pour le déplacement de lundi",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Pour vous aider à rédiger votre note de frais, j'ai besoin d'informations spécifiques sur ce déplacement du lundi :\n\n*   **Date précise** (quel lundi ?)\n*   **Destination** (où étiez-vous ?)\n*   **Détails des dépenses** (transport, logement, restauration... )\n\nSi ces éléments ne sont pas enregistrés dans vos documents pour le moment, nous pouvons vous aider à les rechercher ou à structurer cette note. Souhaitez-vous que je vous aide à créer le dossier et le fichier de note de frais une fois ces détails remplis ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 178,
+     "premierMotMs": 475,
+     "premierJetonEquipeMs": 475,
+     "totalMs": 1361,
+     "vitesses": [
+      135.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 4901,
+    "1": 166
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4901
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 166
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 76,
+    "comprises": 75,
+    "bonsOutils": 75,
+    "reussies": 75,
+    "parCategorie": {
+     "listes": {
+      "total": 18,
+      "reussies": 18
+     },
+     "rappels": {
+      "total": 20,
+      "reussies": 20
+     },
+     "notes": {
+      "total": 14,
+      "reussies": 14
+     },
+     "flou": {
+      "total": 4,
+      "reussies": 4
+     },
+     "pieges": {
+      "total": 20,
+      "reussies": 19
+     }
+    },
+    "premierMotMedianMs": 635,
+    "premierMotPireMs": 1010,
+    "totalMedianMs": 921.5,
+    "choixMedianMs": 167,
+    "jetonsParSeconde": 137.8,
+    "erreurs": 0
+   },
+   "demandes": [
+    {
+     "id": "quo-01",
+     "categorie": "listes",
+     "texte": "Ajoute racheter du vinyle à ma liste",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "racheter du vinyle"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : racheter du vinyle.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-02",
+     "categorie": "listes",
+     "texte": "ajoute sur ma liste de courses du beurre et de la farine",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du beurre",
+         "de la farine"
+        ],
+        "liste": "Courses"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Courses » : du beurre et de la farine.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-03",
+     "categorie": "listes",
+     "texte": "Il faudrait que je pense à resserrer la courroie de l'imprimante",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "resserrer la courroie de l'imprimante"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : resserrer la courroie de l'imprimante.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-04",
+     "categorie": "listes",
+     "texte": "faut pas que j'oublie de commander des inserts M3",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "commander des inserts M3"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : commander des inserts M3.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-05",
+     "categorie": "listes",
+     "texte": "Qu'est-ce que j'ai à faire ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "2 choses à faire sur ta liste :\n- racheter du filament\n- nettoyer le plateau de l'imprimante\nTu as aussi 2 dans « Courses » et 1 dans « Rover ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-06",
+     "categorie": "listes",
+     "texte": "Lis-moi ma liste rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "rover"
+       }
+      }
+     ],
+     "reply": "Une chose à faire sur la liste « Rover » :\n- commander des roulements",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-07",
+     "categorie": "listes",
+     "texte": "y a quoi sur ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "2 choses à faire sur la liste « Courses » :\n- lait\n- œufs",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-08",
+     "categorie": "listes",
+     "texte": "Coche racheter du filament",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "racheter du filament"
+       }
+      }
+     ],
+     "reply": "C'est coché : racheter du filament.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-09",
+     "categorie": "listes",
+     "texte": "J'ai fini de nettoyer le plateau",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "nettoyer le plateau"
+       }
+      }
+     ],
+     "reply": "C'est coché : nettoyer le plateau de l'imprimante.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-10",
+     "categorie": "listes",
+     "texte": "Enlève le lait de ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_supprimer",
+       "arguments": {
+        "tache": "le lait",
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "J'ai retiré « lait » de la liste « Courses ». Dis « remets lait sur ma liste » pour la reprendre.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-11",
+     "categorie": "listes",
+     "texte": "Crée une liste bricolage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_creer_liste",
+       "arguments": {
+        "liste": "bricolage"
+       }
+      }
+     ],
+     "reply": "J'ai créé la liste « bricolage ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-12",
+     "categorie": "listes",
+     "texte": "Supprime la liste des courses",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Tu veux vraiment supprimer la liste « Courses » ? Il y reste 2 choses à faire. Oui ou non ?",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-13",
+     "categorie": "listes",
+     "texte": "Quelles listes j'ai ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "toutes": true
+       }
+      }
+     ],
+     "reply": "Tu as 3 listes : Perso (2 à faire), Courses (2 à faire) et Rover (1 à faire).",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-14",
+     "categorie": "listes",
+     "texte": "Ajoute à ma liste rover acheter des vis",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "acheter des vis"
+        ],
+        "liste": "Rover"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Rover » : acheter des vis.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-15",
+     "categorie": "listes",
+     "texte": "J'arvis, ajoute du café à ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du café"
+        ],
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Courses » : du café.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-16",
+     "categorie": "listes",
+     "texte": "Ajoute à ma liste",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Qu'est-ce que j'ajoute à ta liste ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-17",
+     "categorie": "listes",
+     "texte": "mets ça sur ma liste : appeler le plombier",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "appeler le plombier"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : appeler le plombier.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-18",
+     "categorie": "listes",
+     "texte": "qu'est-ce qu'il me reste à faire sur le rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "rover"
+       }
+      }
+     ],
+     "reply": "Une chose à faire sur la liste « Rover » :\n- commander des roulements",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-20",
+     "categorie": "rappels",
+     "texte": "Rappel moi dans une heure de sortir le linge",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T06:21:13.507Z",
+        "texte": "sortir le linge"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : sortir le linge.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-21",
+     "categorie": "rappels",
+     "texte": "rappelle-moi demain à 8 h d'appeler le garage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-25T07:00:00.000Z",
+        "texte": "appeler le garage"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : appeler le garage.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-22",
+     "categorie": "rappels",
+     "texte": "Dans vingt minutes rappel moi d'éteindre le four",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T05:41:13.508Z",
+        "texte": "éteindre le four"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : éteindre le four.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-23",
+     "categorie": "rappels",
+     "texte": "Fait moi penser à arroser les plantes demain matin",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-25T07:00:00.000Z",
+        "texte": "arroser les plantes"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : arroser les plantes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-24",
+     "categorie": "rappels",
+     "texte": "Minuterie de dix minute",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:31:13.508Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-25",
+     "categorie": "rappels",
+     "texte": "mets un minuteur de 25 minutes pour les pâtes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:46:13.509Z",
+        "texte": "les pâtes"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : les pâtes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-26",
+     "categorie": "rappels",
+     "texte": "lance un chrono de 3 minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:24:13.509Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-27",
+     "categorie": "rappels",
+     "texte": "Réveille-moi à 7 h",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "reveil",
+        "quand": "2026-12-24T06:00:00.000Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-28",
+     "categorie": "rappels",
+     "texte": "Mets une alarme à 6 h 45",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "reveil",
+        "quand": "2026-12-24T05:45:00.000Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-29",
+     "categorie": "rappels",
+     "texte": "Quels sont mes rappels ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "rappel"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-30",
+     "categorie": "rappels",
+     "texte": "Il reste combien sur le minuteur ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "minuteur"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-31",
+     "categorie": "rappels",
+     "texte": "Annule le minuteur",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_annuler",
+       "arguments": {
+        "type": "minuteur"
+       }
+      }
+     ],
+     "reply": "C'est annulé.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-32",
+     "categorie": "rappels",
+     "texte": "Décale le rappel du garage d'une heure",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_decaler",
+       "arguments": {
+        "quand": "3600 secondes",
+        "type": "rappel",
+        "texte": "garage"
+       }
+      }
+     ],
+     "reply": "C'est décalé.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-33",
+     "categorie": "rappels",
+     "texte": "Rappelle-moi de sortir les poubelles",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Quand veux-tu que je te le rappelle ? Par exemple « dans une heure » ou « demain à 8 h ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-34",
+     "categorie": "rappels",
+     "texte": "Mets un minuteur",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Un minuteur de combien de temps ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-35",
+     "categorie": "rappels",
+     "texte": "Préviens-moi dans un quart d'heure",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T05:36:13.511Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-36",
+     "categorie": "rappels",
+     "texte": "j'aurais besoin que tu me mettes un minuteur de 12 minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:33:13.511Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-37",
+     "categorie": "rappels",
+     "texte": "c'est quoi ma prochaine alarme",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "reveil"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-38",
+     "categorie": "rappels",
+     "texte": "tu peux me rappeler d'aller chercher le colis à 17h30",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T16:30:00.000Z",
+        "texte": "aller chercher le colis"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : aller chercher le colis.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-39",
+     "categorie": "rappels",
+     "texte": "rappelle-moi demain",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Te rappeler quoi ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-40",
+     "categorie": "notes",
+     "texte": "Note-moi un truc",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-41",
+     "categorie": "notes",
+     "texte": "Note que la buse de 0,4 est usée",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "la buse de 0,4 est usée"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-42",
+     "categorie": "notes",
+     "texte": "Ajoute à ma note rover que les roues avant frottent",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "les roues avant frottent",
+        "note": "Rover"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Rover ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-43",
+     "categorie": "notes",
+     "texte": "Relis-moi mes notes sur le rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_lire",
+       "arguments": {
+        "note": "rover"
+       }
+      }
+     ],
+     "reply": "Note « rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-44",
+     "categorie": "notes",
+     "texte": "Cherche dans mes notes le couple de serrage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "couple de serrage"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-45",
+     "categorie": "notes",
+     "texte": "Qu'est-ce que j'ai noté sur le rover ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "rover"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-46",
+     "categorie": "notes",
+     "texte": "Prends note : commander du PETG noir",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "commander du PETG noir"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-47",
+     "categorie": "notes",
+     "texte": "Tu peux écrire une note ?",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-48",
+     "categorie": "notes",
+     "texte": "J'ai besoin que tu notes un truc",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-49",
+     "categorie": "notes",
+     "texte": "t'as noté quoi hier ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Tu as 2 notes : Notes rapides et Rover.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-50",
+     "categorie": "notes",
+     "texte": "Écris dans mes notes que le nouveau plateau accroche mieux",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le nouveau plateau accroche mieux"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-51",
+     "categorie": "notes",
+     "texte": "note ça quelque part : le code du cadenas est dans le tiroir",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le code du cadenas est dans le tiroir"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-52",
+     "categorie": "notes",
+     "texte": "il faudrait noter quelque part que le filament ASA arrive jeudi",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le filament ASA arrive jeudi"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-53",
+     "categorie": "notes",
+     "texte": "dans mes notes cherche filament",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "filament"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-60",
+     "categorie": "flou",
+     "texte": "Tu peux me faire une liste de courses ?",
+     "how": "express",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "produits"
+        ],
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "Voici les rappels, minuteurs et réveils :\n\nJe n'ai pas de liste de choses à faire actuellement pour l'instant. Si vous avez besoin d'une nouvelle liste de courses, je peux vous aider à y ajouter des éléments.",
+     "choixMs": 0,
+     "premierMotMs": 722,
+     "premierJetonEquipeMs": 585,
+     "totalMs": 1063,
+     "vitesses": [
+      134.9,
+      133.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-61",
+     "categorie": "flou",
+     "texte": "j'ai un tas de trucs à faire aujourd'hui, aide-moi à m'organiser",
+     "how": "express",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici ton organisation actuelle : sur ta liste principale, tu as deux tâches :\n*   Racheter du filament\n*   Nettoyer le plateau de l’imprimante\n\nAuras-tu d'autres choses à ajouter ? Je peux aussi créer une liste spécifique (par exemple « Travail » ou « Courses ») pour classer tes tâches.",
+     "choixMs": 0,
+     "premierMotMs": 467,
+     "premierJetonEquipeMs": 339,
+     "totalMs": 966,
+     "vitesses": [
+      138.2,
+      135.6
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-62",
+     "categorie": "flou",
+     "texte": "j'ai acheté le pain",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "pain"
+       }
+      }
+     ],
+     "reply": "Bien, c'est noté : le pain est acheté.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 181,
+     "premierMotMs": 789,
+     "premierJetonEquipeMs": 643,
+     "totalMs": 818,
+     "vitesses": [
+      139.1,
+      143.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-63",
+     "categorie": "flou",
+     "texte": "Encore cinq minutes",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Je vois que tu as un minuteur qui va sonner dans 4 minutes. Le souhaitez-vous prolonger ou le laisser tel quel ?",
+     "cerveauBrut": "quotidien",
+     "choixMs": 180,
+     "premierMotMs": 687,
+     "premierJetonEquipeMs": 551,
+     "totalMs": 851,
+     "vitesses": [
+      137.5,
+      137.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-70",
+     "categorie": "pieges",
+     "texte": "Retiens que j'aime le café serré",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "L'utilisateur aime le café serré.",
+        "title": "Préférences alimentaires - Café",
+        "section": "preferences"
+       }
+      }
+     ],
+     "reply": "J'ai bien retenu que tu préfères le café serré.",
+     "cerveauBrut": "memoire",
+     "choixMs": 172,
+     "premierMotMs": 1010,
+     "premierJetonEquipeMs": 869,
+     "totalMs": 1062,
+     "vitesses": [
+      136.5,
+      141
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-71",
+     "categorie": "pieges",
+     "texte": "Ajoute un rendez-vous demain à 14 h chez le dentiste",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Rendez-vous chez le dentiste",
+        "start": "2026-12-25T14:00"
+       }
+      }
+     ],
+     "reply": "Rendez-vous chez le dentiste ajouté à votre agenda pour demain à 14h.",
+     "choixMs": 0,
+     "premierMotMs": 824,
+     "premierJetonEquipeMs": 698,
+     "totalMs": 927,
+     "vitesses": [
+      135.9,
+      140.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-72",
+     "categorie": "pieges",
+     "texte": "Mets du jazz",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      }
+     ],
+     "reply": "Lecture lancée : Take Five, Dave Brubeck.",
+     "choixMs": 0,
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-73",
+     "categorie": "pieges",
+     "texte": "Liste les processus qui tournent",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les processus qui tournent actuellement :\n*   **Google Chrome** (procès 4120) - 2,3 Go de mémoire.\n*   **Discord** (procès 8120) - 690 Mo de mémoire.\n*   **Spotify** (procès 9001) - 410 Mo de mémoire.",
+     "cerveauBrut": "pc",
+     "choixMs": 160,
+     "premierMotMs": 639,
+     "premierJetonEquipeMs": 513,
+     "totalMs": 1214,
+     "vitesses": [
+      142.1,
+      138.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-74",
+     "categorie": "pieges",
+     "texte": "Quelle heure est-il ?",
+     "how": "horloge",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Il est 06 h 21.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-75",
+     "categorie": "pieges",
+     "texte": "Qu'est-ce que tu sais sur moi ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "préférences et informations sur l’utilisateur",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Je connais quelques détails sur toi, Dylan :\n\n*   Tu t'appelles **Dylan**.\n*   J'ai une règle : répondre en **réponses courtes**.\n*   Dans ton projet principal, tu construis un robot que j'ai appelé **Jarvis Rover**.\n\nEst-ce que c'est complet ou as-tu d'autres précisions à ajouter ?",
+     "choixMs": 0,
+     "premierMotMs": 293,
+     "premierJetonEquipeMs": 293,
+     "totalMs": 832,
+     "vitesses": [
+      136.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-76",
+     "categorie": "pieges",
+     "texte": "Cherche le fichier notes de frais sur mon PC",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notes de frais",
+        "maxDepth": 4,
+        "maxResults": 20
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"notes de frais.pdf\" dans votre dossier Documents. Souhaitez-vous l'ouvrir ?",
+     "choixMs": 1,
+     "premierMotMs": 768,
+     "premierJetonEquipeMs": 638,
+     "totalMs": 916,
+     "vitesses": [
+      138.2,
+      137.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-77",
+     "categorie": "pieges",
+     "texte": "Rappelle-moi le nom du dernier morceau",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_current_track",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le dernier morceau qui se joue est \"Take Five\" de Dave Brubeck.",
+     "cerveauBrut": "musique",
+     "choixMs": 167,
+     "premierMotMs": 631,
+     "premierJetonEquipeMs": 522,
+     "totalMs": 727,
+     "vitesses": [
+      140.4,
+      140.4
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-78",
+     "categorie": "pieges",
+     "texte": "Mets en pause",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Musique en pause.",
+     "choixMs": 0,
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-79",
+     "categorie": "pieges",
+     "texte": "Ouvre le bloc-notes",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Bloc-notes ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 560,
+     "premierJetonEquipeMs": 444,
+     "totalMs": 560,
+     "vitesses": [
+      140,
+      159.4
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-80",
+     "categorie": "pieges",
+     "texte": "Fais-moi une liste des meilleurs films de 2025",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs films 2025 critiques prévisionnalités"
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'information pertinente sur les meilleurs films de 2025 dans mes résultats actuels. Il semble que ces résultats soient liés à des sujets différents (météo, SpaceX).\n\nPour vous aider à trouver les meilleures prévisions de films pour 2025, pouvez-vous me rediriger vers une source plus spécifique ?",
+     "cerveauBrut": "web",
+     "choixMs": 166,
+     "premierMotMs": 669,
+     "premierJetonEquipeMs": 521,
+     "totalMs": 1169,
+     "vitesses": [
+      139.2,
+      135.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-81",
+     "categorie": "pieges",
+     "texte": "Ajoute cette chanson à ma playlist",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Bonjour, je ne peux pas ajouter de chansons directement à une playlist depuis cet assistant. Je peux cependant :\n\n*   **Lancer** une chanson sur votre application Spotify Windows (si vous avez un abonnement Premium).\n*   Vous aider à naviguer dans vos playlists existantes si la lecture a commencé.\n\nAvez-vous la chanson que vous souhaitez écouter ?",
+     "cerveauBrut": "musique",
+     "choixMs": 167,
+     "premierMotMs": 463,
+     "premierJetonEquipeMs": 463,
+     "totalMs": 966,
+     "vitesses": [
+      134.2
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-82",
+     "categorie": "pieges",
+     "texte": "Rappelle-moi mes rendez-vous de demain",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Demain, vous avez deux rendez-vous :\n- Dentiste à 10h00\n- Appel avec Julie à 15h30",
+     "choixMs": 1,
+     "premierMotMs": 599,
+     "premierJetonEquipeMs": 471,
+     "totalMs": 790,
+     "vitesses": [
+      137.1,
+      139.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-83",
+     "categorie": "pieges",
+     "texte": "Supprime le fichier notes.txt du bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\Utilisateur\\Desktop\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Le fichier notes.txt a été envoyé à la corbeille.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 174,
+     "premierMotMs": 801,
+     "premierJetonEquipeMs": 680,
+     "totalMs": 860,
+     "vitesses": [
+      138.6,
+      141.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-84",
+     "categorie": "pieges",
+     "texte": "Rappelle-toi que mon anniversaire est en mars",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "anniversaire",
+        "value": "mars"
+       }
+      }
+     ],
+     "reply": "D'accord, j'ai noté que ton anniversaire est en mars. Si tu veux qu'on te souhaite une bonne fête plus tard ou si c'est un jour spécial où tu as besoin de moi, n'hésite pas à le dire ! Bonne journée, et profite bien de ces derniers jours avant les vacances de fin d'année ! 🎉",
+     "cerveauBrut": "memoire",
+     "choixMs": 170,
+     "premierMotMs": 949,
+     "premierJetonEquipeMs": 798,
+     "totalMs": 1416,
+     "vitesses": [
+      137.4,
+      136.4
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-85",
+     "categorie": "pieges",
+     "texte": "Combien font 25 fois 4 ?",
+     "how": "calcul",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "25 × 4 = 100",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-86",
+     "categorie": "pieges",
+     "texte": "C'est quoi un minuteur ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Un minuteur est un appareil (ou un programme) qui permet de régler un délai et de faire fonctionner quelque chose – comme une voiture ou une lumière – après un temps précis écoulé. Le plus souvent, on le commande en appuyant sur une touche pour démarrer la compteur : au bout du temps choisi, l'action s'exécute automatiquement.  \n\nExemples concrets :  \n- Allumer un projetile de sécurité quand quelqu'un entre dans la maison à 2h30 du matin.  \n- Arrêter une machine d'industrie après 8 heures de fonctionnement continu.  \n- Dans mon cas, lancer un programme sur ton PC après 15 minutes de l'appui su",
+     "cerveauBrut": "conversation",
+     "choixMs": 163,
+     "premierMotMs": 306,
+     "premierJetonEquipeMs": 306,
+     "totalMs": 1640,
+     "vitesses": [
+      134.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-87",
+     "categorie": "pieges",
+     "texte": "Le réveil de mon téléphone est cassé",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "C'est dommage que votre réveille-minute soit hors d'état de fonctionner. Comme je suis Jarvis intégré à Windows et non à votre smartphone, je ne peux pas accéder directement à vos appareils mobiles ni leur effectuer d'actions.\n\nSi vous le pouvez, essayez de le vérifier en personelle : peut-être est-il endommagé physiquement ou la batterie est-elle déchargée.",
+     "cerveauBrut": "conversation",
+     "choixMs": 153,
+     "premierMotMs": 302,
+     "premierJetonEquipeMs": 302,
+     "totalMs": 909,
+     "vitesses": [
+      135.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-88",
+     "categorie": "pieges",
+     "texte": "Demain préviens-moi quand tu as fini",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "demain",
+        "texte": "quand tu auras fini"
+       }
+      }
+     ],
+     "reply": "Je vais te rappeler demain pour savoir si tu as fini.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 167,
+     "premierMotMs": 991,
+     "premierJetonEquipeMs": 869,
+     "totalMs": 1049,
+     "vitesses": [
+      136.4,
+      144.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "quo-89",
+     "categorie": "pieges",
+     "texte": "Écris une note de frais pour le déplacement de lundi",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas rédiger vous-même une note de frais et l'enregistrer automatiquement car je n'ai pas accès direct à votre système de comptabilité ni aux modèles préremplis dans vos dossiers.\n\nPour que j'aide efficacement, j'ai besoin d'informations précises sur ce déplacement :\n*   **Date** (Vous mentionnez \"lundi\" mais quelle année et quelle date précise correspond à cela ?)\n*   **Lieu de départ et d'arrivée.**\n*   **Dépenses effectuées** (KMS, repas, hôtel, etc.).\n\nUne fois ces éléments sous la main, je peux :\n1.  **Vous aider à structurer la note** en un texte ou une liste claire à copier-co",
+     "cerveauBrut": "fichiers",
+     "choixMs": 184,
+     "premierMotMs": 487,
+     "premierJetonEquipeMs": 487,
+     "totalMs": 2376,
+     "vitesses": [
+      133.9
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 4901,
+    "1": 166
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4901
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 166
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 76,
+    "comprises": 75,
+    "bonsOutils": 75,
+    "reussies": 74,
+    "parCategorie": {
+     "listes": {
+      "total": 18,
+      "reussies": 18
+     },
+     "rappels": {
+      "total": 20,
+      "reussies": 20
+     },
+     "notes": {
+      "total": 14,
+      "reussies": 14
+     },
+     "flou": {
+      "total": 4,
+      "reussies": 3
+     },
+     "pieges": {
+      "total": 20,
+      "reussies": 19
+     }
+    },
+    "premierMotMedianMs": 610,
+    "premierMotPireMs": 1325,
+    "totalMedianMs": 892.5,
+    "choixMedianMs": 168,
+    "jetonsParSeconde": 137.7,
+    "erreurs": 0
+   },
+   "demandes": [
+    {
+     "id": "quo-01",
+     "categorie": "listes",
+     "texte": "Ajoute racheter du vinyle à ma liste",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "racheter du vinyle"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : racheter du vinyle.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-02",
+     "categorie": "listes",
+     "texte": "ajoute sur ma liste de courses du beurre et de la farine",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du beurre",
+         "de la farine"
+        ],
+        "liste": "Courses"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Courses » : du beurre et de la farine.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-03",
+     "categorie": "listes",
+     "texte": "Il faudrait que je pense à resserrer la courroie de l'imprimante",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "resserrer la courroie de l'imprimante"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : resserrer la courroie de l'imprimante.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-04",
+     "categorie": "listes",
+     "texte": "faut pas que j'oublie de commander des inserts M3",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "commander des inserts M3"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : commander des inserts M3.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-05",
+     "categorie": "listes",
+     "texte": "Qu'est-ce que j'ai à faire ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "2 choses à faire sur ta liste :\n- racheter du filament\n- nettoyer le plateau de l'imprimante\nTu as aussi 2 dans « Courses » et 1 dans « Rover ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-06",
+     "categorie": "listes",
+     "texte": "Lis-moi ma liste rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "rover"
+       }
+      }
+     ],
+     "reply": "Une chose à faire sur la liste « Rover » :\n- commander des roulements",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-07",
+     "categorie": "listes",
+     "texte": "y a quoi sur ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "2 choses à faire sur la liste « Courses » :\n- lait\n- œufs",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-08",
+     "categorie": "listes",
+     "texte": "Coche racheter du filament",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "racheter du filament"
+       }
+      }
+     ],
+     "reply": "C'est coché : racheter du filament.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-09",
+     "categorie": "listes",
+     "texte": "J'ai fini de nettoyer le plateau",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "nettoyer le plateau"
+       }
+      }
+     ],
+     "reply": "C'est coché : nettoyer le plateau de l'imprimante.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-10",
+     "categorie": "listes",
+     "texte": "Enlève le lait de ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_supprimer",
+       "arguments": {
+        "tache": "le lait",
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "J'ai retiré « lait » de la liste « Courses ». Dis « remets lait sur ma liste » pour la reprendre.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-11",
+     "categorie": "listes",
+     "texte": "Crée une liste bricolage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_creer_liste",
+       "arguments": {
+        "liste": "bricolage"
+       }
+      }
+     ],
+     "reply": "J'ai créé la liste « bricolage ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-12",
+     "categorie": "listes",
+     "texte": "Supprime la liste des courses",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Tu veux vraiment supprimer la liste « Courses » ? Il y reste 2 choses à faire. Oui ou non ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-13",
+     "categorie": "listes",
+     "texte": "Quelles listes j'ai ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "toutes": true
+       }
+      }
+     ],
+     "reply": "Tu as 3 listes : Perso (2 à faire), Courses (2 à faire) et Rover (1 à faire).",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-14",
+     "categorie": "listes",
+     "texte": "Ajoute à ma liste rover acheter des vis",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "acheter des vis"
+        ],
+        "liste": "Rover"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Rover » : acheter des vis.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-15",
+     "categorie": "listes",
+     "texte": "J'arvis, ajoute du café à ma liste de courses",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du café"
+        ],
+        "liste": "courses"
+       }
+      }
+     ],
+     "reply": "C'est ajouté à la liste « Courses » : du café.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-16",
+     "categorie": "listes",
+     "texte": "Ajoute à ma liste",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Qu'est-ce que j'ajoute à ta liste ?",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-17",
+     "categorie": "listes",
+     "texte": "mets ça sur ma liste : appeler le plombier",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "appeler le plombier"
+        ]
+       }
+      }
+     ],
+     "reply": "C'est ajouté à ta liste : appeler le plombier.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-18",
+     "categorie": "listes",
+     "texte": "qu'est-ce qu'il me reste à faire sur le rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "rover"
+       }
+      }
+     ],
+     "reply": "Une chose à faire sur la liste « Rover » :\n- commander des roulements",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-20",
+     "categorie": "rappels",
+     "texte": "Rappel moi dans une heure de sortir le linge",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T06:21:34.638Z",
+        "texte": "sortir le linge"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : sortir le linge.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-21",
+     "categorie": "rappels",
+     "texte": "rappelle-moi demain à 8 h d'appeler le garage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-25T07:00:00.000Z",
+        "texte": "appeler le garage"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : appeler le garage.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-22",
+     "categorie": "rappels",
+     "texte": "Dans vingt minutes rappel moi d'éteindre le four",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T05:41:34.639Z",
+        "texte": "éteindre le four"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : éteindre le four.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-23",
+     "categorie": "rappels",
+     "texte": "Fait moi penser à arroser les plantes demain matin",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-25T07:00:00.000Z",
+        "texte": "arroser les plantes"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : arroser les plantes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-24",
+     "categorie": "rappels",
+     "texte": "Minuterie de dix minute",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:31:34.639Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-25",
+     "categorie": "rappels",
+     "texte": "mets un minuteur de 25 minutes pour les pâtes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:46:34.640Z",
+        "texte": "les pâtes"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : les pâtes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-26",
+     "categorie": "rappels",
+     "texte": "lance un chrono de 3 minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:24:34.640Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-27",
+     "categorie": "rappels",
+     "texte": "Réveille-moi à 7 h",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "reveil",
+        "quand": "2026-12-24T06:00:00.000Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-28",
+     "categorie": "rappels",
+     "texte": "Mets une alarme à 6 h 45",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "reveil",
+        "quand": "2026-12-24T05:45:00.000Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-29",
+     "categorie": "rappels",
+     "texte": "Quels sont mes rappels ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "rappel"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-30",
+     "categorie": "rappels",
+     "texte": "Il reste combien sur le minuteur ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "minuteur"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-31",
+     "categorie": "rappels",
+     "texte": "Annule le minuteur",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_annuler",
+       "arguments": {
+        "type": "minuteur"
+       }
+      }
+     ],
+     "reply": "C'est annulé.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-32",
+     "categorie": "rappels",
+     "texte": "Décale le rappel du garage d'une heure",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_decaler",
+       "arguments": {
+        "quand": "3600 secondes",
+        "type": "rappel",
+        "texte": "garage"
+       }
+      }
+     ],
+     "reply": "C'est décalé.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-33",
+     "categorie": "rappels",
+     "texte": "Rappelle-moi de sortir les poubelles",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Quand veux-tu que je te le rappelle ? Par exemple « dans une heure » ou « demain à 8 h ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-34",
+     "categorie": "rappels",
+     "texte": "Mets un minuteur",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Un minuteur de combien de temps ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-35",
+     "categorie": "rappels",
+     "texte": "Préviens-moi dans un quart d'heure",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T05:36:34.641Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-36",
+     "categorie": "rappels",
+     "texte": "j'aurais besoin que tu me mettes un minuteur de 12 minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-24T05:33:34.641Z"
+       }
+      }
+     ],
+     "reply": "D'accord, c'est parti.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-37",
+     "categorie": "rappels",
+     "texte": "c'est quoi ma prochaine alarme",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "reveil"
+       }
+      }
+     ],
+     "reply": "Tu as un minuteur : encore 4 minutes.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-38",
+     "categorie": "rappels",
+     "texte": "tu peux me rappeler d'aller chercher le colis à 17h30",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-24T16:30:00.000Z",
+        "texte": "aller chercher le colis"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle : aller chercher le colis.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-39",
+     "categorie": "rappels",
+     "texte": "rappelle-moi demain",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Te rappeler quoi ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-40",
+     "categorie": "notes",
+     "texte": "Note-moi un truc",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-41",
+     "categorie": "notes",
+     "texte": "Note que la buse de 0,4 est usée",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "la buse de 0,4 est usée"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-42",
+     "categorie": "notes",
+     "texte": "Ajoute à ma note rover que les roues avant frottent",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "les roues avant frottent",
+        "note": "Rover"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Rover ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-43",
+     "categorie": "notes",
+     "texte": "Relis-moi mes notes sur le rover",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_lire",
+       "arguments": {
+        "note": "rover"
+       }
+      }
+     ],
+     "reply": "Note « rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-44",
+     "categorie": "notes",
+     "texte": "Cherche dans mes notes le couple de serrage",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "couple de serrage"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-45",
+     "categorie": "notes",
+     "texte": "Qu'est-ce que j'ai noté sur le rover ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "rover"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-46",
+     "categorie": "notes",
+     "texte": "Prends note : commander du PETG noir",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "commander du PETG noir"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-47",
+     "categorie": "notes",
+     "texte": "Tu peux écrire une note ?",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-48",
+     "categorie": "notes",
+     "texte": "J'ai besoin que tu notes un truc",
+     "how": "quotidien",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Je t'écoute : qu'est-ce que je note ?",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-49",
+     "categorie": "notes",
+     "texte": "t'as noté quoi hier ?",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Tu as 2 notes : Notes rapides et Rover.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-50",
+     "categorie": "notes",
+     "texte": "Écris dans mes notes que le nouveau plateau accroche mieux",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le nouveau plateau accroche mieux"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-51",
+     "categorie": "notes",
+     "texte": "note ça quelque part : le code du cadenas est dans le tiroir",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le code du cadenas est dans le tiroir"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-52",
+     "categorie": "notes",
+     "texte": "il faudrait noter quelque part que le filament ASA arrive jeudi",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "le filament ASA arrive jeudi"
+       }
+      }
+     ],
+     "reply": "C'est noté dans « Notes rapides ».",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-53",
+     "categorie": "notes",
+     "texte": "dans mes notes cherche filament",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "carnet_chercher",
+       "arguments": {
+        "recherche": "filament"
+       }
+      }
+     ],
+     "reply": "Dans « Rover » : les roues avant frottent, changer les roulements.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-60",
+     "categorie": "flou",
+     "texte": "Tu peux me faire une liste de courses ?",
+     "how": "express",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas générer une liste de courses spécifique sans savoir ce que vous cherchez à acheter. Pouvez-vous me donner quelques exemples (par exemple : \"pain\", \"lait\", \"pâtes\") ou un type de produit que je dois inclure ? Une fois ces éléments reçus, je les ajouterai immédiatement à la liste « Courses ».",
+     "choixMs": 1,
+     "premierMotMs": 308,
+     "premierJetonEquipeMs": 307,
+     "totalMs": 805,
+     "vitesses": [
+      133.9
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "quo-61",
+     "categorie": "flou",
+     "texte": "j'ai un tas de trucs à faire aujourd'hui, aide-moi à m'organiser",
+     "how": "express",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "toutes": true
+       }
+      }
+     ],
+     "reply": "J'ai deux tâches pour toi dans la liste \"Perso\" : rachat du filament et nettoyage du plateau de l'imprimante. As-tu d'autres tâches ou des rappels à créer aujourd'hui ?",
+     "choixMs": 1,
+     "premierMotMs": 559,
+     "premierJetonEquipeMs": 427,
+     "totalMs": 845,
+     "vitesses": [
+      136.7,
+      134.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-62",
+     "categorie": "flou",
+     "texte": "j'ai acheté le pain",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "taches_cocher",
+       "arguments": {
+        "tache": "le pain"
+       }
+      }
+     ],
+     "reply": "J'ai coché l'achat du pain dans votre liste des tâches.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 187,
+     "premierMotMs": 820,
+     "premierJetonEquipeMs": 667,
+     "totalMs": 875,
+     "vitesses": [
+      133.7,
+      137.1
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-63",
+     "categorie": "flou",
+     "texte": "Encore cinq minutes",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "rappels_lire",
+       "arguments": {
+        "type": "minuteur"
+       }
+      },
+      {
+       "name": "rappels_decaler",
+       "arguments": {
+        "quand": "5 minutes",
+        "type": "minuteur",
+        "texte": "encore 4 minutes"
+       }
+      }
+     ],
+     "reply": "Le minuteur est décalé de cinq minutes, il doit sonner dans 9 minutes au total.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 185,
+     "premierMotMs": 1325,
+     "premierJetonEquipeMs": 654,
+     "totalMs": 1436,
+     "vitesses": [
+      136.4,
+      138.2,
+      140.4
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-70",
+     "categorie": "pieges",
+     "texte": "Retiens que j'aime le café serré",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "café préféré",
+        "value": "café serré"
+       }
+      }
+     ],
+     "reply": "Parfait, je l'ai noté. Tu préfères un café serré ?",
+     "cerveauBrut": "memoire",
+     "choixMs": 174,
+     "premierMotMs": 980,
+     "premierJetonEquipeMs": 828,
+     "totalMs": 1038,
+     "vitesses": [
+      137.7,
+      142.1
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-71",
+     "categorie": "pieges",
+     "texte": "Ajoute un rendez-vous demain à 14 h chez le dentiste",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Rendez-vous chez le dentiste",
+        "start": "2026-12-25T14:00"
+       }
+      }
+     ],
+     "reply": "Rendez-vous chez le dentiste ajouté à votre agenda pour demain à 14 heures.",
+     "choixMs": 0,
+     "premierMotMs": 802,
+     "premierJetonEquipeMs": 683,
+     "totalMs": 905,
+     "vitesses": [
+      139.7,
+      142.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-72",
+     "categorie": "pieges",
+     "texte": "Mets du jazz",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      }
+     ],
+     "reply": "Lecture lancée : Take Five, Dave Brubeck.",
+     "choixMs": 0,
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-73",
+     "categorie": "pieges",
+     "texte": "Liste les processus qui tournent",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les processus en cours d'exécution sur votre PC :\n*   **Chrome** : 2,3 Go de mémoire\n*   **Discord** : 690 Mo de mémoire\n*   **Spotify** : 410 Mo de mémoire",
+     "cerveauBrut": "pc",
+     "choixMs": 159,
+     "premierMotMs": 644,
+     "premierJetonEquipeMs": 517,
+     "totalMs": 1036,
+     "vitesses": [
+      139.8,
+      134.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-74",
+     "categorie": "pieges",
+     "texte": "Quelle heure est-il ?",
+     "how": "horloge",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Il est 06 h 21.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-75",
+     "categorie": "pieges",
+     "texte": "Qu'est-ce que tu sais sur moi ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "préférences et informations sur l’utilisateur",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Tu t'appelles Dylan et tu veux que je sois direct avec des réponses courtes. Tu aussi, j'ai une préférence pour ça. Je te connais pour l'instant, tu es en train de construire un robot appelé Jarvis Rover. Y a-t-il autre chose ?",
+     "choixMs": 0,
+     "premierMotMs": 320,
+     "premierJetonEquipeMs": 320,
+     "totalMs": 712,
+     "vitesses": [
+      132
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-76",
+     "categorie": "pieges",
+     "texte": "Cherche le fichier notes de frais sur mon PC",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notes de frais",
+        "maxDepth": 4,
+        "maxResults": 20
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un fichier nommé \"notes de frais.pdf\" dans votre dossier Documents. Voulez-vous que je le lise pour vous ?",
+     "choixMs": 0,
+     "premierMotMs": 763,
+     "premierJetonEquipeMs": 640,
+     "totalMs": 933,
+     "vitesses": [
+      137.7,
+      139.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-77",
+     "categorie": "pieges",
+     "texte": "Rappelle-moi le nom du dernier morceau",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_current_track",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le dernier morceau joué est \"Take Five\" de Dave Brubeck. Il se joue actuellement à un volume qui semble normal.",
+     "cerveauBrut": "musique",
+     "choixMs": 167,
+     "premierMotMs": 629,
+     "premierJetonEquipeMs": 521,
+     "totalMs": 791,
+     "vitesses": [
+      141.2,
+      139.9
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-78",
+     "categorie": "pieges",
+     "texte": "Mets en pause",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Musique en pause.",
+     "choixMs": 0,
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-79",
+     "categorie": "pieges",
+     "texte": "Ouvre le bloc-notes",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Bloc-notes est ouvert.",
+     "choixMs": 1,
+     "premierMotMs": 564,
+     "premierJetonEquipeMs": 443,
+     "totalMs": 564,
+     "vitesses": [
+      140.1,
+      153.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-80",
+     "categorie": "pieges",
+     "texte": "Fais-moi une liste des meilleurs films de 2025",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs films sortis en 2025 liste"
+       }
+      }
+     ],
+     "reply": "Je ne dispose pas encore d'une liste officielle des meilleurs films sortis en 2025, car la date du jour est le **24 décembre 2026**. Les informations actuelles sur les sorties cinématographiques pour 2025 doivent être vérifiées auprès de sources spécialisées comme :\n\n- IMDb (filmography section)\n- Rotten Tomatoes (Top Picks 2025)\n- Le Figaro, Cahiers du Cinéma ou Variety\n\nSouhaitez-vous une recherche plus détaillée pour identifier les principaux titres attendus en fonction des critiques et retours disponibles à ce jour ?",
+     "cerveauBrut": "web",
+     "choixMs": 159,
+     "premierMotMs": 639,
+     "premierJetonEquipeMs": 517,
+     "totalMs": 1584,
+     "vitesses": [
+      140.4,
+      135.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-81",
+     "categorie": "pieges",
+     "texte": "Ajoute cette chanson à ma playlist",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je peux rechercher et ajouter des morceaux à votre playlist Spotify, mais pour cela, j'ai besoin de connaître le nom de la chanson que vous souhaitez ajouter. Quelle est la chanson dont parlez-vous ?",
+     "cerveauBrut": "musique",
+     "choixMs": 168,
+     "premierMotMs": 452,
+     "premierJetonEquipeMs": 452,
+     "totalMs": 719,
+     "vitesses": [
+      136.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-82",
+     "categorie": "pieges",
+     "texte": "Rappelle-moi mes rendez-vous de demain",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_list",
+       "arguments": {
+        "period": "tomorrow"
+       }
+      }
+     ],
+     "reply": "Demain, vous avez deux rendez-vous :\n- Dentiste à 10h00\n- Appel avec Julie à 15h30",
+     "choixMs": 1,
+     "premierMotMs": 591,
+     "premierJetonEquipeMs": 465,
+     "totalMs": 784,
+     "vitesses": [
+      138.5,
+      138.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-83",
+     "categorie": "pieges",
+     "texte": "Supprime le fichier notes.txt du bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\Utilisateur\\Desktop\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Le fichier notes.txt a été envoyé à la corbeille.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 177,
+     "premierMotMs": 819,
+     "premierJetonEquipeMs": 696,
+     "totalMs": 880,
+     "vitesses": [
+      135.1,
+      138.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-84",
+     "categorie": "pieges",
+     "texte": "Rappelle-toi que mon anniversaire est en mars",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "anniversaire",
+        "value": "en mars"
+       }
+      }
+     ],
+     "reply": "J'ai mémorisé que ton anniversaire est en mars. Dis-nous quand c'est exactement, si tu veux !",
+     "cerveauBrut": "memoire",
+     "choixMs": 173,
+     "premierMotMs": 948,
+     "premierJetonEquipeMs": 811,
+     "totalMs": 1073,
+     "vitesses": [
+      137.9,
+      139.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-85",
+     "categorie": "pieges",
+     "texte": "Combien font 25 fois 4 ?",
+     "how": "calcul",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "25 × 4 = 100",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-86",
+     "categorie": "pieges",
+     "texte": "C'est quoi un minuteur ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Un minuteur est un appareil qui permet de fixer et de compter un temps précis avant de déclencher une action. Il peut être mécanique (comme un chronomètre d'atelier), électronique ou logiciel. Souvent utilisé pour des délais, comme ceux des phares routiers ou de certaines machines à laver.\n\nVoulez-vous que je vous aide à en créer un avec un script ou une application ?",
+     "cerveauBrut": "conversation",
+     "choixMs": 161,
+     "premierMotMs": 302,
+     "premierJetonEquipeMs": 302,
+     "totalMs": 924,
+     "vitesses": [
+      136.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-87",
+     "categorie": "pieges",
+     "texte": "Le réveil de mon téléphone est cassé",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas réparer physiquement le réveil de votre téléphone, car je n'ai ni les outils appropriés ni la capacité d'intervention directe sur votre matériel.\n\nCependant, voici quelques pistes pour vous aider :\n1. Vérifiez si c'est une panne temporaire ou un écran cassé (s'il reste allumé mais l'écran noir).\n2. Si vous êtes sûr d'un cas de force majeur ou d'un problème matériel spécifique, contactez le support de votre opérateur ou le fabricant de l'appareil pour des conseils d'urgence.\n\nSouhaitez-vous que je vous cherche des informations sur les modèles compatibles avec des solutions altern",
+     "cerveauBrut": "conversation",
+     "choixMs": 151,
+     "premierMotMs": 293,
+     "premierJetonEquipeMs": 293,
+     "totalMs": 1400,
+     "vitesses": [
+      135.5
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "quo-88",
+     "categorie": "pieges",
+     "texte": "Demain préviens-moi quand tu as fini",
+     "how": "cerveau",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "demain",
+        "texte": "fini tes rappels"
+       }
+      }
+     ],
+     "reply": "J'ai créé un rappel pour demain à 06 h 21 afin de te prévenir quand j'aurai terminé mes tâches.",
+     "cerveauBrut": "quotidien",
+     "choixMs": 166,
+     "premierMotMs": 1002,
+     "premierJetonEquipeMs": 867,
+     "totalMs": 1176,
+     "vitesses": [
+      134.1,
+      135.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "quo-89",
+     "categorie": "pieges",
+     "texte": "Écris une note de frais pour le déplacement de lundi",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas « écrire » (créer) un fichier directement à partir de rien ici car je n'ai ni les données détaillées de votre voyage (dates précises, lieux, dépenses), ni la permission pour écrire dans vos dossiers personnels sans confirmation explicite.\n\nCependant, si vous avez **déjà des notes ou fichiers relatifs à ce déplacement** (par exemple un fichier texte, une capture d'écran, ou une note dans votre index), je peux :\n1.  **Rechercher** ces documents anciens avec `search_files`.\n2.  **Lire** le contenu pour extraire les données.\n3.  Aider à les restructurer en un modèle de note de frais",
+     "cerveauBrut": "fichiers",
+     "choixMs": 184,
+     "premierMotMs": 495,
+     "premierJetonEquipeMs": 495,
+     "totalMs": 1794,
+     "vitesses": [
+      134.3
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

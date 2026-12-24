@@ -22,7 +22,9 @@ import { measurePieces, publishPartial, readZipEntry, verifyZipEntries, writeVer
 const STATE_FILE = 'sauvegarde-etat.json';
 const SKIP = new Set(['spotify-token.json', 'google-token.bin', 'coffre.bin', STATE_FILE]);
 const ROOT_FILES = ['personalization.json', 'knowledge-index.json', 'questionnaire.json', 'phone.json', 'speakers.json'];
-const ROOT_DIRS = ['conversations', 'developer', 'wake-learning'];
+// `pensebete` : listes de choses à faire et rappels (bases du quotidien). Les notes, elles, sont de
+// vrais fichiers dans Documents (« Notes de Jarvis ») : hors du dossier de données, donc hors de la sauvegarde.
+const ROOT_DIRS = ['conversations', 'developer', 'wake-learning', 'pensebete'];
 
 export interface BackupState {
   lastSuccessAt: number | null;

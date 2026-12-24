@@ -8,6 +8,7 @@ import {
   type JarvisApi,
   type MachinePullProgress,
   type PhoneStatus,
+  type PenseBeteAnnouncePayload,
   type SendChatInput,
   type SpeakerShowConversation,
   type SpeakerStatus,
@@ -214,6 +215,22 @@ const api: JarvisApi = {
       const handler = (_event: Electron.IpcRendererEvent, payload: PhoneStatus): void => listener(payload);
       ipcRenderer.on(IpcChannel.phoneEvent, handler);
       return () => ipcRenderer.removeListener(IpcChannel.phoneEvent, handler);
+    },
+  },
+  pensebete: {
+    get: () => ipcRenderer.invoke(IpcChannel.pensebeteGet),
+    act: (action) => ipcRenderer.invoke(IpcChannel.pensebeteAct, action),
+    readNote: (name: string) => ipcRenderer.invoke(IpcChannel.pensebeteNote, name),
+    openNotesFolder: () => ipcRenderer.invoke(IpcChannel.pensebeteOpenNotes),
+    onChanged: (listener) => {
+      const handler = (): void => listener();
+      ipcRenderer.on(IpcChannel.pensebeteChanged, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.pensebeteChanged, handler);
+    },
+    onAnnounce: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, payload: PenseBeteAnnouncePayload | null): void => listener(payload);
+      ipcRenderer.on(IpcChannel.pensebeteAnnounce, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.pensebeteAnnounce, handler);
     },
   },
   speaker: {

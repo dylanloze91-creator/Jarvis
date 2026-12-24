@@ -87,7 +87,8 @@ export function summarize(rows) {
     if (row.note.reussie) entry.reussies += 1;
   }
   const speeds = rows.flatMap((row) => row.vitesses ?? []);
-  const withModel = rows.filter((row) => row.how !== 'horloge' && row.how !== 'calcul' && row.how !== 'question');
+  // « quotidien » : listes, rappels et notes faits par règles, sans modèle (comme l'horloge et le calcul).
+  const withModel = rows.filter((row) => row.how !== 'horloge' && row.how !== 'calcul' && row.how !== 'question' && row.how !== 'quotidien');
   return {
     total,
     comprises: count('comprise'),

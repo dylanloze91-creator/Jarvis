@@ -614,6 +614,9 @@ export {
 export * from './google/index.js';
 export * from './phone/phone.js';
 export * from './phone/phoneSettings.js';
+export * from './phone/push.js';
+export * from './phone/partage.js';
+export * from './phone/siri.js';
 export * from './speaker/speaker.js';
 export * from './speaker/manifest.js';
 export * from './speaker/provisioning.js';
@@ -640,6 +643,8 @@ export * from './vault/index.js';
 export * from './privacy/index.js';
 export * from './vitesse/options.js';
 export * from './atelier/index.js';
+// Bases du quotidien : listes de choses à faire, rappels, minuteurs, réveils, carnet de notes.
+export * from './pensebete/index.js';
 export * from './cao/index.js';
 export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';

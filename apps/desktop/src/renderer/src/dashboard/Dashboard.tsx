@@ -17,6 +17,7 @@ import {
   AppWindow,
   Code2,
   ImagePlus,
+  ListTodo,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -26,6 +27,7 @@ import { HistoryPanel } from '@/components/HistoryPanel';
 import { UnifiedJarvisChat } from '@/components/UnifiedJarvisChat';
 import { DeveloperSimpleView } from '@/components/developer/DeveloperSimpleView';
 import { ImagerDirectPanel } from '@/components/ImagerDirectPanel';
+import { PenseBetePanel } from '@/components/PenseBetePanel';
 import { SetupGuideView } from '@/components/SetupGuideView';
 import { HealthBanner } from '@/components/HealthBanner';
 import { SettingsPanel, openSettingsAt, openSettingsOnTab } from '@/components/SettingsPanel';
@@ -43,7 +45,7 @@ import type { ChatItem, PendingConfirmation } from '@/hooks/useChat';
 import { JarvisOrb } from '@/components/JarvisOrb';
 import './dashboard.css';
 
-type View = 'chat' | 'developer' | 'imager' | 'history' | 'settings' | 'audit' | 'setup-guide';
+type View = 'chat' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
 
 interface FunctionCard {
   id: string;
@@ -314,6 +316,12 @@ export function Dashboard({
         </div>
         <nav className="side-nav" aria-label="Navigation">
           <SideButton label="Accueil" icon={Home} active={view === 'chat'} onClick={() => navigate('chat')} />
+          <SideButton
+            label="Listes, rappels, notes"
+            icon={ListTodo}
+            active={view === 'quotidien'}
+            onClick={() => navigate(view === 'quotidien' ? 'chat' : 'quotidien')}
+          />
           <SideButton label="Historique" icon={History} active={view === 'history'} onClick={() => navigate(view === 'history' ? 'chat' : 'history')} />
           {settings?.developer.enabled ? (
             <SideButton
@@ -459,6 +467,13 @@ export function Dashboard({
               onOpenPersonaSettings={() => openSettingsTab('model')}
             />
           </>
+        ) : view === 'quotidien' ? (
+          <section className="dash-panel flex min-h-0 flex-1 flex-col overflow-hidden">
+            <button type="button" className="panel-back" onClick={() => setView('chat')}>
+              Retour à l’accueil
+            </button>
+            <PenseBetePanel />
+          </section>
         ) : view === 'imager' ? (
           <section className="dash-panel flex min-h-0 flex-1 flex-col overflow-hidden">
             <button type="button" className="panel-back" onClick={() => setView('chat')}>

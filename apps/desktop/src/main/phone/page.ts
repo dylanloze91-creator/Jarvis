@@ -56,11 +56,16 @@ export const PHONE_HTML = String.raw`<!doctype html>
       </div>
     </div>
     <div class="header-actions">
+      <button id="open-daily" type="button" class="icon" aria-label="Listes, rappels et notes" hidden>☑</button>
       <button id="open-settings" type="button" class="icon" aria-label="Réglages" hidden>⚙</button>
       <button id="speak" type="button" class="icon" aria-label="Lecture des réponses">🔊</button>
       <button id="new" type="button" class="icon" aria-label="Nouvelle discussion">＋</button>
     </div>
   </header>
+  <div id="siri-banner" class="banner" hidden>
+    <span id="siri-banner-text"></span>
+    <button id="siri-banner-open" type="button" class="ghost">Voir</button>
+  </div>
   <div id="messages" class="messages" aria-live="polite"></div>
   <p id="tip" class="tip" hidden>Astuce : le micro du clavier permet de dicter.</p>
   <form id="composer" class="composer" autocomplete="off">
@@ -68,6 +73,26 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <textarea id="input" rows="1" placeholder="Demande à Jarvis…" enterkeyhint="send"></textarea>
     <button id="send" type="submit" class="send" aria-label="Envoyer">➤</button>
   </form>
+</main>
+<main id="view-daily" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-daily" type="button" class="ghost back" aria-label="Retour à la discussion">‹ Discussion</button>
+      <div>
+        <h1>Listes, rappels, notes</h1>
+        <p id="daily-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <nav class="daily-tabs" aria-label="Listes, rappels et notes">
+    <button id="daily-tab-listes" type="button" class="ghost">Listes</button>
+    <button id="daily-tab-rappels" type="button" class="ghost">Rappels</button>
+    <button id="daily-tab-notes" type="button" class="ghost">Notes</button>
+  </nav>
+  <div id="daily-push" class="device-entry" hidden>
+    <button id="daily-open-device" type="button" class="ghost">🔔 Notifications des rappels sur ce téléphone</button>
+  </div>
+  <div id="daily-body" class="settings-list"></div>
 </main>
 <main id="view-settings" class="settings" hidden>
   <header>
@@ -79,7 +104,79 @@ export const PHONE_HTML = String.raw`<!doctype html>
       </div>
     </div>
   </header>
+  <div id="device-entry" class="device-entry" hidden>
+    <button id="open-device" type="button" class="ghost">📱 Ce téléphone : notifications</button>
+  </div>
   <div id="settings-list" class="settings-list"></div>
+</main>
+<main id="view-device" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-device" type="button" class="ghost back" aria-label="Retour">‹ Retour</button>
+      <div>
+        <h1>Ce téléphone</h1>
+        <p id="device-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <div class="settings-list">
+    <section id="push-section" hidden>
+      <h2>Notifications des rappels</h2>
+      <div class="setting">
+        <p id="push-state" class="setting-label"></p>
+        <p id="push-help" class="setting-help"></p>
+        <div class="device-actions">
+          <button id="push-enable" type="button" hidden>Activer les notifications</button>
+          <button id="push-test" type="button" class="ghost" hidden>Envoyer un essai</button>
+          <button id="push-disable" type="button" class="ghost" hidden>Désactiver</button>
+        </div>
+      </div>
+    </section>
+    <section id="siri-section" hidden>
+      <h2>Raccourci Siri</h2>
+      <div class="setting">
+        <p class="setting-label">Parler à Jarvis sans ouvrir cette page</p>
+        <p class="setting-help">Un raccourci de l’iPhone, à fabriquer une seule fois dans l’app Raccourcis : tu dis « Dis Siri, Jarvis », tu dictes ta demande, et Siri dit la réponse. Il lui faut deux choses : l’adresse ci-dessous et une clé.</p>
+        <p class="setting-help">Adresse à recopier :</p>
+        <p id="siri-url" class="copy-box"></p>
+        <div class="device-actions">
+          <button id="siri-copy-url" type="button" class="ghost">Copier l’adresse</button>
+        </div>
+      </div>
+      <div class="setting">
+        <p id="siri-state" class="setting-label"></p>
+        <p id="siri-help" class="setting-help"></p>
+        <div id="siri-secret-box" hidden>
+          <p id="siri-secret" class="copy-box"></p>
+          <div class="device-actions">
+            <button id="siri-copy-secret" type="button">Copier la clé</button>
+          </div>
+        </div>
+        <div class="device-actions">
+          <button id="siri-create" type="button">Créer la clé</button>
+          <button id="siri-remove" type="button" class="ghost" hidden>Supprimer la clé</button>
+        </div>
+      </div>
+      <div id="siri-talk" class="setting" hidden>
+        <p class="setting-label">Ce que tu as demandé avec le raccourci</p>
+        <p class="setting-help">La discussion du raccourci est gardée sur le PC. Tu peux la relire et la continuer ici.</p>
+        <div class="device-actions">
+          <button id="siri-open" type="button" class="ghost">Voir la discussion du raccourci</button>
+        </div>
+      </div>
+      <details class="setting steps">
+        <summary>Fabriquer le raccourci en 5 étapes</summary>
+        <ol>
+          <li>Ouvre l’app <strong>Raccourcis</strong>, touche <strong>+</strong> et nomme le raccourci <strong>Jarvis</strong>.</li>
+          <li>Ajoute l’action <strong>Dicter du texte</strong>.</li>
+          <li>Ajoute <strong>Obtenir le contenu de l’URL</strong> et colle l’adresse. Touche « En afficher plus » : Méthode <strong>POST</strong> ; dans En-têtes, ajoute <strong>Authorization</strong> avec la valeur <strong>Bearer</strong>, un espace, puis ta clé ; « Demander le corps » : <strong>JSON</strong>, avec un champ de type Texte nommé <strong>texte</strong> dont la valeur est la variable <strong>Texte dicté</strong>.</li>
+          <li>Ajoute <strong>Obtenir la valeur du dictionnaire</strong> : la valeur de la clé <strong>dire</strong>.</li>
+          <li>Ajoute <strong>Énoncer le texte</strong>. C’est prêt : « Dis Siri, Jarvis ».</li>
+        </ol>
+        <p class="setting-help">Les noms peuvent changer un peu d’une version d’iOS à l’autre. Ce raccourci n’a encore jamais été essayé sur un vrai iPhone : le guide complet (bouton Action, dépannage) est dans le fichier docs/raccourci-siri-jarvis.md du projet.</p>
+      </details>
+    </section>
+  </div>
 </main>
 </body>
 </html>
@@ -166,6 +263,13 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .card.atelier dd { margin: 0; }
 .card.atelier button { width: 100%; }
 .atelier-changement { color: var(--accent); font-size: 14px; }
+.card.atelier button.save { margin-top: 8px; }
+.card.shared { align-self: flex-start; width: 100%; max-width: 420px; }
+.shared-file { margin: 0 0 12px; }
+.shared-file:last-child { margin-bottom: 0; }
+.shared-file img { display: block; width: 100%; border-radius: 10px; background: #0c131c; }
+.shared-name { margin: 6px 0; font-size: 13px; color: var(--muted); word-break: break-all; }
+.shared-file button { width: 100%; }
 .atelier-3d { display: block; width: 100%; height: 280px; border-radius: 10px; touch-action: none; }
 .mic.listening { background: var(--danger); animation: pulse 1.2s infinite; }
 .settings { height: 100%; display: flex; flex-direction: column; }
@@ -186,6 +290,38 @@ button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 .setting select, .setting input[type="text"] { display: block; width: 100%; margin-top: 10px; font: inherit; font-size: 16px; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; outline: none; }
 .setting select:focus, .setting input[type="text"]:focus { border-color: rgba(56, 217, 245, 0.5); }
 .settings-foot { margin: 20px 4px 0; font-size: 13px; color: var(--muted); text-align: center; }
+.daily-tabs { display: flex; gap: 8px; padding: 4px 12px 8px; }
+.daily-tabs button { flex: 1; padding: 9px 6px; font-size: 15px; }
+.daily-tabs button.on { background: var(--accent); color: #031018; }
+.daily-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.daily-chips button { padding: 7px 12px; font-size: 14px; }
+.daily-chips button.on { background: var(--accent); color: #031018; }
+.daily-form { display: flex; gap: 8px; margin: 0 0 10px; }
+.daily-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; padding: 10px; outline: none; }
+.daily-form input:focus { border-color: rgba(56, 217, 245, 0.5); }
+.daily-form button { padding: 10px 14px; }
+.daily-row { display: flex; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+.daily-row.ringing { border-color: rgba(251, 191, 36, 0.6); }
+.daily-row.past { opacity: 0.6; }
+.daily-row.past .daily-text { text-decoration: line-through; }
+.daily-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.daily-sub { display: block; font-size: 12px; color: var(--muted); }
+.daily-row button { flex: none; padding: 8px 10px; font-size: 14px; }
+.daily-row button.check { width: 34px; height: 34px; padding: 0; border-radius: 9px; background: transparent; border: 2px solid rgba(255, 255, 255, 0.35); color: var(--accent); }
+.daily-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+.daily-actions button { padding: 7px 10px; font-size: 13px; }
+.daily-note { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; font: inherit; }
+.daily-empty { margin: 14px 4px; color: var(--muted); font-size: 14px; }
+.device-entry { padding: 4px 12px 8px; }
+.device-entry button { width: 100%; padding: 10px 12px; font-size: 15px; }
+.device-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.device-actions button { flex: 1; min-width: 140px; }
+.copy-box { margin: 8px 0 0; padding: 9px 10px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; color: var(--text); background: #02050a; border: 1px solid var(--line); border-radius: 10px; -webkit-user-select: all; user-select: all; }
+.steps summary { font-weight: 600; cursor: pointer; }
+.steps ol { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
+.steps li { margin-bottom: 8px; }
+.banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 12px 8px; padding: 8px 12px; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.banner button { flex: none; padding: 6px 14px; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 113, 133, 0.6); } 50% { box-shadow: 0 0 0 10px rgba(251, 113, 133, 0); } }
 `;
 
@@ -220,6 +356,8 @@ export const PHONE_JS = String.raw`(function () {
     (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   var hashMatch = /code=(\d{6})/.exec(window.location.hash || '');
   var hashCode = hashMatch ? hashMatch[1] : '';
+  /* Page ouverte depuis une notification : l'onglet à montrer une fois reliée. */
+  var startView = /rappels/.test(window.location.hash || '') ? 'rappels' : /siri/.test(window.location.hash || '') ? 'siri' : '';
   if (window.location.hash && window.history && window.history.replaceState) {
     window.history.replaceState(null, '', window.location.pathname);
   }
@@ -233,6 +371,8 @@ export const PHONE_JS = String.raw`(function () {
   var controller = null;
   var current = null;
   var tools = {};
+  /* La carte des fichiers reçus pendant le tour en cours (image, pièce, capture). */
+  var filesBox = null;
   /* Attente et reprise (22 décembre 2026) : voir « Attente et reprise » plus bas. */
   var TURN_SEEN_KEY = 'jarvis.phone.turn-seen';
   var STALL_MS = 35000;
@@ -254,6 +394,8 @@ export const PHONE_JS = String.raw`(function () {
     $('view-pair').hidden = view !== 'pair';
     $('view-chat').hidden = view !== 'chat';
     $('view-settings').hidden = view !== 'settings';
+    $('view-daily').hidden = view !== 'daily';
+    $('view-device').hidden = view !== 'device';
   }
 
   function setStatus(text, bad) {
@@ -636,6 +778,116 @@ export const PHONE_JS = String.raw`(function () {
     if (window.navigator.vibrate) window.navigator.vibrate(60);
   }
 
+  /* ---------- Fichiers reçus du PC : image générée, pièce 3D, capture d'écran ---------- */
+  /* Le PC n'envoie jamais un chemin : un nom, une taille et un lien lu avec le jeton du téléphone. */
+
+  function sizeLabel(bytes) {
+    var size = Number(bytes) || 0;
+    if (size < 1024 * 1024) return Math.max(1, Math.round(size / 1024)) + ' Ko';
+    return String(Math.round((size / (1024 * 1024)) * 10) / 10).replace('.', ',') + ' Mo';
+  }
+
+  /* Enregistrer : la feuille de partage d'iOS (« Enregistrer l'image », « Enregistrer dans Fichiers ») */
+  /* quand le téléphone sait partager un fichier, sinon un téléchargement. Appelé dans le geste. */
+  function saveBlob(blob, name) {
+    var browser = window.navigator || {};
+    var shared = null;
+    try {
+      if (typeof File === 'function') shared = new File([blob], name, { type: blob.type || 'application/octet-stream' });
+    } catch (error) {
+      shared = null;
+    }
+    if (shared && browser.share && browser.canShare && browser.canShare({ files: [shared] })) {
+      browser.share({ files: [shared] }).catch(function () {
+        /* feuille de partage fermée sans rien choisir */
+      });
+      return;
+    }
+    var link = document.createElement('a');
+    var address = URL.createObjectURL(blob);
+    link.href = address;
+    link.download = name;
+    link.hidden = true;
+    list.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () {
+      URL.revokeObjectURL(address);
+    }, 60000);
+  }
+
+  function loadShared(shared) {
+    return api(shared.url).then(function (response) {
+      if (response.status === 401) forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+      if (!response.ok) throw new Error('expiré');
+      return response.blob();
+    });
+  }
+
+  /* Une image s'affiche tout de suite ; un autre fichier est une ligne avec son nom. */
+  function sharedFile(shared) {
+    var isImage = shared.genre === 'image';
+    var box = make(isImage ? 'figure' : 'div', 'shared-file');
+    var name = make(isImage ? 'figcaption' : 'p', 'shared-name', shared.nom + ' · ' + sizeLabel(shared.taille));
+    var button = make('button', 'ghost', 'Préparation…');
+    button.type = 'button';
+    button.disabled = true;
+    box.appendChild(name);
+    box.appendChild(button);
+    var ready = null;
+    function fetchIt() {
+      button.disabled = true;
+      button.textContent = 'Préparation…';
+      loadShared(shared)
+        .then(function (blob) {
+          ready = blob;
+          if (isImage) {
+            var img = document.createElement('img');
+            img.alt = shared.nom;
+            img.src = URL.createObjectURL(blob);
+            box.insertBefore(img, name);
+            scrollDown();
+          }
+          button.textContent = 'Enregistrer';
+          button.disabled = false;
+        })
+        .catch(function () {
+          /* Lien expiré (plus d'un jour, ou Jarvis relancé) : jamais un chemin, seulement où le revoir. */
+          name.textContent = shared.nom + ' : à revoir sur le PC (le lien a expiré).';
+          button.remove();
+        });
+    }
+    button.addEventListener('click', function () {
+      if (ready) saveBlob(ready, shared.nom);
+      else fetchIt();
+    });
+    /* Un gros fichier n'est chargé que si on le demande : la 4G n'est pas gratuite. */
+    if (isImage || (Number(shared.taille) || 0) <= 8 * 1024 * 1024) fetchIt();
+    else {
+      button.textContent = 'Préparer le fichier (' + sizeLabel(shared.taille) + ')';
+      button.disabled = false;
+    }
+    return box;
+  }
+
+  function filesCard(files) {
+    var card = make('div', 'card shared');
+    (files || []).forEach(function (shared) {
+      card.appendChild(sharedFile(shared));
+    });
+    list.appendChild(card);
+    scrollDown();
+    return card;
+  }
+
+  function safeName(text) {
+    return (
+      String(text || 'piece')
+        .replace(/[^A-Za-z0-9À-ÿ_-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'piece'
+    );
+  }
+
   /* ---------- Atelier 3D : la pièce rendue ---------- */
 
   /* Lien à usage unique, lu avec le jeton : un fichier (image PNG ou STL) en mémoire. */
@@ -788,8 +1040,13 @@ export const PHONE_JS = String.raw`(function () {
         .then(function (buffer) {
           var img = document.createElement('img');
           img.alt = legende.textContent;
-          img.src = URL.createObjectURL(new Blob([buffer], { type: 'image/png' }));
+          var picture = new Blob([buffer], { type: 'image/png' });
+          img.src = URL.createObjectURL(picture);
           figure.insertBefore(img, legende);
+          var keep = makeButton('Enregistrer l’image', 'ghost save', function () {
+            saveBlob(picture, safeName(event.nom) + '-v' + event.numero + (image.vue === 'dessus' ? '-dessus' : '') + '.png');
+          });
+          figure.appendChild(keep);
           scrollDown();
         })
         .catch(function () {
@@ -822,6 +1079,10 @@ export const PHONE_JS = String.raw`(function () {
           if (!triangles.length) throw new Error('vide');
           bouton.textContent = 'Voir en 3D (tourne-la au doigt)';
           bouton.disabled = false;
+          var keepModel = makeButton('Enregistrer le fichier 3D (STL)', 'ghost save', function () {
+            saveBlob(new Blob([buffer], { type: 'model/stl' }), safeName(event.nom) + '-v' + event.numero + '.stl');
+          });
+          card.appendChild(keepModel);
           bouton.onclick = function () {
             bouton.remove();
             vue3d(card, triangles);
@@ -958,6 +1219,12 @@ export const PHONE_JS = String.raw`(function () {
         current = null;
         atelierCard(event);
         break;
+      case 'fichier':
+        /* Sous le texte en cours, sans le couper : la suite de la réponse reste dans sa bulle. */
+        if (!filesBox) filesBox = filesCard([]);
+        filesBox.appendChild(sharedFile(event));
+        scrollDown();
+        break;
       case 'error':
         current = null;
         clearWaiting();
@@ -966,6 +1233,7 @@ export const PHONE_JS = String.raw`(function () {
         break;
       case 'done': {
         current = null;
+        filesBox = null;
         clearWaiting();
         if (event.conversationId) {
           conversationId = event.conversationId;
@@ -1033,6 +1301,7 @@ export const PHONE_JS = String.raw`(function () {
     clearWaiting();
     clearHint();
     current = null;
+    filesBox = null;
     bubble('user', trimmed);
     var mine = typeof AbortController === 'function' ? new AbortController() : null;
     controller = mine;
@@ -1272,6 +1541,7 @@ export const PHONE_JS = String.raw`(function () {
     waitingBubble = null;
     pendingBubble = null;
     current = null;
+    filesBox = null;
     if (!conversationId) {
       emptyHint();
       return Promise.resolve();
@@ -1290,6 +1560,8 @@ export const PHONE_JS = String.raw`(function () {
       return response.json().then(function (data) {
         (data.messages || []).forEach(function (message) {
           bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
+          /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
+          if (message.files && message.files.length) filesCard(message.files);
         });
         emptyHint();
       });
@@ -1308,7 +1580,20 @@ export const PHONE_JS = String.raw`(function () {
           piperVoice = data.voice === 'piper';
           setStatus('Relié à Jarvis ' + (data.version || ''), false);
           offerSettings();
-          return loadConversation().then(checkTurn);
+          offerDaily();
+          offerDevice();
+          return loadConversation()
+            .then(checkTurn)
+            .then(function () {
+              if (startView === 'rappels') {
+                startView = '';
+                openReminders();
+              }
+              if (startView === 'siri') {
+                startView = '';
+                loadSiri().then(openSiriTalk);
+              }
+            });
         });
       })
       .catch(function () {
@@ -1569,6 +1854,889 @@ export const PHONE_JS = String.raw`(function () {
     });
   }
 
+  /* ---------- Listes, rappels, notes ---------- */
+  /* Les mêmes données et les mêmes actions que sur le PC ; tout texte est posé par textContent. */
+
+  var dailyBody = $('daily-body');
+  var dailyTab = 'listes';
+  var dailyView = null;
+  var dailyList = '';
+  var dailyNote = '';
+  var dailyNoteText = null;
+  var dailyNoteLoading = '';
+  var dailyArmed = '';
+  var dailyPast = false;
+  var dailyTimer = null;
+
+  function dailyStatus(text, bad) {
+    var status = $('daily-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function makeButton(label, className, onClick) {
+    var button = make('button', className, label);
+    button.type = 'button';
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  function firstLine(text) {
+    return String(text || '').split('\n')[0];
+  }
+
+  function dailyAct(action) {
+    dailyStatus('Enregistrement…', false);
+    return api('/api/quotidien', action)
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        return response.json().then(function (data) {
+          if (data.view) {
+            data.view.receivedAt = Date.now();
+            dailyView = data.view;
+          }
+          if (action.type === 'note-write' || action.type === 'note-delete') dailyNoteText = null;
+          renderDaily();
+          var good = response.ok && data.ok !== false;
+          dailyStatus(firstLine(data.text || data.error || (good ? 'C’est fait.' : 'Le PC a refusé.')), !good);
+          return good;
+        });
+      })
+      .catch(function () {
+        dailyStatus('PC injoignable : rien n’a été changé.', true);
+        return false;
+      });
+  }
+
+  function dailyForm(placeholder, label, maxLength, onSubmit) {
+    var form = make('form', 'daily-form');
+    form.autocomplete = 'off';
+    var field = make('input');
+    field.type = 'text';
+    field.placeholder = placeholder;
+    field.maxLength = maxLength;
+    field.setAttribute('aria-label', placeholder);
+    var button = make('button', '', label);
+    button.type = 'submit';
+    form.appendChild(field);
+    form.appendChild(button);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var value = field.value.trim();
+      if (!value) return;
+      field.value = '';
+      /* false : la demande n'est pas partie, le texte reste dans le champ. */
+      if (onSubmit(value) === false) field.value = value;
+    });
+    return form;
+  }
+
+  /* Bouton à deux temps : le premier appui demande « Sûr ? », le second agit. */
+  function armedButton(key, label, sure, onConfirm) {
+    var armed = dailyArmed === key;
+    return makeButton(armed ? sure : label, 'ghost', function () {
+      if (dailyArmed === key) {
+        dailyArmed = '';
+        onConfirm();
+      } else {
+        dailyArmed = key;
+        renderDaily();
+      }
+    });
+  }
+
+  function countdown(ms) {
+    if (ms <= 0) return 'maintenant';
+    var total = Math.ceil(ms / 1000);
+    var hours = Math.floor(total / 3600);
+    var minutes = Math.floor((total % 3600) / 60);
+    var seconds = total % 60;
+    if (hours >= 24) return 'dans ' + Math.floor(hours / 24) + ' j ' + (hours % 24) + ' h';
+    if (hours > 0) return 'dans ' + hours + ' h ' + (minutes < 10 ? '0' : '') + minutes;
+    if (minutes > 0) return 'dans ' + minutes + ' min ' + (seconds < 10 ? '0' : '') + seconds + ' s';
+    return 'dans ' + seconds + ' s';
+  }
+
+  function renderLists(view) {
+    var lists = view.lists || [];
+    var current = null;
+    lists.forEach(function (list) {
+      if (list.id === dailyList) current = list;
+    });
+    if (!current) current = lists[0];
+    if (!current) {
+      dailyBody.appendChild(make('p', 'daily-empty', 'Aucune liste.'));
+      return;
+    }
+    dailyList = current.id;
+    var chips = make('div', 'daily-chips');
+    lists.forEach(function (list) {
+      chips.appendChild(
+        makeButton(list.name + ' · ' + list.open.length, list.id === current.id ? 'ghost on' : 'ghost', function () {
+          dailyList = list.id;
+          dailyArmed = '';
+          renderDaily();
+        })
+      );
+    });
+    dailyBody.appendChild(chips);
+    dailyBody.appendChild(
+      dailyForm('Ajouter à « ' + current.name + ' »…', 'Ajouter', 200, function (value) {
+        dailyAct({ type: 'task-add', texts: [value], list: current.name });
+      })
+    );
+    if (!current.open.length) dailyBody.appendChild(make('p', 'daily-empty', 'Rien à faire sur cette liste.'));
+    current.open.forEach(function (item) {
+      var row = make('div', 'daily-row');
+      var check = makeButton('', 'check', function () {
+        dailyAct({ type: 'task-check', query: item.text, list: current.name });
+      });
+      check.setAttribute('aria-label', 'Cocher : ' + item.text);
+      row.appendChild(check);
+      row.appendChild(make('span', 'daily-text', item.text));
+      var remove = makeButton('Retirer', 'ghost', function () {
+        dailyAct({ type: 'task-delete', query: item.text, list: current.name });
+      });
+      row.appendChild(remove);
+      dailyBody.appendChild(row);
+    });
+    if (current.past.length) {
+      var actions = make('div', 'daily-actions');
+      actions.appendChild(
+        makeButton((dailyPast ? 'Cacher' : 'Voir') + ' ce qui est coché ou retiré (' + current.past.length + ')', 'ghost', function () {
+          dailyPast = !dailyPast;
+          renderDaily();
+        })
+      );
+      dailyBody.appendChild(actions);
+      if (dailyPast) {
+        current.past.forEach(function (item) {
+          var row = make('div', 'daily-row past');
+          row.appendChild(make('span', 'daily-text', item.text));
+          row.appendChild(
+            makeButton('Reprendre', 'ghost', function () {
+              dailyAct({ type: 'task-uncheck', query: item.text, list: current.name });
+            })
+          );
+          dailyBody.appendChild(row);
+        });
+      }
+    }
+    dailyBody.appendChild(make('h3', '', 'Autre liste'));
+    dailyBody.appendChild(
+      dailyForm('Nom d’une nouvelle liste…', 'Créer', 40, function (value) {
+        dailyAct({ type: 'list-create', name: value });
+      })
+    );
+    var foot = make('div', 'daily-actions');
+    foot.appendChild(
+      armedButton('list:' + current.id, current.main ? 'Vider cette liste' : 'Supprimer cette liste', 'Sûr ? Appuie encore', function () {
+        dailyAct({ type: 'list-delete', name: current.name, clear: !!current.main, confirmed: true });
+      })
+    );
+    dailyBody.appendChild(foot);
+  }
+
+  function renderReminders(view) {
+    var skew = Date.now() - (view.receivedAt || Date.now());
+    var now = (view.now || Date.now()) + skew;
+    var live = [];
+    var past = [];
+    (view.reminders || []).forEach(function (reminder) {
+      (reminder.state === 'attente' || reminder.state === 'sonne' ? live : past).push(reminder);
+    });
+    var whenField = null;
+    var form = dailyForm('Me rappeler de…', 'Créer', 200, function (value) {
+      var when = whenField.value.trim();
+      if (!when) {
+        dailyStatus('Dis quand : « demain à 8 h », « dans 1 heure »…', true);
+        return false;
+      }
+      whenField.value = '';
+      dailyAct({ type: 'reminder-create', kind: 'rappel', when: when, text: value });
+    });
+    whenField = make('input');
+    whenField.type = 'text';
+    whenField.placeholder = 'Quand ? demain à 8 h…';
+    whenField.maxLength = 60;
+    whenField.setAttribute('aria-label', 'Quand');
+    form.insertBefore(whenField, form.lastChild);
+    dailyBody.appendChild(form);
+    var timers = make('div', 'daily-chips');
+    [5, 10, 15, 30, 60].forEach(function (minutes) {
+      timers.appendChild(
+        makeButton('Minuteur ' + (minutes === 60 ? '1 h' : minutes + ' min'), 'ghost', function () {
+          dailyAct({ type: 'reminder-create', kind: 'minuteur', durationMs: minutes * 60000 });
+        })
+      );
+    });
+    dailyBody.appendChild(timers);
+    if (!live.length) dailyBody.appendChild(make('p', 'daily-empty', 'Aucun rappel, minuteur ni réveil en attente.'));
+    live.forEach(function (reminder) {
+      var ringing = reminder.state === 'sonne';
+      var row = make('div', ringing ? 'daily-row ringing' : 'daily-row');
+      var text = make('span', 'daily-text', reminder.label);
+      text.appendChild(
+        make('span', 'daily-sub', ringing ? (reminder.missed ? 'Manqué pendant que le PC était éteint ou en veille' : 'A sonné, sans réponse') : countdown(reminder.dueAt - now))
+      );
+      row.appendChild(text);
+      if (ringing) {
+        row.appendChild(
+          makeButton('C’est bon', '', function () {
+            dailyAct({ type: 'reminder-ack', id: reminder.id });
+          })
+        );
+      }
+      dailyBody.appendChild(row);
+      var actions = make('div', 'daily-actions');
+      [['+ 10 min', 600000], ['+ 1 h', 3600000], ['+ 1 jour', 86400000]].forEach(function (choice) {
+        actions.appendChild(
+          makeButton(choice[0], 'ghost', function () {
+            dailyAct({ type: 'reminder-postpone', id: reminder.id, byMs: choice[1] });
+          })
+        );
+      });
+      if (!ringing) {
+        actions.appendChild(
+          makeButton('Annuler', 'ghost', function () {
+            dailyAct({ type: 'reminder-cancel', id: reminder.id });
+          })
+        );
+      }
+      dailyBody.appendChild(actions);
+    });
+    if (past.length) {
+      dailyBody.appendChild(make('h3', '', 'Derniers passés'));
+      past.forEach(function (reminder) {
+        var row = make('div', 'daily-row past');
+        var text = make('span', 'daily-text', reminder.label);
+        text.appendChild(make('span', 'daily-sub', reminder.state === 'annule' ? 'annulé' : reminder.missed ? 'manqué' : 'fait'));
+        row.appendChild(text);
+        dailyBody.appendChild(row);
+      });
+    }
+    dailyBody.appendChild(
+      make('p', 'settings-foot', 'Un rappel sonne sur le PC et les enceintes, pas encore sur ce téléphone. Le PC doit être allumé et pas en veille.')
+    );
+  }
+
+  function loadNote(name) {
+    dailyNote = name;
+    dailyNoteText = null;
+    dailyNoteLoading = name;
+    return api('/api/quotidien/note?name=' + encodeURIComponent(name))
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (dailyNoteLoading === name) dailyNoteLoading = '';
+          if (dailyNote !== name) return;
+          dailyNoteText = response.ok ? (data.cut ? '[…]\n' : '') + String(data.content || '') : 'Note introuvable.';
+          renderDaily();
+        });
+      })
+      .catch(function () {
+        if (dailyNoteLoading === name) dailyNoteLoading = '';
+        if (dailyNote !== name) return;
+        dailyNoteText = 'PC injoignable : note non chargée.';
+        renderDaily();
+      });
+  }
+
+  function renderNotes(view) {
+    var notes = view.notes || [];
+    var current = null;
+    notes.forEach(function (note) {
+      if (note.name === dailyNote) current = note;
+    });
+    if (!current) current = notes[0];
+    if (notes.length) {
+      var chips = make('div', 'daily-chips');
+      notes.forEach(function (note) {
+        chips.appendChild(
+          makeButton(note.name, current && note.name === current.name ? 'ghost on' : 'ghost', function () {
+            dailyArmed = '';
+            loadNote(note.name);
+            renderDaily();
+          })
+        );
+      });
+      dailyBody.appendChild(chips);
+    }
+    dailyBody.appendChild(
+      dailyForm(current ? 'Ajouter à « ' + current.name + ' »…' : 'Écrire une note…', 'Noter', 1000, function (value) {
+        var action = { type: 'note-write', text: value };
+        if (current) action.note = current.name;
+        dailyAct(action);
+      })
+    );
+    if (!current) {
+      dailyBody.appendChild(make('p', 'daily-empty', 'Aucune note pour l’instant. Dis à Jarvis : « note que… ».'));
+    } else {
+      if (current.name !== dailyNote || dailyNoteText === null) {
+        dailyBody.appendChild(make('p', 'daily-empty', 'Chargement de la note…'));
+        if (dailyNoteLoading !== current.name) loadNote(current.name);
+      } else {
+        dailyBody.appendChild(make('pre', 'daily-note', dailyNoteText.trim() || 'Cette note est vide.'));
+        var foot = make('div', 'daily-actions');
+        foot.appendChild(
+          armedButton('note:' + current.name, 'Mettre à la corbeille des notes', 'Sûr ? Appuie encore', function () {
+            dailyAct({ type: 'note-delete', note: current.name });
+          })
+        );
+        dailyBody.appendChild(foot);
+      }
+    }
+    dailyBody.appendChild(make('h3', '', 'Autre note'));
+    var nameField = null;
+    var other = dailyForm('Texte de la nouvelle note…', 'Créer', 1000, function (value) {
+      var name = nameField.value.trim();
+      if (!name) {
+        dailyStatus('Donne un nom à la nouvelle note.', true);
+        return false;
+      }
+      nameField.value = '';
+      dailyNote = name;
+      dailyAct({ type: 'note-write', text: value, note: name });
+    });
+    nameField = make('input');
+    nameField.type = 'text';
+    nameField.placeholder = 'Nom…';
+    nameField.maxLength = 60;
+    nameField.setAttribute('aria-label', 'Nom de la nouvelle note');
+    other.insertBefore(nameField, other.firstChild);
+    dailyBody.appendChild(other);
+    dailyBody.appendChild(make('p', 'settings-foot', 'Tes notes sont des fichiers texte sur le PC, dans le dossier « Notes de Jarvis ».'));
+  }
+
+  /* Un champ rempli : l'écran n'est pas redessiné sous les doigts par l'horloge. */
+  function dailyTyping() {
+    var fields = dailyBody.querySelectorAll('input');
+    for (var i = 0; i < fields.length; i += 1) if (fields[i].value) return true;
+    return false;
+  }
+
+  function refreshDaily() {
+    if (!dailyTyping()) renderDaily();
+  }
+
+  function renderDaily() {
+    if (!dailyView) return;
+    var top = dailyBody.scrollTop;
+    dailyBody.textContent = '';
+    ['listes', 'rappels', 'notes'].forEach(function (tab) {
+      $('daily-tab-' + tab).className = tab === dailyTab ? 'ghost on' : 'ghost';
+    });
+    if (dailyTab === 'listes') renderLists(dailyView);
+    else if (dailyTab === 'rappels') renderReminders(dailyView);
+    else renderNotes(dailyView);
+    dailyBody.scrollTop = top;
+  }
+
+  function loadDaily() {
+    return api('/api/quotidien')
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        if (!response.ok) return false;
+        return response.json().then(function (view) {
+          view.receivedAt = Date.now();
+          dailyView = view;
+          refreshDaily();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  /* Le bouton n'apparaît que si ce Jarvis sait servir les listes, les rappels et les notes. */
+  function offerDaily() {
+    if (!$('open-daily').hidden) return;
+    api('/api/quotidien')
+      .then(function (response) {
+        if (response.ok) $('open-daily').hidden = false;
+      })
+      .catch(function () {
+        /* PC injoignable : le bouton reste caché */
+      });
+  }
+
+  function stopDailyTimer() {
+    if (dailyTimer) clearInterval(dailyTimer);
+    dailyTimer = null;
+  }
+
+  function openDaily() {
+    show('daily');
+    dailyArmed = '';
+    dailyStatus('Chargement…', false);
+    loadDaily().then(function (ok) {
+      if (!token) return;
+      dailyStatus(ok ? '' : 'PC injoignable : rien n’a été chargé.', !ok);
+    });
+    stopDailyTimer();
+    /* Comptes à rebours à l'écran, et relecture sur le PC toutes les 20 s (un rappel a pu sonner). */
+    var ticks = 0;
+    dailyTimer = setInterval(function () {
+      if ($('view-daily').hidden) {
+        stopDailyTimer();
+        return;
+      }
+      ticks += 1;
+      if (ticks % 20 === 0) loadDaily();
+      else if (dailyTab === 'rappels') refreshDaily();
+    }, 1000);
+  }
+
+  function setDailyTab(tab) {
+    dailyTab = tab;
+    dailyArmed = '';
+    renderDaily();
+  }
+
+  /* Ouvre l'onglet « Rappels » (toucher d'une notification). */
+  function openReminders() {
+    dailyTab = 'rappels';
+    openDaily();
+  }
+
+  /* ---------- Ce téléphone : notifications ---------- */
+  /* La permission n'est demandée que sur un appui : un refus ne se rattrape que dans les réglages du téléphone. */
+
+  var nav = window.navigator || {};
+  var isApple = /iPhone|iPad|iPod/.test(nav.userAgent || '') || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
+  var deviceBack = 'chat';
+  var pushOffered = false;
+  var pushKey = '';
+  var pushServer = false;
+  var pushLocal = null;
+  var OTHER_WAY =
+    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Les notifications par l’appli ntfy arriveront avec une prochaine version.';
+
+  function deviceStatus(text, bad) {
+    var status = $('device-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function pushSupported() {
+    return 'serviceWorker' in nav && 'PushManager' in window && 'Notification' in window;
+  }
+
+  function keyBytes(text) {
+    var base = String(text).replace(/-/g, '+').replace(/_/g, '/');
+    while (base.length % 4) base += '=';
+    var raw = window.atob(base);
+    var bytes = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function keyText(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var raw = '';
+    for (var i = 0; i < bytes.length; i += 1) raw += String.fromCharCode(bytes[i]);
+    return window.btoa(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function renderPush() {
+    var state = $('push-state');
+    var help = $('push-help');
+    $('push-section').hidden = !pushOffered;
+    $('push-enable').hidden = true;
+    $('push-test').hidden = true;
+    $('push-disable').hidden = true;
+    if (!pushSupported()) {
+      state.textContent = 'Pas de notification possible ici pour l’instant.';
+      help.textContent =
+        (isApple && !standalone
+          ? 'Sur iPhone, Jarvis ne peut envoyer des notifications que s’il est sur l’écran d’accueil (iOS 16.4 ou plus récent) : dans Safari, touche Partager, puis « Sur l’écran d’accueil », ouvre Jarvis depuis sa nouvelle icône et reviens ici. '
+          : 'Ce téléphone ne sait pas recevoir de notifications d’une page (sur iPhone : iOS 16.4 au moins, et Jarvis ouvert depuis son icône de l’écran d’accueil). ') +
+        OTHER_WAY;
+      return;
+    }
+    var permission = window.Notification.permission;
+    if (permission === 'denied') {
+      state.textContent = 'Les notifications sont refusées pour Jarvis sur ce téléphone.';
+      help.textContent =
+        'Le téléphone ne reposera pas la question. Pour les autoriser : Réglages du téléphone → Notifications → Jarvis. Si Jarvis n’y est pas, supprime son icône de l’écran d’accueil, remets-la, puis reviens ici. ' +
+        OTHER_WAY;
+      return;
+    }
+    if (pushLocal && pushServer && permission === 'granted') {
+      state.textContent = 'Notifications activées sur ce téléphone.';
+      help.textContent =
+        'Quand un rappel, un minuteur ou un réveil sonne, le PC envoie une notification ici. Le PC doit être allumé et relié à Internet à ce moment-là.';
+      $('push-test').hidden = false;
+      $('push-disable').hidden = false;
+      return;
+    }
+    state.textContent = 'Notifications pas encore activées.';
+    help.textContent =
+      'En touchant le bouton, le téléphone te demande l’autorisation, une seule fois. Réponds « Autoriser » : si tu refuses, il ne reposera plus la question et il faudra passer par les Réglages du téléphone.';
+    $('push-enable').hidden = false;
+  }
+
+  function sendSubscription(subscription) {
+    return api('/api/push', { action: 'subscribe', subscription: subscription.toJSON() }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok) throw new Error(data.error || 'Abonnement refusé par le PC.');
+        pushServer = true;
+        return true;
+      });
+    });
+  }
+
+  /* L'abonnement de ce téléphone, s'il en a un. */
+  function localSubscription() {
+    if (!pushSupported()) return Promise.resolve(null);
+    return nav.serviceWorker
+      .getRegistration('/')
+      .then(function (registration) {
+        return registration ? registration.pushManager.getSubscription() : null;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function loadPush() {
+    return api('/api/push')
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        if (!response.ok) return false;
+        return response.json().then(function (data) {
+          pushOffered = true;
+          pushKey = data.publicKey || '';
+          pushServer = data.subscribed === true;
+          return localSubscription().then(function (subscription) {
+            pushLocal = subscription || null;
+            /* Le téléphone est abonné mais le PC ne le sait plus : on le lui redit, sans rien demander. */
+            if (pushLocal && !pushServer && window.Notification.permission === 'granted') {
+              return sendSubscription(pushLocal).catch(function () {
+                return true;
+              });
+            }
+            return true;
+          });
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  /* L'abonnement, refait si le PC a changé de clés depuis. */
+  function subscribeWith(registration) {
+    var wanted = { userVisibleOnly: true, applicationServerKey: keyBytes(pushKey) };
+    return registration.pushManager.getSubscription().then(function (existing) {
+      if (!existing) return registration.pushManager.subscribe(wanted);
+      var used = existing.options && existing.options.applicationServerKey;
+      if (!used || keyText(used) === pushKey) return existing;
+      return existing.unsubscribe().then(function () {
+        return registration.pushManager.subscribe(wanted);
+      });
+    });
+  }
+
+  function enablePush() {
+    if (!pushSupported() || !pushKey) return;
+    deviceStatus('Le téléphone demande l’autorisation…', false);
+    var asked;
+    try {
+      /* Appelé dans le geste même : iOS n'affiche la question que sur un appui. */
+      asked = new Promise(function (resolve) {
+        var result = window.Notification.requestPermission(resolve);
+        if (result && result.then) result.then(resolve);
+      });
+    } catch (error) {
+      asked = Promise.resolve('denied');
+    }
+    asked
+      .then(function (permission) {
+        if (permission !== 'granted') {
+          renderPush();
+          deviceStatus('Autorisation non donnée.', true);
+          return;
+        }
+        return nav.serviceWorker
+          .register('/sw.js')
+          .then(function () {
+            return nav.serviceWorker.ready;
+          })
+          .then(subscribeWith)
+          .then(function (subscription) {
+            pushLocal = subscription;
+            return sendSubscription(subscription);
+          })
+          .then(function () {
+            renderPush();
+            deviceStatus('Notifications activées.', false);
+          });
+      })
+      .catch(function (reason) {
+        renderPush();
+        deviceStatus('Notifications non activées : ' + ((reason && reason.message) || 'erreur du téléphone') + '.', true);
+      });
+  }
+
+  function disablePush() {
+    deviceStatus('Désactivation…', false);
+    var local = pushLocal
+      ? pushLocal.unsubscribe().catch(function () {
+          return false;
+        })
+      : Promise.resolve(true);
+    local
+      .then(function () {
+        pushLocal = null;
+        return api('/api/push', { action: 'unsubscribe' });
+      })
+      .then(function () {
+        pushServer = false;
+        renderPush();
+        deviceStatus('Notifications désactivées.', false);
+      })
+      .catch(function () {
+        renderPush();
+        deviceStatus('PC injoignable : réessaie.', true);
+      });
+  }
+
+  function testPush() {
+    deviceStatus('Envoi de l’essai…', false);
+    api('/api/push', { action: 'test' })
+      .then(function (response) {
+        return response.json().then(function (data) {
+          if (!response.ok) throw new Error(data.error || 'Essai refusé.');
+          deviceStatus('Essai envoyé : la notification arrive dans quelques secondes.', false);
+        });
+      })
+      .catch(function (reason) {
+        var message = reason && reason.message;
+        deviceStatus(message && message !== 'Failed to fetch' && message !== 'Load failed' ? message : 'PC injoignable : essai non envoyé.', true);
+      });
+  }
+
+  /* ---------- Ce téléphone : raccourci Siri ---------- */
+  /* Une clé à part, créée ici, pour le raccourci « Jarvis » de l'iPhone. Elle n'est montrée qu'une
+     fois et n'ouvre que la route du raccourci. */
+
+  var siriOffered = false;
+  var siriData = null;
+  var siriSecret = '';
+  var siriArmed = '';
+  var siriTimer = null;
+
+  function siriAddress() {
+    return window.location.origin + ((siriData && siriData.path) || '/api/siri');
+  }
+
+  function siriDate(ms) {
+    try {
+      return new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    } catch (error) {
+      return '';
+    }
+  }
+
+  /* Une demande faite avec Siri n'a pas eu sa réponse à voix haute : elle se lit ici. */
+  function renderSiriBanner() {
+    var pending = siriData && siriData.key ? siriData.pending : null;
+    $('siri-banner').hidden = !pending;
+    if (!pending) return;
+    $('siri-banner-text').textContent =
+      pending === 'ready'
+        ? 'Ta demande faite avec Siri : la réponse est prête.'
+        : 'Ta demande faite avec Siri : Jarvis y travaille encore.';
+    $('siri-banner-open').hidden = !siriData.conversationId;
+  }
+
+  function renderSiri() {
+    $('siri-section').hidden = !siriOffered;
+    if (!siriOffered) return;
+    var has = !!(siriData && siriData.key);
+    var day = has ? siriDate(siriData.key.createdAt) : '';
+    $('siri-url').textContent = siriAddress();
+    $('siri-state').textContent = has ? 'Clé créée' + (day ? ' le ' + day : '') + '.' : 'Pas encore de clé.';
+    $('siri-help').textContent = siriSecret
+      ? 'Voici ta clé. Copie-la maintenant et colle-la dans le raccourci : elle ne sera plus jamais montrée.'
+      : has
+        ? 'La clé n’est plus affichée : le PC n’en garde qu’une empreinte. Si tu l’as perdue, crée-en une nouvelle (l’ancienne cessera de marcher).'
+        : 'La clé ne sert qu’au raccourci : elle ne donne accès ni à tes réglages, ni à tes discussions, ni à tes fichiers. Et depuis le raccourci, Jarvis ne fait rien qui demande ton accord.';
+    $('siri-secret-box').hidden = !siriSecret;
+    $('siri-secret').textContent = siriSecret;
+    $('siri-create').textContent =
+      siriArmed === 'create' ? 'Confirmer : remplacer la clé' : has ? 'Créer une nouvelle clé' : 'Créer la clé';
+    $('siri-remove').hidden = !has;
+    $('siri-remove').textContent = siriArmed === 'remove' ? 'Confirmer : supprimer la clé' : 'Supprimer la clé';
+    $('siri-talk').hidden = !(has && siriData.conversationId);
+  }
+
+  /* Tant qu'une demande faite avec Siri travaille encore, la page redemande où elle en est. */
+  function watchSiri() {
+    if (siriTimer) {
+      clearTimeout(siriTimer);
+      siriTimer = null;
+    }
+    if (!token || !siriData || siriData.pending !== 'running' || document.visibilityState === 'hidden') return;
+    siriTimer = setTimeout(function () {
+      siriTimer = null;
+      loadSiri().then(function () {
+        renderSiriBanner();
+        if (!$('view-device').hidden) renderSiri();
+      });
+    }, 5000);
+  }
+
+  function loadSiri() {
+    return api('/api/raccourci')
+      .then(function (response) {
+        if (!response.ok) return false;
+        return response.json().then(function (data) {
+          siriOffered = true;
+          siriData = data;
+          watchSiri();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function siriRequest(action, waiting) {
+    deviceStatus(waiting, false);
+    return api('/api/raccourci', { action: action }).then(function (response) {
+      return response.json().then(function (data) {
+        if (!response.ok) throw new Error(data.error || 'Demande refusée par le PC.');
+        return data;
+      });
+    });
+  }
+
+  function siriFailed(reason) {
+    var message = reason && reason.message;
+    renderSiri();
+    deviceStatus(message && message !== 'Failed to fetch' && message !== 'Load failed' ? message : 'PC injoignable : réessaie.', true);
+  }
+
+  function createSiriKey() {
+    /* Remplacer une clé casse le raccourci déjà fabriqué : deux appuis. */
+    if (siriData && siriData.key && siriArmed !== 'create') {
+      siriArmed = 'create';
+      renderSiri();
+      deviceStatus('L’ancienne clé cessera de marcher : il faudra coller la nouvelle dans le raccourci.', false);
+      return;
+    }
+    siriArmed = '';
+    siriRequest('create', 'Création de la clé…')
+      .then(function (data) {
+        siriSecret = typeof data.secret === 'string' ? data.secret : '';
+        delete data.secret;
+        siriData = data;
+        renderSiri();
+        renderSiriBanner();
+        deviceStatus(siriSecret ? 'Clé créée : copie-la maintenant.' : 'Clé non reçue : réessaie.', !siriSecret);
+      })
+      .catch(siriFailed);
+  }
+
+  function removeSiriKey() {
+    if (siriArmed !== 'remove') {
+      siriArmed = 'remove';
+      renderSiri();
+      deviceStatus('Sans clé, le raccourci ne pourra plus parler à Jarvis.', false);
+      return;
+    }
+    siriArmed = '';
+    siriRequest('remove', 'Suppression de la clé…')
+      .then(function (data) {
+        siriSecret = '';
+        siriData = data;
+        renderSiri();
+        renderSiriBanner();
+        deviceStatus('Clé supprimée : le raccourci ne peut plus parler à Jarvis.', false);
+      })
+      .catch(siriFailed);
+  }
+
+  function copyForShortcut(text, done) {
+    if (!text) return;
+    if (!nav.clipboard || !nav.clipboard.writeText) {
+      deviceStatus('Copie impossible ici : appuie longtemps sur le texte pour le copier.', true);
+      return;
+    }
+    nav.clipboard
+      .writeText(text)
+      .then(function () {
+        deviceStatus(done, false);
+      })
+      .catch(function () {
+        deviceStatus('Copie refusée par le téléphone : appuie longtemps sur le texte pour le copier.', true);
+      });
+  }
+
+  /* La discussion du raccourci devient celle de la page : on y lit la réponse, on peut la continuer. */
+  function openSiriTalk() {
+    if (!siriData || !siriData.conversationId) return;
+    if (busy) {
+      setStatus('Jarvis répond encore ici : réessaie à la fin.', true);
+      deviceStatus('Jarvis répond encore dans la discussion : réessaie à la fin.', true);
+      return;
+    }
+    conversationId = siriData.conversationId;
+    save(CONVERSATION_KEY, conversationId);
+    if (siriData.pending === 'ready') {
+      siriData.pending = null;
+      api('/api/raccourci', { action: 'seen' }).catch(function () {});
+    }
+    renderSiriBanner();
+    show('chat');
+    loadConversation();
+  }
+
+  function renderDevice() {
+    renderPush();
+    renderSiri();
+  }
+
+  /* Les entrées n'apparaissent que si ce Jarvis sait servir cet écran. */
+  function offerDevice() {
+    return Promise.all([loadPush(), loadSiri()]).then(function () {
+      $('device-entry').hidden = !(pushOffered || siriOffered);
+      $('open-device').textContent =
+        '📱 Ce téléphone : ' + (pushOffered && siriOffered ? 'notifications, raccourci Siri' : siriOffered ? 'raccourci Siri' : 'notifications');
+      $('daily-push').hidden = !pushOffered;
+      renderSiriBanner();
+      if (!$('view-device').hidden) renderDevice();
+    });
+  }
+
+  function openDevice(back) {
+    siriArmed = '';
+    deviceBack = back;
+    show('device');
+    deviceStatus('', false);
+    renderDevice();
+    offerDevice();
+  }
+
   /* ---------- Branchements ---------- */
 
   $('pair-form').addEventListener('submit', function (event) {
@@ -1598,9 +2766,59 @@ export const PHONE_JS = String.raw`(function () {
   });
   $('new').addEventListener('click', newConversation);
   $('open-settings').addEventListener('click', openSettings);
+  $('open-daily').addEventListener('click', openDaily);
+  $('close-daily').addEventListener('click', function () {
+    stopDailyTimer();
+    show('chat');
+  });
+  $('daily-tab-listes').addEventListener('click', function () {
+    setDailyTab('listes');
+  });
+  $('daily-tab-rappels').addEventListener('click', function () {
+    setDailyTab('rappels');
+  });
+  $('daily-tab-notes').addEventListener('click', function () {
+    setDailyTab('notes');
+  });
   $('close-settings').addEventListener('click', function () {
     show('chat');
   });
+  $('open-device').addEventListener('click', function () {
+    openDevice('settings');
+  });
+  $('daily-open-device').addEventListener('click', function () {
+    stopDailyTimer();
+    openDevice('daily');
+  });
+  $('close-device').addEventListener('click', function () {
+    /* La clé du raccourci ne reste pas à l'écran une fois l'écran quitté. */
+    siriSecret = '';
+    siriArmed = '';
+    if (deviceBack === 'daily') openDaily();
+    else if (deviceBack === 'settings') openSettings();
+    else show('chat');
+  });
+  $('push-enable').addEventListener('click', enablePush);
+  $('push-disable').addEventListener('click', disablePush);
+  $('push-test').addEventListener('click', testPush);
+  $('siri-copy-url').addEventListener('click', function () {
+    copyForShortcut(siriAddress(), 'Adresse copiée.');
+  });
+  $('siri-copy-secret').addEventListener('click', function () {
+    copyForShortcut(siriSecret, 'Clé copiée : colle-la dans le raccourci.');
+  });
+  $('siri-create').addEventListener('click', createSiriKey);
+  $('siri-remove').addEventListener('click', removeSiriKey);
+  $('siri-open').addEventListener('click', openSiriTalk);
+  $('siri-banner-open').addEventListener('click', openSiriTalk);
+  /* Toucher une notification pendant que Jarvis est déjà ouvert : le service worker le dit à la page. */
+  if (nav.serviceWorker && nav.serviceWorker.addEventListener) {
+    nav.serviceWorker.addEventListener('message', function (event) {
+      var data = event && event.data;
+      if (token && data && data.type === 'jarvis-open' && /rappels/.test(String(data.url || ''))) openReminders();
+      if (token && data && data.type === 'jarvis-open' && /siri/.test(String(data.url || ''))) loadSiri().then(openSiriTalk);
+    });
+  }
   $('speak').addEventListener('click', function () {
     speakReplies = !speakReplies;
     save(SPEAK_KEY, speakReplies ? 'on' : 'off');
@@ -1626,6 +2844,9 @@ export const PHONE_JS = String.raw`(function () {
   });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && token && !$('view-settings').hidden) loadSettings();
+    if (document.visibilityState === 'visible' && token && !$('view-daily').hidden) loadDaily();
+    if (document.visibilityState === 'visible' && token && !$('view-device').hidden) offerDevice();
+    if (document.visibilityState === 'visible' && token && siriOffered && $('view-device').hidden) loadSiri().then(renderSiriBanner);
   });
 
   renderSpeakButton();
@@ -1637,6 +2858,55 @@ export const PHONE_JS = String.raw`(function () {
     show('pair');
   }
 })();
+`;
+
+/**
+ * Service worker de la page : il ne sert qu'aux notifications. Chaque message reçu du PC est montré
+ * (iOS retire l'abonnement d'une page qui reçoit des messages sans rien afficher). Il ne met rien en
+ * cache et n'intercepte aucune requête : la page se charge toujours depuis le PC.
+ */
+export const PHONE_SW = String.raw`/* Jarvis : notifications du téléphone. */
+self.addEventListener('install', function () {
+  self.skipWaiting();
+});
+self.addEventListener('activate', function (event) {
+  event.waitUntil(self.clients.claim());
+});
+function localPath(value) {
+  return typeof value === 'string' && value.charAt(0) === '/' && value.charAt(1) !== '/' ? value : '/';
+}
+self.addEventListener('push', function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (error) {
+    data = {};
+  }
+  var title = typeof data.title === 'string' && data.title ? data.title : 'Jarvis';
+  var options = {
+    body: typeof data.body === 'string' ? data.body : '',
+    tag: typeof data.tag === 'string' && data.tag ? data.tag : 'jarvis',
+    icon: '/icon.png',
+    badge: '/icon.png',
+    data: { url: localPath(data.url) },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+self.addEventListener('notificationclick', function (event) {
+  var url = localPath(event.notification && event.notification.data && event.notification.data.url);
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windows) {
+      for (var i = 0; i < windows.length; i += 1) {
+        if (windows[i].focus) {
+          windows[i].postMessage({ type: 'jarvis-open', url: url });
+          return windows[i].focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});
 `;
 
 export const PHONE_MANIFEST = JSON.stringify({

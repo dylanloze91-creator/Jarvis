@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resultatQuotidien } from './quotidien.mjs';
+
 const here = dirname(fileURLToPath(import.meta.url));
 export const CATALOG = JSON.parse(readFileSync(join(here, 'outils.json'), 'utf8'));
 
@@ -82,6 +84,7 @@ export function simulatedResult(name, args = {}) {
     case 'search_jarvis_memory':
       return { results: [{ text: 'Dylan construit un robot, Jarvis Rover.' }] };
     default:
+      if (name.startsWith('taches_') || name.startsWith('rappels_') || name.startsWith('carnet_')) return resultatQuotidien(name, args) ?? { ok: true };
       if (name.startsWith('spotify_') || name.startsWith('siteblock_') || name.startsWith('google_')) return { ok: true };
       return { ok: true };
   }
@@ -94,6 +97,8 @@ export function simulatedSentence(name, data) {
   if (name === 'spotify_resume') return 'Lecture reprise.';
   if (name === 'spotify_next') return 'Morceau suivant.';
   if (name === 'spotify_set_volume') return 'Volume réglé.';
+  // Listes de choses à faire, rappels, carnet de notes : la phrase de l'outil, telle quelle.
+  if (typeof data === 'string') return data;
   return `Résultat : ${JSON.stringify(data)}`;
 }
 

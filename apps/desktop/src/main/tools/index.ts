@@ -42,6 +42,7 @@ import { createCaoTools } from './cao.js';
 import type { ImagesService } from '../images/ImagesService.js';
 import { createImagesTools } from './images.js';
 import { createSpeakerScreenTools, type SpeakerScreenPort } from './speakerScreen.js';
+import { createPenseBeteTools, type PenseBetePort } from './pensebete.js';
 
 export interface YoutubeSummarize {
   (
@@ -77,6 +78,11 @@ export interface ToolManagerDeps {
   currentTurn?: () => { text: string; attachments?: ChatAttachment[] } | null;
   /** Écran des enceintes. Son outil n'est proposé que si une enceinte est reliée. */
   speakerScreen?: SpeakerScreenPort;
+  /**
+   * Bases du quotidien (listes de choses à faire, rappels, minuteurs, réveils, carnet de notes).
+   * Ses outils ne sont au catalogue que si ce service est donné ; l'agent ne les propose que sur un tour qui en parle.
+   */
+  pensebete?: PenseBetePort;
   /**
    * Profil modeste seulement : Spotify reste enregistré mais absent du prompt
    * tant que le compte n’est pas connecté. Ignoré sur les autres profils.
@@ -141,6 +147,7 @@ function createFullToolManager(deps: ToolManagerDeps): ToolManager {
     // Images — absents du catalogue tant que le module n'est pas activé
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
+    ...(deps.pensebete ? createPenseBeteTools(deps.pensebete) : []),
   ]);
 }
 
@@ -174,5 +181,6 @@ function createModestToolManager(deps: ToolManagerDeps): ToolManager {
     ...(deps.cao ? createCaoTools(deps.cao, deps.caoActif) : []),
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
+    ...(deps.pensebete ? createPenseBeteTools(deps.pensebete) : []),
   ]);
 }

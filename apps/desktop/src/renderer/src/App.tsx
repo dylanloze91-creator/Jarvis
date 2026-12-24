@@ -2,6 +2,7 @@ import {
   Cable,
   Code2,
   ImagePlus,
+  ListTodo,
   History,
   Maximize2,
   Plus,
@@ -26,6 +27,7 @@ import { UpdateBadge } from '@/components/UpdateBadge';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@/hooks/useChat';
 import { useUpdate } from '@/hooks/useUpdate';
+import { createReminderAnnouncer } from '@/lib/reminderAnnounce';
 import { isDemoRuntime } from '@/lib/runtimeStatus';
 import { cn } from '@/lib/utils';
 import { SAMPLE_CONVERSATION } from '@/preview/sampleConversation';
@@ -34,18 +36,20 @@ import {
   SAMPLE_CHAT_MISSION_REPORT,
   SAMPLE_CHAT_MISSION_TRACK,
 } from '@/preview/sampleChatMission';
+import { playReminderChime, stopReminderChime } from '@/voice/reminderChime';
 import { useVoice } from '@/voice/useVoice';
 import { deliverVoiceTranscript } from '@/voice/voiceTranscriptRouter';
 import { SetupGuideView } from '@/components/SetupGuideView';
 import { UnifiedJarvisChat } from '@/components/UnifiedJarvisChat';
 import { DeveloperSimpleView } from '@/components/developer/DeveloperSimpleView';
 import { ImagerDirectPanel } from '@/components/ImagerDirectPanel';
+import { PenseBetePanel } from '@/components/PenseBetePanel';
 import { BrandMark, JarvisOrb } from '@/components/JarvisOrb';
 import { MachineSetupFlow } from '@/components/MachineSetupFlow';
 import { MachineSetupScreen, previewMachineDecision } from '@/components/MachineSetupScreen';
 import type { RuntimeStatus, ToolInfo } from '../../shared/ipc';
 
-type View = 'chat' | 'developer' | 'imager' | 'history' | 'settings' | 'audit' | 'setup-guide';
+type View = 'chat' | 'developer' | 'imager' | 'quotidien' | 'history' | 'settings' | 'audit' | 'setup-guide';
 const HEADER_HEIGHT = 52;
 const VIEW_KICKER_HEIGHT = 46;
 const MIN_COMPACT_HEIGHT = 400;
@@ -62,6 +66,7 @@ function initialViewFromScene(): View {
     return 'settings';
   }
   if (scene === 'developer') return 'developer';
+  if (scene === 'quotidien') return 'quotidien';
   return 'chat';
 }
 
@@ -107,6 +112,21 @@ export default function App() {
   const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed });
   const loadSpeakerConversation = useRef(chat.load);
   loadSpeakerConversation.current = chat.load;
+  // Bases du quotidien : un rappel, un minuteur ou un réveil sonne (ligne, sonnerie, phrase dite).
+  const chatNotice = useRef(chat.notice);
+  chatNotice.current = chat.notice;
+  useEffect(() => {
+    const announcer = createReminderAnnouncer({
+      chime: playReminderChime,
+      stopChime: stopReminderChime,
+      speak: (text) => voiceRef.current?.speak(text),
+      stopSpeaking: () => voiceRef.current?.stopSpeaking(),
+      speakingText: () => voiceRef.current?.speakingText ?? null,
+      notice: (announcement) =>
+        chatNotice.current({ reminderId: announcement.id, title: announcement.title, text: announcement.text, missed: announcement.missed }),
+    });
+    return window.jarvis.pensebete.onAnnounce((announcement) => announcer.handle(announcement));
+  }, []);
   useEffect(() => {
     return window.jarvis.speaker.onShow((event) => {
       void window.jarvis.history.get(event.conversationId).then((conversation) => {
@@ -313,6 +333,8 @@ export default function App() {
               ? 'Développeur'
               : view === 'imager'
                 ? 'Imager direct'
+                : view === 'quotidien'
+                  ? 'Listes, rappels, notes'
                 : 'Assistant';
 
   const fallback = status ? isDemoRuntime(status) : false;
@@ -429,6 +451,13 @@ export default function App() {
           >
             <Code2 className="size-4" />
           </IconButton>
+          <IconButton
+            label="Listes, rappels, notes"
+            active={view === 'quotidien'}
+            onClick={() => setView(view === 'quotidien' ? 'chat' : 'quotidien')}
+          >
+            <ListTodo className="size-4" />
+          </IconButton>
           {settings?.images?.enabled ? (
             <IconButton label="Imager direct" active={view === 'imager'} onClick={() => setView(view === 'imager' ? 'chat' : 'imager')}>
               <ImagePlus className="size-4" />
@@ -530,6 +559,10 @@ export default function App() {
         ) : view === 'imager' ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <ImagerDirectPanel compact />
+          </div>
+        ) : view === 'quotidien' ? (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <PenseBetePanel compact />
           </div>
         ) : view === 'developer' ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

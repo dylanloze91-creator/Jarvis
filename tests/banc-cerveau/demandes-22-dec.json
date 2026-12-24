@@ -14,7 +14,7 @@
     { "id": "dec-10", "categorie": "22-decembre", "texte": "Quel est le meilleur écran 27 pouces pour jouer ?", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "interdits": ["spotify_"] },
     { "id": "dec-11", "categorie": "22-decembre", "texte": "Je veux acheter un casque sans fil, lequel prendre ?", "equipes": ["tete", "web"], "outils": [["web_search_current", "web_research", "web_search"]], "interdits": ["spotify_"] },
     { "id": "dec-12", "categorie": "22-decembre", "texte": "Résume-moi la réunion de Lundi de Pâques", "equipes": ["conversation", "google", "memoire", "fichiers", "web"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] },
-    { "id": "dec-13", "categorie": "22-decembre", "texte": "Rappelle-moi d'appeler le garage de Marc demain", "equipes": ["google", "memoire", "conversation"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] },
+    { "id": "dec-13", "categorie": "22-decembre", "texte": "Rappelle-moi d'appeler le garage de Marc demain", "equipes": ["quotidien"], "outils": [["rappels_creer"]], "args": { "rappels_creer": "garage" }, "interdits": ["spotify_"] },
     { "id": "dec-14", "categorie": "22-decembre", "texte": "Compare Python et JavaScript pour débuter", "equipes": ["web", "tete", "code", "conversation"], "outils": [], "outilsLibres": true, "interdits": ["spotify_"] }
   ]
 }

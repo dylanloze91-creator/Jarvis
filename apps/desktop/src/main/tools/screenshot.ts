@@ -7,6 +7,11 @@ import { defineTool, type ToolResult } from '@jarvis/core';
 /** `desktopCapturer.getSources` peut ne jamais répondre (pilote, multi-écrans) : on borne. */
 export const SCREENSHOT_TIMEOUT_MS = 15_000;
 
+/** Dossier des captures d'écran : `Images\Jarvis` de l'utilisateur. */
+export function screenshotFolder(): string {
+  return join(app.getPath('pictures'), 'Jarvis');
+}
+
 export const takeScreenshotTool = defineTool({
   name: 'take_screenshot',
   description:
@@ -70,7 +75,7 @@ export async function captureScreen(
     };
   }
 
-  const dir = join(app.getPath('pictures'), 'Jarvis');
+  const dir = screenshotFolder();
   await mkdir(dir, { recursive: true });
   const fileName = `capture-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
   const filePath = join(dir, fileName);

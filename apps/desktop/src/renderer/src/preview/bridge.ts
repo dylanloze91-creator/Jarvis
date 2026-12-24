@@ -20,6 +20,7 @@ import type {
   WakeLearningStatus,
   WindowChrome,
 } from '../../../shared/ipc';
+import type { PenseBeteSnapshot } from '@jarvis/core';
 import desktopPackage from '../../../../package.json' with { type: 'json' };
 import { createPreviewDeveloperApi } from './developerBridge';
 
@@ -419,6 +420,8 @@ export function installPreviewBridge(): void {
       reportProgress: () => undefined,
       reportResult: () => undefined,
     },
+    // Bases du quotidien : un faux carnet en mémoire, pour l'aperçu de l'écran (`?scene=quotidien`).
+    pensebete: previewPenseBete(),
     phone: {
       status: async () => phone,
       setEnabled: async (enabled: boolean) => (phone = { ...phone, enabled, running: enabled, pairing: enabled ? phone.pairing : null }),
@@ -609,4 +612,77 @@ async function previewSnapshot(): Promise<MachineSnapshot> {
   } catch {
     return emptySnapshot();
   }
+}
+
+/** Aperçu des listes, rappels et notes : données inventées, gardées en mémoire. */
+function previewPenseBete(): JarvisApi['pensebete'] {
+  const now = Date.now();
+  const lists: PenseBeteSnapshot['lists'] = [
+    {
+      id: 'perso',
+      name: 'Perso',
+      main: true,
+      open: [
+        { id: 't1', text: 'acheter des inserts M3' },
+        { id: 't2', text: 'appeler le garage' },
+      ],
+      past: [{ id: 't3', text: 'sortir les poubelles', state: 'done' }],
+    },
+    { id: 'rover', name: 'rover', main: false, open: [{ id: 't4', text: 'commander des roulements 608' }], past: [] },
+  ];
+  let reminders: PenseBeteSnapshot['reminders'] = [
+    { id: 'r1', kind: 'minuteur', text: 'les pâtes', dueAt: now + 9 * 60_000, state: 'attente', missed: false, label: 'minuteur de 10 minutes (les pâtes)' },
+    { id: 'r2', kind: 'rappel', text: 'appeler le garage', dueAt: now + 18 * 3600_000, state: 'attente', missed: false, label: 'appeler le garage, demain à 8 h' },
+    { id: 'r3', kind: 'reveil', text: '', dueAt: now + 17 * 3600_000, state: 'attente', missed: false, label: 'réveil demain à 7 h' },
+  ];
+  const notes = new Map<string, string>([
+    ['Notes rapides', '23/12/2026 14:05 — le filament ASA est rangé en bas\n23/12/2026 18:40 — idée : un support pour la visseuse'],
+    ['rover', '22/12/2026 10:00 — changer les roulements avant'],
+  ]);
+  const listeners = new Set<() => void>();
+  const changed = (): void => listeners.forEach((listener) => listener());
+  const snapshot = (): PenseBeteSnapshot => ({
+    lists,
+    reminders,
+    notes: [...notes.entries()].map(([name, content]) => ({ name, updatedAt: now, size: content.length })),
+    notesFolder: 'Documents\\Notes de Jarvis',
+    now: Date.now(),
+  });
+  return {
+    get: async () => snapshot(),
+    act: async (action) => {
+      const list = lists.find((other) => 'list' in action && other.name === action.list) ?? lists[0]!;
+      if (action.type === 'task-add') {
+        for (const text of action.texts) list.open.push({ id: `t${Math.random()}`, text });
+      } else if (action.type === 'task-check' || action.type === 'task-delete') {
+        const index = list.open.findIndex((item) => item.text === action.query);
+        const [item] = index >= 0 ? list.open.splice(index, 1) : [];
+        if (item) list.past.unshift({ ...item, state: action.type === 'task-check' ? 'done' : 'gone' });
+      } else if (action.type === 'task-uncheck') {
+        const index = list.past.findIndex((item) => item.text === action.query);
+        const [item] = index >= 0 ? list.past.splice(index, 1) : [];
+        if (item) list.open.push({ id: item.id, text: item.text });
+      } else if (action.type === 'list-create') {
+        lists.push({ id: action.name, name: action.name, main: false, open: [], past: [] });
+      } else if (action.type === 'reminder-cancel' || action.type === 'reminder-ack') {
+        reminders = reminders.filter((reminder) => reminder.id !== action.id);
+      } else if (action.type === 'reminder-postpone') {
+        reminders = reminders.map((reminder) => (reminder.id === action.id ? { ...reminder, dueAt: reminder.dueAt + (action.byMs ?? 0) } : reminder));
+      } else if (action.type === 'note-write') {
+        const name = action.note ?? 'Notes rapides';
+        notes.set(name, `${notes.get(name) ?? ''}\n${action.text}`.trim());
+      } else if (action.type === 'note-delete') {
+        notes.delete(action.note);
+      }
+      changed();
+      return { ok: true, text: 'Aperçu : c’est fait.' };
+    },
+    readNote: async (name) => (notes.has(name) ? { name, content: notes.get(name) ?? '', updatedAt: now } : null),
+    openNotesFolder: async () => true,
+    onChanged: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    onAnnounce: () => () => undefined,
+  };
 }

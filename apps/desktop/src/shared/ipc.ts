@@ -31,6 +31,7 @@ import type {
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat } from '@jarvis/core';
+import type { PenseBeteAction, PenseBeteSnapshot, ReminderKind } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
 
@@ -181,6 +182,12 @@ export const IpcChannel = {
   phoneCancelPairing: 'phone:cancel-pairing',
   phoneRevoke: 'phone:revoke',
   phoneEvent: 'phone:event',
+  pensebeteGet: 'pensebete:get',
+  pensebeteAct: 'pensebete:act',
+  pensebeteNote: 'pensebete:note',
+  pensebeteOpenNotes: 'pensebete:open-notes',
+  pensebeteChanged: 'pensebete:changed',
+  pensebeteAnnounce: 'pensebete:announce',
   speakerStatus: 'speaker:status',
   speakerSetEnabled: 'speaker:set-enabled',
   speakerAdd: 'speaker:add',
@@ -324,7 +331,11 @@ export interface PhoneStatus {
   url: string | null;
   /** Commande à taper une fois dans PowerShell. */
   serveCommand: string;
-  devices: Array<{ id: string; name: string; createdAt: number }>;
+  /**
+   * `notifications` : cet appareil a activé les notifications des rappels.
+   * `shortcut` : une clé de raccourci (« Dis Siri, Jarvis ») a été créée depuis cet appareil.
+   */
+  devices: Array<{ id: string; name: string; createdAt: number; notifications?: boolean; shortcut?: boolean }>;
   /** Code de jumelage en cours (6 chiffres, 10 minutes) et adresse du QR code. */
   pairing: { code: string; expiresAt: number; url: string | null } | null;
 }
@@ -787,6 +798,29 @@ export interface TeamValidationInput {
   path: 'express' | 'cerveau' | 'trieur';
 }
 
+/** Réponse d'une action d'écran des bases du quotidien. */
+export interface PenseBeteActResult {
+  ok: boolean;
+  text: string;
+}
+
+export interface PenseBeteNote {
+  name: string;
+  content: string;
+  updatedAt: number;
+}
+
+/** Une annonce à faire dans la fenêtre : son, voix, ligne à l'écran. */
+export interface PenseBeteAnnouncePayload {
+  id: string;
+  kind: ReminderKind;
+  title: string;
+  text: string;
+  missed: boolean;
+  /** 0 : première annonce ; 1, 2… : répétition tant que personne ne répond. */
+  repeat: number;
+}
+
 export interface JarvisApi {
   chat: {
     send(input: SendChatInput): Promise<void>;
@@ -977,6 +1011,19 @@ export interface JarvisApi {
     revoke(deviceId: string): Promise<PhoneStatus>;
     /** Appareil relié depuis le téléphone pendant que les réglages sont ouverts. */
     onEvent(listener: (status: PhoneStatus) => void): () => void;
+  };
+  /** Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes. */
+  pensebete: {
+    get(): Promise<PenseBeteSnapshot>;
+    /** Une action d'écran (ajouter, cocher, décaler…), bornée par le schéma côté processus principal. */
+    act(action: PenseBeteAction): Promise<PenseBeteActResult>;
+    readNote(name: string): Promise<PenseBeteNote | null>;
+    /** Ouvre le dossier « Notes de Jarvis » dans l'explorateur (chemin fixe, rien ne vient de la fenêtre). */
+    openNotesFolder(): Promise<boolean>;
+    onChanged(listener: () => void): () => void;
+    /** Un rappel, un minuteur ou un réveil sonne (ou a été manqué pendant que le PC était éteint). */
+    /** `null` : tout ce qui sonnait a reçu une réponse, se taire. */
+    onAnnounce(listener: (announcement: PenseBeteAnnouncePayload | null) => void): () => void;
   };
   /** 5.0.64 — enceintes Jarvis (ESP32-S3 sur le Wi-Fi local). */
   speaker: {
