@@ -178,4 +178,26 @@ describe('createSiteBlockTools', () => {
     expect(result.content).toContain('Impossible de joindre SiteBlock');
     expect(result.outcome).toBe('missing_dependency');
   });
+
+  it('un nom inventé n’arrive jamais à SiteBlock : refusé avant la carte, avec la question (lot 2 bis)', async () => {
+    const siteBlock = fakeBridge({});
+    const tools = createSiteBlockTools({ siteBlock });
+    const find = (name: string) => tools.find((item) => item.name === name)!;
+    const invented = 'ne pouvez me donner le nom du site à bloquer';
+    for (const [name, args] of [
+      ['siteblock_add_domain', { domain: invented }],
+      ['siteblock_remove_domain', { domain: 'ce site' }],
+      ['siteblock_start_focus', { minutes: 20, domains: ['reddit.com', invented] }],
+    ] as const) {
+      const stopped = await find(name).precheck!(args, fakeContext());
+      expect(stopped, name).toMatchObject({ ok: false, outcome: 'definitive', ask: { question: expect.stringMatching(/^Quel site veux-tu/) } });
+      expect((await find(name).run(args, fakeContext())).ok, name).toBe(false);
+    }
+    expect(siteBlock.addDomain).not.toHaveBeenCalled();
+    expect(siteBlock.startFocus).not.toHaveBeenCalled();
+    expect(await find('siteblock_add_domain').precheck!({ domain: 'reddit' }, fakeContext())).toBeNull();
+    // Un site connu part avec son adresse.
+    await find('siteblock_add_domain').run({ domain: 'reddit' }, fakeContext());
+    expect(siteBlock.addDomain).toHaveBeenCalledWith('reddit.com');
+  });
 });

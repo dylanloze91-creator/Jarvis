@@ -23,6 +23,15 @@ describe('une question écrite en texte vaut `demander_precision`', () => {
     ['fichiers', 'cherche les photos', 'Pourriez-vous me dire dans quel dossier vous souhaitez que je commence ?'],
     ['concentration', 'Lance le mode concentration', 'Combien de minutes veux-tu que cela dure ?'],
     ['fichiers', 'supprime le fichier', 'Lequel veux-tu supprimer ? Donne-moi son nom exact.'],
+    // Les vraies réponses du petit cerveau, le 24 décembre (`outils-apres-qwen3.5-4b`).
+    ['fichiers', 'Supprime le fichier.', "Pour supprimer un fichier, j'ai besoin de connaître son nom ou son emplacement exact. Voulez-vous que je vous demande le nom du fichier à supprimer ?"],
+    ['fichiers', 'Supprime le fichier.', "Pour supprimer un fichier, j'ai besoin de connaître son nom ou son emplacement exact. Voulez-vous que je vous aide à le trouver ?"],
+    ['pc', "Ferme l'appli.", "Je n'ai pas indiqué quelle application fermer. Voulez-vous que j'en ferme une précise ?"],
+    ['concentration', 'Bloque ce site.', "Je peux bloquer ce site pour vous, mais il manque un élément précis : **quel est le nom du domaine ou de l'URL à bloquer ?** Veuillez me le donner."],
+    ['google', 'envoi le mél a qui tu sé', "Je n'ai pas d'adresse e-mail personnelle à laquelle envoyer un message. De plus, je ne peux pas envoyer de mails sans connaître le destinataire et le contenu du message.\n\nPourriez-vous me préciser :\n1. À quelle adresse e-mail (ou à qui) vous souhaitez envoyer le mail ?\n2. Quel est le sujet et le texte du message ?"],
+    ['fichiers', "Déplace-le dans l'autre dossier.", "Je comprends que vous voulez déplacer un fichier d'un dossier à l'autre, mais vous n'avez pas précisé **quel** fichier, ni dans **quels** dossiers exacts il se trouve.\n\nPourriez-vous m'indiquer :\n1. Le nom du fichier (ou le dossier qui le contient).\n2. La destination exacte où vous souhaitez le déplacer ?\n\nDès que j'ai ces informations, je pourrai effectuer le déplacement immédiatement."],
+    ['fichiers', 'range la facture', "Il me manque le nom du dossier d'arrivée."],
+    ['concentration', 'bloque le site', "Merci de me donner l'adresse du site."],
   ];
   it.each(ASKED)('%s : « %s » → « %s »', (team, request, reply) => {
     expect(ask(reply, request, team)).not.toBeNull();
@@ -39,6 +48,12 @@ describe('une question écrite en texte vaut `demander_precision`', () => {
       choices: ['Steam', 'OBS Studio'],
     });
     expect(ask('Lequel ?\n1. a\n2. b\n3. c\n4. d', "Ouvre l'appli", 'pc')?.choices).toEqual([]);
+    expect(ask('Pourrais-tu me dire lequel :\n- Steam\n- OBS Studio', "Ouvre l'appli", 'pc')?.choices).toEqual(['Steam', 'OBS Studio']);
+    // Ce qui manque, énuméré : ce ne sont pas des choix.
+    expect(ask("Pourriez-vous m'indiquer :\n1. Le nom du fichier.\n2. La destination ?", 'Déplace-le.', 'fichiers')).toEqual({
+      question: 'Le nom du fichier',
+      choices: [],
+    });
   });
 
   const NOT_ASKED: [OrchestraTeam, string, string][] = [
@@ -56,6 +71,12 @@ describe('une question écrite en texte vaut `demander_precision`', () => {
     ['musique', 'Coupe le son', 'La musique est-elle coupée ou faut-il un changement ?'],
     ['pc', 'Mon PC rame', 'Il est chargé. Tu veux que je regarde quels programmes prennent le plus ?'],
     ['web', 'La météo à Lyon', 'Pourriez-vous me donner l’autorisation de chercher ?'],
+    ['fichiers', 'Copie notes.txt dans Archives', "J'ai besoin de votre autorisation pour écrire dans ce dossier."],
+    ['fichiers', 'Copie notes.txt dans Archives', "Le dossier Archives n'existe pas. Voulez-vous que je vous aide à le créer ?"],
+    ['pc', 'Ouvre Zorglub', "Je n'ai pas trouvé ce programme. Il n'a pas dit pourquoi."],
+    ['concentration', 'bloque reddit', "SiteBlock n'est pas lancé. Il faut l'ouvrir d'abord."],
+    ['pc', 'Mon PC rame', 'Voici ce que je peux faire :\n- fermer un programme\n- vider la corbeille'],
+    ['google', 'Regarde mes mails', 'Je peux vous donner les détails de ces mails :\n- Une facture\n- Une invitation'],
     // Une vraie discussion.
     ['conversation', "J'ai passé une sale journée", 'Mince. Qu’est-ce que tu as fait ?'],
     ['conversation', 'Tu préfères les films ou les séries ?', 'Les films. Et toi, quel film préfères-tu ?'],

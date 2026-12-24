@@ -56,11 +56,14 @@ const COMMAND_LINE = new RegExp(
   String.raw`^(?:jarvis[,:]?\s*)?(?:lancer?|ex[ée]cuter?|fais|fait|faire|tape)\s+(?:moi\s+)?(?:un\s+|une\s+|le\s+|la\s+)?${COMMAND_LINE_PROGRAMS}(?=$|[\s.!?])`,
   'iu',
 );
+/** « Exécute la commande … » : ce qui suit est une commande, même inconnue ; pas « la commande de pizzas ». */
+const NAMED_COMMAND = /^(?:jarvis[,:]?\s*)?(?:ex[ée]cuter?|tape)\s+(?:moi\s+)?(?:la|cette)\s+commande\s+(?!(?:de|du|des|pour|vocale|en cours)(?!\p{L})|d['’])\S/iu;
 const FOCUS_MODE = /(?<!\p{L})(?:mode|s[ée][ae]nces?|sessions?)\s+(?:de\s+)?(?:travail|concentration|focus)(?!\p{L})/iu;
 
 /** « lance git status », « fais un ipconfig » (et « ipé config », tel que la dictée l'écrit) : une commande du PC. */
 export function isCommandLineRequest(prompt: string): boolean {
-  return COMMAND_LINE.test(prompt.trim());
+  const text = prompt.trim();
+  return COMMAND_LINE.test(text) || NAMED_COMMAND.test(text);
 }
 
 /** Verbes d'écoute, pas « lance Chrome ». */

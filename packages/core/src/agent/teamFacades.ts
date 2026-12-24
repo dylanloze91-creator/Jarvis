@@ -11,7 +11,7 @@
  * au journal. Le chat sans chef d'orchestre ne voit rien de tout cela : son catalogue ne change pas.
  */
 import type { ToolManager } from '../tools/manager.js';
-import { TeamToolView, type FacadeResolution, type ToolFacade } from '../tools/teamView.js';
+import { TeamToolView, type FacadeResolution, type TeamToolViewOptions, type ToolFacade } from '../tools/teamView.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 
 export const MEMORY_SEARCH_TOOL = 'memoire_chercher';
@@ -498,8 +498,8 @@ export function teamFacades(team?: OrchestraTeam): ToolFacade[] {
 export const TEAM_FACADES: readonly ToolFacade[] = teamFacades();
 
 /** Le gestionnaire d'outils tel qu'une équipe le voit. Le gestionnaire d'origine n'est pas modifié. */
-export function teamToolView(base: ToolManager, team?: OrchestraTeam): TeamToolView {
-  return new TeamToolView(base, teamFacades(team));
+export function teamToolView(base: ToolManager, team?: OrchestraTeam, options: TeamToolViewOptions = {}): TeamToolView {
+  return new TeamToolView(base, teamFacades(team), options);
 }
 
 /**

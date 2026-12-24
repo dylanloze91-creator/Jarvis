@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -51,11 +51,12 @@ function teamOf(system: string): TeamLabel {
   return /ÉQUIPE ([^:\n]+?) :/.exec(system)?.[1]?.trim() ?? '?';
 }
 
-function setup(options: { orchestra?: unknown; brain?: string[]; scripts?: Record<TeamLabel, Step[]> } = {}) {
+function setup(options: { orchestra?: unknown; brain?: string[]; scripts?: Record<TeamLabel, Step[]>; policies?: Record<string, string> } = {}) {
   const settings = core.parseSettings({
     provider: 'ollama',
     model: 'qwen2.5:3b',
     ...(options.orchestra === null ? {} : { orchestra: options.orchestra ?? ORCHESTRA }),
+    ...(options.policies ? { toolPolicies: { ...core.defaultCategoryPolicies, ...options.policies } } : {}),
   });
   const getSettings = () => settings;
   const requests: Captured[] = [];
@@ -417,6 +418,81 @@ describe('le modèle ne peut pas prétendre (§ 8)', () => {
     const acting = jarvis.tools.list().filter((tool) => tool.risk === 'confirm' || tool.forceConfirm);
     expect(acting.length).toBeGreaterThan(20);
     expect(acting.filter((tool) => core.isReadOnlyTool(tool.name)).map((tool) => tool.name)).toEqual([]);
+  });
+});
+
+describe('la question d’un outil (lot 2 bis), avec de vrais fichiers', () => {
+  function files() {
+    const folder = mkdtempSync(join(userData, 'ecraser-'));
+    mkdirSync(join(folder, 'Archives'));
+    const source = join(folder, 'notes.txt');
+    const destination = join(folder, 'Archives', 'notes.txt');
+    writeFileSync(source, 'nouveau');
+    writeFileSync(destination, 'ancien');
+    return { source, destination, read: () => readFileSync(destination, 'utf8') };
+  }
+  const question = 'Un fichier notes.txt existe déjà dans Archives. Je le remplace ?';
+
+  it('fichier déjà là : une question, aucune carte, rien d’écrasé ; « oui » remplace, avec une carte même si la politique est « jamais »', async () => {
+    const { source, destination, read } = files();
+    const move = (overwrite: boolean) => ({ call: { name: 'move_file', arguments: { source, destination, overwrite } } });
+    const jarvis = setup({
+      brain: ['fichiers'],
+      policies: { files: 'never' },
+      // Le modèle écrit « écraser » tout de suite, comme mesuré le 24 décembre.
+      scripts: { FICHIERS: [move(true), move(true), { say: 'Le fichier est déplacé et l’ancien est remplacé.' }] },
+    });
+    jarvis.answerCards(true);
+    const first = await jarvis.say(`Déplace ${source} dans Archives.`);
+    expect(first.reply).toBe(question);
+    expect(first.confirms).toEqual([]);
+    expect(first.results.map((result) => [result.status, result.asks])).toEqual([['error', true]]);
+    expect(read()).toBe('ancien');
+
+    const second = await jarvis.say('Oui.');
+    expect(second.confirms).toHaveLength(1);
+    expect(JSON.stringify(second.confirms[0])).toContain('écrase la destination');
+    expect(second.reply).toBe('Le fichier est déplacé et l’ancien est remplacé.');
+    expect(read()).toBe('nouveau');
+  });
+
+  it('« non » : rien ne bouge', async () => {
+    const { source, destination, read } = files();
+    const jarvis = setup({ brain: ['fichiers'], scripts: { FICHIERS: [{ call: { name: 'copy_file', arguments: { source, destination } } }] } });
+    expect((await jarvis.say(`Copie ${source} dans Archives.`)).reply).toBe(question);
+    expect((await jarvis.say('Non.')).reply).toBe('D’accord, je laisse tomber.');
+    expect(read()).toBe('ancien');
+  });
+
+  it('« écrase l’ancien » dans la phrase : pas de question, seulement la carte', async () => {
+    const { source, destination, read } = files();
+    const jarvis = setup({
+      brain: ['fichiers'],
+      scripts: { FICHIERS: [{ call: { name: 'copy_file', arguments: { source, destination, overwrite: true } } }, { say: 'Copié, l’ancien est remplacé.' }] },
+    });
+    jarvis.answerCards(true);
+    const told = await jarvis.say(`Copie ${source} dans Archives et écrase l’ancien.`);
+    expect(told.confirms).toHaveLength(1);
+    expect(read()).toBe('nouveau');
+  });
+
+  it('sans chef d’orchestre : l’outil refuse comme avant, le modèle garde la parole', async () => {
+    const { source, destination, read } = files();
+    const jarvis = setup({ orchestra: null, scripts: { '?': [{ call: { name: 'copy_file', arguments: { source, destination } } }, { say: 'Il existe déjà.' }] } });
+    const told = await jarvis.say(`Copie ${source} dans Archives.`);
+    expect(told.reply).toBe('Il existe déjà.');
+    expect(told.results.map((result) => [result.status, result.asks])).toEqual([['error', undefined]]);
+    expect(read()).toBe('ancien');
+  });
+
+  it('un nom de site inventé : aucune carte, la question est posée', async () => {
+    const jarvis = setup({
+      brain: ['concentration'],
+      scripts: { CONCENTRATION: [{ call: { name: 'siteblock_add_domain', arguments: { domain: 'ne pouvez me donner le nom du site à bloquer' } } }] },
+    });
+    const told = await jarvis.say('Bloque ce site.');
+    expect(told.confirms).toEqual([]);
+    expect(told.reply).toBe('Quel site veux-tu bloquer, par exemple reddit.com ?');
   });
 });
 

@@ -629,6 +629,11 @@ export type ChatEvent =
       toolName: string;
       status: 'ok' | 'error' | 'denied';
       content: string;
+      /**
+       * L'outil n'a rien fait et pose une question (« Je le remplace ? »), dite juste après par
+       * l'équipe : l'enceinte garde le micro ouvert pour la réponse.
+       */
+      asks?: true;
     }
   | { type: 'error'; message: string }
   /**

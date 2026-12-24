@@ -7,6 +7,7 @@
  * Le chat sans chef d'orchestre ne passe jamais par ici.
  */
 import type { ToolManager } from '../tools/manager.js';
+import type { TeamToolViewOptions } from '../tools/teamView.js';
 import type { RegisteredTool } from '../tools/types.js';
 import { leadingOrder } from '../speech/addressee.js';
 import { detectStockRequest } from '../market/stockIntent.js';
@@ -82,16 +83,18 @@ export interface TeamTurnSetup {
  * @param hop    l'étape du tour (`runWithSafetyNet`)
  * @param teams  les équipes disponibles ce tour (pour `changer_de_famille`)
  * @param extra  outils en plus pour ce tour (par exemple `proposer_mission` de l'équipe Code)
+ * @param options.request  la phrase de l'utilisateur : elle seule permet d'écraser un fichier
  */
 export function teamTurnSetup(
   base: ToolManager,
   hop: SafetyNetHop,
   teams: readonly OrchestraTeam[],
   extra: readonly RegisteredTool[] = [],
+  options: TeamToolViewOptions = {},
 ): TeamTurnSetup {
   const team = hop.team;
   const net = hop.last ? [] : createSafetyNetTools({ team, teams });
-  const tools = teamToolView(base, team).compose(...extra, ...net);
+  const tools = teamToolView(base, team, options).compose(...extra, ...net);
   const extraNames = new Set(extra.map((tool) => tool.name));
   const allowed = (name: string): boolean =>
     teamHasTool(team, name) || (net.length > 0 && isSafetyNetTool(name)) || extraNames.has(name);

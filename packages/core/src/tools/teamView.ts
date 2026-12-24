@@ -1,3 +1,4 @@
+import { allowsOverwrite, canOverwrite } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
 import type { ToolSchema } from '../providers/types.js';
 import type { ToolCall, ToolCallOutcome } from '../types.js';
@@ -76,6 +77,23 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
+/** Le même outil, avec les mêmes arguments, n'est pas essayé plus de deux fois dans un tour. */
+export const MAX_SAME_FAILURES = 2;
+
+/** Les ratés du tour, par appel exact : partagés par les copies de la vue (`compose`). */
+type Failures = Map<string, { count: number; last: ToolCallOutcome }>;
+
+function sameCallKey(call: ToolCall): string {
+  const args = asRecord(call.arguments);
+  return `${call.name} ${JSON.stringify(Object.keys(args).sort().map((key) => [key, args[key]]))}`;
+}
+
+export interface TeamToolViewOptions {
+  repeatWaitMs?: number;
+  /** La phrase de l'utilisateur : elle seule permet d'écraser un fichier (`overwriteGuard.ts`). */
+  request?: string;
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
@@ -83,12 +101,14 @@ function asRecord(value: unknown): Record<string, unknown> {
 export class TeamToolView extends ToolManager {
   private readonly base: ToolManager;
   private readonly facades: readonly ToolFacade[];
-  private readonly repeatWaitMs: number;
+  private readonly options: TeamToolViewOptions;
+  private readonly failures: Failures;
 
-  constructor(base: ToolManager, facades: readonly ToolFacade[], options: { repeatWaitMs?: number } = {}) {
+  constructor(base: ToolManager, facades: readonly ToolFacade[], options: TeamToolViewOptions = {}, failures: Failures = new Map()) {
     super();
     this.base = base;
-    this.repeatWaitMs = options.repeatWaitMs ?? REPEAT_WAIT_MS;
+    this.options = options;
+    this.failures = failures;
     for (const tool of base.list()) this.register(tool);
     this.facades = [...facades];
   }
@@ -109,7 +129,7 @@ export class TeamToolView extends ToolManager {
   }
 
   override compose(...extras: RegisteredTool[]): TeamToolView {
-    const next = new TeamToolView(this.base, this.facades, { repeatWaitMs: this.repeatWaitMs });
+    const next = new TeamToolView(this.base, this.facades, this.options, this.failures);
     for (const tool of this.list()) if (!next.get(tool.name)) next.register(tool);
     for (const tool of extras) next.register(tool);
     return next;
@@ -124,16 +144,56 @@ export class TeamToolView extends ToolManager {
     return real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events);
   }
 
-  /** L'appel, et une seule nouvelle tentative s'il a raté sur un souci passager (`mayRepeat`). */
-  private async perform(call: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+  /**
+   * `overwrite: true` écrit par le modèle n'est suivi que si l'utilisateur l'a demandé ou accepté.
+   * Sinon l'appel part sans : si la place est prise, l'outil refuse et pose la question.
+   */
+  private withoutSilentOverwrite(call: ToolCall): { call: ToolCall; allowed: boolean } {
+    if (!canOverwrite(call.name)) return { call, allowed: true };
+    const args = asRecord(call.arguments);
+    const allowed = allowsOverwrite(this.options.request, String(args.destination ?? args.nom ?? ''));
+    if (allowed || !args.overwrite) return { call, allowed };
+    return { call: { ...call, arguments: { ...args, overwrite: false } }, allowed };
+  }
+
+  /** Mesuré le 24 décembre 2026 : une capture muette relancée cinq fois dans le même tour. */
+  private giveUp(call: ToolCall, last: ToolCallOutcome, events: ToolExecutionEvents): ToolCallOutcome {
+    const outcome: ToolCallOutcome = {
+      ...last,
+      callId: call.id,
+      durationMs: 0,
+      gaveUp: true,
+      technicalDetail: 'même appel déjà raté deux fois pendant ce tour : pas relancé',
+    };
+    events.onFinish?.(outcome);
+    return outcome;
+  }
+
+  /** L'appel, arrêté s'il a déjà raté deux fois pendant ce tour. */
+  private async perform(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+    const { call, allowed } = this.withoutSilentOverwrite(asked);
+    const key = sameCallKey(call);
+    const known = this.failures.get(key);
+    if (known && known.count >= MAX_SAME_FAILURES) return this.giveUp(call, known.last, events);
+    const { outcome, tries } = await this.attempt(call, context, events);
+    if (outcome.status === 'error') this.failures.set(key, { count: (known?.count ?? 0) + tries, last: outcome });
+    else this.failures.delete(key);
+    if (!outcome.ask || !allowed || !canOverwrite(call.name)) return outcome;
+    // La phrase permet déjà d'écraser : rien à demander, l'outil a dit au modèle comment faire.
+    const { ask: _asked, ...rest } = outcome;
+    return rest;
+  }
+
+  /** Une seule nouvelle tentative, si l'appel a raté sur un souci passager (`mayRepeat`). */
+  private async attempt(call: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<{ outcome: ToolCallOutcome; tries: number }> {
     const first = await this.once(call, context, events);
-    if (!mayRepeat(first) || context.signal?.aborted) return first;
+    if (!mayRepeat(first) || context.signal?.aborted) return { outcome: first, tries: 1 };
     context.onProgress?.("Ça n'a pas marché, je réessaie une fois…");
-    await pause(this.repeatWaitMs, context.signal);
-    if (context.signal?.aborted) return first;
+    await pause(this.options.repeatWaitMs ?? REPEAT_WAIT_MS, context.signal);
+    if (context.signal?.aborted) return { outcome: first, tries: 1 };
     const second = await this.once(call, context, events);
-    if (second.outcome === 'cancelled') return second;
-    return {
+    if (second.outcome === 'cancelled') return { outcome: second, tries: 2 };
+    const outcome: ToolCallOutcome = {
       ...second,
       durationMs: first.durationMs + second.durationMs,
       ...(second.status === 'ok' ? {} : { content: `${second.content.trimEnd()} J'ai essayé deux fois.` }),
@@ -142,6 +202,7 @@ export class TeamToolView extends ToolManager {
         .filter(Boolean)
         .join(' | '),
     };
+    return { outcome, tries: 2 };
   }
 
   /** Catalogue de l'équipe : les outils réels non couverts, puis les façades. */
@@ -186,6 +247,9 @@ export class TeamToolView extends ToolManager {
     const resolved = facade.resolve(asRecord(call.arguments), (name) => usable.has(name));
     if ('error' in resolved) {
       // Rien n'est exécuté et aucune carte n'est montrée : le modèle reçoit la phrase et se corrige.
+      const key = sameCallKey(call);
+      const known = this.failures.get(key);
+      if (known && known.count >= MAX_SAME_FAILURES) return this.giveUp(call, known.last, events);
       const outcome: ToolCallOutcome = {
         callId: call.id,
         name: call.name,
@@ -196,6 +260,7 @@ export class TeamToolView extends ToolManager {
         durationMs: 0,
         outcome: 'definitive',
       };
+      this.failures.set(key, { count: (known?.count ?? 0) + 1, last: outcome });
       events.onFinish?.(outcome);
       return outcome;
     }

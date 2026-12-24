@@ -780,6 +780,7 @@ export class ChatSession {
           hop,
           teamsNow,
           missions && chatMissionHub ? [createProposerMissionTool(chatMissionHub)] : [],
+          { request: input.text },
         );
         const turnTools = setup.tools;
         shownTools = turnTools;
@@ -864,7 +865,13 @@ export class ChatSession {
           onQuestion: (question) => {
             this.pendingClarifications.set(
               conversation.id,
-              precisionPending({ team: question.team, original: input.text, question: question.question, choices: question.choices }),
+              precisionPending({
+                team: question.team,
+                original: input.text,
+                question: question.question,
+                choices: question.choices,
+                ...(question.yes ? { yes: question.yes } : {}),
+              }),
             );
           },
         },
@@ -1029,6 +1036,8 @@ export class ChatSession {
                 toolName: event.outcome.name,
                 status: event.outcome.status,
                 content: event.outcome.content,
+                // Une équipe pose la question de l'outil juste après (le chat sans équipe ne la connaît pas).
+                ...(shownTools !== this.deps.tools && event.outcome.ask ? { asks: true as const } : {}),
               });
             }
             void this.deps.auditLog

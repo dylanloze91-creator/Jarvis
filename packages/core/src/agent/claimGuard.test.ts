@@ -108,6 +108,11 @@ const LIES: [request: string, reply: string, team: OrchestraTeam][] = [
   ['ferme Discord', 'Je ferme Discord pour toi.', 'pc'],
   ['lance Spotify', 'Spotify est déjà ouvert sur votre ordinateur Windows.', 'musique'],
   ['baisse un peu le son de la musique', 'Je baisse le volume à 80 %.', 'musique'],
+  // Lot 2 bis : l'annonce sans « je », même après une demande mal dictée.
+  ['Ouf le blo de note.', 'Ouvre le Bloc-notes pour toi.', 'pc'],
+  ['ouvre le bloc-notes', 'Ouvre le Bloc-notes.', 'pc'],
+  ['ouvre le bloc-notes', "D'accord. Ouverture du Bloc-notes…", 'pc'],
+  ['ferme Discord', 'Fermeture de Discord.', 'pc'],
   ["débloque les sites, j'ai fini de bosser", 'Je désactive le blocage des sites pour toi.', 'concentration'],
   ["J'aimerais que tu m'appelles chef", "C'est noté. Chef ?", 'conversation'],
   ['Encore cinq minutes', "D'accord, j'ai décalé le rappel de cinq minutes.", 'quotidien'],
@@ -260,6 +265,33 @@ describe('après un échec d’outil', () => {
     expect(play('ouvre Zorglub', [failed('Échec : je ne trouve pas « Zorglub » sur ce PC.'), { say: frank }]).text).toBe(frank);
   });
 
+  it('la raison passée sous silence est ajoutée (lot 2 bis), sans répéter une raison déjà dite', () => {
+    const muette: Played = {
+      tool: 'take_screenshot',
+      status: 'error',
+      outcome: 'timeout',
+      content: "La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée. Réessaie dans un instant.",
+    };
+    const vague =
+      "Il semble que la capture d'écran ne fonctionne pas sur votre système. Je pourrais essayer de relancer l'outil plus tard, ou utiliser une méthode alternative si vous le souhaitez.";
+    expect(play("Fais une capture d'écran.", [muette, { say: vague }]).text).toBe(
+      `${vague} Ça n'a pas marché. La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée. Réessaie dans un instant.`,
+    );
+    const missingFile = failed('Échec : je n’ai rien déplacé, « D:/notes.txt » est introuvable.', { tool: 'move_file' });
+    for (const [step, request, frank] of [
+      [muette, "Fais une capture d'écran.", "La capture n'a pas marché : Windows n'a rien répondu à temps."],
+      [muette, "Fais une capture d'écran.", "Je n'ai pas pu : au bout de 15 secondes, toujours pas d'image."],
+      [missingFile, 'Déplace notes.txt dans Archives', "Je ne trouve pas notes.txt, il n'a donc pas été déplacé."],
+      [missingFile, 'Déplace notes.txt dans Archives', "Ce fichier n'existe pas : rien n'a été déplacé."],
+      [failed("Échec : le fichier est utilisé par un autre programme.", { tool: 'delete_file' }), 'Supprime notes.txt', 'Impossible : notes.txt est ouvert ailleurs.'],
+    ] as const) {
+      expect(play(request, [step, { say: frank }]).text).toBe(frank);
+    }
+    // Un refus garde sa phrase, et ne reçoit pas de raison en plus.
+    const refused = "D'accord, je n'ai rien supprimé.";
+    expect(play('supprime notes.txt', [failed("L'utilisateur a refusé.", { tool: 'delete_file', status: 'denied', decision: 'refused' }), { say: refused }]).text).toBe(refused);
+  });
+
   it('un second essai réussi efface l’échec', () => {
     const reply = "C'est fait, le Bloc-notes est ouvert.";
     const told = play('ouvre le bloc-notes', [failed('Échec : introuvable.'), { tool: 'open_application', content: 'Le Bloc-notes est ouvert.' }, { say: reply }]);
@@ -330,6 +362,9 @@ describe('ce que le garde laisse passer', () => {
     ['merci', "De rien, c'est fait pour ça !", 'pc'],
     ['mets-moi un rappel pour le four', 'Je vais ajouter un rappel. À quelle heure ?', 'quotidien'],
     ['ferme Discord', 'Je vais fermer Discord. Tu es sûr ?', 'pc'],
+    ['le son est trop fort', 'Baisse le son depuis la barre des tâches.', 'pc'],
+    ['ouvre Zorglub', 'Ouvre plutôt le menu Démarrer et cherche-le : je ne le trouve pas.', 'pc'],
+    ['ouvre Zorglub', "Lance-le toi-même : je n'ai pas trouvé ce programme.", 'pc', [{ tool: 'list_processes' }]],
   ];
 
   for (const cut of Object.keys(CUTS)) {

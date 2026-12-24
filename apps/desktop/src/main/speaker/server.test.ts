@@ -709,6 +709,22 @@ describe('pont des enceintes (5.0.64)', () => {
     expect(synth.spoken).toEqual(['Quel dossier ?', 'Documents ou Bureau ?']);
   });
 
+  it('la question d’un outil (« Je le remplace ? ») est dite et garde le micro ouvert', async () => {
+    const { port, token, synth } = await setup({
+      followUpSeconds: 0,
+      script: (sender) => {
+        sender.send('chat:event', { type: 'route', team: 'fichiers', label: 'Fichiers', model: 'qwen3.5:4b', how: 'express' });
+        sender.send('chat:event', { type: 'tool_result', callId: 'a', toolName: 'move_file', status: 'error', content: '« D:/Archives/notes.txt » existe déjà.', asks: true });
+        sender.send('chat:event', { type: 'delta', text: 'Un fichier notes.txt existe déjà dans Archives. Je le remplace ?' });
+        sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+      },
+    });
+    const reply = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    expect(reply.status).toBe(200);
+    expect(reply.headers['x-jarvis-continue']).toBe('1');
+    expect(synth.spoken.join(' ')).toContain('Je le remplace ?');
+  });
+
   it('la question écrite en texte par une équipe garde aussi le micro ouvert', async () => {
     const { port, token } = await setup({
       followUpSeconds: 0,

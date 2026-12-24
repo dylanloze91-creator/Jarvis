@@ -274,6 +274,25 @@ describe('ToolManager', () => {
     });
   });
 
+  it('contrôle avant la carte : un appel qui ne peut pas réussir ne fait pas confirmer pour rien (lot 2 bis)', async () => {
+    const execute = vi.fn(async () => ({ ok: true, content: 'fait' }));
+    const requestConfirmation = vi.fn(async () => true);
+    const tool = (precheck: () => Promise<{ ok: false; content: string; ask?: { question: string } } | null>) =>
+      new ToolManager().register(
+        defineTool({ name: 'bloque', description: 'Bloque.', risk: 'confirm', forceConfirm: true, schema: z.object({ site: z.string() }), precheck, execute }),
+      );
+    const call = { id: '15', name: 'bloque', arguments: { site: 'ce site' } };
+    const stopped = await tool(async () => ({ ok: false, content: 'Échec : quel site ?', ask: { question: 'Quel site ?' } })).execute(call, { requestConfirmation });
+    expect(stopped).toMatchObject({ status: 'error', content: 'Échec : quel site ?', ask: { question: 'Quel site ?' } });
+    expect(requestConfirmation).not.toHaveBeenCalled();
+    expect(execute).not.toHaveBeenCalled();
+    // Rien à redire, ou un contrôle qui plante : la carte, puis l'action.
+    for (const precheck of [async () => null, async () => Promise.reject(new Error('disque lent'))]) {
+      expect(await tool(precheck).execute(call, { requestConfirmation })).toMatchObject({ status: 'ok' });
+    }
+    expect(requestConfirmation).toHaveBeenCalledTimes(2);
+  });
+
   it('juge le caractère destructeur avec les défauts du schéma', () => {
     const close = defineTool({
       name: 'close_application',

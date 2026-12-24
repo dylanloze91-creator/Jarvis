@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { overwriteQuestion } from '../agent/overwriteGuard.js';
 import { ToolManager, defineTool } from './manager.js';
 import { mayRepeat, TeamToolView, type ToolFacade } from './teamView.js';
 import type { ConfirmationRequest } from './types.js';
@@ -214,6 +215,79 @@ describe('TeamToolView', () => {
     expect(shown).toHaveLength(1);
     expect(shown[0]!.description).toBe('DERNIER RECOURS.');
     expect(shown[0]!.parameters).toEqual(base.schemas().find((schema) => schema.name === 'other_tool')!.parameters);
+  });
+});
+
+describe('garde-fous du lot 2 bis', () => {
+  function files(taken = true) {
+    const calls: Record<string, unknown>[] = [];
+    const base = new ToolManager().register(
+      defineTool({
+        name: 'move_file',
+        description: 'Déplace.',
+        risk: 'confirm',
+        category: 'files',
+        schema: z.object({ source: z.string(), destination: z.string(), overwrite: z.boolean().default(false) }),
+        execute: async (input) => {
+          calls.push(input);
+          return taken && !input.overwrite
+            ? { ok: false, content: 'existe déjà', ask: overwriteQuestion(input.destination) }
+            : { ok: true, content: 'Déplacé.' };
+        },
+      }),
+    );
+    return { base, calls };
+  }
+  const move = (overwrite?: boolean) => ({
+    id: 'm',
+    name: 'move_file',
+    arguments: { source: 'D:/notes.txt', destination: 'D:/Archives/notes.txt', ...(overwrite === undefined ? {} : { overwrite }) },
+  });
+  const never = { ...context(), categoryPolicies: { apps: 'never', files: 'never', capture: 'never', shell: 'always' } as const };
+
+  it('`overwrite: true` écrit par le modèle seul est ignoré, même quand la politique est « jamais »', async () => {
+    const { base, calls } = files();
+    const outcome = await new TeamToolView(base, [], { request: 'déplace notes.txt dans Archives' }).execute(move(true), never);
+    expect(calls).toEqual([expect.objectContaining({ overwrite: false })]);
+    expect(outcome).toMatchObject({ status: 'error', ask: { question: 'Un fichier notes.txt existe déjà dans Archives. Je le remplace ?' } });
+  });
+
+  it('demandé dans la phrase, ou accepté : il est suivi', async () => {
+    for (const request of ['déplace notes.txt dans Archives et écrase l’ancien', 'déplace notes.txt dans Archives (précision : oui, remplace « notes.txt »)']) {
+      const { base, calls } = files();
+      expect(await new TeamToolView(base, [], { request }).execute(move(true), never), request).toMatchObject({ status: 'ok' });
+      expect(calls).toHaveLength(1);
+    }
+    // La phrase le permet déjà : l'outil l'explique au modèle, aucune question n'est posée.
+    const { base } = files();
+    const first = await new TeamToolView(base, [], { request: 'déplace notes.txt dans Archives et écrase l’ancien' }).execute(move(), never);
+    expect(first.status).toBe('error');
+    expect(first.ask).toBeUndefined();
+  });
+
+  it('le même appel raté deux fois n’est plus exécuté ; un autre appel, ou une réussite entre-temps, repart de zéro', async () => {
+    let count = 0;
+    const base = new ToolManager().register(
+      defineTool({
+        name: 'open_application',
+        description: 'Ouvre.',
+        risk: 'safe',
+        schema: z.object({ name: z.string(), extra: z.number().optional() }),
+        execute: async ({ name }) => ((count += 1), name === 'word' ? { ok: true, content: 'ok' } : { ok: false, content: `Échec : ${name} introuvable.` }),
+      }),
+    );
+    const view = new TeamToolView(base, []);
+    const open = (args: Record<string, unknown>, tools = view) => tools.execute({ id: 'o', name: 'open_application', arguments: args }, context());
+    await open({ name: 'zorglub', extra: 1 });
+    await open({ extra: 1, name: 'zorglub' });
+    expect(count).toBe(2);
+    // Même appel, quel que soit l'ordre des paramètres, et même après `compose` (outils du tour).
+    expect(await open({ name: 'zorglub', extra: 1 }, view.compose())).toMatchObject({ status: 'error', gaveUp: true, content: 'Échec : zorglub introuvable.' });
+    expect(count).toBe(2);
+    expect((await open({ name: 'autre' })).gaveUp).toBeUndefined();
+    expect((await open({ name: 'word' })).status).toBe('ok');
+    // Un autre tour (une autre vue) peut réessayer.
+    expect((await open({ name: 'zorglub', extra: 1 }, new TeamToolView(base, []))).gaveUp).toBeUndefined();
   });
 });
 

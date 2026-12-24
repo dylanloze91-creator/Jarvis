@@ -66,7 +66,8 @@ export async function tourEquipes(core, options) {
   const run = (saut) => {
     suivi.equipes.push(saut.team);
     suivi.equipe = saut.team;
-    const montage = core.teamTurnSetup(outils, saut, equipes);
+    // La phrase accompagne la vue d'équipe : elle seule permet d'écraser un fichier (lot 2 bis).
+    const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte });
     const consigne = consigneEquipe(core, { saut, depart, montage, noteDepart });
     const agent = creerAgent({ equipe: saut.team, saut, montage, consigne });
     return agent.run([core.createMessage('user', texte)], { signal, requestConfirmation: async () => true });

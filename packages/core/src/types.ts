@@ -1,5 +1,5 @@
 import type { AtelierEtat } from './atelier/discussion.js';
-import type { ToolCategory } from './tools/types.js';
+import type { ToolCategory, ToolQuestion } from './tools/types.js';
 import type { ChatMissionEnvelope } from './developer/chatMissions/envelope.js';
 
 export type MessageRole = 'system' | 'user' | 'assistant' | 'tool';
@@ -45,6 +45,13 @@ export interface ToolCallOutcome {
   technicalDetail?: string;
   /** Charge utile structurée de l'outil (`ToolResult.data`), jamais envoyée au modèle ni au journal. */
   data?: unknown;
+  /** L'outil n'a rien fait et pose une question (`ToolResult.ask`) : une équipe la pose telle quelle. */
+  ask?: ToolQuestion;
+  /**
+   * Le même appel avait déjà raté deux fois pendant ce tour : il n'a pas été relancé, et la réponse
+   * dit l'échec (`tools/teamView.ts`, équipes du chef d'orchestre).
+   */
+  gaveUp?: boolean;
 }
 
 /**

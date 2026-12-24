@@ -19,8 +19,10 @@ import {
   TEAM_HINTS,
   type SafetyNetChange,
   type SafetyNetHop,
+  type SafetyNetQuestion,
 } from './safetyNet.js';
 import { CLAIM_RETRY_NOTE, NOT_DONE_REPLY } from './claimGuard.js';
+import { overwriteQuestion } from './overwriteGuard.js';
 import { teamToolView } from './teamFacades.js';
 import { isFreshOrder, teamTurnSetup } from './teamTurn.js';
 import { ToolManager, defineTool } from '../tools/manager.js';
@@ -518,6 +520,82 @@ describe('le modèle ne peut pas prétendre, dans la boucle du tour (§ 8)', () 
       ['musique', false],
     ]);
     expect(texts(events)).toBe('C’est en pause.');
+  });
+
+  it('un outil qui pose sa question : elle est posée telle quelle, sans relancer le modèle (lot 2 bis)', async () => {
+    const tools = new ToolManager().register(
+      defineTool({
+        name: 'move_file',
+        description: 'Déplace.',
+        risk: 'safe',
+        schema: z.object({}).passthrough(),
+        execute: async () => ({
+          ok: false,
+          content: '« D:/Archives/notes.txt » existe déjà. Relance avec overwrite=true.',
+          ask: overwriteQuestion('D:/Archives/notes.txt'),
+        }),
+      }),
+    );
+    const provider = new ScriptedProvider([
+      call('move_file', { source: 'D:/notes.txt', destination: 'D:/Archives/notes.txt' }),
+      call('move_file', { source: 'D:/notes.txt', destination: 'D:/Archives/notes.txt', overwrite: true }),
+      say('Fait. Le fichier a été déplacé dans D:/Archives.'),
+    ]);
+    const request = 'déplace notes.txt dans Archives';
+    const asked: SafetyNetQuestion[] = [];
+    const events = await collect(
+      runWithSafetyNet(
+        'fichiers',
+        {
+          run: () =>
+            new Agent(provider, teamToolView(tools, 'fichiers', { request }), { systemPrompt: 'test' }).run([createMessage('user', request)], {
+              requestConfirmation: async () => true,
+            }),
+          onQuestion: (question) => void asked.push(question),
+        },
+        guard(request),
+      ),
+    );
+    const question = 'Un fichier notes.txt existe déjà dans Archives. Je le remplace ?';
+    expect(texts(events)).toBe(question);
+    expect(results(events)).toHaveLength(1);
+    expect(asked).toEqual([{ team: 'fichiers', question, choices: [], text: question, yes: 'oui, remplace « notes.txt »' }]);
+  });
+
+  it('le même appel raté deux fois n’est pas tenté une troisième : la réponse dit l’échec (lot 2 bis)', async () => {
+    let tries = 0;
+    const tools = new ToolManager().registerAll([
+      defineTool({
+        name: 'take_screenshot',
+        description: 'Capture.',
+        risk: 'safe',
+        schema: z.object({}).passthrough(),
+        execute: async () => {
+          tries += 1;
+          return { ok: false, outcome: 'timeout', content: "La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée." };
+        },
+      }),
+      defineTool({ name: 'open_application', description: 'Ouvre.', risk: 'safe', schema: z.object({}).passthrough(), execute: async () => ({ ok: true, content: 'Le Bloc-notes est ouvert.' }) }),
+    ]);
+    const provider = new ScriptedProvider([call('open_application', { name: 'notepad' }), ...Array.from({ length: 5 }, () => call('take_screenshot', {})), say('Voilà.')]);
+    const request = 'ouvre le bloc-notes et fais une capture';
+    const events = await collect(
+      runWithSafetyNet(
+        'pc',
+        {
+          run: () =>
+            new Agent(provider, teamToolView(tools, 'pc', { request }), { systemPrompt: 'test' }).run([createMessage('user', request)], {
+              requestConfirmation: async () => true,
+            }),
+        },
+        guard(request),
+      ),
+    );
+    expect(tries).toBe(2);
+    expect(texts(events)).toBe(
+      "Le Bloc-notes est ouvert. Ça n'a pas marché. La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée.",
+    );
+    expect(events.at(-1)?.type).toBe('done');
   });
 
   it('sans garde (le chat d’avant), le texte passe tel quel', async () => {

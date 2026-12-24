@@ -114,6 +114,7 @@ export * from './agent/compareIntent.js';
 export * from './agent/clarify.js';
 export * from './agent/teamFacades.js';
 export * from './agent/claimGuard.js';
+export * from './agent/overwriteGuard.js';
 export * from './agent/safetyNet.js';
 export * from './agent/textQuestion.js';
 export * from './agent/teamTurn.js';
@@ -287,6 +288,7 @@ export {
 export {
   extractSiteBlockIntent,
   normalizeSiteBlockDomain,
+  siteAddressQuestion,
   type SiteBlockToolPlan,
 } from './siteblock/intent.js';
 export { SITEBLOCK_SYSTEM_PROMPT_FRAGMENT, withSiteBlockPrompt } from './siteblock/prompt.js';

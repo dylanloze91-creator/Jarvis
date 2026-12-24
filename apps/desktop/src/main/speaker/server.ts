@@ -1198,7 +1198,7 @@ export class SpeakerServer {
               outcome.toolTexts[event.toolName] = event.content;
             }
             // La question d'une équipe arrive juste après ce résultat : elle est dite, et sa réponse attendue.
-            if (event.status === 'ok' && event.toolName === ASK_PRECISION_TOOL) outcome.asked = true;
+            if (event.asks || (event.status === 'ok' && event.toolName === ASK_PRECISION_TOOL)) outcome.asked = true;
             hooks?.onUpdate?.(outcome, false);
             break;
           case 'mission_proposal':

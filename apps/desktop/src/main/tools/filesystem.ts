@@ -1,7 +1,7 @@
 import { cp, rename, rm, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { z } from 'zod';
-import { defineTool, toolFailure, toolSuccess, type ToolResult } from '@jarvis/core';
+import { defineTool, overwriteQuestion, toolFailure, toolSuccess, type ToolResult } from '@jarvis/core';
 import { errnoOf, fileFailure, pathExists } from './platform/fileCheck.js';
 import { moveToTrash } from './platform/trash.js';
 
@@ -17,6 +17,9 @@ export const moveFileTool = defineTool({
   risk: 'confirm',
   category: 'files',
   isDestructive: (input: { overwrite?: boolean }) => Boolean(input.overwrite),
+  // Écraser demande toujours l'accord, même si la catégorie Fichiers est réglée sur « jamais ».
+  confirmAlways: ({ overwrite }) => overwrite,
+  precheck: checkPaths,
   schema: z.object(pathPair),
   summarize: ({ source, destination, overwrite }) =>
     `Déplacer « ${source} » vers « ${destination} »${overwrite ? ' (écrase la destination si elle existe)' : ''}.`,
@@ -62,6 +65,8 @@ export const copyFileTool = defineTool({
   risk: 'confirm',
   category: 'files',
   isDestructive: (input: { overwrite?: boolean }) => Boolean(input.overwrite),
+  confirmAlways: ({ overwrite }) => overwrite,
+  precheck: checkPaths,
   schema: z.object(pathPair),
   summarize: ({ source, destination, overwrite }) =>
     `Copier « ${source} » vers « ${destination} »${overwrite ? ' (écrase la destination si elle existe)' : ''}.`,
@@ -114,17 +119,28 @@ export const deleteFileTool = defineTool({
 async function checkDestination(
   destination: string,
   overwrite: boolean,
-): Promise<{ ok: false; content: string } | null> {
+): Promise<ToolResult | null> {
   if (overwrite) return null;
   try {
-    await stat(destination);
+    const there = await stat(destination);
     return {
       ok: false,
       content: `« ${destination} » existe déjà. Relance avec overwrite=true pour l'écraser.`,
+      // Une équipe du chef d'orchestre pose la question au lieu de laisser le modèle écraser.
+      ask: overwriteQuestion(destination, there.isDirectory()),
     };
   } catch {
     return null;
   }
+}
+
+/**
+ * Déjà pris, ou un dossier dans lui-même : dit avant la carte, pour ne pas faire confirmer une action
+ * qui échouera. `execute` refait les mêmes contrôles.
+ */
+async function checkPaths({ source, destination, overwrite }: { source: string; destination: string; overwrite: boolean }): Promise<ToolResult | null> {
+  if (!(await pathExists(source))) return null; // « introuvable » : la phrase d'`explainFileFailure`.
+  return (await checkNotIntoItself(source, destination)) ?? (await checkDestination(destination, overwrite));
 }
 
 /** « Déplacé » n'est dit que si le fichier est arrivé **et** n'est plus à l'ancien endroit. */

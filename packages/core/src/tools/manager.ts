@@ -64,6 +64,25 @@ export function defineTool<S extends z.ZodType>(definition: ToolDefinition<S>): 
       const parsed = definition.schema.safeParse(input ?? {});
       return parsed.success ? null : `Arguments invalides pour « ${definition.name} » : ${formatIssues(parsed.error)}`;
     },
+    ...(definition.confirmAlways
+      ? {
+          confirmAlways: (input: unknown) => {
+            try {
+              return definition.confirmAlways!(withDefaults(input) as z.infer<S>);
+            } catch {
+              return true; // Dans le doute, on demande.
+            }
+          },
+        }
+      : {}),
+    ...(definition.precheck
+      ? {
+          precheck: async (input: unknown, context: ToolContext) => {
+            const parsed = definition.schema.safeParse(input ?? {});
+            return parsed.success ? definition.precheck!(parsed.data as z.infer<S>, context) : null;
+          },
+        }
+      : {}),
     ...(definition.internal ? { internal: true } : {}),
     run: async (input, context) => {
       const parsed = definition.schema.safeParse(input ?? {});
@@ -250,6 +269,26 @@ export class ToolManager {
       });
     }
 
+    // 24 décembre 2026 : un appel qui ne peut pas réussir (fichier déjà là, nom de site inventé) ne
+    // fait pas confirmer pour rien. Un contrôle qui lève ne bloque pas : `run` refera le sien.
+    const stopped = context.signal?.aborted ? null : await tool.precheck?.(call.arguments, context).catch(() => null);
+    if (stopped) {
+      return this.finish(events, {
+        callId: call.id,
+        name: call.name,
+        status: 'error',
+        content: presentUserContent(stopped),
+        arguments: redactArguments(call.arguments),
+        decision: 'auto',
+        durationMs: Date.now() - startedAt,
+        category: tool.category,
+        outcome: outcomeFromResult(stopped),
+        ...(stopped.technicalDetail ? { technicalDetail: redactSecrets(stopped.technicalDetail) } : {}),
+        ...(stopped.data !== undefined ? { data: stopped.data } : {}),
+        ...(stopped.ask ? { ask: stopped.ask } : {}),
+      });
+    }
+
     let decision: ToolDecision = 'auto';
 
     if (tool.risk === 'confirm') {
@@ -261,7 +300,7 @@ export class ToolManager {
           title: tool.name,
           details: tool.summarize(call.arguments),
           command: tool.describeCommand(call.arguments),
-          forced: tool.forceConfirm,
+          forced: tool.forceConfirm || tool.confirmAlways?.(call.arguments) === true,
         });
         decision = approved ? 'approved' : 'refused';
         if (!approved && context.signal?.aborted) {
@@ -339,6 +378,7 @@ export class ToolManager {
       outcome: outcomeKind,
       technicalDetail,
       ...(result.data !== undefined ? { data: result.data } : {}),
+      ...(result.ask && !result.ok ? { ask: result.ask } : {}),
     });
   }
 

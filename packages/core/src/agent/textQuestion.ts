@@ -7,6 +7,10 @@
  * rien. Une réponse courte qui demande **ce qui manque**, à un tour où aucun outil n'a agi, met donc
  * la demande en attente, comme l'outil.
  *
+ * Lot 2 bis (même jour, 45 demandes rejouées) : le même modèle dit aussi ce qui manque sans vraie
+ * question (« vous n'avez pas précisé quel fichier », « j'ai besoin de connaître son nom »), ou par
+ * une petite liste (« Pourriez-vous m'indiquer : 1. Le nom du fichier 2. La destination »).
+ *
  * Prudence : une politesse (« Autre chose ? »), une offre (« Tu veux que je cherche ? ») ou une
  * question de conversation (« Et toi, quel film préfères-tu ? ») n'est pas une demande de précision.
  */
@@ -21,6 +25,8 @@ export interface TextQuestion {
 
 /** Au-delà, la réponse n'est plus « une question » : elle a dit autre chose. */
 const REPLY_MAX = 400;
+/** Une petite liste de ce qui manque (« Pourriez-vous m'indiquer : 1. … 2. … ») prend plus de place. */
+const LIST_REPLY_MAX = 700;
 const SENTENCES_MAX = 4;
 const CHOICES_MAX = 3;
 
@@ -42,9 +48,20 @@ const INSIDE = new RegExp(`(?<!\\p{L})(?:${QUEL}|(?:à|pour|avec|chez) qui|(?:à
 const ENDS = /(?<!\p{L})(?:où|quand|qui|quoi|combien)\s*\?$/u;
 /** « Peux-tu me préciser le nom du site ? » */
 const SPECIFY =
-  /(?<!\p{L})(?:(?:peux|pourrais|pouvez|pourriez)[ -](?:tu|vous)|(?:tu|vous) (?:peux|pourrais|pouvez|pourriez)) (?:me |m'|nous )?(?:le |la |l'|les )?(?:préciser|indiquer|donner|dire|rappeler)(?!\p{L})/u;
+  /(?<!\p{L})(?<!(?:je|j'|nous) )(?:(?:peux|pourrais|pouvez|pourriez)[ -](?:tu|vous)|(?:tu|vous) (?:peux|pourrais|pouvez|pourriez)) (?:me |m'|nous )?(?:le |la |l'|les )?(?:préciser|indiquer|donner|dire|rappeler)(?!\p{L})/u;
 /** « Précise-moi le nom du site. » : une question sans point d'interrogation. */
 const TELL_ME = new RegExp(`^${LEADS}(?:dis|dites|précise|précisez|indique|indiquez|donne|donnez)-moi (?:d'abord |juste |simplement )?(?:${QUEL}|le |la |l'|où|à qui)`, 'u');
+/** « Veuillez me préciser le nom du fichier. », « Merci de me donner l'adresse. » */
+const PLEASE_TELL =
+  /(?<!\p{L})(?:veuillez|merci de|il faudrait) (?:me |m'|nous )(?:le |la |les )?(?:préciser|indiquer|donner|dire|fournir|communiquer)(?!\p{L})/u;
+const DETAIL = "(?:nom|adresse|emplacement|chemin|destinataire|titre|sujet|date|heure|durée|ville|site|fichier|dossier|destination|numéro)s?";
+/** « Vous n'avez pas précisé quel fichier », « j'ai besoin de connaître son nom », « il me manque l'adresse ». */
+const MISSING = [
+  new RegExp(`(?<!\\p{L})(?:pas|sans) (?:indiqu|précis|di[ts]|mentionn|spécifi|donn|nomm)\\p{L}* (?:[^.?!]{0,30}?)(?:${QUEL}|où|à qui|(?:le |la |l'|son |sa |leur )${DETAIL})(?!\\p{L})`, 'u'),
+  new RegExp(`(?<!\\p{L})(?:j'(?:ai|aurais) besoin (?:de (?:connaître|savoir)|(?=d))|je dois (?:connaître|savoir)|il (?:me|nous) (?:manque|faut|faudrait))[^.?!]{0,40}?(?:${QUEL}|où|à qui|(?<!\\p{L})${DETAIL})(?!\\p{L})`, 'u'),
+];
+/** « Voulez-vous que je vous demande le nom du site ? » : une question posée de travers, pas une offre. */
+const ASKS_TO_ASK = new RegExp(`(?:veux|voulez|souhaites|souhaitez)(?:[ -](?:tu|vous))? que je (?:te|vous) demande (?:${QUEL}|(?:le |la |l'|son |sa )${DETAIL})(?!\\p{L})`, 'u');
 /** « Le Bureau ou Documents ? » */
 const EITHER = /^[^?]{1,60} ou (?!pas(?!\p{L})|non(?!\p{L}))[^?]{1,40}\?$/u;
 
@@ -67,6 +84,7 @@ function plain(text: string): string {
 function asks(sentence: string): boolean {
   const text = plain(sentence).replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^?.]*$/u, '');
   if (GOES_ON.test(text)) return false;
+  if (ASKS_TO_ASK.test(text) || PLEASE_TELL.test(text)) return true;
   const offer = text.search(OFFER);
   if ((offer >= 0 || POLITE_QUESTION.test(text)) && !ASKS_WHICH.test(offer >= 0 ? text.slice(0, offer) : text)) return false;
   if (!text.endsWith('?')) return TELL_ME.test(text);
@@ -92,8 +110,8 @@ const BULLET = /^\s*(?:[-*•–]|\d+[.)])\s+(.+)$/u;
  * `null`. `team` absente (l'enceinte ne connaît pas l'équipe) : lue comme une équipe de discussion.
  */
 export function missingInfoQuestion(reply: string, about: { request: string; team?: OrchestraTeam }): TextQuestion | null {
-  const said = reply.trim();
-  if (!said || said.length > REPLY_MAX || !/[?？]|-moi/u.test(said)) return null;
+  const said = reply.trim().replace(/\*\*|__/gu, '');
+  if (!said || said.length > LIST_REPLY_MAX) return null;
   const request = readRequest(about.request);
   if (request.drafting || request.smallTalk) return null;
   const talking = about.team === undefined || TALKING_TEAMS.has(about.team);
@@ -104,6 +122,15 @@ export function missingInfoQuestion(reply: string, about: { request: string; tea
   const prose = lines.filter((line) => !BULLET.test(line)).join(' ');
   const sentences = prose.split(/(?<=[.!?…])\s+/u).map((part) => part.trim()).filter((part) => /\p{L}/u.test(part));
   if (sentences.length === 0 || sentences.length > SENTENCES_MAX) return null;
+
+  // « Pourriez-vous m'indiquer : 1. Le nom du fichier. 2. La destination ? » : la liste est la question.
+  const lead = sentences.find((sentence) => /:$/u.test(sentence) && !GOES_ON.test(plain(sentence)) && (SPECIFY.test(plain(sentence)) || PLEASE_TELL.test(plain(sentence))));
+  if (lead && bullets.length > 0) {
+    // « … me dire lequel : a, b » propose des choix ; « … m'indiquer : le nom, la destination » énumère ce qui manque.
+    const offered = new RegExp(`(?<!\\p{L})${QUEL}(?!\\p{L})`, 'u').test(plain(lead));
+    return { question: offered ? lead : bullets[0]!, choices: offered && bullets.length <= CHOICES_MAX ? bullets : [] };
+  }
+  if (said.length > REPLY_MAX) return null;
 
   // La question est la dernière phrase, ou l'avant-dernière (« … ? Donne-moi son nom exact. »).
   for (let index = sentences.length - 1; index >= Math.max(0, sentences.length - 2); index -= 1) {
@@ -117,5 +144,6 @@ export function missingInfoQuestion(reply: string, about: { request: string; tea
     const choices = bullets.length > 0 && bullets.length <= CHOICES_MAX ? bullets : own.length > 0 ? own : after ? listedChoices(after) : [];
     return { question, choices };
   }
-  return null;
+  const missing = sentences.find((sentence) => !GOES_ON.test(plain(sentence)) && MISSING.some((pattern) => pattern.test(plain(sentence))));
+  return missing ? { question: missing, choices: [] } : null;
 }

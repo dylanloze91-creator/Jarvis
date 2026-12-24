@@ -3,7 +3,7 @@ import type * as FsModule from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ToolContext } from '@jarvis/core';
+import { defaultCategoryPolicies, requiresConfirmation, type ToolContext } from '@jarvis/core';
 import type * as ExecModule from './platform/exec.js';
 
 /**
@@ -137,6 +137,22 @@ describe('déplacer et copier : le disque est relu', () => {
     expect(result.ok).toBe(false);
     expect(result.content).toMatch(/existe déjà/);
     expect(await readFile(destination, 'utf8')).toBe('ancien');
+  });
+
+  it('écraser : dit avant la carte s’il n’y est pas autorisé, et une carte toujours, même sur « jamais » (lot 2 bis)', async () => {
+    for (const tool of [moveFileTool, copyFileTool]) {
+      const source = await file('neuf');
+      const destination = await file('ancien');
+      const blocked = await tool.precheck!({ source, destination }, context);
+      expect(blocked).toMatchObject({ ok: false, ask: { question: expect.stringContaining('existe déjà') } });
+      expect(await tool.precheck!({ source, destination, overwrite: true }, context)).toBeNull();
+      expect(await tool.precheck!({ source, destination: `${destination}.neuf` }, context)).toBeNull();
+      // Source absente : c'est ça qu'il faut dire, pas que la place est prise.
+      expect(await tool.precheck!({ source: `${source}.absent`, destination }, context)).toBeNull();
+      const never = { ...defaultCategoryPolicies, files: 'never' } as const;
+      expect(requiresConfirmation(tool, { source, destination, overwrite: true }, never)).toBe(true);
+      expect(requiresConfirmation(tool, { source, destination }, never)).toBe(false);
+    }
   });
 });
 

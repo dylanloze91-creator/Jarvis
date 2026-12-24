@@ -71,7 +71,7 @@ describe('une commande du PC n’est pas un morceau', () => {
     expect(express('lance une commande pour vider le cache DNS')).toBeNull();
   });
 
-  it.each(['Lance git status', 'lance npm test', 'Fais un ipconfig', 'fais un ipé config pour voir mon adresse', 'Jarvis, lance un ping vers la box'])(
+  it.each(['Lance git status', 'lance npm test', 'Fais un ipconfig', 'fais un ipé config pour voir mon adresse', 'Jarvis, lance un ping vers la box', 'Exécute la commande zorglub', 'execute la commande "dir /s"'])(
     '« %s » : un programme connu, sans dire « la commande », va à l’équipe PC',
     (text) => {
       expect(isMusicIntent(text)).toBe(false);
@@ -83,7 +83,7 @@ describe('une commande du PC n’est pas un morceau', () => {
   );
 
   it('un titre qui ressemble à un programme reste un titre', () => {
-    for (const text of ['Mets Ping Pong', 'Mets Cargo de nuit', 'Mets la chanson Curl', 'Fais une recette de cuisine']) {
+    for (const text of ['Mets Ping Pong', 'Mets Cargo de nuit', 'Mets la chanson Curl', 'Fais une recette de cuisine', 'Exécute la commande de pizzas', 'Exécute la commande vocale']) {
       expect(isCommandLineRequest(text), text).toBe(false);
     }
   });

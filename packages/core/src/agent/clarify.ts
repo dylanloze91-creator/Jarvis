@@ -36,6 +36,8 @@ export interface PendingClarification {
   /** Genre `precision` : la question posée, et les choix proposés (trois au plus). */
   question?: string;
   choices?: readonly string[];
+  /** Genre `precision` : ce qui complète la demande quand la réponse est « oui » (« oui, remplace « notes.txt » »). */
+  yes?: string;
   askedAt: number;
 }
 
@@ -279,7 +281,7 @@ export function resolveClarification(
 
 /** La question d'une équipe, gardée en attente de la réponse. */
 export function precisionPending(
-  asked: { team: string; original: string; question: string; choices?: readonly string[] },
+  asked: { team: string; original: string; question: string; choices?: readonly string[]; yes?: string },
   now: number = Date.now(),
 ): PendingClarification {
   return {
@@ -289,6 +291,7 @@ export function precisionPending(
     team: asked.team,
     question: asked.question,
     choices: [...(asked.choices ?? [])].slice(0, 3),
+    ...(asked.yes ? { yes: asked.yes } : {}),
     askedAt: now,
   };
 }
@@ -333,7 +336,7 @@ function resolvePrecision(pending: PendingClarification, answer: string, folded:
   if (YES.test(folded)) {
     return choices.length >= 2
       ? { action: 'ignore' }
-      : { action: 'replay', text: completedRequest(pending.original, choices[0] ?? 'oui') };
+      : { action: 'replay', text: completedRequest(pending.original, pending.yes ?? choices[0] ?? 'oui') };
   }
   // « laisse tomber, mets plutôt… » ou une longue phrase : une nouvelle demande, traitée comme d'habitude.
   if (NEW_REQUEST.test(folded) || folded.split(' ').length > 25) return { action: 'ignore' };

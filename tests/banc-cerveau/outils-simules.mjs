@@ -132,10 +132,19 @@ export function simulatedTools(core, calls, { pannes = [] } = {}) {
       jsonSchema: entry.parameters,
       summarize: () => entry.name,
       describeCommand: () => undefined,
+      // Comme le vrai outil : un nom de site inventé est refusé avant la carte, et la question est posée.
+      ...(/^siteblock_(?:add|remove)_domain$/.test(entry.name)
+        ? {
+            precheck: async (input) => {
+              const question = core.siteAddressQuestion(String(input?.domain ?? ''), entry.name === 'siteblock_add_domain' ? 'bloquer' : 'débloquer');
+              return question ? { ok: false, outcome: 'definitive', content: 'Échec : ce n’est pas une adresse de site. Rien n’a été changé.', ask: { question } } : null;
+            },
+          }
+        : {}),
       run: async (input) => {
         const rate = panne.essayer(entry.name, input ?? {});
         calls.push({ name: entry.name, arguments: input ?? {}, ...(rate ? { panne: rate.id } : {}) });
-        if (rate) return rate.resultat;
+        if (rate) return rate.question ? { ...rate.resultat, ask: rate.question(core, input ?? {}) } : rate.resultat;
         const data = simulatedResult(entry.name, input ?? {});
         return { ok: true, content: simulatedSentence(entry.name, data), data };
       },

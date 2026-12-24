@@ -44,7 +44,8 @@ export const CONFIGURABLE_CATEGORIES: ToolCategory[] = ['apps', 'files', 'captur
  *
  * Ordre des règles, du plus fort au plus faible :
  * 1. Un outil `safe` ou `denied` n'entre jamais dans ce calcul (traité en amont).
- * 2. `forceConfirm` est incompressible : toujours vrai, quelle que soit la politique.
+ * 2. `forceConfirm` est incompressible : toujours vrai, quelle que soit la politique ;
+ *    `confirmAlways` l'est pour les appels qu'il désigne (écraser un fichier).
  * 3. Sans catégorie déclarée, on retombe sur le comportement le plus prudent (toujours confirmer).
  * 4. Sinon, la politique de la catégorie tranche : `always` / `never` / ou le
  *    caractère destructeur de l'appel pour `destructive-only`.
@@ -54,7 +55,7 @@ export function requiresConfirmation(
   input: unknown,
   policies: CategoryPolicies = defaultCategoryPolicies,
 ): boolean {
-  if (tool.forceConfirm) return true;
+  if (tool.forceConfirm || tool.confirmAlways?.(input)) return true;
   if (!tool.category) return true;
 
   const policy = policies[tool.category] ?? 'always';

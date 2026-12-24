@@ -135,6 +135,20 @@ describe('looksUnintelligible', () => {
   });
 });
 
+describe('la question d’un outil (lot 2 bis)', () => {
+  it('« oui » complète la demande avec ce que la question proposait ; « non » abandonne ; un ordre précis passe tel quel', async () => {
+    const { precisionPending } = await import('./clarify.js');
+    const pending = precisionPending(
+      { team: 'fichiers', original: 'Déplace notes.txt dans Archives.', question: 'Un fichier notes.txt existe déjà dans Archives. Je le remplace ?', yes: 'oui, remplace « notes.txt »' },
+      NOW,
+    );
+    const answer = (text: string) => resolveClarification(pending, text, NOW + 1_000);
+    expect(answer('Oui')).toEqual({ action: 'replay', text: 'Déplace notes.txt dans Archives (précision : oui, remplace « notes.txt »)' });
+    expect(answer('non')).toEqual({ action: 'drop', reply: 'D’accord, je laisse tomber.' });
+    expect(answer('Remplace-le')).toEqual({ action: 'replay', text: 'Déplace notes.txt dans Archives (précision : Remplace-le)' });
+  });
+});
+
 describe('isClarificationQuestion', () => {
   it('reconnaît les trois questions de Jarvis, et rien d’autre', async () => {
     const { isClarificationQuestion, MUSIC_DOUBT_QUESTION, NOT_UNDERSTOOD_REPLY, misheardQuantity } = await import('./clarify.js');

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   defineTool,
   normalizeSiteBlockDomain,
+  siteAddressQuestion,
   SITEBLOCK_TIME_PATTERN,
   toolFailure,
   toolUnverified,
@@ -32,6 +33,32 @@ function siteBlockFailure(error: unknown): ToolResult {
 function listsDomain(status: SiteBlockStatus, domain: string): boolean {
   const wanted = normalizeSiteBlockDomain(domain);
   return status.domains.some((item) => normalizeSiteBlockDomain(item) === wanted);
+}
+
+/**
+ * « Bloque ce site. » : le petit modèle a inventé un nom (« ne pouvez me donner le nom du site à
+ * bloquer »), et SiteBlock l'a ajouté. Contrôlé avant la carte : rien n'est fait, la question est posée.
+ */
+function askSite(domains: readonly string[], action: string): ToolResult | null {
+  for (const domain of domains) {
+    const question = siteAddressQuestion(domain, action);
+    if (question) {
+      return {
+        ...toolFailure(
+          'definitive',
+          `Échec : « ${domain.slice(0, 80)} » n'est pas une adresse de site. Rien n'a été changé : demande à l'utilisateur quel site il veut ${action}.`,
+          'nom de site sans la forme d’une adresse',
+        ),
+        ask: { question },
+      };
+    }
+  }
+  return null;
+}
+
+/** « reddit » → « reddit.com » : SiteBlock reçoit l'adresse ; une adresse déjà écrite part telle quelle. */
+function siteAddress(domain: string): string {
+  return domain.includes('.') ? domain : normalizeSiteBlockDomain(domain);
 }
 
 /** « jusqu'à 18 h 30 », quand SiteBlock donne une date qui se lit. */
@@ -149,7 +176,11 @@ export function createSiteBlockTools(deps: SiteBlockToolsDeps) {
     schema: z.object({ domain: z.string().min(1).max(255) }),
     summarize: ({ domain }) => `Bloquer le site ${domain}.`,
     describeCommand: ({ domain }) => `SiteBlock add ${domain}`,
-    execute: async ({ domain }) => {
+    precheck: async ({ domain }) => askSite([domain], 'bloquer'),
+    execute: async (input) => {
+      const stopped = askSite([input.domain], 'bloquer');
+      if (stopped) return stopped;
+      const domain = siteAddress(input.domain);
       try {
         return await settle(await deps.siteBlock.addDomain(domain), (status) => listsDomain(status, domain), {
           done: `Site ajouté au blocage : ${domain}.`,
@@ -172,7 +203,11 @@ export function createSiteBlockTools(deps: SiteBlockToolsDeps) {
     schema: z.object({ domain: z.string().min(1).max(255) }),
     summarize: ({ domain }) => `Autoriser à nouveau ${domain}.`,
     describeCommand: ({ domain }) => `SiteBlock remove ${domain}`,
-    execute: async ({ domain }) => {
+    precheck: async ({ domain }) => askSite([domain], 'débloquer'),
+    execute: async (input) => {
+      const stopped = askSite([input.domain], 'débloquer');
+      if (stopped) return stopped;
+      const domain = siteAddress(input.domain);
       try {
         return await settle(await deps.siteBlock.removeDomain(domain), (status) => !listsDomain(status, domain), {
           done: `Site retiré du blocage : ${domain}.`,
@@ -202,7 +237,12 @@ export function createSiteBlockTools(deps: SiteBlockToolsDeps) {
       }.`,
     describeCommand: ({ minutes, domains }) =>
       `SiteBlock focus ${minutes} min${domains?.length ? ` + ${domains.join(', ')}` : ''}`,
-    execute: async ({ minutes, domains }) => {
+    precheck: async ({ domains }) => askSite(domains ?? [], 'bloquer'),
+    execute: async (input) => {
+      const { minutes } = input;
+      const stopped = askSite(input.domains ?? [], 'bloquer');
+      if (stopped) return stopped;
+      const domains = input.domains?.map(siteAddress);
       try {
         return await settle(await deps.siteBlock.startFocus(minutes, domains), (status) => status.focus.active, {
           done: `Mode concentration activé pendant ${minutes} minutes.`,

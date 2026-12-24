@@ -55,6 +55,19 @@ export interface ToolContext {
 }
 
 /**
+ * La question d'un outil qui n'a rien fait parce qu'il lui manque une réponse (24 décembre 2026) :
+ * « Un fichier notes.txt existe déjà dans Archives. Je le remplace ? », « Quel site veux-tu
+ * bloquer ? ». Une équipe du chef d'orchestre la pose telle quelle et garde la demande en attente
+ * (`safetyNet.ts`) ; le chat sans chef d'orchestre l'ignore et reçoit `content`, comme avant.
+ */
+export interface ToolQuestion {
+  question: string;
+  choices?: readonly string[];
+  /** Ce qui complète la demande quand l'utilisateur répond « oui » (« oui, remplace « notes.txt » »). */
+  yes?: string;
+}
+
+/**
  * Issue d'un outil, additive par rapport à `ok`.
  * - `success` : l'action est faite et vérifiée quand une vérification existe.
  * - `recoverable` : échec temporaire, un nouvel essai a du sens.
@@ -84,6 +97,8 @@ export interface ToolResult {
   outcome?: ToolOutcomeKind;
   /** Détail technique pour le journal développeur, jamais montré tel quel. */
   technicalDetail?: string;
+  /** Rien n'a été fait : la question à poser à l'utilisateur. Voir `ToolQuestion`. */
+  ask?: ToolQuestion;
 }
 
 export interface ToolDefinition<S extends z.ZodType> {
@@ -99,6 +114,18 @@ export interface ToolDefinition<S extends z.ZodType> {
    * arbitraire.
    */
   forceConfirm?: boolean;
+  /**
+   * Comme `forceConfirm`, mais seulement pour certains appels (24 décembre 2026) : écraser un
+   * fichier demande toujours l'accord, même si la catégorie Fichiers est réglée sur « jamais ».
+   */
+  confirmAlways?: (input: z.infer<S>) => boolean;
+  /**
+   * Contrôle fait **avant** la carte de confirmation (24 décembre 2026) : un appel qui ne peut pas
+   * réussir (fichier déjà là, nom de site inventé) rend son échec tout de suite, sans faire
+   * confirmer pour rien. Lecture seulement, jamais d'effet ; `null` : la carte, puis `execute`, qui
+   * refait ses propres contrôles.
+   */
+  precheck?: (input: z.infer<S>, context: ToolContext) => Promise<ToolResult | null>;
   /**
    * Cet appel est-il destructeur ? Statique, ou dépendant des arguments (par
    * exemple `close_application` n'est destructeur que si `forceKill` est
@@ -142,6 +169,10 @@ export interface RegisteredTool {
   describeCommand: (input: unknown) => string | undefined;
   /** 5.0.64 : message d'erreur si les arguments ne passent pas le schéma, `null` sinon. */
   validate?: (input: unknown) => string | null;
+  /** Voir `ToolDefinition.confirmAlways`. */
+  confirmAlways?: (input: unknown) => boolean;
+  /** Voir `ToolDefinition.precheck`. */
+  precheck?: (input: unknown, context: ToolContext) => Promise<ToolResult | null>;
   /** Voir `ToolDefinition.isAvailable`. Absent = toujours disponible. */
   isAvailable?: () => boolean;
   unavailableMessage?: () => string;

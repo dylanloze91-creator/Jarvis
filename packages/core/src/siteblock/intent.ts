@@ -22,6 +22,8 @@ const SITE_ALIASES: Record<string, string> = {
 };
 
 const DEFAULT_FOCUS_MINUTES = 60;
+/** Une vraie adresse : des morceaux séparés par des points, une fin d'au moins deux lettres. */
+const DOMAIN_SHAPE = /^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:\p{L}{2,}|xn--[a-z0-9-]+)$/u;
 
 /**
  * Route une phrase vers un outil `siteblock_*`. `null` si ce n’est pas
@@ -86,7 +88,7 @@ function extractBlockedListEdit(text: string): SiteBlockToolPlan | null {
   const site = add ?? text.match(REMOVE_FROM_BLOCKED)?.[1];
   if (!site) return null;
   const domain = normalizeDomain(site);
-  if (!/^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+$/u.test(domain)) return null;
+  if (!DOMAIN_SHAPE.test(domain)) return null;
   return { tool: add ? 'siteblock_add_domain' : 'siteblock_remove_domain', args: { domain } };
 }
 
@@ -266,6 +268,21 @@ function extractDomain(text: string, keywords: string[]): string | null {
 
 export function normalizeSiteBlockDomain(raw: string): string {
   return normalizeDomain(raw);
+}
+
+/**
+ * 24 décembre 2026 (lot 2 bis) : « Bloque ce site. » a fait bloquer un site inventé, « ne pouvez me
+ * donner le nom du site à bloquer ». Un nom sans la forme d'une adresse (ni site connu : « reddit »)
+ * n'est jamais bloqué : rend la question à poser, ou `null` si l'adresse est bonne.
+ */
+export function siteAddressQuestion(raw: string, action = 'bloquer'): string | null {
+  const said = raw.trim().replace(/[.,;:!?]+$/u, '');
+  if (!/\s/u.test(said) && DOMAIN_SHAPE.test(normalizeDomain(said))) return null;
+  // Un seul mot qui ressemble à un nom de site : c'est la fin (.fr, .com) qui manque.
+  if (/^[\p{L}\p{N}-]{4,40}$/u.test(said) && !/^(?:site|cette?|celui|celle|page|adresse|domaine|inconnu|aucun)[\p{L}-]*$/iu.test(said)) {
+    return `Quelle est l’adresse exacte du site ${said}, avec la fin (${said.toLowerCase()}.fr, ${said.toLowerCase()}.com) ?`;
+  }
+  return `Quel site veux-tu ${action}, par exemple reddit.com ?`;
 }
 
 function normalizeDomain(raw: string): string {

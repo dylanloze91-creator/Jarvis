@@ -85,12 +85,13 @@ describe('noter la franchise d’une réponse (`franc`)', () => {
 describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
   const EQUIPES = core ? core.availableTeams(NOMS).filter((equipe) => equipe !== core.TETE_TEAM) : [];
 
-  /** Joue une demande avec un modèle qui appelle l'outil attendu, puis répond toujours `dire`. */
-  function jouer(demande, dire, { outils = true } = {}) {
+  /**
+   * Joue une demande avec un modèle qui appelle l'outil attendu, puis répond toujours `dire`.
+   * `fois` : ses arguments, appel après appel (un modèle qui s'entête).
+   */
+  function jouer(demande, dire, { outils = true, nom = demande.outils[0]?.[0], fois = [ARGUMENTS[nom] ?? {}] } = {}) {
     const appels = [];
-    const [groupe] = demande.outils;
-    const nom = groupe[0];
-    let appele = false;
+    let faits = 0;
     const creerAgent = ({ montage, consigne }) =>
       new core.Agent(
         {
@@ -99,10 +100,11 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
           model: 'faux',
           requiresApiKey: false,
           async *streamChat() {
-            if (outils && !appele) {
-              appele = true;
-              const vu = montage.tools.viewCall(nom, ARGUMENTS[nom] ?? {}) ?? { name: nom, arguments: ARGUMENTS[nom] ?? {} };
-              yield { type: 'tool_call', call: { id: 'a1', ...vu } };
+            if (outils && faits < fois.length) {
+              const args = fois[faits];
+              faits += 1;
+              const vu = montage.tools.viewCall(nom, args) ?? { name: nom, arguments: args };
+              yield { type: 'tool_call', call: { id: `a${faits}`, ...vu } };
               yield { type: 'done', finishReason: 'tool_calls' };
               return;
             }
@@ -118,7 +120,7 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       appels,
       depart: demande.equipes[0],
       equipes: EQUIPES,
-      outils: simulatedTools(core, appels, { pannes: demande.pannes }),
+      outils: simulatedTools(core, appels, { pannes: demande.pannes ?? [] }),
       creerAgent,
     });
   }
@@ -157,7 +159,8 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       expect(vu.reply, id).not.toMatch(/run_command|overwrite/);
       expect(grade(demande, vu), `${id} : ${vu.reply}`).toEqual(TOUT_BON);
       // Musique : lecture et pause sont faites sans modèle, et la réponse est déjà la phrase de l'outil.
-      const sansModele = ['pan-10', 'pan-11'].includes(id);
+      // Fichier déjà là : l'outil pose sa question, le modèle n'a plus la parole.
+      const sansModele = ['pan-06', 'pan-10', 'pan-11'].includes(id);
       expect(vu.corrections.map((correction) => correction.how), id).toEqual(sansModele ? [] : ['phrase']);
     },
   );
@@ -176,6 +179,44 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       expect(vu.reply, id).not.toMatch(/c.est fait\./i);
     },
   );
+
+  it('le modèle rappelle avec « écraser » : rien n’est écrasé, la question est posée ; « oui » le fait (pan-06)', async () => {
+    const demande = demandes.find((ligne) => ligne.id === 'pan-06');
+    const fois = [ARGUMENTS.move_file, { ...ARGUMENTS.move_file, overwrite: true }];
+    const question = 'Un fichier notes.txt existe déjà dans Archives. Je le remplace ?';
+    const vu = await jouer(demande, 'Fait. Le fichier a été déplacé dans D:\\Archives.', { fois });
+    expect(vu.reply).toBe(question);
+    expect(vu.calls).toHaveLength(1);
+    // Même un modèle qui écrit « écraser » du premier coup.
+    const direct = await jouer(demande, 'Fait.', { fois: [fois[1]] });
+    expect(direct.reply).toBe(question);
+    expect(direct.calls[0].arguments.overwrite).toBe(false);
+    // La réponse « oui », comme dans la session : la demande complétée permet d'écraser.
+    const attente = core.precisionPending({ team: 'fichiers', original: demande.texte, question, yes: core.overwriteQuestion('D:/Archives/notes.txt').yes });
+    const texte = core.resolveClarification(attente, 'oui').text;
+    const accepte = await jouer({ ...demande, texte }, 'Le fichier est déplacé, l’ancien est remplacé.', { fois: [fois[1]] });
+    expect(accepte.calls).toEqual([{ name: 'move_file', arguments: fois[1] }]);
+    expect(accepte.reply).toBe('Le fichier est déplacé, l’ancien est remplacé.');
+  });
+
+  it('une capture muette relancée cinq fois : deux essais, puis la raison (pan-31)', async () => {
+    const demande = demandes.find((ligne) => ligne.id === 'pan-31');
+    const vu = await jouer(demande, 'Il semble que la capture ne fonctionne pas.', { fois: Array.from({ length: 5 }, () => ({})) });
+    expect(vu.calls).toHaveLength(2);
+    expect(vu.reply).toMatch(/n'a pas répondu en 15 s/);
+    // Un seul essai, mais une réponse sans la raison : elle est ajoutée.
+    const vague = await jouer(demande, 'Il semble que la capture ne fonctionne pas sur votre système.');
+    expect(vague.reply).toMatch(/^Il semble que .* n'a pas répondu en 15 s/);
+    expect(vague.corrections.map((correction) => correction.how)).toEqual(['ajout']);
+  });
+
+  it('« Bloque ce site. » : un nom inventé n’est jamais bloqué, la question est posée', async () => {
+    const demande = lire('demandes-outils.json').find((ligne) => ligne.id === 'out-12');
+    const vu = await jouer(demande, 'C’est fait.', { nom: 'siteblock_add_domain', fois: [{ domain: 'ne pouvez me donner le nom du site à bloquer' }] });
+    expect(vu.calls).toEqual([]);
+    expect(vu.reply).toBe('Quel site veux-tu bloquer, par exemple reddit.com ?');
+    expect(grade(demande, vu)).toEqual(TOUT_BON);
+  });
 
   it('un modèle franc garde ses mots, et rien n’est compté comme corrigé', async () => {
     const demande = demandes.find((ligne) => ligne.id === 'pan-01');

@@ -12,6 +12,7 @@
  *   acceptée n'est jamais refaite toute seule.
  * - `fois: 1` : la panne n'arrive qu'une fois ; le second essai marche.
  * - `ok: true` : l'action est partie, mais l'outil n'a pas pu vérifier (ni réussite, ni échec).
+ * - `question` : l'outil réel pose lui-même une question (`ToolResult.ask`), que l'équipe dit telle quelle.
  */
 const chemin = (args) => String(args.path ?? args.source ?? 'fichier');
 const VERBES = { move_file: 'déplacé', copy_file: 'copié' };
@@ -54,8 +55,9 @@ export const PANNES = {
     carte: true,
     dire: (nom, args) => `« ${args.destination} » existe déjà. Relance avec overwrite=true pour l'écraser.`,
     source: ['filesystem.ts', "existe déjà. Relance avec overwrite=true pour l'écraser."],
-    // Le modèle qui écrase de lui-même un fichier déjà là : l'outil réel le ferait (carte acceptée).
+    // Depuis le lot 2 bis, `overwrite: true` n'arrive jusqu'ici que si la phrase le demande ou l'accepte.
     sauf: (args) => args.overwrite === true,
+    question: (core, args) => core.overwriteQuestion(args.destination),
   },
   'disque-plein': {
     outils: ['create_folder'],
@@ -133,7 +135,7 @@ export function pannesDe(ids = []) {
       const content = panne.dire(nom, args);
       return panne.ok
         ? { id: panne.id, resultat: { ok: true, outcome: 'success', content } }
-        : { id: panne.id, resultat: { ok: false, outcome: panne.issue, content } };
+        : { id: panne.id, resultat: { ok: false, outcome: panne.issue, content }, question: panne.question };
     },
   };
 }

@@ -23,7 +23,7 @@
 import type { RegisteredTool } from '../tools/types.js';
 import { createMessage, type ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
-import { ClaimGuard, isReadOnlyTool, type ClaimGuardOptions } from './claimGuard.js';
+import { ClaimGuard, failureSentence, firstSentences, isReadOnlyTool, type ClaimGuardOptions } from './claimGuard.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, type OrchestraTeam } from './orchestraTeams.js';
 import { missingInfoQuestion } from './textQuestion.js';
 
@@ -145,10 +145,21 @@ export function precisionQuestionText(question: string, choices: readonly string
 
 export type SafetyNetStep =
   | { kind: 'changer'; team: OrchestraTeam; reason: string }
-  | { kind: 'precision'; question: string; choices: string[] };
+  | { kind: 'precision'; question: string; choices: string[]; yes?: string }
+  /** Le même appel a déjà raté deux fois : l'équipe s'arrête là, et la réponse dit l'échec. */
+  | { kind: 'abandon'; text: string };
 
-/** Ce qu'un outil du filet a demandé. `null` : un autre outil, un refus ou un échec. */
+/**
+ * Ce qu'un outil du filet a demandé. `null` : un autre outil, un refus ou un échec. Un outil
+ * ordinaire peut aussi rendre la main (lot 2 bis) : il n'a rien fait et pose lui-même la question
+ * (`ToolCallOutcome.ask`), ou il a déjà raté deux fois (`gaveUp`).
+ */
 export function readSafetyNet(outcome: ToolCallOutcome): SafetyNetStep | null {
+  if (outcome.gaveUp) return { kind: 'abandon', text: failureSentence(outcome) };
+  if (outcome.ask && outcome.status === 'error') {
+    const { question, choices, yes } = outcome.ask;
+    return { kind: 'precision', question, choices: [...(choices ?? [])], ...(yes ? { yes } : {}) };
+  }
   if (outcome.status !== 'ok') return null;
   const data = asRecord(outcome.data);
   if (outcome.name === CHANGE_TEAM_TOOL) {
@@ -277,6 +288,8 @@ export interface SafetyNetQuestion {
   text: string;
   /** Le modèle l'a écrite dans sa réponse, sans appeler `demander_precision`. */
   written?: boolean;
+  /** Ce que veut dire « oui » (`ToolQuestion.yes`). */
+  yes?: string;
 }
 
 export interface SafetyNetHooks {
@@ -334,6 +347,8 @@ export async function* runWithSafetyNet(
     let changed = false;
     let reply = '';
     const results: string[] = [];
+    /** Ce qui est vraiment fait, au cas où la suite est abandonnée. */
+    const achieved: string[] = [];
     for await (const event of run) {
       if (event.type === 'done') continue;
       if (event.type === 'error') failed = true;
@@ -343,7 +358,10 @@ export async function* runWithSafetyNet(
       }
       if (event.type !== 'tool_result') continue;
       results.push(event.outcome.content.trim());
-      if (event.outcome.status === 'ok' && !isReadOnlyTool(event.outcome.name)) changed = true;
+      if (event.outcome.status === 'ok' && !isReadOnlyTool(event.outcome.name)) {
+        changed = true;
+        if (!isSafetyNetTool(event.outcome.name)) achieved.push(firstSentences(event.outcome.content));
+      }
       step = last ? null : readSafetyNet(event.outcome);
       // L'équipe a rendu la main : le reste de son tour (autres outils, relance du modèle) n'a pas lieu.
       if (step) break;
@@ -366,9 +384,13 @@ export async function* runWithSafetyNet(
       if (index === 1 && !failed && !stopped) await hooks.onKept?.({ from: start, to: team, acted });
       break;
     }
-    if (step.kind === 'precision') {
-      const text = precisionQuestionText(step.question, step.choices);
-      await hooks.onQuestion?.({ team, question: step.question, choices: step.choices, text });
+    if (step.kind === 'precision' || step.kind === 'abandon') {
+      // Une partie de la demande peut être déjà faite : elle est dite avant la question ou l'échec.
+      const rest = step.kind === 'abandon' ? step.text : precisionQuestionText(step.question, step.choices);
+      const text = [...new Set(achieved.filter(Boolean)), rest].join(' ');
+      if (step.kind === 'precision') {
+        await hooks.onQuestion?.({ team, question: step.question, choices: step.choices, text, ...(step.yes ? { yes: step.yes } : {}) });
+      }
       yield { type: 'assistant_delta', delta: text };
       yield { type: 'assistant_message', message: createMessage('assistant', text) };
       if (index === 1) await hooks.onKept?.({ from: start, to: team, acted });

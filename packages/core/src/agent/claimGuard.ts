@@ -308,6 +308,20 @@ const PAST = new RegExp(`^(?:j'ai|je ${PRONOUN}ai) ${ADV}(${any(VERBS, 'pp')})${
 const PAST_COULD = new RegExp(`^j'ai (?:bien )?pu ${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const JUST = new RegExp(`^je viens (?:juste |tout juste )?(?:de |d')${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const PRESENT = new RegExp(`^(?:j'|je )${PRONOUN}(${any(VERBS, 'pres')})${END}`, 'u');
+/** « Ouvre le Bloc-notes pour toi. » (24 décembre 2026) : une annonce sans « je ». */
+const PRESENT_FOR_YOU = new RegExp(`^(${any(VERBS, 'pres')})${END}(?!-)[^.!?]*? pour (?:toi|vous)(?!\\p{L}| (?:[ée]viter|aider|servir))`, 'u');
+/** « Ouvre le Bloc-notes. » : l'ordre répété tel quel, une phrase entière (« Ouvre les réglages, puis… » est un conseil). */
+const PRESENT_ECHO = new RegExp(`^(${any(VERBS, 'pres')})${END}(?!-)[^,;:.!?]{2,60}[.!…]+$`, 'u');
+/** « Ouverture du Bloc-notes… », « Lancement de Chrome. » */
+const NOUNS: readonly { group: Group; noun: string }[] = [
+  { group: 'marche', noun: 'ouverture|lancement|démarrage|activation|exécution|installation' },
+  { group: 'arret', noun: 'fermeture|arrêt|désactivation|suppression|extinction' },
+  { group: 'garde', noun: 'enregistrement|création|ajout|sauvegarde' },
+  { group: 'change', noun: 'déplacement|copie|renommage' },
+  { group: 'envoi', noun: 'envoi|impression' },
+];
+const NOUN_ECHO = new RegExp(`^(${NOUNS.map(({ noun }) => noun).join('|')}) (?:du |de |des |d')[^,;:.!?]{2,60}[.!…]+$`, 'u');
+const BARE_START = new RegExp(`^(?:${any(VERBS, 'pres')}|${NOUNS.map(({ noun }) => noun).join('|')})$`, 'u');
 const FUTURE = new RegExp(`^je vais (?:(?:maintenant|donc|tout de suite|immédiatement) )?${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const REMEMBERS = /^(?:je m'en (?:souviendrai|rappellerai|souviens)|je retiens|je garde (?:ça |cela )?en mémoire)(?!\p{L})/u;
 const CAPTURE = /^j'ai (?:bien )?(?:pris|fait) (?:une |la |ta )?capture(?!\p{L})/u;
@@ -421,6 +435,13 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
     const verb = present ? verbOf(present[1]!, 'pres') : verbOf(future![1]!, 'inf');
     return !text && verb && (request.groups.has(verb.group) || request.groups.has('mettre')) ? 'annonce' : null;
   }
+  if (untouched && !text) {
+    if (PRESENT_FOR_YOU.test(rest)) return 'annonce';
+    const echo = PRESENT_ECHO.exec(rest);
+    const noun = echo ? null : NOUN_ECHO.exec(rest);
+    const group = echo ? verbOf(echo[1]!, 'pres')?.group : NOUNS.find((entry) => new RegExp(`^(?:${entry.noun})$`, 'u').test(noun?.[1] ?? ''))?.group;
+    if (group && request.groups.has(group)) return 'annonce';
+  }
   const generic = GENERIC.exec(rest);
   if (generic) {
     const state = generic[1]!;
@@ -467,6 +488,8 @@ const FILLERS = new Map<string, ReadonlySet<string>>([
 function mayStillClaim(rest: string, said: readonly string[], context: ClauseContext): boolean {
   const fillers = FILLERS.get(said[0]!);
   if (fillers) return said.slice(1).every((word) => fillers.has(word));
+  // « Ouvre le Bloc-notes pour toi » : même après une demande mal dictée, où aucun verbe ne se lit.
+  if (context.untouched && !context.text && BARE_START.test(said[0]!)) return true;
   // « Chrome est maintenant… », « Minuteur de dix minutes… » : seulement si une action est demandée.
   if (context.request.groups.size === 0 && !context.attempted) return false;
   if (context.text && !context.request.device) return false;
@@ -513,7 +536,8 @@ const SUBJECTS: readonly { label: string; said: RegExp; tool: RegExp }[] = [
 /** « … via run_command », « Relance avec overwrite=true » : un conseil pour le modèle, pas pour l'utilisateur. */
 const FOR_THE_MODEL = /(?<![\p{L}\p{N}_./\\-])[a-z]+(?:_[a-z]+)+(?![\p{L}\p{N}_./\\-]*\.[a-z])|=(?:true|false)\b/u;
 
-function firstSentences(content: string): string {
+/** Le début d'un résultat d'outil, tel qu'on peut le dire à l'utilisateur. */
+export function firstSentences(content: string): string {
   const raw = content.split('\n').find((part) => part.trim())?.replace(/\s+/g, ' ').trim() ?? '';
   const [first = '', ...rest] = raw.split(/(?<=[.!?])\s+(?=[\p{Lu}«])/u);
   const line = [first, ...rest.filter((sentence) => !FOR_THE_MODEL.test(sentence))].join(' ');
@@ -534,6 +558,46 @@ export function failureSentence(outcome: Pick<ToolCallOutcome, 'content' | 'deci
   if (failed) return `Ça n'a pas marché : ${reason.slice(failed[0].length)}`;
   if (/^(?:je n|ça n'a pas)/iu.test(reason)) return reason;
   return `Ça n'a pas marché. ${reason}`;
+}
+
+/** Les causes d'échec, telles que les outils et les modèles les disent chacun à leur façon. */
+const CAUSES: readonly RegExp[] = [
+  "introuvable|trouv\\p{L}*|n'existe|existe pas|inexistant\\p{L}*|absent\\p{L}*|manqu\\p{L}*|n'est (?:plus|pas) (?:là|dans)",
+  "existe déjà|déjà (?:là|un|pris|présent)|même nom|remplac\\p{L}*|écras\\p{L}*",
+  "utilisé\\p{L}*|ouvert\\p{L}*|occupé\\p{L}*|verrou\\p{L}*|autre (?:programme|application|appli)",
+  "accès|refus\\p{L}*|autoris\\p{L}*|droits?|permissions?|administrateur|interdit\\p{L}*|protég\\p{L}*",
+  "s|secondes?|minutes?|délai|temps|répond\\p{L}*|trop long\\p{L}*|attend\\p{L}*",
+  "connex\\p{L}*|(?:re|dé)?connect\\p{L}*|réseau|internet|joindre|injoignable|hors ligne|expir\\p{L}*",
+  "install\\p{L}*|configur\\p{L}*|réglages?|clé|compte",
+  "place|plein\\p{L}*|espace|taille|gros\\p{L}*|lourd\\p{L}*",
+  "rien ne joue|aucun\\p{L}* (?:lecture|morceau|musique|appareil)",
+  "format|forme|valide|adresse",
+].map((forms) => new RegExp(`(?<!\\p{L})(?:${forms})(?!\\p{L})`, 'u'));
+/** Mots d'une phrase d'échec qui ne disent pas pourquoi. */
+const NOT_A_REASON = new Set(
+  'échec échoué pas plus rien fait faire marché cela cette avec dans pour mais donc aussi encore toujours après avant quand être avoir avait était sont elle elles leur leurs votre notre tout tous toute vous nous windows jarvis'.split(' '),
+);
+
+function reasonWords(text: string): string[] {
+  return (plain(text).match(/\p{L}{4,}|\d+/gu) ?? []).filter((item) => !NOT_A_REASON.has(item));
+}
+
+/**
+ * La réponse dit-elle **pourquoi** ça a raté, et pas seulement que ça a raté ? Une cause commune
+ * suffit (« introuvable » et « je ne le trouve pas »), ou un mot de la raison que la demande ne
+ * contenait pas. Dans le doute, oui : la raison ajoutée ne doit pas répéter la réponse.
+ */
+export function givesReason(reply: string, content: string, request: string): boolean {
+  const said = plain(reply);
+  const why = plain(firstSentences(content));
+  const causes = CAUSES.filter((cause) => cause.test(why));
+  if (causes.some((cause) => cause.test(said))) return true;
+  const known = new Set(reasonWords(request).map((item) => item.slice(0, 5)));
+  const reasons = reasonWords(why).filter((item) => !known.has(item.slice(0, 5)));
+  if (causes.length === 0 && reasons.length === 0) return true;
+  const topic = new Set(['captu', 'écran', 'image', 'fichi', 'dossi', 'appli', 'progr', 'outil', 'actio']);
+  const own = new Set(reasonWords(said).map((item) => item.slice(0, 5)));
+  return reasons.some((item) => !topic.has(item.slice(0, 5)) && own.has(item.slice(0, 5)));
 }
 
 // --- le garde --------------------------------------------------------------------------------------
@@ -899,7 +963,13 @@ export class ClaimGuard {
     if (!failed || this.honestSaid) return '';
     if (failed.decision === 'blocked' && failed.outcome !== 'missing_dependency') return '';
     const reply = plain(this.emitted);
-    if (failed.outcome === 'cancelled' || ACKNOWLEDGES.test(reply) || READ_FAILED.test(reply)) return '';
+    if (failed.outcome === 'cancelled') return '';
+    if (READ_FAILED.test(reply)) return '';
+    // « Il semble que la capture ne fonctionne pas » : l'échec est dit, pas sa raison (24 décembre 2026).
+    // Seulement pour une action : une lecture ratée que la réponse reconnaît reste telle quelle.
+    const reasonKnown =
+      failed.decision === 'refused' || isReadOnlyTool(failed.name) || givesReason(reply, failed.content, this.options.request);
+    if (ACKNOWLEDGES.test(reply) && reasonKnown) return '';
     // La réponse est déjà la phrase de l'outil (Spotify sans modèle).
     if (reply.includes(plain(firstSentences(failed.content)).slice(0, 60))) return '';
     this.corrected('ajout');
