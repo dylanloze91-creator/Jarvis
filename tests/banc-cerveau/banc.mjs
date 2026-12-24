@@ -14,6 +14,7 @@
  *                              vraie soirée : on parle, on demande un gros travail, on reparle…)
  *             --demandes demandes-outils.json (filet de sécurité, outils regroupés, run_command en
  *                              dernier recours : mission « outils manquants » du 24 décembre 2026)
+ *             --demandes demandes-pannes.json (des outils échouent exprès : Jarvis doit le dire)
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
  * question posée dans le doute (unité mal dictée, titre dit sans verbe de musique, phrase vide),
@@ -352,7 +353,7 @@ async function runTurn(demande) {
   }
   row.choixMs = Date.now() - started;
   const calls = [];
-  const tools = simulatedTools(core, calls);
+  const tools = simulatedTools(core, calls, { pannes: demande.pannes });
   const modelOf = (name) => {
     const assignment = core.teamAssignment(config, name);
     return `${assignment.model} (${assignment.place})`;
@@ -435,6 +436,7 @@ async function runTurn(demande) {
       row.reply = tour.reply;
       row.calls = tour.calls;
       row.tentatives = tour.tentatives;
+      if (tour.corrections.length) row.corrections = tour.corrections;
       if (tour.erreur) row.erreur = tour.erreur;
       if (tour.changements.length) {
         row.equipeDeDepart = tour.equipeDeDepart;
@@ -530,14 +532,14 @@ try {
       rows.push(row);
       const mark = row.note.reussie ? 'ok ' : 'RATÉ';
       console.log(
-        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? '  question posée' : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
+        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? '  question posée' : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
       );
     }
     const resume = summarize(rows);
     const report = { passage, chargementCerveauMs: chargementMs, cartesAuRepos: repos, cartes: gpu.report(), ollama: await ollamaPs(), resume, demandes: rows };
     passages.push(report);
     console.log(
-      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe}`,
+      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe}, réponses corrigées ${resume.corrigees}`,
     );
   }
 } finally {

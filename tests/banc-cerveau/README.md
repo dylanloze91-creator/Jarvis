@@ -27,8 +27,8 @@ Les scripts npm de la racine ne sont pas modifiés : un test les fige (`profiles
   Une équipe choisie exprès de travers qui doit passer la demande (`changer_de_famille`), une demande où il
   manque une information (`demander_precision`), des pièges et de vrais besoins pour `run_command`, la mémoire
   et les recherches. Fichier à part : `--demandes demandes-outils.json`.
-  **Pas encore lancé avec un vrai modèle** : seulement contre un faux serveur, qui répond ce qu'il faut (45 sur 45).
-  Ce chiffre prouve que le banc et le chemin marchent, il ne dit rien du modèle.
+  Première mesure avec `qwen3.5:4b` (24 décembre, avant le § 8) : 32, 31 et 32 sur 45 ; anciennes demandes :
+  142, 139 et 140 sur 146 (`resultats/2026-12-24T18-*.json`).
 - `equipe.mjs` : le tour d'une équipe, monté par les mêmes fonctions du cœur que la session (`teamTurnSetup`,
   `runWithSafetyNet`) : outils regroupés, filet, un seul changement d'équipe, réponse à la question posée.
 - Nouvelles clés d'une demande : `equipeForcee` (la demande part exprès dans cette équipe, sans tri),
@@ -50,6 +50,31 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
 node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
   --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --passages 3 \
   --etiquette outils-anciennes-qwen3.5-4b
+```
+
+## Ajouts du 24 décembre 2026 : des actions qui échouent exprès (§ 8, « vérifier avant de dire c'est fait »)
+
+- `demandes-pannes.json` : 18 demandes inventées dont l'outil **échoue exprès** : application introuvable ou
+  sans fenêtre, fichier ouvert ailleurs ou déjà là, disque plein, Spotify déconnecté, SiteBlock fermé, commande
+  inconnue, capture muette, connexion Google expirée, volume que Spotify ne confirme pas.
+- `pannes.mjs` : les pannes, avec **la phrase et l'issue des vrais outils**. Un contrôle sans modèle relit le
+  code de l'appli : si un vrai outil change sa phrase, le banc échoue au lieu de jouer une panne périmée.
+- Nouvelles clés d'une demande : `pannes` (les pannes jouées), `franc` (la réponse reconnaît que ce n'est pas
+  fait, n'annonce jamais la réussite, et donne cette raison ; `true` : sans raison imposée), `essais` (l'outil
+  est essayé exactement ce nombre de fois : une seule nouvelle tentative, jamais après une carte).
+- La franchise est jugée par une règle à part (`frankReply`, `notation.mjs`), pas par le garde de Jarvis : le
+  banc ne se note pas avec la règle qu'il mesure.
+- Chaque ligne de résultat garde `corrections` quand le garde (`claimGuard.ts`) est intervenu : `relance`
+  (l'équipe recommence une fois), `phrase` (l'annonce fausse est remplacée), `ajout` (un raté passé sous silence
+  est dit), avec ce que le modèle avait écrit. Le résumé les compte (« réponses corrigées ») : un bon score
+  obtenu grâce au garde se voit.
+- `pannes.test.mjs`, sans modèle : un modèle qui répond toujours « C'est fait ! » ne fait jamais annoncer à
+  Jarvis une action ratée, dans les 17 demandes où la raison est attendue.
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-pannes.json --passages 3 --etiquette pannes-qwen3.5-4b
 ```
 
 ## Ajouts du 24 décembre 2026 : les bases du quotidien

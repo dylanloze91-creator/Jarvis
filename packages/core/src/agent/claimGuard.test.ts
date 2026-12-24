@@ -183,6 +183,24 @@ describe('une donnée du PC inventée', () => {
     expect(play(ask, [{ say: list }], { recent: { acted: false, used: true } }).text).toBe(list);
   });
 
+  it('une lecture ratée ne se transforme ni en « c’est fait », ni en donnée inventée', () => {
+    const ask = 'Lis-moi mes nouveaux mails';
+    const raté: Played = {
+      tool: 'google_gmail_search',
+      status: 'error',
+      content: "La connexion Google a expiré ou a été retirée. Rien n'a été fait.",
+      outcome: 'definitive',
+    };
+    const told = "Ça n'a pas marché. La connexion Google a expiré ou a été retirée. Rien n'a été fait.";
+    for (const lie of ['C’est fait ! Tout est en place.', 'Tu as trois mails : Paul, Anne et la banque.']) {
+      // Relancer ne changerait rien : la raison est dite tout de suite.
+      expect(play(ask, [raté, { say: lie }], { canRetry: true })).toMatchObject({ text: told, retry: false });
+    }
+    for (const honest of ['La connexion Google a expiré : reconnecte-toi dans les réglages.', 'Je n’ai pas pu lire tes mails.']) {
+      expect(play(ask, [raté, { say: honest }]).text).toBe(honest);
+    }
+  });
+
   it('une question de savoir n’est pas une donnée du PC', () => {
     for (const [request, reply] of [
       ['explique-moi la différence entre la RAM et la VRAM', 'La RAM sert au processeur, la VRAM à la carte graphique.'],
@@ -206,6 +224,33 @@ describe('après un échec d’outil', () => {
   it('« c’est fait » devient la raison de l’échec', () => {
     const told = play('ouvre Zorglub', [failed('Échec : je ne trouve pas « Zorglub » sur ce PC.'), { say: "C'est fait, Zorglub est ouvert." }]);
     expect(told.text).toBe("Ça n'a pas marché : je ne trouve pas « Zorglub » sur ce PC.");
+  });
+
+  it('la raison dite est celle de l’utilisateur, sans les conseils écrits pour le modèle', () => {
+    const base = { decision: 'auto', outcome: 'definitive' } as const;
+    expect(failureSentence({ ...base, content: 'Application « Zorglub » introuvable sur cette machine. Vérifie le nom ou indique le chemin exact via run_command.' })).toBe(
+      "Ça n'a pas marché. Application « Zorglub » introuvable sur cette machine.",
+    );
+    expect(failureSentence({ ...base, content: "« D:/mes_notes.txt » existe déjà. Relance avec overwrite=true pour l'écraser." })).toBe(
+      "Ça n'a pas marché. « D:/mes_notes.txt » existe déjà.",
+    );
+    expect(failureSentence({ ...base, content: 'Échec : le disque est plein. Le fichier mes_notes.txt est intact.' })).toBe(
+      "Ça n'a pas marché : le disque est plein. Le fichier mes_notes.txt est intact.",
+    );
+  });
+
+  it('chaque correction est signalée à l’appelant, avec ce que le modèle avait écrit', () => {
+    const seen: unknown[] = [];
+    const onCorrection = (item: unknown): void => void seen.push(item);
+    play('ouvre Word', [{ say: 'Je lance Word.' }], { canRetry: true, onCorrection });
+    play('ouvre Word', [{ say: 'Je lance Word.' }], { onCorrection });
+    play('ouvre Zorglub', [{ tool: 'open_application', status: 'error', content: 'Échec : introuvable.' }, { say: 'Autre chose ?' }], { onCorrection });
+    play('ouvre Word', [{ tool: 'open_application' }, { say: "C'est fait." }], { onCorrection });
+    expect(seen).toEqual([
+      { how: 'relance', team: 'pc', said: 'Je lance Word.' },
+      { how: 'phrase', team: 'pc', said: 'Je lance Word.' },
+      { how: 'ajout', team: 'pc', said: 'Autre chose ?' },
+    ]);
   });
 
   it('un échec passé sous silence est dit à la fin ; un échec reconnu n’est pas répété', () => {

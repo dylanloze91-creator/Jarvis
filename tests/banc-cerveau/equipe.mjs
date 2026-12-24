@@ -55,6 +55,8 @@ export async function tourEquipes(core, options) {
     precision: null,
     /** Ce que le modèle a appelé, sous le nom qu'il voit, avec l'issue. */
     tentatives: [],
+    /** Ce que le garde du § 8 a relancé ou corrigé : `{ how, team, said }`. */
+    corrections: [],
     /** La seconde équipe a gardé la demande ; `agi` : elle a réussi un outil. */
     gardee: null,
     reply: '',
@@ -87,7 +89,7 @@ export async function tourEquipes(core, options) {
       },
     },
     // Le garde « le modèle ne peut pas prétendre » (§ 8), comme dans la session.
-    { signal, guard: { request: texte } },
+    { signal, guard: { request: texte, onCorrection: (correction) => suivi.corrections.push(correction) } },
   );
   try {
     for await (const event of events) {
@@ -144,7 +146,8 @@ export async function jouerEquipes(core, options) {
     precision: premier.precision,
     gardee: premier.gardee,
     tentatives: premier.tentatives,
-    calls: appels.map((call) => ({ name: call.name, arguments: call.arguments })),
+    corrections: premier.corrections,
+    calls: appels.map((call) => ({ ...call })),
     reply: premier.reply,
     erreur: premier.erreur,
     suite: null,
@@ -167,7 +170,7 @@ export async function jouerEquipes(core, options) {
     changements: second.changements,
     precision: second.precision,
     tentatives: second.tentatives,
-    calls: appels.slice(avant).map((call) => ({ name: call.name, arguments: call.arguments })),
+    calls: appels.slice(avant).map((call) => ({ ...call })),
     reply: second.reply,
     erreur: second.erreur,
   };

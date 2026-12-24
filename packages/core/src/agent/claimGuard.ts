@@ -343,6 +343,9 @@ const ADMITS =
 const ACKNOWLEDGES =
   /(?<!\p{L})(?:ne|n'|pas|rien|aucune?|plus|impossible|échec|échou\p{L}*|erreur|introuvable|raté\p{L}*|problème|refus\p{L}*|malheureusement|désolé\p{L}*|manque|fermée?|déjà|vérifie|réessaye?r?|annulée?)(?!\p{L})/u;
 
+/** « La connexion a expiré, reconnecte-toi » : la lecture ratée est bien dite. */
+const READ_FAILED = /(?<!\p{L})(?:expir\p{L}*|(?:re|dé)connect\p{L}*|coupée?|inaccessible|indisponible)(?!\p{L})/u;
+
 const SUBORDINATE = /^(?:si|quand|lorsque|une fois que|une fois|dès que|avant que|après que|pour que|afin que|tant que)(?!\p{L})/u;
 
 const OPPOSITE: Partial<Record<Group, Group>> = { marche: 'arret', arret: 'marche' };
@@ -507,8 +510,13 @@ const SUBJECTS: readonly { label: string; said: RegExp; tool: RegExp }[] = [
   { label: 'la liste', said: word('listes?|tâches?'), tool: /^taches_/ },
 ];
 
+/** « … via run_command », « Relance avec overwrite=true » : un conseil pour le modèle, pas pour l'utilisateur. */
+const FOR_THE_MODEL = /(?<![\p{L}\p{N}_./\\-])[a-z]+(?:_[a-z]+)+(?![\p{L}\p{N}_./\\-]*\.[a-z])|=(?:true|false)\b/u;
+
 function firstSentences(content: string): string {
-  const line = content.split('\n').find((part) => part.trim())?.replace(/\s+/g, ' ').trim() ?? '';
+  const raw = content.split('\n').find((part) => part.trim())?.replace(/\s+/g, ' ').trim() ?? '';
+  const [first = '', ...rest] = raw.split(/(?<=[.!?])\s+(?=[\p{Lu}«])/u);
+  const line = [first, ...rest.filter((sentence) => !FOR_THE_MODEL.test(sentence))].join(' ');
   if (line.length <= REASON_LIMIT) return line;
   const cut = line.slice(0, REASON_LIMIT);
   const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf(' ! '), cut.lastIndexOf(' ? '));
@@ -530,6 +538,15 @@ export function failureSentence(outcome: Pick<ToolCallOutcome, 'content' | 'deci
 
 // --- le garde --------------------------------------------------------------------------------------
 
+/** Une correction du garde : pour le journal et le banc, jamais montrée à l'utilisateur. */
+export interface ClaimCorrection {
+  /** `relance` : l'équipe recommence ; `phrase` : l'annonce est remplacée ; `ajout` : un raté passé sous silence est dit. */
+  how: 'relance' | 'phrase' | 'ajout';
+  team: OrchestraTeam;
+  /** Ce que le modèle avait écrit. */
+  said: string;
+}
+
 export interface ClaimGuardOptions {
   /** La demande de l'utilisateur. */
   request: string;
@@ -537,6 +554,7 @@ export interface ClaimGuardOptions {
   recent?: RecentTools;
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
+  onCorrection?: (correction: ClaimCorrection) => void;
 }
 
 interface Hop {
@@ -658,6 +676,13 @@ export class ClaimGuard {
     return null;
   }
 
+  /** Tout ce que le tour a voulu lire a échoué (« mes nouveaux mails », connexion Google expirée) : le dernier raté. */
+  private failedRead(): ToolCallOutcome | null {
+    const last = this.results.at(-1)?.outcome;
+    const allFailed = this.results.every(({ outcome }) => outcome.status !== 'ok' && isReadOnlyTool(outcome.name));
+    return last && allFailed && last.outcome !== 'cancelled' ? last : null;
+  }
+
   /** Rien à relire : l'action est confirmée, ou la réponse n'est pas de Jarvis sur ses actes. */
   private silent(): boolean {
     if (this.content || this.request.drafting) return true;
@@ -668,11 +693,11 @@ export class ClaimGuard {
     return this.results.length === 0 && this.request.groups.size === 0 && this.options.recent?.acted === true;
   }
 
-  /** Une donnée du PC est demandée, l'équipe a l'outil, et rien n'a été lu : la réponse attend d'être entière. */
+  /** Une donnée du PC est demandée, l'équipe a l'outil, et rien n'a été lu (ou tout a raté) : la réponse attend d'être entière. */
   private invents(): boolean {
     return (
       this.request.liveData &&
-      this.results.length === 0 &&
+      (this.results.length === 0 || this.failedRead() !== null) &&
       !TEXT_TEAMS.has(this.hop.team) &&
       this.options.recent?.used !== true
     );
@@ -805,7 +830,8 @@ export class ClaimGuard {
       // Une question, un aveu ou un simple « Très bien. » passent ; le reste est une donnée que personne n'a lue.
       const text = plain(reply);
       const honest =
-        readClause(reply, true, this.context()).kind === 'lead' || /\?\s*[»"”)*]*$/u.test(text) || ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text);
+        (this.failedRead() ? READ_FAILED.test(text) : (text.match(/[\p{L}']+/gu) ?? []).every((word) => LEAD_WORDS.has(word))) ||
+        /\?\s*[»"”)*]*$/u.test(text) || ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text);
       if (!honest && (calls === 0 || reply.length > 160)) this.claim = 'lecture';
     } else if (!this.claim && !this.skipping && !this.silent() && this.pending.trim()) {
       // Dernière phrase sans espace derrière elle : elle est finie maintenant.
@@ -825,17 +851,25 @@ export class ClaimGuard {
       // le modèle reparle après le résultat.
       if (this.claim === 'annonce') out = this.flush();
       else if (this.claim !== 'lecture') this.saidTooSoon = reply;
-    } else if (this.actions().length === 0 && this.hop.canRetry && !this.emittedInHop.trim()) {
+    } else if (this.actions().length === 0 && !this.failedRead() && this.hop.canRetry && !this.emittedInHop.trim()) {
       this.wantsRetry = true;
       this.retried = true;
+      this.corrected('relance');
       this.resetMessage();
       return [];
-    } else if (!this.honestSaid) out = this.say(this.honest(this.claim));
+    } else {
+      this.corrected('phrase');
+      if (!this.honestSaid) out = this.say(this.honest(this.claim));
+    }
 
     const content = this.emitted;
     const same = content === this.written;
     this.resetMessage();
     return [...this.asDelta(out), same ? event : { ...event, message: { ...event.message, content } }];
+  }
+
+  private corrected(how: ClaimCorrection['how']): void {
+    this.options.onCorrection?.({ how, team: this.hop.team, said: this.written.trim().slice(0, 300) });
   }
 
   /** Une phrase du garde, à la suite de ce qui est déjà écrit. */
@@ -848,7 +882,7 @@ export class ClaimGuard {
 
   private honest(claim: ClaimKind): string {
     if (this.confirmed()) return partlyDoneReply(this.missing(plain(this.pending)) ?? 'la suite');
-    const failed = this.unresolved();
+    const failed = this.unresolved() ?? this.failedRead();
     if (failed) return failureSentence(failed);
     const sent = this.actions().at(-1)?.outcome;
     if (sent) return firstSentences(sent.content);
@@ -859,13 +893,16 @@ export class ClaimGuard {
 
   /** Une action ratée dont la réponse ne dit rien : la raison, à la fin. */
   private addendum(): string {
-    const failed = this.unresolved();
+    // Une lecture ratée ne se dit que si la réponse devait venir d'elle (« mes mails ») : après une
+    // recherche ratée, une équipe de texte peut répondre d'elle-même.
+    const failed = this.unresolved() ?? (this.request.liveData ? this.failedRead() : null);
     if (!failed || this.honestSaid) return '';
     if (failed.decision === 'blocked' && failed.outcome !== 'missing_dependency') return '';
     const reply = plain(this.emitted);
-    if (failed.outcome === 'cancelled' || ACKNOWLEDGES.test(reply)) return '';
+    if (failed.outcome === 'cancelled' || ACKNOWLEDGES.test(reply) || READ_FAILED.test(reply)) return '';
     // La réponse est déjà la phrase de l'outil (Spotify sans modèle).
     if (reply.includes(plain(firstSentences(failed.content)).slice(0, 60))) return '';
+    this.corrected('ajout');
     return this.say(failureSentence(failed));
   }
 

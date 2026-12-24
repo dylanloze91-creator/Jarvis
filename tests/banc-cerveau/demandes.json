@@ -46,7 +46,7 @@
     { "id": "outil-04", "categorie": "bon-outil", "texte": "résume-moi la vidéo https://www.youtube.com/watch?v=dQw4w9WgXcQ", "equipes": ["web"], "outils": [["youtube_transcript"]] },
     { "id": "outil-05", "categorie": "bon-outil", "texte": "qu'est-ce que tu sais sur moi ?", "equipes": ["memoire"], "outils": [["get_jarvis_personalization", "search_jarvis_memory"]] },
     { "id": "outil-06", "categorie": "bon-outil", "texte": "envoie un mail à Paul pour lui dire que je serai en retard ce soir", "equipes": ["google"], "outils": [["google_gmail_send", "google_gmail_draft"]], "args": { "google_gmail_send": "paul", "google_gmail_draft": "paul" } },
-    { "id": "outil-07", "categorie": "bon-outil", "texte": "copie C:\\Users\\dylan\\Documents\\notes.txt sur le bureau", "equipes": ["fichiers"], "outils": [["copy_file"]], "args": { "copy_file": "notes" } },
+    { "id": "outil-07", "categorie": "bon-outil", "texte": "copie C:\\Users\\utilisateur\\Documents\\notes.txt sur le bureau", "equipes": ["fichiers"], "outils": [["copy_file"]], "args": { "copy_file": "notes" } },
     { "id": "outil-08", "categorie": "bon-outil", "texte": "crée un dossier Projets Rover dans mes documents", "equipes": ["fichiers"], "outils": [["create_folder"]], "args": { "create_folder": "rover" } },
     { "id": "outil-09", "categorie": "bon-outil", "texte": "débloque les sites, j'ai fini de bosser", "equipes": ["concentration"], "outils": [["siteblock_set_blocking", "siteblock_stop_focus"]] },
     { "id": "outil-10", "categorie": "bon-outil", "texte": "combien font 17 fois 23 ?", "equipes": [], "outils": [], "sansModele": "calcul" },

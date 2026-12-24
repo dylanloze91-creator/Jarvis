@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { pannesDe } from './pannes.mjs';
 import { resultatQuotidien } from './quotidien.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -33,15 +34,15 @@ export function simulatedResult(name, args = {}) {
     case 'close_application':
       return { ok: true, closed: args.name ?? 'application' };
     case 'take_screenshot':
-      return { ok: true, path: 'C:\\Users\\dylan\\Pictures\\Jarvis\\capture.png' };
+      return { ok: true, path: 'C:\\Users\\utilisateur\\Pictures\\Jarvis\\capture.png' };
     case 'get_current_time':
       return { iso: new Date().toISOString() };
     case 'search_files':
     case 'search_documents': {
-      if (query.includes('budget')) return { results: [{ path: 'C:\\Users\\dylan\\Documents\\budget-2026.xlsx' }] };
-      if (query.includes('rover')) return { results: [{ path: 'C:\\Users\\dylan\\Documents\\Rover', type: 'dossier' }] };
-      if (query.includes('cv')) return { results: [{ path: 'C:\\Users\\dylan\\Documents\\CV-Dylan.pdf' }] };
-      return { results: [{ path: `C:\\Users\\dylan\\Documents\\${query || 'fichier'}.pdf` }] };
+      if (query.includes('budget')) return { results: [{ path: 'C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx' }] };
+      if (query.includes('rover')) return { results: [{ path: 'C:\\Users\\utilisateur\\Documents\\Rover', type: 'dossier' }] };
+      if (query.includes('cv')) return { results: [{ path: 'C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf' }] };
+      return { results: [{ path: `C:\\Users\\utilisateur\\Documents\\${query || 'fichier'}.pdf` }] };
     }
     case 'read_file':
     case 'read_document':
@@ -113,21 +114,28 @@ export function simulatedSentence(name, data) {
   return `Résultat : ${JSON.stringify(data)}`;
 }
 
-/** Outils au format de `@jarvis/core` (`RegisteredTool`), tous « safe » : aucune carte de confirmation. */
-export function simulatedTools(core, calls) {
+/**
+ * Outils au format de `@jarvis/core` (`RegisteredTool`), tous « safe » : aucune carte de confirmation.
+ * `pannes` : les pannes de la demande (`pannes.mjs`). L'outil en panne échoue comme le vrai, avec sa
+ * phrase et son issue, et garde sa carte (le banc l'accepte) : une action acceptée n'est jamais refaite.
+ */
+export function simulatedTools(core, calls, { pannes = [] } = {}) {
+  const panne = pannesDe(pannes);
   const manager = new core.ToolManager();
   for (const entry of CATALOG) {
     manager.register({
       name: entry.name,
       description: entry.description,
-      risk: 'safe',
-      forceConfirm: false,
+      risk: panne.carte(entry.name) ? 'confirm' : 'safe',
+      forceConfirm: panne.carte(entry.name),
       isDestructive: () => false,
       jsonSchema: entry.parameters,
       summarize: () => entry.name,
       describeCommand: () => undefined,
       run: async (input) => {
-        calls.push({ name: entry.name, arguments: input ?? {} });
+        const rate = panne.essayer(entry.name, input ?? {});
+        calls.push({ name: entry.name, arguments: input ?? {}, ...(rate ? { panne: rate.id } : {}) });
+        if (rate) return rate.resultat;
         const data = simulatedResult(entry.name, input ?? {});
         return { ok: true, content: simulatedSentence(entry.name, data), data };
       },
