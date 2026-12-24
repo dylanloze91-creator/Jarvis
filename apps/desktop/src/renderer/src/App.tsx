@@ -27,6 +27,7 @@ import { UpdateBadge } from '@/components/UpdateBadge';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@/hooks/useChat';
 import { useUpdate } from '@/hooks/useUpdate';
+import { createReminderAnnouncer } from '@/lib/reminderAnnounce';
 import { isDemoRuntime } from '@/lib/runtimeStatus';
 import { cn } from '@/lib/utils';
 import { SAMPLE_CONVERSATION } from '@/preview/sampleConversation';
@@ -35,6 +36,7 @@ import {
   SAMPLE_CHAT_MISSION_REPORT,
   SAMPLE_CHAT_MISSION_TRACK,
 } from '@/preview/sampleChatMission';
+import { playReminderChime, stopReminderChime } from '@/voice/reminderChime';
 import { useVoice } from '@/voice/useVoice';
 import { deliverVoiceTranscript } from '@/voice/voiceTranscriptRouter';
 import { SetupGuideView } from '@/components/SetupGuideView';
@@ -110,6 +112,21 @@ export default function App() {
   const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed });
   const loadSpeakerConversation = useRef(chat.load);
   loadSpeakerConversation.current = chat.load;
+  // Bases du quotidien : un rappel, un minuteur ou un réveil sonne (ligne, sonnerie, phrase dite).
+  const chatNotice = useRef(chat.notice);
+  chatNotice.current = chat.notice;
+  useEffect(() => {
+    const announcer = createReminderAnnouncer({
+      chime: playReminderChime,
+      stopChime: stopReminderChime,
+      speak: (text) => voiceRef.current?.speak(text),
+      stopSpeaking: () => voiceRef.current?.stopSpeaking(),
+      speakingText: () => voiceRef.current?.speakingText ?? null,
+      notice: (announcement) =>
+        chatNotice.current({ reminderId: announcement.id, title: announcement.title, text: announcement.text, missed: announcement.missed }),
+    });
+    return window.jarvis.pensebete.onAnnounce((announcement) => announcer.handle(announcement));
+  }, []);
   useEffect(() => {
     return window.jarvis.speaker.onShow((event) => {
       void window.jarvis.history.get(event.conversationId).then((conversation) => {

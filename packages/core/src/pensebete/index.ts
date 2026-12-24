@@ -8,3 +8,4 @@ export * from './actions.js';
 export * from './lecture.js';
 export * from './intent.js';
 export * from './outils.js';
+export * from './sonnerie.js';

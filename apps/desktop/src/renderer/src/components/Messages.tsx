@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
+import { AlertTriangle, BellRing, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -149,7 +149,35 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
     );
   }
 
+  if (item.kind === 'reminder') return <ReminderItem item={item} />;
+
   return <ToolItem item={item} />;
+}
+
+/** Un rappel, un minuteur ou un réveil qui vient de sonner. « C'est vu » le range et arrête les répétitions. */
+function ReminderItem({ item }: { item: Extract<ChatItem, { kind: 'reminder' }> }) {
+  const [seen, setSeen] = useState(false);
+  return (
+    <div className="tool-row">
+      <span className="tool-chip" title={item.missed ? 'L’heure est passée pendant que le PC était éteint ou en veille.' : 'Dis « stop » ou « c’est bon » pour l’arrêter, ou « rappelle-moi dans 10 minutes » pour le décaler.'}>
+        <BellRing className={cn('size-3.5', item.missed ? 'text-amber-300' : 'text-cyan-300')} />
+        <span className="max-w-[440px] truncate">{item.text}</span>
+        <span className="tool-status">{item.missed ? 'manqué' : item.title.toLowerCase()}</span>
+      </span>
+      {!seen && !item.missed ? (
+        <button
+          type="button"
+          className="tool-chip hover:bg-white/15"
+          onClick={() => {
+            setSeen(true);
+            void window.jarvis.pensebete.act({ type: 'reminder-ack', id: item.reminderId });
+          }}
+        >
+          C’est vu
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 /**

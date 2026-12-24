@@ -39,6 +39,10 @@ import {
   SPEAKER_SCREEN_HEADER,
   speakerScreenHeader,
   speakerScreenSeconds,
+  isPenseBeteQuestion,
+  speechTextForSpeaker,
+  wavWithChime,
+  type ReminderKind,
   type SpeakerScreenInfo,
   type SpeakerChrono,
   type SpeakerChronoPath,
@@ -104,6 +108,28 @@ export interface SpeakerServerDeps {
   quickStart?: () => boolean;
   /** Charge Whisper, les modèles et Piper. Ne doit rien générer. */
   warm?: () => void | Promise<void>;
+  /** « stop » dit à une enceinte : le pont n'appelle pas la discussion, mais un rappel qui sonne doit se taire. */
+  onStop?: (speaker: Speaker) => void;
+}
+
+/** Une annonce à faire sonner sur les enceintes (rappel, fin de minuteur, réveil). */
+export interface SpeakerAnnouncement {
+  /** Identifiant du rappel : une répétition remplace l'annonce d'avant du même rappel. */
+  id: string;
+  kind: ReminderKind;
+  /** La phrase dite après la sonnerie. */
+  text: string;
+}
+
+/** Sans appel de la carte pendant ce temps, l'annonce est jetée (le PC la répète de lui-même). */
+export const SPEAKER_ANNOUNCE_TTL_MS = 90_000;
+/** Annonces en attente par enceinte ; au-delà, la plus ancienne saute. */
+export const SPEAKER_ANNOUNCE_QUEUE_MAX = 3;
+/** En-tête d'une réponse qui porte une annonce : son type (`rappel`, `minuteur`, `reveil`). */
+export const SPEAKER_HEADER_ANNOUNCE = 'X-Jarvis-Annonce';
+
+interface PendingAnnouncement extends SpeakerAnnouncement {
+  expiresAt: number;
 }
 
 /** Cible de `showOnSpeaker` : toutes les enceintes reliées. */
@@ -251,6 +277,8 @@ export class SpeakerServer {
   private lastWarmAt = Number.NEGATIVE_INFINITY;
   /** Informations à afficher sur l'écran, par enceinte (au plus `SPEAKER_SCREEN_QUEUE_MAX`). */
   private readonly screens = new Map<string, PendingScreen[]>();
+  /** Annonces à faire sonner, par enceinte (au plus `SPEAKER_ANNOUNCE_QUEUE_MAX`). */
+  private readonly announcements = new Map<string, PendingAnnouncement[]>();
 
   constructor(private readonly deps: SpeakerServerDeps) {}
 
@@ -331,6 +359,7 @@ export class SpeakerServer {
     }
     this.states.clear();
     this.screens.clear();
+    this.announcements.clear();
     if (!server) return;
     await new Promise<void>((resolve) => {
       server.close(() => resolve());
@@ -373,9 +402,65 @@ export class SpeakerServer {
     return next ? next.header : null;
   }
 
+  /**
+   * Fait sonner une annonce (rappel, fin de minuteur, réveil) sur toutes les enceintes reliées.
+   * La carte ne reçoit rien toute seule : l'annonce attend son prochain appel. Une carte récente
+   * pose la question toutes les 5 s (`GET /api/speaker/annonce`) ; une carte plus ancienne la reçoit
+   * à son signe de vie (30 s au plus), qui lui dit de « se faire reconnaître » : le son qu'elle vient
+   * alors chercher est l'annonce. Jetée après `SPEAKER_ANNOUNCE_TTL_MS` sans appel. Rend le nombre
+   * d'enceintes servies (0 : pont coupé, aucune enceinte, texte vide).
+   */
+  announce(info: SpeakerAnnouncement, ttlMs: number = SPEAKER_ANNOUNCE_TTL_MS): number {
+    if (!this.server) return 0;
+    const text = speechTextForSpeaker(info.text);
+    if (!text) return 0;
+    const speakers = this.deps.store.speakers().filter((speaker) => !speaker.pending);
+    const expiresAt = this.now() + ttlMs;
+    for (const speaker of speakers) {
+      const queue = (this.announcements.get(speaker.id) ?? []).filter((pending) => pending.id !== info.id);
+      queue.push({ id: info.id, kind: info.kind, text, expiresAt });
+      while (queue.length > SPEAKER_ANNOUNCE_QUEUE_MAX) queue.shift();
+      this.announcements.set(speaker.id, queue);
+    }
+    return speakers.length;
+  }
+
+  /** Tout ce qui sonnait a reçu une réponse : les annonces pas encore parties sont oubliées. */
+  quietAnnouncements(): void {
+    this.announcements.clear();
+  }
+
+  private liveAnnouncements(speakerId: string): PendingAnnouncement[] {
+    const queue = this.announcements.get(speakerId);
+    if (!queue) return [];
+    const now = this.now();
+    const live = queue.filter((pending) => pending.expiresAt > now);
+    if (live.length === 0) this.announcements.delete(speakerId);
+    else this.announcements.set(speakerId, live);
+    return live;
+  }
+
+  /** La plus ancienne annonce encore valable de cette enceinte, retirée de sa file. */
+  private takeAnnouncement(speakerId: string): PendingAnnouncement | null {
+    const live = this.liveAnnouncements(speakerId);
+    const next = live.shift() ?? null;
+    if (live.length === 0) this.announcements.delete(speakerId);
+    return next;
+  }
+
+  /** La sonnerie puis la phrase, en un seul WAV ; sans voix disponible, la sonnerie seule. */
+  private async announcementWav(pending: PendingAnnouncement): Promise<Uint8Array> {
+    const speech = await this.deps.synthesizer.synthesize(pending.text).catch((error: unknown) => {
+      this.deps.log?.(`[enceinte] annonce sans voix : ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    });
+    return wavWithChime(pending.kind, speech);
+  }
+
   /** Enceinte retirée : sa discussion est oubliée. */
   forget(speakerId: string): void {
     this.screens.delete(speakerId);
+    this.announcements.delete(speakerId);
     const state = this.states.get(speakerId);
     if (!state) return;
     state.chat?.cancel();
@@ -432,17 +517,44 @@ export class SpeakerServer {
         version: this.deps.version(),
         followUpMs: followUpWindowMs(this.deps.voiceSettings()),
       };
-      if (actions.identify) body.identify = true;
+      // Une annonce attend : la carte vient chercher son son comme pour « se faire reconnaître ».
+      if (actions.identify || this.liveAnnouncements(speaker.id).length > 0) body.identify = true;
       if (actions.rename) body.rename = actions.rename;
       const screen = this.takeScreen(speaker.id);
       return sendJson(res, 200, body, screen ? { [SPEAKER_SCREEN_HEADER]: screen } : {});
     }
     if (path === '/api/speaker/greeting') {
       if (method !== 'GET') throw new HttpError(405, 'Méthode refusée.');
-      const wav = await this.deps.synthesizer.synthesize(speakerGreeting(speaker.name));
+      const pending = this.takeAnnouncement(speaker.id);
+      const wav = pending ? await this.announcementWav(pending) : await this.deps.synthesizer.synthesize(speakerGreeting(speaker.name));
+      if (pending) this.deps.log?.(`[enceinte] ${speaker.name} : annonce (${pending.kind}) partie avec le signe de vie`);
       res.writeHead(200, {
         'Content-Type': 'audio/wav',
         'Content-Length': String(wav.byteLength),
+        ...(pending ? { [SPEAKER_HEADER_ANNOUNCE]: pending.kind } : {}),
+      });
+      res.end(Buffer.from(wav.buffer, wav.byteOffset, wav.byteLength));
+      return;
+    }
+    if (path === '/api/speaker/annonce') {
+      // « As-tu une annonce ? » : 204 = rien, 200 = un son à jouer tout de suite. Pendant une phrase
+      // de cette enceinte, l'annonce attend (elle ne parle pas par-dessus la réponse).
+      if (method !== 'GET') throw new HttpError(405, 'Méthode refusée.');
+      const screen = this.takeScreen(speaker.id);
+      const headers: Record<string, string> = screen ? { [SPEAKER_SCREEN_HEADER]: screen } : {};
+      const pending = this.states.get(speaker.id)?.busy ? null : this.takeAnnouncement(speaker.id);
+      if (!pending) {
+        res.writeHead(204, headers);
+        res.end();
+        return;
+      }
+      const wav = await this.announcementWav(pending);
+      this.deps.log?.(`[enceinte] ${speaker.name} : annonce (${pending.kind})`);
+      res.writeHead(200, {
+        'Content-Type': 'audio/wav',
+        'Content-Length': String(wav.byteLength),
+        [SPEAKER_HEADER_ANNOUNCE]: pending.kind,
+        ...headers,
       });
       res.end(Buffer.from(wav.buffer, wav.byteOffset, wav.byteLength));
       return;
@@ -597,6 +709,12 @@ export class SpeakerServer {
       state.chat?.cancel();
       state.live?.chat.cancel();
       state.image?.chat.cancel();
+      // Un rappel qui sonnait se tait aussi (la discussion ne voit jamais ce « stop »).
+      try {
+        this.deps.onStop?.(speaker);
+      } catch {
+        // Un arrêt ne doit jamais échouer à cause de la sonnerie.
+      }
       note('reflexe');
       state.busy = false;
       return this.noReply(res, transcript);
@@ -639,7 +757,9 @@ export class SpeakerServer {
         (first) => ({
           // Une question de Jarvis (appareil Spotify, « Tu veux dire 1000 watts ? », « tu peux répéter ? ») attend sa réponse.
           [SPEAKER_HEADER_CONTINUE]:
-            followUpWindowMs(voice) > 0 || isSpotifyDeviceQuestion(first) || isClarificationQuestion(first) ? '1' : '0',
+            followUpWindowMs(voice) > 0 || isSpotifyDeviceQuestion(first) || isClarificationQuestion(first) || isPenseBeteQuestion(first)
+              ? '1'
+              : '0',
           [SPEAKER_HEADER_TRANSCRIPT]: encodeURIComponent(transcript),
         }),
         () => {

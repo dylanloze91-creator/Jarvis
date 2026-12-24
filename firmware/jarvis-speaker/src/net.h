@@ -76,6 +76,14 @@ net_pc_try_t net_test_pc(void);
 int net_test_bridge(void);
 bool net_play_greeting(void);
 
+/**
+ * Demande au PC s'il a une annonce à faire sonner (rappel, minuteur, réveil) :
+ * `GET /api/speaker/annonce`. 204 = rien (faux). 200 = un son : `avant` est appelée (micro coupé,
+ * LED) et dit si la carte peut parler ; si oui le son est joué (vrai). Délai court : cette question
+ * ne retient jamais le signe de vie.
+ */
+bool net_play_announce(bool (*avant)(void));
+
 /** Adresse IP du Wi-Fi, ou une chaîne vide. */
 void net_ip(char *out, size_t size);
 int net_rssi(void);

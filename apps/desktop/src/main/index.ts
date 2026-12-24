@@ -106,6 +106,7 @@ import { keptLanAddresses, lanInterfaces } from './speaker/lan.js';
 import { collectSpeakerNet, elevateScript, readStatusScript, repairFirewall, repairPrivate } from './speaker/repair.js';
 import { createMulticastSocket } from './speaker/mdnsSocket.js';
 import { SpeakerService, localHostName } from './speaker/service.js';
+import { speakerAnnounceChannel } from './speaker/pensebeteChannel.js';
 import { SpeakerStore } from './speaker/store.js';
 import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
@@ -724,7 +725,22 @@ const speakers = new SpeakerService({
       contents.send(IpcChannel.speakerShowConversation, { conversationId });
     }
   },
+  // « stop » dit à une enceinte ne passe pas par la discussion : un rappel qui sonne se tait quand même.
+  onStop: () => {
+    void pensebete
+      .isRinging()
+      .then((ringing) => (ringing ? pensebete.act({ type: 'reminder-ack' }) : null))
+      .catch(() => undefined);
+  },
 });
+// Un rappel sonne aussi sur les enceintes (son et phrase, texte sur l'écran de celles qui en ont un).
+pensebete.addChannel(
+  speakerAnnounceChannel({
+    announce: (info) => speakers.server.announce(info),
+    quiet: () => speakers.server.quietAnnouncements(),
+    show: (target, info) => speakers.server.showOnSpeaker(target, info),
+  }),
+);
 
 backupService = new BackupService({
   userData: () => app.getPath('userData'),

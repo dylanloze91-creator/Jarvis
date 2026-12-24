@@ -3,7 +3,7 @@
  *
  * Un canal reçoit chaque annonce (`announce`) et l'ordre de se taire (`quiet`) ; le service
  * (`service.ts`) les appelle tous, et un canal en échec ne gêne pas les autres. Canaux d'aujourd'hui :
- * la fenêtre du PC (ci-dessous) et les enceintes (`speaker/announce.ts`). Le téléphone se branche de
+ * la fenêtre du PC (ci-dessous) et les enceintes (`speaker/pensebeteChannel.ts`). Le téléphone se branche de
  * la même façon : `pensebete.addChannel({ id: 'telephone', announce, quiet })`.
  */
 import type { Announcement } from '@jarvis/core';

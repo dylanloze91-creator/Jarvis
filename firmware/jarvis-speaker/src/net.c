@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <unistd.h>
 
+#include "annonce.h"
 #include "audio_io.h"
 #include "cfg.h"
 #include "config.h"
@@ -611,6 +612,25 @@ static bool play_wav_body(esp_http_client_handle_t client) {
     }
     speaker_flush();
     return player.state != WAV_STREAM_BAD && player.played > 0;
+}
+
+bool net_play_announce(bool (*avant)(void)) {
+    if (!net_connected()) return false;
+    response_ctx_t ctx = {0};
+    esp_http_client_handle_t client = open_client("/api/speaker/annonce", HTTP_METHOD_GET, &ctx, false);
+    if (!client) return false;
+    esp_http_client_set_timeout_ms(client, ANNONCE_DELAI_HTTP_MS);
+    if (esp_http_client_open(client, 0) != ESP_OK) {
+        esp_http_client_cleanup(client);
+        return false;
+    }
+    esp_http_client_fetch_headers(client);
+    int status = esp_http_client_get_status_code(client);
+    bool played = false;
+    if (status == 200 && ctx.is_wav && (!avant || avant())) played = play_wav_body(client);
+    esp_http_client_close(client);
+    esp_http_client_cleanup(client);
+    return played;
 }
 
 bool net_play_greeting(void) {
