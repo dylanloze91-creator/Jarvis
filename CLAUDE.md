@@ -1184,7 +1184,7 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 1 et § 2 seulement (§ 3 à § 10 : 
   - `isFreshOrder` (`agent/teamTurn.ts`) : un ordre qu'une règle express donne à une autre équipe (« mets un minuteur… ») est une nouvelle demande, pas une précision.
 - **Un seul montage du tour** (`teamTurnSetup`, `hopNote`) pour la session et pour le banc (`tests/banc-cerveau/equipe.mjs`).
 - **Changements notés** (`agent/familyChanges.ts`, `main/orchestra/familyChanges.ts`) : `userData/orchestre/changements-de-famille.json`, phrase + équipe de départ + équipe qui a gardé la demande, sans doublon, 2 000 au plus, secrets masqués. Seulement si la seconde équipe a agi, ou si elle n'a pas d'outil. Pour le futur trieur ; hors de la sauvegarde et de « Ce que Jarvis sait de moi ».
-- **Règles corrigées en passant** (`agent/phrases-24-dec.test.ts`) : « ajoute reddit.com à la liste des sites bloqués », « mets reddit.com dans les sites bloqués » (équipe Concentration, `extractBlockedListEdit`) et « lance la commande git status » (plus un morceau, `COMMAND_OR_BLOCKED_SITES`). Restent mal prises : « supprime le fichier brouillon.txt… » (« brouillon » → Google ; le filet doit la ramener) et « montre-moi ce qui tourne en ce moment » (→ Internet).
+- **Règles corrigées en passant** (`agent/phrases-24-dec.test.ts`) : « ajoute reddit.com à la liste des sites bloqués », « mets reddit.com dans les sites bloqués » (équipe Concentration, `extractBlockedListEdit`) et « lance la commande git status » (plus un morceau, `COMMAND_OR_BLOCKED_SITES`). Reste mal prise : « montre-moi ce qui tourne en ce moment » (→ Internet), décision de l'utilisateur attendue.
 - **Banc** : `demandes-outils.json` (45 demandes inventées) ; `outils.test.mjs` sans modèle.
 - Attentes d'essais changées exprès : les équipes PC et Code (`orchestra-session.test.ts`) et Quotidien (`pensebete-session.test.ts`) ont les deux outils du filet en plus.
 
@@ -1196,3 +1196,23 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 1 et § 2 seulement (§ 3 à § 10 : 
 - au plus un changement d'équipe par tour, puis une fin honnête : jamais de boucle, jamais une action annoncée sans outil ;
 - une équipe ne devine pas une information qui manque : elle demande ; une question en attente n'avale pas un ordre sans rapport ;
 - `changements-de-famille.json` contient les phrases de l'utilisateur : jamais dans le dépôt (public), jamais envoyé.
+
+## Outils manquants, lot 2 : vérifier avant de dire « c'est fait », et lot 1 bis (branche `bases-quotidien`, 24 décembre 2026)
+
+Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 8, puis corrections tirées de la mesure du lot 1 avec `qwen3.5:4b` (32 sur 45 et 140 sur 146). Rapport : `RAPPORT-OUTILS-MANQUANTS.md`. **Non fusionné, non publié ; ni vrai modèle ni voix depuis ces changements.**
+
+- **Les outils relisent le résultat** (valable partout, chat sans orchestre compris) : `open_application` cherche le programme ou sa fenêtre 4 s au plus (`tools/platform/appWatch.ts`), fichiers et capture relus sur le disque (`platform/fileCheck.ts`), préférences, mémoire, SiteBlock et Spotify (pause, volume, aléatoire) relus après l'écriture, `run_command` dit « Échec : … » en première ligne. Vérification impossible : `toolUnverified(…)` (`packages/core/src/tools/outcome.ts`), « demandé, je n'ai pas pu vérifier ».
+- **Le modèle ne peut pas prétendre** (`packages/core/src/agent/claimGuard.ts`, `ClaimGuard`, équipes du chef d'orchestre seulement, sans modèle) : branché dans `runWithSafetyNet` (option `guard`), il relit le flux proposition par proposition **avant l'écran et la voix**. Une action annoncée sans outil réussi, ou une donnée du PC donnée sans lecture : l'équipe est relancée **une fois** (`CLAIM_RETRY_NOTE`) si rien n'a été dit ni tenté ; sinon une phrase honnête avec la raison de l'outil. Un tour arrêté, un refus et une erreur du modèle ne changent pas. Contrôle : 32 corrections sur les 1 888 réponses des anciens bancs.
+- **Une seule nouvelle tentative** (`mayRepeat`, `tools/teamView.ts`) : raté `recoverable`, action faite sans carte, jamais « suivant » / « précédent », image, recherche, pense-bête.
+- **Question écrite en texte** (`agent/textQuestion.ts`, `missingInfoQuestion`) : à un tour où aucun outil n'a rien changé, une réponse courte qui demande ce qui manque vaut `demander_precision` (`onQuestion` avec `written: true`) ; l'enceinte garde le micro ouvert. Question de l'équipe Conversation : la demande complétée repasse par le tri.
+- **Règles express** : préférences → Mémoire (`looksLikePreferenceIntent`), fichier nommé → Fichiers (`looksLikeFileOrder` ; un nom de fichier ne compte plus pour Google), programmes qui tournent → `list_processes` lu avant le modèle (`isProcessListRequest`), ligne de commande → PC (`isCommandLineRequest`), mode concentration → SiteBlock, « la musique en pose » → pause.
+- **Banc** : `demandes-pannes.json` (18 demandes dont l'outil échoue exprès) et `pannes.mjs` (phrases des vrais outils, relues dans le code par `pannes.test.mjs`) ; clés `franc`, `essais`, `corrections`, `questionsEnTexte`.
+
+À ne pas casser :
+
+- un outil qui agit ne rend « fait » qu'après avoir relu le résultat ; sinon `toolUnverified` ou un échec avec sa raison en une phrase française ;
+- un outil de lecture ajouté doit être reconnu par `isReadOnlyTool`, un outil qui agit jamais (essai dans `safety-net-session.test.ts`) ; un nouveau verbe d'action va dans les groupes de `claimGuard.ts`, avec ses phrases pour et contre ;
+- le garde ne relance qu'une fois par tour et n'appelle jamais un second modèle pour juger ; une réponse ordinaire n'est ni retenue ni changée ;
+- une action confirmée par une carte n'est jamais refaite sans redemander ;
+- une politesse, une offre ou une question de discussion n'est jamais une question en attente ;
+- une phrase d'échec changée dans un outil doit l'être dans `pannes.mjs` ; les règles nouvelles gardent leurs phrases pour et contre (`phrases-24-dec.test.ts`).
