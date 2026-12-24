@@ -1,0 +1,22 @@
+/**
+ * Les outils réservés aux équipes du chef d'orchestre (24 décembre 2026, outils manquants, lot 3a).
+ *
+ * **Le chemin à reprendre pour tout nouvel outil d'équipe** (lots 3b et 4) :
+ * 1. l'écrire dans un fichier de ce dossier, avec `defineTool` comme les autres ;
+ * 2. l'ajouter à `createTeamOnlyTools` ci-dessous, avec son port dans `TeamToolsPort` ;
+ * 3. mettre son nom dans `TEAM_SPECS[équipe].tools` (`packages/core/src/agent/orchestraTeams.ts`).
+ *
+ * `teamOnlyTools` pose la marque `teamsOnly` : l'outil n'est jamais dans `ToolManager.schemas()` (le
+ * catalogue du chat sans chef d'orchestre, comparé à des fichiers figés), seulement dans
+ * `teamSchemas()`, et il ne s'exécute que depuis une vue d'équipe. `catalog-equipes.test.ts` le prouve.
+ */
+import { teamOnlyTools, type RegisteredTool } from '@jarvis/core';
+import { createTeamFileTools, type TeamFilesPort } from './fichiers.js';
+
+export interface TeamToolsPort {
+  files?: TeamFilesPort;
+}
+
+export function createTeamOnlyTools(port: TeamToolsPort): RegisteredTool[] {
+  return teamOnlyTools([...(port.files ? createTeamFileTools(port.files) : [])]);
+}

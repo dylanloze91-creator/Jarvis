@@ -75,6 +75,9 @@ import {
   recentTools,
   runWithSafetyNet,
   teamTurnSetup,
+  turnFacts,
+  sealPrivateMessages,
+  withoutPrivateTurns,
   TEAM_MEMORY_PROMPT,
   type SafetyNetHop,
   musicChoiceIsDoubtful,
@@ -520,7 +523,7 @@ export class ChatSession {
     const answer =
       asked?.kind === 'precision' &&
       read?.action === 'replay' &&
-      isFreshOrder(said, asked.team ?? '', new Set(availableTeams(this.deps.tools.schemas().map((tool) => tool.name))))
+      isFreshOrder(said, asked.team ?? '', new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))))
         ? null
         : read;
     const replayed = answer?.action === 'replay';
@@ -683,7 +686,7 @@ export class ChatSession {
         route.how !== 'calcul' &&
         ORCHESTRA_TEAMS.includes(route.team as OrchestraTeam)
       ) {
-        const teams = availableTeams(this.deps.tools.schemas().map((tool) => tool.name));
+        const teams = availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name));
         routeEvent.validation = {
           phrase: input.text,
           context: routerUserPrompt(input.text, messages.slice(0, -1)),
@@ -780,7 +783,11 @@ export class ChatSession {
           hop,
           teamsNow,
           missions && chatMissionHub ? [createProposerMissionTool(chatMissionHub)] : [],
-          { request: input.text },
+          {
+            request: input.text,
+            // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
+            turn: { place: input.place?.kind ?? 'fenetre', ...turnFacts(conversation.messages) },
+          },
         );
         const turnTools = setup.tools;
         shownTools = turnTools;
@@ -1143,7 +1150,8 @@ export class ChatSession {
       emit({ type: 'imager_offer', text: input.text });
     }
 
-    const updated = withMessages(conversation, messages);
+    // Ce qu'un outil a lu de privé (le presse-papiers) n'est pas écrit dans l'historique.
+    const updated = withMessages(conversation, sealPrivateMessages(messages));
     try {
       await this.deps.store.save(updated);
     } catch (error) {
@@ -1156,14 +1164,14 @@ export class ChatSession {
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,
-        messages
+        withoutPrivateTurns(updated.messages)
           .filter((message) => (message.role === 'user' || message.role === 'assistant') && !isDirectImageMessage(message))
           .map((message) => `${message.role}: ${message.content}`)
           .join('\n'),
         settings,
       )
       .catch(() => undefined);
-    void this.deps.localLearning.recordTurn(updated.id, stripDirectTurns(updated.messages)).catch(() => undefined);
+    void this.deps.localLearning.recordTurn(updated.id, withoutPrivateTurns(stripDirectTurns(updated.messages))).catch(() => undefined);
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
     if (!visibleReply && !controller.signal.aborted) {
       emit({
@@ -1465,7 +1473,8 @@ export class ChatSession {
       const reply = await this.stockQuoteReply(stock.names, stock.prefer, signal);
       return { team: 'bourse', label: 'Bourse', model: 'express', how: 'express', reply };
     }
-    const toolNames = this.deps.tools.schemas().map((tool) => tool.name);
+    // Avec les outils réservés aux équipes : le chat sans chef d'orchestre ne passe pas ici.
+    const toolNames = this.deps.tools.teamSchemas().map((tool) => tool.name);
     // 5.0.79 : une demande simple d'affichage sur une enceinte est lue par règles et l'outil est
     // appelé ici, sans modèle (il répondait parfois « affiché » sans appeler l'outil).
     const screen = toolNames.includes(SPEAKER_SCREEN_TOOL) ? parseSpeakerScreenRequest(text) : null;

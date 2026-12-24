@@ -1,9 +1,9 @@
-import { allowsOverwrite, canOverwrite } from '../agent/overwriteGuard.js';
+import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
 import type { ToolSchema } from '../providers/types.js';
 import type { ToolCall, ToolCallOutcome } from '../types.js';
 import { ToolManager, type ToolExecutionEvents } from './manager.js';
-import type { RegisteredTool, ToolContext } from './types.js';
+import type { RegisteredTool, ToolContext, ToolTurn } from './types.js';
 
 /**
  * Vue d'équipe du gestionnaire d'outils (24 décembre 2026, mission « outils manquants »).
@@ -31,6 +31,8 @@ export interface ToolFacade {
   parameters?: Record<string, unknown>;
   /** Outils réels couverts : ils sortent du catalogue de l'équipe, la façade les remplace. */
   targets: readonly string[];
+  /** La façade n'existe que si cet autre outil est là (sa description y renvoie). */
+  needs?: string;
   /** Traduit l'appel du modèle. `has` : l'outil réel est-il présent et utilisable ? */
   resolve(args: Record<string, unknown>, has: (name: string) => boolean): FacadeResolution;
   /**
@@ -44,11 +46,12 @@ export interface ToolFacade {
 export const REPEAT_WAIT_MS = 700;
 
 /**
- * Jamais refaits : refaire « suivant » sauterait un morceau, une image prend des minutes, et une
- * recherche (web, liste, rappel, note) rendrait la même chose.
+ * Jamais refaits : refaire « suivant » sauterait un morceau, « monte le son » monterait deux fois,
+ * une page s'ouvrirait en double, une image prend des minutes, et une recherche (web, liste, rappel,
+ * note) rendrait la même chose. Tout ce qui touche au PC, au presse-papiers ou au téléphone y est.
  */
 const NEVER_REPEATED =
-  /^(?:spotify_(?:next|previous)|generer_image|web_|fetch_page|youtube_|taches_|rappels_|carnet_|changer_de_famille|demander_precision|proposer_mission)/;
+  /^(?:spotify_(?:next|previous)|generer_image|web_|fetch_page|youtube_|taches_|rappels_|carnet_|pc_|arret_|presse_papiers_|page_ouvrir|meteo_|actualites_|telephone_|fichier_ouvrir|changer_de_famille|demander_precision|proposer_mission)/;
 
 /**
  * § 8 des outils manquants : une seule nouvelle tentative, et seulement pour un raté passager
@@ -92,6 +95,17 @@ export interface TeamToolViewOptions {
   repeatWaitMs?: number;
   /** La phrase de l'utilisateur : elle seule permet d'écraser un fichier (`overwriteGuard.ts`). */
   request?: string;
+  /** Le reste de ce que les outils réservés aux équipes savent du tour (`ToolContext.turn`, `turnFacts`). */
+  turn?: Partial<Omit<ToolTurn, 'request'>>;
+}
+
+/** Longueur gardée du résultat d'un outil, pour retrouver une adresse déjà lue. */
+const READ_KEPT = 20_000;
+
+/** Un tour ne change pas : `read` grandit seulement avec les résultats des outils. */
+interface TurnState {
+  failures: Failures;
+  read: string[];
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -102,25 +116,32 @@ export class TeamToolView extends ToolManager {
   private readonly base: ToolManager;
   private readonly facades: readonly ToolFacade[];
   private readonly options: TeamToolViewOptions;
-  private readonly failures: Failures;
+  private readonly state: TurnState;
 
-  constructor(base: ToolManager, facades: readonly ToolFacade[], options: TeamToolViewOptions = {}, failures: Failures = new Map()) {
+  constructor(
+    base: ToolManager,
+    facades: readonly ToolFacade[],
+    options: TeamToolViewOptions = {},
+    state: TurnState = { failures: new Map(), read: [...(options.turn?.read ?? [])] },
+  ) {
     super();
     this.base = base;
     this.options = options;
-    this.failures = failures;
+    this.state = state;
     for (const tool of base.list()) this.register(tool);
     this.facades = [...facades];
   }
 
   /** Outils réels présentables au modèle (ni refusés, ni indisponibles, ni internes). */
   private usableNames(): Set<string> {
-    return new Set(super.schemas().map((schema) => schema.name));
+    return new Set(super.teamSchemas().map((schema) => schema.name));
   }
 
   /** Façades dont au moins un outil réel est présent : les autres n'existent pas pour ce tour. */
   private activeFacades(usable: Set<string> = this.usableNames()): ToolFacade[] {
-    return this.facades.filter((facade) => facade.targets.some((target) => usable.has(target)));
+    return this.facades.filter(
+      (facade) => facade.targets.some((target) => usable.has(target)) && (!facade.needs || usable.has(facade.needs)),
+    );
   }
 
   /** La façade active de ce nom, s'il y en a une. */
@@ -129,7 +150,7 @@ export class TeamToolView extends ToolManager {
   }
 
   override compose(...extras: RegisteredTool[]): TeamToolView {
-    const next = new TeamToolView(this.base, this.facades, this.options, this.failures);
+    const next = new TeamToolView(this.base, this.facades, this.options, this.state);
     for (const tool of this.list()) if (!next.get(tool.name)) next.register(tool);
     for (const tool of extras) next.register(tool);
     return next;
@@ -139,9 +160,17 @@ export class TeamToolView extends ToolManager {
    * Un outil réel s'exécute par le gestionnaire d'origine, pas par la copie de la vue : le Tool
    * Manager reste le seul passage. Les outils ajoutés pour ce tour (`compose`) s'exécutent ici.
    */
-  private once(call: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
+  private async once(call: ToolCall, asked: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
     const real = this.base.get(call.name);
-    return real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events);
+    const context: ToolContext = { ...asked, turn: this.turn() };
+    const outcome = await (real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events));
+    if (outcome.status === 'ok' && !outcome.private) this.state.read.push(outcome.content.slice(0, READ_KEPT));
+    return outcome;
+  }
+
+  private turn(): ToolTurn {
+    const { request = '', turn = {} } = this.options;
+    return { request, place: turn.place ?? 'fenetre', lastReply: turn.lastReply ?? '', read: this.state.read };
   }
 
   /**
@@ -151,7 +180,7 @@ export class TeamToolView extends ToolManager {
   private withoutSilentOverwrite(call: ToolCall): { call: ToolCall; allowed: boolean } {
     if (!canOverwrite(call.name)) return { call, allowed: true };
     const args = asRecord(call.arguments);
-    const allowed = allowsOverwrite(this.options.request, String(args.destination ?? args.nom ?? ''));
+    const allowed = allowsOverwrite(this.options.request, overwriteTarget(call.name, args));
     if (allowed || !args.overwrite) return { call, allowed };
     return { call: { ...call, arguments: { ...args, overwrite: false } }, allowed };
   }
@@ -173,11 +202,11 @@ export class TeamToolView extends ToolManager {
   private async perform(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
     const { call, allowed } = this.withoutSilentOverwrite(asked);
     const key = sameCallKey(call);
-    const known = this.failures.get(key);
+    const known = this.state.failures.get(key);
     if (known && known.count >= MAX_SAME_FAILURES) return this.giveUp(call, known.last, events);
     const { outcome, tries } = await this.attempt(call, context, events);
-    if (outcome.status === 'error') this.failures.set(key, { count: (known?.count ?? 0) + tries, last: outcome });
-    else this.failures.delete(key);
+    if (outcome.status === 'error') this.state.failures.set(key, { count: (known?.count ?? 0) + tries, last: outcome });
+    else this.state.failures.delete(key);
     if (!outcome.ask || !allowed || !canOverwrite(call.name)) return outcome;
     // La phrase permet déjà d'écraser : rien à demander, l'outil a dit au modèle comment faire.
     const { ask: _asked, ...rest } = outcome;
@@ -205,9 +234,13 @@ export class TeamToolView extends ToolManager {
     return { outcome, tries: 2 };
   }
 
+  override teamSchemas(): ToolSchema[] {
+    return this.schemas();
+  }
+
   /** Catalogue de l'équipe : les outils réels non couverts, puis les façades. */
   override schemas(): ToolSchema[] {
-    const real = super.schemas();
+    const real = super.teamSchemas();
     const usable = new Set(real.map((schema) => schema.name));
     const active = this.activeFacades(usable);
     const hidden = new Set(active.flatMap((facade) => [...facade.targets, facade.name]));
@@ -248,7 +281,7 @@ export class TeamToolView extends ToolManager {
     if ('error' in resolved) {
       // Rien n'est exécuté et aucune carte n'est montrée : le modèle reçoit la phrase et se corrige.
       const key = sameCallKey(call);
-      const known = this.failures.get(key);
+      const known = this.state.failures.get(key);
       if (known && known.count >= MAX_SAME_FAILURES) return this.giveUp(call, known.last, events);
       const outcome: ToolCallOutcome = {
         callId: call.id,
@@ -260,7 +293,7 @@ export class TeamToolView extends ToolManager {
         durationMs: 0,
         outcome: 'definitive',
       };
-      this.failures.set(key, { count: (known?.count ?? 0) + 1, last: outcome });
+      this.state.failures.set(key, { count: (known?.count ?? 0) + 1, last: outcome });
       events.onFinish?.(outcome);
       return outcome;
     }

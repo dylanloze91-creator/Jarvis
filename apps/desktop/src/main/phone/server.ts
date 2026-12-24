@@ -530,6 +530,12 @@ export class PhoneServer {
       res.end(Buffer.from(opened.data));
       return;
     }
+    // Ce que l'utilisateur a envoyé depuis le PC (« envoie devis.pdf sur mon téléphone ») : jamais un chemin.
+    if (path === '/api/envois' && method === 'GET' && this.deps.files) {
+      return sendJson(res, 200, {
+        files: this.deps.files.sentTo(device.id).map((file) => ({ ...fichierTelephone(file), quand: file.quand })),
+      });
+    }
     if (path === '/api/quotidien' && this.deps.pensebete) {
       const bridge = this.deps.pensebete;
       if (method === 'GET') return sendJson(res, 200, phoneDailyView(await bridge.snapshot()));

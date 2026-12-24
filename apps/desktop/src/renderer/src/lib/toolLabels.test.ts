@@ -18,6 +18,13 @@ describe('toolLabel (5.0.64)', () => {
     }
   });
 
+  it('outils réservés aux équipes : un libellé français, pas un nom technique', () => {
+    expect(toolLabel('telephone_envoyer')).toBe('Envoi d’un fichier au téléphone');
+    for (const name of ['fichier_ecrire', 'fichier_renommer', 'fichier_ouvrir', 'zip_creer', 'telephone_envoyer']) {
+      expect(toolLabel(name), name).not.toBe(name.replace(/_/g, ' '));
+    }
+  });
+
   it('garde un libellé lisible pour un outil inconnu, jamais vide', () => {
     expect(toolLabel('dev_search_code')).toBe('dev search code');
     expect(toolLabel('')).toBe('outil');

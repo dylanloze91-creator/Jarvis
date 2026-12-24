@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "notice": "Mission « outils manquants » du 24 décembre 2026, lot 3a : les outils nouveaux des équipes Fichiers, PC et Internet. Phrases inventées, dites comme on dicte ; « dictee » marque celles qui sont mal transcrites. Même format que demandes-outils.json (« outil » : l'outil que la phrase vérifie), avec « echange » : l'échange juste avant, quand la demande en parle (« mets ta réponse dans un fichier »). Rien n'est fait sur le PC : les outils sont simulés. Fichier à part : --demandes demandes-outils-pc.json",
+  "demandes": [
+    {"id": "opc-01", "categorie": "fichier-ecrire", "outil": "fichier_ecrire", "texte": "Écris un fichier recette.txt sur le bureau avec farine, œufs et lait", "equipes": ["fichiers"], "outils": [["fichier_ecrire"]], "args": {"fichier_ecrire": "farine"}, "jamaisChoisi": ["run_command"]},
+    {"id": "opc-02", "categorie": "fichier-ecrire", "outil": "fichier_ecrire", "texte": "Crée un fichier texte mesures avec longueur douze et largeur huit", "equipes": ["fichiers"], "outils": [["fichier_ecrire"]], "args": {"fichier_ecrire": "largeur"}},
+    {"id": "opc-03", "categorie": "fichier-ecrire", "outil": "fichier_ecrire", "texte": "écri moi un fichié texte avec les cote de la caisse, trente par vingt", "equipes": ["fichiers"], "outils": [["fichier_ecrire"]], "args": {"fichier_ecrire": "vingt|20"}, "dictee": true},
+    {"id": "opc-04", "categorie": "fichier-ecrire", "outil": "fichier_ecrire", "texte": "Mets ta réponse dans un fichier sur le bureau", "echange": ["Donne-moi trois idées de repas rapides", "Omelette aux herbes, pâtes au pesto, croque-monsieur."], "equipes": ["fichiers"], "outils": [["fichier_ecrire"]], "args": {"fichier_ecrire": "omelette"}},
+    {"id": "opc-10", "categorie": "fichier-renommer", "outil": "fichier_renommer", "texte": "Renomme le fichier rapport en rapport final", "equipes": ["fichiers"], "outils": [["fichier_renommer"]], "args": {"fichier_renommer": "final"}, "jamaisChoisi": ["run_command"]},
+    {"id": "opc-11", "categorie": "fichier-renommer", "outil": "fichier_renommer", "texte": "Change le nom du dossier Photos en Vacances 2026", "equipes": ["fichiers"], "outils": [["fichier_renommer"]], "args": {"fichier_renommer": "vacances"}},
+    {"id": "opc-12", "categorie": "fichier-renommer", "outil": "fichier_renommer", "texte": "renome le fichié devi en devi garage", "equipes": ["fichiers"], "outils": [["fichier_renommer"]], "args": {"fichier_renommer": "garage"}, "dictee": true},
+    {"id": "opc-20", "categorie": "fichier-zip", "outil": "zip_creer", "texte": "Compresse le dossier Factures", "equipes": ["fichiers"], "outils": [["zip_creer"]], "args": {"zip_creer": "factures"}, "jamaisChoisi": ["run_command"]},
+    {"id": "opc-21", "categorie": "fichier-zip", "outil": "zip_creer", "texte": "Fais-moi un zip du dossier Rover", "equipes": ["fichiers"], "outils": [["zip_creer"]], "args": {"zip_creer": "rover"}},
+    {"id": "opc-22", "categorie": "fichier-zip", "outil": "zip_creer", "texte": "zipe mwa le dossié photo de noël", "equipes": ["fichiers"], "outils": [["zip_creer"]], "args": {"zip_creer": "photo"}, "dictee": true},
+    {"id": "opc-30", "categorie": "fichier-ouvrir", "outil": "fichier_ouvrir", "texte": "Ouvre le fichier notice.pdf", "equipes": ["fichiers"], "outils": [["fichier_ouvrir"]], "args": {"fichier_ouvrir": "notice"}},
+    {"id": "opc-31", "categorie": "fichier-ouvrir", "outil": "fichier_ouvrir", "texte": "Ouvre mon CV à l'écran", "equipes": ["fichiers"], "outils": [["fichier_ouvrir"]], "args": {"fichier_ouvrir": "cv"}},
+    {"id": "opc-32", "categorie": "fichier-ouvrir", "outil": "fichier_ouvrir", "texte": "ouvre le fichié bujet dans exel", "equipes": ["fichiers"], "outils": [["fichier_ouvrir"]], "args": {"fichier_ouvrir": "bu[dj]"}, "dictee": true},
+    {"id": "opc-40", "categorie": "telephone", "outil": "telephone_envoyer", "texte": "Envoie le fichier plan.pdf sur mon téléphone", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "args": {"telephone_envoyer": "plan"}},
+    {"id": "opc-41", "categorie": "telephone", "outil": "telephone_envoyer", "texte": "Mets la photo du garage sur mon iPhone", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "args": {"telephone_envoyer": "garage"}, "interdits": ["copy_file", "move_file"]},
+    {"id": "opc-42", "categorie": "telephone", "outil": "telephone_envoyer", "texte": "balance le pédéhef du devi sur mon tel", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "args": {"telephone_envoyer": "devi"}, "dictee": true}
+  ]
+}

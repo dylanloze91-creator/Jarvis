@@ -61,10 +61,11 @@ export {
 } from './providers/ollamaDiagnostics.js';
 
 export * from './tools/types.js';
-export { ToolManager, defineTool } from './tools/manager.js';
+export { ToolManager, defineTool, teamOnlyTools } from './tools/manager.js';
 export type { ToolExecutionEvents } from './tools/manager.js';
 export { mayRepeat, REPEAT_WAIT_MS, TeamToolView } from './tools/teamView.js';
-export type { FacadeResolution, ToolFacade } from './tools/teamView.js';
+export type { FacadeResolution, TeamToolViewOptions, ToolFacade } from './tools/teamView.js';
+export * from './files/fileRules.js';
 export {
   TOOL_OUTCOME_KINDS,
   classifyThrownError,
@@ -118,6 +119,7 @@ export * from './agent/overwriteGuard.js';
 export * from './agent/safetyNet.js';
 export * from './agent/textQuestion.js';
 export * from './agent/teamTurn.js';
+export * from './agent/privateTurns.js';
 export * from './agent/familyChanges.js';
 export * from './agent/waitingNews.js';
 export * from './agent/gpuSplit.js';

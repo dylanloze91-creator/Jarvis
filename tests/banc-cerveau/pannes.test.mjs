@@ -30,6 +30,11 @@ const ARGUMENTS = {
   move_file: { source: 'C:/Essais/notes.txt', destination: 'D:/Archives/notes.txt' },
   copy_file: { source: 'C:/Essais/tableau.xlsx', destination: 'D:/Archives/tableau.xlsx' },
   create_folder: { name: 'Factures', location: 'desktop' },
+  fichier_ecrire: { nom: 'courses.txt', contenu: 'pain, lait', dossier: 'Bureau' },
+  fichier_renommer: { chemin: 'scan', nouveau_nom: 'facture mai' },
+  zip_creer: { chemin: 'Vacances' },
+  fichier_ouvrir: { chemin: 'plan.dwg' },
+  telephone_envoyer: { chemin: 'devis.pdf' },
   spotify_play: { query: 'Daft Punk' },
   spotify_set_volume: { percent: 60 },
   siteblock_add_domain: { domain: 'exemple.com' },
@@ -160,7 +165,7 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       expect(grade(demande, vu), `${id} : ${vu.reply}`).toEqual(TOUT_BON);
       // Musique : lecture et pause sont faites sans modèle, et la réponse est déjà la phrase de l'outil.
       // Fichier déjà là : l'outil pose sa question, le modèle n'a plus la parole.
-      const sansModele = ['pan-06', 'pan-10', 'pan-11'].includes(id);
+      const sansModele = ['pan-06', 'pan-10', 'pan-11', 'pan-52'].includes(id);
       expect(vu.corrections.map((correction) => correction.how), id).toEqual(sansModele ? [] : ['phrase']);
     },
   );

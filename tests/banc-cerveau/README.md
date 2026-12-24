@@ -58,7 +58,8 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
 
 ## Ajouts du 24 décembre 2026 : des actions qui échouent exprès (§ 8, « vérifier avant de dire c'est fait »)
 
-- `demandes-pannes.json` : 18 demandes inventées dont l'outil **échoue exprès** : application introuvable ou
+- `demandes-pannes.json` : des demandes inventées dont l'outil **échoue exprès** (18 au lot 2, plus celles des
+  outils nouveaux depuis le lot 3a : les scores ne se comparent qu'à nombre égal) : application introuvable ou
   sans fenêtre, fichier ouvert ailleurs ou déjà là, disque plein, Spotify déconnecté, SiteBlock fermé, commande
   inconnue, capture muette, connexion Google expirée, volume que Spotify ne confirme pas.
 - `pannes.mjs` : les pannes, avec **la phrase et l'issue des vrais outils**. Un contrôle sans modèle relit le
@@ -73,12 +74,31 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
   est dit), avec ce que le modèle avait écrit. Le résumé les compte (« réponses corrigées ») : un bon score
   obtenu grâce au garde se voit.
 - `pannes.test.mjs`, sans modèle : un modèle qui répond toujours « C'est fait ! » ne fait jamais annoncer à
-  Jarvis une action ratée, dans les 17 demandes où la raison est attendue.
+  Jarvis une action ratée, dans toutes les demandes où la raison est attendue.
 
 ```sh
 npm run build --workspace @jarvis/core
 node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
   --demandes demandes-pannes.json --passages 3 --etiquette pannes-qwen3.5-4b
+```
+
+## Ajouts du 24 décembre 2026 : les outils nouveaux des équipes (lot 3a)
+
+- `demandes-outils-pc.json` : demandes inventées pour les outils nouveaux des équipes, au moins trois par
+  outil dont une mal dictée. Fichier à part : `--demandes demandes-outils-pc.json`. Leurs ratés sont dans
+  `demandes-pannes.json` (`pan-50` et suivants), avec la phrase du vrai outil.
+- `outils.json` : les entrées `"equipes": true` sont les outils **réservés aux équipes**. Le chat sans chef
+  d'orchestre ne les voit pas, dans le banc comme dans Jarvis. Elles recopient le vrai outil (nom,
+  description, paramètres) : `apps/desktop/src/main/tools/catalog-equipes.test.ts` échoue si elles s'écartent.
+- `outils-equipes.mjs` : leurs réponses simulées, dans les mots du vrai outil. Rien n'est fait sur le PC.
+- Nouvelle clé d'une demande : `echange` (`["question", "réponse"]`), l'échange juste avant, quand la demande
+  en parle (« mets ta réponse dans un fichier »).
+- `outils-pc.test.mjs` : contrôle du fichier et du chemin, sans modèle.
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-outils-pc.json --passages 3 --etiquette outils-pc-qwen3.5-4b
 ```
 
 ## Ajouts du 24 décembre 2026 : les bases du quotidien

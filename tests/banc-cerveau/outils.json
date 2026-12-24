@@ -1422,5 +1422,125 @@
     "recherche"
    ]
   }
+ },
+ {
+  "name": "fichier_ecrire",
+  "description": "Crée un fichier texte sur le PC avec le contenu donné (.txt, .md, .csv…). Pas pour une note, un pense-bête ou une liste de courses : c’est l’équipe quotidien.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "nom": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, par exemple « recette.txt »."
+    },
+    "contenu": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200000,
+     "description": "Le texte complet du fichier."
+    },
+    "dossier": {
+     "description": "Bureau, Documents, Téléchargements, un sous-dossier ou un chemin. Vide : Documents.",
+     "type": "string"
+    },
+    "overwrite": {
+     "default": false,
+     "description": "Remplacer le fichier s’il existe déjà. Seulement si l’utilisateur l’a demandé.",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "nom",
+    "contenu"
+   ]
+  }
+ },
+ {
+  "name": "fichier_renommer",
+  "description": "Change le nom d’un fichier ou d’un dossier, sans le déplacer.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, « Documents/devis.pdf », ou chemin complet."
+    },
+    "nouveau_nom": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Le nouveau nom seul, sans dossier."
+    }
+   },
+   "required": [
+    "chemin",
+    "nouveau_nom"
+   ]
+  }
+ },
+ {
+  "name": "zip_creer",
+  "description": "Compresse un fichier ou un dossier dans un nouveau fichier .zip, rangé à côté. L’original ne change pas.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Fichier ou dossier à compresser : son nom, « Documents/Factures », ou le chemin complet."
+    },
+    "nom": {
+     "description": "Nom du zip. Vide : le même nom que l’original.",
+     "type": "string"
+    }
+   },
+   "required": [
+    "chemin"
+   ]
+  }
+ },
+ {
+  "name": "fichier_ouvrir",
+  "description": "Ouvre un fichier à l’écran du PC dans son application (Word, lecteur PDF, photos, vidéo). Pour lire son contenu et en parler : read_file.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, « Documents/devis.pdf », ou chemin complet."
+    }
+   },
+   "required": [
+    "chemin"
+   ]
+  }
+ },
+ {
+  "name": "telephone_envoyer",
+  "description": "Envoie un fichier du PC sur le téléphone relié à Jarvis (PDF, document, photo, son, vidéo). Une carte montre le fichier avant l’envoi.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, « Documents/devis.pdf », ou chemin complet."
+    },
+    "telephone": {
+     "description": "Nom du téléphone, si l’utilisateur en a plusieurs.",
+     "type": "string"
+    }
+   },
+   "required": [
+    "chemin"
+   ]
+  }
  }
 ]

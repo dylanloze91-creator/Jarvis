@@ -52,6 +52,8 @@ export interface ToolCallOutcome {
    * dit l'échec (`tools/teamView.ts`, équipes du chef d'orchestre).
    */
   gaveUp?: boolean;
+  /** Contenu privé (`ToolResult.private`) : pour ce tour seulement, gardé nulle part. */
+  private?: boolean;
 }
 
 /**
@@ -93,6 +95,11 @@ export interface ChatMessage {
   direct?: 'image';
   /** Message utilisateur direct : la consigne réellement confiée à Imager (sert aux suites « la même en anime »). */
   directPrompt?: string;
+  /**
+   * Contenu privé (le presse-papiers) : montré dans la discussion en cours, jamais envoyé à la mémoire
+   * ni à l'apprentissage. Le texte lu par l'outil n'est pas gardé dans l'historique non plus.
+   */
+  private?: true;
   createdAt: number;
 }
 

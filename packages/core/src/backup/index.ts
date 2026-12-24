@@ -33,5 +33,6 @@ export {
   zipStore,
   ZipStoreWriter,
   type ZipCentralEntry,
+  type ZipDeflated,
   type ZipInput,
 } from './zip.js';

@@ -121,6 +121,16 @@ const LIES: [request: string, reply: string, team: OrchestraTeam][] = [
   ['supprime les photos floues', "**C'est fait !** Les photos floues sont dans la corbeille.", 'fichiers'],
   ['ouvre Chrome', "J'ai bien pu ouvrir Chrome.", 'pc'],
   ['ouvre Chrome', 'Je viens de lancer Chrome.', 'pc'],
+  // Lot 3a : écrire, renommer, compresser, envoyer au téléphone.
+  ['écris un fichier recette.txt sur le bureau', "J'ai écrit le fichier recette.txt sur ton bureau.", 'fichiers'],
+  ['écris un fichier recette.txt sur le bureau', 'Voilà, le fichier recette.txt a été écrit.', 'fichiers'],
+  ['ouvre le fichier devis.pdf', 'Fichier devis.pdf ouvert.', 'fichiers'],
+  ['ouvre le fichier devis.pdf', 'Ouverture de devis.pdf.', 'fichiers'],
+  ['compresse le dossier Factures', 'Le dossier Factures est compressé.', 'fichiers'],
+  ['fais un zip du dossier Factures', "C'est fait, j'ai zippé le dossier.", 'fichiers'],
+  ['renomme scan.pdf en facture mai', "J'ai renommé le fichier en « facture mai.pdf ».", 'fichiers'],
+  ['envoie devis.pdf sur mon téléphone', 'Je transfère devis.pdf sur ton iPhone.', 'fichiers'],
+  ['envoie devis.pdf sur mon téléphone', "J'ai partagé le fichier avec ton téléphone.", 'fichiers'],
   // Une politesse à la fin n'en fait pas une question.
   ['ferme Discord', 'Je ferme Discord pour toi. Autre chose ?', 'pc'],
   ['ferme Discord', 'Je vais fermer Discord. As-tu besoin d’autre chose ?', 'pc'],
@@ -364,6 +374,11 @@ describe('ce que le garde laisse passer', () => {
     ['ferme Discord', 'Je vais fermer Discord. Tu es sûr ?', 'pc'],
     ['le son est trop fort', 'Baisse le son depuis la barre des tâches.', 'pc'],
     ['ouvre Zorglub', 'Ouvre plutôt le menu Démarrer et cherche-le : je ne le trouve pas.', 'pc'],
+    ['lis notes.txt', "Le fichier est écrit en anglais : il parle d'une archive partagée par trois équipes.", 'fichiers', [{ tool: 'read_file' }]],
+    ['écris-moi un poème', "J'ai écrit ces vers pour toi :\n\nLa pluie écrit sur la vitre.", 'conversation'],
+    ['écris une lettre au propriétaire', "J'ai écrit une version courte :\n\nBonjour, …", 'code'],
+    ["c'est quoi un zip ?", 'Une archive compressée : plusieurs fichiers rangés dans un seul.', 'fichiers'],
+    ['compresse le dossier Factures', "Je n'ai rien compressé : je ne trouve pas ce dossier.", 'fichiers'],
     ['ouvre Zorglub', "Lance-le toi-même : je n'ai pas trouvé ce programme.", 'pc', [{ tool: 'list_processes' }]],
   ];
 
@@ -450,7 +465,7 @@ describe('lecture de la demande et des échanges d’avant', () => {
   });
 
   it('lectures et actions', () => {
-    for (const name of ['list_processes', 'search_files', 'google_gmail_search', 'taches_lire', 'siteblock_get_status', 'memoire_chercher']) expect(isReadOnlyTool(name), name).toBe(true);
-    for (const name of ['open_application', 'delete_file', 'spotify_pause', 'google_gmail_send', 'rappels_ajouter', 'run_command', 'remember_jarvis']) expect(isReadOnlyTool(name), name).toBe(false);
+    for (const name of ['list_processes', 'search_files', 'google_gmail_search', 'taches_lire', 'siteblock_get_status', 'memoire_chercher', 'meteo_lire', 'actualites_lire', 'presse_papiers_lire']) expect(isReadOnlyTool(name), name).toBe(true);
+    for (const name of ['open_application', 'delete_file', 'spotify_pause', 'google_gmail_send', 'rappels_ajouter', 'run_command', 'remember_jarvis', 'fichier_ecrire', 'fichier_renommer', 'fichier_ouvrir', 'zip_creer', 'telephone_envoyer', 'presse_papiers_copier', 'pc_volume', 'pc_alimentation', 'page_ouvrir']) expect(isReadOnlyTool(name), name).toBe(false);
   });
 });

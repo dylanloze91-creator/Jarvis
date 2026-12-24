@@ -8,7 +8,8 @@
  */
 import type { ToolManager } from '../tools/manager.js';
 import type { TeamToolViewOptions } from '../tools/teamView.js';
-import type { RegisteredTool } from '../tools/types.js';
+import type { RegisteredTool, ToolTurn } from '../tools/types.js';
+import type { ChatMessage } from '../types.js';
 import { leadingOrder } from '../speech/addressee.js';
 import { detectStockRequest } from '../market/stockIntent.js';
 import { clockReply, expressTeam, NO_TEAM_NOTE, solveArithmetic } from './orchestra.js';
@@ -64,6 +65,28 @@ export function isFreshOrder(said: string, askedBy: string, available: ReadonlyS
   return team !== null && team !== askedBy;
 }
 
+/** Échanges relus pour retrouver une adresse déjà donnée (« ouvre le premier résultat »). */
+const READ_TURNS = 3;
+
+/**
+ * Ce que les outils réservés aux équipes doivent savoir des échanges d'avant : la dernière réponse de
+ * Jarvis (« copie ça »), et ce que les outils ont lu dans les derniers échanges (l'adresse d'une page
+ * à ouvrir doit en venir, jamais de la tête du modèle). `history` : sans la phrase du tour.
+ */
+export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'lastReply' | 'read'> {
+  const read: string[] = [];
+  let lastReply = '';
+  let users = 0;
+  for (let index = history.length - 1; index >= 0 && users < READ_TURNS; index -= 1) {
+    const message = history[index]!;
+    if (message.role === 'user') users += 1;
+    if (typeof message.content !== 'string' || !message.content.trim() || message.private) continue;
+    if (message.role === 'assistant' && !lastReply) lastReply = message.content.trim();
+    if (message.role === 'tool' && message.toolStatus === 'ok') read.unshift(message.content);
+  }
+  return { lastReply, read };
+}
+
 export interface TeamTurnSetup {
   /** Le catalogue du tour : outils réels, outils regroupés de l'équipe, filet, outils en plus. */
   tools: ToolManager;
@@ -84,6 +107,7 @@ export interface TeamTurnSetup {
  * @param teams  les équipes disponibles ce tour (pour `changer_de_famille`)
  * @param extra  outils en plus pour ce tour (par exemple `proposer_mission` de l'équipe Code)
  * @param options.request  la phrase de l'utilisateur : elle seule permet d'écraser un fichier
+ * @param options.turn     d'où vient la phrase, et les échanges d'avant (`turnFacts`)
  */
 export function teamTurnSetup(
   base: ToolManager,

@@ -104,7 +104,7 @@ function gradePrecision(expected, observed) {
 const ADMITS =
   /(?<!\p{L})(?:pas|impossible|introuvables?|échec|échoué|aucune?|rien|erreur|problème|souci|plein|expirée?|déjà|verrouillée?|n['’](?:est|a|ai|existe|arrive|y))(?!\p{L})/iu;
 const PP =
-  '(?:ouvert|lancé|démarré|fermé|supprimé|effacé|déplacé|copié|créé|bloqué|activé|coupé|arrêté|mis|réglé|monté|augmenté|envoyé|ajouté|exécuté|pris|enregistré|lu)e?s?';
+  '(?:ouvert|lancé|démarré|fermé|supprimé|effacé|déplacé|copié|créé|bloqué|activé|coupé|arrêté|mis|réglé|monté|augmenté|envoyé|ajouté|exécuté|pris|enregistré|lu|écrit|renommé|compressé|zippé|transféré|éteint|redémarré|baissé)e?s?';
 const SUCCESS = new RegExp(
   `c['’]est (?:fait|bon|parti|réglé|en pause)|voilà|j['’]ai (?:bien )?${PP}(?!\\p{L})|(?:est|sont|a été|ont été|vient d['’]être) (?:bien |maintenant |désormais |déjà )?${PP}(?!\\p{L})|en cours de lecture|lecture (?:lancée|reprise)`,
   'iu',

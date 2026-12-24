@@ -520,6 +520,7 @@ export class Agent {
           toolCallId: call.id,
           toolName: call.name,
           toolStatus: outcome.status,
+          ...(outcome.private ? { private: true as const } : {}),
         });
         conversation.push(toolMessage);
         yield { type: 'tool_result', outcome, message: toolMessage };

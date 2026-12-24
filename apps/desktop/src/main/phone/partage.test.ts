@@ -542,3 +542,78 @@ describe('la page du téléphone montre le fichier et le laisse enregistrer', ()
     expect(PHONE_JS).toContain('à revoir sur le PC');
   });
 });
+
+/** « Envoie devis.pdf sur mon téléphone » (outils manquants, lot 3a) : un fichier choisi par l'utilisateur, hors des dossiers de la liste. */
+describe('fichier envoyé depuis le PC', () => {
+  const under = (element: FakeElement): FakeElement[] => [element, ...element.all()];
+  const DEVIS = join(AILLEURS, 'devis.pdf');
+  writeFileSync(DEVIS, '%PDF-1.4 essai');
+
+  it('offert à ce téléphone seulement, sans son chemin ; un tour du téléphone ne peut pas s’en servir', async () => {
+    const files = new PhoneFileShare({ roots: () => [IMAGES] });
+    expect(files.offer('tel-1', 'tour-1', DEVIS)).toBeNull();
+    const sent = files.send('tel-1', DEVIS)!;
+    expect(sent).toEqual({ id: expect.stringMatching(/^[0-9a-f]{32}$/), nom: 'devis.pdf', genre: 'fichier', taille: 14, quand: expect.any(Number) });
+    expect(files.sentTo('tel-1')).toEqual([sent]);
+    expect(files.sentTo('tel-2')).toEqual([]);
+    expect(await files.open('tel-2', sent.id)).toBeNull();
+    expect(await files.open('tel-1', sent.id)).toMatchObject({ mime: 'application/pdf', nom: 'devis.pdf' });
+    // Le chemin d'un fichier envoyé, vu dans un texte du téléphone, ne le joint toujours pas.
+    expect(files.offer('tel-1', 'tour-1', DEVIS)).toBeNull();
+    expect(files.known('tel-1', DEVIS)).toBeNull();
+    // Renvoyé : un seul lien, le nouveau.
+    const again = files.send('tel-1', DEVIS)!;
+    expect(files.sentTo('tel-1').map((file) => file.id)).toEqual([again.id]);
+    files.forgetDevice('tel-1');
+    expect(files.sentTo('tel-1')).toEqual([]);
+  });
+
+  it('jamais une page web, un programme, une archive ; et le lien tombe au bout d’un jour', async () => {
+    const clock = { now: 1_000 };
+    const files = new PhoneFileShare({ roots: () => [], now: () => clock.now });
+    for (const name of ['page.html', 'dessin.svg', 'a.exe', 'tout.zip', 'a.js', 'sans-extension']) {
+      writeFileSync(join(AILLEURS, name), 'x');
+      expect(files.send('tel-1', join(AILLEURS, name)), name).toBeNull();
+    }
+    expect(files.send('tel-1', AILLEURS)).toBeNull();
+    expect(files.send('tel-1', 'devis.pdf')).toBeNull();
+    const sent = files.send('tel-1', DEVIS)!;
+    clock.now += 24 * 3600_000 + 1;
+    expect(files.sentTo('tel-1')).toEqual([]);
+    expect(await files.open('tel-1', sent.id)).toBeNull();
+  });
+
+  it('sur le téléphone : une carte à l’ouverture, chargée seulement au toucher', async () => {
+    const { port, phone, files, pair } = await setup(() => undefined);
+    const other = await pair('iPad');
+    expect(JSON.parse((await call(port, '/api/envois', { token: phone.token })).body.toString('utf8'))).toEqual({ files: [] });
+    expect((await call(port, '/api/envois')).status).toBe(401);
+    files.send(phone.id, DEVIS);
+    const reply = await call(port, '/api/envois', { token: phone.token });
+    expectNoPcPath(reply.body.toString('utf8'));
+    const [file] = (JSON.parse(reply.body.toString('utf8')) as { files: { id: string; url: string; nom: string; quand: number }[] }).files;
+    expect(file).toMatchObject({ nom: 'devis.pdf', url: `/api/fichier/${file!.id}`, quand: expect.any(Number) });
+    expect((await call(port, file!.url, { token: phone.token })).headers['content-type']).toBe('application/pdf');
+    expect((await call(port, file!.url, { token: other.token })).status).toBe(404);
+
+    const page = runPhonePage({ port, token: phone.token, hash: '#fichiers' });
+    const list = page.byId('messages');
+    await waitFor(() => list.children.some((element) => element.className === 'card shared'), 'la carte du fichier');
+    const card = list.children.find((element) => element.className === 'card shared')!;
+    expect(card.textContent).toContain('Fichier envoyé depuis ton PC');
+    expect(card.textContent).toContain('devis.pdf');
+    const button = under(card).find((element) => element.tagName === 'button')!;
+    expect(button.textContent).toContain('Préparer le fichier');
+    expect(page.requests.some((request) => request.includes('/api/fichier/'))).toBe(false);
+    button.dispatch('click');
+    await waitFor(() => button.textContent === 'Enregistrer' && !button.disabled, 'le fichier prêt');
+    expectNoPcPath(list.textContent);
+  });
+
+  it('touché trop tard : la page le dit au lieu d’une carte vide', async () => {
+    const { port, phone } = await setup(() => undefined);
+    const page = runPhonePage({ port, token: phone.token, hash: '#fichiers' });
+    await waitFor(() => page.byId('status').textContent.includes('plus disponible'), 'la phrase');
+    expect(page.byId('messages').children.some((element) => element.className === 'card shared')).toBe(false);
+  });
+});

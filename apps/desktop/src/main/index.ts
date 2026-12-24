@@ -25,6 +25,7 @@ import {
   isKnowCategoryId,
   manifestIsValid,
   maskSecrets,
+  phoneFileNotification,
   phoneSettingsView,
   coderLearningPrompt,
   memoryRetrievalEnabled,
@@ -129,6 +130,7 @@ import { GOOGLE_TOKEN_FILE } from './google/runtime.js';
 import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
+import { watchWindowTitle } from './tools/platform/appWatch.js';
 import { DOSSIER_PIECES_CAO, ServiceCao } from './cao/serviceCao.js';
 import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
@@ -336,6 +338,25 @@ function buildTools() {
           ? speakerStore.speakers().filter((speaker) => !speaker.pending).map((speaker) => speaker.name)
           : [],
       show: (target, info) => speakers.server.showOnSpeaker(target, info),
+    },
+    // Outils réservés aux équipes du chef d'orchestre (`tools/equipes/`) : le chat seul ne les voit pas.
+    teamTools: {
+      files: {
+        folders: () => ({
+          documents: app.getPath('documents'),
+          desktop: app.getPath('desktop'),
+          downloads: app.getPath('downloads'),
+          pictures: app.getPath('pictures'),
+        }),
+        privateFolders: () => [app.getPath('userData')],
+        openPath: (path) => shell.openPath(path),
+        windowTitled: (title) => watchWindowTitle(title),
+        phone: {
+          devices: () => (phoneStore.enabled ? phoneStore.devices() : null),
+          send: (deviceId, path) => phoneFiles.send(deviceId, path),
+          notify: (deviceId, file) => phonePush.notifyDevice(deviceId, phoneFileNotification(file)),
+        },
+      },
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>

@@ -12,6 +12,7 @@
  * Appliquée par la vue d'équipe (`tools/teamView.ts`). Le chat sans chef d'orchestre ne connaît pas
  * la phrase : pour lui, écraser demande toujours une carte (`ToolDefinition.confirmAlways`).
  */
+import { writableFileName } from '../files/fileRules.js';
 import type { ToolQuestion } from '../tools/types.js';
 
 /** Les outils qui savent écraser un fichier, tous avec le même paramètre `overwrite`. */
@@ -19,6 +20,13 @@ const OVERWRITES = /^(?:move_file|copy_file|fichier_ecrire)$/;
 
 export function canOverwrite(tool: string): boolean {
   return OVERWRITES.test(tool);
+}
+
+/** Le fichier qu'un appel remplacerait : la destination, ou le nom que `fichier_ecrire` donnera (« courses » → « courses.txt »). */
+export function overwriteTarget(tool: string, args: Record<string, unknown>): string {
+  if (tool !== 'fichier_ecrire') return String(args.destination ?? '');
+  const named = writableFileName(fileNameOf(String(args.nom ?? '')));
+  return named.ok ? named.name : '';
 }
 
 /** Dernier morceau d'un chemin Windows ou POSIX. */

@@ -22,6 +22,7 @@ import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
+import { looksLikeFileGesture } from './teamIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
@@ -289,7 +290,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const pc = pick('pc');
     if (pc) return pc;
   }
-  if (looksLikeFileOrder(text)) {
+  if (looksLikeFileOrder(text) || looksLikeFileGesture(text)) {
     const files = pick('fichiers');
     if (files) return files;
   }

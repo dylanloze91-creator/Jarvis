@@ -15,6 +15,7 @@
  *             --demandes demandes-outils.json (filet de sécurité, outils regroupés, run_command en
  *                              dernier recours : mission « outils manquants » du 24 décembre 2026)
  *             --demandes demandes-pannes.json (des outils échouent exprès : Jarvis doit le dire)
+ *             --demandes demandes-outils-pc.json (outils nouveaux des équipes Fichiers, PC et Internet)
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
  * question posée dans le doute (unité mal dictée, titre dit sans verbe de musique, phrase vide),
@@ -251,13 +252,14 @@ const TEAMS = core.availableTeams(TOOL_NAMES).filter((team) => team !== core.TET
 // Comme la session depuis le 22 décembre 2026 : le cerveau peut répondre « incompris ».
 const ROUTER_SYSTEM = core.routerSystemPrompt(TEAMS, { incompris: true });
 
-async function chooseTeam(text, stats) {
+async function chooseTeam(text, stats, echange) {
+  const avant = echange ? [core.createMessage('user', echange[0]), core.createMessage('assistant', echange[1])] : [];
   const routed = measuredProvider(provider(config.brain, 'carte', true), stats);
   let reply = '';
   const deadline = AbortSignal.timeout(120_000);
   for await (const event of routed.streamChat({
     system: ROUTER_SYSTEM,
-    messages: [core.createMessage('user', core.routerUserPrompt(text, []))],
+    messages: [core.createMessage('user', core.routerUserPrompt(text, avant))],
     temperature: 0,
     maxTokens: 12,
     signal: deadline,
@@ -343,7 +345,7 @@ async function runTurn(demande) {
     // Un titre dit sans verbe de musique : Jarvis demande avant de jouer.
     const doubt = TEAMS.includes('musique') ? core.musicDoubt(text) : null;
     if (doubt) return ask(doubt.question);
-    const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
+    const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 }, demande.echange);
     team = choice.team;
     teamNote = choice.note ?? '';
     row.cerveauBrut = choice.raw;

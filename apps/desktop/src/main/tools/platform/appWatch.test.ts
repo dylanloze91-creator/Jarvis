@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLaunchScript, buildSearchLaunchScript, buildWatchScript, readLaunchReport } from './appWatch.js';
+import { buildLaunchScript, buildSearchLaunchScript, buildTitleWatchScript, buildWatchScript, readLaunchReport } from './appWatch.js';
 
 /** Les scripts sont relus tels quels : aucun programme n'est lancé ici. */
 const result = (stdout: string) => ({
@@ -18,6 +18,7 @@ describe('§ 8 — lancer puis regarder', () => {
       buildLaunchScript(name, { process: name, title: name }),
       buildSearchLaunchScript(name, { process: name, title: name }),
       buildWatchScript({ process: name, title: name }),
+      buildTitleWatchScript(name),
     ]) {
       expect(script).toContain(`'${name.replace(/'/g, "''")}'`);
       expect(script).not.toMatch(/"[^"\n]*\$\(calc\)[^"\n]*"/);

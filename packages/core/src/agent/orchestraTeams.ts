@@ -86,7 +86,8 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
   fichiers: {
     id: 'fichiers',
     label: 'Fichiers',
-    description: 'chercher, lire, créer, déplacer, copier ou supprimer des fichiers et des dossiers, documents',
+    description:
+      'chercher, lire, écrire, ouvrir, renommer, compresser, déplacer, copier ou supprimer des fichiers et des dossiers, les envoyer au téléphone, documents',
     // 24 décembre 2026 (outils manquants, § 2) : trois noms de recherche qui ne se ressemblent plus.
     // Ce sont des outils regroupés (`teamFacades.ts`) : `search_files`, `search_documents` et
     // `index_folder` s'exécutent derrière, avec leur confirmation d'avant.
@@ -100,9 +101,15 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
       'read_document',
       'documents_chercher',
       'dossier_indexer',
+      // Lot 3a (24 décembre 2026) : outils réservés aux équipes (`ToolDefinition.teamsOnly`).
+      'fichier_ecrire',
+      'fichier_renommer',
+      'fichier_ouvrir',
+      'zip_creer',
+      'telephone_envoyer',
     ],
     prompt:
-      'Tu travailles sur les fichiers avec les outils fournis. Si le chemin exact manque, cherche d’abord le fichier par son nom avec fichiers_trouver. Pour retrouver une phrase écrite dans des documents déjà préparés, c’est documents_chercher. Ne décris jamais le contenu d’un fichier que tu n’as pas lu.',
+      'Tu travailles sur les fichiers avec les outils fournis. Si le chemin exact manque, cherche d’abord le fichier par son nom avec fichiers_trouver. Pour retrouver une phrase écrite dans des documents déjà préparés, c’est documents_chercher. Lire un fichier pour en parler : read_file ; l’afficher à l’écran dans son application : fichier_ouvrir. Ne décris jamais le contenu d’un fichier que tu n’as pas lu.',
   },
   web: {
     id: 'web',

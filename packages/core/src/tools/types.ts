@@ -52,6 +52,23 @@ export interface ToolContext {
    * ne demande pas Paris. Le schéma de l'outil ne change pas.
    */
   stockPrefer?: 'paris' | null;
+  /**
+   * Ce que les outils réservés aux équipes savent du tour (`ToolDefinition.teamsOnly`), posé par la
+   * vue d'équipe (`tools/teamView.ts`) et par elle seule. Absent : le chat sans chef d'orchestre.
+   */
+  turn?: ToolTurn;
+}
+
+/** Le tour vu par un outil réservé aux équipes (24 décembre 2026, outils manquants, lot 3a). */
+export interface ToolTurn {
+  /** La phrase de l'utilisateur, complétée par sa réponse s'il en a donné une à une question. */
+  request: string;
+  /** D'où vient la phrase. */
+  place: 'fenetre' | 'telephone' | 'enceinte';
+  /** Dernière réponse de Jarvis avant ce tour (« copie ça »). Vide s'il n'y en a pas. */
+  lastReply: string;
+  /** Ce que les outils ont rendu pendant ce tour et les derniers échanges : une adresse de page doit en venir. */
+  read: readonly string[];
 }
 
 /**
@@ -99,6 +116,11 @@ export interface ToolResult {
   technicalDetail?: string;
   /** Rien n'a été fait : la question à poser à l'utilisateur. Voir `ToolQuestion`. */
   ask?: ToolQuestion;
+  /**
+   * Contenu privé (le presse-papiers) : le modèle de ce tour le reçoit, mais ni le journal d'audit,
+   * ni la mémoire, ni l'apprentissage, ni l'historique ne le gardent.
+   */
+  private?: boolean;
 }
 
 export interface ToolDefinition<S extends z.ZodType> {
@@ -153,6 +175,15 @@ export interface ToolDefinition<S extends z.ZodType> {
    * envoyé au modèle. Toujours exécuté par le Tool Manager, donc audité.
    */
   internal?: boolean;
+  /**
+   * Outil réservé aux équipes du chef d'orchestre (24 décembre 2026, outils manquants, lots 3a et
+   * suivants). Il n'est jamais dans `ToolManager.schemas()` (le catalogue du chat sans chef
+   * d'orchestre, figé), seulement dans `teamSchemas()`, et il ne s'exécute que depuis une vue
+   * d'équipe. À poser par `teamOnlyTools(…)`, pas à la main.
+   */
+  teamsOnly?: boolean;
+  /** Ce que le journal d'audit garde des paramètres. Absent : tout, secrets masqués. */
+  auditArguments?: (input: z.infer<S>) => Record<string, unknown>;
   execute: (input: z.infer<S>, context: ToolContext) => Promise<ToolResult>;
 }
 
@@ -178,6 +209,10 @@ export interface RegisteredTool {
   unavailableMessage?: () => string;
   /** Voir `ToolDefinition.internal`. */
   internal?: boolean;
+  /** Voir `ToolDefinition.teamsOnly`. */
+  teamsOnly?: boolean;
+  /** Voir `ToolDefinition.auditArguments`. */
+  auditArguments?: (input: unknown) => Record<string, unknown>;
   run: (input: unknown, context: ToolContext) => Promise<ToolResult>;
 }
 

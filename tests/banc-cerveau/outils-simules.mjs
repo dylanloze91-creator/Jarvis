@@ -2,11 +2,13 @@
  * Outils simulés du banc : mêmes noms et mêmes schémas que les vrais outils de Jarvis
  * (`outils.json`, copié du catalogue figé `__golden__/chat-0.4.22` plus Google et l'heure),
  * mais rien n'est exécuté sur le PC : chaque outil renvoie une réponse plausible et fixe.
+ * `"equipes": true` : un outil réservé aux équipes (lot 3a), jamais montré au chat sans chef d'orchestre.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resultatEquipe } from './outils-equipes.mjs';
 import { pannesDe } from './pannes.mjs';
 import { resultatQuotidien } from './quotidien.mjs';
 
@@ -98,7 +100,7 @@ export function simulatedResult(name, args = {}) {
     default:
       if (name.startsWith('taches_') || name.startsWith('rappels_') || name.startsWith('carnet_')) return resultatQuotidien(name, args) ?? { ok: true };
       if (name.startsWith('spotify_') || name.startsWith('siteblock_') || name.startsWith('google_')) return { ok: true };
-      return { ok: true };
+      return resultatEquipe(name, args) ?? { ok: true };
   }
 }
 
@@ -126,6 +128,7 @@ export function simulatedTools(core, calls, { pannes = [] } = {}) {
     manager.register({
       name: entry.name,
       description: entry.description,
+      ...(entry.equipes ? { teamsOnly: true } : {}),
       risk: panne.carte(entry.name) ? 'confirm' : 'safe',
       forceConfirm: panne.carte(entry.name),
       isDestructive: () => false,

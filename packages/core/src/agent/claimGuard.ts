@@ -33,7 +33,7 @@ import type { OrchestraTeam } from './orchestraTeams.js';
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -90,6 +90,7 @@ const VERBS: readonly Verb[] = [
   { group: 'garde', inf: 'noter', pres: 'notes?', pp: 'notée?s?' },
   { group: 'garde', inf: 'ajouter', pres: 'ajoutes?', pp: 'ajoutée?s?' },
   { group: 'garde', inf: 'inscrire', pres: 'inscris', pp: 'inscrite?s?' },
+  { group: 'garde', inf: 'écrire', pres: 'écris', pp: 'écrite?s?' },
   { group: 'garde', inf: 'programmer', pres: 'programmes?', pp: 'programmée?s?', device: true },
   { group: 'garde', inf: 'planifier', pres: 'planifies?', pp: 'planifiée?s?' },
   { group: 'garde', inf: 'créer', pres: 'crées?', pp: 'créée?s?' },
@@ -99,6 +100,9 @@ const VERBS: readonly Verb[] = [
   { group: 'garde', inf: 'verrouiller', pres: 'verrouilles?', pp: 'verrouillée?s?', device: true },
   { group: 'change', inf: 'déplacer', pres: 'déplaces?', pp: 'déplacée?s?' },
   { group: 'change', inf: 'copier', pres: 'copies?', pp: 'copiée?s?' },
+  { group: 'change', inf: 'compresser', pres: 'compresses?', pp: 'compressée?s?' },
+  { group: 'change', inf: 'zipper', pres: 'zippes?', pp: 'zippée?s?' },
+  { group: 'change', inf: 'archiver', pres: 'archives?', pp: 'archivée?s?' },
   { group: 'change', inf: 'ranger', pres: 'ranges?', pp: 'rangée?s?' },
   { group: 'change', inf: 'renommer', pres: 'renommes?', pp: 'renommée?s?' },
   { group: 'change', inf: 'décaler', pres: 'décales?', pp: 'décalée?s?' },
@@ -110,6 +114,8 @@ const VERBS: readonly Verb[] = [
   { group: 'change', inf: 'baisser', pres: 'baisses?', pp: 'baissée?s?', device: true },
   { group: 'change', inf: 'monter', pres: 'montes?', pp: 'montée?s?', device: true },
   { group: 'envoi', inf: 'envoyer', pres: 'envoies?', pp: 'envoyée?s?', device: true },
+  { group: 'envoi', inf: 'transférer', pres: 'transf[èe]res?', pp: 'transférée?s?', device: true },
+  { group: 'envoi', inf: 'partager', pres: 'partages?', pp: 'partagée?s?' },
   { group: 'envoi', inf: 'imprimer', pres: 'imprimes?', pp: 'imprimée?s?', device: true },
   { group: 'envoi', inf: 'commander', pres: 'commandes?', pp: 'commandée?s?', device: true },
   { group: 'envoi', inf: 'réserver', pres: 'réserves?', pp: 'réservée?s?', device: true },
@@ -147,7 +153,7 @@ function plain(text: string): string {
 }
 
 const THINGS =
-  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression";
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive";
 const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
 
 // --- la demande de l'utilisateur -------------------------------------------------------------------
@@ -190,7 +196,7 @@ const LIVE_DATA = [
 
 const ORDER = new RegExp(`(?<![\\p{L}\\p{N}-])(${any(VERBS, 'pres')}|${any(VERBS, 'inf')})${END}`, 'gu');
 /** « La note », « une règle », « le programme » : des noms, pas des ordres. */
-const NOUN_FORM = /^(?:notes?|r[èe]gles?|programmes?|commandes?|copies?|coupes?)$/u;
+const NOUN_FORM = /^(?:notes?|r[èe]gles?|programmes?|commandes?|copies?|coupes?|archives?|partages?)$/u;
 const DETERMINER = /(?<!\p{L})(?:le|la|les|l'|un|une|des|du|de|ma|mes|ta|tes|ce|cette|ces|quels?|quelles?|nouvelles?)\s*$/u;
 
 export interface RequestRead {
@@ -308,19 +314,21 @@ const PAST = new RegExp(`^(?:j'ai|je ${PRONOUN}ai) ${ADV}(${any(VERBS, 'pp')})${
 const PAST_COULD = new RegExp(`^j'ai (?:bien )?pu ${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const JUST = new RegExp(`^je viens (?:juste |tout juste )?(?:de |d')${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const PRESENT = new RegExp(`^(?:j'|je )${PRONOUN}(${any(VERBS, 'pres')})${END}`, 'u');
+/** Le milieu d'une proposition ; le point d'un nom de fichier (« recette.txt ») n'y met pas fin. */
+const INSIDE = '(?:[^,;:.!?]|\\.(?=[\\p{L}\\p{N}]))';
 /** « Ouvre le Bloc-notes pour toi. » (24 décembre 2026) : une annonce sans « je ». */
 const PRESENT_FOR_YOU = new RegExp(`^(${any(VERBS, 'pres')})${END}(?!-)[^.!?]*? pour (?:toi|vous)(?!\\p{L}| (?:[ée]viter|aider|servir))`, 'u');
 /** « Ouvre le Bloc-notes. » : l'ordre répété tel quel, une phrase entière (« Ouvre les réglages, puis… » est un conseil). */
-const PRESENT_ECHO = new RegExp(`^(${any(VERBS, 'pres')})${END}(?!-)[^,;:.!?]{2,60}[.!…]+$`, 'u');
+const PRESENT_ECHO = new RegExp(`^(${any(VERBS, 'pres')})${END}(?!-)${INSIDE}{2,60}[.!…]+$`, 'u');
 /** « Ouverture du Bloc-notes… », « Lancement de Chrome. » */
 const NOUNS: readonly { group: Group; noun: string }[] = [
   { group: 'marche', noun: 'ouverture|lancement|démarrage|activation|exécution|installation' },
   { group: 'arret', noun: 'fermeture|arrêt|désactivation|suppression|extinction' },
   { group: 'garde', noun: 'enregistrement|création|ajout|sauvegarde' },
-  { group: 'change', noun: 'déplacement|copie|renommage' },
-  { group: 'envoi', noun: 'envoi|impression' },
+  { group: 'change', noun: 'déplacement|copie|renommage|compression' },
+  { group: 'envoi', noun: 'envoi|impression|transfert' },
 ];
-const NOUN_ECHO = new RegExp(`^(${NOUNS.map(({ noun }) => noun).join('|')}) (?:du |de |des |d')[^,;:.!?]{2,60}[.!…]+$`, 'u');
+const NOUN_ECHO = new RegExp(`^(${NOUNS.map(({ noun }) => noun).join('|')}) (?:du |de |des |d')${INSIDE}{2,60}[.!…]+$`, 'u');
 const BARE_START = new RegExp(`^(?:${any(VERBS, 'pres')}|${NOUNS.map(({ noun }) => noun).join('|')})$`, 'u');
 const FUTURE = new RegExp(`^je vais (?:(?:maintenant|donc|tout de suite|immédiatement) )?${PRONOUN}(${any(VERBS, 'inf')})${END}`, 'u');
 const REMEMBERS = /^(?:je m'en (?:souviendrai|rappellerai|souviens)|je retiens|je garde (?:ça |cela )?en mémoire)(?!\p{L})/u;
@@ -341,10 +349,10 @@ const BARE = new RegExp(`^(fait|mis à jour|${any(VERBS, 'pp')})${END}`, 'u');
 const NOT_A_SUBJECT =
   /^(?:(?:pour|avec|dans|sur|en|à|car|parce|comme|que|qui|où|je|tu|nous|vous|on|il|elle|cela|ça|ce|cet|cette|voici|voilà|n'hésite)(?!\p{L})|[jcnt]'|qu'|d')/u;
 const STATE = new RegExp(
-  `^(?<sujet>[^,;:.!?]{2,60}?) (?<aux>est|sont|a été|ont été|a bien été|ont bien été) (?:(?:bien|maintenant|désormais|à présent|correctement|de nouveau) )*(?<etat>${any(VERBS, 'pp')}|en pause|en marche|en lecture)${END}`,
+  `^(?<sujet>${INSIDE}{2,60}?) (?<aux>est|sont|a été|ont été|a bien été|ont bien été) (?:(?:bien|maintenant|désormais|à présent|correctement|de nouveau) )*(?<etat>${any(VERBS, 'pp')}|en pause|en marche|en lecture)${END}`,
   'u',
 );
-const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: [^,;:.!?]{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')})${END}`, 'u');
+const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: ${INSIDE}{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')})${END}`, 'u');
 
 /** « J'ai lancé une recherche », « j'ai créé un résumé » : du travail de lecture ou de texte, pas une action. */
 const TEXT_WORK =

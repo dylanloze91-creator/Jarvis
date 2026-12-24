@@ -7,7 +7,9 @@ import {
   PHONE_SHARE_MAX_PER_DEVICE,
   PHONE_SHARE_MAX_PER_TURN,
   PHONE_SHARE_TTL_MS,
+  phoneSendType,
   phoneShareType,
+  type PhoneSentFile,
   type PhoneSharedFile,
 } from '@jarvis/core';
 
@@ -21,6 +23,10 @@ import {
  * - tout est revérifié à la lecture (toujours un fichier, toujours dans le dossier, lien réel
  *   compris, taille bornée) ;
  * - rien sur le disque : les liens vivent en mémoire et tombent quand Jarvis redémarre.
+ *
+ * Une seule exception à la liste de dossiers (24 décembre 2026) : `send`, un fichier que
+ * l'utilisateur a choisi et accepté d'envoyer, carte de confirmation à l'appui (`telephone_envoyer`).
+ * Il ne passe jamais par `offer` : un tour du téléphone ne peut pas s'en servir.
  */
 export interface PhoneFilesBridge {
   /** Dossiers de la liste fermée (pour repérer leurs chemins dans un texte). */
@@ -33,6 +39,8 @@ export interface PhoneFilesBridge {
   anchor(deviceId: string, turnId: string, conversationId: string, messageId: string): void;
   /** Les fichiers encore offerts, rattachés à ce message. */
   forMessage(deviceId: string, conversationId: string, messageId: string): PhoneSharedFile[];
+  /** Les fichiers que l'utilisateur a envoyés lui-même à ce téléphone depuis le PC, le plus récent d'abord. */
+  sentTo(deviceId: string): PhoneSentFile[];
   /** Le contenu, pour ce téléphone seulement. `null` : inconnu, expiré, disparu ou refusé. */
   open(deviceId: string, id: string): Promise<{ data: Uint8Array; mime: string; nom: string } | null>;
 }
@@ -55,6 +63,8 @@ interface Entry extends PhoneSharedFile {
   turnId: string;
   conversationId?: string;
   messageId?: string;
+  /** Envoyé par l'utilisateur, après sa carte de confirmation : l'heure, et le vrai chemin vu à ce moment-là. */
+  sent?: { at: number; real: string };
 }
 
 const windows = process.platform === 'win32';
@@ -130,7 +140,7 @@ export class PhoneFileShare implements PhoneFilesBridge {
 
   private find(deviceId: string, path: string): Entry | undefined {
     const wanted = sameCase(resolve(path));
-    for (const entry of this.entries.values()) if (entry.deviceId === deviceId && sameCase(entry.path) === wanted) return entry;
+    for (const entry of this.entries.values()) if (entry.deviceId === deviceId && !entry.sent && sameCase(entry.path) === wanted) return entry;
     return undefined;
   }
 
@@ -167,6 +177,63 @@ export class PhoneFileShare implements PhoneFilesBridge {
     return this.view(entry);
   }
 
+  /**
+   * Un fichier choisi par l'utilisateur, déjà vérifié et confirmé par l'outil `telephone_envoyer`.
+   * Seuls le type, la taille et le vrai chemin sont revus ici, puis encore au moment de la lecture.
+   */
+  send(deviceId: string, path: string): PhoneSentFile | null {
+    this.prune();
+    const checked = this.checkSent(path);
+    if (!checked) return null;
+    for (const [id, entry] of this.entries) {
+      // Renvoyé : le nouveau lien remplace l'ancien.
+      if (entry.deviceId === deviceId && entry.sent && sameCase(entry.path) === sameCase(checked.path)) this.entries.delete(id);
+    }
+    const mine = [...this.entries.values()].filter((entry) => entry.deviceId === deviceId);
+    for (const old of mine.sort((a, b) => a.expiresAt - b.expiresAt).slice(0, Math.max(0, mine.length + 1 - PHONE_SHARE_MAX_PER_DEVICE))) {
+      this.entries.delete(old.id);
+    }
+    const at = this.now();
+    const entry: Entry = {
+      id: randomBytes(16).toString('hex'),
+      deviceId,
+      turnId: `envoi-${randomBytes(6).toString('hex')}`,
+      path: checked.path,
+      root: '',
+      nom: basename(checked.path),
+      mime: checked.mime,
+      genre: checked.genre,
+      taille: checked.taille,
+      expiresAt: at + (this.deps.ttlMs ?? PHONE_SHARE_TTL_MS),
+      sent: { at, real: checked.real },
+    };
+    this.entries.set(entry.id, entry);
+    this.deps.log?.(`[téléphone] fichier envoyé par l'utilisateur (${entry.genre}, ${Math.round(entry.taille / 1024)} Ko)`);
+    return { ...this.view(entry), quand: at };
+  }
+
+  sentTo(deviceId: string): PhoneSentFile[] {
+    this.prune();
+    return [...this.entries.values()]
+      .filter((entry) => entry.deviceId === deviceId && entry.sent)
+      .sort((a, b) => b.sent!.at - a.sent!.at)
+      .map((entry) => ({ ...this.view(entry), quand: entry.sent!.at }));
+  }
+
+  private checkSent(rawPath: string): { path: string; real: string; mime: string; genre: PhoneSharedFile['genre']; taille: number } | null {
+    if (!rawPath || rawPath.includes('\0') || !isAbsolute(rawPath)) return null;
+    const path = resolve(rawPath);
+    const type = phoneSendType(basename(path));
+    if (!type) return null;
+    try {
+      const stat = statSync(path);
+      if (!stat.isFile() || stat.size <= 0 || stat.size > (this.deps.maxBytes ?? PHONE_SHARE_MAX_BYTES)) return null;
+      return { path, real: realpathSync(path), mime: type.mime, genre: type.kind, taille: stat.size };
+    } catch {
+      return null;
+    }
+  }
+
   known(deviceId: string, path: string): PhoneSharedFile | null {
     this.prune();
     const entry = this.find(deviceId, path);
@@ -193,8 +260,10 @@ export class PhoneFileShare implements PhoneFilesBridge {
     const entry = /^[0-9a-f]{32}$/.test(id) ? this.entries.get(id) : undefined;
     if (!entry || entry.deviceId !== deviceId) return null;
     // Tout est revérifié au moment de lire : le fichier a pu être remplacé depuis.
-    const checked = this.check(entry.path);
+    const checked = entry.sent ? this.checkSent(entry.path) : this.check(entry.path);
     if (!checked || sameCase(checked.path) !== sameCase(entry.path)) return null;
+    // Un lien mis à la place du fichier envoyé mènerait ailleurs : ce n'est plus celui qui a été accepté.
+    if (entry.sent && 'real' in checked && sameCase(checked.real) !== sameCase(entry.sent.real)) return null;
     try {
       const data = await readFile(checked.path);
       if (data.length > (this.deps.maxBytes ?? PHONE_SHARE_MAX_BYTES)) return null;

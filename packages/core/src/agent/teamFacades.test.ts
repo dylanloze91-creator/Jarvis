@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
+import { defineTool, ToolManager } from '../tools/manager.js';
 import { availableTeams } from './orchestra.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, teamHasTool } from './orchestraTeams.js';
 import {
@@ -7,6 +9,7 @@ import {
   TEAM_FACADES,
   TEAM_MEMORY_PROMPT,
   teamFacades,
+  teamToolView,
   teamViewCall,
   teamViewToolNames,
 } from './teamFacades.js';
@@ -43,6 +46,7 @@ const OLD_CALLS: Array<{ tool: string; args: Record<string, unknown> }> = [
   { tool: 'index_folder', args: { path: 'D:/Papiers' } },
   { tool: 'index_jarvis_folder', args: { path: 'D:/Papiers' } },
   { tool: 'run_command', args: { command: 'git', args: ['status'], useShell: false } },
+  { tool: 'move_file', args: { source: 'D:/a.txt', destination: 'D:/Papiers/a.txt', overwrite: false } },
 ];
 
 describe('outils regroupés : aucune fonction perdue', () => {
@@ -217,6 +221,9 @@ describe('run_command : le dernier recours', () => {
     ['Remove-Item D:\\vieux -Recurse', [], 'delete_file'],
     ['move', ['a.txt', 'b.txt'], 'move_file'],
     ['copy a.txt b.txt', [], 'copy_file'],
+    ['start', ['rapport.pdf'], 'fichier_ouvrir'],
+    ['Start-Process photo.jpg', [], 'fichier_ouvrir'],
+    ['Compress-Archive -Path D:\\Papiers -DestinationPath D:\\Papiers.zip', [], 'zip_creer'],
     ['date /t', [], 'get_current_time'],
     ['Get-Date', [], 'get_current_time'],
     ['curl', ['https://example.com/page'], 'fetch_page'],
@@ -259,6 +266,12 @@ describe('run_command : le dernier recours', () => {
     expect(dedicatedToolNotice({ tool: 'read_file', what: 'lire un fichier' }, 'fichiers')).toContain('Appelle read_file.');
   });
 
+  it('renommer : l’outil fait pour ça s’il est là, sinon move_file comme avant', () => {
+    const args = { command: 'ren', args: ['D:\\a.txt', 'b.txt'] };
+    expect((runCommand('fichiers').resolve(args, all) as { error: string }).error).toContain('Appelle fichier_renommer.');
+    expect((runCommand('fichiers').resolve(args, (name) => name !== 'fichier_renommer') as { error: string }).error).toContain('Appelle move_file.');
+  });
+
   it('une vraie commande passe telle quelle ; l’outil dédié absent du PC ne bloque pas', () => {
     const args = { command: 'git', args: ['log', '-3'], cwd: 'C:/dev', useShell: false, elevate: false, timeoutMs: 20000 };
     expect(runCommand('pc').resolve(args, all)).toEqual({ name: 'run_command', arguments: args });
@@ -267,5 +280,17 @@ describe('run_command : le dernier recours', () => {
       arguments: { command: 'tasklist' },
     });
     expect(runCommand('pc').resolve({}, all)).toHaveProperty('error');
+  });
+});
+
+describe('move_file dit « déplacer », et renvoie à l’outil qui renomme', () => {
+  const catalogue = (names: string[]) =>
+    new ToolManager().registerAll(
+      names.map((name) => defineTool({ name, description: `réel ${name}`, risk: 'safe', schema: z.object({}), execute: async () => ({ ok: true, content: name }) })),
+    );
+  it('seulement si cet outil est là : sans lui, la description d’avant', () => {
+    const description = (names: string[]) => teamToolView(catalogue(names), 'fichiers').schemas().find((tool) => tool.name === 'move_file')?.description;
+    expect(description(['move_file', 'fichier_renommer'])).toContain('fichier_renommer');
+    expect(description(['move_file'])).toBe('réel move_file');
   });
 });

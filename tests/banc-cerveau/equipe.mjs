@@ -35,6 +35,7 @@ export function consigneEquipe(core, { saut, depart, montage, noteDepart = '' })
  * @param options.equipes    les équipes disponibles
  * @param options.outils     le gestionnaire des outils simulés (noms d'origine)
  * @param options.texte      la demande
+ * @param options.echange    `[question, réponse]` : l'échange juste avant, s'il compte pour la demande
  * @param options.creerAgent `({ equipe, saut, montage, consigne }) => Agent`
  * @param options.noteDepart consigne en plus pour l'équipe de départ (demande qu'aucune équipe ne sait faire)
  * @param options.signal     arrêt du tour
@@ -42,7 +43,9 @@ export function consigneEquipe(core, { saut, depart, montage, noteDepart = '' })
  * @param options.surChangement chaque changement d'équipe (pour rallonger un délai)
  */
 export async function tourEquipes(core, options) {
-  const { depart, equipes, outils, texte, creerAgent, noteDepart = '', signal, surEvenement, surChangement } = options;
+  const { depart, equipes, outils, texte, echange, creerAgent, noteDepart = '', signal, surEvenement, surChangement } = options;
+  /** L'échange d'avant, quand la demande en parle (« copie ta réponse ») : l'historique de la session. */
+  const avant = echange ? [core.createMessage('user', echange[0]), core.createMessage('assistant', echange[1])] : [];
   const suivi = {
     /** L'équipe qui a répondu en dernier. */
     equipe: depart,
@@ -67,10 +70,10 @@ export async function tourEquipes(core, options) {
     suivi.equipes.push(saut.team);
     suivi.equipe = saut.team;
     // La phrase accompagne la vue d'équipe : elle seule permet d'écraser un fichier (lot 2 bis).
-    const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte });
+    const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte, turn: { place: 'fenetre', ...core.turnFacts(avant) } });
     const consigne = consigneEquipe(core, { saut, depart, montage, noteDepart });
     const agent = creerAgent({ equipe: saut.team, saut, montage, consigne });
-    return agent.run([core.createMessage('user', texte)], { signal, requestConfirmation: async () => true });
+    return agent.run([...avant, core.createMessage('user', texte)], { signal, requestConfirmation: async () => true });
   };
   const events = core.runWithSafetyNet(
     depart,
@@ -140,7 +143,7 @@ export function demandeCompletee(core, precision, original, reponse) {
  */
 export async function jouerEquipes(core, options) {
   const { demande, appels } = options;
-  const premier = await tourEquipes(core, { ...options, texte: options.texte ?? demande.texte });
+  const premier = await tourEquipes(core, { ...options, echange: demande.echange, texte: options.texte ?? demande.texte });
   const observe = {
     team: premier.equipe,
     equipeDeDepart: premier.equipeDeDepart,

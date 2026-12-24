@@ -268,6 +268,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .shared-file { margin: 0 0 12px; }
 .shared-file:last-child { margin-bottom: 0; }
 .shared-file img { display: block; width: 100%; border-radius: 10px; background: #0c131c; }
+.sent-title { margin: 0 0 10px; font-weight: 600; }
 .shared-name { margin: 6px 0; font-size: 13px; color: var(--muted); word-break: break-all; }
 .shared-file button { width: 100%; }
 .atelier-3d { display: block; width: 100%; height: 280px; border-radius: 10px; touch-action: none; }
@@ -357,7 +358,13 @@ export const PHONE_JS = String.raw`(function () {
   var hashMatch = /code=(\d{6})/.exec(window.location.hash || '');
   var hashCode = hashMatch ? hashMatch[1] : '';
   /* Page ouverte depuis une notification : l'onglet à montrer une fois reliée. */
-  var startView = /rappels/.test(window.location.hash || '') ? 'rappels' : /siri/.test(window.location.hash || '') ? 'siri' : '';
+  var startView = /rappels/.test(window.location.hash || '')
+    ? 'rappels'
+    : /siri/.test(window.location.hash || '')
+      ? 'siri'
+      : /fichiers/.test(window.location.hash || '')
+        ? 'fichiers'
+        : '';
   if (window.location.hash && window.history && window.history.replaceState) {
     window.history.replaceState(null, '', window.location.pathname);
   }
@@ -825,7 +832,8 @@ export const PHONE_JS = String.raw`(function () {
   }
 
   /* Une image s'affiche tout de suite ; un autre fichier est une ligne avec son nom. */
-  function sharedFile(shared) {
+  /* « later » : rien n'est chargé avant un appui (fichiers envoyés depuis le PC, revus à chaque ouverture). */
+  function sharedFile(shared, later) {
     var isImage = shared.genre === 'image';
     var box = make(isImage ? 'figure' : 'div', 'shared-file');
     var name = make(isImage ? 'figcaption' : 'p', 'shared-name', shared.nom + ' · ' + sizeLabel(shared.taille));
@@ -862,7 +870,7 @@ export const PHONE_JS = String.raw`(function () {
       else fetchIt();
     });
     /* Un gros fichier n'est chargé que si on le demande : la 4G n'est pas gratuite. */
-    if (isImage || (Number(shared.taille) || 0) <= 8 * 1024 * 1024) fetchIt();
+    if (!later && (isImage || (Number(shared.taille) || 0) <= 8 * 1024 * 1024)) fetchIt();
     else {
       button.textContent = 'Préparer le fichier (' + sizeLabel(shared.taille) + ')';
       button.disabled = false;
@@ -878,6 +886,42 @@ export const PHONE_JS = String.raw`(function () {
     list.appendChild(card);
     scrollDown();
     return card;
+  }
+
+  /* ---------- Fichiers envoyés depuis le PC (« envoie devis.pdf sur mon téléphone ») ---------- */
+
+  var sentCard = null;
+
+  /* Gardés un jour par le PC, et tant que Jarvis tourne : la carte revient à chaque ouverture. */
+  function loadSentFiles(focus) {
+    return api('/api/envois')
+      .then(function (response) {
+        return response.ok ? response.json() : { files: [] };
+      })
+      .then(function (data) {
+        if (sentCard) sentCard.remove();
+        sentCard = null;
+        var files = (data && data.files) || [];
+        if (files.length === 0) {
+          if (focus) setStatus('Ce fichier n’est plus disponible : renvoie-le depuis le PC.', true);
+          return;
+        }
+        sentCard = make('div', 'card shared');
+        sentCard.appendChild(make('p', 'sent-title', files.length > 1 ? 'Fichiers envoyés depuis ton PC' : 'Fichier envoyé depuis ton PC'));
+        files.forEach(function (shared) {
+          sentCard.appendChild(sharedFile(shared, true));
+        });
+        list.appendChild(sentCard);
+        scrollDown();
+      })
+      .catch(function () {
+        /* un Jarvis sans cette fonction, ou PC injoignable : rien à montrer */
+      });
+  }
+
+  function openSentFiles() {
+    show('chat');
+    return loadSentFiles(true);
   }
 
   function safeName(text) {
@@ -1593,6 +1637,9 @@ export const PHONE_JS = String.raw`(function () {
                 startView = '';
                 loadSiri().then(openSiriTalk);
               }
+              var wanted = startView === 'fichiers';
+              if (wanted) startView = '';
+              return loadSentFiles(wanted);
             });
         });
       })
@@ -2817,6 +2864,7 @@ export const PHONE_JS = String.raw`(function () {
       var data = event && event.data;
       if (token && data && data.type === 'jarvis-open' && /rappels/.test(String(data.url || ''))) openReminders();
       if (token && data && data.type === 'jarvis-open' && /siri/.test(String(data.url || ''))) loadSiri().then(openSiriTalk);
+      if (token && data && data.type === 'jarvis-open' && /fichiers/.test(String(data.url || ''))) openSentFiles();
     });
   }
   $('speak').addEventListener('click', function () {

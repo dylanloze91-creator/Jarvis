@@ -29,6 +29,30 @@ export const PHONE_SHARE_TYPES: Readonly<Record<string, PhoneShareType>> = {
   txt: { mime: 'text/plain; charset=utf-8', kind: 'fichier' },
 };
 
+/**
+ * Types qu'on peut **envoyer** au téléphone sur demande (« envoie devis.pdf sur mon téléphone »,
+ * 24 décembre 2026) : les précédents, plus les documents, les sons et les vidéos. Toujours une liste
+ * fermée : ni programme, ni page web (HTML, SVG), ni archive (on ne voit pas ce qu'il y a dedans).
+ */
+export const PHONE_SEND_TYPES: Readonly<Record<string, PhoneShareType>> = {
+  ...PHONE_SHARE_TYPES,
+  pdf: { mime: 'application/pdf', kind: 'fichier' },
+  csv: { mime: 'text/csv; charset=utf-8', kind: 'fichier' },
+  md: { mime: 'text/plain; charset=utf-8', kind: 'fichier' },
+  docx: { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', kind: 'fichier' },
+  xlsx: { mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', kind: 'fichier' },
+  pptx: { mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', kind: 'fichier' },
+  odt: { mime: 'application/vnd.oasis.opendocument.text', kind: 'fichier' },
+  ods: { mime: 'application/vnd.oasis.opendocument.spreadsheet', kind: 'fichier' },
+  odp: { mime: 'application/vnd.oasis.opendocument.presentation', kind: 'fichier' },
+  gif: { mime: 'image/gif', kind: 'image' },
+  heic: { mime: 'image/heic', kind: 'fichier' },
+  mp3: { mime: 'audio/mpeg', kind: 'fichier' },
+  m4a: { mime: 'audio/mp4', kind: 'fichier' },
+  wav: { mime: 'audio/wav', kind: 'fichier' },
+  mp4: { mime: 'video/mp4', kind: 'fichier' },
+};
+
 /** Taille la plus grande envoyée au téléphone. */
 export const PHONE_SHARE_MAX_BYTES = 40 * 1024 * 1024;
 /** Durée de vie d'un lien (en mémoire du PC : il tombe aussi quand Jarvis redémarre). */
@@ -52,12 +76,27 @@ export interface PhoneSharedFile {
 
 /** Type permis d'après l'extension du nom, sinon `null`. */
 export function phoneShareType(name: string): PhoneShareType | null {
+  return typeOf(name, PHONE_SHARE_TYPES);
+}
+
+/** Le même, pour un fichier choisi par l'utilisateur et envoyé sur son téléphone. */
+export function phoneSendType(name: string): PhoneShareType | null {
+  return typeOf(name, PHONE_SEND_TYPES);
+}
+
+function typeOf(name: string, types: Readonly<Record<string, PhoneShareType>>): PhoneShareType | null {
   const extension = /\.([A-Za-z0-9]{1,8})$/.exec(name.trim())?.[1]?.toLowerCase();
-  return extension ? (PHONE_SHARE_TYPES[extension] ?? null) : null;
+  return extension ? (types[extension] ?? null) : null;
 }
 
 /** Le PC répond pour un chemin repéré : le fichier à joindre, ou `null` (absent, refusé, hors liste). */
 export type ShareLookup = (path: string) => PhoneSharedFile | null;
+
+/** Un fichier que l'utilisateur a envoyé lui-même depuis le PC (`telephone_envoyer`). */
+export interface PhoneSentFile extends PhoneSharedFile {
+  /** Heure de l'envoi. */
+  quand: number;
+}
 
 export interface ScrubOptions {
   /** Dossiers de la liste fermée, tels que le PC les connaît. */

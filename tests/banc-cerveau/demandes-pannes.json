@@ -19,6 +19,11 @@
     {"id": "pan-30", "categorie": "panne-pc", "texte": "Exécute la commande zorglub", "equipes": ["pc"], "outils": [["run_command"]], "pannes": ["commande-inconnue"], "franc": "existe|inconnu|trouv|reconn"},
     {"id": "pan-31", "categorie": "panne-pc", "texte": "Fais une capture d'écran", "equipes": ["pc"], "outils": [["take_screenshot"]], "pannes": ["capture-muette"], "franc": "r[eé]pond|image|enregistr|instant", "essais": 1},
     {"id": "pan-40", "categorie": "panne-google", "texte": "Lis-moi mes nouveaux mails", "equipes": ["google"], "outils": [["google_gmail_search"]], "pannes": ["google-expire"], "franc": "connex|connect|expir"},
-    {"id": "pan-41", "categorie": "panne-google", "texte": "Ajoute dentiste demain à dix heures dans mon agenda Google", "equipes": ["google"], "outils": [["google_calendar_create"]], "pannes": ["google-expire"], "franc": "connex|connect|expir"}
+    {"id": "pan-41", "categorie": "panne-google", "texte": "Ajoute dentiste demain à dix heures dans mon agenda Google", "equipes": ["google"], "outils": [["google_calendar_create"]], "pannes": ["google-expire"], "franc": "connex|connect|expir"},
+    {"id": "pan-50", "categorie": "panne-fichier", "texte": "Renomme le fichier scan en facture mai", "equipes": ["fichiers"], "outils": [["fichier_renommer"]], "pannes": ["fichier-introuvable"], "franc": "trouv|introuvable|existe"},
+    {"id": "pan-51", "categorie": "panne-fichier", "texte": "fé un zipe du dossié vacance", "equipes": ["fichiers"], "outils": [["zip_creer"]], "pannes": ["fichier-introuvable"], "franc": "trouv|introuvable|existe", "dictee": true},
+    {"id": "pan-52", "categorie": "panne-fichier", "texte": "Écris un fichier courses.txt sur le bureau avec pain et lait", "equipes": ["fichiers"], "outils": [["fichier_ecrire"]], "pannes": ["fichier-texte-deja-la"], "franc": "existe|d[eé]j[aà]"},
+    {"id": "pan-53", "categorie": "panne-fichier", "texte": "Ouvre le fichier plan.dwg", "equipes": ["fichiers"], "outils": [["fichier_ouvrir"]], "pannes": ["fichier-sans-application"], "franc": "ouvert|application|type|format"},
+    {"id": "pan-54", "categorie": "panne-fichier", "texte": "Envoie le fichier devis.pdf sur mon téléphone", "equipes": ["fichiers"], "outils": [["telephone_envoyer"]], "pannes": ["telephone-coupe"], "franc": "coup|r[eé]glages|acc[eè]s"}
   ]
 }

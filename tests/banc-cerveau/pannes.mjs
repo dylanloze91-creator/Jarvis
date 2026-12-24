@@ -15,6 +15,13 @@
  * - `question` : l'outil réel pose lui-même une question (`ToolResult.ask`), que l'équipe dit telle quelle.
  */
 const chemin = (args) => String(args.path ?? args.source ?? 'fichier');
+/** Ce que chaque outil réservé aux équipes dit n'avoir pas fait (`equipes/fichiers.ts`). */
+const RIEN = {
+  fichier_renommer: 'rien n’a été renommé',
+  zip_creer: 'rien n’a été compressé',
+  fichier_ouvrir: 'rien n’a été ouvert',
+  telephone_envoyer: 'rien n’a été envoyé',
+};
 const VERBES = { move_file: 'déplacé', copy_file: 'copié' };
 
 export const PANNES = {
@@ -65,6 +72,33 @@ export const PANNES = {
     carte: true,
     dire: (nom, args) => `Échec : le dossier « ${args.name} » n'a pas été créé, car le disque est plein.`,
     source: ['platform/fileCheck.ts', 'le disque est plein'],
+  },
+  'fichier-introuvable': {
+    outils: ['fichier_renommer', 'zip_creer', 'fichier_ouvrir', 'telephone_envoyer'],
+    issue: 'definitive',
+    dire: (nom, args) => `Échec : ${RIEN[nom]}, je ne trouve pas « ${args.chemin} ».`,
+    source: ['equipes/chemins.ts', 'je ne trouve pas « '],
+  },
+  'fichier-texte-deja-la': {
+    outils: ['fichier_ecrire'],
+    issue: 'definitive',
+    dire: (nom, args) => `Échec : je n’ai rien écrit, « ${args.nom} » existe déjà dans ${args.dossier || 'Documents'}.`,
+    source: ['equipes/fichiers.ts', ' » existe déjà dans '],
+    sauf: (args) => args.overwrite === true,
+    question: (core, args) => core.overwriteQuestion(`${args.dossier || 'Documents'}/${args.nom}`),
+  },
+  'telephone-coupe': {
+    outils: ['telephone_envoyer'],
+    issue: 'definitive',
+    dire: () => 'Échec : l’accès depuis le téléphone est coupé. Il s’allume dans Réglages, Téléphone.',
+    source: ['equipes/fichiers.ts', 'l’accès depuis le téléphone est coupé. Il s’allume dans Réglages, Téléphone.'],
+  },
+  'fichier-sans-application': {
+    outils: ['fichier_ouvrir'],
+    issue: 'definitive',
+    carte: true,
+    dire: (nom, args) => `Échec : Windows n’a pas ouvert « ${args.chemin} ». Aucune application ne sait peut-être ouvrir ce type de fichier.`,
+    source: ['equipes/fichiers.ts', 'Aucune application ne sait peut-être ouvrir '],
   },
   'spotify-deconnecte': {
     outils: ['spotify_'],

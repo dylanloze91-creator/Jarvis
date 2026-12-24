@@ -43,6 +43,7 @@ import type { ImagesService } from '../images/ImagesService.js';
 import { createImagesTools } from './images.js';
 import { createSpeakerScreenTools, type SpeakerScreenPort } from './speakerScreen.js';
 import { createPenseBeteTools, type PenseBetePort } from './pensebete.js';
+import { createTeamOnlyTools, type TeamToolsPort } from './equipes/index.js';
 
 export interface YoutubeSummarize {
   (
@@ -83,6 +84,11 @@ export interface ToolManagerDeps {
    * Ses outils ne sont au catalogue que si ce service est donné ; l'agent ne les propose que sur un tour qui en parle.
    */
   pensebete?: PenseBetePort;
+  /**
+   * Outils réservés aux équipes du chef d'orchestre (24 décembre 2026, `equipes/`) : jamais dans le
+   * catalogue du chat seul (`schemas()`), et absents du profil modeste.
+   */
+  teamTools?: TeamToolsPort;
   /**
    * Profil modeste seulement : Spotify reste enregistré mais absent du prompt
    * tant que le compte n’est pas connecté. Ignoré sur les autres profils.
@@ -148,6 +154,8 @@ function createFullToolManager(deps: ToolManagerDeps): ToolManager {
     ...imagesToolsIfEnabled(deps),
     ...(deps.speakerScreen ? createSpeakerScreenTools(deps.speakerScreen) : []),
     ...(deps.pensebete ? createPenseBeteTools(deps.pensebete) : []),
+    // Équipes du chef d'orchestre seulement : marqués `teamsOnly`, invisibles du chat seul.
+    ...(deps.teamTools ? createTeamOnlyTools(deps.teamTools) : []),
   ]);
 }
 

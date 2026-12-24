@@ -12,6 +12,7 @@
  */
 import type { ToolManager } from '../tools/manager.js';
 import { TeamToolView, type FacadeResolution, type TeamToolViewOptions, type ToolFacade } from '../tools/teamView.js';
+import { isProgramName } from '../files/fileRules.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 
 export const MEMORY_SEARCH_TOOL = 'memoire_chercher';
@@ -381,11 +382,29 @@ const indexFolder: ToolFacade = {
 /* run_command : le dernier recours                                     */
 /* ------------------------------------------------------------------ */
 
+/** Outils réservés aux équipes du lot 3a (24 décembre 2026) qui prennent la place d'une commande. */
+export const RENAME_TOOL = 'fichier_renommer';
+export const ZIP_TOOL = 'zip_creer';
+export const OPEN_FILE_TOOL = 'fichier_ouvrir';
+
+/** `move_file` sait aussi renommer : dit autrement quand l'équipe a l'outil fait pour ça. */
+const moveFile: ToolFacade = {
+  name: 'move_file',
+  description:
+    'Déplace un fichier ou un dossier vers un autre dossier (chemins complets). Pour changer seulement son nom, sans le déplacer : fichier_renommer.',
+  targets: ['move_file'],
+  needs: RENAME_TOOL,
+  resolve: (args) => ({ name: 'move_file', arguments: { ...args } }),
+  reverse: (name, args) => (name === 'move_file' ? { ...args } : null),
+};
+
 export interface DedicatedTool {
   /** L'outil dédié qui fait ce que la commande voulait faire. */
   tool: string;
   /** Ce que fait cet outil, en quelques mots (pour la phrase rendue au modèle). */
   what: string;
+  /** Un outil plus précis, s'il est là (les outils réservés aux équipes ne le sont pas toujours). */
+  better?: { tool: string; what: string };
 }
 
 /** Enchaînement, redirection, variable, joker : la commande fait plus qu'un outil dédié, on ne la juge pas. */
@@ -417,8 +436,11 @@ export function dedicatedToolFor(command: string, args: readonly string[] = []):
   }
   if (program === 'systeminfo' || program === 'get-computerinfo') return { tool: 'get_system_info', what: 'lire l’état du PC' };
   if ((program === 'start' || program === 'start-process' || program === 'saps') && rest.length === 1 && !/[\\/]/.test(rest[0]!) && !/^https?:/i.test(rest[0]!)) {
+    // « start rapport.pdf » : un document, pas une application.
+    if (/\.[a-z0-9]{2,5}$/i.test(rest[0]!) && !isProgramName(rest[0]!)) return { tool: OPEN_FILE_TOOL, what: 'ouvrir un fichier dans son application' };
     return { tool: 'open_application', what: 'ouvrir une application' };
   }
+  if (program === 'compress-archive') return { tool: ZIP_TOOL, what: 'compresser un fichier ou un dossier' };
   if (program === 'taskkill' && flags.some((flag) => /^\/im$/i.test(flag)) && plain.length === 1) {
     return { tool: 'close_application', what: 'fermer une application' };
   }
@@ -433,7 +455,12 @@ export function dedicatedToolFor(command: string, args: readonly string[] = []):
     return { tool: 'delete_file', what: 'supprimer un fichier ou un dossier (il part à la corbeille)' };
   }
   if (['move', 'mv', 'move-item', 'mi', 'ren', 'rename', 'rename-item', 'rni'].includes(program) && plain.length === 2 && flags.length === 0) {
-    return { tool: 'move_file', what: 'déplacer ou renommer un fichier' };
+    const renames = /^(?:ren|rename|rename-item|rni)$/.test(program);
+    return {
+      tool: 'move_file',
+      what: 'déplacer ou renommer un fichier',
+      ...(renames ? { better: { tool: RENAME_TOOL, what: 'renommer un fichier' } } : {}),
+    };
   }
   if (['copy', 'cp', 'copy-item', 'cpi'].includes(program) && plain.length === 2 && flags.length === 0) {
     return { tool: 'copy_file', what: 'copier un fichier' };
@@ -475,6 +502,7 @@ function runCommandFacade(team?: OrchestraTeam): ToolFacade {
       const list = Array.isArray(args.args) ? args.args.filter((item): item is string => typeof item === 'string') : [];
       const found = dedicatedToolFor(command, list);
       // L'outil dédié n'existe pas sur ce PC : la commande reste le seul moyen.
+      if (found?.better && has(found.better.tool)) return { error: dedicatedToolNotice(found.better, team) };
       if (found && has(found.tool)) return { error: dedicatedToolNotice(found, team) };
       const real: Record<string, unknown> = { ...args, command };
       delete real.commande;
@@ -492,7 +520,7 @@ function runCommandFacade(team?: OrchestraTeam): ToolFacade {
 
 /** Les outils regroupés vus par une équipe (`team` : pour dire à quelle équipe passer la main). */
 export function teamFacades(team?: OrchestraTeam): ToolFacade[] {
-  return [runCommandFacade(team), memorySearch, memoryKeep, preferences, findFile, searchDocuments, indexFolder];
+  return [runCommandFacade(team), memorySearch, memoryKeep, preferences, findFile, searchDocuments, indexFolder, moveFile];
 }
 
 export const TEAM_FACADES: readonly ToolFacade[] = teamFacades();
