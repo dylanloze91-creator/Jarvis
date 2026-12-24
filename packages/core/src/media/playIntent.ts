@@ -38,6 +38,14 @@ export function isOpenPcApplicationOnly(prompt: string): boolean {
   return OPEN_PC_APPLICATION_ONLY.test(prompt.trim());
 }
 
+/**
+ * 24 décembre 2026 : « lance la commande git status » jouait un morceau nommé « la commande git
+ * status », et « mets reddit.com dans les sites bloqués » aussi. Une commande du PC et la liste des
+ * sites bloqués ne sont jamais des titres.
+ */
+const COMMAND_OR_BLOCKED_SITES =
+  /^(?:jarvis[,:]?\s*)?(?:lancer?|mets|mettre)\s+(?:moi\s+)?(?:la|une|cette)\s+commande(?=\s+\S)|\bsites?\s+(?:web\s+|internet\s+)?(?:bloqu[ée]|[àa]\s+bloquer)/iu;
+
 /** Verbes d'écoute, pas « lance Chrome ». */
 const LISTEN_PREFIX =
   /^(?:jarvis[,:]?\s*)?(?:(?:est-ce que tu peux|peux-tu|pourrais-tu|je (?:veux|voudrais|aimerais)|j['’]aimerais)\s+)?(?:écouter|ecouter|écoute|ecoute|jouer|joue)\s+(?:moi\s+)?(?:un peu\s+(?:de\s+)?)?/iu;
@@ -290,6 +298,7 @@ export function readSpotifyPlay(prompt: string): SpotifyPlayRead | null {
   if (!trimmed) return null;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return null;
   if (OPEN_PC_APPLICATION_ONLY.test(trimmed)) return null;
+  if (COMMAND_OR_BLOCKED_SITES.test(trimmed)) return null;
   // Une demande d'image (« génère une image de Hinata de Naruto ») n'est jamais un morceau :
   // dite à l'enceinte, elle commençait par une majuscule et « … de Naruto » passait pour « titre de artiste ».
   if (looksLikeImageIntent(trimmed)) return null;

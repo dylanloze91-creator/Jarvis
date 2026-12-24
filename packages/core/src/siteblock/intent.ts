@@ -32,6 +32,9 @@ export function extractSiteBlockIntent(prompt: string): SiteBlockToolPlan | null
   if (!text) return null;
   const normalized = text.toLowerCase();
 
+  const edit = extractBlockedListEdit(text);
+  if (edit) return edit;
+
   if (isStatusRequest(normalized)) {
     return { tool: 'siteblock_get_status', args: {} };
   }
@@ -60,6 +63,31 @@ export function extractSiteBlockIntent(prompt: string): SiteBlockToolPlan | null
   if (toggle) return toggle;
 
   return null;
+}
+
+/**
+ * 24 décembre 2026 : « ajoute le site reddit.com à la liste des sites bloqués », « mets reddit.com
+ * dans les sites bloqués », « retire youtube des sites bloqués » changent la liste ; elles passaient
+ * pour « quels sites sont bloqués ? ». Seulement avec une adresse ou un site connu : le reste est
+ * lu comme avant.
+ */
+const BLOCKED_SITES = String.raw`sites?\s+(?:web\s+|internet\s+)?(?:bloqu[ée]s?|[àa]\s+bloquer)\s*[.!]?\s*$`;
+const ADD_TO_BLOCKED = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:r?ajoute[rz]?|mets|mettre)\s+(?:le\s+site\s+)?(\S+)\s+(?:aux|(?:[àa]|dans|sur)\s+(?:(?:la|ma)\s+liste\s+des|les|mes))\s+${BLOCKED_SITES}`,
+  'iu',
+);
+const REMOVE_FROM_BLOCKED = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:retire[rz]?|enl[èe]ve[rz]?|supprime[rz]?)\s+(?:le\s+site\s+)?(\S+)\s+(?:des|de\s+(?:(?:la|ma)\s+liste\s+des|mes))\s+${BLOCKED_SITES}`,
+  'iu',
+);
+
+function extractBlockedListEdit(text: string): SiteBlockToolPlan | null {
+  const add = text.match(ADD_TO_BLOCKED)?.[1];
+  const site = add ?? text.match(REMOVE_FROM_BLOCKED)?.[1];
+  if (!site) return null;
+  const domain = normalizeDomain(site);
+  if (!/^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+$/u.test(domain)) return null;
+  return { tool: add ? 'siteblock_add_domain' : 'siteblock_remove_domain', args: { domain } };
 }
 
 function isStatusRequest(normalized: string): boolean {
