@@ -161,7 +161,8 @@ function foldedControl(prompt: string): 'pause' | 'resume' | null {
   text = text.replace(/^jarvis\s+/, '');
   text = text.replace(/\s+sil te plait$/, '');
   text = text.replace(new RegExp(String.raw`(?:\s+(?:sur|a|de|dans))?\s+${SPOTIFY_HEARD}$`), '');
-  text = text.replace(/\s+(?:la\s+)?musique$/, '').trim();
+  // « Mets la musique en pause », dicté « Mais la musique en pose » : le mot est retiré où qu'il soit.
+  text = text.replace(/(?:^|\s+)(?:la\s+|ma\s+)?musique(?=\s|$)/, ' ').trim();
   // Cinquième passage : « Pose sur Spotify », « Juste play sur Spotify ». Plutôt qu'une faute de
   // plus à chaque essai : les mots de remplissage sont retirés ; s'il ne reste qu'un mot, et que
   // c'est pause (ou « pose », sa faute la plus courante) ou play, c'est le geste.

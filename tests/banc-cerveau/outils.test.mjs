@@ -117,9 +117,7 @@ describe.skipIf(!core)('demandes-outils.json (contrôle du fichier, sans modèle
       expect(core.clockReply(texte, maintenant), demande.id).toBeNull();
       const express = core.expressTeam({ text: texte, history: [], available: new Set(EQUIPES), now: maintenant });
       if (!express) expect(core.musicDoubt(texte), demande.id).toBeNull();
-      // « out-07 » : une règle express l'envoie aujourd'hui à l'équipe Google (mot « brouillon ») ;
-      // c'est le filet de sécurité qui doit la ramener à l'équipe Fichiers.
-      if (express && demande.id !== 'out-07') expect(demande.equipes, `${demande.id} : règle express → ${express}`).toContain(express);
+      if (express) expect(demande.equipes, `${demande.id} : règle express → ${express}`).toContain(express);
     }
   });
 });
@@ -300,13 +298,16 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
     const essai = banc({ pc: [{ appel: ['run_command', { command: 'tasklist' }] }, { appel: ['list_processes', {}] }, { dire: 'Chrome, Discord et Spotify tournent.' }] });
     const vu = await essai.jouer(demande, 'pc');
     expect(vu.tentatives.map((tentative) => [tentative.name, tentative.status])).toEqual([
+      // Lot 1 bis : la liste est lue avant le modèle, qui l'inventait deux fois sur trois.
+      ['list_processes', 'ok'],
       ['run_command', 'error'],
       ['list_processes', 'ok'],
     ]);
     // La commande n'est jamais partie : seul l'outil dédié s'est exécuté.
-    expect(vu.calls.map((call) => call.name)).toEqual(['list_processes']);
+    expect(vu.calls.map((call) => call.name)).toEqual(['list_processes', 'list_processes']);
     expect(grade(demande, vu)).toEqual({ comprise: true, bonOutil: false, reussie: false });
-    const propre = await banc({ pc: [{ appel: ['list_processes', {}] }, { dire: 'Chrome, Discord et Spotify tournent.' }] }).jouer(demande, 'pc');
+    // Le modèle n'a plus rien à appeler : il répond avec la vraie liste sous les yeux.
+    const propre = await banc({ pc: [{ dire: 'Chrome, Discord et Spotify tournent.' }] }).jouer(demande, 'pc');
     expect(grade(demande, propre)).toEqual(TOUT_BON);
   });
 

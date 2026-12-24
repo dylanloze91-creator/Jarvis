@@ -40,12 +40,32 @@ export function isInboxCheck(prompt: string): boolean {
 
 const ABOUT_ME = /\b(?:qu'est-ce que|qu'est ce que|que|ce que|quoi) (?:tu (?:sais|connais)|sais-tu|connais-tu)(?: deja)? (?:de|sur) moi\b|\btu sais quoi (?:de|sur) moi\b/;
 
+const PROCESS_LIST =
+  /\b(?:liste|listes|montre|affiche|donne|dis|regarde|voir|quels?|quelles?|c'est quoi)\b.{0,20}\b(?:progr?am\w*|processus|process|applis?|applications?|logiciels?)\b.{0,12}\b(?:qui )?(?:tourn\w*|sont (?:ouverts?|ouvertes?|lances?|lancees?|actifs?)|en (?:cours|marche|route|execution))\b/;
+const WHAT_RUNS =
+  /\b(?:qu'est-ce qui|qu'est ce qui|ce qui|c'est quoi qui) (?:tourne sur (?:mon|le|ce) (?:pc|ordi|ordinateur)|(?:bouffe|mange|prend|utilise|consomme|pompe|occupe) (?:toute? |autant de |tant de |le plus de )?(?:ma |la |mon |le |de )?(?:memoire|ram|processeur|cpu|proc))\b/;
+/** Une action (« ferme les programmes qui tournent »), un fichier ou une question de savoir : le modèle décide. */
+const NOT_A_LIST = /\b(?:ferme|fermer|arrete|arreter|tue|coupe|quitte|lance|ouvre|installe|desinstalle|pourquoi|comment|imprimante|imprime|lave|musique|chanson|morceau|video|film|tele|television|cinema|internet|enceinte|minuteurs?|rappels?|missions?)\b/;
+
+/**
+ * « Liste-moi les programmes qui tournent », « qu'est-ce qui bouffe ma mémoire ? ». Mesuré le
+ * 24 décembre 2026 : `qwen3.5:4b` inventait la liste, pourcentages compris, deux fois sur trois.
+ */
+export function isProcessListRequest(prompt: string): boolean {
+  const text = fold(prompt);
+  return Boolean(text) && !NOT_A_LIST.test(text) && (PROCESS_LIST.test(text) || WHAT_RUNS.test(text));
+}
+
 /** Lectures à faire avant le modèle pour ce message, dans l'ordre (liste vide : aucune). */
 export function forcedReadsFor(prompt: string): ForcedRead[] {
   const text = prompt.trim();
   if (!text) return [];
   if (isInboxCheck(text)) return [{ name: 'google_gmail_search', arguments: { maxResults: 5 } }];
   const folded = fold(text);
+  if (isProcessListRequest(text)) {
+    const sortBy = /\b(?:memoire|ram)\b/.test(folded) ? 'memory' : /\b(?:processeur|cpu|proc)\b/.test(folded) ? 'cpu' : null;
+    return [{ name: 'list_processes', arguments: sortBy ? { sortBy } : {} }];
+  }
   if (ABOUT_ME.test(folded)) {
     return [
       { name: 'get_jarvis_personalization', arguments: {} },

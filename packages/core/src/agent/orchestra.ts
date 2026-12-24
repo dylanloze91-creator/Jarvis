@@ -16,11 +16,13 @@
  * L'équipe choisie répond avec son modèle et seulement ses outils.
  */
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
+import { isProcessListRequest } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
-import { looksLikeGoogleIntent } from '../google/intent.js';
+import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
+import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
 import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
 import { detectComparisonIntent } from './compareIntent.js';
@@ -277,6 +279,20 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   }
   // 24 décembre 2026 : « lance git status », « fais un ipconfig » : l'équipe PC, `run_command` et sa carte.
   if (isCommandLineRequest(text)) return pick('pc');
+  // Mesures du 24 décembre 2026 avec `qwen3.5:4b` : « j'aimerais que tu m'appelles chef » partait en
+  // Conversation, et ce qui tourne sur le PC était inventé (la liste est lue avant le modèle).
+  if (looksLikePreferenceIntent(text)) {
+    const memory = pick('memoire');
+    if (memory) return memory;
+  }
+  if (isProcessListRequest(text)) {
+    const pc = pick('pc');
+    if (pc) return pc;
+  }
+  if (looksLikeFileOrder(text)) {
+    const files = pick('fichiers');
+    if (files) return files;
+  }
   if (isMusicIntent(text) || isCurrentTrackQuestion(text)) return pick('musique');
   // 5.0.64 : le suivi d'un tour Google n'est plus forcé vers l'équipe Google (« ouvre Chrome »
   // juste après un mail y partait, sans outil du PC) : le cerveau tranche avec les derniers échanges.

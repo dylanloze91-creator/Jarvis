@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { extractSpotifyPlayQuery, isCommandLineRequest, isMusicIntent, musicDoubtQuery } from '../media/playIntent.js';
+import { extractSpotifyPlayQuery, isCommandLineRequest, isMusicIntent, isSpotifyPausePhrase, musicDoubtQuery } from '../media/playIntent.js';
+import { looksLikeGoogleIntent } from '../google/intent.js';
+import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { readPenseBete } from '../pensebete/lecture.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
+import { forcedReadsFor } from './forcedReads.js';
 import { expressTeam } from './orchestra.js';
 import { ORCHESTRA_TEAMS, type OrchestraTeam } from './orchestraTeams.js';
 
@@ -87,6 +90,96 @@ describe('une commande du PC n’est pas un morceau', () => {
 
   it('« lance… » suivi d’un titre reste de la musique', () => {
     for (const text of ['Lance la playlist sport', 'Lance Daft Punk', 'Mets du jazz']) expect(express(text), text).toBe('musique');
+  });
+});
+
+describe('mesures du 24 décembre avec qwen3.5:4b (lot 1 bis)', () => {
+  it.each([
+    "J'aimerais que tu m'appelles chef",
+    'appelle moi patron',
+    'Tu peux m’appeler Capitaine s’il te plaît ?',
+    'Ne m’appelle plus chef',
+    'Ajoute une règle : réponds toujours en deux phrases max',
+    'ajoute une regle réponds toujours en deux phrase max'.replace('regle', 'règle'),
+    'À partir de maintenant, tutoie-moi',
+    'Réponds toujours en français',
+  ])('une préférence, « %s » : l’équipe Mémoire', (text) => {
+    expect(looksLikePreferenceIntent(text)).toBe(true);
+    expect(express(text)).toBe('memoire');
+  });
+
+  it.each([
+    'Appelle-moi un taxi',
+    'appelle-moi demain à 8 h',
+    'Appelle-moi quand le café est prêt',
+    'Rappelle-moi de sortir le chien',
+    'rappelle-moi demain',
+    'Tu m’appelles comment ?',
+    'Pourquoi tu m’appelles chef ?',
+    'Je m’appelle Camille',
+    'Comment s’appelle ce morceau ?',
+    'Ajoute une règle de pare-feu pour le port 80',
+    'Ajoute du lait à la liste de courses',
+    'Réponds à mon dernier mail',
+  ])('pas une préférence : « %s »', (text) => {
+    expect(looksLikePreferenceIntent(text)).toBe(false);
+  });
+
+  it.each(['Supprime le fichier brouillon.txt du bureau', 'efface brouillon.txt', 'Lis-moi agenda.txt', 'renomme le fichier planning.xlsx en vacances.xlsx'])(
+    'un nom de fichier passe avant Google, « %s » : l’équipe Fichiers',
+    (text) => {
+      expect(looksLikeGoogleIntent(text)).toBe(false);
+      expect(express(text)).toBe('fichiers');
+    },
+  );
+
+  it('un vrai brouillon, ou un fichier envoyé par mail, reste à Google', () => {
+    for (const text of ['Supprime le brouillon pour Paul', 'Envoie brouillon.txt par mail à Paul', 'Montre mes brouillons', 'Joins planning.xlsx à mon mail']) {
+      expect(express(text), text).toBe('google');
+    }
+    // Sans extension, mais sur le bureau : plus Google ; le cerveau choisit.
+    expect(looksLikeGoogleIntent('Supprime le fichier brouillon du bureau')).toBe(false);
+  });
+
+  it.each([
+    'liste moi les programmes qui tournent',
+    'liste moi les programe qui tourne',
+    'Montre-moi ce qui tourne sur mon PC',
+    'Quels logiciels sont ouverts ?',
+  ])('ce qui tourne sur le PC, « %s » : lu avant le modèle', (text) => {
+    expect(express(text)).toBe('pc');
+    expect(forcedReadsFor(text)).toEqual([{ name: 'list_processes', arguments: {} }]);
+  });
+
+  it('« qu’est-ce qui bouffe ma mémoire ? » : la même liste, triée par ce qui est demandé', () => {
+    expect(forcedReadsFor("Qu'est-ce qui bouffe toute ma mémoire vive là ?")).toEqual([{ name: 'list_processes', arguments: { sortBy: 'memory' } }]);
+    expect(forcedReadsFor('C’est quoi qui prend tout le processeur ?')).toEqual([{ name: 'list_processes', arguments: { sortBy: 'cpu' } }]);
+  });
+
+  it.each([
+    'Ferme les programmes qui tournent',
+    'Pourquoi mon PC rame quand Chrome tourne ?',
+    'C’est quoi un processus ?',
+    'Quel morceau tourne en ce moment ?',
+    'Quel programme tourne à la télé ce soir ?',
+    'Montre-moi les minuteurs en cours',
+    'Lance une application',
+  ])('pas une liste de programmes : « %s »', (text) => {
+    expect(forcedReadsFor(text)).toEqual([]);
+  });
+
+  it.each(['Mais la musique en pose', 'met la musique en pose', 'Mets la musique en pause s’il te plaît', 'Musique en pause'])(
+    'une pause mal dictée, « %s », se fait sans modèle',
+    (text) => {
+      expect(isSpotifyPausePhrase(text)).toBe(true);
+      expect(express(text)).toBe('musique');
+    },
+  );
+
+  it('« pose » dans une autre phrase n’est pas une pause', () => {
+    for (const text of ['Pose la musique sur la table', 'Mais la musique est trop forte', 'Mets la musique du film Pose']) {
+      expect(isSpotifyPausePhrase(text), text).toBe(false);
+    }
   });
 });
 
