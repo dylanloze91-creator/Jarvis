@@ -1,6 +1,6 @@
 # Bilan des nuits du 22 au 24 décembre
 
-**État au 24 décembre, 6 h.** Les quatre chantiers de la nuit du 22 sont finis. Deux missions ajoutées le 23 (une seule voiture pour le configurateur, Qwen 4 monteur pour VX) sont finies aussi. La mission « bases du quotidien » de Jarvis, demandée le 23 au soir, est faite à moitié et continue. Le travail a été coupé plusieurs fois par la limite d'utilisation de Claude, puis repris.
+**État au 24 décembre, 6 h 40.** Tous les chantiers sont terminés, avec pour chacun ce qui ne marche pas noté plus bas : les quatre chantiers de la nuit du 22, les deux missions ajoutées le 23 (une seule voiture pour le configurateur, Qwen 4 monteur pour VX), et la mission « bases du quotidien » de Jarvis demandée le 23 au soir. Le travail a été coupé plusieurs fois par la limite d'utilisation de Claude, puis repris. La carte graphique est libre.
 
 Rien n'a été publié (ni boutique, ni Instagram, ni TikTok, ni nouvelle version de Jarvis), rien n'a été acheté, rien n'a été supprimé.
 
@@ -40,11 +40,13 @@ Rien n'a été supprimé ni écrasé. Tout ce qui n'était pas envoyé a d'abord
 - **Ce qui ne va pas** : il est trop lent (4 h 17 pour les 6 demandes, 19 à 87 minutes chacune) et il en fait trop (9 ou 13 pièces quand on en demande 2). Deux défauts du code, non corrigés : les avertissements « au-dessus du budget » n'apparaissent jamais dans la liste, et « introuvable » s'affiche aussi pour un produit trouvé mais plus cher que prévu.
 - **À décider par Dylan** : faire corriger ces défauts ; garder Qwen 4 pour les achats comme travail de fond (la liste arrive 20 à 60 minutes plus tard) ou vouloir une réponse rapide avec un modèle plus petit et moins fiable.
 
-## Chantier 5 — Jarvis, les bases du quotidien : À MOITIÉ, la suite est en cours
+## Chantier 5 — Jarvis, les bases du quotidien : FINI, demande de fusion n° 5 ouverte
 
-- **Fait et envoyé** (branche `bases-quotidien`) : les listes de choses à faire, les rappels, minuteurs et réveils, le carnet de notes. Ces demandes sont comprises par des règles, sans modèle. Visibles sur le PC et sur la page du téléphone. Les notifications des rappels sur le téléphone sont écrites aussi. Détail et phrases à essayer dans `RAPPORT-BASES-QUOTIDIEN.md`.
-- **En cours** : afficher sur le téléphone les images et les fichiers que Jarvis produit ; le raccourci Siri (mode d'emploi pour le construire à la main, puisqu'il n'y a pas de Mac) ; puis la demande de fusion, que Dylan validera.
-- **Pas encore fait** : l'essai avec les vrais modèles (il passera après, la carte graphique est libre). **Rien n'a été essayé à la voix, sur une enceinte ni sur un vrai iPhone.** Le programme des enceintes a été préparé mais pas installé.
+- **Fait et envoyé** (branche `bases-quotidien`, demande de fusion n° 5, **pas fusionnée**) : listes de choses à faire ; rappels, minuteurs et réveils ; carnet de notes (vrais fichiers dans `Documents\Notes de Jarvis`). Ces demandes sont comprises par des règles, sans modèle. Sur le téléphone : notifications des rappels, images et fichiers de Jarvis affichés dans la discussion avec « Enregistrer », et le raccourci « Dis Siri, Jarvis » (à construire à la main avec le guide `docs/raccourci-siri-jarvis.md`, puisqu'il n'y a pas de Mac). Détail et phrases à essayer dans `RAPPORT-BASES-QUOTIDIEN.md`.
+- **Contrôles** : tous les tests réussis (4 584, zéro échec). Essai des 76 phrases avec le vrai modèle de la Live (`qwen3.5:4b`), trois passages : 74 à 75 réussies sur 76. Un défaut trouvé à cet essai a été corrigé (« Tu peux me faire une liste de courses ? » recevait « je ne peux pas »).
+- **Ce qui ne marche pas** : « Demain préviens-moi quand tu as fini » pose un rappel qui n'a pas de sens ; « Encore cinq minutes » quand rien ne sonne reçoit parfois « c'est décalé » sans que ce soit fait ; « Liste les processus qui tournent » reçoit parfois une liste inventée par le petit modèle (défaut qui n'est pas dans cette mission).
+- **Pas essayé** : rien à la voix, rien sur une enceinte, rien sur un vrai iPhone ; aucune notification n'est partie vers Apple ; plusieurs noms d'actions de l'app Raccourcis sont écrits de mémoire (le guide dit lesquels). Le programme des enceintes est préparé, pas installé.
+- **À faire par Dylan** : essayer les six phrases de la fin du rapport, construire le raccourci (dix minutes), puis valider ou non la demande de fusion n° 5. Les douze décisions sont listées dans le rapport.
 
 ## Mission vue, pas commencée
 
