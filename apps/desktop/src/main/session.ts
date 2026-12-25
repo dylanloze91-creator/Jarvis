@@ -139,6 +139,7 @@ import {
   type ReadingPlace,
   readRecipeAnswer,
   readRecipeChoice,
+  sameAsRecipe,
   readRecipeOrder,
   readReplayAnswer,
   recipeBlocked,
@@ -1601,8 +1602,8 @@ export class ChatSession {
   /**
    * Ce que la phrase dit des recettes (lot 5b) : la réponse à « Je garde la recette ? », une recette à
    * refaire, à voir, à renommer ou à oublier. Lu par règles. Une demande proche d'une recette, sans la
-   * nommer, vaut une question d'un mot au cerveau, qui ne voit que leur nom et leur description ; puis
-   * Jarvis demande : il ne relance rien de lui-même.
+   * nommer, vaut une question d'un mot au cerveau, qui ne voit que leur nom et leur description (sauf si
+   * elle en reprend chaque étape : `sameAsRecipe`) ; puis Jarvis demande : il ne relance rien de lui-même.
    */
   private async readRecipe(settings: Settings, orchestra: OrchestraConfig, input: SendChatInput, several: boolean, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
     const book = this.deps.recipes;
@@ -1672,7 +1673,7 @@ export class ChatSession {
       default:
     }
     if (!close.length || this.memory.questions.has(id) || this.memory.dailyQuestions.has(id) || this.memory.pausedPlan(id)) return null;
-    const recipe = readRecipeChoice(await this.askShortly(settings, orchestra, RECIPE_SYSTEM_PROMPT, recipeRequest(text, close), 8, signal), close);
+    const recipe = sameAsRecipe(text, close) ?? readRecipeChoice(await this.askShortly(settings, orchestra, RECIPE_SYSTEM_PROMPT, recipeRequest(text, close), 8, signal), close);
     const changes = recipe && impliedChanges(recipe, text);
     if (!recipe || !changes || blocked(recipe, changes)) return null;
     this.memory.recipes.set(id, { kind: 'replay', recipe, changes, text, askedAt: Date.now() });

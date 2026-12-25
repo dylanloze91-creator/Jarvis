@@ -423,6 +423,45 @@ export function closeRecipes(text: string, all: readonly Recipe[]): Recipe[] {
     .map(({ recipe }) => recipe);
 }
 
+/** « Le son du PC » : deux mots trop courts pour la mémoire, mais qui disent bien de quoi on parle. */
+const things = (text: string): string[] => {
+  const plain = foldRequest(text);
+  return [...new Set([...contentTokens(text), ...(/(?<![a-z])(?:le|du|au) son(?![a-z])/u.test(plain) ? ['son'] : []), ...(/(?<![a-z])(?:pc|ordi\w*)(?![a-z])/u.test(plain) ? ['pc'] : [])])];
+};
+/** Refaire, préparer : tout autre verbe doit être dans la recette. « Supprime le dossier… » n'en redemande pas une. */
+const MAKES = /^(?:re)?(?:fais|fait|faire|prepare[rs]?|cree[rs]?|mets|mettre|lance[rs]?|commence[rs]?|installe[rs]?|organise[rs]?|sors|sortir)$/u;
+
+/**
+ * La seule recette dont la phrase reprend tout : chaque étape y est citée par une chose à elle, et presque
+ * rien d'autre n'est dit. Jarvis pose alors sa question sans consulter le modèle, qui répondait « non »
+ * (mesure du 25 décembre 2026) ; une question ne lance rien. `null` : le modèle est consulté, comme avant.
+ */
+export function sameAsRecipe(text: string, close: readonly Recipe[]): Recipe | null {
+  let bare = text;
+  for (const value of valuesIn(text)) bare = bare.replace(bounded(value.text), ' ');
+  const said = things(bare);
+  const verb = foldRequest(bare).replace(/^(?:(?:jarvis|dis|ok|bon|alors|tu peux|peux-tu|s'il te plait|me|m'|que tu)[ ,]+)+/u, '').split(/[ ,-]/u)[0] ?? '';
+  const rest = said.filter((word) => word !== verb);
+  const found = close.filter((recipe) => {
+    const known = new Set(things(`${recipe.name} ${recipe.request}`));
+    if (!MAKES.test(verb) && !foldRequest(recipe.request).split(/[ ,.]+/u).includes(verb)) return false;
+    let steps = 0;
+    const before = new Set<string>();
+    for (const step of recipe.steps) {
+      let own = step.text;
+      for (const value of recipe.values) own = own.replace(bounded(value.text), ' ');
+      // Le verbe de l'étape ne dit pas de quoi elle parle.
+      const named = things(own.replace(/^\s*\S+/u, ' ')).filter((word) => !before.has(word));
+      named.forEach((word) => before.add(word));
+      if (!named.length) continue;
+      if (!named.some((word) => rest.includes(word))) return false;
+      steps += 1;
+    }
+    return steps >= 2 && rest.filter((word) => known.has(word)).length >= rest.length * 0.8;
+  });
+  return found.length === 1 ? found[0]! : null;
+}
+
 export const RECIPE_SYSTEM_PROMPT = `L’utilisateur a gardé des recettes : des suites de gestes déjà faites pour lui. Sa phrase redemande-t-elle une de ces recettes en entier, avec peut-être un autre nom, un autre nombre ou un autre jour ?
 Réponds par le numéro de la recette, seul. Si la phrase ne demande qu’un seul de ses gestes, ou autre chose, ou dans le doute : non`;
 

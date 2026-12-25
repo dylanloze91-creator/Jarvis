@@ -158,7 +158,8 @@ describe('la refaire', () => {
 });
 
 describe('une demande proche, sans nommer la recette', () => {
-  const ask = 'prépare un dossier sur le bureau avec la copie du modele pour Dupont';
+  const ask = 'prépare un dossier sur le bureau pour Dupont';
+  const allOfIt = 'prépare un dossier sur le bureau avec la copie du modele pour Dupont';
   const kept = async (choice: string) => {
     const jarvis = await start({ brain: ['fichiers'], scripts: { RECETTE: [{ say: choice }] } });
     await jarvis.say(ASKED);
@@ -175,6 +176,14 @@ describe('une demande proche, sans nommer la recette', () => {
     expect(turn.reply).toBe('Je refais ta recette « Dossier client », avec « Dupont » à la place de « Martin » ?');
     const yes = await jarvis.say('oui');
     expect(yes.calls.map((call) => call.name)).toEqual(['create_folder', 'copy_file']);
+  });
+
+  it('chaque étape est citée : la question se pose sans consulter le cerveau, et rien ne part avant le « oui » (lot 5b bis)', async () => {
+    const jarvis = await kept('non');
+    const turn = await jarvis.say(allOfIt);
+    expect([turn.who, turn.calls]).toEqual([[], []]);
+    expect(turn.reply).toBe('Je refais ta recette « Dossier client », avec « Dupont » à la place de « Martin » ?');
+    expect((await jarvis.say('oui')).calls.map((call) => call.name)).toEqual(['create_folder', 'copy_file']);
   });
 
   it('« non » rend sa demande au chemin habituel ; dans le doute du cerveau aussi', async () => {

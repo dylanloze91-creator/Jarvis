@@ -18,6 +18,7 @@ import {
   recipeOpening,
   recipeRequest,
   recipeView,
+  sameAsRecipe,
   valuesIn,
   type Recipe,
   type RecipeDraft,
@@ -215,6 +216,42 @@ describe('une phrase proche, sans nommer la recette', () => {
     expect(readRecipeChoice('1', [client])?.id).toBe('r1');
     expect(readRecipeChoice(' 1. ', [client])?.id).toBe('r1');
     for (const reply of ['non', '2', 'La recette 1 semble convenir', '']) expect(readRecipeChoice(reply, [client])).toBeNull();
+  });
+
+  describe('chaque étape est citée, et presque rien d’autre : la question se pose sans le cerveau', () => {
+    const steps = (texts: string[]): Pick<Recipe, 'request' | 'steps' | 'values'> => {
+      const request = texts.join(', ');
+      return { request, values: valuesIn(request), steps: texts.map((text) => ({ text, tools: [] })) };
+    };
+    const matin = recipe({ id: 'm', name: 'Mon matin', ...steps(['ouvre Outlook', 'mets la playlist Réveil', 'baisse le son du PC à 30']) });
+    const chantier = recipe({ id: 'c', name: 'Chantier', ...steps(['crée un dossier Durand dans Documents', 'écris une note de visite', 'ouvre Excel']) });
+    const known = [matin, chantier];
+
+    it.each([
+      ['Prépare Outlook, la playlist et le son du PC', 'm'],
+      ['tu peux lancer Outlook avec ma playlist, le son du pc à 20', 'm'],
+      ['refais un dossier dans Documents pour Leroy avec la note de visite et Excel', 'c'],
+    ])('oui : « %s »', (text, id) => {
+      expect(sameAsRecipe(text, closeRecipes(text, known))?.id).toBe(id);
+    });
+
+    it.each([
+      // Un seul de ses gestes, ou deux sur trois.
+      'crée un dossier Leroy dans Documents',
+      'ouvre Outlook avec la playlist',
+      // Beaucoup d'autres choses à côté.
+      'prépare un dossier Documents avec la note de visite, Excel, le contrat signé, la facture et le plan du toit',
+      // Un autre verbe.
+      'supprime le dossier dans Documents avec la note de visite et Excel',
+      'ferme Outlook, la playlist et le son du PC',
+    ])('non : « %s »', (text) => {
+      expect(sameAsRecipe(text, known)).toBeNull();
+    });
+
+    it('deux recettes aussi proches : le cerveau choisit', () => {
+      const text = 'Prépare Outlook, la playlist et le son du PC';
+      expect(sameAsRecipe(text, [matin, { ...matin, id: 'm2', name: 'Autre matin' }])).toBeNull();
+    });
   });
 
   it('les noms nouveaux de la phrase ; trop ou pas assez : pas sûr', () => {
