@@ -80,7 +80,8 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await fake.stop();
-  rmSync(base, { recursive: true, force: true });
+  // Windows garde parfois le dossier du dernier projet un instant (antivirus) : on réessaie.
+  rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const bodies = () =>
