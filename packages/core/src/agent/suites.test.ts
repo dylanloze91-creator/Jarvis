@@ -145,6 +145,61 @@ describe('les familles', () => {
     expect(follow('non, ABX 43', exchange('copie ça', 'presse_papiers_copier', {}))?.order).toBeUndefined();
   });
 
+  it('fichier envoyé : l’autre fichier, cherché d’abord à côté du premier (lot 5b bis)', () => {
+    const sent = exchange('envoie le bail.pdf sur mon iPhone', 'telephone_envoyer', { chemin: 'C:\\Papiers\\bail.pdf', telephone: 'iPhone' });
+    expect(follow('non, quittance.pdf', sent)).toMatchObject({
+      by: 'fichiers envoyés',
+      request: 'Envoie quittance.pdf sur mon téléphone',
+      order: { team: 'fichiers', tool: 'telephone_envoyer', arguments: { chemin: 'C:\\Papiers\\quittance.pdf', telephone: 'iPhone' }, note: '« bail.pdf » y est aussi, il était déjà parti.' },
+    });
+    const short = exchange('envoie bail.pdf sur mon tel', 'telephone_envoyer', { chemin: 'bail.pdf' }, 'denied');
+    expect(follow('non, la photo toit point jpg', short)?.order).toEqual({ team: 'fichiers', tool: 'telephone_envoyer', arguments: { chemin: 'toit.jpg' } });
+    expect(follow('et lettre.docx', short)?.order?.arguments).toEqual({ chemin: 'lettre.docx' });
+    // Pas un nom entier : l'équipe cherche, avec ce qui a été fait.
+    expect(follow('non, la quittance de mars', sent)).toMatchObject({ by: 'demande d’avant', team: 'fichiers' });
+  });
+
+  it('fichier renommé : sous son nom du moment, rendu par l’outil (lot 5b bis)', () => {
+    const renamed = (args: Record<string, unknown>, result: string, status: 'ok' | 'error' = 'ok') => {
+      const history = exchange('renomme plan.txt', 'fichier_renommer', args, status);
+      return history.map((message) => (message.role === 'tool' ? { ...message, content: result } : message));
+    };
+    // L'extension a été gardée par l'outil : c'est son nom à lui qui compte.
+    const done = renamed({ chemin: 'D:\\Maison\\plan.txt', nouveau_nom: 'cuisine' }, 'Renommé : « plan.txt » s’appelle maintenant « cuisine.txt » (Maison).');
+    expect(follow('non, en salle de bain', done)).toMatchObject({
+      by: 'fichiers renommés',
+      request: 'Renomme cuisine.txt en salle de bain',
+      order: { tool: 'fichier_renommer', arguments: { chemin: 'D:\\Maison\\cuisine.txt', nouveau_nom: 'salle de bain' } },
+    });
+    const folder = renamed({ chemin: 'Compta', nouveau_nom: 'Comptes' }, 'Renommé : « Compta » s’appelle maintenant « Comptes » (Documents).');
+    expect(follow('non, plutôt Comptes 2027', folder)?.order?.arguments).toEqual({ chemin: 'Comptes', nouveau_nom: 'Comptes 2027' });
+    // Rien n'a été renommé : le fichier a toujours son premier nom.
+    const missed = renamed({ chemin: 'plan.txt', nouveau_nom: 'a:b' }, 'Échec : ce nom contient un signe refusé par Windows.', 'error');
+    expect(follow('non, appelle-le esquisse.txt', missed)?.order?.arguments).toEqual({ chemin: 'plan.txt', nouveau_nom: 'esquisse.txt' });
+    for (const text of ['non, le fichier plan2.txt', 'non, dans Documents', 'non, il est parti']) expect(follow(text, done)?.order, text).toBeUndefined();
+  });
+
+  it('annonce : la même phrase, sur l’autre enceinte (lot 5b bis)', () => {
+    const said = exchange('Annonce sur l’enceinte du bureau que le café est prêt', 'annonce_vocale', { message: 'Le café est prêt', enceinte: 'bureau' });
+    expect(follow('non, dans la cuisine', said)).toMatchObject({
+      by: 'annonces',
+      request: 'Annonce sur l’enceinte de la cuisine : Le café est prêt',
+      order: { team: 'pc', tool: 'annonce_vocale', arguments: { message: 'Le café est prêt', enceinte: 'cuisine' }, note: 'La première (bureau) était déjà partie.' },
+    });
+    expect(follow('et sur l’enceinte du garage aussi', said)?.order).toEqual({ team: 'pc', tool: 'annonce_vocale', arguments: { message: 'Le café est prêt', enceinte: 'garage' } });
+    expect(follow('non, partout', said)?.order?.arguments).toEqual({ message: 'Le café est prêt', enceinte: 'toutes' });
+    for (const text of ['non, demain', 'non, dans cinq minutes', 'non, dans une heure', 'non, sur mon téléphone', 'non, le thé']) expect(follow(text, said)?.by, text).not.toBe('annonces');
+    // Le modèle avait appelé un autre outil : rien n'a été annoncé, la règle ne s'applique pas.
+    expect(follow('non, dans la cuisine', exchange('Annonce le café', 'choisir_enceinte', { enceinte: 'bureau' }))?.by).not.toBe('annonces');
+  });
+
+  it('contact : la même question, l’autre personne (lot 5b bis)', () => {
+    const asked = exchange('Tu as le numéro d’Anna ?', 'contact_trouver', { nom: 'Anna' });
+    expect(follow('et celui de Karim ?', asked)).toMatchObject({ by: 'contacts', request: 'Tu as le numéro de Karim ?', team: 'google' });
+    expect(follow('non, Julie', exchange('donne-moi l’adresse mail de Paul', 'contact_trouver', { nom: 'Paul' }))).toMatchObject({ request: 'donne-moi l’adresse mail de Julie' });
+    for (const text of ['et demain ?', 'et sa sœur ?', 'et celui de la mairie ?', 'et son adresse ?']) expect(follow(text, asked)?.by, text).not.toBe('contacts');
+  });
+
   it('programme mal dicté : « nan le bloque note »', () => {
     expect(follow('nan le bloque note', exchange('ouvre la calculatrise', 'open_application', { name: 'Calculatrice' }))?.request).toBe('Ouvre le bloque note');
   });

@@ -15,6 +15,7 @@
  * Jamais : prendre un ordre neuf pour une suite, ni « non » tout seul. Rien n'est refait d'office : un
  * envoi, une suppression ou un arrêt remontre sa carte.
  */
+import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { imageRecolor, imageRepaint } from '../images/again.js';
 import { detectStockRequest } from '../market/stockIntent.js';
 import { extractSpotifyPlayQuery } from '../media/playIntent.js';
@@ -22,15 +23,16 @@ import type { PenseBeteAction } from '../pensebete/actions.js';
 import { asOriginallySaid } from '../pensebete/phrase.js';
 import type { ReminderKind } from '../pensebete/rappels.js';
 import { findWhen, readDuration } from '../pensebete/temps.js';
+import { readAnnouncement, SPEAKER_ANNOUNCE_TOOL } from '../speaker/voiceControl.js';
 import { leadingOrder } from '../speech/addressee.js';
 
 import type { ChatMessage } from '../types.js';
 import { isReadOnlyTool } from './claimGuard.js';
 import { completedRequest } from './clarify.js';
 import { directOrder, type DirectOrder } from './directOrders.js';
-import { CREATE_FOLDER_TOOL, isPlainName, placeOnly, PLACE_FOLDER, PLACE_SAID, WRITE_FILE_TOOL, type FolderPlace } from './fileOrders.js';
+import { besideFile, CREATE_FOLDER_TOOL, isFileName, isPlainName, placeOnly, PLACE_FOLDER, PLACE_SAID, SEND_TO_PHONE_TOOL, WRITE_FILE_TOOL, writtenName, type FolderPlace } from './fileOrders.js';
 import { ORCHESTRA_TEAMS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
-import { CLIPBOARD_COPY_TOOL } from './teamFacades.js';
+import { CLIPBOARD_COPY_TOOL, RENAME_TOOL } from './teamFacades.js';
 import { foldRequest } from './teamIntents.js';
 import { newsRequest, weatherFollowUp } from './webIntents.js';
 
@@ -43,6 +45,8 @@ export interface PastAction {
   tool: string | null;
   arguments: Record<string, unknown>;
   status: 'ok' | 'error' | 'denied';
+  /** Ce que l'outil a répondu (le nom vraiment donné à un fichier) ; absent si c'est privé. */
+  result?: string;
   /** La demande d'avant, complète : une suite de suite repart de la phrase déjà récrite. */
   request: string;
   /** Les mots vraiment dits à ce moment-là (« un peu moins fort ») ; après « encore », ceux d'avant. */
@@ -94,7 +98,7 @@ export function lastAction(history: readonly ChatMessage[], now: number = Date.n
     const calls = new Map(history.slice(start, end).flatMap((message) => (message.toolCalls ?? []).map((call) => [call.id, call] as const)));
     const done = history.slice(start, end).flatMap((message) => {
       const call = message.role === 'tool' ? calls.get(message.toolCallId ?? '') : undefined;
-      return call ? [{ tool: call.name, arguments: message.private ? {} : call.arguments, status: message.toolStatus ?? ('ok' as const) }] : [];
+      return call ? [{ tool: call.name, arguments: message.private ? {} : call.arguments, status: message.toolStatus ?? ('ok' as const), ...(message.private ? {} : { result: message.content }) }] : [];
     });
     // Ce qui agit compte plus que ce qui lit (« cherche le fichier », puis « renomme-le »).
     const acted = done.filter((call) => !isReadOnlyTool(call.tool));
@@ -418,6 +422,107 @@ const writtenFiles: SuiteFamily = {
   },
 };
 
+/** « Le fichier facture.pdf », « envoie la facture.pdf » : devant le nom. */
+const BEFORE_FILE = /^(?:(?:envoie|mets|prends)(?:[- ](?:moi|le|la))?\s+)?(?:(?:le|la|mon|ma|ce|cette)\s+|l['’]\s*)?(?:(?:fichier|document|pdf|photo|image)\s+)?/iu;
+
+/** « Non, facture.pdf » après « envoie devis.pdf sur mon téléphone » : l'autre fichier, avec sa carte. */
+const sentFiles: SuiteFamily = {
+  id: 'fichiers envoyés',
+  tools: [SEND_TO_PHONE_TOOL],
+  read(change, past) {
+    const before = textOf(past.arguments.chemin);
+    const name = writtenName(change.said.replace(BEFORE_FILE, ''));
+    if (change.how === 'nu' || change.question || !before || !isFileName(name) || words(name) > 4) return null;
+    const old = before.split(/[\\/]/u).at(-1)!;
+    return {
+      request: `Envoie ${name} sur mon téléphone`,
+      team: 'fichiers',
+      order: {
+        team: 'fichiers',
+        tool: SEND_TO_PHONE_TOOL,
+        // Le même dossier d'abord ; l'outil cherche ensuite ce nom dans les dossiers personnels.
+        arguments: { ...past.arguments, chemin: besideFile(before, name) },
+        ...(past.status === 'ok' && change.how === 'non' ? { note: `« ${old} » y est aussi, il était déjà parti.` } : {}),
+      },
+    };
+  },
+};
+
+const NAMED_NOW = /s['’]appelle maintenant « ([^»]+) »/u;
+const NAMES_IT = /^(?:en |par |comme |(?:appelle|nomme|renomme)[- ](?:le|la) (?:en |plutot )?)/u;
+
+/** « Non, en version-2.txt » après « renomme essai.txt en brouillon.txt » : le fichier, sous son nom du moment. */
+const renamedFiles: SuiteFamily = {
+  id: 'fichiers renommés',
+  tools: [RENAME_TOOL],
+  read(change, past) {
+    const from = textOf(past.arguments.chemin);
+    const now = past.status === 'ok' ? NAMED_NOW.exec(past.result ?? '')?.[1]?.trim() : from.split(/[\\/]/u).at(-1);
+    if (change.how !== 'non' || change.question || !from || !now) return null;
+    const plain = change.plain.replace(NAMES_IT, '');
+    const name = writtenName(asOriginallySaid(change.said, plain));
+    const named = plain !== change.plain;
+    // « Non, le fichier essai2 », « non, dans Documents » : pas le nouveau nom.
+    if (!isPlainName(name) || words(name) > 6 || (!named && (words(name) > 4 || leadingOrder(plain) || SENTENCE.test(plain) || /^(?:le|la|les|l'|un|une|dans|sur|a|au|avec|pour|sans|mon|ma|ce|cette|celui|celle|et)(?![a-z])/u.test(plain)))) return null;
+    return {
+      request: `Renomme ${now} en ${name}`,
+      team: 'fichiers',
+      order: { team: 'fichiers', tool: RENAME_TOOL, arguments: { chemin: besideFile(from, now), nouveau_nom: name } },
+    };
+  },
+};
+
+/* ---- Une annonce, un contact ---- */
+
+const ALL_ROOMS = /^(?:sur |dans )?(?:(?:toutes )?(?:les|mes) enceintes|partout|toute la maison|toutes)$/u;
+/** « Dans la », « sur le », « sur l'enceinte du » : sans eux, « non, demain » serait une pièce. */
+const ROOM_SAID = /^(?:dans|sur|cote) (?:l'enceinte )?(de la |de l'|du |la |le |l'|mon |ma )?([a-z][a-z-]*(?: (?:d'amis?|a manger|de bains?|des (?:enfants|parents)))?)(?: aussi)?$/u;
+const NOT_A_ROOM = /^(?:pc|ordi\w*|telephone|iphone|minutes?|heures?|une?|deux|cinq|dix|enceintes?)$/u;
+/** « Dans la chambre » → « de la chambre » ; « sur le bureau » → « du bureau ». */
+const OF_ROOM: Readonly<Record<string, string>> = { 'le ': 'du ', 'mon ': 'du ', 'du ': 'du ', "l'": 'de l’', "de l'": 'de l’', '': 'de ' };
+
+/** « Non, dans la chambre », « et dans la cuisine » après une annonce : la même phrase, sur l'autre enceinte. */
+const announcements: SuiteFamily = {
+  id: 'annonces',
+  tools: [SPEAKER_ANNOUNCE_TOOL],
+  read(change, past) {
+    const read = readAnnouncement(past.request);
+    const message = read?.exact ? read.message : textOf(past.arguments.message) || (read?.message ?? '');
+    if (change.how === 'nu' || !message) return null;
+    const everywhere = ALL_ROOMS.test(change.plain);
+    const [, article = '', room = ''] = (everywhere ? null : ROOM_SAID.exec(change.plain)) ?? [];
+    if (!everywhere && (!room || NOT_A_ROOM.test(room))) return null;
+    const before = textOf(past.arguments.enceinte) || (read?.room ?? '');
+    return {
+      request: everywhere ? `Annonce sur toutes les enceintes : ${message}` : `Annonce sur l’enceinte ${OF_ROOM[article] ?? 'de la '}${room} : ${message}`,
+      team: 'pc',
+      order: {
+        team: 'pc',
+        tool: SPEAKER_ANNOUNCE_TOOL,
+        arguments: { message, enceinte: everywhere ? 'toutes' : room },
+        ...(past.status === 'ok' && change.how === 'non' ? { note: `La première${before ? ` (${before})` : ''} était déjà partie.` } : {}),
+      },
+    };
+  },
+};
+
+/** « Et celui de Camille ? » après « c'est quoi le numéro de Paul ? » : la même question, l'autre personne. */
+const contacts: SuiteFamily = {
+  id: 'contacts',
+  tools: [CONTACT_TOOL],
+  read(change, past) {
+    const [, lead = '', name = ''] = /^((?:celui|celle|ceux|celles) (?:de |d')|(?:pour|a|de) |d')?([a-z][a-z' -]{1,40})$/u.exec(change.plain) ?? [];
+    const asked = contactAsked(past.request);
+    const said = asOriginallySaid(change.said, name);
+    // « Et demain ? », « et sa sœur ? » : pas un nom.
+    if (change.how === 'nu' || !asked || words(name) > 3 || !(lead || /^\p{Lu}/u.test(said)) || /^(?:sa|son|ses|leurs?)(?![a-z])/u.test(name)) return null;
+    const before = asOriginallySaid(past.request, asked).replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    // « Le numéro d'Anna » → « le numéro de Karim ».
+    const request = past.request.replace(new RegExp(`(?:(?<!\\p{L})(?:de |d['’]\\s?))?${before}`, 'u'), (found) => (/^d/u.test(found) ? (/^[aeiouh]/u.test(name) ? 'd’' : 'de ') : '') + said);
+    return contactAsked(request) === name ? { request, team: 'google' } : null;
+  },
+};
+
 /** « Non, ABX 43 » après « copie la référence ABX 42 ». */
 const copiedText: SuiteFamily = {
   id: 'texte copié',
@@ -494,7 +599,7 @@ const stocks: SuiteFamily = {
 };
 
 /** Les familles, dans l'ordre. En ajouter une : une ligne ici, et ses phrases dans `suites.test.ts`. */
-export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, copiedText, foundFiles, music, search, stocks];
+export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, search, stocks];
 
 /* ------------------------------------------------------------------ */
 /* La suite                                                            */

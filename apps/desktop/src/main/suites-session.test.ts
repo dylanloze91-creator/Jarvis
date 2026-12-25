@@ -198,6 +198,41 @@ describe('refait avec les paramètres connus, sans modèle (lot 5b)', () => {
     expect(turn.reply).toContain('Le premier fichier reste où il était.');
   });
 
+  it('un autre nom, une autre enceinte : sans modèle, la carte à chaque renommage (lot 5b bis)', async () => {
+    const jarvis = await talk(core, ChatSession, { confirm: ['fichier_renommer'] });
+    const first = await jarvis.say('Renomme plan.txt en cuisine.txt');
+    expect([first.who, first.cards.length, first.reply]).toEqual([[], 1, 'Renommé : « plan.txt » s’appelle maintenant « cuisine.txt » (Documents).']);
+    const turn = await jarvis.say('non, en salle-de-bain.txt');
+    expect([turn.who, turn.cards.length]).toEqual([[], 1]);
+    expect(turn.calls).toEqual([{ name: 'fichier_renommer', arguments: { chemin: 'cuisine.txt', nouveau_nom: 'salle-de-bain.txt' } }]);
+
+    await jarvis.say('Annonce au lit sur l’enceinte du salon');
+    const other = await jarvis.say('non, dans la chambre');
+    expect([other.who, other.calls]).toEqual([[], [{ name: 'annonce_vocale', arguments: { message: 'Au lit', enceinte: 'chambre' } }]]);
+    expect(other.reply).toContain('La première (salon) était déjà partie.');
+  });
+
+  it('un fichier envoyé au téléphone : l’autre fichier remontre sa carte, et un refus ne l’envoie pas (lot 5b bis)', async () => {
+    const jarvis = await talk(core, ChatSession, {
+      confirm: ['telephone_envoyer'],
+      scripts: { FICHIERS: [{ call: { name: 'telephone_envoyer', arguments: { chemin: 'bail.pdf' } } }, { say: 'Le bail est parti.' }] },
+    });
+    expect((await jarvis.say('Envoie bail.pdf sur mon téléphone')).cards).toHaveLength(1);
+    jarvis.refuse();
+    const turn = await jarvis.say('non, quittance.pdf');
+    expect([turn.who, turn.cards.length, turn.calls]).toEqual([[], 1, []]);
+    expect(turn.reply).toBe('D’accord, je n’ai rien fait.');
+    jarvis.accept();
+    expect((await jarvis.say('et assurance.pdf')).calls).toEqual([{ name: 'telephone_envoyer', arguments: { chemin: 'assurance.pdf' } }]);
+  });
+
+  it('« et celui de Karim ? » : la fiche de l’autre contact est lue (lot 5b bis)', async () => {
+    const jarvis = await talk(core, ChatSession, { scripts: { GOOGLE: [{ say: 'Voilà.' }, { say: 'Voilà.' }] } });
+    await jarvis.say('C’est quoi le numéro de Paul ?');
+    const turn = await jarvis.say('et celui de Karim ?');
+    expect(turn.calls[0]).toMatchObject({ name: 'contact_trouver', arguments: { nom: 'karim' } });
+  });
+
   it('« Mets du jazz », « un peu moins fort », « encore » : le volume, et le jazz ne repart pas', async () => {
     const jarvis = await talk(core, ChatSession, { brain: ['musique'], scripts: { MUSIQUE: [{ call: { name: 'spotify_set_volume', arguments: { percent: 40 } } }, { say: 'Volume à 40.' }] } });
     await jarvis.say('Mets du jazz');
