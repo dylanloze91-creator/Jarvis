@@ -11,6 +11,9 @@
  * question (« vous n'avez pas précisé quel fichier », « j'ai besoin de connaître son nom »), ou par
  * une petite liste (« Pourriez-vous m'indiquer : 1. Le nom du fichier 2. La destination »).
  *
+ * Lot 4 (25 décembre 2026) : la liste est parfois suivie d'une phrase (« Une fois ces informations fournies,
+ * je pourrai procéder »), ou annoncée par « il manque des détails : 1. Quel est le nom ? 2. Quelle est la destination ? ».
+ *
  * Prudence : une politesse (« Autre chose ? »), une offre (« Tu veux que je cherche ? ») ou une
  * question de conversation (« Et toi, quel film préfères-tu ? ») n'est pas une demande de précision.
  */
@@ -60,6 +63,8 @@ const MISSING = [
   new RegExp(`(?<!\\p{L})(?:pas|sans) (?:indiqu|précis|di[ts]|mentionn|spécifi|donn|nomm)\\p{L}* (?:[^.?!]{0,30}?)(?:${QUEL}|où|à qui|(?:le |la |l'|son |sa |leur )${DETAIL})(?!\\p{L})`, 'u'),
   new RegExp(`(?<!\\p{L})(?:j'(?:ai|aurais) besoin (?:de (?:connaître|savoir)|(?=d))|je dois (?:connaître|savoir)|il (?:me|nous) (?:manque|faut|faudrait))[^.?!]{0,40}?(?:${QUEL}|où|à qui|(?<!\\p{L})${DETAIL})(?!\\p{L})`, 'u'),
 ];
+/** « Il manque des détails importants : » : la liste de questions qui suit est ce qui manque. */
+const MISSES = /(?<!\p{L})(?:(?:il|me|nous) (?:me |nous |en )?manque(?:nt)?|j'ai (?:encore )?besoin d|pas (?:assez|suffisamment) (?:de |d')|(?:trop|un peu) vague)/u;
 /** « Voulez-vous que je vous demande le nom du site ? » : une question posée de travers, pas une offre. */
 const ASKS_TO_ASK = new RegExp(`(?:veux|voulez|souhaites|souhaitez)(?:[ -](?:tu|vous))? que je (?:te|vous) demande (?:${QUEL}|(?:le |la |l'|son |sa )${DETAIL})(?!\\p{L})`, 'u');
 /** « Le Bureau ou Documents ? » */
@@ -119,8 +124,13 @@ export function missingInfoQuestion(reply: string, about: { request: string; tea
 
   const lines = said.split(/\n+/u);
   const bullets = lines.map((line) => BULLET.exec(line)?.[1]?.replace(/[*_`]/g, '').replace(/[.?!;]+\s*$/u, '').trim()).filter((item): item is string => Boolean(item));
-  const prose = lines.filter((line) => !BULLET.test(line)).join(' ');
-  const sentences = prose.split(/(?<=[.!?…])\s+/u).map((part) => part.trim()).filter((part) => /\p{L}/u.test(part));
+  // Une ligne qui annonce la liste (« … préciser : ») finit une phrase, même sans point.
+  const prose = lines.filter((line) => !BULLET.test(line)).map((line) => line.trim());
+  const sentences = prose
+    .join('\n')
+    .split(/(?<=[.!?…])\s+|(?<=:)\n+/u)
+    .map((part) => part.replace(/\s+/gu, ' ').trim())
+    .filter((part) => /\p{L}/u.test(part));
   if (sentences.length === 0 || sentences.length > SENTENCES_MAX) return null;
 
   // « Pourriez-vous m'indiquer : 1. Le nom du fichier. 2. La destination ? » : la liste est la question.
@@ -129,6 +139,10 @@ export function missingInfoQuestion(reply: string, about: { request: string; tea
     // « … me dire lequel : a, b » propose des choix ; « … m'indiquer : le nom, la destination » énumère ce qui manque.
     const offered = new RegExp(`(?<!\\p{L})${QUEL}(?!\\p{L})`, 'u').test(plain(lead));
     return { question: offered ? lead : bullets[0]!, choices: offered && bullets.length <= CHOICES_MAX ? bullets : [] };
+  }
+  const announced = sentences.some((sentence) => /:$/u.test(sentence) && !GOES_ON.test(plain(sentence)) && MISSES.test(plain(sentence)));
+  if (announced && bullets.length > 0 && lines.filter((line) => BULLET.test(line)).every((line) => asks(line.replace(/^\s*(?:[-*•–]|\d+[.)])\s+/u, '')))) {
+    return { question: `${bullets[0]!.trimEnd()} ?`, choices: [] };
   }
   if (said.length > REPLY_MAX) return null;
 

@@ -43,7 +43,16 @@ export const clipboard = {}, desktopCapturer = {}, nativeImage = {}, screen = {}
 
 function dossierTemporaire() {
   const chemin = mkdtempSync(join(tmpdir(), 'jarvis-banc-'));
-  return { chemin, fermer: () => rmSync(chemin, { recursive: true, force: true, maxRetries: 5 }) };
+  // Une écriture finie en retard (Windows) ne doit pas arrêter tout le banc : le dossier reste alors dans Temp.
+  const fermer = () => {
+    try {
+      rmSync(chemin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    } catch (erreur) {
+      if (!['ENOTEMPTY', 'EBUSY', 'EPERM'].includes(erreur.code)) throw erreur;
+      console.warn(`dossier temporaire gardé : ${chemin}`);
+    }
+  };
+  return { chemin, fermer };
 }
 
 let charge = null;

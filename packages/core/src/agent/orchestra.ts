@@ -302,6 +302,11 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const memory = pick('memoire');
     if (memory) return memory;
   }
+  // « Qu'est-ce que tu as retenu sur mon imprimante 3D ? » : la mémoire, pas l'imprimante (lot 4).
+  if (asksWhatIsKept(text)) {
+    const memory = pick('memoire');
+    if (memory) return memory;
+  }
   if (isProcessListRequest(text)) {
     const pc = pick('pc');
     if (pc) return pc;
@@ -427,6 +432,18 @@ const REMEMBER_THAT = /^(?:(?:tu peux |peux[- ]tu |il faut que tu |je veux que t
 /** « Retiens que mon dentiste est le docteur Morel » : la mémoire. « Note que… » reste le carnet. */
 export function asksToRemember(text: string): boolean {
   return REMEMBER_THAT.test(foldRequest(text));
+}
+
+const KEPT = '(?:retenu|memorise|enregistre en memoire|garde en (?:memoire|tete)|en (?:memoire|tete))';
+const ABOUT = "(?:sur|de|a propos (?:de|d')|concernant|au sujet (?:de|du|d'))";
+const WHAT_IS_KEPT = new RegExp(
+  `^(?:(?:dis|redis|rappelle)[- ]moi )?(?:(?:et |bon |alors ),? ?)?(?:qu'est[- ]ce que (?:tu as|t'as|tu)|ce que (?:tu as|t'as)|qu'as[- ]tu|tu as|t'as) (?:deja |bien )?${KEPT}(?: quoi| des choses| quelque chose)? ${ABOUT} ?`,
+  'u',
+);
+
+/** « Qu'est-ce que tu as retenu sur mon imprimante ? », « t'as quoi en mémoire sur… » : la mémoire de Jarvis. */
+export function asksWhatIsKept(text: string): boolean {
+  return WHAT_IS_KEPT.test(foldRequest(text).replace(/^((?:tu as|t'as)) quoi (en (?:memoire|tete))/u, '$1 $2'));
 }
 
 const TELL_ME = "(?:previen[st]?|avertis|dis|fais)(?:[- ]moi)(?: (?:signe|savoir|le))?";

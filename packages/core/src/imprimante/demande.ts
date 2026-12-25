@@ -55,7 +55,8 @@ const HEAT_NOW = [
   `(?:a combien|combien) (?:est|fait|sont) (?:la buse|le plateau|le lit chauffant)`,
 ];
 
-const VERB_PUT = '(?:mets|met|mettre|mes|passe|passer|place)';
+/** « mé limpression en pose » : la dictée ou une frappe rapide ; toute la phrase doit être comprise. */
+const VERB_PUT = '(?:mets|met|mettre|mes|mais|me|passe|passer|place)';
 const PAUSE = [
   `${VERB_PUT}(?: moi)?(?: moi)? ${IT} (?:en|sur) (?:mode )?(?:pause|pose|poses|pauses)`,
   `${VERB_PUT} en (?:pause|pose) ${IT}`,
@@ -76,7 +77,7 @@ const FILES = [
   `(?:les |la liste des )?(?:fichiers?|fichie[sz]?|gcodes?) (?:qui sont |deja )?(?:sur|dans|de|d) ${PRINTER}`,
 ];
 
-const SHOW = '(?:montre|montrer|fais voir|affiche|afficher|envoie|envoyer|prends|prendre|prend|fais|faire|donne|donner|je veux voir|je peux voir|jette un oeil (?:a|sur))';
+const SHOW = '(?:montre|montrer|fais voir|affiche|afficher|envoie|envoyer|prends|prendre|prend|fais|fait|fai|fe|faire|donne|donner|je veux voir|je peux voir|jette un oeil (?:a|sur))';
 const TO_ME = '(?: moi)?(?: moi)?';
 const WHERE = '(?: (?:sur|a|vers) (?:mon |le |l )?(?:telephone|telefone|tel|iphone|portable|mobile|pc|ecran))?';
 const PHOTO = [
@@ -193,6 +194,15 @@ export function asksPrinterState(text: string): boolean {
   if (printerOrder(readSaid(text))?.tool === PRINTER_STATE_TOOL) return true;
   const folded = foldRequest(text);
   return looksLikePrinterIntent(text) && ASKS_STATE.test(folded) && !GIVES_AN_ORDER.test(folded);
+}
+
+/**
+ * Un ordre pour l'imprimante, même mal dit : « L'impression est en pause » sans l'outil n'est alors pas vrai
+ * (mesure du 25 décembre 2026, « mé limpression en pose » ; `claimGuard.ts`).
+ */
+export function asksPrinterAction(text: string): boolean {
+  if (printerOrder(readSaid(text))?.tool === PRINTER_FILES_TOOL) return false;
+  return looksLikePrinterIntent(text) && !asksPrinterState(text) && GIVES_AN_ORDER.test(foldRequest(text));
 }
 
 /* ------------------------------------------------------------------ */

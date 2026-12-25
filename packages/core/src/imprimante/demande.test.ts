@@ -33,6 +33,8 @@ describe('imprimante 3D : les ordres évidents', () => {
     ['mets l’impression en pause', 'imprimante_pause'],
     ['Jarvis, tu peux mettre l’imprimante en pause ?', 'imprimante_pause'],
     ['mets l’impression en pose', 'imprimante_pause'],
+    ['mé limpression en pose', 'imprimante_pause'],
+    ['fé une foto de limprimante', 'imprimante_photo'],
     ['fais une pause de l’impression', 'imprimante_pause'],
     ['reprends l’impression', 'imprimante_reprendre'],
     ['continue l’impression s’il te plaît', 'imprimante_reprendre'],

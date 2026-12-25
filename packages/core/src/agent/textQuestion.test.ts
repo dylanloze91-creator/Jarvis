@@ -32,6 +32,10 @@ describe('une question écrite en texte vaut `demander_precision`', () => {
     ['fichiers', "Déplace-le dans l'autre dossier.", "Je comprends que vous voulez déplacer un fichier d'un dossier à l'autre, mais vous n'avez pas précisé **quel** fichier, ni dans **quels** dossiers exacts il se trouve.\n\nPourriez-vous m'indiquer :\n1. Le nom du fichier (ou le dossier qui le contient).\n2. La destination exacte où vous souhaitez le déplacer ?\n\nDès que j'ai ces informations, je pourrai effectuer le déplacement immédiatement."],
     ['fichiers', 'range la facture', "Il me manque le nom du dossier d'arrivée."],
     ['concentration', 'bloque le site', "Merci de me donner l'adresse du site."],
+    // Mesure du lot 4 (25 décembre) : la liste suivie d'une phrase, ou annoncée par « il manque… ».
+    ['fichiers', "Déplace-le dans l'autre dossier.", 'Je peux vous aider à déplacer un fichier, mais il manque des détails importants pour effectuer cette action :\n\n1. Quel est le nom ou le chemin exact du fichier que vous souhaitez déplacer ?\n2. Quel est le nom de la destination (le "dossier") vers lequel vous voulez le déplacer ?\n\nUne fois ces informations fournies, je pourrai procéder au déplacement.'],
+    ['fichiers', "Déplace-le dans l'autre dossier.", "Pour vous déplacer ce fichier ou ce dossier dans l'autre dossier, pourriez-vous préciser :\n\n1.  Quel est le nom du fichier ou du dossier à déplacer ?\n2.  Dans quel dossier souhaitez-vous qu'il soit déplacé (le \"nouveaux dossier\" de destination) ?\n\nUne fois ces informations reçues, je peux procéder au déplacement immédiatement."],
+    ['fichiers', "Déplace-le dans l'autre dossier.", "Je comprends que vous souhaitez déplacer quelque chose, mais votre message est un peu vague. Pourriez-vous préciser :\n\n1.  **Quel** fichier ou dossier voulez-vous déplacer ?\n2.  **Vers quel** dossier devez-vous le déplacer exactement ?\n\nJe n'ai pas de fichiers sous les yeux et je ne peux pas deviner quels éléments vous intéressez."],
   ];
   it.each(ASKED)('%s : « %s » → « %s »', (team, request, reply) => {
     expect(ask(reply, request, team)).not.toBeNull();
@@ -77,6 +81,7 @@ describe('une question écrite en texte vaut `demander_precision`', () => {
     ['concentration', 'bloque reddit', "SiteBlock n'est pas lancé. Il faut l'ouvrir d'abord."],
     ['pc', 'Mon PC rame', 'Voici ce que je peux faire :\n- fermer un programme\n- vider la corbeille'],
     ['google', 'Regarde mes mails', 'Je peux vous donner les détails de ces mails :\n- Une facture\n- Une invitation'],
+    ['web', 'Trouve de quoi réparer ma table', 'Il manque des pièces dans ce kit :\n- Une vis\n- Un pied'],
     // Une vraie discussion.
     ['conversation', "J'ai passé une sale journée", 'Mince. Qu’est-ce que tu as fait ?'],
     ['conversation', 'Tu préfères les films ou les séries ?', 'Les films. Et toi, quel film préfères-tu ?'],

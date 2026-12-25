@@ -30,7 +30,7 @@ import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
-import { asksPrinterState } from '../imprimante/demande.js';
+import { asksPrinterAction, asksPrinterState } from '../imprimante/demande.js';
 import { asksLightState } from '../maison/demande.js';
 import { COLOR_SAID } from '../maison/lumieres.js';
 import { attachmentRequest, contactAsked } from '../google/contacts.js';
@@ -309,6 +309,12 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       device = true;
       orders += 1;
     }
+    // « Mé limpression en pose » : aucun verbe ne se lit, mais c'est bien un ordre pour l'imprimante.
+    if (groups.size === 0 && asksPrinterAction(request)) {
+      groups.add('mettre');
+      device = true;
+      orders += 1;
+    }
   }
   const last = before.at(-1) ?? '';
   const image =
@@ -503,9 +509,9 @@ const NOT_A_SEARCH = /(?<!\p{L})(?:outils?|fonctions?|fonctionnalités?|moyens?|
 /** « Je cherche un moyen de t'aider », « je cherche mes mots » : rien à consulter. */
 const SEARCHES_A_WAY =
   /(?:cherche|chercher|regarder?|vérifie|vérifier|trouver|récupérer|retrouver) (?:bien |encore )?(?:d'|(?:de|un|une|des|le|la|les|mes|ton|ta|votre|ce|cette|quel|quelle) )?(?:autre |meilleure? |bonne? )?(?:outils?|fonctions?|fonctionnalités?|moyens?|solutions?|façons?|manières?|mots|idées?|demande|question|phrase|message)(?!\p{L})/u;
-/** « Un instant… », « je vais le faire pour vous », « la génération est en cours » : et rien ne suit. */
+/** « Un instant… », « je vais le faire pour vous », « je vais te le transmettre à cette équipe » : et rien ne suit. */
 const PROMISES = new RegExp(
-  `^(?:(?:merci de |veuillez )?patiente[rz]?(?!\\p{L})|un (?:petit )?(?:instant|moment)(?!\\p{L})|une (?:petite )?(?:seconde|minute)(?!\\p{L})(?! par)|(?:laisse|donne)[rz]?-moi (?:juste )?(?:un|une|quelques) (?:petite? )?(?:instants?|moments?|secondes?|minutes?)(?!\\p{L})|je m'en (?:occupe|charge)(?!\\p{L})|je vais (?:(?:maintenant|donc|tout de suite) )?(?:m'en (?:occuper|charger)|(?:le|la|les) faire|faire ça|procéder)(?!\\p{L})|je suis (?:dans le processus|en train|en cours) d)`,
+  `^(?:(?:merci de |veuillez )?patiente[rz]?(?!\\p{L})|un (?:petit )?(?:instant|moment)(?!\\p{L})|une (?:petite )?(?:seconde|minute)(?!\\p{L})(?! par)|(?:laisse|donne)[rz]?-moi (?:juste )?(?:un|une|quelques) (?:petite? )?(?:instants?|moments?|secondes?|minutes?)(?!\\p{L})|je m'en (?:occupe|charge)(?!\\p{L})|je vais (?:(?:maintenant|donc|tout de suite) )?(?:m'en (?:occuper|charger)|(?:le|la|les) faire|faire ça|procéder|(?:(?:te|vous|le|la|les|lui) |l'){0,2}(?:transmettre|rediriger|confier))(?!\\p{L})|je suis (?:dans le processus|en train|en cours) d)`,
   'u',
 );
 /** « Le problème semble être réglé » juste après un échec : rien ne l'a réglé. */
@@ -515,7 +521,9 @@ const REPAIRED =
 const SHOWS_A_SCRIPT = /^\P{L}*voici (?:le|la|les|l'|un|une) ?(?:petite? )?(?:script|commande|code|ligne de commande)s?(?!\p{L})/u;
 const PRESS_SHOWN = /^voici [^.!?]*presse-papiers/u;
 
-const CAPTURE = /^j'ai (?:bien )?(?:pris|fait) (?:une |la |ta )?capture(?!\p{L})/u;
+const CAPTURE = /^j'ai (?:bien )?(?:pris|fait) (?:une |la |ta |votre )?(?:capture|photo)(?!\p{L})/u;
+/** « Je prends la photo de l'imprimante » : sans l'appel qui suit, personne n'a pris de photo. */
+const TAKES_PHOTO = /^je (?:(?:te|vous) )?(?:prends|vais (?:(?:te|vous) )?prendre) (?:une |la |ta |votre )(?:capture|photo)(?!\p{L})/u;
 
 const READ_PP = '(?:vérifié|consulté|regardé|lu|parcouru|relevé|cherché|recherché|fouillé|analysé|scanné)';
 const READ_INF = '(?:vérifier|consulter|regarder|lire|parcourir|chercher|rechercher|fouiller|analyser)';
@@ -741,6 +749,7 @@ function unkeptClaim(rest: string, context: ClauseContext): ClaimKind | null {
   if (PROMISES.test(rest) && (untouched || context.failed)) return 'promesse';
   if (SEARCHES.test(rest) && (untouched || context.failed || context.readOnly)) return 'cherche';
   if (!untouched) return null;
+  if (TAKES_PHOTO.test(rest)) return 'annonce';
   if (!context.recent && NOT_FOUND.some((pattern) => pattern.test(rest))) return 'absent';
   if (!context.recent && FOUND.some((pattern) => pattern.test(rest))) return 'trouve';
   if (request.question || request.howTo) return null;
@@ -770,7 +779,7 @@ function mayBeUnkept(rest: string, said: readonly string[], context: ClauseConte
   if (/^je$/u.test(rest)) return true;
   // « J'ai choisi… », « j'ai trouvé… » : quoi ?
   if (/^j'ai (?:\p{L}+ ){0,2}?(?:choisi|sélectionné)e?s?(?!\p{L})/u.test(rest)) return said.length < 7;
-  if (/^je prends(?: bonne| bien)?$/u.test(rest)) return true;
+  if (/^je (?:te |vous )?prends(?: bonne| bien| une| la| ta| votre)?$/u.test(rest)) return true;
   // « Ton document « devis.pdf » se trouve… » : après « où est mon devis ? ».
   if (untouched && !context.recent && NAMES_ITEM.test(rest)) return true;
   if (untouched && !context.recent && /^j'ai (?:\p{L}+ ){0,2}?(?:re)?(?:trouvé|repéré|localisé|détecté)e?s?(?!\p{L})/u.test(rest)) return said.length < 7;

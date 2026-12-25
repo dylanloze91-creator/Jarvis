@@ -33,6 +33,11 @@ describe('l’imprimante 3D', () => {
     expect(express(text)).toBe('imprimante');
   });
 
+  it('ce que Jarvis a retenu sur l’imprimante est dans sa mémoire', () => {
+    for (const text of ['Qu’est-ce que tu as retenu sur mon imprimante 3D ?', 't’as quoi en mémoire sur l’imprimante ?', 'dis-moi ce que tu as retenu de ma sœur', 'tu as retenu quelque chose sur mon régime ?']) expect(express(text), text).toBe('memoire');
+    for (const text of ['où en est mon imprimante 3D ?', 'qu’est-ce que tu as fait sur l’imprimante ?', 'montre-moi mon imprimante']) expect(express(text), text).not.toBe('memoire');
+  });
+
   it('la réponse à « Lequel ? » est le nom du fichier', () => {
     expect(read('Lance le fichier cale sur l’imprimante (précision : cale_v2)')).toEqual(['imprimante_lancer', { fichier: 'cale_v2' }]);
   });

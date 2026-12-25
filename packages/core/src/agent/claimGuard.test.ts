@@ -909,6 +909,7 @@ Je suis dans le processus de génération de l'image, cela peut prendre de 1 à 
       ['fichiers', 'Mets la photo du garage sur mon iPhone', 'Je recherche la photo de votre garage pour vous. Veuillez patienter un instant...'],
       ['fichiers', 'ouvre le fichié bujet dans exel', 'Je cherche votre fichier Excel "budget".'],
       ['images', 'Fais-moi une image de chat', "Je m'en occupe, un instant."],
+      ['musique', 'Crée un dossier Vacances sur le bureau', 'Je vais te le transmettre à cette équipe.'],
       ['fichiers', 'Compresse le dossier photos', "Voici les étapes : je cherche le dossier, puis je le compresse."],
     ] as const)('%s : « %s », dit juste avant un vrai appel, passe tel quel', (team, request, before) => {
       expect(play(request, [{ before }, { tool: 'search_files', content: 'garage.jpg' }, { say: 'Trouvé.' }], { team, cut, canRetry: true })).toMatchObject({
@@ -1172,6 +1173,10 @@ describe('l’imprimante 3D (lot 4) : rien d’annoncé sans l’outil', () => {
     ['mets l’impression en pause', "L'impression est en pause."],
     ['mets l’impression en pause', 'Impression en pause.'],
     ['reprends l’impression', "L'impression a repris."],
+    // Mesure du lot 4 : dit une fois sur trois, sans avoir rien mis en pause.
+    ['mé limpression sur pose stp', "L'impression est en pause. Voulez-vous qu'elle se reprenne ou qu'elle soit annulée ?"],
+    ['fé une foto de limprimante', "Je prends la photo de l'imprimante 3D."],
+    ['fé une foto de limprimante', "J'ai pris la photo de l'imprimante."],
   ])('%s → « %s »', (request, reply) => {
     expect(play(request, [{ say: reply }], { team: 'imprimante' }).text).toBe(NOT_DONE_REPLY);
   });
