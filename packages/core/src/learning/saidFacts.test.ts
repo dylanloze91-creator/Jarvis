@@ -11,6 +11,10 @@ describe('les formes courantes, lues sans modèle, dans les mots dits', () => {
     ['mon site de recettes s’appelle Tambouille', ['Site de recettes : Tambouille']],
     ['mes jumeaux s’appellent Tom, Léa et Max', ['Jumeaux : Tom, Léa et Max']],
     ['Mon neveu a douze ans', ['Âge de mon neveu : douze ans']],
+    // Un nom composé n'est pas un mot de passe.
+    ['Mon frère s’appelle Jean-Pierre', ['Frère : Jean-Pierre']],
+    ['Ma société s’appelle Martin’s Garage', ['Société : Martin’s Garage']],
+    ['J’habite à Saint-Étienne', ['Lieu de vie : à Saint-Étienne']],
     ['ma nièce vient d’avoir six ans et demi', ['Âge de ma nièce : six ans et demi']],
     ['Au fait, mon beau-frère bosse chez Peugeot', ['Travail de mon beau-frère : chez Peugeot']],
     ['Je suis allergique aux noix, aux arachides et au lait', ['Allergie : aux noix, aux arachides et au lait']],

@@ -178,15 +178,19 @@ export function asksClipboardCopy(text: string): boolean {
   return copiesLastReply(text) || COPY_INTO.test(said(text));
 }
 
+/** « Jean-Pierre », « Saint-Étienne », « Driver's » : des mots reliés, sans chiffre. */
+const LINKED_WORDS = /^(?:\p{Lu}?\p{Ll}+|\p{Lu}+)(?:['’-](?:\p{Lu}?\p{Ll}+|\p{Lu}+))+$/u;
+
 /**
  * Ce qui est copié ressemble à un mot de passe ou à une clé : un seul mot, sans espace, qui mélange
- * lettres et chiffres (ou signes). Une adresse, un mail, un chemin ou un nom de fichier n'en est pas.
+ * lettres et chiffres (ou signes). Une adresse, un mail, un chemin, un nom de fichier ou un nom propre
+ * composé n'en est pas.
  */
 export function looksLikeSecretText(text: string): boolean {
   const word = text.trim();
   if (redactSecrets(word) !== word && !/\s/u.test(word)) return true;
   if (/\s/u.test(word) || word.length < 8 || word.length > 200) return false;
-  if (/^(?:https?:\/\/|www\.|[a-z]:[\\/]|\\\\|\/)|^[^@\s]+@[^@\s]+\.[a-z]{2,}$|\.[a-z][a-z0-9]{1,4}$/iu.test(word)) return false;
+  if (/^(?:https?:\/\/|www\.|[a-z]:[\\/]|\\\\|\/)|^[^@\s]+@[^@\s]+\.[a-z]{2,}$|\.[a-z][a-z0-9]{1,4}$/iu.test(word) || LINKED_WORDS.test(word)) return false;
   const kinds = [/\p{Ll}/u, /\p{Lu}/u, /\p{N}/u, /[^\p{L}\p{N}]/u].filter((kind) => kind.test(word)).length;
   return kinds >= 3 || (word.length >= 20 && /\p{L}/u.test(word) && /\p{N}/u.test(word));
 }

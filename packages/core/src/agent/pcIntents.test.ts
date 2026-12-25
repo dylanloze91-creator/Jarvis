@@ -170,8 +170,8 @@ describe('presse-papiers', () => {
   );
 
   it('ce qui ressemble à un mot de passe ou à une clé', () => {
-    for (const text of ['Tr0ub4dor&3', 'sk-proj-abcdefgh12345678', 'xK9!mQ2$vL', 'a1b2c3d4e5f6a7b8c9d0e1f2']) expect(looksLikeSecretText(text), text).toBe(true);
-    for (const text of ['Bonjour, à demain 18 h', 'https://exemple.fr/Page?A=1', 'marie@exemple.fr', 'Devis-Garage-2026.pdf', 'C:\\Notes\\Mai-2026', 'anticonstitutionnellement', '0123456789', '']) {
+    for (const text of ['Tr0ub4dor&3', 'sk-proj-abcdefgh12345678', 'xK9!mQ2$vL', 'a1b2c3d4e5f6a7b8c9d0e1f2', 'xK-mQvL-pZ', 'Soleil-1987!']) expect(looksLikeSecretText(text), text).toBe(true);
+    for (const text of ['Bonjour, à demain 18 h', 'https://exemple.fr/Page?A=1', 'marie@exemple.fr', 'Devis-Garage-2026.pdf', 'C:\\Notes\\Mai-2026', 'anticonstitutionnellement', '0123456789', 'Jean-Pierre', 'Saint-Étienne', 'Harley’s-Bar', '']) {
       expect(looksLikeSecretText(text), text).toBe(false);
     }
   });
