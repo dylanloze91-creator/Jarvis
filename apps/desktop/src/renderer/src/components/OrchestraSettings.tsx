@@ -213,6 +213,17 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
               }}
             />
           </div>
+          <div data-settings-highlight="orchestra-recettes">
+            <Toggle
+              label="Proposer des recettes"
+              hint="Après une demande en plusieurs étapes réussie, Jarvis demande une fois « Je garde la recette ? ». Rien n’est gardé sans ton oui. « Fais la recette… pour Dupont » refait ensuite les mêmes étapes, avec toutes tes confirmations. Tout se voit dans Moi → Ce que Jarvis sait de moi. Éteint : ni proposées, ni refaites."
+              checked={current.recettes !== false}
+              onChange={(on) => {
+                const { recettes: _removed, ...rest } = current;
+                onChange(on ? (rest as Orchestra) : { ...current, recettes: false });
+              }}
+            />
+          </div>
           <div data-settings-highlight="orchestra-cartes">
             <Toggle
               label="Une carte graphique par modèle"

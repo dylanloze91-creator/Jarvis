@@ -1,6 +1,7 @@
 export * from './types.js';
 export * from './settings.js';
 export * from './learning/index.js';
+export * from './recettes/recettes.js';
 export {
   applyMachineProfile,
   assertChatModelDownload,

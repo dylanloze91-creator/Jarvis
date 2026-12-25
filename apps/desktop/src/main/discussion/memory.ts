@@ -1,5 +1,10 @@
-import { CLARIFICATION_TTL_MS, type ChatDevice, type PenseBetePending, type PendingClarification } from '@jarvis/core';
+import { CLARIFICATION_TTL_MS, type ChatDevice, type PenseBetePending, type PendingClarification, type Recipe, type RecipeChange, type RecipeDraft } from '@jarvis/core';
 import type { PausedPlan } from '../planTurn.js';
+
+/** « Je garde la recette ? » (`offer`), ou « Je refais ta recette « … » ? » (`replay`) : lot 5b. */
+export type RecipeTalk =
+  | { kind: 'offer'; draft: RecipeDraft; /** `null` : la question n'attend plus, « garde la recette » marche encore. */ askedAt: number | null }
+  | { kind: 'replay'; recipe: Recipe; changes: RecipeChange[]; /** Sa phrase : « non » la rend au chemin habituel. */ text: string; askedAt: number };
 
 /**
  * Ce que Jarvis garde en tête d'une discussion entre deux phrases, sans l'écrire : la dernière équipe,
@@ -20,6 +25,8 @@ export class DiscussionMemory {
   readonly dailyQuestions = new Map<string, PenseBetePending>();
   /** Demande en plusieurs étapes en pause : une étape attend une réponse, ou « Je continue ? ». */
   private readonly plans = new Map<string, PausedPlan>();
+  /** La recette dont on parle dans chaque discussion. */
+  readonly recipes = new Map<string, RecipeTalk>();
   /** L'appareil où la question en attente a été posée, par discussion. */
   private readonly askedOn = new Map<string, string>();
 

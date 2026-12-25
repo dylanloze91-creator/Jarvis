@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { emptyPersonalization, parseSettings, unzipStore, type KnowChunk, type PersonalizationProfile } from '@jarvis/core';
 import { describe, expect, it } from 'vitest';
+import { RecipeBook } from '../recettes/book.js';
 import { PrivacyService } from './service.js';
 
 describe('ce que Jarvis sait', () => {
@@ -20,6 +21,8 @@ describe('ce que Jarvis sait', () => {
     const kept = await mkdtemp(join(tmpdir(), 'jarvis-projets-'));
     await writeFile(join(kept, 'settings.json'), '{"apiKey":""}');
     await writeFile(join(kept, 'projet.txt'), 'projet utilisateur');
+    const recipes = new RecipeBook({ userData: () => kept, on: () => true });
+    await recipes.keep({ name: 'Dossier client', description: 'crée un dossier Martin → ouvre-le', request: 'crée un dossier Martin puis ouvre-le', steps: [{ text: 'crée un dossier Martin', tools: [] }, { text: 'ouvre-le', tools: [] }], pitfalls: [], values: [], files: [] });
     const service = new PrivacyService({
       userData: () => kept,
       getSettings: () => parseSettings({ orchestra: { enabled: true, brain: 'qwen2.5:3b', trieurDataDir: sorter } }),
@@ -48,6 +51,7 @@ describe('ce que Jarvis sait', () => {
           conversations.splice(0, conversations.length);
         },
       },
+      recipes,
       questionnaire: {
         read: async () => ({ answers: { talkMode: 'text' } }),
         wipe: async () => {
@@ -66,6 +70,7 @@ describe('ce que Jarvis sait', () => {
     const text = unzipStore(packed).map((file) => new TextDecoder().decode(file.data)).join('\n');
     expect(text).not.toContain('sk-abcdefghijklmnopqrst');
     expect(text).toContain('Camarade');
+    expect(text).toContain('1. crée un dossier Martin');
     await service.erase('memories');
     expect(chunks.map((chunk) => chunk.id)).toEqual(['doc', 'pref']);
     expect(await readFile(join(kept, 'settings.json'), 'utf8')).toContain('apiKey');
@@ -74,6 +79,7 @@ describe('ce que Jarvis sait', () => {
     expect(conversations).toEqual([]);
     await service.eraseAll();
     expect(wiped).toBe(true);
+    expect(await recipes.all()).toEqual([]);
     expect(profile.user).toEqual({});
     await expect(readFile(join(sorter, 'a-trier.jsonl'))).rejects.toThrow();
     expect(await readFile(join(kept, 'projet.txt'), 'utf8')).toBe('projet utilisateur');
@@ -94,6 +100,7 @@ describe('ce que Jarvis sait', () => {
         remove: async () => undefined,
         clear: async () => undefined,
       },
+      recipes: { all: async () => [], clear: async () => undefined },
       questionnaire: { read: async () => ({ answers: {} }), wipe: async () => undefined },
       wake: { count: async () => 0, clear: async () => undefined },
     });
@@ -113,6 +120,7 @@ describe('ce que Jarvis sait', () => {
       personalization: { get: async () => emptyPersonalization(), reset: async () => emptyPersonalization() },
       knowledge: { listChunks: async () => chunks, replaceChunks: async (next) => { chunks = next; }, clearMemoryFiles: async () => undefined },
       conversations: { list: async () => [], read: async () => '', remove: async () => undefined, clear: async () => undefined },
+      recipes: { all: async () => [], clear: async () => undefined },
       questionnaire: { read: async () => ({}), wipe: async () => undefined },
       wake: { count: async () => 0, clear: async () => undefined },
     });

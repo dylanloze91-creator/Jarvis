@@ -34,7 +34,7 @@ import type {
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat } from '@jarvis/core';
-import type { PenseBeteAction, PenseBeteSnapshot, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
+import type { PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
 
@@ -195,6 +195,8 @@ export const IpcChannel = {
   memoryGet: 'memory:get',
   memoryAct: 'memory:act',
   memoryRetained: 'memory:retained',
+  recipesGet: 'recipes:get',
+  recipesAct: 'recipes:act',
   pensebeteGet: 'pensebete:get',
   pensebeteAct: 'pensebete:act',
   pensebeteNote: 'pensebete:note',
@@ -1161,6 +1163,11 @@ export interface JarvisApi {
     act(action: RetainedAction): Promise<{ ok: boolean; text: string }>;
     /** Quelque chose vient d'être retenu : le petit signe dans la discussion. */
     onRetained(listener: (items: { id: string; content: string }[]) => void): () => void;
+  };
+  /** Lot 5b — les recettes gardées : voir, renommer, ranger aux archives, reprendre. */
+  recipes: {
+    get(): Promise<RecipeView>;
+    act(action: RecipeAction): Promise<{ ok: boolean; text: string }>;
   };
   know: {
     summary(): Promise<KnowSummaryItem[]>;

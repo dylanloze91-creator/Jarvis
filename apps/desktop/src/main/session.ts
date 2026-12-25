@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { WebContents } from 'electron';
 import {
   Agent,
@@ -38,6 +39,7 @@ import {
   addresseeCheckEnabled,
   addresseeUserPrompt,
   ADDRESSEE_SYSTEM_PROMPT,
+  CLARIFICATION_TTL_MS,
   followUpAddressee,
   parseAddresseeReply,
   availableTeams,
@@ -121,6 +123,33 @@ import {
   planClosing,
   planDropped,
   planOpening,
+  RECIPE_OFFER,
+  RECIPE_SYSTEM_PROMPT,
+  closeRecipes,
+  filledSteps,
+  foldRequest,
+  impliedChanges,
+  readRecipeAnswer,
+  readRecipeChoice,
+  readRecipeOrder,
+  readReplayAnswer,
+  recipeBlocked,
+  recipeChanges,
+  recipeDraft,
+  recipeHint,
+  recipeKeptReply,
+  recipeListReply,
+  recipeOpening,
+  recipeQuestion,
+  recipeRequest,
+  recipesFullReply,
+  recipeShowReply,
+  recipesOn,
+  whichRecipeReply,
+  type Recipe,
+  type RecipeAction,
+  type RecipeChange,
+  type RecipeDraft,
   planTooLong,
   runPlan,
   saysContinue,
@@ -211,7 +240,7 @@ import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
-import { stepRelay, type PausedPlan, type StepOfTurn } from './planTurn.js';
+import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn } from './planTurn.js';
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
 import type { PersonalizationStore } from './personalization.js';
@@ -362,6 +391,11 @@ interface SessionDeps {
    */
   selfMemory?: { after(conversationId: string): void; answer(text: string, conversationId: string, aloud: boolean): Promise<string | null> };
   /**
+   * Lot 5b — les recettes : une demande en plusieurs étapes réussie, gardée après le « oui » de
+   * l'utilisateur, puis refaite étape par étape avec ses cartes. Absent : jamais proposées.
+   */
+  recipes?: RecipePort;
+  /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
    */
@@ -388,6 +422,17 @@ export interface PenseBeteSessionPort {
   hush?(): Promise<void>;
   /** L'heure du PC (essais). */
   now?(): number;
+}
+
+/** Ce que la session attend du carnet de recettes (`recettes/book.ts`). */
+export interface RecipePort {
+  all(): Promise<Recipe[]>;
+  /** Faut-il proposer de garder cette suite d'étapes ? Une seule fois par suite. */
+  offer(draft: RecipeDraft): Promise<boolean>;
+  /** `null` : le carnet est plein, rien n'est gardé. */
+  keep(draft: RecipeDraft, name?: string): Promise<Recipe | null>;
+  used(id: string): Promise<void>;
+  act(action: RecipeAction): Promise<{ ok: boolean; text: string }>;
 }
 
 /** Ce que la session attend de la discussion en cours (`discussion/current.ts`). */
@@ -459,8 +504,14 @@ async function* expressToolRun(
 
 /** Ce que `readPlan` a lu : un plan neuf, ou la suite d'un plan en pause. */
 type PlanStart =
-  | { kind: 'neuf'; conversation: Conversation; run: PlanRun }
+  | { kind: 'neuf'; conversation: Conversation; run: PlanRun; facts: PlanFacts }
   | { kind: 'reponse' | 'suite' | 'abandon'; conversation: Conversation; paused: PausedPlan };
+
+/** Un tour ordinaire dont `readPlan` sait déjà quelque chose : l'équipe, la réponse, ou la phrase à suivre. */
+type KnownTurn =
+  | { kind: 'tete' }
+  | { kind: 'dit'; conversation: Conversation; reply: string }
+  | { kind: 'rendu'; conversation: Conversation; text: string };
 
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
@@ -603,16 +654,25 @@ export class ChatSession {
       console.error('[jarvis] demande en plusieurs étapes non lue :', error);
       return null;
     });
-    if (plan && plan.kind !== 'tete' && (await this.planTurn(sender, input, controller, plan))) return;
-    await this.turn(sender, input, controller, { heardAt, ...(plan?.kind === 'tete' ? { team: TETE_TEAM } : {}) });
+    const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
+    if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
+    await this.turn(sender, input, controller, {
+      heardAt,
+      ...(known?.kind === 'tete' ? { team: TETE_TEAM } : {}),
+      ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: { reply: known.reply, team: 'memoire' } } : {}),
+      ...(known?.kind === 'rendu' ? { conversation: known.conversation, instead: known.text } : {}),
+    });
   }
 
-  /** Un tour de la discussion. `step` : une étape d'un plan, `team` : l'équipe est déjà choisie. */
+  /**
+   * Un tour de la discussion. `step` : une étape d'un plan ; `team` : l'équipe est déjà choisie ;
+   * `answered` : la réponse aussi ; `instead` : la demande d'avant, que ce « non » rend au chemin habituel.
+   */
   private async turn(
     sender: WebContents,
     received: SendChatInput,
     controller: AbortController,
-    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number } = {},
+    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number; conversation?: Conversation; answered?: PenseBeteTurn; instead?: string } = {},
   ): Promise<void> {
     /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
     let input = received;
@@ -632,7 +692,7 @@ export class ChatSession {
     try {
     const settings = this.deps.getSettings();
     const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
-    const stored = await this.loadConversation(input.conversationId, discussion);
+    const stored = how.conversation ?? (await this.loadConversation(input.conversationId, discussion));
     // Ce que ce tour lit : sans la phrase d'un autre appareil encore sans réponse, ni, hors de la
     // fenêtre du PC, une réponse tirée d'un contenu privé (le presse-papiers).
     const conversation: Conversation = {
@@ -643,15 +703,16 @@ export class ChatSession {
     conversationId = conversation.id;
     // Photos jointes : enregistrées sur le disque avant le tour ; seul leur chemin ira au modèle.
     const attachments = await this.saveAttachments(input);
-    this.deps.noteUserTurn?.({ text: input.text, attachments });
+    this.deps.noteUserTurn?.({ text: how.instead ?? input.text, attachments });
     // 22 décembre 2026 — Jarvis avait posé une question dans le doute (« Tu veux dire 1000 watts ? »,
     // « Tu veux que je mette de la musique ? ») : « oui » rejoue la demande corrigée, « non » l'abandonne,
     // autre chose est une nouvelle demande. Le message enregistré reste ce que l'utilisateur a dit.
     const said = input.text;
+    if (how.instead) input = { ...input, text: how.instead };
     const asked = this.memory.questions.get(conversation.id);
     /** La question en attente a été posée sur un autre appareil : une phrase sans rapport ne l'efface pas. */
     const askedElsewhere = this.memory.askedElsewhere(conversation.id, device);
-    const read = asked && !attachments.length ? resolveClarification(asked, said) : null;
+    const read = asked && !attachments.length && !how.instead ? resolveClarification(asked, said) : null;
     // Un ordre sans rapport donné à la place de la réponse (« mets un minuteur de dix minutes ») :
     // une nouvelle demande, pas une précision.
     const answer =
@@ -689,7 +750,7 @@ export class ChatSession {
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     const follow =
-      nextStep || stopsPower || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      nextStep || stopsPower || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     if (follow) input = { ...input, text: follow.request };
@@ -697,6 +758,7 @@ export class ChatSession {
     const continues = follow !== null && follow.by !== 'ordre neuf';
     const daily =
       stopsPower ??
+      how.answered ??
       (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
@@ -1423,12 +1485,14 @@ export class ChatSession {
    * tour ordinaire. Le découpage est fait par règles ; dans le doute seulement, le cerveau l'écrit, et une
    * réponse illisible laisse le chemin habituel.
    */
-  private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | { kind: 'tete' } | null> {
+  private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
     const settings = this.deps.getSettings();
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length) return null;
     const text = input.text;
     const split = splitRequest(text, { known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) });
+    const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
+    if (recipe) return recipe;
     if (!split && !this.memory.hasPlans) return null;
     const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
     const conversation = await this.loadConversation(input.conversationId, discussion);
@@ -1461,13 +1525,123 @@ export class ChatSession {
     let steps = sure ? split.steps : null;
     if (!steps) {
       if (await this.directImageRequest(text, messages)) return null;
-      steps = parsePlan(await this.askPlan(settings, orchestra, text, signal), text);
+      steps = parsePlan(await this.askShortly(settings, orchestra, PLAN_SYSTEM_PROMPT, `Demande : « ${text.trim()} »`, 160, signal), text);
       if (!steps) return null;
     }
     // Plus de quatre choses à lire ou à chercher : la tête sait les tenir ensemble. Des gestes : par quatre.
     if (steps.length > PLAN_MAX_STEPS && answersOnly(steps) && (await this.teteReady(settings, orchestra))) return { kind: 'tete' };
     if (settings.debugLogging) debugLog(true, 'orchestre', `plan de ${steps.length} étapes (${sure ? 'règles' : 'cerveau'})`);
-    return { kind: 'neuf', conversation, run: newPlan(randomId(), steps) };
+    return { kind: 'neuf', conversation, run: newPlan(randomId(), steps), facts: planFacts(text) };
+  }
+
+  /**
+   * Ce que la phrase dit des recettes (lot 5b) : la réponse à « Je garde la recette ? », une recette à
+   * refaire, à voir, à renommer ou à oublier. Lu par règles. Une demande proche d'une recette, sans la
+   * nommer, vaut une question d'un mot au cerveau, qui ne voit que leur nom et leur description ; puis
+   * Jarvis demande : il ne relance rien de lui-même.
+   */
+  private async readRecipe(settings: Settings, orchestra: OrchestraConfig, input: SendChatInput, several: boolean, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
+    const book = this.deps.recipes;
+    if (!book || !recipesOn(settings)) return null;
+    const { text } = input;
+    const kept = await book.all();
+    const order = readRecipeOrder(text, kept);
+    const close = order || several || directOrder(text) || looksLikePenseBeteIntent(text) ? [] : closeRecipes(text, kept);
+    if (!order && !close.length && !this.memory.recipes.size) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+    const id = conversation.id;
+    const says = (reply: string): KnownTurn => ({ kind: 'dit', conversation, reply });
+    const failed = (error: unknown): string => `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`;
+    const act = (action: RecipeAction): Promise<string> => book.act(action).then((done) => done.text, failed);
+    const start = (recipe: Recipe, changes: RecipeChange[]): PlanStart => {
+      const replay = { recipe, changes };
+      return { kind: 'neuf', conversation, run: newPlan(randomId(), filledSteps(recipe, changes)), facts: planFacts(recipe.request, replay) };
+    };
+    const blocked = (recipe: Recipe, changes: RecipeChange[]): string | null => recipeBlocked(recipe, { hasTool: (name) => this.hasTool(name), exists: existsSync, changes });
+
+    const talk = this.memory.recipes.get(id);
+    const waiting = talk?.askedAt != null && Date.now() - talk.askedAt <= CLARIFICATION_TTL_MS;
+    if (talk?.kind === 'replay') {
+      this.memory.recipes.delete(id);
+      const answer = waiting ? readReplayAnswer(text) : null;
+      if (answer) {
+        if (!answer.go) return { kind: 'rendu', conversation, text: talk.text };
+        const read = answer.asked ? recipeChanges(talk.recipe, answer.asked) : { changes: talk.changes };
+        if ('unsure' in read) return says(read.unsure);
+        const why = blocked(talk.recipe, read.changes);
+        return why ? says(why) : start(talk.recipe, read.changes);
+      }
+    } else if (talk) {
+      const answer = waiting || /(?<![a-z])recette(?![a-z])/u.test(foldRequest(text)) ? readRecipeAnswer(text) : null;
+      if (answer) {
+        this.memory.recipes.delete(id);
+        if (!answer.keep) return says('D’accord, je ne la garde pas.');
+        try {
+          const recipe = await book.keep(talk.draft, answer.name);
+          if (recipe) return says(recipeKeptReply(recipe));
+        } catch (error) {
+          return says(failed(error));
+        }
+        this.memory.recipes.set(id, { ...talk, askedAt: null });
+        return says(recipesFullReply(kept));
+      }
+      talk.askedAt = null;
+    }
+
+    switch (order?.kind) {
+      case 'list':
+        return says(recipeListReply(kept, input.source === 'voice' || input.place?.kind === 'enceinte'));
+      case 'show':
+        return says(recipeShowReply(order.recipe));
+      case 'which':
+        return says(whichRecipeReply(order.recipes));
+      case 'forget':
+        return says(await act({ type: 'archive', id: order.recipe.id }));
+      case 'rename':
+        return says(await act({ type: 'rename', id: order.recipe.id, name: order.name }));
+      case 'run': {
+        const read = recipeChanges(order.recipe, order.asked);
+        if ('unsure' in read) return says(read.unsure);
+        const why = blocked(order.recipe, read.changes);
+        return why ? says(why) : start(order.recipe, read.changes);
+      }
+      default:
+    }
+    if (!close.length || this.memory.questions.has(id) || this.memory.dailyQuestions.has(id) || this.memory.pausedPlan(id)) return null;
+    const recipe = readRecipeChoice(await this.askShortly(settings, orchestra, RECIPE_SYSTEM_PROMPT, recipeRequest(text, close), 8, signal), close);
+    const changes = recipe && impliedChanges(recipe, text);
+    if (!recipe || !changes || blocked(recipe, changes)) return null;
+    this.memory.recipes.set(id, { kind: 'replay', recipe, changes, text, askedAt: Date.now() });
+    return says(recipeQuestion(recipe, changes));
+  }
+
+  /** Cet outil est-il là, et utilisable en ce moment ? */
+  private hasTool(name: string): boolean {
+    const tool = this.deps.tools.get(name);
+    return tool !== undefined && tool.risk !== 'denied' && (tool.isAvailable?.() ?? true);
+  }
+
+  /**
+   * Un plan vient de réussir de bout en bout : « Je garde la recette ? », une seule fois pour la même suite
+   * d'étapes. La recette est écrite d'après les outils appelés, pas d'après la réponse d'un modèle.
+   */
+  private async recipeOffer(id: string, run: PlanRun, facts: PlanFacts): Promise<string> {
+    const book = this.deps.recipes;
+    if (!book || !recipesOn(this.deps.getSettings())) return '';
+    try {
+      if (facts.replay) {
+        await book.used(facts.replay.recipe.id);
+        return '';
+      }
+      const draft = recipeDraft(facts.request, run, { cards: facts.cards, questions: facts.questions, paths: [...facts.paths], known: (name) => this.hasTool(name) });
+      if (!draft) return '';
+      const asks = await book.offer(draft);
+      this.memory.recipes.set(id, { kind: 'offer', draft, askedAt: asks ? Date.now() : null });
+      return asks ? RECIPE_OFFER : '';
+    } catch (error) {
+      console.error('[jarvis] recette non proposée :', error);
+      return '';
+    }
   }
 
   /** Ce que la phrase fait d'un plan en pause ; `null` : elle parle d'autre chose. */
@@ -1489,8 +1663,8 @@ export class ChatSession {
     return text.trim().split(/\s+/u).length <= 8 && !isFreshOrder(text, '', teams) ? 'reponse' : null;
   }
 
-  /** Le plan écrit par le cerveau, dans le doute. Vide : pas de réponse, la demande suit le chemin habituel. */
-  private async askPlan(settings: Settings, orchestra: OrchestraConfig, text: string, signal: AbortSignal): Promise<string> {
+  /** Une question courte au cerveau, dans le doute. Vide : pas de réponse, la demande suit le chemin habituel. */
+  private async askShortly(settings: Settings, orchestra: OrchestraConfig, system: string, text: string, maxTokens: number, signal: AbortSignal): Promise<string> {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
     );
@@ -1498,10 +1672,10 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: PLAN_SYSTEM_PROMPT,
-        messages: [createMessage('user', `Demande : « ${text.trim()} »`)],
+        system,
+        messages: [createMessage('user', text)],
         temperature: 0,
-        maxTokens: 160,
+        maxTokens,
         signal: deadline,
       })) {
         if (event.type === 'text') reply += event.delta;
@@ -1535,8 +1709,9 @@ export class ChatSession {
     const id = conversation.id;
     const device = chatDevice(input.place);
     const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
-    const run = start.kind === 'neuf' ? start.run : start.paused.run;
+    const { run, facts } = start.kind === 'neuf' ? start : start.paused;
     const { plan } = run;
+    const { replay } = facts;
     const append = (message: ChatMessage): Promise<Conversation | null> =>
       this.deps.store.update(id, (stored) => {
         const base = stored ?? withoutPast(conversation);
@@ -1568,7 +1743,7 @@ export class ChatSession {
     /** Plus de quatre étapes : rien ne part avant le « oui ». */
     const proposes = start.kind === 'neuf' && plan.until === 0;
     if (start.kind === 'neuf' && !proposes) {
-      const opening = planOpening(plan.steps.length);
+      const opening = replay ? recipeOpening(replay.recipe, replay.changes) : planOpening(plan.steps.length);
       emit({ type: 'waiting', message: opening, elapsedMs: 0, ...(input.source === 'voice' ? { say: opening } : {}) });
     }
     let from = 0;
@@ -1591,15 +1766,19 @@ export class ChatSession {
           const askedDaily = this.memory.dailyQuestions.get(id);
           const relay = stepRelay(sender, IpcChannel.chatEvent, { answer: call.answer });
           await this.turn(relay.sender, { ...spokenOrTyped, conversationId: id, text: call.text }, controller, {
-            step: { plan: plan.id, index: call.index, answer: call.answer, note: call.note, files: call.files },
+            step: { plan: plan.id, index: call.index, answer: call.answer, note: replay ? `${call.note} ${recipeHint(replay.recipe, call.index)}`.trim() : call.note, files: call.files },
           });
           const now = this.memory.questions.get(id);
           const nowDaily = this.memory.dailyQuestions.get(id);
           if (relay.secret()) secret = true;
-          return relay.result({
+          if (relay.carded()) facts.cards.add(call.index);
+          for (const path of relay.paths()) facts.paths.add(path);
+          const result = relay.result({
             question: (now !== undefined && now !== asked) || (nowDaily !== undefined && nowDaily !== askedDaily),
             cancelled: controller.signal.aborted,
           });
+          if (result.question && result.reply) facts.questions.set(call.index, result.reply);
+          return result;
         },
       });
     }
@@ -1611,7 +1790,8 @@ export class ChatSession {
       void discussion?.note(id, 'reponse', device);
       return true;
     }
-    if (plan.state === 'pause') this.memory.askPlan(id, { run, messageId, at: Date.now() }, device);
+    if (plan.state === 'pause') this.memory.askPlan(id, { run, facts, messageId, at: Date.now() }, device);
+    const offer = plan.state === 'fini' && !secret ? await this.recipeOffer(id, run, facts) : '';
     const noScreen = input.place?.kind === 'enceinte' || (input.place?.kind === 'telephone' && input.place.siri === true);
     const text =
       start.kind === 'abandon'
@@ -1624,8 +1804,8 @@ export class ChatSession {
               spoken: input.source === 'voice' && (noScreen || input.place?.kind !== 'telephone'),
               ...(noScreen ? { refusal: 'il me faut ton accord. Demande-le-moi sur le PC ou le téléphone.' } : {}),
             });
-    const closing = createMessage('assistant', text, { planTalk: plan.id, ...(secret ? { private: true as const } : {}) });
-    emit({ type: 'delta', text, whole: true });
+    const closing = createMessage('assistant', offer ? `${text}\n\n${offer}` : text, { planTalk: plan.id, ...(secret ? { private: true as const } : {}) });
+    emit({ type: 'delta', text: closing.content, whole: true });
     const updated = await append(closing).catch((error: unknown) => {
       emit({
         type: 'error',

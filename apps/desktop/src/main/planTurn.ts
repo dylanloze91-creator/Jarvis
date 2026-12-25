@@ -1,15 +1,39 @@
 import type { WebContents } from 'electron';
 import {
   isSpotifyDeviceQuestion,
+  pathsIn,
   type ChatMessage,
   type PlanRun,
+  type Recipe,
+  type RecipeChange,
   type StepTurn,
 } from '@jarvis/core';
 import type { ChatEvent } from '../shared/ipc.js';
 
+/** Ce qu'il faut savoir d'un plan pour en faire une recette, ou de la recette qu'il refait (lot 5b). */
+export interface PlanFacts {
+  /** La demande d'origine. */
+  request: string;
+  /** Les étapes qui ont montré une carte. */
+  cards: Set<number>;
+  questions: Map<number, string>;
+  /** Les fichiers donnés aux outils. */
+  paths: Set<string>;
+  replay?: { recipe: Recipe; changes: RecipeChange[] };
+}
+
+export const planFacts = (request: string, replay?: PlanFacts['replay']): PlanFacts => ({
+  request,
+  cards: new Set(),
+  questions: new Map(),
+  paths: new Set(),
+  ...(replay ? { replay } : {}),
+});
+
 /** Un plan en pause : Jarvis attend une réponse (deux minutes, comme ses autres questions). */
 export interface PausedPlan {
   run: PlanRun;
+  facts: PlanFacts;
   /** Le message de la demande, où le plan est montré coché. */
   messageId: string;
   at: number;
@@ -40,6 +64,8 @@ export function stepRelay(sender: WebContents, channel: string, shown: { answer:
   let answered = false;
   let finished = false;
   let secret = false;
+  let carded = false;
+  const paths = new Set<string>();
   const pass = (event: ChatEvent): void => {
     if (!sender.isDestroyed()) sender.send(channel, event);
   };
@@ -60,6 +86,7 @@ export function stepRelay(sender: WebContents, channel: string, shown: { answer:
           {
             const last = lastReply(event.messages);
             reply = last?.content.trim() ?? '';
+            for (const path of pathsGiven(event.messages)) paths.add(path);
             // Lu dans le presse-papiers : la réponse finale le répète, elle est privée aussi.
             if (last?.private) secret = true;
           }
@@ -70,6 +97,7 @@ export function stepRelay(sender: WebContents, channel: string, shown: { answer:
           pass({ ...event, step: true });
           break;
         case 'confirm':
+          carded = true;
           pass({ ...event, step: true });
           break;
         case 'mission_proposal':
@@ -90,6 +118,8 @@ export function stepRelay(sender: WebContents, channel: string, shown: { answer:
   return {
     sender: relay as unknown as WebContents,
     secret: (): boolean => secret,
+    carded: (): boolean => carded,
+    paths: (): Iterable<string> => paths,
     result: (how: { question: boolean; cancelled: boolean }): StepTurn => ({
       tools,
       reply: reply || error || '',
@@ -99,6 +129,12 @@ export function stepRelay(sender: WebContents, channel: string, shown: { answer:
       ...(how.cancelled || !finished ? { cancelled: true } : {}),
     }),
   };
+}
+
+/** Les fichiers donnés aux outils pendant ce tour (le dernier de la discussion). */
+function pathsGiven(messages: readonly ChatMessage[]): string[] {
+  const turn = messages.slice(messages.findLastIndex((message) => message.role === 'user') + 1);
+  return turn.flatMap((message) => message.toolCalls ?? []).flatMap((call) => Object.values(call.arguments)).flatMap((value) => (typeof value === 'string' ? pathsIn(value) : []));
 }
 
 function lastReply(messages: readonly ChatMessage[]): ChatMessage | null {

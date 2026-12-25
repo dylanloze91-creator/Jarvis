@@ -418,6 +418,8 @@ export const settingsSchema = z.object({
        * Absent : oui (demande de l'utilisateur, 25 décembre 2026) ; `false` : seulement ce qu'il demande.
        */
       retenir: z.boolean().optional(),
+      /** Lot 5b — après une demande en plusieurs étapes réussie, Jarvis propose de garder la recette. Absent : oui. */
+      recettes: z.boolean().optional(),
       /**
        * 22 décembre 2026 — une carte graphique par modèle (`agent/gpuSplit.ts`). Absent ou
        * `partagees` : un seul serveur de modèles, comme avant. `separees` : Jarvis lance deux

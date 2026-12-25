@@ -44,6 +44,8 @@ import {
   pensebeteActionSchema,
   retainedActionSchema,
   autoMemoryOn,
+  recipeActionSchema,
+  recipesOn,
   sanitizeQuestionnaireSetPatch,
   searchOpenMeteoPlaces,
   testOllamaConnection,
@@ -134,6 +136,7 @@ import { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { RecapKeeper } from './discussion/recap.js';
 import { SelfMemory } from './discussion/selfMemory.js';
+import { RecipeBook } from './recettes/book.js';
 import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
@@ -576,6 +579,9 @@ const selfMemory: SelfMemory = new SelfMemory({
   log: (line) => console.log(line),
 });
 
+/** Lot 5b — les recettes gardées par l'utilisateur, communes à tous les appareils. */
+const recipes = new RecipeBook({ userData: () => app.getPath('userData'), on: () => recipesOn(settings) });
+
 const session = new ChatSession({
   registry,
   get tools() {
@@ -610,6 +616,7 @@ const session = new ChatSession({
   memory: discussionMemory,
   recaps,
   selfMemory,
+  recipes,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -652,6 +659,7 @@ function newPhoneSession(): ChatSession {
     memory: discussionMemory,
     recaps,
     selfMemory,
+    recipes,
   });
 }
 const phoneSession = newPhoneSession();
@@ -893,6 +901,7 @@ const speakers = new SpeakerService({
       memory: discussionMemory,
       recaps,
       selfMemory,
+      recipes,
     });
     return {
       send: async (sender, input) => {
@@ -998,6 +1007,7 @@ const privacy = new PrivacyService({
       if (discussion.on()) await discussion.forget();
     },
   },
+  recipes,
   questionnaire: {
     read: async () => {
       await questionnaire.load();
@@ -1444,6 +1454,16 @@ function registerIpc(): void {
     if (!parsed.success) return { ok: false, text: 'Action illisible.' };
     try {
       return await selfMemory.act(parsed.data);
+    } catch (error) {
+      return { ok: false, text: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.` };
+    }
+  });
+  ipcMain.handle(IpcChannel.recipesGet, () => recipes.view());
+  ipcMain.handle(IpcChannel.recipesAct, async (_event, raw: unknown) => {
+    const parsed = recipeActionSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, text: 'Action illisible.' };
+    try {
+      return await recipes.act(parsed.data);
     } catch (error) {
       return { ok: false, text: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.` };
     }

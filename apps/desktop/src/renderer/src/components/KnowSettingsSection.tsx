@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { KnowLine, KnowSummaryItem } from '../../../shared/ipc';
 import { Button } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirmButton';
+import { RecipeList } from '@/components/RecipeList';
 import { RetainedFacts } from '@/components/RetainedFacts';
 
 export function KnowSettingsSection() {
@@ -25,6 +26,7 @@ export function KnowSettingsSection() {
         Ce que Jarvis a retenu. L’export ne contient aucune clé. Effacer ici ne touche ni aux réglages ni à tes projets.
       </p>
       <RetainedFacts count={items.find((item) => item.id === 'retained')?.count ?? 0} onChange={reload} />
+      <RecipeList count={items.find((item) => item.id === 'recipes')?.count ?? 0} onChange={reload} />
       {items.filter((item) => item.included).map((item) => (
         <div key={item.id} className="rounded-lg border border-white/10 px-3 py-2">
           <div className="flex items-center justify-between gap-2">
@@ -98,7 +100,7 @@ export function KnowSettingsSection() {
         <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3">
           <p className="text-sm font-medium text-amber-50">Effacer ce que Jarvis sait de toi ?</p>
           <p className="mt-1 text-xs leading-snug text-amber-100/80">
-            Personnalisation, souvenirs, ce qui a été retenu tout seul, corrections, conversations, documents, phrases du trieur, questionnaire et extraits du réveil. Les réglages et tes projets restent.
+            Personnalisation, souvenirs, ce qui a été retenu tout seul, recettes, corrections, conversations, documents, phrases du trieur, questionnaire et extraits du réveil. Les réglages et tes projets restent.
           </p>
           <div className="mt-3 flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={() => setConfirmAll(false)}>

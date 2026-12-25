@@ -425,6 +425,7 @@ export function installPreviewBridge(): void {
     // Bases du quotidien : un faux carnet en mémoire, pour l'aperçu de l'écran (`?scene=quotidien`).
     discussion: { state: async () => ({ shared: false, id: null }), startNew: async () => undefined, onChange: () => () => undefined },
     memory: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est noté.' }), onRetained: () => () => undefined },
+    recipes: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est fait.' }) },
     pensebete: previewPenseBete(),
     phone: {
       status: async () => phone,

@@ -15,6 +15,7 @@ import {
   type KnowCategoryId,
   type KnowChunk,
   type PersonalizationProfile,
+  type Recipe,
   type Settings,
 } from '@jarvis/core';
 
@@ -72,6 +73,11 @@ export class PrivacyService {
         remove: (id: string) => Promise<void>;
         clear: () => Promise<void>;
       };
+      /** Archives comprises. */
+      recipes: {
+        all: () => Promise<Recipe[]>;
+        clear: () => Promise<void>;
+      };
       questionnaire: {
         read: () => Promise<unknown>;
         wipe: () => Promise<void>;
@@ -99,6 +105,7 @@ export class PrivacyService {
       personalization: { count: countPersonalization(profile), included: true },
       memories: { count: knowledge.memories, included: true },
       retained: { count: knowledge.retained, included: true },
+      recipes: { count: (await this.deps.recipes.all()).length, included: true },
       learning: { count: knowledge.learning, included: true },
       conversations: { count: conversations.length, included: true },
       documents: { count: knowledge.documents, included: true },
@@ -134,6 +141,7 @@ export class PrivacyService {
       const list = await this.deps.conversations.list();
       return list.map((item) => ({ id: item.id, text: textOf(item.title || 'Conversation') }));
     }
+    if (id === 'recipes') return (await this.deps.recipes.all()).map((recipe) => ({ id: recipe.id, text: textOf(`${recipe.name} : ${recipe.description}`) }));
     if (id === 'questionnaire') {
       const state = await this.deps.questionnaire.read();
       return [{ id: 'questionnaire', text: textOf(JSON.stringify(state)) }];
@@ -205,6 +213,11 @@ export class PrivacyService {
       for (const rule of profile.rules) lines.push(redactSecrets(rule));
       return lines.join('\n');
     }
+    if (id === 'recipes') {
+      return (await this.deps.recipes.all())
+        .map((recipe) => redactSecrets(`# ${recipe.name}\n${recipe.request}\n${recipe.steps.map((step, index) => `${index + 1}. ${step.text}`).join('\n')}`))
+        .join('\n\n');
+    }
     if (id === 'questionnaire') return redactSecrets(JSON.stringify(await this.deps.questionnaire.read()));
     if (id === 'wake') return `${await this.deps.wake.count()} extraits`;
     if (id === 'sorter') {
@@ -233,6 +246,10 @@ export class PrivacyService {
     if (id === 'conversations') {
       if (conversationId) await this.deps.conversations.remove(conversationId);
       else await this.deps.conversations.clear();
+      return;
+    }
+    if (id === 'recipes') {
+      await this.deps.recipes.clear();
       return;
     }
     if (id === 'questionnaire') {

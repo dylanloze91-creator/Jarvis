@@ -492,6 +492,17 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     available: needsOrchestra,
   },
   {
+    path: 'orchestra.recettes',
+    section: BRAIN,
+    group: 'Chef d’orchestre',
+    label: 'Proposer des recettes',
+    help: 'Après une demande en plusieurs étapes réussie, Jarvis demande une fois « Je garde la recette ? ». Rien n’est gardé sans ton oui.',
+    kind: 'toggle',
+    fallback: true,
+    unsetOnFallback: true,
+    available: needsOrchestra,
+  },
+  {
     path: 'temperature',
     section: BRAIN,
     group: 'Modèle',

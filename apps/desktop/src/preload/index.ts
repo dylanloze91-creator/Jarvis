@@ -315,6 +315,10 @@ const api: JarvisApi = {
       return () => ipcRenderer.removeListener(IpcChannel.memoryRetained, handler);
     },
   },
+  recipes: {
+    get: () => ipcRenderer.invoke(IpcChannel.recipesGet),
+    act: (action) => ipcRenderer.invoke(IpcChannel.recipesAct, action),
+  },
   know: {
     summary: () => ipcRenderer.invoke(IpcChannel.knowSummary),
     view: (id: string) => ipcRenderer.invoke(IpcChannel.knowView, id),

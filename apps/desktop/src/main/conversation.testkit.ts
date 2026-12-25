@@ -64,7 +64,9 @@ export async function talk(core: typeof Core, Session: typeof ChatSession, optio
         ? 'tri'
         : system.includes('découpes')
           ? 'plan'
-          : system.includes('résumé d’une discussion')
+          : system.includes('a gardé des recettes')
+            ? 'RECETTE'
+            : system.includes('résumé d’une discussion')
             ? 'résumé'
             : (/ÉQUIPE ([^:\n]+?) :/u.exec(system)?.[1]?.trim() ?? 'chat');
       requests.push({ who, system, messages: [...request.messages], tools: (request.tools ?? []).map((tool) => tool.name), schemas: request.tools ?? [] });
