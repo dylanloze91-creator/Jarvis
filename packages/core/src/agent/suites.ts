@@ -562,6 +562,42 @@ export function readFollowUp(text: string, context: FollowUpContext): FollowUp |
   return genericFollowUp(text, past, teamOfTool(past.tool, context.lastTeam ?? null, context.available));
 }
 
+/* ------------------------------------------------------------------ */
+/* « Laisse tomber »                                                   */
+/* ------------------------------------------------------------------ */
+
+const BEFORE_LETTING_GO = /^(?:(?:ah|oh|euh+|ben|bah|bon|mais|non|nan|ok|okay|d'accord|jarvis|finalement|en fait|du coup|merci|alors|si|allez)[ ,.!…-]+)+/u;
+const AFTER_LETTING_GO = /(?:[ ,.!…-]+(?:merci(?: beaucoup)?|jarvis|finalement|du coup|alors|va|hein|pour (?:l'instant|le moment|cette fois)))+$/u;
+/** L'abandon, sans aucun doute. */
+const LETS_GO =
+  /^(?:(?:on |je |tu peux |vas[- ]y )?laisse[rsz]?(?: ca)?(?: tomber)?|laisse (?:comme ca|faire|beton)|laisse tomber (?:ca|tout ca)|tant pis(?: pour (?:ca|moi))?|(?:on |tu peux )?oublie[rsz]?(?: ca)?|(?:c'est |ce n'est |c'etait )?pas (?:la peine|grave)|(?:il n')?y a pas de mal|pas besoin|plus besoin|(?:j'ai|t'as) (?:plus|pas) besoin|n'en parlons plus|laisse,? je (?:le fais|m'en occupe|vais le faire)|je m'en occupe|t'inquiete|t'embete pas|ne t'embete pas)$/u;
+/** « C'est bon », « ça ira » : un abandon juste après une action, peut-être un « oui » après une question. */
+const THAT_WILL_DO = /^(?:c'est (?:bon|tout|ok|rien)|ca (?:ira|suffit|va aller)|rien|rien du tout|ce sera tout)$/u;
+
+export const LET_GO_DONE_REPLY = 'D’accord, je ne touche à rien de plus.';
+export const LET_GO_REPLY = 'D’accord, on laisse tomber.';
+
+/**
+ * « Non mais laisse tomber », « tant pis », « c'est bon » : la phrase entière renonce, il n'y a plus rien
+ * à faire. Une phrase courte, sans modèle ni outil. Mesure du 25 décembre 2026 (pie-09) : la calculatrice
+ * qui venait d'être fermée était rouverte. `null` : autre chose, ou rien avant à laisser tomber. Une
+ * question de Jarvis en attente a sa propre lecture (`resolveClarification`), avant celle-ci.
+ */
+export function letGoReply(text: string, history: readonly ChatMessage[], now: number = Date.now()): string | null {
+  if (text.length > 80 || /\?/u.test(text)) return null;
+  const plain = foldRequest(text)
+    .replace(/[ .!…]+$/u, '')
+    .replace(BEFORE_LETTING_GO, '')
+    .replace(AFTER_LETTING_GO, '');
+  const sure = LETS_GO.test(plain);
+  if (!sure && !THAT_WILL_DO.test(plain)) return null;
+  const past = lastAction(history, now);
+  if (!past) return null;
+  const reply = history.at(-1);
+  if (!sure && (past.tool === null || (reply?.role === 'assistant' && /\?\s*$/u.test(reply.content)))) return null;
+  return past.tool !== null && past.status === 'ok' ? LET_GO_DONE_REPLY : LET_GO_REPLY;
+}
+
 /** Une phrase courte, juste après une action, que les règles n'ont pas su lire : le cerveau peut dire « suite ». */
 export function mayBeFollowUp(text: string, past: PastAction | null): boolean {
   return past !== null && past.tool !== null && !past.tool.startsWith('cao_') && words(foldRequest(text)) <= 10 && !leadingOrder(text) && !/^\s*\//u.test(text);

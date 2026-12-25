@@ -220,6 +220,43 @@ describe('ce qui a été dit dans la discussion', () => {
   });
 });
 
+describe('« laisse tomber » et ce qui ne s’invente pas (lot 5b bis)', () => {
+  it('« Quitte Excel », puis « bon, laisse tomber » : une phrase courte, ni modèle ni outil', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'D’accord, je le relance.' }] } });
+    await jarvis.say('Quitte Excel');
+    const turn = await jarvis.say('bon, laisse tomber');
+    expect([turn.who, turn.calls, turn.reply]).toEqual([[], [], core.LET_GO_DONE_REPLY]);
+    // Rien à laisser tomber : la phrase suit son chemin.
+    jarvis.use(null);
+    expect((await jarvis.say('laisse tomber')).who).toEqual(['tri', 'CONVERSATION']);
+  });
+
+  it('un rappel et un minuteur restent, une liste aussi : seule la discussion s’arrête', async () => {
+    const pensebete = daily();
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete } });
+    await jarvis.say('mets un minuteur de dix minutes');
+    const turn = await jarvis.say('non c’est bon');
+    expect([turn.who, turn.reply]).toEqual([[], core.LET_GO_DONE_REPLY]);
+    expect((await pensebete.context()).ringing).toBeFalsy();
+  });
+
+  const COORDS = 'Voici ses coordonnées :\nPortable : 06 39 98 45 67\nMail : lina@exemple.org';
+  it('un numéro inventé ne part jamais : relance, puis la vérité ; rien ne reste dans la discussion', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['memoire'], scripts: { MÉMOIRE: [{ say: COORDS }, { say: COORDS }] } });
+    const turn = await jarvis.say('tu te rappelles comment joindre Lina ?');
+    expect(turn.who).toEqual(['tri', 'MÉMOIRE', 'MÉMOIRE']);
+    expect(turn.reply).toBe(core.unseenReply('mail'));
+    expect(JSON.stringify((await jarvis.saved()).messages)).not.toMatch(/06 39|lina@/u);
+  });
+
+  it('le même numéro, donné plus tôt par lui, passe', async () => {
+    const said = 'Le portable de Lina est le 06 39 98 45 67.';
+    const jarvis = await talk(core, ChatSession, { brain: ['conversation', 'memoire'], scripts: { CONVERSATION: [{ say: 'D’accord.' }], MÉMOIRE: [{ say: said }] } });
+    await jarvis.say('Lina a un nouveau portable, le 06 39 98 45 67');
+    expect((await jarvis.say('tu te rappelles comment joindre Lina ?')).reply).toBe(said);
+  });
+});
+
 describe('jamais à tort', () => {
   it('« non » seul, une question, un ordre neuf : le chemin d’avant', async () => {
     const jarvis = await talk(core, ChatSession);

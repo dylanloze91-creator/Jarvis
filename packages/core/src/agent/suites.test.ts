@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMessage, type ChatMessage } from '../types.js';
 import { ORCHESTRA_TEAMS, type OrchestraTeam } from './orchestraTeams.js';
-import { SUITE_FAMILIES, genericFollowUp, lastAction, mayBeFollowUp, readChange, readFollowUp } from './suites.js';
+import { LET_GO_DONE_REPLY, LET_GO_REPLY, SUITE_FAMILIES, genericFollowUp, lastAction, letGoReply, mayBeFollowUp, readChange, readFollowUp } from './suites.js';
 
 const NOW = new Date(2026, 11, 28, 14, 0, 0);
 const available = new Set<OrchestraTeam>(ORCHESTRA_TEAMS);
@@ -221,6 +221,47 @@ describe('jamais une suite', () => {
   it('sans action avant, rien à reprendre', () => {
     expect(follow('non, dans Documents', [])).toBeNull();
     expect(follow('non, dans Documents', exchange('tu vas bien ?'))).toBeNull();
+  });
+});
+
+describe('« laisse tomber », juste après (lot 5b bis)', () => {
+  const closed = exchange('Quitte Excel', 'close_application', { name: 'Excel' });
+  const letGo = (text: string, history = closed) => letGoReply(text, history, NOW.getTime());
+
+  it.each(['laisse tomber', 'Non mais laisse tomber !', 'ah non, laisse', 'bon tant pis', 'c’est bon', 'non c’est bon merci', 'Finalement, oublie.', 'c’est pas grave', 'pas la peine', 'non, rien', 'laisse, je m’en occupe', 'euh nan t’inquiète'])(
+    'l’action est faite, rien d’autre ne bouge : « %s »',
+    (text) => expect(letGo(text)).toBe(LET_GO_DONE_REPLY),
+  );
+
+  it('l’action avait raté : on laisse tomber', () => {
+    expect(letGo('tant pis', exchange('Ouvre Zorglub', 'open_application', { name: 'Zorglub' }, 'error'))).toBe(LET_GO_REPLY);
+  });
+
+  it.each([
+    'laisse tomber le minuteur',
+    'laisse Excel ouvert',
+    'laisse la musique',
+    'oublie le rappel de demain',
+    'tant pis, ouvre Word',
+    'c’est bon, lance-le',
+    'c’est bon ?',
+    'c’est bon à savoir',
+    'annule',
+    'non',
+    'rien ne marche',
+    'pas grave si je pars demain ?',
+  ])('une demande, ou un doute : « %s »', (text) => expect(letGo(text)).toBeNull());
+
+  it('rien avant : la phrase suit son chemin', () => {
+    expect(letGo('laisse tomber', [])).toBeNull();
+  });
+
+  it('« c’est bon » après une question de Jarvis, ou après une simple réponse : peut-être un « oui »', () => {
+    const asks = [...closed.slice(0, -1), { ...createMessage('assistant', 'C’est fermé. Je ferme aussi Word ?'), createdAt: NOW.getTime() - 60_000 }];
+    expect(letGo('c’est bon', asks)).toBeNull();
+    expect(letGo('laisse tomber', asks)).toBe(LET_GO_DONE_REPLY);
+    expect(letGo('c’est bon', exchange('tu préfères lundi ou mardi ?'))).toBeNull();
+    expect(letGo('laisse tomber', exchange('tu préfères lundi ou mardi ?'))).toBe(LET_GO_REPLY);
   });
 });
 

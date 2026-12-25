@@ -109,6 +109,7 @@ import {
   genericFollowUp,
   lastAction,
   mayBeFollowUp,
+  letGoReply,
   teamOfTool,
   type FollowUp,
   type PastAction,
@@ -781,7 +782,8 @@ export class ChatSession {
       (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
-          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily))));
+          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily)) ??
+          this.letGo(settings, said, conversation, nextStep || follow !== null || replayed)));
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
@@ -1986,6 +1988,15 @@ export class ChatSession {
       lastTeam: this.memory.lastTeam.get(conversation.id) ?? null,
       available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))),
     });
+  }
+
+  /** « Non mais laisse tomber », juste après une action : une phrase courte, sans modèle ni outil. */
+  private letGo(settings: Settings, text: string, conversation: Conversation, other: boolean): PenseBeteTurn | null {
+    if (other || !activeOrchestra(settings)) return null;
+    // Une pièce 3D en cours a ses propres mots pour s'arrêter.
+    if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
+    const reply = letGoReply(text, conversation.messages);
+    return reply ? { reply, team: 'conversation' } : null;
   }
 
   /**
