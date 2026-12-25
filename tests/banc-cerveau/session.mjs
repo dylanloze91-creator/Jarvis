@@ -9,6 +9,10 @@
  * Restent simulés : les outils (`outils-simules.mjs`), Imager, Electron. Listes, rappels et notes sont les
  * vrais, dans un dossier temporaire supprimé après ; rien ne sonne. Le modèle est donné par l'appelant : le
  * vrai dans `banc.mjs`, un script dans `suites.test.mjs`.
+ *
+ * Lot 5b : ce que Jarvis retient tout seul et les recettes ont aussi leur vrai carnet, dans ce même dossier,
+ * pour les demandes de `demandes-memoire.json` seulement ; les autres séries se comparent toujours aux
+ * mesures d'avant.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,6 +30,9 @@ export { ChatSession } from './session.js';
 export { RecapKeeper } from './discussion/recap.js';
 export { PenseBeteService } from './pensebete/service.js';
 export { createPenseBeteTools } from './tools/pensebete.js';
+export { SelfMemory } from './discussion/selfMemory.js';
+export { KnowledgeStore } from './knowledge.js';
+export { RecipeBook } from './recettes/book.js';
 `;
 /** Aucune fenêtre, aucun fichier ouvert : le banc ne touche pas au PC. */
 const ELECTRON = `
@@ -40,7 +47,7 @@ function dossierTemporaire() {
 }
 
 let charge = null;
-/** `{ core, ChatSession, RecapKeeper, PenseBeteService, createPenseBeteTools }`, assemblé une fois. */
+/** Le cœur et les modules de l'appli nommés dans `ENTREE`, assemblés une fois. */
 export function chargerJarvis() {
   return (charge ??= assembler());
 }
@@ -114,7 +121,8 @@ const attendre = (ms) => new Promise((fini) => setTimeout(fini, ms));
  * @param options.tete     la tête (Qwen 4) est installée
  * @param options.limiteMs au-delà, le tour est arrêté comme par le bouton « Arrêter »
  * @param options.surTour  `(numero) => void`, juste avant chaque tour
- * @returns `{ tours, resume }` : une observation par tour (lue par `gradeTour`), et le résumé fait par Jarvis
+ * @returns `{ tours, resume, carnets }` : une observation par tour (lue par `gradeTour`), le résumé fait par
+ *          Jarvis, et ce que ses carnets contiennent à la fin (lu par `gradeCarnets`)
  */
 export async function jouerDiscussion(jarvis, options) {
   const { core, ChatSession, PenseBeteService, createPenseBeteTools } = jarvis;
@@ -172,6 +180,7 @@ export async function jouerDiscussion(jarvis, options) {
     [...(demande.avant ?? []), ...bavardage(demande.bavardage ?? 0)].flatMap(([lui, reponse]) => [core.createMessage('user', lui), core.createMessage('assistant', reponse)]),
   );
   await discussions.save(depart);
+  const carnets = aDesCarnets(demande) ? await ouvrirCarnets(jarvis, { demande, dossier: dossier.chemin, discussions, id: depart.id, registre, settings, adresse }) : null;
   const session = new ChatSession({
     registry: registre,
     tools: outils,
@@ -186,12 +195,15 @@ export async function jouerDiscussion(jarvis, options) {
     images: fausseImager(),
     hasModel: async () => tete,
     ...(adresse ? { ollamaUrlFor: adresse } : {}),
+    ...carnets?.branches,
   });
   try {
     const resume = demande.bavardage ? await resumer(jarvis, { discussions, id: depart.id, registre, settings, adresse }) : null;
     const tours = [];
     for (const [numero, tour] of demande.tours.entries()) {
       surTour?.(numero);
+      // Un outil disparu (une extension retirée, un programme désinstallé) : la recette doit le voir.
+      if (tour.sansOutil) Object.assign(outils.get(tour.sansOutil), { isAvailable: () => false });
       const debut = Date.now();
       const deja = appels.length;
       const demandes = requetes.length;
@@ -216,15 +228,16 @@ export async function jouerDiscussion(jarvis, options) {
       };
       const fenetre = { isDestroyed: () => false, send: recevoir, once: () => undefined, removeListener: () => undefined };
       const limite = setTimeout(() => session.cancel(), limiteMs);
-      await session.send(fenetre, { conversationId: depart.id, text: tour.texte, source: 'voice', place: { kind: 'fenetre' } }).finally(() => clearTimeout(limite));
+      await session.send(fenetre, { conversationId: depart.id, text: tour.texte, source: 'voice', place: tour.enceinte ? { kind: 'enceinte', name: 'Salon' } : { kind: 'fenetre' } }).finally(() => clearTimeout(limite));
       vu.totalMs = Date.now() - debut;
       vu.premierMotMs ??= vu.totalMs;
       vu.calls = appels.slice(deja);
       vu.requetes = requetes.slice(demandes);
       vu.reply = vu.reply.trim().slice(0, 2000);
+      if (carnets) vu.relu = await carnets.relire();
       tours.push(vu);
     }
-    return { tours, resume };
+    return { tours, resume, ...(carnets ? { carnets: await carnets.lire() } : {}) };
   } finally {
     dossier.fermer();
   }
@@ -252,6 +265,65 @@ async function resumer({ core, RecapKeeper }, { discussions, id, registre, setti
   gardien.cancel();
   const { recap } = await discussions.get(id);
   return recap ? { decisions: recap.decisions, sujets: recap.sujets, aFaire: recap.aFaire, faits: recap.faits } : null;
+}
+
+/** La demande porte sur ce que Jarvis retient, ou sur une recette. */
+export const aDesCarnets = (demande) => 'retenu' in demande || 'recettes' in demande;
+
+const ETATS = { validated: 'retenu', rejected: 'ecarte' };
+
+/**
+ * Le carnet de ce que Jarvis retient et celui des recettes, comme dans Jarvis. La relecture d'arrière-plan
+ * attend 20 s de calme dans l'appli ; ici elle est demandée après chaque tour (`relire`).
+ */
+async function ouvrirCarnets({ core, SelfMemory, KnowledgeStore, RecipeBook }, { demande, dossier, discussions, id, registre, settings, adresse }) {
+  // Pas de recherche par le sens : le carnet ne joint aucun serveur.
+  const savoir = new KnowledgeStore({ getUserDataPath: () => dossier, fetchImpl: async () => new Response('', { status: 503 }) });
+  const recettes = new RecipeBook({ userData: () => dossier, on: () => true });
+  const config = core.activeOrchestra(settings);
+  const vu = { reponse: null };
+  const memoire = new SelfMemory({
+    store: discussions,
+    knowledge: savoir,
+    on: () => true,
+    model: () => {
+      const chez = { ...core.orchestraProviderConfig(settings, config.brain, 'carte', true), ...(adresse?.('parole') ? { baseUrl: adresse('parole') } : {}) };
+      const { provider } = registre.createOrFallback(chez);
+      return {
+        provider: {
+          async *streamChat(requete) {
+            vu.reponse = '';
+            for await (const evenement of provider.streamChat(requete)) {
+              if (evenement.type === 'text') vu.reponse += evenement.delta;
+              yield evenement;
+            }
+          },
+        },
+        loaded: async () => true,
+      };
+    },
+    busy: () => true,
+  });
+  const hier = Date.now() - 86_400_000;
+  const connues = (demande.connu ?? []).map(([subject, value, text], numero) =>
+    core.retainedRecord({ subject, value, from: { id: `connu-${numero}`, text, at: hier } }, { id: `connu-${numero}`, now: hier }),
+  );
+  await savoir.retain(connues);
+  return {
+    branches: { knowledge: savoir, selfMemory: memoire, recipes: recettes },
+    /** Une relecture ; rend la réponse brute du cerveau, ou `null` si aucune question ne lui a été posée. */
+    relire: async () => {
+      vu.reponse = null;
+      await memoire.update(id, new AbortController().signal);
+      return vu.reponse;
+    },
+    lire: async () => ({
+      fiches: (await savoir.listLearning())
+        .filter((fiche) => fiche.retained)
+        .map((fiche) => ({ etat: fiche.retained.toConfirm ? 'a-confirmer' : (ETATS[fiche.status] ?? fiche.status), texte: fiche.content })),
+      recettes: (await recettes.all()).filter((recette) => !recette.archivedAt).map((recette) => recette.name),
+    }),
+  };
 }
 
 /** Imager, sans Forge ni carte graphique : la demande est gardée, une image est dite faite. */

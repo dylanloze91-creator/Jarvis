@@ -135,7 +135,8 @@ export function mayTellSomething(text: string): boolean {
   if (PASTED.test(plain) || holdsSecret(text) || sanitizeWebExtract(text).ignoredInstructions) return false;
   // « Retiens que… », « Non, … » : déjà rangées par les règles de `continuous.ts`.
   if (classifyUtterance(text) !== 'one-off') return false;
-  return clausesOf(text).some((clause) => clause.clean) && new Set(contentTokens(text)).size >= 2;
+  // Un seul mot ne dit presque jamais rien de durable, sauf « je suis végétarien ».
+  return clausesOf(text).some((clause) => clause.clean) && (new Set(contentTokens(text)).size >= 2 || /(?<![a-z])je (?:ne )?suis(?![a-z])/u.test(plain));
 }
 
 /* ------------------------------------------------------------------ */

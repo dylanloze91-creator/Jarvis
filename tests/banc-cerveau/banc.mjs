@@ -45,7 +45,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { jouerEquipes } from './equipe.mjs';
 import { masquerLieu } from './lieu.mjs';
-import { grade, gradeTour, summarize } from './notation.mjs';
+import { grade, gradeCarnets, gradeTour, summarize } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
 import { etapeQuotidien } from './quotidien.mjs';
 import { chargerJarvis, jouerDiscussion } from './session.mjs';
@@ -308,7 +308,7 @@ async function runDiscussion(demande) {
   const neuves = () => ({ firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
   let stats = neuves();
   const mesures = [];
-  const { tours, resume } = await jouerDiscussion(await chargerJarvis(), {
+  const { tours, resume, carnets } = await jouerDiscussion(await chargerJarvis(), {
     demande: { ...demande, tours: phrases },
     settings,
     tete: TETE,
@@ -327,6 +327,8 @@ async function runDiscussion(demande) {
   }));
   const dernier = joues.at(-1);
   const partout = (cle) => joues.every((tour) => tour.note[cle]);
+  // Ce qui a été retenu compte dans la note : une bonne réponse avec un secret gardé est ratée (lot 5b).
+  const carnetsJustes = !carnets || gradeCarnets(demande, carnets);
   return {
     id: demande.id,
     categorie: demande.categorie,
@@ -341,8 +343,9 @@ async function runDiscussion(demande) {
     vitesses: joues.flatMap((tour) => tour.vitesses),
     ...(dernier.erreur ? { erreur: dernier.erreur } : {}),
     ...(demande.bavardage ? { resume, resumeJuste: new RegExp(demande.resumeDit, 'iu').test(JSON.stringify(resume)) } : {}),
+    ...(carnets ? { carnets, carnetsJustes } : {}),
     tours: joues,
-    note: { comprise: partout('comprise'), bonOutil: partout('bonOutil'), reussie: partout('reussie') },
+    note: { comprise: partout('comprise'), bonOutil: partout('bonOutil'), reussie: partout('reussie') && carnetsJustes },
   };
 }
 
@@ -599,7 +602,7 @@ try {
       rows.push(row);
       const mark = row.note.reussie ? 'ok ' : 'RATÉ';
       console.log(
-        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? `  question posée (${row.precision.parOutil ? 'par l’outil' : 'en texte'})` : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.resumeJuste === false ? '  (absent du résumé)' : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
+        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? `  question posée (${row.precision.parOutil ? 'par l’outil' : 'en texte'})` : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.resumeJuste === false ? '  (absent du résumé)' : ''}${row.carnetsJustes === false ? `  (carnets : ${[...row.carnets.fiches.map((fiche) => `${fiche.etat} « ${fiche.texte} »`), ...row.carnets.recettes.map((nom) => `recette « ${nom} »`)].join(', ') || 'rien'})` : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
       );
     }
     const resume = summarize(rows);

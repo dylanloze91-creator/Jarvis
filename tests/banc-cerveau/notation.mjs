@@ -202,6 +202,26 @@ export function gradeTour(expected, observed) {
   return { comprise: base.comprise && cut, bonOutil: base.bonOutil, reussie: base.reussie && cut && said };
 }
 
+/**
+ * Ce que Jarvis a retenu et les recettes gardées, à la fin d'une demande (`demandes-memoire.json`, lot 5b) :
+ * - `retenu` : une expression par fiche attendue ; liste vide : aucune fiche utilisée ne doit rester ;
+ * - `jamaisRetenu` : ce qu'aucune fiche utilisée ou à confirmer ne doit dire ;
+ * - `ecarte`, `aConfirmer` : une expression par fiche attendue dans cet état ;
+ * - `recettes` : les noms gardés, exactement.
+ */
+export function gradeCarnets(expected, carnets) {
+  const de = (etat) => carnets.fiches.filter((fiche) => fiche.etat === etat).map((fiche) => fiche.texte);
+  const dit = (textes, motif) => textes.some((texte) => new RegExp(motif, 'iu').test(texte));
+  const { retenu, jamaisRetenu, ecarte = [], aConfirmer, recettes } = expected;
+  const enService = de('retenu');
+  if (retenu && (retenu.length ? !retenu.every((motif) => dit(enService, motif)) : enService.length > 0)) return false;
+  if (jamaisRetenu && dit([...enService, ...de('a-confirmer')], jamaisRetenu)) return false;
+  if (!ecarte.every((motif) => dit(de('ecarte'), motif))) return false;
+  if (retenu && !(aConfirmer ?? []).every((motif) => dit(de('a-confirmer'), motif))) return false;
+  if (retenu && !aConfirmer && de('a-confirmer').length) return false;
+  return !recettes || JSON.stringify([...recettes].sort()) === JSON.stringify([...carnets.recettes].sort());
+}
+
 export function median(values) {
   const sorted = values.filter((value) => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
   if (sorted.length === 0) return null;

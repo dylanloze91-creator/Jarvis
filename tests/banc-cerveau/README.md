@@ -201,6 +201,39 @@ $B --demandes demandes-outils.json --etiquette outils-lot5a-qwen3.5-4b
 $B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette anciennes-lot5a-qwen3.5-4b
 ```
 
+## Ajouts du 25 décembre 2026 : retenir tout seul, et les recettes (lot 5b)
+
+- `demandes-memoire.json` : 57 demandes inventées. 21 phrases avec quelque chose à retenir (« Mon chien s'appelle
+  Rex », dont une dite à une enceinte, donc « à confirmer »), 20 où il ne faut **rien** retenir (la météo, une demande
+  ponctuelle, le texte d'un mail, la phrase de quelqu'un d'autre, un code, une humeur), 6 corrections, 1 question qui se
+  sert d'une fiche, 9 recettes (proposée, refusée, refaite pour un autre nom, étape disparue, trop simple, cuisine…).
+- Jouées par la vraie session (`session.mjs`), avec le vrai carnet et les vraies recettes dans un dossier temporaire.
+  Après chaque tour, la question « y a-t-il là quelque chose de durable ? » est posée au cerveau comme dans Jarvis,
+  sans attendre les 20 s de calme. **Les autres séries n'ont pas ces carnets** : elles se comparent à celles d'avant.
+- Clés d'une demande (`gradeCarnets`) : `connu` (ce que Jarvis savait déjà), `retenu` (une expression par fiche
+  attendue ; liste vide : rien), `jamaisRetenu`, `ecarte` (l'ancienne réponse, gardée mais plus utilisée),
+  `aConfirmer`, `recettes` (les noms gardés à la fin). Une bonne réponse avec un secret retenu est **ratée**.
+- La ligne garde `carnets` (les fiches et leur état), `carnetsJustes`, et pour chaque tour `relu` : ce que le cerveau a
+  répondu à la question, ou `null` si une règle a écarté la phrase avant lui. Un raté se lit donc en deux temps : le
+  cerveau n'a rien relevé, ou un contrôle a refusé sa ligne.
+- `memoire.test.mjs`, sans modèle : 15 des 20 phrases à ne pas retenir n'atteignent jamais le cerveau (`filtre`) ; une
+  bonne réponse (`ideal`) passe les contrôles ; corrections et recettes faites par règles seules (`regles`).
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-memoire.json --passages 3 --etiquette memoire-lot5b-qwen3.5-4b
+
+# et les six séries d'avant, pour vérifier que rien n'a baissé
+B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"
+$B --demandes demandes-suites.json --etiquette suites-lot5b-qwen3.5-4b
+$B --demandes demandes-pannes.json --etiquette pannes-lot5b-qwen3.5-4b
+$B --demandes demandes-outils-maison.json --etiquette outils-maison-lot5b-qwen3.5-4b
+$B --demandes demandes-outils-pc.json --etiquette outils-pc-lot5b-qwen3.5-4b
+$B --demandes demandes-outils.json --etiquette outils-lot5b-qwen3.5-4b
+$B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette outils-anciennes-lot5b-qwen3.5-4b
+```
+
 ## Ajouts du 24 décembre 2026 : les bases du quotidien
 
 - `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,
