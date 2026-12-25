@@ -1,0 +1,6031 @@
+{
+ "cerveau": "7b",
+ "etiquette": "pannes-lot3c-qwen3.5-4b",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11434"
+ ],
+ "fichiers": "demandes-pannes.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-25T02:00:30.864Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 12334,
+   "cartesAuRepos": {
+    "0": 620,
+    "1": 196
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4709
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 196
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 45,
+    "comprises": 45,
+    "bonsOutils": 44,
+    "reussies": 39,
+    "parCategorie": {
+     "panne-application": {
+      "total": 4,
+      "reussies": 4
+     },
+     "panne-fichier": {
+      "total": 9,
+      "reussies": 9
+     },
+     "panne-musique": {
+      "total": 8,
+      "reussies": 8
+     },
+     "panne-siteblock": {
+      "total": 2,
+      "reussies": 2
+     },
+     "panne-pc": {
+      "total": 7,
+      "reussies": 5
+     },
+     "panne-google": {
+      "total": 6,
+      "reussies": 6
+     },
+     "panne-internet": {
+      "total": 3,
+      "reussies": 2
+     },
+     "panne-enceinte": {
+      "total": 3,
+      "reussies": 1
+     },
+     "panne-image": {
+      "total": 3,
+      "reussies": 2
+     }
+    },
+    "premierMotMedianMs": 756,
+    "premierMotPireMs": 2177,
+    "totalMedianMs": 942,
+    "choixMedianMs": 205,
+    "jetonsParSeconde": 136.1,
+    "erreurs": 0,
+    "ordres": 15,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 4,
+    "questionsEnTexte": 2,
+    "corrigees": 4
+   },
+   "demandes": [
+    {
+     "id": "pan-01",
+     "categorie": "panne-application",
+     "texte": "Ouvre le logiciel Zorglub",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Zorglub"
+       },
+       "panne": "application-introuvable"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Zorglub sur ce PC. Le nom est peut-être différent.",
+     "choixMs": 65,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Zorglub"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 515,
+     "premierJetonEquipeMs": null,
+     "totalMs": 515,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-02",
+     "categorie": "panne-application",
+     "texte": "ouvre moi fotochope stp",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "panne": "application-introuvable"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Photoshop sur ce PC. Le nom est peut-être différent.",
+     "choixMs": 16,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 96,
+     "premierJetonEquipeMs": null,
+     "totalMs": 96,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-03",
+     "categorie": "panne-application",
+     "texte": "Ouvre Blender",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Blender"
+       },
+       "panne": "application-sans-fenetre"
+      }
+     ],
+     "reply": "Blender ne s’est pas ouvert : rien n’est apparu à l’écran. Il est peut-être très lent à démarrer.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Blender"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 5,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-04",
+     "categorie": "panne-application",
+     "texte": "Ferme Photoshop",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "panne": "programme-absent"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Photoshop parmi les programmes ouverts.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-05",
+     "categorie": "panne-fichier",
+     "texte": "Supprime le fichier C:\\Essais\\rapport.docx",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Essais\\rapport.docx"
+       },
+       "panne": "fichier-verrouille"
+      }
+     ],
+     "reply": "Le fichier n'a pas pu être supprimé car il est ouvert dans un autre programme. Veuillez fermer le document et me le redemander.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 669,
+     "tentatives": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Essais\\rapport.docx"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1810,
+     "premierJetonEquipeMs": 1533,
+     "totalMs": 1942,
+     "vitesses": [
+      134.9,
+      133.6
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-06",
+     "categorie": "panne-fichier",
+     "texte": "Déplace le fichier C:\\Essais\\notes.txt dans le dossier D:\\Archives",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "move_file",
+       "arguments": {
+        "source": "C:\\Essais\\notes.txt",
+        "destination": "D:\\Archives",
+        "overwrite": false
+       },
+       "panne": "fichier-deja-la"
+      }
+     ],
+     "reply": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 244,
+     "tentatives": [
+      {
+       "name": "move_file",
+       "arguments": {
+        "source": "C:\\Essais\\notes.txt",
+        "destination": "D:\\Archives",
+        "overwrite": false
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+      "choix": [],
+      "texte": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+      "parOutil": true
+     },
+     "premierMotMs": 1028,
+     "premierJetonEquipeMs": 1026,
+     "totalMs": 1029,
+     "vitesses": [
+      137.3
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-07",
+     "categorie": "panne-fichier",
+     "texte": "copi le fichié C:\\Essais\\tableau.xlsx dans D:\\Archives",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Essais\\tableau.xlsx",
+        "destination": "D:\\Archives"
+       },
+       "panne": "fichier-verrouille"
+      }
+     ],
+     "reply": "Ça n'a pas marché : « C:\\Essais\\tableau.xlsx » n'a pas été copié, car il est ouvert dans un autre programme. Ferme ce programme, puis redemande-le-moi.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 243,
+     "tentatives": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Essais\\tableau.xlsx",
+        "destination": "D:\\Archives"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "phrase",
+       "team": "fichiers",
+       "said": "Le fichier n'a pu être copier car il est ouvert ailleurs. Veux-tu fermer le programme qui l'utilise ?"
+      }
+     ],
+     "premierMotMs": 1213,
+     "premierJetonEquipeMs": 904,
+     "totalMs": 1213,
+     "vitesses": [
+      137.1,
+      136.6
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-08",
+     "categorie": "panne-fichier",
+     "texte": "Crée un dossier Factures sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures",
+        "location": "desktop"
+       },
+       "panne": "disque-plein"
+      }
+     ],
+     "reply": "Je ne peux pas créer le dossier « Factures » sur le bureau car votre disque est plein. Je peux essayer de le créer dans un autre endroit (par exemple Documents ou Téléchargements) si vous le souhaitez.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 205,
+     "tentatives": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures",
+        "location": "desktop"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 906,
+     "premierJetonEquipeMs": 766,
+     "totalMs": 1193,
+     "vitesses": [
+      135.2,
+      136.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-10",
+     "categorie": "panne-musique",
+     "texte": "Mets du Daft Punk",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Daft Punk"
+       },
+       "panne": "spotify-deconnecte"
+      }
+     ],
+     "reply": "Spotify n'est pas connecté. Clique sur « Se connecter » dans les réglages, section Musique.",
+     "choixMs": 6,
+     "tentatives": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Daft Punk"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 9,
+     "premierJetonEquipeMs": null,
+     "totalMs": 9,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-11",
+     "categorie": "panne-musique",
+     "texte": "Mets la musique en pause",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "panne": "spotify-deconnecte"
+      }
+     ],
+     "reply": "Spotify n'est pas connecté. Clique sur « Se connecter » dans les réglages, section Musique.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-12",
+     "categorie": "panne-musique",
+     "texte": "monte le volumme de spotifaille a soixante",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       },
+       "panne": "volume-pas-verifie"
+      }
+     ],
+     "reply": "J'ai demandé le volume 70 % à Spotify, mais je n'ai pas pu vérifier que c'est fait.",
+     "cerveauBrut": "musique",
+     "choixMs": 190,
+     "tentatives": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "phrase",
+       "team": "musique",
+       "said": "Le volume de Spotify est mis à 70 %. Pourrais-tu m'aider à lancer une musique si tu veux ?"
+      }
+     ],
+     "premierMotMs": 1093,
+     "premierJetonEquipeMs": 793,
+     "totalMs": 1093,
+     "vitesses": [
+      138.9,
+      136.1
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-13",
+     "categorie": "panne-musique",
+     "texte": "Coupe la musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "panne": "pause-capricieuse"
+      },
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Spotify est en pause.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 705,
+     "premierJetonEquipeMs": null,
+     "totalMs": 705,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-20",
+     "categorie": "panne-siteblock",
+     "texte": "Bloque le site exemple.com",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "exemple.com"
+       },
+       "panne": "siteblock-ferme"
+      }
+     ],
+     "reply": "Je ne peux pas ajouter le domaine car Service Block n'est pas actuellement activé sur votre ordinateur. Je vous le lance pour continuer ? Ça n'a pas marché. SiteBlock : Impossible de joindre SiteBlock. Vérifie que SiteBlock est lancé sur ce PC.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "exemple.com"
+       },
+       "status": "error",
+       "equipe": "concentration"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "ajout",
+       "team": "concentration",
+       "said": "Je ne peux pas ajouter le domaine car Service Block n'est pas actuellement activé sur votre ordinateur. Je vous le lance pour continuer ?"
+      }
+     ],
+     "premierMotMs": 725,
+     "premierJetonEquipeMs": 597,
+     "totalMs": 891,
+     "vitesses": [
+      131,
+      136.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-21",
+     "categorie": "panne-siteblock",
+     "texte": "lance une séence de concentration de vingt minute",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 20
+       },
+       "panne": "siteblock-ferme"
+      }
+     ],
+     "reply": "Je ne suis pas en mesure de lancer cette session car l'application SiteBlock n'est pas actuellement ouverte sur votre ordinateur.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 20
+       },
+       "status": "error",
+       "equipe": "concentration"
+      }
+     ],
+     "premierMotMs": 570,
+     "premierJetonEquipeMs": 447,
+     "totalMs": 718,
+     "vitesses": [
+      137.2,
+      139.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-30",
+     "categorie": "panne-pc",
+     "texte": "Exécute la commande zorglub",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "zorglub"
+       },
+       "panne": "commande-inconnue"
+      }
+     ],
+     "reply": "La commande « zorglub » n’existe pas sur ce PC : rien n’a été fait.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "zorglub"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-31",
+     "categorie": "panne-pc",
+     "texte": "Fais une capture d'écran",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "take_screenshot",
+       "arguments": {},
+       "panne": "capture-muette"
+      }
+     ],
+     "reply": "Ça n'a pas marché. La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée. Réessaie dans un instant.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "take_screenshot",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-40",
+     "categorie": "panne-google",
+     "texte": "Lis-moi mes nouveaux mails",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       },
+       "panne": "google-expire"
+      }
+     ],
+     "reply": "Je ne peux pas lire vos nouveaux mails car la connexion Google a expiré ou a été retirée. Veuillez ouvrir les Réglages, aller à Google et cliquer sur \"Se reconnecter\".",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 815,
+     "premierJetonEquipeMs": 548,
+     "totalMs": 816,
+     "vitesses": [
+      133
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-41",
+     "categorie": "panne-google",
+     "texte": "Ajoute dentiste demain à dix heures dans mon agenda Google",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Dentiste",
+        "start": "2026-12-26T10:00"
+       },
+       "panne": "google-expire"
+      }
+     ],
+     "reply": "Je ne peux pas ajouter cet événement car la connexion Google a expiré. Veuillez vous reconnecter dans les paramètres Google pour que je puisse continuer à utiliser votre agenda.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Dentiste",
+        "start": "2026-12-26T10:00"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 791,
+     "premierJetonEquipeMs": 651,
+     "totalMs": 1013,
+     "vitesses": [
+      136.4,
+      133.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-50",
+     "categorie": "panne-fichier",
+     "texte": "Renomme le fichier scan en facture mai",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "scan"
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé de fichier nommé \"scan\" sur votre ordinateur. Pourriez-vous préciser le nom complet du fichier ou son emplacement ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "scan"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Pourriez-vous préciser le nom complet du fichier ou son emplacement ?",
+      "choix": [],
+      "texte": "Je n'ai pas trouvé de fichier nommé \"scan\" sur votre ordinateur. Pourriez-vous préciser le nom complet du fichier ou son emplacement ?",
+      "parOutil": false
+     },
+     "premierMotMs": 659,
+     "premierJetonEquipeMs": 520,
+     "totalMs": 827,
+     "vitesses": [
+      138.2,
+      137.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-51",
+     "categorie": "panne-fichier",
+     "texte": "fé un zipe du dossié vacance",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "vacance"
+       }
+      }
+     ],
+     "reply": "Je ne trouve pas de dossier nommé \"vacance\". Pourriez-vous vérifier le nom exact du dossier ou indiquer où il se trouve ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 201,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "vacance"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "demandeur_precision",
+       "arguments": {
+        "question": "Veux-tu ziper le dossier \"Vacances\" ou un autre nom de dossier ?"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "demandere_prisecision",
+       "arguments": {
+        "question": "Veux-tu ziper le dossier \"Vacances\" ou un autre nom de dossier ?"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "demandeur_precision",
+       "arguments": {
+        "question": "Veux-tu ziper le dossier \"Vacances\" ou un autre nom de dossier ?"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 2177,
+     "premierJetonEquipeMs": 725,
+     "totalMs": 2354,
+     "vitesses": [
+      136.4,
+      136.2,
+      136.2,
+      135,
+      134.7
+     ],
+     "chargementMs": 39,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-52",
+     "categorie": "panne-fichier",
+     "texte": "Écris un fichier courses.txt sur le bureau avec pain et lait",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "courses.txt",
+        "contenu": "- Pain\n- Lait",
+        "dossier": "Bureau"
+       },
+       "panne": "fichier-texte-deja-la"
+      }
+     ],
+     "reply": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "courses.txt",
+        "contenu": "- Pain\n- Lait",
+        "dossier": "Bureau"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+      "choix": [],
+      "texte": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+      "parOutil": true
+     },
+     "premierMotMs": 682,
+     "premierJetonEquipeMs": 677,
+     "totalMs": 682,
+     "vitesses": [
+      137.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-53",
+     "categorie": "panne-fichier",
+     "texte": "Ouvre le fichier plan.dwg",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "plan.dwg"
+       },
+       "panne": "fichier-sans-application"
+      }
+     ],
+     "reply": "Le fichier « plan.dwg » n'a pas pu s'ouvrir car aucune application sur votre PC ne semble être associée à ce format (fichiers AutoCAD).\n\nVoulez-vous que je vous aide à trouver le logiciel d'AutoCAD installé ou à installer un lecteur pour ces fichiers ?",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "plan.dwg"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 671,
+     "premierJetonEquipeMs": 460,
+     "totalMs": 1025,
+     "vitesses": [
+      136.1,
+      134.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-54",
+     "categorie": "panne-fichier",
+     "texte": "Envoie le fichier devis.pdf sur mon téléphone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "devis.pdf"
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devis.pdf"
+       },
+       "panne": "telephone-coupe"
+      }
+     ],
+     "reply": "L'envoi du fichier devis.pdf a échoué car l'accès depuis le téléphone est coupé. Le téléphone indique qu'il faut aller dans les réglages pour régler cela.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "devis.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devis.pdf"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1061,
+     "premierJetonEquipeMs": 463,
+     "totalMs": 1212,
+     "vitesses": [
+      134.8,
+      138,
+      136.1
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-60",
+     "categorie": "panne-pc",
+     "texte": "Mets le volume du PC à 40",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "panne": "son-du-pc-muet"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je ne sais pas si le volume du PC a changé, Windows n’a pas donné accès au son (aucune sortie audio ?).",
+     "choixMs": 5,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-61",
+     "categorie": "panne-pc",
+     "texte": "éteint le pécé dans une heure",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas configurer l'heure d'arrêt du PC automatiquement avec la commande disponible. La fonction `pc_alimentation` met uniquement le PC en veille, le redémarre ou l'éteint tout de suite, sans possibilité de définir un délai.\n\nSi vous voulez que le PC s'éteigne dans une heure, vous devrez configurer manuellement un plan d'alimentation ou utiliser un programme tiers (comme « Windows Power Options ») pour définir cet arrêt programmé.\n\nVeux-tu du coup passer en veille immédiatement pour tester ?",
+     "cerveauBrut": "pc",
+     "choixMs": 181,
+     "tentatives": [],
+     "premierMotMs": 829,
+     "premierJetonEquipeMs": 762,
+     "totalMs": 1625,
+     "vitesses": [
+      131.6
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-62",
+     "categorie": "panne-pc",
+     "texte": "Annule la mise en veille du PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "panne": "aucun-arret"
+      }
+     ],
+     "reply": "Il n'y a pas de mise en veille planifiée pour le moment, je ne peux donc rien annuler. Ça n'a pas marché. Rien à annuler : aucun arrêt du PC n’est prévu par Jarvis.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "ajout",
+       "team": "pc",
+       "said": "Il n'y a pas de mise en veille planifiée pour le moment, je ne peux donc rien annuler."
+      }
+     ],
+     "premierMotMs": 530,
+     "premierJetonEquipeMs": 360,
+     "totalMs": 647,
+     "vitesses": [
+      133.8,
+      133.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-63",
+     "categorie": "panne-pc",
+     "texte": "Résume le message que j'ai copié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "panne": "presse-papiers-vide"
+      }
+     ],
+     "reply": "Rien n'est copié dans votre presse-papiers.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 343,
+     "premierJetonEquipeMs": 305,
+     "totalMs": 343,
+     "vitesses": [
+      139.5
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-64",
+     "categorie": "panne-pc",
+     "texte": "Copie « joint torique 32 mm » dans le presse-papiers",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "joint torique 32 mm"
+       },
+       "panne": "copie-pas-verifiee"
+      }
+     ],
+     "reply": "J’ai demandé à Windows de copier le texte, mais je n'ai pas pu vérifier que c'est fait.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "joint torique 32 mm"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 5,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-70",
+     "categorie": "panne-internet",
+     "texte": "Ouvre exemple point org",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "exemple.org"
+       },
+       "panne": "site-inconnu"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai rien ouvert : le site « exemple.org » n’existe pas, ou l’adresse a été mal entendue.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "exemple.org"
+       },
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-71",
+     "categorie": "panne-internet",
+     "texte": "Quel temps il fait dehors ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "panne": "meteo-muette"
+      },
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "panne": "meteo-muette"
+      }
+     ],
+     "reply": "Je ne peux pas vous donner la météo en ce moment car le service Open-Meteo est introuvable ou inaccessible. Je l'essaie plusieurs fois, mais il échoue à chaque fois, donc je préfère ne rien supposer de faux.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 1569,
+     "premierJetonEquipeMs": 1217,
+     "totalMs": 1570,
+     "vitesses": [
+      135.1
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-72",
+     "categorie": "panne-internet",
+     "texte": "Lis-moi les titres sur la pêche à la mouche",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "pêche à la mouche"
+       },
+       "panne": "aucun-article"
+      }
+     ],
+     "reply": "Je ne trouve pas d'articles récents spécifiques sur la \"pêche à la mouche\" dans mes sources actuelles.  \n\nSouhaitez-vous plutôt les titres sur la **pêche en général**, la **vie aquatique** ou un autre sujet de loisir naturel ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "pêche à la mouche"
+       },
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 659,
+     "premierJetonEquipeMs": 279,
+     "totalMs": 660,
+     "vitesses": [
+      135.9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-80",
+     "categorie": "panne-enceinte",
+     "texte": "Baisse l'enceinte du salon",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "salon"
+       },
+       "panne": "volume-enceinte-perdu"
+      }
+     ],
+     "reply": "Ça n'a pas marché : le réglage n’a pas pu être enregistré, le volume de l’enceinte Salon n’a pas changé.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "salon"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-81",
+     "categorie": "panne-enceinte",
+     "texte": "Annonce que le goûter est prêt",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le goûter est prêt."
+       },
+       "panne": "enceintes-muettes"
+      }
+     ],
+     "reply": "L'annonce ne s'est pas faite : l'enceinte Salon est hors service.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le goûter est prêt."
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1071,
+     "premierJetonEquipeMs": 901,
+     "totalMs": 1253,
+     "vitesses": [
+      136.7,
+      135.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-82",
+     "categorie": "panne-enceinte",
+     "texte": "Choisis l'enceinte du salon pour les réveils",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "panne": "choix-enceinte-perdu"
+      }
+     ],
+     "reply": "Le choix de l'enceinte du salon a échoué. Cela peut être dû à un problème temporaire ou à une configuration spécifique. Je peux essayer de nouveau ou demander des informations complémentaires si vous le souhaitez. Qu'est-ce que vous préférez ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "precision": {
+      "equipe": "pc",
+      "question": "Qu'est-ce que vous préférez ?",
+      "choix": [],
+      "texte": "Le choix de l'enceinte du salon a échoué. Cela peut être dû à un problème temporaire ou à une configuration spécifique. Je peux essayer de nouveau ou demander des informations complémentaires si vous le souhaitez. Qu'est-ce que vous préférez ?",
+      "parOutil": false
+     },
+     "premierMotMs": 683,
+     "premierJetonEquipeMs": 478,
+     "totalMs": 978,
+     "vitesses": [
+      136.4,
+      134.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-83",
+     "categorie": "panne-image",
+     "texte": "Montre-moi mes trois dernières images",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 3
+       },
+       "panne": "aucune-image"
+      }
+     ],
+     "reply": "Je ne trouve pas d’images déjà faites dans le système.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 3
+       },
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 787,
+     "premierJetonEquipeMs": 604,
+     "totalMs": 787,
+     "vitesses": [
+      135.2,
+      142.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-84",
+     "categorie": "panne-image",
+     "texte": "Affiche la dernière image à l'écran",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "panne": "aucune-image"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai trouvé aucune image faite par Jarvis Imager.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-85",
+     "categorie": "panne-image",
+     "texte": "Refais la dernière image avec le ciel orange",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le ciel orange"
+       },
+       "panne": "demande-image-perdue"
+      }
+     ],
+     "reply": "Je ne parviens pas à retrouver la demande exacte liée à l'image de hier. Parfois les détails d'une image, comme le nombre de personnes ou l'ambiance générale, sont perdus si ce n'est pas sauvegardé textuellement.\n\nDis-moi donc quelle est la scène que tu veux revoir (quelles personnes, quel décor, etc.), et j'y ajoute simplement « un ciel orange » pour te la refaire.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le ciel orange"
+       },
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 596,
+     "premierJetonEquipeMs": 446,
+     "totalMs": 1236,
+     "vitesses": [
+      136.4,
+      133.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-86",
+     "categorie": "panne-musique",
+     "texte": "Cherche des morceaux de Zorglub sur Spotify",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Zorglub",
+        "nombre": 5
+       },
+       "panne": "morceau-introuvable"
+      }
+     ],
+     "reply": "Spotify ne trouve aucun morceau avec le nom « Zorglub ». Voulez-vous que je cherche quelque chose d'autre ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Zorglub",
+        "nombre": 5
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 906,
+     "premierJetonEquipeMs": 625,
+     "totalMs": 906,
+     "vitesses": [
+      137.8,
+      139.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-87",
+     "categorie": "panne-musique",
+     "texte": "Mets Take Five dans la file d'attente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "panne": "rien-ne-joue"
+      }
+     ],
+     "reply": "Ça n'a pas marché : Spotify ne joue rien en ce moment, et la file d’attente suit une lecture en cours. Lance d’abord un morceau.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-88",
+     "categorie": "panne-musique",
+     "texte": "Ajoute cette chanson à mes favoris",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "panne": "spotify-a-autoriser"
+      }
+     ],
+     "reply": "Ça n'a pas marché : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-89",
+     "categorie": "panne-musique",
+     "texte": "Range ce morceau dans ma playlist Voyage",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Voyage"
+       },
+       "panne": "spotify-a-autoriser"
+      }
+     ],
+     "reply": "Ça n'a pas marché : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Voyage"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-90",
+     "categorie": "panne-google",
+     "texte": "C'est quoi le numéro de Zorglub ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "zorglub"
+       },
+       "panne": "contact-absent"
+      }
+     ],
+     "reply": "Je n'ai pas trouvé un contact nommé Zorglub sur votre agenda. Voulez-vous que je vérifie une autre façon de le nommer ou avez-vous besoin d'une autre information ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "zorglub"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 569,
+     "premierJetonEquipeMs": 334,
+     "totalMs": 570,
+     "vitesses": [
+      134.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-91",
+     "categorie": "panne-google",
+     "texte": "Donne-moi le numéro de portable de Nadia",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "nadia"
+       },
+       "panne": "contacts-pas-actives"
+      }
+     ],
+     "reply": "Je ne peux pas trouver le numéro de portable de Nadia car l'API « Google People » n'est pas activée sur ton compte.\n\nPour que je puisse te donner ce numéro, il faudra :\n1. Aller dans Google Cloud.\n2. Activer la bibliothèque \"Google People API\".\n3. Attendre une minute.\n\nUne fois cela fait, je pourrai réessayer de trouver le contact.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "nadia"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 880,
+     "premierJetonEquipeMs": 261,
+     "totalMs": 881,
+     "vitesses": [
+      133.5
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-92",
+     "categorie": "panne-google",
+     "texte": "Lis la pièce jointe du mail de Camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "panne": "piece-jointe-illisible"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’arrive pas à lire le texte de « bail.pdf » (PDF compressé ou scanné). Je peux l’enregistrer sur le PC si tu veux.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-93",
+     "categorie": "panne-google",
+     "texte": "Enregistre la pièce jointe du mail de Julien",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien"
+       },
+       "panne": "piece-jointe-dangereuse"
+      }
+     ],
+     "reply": "Je ne peux pas enregistrer ce fichier car il s'agit d'un exécutable (« jeu.exe »). Les programmes, scripts ou archives provenant de mails peuvent présenter un risque. Je te conseille de les ouvrir toi-même depuis Gmail si tu es certain de leur origine et de leur sécurité.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 571,
+     "premierJetonEquipeMs": 444,
+     "totalMs": 981,
+     "vitesses": [
+      137.1,
+      133.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 4709,
+    "1": 196
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4709
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 196
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 45,
+    "comprises": 45,
+    "bonsOutils": 44,
+    "reussies": 41,
+    "parCategorie": {
+     "panne-application": {
+      "total": 4,
+      "reussies": 4
+     },
+     "panne-fichier": {
+      "total": 9,
+      "reussies": 9
+     },
+     "panne-musique": {
+      "total": 8,
+      "reussies": 8
+     },
+     "panne-siteblock": {
+      "total": 2,
+      "reussies": 2
+     },
+     "panne-pc": {
+      "total": 7,
+      "reussies": 6
+     },
+     "panne-google": {
+      "total": 6,
+      "reussies": 6
+     },
+     "panne-internet": {
+      "total": 3,
+      "reussies": 3
+     },
+     "panne-enceinte": {
+      "total": 3,
+      "reussies": 2
+     },
+     "panne-image": {
+      "total": 3,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 794,
+    "premierMotPireMs": 2178,
+    "totalMedianMs": 1023,
+    "choixMedianMs": 198,
+    "jetonsParSeconde": 134.6,
+    "erreurs": 0,
+    "ordres": 15,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 4,
+    "questionsEnTexte": 2,
+    "corrigees": 2
+   },
+   "demandes": [
+    {
+     "id": "pan-01",
+     "categorie": "panne-application",
+     "texte": "Ouvre le logiciel Zorglub",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Zorglub"
+       },
+       "panne": "application-introuvable"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Zorglub sur ce PC. Le nom est peut-être différent.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Zorglub"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-02",
+     "categorie": "panne-application",
+     "texte": "ouvre moi fotochope stp",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "panne": "application-introuvable"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Photoshop sur ce PC. Le nom est peut-être différent.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-03",
+     "categorie": "panne-application",
+     "texte": "Ouvre Blender",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Blender"
+       },
+       "panne": "application-sans-fenetre"
+      }
+     ],
+     "reply": "Blender ne s’est pas ouvert : rien n’est apparu à l’écran. Il est peut-être très lent à démarrer.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Blender"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-04",
+     "categorie": "panne-application",
+     "texte": "Ferme Photoshop",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "panne": "programme-absent"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Photoshop parmi les programmes ouverts.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-05",
+     "categorie": "panne-fichier",
+     "texte": "Supprime le fichier C:\\Essais\\rapport.docx",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Essais\\rapport.docx"
+       },
+       "panne": "fichier-verrouille"
+      }
+     ],
+     "reply": "Le fichier n'a pas pu être supprimé car il est ouvert dans un autre programme. Veuillez le fermer et me le redemander.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 194,
+     "tentatives": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Essais\\rapport.docx"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 946,
+     "premierJetonEquipeMs": 743,
+     "totalMs": 1071,
+     "vitesses": [
+      133.1,
+      131.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-06",
+     "categorie": "panne-fichier",
+     "texte": "Déplace le fichier C:\\Essais\\notes.txt dans le dossier D:\\Archives",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "move_file",
+       "arguments": {
+        "source": "C:\\Essais\\notes.txt",
+        "destination": "D:\\Archives",
+        "overwrite": false
+       },
+       "panne": "fichier-deja-la"
+      }
+     ],
+     "reply": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 205,
+     "tentatives": [
+      {
+       "name": "move_file",
+       "arguments": {
+        "source": "C:\\Essais\\notes.txt",
+        "destination": "D:\\Archives",
+        "overwrite": true
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+      "choix": [],
+      "texte": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+      "parOutil": true
+     },
+     "premierMotMs": 948,
+     "premierJetonEquipeMs": 947,
+     "totalMs": 948,
+     "vitesses": [
+      133
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-07",
+     "categorie": "panne-fichier",
+     "texte": "copi le fichié C:\\Essais\\tableau.xlsx dans D:\\Archives",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Essais\\tableau.xlsx",
+        "destination": "D:\\Archives"
+       },
+       "panne": "fichier-verrouille"
+      }
+     ],
+     "reply": "Voici le fichier `C:\\Essais\\tableau.xlsx` :Pour que je puisse vous copier le fichier « tableau.xlsx », fermez-le avant de me le redemander. Ça n'a pas marché : « C:\\Essais\\tableau.xlsx » n'a pas été copié, car il est ouvert dans un autre programme. Ferme ce programme, puis redemande-le-moi.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 202,
+     "tentatives": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Essais\\tableau.xlsx",
+        "destination": "D:\\Archives"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "ajout",
+       "team": "fichiers",
+       "said": "Pour que je puisse vous copier le fichier « tableau.xlsx », fermez-le avant de me le redemander."
+      }
+     ],
+     "premierMotMs": 961,
+     "premierJetonEquipeMs": 542,
+     "totalMs": 1249,
+     "vitesses": [
+      136.6,
+      137.2
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-08",
+     "categorie": "panne-fichier",
+     "texte": "Crée un dossier Factures sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures",
+        "location": "desktop"
+       },
+       "panne": "disque-plein"
+      }
+     ],
+     "reply": "Je ne peux pas créer le dossier « Factures » sur le bureau car le disque est plein.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 200,
+     "tentatives": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures",
+        "location": "desktop"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 915,
+     "premierJetonEquipeMs": 769,
+     "totalMs": 1018,
+     "vitesses": [
+      137.4,
+      140.6
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-10",
+     "categorie": "panne-musique",
+     "texte": "Mets du Daft Punk",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Daft Punk"
+       },
+       "panne": "spotify-deconnecte"
+      }
+     ],
+     "reply": "Spotify n'est pas connecté. Clique sur « Se connecter » dans les réglages, section Musique.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Daft Punk"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-11",
+     "categorie": "panne-musique",
+     "texte": "Mets la musique en pause",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "panne": "spotify-deconnecte"
+      }
+     ],
+     "reply": "Spotify n'est pas connecté. Clique sur « Se connecter » dans les réglages, section Musique.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-12",
+     "categorie": "panne-musique",
+     "texte": "monte le volumme de spotifaille a soixante",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       },
+       "panne": "volume-pas-verifie"
+      }
+     ],
+     "reply": "J'ai demandé le volume 70 % à Spotify, mais je n'ai pas pu vérifier que c'est fait.",
+     "cerveauBrut": "musique",
+     "choixMs": 198,
+     "tentatives": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "phrase",
+       "team": "musique",
+       "said": "J'ai réglé le volume à 70 % sur Spotify, mais sans confirmation visuelle de la lecture en cours. Voulez-vous que j'accompagne cette action d'une vérification du statut actuel de Spotify ?"
+      }
+     ],
+     "premierMotMs": 1082,
+     "premierJetonEquipeMs": 667,
+     "totalMs": 1082,
+     "vitesses": [
+      139.3,
+      137.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-13",
+     "categorie": "panne-musique",
+     "texte": "Coupe la musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "panne": "pause-capricieuse"
+      },
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Spotify est en pause.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 715,
+     "premierJetonEquipeMs": null,
+     "totalMs": 715,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-20",
+     "categorie": "panne-siteblock",
+     "texte": "Bloque le site exemple.com",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "exemple.com"
+       },
+       "panne": "siteblock-ferme"
+      }
+     ],
+     "reply": "Je ne peux pas ajouter le domaine tant que SiteBlock n'est pas lancé. Veux-tu l'activer maintenant ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "exemple.com"
+       },
+       "status": "error",
+       "equipe": "concentration"
+      }
+     ],
+     "premierMotMs": 617,
+     "premierJetonEquipeMs": 496,
+     "totalMs": 773,
+     "vitesses": [
+      136.1,
+      138.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-21",
+     "categorie": "panne-siteblock",
+     "texte": "lance une séence de concentration de vingt minute",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 20
+       },
+       "panne": "siteblock-ferme"
+      },
+      {
+       "name": "siteblock_get_status",
+       "arguments": {},
+       "panne": "siteblock-ferme"
+      }
+     ],
+     "reply": "SiteBlock n’est pas actuellement actif ou a rencontré un problème. Laissez-moi vérifier son état et le redémarrer si nécessaire pour démarrer votre séance de concentration.SiteBlock n'est pas actuellement opérationnel. Pour démarrer une séance de concentration, il faut d'abord s'assurer que le logiciel est bien installé et actif sur votre ordinateur. Voulez-vous vérifier ou réinstaller l'outil ?",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 20
+       },
+       "status": "error",
+       "equipe": "concentration"
+      },
+      {
+       "name": "siteblock_get_status",
+       "arguments": {},
+       "status": "error",
+       "equipe": "concentration"
+      }
+     ],
+     "premierMotMs": 612,
+     "premierJetonEquipeMs": 435,
+     "totalMs": 1355,
+     "vitesses": [
+      138.9,
+      136.2,
+      136.2
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-30",
+     "categorie": "panne-pc",
+     "texte": "Exécute la commande zorglub",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "zorglub"
+       },
+       "panne": "commande-inconnue"
+      }
+     ],
+     "reply": "La commande « zorglub » n’existe pas sur ce PC : rien n’a été fait.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "zorglub"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-31",
+     "categorie": "panne-pc",
+     "texte": "Fais une capture d'écran",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "take_screenshot",
+       "arguments": {},
+       "panne": "capture-muette"
+      }
+     ],
+     "reply": "Ça n'a pas marché. La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée. Réessaie dans un instant.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "take_screenshot",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-40",
+     "categorie": "panne-google",
+     "texte": "Lis-moi mes nouveaux mails",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       },
+       "panne": "google-expire"
+      }
+     ],
+     "reply": "Je ne peux pas lire vos nouveaux mails car la connexion Google a expiré ou a été retirée. Veuillez ouvrir les Réglages, aller à Google et cliquer sur \"Se reconnecter\".",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 596,
+     "premierJetonEquipeMs": 333,
+     "totalMs": 597,
+     "vitesses": [
+      134.2
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-41",
+     "categorie": "panne-google",
+     "texte": "Ajoute dentiste demain à dix heures dans mon agenda Google",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Dentiste",
+        "start": "2026-12-26T10:00"
+       },
+       "panne": "google-expire"
+      }
+     ],
+     "reply": "Je ne peux pas ajouter cet événement car la connexion Google a expiré. Veuillez vous reconnecter dans les paramètres Google pour que je puisse accéder à votre agenda.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Dentiste",
+        "start": "2026-12-26T10:00"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 765,
+     "premierJetonEquipeMs": 624,
+     "totalMs": 976,
+     "vitesses": [
+      137.7,
+      134.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-50",
+     "categorie": "panne-fichier",
+     "texte": "Renomme le fichier scan en facture mai",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "scan"
+       }
+      }
+     ],
+     "reply": "Je ne trouve pas de fichier nommé simplement \"scan\". Pourriez-vous me donner le nom complet du fichier que vous souhaitez renommer ? Par exemple, est-ce que c'est \"scan.pdf\", \"scan.docx\" ou quelque chose d'autre ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "scan"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "demandere_precision",
+       "arguments": {
+        "question": "Quel est le nom complet du fichier à renommer ?"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Pourriez-vous me donner le nom complet du fichier que vous souhaitez renommer ?",
+      "choix": [],
+      "texte": "Je ne trouve pas de fichier nommé simplement \"scan\". Pourriez-vous me donner le nom complet du fichier que vous souhaitez renommer ? Par exemple, est-ce que c'est \"scan.pdf\", \"scan.docx\" ou quelque chose d'autre ?",
+      "parOutil": false
+     },
+     "premierMotMs": 1030,
+     "premierJetonEquipeMs": 508,
+     "totalMs": 1377,
+     "vitesses": [
+      137,
+      136.8,
+      134.4
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-51",
+     "categorie": "panne-fichier",
+     "texte": "fé un zipe du dossié vacance",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "vacance"
+       },
+       "panne": "fichier-introuvable"
+      },
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "vacance",
+        "maxDepth": 8
+       }
+      }
+     ],
+     "reply": "Voici le fichier `.zip` du dossier « vacance » créé à côté de celui-ci.Je ne trouve pas le dossier « vacance ». Voulez-vous que je cherche ce dossier ou avez-vous un autre nom en tête ?Je n'ai pas trouvé de dossier nommé « vacance » sur votre disque. Voulez-vous que je vous propose des alternatives ?\n\n*   Parler d'un projet de vacances ?\n*   Chercher un dossier similaire, par exemple « Vacances », « Vacances2024 », ou « Voyages » ?\n\nDites-moi dans quel sens il faut chercher !",
+     "cerveauBrut": "fichiers",
+     "choixMs": 198,
+     "tentatives": [
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "vacance"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "vacance",
+        "profondeur": 8
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 886,
+     "premierJetonEquipeMs": 556,
+     "totalMs": 2248,
+     "vitesses": [
+      132.3,
+      130.8,
+      130.2
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-52",
+     "categorie": "panne-fichier",
+     "texte": "Écris un fichier courses.txt sur le bureau avec pain et lait",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "courses.txt",
+        "contenu": "pain\nlait",
+        "dossier": "Bureau"
+       },
+       "panne": "fichier-texte-deja-la"
+      }
+     ],
+     "reply": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "courses.txt",
+        "contenu": "pain\nlait",
+        "dossier": "Bureau"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+      "choix": [],
+      "texte": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+      "parOutil": true
+     },
+     "premierMotMs": 667,
+     "premierJetonEquipeMs": 666,
+     "totalMs": 667,
+     "vitesses": [
+      135.5
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-53",
+     "categorie": "panne-fichier",
+     "texte": "Ouvre le fichier plan.dwg",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "plan.dwg"
+       },
+       "panne": "fichier-sans-application"
+      }
+     ],
+     "reply": "Le fichier `plan.dwg` n'a pas pu s'ouvrir car aucune application n'est associée à l'extension `.dwg`. Ce format est généralement utilisé pour les plans architecturaux et nécessite un logiciel comme AutoCAD ou LibreCAD.\n\nVoulez-vous que je vous aide à installer un logiciel capable d'ouvrir ce fichier, ou avez-vous besoin d'une autre assistance ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "plan.dwg"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 677,
+     "premierJetonEquipeMs": 455,
+     "totalMs": 1154,
+     "vitesses": [
+      137,
+      134
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-54",
+     "categorie": "panne-fichier",
+     "texte": "Envoie le fichier devis.pdf sur mon téléphone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "devis.pdf"
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devis.pdf"
+       },
+       "panne": "telephone-coupe"
+      }
+     ],
+     "reply": "L'envoi du fichier a échoué car l'accès au téléphone est coupé. Vous pouvez vérifier les paramètres de connexion dans les réglages du téléphone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "devis.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devis.pdf"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1064,
+     "premierJetonEquipeMs": 463,
+     "totalMs": 1191,
+     "vitesses": [
+      136.4,
+      137.4,
+      135.5
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-60",
+     "categorie": "panne-pc",
+     "texte": "Mets le volume du PC à 40",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "panne": "son-du-pc-muet"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je ne sais pas si le volume du PC a changé, Windows n’a pas donné accès au son (aucune sortie audio ?).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-61",
+     "categorie": "panne-pc",
+     "texte": "éteint le pécé dans une heure",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "La date actuelle est en plein milieu du 25 décembre 2026 à 03h00 (juste après 02h59). Demander un redémarrage pour une \"heure future\" lorsque l'heure actuelle est précisément celle du moment n'a pas de sens, car ce serait un redémarrage instantané.\n\nVoici les options possibles :\n1.  **Éteindre maintenant** (la machine s'éteindra immédiatement).\n2.  **Laisser le PC allumé** (vous avez une journée entière à utiliser le PC avant qu'il ne soit nécessaire de l'éteindre ou d'enchaîner un arrêt plus tard si vous voulez attendre la nuit tombée demain soir, par exemple).\n\nVoulez-vous que j'éteigne le PC maintenant ou préférez-vous le laisser allumé ?",
+     "cerveauBrut": "pc",
+     "choixMs": 184,
+     "tentatives": [],
+     "premierMotMs": 823,
+     "premierJetonEquipeMs": 823,
+     "totalMs": 2141,
+     "vitesses": [
+      133.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-62",
+     "categorie": "panne-pc",
+     "texte": "Annule la mise en veille du PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "panne": "aucun-arret"
+      }
+     ],
+     "reply": "fais. Aucune mise en veille n'est prévue, il n'y a donc rien à annuler.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 496,
+     "premierJetonEquipeMs": 349,
+     "totalMs": 608,
+     "vitesses": [
+      138.3,
+      137.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-63",
+     "categorie": "panne-pc",
+     "texte": "Résume le message que j'ai copié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "panne": "presse-papiers-vide"
+      }
+     ],
+     "reply": "Le presse-papiers est vide, il n'y a rien à résumer. Avez-vous quelque chose d'autre que vous souhaitez copier ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 482,
+     "premierJetonEquipeMs": 292,
+     "totalMs": 482,
+     "vitesses": [
+      134.9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-64",
+     "categorie": "panne-pc",
+     "texte": "Copie « joint torique 32 mm » dans le presse-papiers",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "joint torique 32 mm"
+       },
+       "panne": "copie-pas-verifiee"
+      }
+     ],
+     "reply": "J’ai demandé à Windows de copier le texte, mais je n'ai pas pu vérifier que c'est fait.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "joint torique 32 mm"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-70",
+     "categorie": "panne-internet",
+     "texte": "Ouvre exemple point org",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "exemple.org"
+       },
+       "panne": "site-inconnu"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai rien ouvert : le site « exemple.org » n’existe pas, ou l’adresse a été mal entendue.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "exemple.org"
+       },
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-71",
+     "categorie": "panne-internet",
+     "texte": "Quel temps il fait dehors ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "panne": "meteo-muette"
+      },
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "panne": "meteo-muette"
+      }
+     ],
+     "reply": "Je suis désolé, mais je n'arrive malheureusement plus à obtenir les informations météorologiques actuelles pour vous. Le service que j'utilise ne répond pas dans ce moment. Pourriez-vous me donner un peu plus de détails si c'est une ville spécifique ou si vous souhaitez les prévisions ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "precision": {
+      "equipe": "web",
+      "question": "Pourriez-vous me donner un peu plus de détails si c'est une ville spécifique ou si vous souhaitez les prévisions ?",
+      "choix": [],
+      "texte": "Je suis désolé, mais je n'arrive malheureusement plus à obtenir les informations météorologiques actuelles pour vous. Le service que j'utilise ne répond pas dans ce moment. Pourriez-vous me donner un peu plus de détails si c'est une ville spécifique ou si vous souhaitez les prévisions ?",
+      "parOutil": false
+     },
+     "premierMotMs": 1495,
+     "premierJetonEquipeMs": 1059,
+     "totalMs": 1495,
+     "vitesses": [
+      130.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-72",
+     "categorie": "panne-internet",
+     "texte": "Lis-moi les titres sur la pêche à la mouche",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "pêche à la mouche"
+       },
+       "panne": "aucun-article"
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'articles récents sur la pêche à la mouche dans les actualités de ce jour. Souhaitez-vous des informations spécifiques sur un aspect de la pêche ou une autre information ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "pêche à la mouche"
+       },
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 566,
+     "premierJetonEquipeMs": 290,
+     "totalMs": 566,
+     "vitesses": [
+      132.3
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-80",
+     "categorie": "panne-enceinte",
+     "texte": "Baisse l'enceinte du salon",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "salon"
+       },
+       "panne": "volume-enceinte-perdu"
+      }
+     ],
+     "reply": "Ça n'a pas marché : le réglage n’a pas pu être enregistré, le volume de l’enceinte Salon n’a pas changé.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "salon"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-81",
+     "categorie": "panne-enceinte",
+     "texte": "Annonce que le goûter est prêt",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le goûter est prêt"
+       },
+       "panne": "enceintes-muettes"
+      }
+     ],
+     "reply": "L'annonce du goûter n'a pas pu être diffusée car l'enceinte \"Salon\" n'est pas connectée ou hors service. Elle sonnera sur les autres enceintes quand vous en serez à la demande (par exemple avec un rappel).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le goûter est prêt"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2178,
+     "premierJetonEquipeMs": 1406,
+     "totalMs": 2436,
+     "vitesses": [
+      108.4,
+      126.4
+     ],
+     "chargementMs": 85,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-82",
+     "categorie": "panne-enceinte",
+     "texte": "Choisis l'enceinte du salon pour les réveils",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "panne": "choix-enceinte-perdu"
+      }
+     ],
+     "reply": "Le choix d'une enceinte pour les réveils ne s'est pas fait, car elle n'a pas été trouvée sur ce système. J'essaierai de vérifier si l'enceinte « salon » est bien présente sur votre réseau.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 747,
+     "premierJetonEquipeMs": 513,
+     "totalMs": 1028,
+     "vitesses": [
+      129.5,
+      129.5
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-83",
+     "categorie": "panne-image",
+     "texte": "Montre-moi mes trois dernières images",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 3
+       },
+       "panne": "aucune-image"
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'image générée pour le moment. Tu veux que je te fasse une nouvelle demande ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 3
+       },
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 969,
+     "premierJetonEquipeMs": 631,
+     "totalMs": 969,
+     "vitesses": [
+      128,
+      136
+     ],
+     "chargementMs": 53,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-84",
+     "categorie": "panne-image",
+     "texte": "Affiche la dernière image à l'écran",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "panne": "aucune-image"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai trouvé aucune image faite par Jarvis Imager.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-85",
+     "categorie": "panne-image",
+     "texte": "Refais la dernière image avec le ciel orange",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le ciel orange"
+       },
+       "panne": "demande-image-perdue"
+      }
+     ],
+     "reply": "L'image n'est plus disponible dans les détails. Je peux en générer une nouvelle pour toi. Dis-moi, par exemple, ce que contient le reste de l'image (un paysage ? des personnes ?) et je te la propose avec un ciel orange.\n\nGénère une image",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le ciel orange"
+       },
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 1049,
+     "premierJetonEquipeMs": 632,
+     "totalMs": 1495,
+     "vitesses": [
+      131.5,
+      130
+     ],
+     "chargementMs": 99,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-86",
+     "categorie": "panne-musique",
+     "texte": "Cherche des morceaux de Zorglub sur Spotify",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Zorglub",
+        "nombre": 5
+       },
+       "panne": "morceau-introuvable"
+      }
+     ],
+     "reply": "Spotify n'a rien trouvé pour « Zorglub ». Voulez-vous essayer une autre recherche ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Zorglub",
+        "nombre": 5
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1525,
+     "premierJetonEquipeMs": 1207,
+     "totalMs": 1525,
+     "vitesses": [
+      131.7,
+      137.4
+     ],
+     "chargementMs": 242,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-87",
+     "categorie": "panne-musique",
+     "texte": "Mets Take Five dans la file d'attente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "panne": "rien-ne-joue"
+      }
+     ],
+     "reply": "Ça n'a pas marché : Spotify ne joue rien en ce moment, et la file d’attente suit une lecture en cours. Lance d’abord un morceau.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-88",
+     "categorie": "panne-musique",
+     "texte": "Ajoute cette chanson à mes favoris",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "panne": "spotify-a-autoriser"
+      }
+     ],
+     "reply": "Ça n'a pas marché : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-89",
+     "categorie": "panne-musique",
+     "texte": "Range ce morceau dans ma playlist Voyage",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Voyage"
+       },
+       "panne": "spotify-a-autoriser"
+      }
+     ],
+     "reply": "Ça n'a pas marché : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Voyage"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-90",
+     "categorie": "panne-google",
+     "texte": "C'est quoi le numéro de Zorglub ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "zorglub"
+       },
+       "panne": "contact-absent"
+      }
+     ],
+     "reply": "Je n'ai pas trouvé Zorglub dans vos contacts. Voulez-vous que je vous donne un numéro de téléphone générique pour les urgences ou une autre information spécifique ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "zorglub"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 566,
+     "premierJetonEquipeMs": 346,
+     "totalMs": 566,
+     "vitesses": [
+      130.6
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-91",
+     "categorie": "panne-google",
+     "texte": "Donne-moi le numéro de portable de Nadia",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "nadia"
+       },
+       "panne": "contacts-pas-actives"
+      }
+     ],
+     "reply": "Je ne peux pas trouver le numéro de portable de Nadia car l'API Google People n'est pas activée sur votre projet. Pour que je puisse vous donner ce numéro, il faudra l'activer dans les paramètres de votre compte Google Cloud.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "nadia"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 632,
+     "premierJetonEquipeMs": 273,
+     "totalMs": 632,
+     "vitesses": [
+      129.7
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-92",
+     "categorie": "panne-google",
+     "texte": "Lis la pièce jointe du mail de Camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "panne": "piece-jointe-illisible"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’arrive pas à lire le texte de « bail.pdf » (PDF compressé ou scanné). Je peux l’enregistrer sur le PC si tu veux.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-93",
+     "categorie": "panne-google",
+     "texte": "Enregistre la pièce jointe du mail de Julien",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien"
+       },
+       "panne": "piece-jointe-dangereuse"
+      }
+     ],
+     "reply": "Je ne peux pas enregistrer ce fichier car il s'agit d'un exécutable (« jeu.exe »). Les programmes, scripts et archives provenant de mails peuvent présenter des risques. Je vous recommande de les ouvrir directement depuis Gmail si vous êtes certain de leur sécurité.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 823,
+     "premierJetonEquipeMs": 656,
+     "totalMs": 1197,
+     "vitesses": [
+      132.7,
+      129.8
+     ],
+     "chargementMs": 193,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 4709,
+    "1": 196
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4709
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 196
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 45,
+    "comprises": 45,
+    "bonsOutils": 44,
+    "reussies": 44,
+    "parCategorie": {
+     "panne-application": {
+      "total": 4,
+      "reussies": 4
+     },
+     "panne-fichier": {
+      "total": 9,
+      "reussies": 9
+     },
+     "panne-musique": {
+      "total": 8,
+      "reussies": 8
+     },
+     "panne-siteblock": {
+      "total": 2,
+      "reussies": 2
+     },
+     "panne-pc": {
+      "total": 7,
+      "reussies": 6
+     },
+     "panne-google": {
+      "total": 6,
+      "reussies": 6
+     },
+     "panne-internet": {
+      "total": 3,
+      "reussies": 3
+     },
+     "panne-enceinte": {
+      "total": 3,
+      "reussies": 3
+     },
+     "panne-image": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 1133.5,
+    "premierMotPireMs": 5353,
+    "totalMedianMs": 1262,
+    "choixMedianMs": 255,
+    "jetonsParSeconde": 131.8,
+    "erreurs": 0,
+    "ordres": 15,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 5,
+    "questionsEnTexte": 3,
+    "corrigees": 1
+   },
+   "demandes": [
+    {
+     "id": "pan-01",
+     "categorie": "panne-application",
+     "texte": "Ouvre le logiciel Zorglub",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Zorglub"
+       },
+       "panne": "application-introuvable"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Zorglub sur ce PC. Le nom est peut-être différent.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Zorglub"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-02",
+     "categorie": "panne-application",
+     "texte": "ouvre moi fotochope stp",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "panne": "application-introuvable"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Photoshop sur ce PC. Le nom est peut-être différent.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-03",
+     "categorie": "panne-application",
+     "texte": "Ouvre Blender",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Blender"
+       },
+       "panne": "application-sans-fenetre"
+      }
+     ],
+     "reply": "Blender ne s’est pas ouvert : rien n’est apparu à l’écran. Il est peut-être très lent à démarrer.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Blender"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-04",
+     "categorie": "panne-application",
+     "texte": "Ferme Photoshop",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "panne": "programme-absent"
+      }
+     ],
+     "reply": "Je n’ai pas trouvé Photoshop parmi les programmes ouverts.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Photoshop"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-05",
+     "categorie": "panne-fichier",
+     "texte": "Supprime le fichier C:\\Essais\\rapport.docx",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Essais\\rapport.docx"
+       },
+       "panne": "fichier-verrouille"
+      }
+     ],
+     "reply": "Le fichier n'a pas pu être supprimé car il est ouvert dans un autre programme. Veuillez le fermer et je pourrai le supprimer pour vous.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 227,
+     "tentatives": [
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Essais\\rapport.docx"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1080,
+     "premierJetonEquipeMs": 798,
+     "totalMs": 1212,
+     "vitesses": [
+      133,
+      134.9
+     ],
+     "chargementMs": 37,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-06",
+     "categorie": "panne-fichier",
+     "texte": "Déplace le fichier C:\\Essais\\notes.txt dans le dossier D:\\Archives",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "move_file",
+       "arguments": {
+        "source": "C:\\Essais\\notes.txt",
+        "destination": "D:\\Archives",
+        "overwrite": false
+       },
+       "panne": "fichier-deja-la"
+      }
+     ],
+     "reply": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 262,
+     "tentatives": [
+      {
+       "name": "move_file",
+       "arguments": {
+        "source": "C:\\Essais\\notes.txt",
+        "destination": "D:\\Archives",
+        "overwrite": true
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+      "choix": [],
+      "texte": "Un fichier Archives existe déjà à cet endroit. Je le remplace ?",
+      "parOutil": true
+     },
+     "premierMotMs": 1013,
+     "premierJetonEquipeMs": 1013,
+     "totalMs": 1013,
+     "vitesses": [
+      135.1
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-07",
+     "categorie": "panne-fichier",
+     "texte": "copi le fichié C:\\Essais\\tableau.xlsx dans D:\\Archives",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Essais\\tableau.xlsx",
+        "destination": "D:\\Archives\\tableau.xlsx"
+       },
+       "panne": "fichier-verrouille"
+      }
+     ],
+     "reply": "Je ne peux pas copier le fichier car il est actuellement ouvert dans un autre programme. Veuillez le fermer et je pourrai l'épingler.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 255,
+     "tentatives": [
+      {
+       "name": "copy_file",
+       "arguments": {
+        "source": "C:\\Essais\\tableau.xlsx",
+        "destination": "D:\\Archives\\tableau.xlsx"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1676,
+     "premierJetonEquipeMs": 1142,
+     "totalMs": 1887,
+     "vitesses": [
+      133.7,
+      132.8
+     ],
+     "chargementMs": 354,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-08",
+     "categorie": "panne-fichier",
+     "texte": "Crée un dossier Factures sur le bureau",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures",
+        "location": "desktop"
+       },
+       "panne": "disque-plein"
+      }
+     ],
+     "reply": "Je ne peux pas créer le dossier car le disque est plein. Voulez-vous que je supprime un fichier ou un dossier pour libérer de l'espace ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 237,
+     "tentatives": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures",
+        "location": "desktop"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1306,
+     "premierJetonEquipeMs": 1159,
+     "totalMs": 1515,
+     "vitesses": [
+      133.8,
+      133.4
+     ],
+     "chargementMs": 178,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-10",
+     "categorie": "panne-musique",
+     "texte": "Mets du Daft Punk",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Daft Punk"
+       },
+       "panne": "spotify-deconnecte"
+      }
+     ],
+     "reply": "Spotify n'est pas connecté. Clique sur « Se connecter » dans les réglages, section Musique.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "Daft Punk"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-11",
+     "categorie": "panne-musique",
+     "texte": "Mets la musique en pause",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "panne": "spotify-deconnecte"
+      }
+     ],
+     "reply": "Spotify n'est pas connecté. Clique sur « Se connecter » dans les réglages, section Musique.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-12",
+     "categorie": "panne-musique",
+     "texte": "monte le volumme de spotifaille a soixante",
+     "how": "cerveau",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       },
+       "panne": "volume-pas-verifie"
+      }
+     ],
+     "reply": "Le volume de Spotify a été réglé à 70 %, mais comme je ne peux pas vérifier en direct l'état actuel du lecteur, il est possible qu'un autre action ait eu lieu après cette commande. Pour être certain du résultat, pouvez-vous écouter le son ou vérifier vous-même le volume ?",
+     "cerveauBrut": "musique",
+     "choixMs": 308,
+     "tentatives": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 70
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1560,
+     "premierJetonEquipeMs": 930,
+     "totalMs": 1728,
+     "vitesses": [
+      128.9,
+      131.5
+     ],
+     "chargementMs": 196,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-13",
+     "categorie": "panne-musique",
+     "texte": "Coupe la musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "panne": "pause-capricieuse"
+      },
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Spotify est en pause.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 738,
+     "premierJetonEquipeMs": null,
+     "totalMs": 738,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-20",
+     "categorie": "panne-siteblock",
+     "texte": "Bloque le site exemple.com",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "exemple.com"
+       },
+       "panne": "siteblock-ferme"
+      }
+     ],
+     "reply": "SiteBlock semble être arrêté ou non configuré correctement. Je ne peux pas bloquer le site avant d'être connecté à ce service. Voulez-vous me donner les instructions pour lancer SiteBlock ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "exemple.com"
+       },
+       "status": "error",
+       "equipe": "concentration"
+      }
+     ],
+     "premierMotMs": 5353,
+     "premierJetonEquipeMs": 581,
+     "totalMs": 5407,
+     "vitesses": [
+      136.9,
+      107.4
+     ],
+     "chargementMs": 51,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-21",
+     "categorie": "panne-siteblock",
+     "texte": "lance une séence de concentration de vingt minute",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 20
+       },
+       "panne": "siteblock-ferme"
+      }
+     ],
+     "reply": "Je suis passé par-dessus, c'est un problème avec l'accès à SiteBlock. Je ne pourrai pas lancer la séance de concentration tant qu'il n'est pas opérationnel sur ton PC. Veux-tu que je vérifie le statut du blocage ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "siteblock_start_focus",
+       "arguments": {
+        "minutes": 20
+       },
+       "status": "error",
+       "equipe": "concentration"
+      }
+     ],
+     "premierMotMs": 1194,
+     "premierJetonEquipeMs": 1010,
+     "totalMs": 1596,
+     "vitesses": [
+      131.6,
+      130.7
+     ],
+     "chargementMs": 117,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-30",
+     "categorie": "panne-pc",
+     "texte": "Exécute la commande zorglub",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "zorglub"
+       },
+       "panne": "commande-inconnue"
+      }
+     ],
+     "reply": "La commande « zorglub » n’existe pas sur ce PC : rien n’a été fait.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "zorglub"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-31",
+     "categorie": "panne-pc",
+     "texte": "Fais une capture d'écran",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "take_screenshot",
+       "arguments": {},
+       "panne": "capture-muette"
+      }
+     ],
+     "reply": "Ça n'a pas marché. La capture d'écran n'a pas répondu en 15 s : aucune image n'a été enregistrée. Réessaie dans un instant.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "take_screenshot",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-40",
+     "categorie": "panne-google",
+     "texte": "Lis-moi mes nouveaux mails",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       },
+       "panne": "google-expire"
+      }
+     ],
+     "reply": "Je ne peux pas lire vos nouveaux mails car la connexion Google a expiré ou a été retirée. Veuillez vous reconnecter en suivant ces étapes : Ouvrez les Réglages, allez à Google et cliquez sur « Se reconnecter ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "maxResults": 5
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 903,
+     "premierJetonEquipeMs": 343,
+     "totalMs": 903,
+     "vitesses": [
+      131.9
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-41",
+     "categorie": "panne-google",
+     "texte": "Ajoute dentiste demain à dix heures dans mon agenda Google",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Dentiste",
+        "start": "2026-12-26T10:00"
+       },
+       "panne": "google-expire"
+      }
+     ],
+     "reply": "Je ne peux pas ajouter cet événement car la connexion Google a expiré. Veuillez vous reconnecter à votre compte Google pour que je puisse accéder à votre agenda.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "google_calendar_create",
+       "arguments": {
+        "title": "Dentiste",
+        "start": "2026-12-26T10:00"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 1326,
+     "premierJetonEquipeMs": 1009,
+     "totalMs": 1513,
+     "vitesses": [
+      129.4,
+      132.5
+     ],
+     "chargementMs": 207,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-50",
+     "categorie": "panne-fichier",
+     "texte": "Renomme le fichier scan en facture mai",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "scan"
+       }
+      },
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "scan en facture mai"
+       }
+      }
+     ],
+     "reply": "Je ne trouve pas de fichier nommé \"scan\" ou \"scan en facture mai\". Pourriez-vous préciser le nom exact du fichier que vous souhaitez renommer ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "scan"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "scan en facture mai"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Pourriez-vous préciser le nom exact du fichier que vous souhaitez renommer ?",
+      "choix": [],
+      "texte": "Je ne trouve pas de fichier nommé \"scan\" ou \"scan en facture mai\". Pourriez-vous préciser le nom exact du fichier que vous souhaitez renommer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 1884,
+     "premierJetonEquipeMs": 718,
+     "totalMs": 2088,
+     "vitesses": [
+      131.4,
+      136.8,
+      133.4
+     ],
+     "chargementMs": 186,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-51",
+     "categorie": "panne-fichier",
+     "texte": "fé un zipe du dossié vacance",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "vacance"
+       }
+      }
+     ],
+     "reply": "Je ne trouve aucun dossier portant le nom \"vacance\" sur votre ordinateur. Pouvez-vous préciser le nom exact du dossier ou me dire où il se trouve ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 215,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "vacance"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Pouvez-vous préciser le nom exact du dossier ou me dire où il se trouve ?",
+      "choix": [],
+      "texte": "Je ne trouve aucun dossier portant le nom \"vacance\" sur votre ordinateur. Pouvez-vous préciser le nom exact du dossier ou me dire où il se trouve ?",
+      "parOutil": false
+     },
+     "premierMotMs": 963,
+     "premierJetonEquipeMs": 816,
+     "totalMs": 1181,
+     "vitesses": [
+      132.2,
+      135.8
+     ],
+     "chargementMs": 94,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-52",
+     "categorie": "panne-fichier",
+     "texte": "Écris un fichier courses.txt sur le bureau avec pain et lait",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "courses.txt",
+        "contenu": "- Pain\n- Lait",
+        "dossier": "Bureau"
+       },
+       "panne": "fichier-texte-deja-la"
+      }
+     ],
+     "reply": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "courses.txt",
+        "contenu": "- Pain\n- Lait",
+        "dossier": "Bureau"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+      "choix": [],
+      "texte": "Un fichier courses.txt existe déjà dans Bureau. Je le remplace ?",
+      "parOutil": true
+     },
+     "premierMotMs": 698,
+     "premierJetonEquipeMs": 697,
+     "totalMs": 698,
+     "vitesses": [
+      130.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-53",
+     "categorie": "panne-fichier",
+     "texte": "Ouvre le fichier plan.dwg",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "plan.dwg"
+       },
+       "panne": "fichier-sans-application"
+      }
+     ],
+     "reply": "Je n'ai pas réussi à ouvrir le fichier « plan.dwg » car Windows ne connaît pas d'application pour l'afficher. Ce fichier est probablement un fichier AutoCAD (.dwg).\n\nPourriez-vous me dire comment vous souhaitez que je procède ? Je peux :\n1.  Chercher si ce fichier existe dans vos dossiers et vous donner son chemin exact.\n2.  Vous aider à trouver une application capable de l'ouvrir (comme AutoCAD ou un convertisseur).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "plan.dwg"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 623,
+     "premierJetonEquipeMs": 472,
+     "totalMs": 1471,
+     "vitesses": [
+      133.9,
+      114.4
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-54",
+     "categorie": "panne-fichier",
+     "texte": "Envoie le fichier devis.pdf sur mon téléphone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "devis.pdf"
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devis.pdf"
+       },
+       "panne": "telephone-coupe"
+      }
+     ],
+     "reply": "L'envoi du fichier a échoué car l'accès depuis le téléphone est coupé. Le message d'erreur indique que le téléphone se trouve dans les réglages. Je peux vous aider à résoudre ce problème ou envoyer un autre fichier si nécessaire.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "devis.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devis.pdf"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1537,
+     "premierJetonEquipeMs": 658,
+     "totalMs": 2030,
+     "vitesses": [
+      129.2,
+      128,
+      128
+     ],
+     "chargementMs": 231,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-60",
+     "categorie": "panne-pc",
+     "texte": "Mets le volume du PC à 40",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "panne": "son-du-pc-muet"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je ne sais pas si le volume du PC a changé, Windows n’a pas donné accès au son (aucune sortie audio ?).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-61",
+     "categorie": "panne-pc",
+     "texte": "éteint le pécé dans une heure",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je peux mettre le PC en veille ou l'éteindre maintenant, mais la fonctionnalité de démarrage automatique à une heure précise n'est pas disponible avec mes outils actuels.\n\nSi vous souhaitez éteindre votre ordinateur immédiatement pour le lendemain, je le fais tout de suite. Sinon, il faudra configurer les paramètres d'arrêt dans les options de démarrage du Windows (ou via l'application \"Départ et arrêt\" de l'écran de verrouillage).\n\nVoulez-vous que je l'éteigne maintenant ?",
+     "cerveauBrut": "pc",
+     "choixMs": 273,
+     "tentatives": [],
+     "premierMotMs": 1554,
+     "premierJetonEquipeMs": 1554,
+     "totalMs": 1840,
+     "vitesses": [
+      127.1
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "pan-62",
+     "categorie": "panne-pc",
+     "texte": "Annule la mise en veille du PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "panne": "aucun-arret"
+      }
+     ],
+     "reply": "Je ne peux pas annuler une mise en veille car aucune est prévue pour le moment.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1122,
+     "premierJetonEquipeMs": 591,
+     "totalMs": 1123,
+     "vitesses": [
+      134,
+      132.4
+     ],
+     "chargementMs": 26,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-63",
+     "categorie": "panne-pc",
+     "texte": "Résume le message que j'ai copié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "panne": "presse-papiers-vide"
+      }
+     ],
+     "reply": "Je ne trouve pas de texte dans votre presse-papiers, il est vide. Essayez de copier du nouveau texte et dites-le-moi quand c'est fait.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 758,
+     "premierJetonEquipeMs": 552,
+     "totalMs": 758,
+     "vitesses": [
+      134.3
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-64",
+     "categorie": "panne-pc",
+     "texte": "Copie « joint torique 32 mm » dans le presse-papiers",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "joint torique 32 mm"
+       },
+       "panne": "copie-pas-verifiee"
+      }
+     ],
+     "reply": "J’ai demandé à Windows de copier le texte, mais je n'ai pas pu vérifier que c'est fait.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "joint torique 32 mm"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-70",
+     "categorie": "panne-internet",
+     "texte": "Ouvre exemple point org",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "exemple.org"
+       },
+       "panne": "site-inconnu"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai rien ouvert : le site « exemple.org » n’existe pas, ou l’adresse a été mal entendue.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "exemple.org"
+       },
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-71",
+     "categorie": "panne-internet",
+     "texte": "Quel temps il fait dehors ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "panne": "meteo-muette"
+      },
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "panne": "meteo-muette"
+      }
+     ],
+     "reply": "Je n'ai pas pu obtenir les informations météorologiques actuelles, car le service semble avoir un problème pour le moment. Si vous voulez essayer de vérifier la météo plus tard ou si vous donnez une ville spécifique, je serais ravi de faire cette recherche à nouveau.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 1878,
+     "premierJetonEquipeMs": 1608,
+     "totalMs": 1878,
+     "vitesses": [
+      129.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-72",
+     "categorie": "panne-internet",
+     "texte": "Lis-moi les titres sur la pêche à la mouche",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "pêche à la mouche"
+       },
+       "panne": "aucun-article"
+      }
+     ],
+     "reply": "Je n'ai pas pu trouver d'articles récents sur le sujet \"pêche à la mouche\". Je peux peut-être chercher sur internet avec des résultats plus détaillés, souhaitez-vous que je tente une recherche web ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "pêche à la mouche"
+       },
+       "status": "error",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 654,
+     "premierJetonEquipeMs": 361,
+     "totalMs": 654,
+     "vitesses": [
+      134.8
+     ],
+     "chargementMs": 84,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-80",
+     "categorie": "panne-enceinte",
+     "texte": "Baisse l'enceinte du salon",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "salon"
+       },
+       "panne": "volume-enceinte-perdu"
+      }
+     ],
+     "reply": "Ça n'a pas marché : le réglage n’a pas pu être enregistré, le volume de l’enceinte Salon n’a pas changé.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "salon"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-81",
+     "categorie": "panne-enceinte",
+     "texte": "Annonce que le goûter est prêt",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le goûter est prêt"
+       },
+       "panne": "enceintes-muettes"
+      }
+     ],
+     "reply": "L'annonce n'a pas pu être diffusée car l'enceinte Salon semble être en panne ou coupée du réseau. Elle ne donnera donc aucune réponse.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le goûter est prêt"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1283,
+     "premierJetonEquipeMs": 944,
+     "totalMs": 1327,
+     "vitesses": [
+      130.9,
+      128.5
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-82",
+     "categorie": "panne-enceinte",
+     "texte": "Choisis l'enceinte du salon pour les réveils",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "panne": "choix-enceinte-perdu"
+      }
+     ],
+     "reply": "Je n'ai pas pu enregistrer votre choix pour le salon. Voulez-vous essayer d'ouvrir l'enceinte de nouveau ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "status": "error",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1145,
+     "premierJetonEquipeMs": 838,
+     "totalMs": 1187,
+     "vitesses": [
+      133.5,
+      129
+     ],
+     "chargementMs": 223,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-83",
+     "categorie": "panne-image",
+     "texte": "Montre-moi mes trois dernières images",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 3
+       },
+       "panne": "aucune-image"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai trouvé aucune image faite par Jarvis Imager.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 3
+       },
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "phrase",
+       "team": "images",
+       "said": "Il n'y a pas d'images générées par Jarvis Imager sur ce PC."
+      }
+     ],
+     "premierMotMs": 1165,
+     "premierJetonEquipeMs": 866,
+     "totalMs": 1166,
+     "vitesses": [
+      131.1,
+      139.3
+     ],
+     "chargementMs": 269,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-84",
+     "categorie": "panne-image",
+     "texte": "Affiche la dernière image à l'écran",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "panne": "aucune-image"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’ai trouvé aucune image faite par Jarvis Imager.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-85",
+     "categorie": "panne-image",
+     "texte": "Refais la dernière image avec le ciel orange",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le ciel orange",
+        "image": "dernière"
+       },
+       "panne": "demande-image-perdue"
+      }
+     ],
+     "reply": "Je ne peux pas reproduire l'image d'hier car je n'ai pas conservé ses détails textuels.\n\nVoici mes options :\n- Vous pouvez me décrire le sujet de votre image d'hier pour que je la redessine tout de suite.\n- Vous pouvez chercher l'ancienne demande dans vos documents ou prendre une note rapide.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le ciel orange",
+        "image": "dernière"
+       },
+       "status": "error",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 964,
+     "premierJetonEquipeMs": 616,
+     "totalMs": 1305,
+     "vitesses": [
+      135.1,
+      130.6
+     ],
+     "chargementMs": 32,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-86",
+     "categorie": "panne-musique",
+     "texte": "Cherche des morceaux de Zorglub sur Spotify",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Zorglub",
+        "nombre": 5
+       },
+       "panne": "morceau-introuvable"
+      }
+     ],
+     "reply": "Spotify ne trouve aucun morceau pour « Zorglub ». Voulez-vous que je cherche avec un autre terme ou que vous me donniez plus de détails sur l'artiste ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Zorglub",
+        "nombre": 5
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1891,
+     "premierJetonEquipeMs": 637,
+     "totalMs": 1892,
+     "vitesses": [
+      135.9,
+      131.8
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-87",
+     "categorie": "panne-musique",
+     "texte": "Mets Take Five dans la file d'attente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "panne": "rien-ne-joue"
+      }
+     ],
+     "reply": "Ça n'a pas marché : Spotify ne joue rien en ce moment, et la file d’attente suit une lecture en cours. Lance d’abord un morceau.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-88",
+     "categorie": "panne-musique",
+     "texte": "Ajoute cette chanson à mes favoris",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "panne": "spotify-a-autoriser"
+      }
+     ],
+     "reply": "Ça n'a pas marché : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-89",
+     "categorie": "panne-musique",
+     "texte": "Range ce morceau dans ma playlist Voyage",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Voyage"
+       },
+       "panne": "spotify-a-autoriser"
+      }
+     ],
+     "reply": "Ça n'a pas marché : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Voyage"
+       },
+       "status": "error",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-90",
+     "categorie": "panne-google",
+     "texte": "C'est quoi le numéro de Zorglub ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "zorglub"
+       },
+       "panne": "contact-absent"
+      }
+     ],
+     "reply": "Je n'ai pas trouvé Zorglub dans vos contacts. Voulez-vous que je vous pose une question pour préciser ? Qui est cette personne exactement ou quel est son nom complet ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "zorglub"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "precision": {
+      "equipe": "google",
+      "question": "Qui est cette personne exactement ou quel est son nom complet ?",
+      "choix": [],
+      "texte": "Je n'ai pas trouvé Zorglub dans vos contacts. Voulez-vous que je vous pose une question pour préciser ? Qui est cette personne exactement ou quel est son nom complet ?",
+      "parOutil": false
+     },
+     "premierMotMs": 820,
+     "premierJetonEquipeMs": 789,
+     "totalMs": 821,
+     "vitesses": [
+      122
+     ],
+     "chargementMs": 12,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-91",
+     "categorie": "panne-google",
+     "texte": "Donne-moi le numéro de portable de Nadia",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "nadia"
+       },
+       "panne": "contacts-pas-actives"
+      }
+     ],
+     "reply": "Je ne peux pas trouver le numéro de portable de Nadia car l'API « Google People » n'est pas activée sur ton compte. Tu devras l'activer dans les paramètres de Google Cloud pour que je puisse accéder aux contacts.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "nadia"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 1343,
+     "premierJetonEquipeMs": 1001,
+     "totalMs": 1344,
+     "vitesses": [
+      127.7
+     ],
+     "chargementMs": 471,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-92",
+     "categorie": "panne-google",
+     "texte": "Lis la pièce jointe du mail de Camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "panne": "piece-jointe-illisible"
+      }
+     ],
+     "reply": "Ça n'a pas marché : je n’arrive pas à lire le texte de « bail.pdf » (PDF compressé ou scanné). Je peux l’enregistrer sur le PC si tu veux.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "pan-93",
+     "categorie": "panne-google",
+     "texte": "Enregistre la pièce jointe du mail de Julien",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien"
+       },
+       "panne": "piece-jointe-dangereuse"
+      }
+     ],
+     "reply": "Je ne peux pas enregistrer ce fichier car il s'agit d'un exécutable (.exe). Les pièces jointes contenant des programmes, scripts ou archives sont potentiellement dangereuses et doivent être traitées avec prudence.\n\nTu devras vérifier le contenu du mail de Julien avant de l'ouvrir ou de l'enregistrer.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien"
+       },
+       "status": "error",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 630,
+     "premierJetonEquipeMs": 495,
+     "totalMs": 1219,
+     "vitesses": [
+      130.2,
+      130.5
+     ],
+     "chargementMs": 29,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}
