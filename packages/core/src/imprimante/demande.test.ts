@@ -109,6 +109,9 @@ describe('imprimante 3D : l’équipe', () => {
     'donne-moi ton impression',
     'mets la musique en pause',
     'l’impression de ce rapport coûte cher',
+    'cherche un tuto pour nettoyer la buse de l’imprimante',
+    'comment changer la buse de l’imprimante 3D ?',
+    'trouve sur internet la température du plateau pour le PETG sur l’imprimante',
   ])('non : %s', (text) => {
     expect(looksLikePrinterIntent(text)).toBe(false);
   });

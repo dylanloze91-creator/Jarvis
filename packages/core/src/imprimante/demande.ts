@@ -171,7 +171,7 @@ const ACTS_ON_IT = /\b(?:pause|pose|repren[dsz]*|reprendre|continue|ann?ule[rz]?
 const PRINT_NOW = /\b(?:l'|cette |mon )(?:impression|empression)\b|\blimpression\b/u;
 /** Une impression (idée), une imprimante à papier, un achat, une explication : autre chose. */
 const OTHER_PRINTER =
-  /\b(?:j'ai l'impression|donne l'impression|l'impression (?:que|qu'|d'avoir|d'etre)|premiere impression|ton impression|bonne impression|mauvaise impression|cartouches?|encre|papier|jet d'encre|laser|documents?|pages?|scanner|pdf|recto|acheter|achat|prix|coute|quelle imprimante|meilleure imprimante|compare|marque|c'est quoi|comment (?:marche|fonctionne|ca marche)|explique|pourquoi)\b/u;
+  /\b(?:j'ai l'impression|donne l'impression|l'impression (?:que|qu'|d'avoir|d'etre)|premiere impression|ton impression|bonne impression|mauvaise impression|cartouches?|encre|papier|jet d'encre|laser|documents?|pages?|scanner|pdf|recto|acheter|achat|prix|coute|quelle imprimante|meilleure imprimante|compare|marque|c'est quoi|comment (?:marche|fonctionne|ca marche)|explique|pourquoi|tutos?|tutoriels?|videos?|sur (?:internet|le web|google|youtube)|comment (?:nettoyer|changer|remplacer|regler|calibrer|deboucher|entretenir|reparer|demonter|faire))\b/u;
 
 /** Vrai : la demande va à l'équipe Imprimante sans demander au cerveau (le modèle choisit l'outil). */
 export function looksLikePrinterIntent(text: string): boolean {
