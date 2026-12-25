@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
@@ -39,6 +39,25 @@ describe('l’historique partagé par plusieurs appareils (lot 5a)', () => {
     await writeFile(join(folder, 'abimee.json'), Buffer.alloc(300));
     expect((await store.list()).map((item) => item.id)).toContain('abimee');
     expect((await store.get('abimee'))!.messages.map((message) => message.content)).toEqual(['un', 'deux']);
+  });
+
+  it('un fichier qui existe mais ne s’ouvre pas n’est jamais pris pour une discussion vide', async () => {
+    // Un dossier à la place du fichier : la lecture échoue autrement que par « absent », comme un fichier verrouillé.
+    const store = new FileConversationStore();
+    await mkdir(join(folder, 'bloquee.json'), { recursive: true });
+    const seen: unknown[] = [];
+    await expect(
+      store.update('bloquee', (stored) => {
+        seen.push(stored);
+        return { ...newConversation(), id: 'bloquee' };
+      }),
+    ).rejects.toThrow();
+    expect(seen).toEqual([]);
+    // Pour l'écran : pas de discussion à montrer, et le verrou est rendu.
+    expect(await store.get('bloquee')).toBeNull();
+    await rm(join(folder, 'bloquee.json'), { recursive: true });
+    await phrase('bloquee', 'un').add(store);
+    expect((await store.get('bloquee'))!.messages).toHaveLength(1);
   });
 
   it('supprimer une discussion supprime aussi sa copie de secours', async () => {

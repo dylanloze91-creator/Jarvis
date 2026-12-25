@@ -89,11 +89,10 @@ const parseConversation = jsonParser((data) => {
 
 /** Fichier tenu un instant par l'antivirus ou une lecture : on réessaie avant d'abandonner. */
 const LOCKED_RETRIES_MS = [40, 120, 300, 700];
-async function writeConversationFile(target: string, body: string): Promise<void> {
+async function whenUnlocked<T>(task: () => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      await writeStateFile(target, body, { parse: parseConversation });
-      return;
+      return await task();
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code ?? '';
       const wait = LOCKED_RETRIES_MS[attempt];
@@ -123,7 +122,7 @@ export class FileConversationStore implements ConversationStore {
   }
 
   async get(id: string): Promise<Conversation | null> {
-    return this.locked(id, () => this.read(id));
+    return this.locked(id, () => this.read(id).catch(() => null));
   }
 
   async save(conversation: Conversation): Promise<void> {
@@ -165,18 +164,19 @@ export class FileConversationStore implements ConversationStore {
     return run;
   }
 
-  /** `null` : pas de fichier, ou illisible sans copie de secours (il est alors mis de côté, jamais effacé). */
+  /**
+   * `null` : pas de fichier, ou illisible sans copie de secours (il est alors mis de côté, jamais effacé).
+   * Un fichier qui existe mais ne s'ouvre pas (tenu par un autre programme) lève une erreur : pris pour
+   * absent, `update` écrirait une discussion presque vide par-dessus la vraie.
+   */
   private async read(id: string): Promise<Conversation | null> {
-    try {
-      const read = await readStateFile(this.pathFor(id), parseConversation);
-      return read.status === 'ok' || read.status === 'restored' ? read.value : null;
-    } catch {
-      return null;
-    }
+    const read = await whenUnlocked(() => readStateFile(this.pathFor(id), parseConversation));
+    return read.status === 'ok' || read.status === 'restored' ? read.value : null;
   }
 
   private write(conversation: Conversation): Promise<void> {
-    return writeConversationFile(this.pathFor(conversation.id), JSON.stringify(conversation, null, 2));
+    const body = JSON.stringify(conversation, null, 2);
+    return whenUnlocked(() => writeStateFile(this.pathFor(conversation.id), body, { parse: parseConversation }));
   }
 
   private pathFor(id: string): string {
