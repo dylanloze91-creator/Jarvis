@@ -101,7 +101,8 @@ export interface SpokenAnnouncement {
 
 /** « Annonce sur toutes les enceintes que le repas est prêt ». `null` : pas une annonce. */
 export function readAnnouncement(text: string): SpokenAnnouncement | null {
-  const clean = text.replace(/\s+/gu, ' ').trim();
+  // La réponse à « Quelle enceinte ? », ajoutée à la demande, ne se dit pas à voix haute.
+  const clean = text.replace(/\s*\(précision\s*:[^)]*\)\s*$/iu, '').replace(/\s+/gu, ' ').trim();
   if (/^(?:\S+ )?annonce[rz]?[- ]moi\b/iu.test(clean) || /\?\s*$/u.test(clean)) return null;
   const found = FIRST.exec(clean) ?? LAST.exec(clean) ?? ALONE.exec(clean);
   const message = found?.groups?.message?.replace(/^[«"“\s]+|[»"”\s]+$/gu, '').trim();

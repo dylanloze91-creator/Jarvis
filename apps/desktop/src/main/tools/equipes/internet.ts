@@ -72,7 +72,7 @@ const NOTHING = 'Échec : je n’ai rien ouvert';
 
 const WHY_NOT: Record<'demande' | 'lien' | 'schema' | 'cle' | 'inconnue', string> = {
   demande: `${NOTHING}, la demande ne parle pas d’ouvrir une page.`,
-  lien: `${NOTHING}, je ne retrouve pas ce lien dans ce que je viens de lire. Refais d’abord la recherche.`,
+  lien: `${NOTHING}, je ne retrouve pas ce lien dans ce que je viens de lire. Demande-moi d’abord la recherche.`,
   schema: `${NOTHING} : ce n’est pas une adresse de page web (http ou https).`,
   cle: `${NOTHING} : cette adresse contient un identifiant ou un mot de passe.`,
   inconnue: `${NOTHING} : je ne connais pas l’adresse de ce site et je n’en invente pas. Donne-moi l’adresse, ou demande-moi de la chercher sur Internet.`,

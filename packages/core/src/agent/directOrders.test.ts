@@ -301,11 +301,16 @@ describe('ouvrir une page', () => {
     expect(read(text)).toEqual(['page_ouvrir', { adresse }]);
   });
 
-  it('un lien numéroté : seulement s’il vient d’être lu', () => {
+  it('un lien numéroté : le numéro, et l’outil le prend dans ce qui vient d’être lu', () => {
     const links = ['1. Premier titre — Média A (https://a.example/un)\n2. Second titre — Média B (https://b.example/deux)'];
     expect(read('Ouvre le deuxième lien', { read: links })).toEqual(['page_ouvrir', { adresse: '2' }]);
-    expect(read('Ouvre le cinquième lien', { read: links })).toBeNull();
-    expect(read('Ouvre le deuxième lien')).toBeNull();
+    // Ce lien n'existe pas : `page_ouvrir` le dit, le modèle inventerait une adresse.
+    expect(read('Ouvre le cinquième lien', { read: links })).toEqual(['page_ouvrir', { adresse: '5' }]);
+    expect(read('ouvre le premier article')).toEqual(['page_ouvrir', { adresse: '1' }]);
+    // Rien de lu : peut-être un fichier, une vidéo du PC.
+    expect(read('Ouvre le deuxième')).toBeNull();
+    expect(read('ouvre la deuxième vidéo')).toBeNull();
+    expect(read('ouvre le deuxième lien et résume-le')).toBeNull();
   });
 
   it.each(['Va sur YouTube et cherche des tutos FreeCAD', 'Bloque YouTube', 'ouvre la page Wikipédia de Lyon', 'Ouvre le monde', 'n’ouvre pas YouTube', 'j’étais sur YouTube', 'comment on va sur YouTube ?'])(NOT_AN_ORDER, (text) => {
@@ -324,6 +329,66 @@ describe('pièce jointe à lire', () => {
   });
 
   it.each(['Résume la pièce jointe', 'Enregistre la pièce jointe', 'envoie un mail avec la pièce jointe', 'j’ai lu la pièce jointe', 'Lis la pièce jointe et réponds à Camille'])(NOT_AN_ORDER, (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe('donner un autre nom (lot 5b bis)', () => {
+  it.each<[string, Record<string, unknown>]>([
+    ['Renomme le dossier Vacances en Bretagne 2027', { chemin: 'Vacances', nouveau_nom: 'Bretagne 2027' }],
+    ['tu peux changer le nom du dossier Compta en Comptabilité ?', { chemin: 'Compta', nouveau_nom: 'Comptabilité' }],
+    ['renome notes.txt en réunion-mars.txt', { chemin: 'notes.txt', nouveau_nom: 'réunion-mars.txt' }],
+    ['Modifie le nom du fichier « devis toit.pdf » en « devis final.pdf »', { chemin: 'devis toit.pdf', nouveau_nom: 'devis final.pdf' }],
+    ['Jarvis, renomme bilan point docx en bilan 2026 point docx stp', { chemin: 'bilan.docx', nouveau_nom: 'bilan 2026.docx' }],
+    ['renomme le dossier Travaux sur le bureau en Chantier', { chemin: 'Bureau/Travaux', nouveau_nom: 'Chantier' }],
+    ['rebaptise le dossier Papa par Jean', { chemin: 'Papa', nouveau_nom: 'Jean' }],
+  ])('« %s »', (text, args) => {
+    expect(read(text)).toEqual(['fichier_renommer', args]);
+  });
+
+  it.each([
+    'Renomme le dossier Vacances',
+    'Renomme le fichier notes.txt en majuscules',
+    'renomme la playlist Sport en Cardio',
+    'renomme mon morceau préféré en numéro un',
+    'Renomme le dernier fichier en brouillon',
+    'renomme le dossier que tu viens de créer en Test',
+    'Renomme le dossier Été en France en Été en Italie',
+    'renomme notes.txt en réunion.txt et ouvre-le',
+    'comment renommer un dossier en Python ?',
+    'change le nom du projet en Phénix',
+    'Renomme photo (2).jpg en plage.jpg',
+    'Renomme le dossier Photos en Vacances sur le bureau',
+    'J’ai renommé le dossier Compta en Archives',
+  ])(NOT_AN_ORDER, (text) => {
+    expect(read(text)).toBeNull();
+  });
+});
+
+describe('une annonce sur les enceintes (lot 5b bis)', () => {
+  it.each<[string, Record<string, unknown>]>([
+    ['Annonce que le film commence', { message: 'Le film commence' }],
+    ['Annonce au lit sur l’enceinte de la cuisine', { message: 'Au lit', enceinte: 'cuisine' }],
+    ['dis on part dans cinq minutes sur toutes les enceintes', { message: 'On part dans cinq minutes' }],
+    ['Tu peux annoncer sur l’enceinte du bureau que le café est prêt', { message: 'Le café est prêt', enceinte: 'bureau' }],
+    ['anonce à table sur lenceinte de la chambre stp', { message: 'À table', enceinte: 'chambre' }],
+    // La réponse à « Quelle enceinte ? » n'est pas dans la phrase à dire.
+    ['Annonce sur l’enceinte que je sors (précision : Chambre)', { message: 'Je sors', enceinte: 'Chambre' }],
+  ])('« %s »', (text, args) => {
+    expect(read(text)).toEqual(['annonce_vocale', args]);
+  });
+
+  it.each([
+    // Il faut en faire une phrase : le modèle.
+    'Annonce le repas sur les enceintes',
+    'annonce l’arrivée de mamie sur l’enceinte du salon',
+    'Annonce-moi les titres du jour',
+    'Annonce que je suis en retard par SMS à tout le monde',
+    'Annonce que le repas est prêt et monte le son',
+    'tu as annoncé que le repas est prêt ?',
+    'Choisis l’enceinte de la chambre pour les rappels',
+    'Dis bonjour',
+  ])(NOT_AN_ORDER, (text) => {
     expect(read(text)).toBeNull();
   });
 });

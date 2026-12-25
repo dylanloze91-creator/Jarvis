@@ -109,6 +109,15 @@ describe('annonce_vocale', () => {
     ]);
   });
 
+  it('la demande récrite par une suite, la réponse à « Quelle enceinte ? » : seule la phrase est dite', async () => {
+    await use('annonce_vocale', { message: 'À table', enceinte: 'chambre' }, 'Annonce sur l’enceinte de la chambre : À table');
+    await use('annonce_vocale', { message: 'Je sors', enceinte: 'Chambre' }, 'Annonce sur l’enceinte que je sors (précision : Chambre)');
+    expect(said).toEqual([
+      { ids: ['c'], text: 'À table' },
+      { ids: ['c'], text: 'Je sors' },
+    ]);
+  });
+
   it('une enceinte muette ou coupée est dite, et toutes : échec', async () => {
     delays = { s: null };
     expect((await use('annonce_vocale', {}, 'Annonce que je pars')).content).toBe(

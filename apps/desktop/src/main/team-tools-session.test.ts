@@ -520,6 +520,11 @@ describe('équipe Internet : ouvrir une page, la météo et les titres dans un v
     expect(turn.requests).toEqual([]);
     expect(turn.cards).toHaveLength(1);
     expect(pages).toEqual(['https://autre.example/b']);
+    // Un lien qui n'a pas été lu : rien ne s'ouvre, et aucune adresse n'est inventée (lot 5b bis).
+    const missing = await jarvis.say('ouvre le sixième lien');
+    expect([missing.requests, missing.cards]).toEqual([[], []]);
+    expect(missing.reply).toBe('Ça n\'a pas marché : je n’ai rien ouvert, je ne retrouve pas ce lien dans ce que je viens de lire. Demande-moi d’abord la recherche.');
+    expect(pages).toEqual(['https://autre.example/b']);
   });
 });
 
@@ -527,14 +532,23 @@ describe('équipe Internet : ouvrir une page, la météo et les titres dans un v
 describe('les enceintes', () => {
   const linked = (): LinkedSpeaker[] => ['Chambre', 'Salon'].map((name) => ({ id: name, name, volume: 100, muted: false, reminders: false }));
 
-  it('« annonce sur toutes les enceintes… » : sans le cerveau, avec les mots dits', async () => {
+  it('« annonce sur toutes les enceintes que… » : avec les mots dits, sans aucun modèle (lot 5b bis)', async () => {
+    speakers = linked();
+    const jarvis = setup();
+    const turn = await jarvis.say('Annonce sur toutes les enceintes que le repas est prêt');
+    expect([turn.requests, turn.cards]).toEqual([[], []]);
+    expect(announced).toEqual(['Chambre+Salon Le repas est prêt']);
+    expect(turn.reply).toBe('Annonce en route vers les enceintes Chambre, Salon : « Le repas est prêt ». Elle sera dite dans 30 secondes au plus.');
+  });
+
+  it('« annonce le repas » : il faut en faire une phrase, l’équipe l’écrit, sans le cerveau', async () => {
     speakers = linked();
     const jarvis = setup({ scripts: { 'PC ET APPLICATIONS': [{ call: { name: 'annonce_vocale', arguments: { message: 'Venez manger !' } } }, { say: 'L’annonce part dans 30 secondes au plus.' }] } });
-    const turn = await jarvis.say('Annonce sur toutes les enceintes que le repas est prêt');
+    const turn = await jarvis.say('Annonce le repas sur toutes les enceintes');
     expect(turn.requests.map((request) => request.who)).toEqual(['PC ET APPLICATIONS', 'PC ET APPLICATIONS']);
     expect(turn.requests[0]!.tools).toEqual(expect.arrayContaining(['volume_enceinte', 'annonce_vocale', 'choisir_enceinte']));
     expect(turn.cards).toEqual([]);
-    expect(announced).toEqual(['Chambre+Salon Le repas est prêt']);
+    expect(announced).toEqual(['Chambre+Salon Venez manger !']);
     expect(turn.reply).toBe('L’annonce part dans 30 secondes au plus.');
   });
 

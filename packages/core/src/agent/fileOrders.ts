@@ -3,6 +3,7 @@
  * Pur, sans modèle.
  *
  * - « Crée un dossier Vacances sur le bureau » : tout est dit, l'outil est appelé avec sa carte ;
+ * - « Change le nom du dossier Vacances en Bretagne » : l'ancien nom et le nouveau sont dits ;
  * - « non, dans Documents », « non, plutôt Voyage » juste après : refait avec les paramètres du tour
  *   d'avant, sans rien effacer ;
  * - « cherche le devis du toit », « retrouve mon contrat » : ses papiers sont sur le PC. La mesure du
@@ -11,6 +12,7 @@
 import { foldRequest } from './teamIntents.js';
 
 export const CREATE_FOLDER_TOOL = 'create_folder';
+export const SEND_TO_PHONE_TOOL = 'telephone_envoyer';
 export const WRITE_FILE_TOOL = 'fichier_ecrire';
 
 /** Les emplacements de `create_folder`, et ce qu'on en dit. */
@@ -58,6 +60,55 @@ export function newFolder(plain: string): { start: number; end: number; place: F
 
 /** Un nom de dossier ou de fichier acceptable : court, sans chemin ni signe refusé par Windows. */
 export const isPlainName = (name: string): boolean => name.length > 0 && name.length <= 80 && !/[\\/:*?"<>|]|\.\./u.test(name);
+
+/* ------------------------------------------------------------------ */
+/* Un autre nom                                                        */
+/* ------------------------------------------------------------------ */
+
+const FILE_ENDING = '(?:txt|md|csv|log|json|xml|pdf|docx?|odt|rtf|xlsx?|ods|pptx?|odp|epub|zip|png|jpe?g|webp|gif|bmp|heic|mp3|wav|flac|m4a|mp4|mkv|avi|mov|stl|3mf|step|gcode)';
+const RENAME_VERB = '(?:me |m )?(?:re ?nom+e[rsz]?|rebaptise[rsz]?)(?: moi)? (?:le |la |l |mon |ma |ce |cette )?';
+const CHANGE_NAME = '(?:me |m )?(?:change[rsz]?|modifie[rsz]?)(?: moi)? (?:le )?nom (?:du |de la |de l |de (?:mon |ma |ce |cette )?|d )';
+const RENAMED = new RegExp(
+  `^(?:${RENAME_VERB}|${CHANGE_NAME})(?:(?:(dossie[rsz]?|repertoire)|(fichie[rsz]?|document)|(?:photo|image|pdf|video))(?: (?:appelee?|nommee?|qui s appelle))? )?(.+?)(?: ${PLACES})? (?:en|par|comme) (.+)$`,
+  'u',
+);
+const NAME_IS_A_FILE = new RegExp(`^\\S.*\\.${FILE_ENDING}$`, 'iu');
+/** « En majuscules », « en quelque chose de clair », « en fonction de la date » : pas un nom dicté. */
+const NOT_A_NEW_NAME = /^(?:majuscules?|minuscules?|anglais|francais|mieux|plus|moins|un|une|quelque|autre|fonction|ordre|serie|general|masse|lot|la|le|les|ce|cela|ca|ton|ta)(?![a-z0-9])|(?:^| )(?:en|par|comme|et|puis|ou|que|qui|avant|apres)(?: |$)/u;
+const WHICH_ONE = /(?:^| )(?:derniere?|premiere?|deuxieme|tous|toutes|chaque|en|par|comme)(?: |$)/u;
+
+export interface NewName {
+  /** Où l'ancien nom et le nouveau se trouvent dans `plain`. */
+  before: readonly [number, number];
+  after: readonly [number, number];
+  /** Sans « dossier » ni « fichier » dans la phrase, l'ancien nom doit être celui d'un fichier (« essai.txt »). */
+  needsEnding: boolean;
+  place?: FolderPlace;
+}
+
+/** « Renomme essai.txt en brouillon.txt », « change le nom du dossier Vacances en Bretagne ». */
+export function newName(plain: string): NewName | null {
+  const match = RENAMED.exec(plain);
+  const [before, after] = [match?.[3]?.trim() ?? '', match?.[5]?.trim() ?? ''];
+  if (!match || !before || !after || before.split(' ').length > 6 || after.split(' ').length > 8) return null;
+  if (NOT_A_FOLDER_NAME.test(before) || WHICH_ONE.test(before) || NOT_A_NEW_NAME.test(after) || new RegExp(` ${PLACES}$`, 'u').test(after)) return null;
+  const end = plain.length - after.length;
+  const start = plain.lastIndexOf(before, end - 4);
+  return {
+    before: [start, start + before.length],
+    after: [end, plain.length],
+    needsEnding: !match[1] && !match[2],
+    ...(match[4] ? { place: placeNamed(match[4]) } : {}),
+  };
+}
+
+/** Ce que la dictée écrit d'un nom de fichier : « devis point pdf ». */
+export const writtenName = (name: string): string => name.replace(new RegExp(`\\s+point\\s+(${FILE_ENDING})$`, 'iu'), '.$1').trim();
+/** « devis.pdf », « bilan 2026.xlsx » : un nom de fichier entier, avec sa fin. */
+export const isFileName = (name: string): boolean => NAME_IS_A_FILE.test(name) && isPlainName(name);
+
+/** Le voisin d'un fichier : le même dossier, un autre nom. Le chemin reste écrit comme il l'était. */
+export const besideFile = (path: string, name: string): string => path.replace(/[^\\/]+$/u, '') + name;
 
 /* ------------------------------------------------------------------ */
 /* Ses papiers                                                         */

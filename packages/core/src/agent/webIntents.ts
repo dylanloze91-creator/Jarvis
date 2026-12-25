@@ -575,9 +575,14 @@ const PAGE_OF = "(?:(?:la |le |l'|un |une )?(?:sites?|pages?(?: d'accueil)?|adre
 const PAGE_TAIL = /(?: (?:dans|sur) (?:le |mon |l')?(?:navigateur|pc|ordi|ordinateur|ecran|internet))?(?: ?(?:s'il te plait|stp|svp|merci|maintenant|tout de suite))*[ .!?]*$/u;
 const PLAIN_RANK = new RegExp(`^(?:(?:le |la |l')?(?:${ORDINALS.map(([words]) => words).join('|')})(?: ${LINKED})?|(?:le |la |l')?${LINKED} (?:numero |n° ?)?\\d{1,2})$`, 'u');
 
+/** « Le deuxième résultat », « la troisième vidéo » peuvent être des fichiers : seulement si un lien a été lu. */
+const NUMBERED_LINK = /(?<![a-z])(?:liens?|articles?|actualites?|actus?)(?![a-z])/u;
+
 /**
  * « Ouvre YouTube », « va sur lemonde point fr », « ouvre le deuxième lien » et rien d'autre : ce
- * qu'il faut donner à `page_ouvrir`. `null` : il reste des mots, ou l'adresse n'est pas sûre.
+ * qu'il faut donner à `page_ouvrir`. `null` : il reste des mots, ou l'adresse n'est pas sûre. Un lien ou un
+ * article dit par son numéro part toujours avec ce numéro : l'outil le prend dans ce qui vient d'être lu, ou
+ * dit qu'il ne le retrouve pas. Le modèle, lui, inventait une adresse (mesure du 25 décembre 2026).
  */
 export function plainPage(text: string, read: readonly string[] = []): string | null {
   if (!looksLikeOpenPage(text)) return null;
@@ -585,7 +590,7 @@ export function plainPage(text: string, read: readonly string[] = []): string | 
   if (!rest) return null;
   const sure = (adresse: string): string | null => (choosePage(adresse, { request: text, read }).ok ? adresse : null);
   const rank = ordinalLink(text);
-  if (rank !== null) return PLAIN_RANK.test(rest) ? sure(String(rank)) : null;
+  if (rank !== null) return PLAIN_RANK.test(rest) ? (NUMBERED_LINK.test(rest) ? String(rank) : sure(String(rank))) : null;
   const addresses = addressesIn(text);
   if (addresses.length) {
     const bare = rest.replace(new RegExp(`^${PAGE_OF}`, 'u'), '');

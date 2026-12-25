@@ -19,15 +19,16 @@ import { ATTACHMENT_READ_TOOL, ATTACHMENT_SAVE_TOOL, plainAttachmentRead, plainA
 import { IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL, imageAgainRequest, plainLastImage, readImageChange } from '../images/again.js';
 import { plainSongOrder } from '../media/library.js';
 import { NUMBER_SOURCE, originalSlice, readNumber, toPhrase, trimRequest } from '../pensebete/phrase.js';
-import { isSpeakerVolumeOrder, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
+import { isSpeakerVolumeOrder, readAnnouncement, SPEAKER_ANNOUNCE_TOOL, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 import { isUnverifiedContent } from '../tools/outcome.js';
 import type { ToolTurn } from '../tools/types.js';
 import type { ChatMessage, ToolCallOutcome } from '../types.js';
 import { failureSentence } from './claimGuard.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { asksForLater, asksMemoryLoad, copiesLastReply, musicJustPlayed, powerAction, soundOrder } from './pcIntents.js';
-import { CLIPBOARD_COPY_TOOL, dedicatedToolFor, RUN_COMMAND_TOOL } from './teamFacades.js';
-import { CREATE_FOLDER_TOOL, isPlainName, newFolder, PLACE_SAID, WRITE_FILE_TOOL, type FolderPlace } from './fileOrders.js';
+import { CLIPBOARD_COPY_TOOL, dedicatedToolFor, RENAME_TOOL, RUN_COMMAND_TOOL } from './teamFacades.js';
+import { foldRequest } from './teamIntents.js';
+import { CREATE_FOLDER_TOOL, isFileName, isPlainName, newFolder, newName, PLACE_FOLDER, PLACE_SAID, WRITE_FILE_TOOL, writtenName, type FolderPlace } from './fileOrders.js';
 import { OPEN_PAGE_TOOL, plainPage } from './webIntents.js';
 
 export const OPEN_APP_TOOL = 'open_application';
@@ -547,6 +548,47 @@ function folderReply(order: DirectOrder, outcome: ToolCallOutcome): string {
 }
 
 /* ------------------------------------------------------------------ */
+/* Un autre nom                                                        */
+/* ------------------------------------------------------------------ */
+
+/** « Change le nom du dossier Vacances en Bretagne » : `fichier_renommer`, avec sa carte. */
+function renameOrder(text: string, said: Said): DirectOrder | null {
+  const found = newName(said.plain);
+  // Une parenthèse est peut-être dans le nom ; une précision, à la place de l'un des deux noms.
+  if (!found || /[()]/u.test(text)) return null;
+  const [before, after] = [writtenName(said.from(...found.before)), writtenName(said.from(...found.after))];
+  if (!isPlainName(before) || !isPlainName(after) || (found.needsEnding && !isFileName(before))) return null;
+  return {
+    team: 'fichiers',
+    tool: RENAME_TOOL,
+    arguments: { chemin: found.place && PLACE_FOLDER[found.place] ? `${PLACE_FOLDER[found.place]}/${before}` : before, nouveau_nom: after },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Une annonce sur les enceintes                                       */
+/* ------------------------------------------------------------------ */
+
+/** Ce qu'on crie dans la maison, à redire tel quel ; « annonce le repas » demande une phrase : le modèle. */
+const SAID_AS_IS =
+  /^(?:a (?:table|la douche|l'eau|tout de suite|tout a l'heure|demain|ce soir|bientot)|au (?:lit|dodo|revoir|bain)|(?:on|je|tu|vous|il|elle|ils|elles|ca|y a|c'est|debout|bon|bonne|bonjour|bonsoir|coucou|joyeux|attention|silence|descend[sz]?|descendez|monte[sz]?|vien[st]|venez|rentre[sz]?)(?![a-z])|j')/u;
+/** Un message écrit à quelqu'un : pas la voix de Jarvis. */
+const ELSEWHERE = /(?:^| )(?:mails?|e mails?|sms|textos?|whatsapp|discord|messages?|telephone|facebook)(?: |$)/u;
+
+/** « Annonce que je pars », « annonce à table sur l'enceinte du salon » : les mots de l'utilisateur. */
+function announceOrder(text: string): DirectOrder | null {
+  // « Quelle enceinte ? » : la réponse dit laquelle, elle n'est pas dans la phrase à annoncer.
+  const answer = PRECISION.exec(text)?.[1]?.trim();
+  const said = readSaid(text.replace(PRECISION, ''));
+  if (/\?\s*$/u.test(said.original) || TWO_ORDERS.test(said.plain) || ELSEWHERE.test(said.plain)) return null;
+  // « Dis que… » : « dis » est aussi une amorce (« dis, tu peux… »), retirée de `said`.
+  const read = readAnnouncement(said.from(0)) ?? readAnnouncement(said.original);
+  if (!read || (answer && !read.one) || !(read.exact || SAID_AS_IS.test(foldRequest(read.message)))) return null;
+  const room = answer || read.room;
+  return { team: 'pc', tool: SPEAKER_ANNOUNCE_TOOL, arguments: { message: read.message, ...(room ? { enceinte: room } : {}) } };
+}
+
+/* ------------------------------------------------------------------ */
 /* L'ordre                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -578,7 +620,7 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   if (saved) return { team: 'google', tool: ATTACHMENT_SAVE_TOOL, arguments: { ...saved } };
   const page = plainPage(text, facts.read ?? []);
   if (page) return { team: 'web', tool: OPEN_PAGE_TOOL, arguments: { adresse: page } };
-  return folderOrder(said) ?? commandOrder(said, facts.projectFolder) ?? copyOrder(text);
+  return folderOrder(said) ?? renameOrder(text, said) ?? announceOrder(text) ?? commandOrder(said, facts.projectFolder) ?? copyOrder(text);
 }
 
 /* ------------------------------------------------------------------ */

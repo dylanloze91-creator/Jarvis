@@ -98,6 +98,7 @@ describe('« annonce sur toutes les enceintes que… »', () => {
     ['Préviens tout le monde que le taxi est là', { message: 'Le taxi est là', exact: true }],
     ['Annonce que le repas est prêt sur toutes les enceintes', { message: 'Le repas est prêt', exact: true }],
     ['Dis « à table » sur les enceintes', { message: 'À table', exact: false }],
+    ['Annonce sur l’enceinte que je sors (précision : Chambre)', { message: 'Je sors', one: true, exact: true }],
   ])('« %s »', (text, expected) => {
     expect(readAnnouncement(text)).toEqual(expected);
   });
