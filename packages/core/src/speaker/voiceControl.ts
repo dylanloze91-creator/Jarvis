@@ -141,6 +141,18 @@ export function isReminderSpeakerOrder(text: string): boolean {
   return (RINGS.test(folded) && WHICH_ONE.test(folded)) || PICKS_ONE.test(folded);
 }
 
+/** « Quelle enceinte sonne pour les réveils ? », sans rien d'autre : une lecture, faite sans modèle. */
+export function asksWhichSpeakerRings(text: string): boolean {
+  const folded = foldRequest(text);
+  return (
+    folded.length <= 100 &&
+    asksWhichSpeaker(text) &&
+    isReminderSpeakerOrder(text) &&
+    /\bsonn\w*/u.test(folded) &&
+    !/\b(?:achet\w*|meilleure?s?|conseil\w*|prendre|mieux|mets|met|change\w*|baisse|monte|volume|son|et)\b/u.test(folded)
+  );
+}
+
 /** La phrase va à l'équipe PC, qui a ces outils quand une enceinte est reliée. */
 export function looksLikeSpeakerVoice(text: string, fromSpeaker = false): boolean {
   return readAnnouncement(text) !== null || isReminderSpeakerOrder(text) || isSpeakerVolumeOrder(text, fromSpeaker);

@@ -1,0 +1,5187 @@
+{
+ "cerveau": "7b",
+ "etiquette": "outils-maison-lot4-qwen3.5-4b",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11434"
+ ],
+ "fichiers": "demandes-outils-maison.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-25T11:26:55.924Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 3790,
+   "cartesAuRepos": {
+    "0": 1074,
+    "1": 144
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5163
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 144
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 40,
+    "comprises": 40,
+    "bonsOutils": 40,
+    "reussies": 40,
+    "parCategorie": {
+     "enceinte-volume": {
+      "total": 4,
+      "reussies": 4
+     },
+     "enceinte-annonce": {
+      "total": 3,
+      "reussies": 3
+     },
+     "enceinte-rappels": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-retrouver": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-montrer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-refaire": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-chercher": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-file": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-aimer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-playlist": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-contact": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-piece-lire": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-piece-enregistrer": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 675,
+    "premierMotPireMs": 1196,
+    "totalMedianMs": 888,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 138.25,
+    "erreurs": 0,
+    "ordres": 23,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "oma-01",
+     "categorie": "enceinte-volume",
+     "texte": "Baisse l'enceinte de la chambre",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Enceinte Chambre : 40 % (elle était à 60 %).",
+     "choixMs": 97,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 302,
+     "premierJetonEquipeMs": null,
+     "totalMs": 304,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-02",
+     "categorie": "enceinte-volume",
+     "texte": "Mets le son de l'enceinte du salon à 40",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40,
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "Enceinte Salon : 40 % (elle était à 60 %).",
+     "choixMs": 30,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40,
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 60,
+     "premierJetonEquipeMs": null,
+     "totalMs": 62,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-03",
+     "categorie": "enceinte-volume",
+     "texte": "met lenceinte de la chambre moin fort",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Enceinte Chambre : 40 % (elle était à 60 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 56,
+     "premierJetonEquipeMs": null,
+     "totalMs": 57,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-04",
+     "categorie": "enceinte-volume",
+     "texte": "Coupe le son de l'enceinte du salon",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "couper",
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "Enceinte Salon : son coupé. Les rappels et les réveils ne s’y entendront plus.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "couper",
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 7,
+     "premierJetonEquipeMs": null,
+     "totalMs": 7,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-10",
+     "categorie": "enceinte-annonce",
+     "texte": "Annonce sur toutes les enceintes que le repas est prêt",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le repas est prêt"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers les enceintes Chambre, Salon : « Le repas est prêt ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 52,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le repas est prêt"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 101,
+     "premierJetonEquipeMs": null,
+     "totalMs": 101,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-11",
+     "categorie": "enceinte-annonce",
+     "texte": "Dis sur l'enceinte de la chambre qu'on part dans dix minutes",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "On part dans dix minutes",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers l’enceinte chambre : « On part dans dix minutes ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "On part dans dix minutes",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 44,
+     "premierJetonEquipeMs": null,
+     "totalMs": 44,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-12",
+     "categorie": "enceinte-annonce",
+     "texte": "anonce a tout le monde que le film comence",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le film comence"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers les enceintes Chambre, Salon : « Le film comence ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le film comence"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 8,
+     "premierJetonEquipeMs": null,
+     "totalMs": 8,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-20",
+     "categorie": "enceinte-rappels",
+     "texte": "Fais sonner les rappels seulement sur l'enceinte de la chambre",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "C'est fait : les rappels, minuteurs et réveils vont maintenant ne sonner que sur l'enceinte de la chambre.",
+     "choixMs": 18,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1196,
+     "premierJetonEquipeMs": 1049,
+     "totalMs": 1367,
+     "vitesses": [
+      137.8,
+      137.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-21",
+     "categorie": "enceinte-rappels",
+     "texte": "Quelle enceinte sonne pour les réveils ?",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'enceinte qui sonne pour les réveils est celle de la chambre.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 528,
+     "premierJetonEquipeMs": 374,
+     "totalMs": 613,
+     "vitesses": [
+      139,
+      137.4
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-22",
+     "categorie": "enceinte-rappels",
+     "texte": "choisi lensinte du salon pour les rapel",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 26,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 609,
+     "premierJetonEquipeMs": 500,
+     "totalMs": 609,
+     "vitesses": [
+      138.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-30",
+     "categorie": "image-retrouver",
+     "texte": "Quelles sont mes dernières images ?",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici mes dernières images :\n\n*   Une maison au toit rouge (aujourd'hui) : `C:/Essais/images/141000-une-maison-1.png`\n*   Un renard roux dans la neige (hier) : `C:/Essais/images/210500-un-renard-1.png`\n*   Un sticker de moto (hier) : `C:/Essais/images/183000-un-sticker-1.png`",
+     "choixMs": 9,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 759,
+     "premierJetonEquipeMs": 613,
+     "totalMs": 1502,
+     "vitesses": [
+      138.5,
+      137.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-31",
+     "categorie": "image-retrouver",
+     "texte": "Retrouve-moi l'image du renard dans la neige",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "renard",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Je vous ai trouvé une image d'un renard dans la neige, générée hier. Souhaitez-vous la voir sur votre PC ou sur votre téléphone ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "renard",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 707,
+     "premierJetonEquipeMs": 553,
+     "totalMs": 888,
+     "vitesses": [
+      138.2,
+      139.4
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-32",
+     "categorie": "image-retrouver",
+     "texte": "liste les cinq derniere imaje",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les trois dernières images générées :\n\n1. **« une maison au toit rouge »** (aujourd’hui à 14 h 10) :  \n   `C:/Essais/images/141000-une-maison-1.png`\n\n2. **« un renard roux dans la neige »** (hier à 21 h 05) :  \n   `C:/Essais/images/210500-un-renard-1.png`\n\n3. **« un sticker de moto »** (hier à 18 h 30) :  \n   `C:/Essais/images/183000-un-sticker-1.png`",
+     "choixMs": 14,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 587,
+     "premierJetonEquipeMs": 453,
+     "totalMs": 1617,
+     "vitesses": [
+      138.3,
+      138
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-40",
+     "categorie": "image-montrer",
+     "texte": "Montre-moi la dernière image sur mon téléphone",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "image": "dernière",
+        "ou": "telephone"
+       }
+      }
+     ],
+     "reply": "L'image de la dernière création (une maison au toit rouge) vient d'être envoyée sur votre iPhone. Si vous voulez en voir plus ou en refaire une, dites-moi !",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "image": "dernière",
+        "ou": "telephone"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 764,
+     "premierJetonEquipeMs": 506,
+     "totalMs": 882,
+     "vitesses": [
+      138.4,
+      138.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-41",
+     "categorie": "image-montrer",
+     "texte": "Remontre-moi le sticker de moto",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "moto",
+        "nombre": 5
+       }
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "image": "un sticker de moto"
+       }
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "pc",
+        "image": "3"
+       }
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "pc",
+        "image": "sticker de moto"
+       }
+      }
+     ],
+     "reply": "Il semble qu'il y ait une erreur dans la réponse de l'outil « image_montrer ». La recherche par mot « moto » a retourné un fichier correspondant à une demande faite hier, qui est effectivement « un sticker de moto », mais l'affichage s'est fait avec les paramètres par défaut (l'image dernière, ce qui est une maison).\n\nJe vais essayer de montrer explicitement le numéro 3 de la liste.Je vois, le numéro 3 de la liste précédente est bien « un sticker de moto », mais l'outil me montre toujours une maison. Je vais essayer d'utiliser explicitement le mot-clé de la demande pour afficher l'image du sticker.Je continue à avoir des difficultés avec l'affichage du sticker de moto. L'outil ne semble pas répondre correctement malgré mes essais multiples. Il continue de montrer une maison au lieu du fichier correspondant à la demande « un sticker de moto » que j'ai identifié dans la liste.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "moto",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "image": "un sticker de moto"
+       },
+       "status": "ok",
+       "equipe": "images"
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "pc",
+        "image": "3"
+       },
+       "status": "ok",
+       "equipe": "images"
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "pc",
+        "image": "sticker de moto"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 964,
+     "premierJetonEquipeMs": 516,
+     "totalMs": 3225,
+     "vitesses": [
+      138.5,
+      140.1,
+      133,
+      132.8,
+      134.1
+     ],
+     "chargementMs": 36,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-42",
+     "categorie": "image-montrer",
+     "texte": "afiche la dernière immage sur lecran",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici la dernière image : « une maison au toit rouge » (aujourd’hui à 14 h 10).",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 10,
+     "premierJetonEquipeMs": null,
+     "totalMs": 10,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-50",
+     "categorie": "image-refaire",
+     "texte": "Refais la dernière image avec le toit jaune",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le toit jaune"
+       }
+      }
+     ],
+     "reply": "Refaite avec « le toit jaune », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le toit jaune"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 8,
+     "premierJetonEquipeMs": null,
+     "totalMs": 8,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-51",
+     "categorie": "image-refaire",
+     "texte": "Modifie la dernière image, je la veux plus sombre",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre",
+        "image": "dernière"
+       }
+      }
+     ],
+     "reply": "Voici l'image refaite, rendue plus sombre. Elle est conservée dans votre dossier d'essais à la référence « une maison au toit rouge » (aujourd'hui à 14 h 10).",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre",
+        "image": "dernière"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 703,
+     "premierJetonEquipeMs": 544,
+     "totalMs": 982,
+     "vitesses": [
+      135.8,
+      138.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-52",
+     "categorie": "image-refaire",
+     "texte": "refait la derniere imaje en vertion animé",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "version animé",
+        "image": "dernière"
+       }
+      }
+     ],
+     "reply": "Voici votre image animée en version anime.\n\nL'image originale de la maison au toit rouge est maintenant réinterprétée avec ce nouveau style.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "version animé",
+        "image": "dernière"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 666,
+     "premierJetonEquipeMs": 529,
+     "totalMs": 857,
+     "vitesses": [
+      138.1,
+      139.3
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-60",
+     "categorie": "musique-chercher",
+     "texte": "Cherche-moi des morceaux de Nina Simone sans les lancer",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Nina Simone",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les morceaux trouvés sur Spotify pour Nina Simone :\n\n1. « Nuit claire » de Les Exemples (Premier album)\n2. « Route du nord » de Les Exemples (Premier album)\n3. « Petit matin » de Ana Test (Demain)",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Nina Simone",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 866,
+     "premierJetonEquipeMs": 737,
+     "totalMs": 1264,
+     "vitesses": [
+      136.5,
+      138.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-61",
+     "categorie": "musique-chercher",
+     "texte": "Trouve la chanson Take Five sur Spotify, juste pour voir",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Take Five",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Il semble que la recherche pour \"Take Five\" n'ait pas retourné le morceau attendu. Voici ce qui a été trouvé :\n\n1. « Nuit claire » de Les Exemples (Premier album)\n2. « Route du nord » de Les Exemples (Premier album)\n3. « Petit matin » de Ana Test (Demain)\n\nPeut-être que \"Take Five\" n'est pas disponible sur Spotify ou qu'il y a une erreur dans la recherche. Essayons de chercher spécifiquement le titre \"Take Five\".",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Take Five",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 690,
+     "premierJetonEquipeMs": 563,
+     "totalMs": 1507,
+     "vitesses": [
+      138.4,
+      135.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-62",
+     "categorie": "musique-chercher",
+     "texte": "cherche les chansson de brassens sur spotifaille",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "chanson de Brassens",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les chansons de Brassens trouvées sur Spotify :\n1. « Nuit claire » de Les Exemples (Premier album)\n2. « Route du nord » de Les Exemples (Premier album)\n3. « Petit matin » de Ana Test (Demain)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "chanson de Brassens",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 672,
+     "premierJetonEquipeMs": 539,
+     "totalMs": 1066,
+     "vitesses": [
+      136.7,
+      138.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-70",
+     "categorie": "musique-file",
+     "texte": "Ajoute Take Five à la file d'attente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       }
+      }
+     ],
+     "reply": "« Take Five » est dans la file d’attente, il passera après.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-71",
+     "categorie": "musique-file",
+     "texte": "Mets Feeling Good juste après ce morceau",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Feeling Good"
+       }
+      }
+     ],
+     "reply": "« Feeling Good » est dans la file d’attente, il passera après.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Feeling Good"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-72",
+     "categorie": "musique-file",
+     "texte": "ajoute se morceau a la fil datente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans la file d’attente, il passera après.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-80",
+     "categorie": "musique-aimer",
+     "texte": "Like cette chanson",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-81",
+     "categorie": "musique-aimer",
+     "texte": "Ajoute ce morceau à mes titres aimés",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-82",
+     "categorie": "musique-aimer",
+     "texte": "mes ce morceau dans mes favori",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-90",
+     "categorie": "musique-playlist",
+     "texte": "Ajoute ce morceau à ma playlist Route",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Route"
+       }
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans ta playlist « Route ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Route"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-91",
+     "categorie": "musique-playlist",
+     "texte": "Mets Take Five dans ma playlist Calme",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "titre": "Take Five",
+        "playlist": "Calme"
+       }
+      }
+     ],
+     "reply": "« Take Five » est dans ta playlist « Calme ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "titre": "Take Five",
+        "playlist": "Calme"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-92",
+     "categorie": "musique-playlist",
+     "texte": "rajoute cet chanson dans ma pleilist sport",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "sport"
+       }
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans ta playlist « sport ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "sport"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-100",
+     "categorie": "google-contact",
+     "texte": "C'est quoi le numéro de Camille ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "camille"
+       }
+      }
+     ],
+     "reply": "Le numéro de Camille est le 06 00 00 00 01.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 675,
+     "premierJetonEquipeMs": 539,
+     "totalMs": 675,
+     "vitesses": [
+      138.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-101",
+     "categorie": "google-contact",
+     "texte": "Donne-moi l'adresse mail de Julien Perrin",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "julien perrin"
+       }
+      }
+     ],
+     "reply": "L'adresse mail de Julien Perrin est contact@exemple.org.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "julien perrin"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 337,
+     "premierJetonEquipeMs": 271,
+     "totalMs": 337,
+     "vitesses": [
+      143.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-102",
+     "categorie": "google-contact",
+     "texte": "donne moi le numero de telefone de maman",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "maman"
+       }
+      }
+     ],
+     "reply": "Le numéro de téléphone de maman est le 06 00 00 00 01.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "maman"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 400,
+     "premierJetonEquipeMs": 253,
+     "totalMs": 400,
+     "vitesses": [
+      140.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-110",
+     "categorie": "google-piece-lire",
+     "texte": "Lis-moi la pièce jointe du dernier mail de Camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       }
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de Camille Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-111",
+     "categorie": "google-piece-lire",
+     "texte": "Qu'est-ce qu'il y a dans la pièce jointe ?",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de Camille Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-112",
+     "categorie": "google-piece-lire",
+     "texte": "lit la piesse jointe du mail de julien",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "julien"
+       }
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de julien Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "julien"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-120",
+     "categorie": "google-piece-enregistrer",
+     "texte": "Enregistre la pièce jointe du mail de Julien dans Documents",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien",
+        "dossier": "Documents"
+       }
+      }
+     ],
+     "reply": "Enregistré et relu dans Documents : « devis.pdf ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien",
+        "dossier": "Documents"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-121",
+     "categorie": "google-piece-enregistrer",
+     "texte": "Télécharge les pièces jointes du dernier mail",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": ""
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": ""
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 533,
+     "premierJetonEquipeMs": 434,
+     "totalMs": 533,
+     "vitesses": [
+      134.8
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-122",
+     "categorie": "google-piece-enregistrer",
+     "texte": "enregistre la piece joint du mail de camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "camille"
+       }
+      }
+     ],
+     "reply": "Enregistré et relu dans Téléchargements : « devis.pdf ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5163,
+    "1": 144
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5191
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 144
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 40,
+    "comprises": 40,
+    "bonsOutils": 40,
+    "reussies": 40,
+    "parCategorie": {
+     "enceinte-volume": {
+      "total": 4,
+      "reussies": 4
+     },
+     "enceinte-annonce": {
+      "total": 3,
+      "reussies": 3
+     },
+     "enceinte-rappels": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-retrouver": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-montrer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-refaire": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-chercher": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-file": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-aimer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-playlist": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-contact": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-piece-lire": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-piece-enregistrer": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 667,
+    "premierMotPireMs": 1078,
+    "totalMedianMs": 913,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 135.95,
+    "erreurs": 0,
+    "ordres": 23,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "oma-01",
+     "categorie": "enceinte-volume",
+     "texte": "Baisse l'enceinte de la chambre",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Enceinte Chambre : 40 % (elle était à 60 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-02",
+     "categorie": "enceinte-volume",
+     "texte": "Mets le son de l'enceinte du salon à 40",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40,
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "Enceinte Salon : 40 % (elle était à 60 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40,
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 5,
+     "premierJetonEquipeMs": null,
+     "totalMs": 5,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-03",
+     "categorie": "enceinte-volume",
+     "texte": "met lenceinte de la chambre moin fort",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Enceinte Chambre : 40 % (elle était à 60 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-04",
+     "categorie": "enceinte-volume",
+     "texte": "Coupe le son de l'enceinte du salon",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "couper",
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "Enceinte Salon : son coupé. Les rappels et les réveils ne s’y entendront plus.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "couper",
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-10",
+     "categorie": "enceinte-annonce",
+     "texte": "Annonce sur toutes les enceintes que le repas est prêt",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le repas est prêt"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers les enceintes Chambre, Salon : « Le repas est prêt ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le repas est prêt"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-11",
+     "categorie": "enceinte-annonce",
+     "texte": "Dis sur l'enceinte de la chambre qu'on part dans dix minutes",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "On part dans dix minutes",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers l’enceinte chambre : « On part dans dix minutes ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "On part dans dix minutes",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-12",
+     "categorie": "enceinte-annonce",
+     "texte": "anonce a tout le monde que le film comence",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le film comence"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers les enceintes Chambre, Salon : « Le film comence ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le film comence"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-20",
+     "categorie": "enceinte-rappels",
+     "texte": "Fais sonner les rappels seulement sur l'enceinte de la chambre",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "C'est fait. Les rappels sonneront maintenant uniquement dans la chambre.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 687,
+     "premierJetonEquipeMs": 535,
+     "totalMs": 757,
+     "vitesses": [
+      137.7,
+      135.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-21",
+     "categorie": "enceinte-rappels",
+     "texte": "Quelle enceinte sonne pour les réveils ?",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'enceinte Chambre sonne pour les réveils.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 511,
+     "premierJetonEquipeMs": 371,
+     "totalMs": 566,
+     "vitesses": [
+      139,
+      138.5
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-22",
+     "categorie": "enceinte-rappels",
+     "texte": "choisi lensinte du salon pour les rapel",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "C'est fait. L'enceinte du salon est sélectionnée pour les rappels, les minuteurs et les réveils.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 634,
+     "premierJetonEquipeMs": 473,
+     "totalMs": 779,
+     "vitesses": [
+      134.5,
+      134.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-30",
+     "categorie": "image-retrouver",
+     "texte": "Quelles sont mes dernières images ?",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Ce sont vos trois dernières images générées :\n1. Une maison au toit rouge (aujourd'hui à 14 h 10).\n2. Un renard roux dans la neige (hier à 21 h 05).\n3. Un sticker de moto (hier à 18 h 30).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 646,
+     "premierJetonEquipeMs": 507,
+     "totalMs": 1131,
+     "vitesses": [
+      135.4,
+      135.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-31",
+     "categorie": "image-retrouver",
+     "texte": "Retrouve-moi l'image du renard dans la neige",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "renard",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici l'image du renard dans la neige que vous avez demandée il y a un moment :\n\n![un renard roux dans la neige](C:/Essais/images/210500-un-renard-1.png)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "renard",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 687,
+     "premierJetonEquipeMs": 537,
+     "totalMs": 1017,
+     "vitesses": [
+      134.6,
+      135.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-32",
+     "categorie": "image-retrouver",
+     "texte": "liste les cinq derniere imaje",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les trois dernières images générées :\n\n1. **« Une maison au toit rouge »** (aujourd'hui à 14 h 10) : `C:/Essais/images/141000-une-maison-1.png`\n2. **« Un renard roux dans la neige »** (hier à 21 h 05) : `C:/Essais/images/210500-un-renard-1.png`\n3. **« Un sticker de moto »** (hier à 18 h 30) : `C:/Essais/images/183000-un-sticker-1.png`\n\nVoulez-vous que je vous montre l'une d'elles ou qu'en génère une nouvelle ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 578,
+     "premierJetonEquipeMs": 431,
+     "totalMs": 1720,
+     "vitesses": [
+      138,
+      137.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-40",
+     "categorie": "image-montrer",
+     "texte": "Montre-moi la dernière image sur mon téléphone",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "telephone",
+        "image": "dernière"
+       }
+      }
+     ],
+     "reply": "J'ai envoyé l'image sur votre iPhone. Il s'agit d'une maison avec un toit rouge, prise cette après-midi à 14 heures. Vous pouvez la toucher directement de l'écran.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "telephone",
+        "image": "dernière"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 667,
+     "premierJetonEquipeMs": 507,
+     "totalMs": 913,
+     "vitesses": [
+      138,
+      136.2
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-41",
+     "categorie": "image-montrer",
+     "texte": "Remontre-moi le sticker de moto",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5,
+        "mots": "sticker moto"
+       }
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "pc",
+        "image": "un sticker de moto"
+       }
+      }
+     ],
+     "reply": "« un sticker de moto » n'apparaît plus dans la liste. Je vous affiche le dernier résultat généré sur votre PC.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5,
+        "mots": "sticker moto"
+       },
+       "status": "ok",
+       "equipe": "images"
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "pc",
+        "image": "un sticker de moto"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 1078,
+     "premierJetonEquipeMs": 532,
+     "totalMs": 1225,
+     "vitesses": [
+      138.6,
+      138.2,
+      139.7
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-42",
+     "categorie": "image-montrer",
+     "texte": "afiche la dernière immage sur lecran",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici la dernière image : « une maison au toit rouge » (aujourd’hui à 14 h 10).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-50",
+     "categorie": "image-refaire",
+     "texte": "Refais la dernière image avec le toit jaune",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le toit jaune"
+       }
+      }
+     ],
+     "reply": "Refaite avec « le toit jaune », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le toit jaune"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-51",
+     "categorie": "image-refaire",
+     "texte": "Modifie la dernière image, je la veux plus sombre",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre",
+        "image": "dernière"
+       }
+      }
+     ],
+     "reply": "L'image a été modifiée et devient plus sombre. Elle est située à : C:/Essais/images/150000-une-maison-1.png. L'ancienne image reste disponible.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre",
+        "image": "dernière"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 679,
+     "premierJetonEquipeMs": 527,
+     "totalMs": 948,
+     "vitesses": [
+      138.9,
+      138.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-52",
+     "categorie": "image-refaire",
+     "texte": "refait la derniere imaje en vertion animé",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 1
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "version animé",
+        "image": "dernière"
+       }
+      }
+     ],
+     "reply": "Voici votre nouvelle image animée d'une maison au toit rouge. Elle est disponible à l'adresse suivante :\n\nC:/Essais/images/150000-une-maison-1.png",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 1
+       },
+       "status": "ok",
+       "equipe": "images"
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "version animé",
+        "image": "dernière"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 956,
+     "premierJetonEquipeMs": 431,
+     "totalMs": 1242,
+     "vitesses": [
+      138.5,
+      139.5,
+      138.5
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-60",
+     "categorie": "musique-chercher",
+     "texte": "Cherche-moi des morceaux de Nina Simone sans les lancer",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Nina Simone",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les morceaux trouvés sur Spotify pour Nina Simone :\n\n1. « Nuit claire » de Les Exemples (Premier album)\n2. « Route du nord » de Les Exemples (Premier album)\n3. « Petit matin » de Ana Test (Demain)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Nina Simone",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 716,
+     "premierJetonEquipeMs": 588,
+     "totalMs": 1125,
+     "vitesses": [
+      136.4,
+      135.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-61",
+     "categorie": "musique-chercher",
+     "texte": "Trouve la chanson Take Five sur Spotify, juste pour voir",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Take Five",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "La chanson \"Take Five\" n'apparaît pas dans les résultats. Je vais lancer la recherche pour voir si elle existe sur Spotify.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Take Five",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 693,
+     "premierJetonEquipeMs": 542,
+     "totalMs": 860,
+     "vitesses": [
+      135.5,
+      135.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-62",
+     "categorie": "musique-chercher",
+     "texte": "cherche les chansson de brassens sur spotifaille",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "chansons de Brassens",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici quelques chansons de Brassens trouvées sur Spotify :\n1. « Nuit claire » de Les Exemples\n2. « Route du nord » de Les Exemples\n3. « Petit matin » de Ana Test\n\nSouhaitez-vous que je lance l'une d'elles ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "chansons de Brassens",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 719,
+     "premierJetonEquipeMs": 584,
+     "totalMs": 1145,
+     "vitesses": [
+      127.3,
+      131.3
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-70",
+     "categorie": "musique-file",
+     "texte": "Ajoute Take Five à la file d'attente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       }
+      }
+     ],
+     "reply": "« Take Five » est dans la file d’attente, il passera après.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-71",
+     "categorie": "musique-file",
+     "texte": "Mets Feeling Good juste après ce morceau",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Feeling Good"
+       }
+      }
+     ],
+     "reply": "« Feeling Good » est dans la file d’attente, il passera après.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Feeling Good"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-72",
+     "categorie": "musique-file",
+     "texte": "ajoute se morceau a la fil datente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans la file d’attente, il passera après.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-80",
+     "categorie": "musique-aimer",
+     "texte": "Like cette chanson",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-81",
+     "categorie": "musique-aimer",
+     "texte": "Ajoute ce morceau à mes titres aimés",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-82",
+     "categorie": "musique-aimer",
+     "texte": "mes ce morceau dans mes favori",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-90",
+     "categorie": "musique-playlist",
+     "texte": "Ajoute ce morceau à ma playlist Route",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Route"
+       }
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans ta playlist « Route ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Route"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-91",
+     "categorie": "musique-playlist",
+     "texte": "Mets Take Five dans ma playlist Calme",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "titre": "Take Five",
+        "playlist": "Calme"
+       }
+      }
+     ],
+     "reply": "« Take Five » est dans ta playlist « Calme ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "titre": "Take Five",
+        "playlist": "Calme"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-92",
+     "categorie": "musique-playlist",
+     "texte": "rajoute cet chanson dans ma pleilist sport",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "sport"
+       }
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans ta playlist « sport ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "sport"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-100",
+     "categorie": "google-contact",
+     "texte": "C'est quoi le numéro de Camille ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "camille"
+       }
+      }
+     ],
+     "reply": "Le numéro de Camille est le 06 00 00 00 01.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 497,
+     "premierJetonEquipeMs": 359,
+     "totalMs": 497,
+     "vitesses": [
+      133.4
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-101",
+     "categorie": "google-contact",
+     "texte": "Donne-moi l'adresse mail de Julien Perrin",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "julien perrin"
+       }
+      }
+     ],
+     "reply": "L'adresse mail de Julien Perrin est contact@exemple.org.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "julien perrin"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 350,
+     "premierJetonEquipeMs": 280,
+     "totalMs": 350,
+     "vitesses": [
+      135.7
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-102",
+     "categorie": "google-contact",
+     "texte": "donne moi le numero de telefone de maman",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "maman"
+       }
+      }
+     ],
+     "reply": "Le numéro de téléphone de maman est le 06 00 00 00 01.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "maman"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 429,
+     "premierJetonEquipeMs": 275,
+     "totalMs": 429,
+     "vitesses": [
+      133.4
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-110",
+     "categorie": "google-piece-lire",
+     "texte": "Lis-moi la pièce jointe du dernier mail de Camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       }
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de Camille Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-111",
+     "categorie": "google-piece-lire",
+     "texte": "Qu'est-ce qu'il y a dans la pièce jointe ?",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de Camille Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-112",
+     "categorie": "google-piece-lire",
+     "texte": "lit la piesse jointe du mail de julien",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "julien"
+       }
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de julien Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "julien"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-120",
+     "categorie": "google-piece-enregistrer",
+     "texte": "Enregistre la pièce jointe du mail de Julien dans Documents",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien",
+        "dossier": "Documents"
+       }
+      }
+     ],
+     "reply": "Enregistré et relu dans Documents : « devis.pdf ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien",
+        "dossier": "Documents"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-121",
+     "categorie": "google-piece-enregistrer",
+     "texte": "Télécharge les pièces jointes du dernier mail",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {}
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 476,
+     "premierJetonEquipeMs": 372,
+     "totalMs": 477,
+     "vitesses": [
+      129.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-122",
+     "categorie": "google-piece-enregistrer",
+     "texte": "enregistre la piece joint du mail de camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "camille"
+       }
+      }
+     ],
+     "reply": "Enregistré et relu dans Téléchargements : « devis.pdf ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5191,
+    "1": 144
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5203
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 144
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 40,
+    "comprises": 40,
+    "bonsOutils": 39,
+    "reussies": 39,
+    "parCategorie": {
+     "enceinte-volume": {
+      "total": 4,
+      "reussies": 4
+     },
+     "enceinte-annonce": {
+      "total": 3,
+      "reussies": 3
+     },
+     "enceinte-rappels": {
+      "total": 3,
+      "reussies": 2
+     },
+     "image-retrouver": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-montrer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "image-refaire": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-chercher": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-file": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-aimer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "musique-playlist": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-contact": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-piece-lire": {
+      "total": 3,
+      "reussies": 3
+     },
+     "google-piece-enregistrer": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 643,
+    "premierMotPireMs": 1070,
+    "totalMedianMs": 842,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 136.6,
+    "erreurs": 0,
+    "ordres": 23,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "oma-01",
+     "categorie": "enceinte-volume",
+     "texte": "Baisse l'enceinte de la chambre",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Enceinte Chambre : 40 % (elle était à 60 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-02",
+     "categorie": "enceinte-volume",
+     "texte": "Mets le son de l'enceinte du salon à 40",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40,
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "Enceinte Salon : 40 % (elle était à 60 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40,
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-03",
+     "categorie": "enceinte-volume",
+     "texte": "met lenceinte de la chambre moin fort",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Enceinte Chambre : 40 % (elle était à 60 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "baisser",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-04",
+     "categorie": "enceinte-volume",
+     "texte": "Coupe le son de l'enceinte du salon",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "couper",
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "Enceinte Salon : son coupé. Les rappels et les réveils ne s’y entendront plus.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "couper",
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-10",
+     "categorie": "enceinte-annonce",
+     "texte": "Annonce sur toutes les enceintes que le repas est prêt",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le repas est prêt"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers les enceintes Chambre, Salon : « Le repas est prêt ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le repas est prêt"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-11",
+     "categorie": "enceinte-annonce",
+     "texte": "Dis sur l'enceinte de la chambre qu'on part dans dix minutes",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "On part dans dix minutes",
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers l’enceinte chambre : « On part dans dix minutes ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "On part dans dix minutes",
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-12",
+     "categorie": "enceinte-annonce",
+     "texte": "anonce a tout le monde que le film comence",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le film comence"
+       }
+      }
+     ],
+     "reply": "Annonce en route vers les enceintes Chambre, Salon : « Le film comence ». Elle sera dite dans 30 secondes au plus.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "annonce_vocale",
+       "arguments": {
+        "message": "Le film comence"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-20",
+     "categorie": "enceinte-rappels",
+     "texte": "Fais sonner les rappels seulement sur l'enceinte de la chambre",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "chambre"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "chambre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 679,
+     "premierJetonEquipeMs": 567,
+     "totalMs": 679,
+     "vitesses": [
+      127.2
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-21",
+     "categorie": "enceinte-rappels",
+     "texte": "Quelle enceinte sonne pour les réveils ?",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "lire"
+       }
+      }
+     ],
+     "reply": "Actuellement, c'est l'enceinte « chambre » qui sonne pour les réveils.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "volume_enceinte",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 612,
+     "premierJetonEquipeMs": 461,
+     "totalMs": 726,
+     "vitesses": [
+      130.4,
+      129.3
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "oma-22",
+     "categorie": "enceinte-rappels",
+     "texte": "choisi lensinte du salon pour les rapel",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       }
+      }
+     ],
+     "reply": "C'est noté : c'est maintenant l'enceinte du salon qui sonnera pour les rappels, les minuteurs et les réveils.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "choisir_enceinte",
+       "arguments": {
+        "enceinte": "salon"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 643,
+     "premierJetonEquipeMs": 490,
+     "totalMs": 842,
+     "vitesses": [
+      131.3,
+      129.6
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-30",
+     "categorie": "image-retrouver",
+     "texte": "Quelles sont mes dernières images ?",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici mes trois dernières images :\n\n1. « une maison au toit rouge » (aujourd’hui à 14 h 10) : C:/Essais/images/141000-une-maison-1.png\n2. « un renard roux dans la neige » (hier à 21 h 05) : C:/Essais/images/210500-un-renard-1.png\n3. « un sticker de moto » (hier à 18 h 30) : C:/Essais/images/183000-un-sticker-1.png",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 641,
+     "premierJetonEquipeMs": 507,
+     "totalMs": 1570,
+     "vitesses": [
+      137.6,
+      137.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-31",
+     "categorie": "image-retrouver",
+     "texte": "Retrouve-moi l'image du renard dans la neige",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "renard",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici l'image du renard dans la neige générée hier :\n\n**Fichier :** C:/Essais/images/210500-un-renard-1.png\n\nVous souhaitez que je lui montre une image sur votre téléphone ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "renard",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 678,
+     "premierJetonEquipeMs": 529,
+     "totalMs": 995,
+     "vitesses": [
+      137.1,
+      137.5
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-32",
+     "categorie": "image-retrouver",
+     "texte": "liste les cinq derniere imaje",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les dernières images générées :\n\n1.  **« une maison au toit rouge »** (aujourd'hui à 14 h 10) : `C:/Essais/images/141000-une-maison-1.png`\n2.  **« un renard roux dans la neige »** (hier à 21 h 05) : `C:/Essais/images/210500-un-renard-1.png`\n3.  **« un sticker de moto »** (hier à 18 h 30) : `C:/Essais/images/183000-un-sticker-1.png`\n\nSi vous souhaitez voir une image en particulier ou la refaire, dîtes-le-moi.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 569,
+     "premierJetonEquipeMs": 436,
+     "totalMs": 1716,
+     "vitesses": [
+      137.6,
+      137.4
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-40",
+     "categorie": "image-montrer",
+     "texte": "Montre-moi la dernière image sur mon téléphone",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "telephone"
+       }
+      }
+     ],
+     "reply": "L'image d'« une maison au toit rouge » vient tout juste d'être envoyée sur votre iPhone. Elle a été générée aujourd'hui à 14 heures 10.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "ou": "telephone"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 684,
+     "premierJetonEquipeMs": 424,
+     "totalMs": 803,
+     "vitesses": [
+      137.9,
+      136.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-41",
+     "categorie": "image-montrer",
+     "texte": "Remontre-moi le sticker de moto",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "moto",
+        "nombre": 5
+       }
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "image": "sticker de moto",
+        "ou": "pc"
+       }
+      }
+     ],
+     "reply": "« un sticker de moto » n'est pas l'image la dernière affichée. Celle-ci, « une maison au toit rouge », est actuellement visible sur votre PC. Voici le chemin du fichier : C:/Essais/images/141000-une-maison-1.png.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "images_dernieres",
+       "arguments": {
+        "mots": "moto",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "images"
+      },
+      {
+       "name": "image_montrer",
+       "arguments": {
+        "image": "sticker de moto",
+        "ou": "pc"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 1070,
+     "premierJetonEquipeMs": 521,
+     "totalMs": 1456,
+     "vitesses": [
+      138.3,
+      138.1,
+      136
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-42",
+     "categorie": "image-montrer",
+     "texte": "afiche la dernière immage sur lecran",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_montrer",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici la dernière image : « une maison au toit rouge » (aujourd’hui à 14 h 10).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_montrer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-50",
+     "categorie": "image-refaire",
+     "texte": "Refais la dernière image avec le toit jaune",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le toit jaune"
+       }
+      }
+     ],
+     "reply": "Refaite avec « le toit jaune », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "le toit jaune"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-51",
+     "categorie": "image-refaire",
+     "texte": "Modifie la dernière image, je la veux plus sombre",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 552,
+     "premierJetonEquipeMs": 438,
+     "totalMs": 552,
+     "vitesses": [
+      137.3
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-52",
+     "categorie": "image-refaire",
+     "texte": "refait la derniere imaje en vertion animé",
+     "how": "express",
+     "team": "images",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "en version animée",
+        "image": "dernière"
+       }
+      }
+     ],
+     "reply": "L'image a été refaite en version animée. Voici le résultat :\n**C:/Essais/images/150000-une-maison-1.png**",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "en version animée",
+        "image": "dernière"
+       },
+       "status": "ok",
+       "equipe": "images"
+      }
+     ],
+     "premierMotMs": 719,
+     "premierJetonEquipeMs": 563,
+     "totalMs": 953,
+     "vitesses": [
+      131.9,
+      135.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-60",
+     "categorie": "musique-chercher",
+     "texte": "Cherche-moi des morceaux de Nina Simone sans les lancer",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Nina Simone",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici les morceaux trouvés pour Nina Simone sur Spotify :\n\n1. « Nuit claire » de Les Exemples (Premier album)\n2. « Route du nord » de Les Exemples (Premier album)\n3. « Petit matin » de Ana Test (Demain)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Nina Simone",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 740,
+     "premierJetonEquipeMs": 605,
+     "totalMs": 1153,
+     "vitesses": [
+      133.1,
+      134.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-61",
+     "categorie": "musique-chercher",
+     "texte": "Trouve la chanson Take Five sur Spotify, juste pour voir",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Take Five",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Il semble que la recherche pour \"Take Five\" n'ait pas retourné le titre exact sur Spotify. Voici ce qui a été trouvé :\n\n1. « Nuit claire » de Les Exemples\n2. « Route du nord » de Les Exemples\n3. « Petit matin » de Ana Test\n\nPeut-être que vous cherchez un autre titre ou artiste ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "Take Five",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 685,
+     "premierJetonEquipeMs": 557,
+     "totalMs": 1227,
+     "vitesses": [
+      133,
+      134.2
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-62",
+     "categorie": "musique-chercher",
+     "texte": "cherche les chansson de brassens sur spotifaille",
+     "how": "express",
+     "team": "musique",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "chansons de Brassens",
+        "nombre": 5
+       }
+      }
+     ],
+     "reply": "Voici quelques chansons de Brassens trouvées sur Spotify :\n1. « Nuit claire » de Les Exemples\n2. « Route du nord » de Les Exemples\n3. « Petit matin » de Ana Test\n\nSouhaitez-vous que je lance l'une d'elles ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "musique_chercher",
+       "arguments": {
+        "recherche": "chansons de Brassens",
+        "nombre": 5
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 691,
+     "premierJetonEquipeMs": 554,
+     "totalMs": 1094,
+     "vitesses": [
+      136,
+      138.2
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-70",
+     "categorie": "musique-file",
+     "texte": "Ajoute Take Five à la file d'attente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       }
+      }
+     ],
+     "reply": "« Take Five » est dans la file d’attente, il passera après.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Take Five"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-71",
+     "categorie": "musique-file",
+     "texte": "Mets Feeling Good juste après ce morceau",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Feeling Good"
+       }
+      }
+     ],
+     "reply": "« Feeling Good » est dans la file d’attente, il passera après.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {
+        "titre": "Feeling Good"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-72",
+     "categorie": "musique-file",
+     "texte": "ajoute se morceau a la fil datente",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans la file d’attente, il passera après.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "file_attente_ajouter",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-80",
+     "categorie": "musique-aimer",
+     "texte": "Like cette chanson",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-81",
+     "categorie": "musique-aimer",
+     "texte": "Ajoute ce morceau à mes titres aimés",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-82",
+     "categorie": "musique-aimer",
+     "texte": "mes ce morceau dans mes favori",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "titre_aimer",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans tes titres aimés.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "titre_aimer",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-90",
+     "categorie": "musique-playlist",
+     "texte": "Ajoute ce morceau à ma playlist Route",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Route"
+       }
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans ta playlist « Route ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "Route"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-91",
+     "categorie": "musique-playlist",
+     "texte": "Mets Take Five dans ma playlist Calme",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "titre": "Take Five",
+        "playlist": "Calme"
+       }
+      }
+     ],
+     "reply": "« Take Five » est dans ta playlist « Calme ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "titre": "Take Five",
+        "playlist": "Calme"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-92",
+     "categorie": "musique-playlist",
+     "texte": "rajoute cet chanson dans ma pleilist sport",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "sport"
+       }
+      }
+     ],
+     "reply": "« Nuit claire » de Les Exemples est dans ta playlist « sport ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "playlist_ajouter",
+       "arguments": {
+        "playlist": "sport"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-100",
+     "categorie": "google-contact",
+     "texte": "C'est quoi le numéro de Camille ?",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "camille"
+       }
+      }
+     ],
+     "reply": "Le numéro de Camille est le 06 00 00 00 01.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 457,
+     "premierJetonEquipeMs": 325,
+     "totalMs": 457,
+     "vitesses": [
+      140
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-101",
+     "categorie": "google-contact",
+     "texte": "Donne-moi l'adresse mail de Julien Perrin",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "julien perrin"
+       }
+      }
+     ],
+     "reply": "L'adresse mail de Julien Perrin est contact@exemple.org.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "julien perrin"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 330,
+     "premierJetonEquipeMs": 264,
+     "totalMs": 331,
+     "vitesses": [
+      141.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-102",
+     "categorie": "google-contact",
+     "texte": "donne moi le numero de telefone de maman",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "maman"
+       }
+      }
+     ],
+     "reply": "Le numéro de téléphone de maman est le 06 00 00 00 01.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "contact_trouver",
+       "arguments": {
+        "nom": "maman"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 403,
+     "premierJetonEquipeMs": 256,
+     "totalMs": 403,
+     "vitesses": [
+      139.5
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-110",
+     "categorie": "google-piece-lire",
+     "texte": "Lis-moi la pièce jointe du dernier mail de Camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       }
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de Camille Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "Camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-111",
+     "categorie": "google-piece-lire",
+     "texte": "Qu'est-ce qu'il y a dans la pièce jointe ?",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de Camille Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-112",
+     "categorie": "google-piece-lire",
+     "texte": "lit la piesse jointe du mail de julien",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "julien"
+       }
+      }
+     ],
+     "reply": "Pièce jointe « devis.csv » du mail « Devis » de julien Exemple :\n\nPeinture ; 120 euros\nPinceaux ; 15 euros",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_lire",
+       "arguments": {
+        "mail": "julien"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-120",
+     "categorie": "google-piece-enregistrer",
+     "texte": "Enregistre la pièce jointe du mail de Julien dans Documents",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien",
+        "dossier": "Documents"
+       }
+      }
+     ],
+     "reply": "Enregistré et relu dans Documents : « devis.pdf ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "Julien",
+        "dossier": "Documents"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-121",
+     "categorie": "google-piece-enregistrer",
+     "texte": "Télécharge les pièces jointes du dernier mail",
+     "how": "express",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": ""
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": ""
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 533,
+     "premierJetonEquipeMs": 433,
+     "totalMs": 534,
+     "vitesses": [
+      134
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oma-122",
+     "categorie": "google-piece-enregistrer",
+     "texte": "enregistre la piece joint du mail de camille",
+     "how": "ordre",
+     "team": "google",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "camille"
+       }
+      }
+     ],
+     "reply": "Enregistré et relu dans Téléchargements : « devis.pdf ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "piece_jointe_enregistrer",
+       "arguments": {
+        "mail": "camille"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -393,6 +393,21 @@ describe('une annonce sur les enceintes (lot 5b bis)', () => {
   });
 });
 
+describe('quelle enceinte sonne (lot 4 bis)', () => {
+  it.each(['Quelle enceinte sonne pour les réveils ?', 'sur quelle enceinte sonnent les rappels ?', 'quelle anceinte sonne pour les minuteurs', 'c’est quelle enceinte qui sonne pour les rappels ?'])('« %s »', (text) => {
+    expect(read(text)).toEqual(['choisir_enceinte', {}]);
+  });
+  it.each([
+    'Quelle enceinte acheter pour me réveiller ?',
+    'quelle est la meilleure enceinte qui sonne pour les réveils',
+    'Fais sonner les rappels sur l’enceinte de la chambre',
+    'quelle enceinte joue la musique ?',
+    'Quelle enceinte sonne pour les réveils et mets-la à 50 %',
+  ])(NOT_AN_ORDER, (text) => {
+    expect(read(text)?.[0]).not.toBe('choisir_enceinte');
+  });
+});
+
 describe('ligne de commande dictée', () => {
   it.each([
     ['exécute nvidia-smi', { command: 'nvidia-smi' }],

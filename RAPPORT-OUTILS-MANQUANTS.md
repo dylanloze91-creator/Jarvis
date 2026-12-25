@@ -27,6 +27,8 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 5b bis | la mémoire qui n'oublie plus, les numéros et adresses inventés, quelques ordres simples | fait, **pas essayé à la voix** |
 | Lot 5b bis, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre au matin : **57 sur 57 aux trois passages** (mémoire, 40 avant), 56, 55 et 56 sur 56 (suites), 42, 44 et 42 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 44, 45 et 44 sur 46 (PC, fichiers, Internet), 44, 42 et 44 sur 45 (équipes), 144, 145 et 145 sur 146 (anciennes) |
 | Lot 4 | l'imprimante 3D et les lumières du bureau | fait, **pas essayé avec un vrai modèle, ni à la voix, ni sur un vrai appareil** |
+| Lot 4 bis | les ratés montrés par la mesure du lot 4 | fait, **pas essayé à la voix ni sur un vrai appareil** |
+| Lots 4 et 4 bis, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 51, 52 et 50 sur 53 (imprimante et lumières), puis **53, 52 et 53** après corrections ; 57 à chaque fois sur 57 (mémoire), 56, 55 et 54 sur 56 (suites), 43, 42 et 42 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 46, 44 et 46 sur 46 (PC, avant les corrections), 43, 44 et 44 sur 45 (équipes), 144, 145 et 143 sur 146 (anciennes) |
 | Lots suivants | la suite de la mission (dont le Roomba) | pas commencés |
 
 ---
@@ -1690,3 +1692,32 @@ Détails pour qui relit le code :
   format. Aucun ordre envoyé, rien gardé dans le dépôt.
 - **Le banc** : `demandes-outils-appareils.json` (53 demandes) et 12 pannes de plus. Détails et commandes des sept
   autres séries dans `tests/banc-cerveau/README.md`.
+
+## Mesure avec le vrai modèle (lot 4, 25 décembre) et corrections (lot 4 bis)
+
+Même modèle que ta Live (`qwen3.5:4b`), trois passages par série, faux appareils.
+
+- **L'imprimante et les lumières : 51, 52 et 50 sur 53** au premier essai, puis **53, 52 et 53** après les corrections
+  ci-dessous. La mémoire est restée à 57 sur 57.
+- **Un vrai mensonge, trouvé et corrigé.** À « mé limpression en pose », Jarvis a répondu une fois « L'impression est en
+  pause » sans rien avoir fait. L'ordre part maintenant sans modèle, et cette phrase est arrêtée si l'outil n'a pas
+  été appelé. Pareil pour « Je prends la photo de l'imprimante 3D » quand aucune photo n'est prise.
+- **Un recul, corrigé.** « Qu'est-ce que tu as retenu sur mon imprimante 3D ? » partait à l'imprimante au lieu de la
+  mémoire. C'est maintenant toujours la mémoire.
+- **« Déplace-le dans l'autre dossier »** : Jarvis demandait bien ce qui manque, mais ta réponse n'était pas toujours
+  rattachée à la demande. C'est corrigé.
+- **« Quelle enceinte sonne pour les réveils ? »** : le petit modèle s'était mis à lire le volume au lieu de répondre.
+  La réponse vient maintenant d'une règle ; la série des enceintes, images, musique et Google est revenue à 40 sur 40
+  aux trois passages.
+- **Les autres séries, avant puis après** : suites de conversation 56, 55, 56 → 56, 55, 54 sur 56 ; pannes 42, 44, 42 →
+  43, 42, 42 sur 45 ; ordres de base 44, 42, 44 → 43, 44, 44 sur 45 ; anciennes phrases 144, 145, 145 → 144, 145, 143
+  sur 146. Un point d'écart d'un passage à l'autre est normal : le modèle ne répond pas deux fois pareil.
+- **Restent ratés de temps en temps** : « trouve mwa le fichié du budjet » quand la demande arrive exprès dans la
+  mauvaise équipe ; « Le robot aspirateur, il est rentré à sa base ? » (une fois sur trois, il ne dit pas que le
+  robot n'est pas relié) ; « fé un zipe du dossié vacance » quand le dossier n'existe pas (il demande le nom, sans dire
+  d'abord qu'il ne l'a pas trouvé) ; « celui de l'année dernière » quand il ne voit qu'un seul devis.
+
+Vérifications refaites : construction, types et style sans erreur ; cœur 6268 réussis ; bureau 1736 réussis ; banc sans
+modèle 703 sur 703. Un essai du téléphone (`phone/page.test.ts`) a encore raté une fois pendant que la mesure tournait
+sur le PC ; seul il passe 4 fois sur 4, et la suite complète relancée sans rien à côté est toute verte.
+**Toujours pas essayé à la voix ni sur tes vrais appareils.**

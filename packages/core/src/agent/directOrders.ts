@@ -21,7 +21,7 @@ import { PRINTER_PHOTO_TOOL, PRINTER_START_TOOL, printerOrder, type PrinterAsk }
 import { lightRequest, type LightAsk } from '../maison/demande.js';
 import { plainSongOrder } from '../media/library.js';
 import { toPhrase, trimRequest } from '../pensebete/phrase.js';
-import { isSpeakerVolumeOrder, readAnnouncement, SPEAKER_ANNOUNCE_TOOL, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
+import { isSpeakerVolumeOrder, asksWhichSpeakerRings, readAnnouncement, SPEAKER_ANNOUNCE_TOOL, SPEAKER_REMINDERS_TOOL, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 import { isUnverifiedContent } from '../tools/outcome.js';
 import type { ToolTurn } from '../tools/types.js';
 import type { ChatMessage, ToolCallOutcome } from '../types.js';
@@ -583,6 +583,8 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   if (printer) return { team: 'imprimante', ...printer };
   const light = lightAsk(text, said);
   if (light) return { team: 'maison', ...light };
+  // Lue par le modèle, elle devenait une lecture du volume (mesure du 25 décembre 2026).
+  if (asksWhichSpeakerRings(text)) return { team: 'pc', tool: SPEAKER_REMINDERS_TOOL, arguments: {} };
   const song = songOrder(text, facts.read);
   if (song) return { team: 'musique', ...song };
   if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
