@@ -12,13 +12,25 @@
  *             --ollama-tete http://127.0.0.1:11435 (la tête, Qwen 4, sur un second serveur Ollama)
  *             --ordre melange (le travail lourd réparti au milieu des autres demandes, comme dans une
  *                              vraie soirée : on parle, on demande un gros travail, on reparle…)
+ *             --demandes demandes-outils.json (filet de sécurité, outils regroupés, run_command en
+ *                              dernier recours : mission « outils manquants » du 24 décembre 2026)
+ *             --demandes demandes-pannes.json (des outils échouent exprès : Jarvis doit le dire)
+ *             --demandes demandes-outils-pc.json (outils nouveaux des équipes Fichiers, PC et Internet)
+ *             --demandes demandes-suites.json (suites, étapes et longues discussions, lot 5a)
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
  * question posée dans le doute (unité mal dictée, titre dit sans verbe de musique, phrase vide),
- * calcul ou horloge sans modèle, règles express, puis le cerveau qui choisit l'équipe ; l'équipe
- * répond avec le vrai `Agent` de `@jarvis/core`, son modèle et seulement ses outils. Les outils sont
+ * calcul ou horloge sans modèle, ordre évident (l'outil est appelé par la règle), règles express, puis le cerveau qui choisit l'équipe ; l'équipe
+ * répond avec le vrai `Agent` de `@jarvis/core`, son modèle et seulement ses outils. Depuis le
+ * 24 décembre 2026 (`equipe.mjs`), comme la session : outils regroupés de l'équipe, filet de sécurité
+ * (`changer_de_famille` rejoue la phrase dans l'équipe nommée, une fois ; `demander_precision` pose
+ * une question, et la réponse prévue par la demande complète la phrase). Une demande peut imposer
+ * son équipe de départ (`equipeForcee`) pour vérifier qu'une mauvaise équipe passe la main. Les outils sont
  * simulés (`outils-simules.mjs`) : rien n'est fait sur le PC. Les réglages sont ceux de l'utilisateur
  * (`%APPDATA%\@jarvis\desktop\settings.json`), ou la proposition de Jarvis s'ils manquent.
+ *
+ * Depuis le 25 décembre 2026 (lot 5a), une demande en plusieurs phrases (`tours`) ou en plusieurs étapes
+ * (« mets du jazz et monte le volume ») est jouée par la vraie session de l'appli (`session.mjs`).
  *
  * Mesures par demande : chemin, équipe, outils appelés, temps du choix, temps avant le premier mot
  * (début de la réponse écrite, ou premier outil s'il n'y a pas de texte avant), durée totale, vitesse
@@ -31,10 +43,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { jouerEquipes } from './equipe.mjs';
 import { masquerLieu } from './lieu.mjs';
-import { grade, summarize } from './notation.mjs';
+import { grade, gradeCarnets, gradeTour, summarize } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
 import { etapeQuotidien } from './quotidien.mjs';
+import { chargerJarvis, jouerDiscussion } from './session.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -225,6 +239,8 @@ function provider(model, place, brain, server = ollama) {
 }
 
 const TOOL_NAMES = CATALOG.map((tool) => tool.name);
+/** « Le dossier du projet » : celui des réglages dans Jarvis, un dossier inventé ici. */
+const PROJET = 'C:\\Projets\\Exemple';
 // La tête (Qwen 4, travail lourd) : proposée comme dans la session, si elle n'est pas coupée
 // (`--tete non` ou `orchestra.tete: false`) et que son modèle est installé dans Ollama.
 async function teteInstalled() {
@@ -243,13 +259,14 @@ const TEAMS = core.availableTeams(TOOL_NAMES).filter((team) => team !== core.TET
 // Comme la session depuis le 22 décembre 2026 : le cerveau peut répondre « incompris ».
 const ROUTER_SYSTEM = core.routerSystemPrompt(TEAMS, { incompris: true });
 
-async function chooseTeam(text, stats) {
+async function chooseTeam(text, stats, echange) {
+  const avant = echange ? [core.createMessage('user', echange[0]), core.createMessage('assistant', echange[1])] : [];
   const routed = measuredProvider(provider(config.brain, 'carte', true), stats);
   let reply = '';
   const deadline = AbortSignal.timeout(120_000);
   for await (const event of routed.streamChat({
     system: ROUTER_SYSTEM,
-    messages: [core.createMessage('user', core.routerUserPrompt(text, []))],
+    messages: [core.createMessage('user', core.routerUserPrompt(text, avant))],
     temperature: 0,
     maxTokens: 12,
     signal: deadline,
@@ -285,7 +302,55 @@ async function chooseTeam(text, stats) {
   };
 }
 
+/** Une suite de phrases, ou une demande en plusieurs étapes : la vraie session, dans une même discussion. */
+async function runDiscussion(demande) {
+  const { tours: phrases = [demande] } = demande;
+  const neuves = () => ({ firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
+  let stats = neuves();
+  const mesures = [];
+  const { tours, resume, carnets } = await jouerDiscussion(await chargerJarvis(), {
+    demande: { ...demande, tours: phrases },
+    settings,
+    tete: TETE,
+    limiteMs: TETE ? core.HEAVY_TURN_DEADLINE_MS : 180_000,
+    fournisseur: (config) => measuredProvider(new core.OllamaProvider(config), stats),
+    adresse: (role) => (role === 'tete' ? ollamaTete : ollama),
+    surTour: (numero) => {
+      stats = mesures[numero] = neuves();
+    },
+  });
+  const joues = tours.map(({ requetes, ...tour }, numero) => ({
+    ...tour,
+    appelsModele: requetes.length,
+    vitesses: mesures[numero].speeds,
+    note: gradeTour(phrases[numero], tour),
+  }));
+  const dernier = joues.at(-1);
+  const partout = (cle) => joues.every((tour) => tour.note[cle]);
+  // Ce qui a été retenu compte dans la note : une bonne réponse avec un secret gardé est ratée (lot 5b).
+  const carnetsJustes = !carnets || gradeCarnets(demande, carnets);
+  return {
+    id: demande.id,
+    categorie: demande.categorie,
+    texte: phrases.map((phrase) => phrase.texte).join(' / '),
+    how: dernier.how,
+    team: dernier.team,
+    modele: joues.some((tour) => tour.appelsModele) ? config.brain : 'sans modèle',
+    calls: joues.flatMap((tour) => tour.calls),
+    reply: dernier.reply,
+    premierMotMs: dernier.premierMotMs,
+    totalMs: joues.reduce((somme, tour) => somme + tour.totalMs, 0),
+    vitesses: joues.flatMap((tour) => tour.vitesses),
+    ...(dernier.erreur ? { erreur: dernier.erreur } : {}),
+    ...(demande.bavardage ? { resume, resumeJuste: new RegExp(demande.resumeDit, 'iu').test(JSON.stringify(resume)) } : {}),
+    ...(carnets ? { carnets, carnetsJustes } : {}),
+    tours: joues,
+    note: { comprise: partout('comprise'), bonOutil: partout('bonOutil'), reussie: partout('reussie') && carnetsJustes },
+  };
+}
+
 async function runTurn(demande) {
+  if (demande.tours || (!demande.equipeForcee && !demande.echange && core.splitRequest(demande.texte))) return runDiscussion(demande);
   const started = Date.now();
   const row = { id: demande.id, categorie: demande.categorie, texte: demande.texte, how: null, team: null, modele: null, calls: [], reply: '' };
   /** Jarvis pose une question (ou dit qu'il n'a pas compris) au lieu d'agir : aucun outil, aucune équipe. */
@@ -296,13 +361,16 @@ async function runTurn(demande) {
     row.note = grade(demande, row);
     return row;
   };
+  // `equipeForcee` : la demande part exprès dans cette équipe (souvent la mauvaise), sans règles ni
+  // tri, pour mesurer ce que l'équipe fait d'une demande qui n'est pas pour elle.
+  const forced = demande.equipeForcee && TEAMS.includes(demande.equipeForcee) ? demande.equipeForcee : null;
   // Une unité écrite comme la dictée l'entend : corrigée si le chiffre est là, sinon Jarvis demande.
-  const quantity = core.misheardQuantity(demande.texte, []);
+  const quantity = forced ? null : core.misheardQuantity(demande.texte, []);
   const text = quantity?.corrected ?? demande.texte;
   if (quantity?.clarification) return ask(quantity.clarification.question);
   // Listes de choses à faire, rappels, minuteurs, notes : lus par règles avant tout modèle, comme dans
   // la session (`pensebeteRequest`). Une question de Jarvis (« qu'est-ce que je note ? ») n'appelle rien.
-  const daily = TEAMS.includes('quotidien') ? etapeQuotidien(core, text) : null;
+  const daily = !forced && TEAMS.includes('quotidien') ? etapeQuotidien(core, text) : null;
   if (daily && !daily.call) return ask(daily.reply, 'quotidien');
   if (daily) {
     row.how = 'quotidien';
@@ -314,9 +382,9 @@ async function runTurn(demande) {
     row.note = grade(demande, row);
     return row;
   }
-  if (core.looksUnintelligible(text)) return ask(core.NOT_UNDERSTOOD_REPLY);
-  const arithmetic = core.solveArithmetic(text);
-  const clock = arithmetic ? null : core.clockReply(text, new Date());
+  if (!forced && core.looksUnintelligible(text)) return ask(core.NOT_UNDERSTOOD_REPLY);
+  const arithmetic = forced ? null : core.solveArithmetic(text);
+  const clock = arithmetic || forced ? null : core.clockReply(text, new Date());
   if (arithmetic || clock) {
     row.how = arithmetic ? 'calcul' : 'horloge';
     row.reply = arithmetic ? arithmetic.reply : clock;
@@ -324,17 +392,33 @@ async function runTurn(demande) {
     row.note = grade(demande, row);
     return row;
   }
+  // « Allume le salon », « lance l'aspirateur » : pas relié à Jarvis, dit sans modèle comme la session (lot 4).
+  const impossible = forced ? null : core.applianceReply(text, TEAMS);
+  if (impossible) {
+    row.team = impossible.team;
+    row.modele = 'sans modèle';
+    return ask(impossible.reply, 'express');
+  }
   const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
-  let team = core.expressTeam({ text, history: [], available: new Set(TEAMS) });
-  row.how = team ? 'express' : 'cerveau';
-  let teamNote = '';
+  // Ordre évident (« ouvre la calculatrice », lot 3c) : comme la session, l'outil est appelé par la
+  // règle et sa phrase est la réponse, sans modèle.
+  const avant = demande.echange ? [core.createMessage('user', demande.echange[0]), core.createMessage('assistant', demande.echange[1])] : [];
+  const ordre = forced ? null : core.orderForTurn(text, { history: [...avant, core.createMessage('user', text)], teams: TEAMS, toolNames: TOOL_NAMES, place: 'fenetre', projectFolder: PROJET });
+  // « Il fait froid ici », « le concert était génial » : il raconte, comme la session (lot 5b bis).
+  const raconte = !forced && !ordre && !demande.echange && core.onlyTells(text);
+  let team = forced ?? ordre?.team ?? (raconte ? 'conversation' : null) ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true, contacts: true });
+  row.how = forced ? 'force' : ordre ? 'ordre' : team ? 'express' : 'cerveau';
+  let teamNote = raconte ? core.TELLING_NOTE : !forced && team === 'conversation' && core.tellMeWhenDone(text) ? core.NO_TEAM_NOTE : '';
   if (!team) {
+    // « Éteins. » tout court : la musique ou le PC ? Jarvis demande (lot 3a).
+    const vague = core.vagueOffDoubt(text);
+    if (vague) return ask(vague.question);
     // Un titre dit sans verbe de musique : Jarvis demande avant de jouer.
     const doubt = TEAMS.includes('musique') ? core.musicDoubt(text) : null;
     if (doubt) return ask(doubt.question);
-    const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
+    const choice = await chooseTeam(text, { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 }, demande.echange);
     team = choice.team;
-    teamNote = choice.note ? `\n\n${choice.note}` : '';
+    teamNote = choice.note ?? '';
     row.cerveauBrut = choice.raw;
     row.choixMs = Date.now() - started;
     if (choice.incompris) return ask(core.NOT_UNDERSTOOD_REPLY, 'cerveau');
@@ -342,21 +426,28 @@ async function runTurn(demande) {
   }
   row.choixMs = Date.now() - started;
   const calls = [];
-  const tools = simulatedTools(core, calls);
-  let agent;
-  if (team) {
-    const assignment = core.teamAssignment(config, team);
+  const tools = simulatedTools(core, calls, { pannes: demande.pannes, texte: demande.texte });
+  const modelOf = (name) => {
+    const assignment = core.teamAssignment(config, name);
+    return `${assignment.model} (${assignment.place})`;
+  };
+  /** L'agent d'une équipe pour une étape du tour : son modèle, ses outils regroupés, le filet de sécurité. */
+  const teamAgent = ({ equipe, montage, consigne, ordre: aFaire }) => {
+    const assignment = core.teamAssignment(config, equipe);
     const brain = assignment.model === config.brain && assignment.place === 'carte';
-    row.team = team;
-    row.modele = `${assignment.model} (${assignment.place})`;
-    const system = `${core.withVoiceOriginNotice(core.orchestraBasePrompt(''), 'voice')}\n\n${core.teamPrompt(team, null, core.clockLinePrompt(new Date()))}${teamNote}`;
-    const server = team === core.TETE_TEAM ? ollamaTete : ollama;
-    agent = new core.Agent(measuredProvider(provider(assignment.model, assignment.place, brain, server), stats), tools, {
-      systemPrompt: system,
+    const server = equipe === core.TETE_TEAM ? ollamaTete : ollama;
+    return new core.Agent(measuredProvider(provider(assignment.model, assignment.place, brain, server), stats), montage.tools, {
+      systemPrompt: consigne,
       temperature: settings.temperature,
-      allowedTools: (name) => core.teamHasTool(team, name),
+      allowedTools: montage.allowed,
+      directOrder: aFaire,
       homeLocation: settings.homeLocation ?? null,
     });
+  };
+  let agent = null;
+  if (team) {
+    row.team = team;
+    row.modele = modelOf(team);
   } else {
     // Réponse illisible du cerveau : le chat d'avant (modèle du chat, tout le catalogue).
     row.how = 'chemin-avant';
@@ -384,32 +475,80 @@ async function runTurn(demande) {
   }
   let firstWordAt = null;
   let firstToolAt = null;
-  try {
-    const controller = new AbortController();
-    // La tête (Qwen 4) peut mettre plusieurs minutes à se charger : son plafond est celui de la session.
-    const timer = setTimeout(() => controller.abort(), team === core.TETE_TEAM ? core.HEAVY_TURN_DEADLINE_MS : 180_000);
-    for await (const event of agent.run([core.createMessage('user', text)], {
-      signal: controller.signal,
-      requestConfirmation: async () => true,
-    })) {
-      if (event.type === 'assistant_delta' && event.delta.trim() && firstWordAt === null) firstWordAt = Date.now();
-      if (event.type === 'assistant_delta') row.reply += event.delta;
-      if (event.type === 'tool_start' && firstToolAt === null) firstToolAt = Date.now();
-      if (event.type === 'assistant_message' && !row.reply) row.reply = event.message.content ?? '';
-      if (event.type === 'error') row.erreur = event.message;
-    }
+  const controller = new AbortController();
+  // La tête (Qwen 4) peut mettre plusieurs minutes à se charger : son plafond est celui de la session.
+  const budget = (name) => (name === core.TETE_TEAM ? core.HEAVY_TURN_DEADLINE_MS : 180_000);
+  let timer = setTimeout(() => controller.abort(), budget(team));
+  const rearm = (name) => {
     clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(), budget(name));
+  };
+  const timing = (event) => {
+    if (event.type === 'assistant_delta' && event.delta.trim() && firstWordAt === null) firstWordAt = Date.now();
+    if (event.type === 'tool_start' && firstToolAt === null) firstToolAt = Date.now();
+  };
+  try {
+    if (team) {
+      // Le tour des équipes, comme la session : outils regroupés, filet de sécurité, question et suite.
+      const tour = await jouerEquipes(core, {
+        demande,
+        // Question posée par la Conversation : la demande complétée repasse par le tri, comme la session.
+        trier: async (complete) => (await chooseTeam(complete, stats)).team,
+        texte: text,
+        appels: calls,
+        depart: team,
+        ordre,
+        equipes: TEAMS,
+        outils: tools,
+        raconte,
+        noteDepart: teamNote,
+        signal: controller.signal,
+        creerAgent: teamAgent,
+        surEvenement: timing,
+        // Une demande passée à une autre équipe (ou rejouée après une question) repart avec son délai.
+        surChangement: (change) => rearm(change.to),
+        surSuite: () => rearm(team),
+      });
+      row.team = tour.team;
+      // Aucun appel à Ollama pendant ce tour : l'ordre a été fait par la règle seule.
+      row.modele = row.how === 'ordre' && stats.calls === 0 && stats.firstTokenAt === null ? 'sans modèle' : modelOf(tour.team);
+      row.reply = tour.reply;
+      row.calls = tour.calls;
+      row.tentatives = tour.tentatives;
+      if (tour.corrections.length) row.corrections = tour.corrections;
+      if (tour.erreur) row.erreur = tour.erreur;
+      if (tour.changements.length) {
+        row.equipeDeDepart = tour.equipeDeDepart;
+        row.changements = tour.changements;
+        row.gardee = tour.gardee;
+      }
+      if (tour.precision) row.precision = tour.precision;
+      if (tour.suite) row.suite = tour.suite;
+    } else {
+      for await (const event of agent.run([core.createMessage('user', text)], {
+        signal: controller.signal,
+        requestConfirmation: async () => true,
+      })) {
+        timing(event);
+        if (event.type === 'assistant_delta') row.reply += event.delta;
+        if (event.type === 'assistant_message' && !row.reply) row.reply = event.message.content ?? '';
+        if (event.type === 'error') row.erreur = event.message;
+      }
+      row.calls = calls.map((call) => ({ name: call.name, arguments: call.arguments }));
+    }
   } catch (error) {
     row.erreur = error instanceof Error ? error.message : String(error);
+  } finally {
+    clearTimeout(timer);
   }
   const end = Date.now();
-  row.calls = calls.map((call) => ({ name: call.name, arguments: call.arguments }));
   row.premierMotMs = (firstWordAt ?? firstToolAt ?? end) - started;
   row.premierJetonEquipeMs = stats.firstTokenAt ? stats.firstTokenAt - started : null;
   row.totalMs = end - started;
   row.vitesses = stats.speeds;
   row.chargementMs = Math.round(stats.loadMs);
-  row.reply = row.reply.trim().slice(0, 600);
+  // La fin compte : une phrase honnête y est parfois ajoutée (600 caractères la coupaient, jusqu'au lot 3c).
+  row.reply = row.reply.trim().slice(0, 2000);
   row.note = grade(demande, row);
   return row;
 }
@@ -473,14 +612,14 @@ try {
       rows.push(row);
       const mark = row.note.reussie ? 'ok ' : 'RATÉ';
       console.log(
-        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
+        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? `  question posée (${row.precision.parOutil ? 'par l’outil' : 'en texte'})` : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.resumeJuste === false ? '  (absent du résumé)' : ''}${row.carnetsJustes === false ? `  (carnets : ${[...row.carnets.fiches.map((fiche) => `${fiche.etat} « ${fiche.texte} »`), ...row.carnets.recettes.map((nom) => `recette « ${nom} »`)].join(', ') || 'rien'})` : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
       );
     }
     const resume = summarize(rows);
     const report = { passage, chargementCerveauMs: chargementMs, cartesAuRepos: repos, cartes: gpu.report(), ollama: await ollamaPs(), resume, demandes: rows };
     passages.push(report);
     console.log(
-      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s`,
+      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, dont ${resume.ordres} par ordre direct (sans modèle), premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe} (dont ${resume.questionsEnTexte} en texte), réponses corrigées ${resume.corrigees}`,
     );
   }
 } finally {

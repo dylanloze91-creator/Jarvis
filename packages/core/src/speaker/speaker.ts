@@ -179,6 +179,16 @@ export function speechTextForSpeaker(text: string, limit = SPEAKER_MAX_SPEECH_CH
   return (end > limit / 2 ? cut.slice(0, end + 1) : cut).trim();
 }
 
+/**
+ * Ce que la voix de la fenêtre lit : la réponse sans ses sources ni ses blocs de code (la sortie d'une
+ * commande reste à l'écran). Une réponse qui n'est qu'un bloc de code est lue comme avant.
+ */
+export function windowSpeechText(text: string): string {
+  const reply = stripSourcesFooter(text);
+  const prose = reply.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/\s*\n\s*\n\s*/g, '\n\n').trim();
+  return prose || reply;
+}
+
 /* ------------------------------------------------------------------ */
 /* Réponse en flux : phrase par phrase, pendant que le cerveau écrit  */
 /* ------------------------------------------------------------------ */

@@ -52,6 +52,42 @@ export interface ToolContext {
    * ne demande pas Paris. Le schéma de l'outil ne change pas.
    */
   stockPrefer?: 'paris' | null;
+  /**
+   * Ce que les outils réservés aux équipes savent du tour (`ToolDefinition.teamsOnly`), posé par la
+   * vue d'équipe (`tools/teamView.ts`) et par elle seule. Absent : le chat sans chef d'orchestre.
+   */
+  turn?: ToolTurn;
+}
+
+/** Le tour vu par un outil réservé aux équipes (24 décembre 2026, outils manquants, lot 3a). */
+export interface ToolTurn {
+  /** La phrase de l'utilisateur, complétée par sa réponse s'il en a donné une à une question. */
+  request: string;
+  /** D'où vient la phrase. */
+  place: 'fenetre' | 'telephone' | 'enceinte';
+  /** `enceinte` : son nom (« baisse ta voix » vise celle-là). */
+  speaker?: string;
+  /** Enceinte ou raccourci Siri : aucune carte ne peut s'y afficher, elle est refusée d'office. */
+  noCard?: true;
+  /** Dernière réponse de Jarvis avant ce tour (« copie ça »). Vide s'il n'y en a pas. */
+  lastReply: string;
+  /** Ce que les outils ont rendu pendant ce tour et les derniers échanges : une adresse de page doit en venir. */
+  read: readonly string[];
+  /** Les trois demandes d'avant, la plus récente en dernier : « et à Lille ? » se lit avec elles. */
+  before?: readonly string[];
+}
+
+/**
+ * La question d'un outil qui n'a rien fait parce qu'il lui manque une réponse (24 décembre 2026) :
+ * « Un fichier notes.txt existe déjà dans Archives. Je le remplace ? », « Quel site veux-tu
+ * bloquer ? ». Une équipe du chef d'orchestre la pose telle quelle et garde la demande en attente
+ * (`safetyNet.ts`) ; le chat sans chef d'orchestre l'ignore et reçoit `content`, comme avant.
+ */
+export interface ToolQuestion {
+  question: string;
+  choices?: readonly string[];
+  /** Ce qui complète la demande quand l'utilisateur répond « oui » (« oui, remplace « notes.txt » »). */
+  yes?: string;
 }
 
 /**
@@ -84,6 +120,13 @@ export interface ToolResult {
   outcome?: ToolOutcomeKind;
   /** Détail technique pour le journal développeur, jamais montré tel quel. */
   technicalDetail?: string;
+  /** Rien n'a été fait : la question à poser à l'utilisateur. Voir `ToolQuestion`. */
+  ask?: ToolQuestion;
+  /**
+   * Contenu privé (le presse-papiers) : le modèle de ce tour le reçoit, mais ni le journal d'audit,
+   * ni la mémoire, ni l'apprentissage, ni l'historique ne le gardent.
+   */
+  private?: boolean;
 }
 
 export interface ToolDefinition<S extends z.ZodType> {
@@ -99,6 +142,18 @@ export interface ToolDefinition<S extends z.ZodType> {
    * arbitraire.
    */
   forceConfirm?: boolean;
+  /**
+   * Comme `forceConfirm`, mais seulement pour certains appels (24 décembre 2026) : écraser un
+   * fichier demande toujours l'accord, même si la catégorie Fichiers est réglée sur « jamais ».
+   */
+  confirmAlways?: (input: z.infer<S>) => boolean;
+  /**
+   * Contrôle fait **avant** la carte de confirmation (24 décembre 2026) : un appel qui ne peut pas
+   * réussir (fichier déjà là, nom de site inventé) rend son échec tout de suite, sans faire
+   * confirmer pour rien. Lecture seulement, jamais d'effet ; `null` : la carte, puis `execute`, qui
+   * refait ses propres contrôles.
+   */
+  precheck?: (input: z.infer<S>, context: ToolContext) => Promise<ToolResult | null>;
   /**
    * Cet appel est-il destructeur ? Statique, ou dépendant des arguments (par
    * exemple `close_application` n'est destructeur que si `forceKill` est
@@ -126,6 +181,15 @@ export interface ToolDefinition<S extends z.ZodType> {
    * envoyé au modèle. Toujours exécuté par le Tool Manager, donc audité.
    */
   internal?: boolean;
+  /**
+   * Outil réservé aux équipes du chef d'orchestre (24 décembre 2026, outils manquants, lots 3a et
+   * suivants). Il n'est jamais dans `ToolManager.schemas()` (le catalogue du chat sans chef
+   * d'orchestre, figé), seulement dans `teamSchemas()`, et il ne s'exécute que depuis une vue
+   * d'équipe. À poser par `teamOnlyTools(…)`, pas à la main.
+   */
+  teamsOnly?: boolean;
+  /** Ce que le journal d'audit garde des paramètres. Absent : tout, secrets masqués. */
+  auditArguments?: (input: z.infer<S>) => Record<string, unknown>;
   execute: (input: z.infer<S>, context: ToolContext) => Promise<ToolResult>;
 }
 
@@ -142,11 +206,19 @@ export interface RegisteredTool {
   describeCommand: (input: unknown) => string | undefined;
   /** 5.0.64 : message d'erreur si les arguments ne passent pas le schéma, `null` sinon. */
   validate?: (input: unknown) => string | null;
+  /** Voir `ToolDefinition.confirmAlways`. */
+  confirmAlways?: (input: unknown) => boolean;
+  /** Voir `ToolDefinition.precheck`. */
+  precheck?: (input: unknown, context: ToolContext) => Promise<ToolResult | null>;
   /** Voir `ToolDefinition.isAvailable`. Absent = toujours disponible. */
   isAvailable?: () => boolean;
   unavailableMessage?: () => string;
   /** Voir `ToolDefinition.internal`. */
   internal?: boolean;
+  /** Voir `ToolDefinition.teamsOnly`. */
+  teamsOnly?: boolean;
+  /** Voir `ToolDefinition.auditArguments`. */
+  auditArguments?: (input: unknown) => Record<string, unknown>;
   run: (input: unknown, context: ToolContext) => Promise<ToolResult>;
 }
 

@@ -51,6 +51,32 @@ export function toolFailure(
   };
 }
 
+/**
+ * § 8 des outils manquants (24 décembre 2026) : trois sortes de résultats pour un outil qui agit.
+ *
+ * - confirmé : `ok: true`, l'outil a relu le résultat (fichier sur le disque, programme présent…) ;
+ * - envoyé, pas vérifié : `ok: true` aussi (rien ne dit que ça a raté), mais la phrase le dit avec
+ *   ces mots-là. Le garde des équipes (`agent/claimGuard.ts`) et la voix de l'enceinte s'en servent
+ *   pour ne jamais en faire un « c'est fait » ;
+ * - échec : `ok: false`, avec la raison en une phrase et un `outcome`.
+ */
+const UNVERIFIED = /pas pu (?:le |la |les )?v[ée]rifier|ne peux pas (?:le |la |les )?v[ée]rifier/iu;
+
+export function isUnverifiedContent(content: string | undefined): boolean {
+  return content !== undefined && UNVERIFIED.test(content);
+}
+
+/** Action envoyée dont le résultat n'a pas pu être relu. `sent` : ce qui a été demandé, sans « fait ». */
+export function toolUnverified(sent: string, data?: unknown): ToolResult {
+  const sentence = sent.trim().replace(/[.\s]+$/u, '');
+  return {
+    ok: true,
+    outcome: 'success',
+    content: `${sentence}, mais je n'ai pas pu vérifier que c'est fait.`,
+    ...(data !== undefined ? { data } : {}),
+  };
+}
+
 export function classifyThrownError(error: unknown): ClassifiedToolFailure {
   const technicalDetail = redactSecrets(technicalOf(error));
   const message = error instanceof Error ? error.message : String(error ?? '');

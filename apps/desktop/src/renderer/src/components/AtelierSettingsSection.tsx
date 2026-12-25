@@ -64,6 +64,18 @@ export function AtelierSettingsSection({
         />
         Le téléphone peut lancer une impression (après la carte)
       </label>
+      <label className="flex items-center gap-2" data-settings-highlight="printer-announce">
+        <input
+          type="checkbox"
+          checked={printer.announce === true}
+          onChange={(event) => patch({ announce: event.target.checked })}
+        />
+        Me prévenir quand une impression finit, rate ou se met en pause
+      </label>
+      <p className="text-slate-400">
+        Jarvis regarde alors l'imprimante toutes les 30 secondes et prévient comme pour un rappel : sur le PC, les
+        enceintes et le téléphone, même la nuit. Décoché : il ne la regarde que quand tu le demandes.
+      </p>
     </div>
   );
 }

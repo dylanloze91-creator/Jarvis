@@ -250,8 +250,11 @@ describe('phrases floues : le filet', () => {
     expect(turn.route).toMatchObject({ team: 'quotidien', how: 'express' });
     // Le cerveau n'a pas été appelé pour trier, l'équipe a répondu avec ses seuls outils.
     expect(requests).toHaveLength(1);
-    expect(requests[0]!.tools.length).toBe(core.PENSEBETE_TOOL_NAMES.length);
-    expect(requests[0]!.tools.every((name) => core.isPenseBeteToolName(name))).toBe(true);
+    // Ses outils, et le filet de sécurité de toutes les équipes (changer_de_famille, demander_precision).
+    const own = requests[0]!.tools.filter((name) => !core.isSafetyNetTool(name));
+    expect(own.length).toBe(core.PENSEBETE_TOOL_NAMES.length);
+    expect(own.every((name) => core.isPenseBeteToolName(name))).toBe(true);
+    expect(requests[0]!.tools.filter((name) => core.isSafetyNetTool(name))).toEqual([core.CHANGE_TEAM_TOOL, core.ASK_PRECISION_TOOL]);
     expect(requests[0]!.system).toContain('ne dis jamais que tu ne peux pas');
   });
 

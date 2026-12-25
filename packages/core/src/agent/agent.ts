@@ -2,7 +2,7 @@ import type { LLMProvider } from '../providers/types.js';
 import type { ToolManager } from '../tools/manager.js';
 import type { ToolContext } from '../tools/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
-import { forcedReadsFor } from './forcedReads.js';
+import { forcedReadsFor, requestsBefore } from './forcedReads.js';
 import {
   isGoogleToolName,
   looksLikeGoogleIntent,
@@ -14,6 +14,8 @@ import { imagesTurnPrompt, isImageToolName, looksLikeImageIntent, recentlyUsedIm
 import { isPenseBeteToolName, looksLikePenseBeteIntent, pensebeteTurnPrompt, recentlyUsedPenseBeteTools } from '../pensebete/intent.js';
 import { roverTurnPrompt } from '../rover/prompt.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
+import { ATTACHMENT_READ_TOOL, attachmentRequest, CONTACT_TOOL, contactAsked } from '../google/contacts.js';
+import { MUSIC_SEARCH_TOOL, musicLibraryRequest, songPickedFromSearch } from '../media/library.js';
 import {
   extractSpotifyPlayQuery,
   isMusicIntent,
@@ -43,9 +45,13 @@ import { localTimeZone } from '../search/dates.js';
 import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import type { CurrentInfoPlan } from './currentInfo.js';
+import { directOrderReply, type DirectOrder } from './directOrders.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
+import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherFollowUp, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
+import { PRINTER_STATE_TOOL } from '../imprimante/demande.js';
 import { SPEAKER_SCREEN_TOOL } from '../speaker/screen.js';
+import { fitToContext } from '../history/budget.js';
 import {
   CURRENT_INFO_TURN_PROMPT,
   currentDatePrompt,
@@ -65,7 +71,8 @@ export const CURRENT_INFO_TOOL_NAME = 'web_search_current';
 const WEB_TOOL_NAMES = new Set(['web_search', 'web_research', 'fetch_page']);
 
 export type AgentEvent =
-  | { type: 'assistant_delta'; delta: string }
+  /** `fromTool` : la phrase d'un outil, dite telle quelle (ordre direct) : le garde n'a rien à relire. */
+  | { type: 'assistant_delta'; delta: string; fromTool?: true }
   | { type: 'assistant_message'; message: ChatMessage }
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_progress'; callId: string; message: string }
@@ -126,6 +133,16 @@ export interface AgentOptions {
   spotifyAskDevice?: boolean;
   /** Fenêtre, téléphone ou enceinte : chacun garde sa question 60 secondes. */
   spotifyVoiceSessionId?: string;
+  /**
+   * Ordre évident lu par les règles (`directOrders.ts`) : l'outil est appelé tout de suite, par le
+   * même chemin que si le modèle l'avait appelé, et sa phrase est la réponse, sans appel au modèle.
+   */
+  directOrder?: DirectOrder | null;
+  /**
+   * Équipes du chef d'orchestre (lot 5a) : taille du contexte du modèle, et ce que le résumé de la
+   * discussion couvre. Ce qui part tient toujours dedans. Absent : toute la discussion part, comme avant.
+   */
+  context?: { limit: number; covered?: ReadonlySet<string> };
 }
 
 export const DEFAULT_SYSTEM_PROMPT = [
@@ -221,6 +238,9 @@ export class Agent {
       HARD_TOOL_ROUND_CAP,
     );
     const lastUser = lastUserMessage(conversation);
+    const turnFrom = Math.max(0, conversation.findLastIndex((message) => message.role === 'user'));
+    // « Et à Lille ? » se lit avec la demande d'avant.
+    const before = requestsBefore(conversation, lastUser);
     const youtubeTurn = extractYoutubeUrl(lastUser) !== null;
     // Robot réglé seulement : sans outil rover_* disponible, ce tour est celui d'avant.
     const roverAvailable = this.tools.schemas().some((tool) => isRoverToolName(tool.name));
@@ -235,19 +255,28 @@ export class Agent {
     const pensebeteTurn =
       pensebeteAvailable && !youtubeTurn && !roverTurn && (looksLikePenseBeteIntent(lastUser) || recentlyUsedPenseBeteTools(conversation));
     // « Arrête le robot » ne doit jamais partir vers Spotify.
-    const musicTurn = !youtubeTurn && !roverTurn && isMusicIntent(lastUser);
+    const musicPhrase = !youtubeTurn && !roverTurn && isMusicIntent(lastUser);
+    // « Coupe le son » confié à l'équipe PC : ni consignes de musique, ni pause de Spotify par règle.
+    const musicTurn = musicPhrase && (this.options.allowedTools?.('spotify_pause') ?? true);
     const now = this.options.now?.() ?? new Date();
     const timeZone = this.options.timeZone ?? localTimeZone();
     const googleTurn = looksLikeGoogleIntent(lastUser) || recentlyUsedGoogleTools(conversation);
+    // Outils réservés aux équipes (lot 3a) : la météo est lue par `meteo_lire` et une page est ouverte
+    // par `page_ouvrir`, un morceau est cherché sur Spotify, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
+    const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
+    // L'équipe Imprimante lit l'imprimante : « … en ce moment ? » n'est pas une question d'actualité (lot 4).
+    const ownTool =
+      teamHas(PRINTER_STATE_TOOL) ||
+      (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null) || (teamHas(CONTACT_TOOL) && contactAsked(lastUser) !== null) || (teamHas(ATTACHMENT_READ_TOOL) && attachmentRequest(lastUser) !== null);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
-      youtubeTurn || musicTurn || googleTurn || roverTurn || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
+      youtubeTurn || musicPhrase || googleTurn || roverTurn || ownTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
         ? null
         : this.resolveCurrentInfoTurn(conversation, lastUser, now);
     const locationAsk = currentInfoTurn === 'ask';
     const currentPlan = currentInfoTurn && currentInfoTurn !== 'ask' ? currentInfoTurn : null;
     const webTurn =
-      !youtubeTurn && !roverTurn && currentPlan === null && looksLikeWebResearchIntent(lastUser);
+      !youtubeTurn && !roverTurn && !ownTool && currentPlan === null && looksLikeWebResearchIntent(lastUser);
     const allowed = this.options.allowedTools;
     let toolSchemas = (
       allowed
@@ -280,7 +309,27 @@ export class Agent {
     let learningRetried = false;
     let reviewSystem: string | null = null;
 
-    for (let round = 0; round <= maxRounds; round += 1) {
+    const { directOrder } = this.options;
+    if (directOrder) {
+      const outcome = yield* this.runForcedCall(
+        { id: randomId(), name: directOrder.tool, arguments: directOrder.arguments },
+        conversation,
+        context,
+      );
+      const said = context.signal?.aborted ? '' : directOrderReply(directOrder, outcome);
+      // `null` : le résultat est à expliquer ou à résumer, le modèle répond avec lui.
+      if (said !== null) {
+        if (said) {
+          yield { type: 'assistant_delta', delta: said, fromTool: true };
+          yield { type: 'assistant_message', message: createMessage('assistant', said) };
+        }
+        yield { type: 'done' };
+        return;
+      }
+    }
+
+    // Après un ordre déjà fait, aucun autre outil n'est appelé d'office : le modèle répond.
+    for (let round = directOrder ? 1 : 0; round <= maxRounds; round += 1) {
       const forcedYoutube =
         round === 0 && youtubeTurn ? this.forcedYoutubeTranscript(conversation) : null;
       if (forcedYoutube) {
@@ -401,18 +450,39 @@ export class Agent {
           return;
         }
         currentSearch = search.result;
-        toolSchemas = toolSchemas.filter((tool) => WEB_TOOL_NAMES.has(tool.name));
+        // « Cherche une recette de tartiflette et ouvre-la » : la page trouvée peut encore être ouverte.
+        toolSchemas = toolSchemas.filter((tool) => WEB_TOOL_NAMES.has(tool.name) || (tool.name === OPEN_PAGE_TOOL && asksToOpenPage(lastUser)));
       }
 
       // Lecture claire (« t'as regardé mes mails ? », « qu'est-ce que tu sais sur moi ? ») :
       // l'outil de lecture est appelé avant le modèle, qui répond avec le résultat
       // (`forcedReads.ts`). Seulement un outil sûr et proposé pour ce tour.
       if (round === 0 && !currentPlan && !musicTurn && !roverTurn) {
-        for (const read of forcedReadsFor(lastUser)) {
+        for (const read of forcedReadsFor(lastUser, before)) {
           const tool = this.tools.get(read.name);
-          if (!tool || tool.risk !== 'safe' || !toolSchemas.some((schema) => schema.name === read.name)) continue;
+          if (!tool || tool.risk !== 'safe') continue;
+          // Équipe du chef d'orchestre : l'outil de lecture est proposé sous son nom regroupé
+          // (`TeamToolView.viewCall`). Sans vue d'équipe, `viewCall` rend `null` : comme avant.
+          const offered = (name: string): boolean => toolSchemas.some((schema) => schema.name === name);
+          if (read.needs && !offered(read.needs)) continue;
+          const viewed = offered(read.name) ? null : this.tools.viewCall(read.name, read.arguments);
+          const forced = viewed && offered(viewed.name) ? viewed : offered(read.name) ? read : null;
+          if (!forced) continue;
           if (context.signal?.aborted) break;
-          yield* this.runForcedCall({ id: randomId(), name: read.name, arguments: read.arguments }, conversation, context);
+          const found = yield* this.runForcedCall({ id: randomId(), name: forced.name, arguments: forced.arguments }, conversation, context);
+          const next = found.status === 'ok' && !context.signal?.aborted ? read.then?.(found.content) : null;
+          if (!next) continue;
+          // Un seul fichier pour « mets la photo du garage sur mon iPhone » : l'envoi, avec sa carte. Le
+          // modèle demandait lequel, ou s'arrêtait là (mesure du 25 décembre 2026, opc-42).
+          const sent = yield* this.runForcedCall({ id: randomId(), name: next.tool, arguments: next.arguments }, conversation, context);
+          const said = context.signal?.aborted ? '' : directOrderReply(next, sent);
+          if (said === null) continue;
+          if (said) {
+            yield { type: 'assistant_delta', delta: said, fromTool: true };
+            yield { type: 'assistant_message', message: createMessage('assistant', said) };
+          }
+          yield { type: 'done' };
+          return;
         }
       }
 
@@ -421,8 +491,9 @@ export class Agent {
       let failed = false;
 
       try {
+        const { context: window } = this.options;
         const stream = this.provider.streamChat({
-          messages: [...conversation],
+          messages: window ? fitToContext(conversation, { ...window, system: reviewSystem ?? system, tools: toolSchemas, turnFrom }) : [...conversation],
           system: reviewSystem ?? system,
           tools: toolSchemas,
           // Réponse tirée des sources : presque déterministe, pour ne pas glisser vers la mémoire.
@@ -514,6 +585,7 @@ export class Agent {
           toolCallId: call.id,
           toolName: call.name,
           toolStatus: outcome.status,
+          ...(outcome.private ? { private: true as const } : {}),
         });
         conversation.push(toolMessage);
         yield { type: 'tool_result', outcome, message: toolMessage };
@@ -671,6 +743,8 @@ export class Agent {
       toolCallId: call.id,
       toolName: call.name,
       toolStatus: outcome.status,
+      // Lu par règle avant le modèle (le presse-papiers) : même marque que l'appel du modèle.
+      ...(outcome.private ? { private: true as const } : {}),
     });
     conversation.push(toolMessage);
     yield { type: 'tool_result', outcome, message: toolMessage };
@@ -816,7 +890,8 @@ export class Agent {
         target: transfer.kind === 'named' ? transfer.name : transfer.kind,
       });
 
-    const query = extractSpotifyPlayQuery(prompt);
+    // 25 décembre 2026 : « lance la deuxième » après une recherche : le morceau de la liste.
+    const query = songPickedFromSearch(prompt, conversation.slice(0, lastUserIndex)) ?? extractSpotifyPlayQuery(prompt);
     if (!query) return null;
     stashSpotifyPlayDeviceHint(extractSpotifyPlayDeviceHint(prompt));
     return this.forcedCall('spotify_play', { query });

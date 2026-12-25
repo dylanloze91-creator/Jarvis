@@ -11,6 +11,10 @@ describe('noms d’applications tels que Whisper les écrit (banc du 21 décembr
     expect(findAlias('Bloc-notes')?.win).toBe('notepad.exe');
   });
 
+  it('le gestionnaire des tâches (« introuvable » avant le 25 décembre 2026)', () => {
+    expect(findAlias('Gestionnaire des tâches')?.win).toBe('taskmgr.exe');
+  });
+
   it('les noms d’avant restent les mêmes', () => {
     expect(findAlias('Google Chrome')?.win).toBe('chrome.exe');
     expect(findAlias('steam')?.win).toBe('steam.exe');

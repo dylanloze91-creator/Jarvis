@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withReminderNotice, type ChatItem } from './useChat';
+import { withNotice, type ChatItem } from './useChat';
 
 const REMINDER: Extract<ChatItem, { kind: 'reminder' }> = {
   kind: 'reminder',
@@ -16,8 +16,8 @@ describe('ligne d’un rappel qui sonne dans la discussion', () => {
       { kind: 'user', id: 'u1', text: 'Bonjour' },
       { kind: 'assistant', id: 'a1', text: 'Bonjour.', streaming: false },
     ];
-    expect(withReminderNotice(items, REMINDER).map((item) => item.kind)).toEqual(['user', 'assistant', 'reminder']);
-    expect(withReminderNotice([], REMINDER)).toEqual([REMINDER]);
+    expect(withNotice(items, REMINDER).map((item) => item.kind)).toEqual(['user', 'assistant', 'reminder']);
+    expect(withNotice([], REMINDER)).toEqual([REMINDER]);
   });
 
   it('pendant qu’une réponse s’écrit, se place avant la bulle en cours (la réponse continue dans la même bulle)', () => {
@@ -25,7 +25,7 @@ describe('ligne d’un rappel qui sonne dans la discussion', () => {
       { kind: 'user', id: 'u1', text: 'Raconte' },
       { kind: 'assistant', id: 'a1', text: 'Il était une', streaming: true },
     ];
-    const next = withReminderNotice(items, REMINDER);
+    const next = withNotice(items, REMINDER);
     expect(next.map((item) => item.kind)).toEqual(['user', 'reminder', 'assistant']);
     expect(next.at(-1)).toMatchObject({ kind: 'assistant', streaming: true });
   });

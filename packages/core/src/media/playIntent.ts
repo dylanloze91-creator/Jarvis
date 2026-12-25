@@ -10,6 +10,7 @@
 
 import { looksLikeImageIntent } from '../images/intent.js';
 import { isCurrentTrackQuestion } from './currentTrackIntent.js';
+import { musicLibraryRequest } from './library.js';
 import {
   extractSpotifyPlayDeviceHintFromQuery,
   extractSpotifyTransferTarget,
@@ -38,6 +39,34 @@ export function isOpenPcApplicationOnly(prompt: string): boolean {
   return OPEN_PC_APPLICATION_ONLY.test(prompt.trim());
 }
 
+/**
+ * 24 décembre 2026 : « lance la commande git status » jouait un morceau nommé « la commande git
+ * status », et « mets reddit.com dans les sites bloqués » aussi. Une commande du PC et la liste des
+ * sites bloqués ne sont jamais des titres.
+ */
+const COMMAND_OR_BLOCKED_SITES =
+  /^(?:jarvis[,:]?\s*)?(?:lancer?|mets|mettre)\s+(?:moi\s+)?(?:la|une|cette)\s+commande(?=\s+\S)|\bsites?\s+(?:web\s+|internet\s+)?(?:bloqu[ée]|[àa]\s+bloquer)/iu;
+
+/**
+ * 24 décembre 2026 (mesures du 4B et banc des pannes) : « lance git status » jouait un morceau nommé
+ * « git status », « lance le mode concentration » un morceau nommé « le mode concentration ». Un
+ * programme en ligne de commande connu, un mode ou une séance de travail ne sont jamais des titres.
+ */
+const COMMAND_LINE_PROGRAMS = String.raw`(?:git|npm|npx|node|nodejs|yarn|pnpm|python3?|pip3?|ip ?config|ip[ée] ?config|ping(?!\s+pong)|tracert|nslookup|netstat|nvidia[- ]?smi|tasklist|taskkill|robocopy|chkdsk|sfc|dism|winget|docker|ollama|ffmpeg|curl|ssh|dotnet|powershell|cmd)`;
+const COMMAND_LINE = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:lancer?|ex[ée]cuter?|fais|fait|faire|tape)\s+(?:moi\s+)?(?:un\s+|une\s+|le\s+|la\s+)?${COMMAND_LINE_PROGRAMS}(?=$|[\s.!?])`,
+  'iu',
+);
+/** « Exécute la commande … » : ce qui suit est une commande, même inconnue ; pas « la commande de pizzas ». */
+const NAMED_COMMAND = /^(?:jarvis[,:]?\s*)?(?:ex[ée]cuter?|tape)\s+(?:moi\s+)?(?:la|cette)\s+commande\s+(?!(?:de|du|des|pour|vocale|en cours)(?!\p{L})|d['’])\S/iu;
+const FOCUS_MODE = /(?<!\p{L})(?:mode|s[ée][ae]nces?|sessions?)\s+(?:de\s+)?(?:travail|concentration|focus)(?!\p{L})/iu;
+
+/** « lance git status », « fais un ipconfig » (et « ipé config », tel que la dictée l'écrit) : une commande du PC. */
+export function isCommandLineRequest(prompt: string): boolean {
+  const text = prompt.trim();
+  return COMMAND_LINE.test(text) || NAMED_COMMAND.test(text);
+}
+
 /** Verbes d'écoute, pas « lance Chrome ». */
 const LISTEN_PREFIX =
   /^(?:jarvis[,:]?\s*)?(?:(?:est-ce que tu peux|peux-tu|pourrais-tu|je (?:veux|voudrais|aimerais)|j['’]aimerais)\s+)?(?:écouter|ecouter|écoute|ecoute|jouer|joue)\s+(?:moi\s+)?(?:un peu\s+(?:de\s+)?)?/iu;
@@ -45,7 +74,7 @@ const LISTEN_PREFIX =
 const LAUNCH_TRACK_PREFIX = /^(?:jarvis[,:]?\s*)?(?:lancer|lance|mettre|mets)\s+(?:moi\s+)?/iu;
 
 const NOT_A_TRACK =
-  /\b(images?|photos?|dessins?|illustrations?|stickers?|logos?|miniatures?|affiches?|visuels?|vid[ée]os?|syst[eè]me|machine|fichier|dossier|fen[eê]tre|processus|application|chrome|firefox|edge|notepad|calculatrice|word|excel|vscode|code|ordinateur|pc|ram|cpu|erreur|bourse|cours|action|navigateur|terminal|powershell|r[ée]glages?|m[ée]t[ée]o|heure|date|e-?mails?|courrier|google|wikipedia|recherche|internet|personnalisation|m[ée]moire)\b/iu;
+  /\b(images?|photos?|dessins?|illustrations?|stickers?|logos?|miniatures?|affiches?|visuels?|vid[ée]os?|syst[eè]me|machine|fichier|dossier|logiciel|programme(?= (?:de |d['’]))|fen[eê]tre|processus|application|chrome|firefox|edge|notepad|calculatrice|word|excel|vscode|code|ordinateur|pc|ram|cpu|erreur|bourse|cours|action|navigateur|terminal|powershell|r[ée]glages?|m[ée]t[ée]o|heure|date|e-?mails?|courrier|google|wikipedia|recherche|internet|personnalisation|m[ée]moire)\b/iu;
 
 const MUSIC_CONTROL = /\b(spotify|musique|morceau|chanson|playlist|shuffle|al[ée]atoire)\b/iu;
 
@@ -136,7 +165,8 @@ function foldedControl(prompt: string): 'pause' | 'resume' | null {
   text = text.replace(/^jarvis\s+/, '');
   text = text.replace(/\s+sil te plait$/, '');
   text = text.replace(new RegExp(String.raw`(?:\s+(?:sur|a|de|dans))?\s+${SPOTIFY_HEARD}$`), '');
-  text = text.replace(/\s+(?:la\s+)?musique$/, '').trim();
+  // « Mets la musique en pause », dicté « Mais la musique en pose » : le mot est retiré où qu'il soit.
+  text = text.replace(/(?:^|\s+)(?:la\s+|ma\s+)?musique(?=\s|$)/, ' ').trim();
   // Cinquième passage : « Pose sur Spotify », « Juste play sur Spotify ». Plutôt qu'une faute de
   // plus à chaque essai : les mots de remplissage sont retirés ; s'il ne reste qu'un mot, et que
   // c'est pause (ou « pose », sa faute la plus courante) ou play, c'est le geste.
@@ -290,11 +320,16 @@ export function readSpotifyPlay(prompt: string): SpotifyPlayRead | null {
   if (!trimmed) return null;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return null;
   if (OPEN_PC_APPLICATION_ONLY.test(trimmed)) return null;
+  if (COMMAND_OR_BLOCKED_SITES.test(trimmed) || isCommandLineRequest(trimmed)) return null;
+  // « lance la playlist mode concentration » reste de la musique : le mot est dit.
+  if (FOCUS_MODE.test(trimmed) && !MUSIC_CONTROL.test(trimmed)) return null;
   // Une demande d'image (« génère une image de Hinata de Naruto ») n'est jamais un morceau :
   // dite à l'enceinte, elle commençait par une majuscule et « … de Naruto » passait pour « titre de artiste ».
   if (looksLikeImageIntent(trimmed)) return null;
   if (isCurrentTrackQuestion(trimmed)) return null;
   if (isPlaybackControlOnly(trimmed)) return null;
+  // 25 décembre 2026 : « mets ce titre dans ma playlist Route » jouait un morceau de ce nom.
+  if (musicLibraryRequest(trimmed)) return null;
   if (isSpotifyTransferPhrase(trimmed)) return null;
 
   const normalized = trimmed.toLowerCase();

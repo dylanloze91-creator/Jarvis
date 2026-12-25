@@ -100,6 +100,7 @@ function setup(wired = true, options: { imagerActif?: boolean; atelierReel?: boo
     }
     if (!/boîte/.test(input.text)) return null;
     input.progress('OpenSCAD dessine la pièce…');
+    if (/en panne/.test(input.text)) throw new Error('OpenSCAD ne répond plus');
     return { texte: 'Boîte de 80 × 50 × 30 mm.', etat: PIECE };
   };
   const session = new ChatSession({
@@ -158,6 +159,15 @@ describe('atelier 3D dans la session', () => {
     expect(suite.at(-1)?.content).toBe('Réponse du modèle.');
     expect(suite.at(-1)?.atelier).toBeUndefined();
     expect(modelCalls).toHaveLength(1);
+  });
+
+  it('§ 8 : un atelier qui tombe en panne n’affiche jamais « Fait »', async () => {
+    const { say, events } = setup();
+    const messages = await say('fais-moi une boîte en panne');
+    expect(messages.at(-1)?.content).toMatch(/L'atelier a eu un problème : OpenSCAD ne répond plus/);
+    const bulle = events.find((e) => e.type === 'tool_result');
+    expect(bulle).toMatchObject({ toolName: 'atelier', status: 'error' });
+    expect((bulle as { content: string }).content).not.toMatch(/Fait/);
   });
 
   it("phrases de l'utilisateur (Jarvis Test, 23 et 24 novembre) : l'atelier, sans cerveau ni équipe", async () => {

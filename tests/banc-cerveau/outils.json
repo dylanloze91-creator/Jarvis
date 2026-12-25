@@ -1422,5 +1422,675 @@
     "recherche"
    ]
   }
+ },
+ {
+  "name": "fichier_ecrire",
+  "description": "Crée un fichier texte sur le PC avec le contenu donné (.txt, .md, .csv…). Pas pour une note, un pense-bête ou une liste de courses : c’est l’équipe quotidien.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "nom": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, par exemple « recette.txt »."
+    },
+    "contenu": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200000,
+     "description": "Le texte complet du fichier."
+    },
+    "dossier": {
+     "description": "Bureau, Documents, Téléchargements, un sous-dossier ou un chemin. Vide : Documents.",
+     "type": "string"
+    },
+    "overwrite": {
+     "default": false,
+     "description": "Remplacer le fichier s’il existe déjà. Seulement si l’utilisateur l’a demandé.",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "nom",
+    "contenu"
+   ]
+  }
+ },
+ {
+  "name": "fichier_renommer",
+  "description": "Change le nom d’un fichier ou d’un dossier, sans le déplacer.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, « Documents/devis.pdf », ou chemin complet."
+    },
+    "nouveau_nom": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Le nouveau nom seul, sans dossier."
+    }
+   },
+   "required": [
+    "chemin",
+    "nouveau_nom"
+   ]
+  }
+ },
+ {
+  "name": "zip_creer",
+  "description": "Compresse un fichier ou un dossier dans un nouveau fichier .zip, rangé à côté. L’original ne change pas.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Fichier ou dossier à compresser : son nom, « Documents/Factures », ou le chemin complet."
+    },
+    "nom": {
+     "description": "Nom du zip. Vide : le même nom que l’original.",
+     "type": "string"
+    }
+   },
+   "required": [
+    "chemin"
+   ]
+  }
+ },
+ {
+  "name": "fichier_ouvrir",
+  "description": "Ouvre un fichier à l’écran du PC dans son application (Word, lecteur PDF, photos, vidéo). Pour lire son contenu et en parler : read_file.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, « Documents/devis.pdf », ou chemin complet."
+    }
+   },
+   "required": [
+    "chemin"
+   ]
+  }
+ },
+ {
+  "name": "telephone_envoyer",
+  "description": "Envoie sur le téléphone relié à Jarvis un fichier du PC (PDF, document, photo, son, vidéo) : c’est celui de l’utilisateur, sur son propre téléphone. Appelle-le dès que le fichier est trouvé, sans demander la permission en texte : Jarvis affiche une carte qui le montre.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "chemin": {
+     "type": "string",
+     "minLength": 1,
+     "description": "Nom du fichier, « Documents/devis.pdf », ou chemin complet."
+    },
+    "telephone": {
+     "description": "Nom du téléphone, si l’utilisateur en a plusieurs.",
+     "type": "string"
+    }
+   },
+   "required": [
+    "chemin"
+   ]
+  }
+ },
+ {
+  "name": "pc_volume",
+  "description": "Volume du PC (le son de Windows) : le lire, le monter, le baisser, le régler à un pourcentage, couper le son ou le remettre. Pas le volume de la musique Spotify : c’est l’équipe musique.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "lire",
+      "monter",
+      "baisser",
+      "regler",
+      "couper",
+      "remettre"
+     ]
+    },
+    "valeur": {
+     "description": "regler : le pourcentage voulu. monter ou baisser : de combien (10 si vide).",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "pc_alimentation",
+  "description": "Met le PC en veille, le redémarre ou l’éteint. Appelle-le tout de suite, sans demander la permission en texte : Jarvis affiche lui-même une carte et n’agit qu’après l’accord. Pas à une heure donnée.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "veille",
+      "redemarrer",
+      "eteindre"
+     ]
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "arret_annuler",
+  "description": "Annule la veille, l’arrêt ou le redémarrage du PC qui vient d’être demandé, pendant son délai.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "presse_papiers_lire",
+  "description": "Lit le texte que l’utilisateur a copié (le presse-papiers du PC), seulement s’il le demande : « lis ce que j’ai copié ».",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "presse_papiers_copier",
+  "description": "Copie un texte dans le presse-papiers du PC (à coller ensuite avec Ctrl+V). Sans texte : la dernière réponse de Jarvis (« copie ça »).",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "texte": {
+     "description": "Le texte à copier. Vide pour « copie ça » ou « copie ta réponse ».",
+     "type": "string",
+     "maxLength": 100000
+    }
+   }
+  }
+ },
+ {
+  "name": "page_ouvrir",
+  "description": "Ouvre une page web dans le navigateur, à l’écran du PC : une adresse dite par l’utilisateur, un site connu par son nom (YouTube, Wikipédia, SNCF…) ou un lien trouvé juste avant. Pour lire une page et en parler : fetch_page.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "adresse": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000,
+     "description": "L’adresse dite, le nom du site, ou le numéro du lien trouvé (1, 2…). Jamais une adresse devinée."
+    }
+   },
+   "required": [
+    "adresse"
+   ]
+  }
+ },
+ {
+  "name": "meteo_lire",
+  "description": "Météo mesurée (Open-Meteo) : temps qu’il fait, pluie, température, vent, et prévisions sur quatorze jours. À utiliser pour toute question de météo, jamais une recherche web.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "ville": {
+     "description": "La ville dite par l’utilisateur. Vide : chez lui.",
+     "type": "string",
+     "maxLength": 80
+    },
+    "jour": {
+     "description": "Le jour dit : demain, ce soir, samedi, ce week-end, cette semaine. Vide : maintenant.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "actualites_lire",
+  "description": "Titres de l’actualité, datés, avec leur journal et leur lien : la une, ou un sujet (sport, espace, une entreprise). Pour une réponse précise à une question : web_search.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "sujet": {
+     "description": "Le sujet dit par l’utilisateur. Vide : la une.",
+     "type": "string",
+     "maxLength": 120
+    }
+   }
+  }
+ },
+ {
+  "name": "volume_enceinte",
+  "description": "Volume de la voix de Jarvis sur ses enceintes (chambre, salon…) : le lire, le monter, le baisser, le régler à un pourcentage, couper ou remettre le son. Pas la musique, pas le son du PC.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "lire",
+      "monter",
+      "baisser",
+      "regler",
+      "couper",
+      "remettre"
+     ]
+    },
+    "valeur": {
+     "description": "regler : le pourcentage voulu. monter ou baisser : de combien (20 si vide).",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "enceinte": {
+     "description": "Le nom dit par l’utilisateur (« chambre »), ou « toutes ». Vide s’il ne l’a pas dit.",
+     "type": "string",
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "annonce_vocale",
+  "description": "Fait dire une phrase à voix haute par les enceintes de la maison : « annonce que le repas est prêt ». Sur toutes, ou sur celle que l’utilisateur nomme. Pas pour répondre à l’utilisateur.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "message": {
+     "description": "La phrase à dire, avec les mots de l’utilisateur.",
+     "type": "string",
+     "maxLength": 400
+    },
+    "enceinte": {
+     "description": "Le nom dit par l’utilisateur (« chambre »), ou « toutes ». Vide s’il ne l’a pas dit.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "choisir_enceinte",
+  "description": "Choisit l’enceinte qui sonne pour les rappels, les minuteurs et les réveils : une seule, ou « toutes ». Sans enceinte : dit laquelle est choisie.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "enceinte": {
+     "description": "Le nom dit par l’utilisateur (« chambre »), ou « toutes ». Vide s’il ne l’a pas dit.",
+     "type": "string",
+     "maxLength": 60
+    }
+   }
+  }
+ },
+ {
+  "name": "images_dernieres",
+  "description": "Retrouve les images déjà faites par Jarvis Imager : la liste des dernières, ou celles qui parlent d’un mot. N’en crée aucune.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "nombre": {
+     "default": 5,
+     "description": "Combien, 5 par défaut.",
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    },
+    "mots": {
+     "description": "Un mot de la demande, pour en chercher une : « renard ».",
+     "type": "string",
+     "maxLength": 80
+    }
+   }
+  }
+ },
+ {
+  "name": "image_montrer",
+  "description": "Montre une image déjà faite par Jarvis Imager : à l’écran du PC, ou envoyée sur le téléphone. La dernière par défaut.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "image": {
+     "description": "Laquelle : « dernière » (par défaut), un numéro de la liste, ou un mot de la demande (« renard »).",
+     "type": "string",
+     "maxLength": 80
+    },
+    "ou": {
+     "description": "telephone : l’envoyer sur le téléphone. pc par défaut.",
+     "type": "string",
+     "enum": [
+      "pc",
+      "telephone"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "image_refaire",
+  "description": "Refait ou modifie une image déjà faite par Jarvis Imager, à partir de sa demande d’origine (« le toit en jaune », « plus sombre », « en 16:9 »). Une à trois minutes. L’image d’avant est gardée.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "changement": {
+     "description": "Ce qui change, avec les mots de l’utilisateur : « le toit en jaune ». Vide : la même demande, une autre image.",
+     "type": "string",
+     "maxLength": 300
+    },
+    "image": {
+     "description": "Laquelle : « dernière » (par défaut), un numéro de la liste, ou un mot de la demande (« renard »).",
+     "type": "string",
+     "maxLength": 80
+    }
+   }
+  }
+ },
+ {
+  "name": "musique_chercher",
+  "description": "Cherche des morceaux sur Spotify et donne la liste, sans rien lancer.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "recherche": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Titre, artiste ou genre."
+    },
+    "nombre": {
+     "default": 5,
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    }
+   },
+   "required": [
+    "recherche"
+   ]
+  }
+ },
+ {
+  "name": "file_attente_ajouter",
+  "description": "Ajoute un morceau à la file d’attente de Spotify : il passera après celui en cours, sans le couper.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "titre": {
+     "description": "Titre et artiste. Vide pour « ce morceau » : celui qui passe.",
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "titre_aimer",
+  "description": "Ajoute un morceau aux titres aimés de Spotify (le cœur, les favoris).",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "titre": {
+     "description": "Titre et artiste. Vide pour « ce morceau » : celui qui passe.",
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "playlist_ajouter",
+  "description": "Ajoute un morceau à une playlist de l’utilisateur. Ne lance rien.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "playlist": {
+     "description": "Le nom de la playlist, tel que dit.",
+     "type": "string",
+     "maxLength": 100
+    },
+    "titre": {
+     "description": "Titre et artiste. Vide pour « ce morceau » : celui qui passe.",
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "contact_trouver",
+  "description": "Trouve une personne dans les contacts Google : numéro de téléphone, adresse mail, adresse postale.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "nom": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80,
+     "description": "Le nom ou le surnom, tel que dit."
+    }
+   },
+   "required": [
+    "nom"
+   ]
+  }
+ },
+ {
+  "name": "piece_jointe_lire",
+  "description": "Lit le texte d’une pièce jointe Gmail (.txt, .csv, .pdf). N’enregistre rien.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "mail": {
+     "description": "L’id du mail, sinon l’expéditeur ou l’objet (« Paul », « devis cuisine »). Vide : le dernier mail avec une pièce jointe.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "fichier": {
+     "description": "Le nom de la pièce jointe, si le mail en a plusieurs.",
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  }
+ },
+ {
+  "name": "piece_jointe_enregistrer",
+  "description": "Enregistre sur le PC une pièce jointe Gmail (document, photo). Une carte demande l’accord.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "mail": {
+     "description": "L’id du mail, sinon l’expéditeur ou l’objet (« Paul », « devis cuisine »). Vide : le dernier mail avec une pièce jointe.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "fichier": {
+     "description": "Le nom de la pièce jointe, si le mail en a plusieurs.",
+     "type": "string",
+     "maxLength": 200
+    },
+    "dossier": {
+     "description": "Bureau, Documents, Téléchargements ou un sous-dossier. Vide : Téléchargements.",
+     "type": "string",
+     "maxLength": 260
+    }
+   }
+  }
+ },
+ {
+  "name": "imprimante_etat",
+  "description": "État de l’imprimante 3D : allumée ou éteinte, impression en cours, avancement, temps restant, températures.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_fichiers",
+  "description": "Liste les fichiers déjà sur l’imprimante 3D, le plus récent d’abord.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "mots": {
+     "description": "Un mot du nom, pour en chercher un.",
+     "type": "string",
+     "maxLength": 80
+    }
+   }
+  }
+ },
+ {
+  "name": "imprimante_lancer",
+  "description": "Lance un fichier déjà sur l’imprimante 3D. Appelle-le sans demander la permission : Jarvis montre une carte. Pas pour une pièce dessinée dans la discussion (« imprime-la »).",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "fichier": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Le nom dit par l’utilisateur, ou « dernier » pour relancer la dernière impression."
+    }
+   },
+   "required": [
+    "fichier"
+   ]
+  }
+ },
+ {
+  "name": "imprimante_pause",
+  "description": "Met en pause l’impression 3D en cours. Elle pourra reprendre.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_reprendre",
+  "description": "Reprend l’impression 3D qui est en pause. Appelle-le sans demander la permission : Jarvis montre une carte.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_annuler",
+  "description": "Annule pour de bon l’impression 3D en cours. Appelle-le sans demander la permission : Jarvis montre une carte.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_photo",
+  "description": "Prend une photo avec la caméra de l’imprimante 3D et la montre, sur le PC ou sur le téléphone.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "ou": {
+     "description": "telephone : l’envoyer sur le téléphone. pc par défaut.",
+     "type": "string",
+     "enum": [
+      "pc",
+      "telephone"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "name": "lumieres_regler",
+  "description": "Allume, éteint, règle ou colore les lumières du bureau, toutes ensemble. Pas celles des autres pièces. Jamais besoin de demander laquelle.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "allumer",
+      "eteindre",
+      "monter",
+      "baisser",
+      "regler",
+      "couleur"
+     ],
+     "description": "regler : une intensité précise (valeur). couleur : changer la couleur. monter et baisser : par rapport à maintenant."
+    },
+    "valeur": {
+     "description": "L’intensité de 1 à 100, ou de combien monter ou baisser.",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "couleur": {
+     "description": "« bleu », « rouge », « blanc chaud », « blanc froid »…",
+     "type": "string",
+     "maxLength": 40
+    },
+    "lampe": {
+     "description": "Seulement si l’utilisateur nomme une seule lampe.",
+     "type": "string",
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "lumieres_etat",
+  "description": "Dit si les lumières du bureau sont allumées, leur couleur et leur intensité.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
  }
 ]

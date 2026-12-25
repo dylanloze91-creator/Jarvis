@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import type { Settings } from '@jarvis/core';
 import { GoogleAccount } from './account.js';
 import { CalendarService } from './calendar.js';
+import { ContactsService } from './contacts.js';
 import type { GoogleWorkspaceContext } from './context.js';
 import { DocsService, DriveService } from './drive.js';
 import { GmailService } from './gmail.js';
@@ -28,6 +29,7 @@ export interface GoogleRuntimeDeps {
 export interface GoogleRuntime {
   account: GoogleAccount;
   gmail: GmailService;
+  contacts: ContactsService;
   calendar: CalendarService;
   drive: DriveService;
   docs: DocsService;
@@ -81,6 +83,7 @@ export function createGoogleRuntime(deps: GoogleRuntimeDeps): GoogleRuntime {
   return {
     account,
     gmail: new GmailService(ctx),
+    contacts: new ContactsService(ctx),
     calendar: new CalendarService(ctx),
     drive: new DriveService(ctx),
     docs: new DocsService(ctx),

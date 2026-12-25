@@ -231,8 +231,8 @@ export function acknowledgeReminders(book: ReminderBook, selector: ReminderSelec
  */
 export function postponeReminder(
   book: ReminderBook,
-  selector: ReminderSelector,
-  change: { byMs?: number; dueAt?: number },
+  selector: ReminderSelector & { latest?: boolean; correct?: boolean },
+  change: { byMs?: number; dueAt?: number; durationMs?: number },
   now: number,
 ): ReminderOutcome {
   const recent = (reminder: Reminder): boolean => reminder.state === 'fini' && now - (reminder.doneAt ?? 0) < 15 * 60_000;
@@ -248,8 +248,8 @@ export function postponeReminder(
   }
   if (hits.length === 0) return { book, reply: { ok: false, text: nothing(selector) } };
   if (ambiguous && !selector.all) {
-    // Sans précision : le prochain à sonner.
-    hits = [[...hits].sort((a, b) => a.dueAt - b.dueAt)[0]!];
+    // Sans précision : le prochain à sonner. Une correction vise le dernier posé.
+    hits = [selector.latest ? [...hits].reverse().sort((a, b) => b.createdAt - a.createdAt)[0]! : [...hits].sort((a, b) => a.dueAt - b.dueAt)[0]!];
   }
   const target = hits[0]!;
   const base = target.state === 'attente' && target.dueAt > now ? target.dueAt : now;
@@ -263,13 +263,13 @@ export function postponeReminder(
     createdAt: target.createdAt,
     dueAt: Math.round(dueAt),
     state: 'attente',
-    ...(target.durationMs ? { durationMs: target.durationMs } : {}),
+    ...(change.durationMs ?? target.durationMs ? { durationMs: change.durationMs ?? target.durationMs } : {}),
   };
   const reminders = book.reminders.map((reminder) => (reminder.id === target.id ? moved : reminder));
   const due = new Date(moved.dueAt);
   const when = moved.dueAt - now < 3600_000 ? `dans ${sayDuration(moved.dueAt - now)}, à ${sayClock(due)}` : sayMoment(due, new Date(now));
   const name = moved.kind === 'rappel' ? (moved.text ? `le rappel « ${moved.text} »` : 'le rappel') : `le ${kindLabel(moved.kind)}`;
-  return { book: { version: 1, reminders }, reply: { ok: true, changed: true, text: `C'est décalé : ${name} sonnera ${when}.` } };
+  return { book: { version: 1, reminders }, reply: { ok: true, changed: true, text: `${selector.correct ? "C'est corrigé" : "C'est décalé"} : ${name} sonnera ${when}.` } };
 }
 
 export function readReminders(book: ReminderBook, kind: ReminderKind | undefined, now: number): PenseBeteReply {

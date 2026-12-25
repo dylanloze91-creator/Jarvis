@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { INVENTED_DETAIL, UNASKED_DETAIL, inventedNumbers, unaskedCall } from './askedFor.js';
+
+const NOW = new Date('2026-12-25T10:00:00');
+const turn = (request: string, more: { lastReply?: string; read?: string[]; before?: string[] } = {}) => ({ request, lastReply: '', read: [] as string[], ...more });
+const why = (tool: string, request: string, args: Record<string, unknown> = {}, more = {}) => unaskedCall(tool, args, turn(request, more), NOW)?.technical ?? null;
+
+describe('un geste que la phrase ne demande pas', () => {
+  it('« balance le pédéhef du devi sur mon tel » : ni ouvrir, ni écrire un fichier (mesure du 25 décembre 2026)', () => {
+    const said = 'balance le pédéhef du devi sur mon tel';
+    expect(why('fichier_ecrire', said, { nom: 'devi_balance.jpg', contenu: 'Solde total : 17 900,48 €' })).toBe(UNASKED_DETAIL);
+    expect(why('fichier_ouvrir', said, { chemin: 'Documents/devi.pdf' })).toBe(UNASKED_DETAIL);
+    expect(why('telephone_envoyer', said, { chemin: 'Documents/devis.pdf' })).toBeNull();
+    expect(unaskedCall('fichier_ecrire', { contenu: 'x' }, turn(said))!.content.split('\n')[0]).toBe(
+      'Échec : je n’ai pas écrit de fichier, la demande n’en parle pas.',
+    );
+  });
+
+  it('une impression qu’on regarde n’est ni mise en pause ni annulée (lot 4)', () => {
+    for (const tool of ['imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler']) expect(why(tool, 'l’impression, elle en est où ?'), tool).toBe(UNASKED_DETAIL);
+    expect(why('imprimante_pause', 'tu peux suspendre l’impression une minute ?')).toBeNull();
+    expect(why('imprimante_pause', 'mé limpression en poze')).toBeNull();
+    expect(why('imprimante_annuler', 'arete limpression')).toBeNull();
+    expect(why('imprimante_annuler', 'anule limpression')).toBeNull();
+    expect(why('imprimante_reprendre', 'remets-la en route', {}, { before: ['mets l’impression en pause'] })).toBeNull();
+    expect(unaskedCall('imprimante_annuler', {}, turn('ça avance ?'))!.content.split('\n')[0]).toBe('Échec : je n’ai rien annulé, la demande n’en parle pas.');
+  });
+
+  it('« ouvre le bloc-notes » n’écrit pas de fichier, même juste après « crée un dossier » (mesure du 25 décembre 2026)', () => {
+    const before = { before: ['Crée un dossier Vacances sur le bureau'] };
+    for (const tool of ['fichier_ecrire', 'fichier_ouvrir', 'fichier_renommer']) expect(why(tool, 'ouvre le bloc-notes', { nom: 'bloc-notes.txt' }, before), tool).toBe(UNASKED_DETAIL);
+    expect(why('open_application', 'ouvre le bloc-notes', { name: 'Bloc-notes' }, before)).toBeNull();
+    expect(why('fichier_ouvrir', 'ouvre le fichier courses.txt', { nom: 'courses.txt' }, before)).toBeNull();
+  });
+
+  it.each([
+    // écrire
+    ['fichier_ecrire', 'Écris un fichier recette.txt sur le bureau avec farine, œufs et lait'],
+    ['fichier_ecrire', 'écri moi un fichié texte avec la liste du matériel'],
+    ['fichier_ecrire', 'mets ta réponse dans un fichier sur le bureau'],
+    ['fichier_ecrire', 'range-moi tout ça dans un txt'],
+    ['fichier_ecrire', 'enregistre la réponse sur le bureau'],
+    ['fichier_ecrire', 'sauve ça dans mes documents'],
+    ['fichier_ecrire', 'ajoute une ligne au fichier courses'],
+    ['fichier_ecrire', 'j’aimerais un document avec les horaires'],
+    ['fichier_ecrire', 'note-moi les étapes dans un fichier'],
+    ['fichier_ecrire', 'exporte la liste en csv'],
+    ['fichier_ecrire', 'fais un fichier avec les étapes et envoie-le sur mon téléphone'],
+    // renommer
+    ['fichier_renommer', 'renome le fichié devi en devi garage'],
+    ['fichier_renommer', 'change le nom du dossier Photos'],
+    ['fichier_renommer', 'le devis, appelle-le devis final'],
+    // compresser
+    ['zip_creer', 'zipe mwa le dossié photo de noël'],
+    ['zip_creer', 'fé un zipe du dossié vacance'],
+    ['zip_creer', 'compresse le dossier Factures'],
+    ['zip_creer', 'archive-moi les photos de juin'],
+    ['zip_creer', 'envoie le dossier photos sur mon téléphone'],
+    // supprimer
+    ['delete_file', 'suprime le fichié brouillon'],
+    ['delete_file', 'mets le vieux devis à la corbeille'],
+    ['delete_file', 'vire-moi ce fichier'],
+    // copier
+    ['presse_papiers_copier', 'copi la référense ABX 42 dans le press papier'],
+    ['presse_papiers_copier', 'mets ta réponse dans le presse-papiers'],
+    ['presse_papiers_copier', 'prépare-moi ça à coller dans un mail'],
+    // ouvrir : seulement refusé quand la phrase ne demande que d'envoyer
+    ['fichier_ouvrir', 'mon CV s’il te plaît'],
+    ['fichier_ouvrir', 'Ouvre mon CV à l’écran'],
+    ['fichier_ouvrir', 'cherche mon fichier budget et lis-le moi'],
+    ['fichier_ouvrir', 'ouvre le devis puis envoie-le sur mon téléphone'],
+    // retenir
+    ['remember_jarvis', 'Retiens que mon garagiste s’appelle Momo'],
+    ['remember_jarvis', 'je suis allergique aux noix'],
+    ['remember_jarvis', 'tu savais que mon chien s’appelle Rex ?'],
+  ])('%s : « %s » le demande', (tool, request) => {
+    expect(why(tool, request)).toBeNull();
+  });
+
+  it.each([
+    ['fichier_ecrire', 'envoie la photo du garage sur mon iPhone'],
+    ['fichier_ecrire', 'ouvre le fichié bujet dans exel'],
+    ['fichier_ecrire', 'ouvre « à écrire.txt »'],
+    ['fichier_ecrire', 'quel temps fait-il demain ?'],
+    ['fichier_renommer', 'ouvre le devis du garage'],
+    ['fichier_renommer', 'zipe mwa le dossié photo'],
+    ['zip_creer', 'renomme le dossier Photos'],
+    ['delete_file', 'renomme le fichier scan en facture mai'],
+    ['delete_file', 'déplace notes.txt dans Archives'],
+    ['presse_papiers_copier', 'lis-moi le fichier recette'],
+    ['presse_papiers_copier', 'écris un fichier avec les étapes'],
+    ['fichier_ouvrir', 'Mets la photo du garage sur mon iPhone'],
+    ['remember_jarvis', 'c’est quoi la capitale du Pérou ?'],
+  ])('%s : « %s » ne le demande pas', (tool, request) => {
+    expect(why(tool, request)).toBe(UNASKED_DETAIL);
+  });
+
+  it('une suite se lit avec la demande d’avant, ou avec ce que Jarvis vient de proposer', () => {
+    expect(why('fichier_ecrire', 'et sur le bureau', {}, { before: ['écris un fichier avec les étapes'] })).toBeNull();
+    expect(why('fichier_ecrire', 'oui vas-y', {}, { lastReply: 'Tu veux que je l’écrive dans un fichier ?' })).toBeNull();
+    expect(why('zip_creer', 'celui de juin', {}, { before: ['compresse le dossier photos'] })).toBeNull();
+    // Un autre geste est demandé : la phrase d'avant ne compte plus.
+    expect(why('fichier_ecrire', 'envoie-le sur mon téléphone', {}, { before: ['écris un fichier avec les étapes'] })).toBe(UNASKED_DETAIL);
+    expect(why('delete_file', 'renomme-le en devis', {}, { before: ['supprime le brouillon'] })).toBe(UNASKED_DETAIL);
+  });
+
+  it('les autres outils et une phrase absente ne sont pas concernés', () => {
+    expect(why('open_application', 'quelle heure est-il ?')).toBeNull();
+    expect(why('fichier_ecrire', '')).toBeNull();
+  });
+});
+
+describe('un nombre que personne n’a dit', () => {
+  const COTES = 'écri moi un fichié texte avec les cote de la caisse, trente par vingt';
+
+  it('« trente par vingt » : 30 et 20, pas 25 ni 3025, ni un calcul (mesure du 25 décembre 2026)', () => {
+    expect(inventedNumbers('COTE CAISSE\n---------\nCP-3025\nX: 30\nY: 25', turn(COTES), NOW)).toEqual(['3025', '25']);
+    expect(inventedNumbers('30 par 20 = 600', turn(COTES), NOW)).toEqual(['600']);
+    expect(inventedNumbers('Cotes de la caisse : 30 x 20', turn(COTES), NOW)).toEqual([]);
+    expect(inventedNumbers('Cotes de la caisse : trente par vingt-cinq', turn(COTES), NOW)).toEqual(['vingt-cinq']);
+    expect(why('fichier_ecrire', COTES, { nom: 'cotes.txt', contenu: 'X: 30\nY: 25' })).toBe(INVENTED_DETAIL);
+    expect(unaskedCall('fichier_ecrire', { contenu: 'X: 30\nY: 25' }, turn(COTES), NOW)!.content.split('\n')[0]).toBe(
+      'Échec : je n’ai pas écrit de fichier, un nombre du texte ne vient pas de ta demande (25).',
+    );
+  });
+
+  it.each([
+    ['Crée un fichier texte mesures avec longueur douze et largeur huit', 'Longueur : 12 cm\nLargeur : 8 cm'],
+    ['écris un fichier avec quatre-vingt-dix par mille deux cents', '90 x 1 200'],
+    ['note dans un fichier : ouvert de 9 h à 18 h trente', '9:00 - 18:30'],
+    ['mets 0,4 et deux virgule cinq dans un fichier', 'Buse 0.4, hauteur 2,5'],
+    ['écris dans un fichier : téléphone 01 23 45 67 89', 'Tél. 0123456789'],
+    ['écris un fichier avec trois achats : pain, lait, sel', '1. pain\n2. lait\n3. sel'],
+    ['écris un fichier avec la réunion à 14 h et la date du jour', 'Réunion du 25/12/2026 à 14h00'],
+    ['écris les dépenses 30 et 20 et le total dans un fichier', '30 + 20 = 50'],
+    ['écris-moi une liste de dix idées dans un fichier', '10 idées\n- courir 30 minutes\n- 45 pompes'],
+    ['écris un fichier avec une liste de 5 films des années 90', 'Heat (1995)'],
+    ['écris un fichier recette.txt avec farine, œufs et lait', '200 g de farine, 3 œufs, 50 cl de lait'],
+    ['crée le fichier mesures2.txt avec bonjour dedans', 'Bonjour le monde, 7 fois.'],
+  ])('« %s » : rien d’inventé', (request, text) => {
+    expect(inventedNumbers(text, turn(request), NOW)).toEqual([]);
+  });
+
+  it('ce qui a été dit ou lu avant compte', () => {
+    const request = 'écris la cote de 30 et celle de tout à l’heure dans un fichier';
+    expect(inventedNumbers('30 et 45', turn(request), NOW)).toEqual(['45']);
+    expect(inventedNumbers('30 et 45', turn(request, { lastReply: 'La hauteur est de 45 mm.' }), NOW)).toEqual([]);
+    expect(inventedNumbers('30 et 45', turn(request, { read: ['hauteur = 45'] }), NOW)).toEqual([]);
+    expect(inventedNumbers('30 et 45', turn(request, { before: ['la hauteur fait quarante-cinq'] }), NOW)).toEqual([]);
+  });
+
+  it('des cotes demandées sans aucun chiffre ne se devinent pas', () => {
+    expect(inventedNumbers('Longueur 80, largeur 40', turn('écri un fichié avec les cotes de la caisse'), NOW)).toEqual(['80', '40']);
+  });
+
+  it('vaut aussi pour la mémoire et le presse-papiers', () => {
+    expect(why('remember_jarvis', 'retiens que la caisse fait trente par vingt', { text: 'La caisse fait 30 x 25.' })).toBe(INVENTED_DETAIL);
+    expect(why('remember_jarvis', 'retiens que la caisse fait trente par vingt', { text: 'La caisse fait 30 x 20.' })).toBeNull();
+    expect(why('presse_papiers_copier', 'copi la référense ABX 42 dans le press papier', { texte: 'référence ABX 42' })).toBeNull();
+    expect(why('presse_papiers_copier', 'copi la référense ABX 42 dans le press papier', { texte: 'référence ABX 420' })).toBe(INVENTED_DETAIL);
+  });
+});

@@ -10,6 +10,7 @@
  * la maison, par exemple). Seuls les services de notification connus sont joints, en `https`.
  */
 import { z } from 'zod';
+import { describeSize } from '../files/fileRules.js';
 import type { Announcement } from '../pensebete/rappels.js';
 
 /**
@@ -84,6 +85,17 @@ export interface PhoneNotification {
   ttlSeconds: number;
   /** Page à ouvrir au toucher (chemin local, jamais une adresse complète). */
   url?: string;
+}
+
+/** Un fichier envoyé depuis le PC : son nom et sa taille, jamais son dossier. */
+export function phoneFileNotification(file: { id: string; nom: string; taille: number }): PhoneNotification {
+  return {
+    title: 'Fichier envoyé depuis ton PC',
+    body: clip(`${file.nom} (${describeSize(file.taille)})`, PUSH_BODY_MAX),
+    tag: `fichier-${file.id}`,
+    ttlSeconds: 12 * 3600,
+    url: '/#fichiers',
+  };
 }
 
 export const PUSH_TITLE_MAX = 80;

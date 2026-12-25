@@ -19,12 +19,17 @@ import {
 } from 'electron';
 import {
   modelServerRole,
+  activeOrchestra,
+  clearedRecap,
+  orchestraProviderConfig,
   applyPhoneSettingChange,
   applySecretEdit,
   checkOllamaStatus,
   isKnowCategoryId,
   manifestIsValid,
   maskSecrets,
+  phoneFileNotification,
+  type PhoneSentFile,
   phoneSettingsView,
   coderLearningPrompt,
   memoryRetrievalEnabled,
@@ -37,6 +42,10 @@ import {
   parseSettings,
   NOTES_FOLDER_NAME,
   pensebeteActionSchema,
+  retainedActionSchema,
+  autoMemoryOn,
+  recipeActionSchema,
+  recipesOn,
   sanitizeQuestionnaireSetPatch,
   searchOpenMeteoPlaces,
   testOllamaConnection,
@@ -58,6 +67,7 @@ import {
   type ProviderDescriptor,
   type SearchProviderDescriptor,
   type OrchestraTeam,
+  sharedDiscussionOn,
   type Settings,
   validateRepo,
   normalizeDirectRequest,
@@ -67,6 +77,7 @@ import {
 import {
   IpcChannel,
   type GoogleConfigDraft,
+  type DiscussionState,
   type SendChatInput,
   type TeamValidationInput,
   type ChatEvent,
@@ -87,6 +98,7 @@ import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, lireFichierAtelier } fr
 import { PenseBeteService } from './pensebete/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
+import type { PathsPort } from './tools/equipes/chemins.js';
 import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
 import { ChatSession } from './session.js';
@@ -95,11 +107,16 @@ import { createLoadedModels } from './ollamaLoaded.js';
 import { OllamaSplit } from './ollamaSplit.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
+import { FamilyChangesStore } from './orchestra/familyChanges.js';
 import { PhoneService } from './phone/service.js';
 import { PhoneStore } from './phone/store.js';
 import { PhonePush, PhonePushStore } from './phone/push.js';
 import { PhoneFileShare } from './phone/partage.js';
 import { screenshotFolder } from './tools/screenshot.js';
+import { createPrinterPort, printerClient } from './imprimante/port.js';
+import { PrintWatch } from './imprimante/suivi.js';
+import { HouseLights } from './maison/lumieres.js';
+import { listLights } from './maison/reglages.js';
 import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
 import { gatherRepoFacts } from './developer/repo.js';
 import { runProcess } from './developer/runner.js';
@@ -112,11 +129,19 @@ import { createMulticastSocket } from './speaker/mdnsSocket.js';
 import { SpeakerService, localHostName } from './speaker/service.js';
 import { speakerAnnounceChannel } from './speaker/pensebeteChannel.js';
 import { SpeakerStore } from './speaker/store.js';
+import { createImagesPort } from './images/teamPort.js';
+import { createSpeakersPort } from './speaker/voicePort.js';
 import { createSpeakerSynthesizer } from './speaker/synth.js';
 import { transcribeViaRenderer } from './speaker/transcribe.js';
 import { createNativeWhisper, transcribeNativeFirst, type TransformersLike } from './speaker/nativeWhisper.js';
 import { createRequire } from 'node:module';
-import { availableParallelism } from 'node:os';
+import { availableParallelism, hostname } from 'node:os';
+import { CurrentDiscussion } from './discussion/current.js';
+import { DiscussionMemory } from './discussion/memory.js';
+import { RecapKeeper } from './discussion/recap.js';
+import { SelfMemory } from './discussion/selfMemory.js';
+import { RecipeBook } from './recettes/book.js';
+import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
 import { BackupService } from './backup/service.js';
@@ -128,6 +153,10 @@ import { GOOGLE_TOKEN_FILE } from './google/runtime.js';
 import { GoogleTokenStore } from './google/tokenStore.js';
 import { readMachineSnapshot } from './machineStats.js';
 import { createToolManager } from './tools/index.js';
+import { watchWindowTitle } from './tools/platform/appWatch.js';
+import { createInternetPort } from './web/port.js';
+import { PowerControl } from './pc/power.js';
+import { createPcPort } from './pc/port.js';
 import { DOSSIER_PIECES_CAO, ServiceCao } from './cao/serviceCao.js';
 import { cheminsOutils3d, creerExemplesStyle } from './cao/brancher.js';
 import { registerMachineIpc } from './machine/ipc.js';
@@ -182,6 +211,15 @@ const registry = createDefaultRegistry();
 const searchRegistry = createWebSearchRegistry();
 const marketDataRegistry = createDefaultMarketDataRegistry();
 const store = new FileConversationStore();
+/** Lot 5a — la même discussion sur le PC, le téléphone, Siri et les enceintes (chef d'orchestre, réglage). */
+const discussion = new CurrentDiscussion({
+  file: () => join(app.getPath('userData'), 'discussion-en-cours.json'),
+  store,
+  enabled: () => sharedDiscussionOn(settings),
+  log: (line) => console.info(line),
+});
+/** Questions en attente et dernière équipe de chaque discussion, communes aux sessions des appareils. */
+const discussionMemory = new DiscussionMemory();
 const personalization = new PersonalizationStore();
 const knowledge = new KnowledgeStore({ getUserDataPath: () => app.getPath('userData') });
 const auditLog = new FileAuditLogStore();
@@ -194,6 +232,8 @@ const speakerChrono = new SpeakerChrono({
 });
 const updateManager = new UpdateManager();
 const voiceCaptureLog = new VoiceCaptureLog(() => join(app.getPath('userData'), 'logs', 'voice-capture.log'));
+/** Les lumières du bureau : rien n'est cherché avant qu'on en parle. */
+const houseLights = new HouseLights({ folder: () => app.getPath('userData') });
 const wakeLearning = new WakeLearningStore(() => app.getPath('userData'), (line) => voiceCaptureLog.append(line));
 let listeningIndicator: ListeningIndicatorWindow | null = null;
 
@@ -243,6 +283,15 @@ const localLearning = new LocalLearningController(
 localLearning.armPeriodic();
 const spotify = new SpotifyBridge(() => settings);
 const siteBlock = new SiteBlockBridge(() => settings);
+/** Veille, arrêt, redémarrage demandés à Jarvis : délai annulable, et l'échec se dit (personne n'attend la réponse). */
+const power = new PowerControl({
+  onFailure: (action, reason) => {
+    console.error(`[jarvis] ${action} du PC refusé par Windows : ${reason}`);
+    if (!app.isReady() || !Notification.isSupported()) return;
+    const what = { veille: 'mis en veille', redemarrer: 'redémarré', eteindre: 'éteint' }[action];
+    new Notification({ title: 'Jarvis', body: `Le PC n’a pas été ${what} : Windows a refusé.`, silent: true }).show();
+  },
+});
 const rover = new RoverClient(() => settings);
 // Module images : Forge (Stable Diffusion) lancé au besoin, modèle de langage déchargé puis rechargé.
 /**
@@ -312,6 +361,21 @@ const outils3dActifs = (): boolean => outils3dOn(settings.orchestra) && caoDispo
 const exemplesStyle = creerExemplesStyle(cheminsCao.phrases);
 
 function buildTools() {
+  const phone = {
+    devices: () => (phoneStore.enabled ? phoneStore.devices() : null),
+    send: (deviceId: string, path: string) => phoneFiles.send(deviceId, path),
+    notify: (deviceId: string, file: PhoneSentFile) => phonePush.notifyDevice(deviceId, phoneFileNotification(file)),
+  };
+  /** Dossiers où les équipes écrivent, et ceux de Jarvis où elles n'écrivent jamais. */
+  const folderPaths: PathsPort = {
+    folders: () => ({
+      documents: app.getPath('documents'),
+      desktop: app.getPath('desktop'),
+      downloads: app.getPath('downloads'),
+      pictures: app.getPath('pictures'),
+    }),
+    privateFolders: () => [app.getPath('userData')],
+  };
   return createToolManager({
     pensebete,
     cao: serviceCao,
@@ -335,6 +399,32 @@ function buildTools() {
           ? speakerStore.speakers().filter((speaker) => !speaker.pending).map((speaker) => speaker.name)
           : [],
       show: (target, info) => speakers.server.showOnSpeaker(target, info),
+    },
+    // Outils réservés aux équipes du chef d'orchestre (`tools/equipes/`) : le chat seul ne les voit pas.
+    teamTools: {
+      google: { google, paths: folderPaths },
+      files: {
+        ...folderPaths,
+        openPath: (path) => shell.openPath(path),
+        windowTitled: (title) => watchWindowTitle(title),
+        phone,
+      },
+      pc: createPcPort({
+        clipboard,
+        power,
+        hostname: hostname(),
+        playback: () => (spotify.connectedNow() ? spotify.getProvider().getPlaybackState() : null),
+        warnings: () => [
+          ...(chatMissionHub?.missionBusy() || developerIpc?.current()?.workInProgress() ? ['Une mission est en cours : elle sera interrompue.'] : []),
+          ...(localLearning.status().running ? ['Un entraînement est en cours : il sera interrompu.'] : []),
+        ],
+      }),
+      internet: createInternetPort({ getSettings: () => settings, searchRegistry, openExternal: (url) => shell.openExternal(url) }),
+      speakers: createSpeakersPort(speakerStore, () => speakers.server),
+      music: { library: () => spotify.getProvider(), configured: () => Boolean(settings.spotifyClientId.trim()) },
+      images: createImagesPort(images, { openPath: (path) => shell.openPath(path), windowTitled: (title) => watchWindowTitle(title), phone }),
+      printer: createPrinterPort({ getSettings: () => settings, photoFolder: screenshotFolder, openPath: (path) => shell.openPath(path), phone }),
+      lights: { look: () => houseLights.look(), read: (id) => houseLights.read(id), change: (id, change) => houseLights.change(id, change) },
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>
@@ -403,6 +493,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
   // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
   const cartes = ollamaSplit.sync().catch(() => undefined);
+  printWatch.sync();
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
 }
 
@@ -460,6 +551,46 @@ const installedModels = createInstalledModels();
 // délai. `loadedModels` sert aux nouvelles d'attente (« Je charge Qwen 4… » ou « Qwen 4 réfléchit… »).
 const loadedModels = createLoadedModels();
 
+// Filet de sécurité des équipes : les demandes passées d'une équipe à une autre, notées sur ce PC
+// pour le futur trieur (`userData/orchestre/changements-de-famille.json`).
+const familyChanges = FamilyChangesStore.inUserData(() => app.getPath('userData'));
+
+/** Le cerveau qui parle, pour un travail fait après la réponse ; `null` sans chef d'orchestre. */
+function talkingModel(): IdleModel | null {
+  const orchestra = activeOrchestra(settings);
+  if (!orchestra) return null;
+  const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
+  return {
+    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true), fetch: patientFetch }).provider,
+    loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
+  };
+}
+
+/** Le début des longues discussions, résumé après la réponse, sur le modèle déjà chargé (lot 5a). */
+const recaps: RecapKeeper = new RecapKeeper({
+  store,
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || selfMemory.working,
+  log: (line) => console.log(line),
+});
+
+/** Lot 5b — ce que l'utilisateur dit de durable sur lui, retenu après la réponse, par le même modèle. */
+const selfMemory: SelfMemory = new SelfMemory({
+  store,
+  knowledge,
+  on: () => autoMemoryOn(settings),
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || recaps.working,
+  onRetained: (records) => {
+    const contents = overlay?.browserWindow.webContents;
+    if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
+  },
+  log: (line) => console.log(line),
+});
+
+/** Lot 5b — les recettes gardées par l'utilisateur, communes à tous les appareils. */
+const recipes = new RecipeBook({ userData: () => app.getPath('userData'), on: () => recipesOn(settings) });
+
 const session = new ChatSession({
   registry,
   get tools() {
@@ -468,6 +599,7 @@ const session = new ChatSession({
   store,
   auditLog,
   voice,
+  powerPending: () => power.pending() !== null,
   getSettings: () => settings,
   personalization,
   knowledge,
@@ -486,8 +618,18 @@ const session = new ChatSession({
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+  familyChanges,
   atelier: atelierReply,
   pensebete,
+  discussion,
+  memory: discussionMemory,
+  recaps,
+  selfMemory,
+  recipes,
+});
+discussion.onChange((change) => {
+  const contents = overlay?.browserWindow.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IpcChannel.discussionChanged, change);
 });
 
 // 5.0.63 — téléphone : une session de chat à part (un tour sur le téléphone n'annule pas celui de
@@ -502,6 +644,7 @@ function newPhoneSession(): ChatSession {
     store,
     auditLog,
     voice,
+    powerPending: () => power.pending() !== null,
     getSettings: () => settings,
     personalization,
     knowledge,
@@ -518,8 +661,14 @@ function newPhoneSession(): ChatSession {
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
     exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+    familyChanges,
     atelier: atelierReply,
     pensebete,
+    discussion,
+    memory: discussionMemory,
+    recaps,
+    selfMemory,
+    recipes,
   });
 }
 const phoneSession = newPhoneSession();
@@ -568,6 +717,7 @@ const phone = new PhoneService({
   // de confirmation y est refusée d'office (`phone/siri.ts`).
   siri: {
     conversations: store,
+    sharedDiscussion: () => discussion.on(),
     chatFor: () => {
       const siriSession = newPhoneSession();
       return {
@@ -586,6 +736,10 @@ const phone = new PhoneService({
   },
   validateTeam: (input) => appendTeamValidation(settings, teamValidationPayload(input)),
   conversation: (id) => store.get(id),
+  discussion: {
+    state: async () => (discussion.on() ? { id: await discussion.peek(), changedAt: discussion.changedAt } : null),
+    startNew: () => discussion.startNew({ kind: 'telephone' }),
+  },
   icon: () => readFile(join(__dirname, '../../resources/icon.png')),
   version: () => app.getVersion(),
   phoneVoice: async () =>
@@ -600,6 +754,12 @@ const phone = new PhoneService({
       return { ok: result.ok, text: result.text };
     },
     readNote: (name) => pensebete.readNote(name),
+  },
+  // Ce que Jarvis a retenu tout seul : la même liste et les mêmes gestes que la fenêtre du PC.
+  memory: {
+    view: () => selfMemory.view(),
+    act: (action) => selfMemory.act(action),
+    latest: () => selfMemory.latest(),
   },
   // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
   settings: {
@@ -639,6 +799,16 @@ const nativeWhisper = createNativeWhisper({
   log: (line) => console.info(line),
 });
 
+/** Un tour, une mission, un entraînement ou un travail de Développeur est en cours. */
+function gpuInUse(): boolean {
+  return (
+    chatActivity.busy ||
+    (chatMissionHub?.missionBusy() ?? false) ||
+    localLearning.status().running ||
+    (developerIpc?.current()?.workInProgress() ?? false)
+  );
+}
+
 /**
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
@@ -646,18 +816,25 @@ const nativeWhisper = createNativeWhisper({
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
   extraBaseUrls: () => Object.values(ollamaSplit.servers() ?? {}),
-  busy: () =>
-    chatActivity.busy ||
-    (chatMissionHub?.missionBusy() ?? false) ||
-    localLearning.status().running ||
-    (developerIpc?.current()?.workInProgress() ?? false),
+  busy: gpuInUse,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
-chatActivity.onActivity = () => modelIdle.noteUse();
+chatActivity.onActivity = () => {
+  modelIdle.noteUse();
+  for (const work of [recaps, selfMemory]) {
+    if (chatActivity.busy) work.cancel();
+    else work.resume();
+  }
+};
 
 async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
+  // Une phrase arrive : elle ne doit pas attendre la fin d'un résumé.
+  for (const work of [recaps, selfMemory]) {
+    work.cancel();
+    work.resume(20_000);
+  }
   const base =
     ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ??
     (settings.provider === 'ollama' && settings.baseUrl.trim()
@@ -710,6 +887,7 @@ const speakers = new SpeakerService({
       store,
       auditLog,
       voice,
+      powerPending: () => power.pending() !== null,
       getSettings: () => settings,
       personalization,
       knowledge,
@@ -725,8 +903,14 @@ const speakers = new SpeakerService({
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
+      familyChanges,
       atelier: atelierReply,
       pensebete,
+      discussion,
+      memory: discussionMemory,
+      recaps,
+      selfMemory,
+      recipes,
     });
     return {
       send: async (sender, input) => {
@@ -796,6 +980,17 @@ pensebete.addChannel(
 // Et arrive sur les téléphones reliés qui ont activé les notifications (une par rappel).
 pensebete.addChannel(phoneAnnounceChannel({ notify: (notification) => phonePush.notifyAll(notification) }));
 
+/** Impressions finies, ratées, en pause : coupé tant que `printer.announce` n'est pas coché. */
+const printWatch = new PrintWatch({
+  enabled: () => settings.printer?.announce === true && printerClient(settings.printer) !== null,
+  read: async () => {
+    const printer = printerClient(settings.printer);
+    if (!printer) throw new Error('imprimante non réglée');
+    return printer.report();
+  },
+  announce: (announcement) => pensebete.announce([announcement]),
+});
+
 backupService = new BackupService({
   userData: () => app.getPath('userData'),
   getSettings: () => settings,
@@ -823,9 +1018,16 @@ const privacy = new PrivacyService({
   conversations: {
     list: async () => (await store.list()).map((item) => ({ id: item.id, title: item.title })),
     read: async (id) => JSON.stringify((await store.get(id)) ?? {}),
-    remove: (id) => store.remove(id),
-    clear: () => store.clear(),
+    remove: async (id) => {
+      await store.remove(id);
+      if (discussion.on()) await discussion.forget(id);
+    },
+    clear: async () => {
+      await store.clear();
+      if (discussion.on()) await discussion.forget();
+    },
   },
+  recipes,
   questionnaire: {
     read: async () => {
       await questionnaire.load();
@@ -994,6 +1196,7 @@ async function bootstrap(): Promise<void> {
   void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
   powerMonitor.on('resume', () => void pensebete.resync());
   powerMonitor.on('unlock-screen', () => void pensebete.resync());
+  printWatch.sync();
   backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
@@ -1109,7 +1312,7 @@ function registerIpc(): void {
     // Jarvis Développeur (décision 5) : une tâche de code en cours cède la place pendant ce tour.
     chatActivity.begin();
     try {
-      await session.send(event.sender, { ...input, attachments: sanitizeAttachments(input.attachments) });
+      await session.send(event.sender, { ...input, place: { kind: 'fenetre' }, attachments: sanitizeAttachments(input.attachments) });
     } finally {
       chatActivity.end();
     }
@@ -1266,6 +1469,26 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.backupRestore, (_event, name: string) =>
     backupService?.restore(typeof name === 'string' ? name : '') ?? { ok: false, file: '', error: 'Sauvegarde indisponible.' },
   );
+  ipcMain.handle(IpcChannel.memoryGet, () => selfMemory.view());
+  ipcMain.handle(IpcChannel.memoryAct, async (_event, raw: unknown) => {
+    const parsed = retainedActionSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, text: 'Action illisible.' };
+    try {
+      return await selfMemory.act(parsed.data);
+    } catch (error) {
+      return { ok: false, text: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.` };
+    }
+  });
+  ipcMain.handle(IpcChannel.recipesGet, () => recipes.view());
+  ipcMain.handle(IpcChannel.recipesAct, async (_event, raw: unknown) => {
+    const parsed = recipeActionSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, text: 'Action illisible.' };
+    try {
+      return await recipes.act(parsed.data);
+    } catch (error) {
+      return { ok: false, text: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.` };
+    }
+  });
   ipcMain.handle(IpcChannel.knowSummary, () => privacy.summary());
   ipcMain.handle(IpcChannel.knowView, (_event, id: string) => {
     if (!isKnowCategoryId(id)) throw new Error('Catégorie inconnue.');
@@ -1283,10 +1506,13 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.knowErase, async (_event, id: string, conversationId?: string) => {
     if (!isKnowCategoryId(id)) throw new Error('Catégorie inconnue.');
+    // Un passage en cours ne doit rien réécrire derrière l'effacement.
+    selfMemory.cancel();
     await privacy.erase(id, conversationId);
     return privacy.summary();
   });
   ipcMain.handle(IpcChannel.knowEraseAll, async () => {
+    selfMemory.cancel();
     await privacy.eraseAll();
     return privacy.summary();
   });
@@ -1412,8 +1638,25 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.historyList, () => store.list());
   ipcMain.handle(IpcChannel.historyGet, (_event, id: string) => store.get(id));
-  ipcMain.handle(IpcChannel.historyRemove, (_event, id: string) => store.remove(id));
-  ipcMain.handle(IpcChannel.historyClear, () => store.clear());
+  ipcMain.handle(IpcChannel.historyRemove, async (_event, id: string) => {
+    await store.remove(id);
+    // La discussion en cours vient d'être supprimée : la phrase suivante, d'où qu'elle vienne, en ouvre une neuve.
+    if (discussion.on()) await discussion.forget(id);
+  });
+  ipcMain.handle(IpcChannel.historyRecap, async (_event, id: string) => (await store.get(id))?.recap ?? null);
+  ipcMain.handle(IpcChannel.historyRecapClear, async (_event, id: string) => {
+    await store.update(id, (stored) => (stored?.recap ? { ...stored, recap: clearedRecap(stored.recap) } : null));
+  });
+  ipcMain.handle(IpcChannel.historyClear, async () => {
+    await store.clear();
+    if (discussion.on()) await discussion.forget();
+  });
+  ipcMain.handle(IpcChannel.discussionState, async (): Promise<DiscussionState> =>
+    discussion.on() ? { shared: true, id: await discussion.peek() } : { shared: false, id: null },
+  );
+  ipcMain.handle(IpcChannel.discussionNew, async () => {
+    if (discussion.on()) await discussion.startNew({ kind: 'fenetre' });
+  });
 
   ipcMain.handle(IpcChannel.toolsList, (): ToolInfo[] =>
     tools
@@ -1542,6 +1785,23 @@ function registerIpc(): void {
     }
   });
 
+  // Les lumières du bureau : cherchées sur le réseau à l'ouverture de la section des réglages.
+  const lightId = (id: unknown): string => (typeof id === 'string' && id.length <= 200 ? id : '');
+  ipcMain.handle(IpcChannel.maisonLights, async () => listLights(await houseLights.look(true)));
+  ipcMain.handle(IpcChannel.maisonBlink, (_event, id: unknown) =>
+    houseLights.blink(lightId(id)).then(
+      () => true,
+      () => false,
+    ),
+  );
+  ipcMain.handle(IpcChannel.maisonRename, async (_event, id: unknown, name: unknown) => {
+    await houseLights.rename(lightId(id), typeof name === 'string' ? name : '');
+    return listLights(await houseLights.look());
+  });
+  ipcMain.handle(IpcChannel.maisonForget, async (_event, id: unknown) => {
+    await houseLights.forget(lightId(id));
+    return listLights(await houseLights.look());
+  });
   ipcMain.handle(IpcChannel.phoneStatus, () => phone.status());
   ipcMain.handle(IpcChannel.phoneSetEnabled, (_event, enabled: unknown) => phone.setEnabled(enabled === true));
   ipcMain.handle(IpcChannel.phoneStartPairing, () => phone.startPairing());
@@ -1740,6 +2000,7 @@ app.on('will-quit', (event) => {
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
   ]).finally(() => app.quit());
+  printWatch.stop();
   pensebete.stop();
   void phone.stop();
   void speakers.stop();

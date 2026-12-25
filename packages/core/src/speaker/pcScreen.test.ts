@@ -33,8 +33,8 @@ describe('speakerReplyForEars', () => {
     const spoken = speakerReplyForEars(long);
     expect(spoken.showOnPc).toBe(true);
     expect(spoken.spoken).toContain('Première phrase.');
-    expect(spoken.spoken).toContain('Troisième phrase.');
-    expect(spoken.spoken).not.toContain('Quatrième');
+    expect(spoken.spoken).toContain('Deuxième phrase.');
+    expect(spoken.spoken).not.toContain('Troisième');
     expect(spoken.spoken.endsWith(SPEAKER_DETAIL_ON_PC)).toBe(true);
   });
 
@@ -51,13 +51,13 @@ describe('earlySpeakerUtterance', () => {
     expect(earlySpeakerUtterance('Première phrase. Deuxième phrase.', false).ready).toBe(false);
   });
 
-  it('répond dès trois phrases, avec le renvoi vers le PC, sans attendre la fin', () => {
+  it('répond dès deux phrases, avec le renvoi vers le PC, sans attendre la fin', () => {
     const partial = 'Première phrase. Deuxième phrase. Troisième phrase. Quatrième';
     const early = earlySpeakerUtterance(partial, false);
     expect(early.ready).toBe(true);
     expect(early.showOnPc).toBe(true);
-    expect(early.spoken).toContain('Troisième phrase.');
-    expect(early.spoken).not.toContain('Quatrième');
+    expect(early.spoken).toContain('Deuxième phrase.');
+    expect(early.spoken).not.toContain('Troisième');
     expect(early.spoken.endsWith(SPEAKER_DETAIL_ON_PC)).toBe(true);
   });
 
@@ -97,7 +97,7 @@ describe('earlySpeakerUtterance', () => {
     expect(decision.spoken).toBe(SPEAKER_CONFIRMATION_REFUSAL);
   });
 
-  it('300 caractères suffisent, même sans trois phrases', () => {
+  it('300 caractères suffisent, même sans deux phrases', () => {
     const partial = `${'mot '.repeat(80)}suite`;
     const early = earlySpeakerUtterance(partial, false);
     expect(early.ready).toBe(true);

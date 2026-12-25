@@ -22,6 +22,8 @@ const SITE_ALIASES: Record<string, string> = {
 };
 
 const DEFAULT_FOCUS_MINUTES = 60;
+/** Une vraie adresse : des morceaux séparés par des points, une fin d'au moins deux lettres. */
+const DOMAIN_SHAPE = /^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:\p{L}{2,}|xn--[a-z0-9-]+)$/u;
 
 /**
  * Route une phrase vers un outil `siteblock_*`. `null` si ce n’est pas
@@ -31,6 +33,9 @@ export function extractSiteBlockIntent(prompt: string): SiteBlockToolPlan | null
   const text = prompt.trim();
   if (!text) return null;
   const normalized = text.toLowerCase();
+
+  const edit = extractBlockedListEdit(text);
+  if (edit) return edit;
 
   if (isStatusRequest(normalized)) {
     return { tool: 'siteblock_get_status', args: {} };
@@ -62,6 +67,31 @@ export function extractSiteBlockIntent(prompt: string): SiteBlockToolPlan | null
   return null;
 }
 
+/**
+ * 24 décembre 2026 : « ajoute le site reddit.com à la liste des sites bloqués », « mets reddit.com
+ * dans les sites bloqués », « retire youtube des sites bloqués » changent la liste ; elles passaient
+ * pour « quels sites sont bloqués ? ». Seulement avec une adresse ou un site connu : le reste est
+ * lu comme avant.
+ */
+const BLOCKED_SITES = String.raw`sites?\s+(?:web\s+|internet\s+)?(?:bloqu[ée]s?|[àa]\s+bloquer)\s*[.!]?\s*$`;
+const ADD_TO_BLOCKED = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:r?ajoute[rz]?|mets|mettre)\s+(?:le\s+site\s+)?(\S+)\s+(?:aux|(?:[àa]|dans|sur)\s+(?:(?:la|ma)\s+liste\s+des|les|mes))\s+${BLOCKED_SITES}`,
+  'iu',
+);
+const REMOVE_FROM_BLOCKED = new RegExp(
+  String.raw`^(?:jarvis[,:]?\s*)?(?:retire[rz]?|enl[èe]ve[rz]?|supprime[rz]?)\s+(?:le\s+site\s+)?(\S+)\s+(?:des|de\s+(?:(?:la|ma)\s+liste\s+des|mes))\s+${BLOCKED_SITES}`,
+  'iu',
+);
+
+function extractBlockedListEdit(text: string): SiteBlockToolPlan | null {
+  const add = text.match(ADD_TO_BLOCKED)?.[1];
+  const site = add ?? text.match(REMOVE_FROM_BLOCKED)?.[1];
+  if (!site) return null;
+  const domain = normalizeDomain(site);
+  if (!DOMAIN_SHAPE.test(domain)) return null;
+  return { tool: add ? 'siteblock_add_domain' : 'siteblock_remove_domain', args: { domain } };
+}
+
 function isStatusRequest(normalized: string): boolean {
   return (
     /quels?\s+sites?\s+(?:sont|est)\s+bloqu/i.test(normalized) ||
@@ -73,7 +103,7 @@ function isStatusRequest(normalized: string): boolean {
 
 function isStopFocusRequest(normalized: string): boolean {
   return (
-    /(?:arr[êe]te|stoppe|coupe|d[ée]sactive)\s+(?:le\s+|mon\s+|la\s+)?(?:mode\s+)?(?:travail|concentration|focus)/i.test(
+    /(?:arr[êe]te|stoppe|coupe|d[ée]sactive)\s+(?:le\s+|mon\s+|la\s+|ma\s+)?(?:mode\s+|(?:session|s[ée][ae]nce)\s+de\s+)?(?:travail|concentration|focus)/i.test(
       normalized,
     ) || /(?:arr[êe]te|stoppe)\s+(?:le\s+)?focus/i.test(normalized)
   );
@@ -89,7 +119,8 @@ function extractFocusRequest(text: string, normalized: string): SiteBlockToolPla
       normalized,
     ) ||
     /mode\s+(?:travail|concentration|focus)\s+pendant/i.test(normalized) ||
-    /session\s+de\s+concentration/i.test(normalized);
+    // « séence » : la faute de dictée la plus courante (24 décembre 2026, banc des pannes).
+    /(?:session|s[ée][ae]nce)s?\s+de\s+(?:concentration|focus)/i.test(normalized);
 
   const duration = extractDurationMinutes(normalized);
   const domain = extractDomain(text, [
@@ -237,6 +268,21 @@ function extractDomain(text: string, keywords: string[]): string | null {
 
 export function normalizeSiteBlockDomain(raw: string): string {
   return normalizeDomain(raw);
+}
+
+/**
+ * 24 décembre 2026 (lot 2 bis) : « Bloque ce site. » a fait bloquer un site inventé, « ne pouvez me
+ * donner le nom du site à bloquer ». Un nom sans la forme d'une adresse (ni site connu : « reddit »)
+ * n'est jamais bloqué : rend la question à poser, ou `null` si l'adresse est bonne.
+ */
+export function siteAddressQuestion(raw: string, action = 'bloquer'): string | null {
+  const said = raw.trim().replace(/[.,;:!?]+$/u, '');
+  if (!/\s/u.test(said) && DOMAIN_SHAPE.test(normalizeDomain(said))) return null;
+  // Un seul mot qui ressemble à un nom de site : c'est la fin (.fr, .com) qui manque.
+  if (/^[\p{L}\p{N}-]{4,40}$/u.test(said) && !/^(?:site|cette?|celui|celle|page|adresse|domaine|inconnu|aucun)[\p{L}-]*$/iu.test(said)) {
+    return `Quelle est l’adresse exacte du site ${said}, avec la fin (${said.toLowerCase()}.fr, ${said.toLowerCase()}.com) ?`;
+  }
+  return `Quel site veux-tu ${action}, par exemple reddit.com ?`;
 }
 
 function normalizeDomain(raw: string): string {

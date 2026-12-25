@@ -323,6 +323,11 @@ export const settingsSchema = z.object({
        * pause). Absent : le téléphone peut lancer après une carte.
        */
       phoneStart: z.boolean().optional(),
+      /**
+       * `true` : Jarvis suit les impressions et annonce quand l'une finit, rate ou se met en pause.
+       * Absent = coupé : l'imprimante n'est alors jamais lue toute seule (`main/imprimante/suivi.ts`).
+       */
+      announce: z.boolean().optional(),
     })
     .optional(),
   /**
@@ -408,6 +413,18 @@ export const settingsSchema = z.object({
        * sont ajoutées aux consignes de l'équipe. Absent : allumé (même décision) ; `false` : coupé.
        */
       exemples: z.boolean().optional(),
+      /**
+       * Lot 5a — la même discussion sur le PC, le téléphone, Siri et les enceintes. Absent : oui
+       * (demande de l'utilisateur, 25 décembre 2026) ; `false` : une discussion par appareil, comme avant.
+       */
+      discussionCommune: z.boolean().optional(),
+      /**
+       * Lot 5b — Jarvis retient tout seul ce que l'utilisateur dit de durable sur lui ou ses projets.
+       * Absent : oui (demande de l'utilisateur, 25 décembre 2026) ; `false` : seulement ce qu'il demande.
+       */
+      retenir: z.boolean().optional(),
+      /** Lot 5b — après une demande en plusieurs étapes réussie, Jarvis propose de garder la recette. Absent : oui. */
+      recettes: z.boolean().optional(),
       /**
        * 22 décembre 2026 — une carte graphique par modèle (`agent/gpuSplit.ts`). Absent ou
        * `partagees` : un seul serveur de modèles, comme avant. `separees` : Jarvis lance deux

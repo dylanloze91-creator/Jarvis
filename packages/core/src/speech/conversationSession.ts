@@ -4,7 +4,7 @@
  * qu'un réveil est accepté. Ensuite :
  *
  * - grâce de 3 s : la captation de la commande ne peut pas se fermer, même
- *   si l'audio ressemble à du silence ;
+ *   si l'audio ressemble à du silence ; 30 s au plus, quoi qu'il arrive ;
  * - une fois la commande envoyée, le micro reste chaud pendant la réponse
  *   puis `followUpMs` après sa fin (8 s par défaut, 5.0.62) : les tours
  *   suivants n'exigent pas le mot de réveil. Passé ce délai sans parole,
@@ -29,6 +29,8 @@ import {
 
 /** La captation ouverte par un réveil ne peut pas se fermer avant ça. */
 export const WAKE_GRACE_MS = 3_000;
+/** Une phrase dure au plus ça : ce qui a été entendu est alors transcrit, jamais jeté. */
+export const LISTEN_MAX_MS = 30_000;
 /**
  * Après la fin d'une réponse, l'utilisateur a ce délai pour enchaîner sans
  * dire « Jarvis » (réglage `voice.followUpSeconds`, 8 s par défaut).
@@ -106,6 +108,8 @@ export class ConversationSession {
   followUpMs: number;
 
   private wakeAt = 0;
+  /** Début de la phrase en cours (le réveil, ou la première parole d'une suite). */
+  private openedAt = 0;
   private replyEndsAt: number | null = null;
 
   constructor(options: ConversationSessionOptions = {}) {
@@ -135,20 +139,21 @@ export class ConversationSession {
     if (this.phase !== 'standby') return 'ignored';
     this.phase = 'command';
     this.wakeAt = atMs;
+    this.openedAt = atMs;
     this.awaitingReply = false;
     this.replyEndsAt = null;
     return 'started';
   }
 
   /**
-   * Fin de parole pendant la commande qui suit le réveil.
-   * `hold` tant que les 3 s ne sont pas écoulées, même si le détecteur
-   * a déjà vu du silence.
+   * Fin de la phrase en cours : la commande qui suit le réveil (`hold` tant que les 3 s ne sont pas
+   * écoulées, même si le détecteur a déjà vu du silence), ou une suite sans mot de réveil.
    */
   pollCommand(atMs: number, endOfSpeech: boolean): 'hold' | 'close' {
-    if (this.phase !== 'command') return 'hold';
+    if (this.phase !== 'command' && this.phase !== 'follow-up') return 'hold';
+    if (atMs - this.openedAt >= LISTEN_MAX_MS) return 'close';
     if (!endOfSpeech) return 'hold';
-    if (atMs < this.graceDeadline) return 'hold';
+    if (this.phase === 'command' && atMs < this.graceDeadline) return 'hold';
     return 'close';
   }
 
@@ -156,10 +161,11 @@ export class ConversationSession {
    * Parole pendant que le micro est chaud (réponse en cours ou après).
    * En dessous du seuil de début de commande, une toux ne lance pas un tour.
    */
-  noteHotSpeech(_atMs: number, speechMs: number): 'wait' | 'capture' | 'standby' {
+  noteHotSpeech(atMs: number, speechMs: number): 'wait' | 'capture' | 'standby' {
     if (this.phase !== 'hot') return 'wait';
     if (speechMs < COMMAND_STARTED_SPEECH_MS) return 'wait';
     this.phase = 'follow-up';
+    this.openedAt = atMs;
     return 'capture';
   }
 

@@ -1,4 +1,5 @@
 import { AtelierSettingsSection } from '@/components/AtelierSettingsSection';
+import { MaisonSettingsSection } from '@/components/MaisonSettingsSection';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CONFIGURABLE_CATEGORIES,
@@ -352,7 +353,7 @@ export function SettingsPanel({
         {accordion(
           'google',
           'Google',
-          'Gmail, agenda, Drive',
+          'Gmail, agenda, Drive, contacts',
           <GoogleSettingsSection
             clientId={draft.googleClientId}
             clientSecret={draft.googleClientSecret}
@@ -392,6 +393,7 @@ export function SettingsPanel({
           'Pièces à imprimer, imprimante',
           <AtelierSettingsSection value={draft.printer} onChange={(printer) => patch({ printer })} />,
         )}
+        {accordion('maison', 'Maison', 'Lumières du bureau', <MaisonSettingsSection />)}
         {accordion('phone', 'Téléphone', 'Jarvis via Tailscale', <PhoneSettingsSection />)}
         {accordion('speakers', 'Enceintes', 'Cartes ESP32 sur le Wi-Fi', <SpeakerSettingsSection />)}
         {accordion(

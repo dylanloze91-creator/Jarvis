@@ -33,7 +33,20 @@ export function crc32(data: Uint8Array): number {
   return crc32Finish(crc32Update(0xffffffff, data));
 }
 
-export function zipLocalHeader(path: string, crc: number, size: number, at = new Date()): Uint8Array {
+/**
+ * Zip fait pour l'utilisateur (`fichiers/zip.ts`, 24 décembre 2026) : contenu compressé, et noms
+ * marqués UTF-8 (sans cette marque, l'Explorateur de Windows abîme les accents). Absent : le zip des
+ * sauvegardes, à l'octet près comme avant.
+ */
+export interface ZipDeflated {
+  /** Taille du contenu compressé (méthode 8). */
+  compressed: number;
+}
+
+const DEFLATE = 8;
+const UTF8_NAMES = 0x0800;
+
+export function zipLocalHeader(path: string, crc: number, size: number, at = new Date(), deflated?: ZipDeflated): Uint8Array {
   const safe = safeZipPath(path);
   if (!safe) throw new Error(`Chemin de sauvegarde refusé : ${path}`);
   const name = new TextEncoder().encode(safe);
@@ -42,12 +55,12 @@ export function zipLocalHeader(path: string, crc: number, size: number, at = new
   const view = new DataView(header.buffer);
   u32(view, 0, 0x04034b50);
   u16(view, 4, 20);
-  u16(view, 6, 0);
-  u16(view, 8, 0);
+  u16(view, 6, deflated ? UTF8_NAMES : 0);
+  u16(view, 8, deflated ? DEFLATE : 0);
   u16(view, 10, dos.time);
   u16(view, 12, dos.date);
   u32(view, 14, crc);
-  u32(view, 18, size);
+  u32(view, 18, deflated?.compressed ?? size);
   u32(view, 22, size);
   u16(view, 26, name.length);
   u16(view, 28, 0);
@@ -176,13 +189,16 @@ export interface ZipCentralEntry {
   crc: number;
   size: number;
   offset: number;
+  /** Contenu compressé (voir `ZipDeflated`), et la date du fichier. */
+  deflated?: ZipDeflated;
+  at?: Date;
 }
 
 /** Répertoire central et fin de zip, une fois les fichiers déjà écrits. */
 export function zipCentralDirectory(entries: readonly ZipCentralEntry[], centralStart: number, at = new Date()): Uint8Array {
-  const dos = dosTime(at);
   const parts: Uint8Array[] = [];
   for (const entry of entries) {
+    const dos = dosTime(entry.at ?? at);
     const safe = safeZipPath(entry.path);
     if (!safe) throw new Error(`Chemin de sauvegarde refusé : ${entry.path}`);
     const name = new TextEncoder().encode(safe);
@@ -191,12 +207,12 @@ export function zipCentralDirectory(entries: readonly ZipCentralEntry[], central
     u32(view, 0, 0x02014b50);
     u16(view, 4, 20);
     u16(view, 6, 20);
-    u16(view, 8, 0);
-    u16(view, 10, 0);
+    u16(view, 8, entry.deflated ? UTF8_NAMES : 0);
+    u16(view, 10, entry.deflated ? DEFLATE : 0);
     u16(view, 12, dos.time);
     u16(view, 14, dos.date);
     u32(view, 16, entry.crc);
-    u32(view, 20, entry.size);
+    u32(view, 20, entry.deflated?.compressed ?? entry.size);
     u32(view, 24, entry.size);
     u16(view, 28, name.length);
     u16(view, 30, 0);

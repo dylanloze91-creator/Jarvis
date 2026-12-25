@@ -86,6 +86,11 @@ export class GoogleAccount {
     return this.effectiveModeFor(this.record, this.deps.getConfig().access);
   }
 
+  /** Connecté, et cette autorisation a vraiment été donnée (Contacts : ajoutée le 25 décembre 2026). */
+  canReadNow(service: GoogleService): boolean {
+    return this.record !== null && canReadGoogle(service, this.record.scopes);
+  }
+
   canWriteNow(): boolean {
     return this.effectiveMode() === 'full';
   }

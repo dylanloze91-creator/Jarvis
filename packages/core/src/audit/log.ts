@@ -22,7 +22,8 @@ export function buildAuditEntry(outcome: ToolCallOutcome, scope?: AuditScope): A
     arguments: redactValue(outcome.arguments) as Record<string, unknown>,
     decision: outcome.decision,
     status: outcome.status,
-    resultSummary: truncate(redactSecrets(outcome.content), SUMMARY_MAX_LENGTH),
+    // Contenu privé (le presse-papiers) : le journal dit que l'outil a servi, jamais ce qu'il a lu.
+    resultSummary: outcome.private ? '(contenu non noté)' : truncate(redactSecrets(outcome.content), SUMMARY_MAX_LENGTH),
     durationMs: outcome.durationMs,
     outcome: outcome.outcome,
     technicalDetail: outcome.technicalDetail

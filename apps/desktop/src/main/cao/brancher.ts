@@ -8,7 +8,9 @@ import { join } from 'node:path';
 import {
   creerIndexExemples,
   exemplesPourEquipe,
+  isSafetyNetTool,
   lirePhrasesDylan,
+  phrasePourEquipes,
   teamHasTool,
   TEAM_SPECS,
   type IndexExemples,
@@ -60,23 +62,27 @@ export function lireRecueil(dossier: string): PhraseDylan[] {
  * appelle est un outil de l'équipe **et existe** (`existe`) : une équipe ne voit jamais un outil
  * qu'elle n'a pas, ni un outil cité dans le recueil mais pas encore créé. Sans outil (`aucun`) :
  * pour l'équipe Conversation, ou quand l'exemple montre une question à poser avant d'agir.
+ * Les outils du filet de sécurité (`demander_precision`) sont à toutes les équipes : il suffit
+ * qu'ils existent à ce tour.
  */
 export function exemplePourEquipe(phrase: PhraseDylan, equipe: OrchestraTeam, existe: (outil: string) => boolean): boolean {
   const appels = phrase.etapes?.length ? phrase.etapes : [phrase];
   if (appels.every((a) => a.outil === 'aucun')) {
     return TEAM_SPECS[equipe].tools.length === 0 || phrase.intention === 'demander_precision';
   }
-  return appels.every((a) => a.outil !== 'aucun' && teamHasTool(equipe, a.outil) && existe(a.outil));
+  return appels.every((a) => a.outil !== 'aucun' && (isSafetyNetTool(a.outil) || teamHasTool(equipe, a.outil)) && existe(a.outil));
 }
 
 /**
  * Le mode « exemples » prêt à l'emploi : `(demande, équipe, outils présents) → bloc de consignes`
- * (ou '' s'il n'y a rien d'assez proche). Le recueil n'est lu qu'au premier appel.
+ * (ou '' s'il n'y a rien d'assez proche). Le recueil n'est lu qu'au premier appel, et traduit
+ * vers les outils que voient les équipes (`phrasePourEquipes` : outils regroupés, question posée
+ * par `demander_precision`). `outils` : les noms proposés à l'équipe pour ce tour.
  */
 export function creerExemplesStyle(dossier: string): (demande: string, equipe: OrchestraTeam, outils: readonly string[]) => string {
   let index: IndexExemples | null = null;
   return (demande, equipe, outils) => {
-    index ??= creerIndexExemples(lireRecueil(dossier));
+    index ??= creerIndexExemples(lireRecueil(dossier).map(phrasePourEquipes));
     const presents = new Set(outils);
     return exemplesPourEquipe(index, demande, (p) => exemplePourEquipe(p, equipe, (o) => presents.has(o))).bloc;
   };

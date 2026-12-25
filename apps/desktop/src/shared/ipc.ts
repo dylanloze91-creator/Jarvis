@@ -1,8 +1,11 @@
 import type {
   AuditEntry,
+  ChatDevice,
   ChatMessage,
   ChatMissionEnvelope,
+  ChatPlan,
   Conversation,
+  ConversationRecap,
   ConversationSummary,
   GoogleAccessMode,
   GoogleServiceAccess,
@@ -31,7 +34,7 @@ import type {
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat } from '@jarvis/core';
-import type { PenseBeteAction, PenseBeteSnapshot, ReminderKind } from '@jarvis/core';
+import type { PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
 
@@ -122,6 +125,8 @@ export const IpcChannel = {
   historyGet: 'history:get',
   historyRemove: 'history:remove',
   historyClear: 'history:clear',
+  historyRecap: 'history:recap',
+  historyRecapClear: 'history:recap-clear',
   toolsList: 'tools:list',
   auditList: 'audit:list',
   auditClear: 'audit:clear',
@@ -182,12 +187,27 @@ export const IpcChannel = {
   phoneCancelPairing: 'phone:cancel-pairing',
   phoneRevoke: 'phone:revoke',
   phoneEvent: 'phone:event',
+  /** Lot 5a — discussion commune au PC, au téléphone et aux enceintes. */
+  discussionState: 'discussion:state',
+  discussionNew: 'discussion:new',
+  discussionChanged: 'discussion:changed',
+  /** Lot 5b — ce que Jarvis a retenu tout seul. */
+  memoryGet: 'memory:get',
+  memoryAct: 'memory:act',
+  memoryRetained: 'memory:retained',
+  recipesGet: 'recipes:get',
+  recipesAct: 'recipes:act',
   pensebeteGet: 'pensebete:get',
   pensebeteAct: 'pensebete:act',
   pensebeteNote: 'pensebete:note',
   pensebeteOpenNotes: 'pensebete:open-notes',
   pensebeteChanged: 'pensebete:changed',
   pensebeteAnnounce: 'pensebete:announce',
+  /** Lot 4 — les lumières du bureau. */
+  maisonLights: 'maison:lights',
+  maisonBlink: 'maison:blink',
+  maisonRename: 'maison:rename',
+  maisonForget: 'maison:forget',
   speakerStatus: 'speaker:status',
   speakerSetEnabled: 'speaker:set-enabled',
   speakerAdd: 'speaker:add',
@@ -247,6 +267,16 @@ export interface KnowSummaryItem {
 export interface KnowLine {
   id: string;
   text: string;
+}
+
+/** Lot 4 — une lumière du bureau, telle que montrée dans Réglages → Maison. */
+export interface HouseLight {
+  /** Le nom annoncé par la lampe. */
+  id: string;
+  /** Le nom donné par l'utilisateur. */
+  name?: string;
+  /** « allumée, en bleu, à 40 % » ; `null` : elle ne répond pas. */
+  state: string | null;
 }
 
 /** 5.0.64 — Enceinte Jarvis : état montré dans Réglages → Enceintes. */
@@ -394,7 +424,7 @@ export interface SendChatInput {
    */
   rulesOnlyAddressee?: boolean;
   /** D'où vient la phrase (atelier 3D : rien ne se lance depuis une enceinte). Absent = la fenêtre. Jamais transmis au modèle. */
-  place?: { kind: 'fenetre' } | { kind: 'enceinte'; name: string } | { kind: 'telephone' };
+  place?: { kind: 'fenetre' } | { kind: 'enceinte'; name: string } | { kind: 'telephone'; siri?: true };
   /** Module images : photos jointes (3 au plus, 20 Mo chacune), enregistrées par le processus principal. */
   attachments?: ChatAttachmentInput[];
 }
@@ -411,6 +441,8 @@ export interface SpotifyStatus {
   configured: boolean;
   /** Un jeton local existe (compte connecté au moins une fois). */
   connected: boolean;
+  /** Connecté, mais sans l'accord pour les titres aimés et les playlists (demandé depuis le 25 décembre 2026). */
+  libraryMissing?: boolean;
 }
 
 export type SpotifyConnectResult = { ok: true } | { ok: false; error: string };
@@ -579,10 +611,29 @@ export interface ToolInfo {
   forceConfirm: boolean;
 }
 
+/** La discussion commune : `shared` faux = chaque appareil a la sienne. `id` nul : aucune en cours. */
+export interface DiscussionState {
+  shared: boolean;
+  id: string | null;
+}
+
+/** La discussion en cours a changé, sur cet appareil ou sur un autre. */
+export interface DiscussionChange {
+  id: string;
+  /** `message` : un appareil vient de parler ; `reponse` : son tour est fini ; `nouvelle` : page blanche pour tous. */
+  what: 'message' | 'reponse' | 'nouvelle';
+  from?: ChatDevice;
+  at: number;
+}
+
 /** Événements poussés du processus principal vers l'interface pendant un tour. */
 export type ChatEvent =
   | { type: 'started'; conversationId: string; message: ChatMessage }
-  | { type: 'delta'; text: string }
+  /**
+   * `whole` : la réponse entière, courte et déjà faite pour l'oral (un plan, une règle) ; l'enceinte et Siri
+   * la disent en entier. `notice` : une annonce avant la réponse (« Je passe la main à Qwen 4… »).
+   */
+  | { type: 'delta'; text: string; whole?: true; notice?: true }
   | {
       type: 'confirm';
       requestId: string;
@@ -592,17 +643,23 @@ export type ChatEvent =
       command?: string;
       /** Confirmation incompressible : l'interface le signale distinctement. */
       forced?: boolean;
+      /** Pendant une étape d'un plan : refusée d'office, l'enceinte et Siri attendent la réponse finale, qui le dit. */
+      step?: true;
     }
   /**
    * 5.0.60 — chef d'orchestre : l'équipe qui traite la demande et son modèle, avant la réponse.
    * `how` : calcul exact sans modèle, règle express, ou choix du cerveau. Jamais envoyé sans orchestre.
+   * `ordre` : ordre évident, l'outil est appelé par les règles et sa phrase est la réponse.
+   * `changement` (filet de sécurité) : une équipe a passé la demande à une autre ; second événement
+   * du même tour, avec `from` (le nom de l'équipe de départ).
    */
   | {
       type: 'route';
       team: string;
       label: string;
       model: string;
-      how: 'calcul' | 'express' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct';
+      how: 'calcul' | 'express' | 'ordre' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
+      from?: string;
       /** Validation en direct : pastilles ✓ / Changer (seulement si réglages actifs). */
       validation?: {
         phrase: string;
@@ -626,15 +683,26 @@ export type ChatEvent =
       toolName: string;
       status: 'ok' | 'error' | 'denied';
       content: string;
+      /**
+       * L'outil n'a rien fait et pose une question (« Je le remplace ? »), dite juste après par
+       * l'équipe : l'enceinte garde le micro ouvert pour la réponse.
+       */
+      asks?: true;
+      /** Pendant une étape d'un plan : pas de phrase réflexe, la réponse finale dit tout. */
+      step?: true;
     }
   | { type: 'error'; message: string }
+  /** Lot 5a — une demande en plusieurs étapes : où en est chacune. `messageId` : le message de la demande. */
+  | { type: 'plan'; messageId: string; plan: ChatPlan }
   /**
    * 22 décembre 2026 — une nouvelle pendant qu'un modèle lent travaille (« Je charge Qwen 4… »,
    * « Je cherche sur Internet… »). Ce n'est pas un message : rien n'est enregistré ni lu à voix
    * haute. `overdue` : plus de 3 minutes sans réponse, Jarvis le dit. Sur le téléphone, ces lignes
    * empêchent aussi la connexion de rester muette.
+   * `say` (lot 5a) : la même nouvelle, à dire tout de suite à voix haute (« D’accord, je fais ça en
+   * deux étapes. ») par l'appareil qui parle.
    */
-  | { type: 'waiting'; message: string; elapsedMs: number; overdue?: boolean }
+  | { type: 'waiting'; message: string; elapsedMs: number; overdue?: boolean; say?: string }
   /**
    * 5.0.62 — la phrase de suivi ne s'adressait pas à Jarvis (conversation dans la pièce) :
    * pas de tour, pas d'historique, et la discussion vocale se ferme. Seul événement envoyé.
@@ -916,6 +984,10 @@ export interface JarvisApi {
     get(id: string): Promise<Conversation | null>;
     remove(id: string): Promise<void>;
     clear(): Promise<void>;
+    /** Le résumé que Jarvis garde du début d'une longue discussion. */
+    recap(id: string): Promise<ConversationRecap | null>;
+    /** Efface ce résumé ; les messages restent. */
+    clearRecap(id: string): Promise<void>;
   };
   tools: {
     list(): Promise<ToolInfo[]>;
@@ -1013,6 +1085,12 @@ export interface JarvisApi {
     onEvent(listener: (status: PhoneStatus) => void): () => void;
   };
   /** Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes. */
+  /** Lot 5a — la discussion en cours, la même sur le PC, le téléphone et les enceintes. */
+  discussion: {
+    state(): Promise<DiscussionState>;
+    startNew(): Promise<void>;
+    onChange(listener: (change: DiscussionChange) => void): () => void;
+  };
   pensebete: {
     get(): Promise<PenseBeteSnapshot>;
     /** Une action d'écran (ajouter, cocher, décaler…), bornée par le schéma côté processus principal. */
@@ -1024,6 +1102,16 @@ export interface JarvisApi {
     /** Un rappel, un minuteur ou un réveil sonne (ou a été manqué pendant que le PC était éteint). */
     /** `null` : tout ce qui sonnait a reçu une réponse, se taire. */
     onAnnounce(listener: (announcement: PenseBeteAnnouncePayload | null) => void): () => void;
+  };
+  /** Lot 4 — les lumières du bureau. */
+  maison: {
+    /** Cherche les lampes sur le réseau de la maison. */
+    lights(): Promise<HouseLight[]>;
+    /** Faux : la lampe n'a pas répondu. */
+    blink(id: string): Promise<boolean>;
+    /** Nom vide : la lampe reprend le sien. */
+    rename(id: string, name: string): Promise<HouseLight[]>;
+    forget(id: string): Promise<HouseLight[]>;
   };
   /** 5.0.64 — enceintes Jarvis (ESP32-S3 sur le Wi-Fi local). */
   speaker: {
@@ -1096,6 +1184,18 @@ export interface JarvisApi {
     list(): Promise<BackupListItem[]>;
     pickDirectory(): Promise<string | null>;
     restore(name: string): Promise<{ ok: boolean; file: string; error: string }>;
+  };
+  /** Lot 5b — ce que Jarvis a retenu tout seul : voir, confirmer, corriger, oublier. */
+  memory: {
+    get(): Promise<RetainedView>;
+    act(action: RetainedAction): Promise<{ ok: boolean; text: string }>;
+    /** Quelque chose vient d'être retenu : le petit signe dans la discussion. */
+    onRetained(listener: (items: { id: string; content: string }[]) => void): () => void;
+  };
+  /** Lot 5b — les recettes gardées : voir, renommer, ranger aux archives, reprendre. */
+  recipes: {
+    get(): Promise<RecipeView>;
+    act(action: RecipeAction): Promise<{ ok: boolean; text: string }>;
   };
   know: {
     summary(): Promise<KnowSummaryItem[]>;

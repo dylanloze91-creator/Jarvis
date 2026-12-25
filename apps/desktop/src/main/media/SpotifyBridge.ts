@@ -8,6 +8,8 @@ export interface SpotifyStatus {
   configured: boolean;
   /** Un jeton local (avec jeton de rafraîchissement) existe. */
   connected: boolean;
+  /** Connecté avant le 25 décembre 2026 : titres aimés et playlists demandent un nouveau clic sur « Se connecter ». */
+  libraryMissing?: boolean;
 }
 
 export type SpotifyConnectResult = { ok: true } | { ok: false; error: string };
@@ -48,9 +50,11 @@ export class SpotifyBridge {
       if (!clientIdOverride) this.linked = false;
       return { configured: false, connected: false };
     }
-    const connected = await this.providerFor(clientId).isConnected();
+    const provider = this.providerFor(clientId);
+    const connected = await provider.isConnected();
     if (!clientIdOverride) this.linked = connected;
-    return { configured: true, connected };
+    const libraryMissing = connected && !(await provider.canEditLibrary());
+    return { configured: true, connected, ...(libraryMissing ? { libraryMissing } : {}) };
   }
 
   async connect(clientIdOverride?: string): Promise<SpotifyConnectResult> {

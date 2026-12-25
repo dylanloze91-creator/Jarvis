@@ -9,7 +9,7 @@ import {
   shouldRunAutomaticBackup,
   verifyManifest,
 } from './plan.js';
-import { unzipStore, zipStore } from './zip.js';
+import { unzipStore, zipCentralDirectory, zipLocalHeader, zipStore } from './zip.js';
 
 describe('sauvegarde', () => {
   it('garde 4 archives par défaut et ne touche qu’aux jarvis-sauvegarde-*.zip', () => {
@@ -92,6 +92,25 @@ describe('sauvegarde', () => {
   it('refuse un fichier de plus de 4 Go', () => {
     expect(backupTooBigMessage(0x1_0000_0000, 'gros.bin')).toMatch(/trop gros/);
     expect(backupTooBigMessage(10, 'petit.txt')).toBeNull();
+  });
+
+  it('le zip des sauvegardes ne change pas d’un octet ; seul le zip demandé par l’utilisateur est compressé', () => {
+    const at = new Date('2026-12-24T10:00:00.000Z');
+    const view = (header: Uint8Array) => new DataView(header.buffer, header.byteOffset, header.byteLength);
+    const stored = view(zipLocalHeader('é.txt', 7, 100, at));
+    expect([stored.getUint16(6, true), stored.getUint16(8, true), stored.getUint32(18, true), stored.getUint32(22, true)]).toEqual([0, 0, 100, 100]);
+    const packed = view(zipLocalHeader('é.txt', 7, 100, at, { compressed: 40 }));
+    expect([packed.getUint16(6, true), packed.getUint16(8, true), packed.getUint32(18, true), packed.getUint32(22, true)]).toEqual([0x0800, 8, 40, 100]);
+    const entry = { path: 'é.txt', crc: 7, size: 100, offset: 0 };
+    const plain = view(zipCentralDirectory([entry], 0, at));
+    expect([plain.getUint16(8, true), plain.getUint16(10, true), plain.getUint32(20, true)]).toEqual([0, 0, 100]);
+    const deflated = view(zipCentralDirectory([{ ...entry, deflated: { compressed: 40 }, at }], 0));
+    expect([deflated.getUint16(8, true), deflated.getUint16(10, true), deflated.getUint32(20, true), deflated.getUint16(12, true)]).toEqual([
+      0x0800,
+      8,
+      40,
+      plain.getUint16(12, true),
+    ]);
   });
 
   it('relit un zip et refuse un chemin qui remonte', () => {

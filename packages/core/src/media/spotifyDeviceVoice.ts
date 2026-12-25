@@ -209,7 +209,7 @@ function foldDeviceWords(text: string): string {
  * Accents retirés, ph → f, qu/ck → k, y → i, lettres doublées réduites, lettres finales
  * muettes (e, s, t) retirées. Les chiffres (« 98 dB ») ne comptent pas.
  */
-function soundKey(word: string): string {
+export function soundKey(word: string): string {
   return word
     .normalize('NFD')
     .replace(/\p{M}/gu, '')

@@ -1,5 +1,5 @@
 import type { AtelierEtat } from './atelier/discussion.js';
-import type { ToolCategory } from './tools/types.js';
+import type { ToolCategory, ToolQuestion } from './tools/types.js';
 import type { ChatMissionEnvelope } from './developer/chatMissions/envelope.js';
 
 export type MessageRole = 'system' | 'user' | 'assistant' | 'tool';
@@ -45,6 +45,15 @@ export interface ToolCallOutcome {
   technicalDetail?: string;
   /** Charge utile structurée de l'outil (`ToolResult.data`), jamais envoyée au modèle ni au journal. */
   data?: unknown;
+  /** L'outil n'a rien fait et pose une question (`ToolResult.ask`) : une équipe la pose telle quelle. */
+  ask?: ToolQuestion;
+  /**
+   * Le même appel avait déjà raté deux fois pendant ce tour : il n'a pas été relancé, et la réponse
+   * dit l'échec (`tools/teamView.ts`, équipes du chef d'orchestre).
+   */
+  gaveUp?: boolean;
+  /** Contenu privé (`ToolResult.private`) : pour ce tour seulement, gardé nulle part. */
+  private?: boolean;
 }
 
 /**
@@ -86,7 +95,65 @@ export interface ChatMessage {
   direct?: 'image';
   /** Message utilisateur direct : la consigne réellement confiée à Imager (sert aux suites « la même en anime »). */
   directPrompt?: string;
+  /**
+   * Message utilisateur : la demande complète suivie par ce tour, quand ce n'est pas ce qui a été dit
+   * (« non, Excel » → « Ouvre Excel », « oui » → la demande corrigée). Jamais affichée.
+   */
+  asked?: string;
+  /**
+   * Contenu privé (le presse-papiers) : montré dans la discussion en cours, jamais envoyé à la mémoire
+   * ni à l'apprentissage. Le texte lu par l'outil n'est pas gardé dans l'historique non plus.
+   */
+  private?: true;
+  /**
+   * Phrase enregistrée dès qu'elle est dite, tour pas encore fini (ou coupé avant toute réponse) : elle
+   * se lit dans la discussion, le modèle ne la reçoit pas comme une demande restée sans réponse.
+   */
+  pending?: true;
+  /** Message utilisateur : l'appareil d'où il vient (discussion commune au PC, au téléphone et aux enceintes). */
+  from?: ChatDevice;
+  /** Message utilisateur : une demande en plusieurs étapes, et où en est chacune (cochées à l'écran). */
+  plan?: ChatPlan;
+  /** Message du tour d'une étape. `answer` : ce que l'utilisateur a répondu à sa question, à montrer. */
+  step?: { plan: string; index: number; answer?: true };
+  /** Paroles autour d'un plan (la réponse finale, « oui, continue ») : montrées, jamais envoyées au modèle. */
+  planTalk?: string;
   createdAt: number;
+}
+
+export type PlanStepState = 'attente' | 'cours' | 'fait' | 'rate' | 'refuse' | 'question' | 'saute';
+
+export interface PlanStep {
+  /** L'étape, avec les mots de la demande. */
+  text: string;
+  state: PlanStepState;
+}
+
+/** Le plan d'une demande en plusieurs étapes, gardé avec elle dans la discussion et montré coché à l'écran. */
+export interface ChatPlan {
+  id: string;
+  steps: PlanStep[];
+  /** Plus de quatre étapes : jusqu'où aller avant de redemander. */
+  until?: number;
+  /** `pause` : Jarvis attend une réponse ; `arrete` : une étape a raté, ou le tour a été arrêté. */
+  state: 'cours' | 'pause' | 'fini' | 'arrete';
+}
+
+/** L'appareil d'où vient une phrase. `name` : le nom de l'enceinte. */
+export interface ChatDevice {
+  kind: 'fenetre' | 'telephone' | 'siri' | 'enceinte';
+  name?: string;
+}
+
+/** Le début d'une longue discussion en quelques lignes. Ses messages, eux, restent tous enregistrés. */
+export interface ConversationRecap {
+  /** Dernier message couvert ; tout ce qui suit part mot pour mot au modèle. */
+  upTo: string;
+  decisions: string[];
+  sujets: string[];
+  aFaire: string[];
+  faits: string[];
+  updatedAt: number;
 }
 
 export interface Conversation {
@@ -95,6 +162,9 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   messages: ChatMessage[];
+  recap?: ConversationRecap;
+  /** Jusqu'où Jarvis a cherché ce qu'il pouvait retenir de l'utilisateur (`learning/autoMemory.ts`). */
+  remembered?: { upTo: string; at: number };
 }
 
 export interface ConversationSummary {

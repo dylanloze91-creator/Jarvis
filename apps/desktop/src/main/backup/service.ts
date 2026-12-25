@@ -24,7 +24,7 @@ const SKIP = new Set(['spotify-token.json', 'google-token.bin', 'coffre.bin', ST
 const ROOT_FILES = ['personalization.json', 'knowledge-index.json', 'questionnaire.json', 'phone.json', 'speakers.json'];
 // `pensebete` : listes de choses à faire et rappels (bases du quotidien). Les notes, elles, sont de
 // vrais fichiers dans Documents (« Notes de Jarvis ») : hors du dossier de données, donc hors de la sauvegarde.
-const ROOT_DIRS = ['conversations', 'developer', 'wake-learning', 'pensebete'];
+const ROOT_DIRS = ['conversations', 'developer', 'wake-learning', 'pensebete', 'recettes'];
 
 export interface BackupState {
   lastSuccessAt: number | null;
@@ -68,6 +68,8 @@ async function walk(dir: string, root: string, out: string[], destDir: string): 
     if (destDir && isWithin(destDir, abs)) continue;
     const rel = relative(root, abs).replace(/\\/g, '/');
     if (SKIP.has(rel) || SKIP.has(name)) continue;
+    // Copie de secours ou fichier temporaire d'une discussion : la discussion elle-même est là.
+    if (/^conversations\/.*\.(?:bak|tmp)$/.test(rel)) continue;
     if (info.isDirectory()) await walk(abs, root, out, destDir);
     else if (info.isFile()) out.push(abs);
   }

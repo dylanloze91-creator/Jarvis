@@ -1,7 +1,7 @@
 import { shell } from 'electron';
 import {
   NEW_PROJECT_SCOPE,
-  withMessages,
+  patchMessage,
   type ChatMissionEnvelope,
   type ConversationStore,
 } from '@jarvis/core';
@@ -118,11 +118,9 @@ async function patchEnvelope(
   const hub = deps.hub();
   const conversationId = hub?.conversationId();
   if (!conversationId) return;
-  const conversation = await deps.store.get(conversationId);
-  if (!conversation) return;
-  const messages = conversation.messages.map((message) =>
-    message.id === messageId ? { ...message, chatMission: envelope } : message,
+  const updated = await deps.store.update(conversationId, (stored) =>
+    stored ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope })) : null,
   );
-  await deps.store.save(withMessages(conversation, messages));
+  if (!updated) return;
   deps.pushEvent({ type: 'mission_update', conversationId, messageId, envelope });
 }

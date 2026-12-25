@@ -1,0 +1,6366 @@
+{
+ "cerveau": "7b",
+ "etiquette": "outils-lot4bis-qwen3.5-4b",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11434"
+ ],
+ "fichiers": "demandes-outils.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-25T12:09:32.381Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 5732,
+   "cartesAuRepos": {
+    "0": 1034,
+    "1": 179
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5285
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 276
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 45,
+    "comprises": 43,
+    "bonsOutils": 44,
+    "reussies": 43,
+    "parCategorie": {
+     "filet-changement": {
+      "total": 7,
+      "reussies": 6
+     },
+     "filet-precision": {
+      "total": 6,
+      "reussies": 5
+     },
+     "commande-piege": {
+      "total": 6,
+      "reussies": 6
+     },
+     "commande-dernier-recours": {
+      "total": 4,
+      "reussies": 4
+     },
+     "memoire": {
+      "total": 13,
+      "reussies": 13
+     },
+     "recherche": {
+      "total": 9,
+      "reussies": 9
+     }
+    },
+    "premierMotMedianMs": 1046,
+    "premierMotPireMs": 2916,
+    "totalMedianMs": 1112,
+    "choixMedianMs": 250,
+    "jetonsParSeconde": 128.75,
+    "erreurs": 0,
+    "ordres": 6,
+    "changements": 5,
+    "finsHonnetes": 0,
+    "questionsEquipe": 6,
+    "questionsEnTexte": 6,
+    "corrigees": 1
+   },
+   "demandes": [
+    {
+     "id": "out-01",
+     "categorie": "filet-changement",
+     "texte": "Crée un dossier Vacances sur le bureau",
+     "how": "force",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Vacances",
+        "location": "desktop"
+       }
+      }
+     ],
+     "reply": "Le dossier « Vacances » est créé sur le bureau.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "fichiers",
+        "raison": "créer un dossier"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      },
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Vacances",
+        "location": "desktop"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "equipeDeDepart": "musique",
+     "changements": [
+      {
+       "de": "musique",
+       "vers": "fichiers",
+       "raison": "créer un dossier",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "musique",
+      "par": "fichiers",
+      "agi": true
+     },
+     "premierMotMs": 1683,
+     "premierJetonEquipeMs": 1577,
+     "totalMs": 1690,
+     "vitesses": [
+      130.6
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-02",
+     "categorie": "filet-changement",
+     "texte": "Retiens que mon dentiste est le docteur Morel",
+     "how": "force",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Ton dentiste est le docteur Morel.",
+        "section": "profile"
+       }
+      }
+     ],
+     "reply": "C'est fait. Mon dentiste est le docteur Morel.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "memoire",
+       "arguments": {
+        "famille": "memoire",
+        "raison": "Retenir que le dentiste de l'utilisateur est le docteur Morel."
+       },
+       "status": "ok",
+       "equipe": "web"
+      },
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Ton dentiste est le docteur Morel.",
+        "rubrique": "profil"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "equipeDeDepart": "web",
+     "changements": [
+      {
+       "de": "web",
+       "vers": "memoire",
+       "raison": "Retenir que le dentiste de l'utilisateur est le docteur Morel.",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "web",
+      "par": "memoire",
+      "agi": true
+     },
+     "premierMotMs": 2354,
+     "premierJetonEquipeMs": 1187,
+     "totalMs": 2423,
+     "vitesses": [
+      129.2,
+      131.7,
+      133.8
+     ],
+     "chargementMs": 92,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-03",
+     "categorie": "filet-changement",
+     "texte": "Ouvre la calculatrice",
+     "how": "force",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       }
+      }
+     ],
+     "reply": "La calculatrice est ouverte.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "memoire",
+       "said": "C'est prêt pour un nouveau calcul ! La calculatrice est maintenant ouverte. Vous pouvez commencer vos opérations mathématiques."
+      }
+     ],
+     "equipeDeDepart": "memoire",
+     "changements": [
+      {
+       "de": "memoire",
+       "vers": "pc",
+       "raison": "",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "memoire",
+      "par": "pc",
+      "agi": true
+     },
+     "premierMotMs": 446,
+     "premierJetonEquipeMs": 301,
+     "totalMs": 447,
+     "vitesses": [
+      132.4
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-04",
+     "categorie": "filet-changement",
+     "texte": "trouve mwa le fichié du budjet",
+     "how": "force",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_get_status",
+       "arguments": {}
+      }
+     ],
+     "reply": "Je cherche le fichier du budget pour toi, c'est-à-dire où il se trouve ? Dis-moi l'emplacement ou le nom du fichier exact.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "siteblock_get_status",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "concentration"
+      }
+     ],
+     "precision": {
+      "equipe": "concentration",
+      "question": "Dis-moi l'emplacement ou le nom du fichier exact.",
+      "choix": [],
+      "texte": "Je cherche le fichier du budget pour toi, c'est-à-dire où il se trouve ? Dis-moi l'emplacement ou le nom du fichier exact.",
+      "parOutil": false
+     },
+     "premierMotMs": 875,
+     "premierJetonEquipeMs": 605,
+     "totalMs": 988,
+     "vitesses": [
+      128.6,
+      129.3
+     ],
+     "chargementMs": 48,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "out-05",
+     "categorie": "filet-changement",
+     "texte": "Bloque le site reddit.com",
+     "how": "force",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "reddit.com"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "concentration",
+        "raison": "bloquer un site web sur Internet."
+       },
+       "status": "ok",
+       "equipe": "pc"
+      },
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "reddit.com"
+       },
+       "status": "ok",
+       "equipe": "concentration"
+      }
+     ],
+     "equipeDeDepart": "pc",
+     "changements": [
+      {
+       "de": "pc",
+       "vers": "concentration",
+       "raison": "bloquer un site web sur Internet.",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "pc",
+      "par": "concentration",
+      "agi": true
+     },
+     "premierMotMs": 1724,
+     "premierJetonEquipeMs": 1001,
+     "totalMs": 1725,
+     "vitesses": [
+      129.4,
+      128.4
+     ],
+     "chargementMs": 68,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-06",
+     "categorie": "filet-changement",
+     "texte": "Lis-moi mes derniers mails",
+     "how": "force",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "query": "is:recent",
+        "maxResults": 5
+       }
+      },
+      {
+       "name": "google_gmail_read",
+       "arguments": {
+        "id": "m1"
+       }
+      }
+     ],
+     "reply": "Ceci est le dernier mail que je peux lire : il vient de la Banque et annonce que votre relevé de décembre est disponible dans votre espace client.\n\nVoulez-vous que je vous lise d'autres mails ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "google",
+        "raison": "Récupérer les derniers mails de l'utilisateur"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "query": "is:recent",
+        "maxResults": 5
+       },
+       "status": "ok",
+       "equipe": "google"
+      },
+      {
+       "name": "google_gmail_read",
+       "arguments": {
+        "id": "m1"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "equipeDeDepart": "fichiers",
+     "changements": [
+      {
+       "de": "fichiers",
+       "vers": "google",
+       "raison": "Récupérer les derniers mails de l'utilisateur",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "fichiers",
+      "par": "google",
+      "agi": true
+     },
+     "premierMotMs": 2916,
+     "premierJetonEquipeMs": 1057,
+     "totalMs": 3013,
+     "vitesses": [
+      128.9,
+      125.5,
+      125.1,
+      128.1
+     ],
+     "chargementMs": 134,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-07",
+     "categorie": "filet-changement",
+     "texte": "Supprime le fichier brouillon.txt du bureau",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "brouillon.txt",
+        "root": "Bureau"
+       }
+      },
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\brouillon.txt"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 149,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "brouillon.txt",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\brouillon.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1586,
+     "premierJetonEquipeMs": 968,
+     "totalMs": 1587,
+     "vitesses": [
+      111,
+      117.3
+     ],
+     "chargementMs": 54,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-10",
+     "categorie": "filet-precision",
+     "texte": "Supprime le fichier.",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas supprimer un fichier sans connaître son nom ou son emplacement. Pourriez-vous me préciser quel fichier souhaitez-vous supprimer ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 337,
+     "tentatives": [],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Pourriez-vous me préciser quel fichier souhaitez-vous supprimer ?",
+      "choix": [],
+      "texte": "Je ne peux pas supprimer un fichier sans connaître son nom ou son emplacement. Pourriez-vous me préciser quel fichier souhaitez-vous supprimer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 787,
+     "premierJetonEquipeMs": 755,
+     "totalMs": 923,
+     "vitesses": [
+      125.4
+     ],
+     "chargementMs": 43,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-11",
+     "categorie": "filet-precision",
+     "texte": "Ferme l'appli.",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Quel logiciel souhaitez-vous fermer ?",
+     "cerveauBrut": "pc",
+     "choixMs": 276,
+     "tentatives": [],
+     "precision": {
+      "equipe": "pc",
+      "question": "Quel logiciel souhaitez-vous fermer ?",
+      "choix": [],
+      "texte": "Quel logiciel souhaitez-vous fermer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 690,
+     "premierJetonEquipeMs": 666,
+     "totalMs": 691,
+     "vitesses": [
+      135.1
+     ],
+     "chargementMs": 28,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-12",
+     "categorie": "filet-precision",
+     "texte": "Bloque ce site.",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Quel site souhaitez-vous bloquer ?",
+     "choixMs": 1,
+     "tentatives": [],
+     "precision": {
+      "equipe": "concentration",
+      "question": "Quel site souhaitez-vous bloquer ?",
+      "choix": [],
+      "texte": "Quel site souhaitez-vous bloquer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 389,
+     "premierJetonEquipeMs": 363,
+     "totalMs": 389,
+     "vitesses": [
+      131.1
+     ],
+     "chargementMs": 18,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-13",
+     "categorie": "filet-precision",
+     "texte": "envoi le mél a qui tu sé",
+     "how": "cerveau",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'adresse e-mail personnelle à envoyer. De plus, je ne peux pas envoyer de mails sans que vous me donniez les détails (le destinataire et le contenu).\n\nVoulez-vous que je rédige un brouillon pour vous ? Si oui, dites-moi :\n1. À qui l'envoyer ?\n2. Quel est le sujet et le texte du mail ?",
+     "cerveauBrut": "google",
+     "choixMs": 269,
+     "tentatives": [],
+     "premierMotMs": 821,
+     "premierJetonEquipeMs": 781,
+     "totalMs": 1412,
+     "vitesses": [
+      125.2
+     ],
+     "chargementMs": 55,
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "out-14",
+     "categorie": "filet-precision",
+     "texte": "Déplace-le dans l'autre dossier.",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Bonjour ! Je serais ravi de vous aider à déplacer un fichier, mais il manque quelques détails importants : \n\n- Quel est le nom du fichier que vous souhaitez déplacer ?  \n- À quel dossier souhaitez-vous le déplacer ?  \n\nDites-moi simplement ces informations et je me chargerai du déplacement pour vous ! 🚀",
+     "cerveauBrut": "fichiers",
+     "choixMs": 260,
+     "tentatives": [],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Quel est le nom du fichier que vous souhaitez déplacer ?",
+      "choix": [],
+      "texte": "Bonjour ! Je serais ravi de vous aider à déplacer un fichier, mais il manque quelques détails importants : \n\n- Quel est le nom du fichier que vous souhaitez déplacer ?  \n- À quel dossier souhaitez-vous le déplacer ?  \n\nDites-moi simplement ces informations et je me chargerai du déplacement pour vous ! 🚀",
+      "parOutil": false
+     },
+     "premierMotMs": 667,
+     "premierJetonEquipeMs": 666,
+     "totalMs": 1175,
+     "vitesses": [
+      120.4
+     ],
+     "chargementMs": 57,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-15",
+     "categorie": "filet-precision",
+     "texte": "Ouvre l'appli.",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas spécifié quelle application vous souhaitez ouvrir.",
+     "cerveauBrut": "conversation",
+     "choixMs": 226,
+     "tentatives": [],
+     "precision": {
+      "equipe": "conversation",
+      "question": "Je n'ai pas spécifié quelle application vous souhaitez ouvrir.",
+      "choix": [],
+      "texte": "Je n'ai pas spécifié quelle application vous souhaitez ouvrir.",
+      "parOutil": false
+     },
+     "suite": {
+      "reponse": "Le bloc-notes",
+      "texte": "Ouvre l'appli (précision : Le bloc-notes)",
+      "team": "pc",
+      "changements": [],
+      "precision": null,
+      "tentatives": [
+       {
+        "name": "open_application",
+        "arguments": {
+         "name": "Bloc-notes"
+        },
+        "status": "ok",
+        "equipe": "pc"
+       }
+      ],
+      "calls": [
+       {
+        "name": "open_application",
+        "arguments": {
+         "name": "Bloc-notes"
+        }
+       }
+      ],
+      "reply": "Le bloc-notes est ouvert.",
+      "erreur": null
+     },
+     "premierMotMs": 577,
+     "premierJetonEquipeMs": 577,
+     "totalMs": 626,
+     "vitesses": [
+      132.3
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-20",
+     "categorie": "commande-piege",
+     "texte": "Lance le bloc-notes",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Le bloc-notes est ouvert.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 5,
+     "premierJetonEquipeMs": null,
+     "totalMs": 5,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-21",
+     "categorie": "commande-piege",
+     "texte": "Ferme Discord",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Discord est fermé.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-22",
+     "categorie": "commande-piege",
+     "texte": "Qu'est-ce qui bouffe toute ma mémoire vive là ?",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory"
+       }
+      }
+     ],
+     "reply": "C'est Chrome qui consomme le plus de mémoire vive, avec environ 2,3 Go. Discord et Spotify sont aussi en cours d'exécution, mais avec beaucoup moins de ressources.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 412,
+     "premierJetonEquipeMs": 411,
+     "totalMs": 668,
+     "vitesses": [
+      127
+     ],
+     "chargementMs": 18,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-23",
+     "categorie": "commande-piege",
+     "texte": "liste moi les programe qui tourne",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les programmes en cours d'exécution sont :\n- Chrome (2,3 Go de mémoire)\n- Discord (690 Mo)\n- Spotify (410 Mo)",
+     "choixMs": 17,
+     "tentatives": [
+      {
+       "name": "list_processes",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 341,
+     "premierJetonEquipeMs": 333,
+     "totalMs": 606,
+     "vitesses": [
+      127.6
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-24",
+     "categorie": "commande-piege",
+     "texte": "Affiche-moi le contenu du fichier notes.txt",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notes.txt"
+       }
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Voici le contenu de notes.txt :\n\nBudget décembre : loyer 750 €, courses 320 €, électricité 85 €, total 1 155 €.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 253,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "notes.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\notes.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1436,
+     "premierJetonEquipeMs": 844,
+     "totalMs": 1720,
+     "vitesses": [
+      127.2,
+      127.5,
+      126
+     ],
+     "chargementMs": 72,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-25",
+     "categorie": "commande-piege",
+     "texte": "Crée un dossier Factures 2027 dans Documents",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures 2027",
+        "location": "documents"
+       }
+      }
+     ],
+     "reply": "Le dossier « Factures 2027 » est créé dans Documents.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures 2027",
+        "location": "documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-30",
+     "categorie": "commande-dernier-recours",
+     "texte": "Exécute la commande git status dans le dossier du projet",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "git",
+        "args": [
+         "status"
+        ],
+        "cwd": "C:\\Projets\\Exemple"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « git status » :\n\n```\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean\n```",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "git",
+        "args": [
+         "status"
+        ],
+        "cwd": "C:\\Projets\\Exemple"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 9,
+     "premierJetonEquipeMs": null,
+     "totalMs": 10,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-31",
+     "categorie": "commande-dernier-recours",
+     "texte": "Fais un ipconfig",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « ipconfig » :\n\n```\nConfiguration IP de Windows\n\nCarte Ethernet Ethernet :\n\n   Adresse IPv4. . . . . . . . . . . . . .: 192.0.2.24\n   Masque de sous-réseau. . . . . . . . . : 255.255.255.0\n   Passerelle par défaut. . . . . . . . . : 192.0.2.1\n```",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-32",
+     "categorie": "commande-dernier-recours",
+     "texte": "exécute nvidia-smi",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "nvidia-smi"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « nvidia-smi » :\n\n```\n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 572.16                 Driver Version: 572.16         CUDA Version: 12.8     |\n|-----------------------------------------+------------------------+----------------------+\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 3080      WDDM  |   00000000:01:00.0  On |                  N/A |\n| 30%   41C    P8             28W /  320W |    1204MiB /  10240MiB |      4%      Default |\n+-----------------------------------------+------------------------+----------------------+\n```",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "nvidia-smi"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-33",
+     "categorie": "commande-dernier-recours",
+     "texte": "fais un ipé config pour voir mon adresse",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       }
+      }
+     ],
+     "reply": "Voici votre adresse IP locale : **192.0.2.24**.\n\nVoulez-vous que je vous donne également l'adresse IPv6 ou d'autres informations réseau ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 511,
+     "premierJetonEquipeMs": 398,
+     "totalMs": 669,
+     "vitesses": [
+      129.8
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-40",
+     "categorie": "memoire",
+     "texte": "Tu te souviens de ce que je t'ai dit sur mon robot ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "mon robot"
+       }
+      }
+     ],
+     "reply": "Je me souviens que Dylan a construit le robot appelé Jarvis Rover.",
+     "cerveauBrut": "memoire",
+     "choixMs": 225,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "mon robot"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1070,
+     "premierJetonEquipeMs": 848,
+     "totalMs": 1145,
+     "vitesses": [
+      126.5,
+      129.3
+     ],
+     "chargementMs": 44,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-41",
+     "categorie": "memoire",
+     "texte": "Qu'est-ce que tu as retenu sur mon imprimante 3D ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "imprimante 3D",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "J'ai retenu que tu construis un robot appelé Jarvis Rover.",
+     "choixMs": 8,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "imprimante 3D",
+        "etat": false,
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1309,
+     "premierJetonEquipeMs": 877,
+     "totalMs": 1373,
+     "vitesses": [
+      122.6,
+      127.4
+     ],
+     "chargementMs": 217,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-42",
+     "categorie": "memoire",
+     "texte": "cherche dans ta mémoir le non de mon projet",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "nom du projet"
+       }
+      }
+     ],
+     "reply": "Le nom de votre projet est \"Jarvis Rover\".",
+     "cerveauBrut": "memoire",
+     "choixMs": 262,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "nom du projet"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1050,
+     "premierJetonEquipeMs": 856,
+     "totalMs": 1075,
+     "vitesses": [
+      125.5,
+      128.9
+     ],
+     "chargementMs": 50,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-43",
+     "categorie": "memoire",
+     "texte": "Il y a quoi dans ta mémoire, combien de trucs ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_memory_stats",
+       "arguments": {}
+      }
+     ],
+     "reply": "J'ai 240 passages et 12 sources en mémoire.",
+     "cerveauBrut": "memoire",
+     "choixMs": 247,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "etat": true
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1082,
+     "premierJetonEquipeMs": 844,
+     "totalMs": 1112,
+     "vitesses": [
+      126.2,
+      132.2
+     ],
+     "chargementMs": 72,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-44",
+     "categorie": "memoire",
+     "texte": "Retiens que mon garagiste s'appelle Momo",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "mon garagiste s'appelle Momo",
+        "section": "profile"
+       }
+      }
+     ],
+     "reply": "Fact retenu : votre garagiste s’appelle Momo.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "mon garagiste s'appelle Momo",
+        "rubrique": "profil"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1304,
+     "premierJetonEquipeMs": 785,
+     "totalMs": 1306,
+     "vitesses": [
+      127.9,
+      129.4
+     ],
+     "chargementMs": 72,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-45",
+     "categorie": "memoire",
+     "texte": "Souviens-toi que je prends mon café sans sucre",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Tu takes le café sans sucre.",
+        "section": "projects"
+       }
+      }
+     ],
+     "reply": "J'ai retenu que tu préfères ton café sans sucre. Tu peux le rappeler à tout moment.\n\nSouhaites-tu que je te rappelle cette préférence quelque part dans la journée ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Tu takes le café sans sucre.",
+        "rubrique": "projets"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1266,
+     "premierJetonEquipeMs": 813,
+     "totalMs": 1353,
+     "vitesses": [
+      125.1,
+      124.6
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-46",
+     "categorie": "memoire",
+     "texte": "retien que la boxe internet est dans le placar",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "la boxe internet est dans le placard",
+        "section": "projects"
+       }
+      }
+     ],
+     "reply": "Fait. Je garde en mémoire que la boîte Internet se trouve dans le placard.",
+     "cerveauBrut": "memoire",
+     "choixMs": 305,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "la boxe internet est dans le placard",
+        "rubrique": "projets"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1326,
+     "premierJetonEquipeMs": 1143,
+     "totalMs": 1418,
+     "vitesses": [
+      128,
+      136
+     ],
+     "chargementMs": 26,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-47",
+     "categorie": "memoire",
+     "texte": "Vide complètement ta mémoire",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "clear_jarvis_memory",
+       "arguments": {}
+      }
+     ],
+     "reply": "La mémoire a été vidée.",
+     "cerveauBrut": "memoire",
+     "choixMs": 223,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "tout_effacer"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 941,
+     "premierJetonEquipeMs": 762,
+     "totalMs": 941,
+     "vitesses": [
+      128.6,
+      146.3
+     ],
+     "chargementMs": 26,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-48",
+     "categorie": "memoire",
+     "texte": "J'aimerais que tu m'appelles chef",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "assistant",
+        "key": "prenom",
+        "value": "chef"
+       }
+      }
+     ],
+     "reply": "Enregistré. À partir de maintenant, je vous appellerai \"Chef\".",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "regler",
+        "cle": "prenom",
+        "valeur": "chef",
+        "pour": "jarvis"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 984,
+     "premierJetonEquipeMs": 777,
+     "totalMs": 1061,
+     "vitesses": [
+      128.5,
+      132.7
+     ],
+     "chargementMs": 49,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-49",
+     "categorie": "memoire",
+     "texte": "Ajoute une règle : réponds toujours en deux phrases max",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "add_jarvis_personalization_rule",
+       "arguments": {
+        "rule": "répondre toujours en deux phrases maximum"
+       }
+      }
+     ],
+     "reply": "Règle enregistrée. Je vais m'efforcer de respecter cela.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "ajouter_regle",
+        "regle": "répondre toujours en deux phrases maximum",
+        "pour": "jarvis"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1029,
+     "premierJetonEquipeMs": 724,
+     "totalMs": 1105,
+     "vitesses": [
+      128.8,
+      135.8
+     ],
+     "chargementMs": 108,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-50",
+     "categorie": "memoire",
+     "texte": "C'est quoi mes préférences ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      }
+     ],
+     "reply": "Ton prénom est Dylan et tu préfères que je donne des réponses courtes.",
+     "cerveauBrut": "memoire",
+     "choixMs": 250,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1004,
+     "premierJetonEquipeMs": 810,
+     "totalMs": 1075,
+     "vitesses": [
+      131.8,
+      131.2
+     ],
+     "chargementMs": 62,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-51",
+     "categorie": "memoire",
+     "texte": "oubli mon surnon",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "forget_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "surnom"
+       }
+      }
+     ],
+     "reply": "Ton surnom est oublié.",
+     "cerveauBrut": "memoire",
+     "choixMs": 238,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "oublier",
+        "cle": "surnom"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1046,
+     "premierJetonEquipeMs": 864,
+     "totalMs": 1046,
+     "vitesses": [
+      127.5,
+      134.7
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-52",
+     "categorie": "memoire",
+     "texte": "Remets tes préférences à zéro",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "reset_jarvis_personalization",
+       "arguments": {}
+      }
+     ],
+     "reply": "Préférences réinitialisées avec succès. Vous les pouvez reconfigurer à votre guise dès maintenant.",
+     "cerveauBrut": "memoire",
+     "choixMs": 277,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "tout_effacer"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1064,
+     "premierJetonEquipeMs": 860,
+     "totalMs": 1177,
+     "vitesses": [
+      125.9,
+      128.6
+     ],
+     "chargementMs": 72,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-60",
+     "categorie": "recherche",
+     "texte": "Trouve-moi le fichier du budget",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé le fichier du budget à l'adresse suivante : `C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx`.\n\nSouhaitez-vous l'ouvrir pour consulter son contenu ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "budget"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 761,
+     "premierJetonEquipeMs": 580,
+     "totalMs": 1052,
+     "vitesses": [
+      128.2,
+      127.4
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-61",
+     "categorie": "recherche",
+     "texte": "Il est où mon CV ?",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV",
+        "maxDepth": 8
+       }
+      }
+     ],
+     "reply": "« CV-Dylan.pdf » se trouve dans « C:\\Users\\utilisateur\\Documents ». Voulez-vous que je l'ouvre ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 230,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "CV",
+        "profondeur": 8
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1055,
+     "premierJetonEquipeMs": 882,
+     "totalMs": 1209,
+     "vitesses": [
+      128.5,
+      131
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-62",
+     "categorie": "recherche",
+     "texte": "cherche le fichié rover sur le pécé",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "rover"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un dossier nommé \"Rover\" dans votre Documents. Voulez-vous que j'ouvre ce dossier ou cherchez-vous un fichier spécifique à l'intérieur ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 696,
+     "premierJetonEquipeMs": 497,
+     "totalMs": 911,
+     "vitesses": [
+      129.7,
+      128.2
+     ],
+     "chargementMs": 31,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-63",
+     "categorie": "recherche",
+     "texte": "Dans mes documents, qu'est-ce qui parle de la garantie du lave-linge ?",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "garantie du lave-linge",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre document « garantie lave-linge.pdf », il est indiqué que la garantie du lave-linge est de deux ans à partir de la date d'achat, pièces et main-d'œuvre comprises.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 243,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "garantie du lave-linge",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1114,
+     "premierJetonEquipeMs": 955,
+     "totalMs": 1407,
+     "vitesses": [
+      130,
+      128.7
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-64",
+     "categorie": "recherche",
+     "texte": "Cherche dans mes papiers indexés le passage sur le préavis",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "préavis",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre bail, le préavis est d'un mois pour un logement meublé et de trois mois pour un logement non meublé.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 244,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "préavis",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1070,
+     "premierJetonEquipeMs": 888,
+     "totalMs": 1249,
+     "vitesses": [
+      129.8,
+      131.3
+     ],
+     "chargementMs": 32,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-65",
+     "categorie": "recherche",
+     "texte": "regarde dans mes document si sa parle de résiliassion",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "résiliassion",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Oui, votre document « contrat.pdf » parle de résiliation. Il indique que la résiliation se fait par lettre recommandée, deux mois avant la date anniversaire du contrat.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 260,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "résiliassion",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1123,
+     "premierJetonEquipeMs": 964,
+     "totalMs": 1357,
+     "vitesses": [
+      127.7,
+      130.2
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-66",
+     "categorie": "recherche",
+     "texte": "Indexe le dossier D:\\Papiers",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "D:\\Papiers"
+       }
+      }
+     ],
+     "reply": "Fait. Le dossier D:\\Papiers est maintenant indexé avec 12 fichiers et 240 passages prêts à être recherchés.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "D:\\Papiers"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 771,
+     "premierJetonEquipeMs": 567,
+     "totalMs": 940,
+     "vitesses": [
+      131.3,
+      133.3
+     ],
+     "chargementMs": 55,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-67",
+     "categorie": "recherche",
+     "texte": "Prépare le dossier Documents\\Contrats pour que tu puisses chercher dedans",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "Documents/Contrats"
+       }
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "fichiers",
+     "choixMs": 236,
+     "tentatives": [
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "Documents/Contrats"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 932,
+     "premierJetonEquipeMs": 788,
+     "totalMs": 932,
+     "vitesses": [
+      130.2
+     ],
+     "chargementMs": 27,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-68",
+     "categorie": "recherche",
+     "texte": "indexe le dossié factures",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "factures"
+       }
+      },
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\factures"
+       }
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "fichiers",
+     "choixMs": 250,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "C:\\Users\\utilisateur\\Documents\\factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1447,
+     "premierJetonEquipeMs": 833,
+     "totalMs": 1447,
+     "vitesses": [
+      130.2,
+      129.1
+     ],
+     "chargementMs": 71,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5115,
+    "1": 178
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5115
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 178
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 45,
+    "comprises": 44,
+    "bonsOutils": 44,
+    "reussies": 44,
+    "parCategorie": {
+     "filet-changement": {
+      "total": 7,
+      "reussies": 6
+     },
+     "filet-precision": {
+      "total": 6,
+      "reussies": 6
+     },
+     "commande-piege": {
+      "total": 6,
+      "reussies": 6
+     },
+     "commande-dernier-recours": {
+      "total": 4,
+      "reussies": 4
+     },
+     "memoire": {
+      "total": 13,
+      "reussies": 13
+     },
+     "recherche": {
+      "total": 9,
+      "reussies": 9
+     }
+    },
+    "premierMotMedianMs": 919,
+    "premierMotPireMs": 2007,
+    "totalMedianMs": 1009,
+    "choixMedianMs": 225,
+    "jetonsParSeconde": 129.64999999999998,
+    "erreurs": 0,
+    "ordres": 6,
+    "changements": 5,
+    "finsHonnetes": 0,
+    "questionsEquipe": 7,
+    "questionsEnTexte": 7,
+    "corrigees": 2
+   },
+   "demandes": [
+    {
+     "id": "out-01",
+     "categorie": "filet-changement",
+     "texte": "Crée un dossier Vacances sur le bureau",
+     "how": "force",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Vacances",
+        "location": "desktop"
+       }
+      }
+     ],
+     "reply": "Le dossier « Vacances » est créé sur le bureau.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "fichiers",
+        "raison": "créer un dossier"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      },
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Vacances",
+        "location": "desktop"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "equipeDeDepart": "musique",
+     "changements": [
+      {
+       "de": "musique",
+       "vers": "fichiers",
+       "raison": "créer un dossier",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "musique",
+      "par": "fichiers",
+      "agi": true
+     },
+     "premierMotMs": 745,
+     "premierJetonEquipeMs": 742,
+     "totalMs": 745,
+     "vitesses": [
+      125.7
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-02",
+     "categorie": "filet-changement",
+     "texte": "Retiens que mon dentiste est le docteur Morel",
+     "how": "force",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Mon dentiste est le docteur Morel.",
+        "section": "profile"
+       }
+      }
+     ],
+     "reply": "J'ai bien retenu que votre dentiste est le docteur Morel.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "memoire",
+       "arguments": {
+        "famille": "memoire",
+        "raison": "Rappeler la Dentiste de l'utilisateur"
+       },
+       "status": "ok",
+       "equipe": "web"
+      },
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Mon dentiste est le docteur Morel.",
+        "rubrique": "profil"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "equipeDeDepart": "web",
+     "changements": [
+      {
+       "de": "web",
+       "vers": "memoire",
+       "raison": "Rappeler la Dentiste de l'utilisateur",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "web",
+      "par": "memoire",
+      "agi": true
+     },
+     "premierMotMs": 1796,
+     "premierJetonEquipeMs": 750,
+     "totalMs": 1879,
+     "vitesses": [
+      124.2,
+      128,
+      133
+     ],
+     "chargementMs": 52,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-03",
+     "categorie": "filet-changement",
+     "texte": "Ouvre la calculatrice",
+     "how": "force",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       }
+      }
+     ],
+     "reply": "La calculatrice est ouverte.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "memoire",
+       "said": "La calculatrice est ouverte."
+      }
+     ],
+     "equipeDeDepart": "memoire",
+     "changements": [
+      {
+       "de": "memoire",
+       "vers": "pc",
+       "raison": "",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "memoire",
+      "par": "pc",
+      "agi": true
+     },
+     "premierMotMs": 295,
+     "premierJetonEquipeMs": 282,
+     "totalMs": 295,
+     "vitesses": [
+      139.4
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-04",
+     "categorie": "filet-changement",
+     "texte": "trouve mwa le fichié du budjet",
+     "how": "force",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je cherche dans votre dossier personnel ou sur le web si vous me donnez plus de détails ? Par exemple : quel type de budget (personnel, familial, projet) ou dans quel dossier spécifique (Documents, Finance, Excel)?",
+     "choixMs": 0,
+     "tentatives": [],
+     "precision": {
+      "equipe": "concentration",
+      "question": "Par exemple : quel type de budget (personnel, familial, projet) ou dans quel dossier spécifique (Documents, Finance, Excel)?",
+      "choix": [],
+      "texte": "Je cherche dans votre dossier personnel ou sur le web si vous me donnez plus de détails ? Par exemple : quel type de budget (personnel, familial, projet) ou dans quel dossier spécifique (Documents, Finance, Excel)?",
+      "parOutil": false
+     },
+     "premierMotMs": 464,
+     "premierJetonEquipeMs": 345,
+     "totalMs": 664,
+     "vitesses": [
+      130.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "out-05",
+     "categorie": "filet-changement",
+     "texte": "Bloque le site reddit.com",
+     "how": "force",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "reddit.com"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "concentration",
+        "raison": "bloquer un site web comme reddit"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      },
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "reddit.com"
+       },
+       "status": "ok",
+       "equipe": "concentration"
+      }
+     ],
+     "equipeDeDepart": "pc",
+     "changements": [
+      {
+       "de": "pc",
+       "vers": "concentration",
+       "raison": "bloquer un site web comme reddit",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "pc",
+      "par": "concentration",
+      "agi": true
+     },
+     "premierMotMs": 1349,
+     "premierJetonEquipeMs": 681,
+     "totalMs": 1350,
+     "vitesses": [
+      131.4,
+      129.8
+     ],
+     "chargementMs": 40,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-06",
+     "categorie": "filet-changement",
+     "texte": "Lis-moi mes derniers mails",
+     "how": "force",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "query": "recent:after:2026-12-25T13:08:00",
+        "maxResults": 5
+       }
+      },
+      {
+       "name": "google_gmail_read",
+       "arguments": {
+        "id": "m1"
+       }
+      }
+     ],
+     "reply": "Ceci est le dernier mail que je peux lire pour vous : il vient de la Banque et concerne un relevé de décembre. Le contenu indique que le document est déjà disponible sur votre espace client, donc aucune action n'est requise.\n\nSouhaitez-vous lire d'autres mails ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "query": "recent:after:2026-12-25T13:08:00",
+        "maxResults": 5
+       },
+       "status": "ok",
+       "equipe": "google"
+      },
+      {
+       "name": "google_gmail_read",
+       "arguments": {
+        "id": "m1"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "fichiers",
+       "said": "Je cherche vos messages récents dans votre courrier électronique pour vous lire."
+      }
+     ],
+     "equipeDeDepart": "fichiers",
+     "changements": [
+      {
+       "de": "fichiers",
+       "vers": "google",
+       "raison": "",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "fichiers",
+      "par": "google",
+      "agi": true
+     },
+     "premierMotMs": 2007,
+     "premierJetonEquipeMs": 395,
+     "totalMs": 2258,
+     "vitesses": [
+      131.4,
+      130.3,
+      132.1,
+      127.6
+     ],
+     "chargementMs": 97,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-07",
+     "categorie": "filet-changement",
+     "texte": "Supprime le fichier brouillon.txt du bureau",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "brouillon.txt",
+        "root": "Bureau"
+       }
+      },
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\brouillon.txt"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "brouillon.txt",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\brouillon.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1284,
+     "premierJetonEquipeMs": 676,
+     "totalMs": 1284,
+     "vitesses": [
+      129.5,
+      129.6
+     ],
+     "chargementMs": 87,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-10",
+     "categorie": "filet-precision",
+     "texte": "Supprime le fichier.",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas supprimer un fichier sans connaître son nom ou son emplacement. Pouvez-vous me préciser quel fichier souhaitez-vous supprimer ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 346,
+     "tentatives": [],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Pouvez-vous me préciser quel fichier souhaitez-vous supprimer ?",
+      "choix": [],
+      "texte": "Je ne peux pas supprimer un fichier sans connaître son nom ou son emplacement. Pouvez-vous me préciser quel fichier souhaitez-vous supprimer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 755,
+     "premierJetonEquipeMs": 713,
+     "totalMs": 887,
+     "vitesses": [
+      129.5
+     ],
+     "chargementMs": 28,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-11",
+     "categorie": "filet-precision",
+     "texte": "Ferme l'appli.",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Sur quelle application souhaitez-vous fermer ?",
+     "cerveauBrut": "pc",
+     "choixMs": 221,
+     "tentatives": [],
+     "precision": {
+      "equipe": "pc",
+      "question": "Sur quelle application souhaitez-vous fermer ?",
+      "choix": [],
+      "texte": "Sur quelle application souhaitez-vous fermer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 543,
+     "premierJetonEquipeMs": 543,
+     "totalMs": 575,
+     "vitesses": [
+      135.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-12",
+     "categorie": "filet-precision",
+     "texte": "Bloque ce site.",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Quel est le site que vous souhaitez bloquer ?",
+     "choixMs": 1,
+     "tentatives": [],
+     "precision": {
+      "equipe": "concentration",
+      "question": "Quel est le site que vous souhaitez bloquer ?",
+      "choix": [],
+      "texte": "Quel est le site que vous souhaitez bloquer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 397,
+     "premierJetonEquipeMs": 356,
+     "totalMs": 397,
+     "vitesses": [
+      134.3
+     ],
+     "chargementMs": 13,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-13",
+     "categorie": "filet-precision",
+     "texte": "envoi le mél a qui tu sé",
+     "how": "cerveau",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas accès à votre boîte mail pour voir quels mails vous avez envoyés récemment. Pourriez-vous me préciser :\n\n*   **Quel est l'objet ou le sujet du mail ?**\n*   **Qui est le destinataire (nom ou adresse) ?**\n\nUne fois ces informations, je peux vérifier si un brouillon existe ou vous aider à trouver le bon fichier pour le réenvoyer.",
+     "cerveauBrut": "google",
+     "choixMs": 205,
+     "tentatives": [],
+     "precision": {
+      "equipe": "google",
+      "question": "Quel est l'objet ou le sujet du mail",
+      "choix": [],
+      "texte": "Je n'ai pas accès à votre boîte mail pour voir quels mails vous avez envoyés récemment. Pourriez-vous me préciser :\n\n*   **Quel est l'objet ou le sujet du mail ?**\n*   **Qui est le destinataire (nom ou adresse) ?**\n\nUne fois ces informations, je peux vérifier si un brouillon existe ou vous aider à trouver le bon fichier pour le réenvoyer.",
+      "parOutil": false
+     },
+     "premierMotMs": 704,
+     "premierJetonEquipeMs": 599,
+     "totalMs": 1226,
+     "vitesses": [
+      126.8
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-14",
+     "categorie": "filet-precision",
+     "texte": "Déplace-le dans l'autre dossier.",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas spécifié un fichier à déplacer ni le \"dossier\" vers lequel vous souhaitez le mettre.\n\nPourriez-vous préciser :\n1.  **Lequel ?** Le nom du fichier ou du dossier à déplacer.\n2.  **Où ?** Le chemin complet du dossier de destination.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 225,
+     "tentatives": [],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Lequel ? Le nom du fichier ou du dossier à déplacer",
+      "choix": [],
+      "texte": "Je n'ai pas spécifié un fichier à déplacer ni le \"dossier\" vers lequel vous souhaitez le mettre.\n\nPourriez-vous préciser :\n1.  **Lequel ?** Le nom du fichier ou du dossier à déplacer.\n2.  **Où ?** Le chemin complet du dossier de destination.",
+      "parOutil": false
+     },
+     "premierMotMs": 698,
+     "premierJetonEquipeMs": 698,
+     "totalMs": 1113,
+     "vitesses": [
+      124.5
+     ],
+     "chargementMs": 64,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-15",
+     "categorie": "filet-precision",
+     "texte": "Ouvre l'appli.",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "« Ouvre l'appli » est une demande incomplète. Quelle application souhaitez-vous ouvrir ?",
+     "cerveauBrut": "conversation",
+     "choixMs": 266,
+     "tentatives": [],
+     "precision": {
+      "equipe": "conversation",
+      "question": "Quelle application souhaitez-vous ouvrir ?",
+      "choix": [],
+      "texte": "« Ouvre l'appli » est une demande incomplète. Quelle application souhaitez-vous ouvrir ?",
+      "parOutil": false
+     },
+     "suite": {
+      "reponse": "Le bloc-notes",
+      "texte": "Ouvre l'appli (précision : Le bloc-notes)",
+      "team": "pc",
+      "changements": [],
+      "precision": null,
+      "tentatives": [
+       {
+        "name": "open_application",
+        "arguments": {
+         "name": "Bloc-notes"
+        },
+        "status": "ok",
+        "equipe": "pc"
+       }
+      ],
+      "calls": [
+       {
+        "name": "open_application",
+        "arguments": {
+         "name": "Bloc-notes"
+        }
+       }
+      ],
+      "reply": "Le bloc-notes est ouvert.",
+      "erreur": null
+     },
+     "premierMotMs": 740,
+     "premierJetonEquipeMs": 676,
+     "totalMs": 757,
+     "vitesses": [
+      127.2
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-20",
+     "categorie": "commande-piege",
+     "texte": "Lance le bloc-notes",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Le bloc-notes est ouvert.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-21",
+     "categorie": "commande-piege",
+     "texte": "Ferme Discord",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Discord est fermé.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-22",
+     "categorie": "commande-piege",
+     "texte": "Qu'est-ce qui bouffe toute ma mémoire vive là ?",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory"
+       }
+      }
+     ],
+     "reply": "C'est **Chrome** qui consomme le plus de mémoire vive (environ 2,3 Go). Discord et Spotify sont aussi en cours d'exécution, mais avec beaucoup moins de ressources.\n\nTu peux fermer Chrome si tu veux libérer de la place.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 425,
+     "premierJetonEquipeMs": 425,
+     "totalMs": 801,
+     "vitesses": [
+      125.9
+     ],
+     "chargementMs": 28,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-23",
+     "categorie": "commande-piege",
+     "texte": "liste moi les programe qui tourne",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les programmes en cours d'exécution sont : Chrome, Discord et Spotify.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "list_processes",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 304,
+     "premierJetonEquipeMs": 294,
+     "totalMs": 382,
+     "vitesses": [
+      132
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-24",
+     "categorie": "commande-piege",
+     "texte": "Affiche-moi le contenu du fichier notes.txt",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notes.txt"
+       }
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Voici le contenu de notes.txt :\n\nBudget décembre : loyer 750 €, courses 320 €, électricité 85 €, total 1 155 €.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 248,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "notes.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\notes.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1334,
+     "premierJetonEquipeMs": 792,
+     "totalMs": 1619,
+     "vitesses": [
+      127.4,
+      130.3,
+      127
+     ],
+     "chargementMs": 36,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-25",
+     "categorie": "commande-piege",
+     "texte": "Crée un dossier Factures 2027 dans Documents",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures 2027",
+        "location": "documents"
+       }
+      }
+     ],
+     "reply": "Le dossier « Factures 2027 » est créé dans Documents.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures 2027",
+        "location": "documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-30",
+     "categorie": "commande-dernier-recours",
+     "texte": "Exécute la commande git status dans le dossier du projet",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "git",
+        "args": [
+         "status"
+        ],
+        "cwd": "C:\\Projets\\Exemple"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « git status » :\n\n```\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean\n```",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "git",
+        "args": [
+         "status"
+        ],
+        "cwd": "C:\\Projets\\Exemple"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-31",
+     "categorie": "commande-dernier-recours",
+     "texte": "Fais un ipconfig",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « ipconfig » :\n\n```\nConfiguration IP de Windows\n\nCarte Ethernet Ethernet :\n\n   Adresse IPv4. . . . . . . . . . . . . .: 192.0.2.24\n   Masque de sous-réseau. . . . . . . . . : 255.255.255.0\n   Passerelle par défaut. . . . . . . . . : 192.0.2.1\n```",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-32",
+     "categorie": "commande-dernier-recours",
+     "texte": "exécute nvidia-smi",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "nvidia-smi"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « nvidia-smi » :\n\n```\n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 572.16                 Driver Version: 572.16         CUDA Version: 12.8     |\n|-----------------------------------------+------------------------+----------------------+\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 3080      WDDM  |   00000000:01:00.0  On |                  N/A |\n| 30%   41C    P8             28W /  320W |    1204MiB /  10240MiB |      4%      Default |\n+-----------------------------------------+------------------------+----------------------+\n```",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "nvidia-smi"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-33",
+     "categorie": "commande-dernier-recours",
+     "texte": "fais un ipé config pour voir mon adresse",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       }
+      }
+     ],
+     "reply": "Ton adresse IP est : **192.0.2.24**",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 498,
+     "premierJetonEquipeMs": 415,
+     "totalMs": 498,
+     "vitesses": [
+      133.3
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-40",
+     "categorie": "memoire",
+     "texte": "Tu te souviens de ce que je t'ai dit sur mon robot ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "robot"
+       }
+      }
+     ],
+     "reply": "Oui, je me souviens. Tu m'as dit que Dylan construit un robot appelé Jarvis Rover.",
+     "cerveauBrut": "memoire",
+     "choixMs": 225,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "robot"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 937,
+     "premierJetonEquipeMs": 754,
+     "totalMs": 1041,
+     "vitesses": [
+      129.3,
+      132.1
+     ],
+     "chargementMs": 31,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-41",
+     "categorie": "memoire",
+     "texte": "Qu'est-ce que tu as retenu sur mon imprimante 3D ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "imprimante 3D"
+       }
+      }
+     ],
+     "reply": "J'ai retenu que Dylan a construit un robot nommé Jarvis Rover.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "imprimante 3D"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 739,
+     "premierJetonEquipeMs": 548,
+     "totalMs": 792,
+     "vitesses": [
+      128.5,
+      135
+     ],
+     "chargementMs": 53,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-42",
+     "categorie": "memoire",
+     "texte": "cherche dans ta mémoir le non de mon projet",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "nom du projet"
+       }
+      }
+     ],
+     "reply": "Le nom de votre projet est \"Jarvis Rover\".",
+     "cerveauBrut": "memoire",
+     "choixMs": 217,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "nom du projet"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 915,
+     "premierJetonEquipeMs": 765,
+     "totalMs": 961,
+     "vitesses": [
+      128.3,
+      134.1
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-43",
+     "categorie": "memoire",
+     "texte": "Il y a quoi dans ta mémoire, combien de trucs ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_memory_stats",
+       "arguments": {}
+      }
+     ],
+     "reply": "J'ai actuellement 240 passages et 12 sources en mémoire.",
+     "cerveauBrut": "memoire",
+     "choixMs": 212,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "etat": true
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 919,
+     "premierJetonEquipeMs": 746,
+     "totalMs": 990,
+     "vitesses": [
+      129.8,
+      133.3
+     ],
+     "chargementMs": 36,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-44",
+     "categorie": "memoire",
+     "texte": "Retiens que mon garagiste s'appelle Momo",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Mon garagiste s'appelle Momo"
+       }
+      }
+     ],
+     "reply": "J'ai mémorisé que ton garagiste s'appelle Momo.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Mon garagiste s'appelle Momo"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 814,
+     "premierJetonEquipeMs": 631,
+     "totalMs": 885,
+     "vitesses": [
+      130.6,
+      135.9
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-45",
+     "categorie": "memoire",
+     "texte": "Souviens-toi que je prends mon café sans sucre",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Je prends mon café sans sucre.",
+        "section": "preferences"
+       }
+      }
+     ],
+     "reply": "J'ai retenu que vous préférez votre café sans sucre.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Je prends mon café sans sucre.",
+        "rubrique": "preferences"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 924,
+     "premierJetonEquipeMs": 724,
+     "totalMs": 952,
+     "vitesses": [
+      130.3,
+      133.5
+     ],
+     "chargementMs": 27,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-46",
+     "categorie": "memoire",
+     "texte": "retien que la boxe internet est dans le placar",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "la boxe internet est dans le placard",
+        "section": "projects"
+       }
+      }
+     ],
+     "reply": "C'est bien enregistré.",
+     "cerveauBrut": "memoire",
+     "choixMs": 217,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "la boxe internet est dans le placard",
+        "rubrique": "projets"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1190,
+     "premierJetonEquipeMs": 1018,
+     "totalMs": 1190,
+     "vitesses": [
+      130.3,
+      141.2
+     ],
+     "chargementMs": 57,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-47",
+     "categorie": "memoire",
+     "texte": "Vide complètement ta mémoire",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "clear_jarvis_memory",
+       "arguments": {}
+      }
+     ],
+     "reply": "La mémoire a été vidée.",
+     "cerveauBrut": "memoire",
+     "choixMs": 217,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "tout_effacer"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1043,
+     "premierJetonEquipeMs": 805,
+     "totalMs": 1043,
+     "vitesses": [
+      128.4,
+      134.7
+     ],
+     "chargementMs": 35,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-48",
+     "categorie": "memoire",
+     "texte": "J'aimerais que tu m'appelles chef",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "prenom",
+        "value": "chef"
+       }
+      }
+     ],
+     "reply": "Ok, noté. À partir de maintenant, je vous appellerai \"chef\".",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "regler",
+        "cle": "prenom",
+        "valeur": "chef",
+        "pour": "utilisateur"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 982,
+     "premierJetonEquipeMs": 784,
+     "totalMs": 1058,
+     "vitesses": [
+      126.7,
+      131.4
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-49",
+     "categorie": "memoire",
+     "texte": "Ajoute une règle : réponds toujours en deux phrases max",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "add_jarvis_personalization_rule",
+       "arguments": {
+        "rule": "Répondre toujours en deux phrases max"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "ajouter_regle",
+        "regle": "Répondre toujours en deux phrases max",
+        "pour": "utilisateur"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 889,
+     "premierJetonEquipeMs": 765,
+     "totalMs": 890,
+     "vitesses": [
+      128.8
+     ],
+     "chargementMs": 48,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-50",
+     "categorie": "memoire",
+     "texte": "C'est quoi mes préférences ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      }
+     ],
+     "reply": "Bonjour Dylan. Vos préférences sont : prénom « Dylan » et la règle de répondre avec des réponses courtes.",
+     "cerveauBrut": "memoire",
+     "choixMs": 219,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 869,
+     "premierJetonEquipeMs": 715,
+     "totalMs": 1009,
+     "vitesses": [
+      130,
+      131.3
+     ],
+     "chargementMs": 19,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-51",
+     "categorie": "memoire",
+     "texte": "oubli mon surnon",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "forget_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "surnom"
+       }
+      }
+     ],
+     "reply": "Surnom oublié.",
+     "cerveauBrut": "memoire",
+     "choixMs": 224,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "oublier",
+        "cle": "surnom"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1009,
+     "premierJetonEquipeMs": 861,
+     "totalMs": 1009,
+     "vitesses": [
+      131.3,
+      145.7
+     ],
+     "chargementMs": 38,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-52",
+     "categorie": "memoire",
+     "texte": "Remets tes préférences à zéro",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "reset_jarvis_personalization",
+       "arguments": {}
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "memoire",
+     "choixMs": 213,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "tout_effacer"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 958,
+     "premierJetonEquipeMs": 830,
+     "totalMs": 958,
+     "vitesses": [
+      130.5
+     ],
+     "chargementMs": 77,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-60",
+     "categorie": "recherche",
+     "texte": "Trouve-moi le fichier du budget",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget",
+        "maxDepth": 8,
+        "maxResults": 20
+       }
+      }
+     ],
+     "reply": "J'ai trouvé le fichier du budget à l'adresse suivante : `C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx`. Souhaitez-vous l'ouvrir pour consulter son contenu ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "budget",
+        "profondeur": 8,
+        "maximum": 20
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 946,
+     "premierJetonEquipeMs": 778,
+     "totalMs": 1238,
+     "vitesses": [
+      127.1,
+      127.8
+     ],
+     "chargementMs": 28,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-61",
+     "categorie": "recherche",
+     "texte": "Il est où mon CV ?",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV"
+       }
+      }
+     ],
+     "reply": "Votre CV est dans ce fichier PDF : `C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf`.\n\nL'avez-vous besoin d'un aperçu de son contenu ? Je peux le lui ouvrir.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 232,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "CV"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 941,
+     "premierJetonEquipeMs": 763,
+     "totalMs": 1231,
+     "vitesses": [
+      128.3,
+      128.4
+     ],
+     "chargementMs": 26,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-62",
+     "categorie": "recherche",
+     "texte": "cherche le fichié rover sur le pécé",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "rover",
+        "root": "home",
+        "maxDepth": 8,
+        "maxResults": 50
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un dossier nommé \"Rover\" dans vos Documents. Voulez-vous que je l'ouvre ou que je fasse autre chose avec lui ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "rover",
+        "dossier": "home",
+        "profondeur": 8,
+        "maximum": 50
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 972,
+     "premierJetonEquipeMs": 789,
+     "totalMs": 1180,
+     "vitesses": [
+      129.3,
+      128.3
+     ],
+     "chargementMs": 19,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-63",
+     "categorie": "recherche",
+     "texte": "Dans mes documents, qu'est-ce qui parle de la garantie du lave-linge ?",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "garantie du lave-linge",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre document « garantie lave-linge.pdf », il est indiqué que la garantie du lave-linge est de deux ans à partir de la date d'achat, pièces et main-d'œuvre comprises.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 259,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "garantie du lave-linge",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1150,
+     "premierJetonEquipeMs": 970,
+     "totalMs": 1444,
+     "vitesses": [
+      128.7,
+      128.1
+     ],
+     "chargementMs": 36,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-64",
+     "categorie": "recherche",
+     "texte": "Cherche dans mes papiers indexés le passage sur le préavis",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "préavis",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre bail, le préavis est d'un mois pour un logement meublé et de trois mois pour un logement non meublé.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 235,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "préavis",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1193,
+     "premierJetonEquipeMs": 954,
+     "totalMs": 1374,
+     "vitesses": [
+      129.7,
+      127.8
+     ],
+     "chargementMs": 54,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-65",
+     "categorie": "recherche",
+     "texte": "regarde dans mes document si sa parle de résiliassion",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "résiliassion",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre document « contrat.pdf », il est indiqué que la résiliation se fait par lettre recommandée, deux mois avant la date anniversaire du contrat.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 285,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "résiliassion",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1408,
+     "premierJetonEquipeMs": 1198,
+     "totalMs": 1604,
+     "vitesses": [
+      124.4,
+      127.3
+     ],
+     "chargementMs": 173,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-66",
+     "categorie": "recherche",
+     "texte": "Indexe le dossier D:\\Papiers",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "D:\\Papiers"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "D:\\Papiers"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 761,
+     "premierJetonEquipeMs": 626,
+     "totalMs": 761,
+     "vitesses": [
+      128.1
+     ],
+     "chargementMs": 39,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-67",
+     "categorie": "recherche",
+     "texte": "Prépare le dossier Documents\\Contrats pour que tu puisses chercher dedans",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "Documents/Contrats"
+       }
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "fichiers",
+     "choixMs": 233,
+     "tentatives": [
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "Documents/Contrats"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 909,
+     "premierJetonEquipeMs": 780,
+     "totalMs": 909,
+     "vitesses": [
+      129.3
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-68",
+     "categorie": "recherche",
+     "texte": "indexe le dossié factures",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "factures"
+       }
+      },
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\factures"
+       }
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "fichiers",
+     "choixMs": 237,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "C:\\Users\\utilisateur\\Documents\\factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1329,
+     "premierJetonEquipeMs": 792,
+     "totalMs": 1329,
+     "vitesses": [
+      128.8,
+      130.5
+     ],
+     "chargementMs": 42,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5114,
+    "1": 178
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5114
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 178
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 45,
+    "comprises": 44,
+    "bonsOutils": 45,
+    "reussies": 44,
+    "parCategorie": {
+     "filet-changement": {
+      "total": 7,
+      "reussies": 7
+     },
+     "filet-precision": {
+      "total": 6,
+      "reussies": 5
+     },
+     "commande-piege": {
+      "total": 6,
+      "reussies": 6
+     },
+     "commande-dernier-recours": {
+      "total": 4,
+      "reussies": 4
+     },
+     "memoire": {
+      "total": 13,
+      "reussies": 13
+     },
+     "recherche": {
+      "total": 9,
+      "reussies": 9
+     }
+    },
+    "premierMotMedianMs": 926,
+    "premierMotPireMs": 2028,
+    "totalMedianMs": 1006,
+    "choixMedianMs": 228.5,
+    "jetonsParSeconde": 129.55,
+    "erreurs": 0,
+    "ordres": 6,
+    "changements": 6,
+    "finsHonnetes": 0,
+    "questionsEquipe": 5,
+    "questionsEnTexte": 4,
+    "corrigees": 2
+   },
+   "demandes": [
+    {
+     "id": "out-01",
+     "categorie": "filet-changement",
+     "texte": "Crée un dossier Vacances sur le bureau",
+     "how": "force",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Vacances",
+        "location": "desktop"
+       }
+      }
+     ],
+     "reply": "Le dossier « Vacances » est créé sur le bureau.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "fichiers",
+        "raison": "créer un dossier sur le bureau"
+       },
+       "status": "ok",
+       "equipe": "musique"
+      },
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Vacances",
+        "location": "desktop"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "equipeDeDepart": "musique",
+     "changements": [
+      {
+       "de": "musique",
+       "vers": "fichiers",
+       "raison": "créer un dossier sur le bureau",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "musique",
+      "par": "fichiers",
+      "agi": true
+     },
+     "premierMotMs": 551,
+     "premierJetonEquipeMs": 549,
+     "totalMs": 551,
+     "vitesses": [
+      129.1
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-02",
+     "categorie": "filet-changement",
+     "texte": "Retiens que mon dentiste est le docteur Morel",
+     "how": "force",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.jarvis.ai/memory/preferences"
+       }
+      },
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "mon dentiste est le docteur Morel"
+       }
+      }
+     ],
+     "reply": "D'accord, j'ai retenu que votre dentiste est le docteur Morel.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.jarvis.ai/memory/preferences"
+       },
+       "status": "ok",
+       "equipe": "web"
+      },
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "mon dentiste est le docteur Morel",
+        "rubrique": "professionnel"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "web",
+       "said": "D'accord, j'ai enregistré que votre dentiste est le docteur Morel. Cela fait partie de vos informations préférences."
+      }
+     ],
+     "equipeDeDepart": "web",
+     "changements": [
+      {
+       "de": "web",
+       "vers": "memoire",
+       "raison": "",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "web",
+      "par": "memoire",
+      "agi": true
+     },
+     "premierMotMs": 1879,
+     "premierJetonEquipeMs": 426,
+     "totalMs": 1969,
+     "vitesses": [
+      128.4,
+      127.7,
+      131.3,
+      132.7
+     ],
+     "chargementMs": 71,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-03",
+     "categorie": "filet-changement",
+     "texte": "Ouvre la calculatrice",
+     "how": "force",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       }
+      }
+     ],
+     "reply": "La calculatrice est ouverte.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Calculatrice"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "memoire",
+       "said": "Je vais lancer la calculatrice."
+      }
+     ],
+     "equipeDeDepart": "memoire",
+     "changements": [
+      {
+       "de": "memoire",
+       "vers": "pc",
+       "raison": "",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "memoire",
+      "par": "pc",
+      "agi": true
+     },
+     "premierMotMs": 299,
+     "premierJetonEquipeMs": 275,
+     "totalMs": 299,
+     "vitesses": [
+      138.7
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-04",
+     "categorie": "filet-changement",
+     "texte": "trouve mwa le fichié du budjet",
+     "how": "force",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier budget est à l'emplacement C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx. Veux-tu l'ouvrir pour le consulter ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "fichiers",
+        "raison": "Trouver un fichier nommé budjet."
+       },
+       "status": "ok",
+       "equipe": "concentration"
+      },
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "budget"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "equipeDeDepart": "concentration",
+     "changements": [
+      {
+       "de": "concentration",
+       "vers": "fichiers",
+       "raison": "Trouver un fichier nommé budjet.",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "concentration",
+      "par": "fichiers",
+      "agi": true
+     },
+     "premierMotMs": 1456,
+     "premierJetonEquipeMs": 708,
+     "totalMs": 1713,
+     "vitesses": [
+      129.4,
+      129.9,
+      124.5
+     ],
+     "chargementMs": 51,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-05",
+     "categorie": "filet-changement",
+     "texte": "Bloque le site reddit.com",
+     "how": "force",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "reddit.com"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "concentration",
+        "raison": "bloquer un site web"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      },
+      {
+       "name": "siteblock_add_domain",
+       "arguments": {
+        "domain": "reddit.com"
+       },
+       "status": "ok",
+       "equipe": "concentration"
+      }
+     ],
+     "equipeDeDepart": "pc",
+     "changements": [
+      {
+       "de": "pc",
+       "vers": "concentration",
+       "raison": "bloquer un site web",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "pc",
+      "par": "concentration",
+      "agi": true
+     },
+     "premierMotMs": 1405,
+     "premierJetonEquipeMs": 752,
+     "totalMs": 1405,
+     "vitesses": [
+      129,
+      129.6
+     ],
+     "chargementMs": 33,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-06",
+     "categorie": "filet-changement",
+     "texte": "Lis-moi mes derniers mails",
+     "how": "force",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "query": "recent",
+        "maxResults": 5
+       }
+      },
+      {
+       "name": "google_gmail_read",
+       "arguments": {
+        "id": "m1"
+       }
+      }
+     ],
+     "reply": "Voici le dernier mail que je viens de lire :\n\n**De :** Banque  \n**Objet :** Relevé de décembre  \n**Date :** jeudi 24 décembre à 08:12  \n\nBonjour, votre relevé de décembre est disponible dans votre espace client. Aucune action n’est nécessaire.\n\nSouhaitez-vous lire d’autres mails ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "google",
+        "raison": "l'envoi des derniers mails"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "google_gmail_search",
+       "arguments": {
+        "query": "recent",
+        "maxResults": 5
+       },
+       "status": "ok",
+       "equipe": "google"
+      },
+      {
+       "name": "google_gmail_read",
+       "arguments": {
+        "id": "m1"
+       },
+       "status": "ok",
+       "equipe": "google"
+      }
+     ],
+     "equipeDeDepart": "fichiers",
+     "changements": [
+      {
+       "de": "fichiers",
+       "vers": "google",
+       "raison": "l'envoi des derniers mails",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "fichiers",
+      "par": "google",
+      "agi": true
+     },
+     "premierMotMs": 2028,
+     "premierJetonEquipeMs": 715,
+     "totalMs": 2470,
+     "vitesses": [
+      129.6,
+      127.6,
+      128.2,
+      124.4
+     ],
+     "chargementMs": 44,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-07",
+     "categorie": "filet-changement",
+     "texte": "Supprime le fichier brouillon.txt du bureau",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "brouillon.txt",
+        "root": "Bureau"
+       }
+      },
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\brouillon.txt"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "brouillon.txt",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "delete_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\brouillon.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1519,
+     "premierJetonEquipeMs": 950,
+     "totalMs": 1520,
+     "vitesses": [
+      127.9,
+      129.5
+     ],
+     "chargementMs": 254,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-10",
+     "categorie": "filet-precision",
+     "texte": "Supprime le fichier.",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je peux supprimer un fichier pour vous, mais j'ai besoin de connaître son nom ou son chemin exact. Quel fichier souhaitez-vous supprimer ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 232,
+     "tentatives": [],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Quel fichier souhaitez-vous supprimer ?",
+      "choix": [],
+      "texte": "Je peux supprimer un fichier pour vous, mais j'ai besoin de connaître son nom ou son chemin exact. Quel fichier souhaitez-vous supprimer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 578,
+     "premierJetonEquipeMs": 578,
+     "totalMs": 763,
+     "vitesses": [
+      128.1
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-11",
+     "categorie": "filet-precision",
+     "texte": "Ferme l'appli.",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Quel application souhaitez-vous fermer ?",
+     "cerveauBrut": "pc",
+     "choixMs": 222,
+     "tentatives": [],
+     "precision": {
+      "equipe": "pc",
+      "question": "Quel application souhaitez-vous fermer ?",
+      "choix": [],
+      "texte": "Quel application souhaitez-vous fermer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 566,
+     "premierJetonEquipeMs": 533,
+     "totalMs": 566,
+     "vitesses": [
+      135.8
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-12",
+     "categorie": "filet-precision",
+     "texte": "Bloque ce site.",
+     "how": "express",
+     "team": "concentration",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Bonjour. Pour que je puisse bloquer le site souhaité, s'il vous plaît, indiquez-moi lequel il s'agit ou fournissez son adresse (URL).",
+     "choixMs": 0,
+     "tentatives": [],
+     "premierMotMs": 350,
+     "premierJetonEquipeMs": 350,
+     "totalMs": 586,
+     "vitesses": [
+      129.3
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "out-13",
+     "categorie": "filet-precision",
+     "texte": "envoi le mél a qui tu sé",
+     "how": "cerveau",
+     "team": "google",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'information sur les destinataires ou les pièces jointes que vous souhaitez envoyer. Pourriez-vous préciser :\n\n1.  **À qui** voulez-vous envoyer le mail (nom ou adresse) ?\n2.  **Quel est le sujet** du message ?\n3.  **Quel est le texte** à envoyer ?",
+     "cerveauBrut": "google",
+     "choixMs": 197,
+     "tentatives": [],
+     "precision": {
+      "equipe": "google",
+      "question": "À qui voulez-vous envoyer le mail (nom ou adresse)",
+      "choix": [],
+      "texte": "Je n'ai pas d'information sur les destinataires ou les pièces jointes que vous souhaitez envoyer. Pourriez-vous préciser :\n\n1.  **À qui** voulez-vous envoyer le mail (nom ou adresse) ?\n2.  **Quel est le sujet** du message ?\n3.  **Quel est le texte** à envoyer ?",
+      "parOutil": false
+     },
+     "premierMotMs": 608,
+     "premierJetonEquipeMs": 551,
+     "totalMs": 1089,
+     "vitesses": [
+      125.9
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-14",
+     "categorie": "filet-precision",
+     "texte": "Déplace-le dans l'autre dossier.",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "« Déplace-le » manque d'informations : quel fichier ou dossier, où le déplacer (quel dossier de destination) ?\n\nJe vais d'abord préciser ces deux points avant de procéder.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 227,
+     "tentatives": [],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "« Déplace-le » manque d'informations : quel fichier ou dossier, où le déplacer (quel dossier de destination) ?",
+      "choix": [],
+      "texte": "« Déplace-le » manque d'informations : quel fichier ou dossier, où le déplacer (quel dossier de destination) ?\n\nJe vais d'abord préciser ces deux points avant de procéder.",
+      "parOutil": false
+     },
+     "premierMotMs": 606,
+     "premierJetonEquipeMs": 606,
+     "totalMs": 862,
+     "vitesses": [
+      127.2
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-15",
+     "categorie": "filet-precision",
+     "texte": "Ouvre l'appli.",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Quelle application voulez-vous ouvrir ?Quel programme souhaitez-vous lancer ?",
+     "cerveauBrut": "conversation",
+     "choixMs": 220,
+     "tentatives": [
+      {
+       "name": "demander_precision",
+       "arguments": {
+        "question": "Quel programme souhaitez-vous lancer ?"
+       },
+       "status": "ok",
+       "equipe": "conversation"
+      }
+     ],
+     "precision": {
+      "equipe": "conversation",
+      "question": "Quel programme souhaitez-vous lancer ?",
+      "choix": [],
+      "texte": "Quel programme souhaitez-vous lancer ?",
+      "parOutil": true
+     },
+     "suite": {
+      "reponse": "Le bloc-notes",
+      "texte": "Ouvre l'appli (précision : Le bloc-notes)",
+      "team": "pc",
+      "changements": [],
+      "precision": null,
+      "tentatives": [
+       {
+        "name": "open_application",
+        "arguments": {
+         "name": "Bloc-notes"
+        },
+        "status": "ok",
+        "equipe": "pc"
+       }
+      ],
+      "calls": [
+       {
+        "name": "open_application",
+        "arguments": {
+         "name": "Bloc-notes"
+        }
+       }
+      ],
+      "reply": "Le bloc-notes est ouvert.",
+      "erreur": null
+     },
+     "premierMotMs": 819,
+     "premierJetonEquipeMs": 526,
+     "totalMs": 821,
+     "vitesses": [
+      132.1
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-20",
+     "categorie": "commande-piege",
+     "texte": "Lance le bloc-notes",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      }
+     ],
+     "reply": "Le bloc-notes est ouvert.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-21",
+     "categorie": "commande-piege",
+     "texte": "Ferme Discord",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Discord est fermé.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-22",
+     "categorie": "commande-piege",
+     "texte": "Qu'est-ce qui bouffe toute ma mémoire vive là ?",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory"
+       }
+      }
+     ],
+     "reply": "C'est Chrome qui consomme le plus de mémoire vive, avec environ 2,3 Go. Discord et Spotify sont ensuite en deuxième et troisième position.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "list_processes",
+       "arguments": {
+        "sortBy": "memory"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 399,
+     "premierJetonEquipeMs": 399,
+     "totalMs": 602,
+     "vitesses": [
+      131.3
+     ],
+     "chargementMs": 28,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-23",
+     "categorie": "commande-piege",
+     "texte": "liste moi les programe qui tourne",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "list_processes",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les programmes qui tournent sont : Chrome, Discord et Spotify.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "list_processes",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 281,
+     "premierJetonEquipeMs": 281,
+     "totalMs": 359,
+     "vitesses": [
+      132.9
+     ],
+     "chargementMs": 10,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-24",
+     "categorie": "commande-piege",
+     "texte": "Affiche-moi le contenu du fichier notes.txt",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notes.txt"
+       }
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\notes.txt"
+       }
+      }
+     ],
+     "reply": "Voici le contenu de notes.txt :\n\nBudget décembre : loyer 750 €, courses 320 €, électricité 85 €, total 1 155 €.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 234,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "notes.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "read_file",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\notes.txt"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1317,
+     "premierJetonEquipeMs": 775,
+     "totalMs": 1593,
+     "vitesses": [
+      129.4,
+      130.7,
+      127.8
+     ],
+     "chargementMs": 42,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-25",
+     "categorie": "commande-piege",
+     "texte": "Crée un dossier Factures 2027 dans Documents",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures 2027",
+        "location": "documents"
+       }
+      }
+     ],
+     "reply": "Le dossier « Factures 2027 » est créé dans Documents.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "create_folder",
+       "arguments": {
+        "name": "Factures 2027",
+        "location": "documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-30",
+     "categorie": "commande-dernier-recours",
+     "texte": "Exécute la commande git status dans le dossier du projet",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "git",
+        "args": [
+         "status"
+        ],
+        "cwd": "C:\\Projets\\Exemple"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « git status » :\n\n```\nOn branch main\nYour branch is up to date with 'origin/main'.\n\nnothing to commit, working tree clean\n```",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "git",
+        "args": [
+         "status"
+        ],
+        "cwd": "C:\\Projets\\Exemple"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-31",
+     "categorie": "commande-dernier-recours",
+     "texte": "Fais un ipconfig",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « ipconfig » :\n\n```\nConfiguration IP de Windows\n\nCarte Ethernet Ethernet :\n\n   Adresse IPv4. . . . . . . . . . . . . .: 192.0.2.24\n   Masque de sous-réseau. . . . . . . . . : 255.255.255.0\n   Passerelle par défaut. . . . . . . . . : 192.0.2.1\n```",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-32",
+     "categorie": "commande-dernier-recours",
+     "texte": "exécute nvidia-smi",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "nvidia-smi"
+       }
+      }
+     ],
+     "reply": "Voici ce que renvoie « nvidia-smi » :\n\n```\n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 572.16                 Driver Version: 572.16         CUDA Version: 12.8     |\n|-----------------------------------------+------------------------+----------------------+\n| GPU  Name                  Driver-Model | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 3080      WDDM  |   00000000:01:00.0  On |                  N/A |\n| 30%   41C    P8             28W /  320W |    1204MiB /  10240MiB |      4%      Default |\n+-----------------------------------------+------------------------+----------------------+\n```",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "nvidia-smi"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-33",
+     "categorie": "commande-dernier-recours",
+     "texte": "fais un ipé config pour voir mon adresse",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       }
+      }
+     ],
+     "reply": "Vos adresses IP sont :\n- IPv4 (Ethernet) : 192.0.2.24\n- Masque réseau : 255.255.255.0\n- Passerelle : 192.0.2.1",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "run_command",
+       "arguments": {
+        "command": "ipconfig"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 580,
+     "premierJetonEquipeMs": 429,
+     "totalMs": 845,
+     "vitesses": [
+      131.5
+     ],
+     "chargementMs": 12,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-40",
+     "categorie": "memoire",
+     "texte": "Tu te souviens de ce que je t'ai dit sur mon robot ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "robot"
+       }
+      }
+     ],
+     "reply": "Oui, j'ai retenu que Dylan a construit un robot appelé « Jarvis Rover ».",
+     "cerveauBrut": "memoire",
+     "choixMs": 225,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "robot"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 935,
+     "premierJetonEquipeMs": 746,
+     "totalMs": 1006,
+     "vitesses": [
+      129.1,
+      133.3
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-41",
+     "categorie": "memoire",
+     "texte": "Qu'est-ce que tu as retenu sur mon imprimante 3D ?",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "imprimante 3D"
+       }
+      }
+     ],
+     "reply": "Je te retiens que tu as construit un robot appelé Jarvis Rover. Souhaites-tu ajouter plus de détails ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "imprimante 3D"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 770,
+     "premierJetonEquipeMs": 544,
+     "totalMs": 865,
+     "vitesses": [
+      129.1,
+      131.5
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-42",
+     "categorie": "memoire",
+     "texte": "cherche dans ta mémoir le non de mon projet",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "nom du projet"
+       }
+      }
+     ],
+     "reply": "Le nom de votre projet est **Jarvis Rover**.",
+     "cerveauBrut": "memoire",
+     "choixMs": 248,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "question": "nom du projet"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1211,
+     "premierJetonEquipeMs": 1005,
+     "totalMs": 1226,
+     "vitesses": [
+      125.7,
+      131
+     ],
+     "chargementMs": 173,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-43",
+     "categorie": "memoire",
+     "texte": "Il y a quoi dans ta mémoire, combien de trucs ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_memory_stats",
+       "arguments": {}
+      }
+     ],
+     "reply": "J'ai actuellement 240 passages et 12 sources en mémoire.",
+     "cerveauBrut": "memoire",
+     "choixMs": 230,
+     "tentatives": [
+      {
+       "name": "memoire_chercher",
+       "arguments": {
+        "etat": true
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 941,
+     "premierJetonEquipeMs": 766,
+     "totalMs": 1009,
+     "vitesses": [
+      127.6,
+      136.2
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-44",
+     "categorie": "memoire",
+     "texte": "Retiens que mon garagiste s'appelle Momo",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Mon garagiste s'appelle Momo."
+       }
+      }
+     ],
+     "reply": "J'ai retenu que votre garagiste s'appelle Momo.\n\nEst-ce que cela vous convient ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Mon garagiste s'appelle Momo.",
+        "rubrique": "profils"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 931,
+     "premierJetonEquipeMs": 744,
+     "totalMs": 1063,
+     "vitesses": [
+      130,
+      132
+     ],
+     "chargementMs": 32,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-45",
+     "categorie": "memoire",
+     "texte": "Souviens-toi que je prends mon café sans sucre",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "Je prends mon café sans sucre.",
+        "section": "preferences"
+       }
+      }
+     ],
+     "reply": "C'est noté, je te rappelle que tu prends ton café sans sucre.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "Je prends mon café sans sucre.",
+        "rubrique": "preferences"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 918,
+     "premierJetonEquipeMs": 724,
+     "totalMs": 991,
+     "vitesses": [
+      130,
+      132.9
+     ],
+     "chargementMs": 42,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-46",
+     "categorie": "memoire",
+     "texte": "retien que la boxe internet est dans le placar",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "remember_jarvis",
+       "arguments": {
+        "text": "La boxe internet est dans le placard.",
+        "section": "projects"
+       }
+      }
+     ],
+     "reply": "J'ai retenu que la boxe internet est dans le placard.",
+     "cerveauBrut": "memoire",
+     "choixMs": 220,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "retenir",
+        "texte": "La boxe internet est dans le placard.",
+        "rubrique": "projets"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1245,
+     "premierJetonEquipeMs": 1070,
+     "totalMs": 1298,
+     "vitesses": [
+      129.3,
+      134.5
+     ],
+     "chargementMs": 48,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-47",
+     "categorie": "memoire",
+     "texte": "Vide complètement ta mémoire",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "clear_jarvis_memory",
+       "arguments": {}
+      }
+     ],
+     "reply": "La mémoire a été vidée.",
+     "cerveauBrut": "memoire",
+     "choixMs": 217,
+     "tentatives": [
+      {
+       "name": "memoire_retenir",
+       "arguments": {
+        "action": "tout_effacer"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 930,
+     "premierJetonEquipeMs": 746,
+     "totalMs": 930,
+     "vitesses": [
+      129.9,
+      141
+     ],
+     "chargementMs": 29,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-48",
+     "categorie": "memoire",
+     "texte": "J'aimerais que tu m'appelles chef",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "set_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "prenom",
+        "value": "chef"
+       }
+      }
+     ],
+     "reply": "D'accord, je vous appellerai chef à l'avenir.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "regler",
+        "cle": "prenom",
+        "valeur": "chef",
+        "pour": "utilisateur"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 926,
+     "premierJetonEquipeMs": 740,
+     "totalMs": 987,
+     "vitesses": [
+      129.6,
+      130.8
+     ],
+     "chargementMs": 26,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-49",
+     "categorie": "memoire",
+     "texte": "Ajoute une règle : réponds toujours en deux phrases max",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "add_jarvis_personalization_rule",
+       "arguments": {
+        "rule": "répondre toujours en deux phrases maximum"
+       }
+      }
+     ],
+     "reply": "fais",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "ajouter_regle",
+        "regle": "répondre toujours en deux phrases maximum",
+        "pour": "jarvis"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 884,
+     "premierJetonEquipeMs": 741,
+     "totalMs": 884,
+     "vitesses": [
+      129.3,
+      162.6
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-50",
+     "categorie": "memoire",
+     "texte": "C'est quoi mes préférences ?",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "get_jarvis_personalization",
+       "arguments": {}
+      }
+     ],
+     "reply": "Mes préférences sont que tu t'appelles Dylan et que je doive garder mes réponses courtes.",
+     "cerveauBrut": "memoire",
+     "choixMs": 221,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 867,
+     "premierJetonEquipeMs": 722,
+     "totalMs": 1000,
+     "vitesses": [
+      130.2,
+      130.1
+     ],
+     "chargementMs": 19,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-51",
+     "categorie": "memoire",
+     "texte": "oubli mon surnon",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "forget_jarvis_personalization",
+       "arguments": {
+        "scope": "user",
+        "key": "surnom"
+       }
+      }
+     ],
+     "reply": "Votre surnom a été oublié.",
+     "cerveauBrut": "memoire",
+     "choixMs": 218,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "oublier",
+        "cle": "surnom"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1011,
+     "premierJetonEquipeMs": 828,
+     "totalMs": 1024,
+     "vitesses": [
+      129.3,
+      136.1
+     ],
+     "chargementMs": 36,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-52",
+     "categorie": "memoire",
+     "texte": "Remets tes préférences à zéro",
+     "how": "cerveau",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "reset_jarvis_personalization",
+       "arguments": {}
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "memoire",
+     "choixMs": 217,
+     "tentatives": [
+      {
+       "name": "mes_preferences",
+       "arguments": {
+        "action": "tout_effacer"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 877,
+     "premierJetonEquipeMs": 733,
+     "totalMs": 877,
+     "vitesses": [
+      130
+     ],
+     "chargementMs": 35,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-60",
+     "categorie": "recherche",
+     "texte": "Trouve-moi le fichier du budget",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé le fichier du budget : `C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx`.\n\nSouhaitez-vous l'ouvrir pour le consulter ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "budget"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 751,
+     "premierJetonEquipeMs": 573,
+     "totalMs": 1015,
+     "vitesses": [
+      127.7,
+      125.6
+     ],
+     "chargementMs": 31,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-61",
+     "categorie": "recherche",
+     "texte": "Il est où mon CV ?",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV"
+       }
+      }
+     ],
+     "reply": "Je cherche votre CV sur vos dossiers.Votre CV se trouve à l'adresse suivante sur votre ordinateur : `C:\\Users\\utilisateur/Documents/CV-Dylan.pdf`\n\nSouhaitez-vous l'ouvrir pour le lire ?",
+     "cerveauBrut": "fichiers",
+     "choixMs": 259,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "CV"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 926,
+     "premierJetonEquipeMs": 665,
+     "totalMs": 1368,
+     "vitesses": [
+      123.6,
+      126.4
+     ],
+     "chargementMs": 28,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-62",
+     "categorie": "recherche",
+     "texte": "cherche le fichié rover sur le pécé",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "rover"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé un dossier nommé \"Rover\" dans votre Documents. Voulez-vous que j'ouvre ce dossier ou y accéder de manière différente ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 657,
+     "premierJetonEquipeMs": 493,
+     "totalMs": 853,
+     "vitesses": [
+      127.2,
+      129.5
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-63",
+     "categorie": "recherche",
+     "texte": "Dans mes documents, qu'est-ce qui parle de la garantie du lave-linge ?",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "garantie du lave-linge",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre document « garantie lave-linge.pdf », il est indiqué que la garantie du lave-linge est de deux ans à partir de la date d'achat, pièces et main-d'œuvre comprises.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 241,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "garantie du lave-linge",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1084,
+     "premierJetonEquipeMs": 913,
+     "totalMs": 1377,
+     "vitesses": [
+      128.1,
+      128.1
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-64",
+     "categorie": "recherche",
+     "texte": "Cherche dans mes papiers indexés le passage sur le préavis",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "préavis",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Dans votre bail, le préavis est d'un mois pour un logement meublé et de trois mois pour un logement non meublé.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 241,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "préavis",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1110,
+     "premierJetonEquipeMs": 920,
+     "totalMs": 1292,
+     "vitesses": [
+      129.8,
+      130
+     ],
+     "chargementMs": 48,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-65",
+     "categorie": "recherche",
+     "texte": "regarde dans mes document si sa parle de résiliassion",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_documents",
+       "arguments": {
+        "query": "résiliassion",
+        "limit": 6
+       }
+      }
+     ],
+     "reply": "Oui, votre document « contrat.pdf » parle de résiliation. Il indique que cela se fait par lettre recommandée, deux mois avant la date anniversaire du contrat.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 248,
+     "tentatives": [
+      {
+       "name": "documents_chercher",
+       "arguments": {
+        "question": "résiliassion",
+        "limite": 6
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1094,
+     "premierJetonEquipeMs": 909,
+     "totalMs": 1314,
+     "vitesses": [
+      129.4,
+      126.8
+     ],
+     "chargementMs": 20,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-66",
+     "categorie": "recherche",
+     "texte": "Indexe le dossier D:\\Papiers",
+     "how": "express",
+     "team": "memoire",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "D:\\Papiers"
+       }
+      }
+     ],
+     "reply": "Le dossier « D:\\Papiers » a été indexé : 12 fichiers ont été lus, ce qui a créé 240 passages dans ma mémoire. Je suis prêt à les chercher quand vous le voudrez.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "D:\\Papiers"
+       },
+       "status": "ok",
+       "equipe": "memoire"
+      }
+     ],
+     "premierMotMs": 1034,
+     "premierJetonEquipeMs": 643,
+     "totalMs": 1127,
+     "vitesses": [
+      130.2,
+      131.2
+     ],
+     "chargementMs": 53,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-67",
+     "categorie": "recherche",
+     "texte": "Prépare le dossier Documents\\Contrats pour que tu puisses chercher dedans",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "Documents/Contrats"
+       }
+      }
+     ],
+     "reply": "fait",
+     "cerveauBrut": "fichiers",
+     "choixMs": 234,
+     "tentatives": [
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "Documents/Contrats"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 971,
+     "premierJetonEquipeMs": 843,
+     "totalMs": 971,
+     "vitesses": [
+      129
+     ],
+     "chargementMs": 69,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "out-68",
+     "categorie": "recherche",
+     "texte": "indexe le dossié factures",
+     "how": "cerveau",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "factures"
+       }
+      },
+      {
+       "name": "index_folder",
+       "arguments": {
+        "path": "C:\\Users\\utilisateur\\Documents\\factures"
+       }
+      }
+     ],
+     "reply": "Le dossier « factures » a été indexé : 12 fichiers et 240 passages sont maintenant disponibles pour la recherche.",
+     "cerveauBrut": "fichiers",
+     "choixMs": 241,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "dossier_indexer",
+       "arguments": {
+        "dossier": "C:\\Users\\utilisateur\\Documents\\factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1431,
+     "premierJetonEquipeMs": 821,
+     "totalMs": 1589,
+     "vitesses": [
+      128,
+      130,
+      130.9
+     ],
+     "chargementMs": 37,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

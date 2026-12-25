@@ -17,6 +17,8 @@ export interface WhisperBackend {
   transcribe: (pcm: Float32Array, options?: TranscribeOptions) => Promise<string>;
   subscribe: (listener: (info: WhisperLoadProgress) => void) => () => void;
   lastProgress: () => WhisperLoadProgress | null;
+  /** Vrai tant que Whisper tourne dans son worker : transcrire ne bloque pas la page. */
+  apart?: () => boolean;
 }
 
 export interface WorkerLike {
@@ -122,6 +124,7 @@ export function createWorkerWhisperBackend(
   };
 
   return {
+    apart: () => !broken,
     getPipeline: (options = {}) =>
       request((id) => ({ message: { type: 'load', id, force: options.force } }), () => fallback.getPipeline(options)),
     transcribe: (pcm, options = {}) =>
@@ -188,4 +191,5 @@ export const transcribeWithWhisper = (pcm: Float32Array, options?: TranscribeOpt
   defaultBackend().transcribe(pcm, options);
 export const subscribeWhisperProgress = (listener: (info: WhisperLoadProgress) => void): (() => void) =>
   defaultBackend().subscribe(listener);
+export const whisperRunsApart = (): boolean => defaultBackend().apart?.() ?? false;
 export const lastWhisperProgress = (): WhisperLoadProgress | null => defaultBackend().lastProgress();

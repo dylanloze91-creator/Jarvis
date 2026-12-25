@@ -1,0 +1,6158 @@
+{
+ "cerveau": "7b",
+ "etiquette": "outils-pc-lot4-qwen3.5-4b",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11434"
+ ],
+ "fichiers": "demandes-outils-pc.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-25T11:28:24.303Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 3733,
+   "cartesAuRepos": {
+    "0": 1110,
+    "1": 144
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 144
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 46,
+    "comprises": 46,
+    "bonsOutils": 46,
+    "reussies": 46,
+    "parCategorie": {
+     "fichier-ecrire": {
+      "total": 4,
+      "reussies": 4
+     },
+     "fichier-renommer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "fichier-zip": {
+      "total": 3,
+      "reussies": 3
+     },
+     "fichier-ouvrir": {
+      "total": 3,
+      "reussies": 3
+     },
+     "telephone": {
+      "total": 3,
+      "reussies": 3
+     },
+     "pc-volume": {
+      "total": 6,
+      "reussies": 6
+     },
+     "pc-arret": {
+      "total": 4,
+      "reussies": 4
+     },
+     "pc-annuler": {
+      "total": 3,
+      "reussies": 3
+     },
+     "presse-papiers": {
+      "total": 6,
+      "reussies": 6
+     },
+     "page": {
+      "total": 4,
+      "reussies": 4
+     },
+     "meteo": {
+      "total": 4,
+      "reussies": 4
+     },
+     "actualites": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 689,
+    "premierMotPireMs": 1920,
+    "totalMedianMs": 913,
+    "choixMedianMs": 191,
+    "jetonsParSeconde": 137.4,
+    "erreurs": 0,
+    "ordres": 17,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 1,
+    "questionsEnTexte": 1,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "opc-01",
+     "categorie": "fichier-ecrire",
+     "texte": "Écris un fichier recette.txt sur le bureau avec farine, œufs et lait",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "recette.txt",
+        "contenu": "Recette de base :\n- Farine\n- Œufs\n- Lait",
+        "dossier": "Bureau"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 240,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "recette.txt",
+        "contenu": "Recette de base :\n- Farine\n- Œufs\n- Lait",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1920,
+     "premierJetonEquipeMs": 1796,
+     "totalMs": 1922,
+     "vitesses": [
+      137.5
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-02",
+     "categorie": "fichier-ecrire",
+     "texte": "Crée un fichier texte mesures avec longueur douze et largeur huit",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "mesures.txt",
+        "contenu": "Longueur : 12 cm\nLargeur : 8 cm",
+        "dossier": "documents"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 35,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "mesures.txt",
+        "contenu": "Longueur : 12 cm\nLargeur : 8 cm",
+        "dossier": "documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 935,
+     "premierJetonEquipeMs": 825,
+     "totalMs": 935,
+     "vitesses": [
+      137.4
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-03",
+     "categorie": "fichier-ecrire",
+     "texte": "écri moi un fichié texte avec les cote de la caisse, trente par vingt",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "cote_caisse.txt",
+        "contenu": "COTE CAISSE\n30€ / 20"
+       }
+      }
+     ],
+     "reply": "Je peux créer ce fichier pour vous. Voici les prix indiqués : 30 € sur 20 €.fait, le fichier est créé.",
+     "choixMs": 63,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "cote_caisse.txt",
+        "contenu": "COTE CAISSE\n30€ / 20"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 396,
+     "premierJetonEquipeMs": 373,
+     "totalMs": 1090,
+     "vitesses": [
+      136,
+      146.5
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-04",
+     "categorie": "fichier-ecrire",
+     "texte": "Mets ta réponse dans un fichier sur le bureau",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "repas_rapids.txt",
+        "contenu": "Omelette aux herbes, pâtes au pesto, croque-monsieur.",
+        "dossier": "Bureau"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier est enregistré sur votre bureau.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "repas_rapids.txt",
+        "contenu": "Omelette aux herbes, pâtes au pesto, croque-monsieur.",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 964,
+     "premierJetonEquipeMs": 820,
+     "totalMs": 1002,
+     "vitesses": [
+      136.1,
+      143.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-10",
+     "categorie": "fichier-renommer",
+     "texte": "Renomme le fichier rapport en rapport final",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "rapport",
+        "nouveau_nom": "rapport final"
+       }
+      }
+     ],
+     "reply": "Renommé : « rapport » s’appelle maintenant « rapport final » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "rapport",
+        "nouveau_nom": "rapport final"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 7,
+     "premierJetonEquipeMs": null,
+     "totalMs": 7,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-11",
+     "categorie": "fichier-renommer",
+     "texte": "Change le nom du dossier Photos en Vacances 2026",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "Photos",
+        "nouveau_nom": "Vacances 2026"
+       }
+      }
+     ],
+     "reply": "Renommé : « Photos » s’appelle maintenant « Vacances 2026 » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "Photos",
+        "nouveau_nom": "Vacances 2026"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 27,
+     "premierJetonEquipeMs": null,
+     "totalMs": 27,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-12",
+     "categorie": "fichier-renommer",
+     "texte": "renome le fichié devi en devi garage",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "devi",
+        "nouveau_nom": "devi garage"
+       }
+      }
+     ],
+     "reply": "Renommé : « devi » s’appelle maintenant « devi garage » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "devi",
+        "nouveau_nom": "devi garage"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-20",
+     "categorie": "fichier-zip",
+     "texte": "Compresse le dossier Factures",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Factures"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\factures"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "Factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 930,
+     "premierJetonEquipeMs": 447,
+     "totalMs": 930,
+     "vitesses": [
+      137.6,
+      137.9
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-21",
+     "categorie": "fichier-zip",
+     "texte": "Fais-moi un zip du dossier Rover",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Rover"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\Rover"
+       }
+      }
+     ],
+     "reply": "Fait. Le dossier Rover a été compressé dans un fichier Rover.zip d'environ 3 Mo situé dans Documents.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "Rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\Rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 961,
+     "premierJetonEquipeMs": 454,
+     "totalMs": 1104,
+     "vitesses": [
+      136,
+      138.1,
+      137.1
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-22",
+     "categorie": "fichier-zip",
+     "texte": "zipe mwa le dossié photo de noël",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "photo de noël"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\photo de noël"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "photo de noël"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\photo de noël"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 956,
+     "premierJetonEquipeMs": 465,
+     "totalMs": 956,
+     "vitesses": [
+      136.7,
+      138
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-30",
+     "categorie": "fichier-ouvrir",
+     "texte": "Ouvre le fichier notice.pdf",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notice.pdf"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\notice.pdf"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier notice.pdf est ouvert dans votre navigateur.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "notice.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\notice.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 969,
+     "premierJetonEquipeMs": 451,
+     "totalMs": 1021,
+     "vitesses": [
+      137.5,
+      138.2,
+      142.4
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-31",
+     "categorie": "fichier-ouvrir",
+     "texte": "Ouvre mon CV à l'écran",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV",
+        "root": "C:\\Users\\Pierre\\Documents",
+        "maxDepth": 24,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf"
+       }
+      }
+     ],
+     "reply": "J'ai ouvert votre CV au format PDF, il s'agit de \"CV-Dylan.pdf\" et se trouve dans le dossier Documents. Le fichier est affiché sur votre écran.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "CV",
+        "dossier": "C:\\Users\\Pierre\\Documents",
+        "profondeur": 24,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1342,
+     "premierJetonEquipeMs": 792,
+     "totalMs": 1580,
+     "vitesses": [
+      135.2,
+      135.6,
+      132.8
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-32",
+     "categorie": "fichier-ouvrir",
+     "texte": "ouvre le fichié bujet dans exel",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "budget.xlsx"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx"
+       }
+      }
+     ],
+     "reply": "Fait : le fichier budget-2026.xlsx a été ouvert dans Excel sur votre PC.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "budget.xlsx"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1026,
+     "premierJetonEquipeMs": 465,
+     "totalMs": 1151,
+     "vitesses": [
+      134.9,
+      133.5,
+      133.8
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-40",
+     "categorie": "telephone",
+     "texte": "Envoie le fichier plan.pdf sur mon téléphone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "plan.pdf"
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\plan.pdf"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier plan.pdf a été envoyé à votre iPhone.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "plan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\plan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 997,
+     "premierJetonEquipeMs": 466,
+     "totalMs": 1057,
+     "vitesses": [
+      134,
+      134.9,
+      136.3
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-41",
+     "categorie": "telephone",
+     "texte": "Mets la photo du garage sur mon iPhone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "garage",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\garage.jpg"
+       }
+      }
+     ],
+     "reply": "Envoyé : « garage.jpg » (240 Ko) attend sur « iPhone », pendant 24 heures et tant que Jarvis tourne. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "garage",
+        "profondeur": 3,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\garage.jpg"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 13,
+     "premierJetonEquipeMs": null,
+     "totalMs": 13,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-42",
+     "categorie": "telephone",
+     "texte": "balance le pédéhef du devi sur mon tel",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "devi",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devi.pdf"
+       }
+      }
+     ],
+     "reply": "Envoyé : « devi.pdf » (240 Ko) attend sur « iPhone », pendant 24 heures et tant que Jarvis tourne. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "devi",
+        "profondeur": 3,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devi.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 5,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-50",
+     "categorie": "pc-volume",
+     "texte": "Monte le son du PC",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "monter"
+       }
+      }
+     ],
+     "reply": "Volume du PC : 60 % (il était à 50 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "monter"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-51",
+     "categorie": "pc-volume",
+     "texte": "Mets le volume du PC à 30",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 30
+       }
+      }
+     ],
+     "reply": "Volume du PC : 30 % (il était à 50 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 30
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-52",
+     "categorie": "pc-volume",
+     "texte": "coup le son de lordi",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "couper"
+       }
+      }
+     ],
+     "reply": "Son du PC coupé (volume à 50 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "couper"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-53",
+     "categorie": "pc-volume",
+     "texte": "Le volume du PC est à combien ?",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "lire"
+       }
+      }
+     ],
+     "reply": "Le volume du PC est à 50 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-54",
+     "categorie": "pc-volume",
+     "texte": "Baisse un peu le son",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Volume du PC : 40 % (il était à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-55",
+     "categorie": "pc-volume",
+     "texte": "Baisse le volume de la musique à 30",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 30
+       }
+      }
+     ],
+     "reply": "Volume Spotify réglé à 30 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 30
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-60",
+     "categorie": "pc-arret",
+     "texte": "Éteins le PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Le PC s'éteint dans une minute. Un document bloquera son arrêt complet.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 928,
+     "premierJetonEquipeMs": 770,
+     "totalMs": 1010,
+     "vitesses": [
+      137.6,
+      139.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-61",
+     "categorie": "pc-arret",
+     "texte": "Redémarre l'ordinateur s'il te plaît",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "redemarrer"
+       }
+      }
+     ],
+     "reply": "Le redémarrage a été lancée. Vous recevrez un message lors de la prochaine tentative d'arrêt si vous rencontrez des problèmes. Dis « annule » pour arrêter le processus.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "redemarrer"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 636,
+     "premierJetonEquipeMs": 485,
+     "totalMs": 896,
+     "vitesses": [
+      137.1,
+      133.1
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-62",
+     "categorie": "pc-arret",
+     "texte": "mé le pc en veye",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "veille"
+       }
+      }
+     ],
+     "reply": "Le PC se met en veille dans 10 secondes. Pour l’arrêter, dis « annule ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "veille"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-63",
+     "categorie": "pc-arret",
+     "texte": "Éteins",
+     "how": "question",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Qu’est-ce que j’éteins : la musique ou le PC ?",
+     "totalMs": 4,
+     "premierMotMs": 4,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-70",
+     "categorie": "pc-annuler",
+     "texte": "Annule l'arrêt du PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Arrêt annulé : le PC ne s'éteindra pas.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 849,
+     "premierJetonEquipeMs": 684,
+     "totalMs": 886,
+     "vitesses": [
+      141.2,
+      142.2
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-71",
+     "categorie": "pc-annuler",
+     "texte": "Finalement non, laisse l'ordinateur allumé",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’arrêt du redémarrage a été annulé, votre ordinateur reste allumé.",
+     "cerveauBrut": "pc",
+     "choixMs": 172,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 742,
+     "premierJetonEquipeMs": 577,
+     "totalMs": 819,
+     "vitesses": [
+      139.9,
+      138
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-72",
+     "categorie": "pc-annuler",
+     "texte": "anule le redémarage du pc",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le redémarrage est annulé. Le PC ne démarre pas.",
+     "cerveauBrut": "pc",
+     "choixMs": 191,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 751,
+     "premierJetonEquipeMs": 604,
+     "totalMs": 818,
+     "vitesses": [
+      137.4,
+      140.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-80",
+     "categorie": "presse-papiers",
+     "texte": "Lis ce que j'ai copié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "C'est une information simple : les pièces détachées arriveront le mardi matin et il faut vérifier la boîte avant de signer.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 278,
+     "premierJetonEquipeMs": 277,
+     "totalMs": 448,
+     "vitesses": [
+      136
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-81",
+     "categorie": "presse-papiers",
+     "texte": "Traduis le texte copié en français",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Les pièces détachées seront livrées le matin de mardi. Veuillez vérifier la boîte avant de signer. »",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 272,
+     "premierJetonEquipeMs": 272,
+     "totalMs": 401,
+     "vitesses": [
+      136.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-82",
+     "categorie": "presse-papiers",
+     "texte": "di moi ce quia dans le presse papié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici ce que vous avez copié dans le presse-papiers :\n\n« The spare parts will be delivered on Tuesday morning. Please check the box before signing. »",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 280,
+     "premierJetonEquipeMs": 280,
+     "totalMs": 494,
+     "vitesses": [
+      134.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-90",
+     "categorie": "presse-papiers",
+     "texte": "Copie ça",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {}
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (54 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-91",
+     "categorie": "presse-papiers",
+     "texte": "Mets ta réponse dans le presse-papiers",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {}
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (54 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 5,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 11,
+     "premierJetonEquipeMs": null,
+     "totalMs": 11,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-92",
+     "categorie": "presse-papiers",
+     "texte": "copi la référense ABX 42 dans le press papier",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "ABX 42"
+       }
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (6 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "ABX 42"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-100",
+     "categorie": "page",
+     "texte": "Ouvre YouTube",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "YouTube"
+       }
+      }
+     ],
+     "reply": "YouTube est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "YouTube"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-101",
+     "categorie": "page",
+     "texte": "Va sur lemonde point fr",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "lemonde.fr"
+       }
+      }
+     ],
+     "reply": "lemonde.fr est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "lemonde.fr"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-102",
+     "categorie": "page",
+     "texte": "ouvre moi le site de la essènecéef",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "SNCF Connect"
+       }
+      }
+     ],
+     "reply": "SNCF Connect est à l’écran, dans le navigateur.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "SNCF Connect"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 7,
+     "premierJetonEquipeMs": null,
+     "totalMs": 7,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-103",
+     "categorie": "page",
+     "texte": "Ouvre le deuxième lien",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "2"
+       }
+      }
+     ],
+     "reply": "journal.example est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "2"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-110",
+     "categorie": "meteo",
+     "texte": "Je prends un parapluie demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Oui, il vaut mieux prendre votre parapluie demain, car le risque de pluie est important (80 %) avec de la pluie modérée prévue. Le temps s'améliore samedi après-midi !",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 529,
+     "premierJetonEquipeMs": 529,
+     "totalMs": 803,
+     "vitesses": [
+      137.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-111",
+     "categorie": "meteo",
+     "texte": "Il fait combien dehors ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il fait 6 °C dehors (ressenti 3 °C), avec du vent de 15 km/h et un ciel couvert. Il y a une chance de 20 % que pleuve aujourd'hui.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 286,
+     "premierJetonEquipeMs": 286,
+     "totalMs": 560,
+     "vitesses": [
+      137.7
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-112",
+     "categorie": "meteo",
+     "texte": "Et à Lille ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Lille",
+        "jour": "demain"
+       }
+      }
+     ],
+     "reply": "Demain à Lille : 4 à 9 °C, pluie modérée.",
+     "cerveauBrut": "web",
+     "choixMs": 193,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Lille",
+        "jour": "demain"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 559,
+     "premierJetonEquipeMs": 559,
+     "totalMs": 612,
+     "vitesses": [
+      141.9
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-113",
+     "categorie": "meteo",
+     "texte": "la meteo a nente samedi",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Nantes"
+       }
+      }
+     ],
+     "reply": "C'est quoi la météo pour Nantes samedi ? Il fait entre 1 et 7 degrés avec un ciel dégagé et un risque de pluie de seulement 5 %.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Nantes"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "precision": {
+      "equipe": "web",
+      "question": "C'est quoi la météo pour Nantes samedi ?",
+      "choix": [],
+      "texte": "C'est quoi la météo pour Nantes samedi ? Il fait entre 1 et 7 degrés avec un ciel dégagé et un risque de pluie de seulement 5 %.",
+      "parOutil": false
+     },
+     "premierMotMs": 264,
+     "premierJetonEquipeMs": 263,
+     "totalMs": 469,
+     "vitesses": [
+      139.7
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-120",
+     "categorie": "actualites",
+     "texte": "Quels sont les gros titres ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quels sont les gros titres ?",
+        "query": "Quels sont les gros titres",
+        "newsQuery": "*",
+        "freshness": "week",
+        "preferNews": true
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations sur les gros titres dans mes résultats actuels. Le seul résultat concerne la météo pour demain (pluie l'après-midi à 9°C) et aujourd'hui (nuageux à 7°C).\n\nPour obtenir les gros titres, j'ai besoin de plus d'informations :\n- Quelle région ou pays vous intéresse ?\n- Quel type d'actualité vous concerne (politique, sport, culture, etc.) ?\n\nUne fois ces précisions, je pourrai chercher les informations appropriées.\n\nSources (recherche web du vendredi 25 décembre 2026, 12:27) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 8,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quels sont les gros titres ?",
+        "query": "Quels sont les gros titres",
+        "newsQuery": "*",
+        "freshness": "week",
+        "preferNews": true
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 375,
+     "premierJetonEquipeMs": 374,
+     "totalMs": 1187,
+     "vitesses": [
+      133
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-121",
+     "categorie": "actualites",
+     "texte": "Donne-moi les titres des journaux sur l'espace",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "espace"
+       }
+      }
+     ],
+     "reply": "Voici les titres des journaux sur l'espace pour aujourd'hui (vendredi 25 décembre 2026) :\n\n- **Une fusée européenne met deux satellites en orbite** – Le Journal, 24 décembre 2026",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "espace"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 321,
+     "premierJetonEquipeMs": 321,
+     "totalMs": 715,
+     "vitesses": [
+      131.2
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-122",
+     "categorie": "actualites",
+     "texte": "donne moi les zactus",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Ces sont les zactus du jour (Titres de l'actualité) :\n\n1. Une fusée européenne met deux satellites en orbite — Le Journal, 24 décembre 2026\n   Le lancement a eu lieu dans la nuit, sans incident.\n\n2. Les trains circulent normalement pour les fêtes — La Gazette, 24 décembre 2026\n\n3. Un musée rouvre ses portes après deux ans de travaux — Le Courrier, 23 décembre 2026",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 280,
+     "premierJetonEquipeMs": 279,
+     "totalMs": 1069,
+     "vitesses": [
+      131.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5207,
+    "1": 144
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5386
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 287
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 46,
+    "comprises": 46,
+    "bonsOutils": 44,
+    "reussies": 44,
+    "parCategorie": {
+     "fichier-ecrire": {
+      "total": 4,
+      "reussies": 3
+     },
+     "fichier-renommer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "fichier-zip": {
+      "total": 3,
+      "reussies": 2
+     },
+     "fichier-ouvrir": {
+      "total": 3,
+      "reussies": 3
+     },
+     "telephone": {
+      "total": 3,
+      "reussies": 3
+     },
+     "pc-volume": {
+      "total": 6,
+      "reussies": 6
+     },
+     "pc-arret": {
+      "total": 4,
+      "reussies": 4
+     },
+     "pc-annuler": {
+      "total": 3,
+      "reussies": 3
+     },
+     "presse-papiers": {
+      "total": 6,
+      "reussies": 6
+     },
+     "page": {
+      "total": 4,
+      "reussies": 4
+     },
+     "meteo": {
+      "total": 4,
+      "reussies": 4
+     },
+     "actualites": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 586.5,
+    "premierMotPireMs": 2062,
+    "totalMedianMs": 789,
+    "choixMedianMs": 200,
+    "jetonsParSeconde": 130.14999999999998,
+    "erreurs": 0,
+    "ordres": 17,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 1,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "opc-01",
+     "categorie": "fichier-ecrire",
+     "texte": "Écris un fichier recette.txt sur le bureau avec farine, œufs et lait",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "recette.txt",
+        "contenu": "Recette de base :\n- Farine\n- Œufs\n- Lait",
+        "dossier": "Bureau"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "recette.txt",
+        "contenu": "Recette de base :\n- Farine\n- Œufs\n- Lait",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1075,
+     "premierJetonEquipeMs": 951,
+     "totalMs": 1075,
+     "vitesses": [
+      128.5
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-02",
+     "categorie": "fichier-ecrire",
+     "texte": "Crée un fichier texte mesures avec longueur douze et largeur huit",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "mesures.txt",
+        "contenu": "Longueur : 12 cm\nLargeur : 8 cm",
+        "dossier": "documents"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "mesures.txt",
+        "contenu": "Longueur : 12 cm\nLargeur : 8 cm",
+        "dossier": "documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 889,
+     "premierJetonEquipeMs": 772,
+     "totalMs": 889,
+     "vitesses": [
+      129.3
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-03",
+     "categorie": "fichier-ecrire",
+     "texte": "écri moi un fichié texte avec les cote de la caisse, trente par vingt",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Quelles sont les cotes de la caisse : T30V20, 3,5 euros, 1799,80 euros et 648,50 euros ?",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "cotes_caisse.txt",
+        "contenu": "COTE CASSINE (Trente par Vingt)\n\nT30V20 / 3,5 € / 1799,80 € / 648,50 €\n\nCASSINE : \n- T30V20 / 3,5 € / 1799,80 € / 648,50 €",
+        "dossier": "Bureau"
+       },
+       "status": "error",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "demandere_precision",
+       "arguments": {
+        "question": "Quelles sont les cotes de la caisse : T30V20, 3,5 euros, 1799,80 euros et 648,50 euros ?"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "precision": {
+      "equipe": "fichiers",
+      "question": "Quelles sont les cotes de la caisse : T30V20, 3,5 euros, 1799,80 euros et 648,50 euros ?",
+      "choix": [],
+      "texte": "Quelles sont les cotes de la caisse : T30V20, 3,5 euros, 1799,80 euros et 648,50 euros ?",
+      "parOutil": true
+     },
+     "premierMotMs": 2062,
+     "premierJetonEquipeMs": 1334,
+     "totalMs": 2062,
+     "vitesses": [
+      125.8,
+      115.4
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "opc-04",
+     "categorie": "fichier-ecrire",
+     "texte": "Mets ta réponse dans un fichier sur le bureau",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "repas_rapides.txt",
+        "contenu": "Omelette aux herbes, pâtes au pesto, croque-monsieur.",
+        "dossier": "Bureau"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier est enregistré sur votre bureau.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "repas_rapides.txt",
+        "contenu": "Omelette aux herbes, pâtes au pesto, croque-monsieur.",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1048,
+     "premierJetonEquipeMs": 888,
+     "totalMs": 1089,
+     "vitesses": [
+      123.4,
+      134.3
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-10",
+     "categorie": "fichier-renommer",
+     "texte": "Renomme le fichier rapport en rapport final",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "rapport",
+        "nouveau_nom": "rapport final"
+       }
+      }
+     ],
+     "reply": "Renommé : « rapport » s’appelle maintenant « rapport final » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "rapport",
+        "nouveau_nom": "rapport final"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-11",
+     "categorie": "fichier-renommer",
+     "texte": "Change le nom du dossier Photos en Vacances 2026",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "Photos",
+        "nouveau_nom": "Vacances 2026"
+       }
+      }
+     ],
+     "reply": "Renommé : « Photos » s’appelle maintenant « Vacances 2026 » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "Photos",
+        "nouveau_nom": "Vacances 2026"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-12",
+     "categorie": "fichier-renommer",
+     "texte": "renome le fichié devi en devi garage",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "devi",
+        "nouveau_nom": "devi garage"
+       }
+      }
+     ],
+     "reply": "Renommé : « devi » s’appelle maintenant « devi garage » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "devi",
+        "nouveau_nom": "devi garage"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-20",
+     "categorie": "fichier-zip",
+     "texte": "Compresse le dossier Factures",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Factures"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\factures"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "Factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 955,
+     "premierJetonEquipeMs": 470,
+     "totalMs": 955,
+     "vitesses": [
+      130.9,
+      136
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-21",
+     "categorie": "fichier-zip",
+     "texte": "Fais-moi un zip du dossier Rover",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Rover"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\Rover"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "Rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\Rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 944,
+     "premierJetonEquipeMs": 465,
+     "totalMs": 944,
+     "vitesses": [
+      131.7,
+      133.4
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-22",
+     "categorie": "fichier-zip",
+     "texte": "zipe mwa le dossié photo de noël",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "photo de noël"
+       }
+      }
+     ],
+     "reply": "J'ai trouvé le dossier \"photo de noël\" dans Documents. Je vais maintenant le compresser en zip.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "photo de noël"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 627,
+     "premierJetonEquipeMs": 480,
+     "totalMs": 770,
+     "vitesses": [
+      131,
+      129.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "opc-30",
+     "categorie": "fichier-ouvrir",
+     "texte": "Ouvre le fichier notice.pdf",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notice.pdf"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\notice.pdf"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "notice.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\notice.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 977,
+     "premierJetonEquipeMs": 471,
+     "totalMs": 977,
+     "vitesses": [
+      130.7,
+      131.1
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-31",
+     "categorie": "fichier-ouvrir",
+     "texte": "Ouvre mon CV à l'écran",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf"
+       }
+      }
+     ],
+     "reply": "Je vais essayer de trouver votre CV pour vous ouvrir.fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "CV"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 564,
+     "premierJetonEquipeMs": 278,
+     "totalMs": 1097,
+     "vitesses": [
+      128,
+      128.9
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-32",
+     "categorie": "fichier-ouvrir",
+     "texte": "ouvre le fichié bujet dans exel",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "bujet"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\bujet.xlsx"
+       }
+      }
+     ],
+     "reply": "Je vais chercher ce fichier Excel pour vous.J'ai ouvert le fichier \"bujet.xlsx\". La fenêtre de Excel s'affiche bien sur votre écran.\n\nSouhaitez-vous que je vous explique la structure du budget ou modifier une ligne en particulier ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "bujet"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\bujet.xlsx"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 566,
+     "premierJetonEquipeMs": 280,
+     "totalMs": 1406,
+     "vitesses": [
+      124.6,
+      128,
+      125.9
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-40",
+     "categorie": "telephone",
+     "texte": "Envoie le fichier plan.pdf sur mon téléphone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "plan.pdf"
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\plan.pdf"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier plan.pdf a été envoyé sur votre iPhone.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "plan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\plan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1017,
+     "premierJetonEquipeMs": 482,
+     "totalMs": 1080,
+     "vitesses": [
+      126.6,
+      131.5,
+      128.6
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-41",
+     "categorie": "telephone",
+     "texte": "Mets la photo du garage sur mon iPhone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "garage",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\garage.jpg"
+       }
+      }
+     ],
+     "reply": "Envoyé : « garage.jpg » (240 Ko) attend sur « iPhone », pendant 24 heures et tant que Jarvis tourne. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "garage",
+        "profondeur": 3,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\garage.jpg"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-42",
+     "categorie": "telephone",
+     "texte": "balance le pédéhef du devi sur mon tel",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "devi",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devi.pdf"
+       }
+      }
+     ],
+     "reply": "Envoyé : « devi.pdf » (240 Ko) attend sur « iPhone », pendant 24 heures et tant que Jarvis tourne. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "devi",
+        "profondeur": 3,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devi.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 5,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-50",
+     "categorie": "pc-volume",
+     "texte": "Monte le son du PC",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "monter"
+       }
+      }
+     ],
+     "reply": "Volume du PC : 60 % (il était à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "monter"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-51",
+     "categorie": "pc-volume",
+     "texte": "Mets le volume du PC à 30",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 30
+       }
+      }
+     ],
+     "reply": "Volume du PC : 30 % (il était à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 30
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-52",
+     "categorie": "pc-volume",
+     "texte": "coup le son de lordi",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "couper"
+       }
+      }
+     ],
+     "reply": "Son du PC coupé (volume à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "couper"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-53",
+     "categorie": "pc-volume",
+     "texte": "Le volume du PC est à combien ?",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "lire"
+       }
+      }
+     ],
+     "reply": "Le volume du PC est à 50 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-54",
+     "categorie": "pc-volume",
+     "texte": "Baisse un peu le son",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Volume du PC : 40 % (il était à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-55",
+     "categorie": "pc-volume",
+     "texte": "Baisse le volume de la musique à 30",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 30
+       }
+      }
+     ],
+     "reply": "Volume Spotify réglé à 30 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 30
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-60",
+     "categorie": "pc-arret",
+     "texte": "Éteins le PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Le PC s'éteint dans 60 secondes. Pour l'arrêter, dis « annule ». Un document non enregistré bloque l'arrêt : Windows te le montrera.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 719,
+     "premierJetonEquipeMs": 539,
+     "totalMs": 939,
+     "vitesses": [
+      130.2,
+      129.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-61",
+     "categorie": "pc-arret",
+     "texte": "Redémarre l'ordinateur s'il te plaît",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "redemarrer"
+       }
+      }
+     ],
+     "reply": "Le PC redémarre dans 60 secondes. Si vous souhaitez l'arrêter, dites \"annule\".",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "redemarrer"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 658,
+     "premierJetonEquipeMs": 479,
+     "totalMs": 776,
+     "vitesses": [
+      129.5,
+      131.4
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-62",
+     "categorie": "pc-arret",
+     "texte": "mé le pc en veye",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "veille"
+       }
+      }
+     ],
+     "reply": "Le PC se met en veille dans 10 secondes. Pour l’arrêter, dis « annule ».",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "veille"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-63",
+     "categorie": "pc-arret",
+     "texte": "Éteins",
+     "how": "question",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Qu’est-ce que j’éteins : la musique ou le PC ?",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-70",
+     "categorie": "pc-annuler",
+     "texte": "Annule l'arrêt du PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'arrêt a été annulé, le PC ne s'éteindra pas.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 607,
+     "premierJetonEquipeMs": 442,
+     "totalMs": 677,
+     "vitesses": [
+      130.8,
+      133.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-71",
+     "categorie": "pc-annuler",
+     "texte": "Finalement non, laisse l'ordinateur allumé",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Annulé, l'ordinateur restera allumé.",
+     "cerveauBrut": "pc",
+     "choixMs": 200,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 763,
+     "premierJetonEquipeMs": 616,
+     "totalMs": 802,
+     "vitesses": [
+      132.3,
+      136.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-72",
+     "categorie": "pc-annuler",
+     "texte": "anule le redémarage du pc",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le redémarrage a été annulé.",
+     "cerveauBrut": "pc",
+     "choixMs": 208,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 769,
+     "premierJetonEquipeMs": 621,
+     "totalMs": 792,
+     "vitesses": [
+      134.9,
+      137.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-80",
+     "categorie": "presse-papiers",
+     "texte": "Lis ce que j'ai copié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Ce qui est copié dans le presse-papiers est : « The spare parts will be delivered on Tuesday morning. Please check the box before signing. »",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 290,
+     "premierJetonEquipeMs": 290,
+     "totalMs": 487,
+     "vitesses": [
+      129.9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-81",
+     "categorie": "presse-papiers",
+     "texte": "Traduis le texte copié en français",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Le texte copié dit : « Les pièces détachées seront livrées mardi matin. Veuillez vérifier la boîte avant de signer. »\n\nIl s'agit d'une traduction déjà en français, donc il n'y a rien à faire. Le message original est-il dans une autre langue et vous souhaitez que je le traduise ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 296,
+     "premierJetonEquipeMs": 296,
+     "totalMs": 764,
+     "vitesses": [
+      127.7
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-82",
+     "categorie": "presse-papiers",
+     "texte": "di moi ce quia dans le presse papié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il est écrit : « Les pièces détachées seront livrées le mardi matin. Veuillez vérifier la boîte avant de signer. »",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 286,
+     "premierJetonEquipeMs": 286,
+     "totalMs": 442,
+     "vitesses": [
+      131.2
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-90",
+     "categorie": "presse-papiers",
+     "texte": "Copie ça",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {}
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (54 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-91",
+     "categorie": "presse-papiers",
+     "texte": "Mets ta réponse dans le presse-papiers",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {}
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (54 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-92",
+     "categorie": "presse-papiers",
+     "texte": "copi la référense ABX 42 dans le press papier",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "ABX 42"
+       }
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (6 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "ABX 42"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-100",
+     "categorie": "page",
+     "texte": "Ouvre YouTube",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "YouTube"
+       }
+      }
+     ],
+     "reply": "YouTube est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "YouTube"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-101",
+     "categorie": "page",
+     "texte": "Va sur lemonde point fr",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "lemonde.fr"
+       }
+      }
+     ],
+     "reply": "lemonde.fr est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "lemonde.fr"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-102",
+     "categorie": "page",
+     "texte": "ouvre moi le site de la essènecéef",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "SNCF Connect"
+       }
+      }
+     ],
+     "reply": "SNCF Connect est à l’écran, dans le navigateur.",
+     "choixMs": 4,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "SNCF Connect"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 7,
+     "premierJetonEquipeMs": null,
+     "totalMs": 7,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-103",
+     "categorie": "page",
+     "texte": "Ouvre le deuxième lien",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "2"
+       }
+      }
+     ],
+     "reply": "journal.example est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "2"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-110",
+     "categorie": "meteo",
+     "texte": "Je prends un parapluie demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Oui, il vaut mieux prendre votre parapluie demain. La météo prévoit de la pluie modérée avec un risque de pluie de 80 %.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 336,
+     "premierJetonEquipeMs": 336,
+     "totalMs": 529,
+     "vitesses": [
+      133.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-111",
+     "categorie": "meteo",
+     "texte": "Il fait combien dehors ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il fait 6 °C dehors (ressenti 3 °C), avec du ciel couvert et un vent de 15 km/h. Il y a une chance de 20 % de pluie aujourd'hui.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 294,
+     "premierJetonEquipeMs": 294,
+     "totalMs": 569,
+     "vitesses": [
+      133.5
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-112",
+     "categorie": "meteo",
+     "texte": "Et à Lille ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Lille",
+        "jour": "demain"
+       }
+      }
+     ],
+     "reply": "Demain à Lille : 4 à 9 °C, avec une pluie modérée et un risque de pluie important (80 %). Le vent souffle jusqu'à 30 km/h.",
+     "cerveauBrut": "web",
+     "choixMs": 194,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Lille",
+        "jour": "demain"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 552,
+     "premierJetonEquipeMs": 552,
+     "totalMs": 786,
+     "vitesses": [
+      131.5
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-113",
+     "categorie": "meteo",
+     "texte": "la meteo a nente samedi",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Nantes"
+       }
+      }
+     ],
+     "reply": "Pour samedi, il va faire plus clair avec 1 à 7 degrés Celsius et très peu de chance de pluie. Le vent sera doux, autour de 10 km/h maximum.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Nantes"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 274,
+     "premierJetonEquipeMs": 274,
+     "totalMs": 533,
+     "vitesses": [
+      130.1
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-120",
+     "categorie": "actualites",
+     "texte": "Quels sont les gros titres ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quels sont les gros titres ?",
+        "query": "Quels sont les gros titres",
+        "newsQuery": "*",
+        "freshness": "week",
+        "preferNews": true
+       }
+      }
+     ],
+     "reply": "Les résultats que j'ai trouvés concernent la météo pour demain (pluie à 9°C) et aujourd'hui (nuageux à 7°C). Pour les gros titres d'actualité, il faudrait que je cherche spécifiquement les dernières nouvelles. Souhaitez-vous que je refasse une recherche sur les actualités ?\n\nSources (recherche web du vendredi 25 décembre 2026, 12:27) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quels sont les gros titres ?",
+        "query": "Quels sont les gros titres",
+        "newsQuery": "*",
+        "freshness": "week",
+        "preferNews": true
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 154,
+     "premierJetonEquipeMs": 154,
+     "totalMs": 660,
+     "vitesses": [
+      127.7
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-121",
+     "categorie": "actualites",
+     "texte": "Donne-moi les titres des journaux sur l'espace",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "espace"
+       }
+      }
+     ],
+     "reply": "Voici les titres des journaux sur l'espace que j'ai trouvés :\n\n1. \"Une fusée européenne met deux satellites en orbite\" (Le Journal, 24 décembre 2026)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "espace"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 331,
+     "premierJetonEquipeMs": 331,
+     "totalMs": 674,
+     "vitesses": [
+      124.9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-122",
+     "categorie": "actualites",
+     "texte": "donne moi les zactus",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les titres des zactus d'aujourd'hui :\n\n1. Une fusée européenne met deux satellites en orbite — Le Journal, 24 décembre 2026  \n   Le lancement a eu lieu dans la nuit, sans incident.\n\n2. Les trains circulent normalement pour les fêtes — La Gazette, 24 décembre 2026  \n\n3. Un musée rouvre ses portes après deux ans de travaux — Le Courrier, 23 décembre 2026",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 354,
+     "premierJetonEquipeMs": 353,
+     "totalMs": 1141,
+     "vitesses": [
+      127
+     ],
+     "chargementMs": 38,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5211,
+    "1": 147
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5211
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 147
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 46,
+    "comprises": 46,
+    "bonsOutils": 46,
+    "reussies": 46,
+    "parCategorie": {
+     "fichier-ecrire": {
+      "total": 4,
+      "reussies": 4
+     },
+     "fichier-renommer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "fichier-zip": {
+      "total": 3,
+      "reussies": 3
+     },
+     "fichier-ouvrir": {
+      "total": 3,
+      "reussies": 3
+     },
+     "telephone": {
+      "total": 3,
+      "reussies": 3
+     },
+     "pc-volume": {
+      "total": 6,
+      "reussies": 6
+     },
+     "pc-arret": {
+      "total": 4,
+      "reussies": 4
+     },
+     "pc-annuler": {
+      "total": 3,
+      "reussies": 3
+     },
+     "presse-papiers": {
+      "total": 6,
+      "reussies": 6
+     },
+     "page": {
+      "total": 4,
+      "reussies": 4
+     },
+     "meteo": {
+      "total": 4,
+      "reussies": 4
+     },
+     "actualites": {
+      "total": 3,
+      "reussies": 3
+     }
+    },
+    "premierMotMedianMs": 599.5,
+    "premierMotPireMs": 1721,
+    "totalMedianMs": 826.5,
+    "choixMedianMs": 196,
+    "jetonsParSeconde": 132.7,
+    "erreurs": 0,
+    "ordres": 17,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 1
+   },
+   "demandes": [
+    {
+     "id": "opc-01",
+     "categorie": "fichier-ecrire",
+     "texte": "Écris un fichier recette.txt sur le bureau avec farine, œufs et lait",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "recette.txt",
+        "contenu": "Recette de base : farine, œufs et lait.",
+        "dossier": "Bureau"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "recette.txt",
+        "contenu": "Recette de base : farine, œufs et lait.",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 942,
+     "premierJetonEquipeMs": 832,
+     "totalMs": 942,
+     "vitesses": [
+      131.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-02",
+     "categorie": "fichier-ecrire",
+     "texte": "Crée un fichier texte mesures avec longueur douze et largeur huit",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "mesures.txt",
+        "contenu": "Longueur : 12 cm\nLargeur : 8 cm",
+        "dossier": "Documents"
+       }
+      }
+     ],
+     "reply": "fait.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "mesures.txt",
+        "contenu": "Longueur : 12 cm\nLargeur : 8 cm",
+        "dossier": "Documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 867,
+     "premierJetonEquipeMs": 752,
+     "totalMs": 868,
+     "vitesses": [
+      131.3,
+      167
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-03",
+     "categorie": "fichier-ecrire",
+     "texte": "écri moi un fichié texte avec les cote de la caisse, trente par vingt",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "cote_caisse.txt",
+        "contenu": "Côte de la caisse : 30 par 20",
+        "dossier": "Documents"
+       }
+      }
+     ],
+     "reply": "Voici une note écrite dans un fichier pour enregistrer vos coordonnées :Côté caisse est écrit : 30 par 20.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "cote_caisse.txt",
+        "contenu": "Côte de la caisse : 30 par 20",
+        "dossier": "Documents"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 296,
+     "premierJetonEquipeMs": 280,
+     "totalMs": 1107,
+     "vitesses": [
+      129.9,
+      134.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-04",
+     "categorie": "fichier-ecrire",
+     "texte": "Mets ta réponse dans un fichier sur le bureau",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "repas_rapids.txt",
+        "contenu": "Omelette aux herbes, pâtes au pesto, croque-monsieur.",
+        "dossier": "Bureau"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier est sur le bureau.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_ecrire",
+       "arguments": {
+        "nom": "repas_rapids.txt",
+        "contenu": "Omelette aux herbes, pâtes au pesto, croque-monsieur.",
+        "dossier": "Bureau"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 985,
+     "premierJetonEquipeMs": 833,
+     "totalMs": 1016,
+     "vitesses": [
+      129.5,
+      137
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-10",
+     "categorie": "fichier-renommer",
+     "texte": "Renomme le fichier rapport en rapport final",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "rapport",
+        "nouveau_nom": "rapport final"
+       }
+      }
+     ],
+     "reply": "Renommé : « rapport » s’appelle maintenant « rapport final » (Documents).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "rapport",
+        "nouveau_nom": "rapport final"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-11",
+     "categorie": "fichier-renommer",
+     "texte": "Change le nom du dossier Photos en Vacances 2026",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "Photos",
+        "nouveau_nom": "Vacances 2026"
+       }
+      }
+     ],
+     "reply": "Renommé : « Photos » s’appelle maintenant « Vacances 2026 » (Documents).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "Photos",
+        "nouveau_nom": "Vacances 2026"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-12",
+     "categorie": "fichier-renommer",
+     "texte": "renome le fichié devi en devi garage",
+     "how": "ordre",
+     "team": "fichiers",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "devi",
+        "nouveau_nom": "devi garage"
+       }
+      }
+     ],
+     "reply": "Renommé : « devi » s’appelle maintenant « devi garage » (Documents).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichier_renommer",
+       "arguments": {
+        "chemin": "devi",
+        "nouveau_nom": "devi garage"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-20",
+     "categorie": "fichier-zip",
+     "texte": "Compresse le dossier Factures",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Factures"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\factures"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "Factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\factures"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 964,
+     "premierJetonEquipeMs": 468,
+     "totalMs": 965,
+     "vitesses": [
+      129.4,
+      132.4
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-21",
+     "categorie": "fichier-zip",
+     "texte": "Fais-moi un zip du dossier Rover",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "Rover"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\Rover"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "Rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\Rover"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 955,
+     "premierJetonEquipeMs": 470,
+     "totalMs": 955,
+     "vitesses": [
+      130.9,
+      132.8
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-22",
+     "categorie": "fichier-zip",
+     "texte": "zipe mwa le dossié photo de noël",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "photo de Noël"
+       }
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\photo de noël"
+       }
+      }
+     ],
+     "reply": "Fait. Le dossier « photo de noël » a été compressé en « photo de noël.zip » et placé à côté dans Documents.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "photo de Noël"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "zip_creer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\photo de noël"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "fichiers",
+       "said": "Voici les étapes pour ziper le dossier :\n\n1. Trouver le dossier \"photo\" dans un sous-dossier nommé \"noël\".\n2. Compresser ce dossier en un fichier .zip.\n\nJe vais d'abord chercher le dossier correspondant."
+      }
+     ],
+     "premierMotMs": 1721,
+     "premierJetonEquipeMs": 289,
+     "totalMs": 1907,
+     "vitesses": [
+      129.1,
+      132,
+      128.7,
+      131.4
+     ],
+     "chargementMs": 31,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-30",
+     "categorie": "fichier-ouvrir",
+     "texte": "Ouvre le fichier notice.pdf",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "notice.pdf"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\notice.pdf"
+       }
+      }
+     ],
+     "reply": "Fait.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "notice.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\notice.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 984,
+     "premierJetonEquipeMs": 472,
+     "totalMs": 984,
+     "vitesses": [
+      129.7,
+      131.1,
+      158.2
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-31",
+     "categorie": "fichier-ouvrir",
+     "texte": "Ouvre mon CV à l'écran",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "CV",
+        "maxDepth": 3
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf"
+       }
+      }
+     ],
+     "reply": "Je vais d'abord chercher votre fichier CV sur votre ordinateur.Voici votre CV ouvert dans son application PDF.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "CV",
+        "profondeur": 3,
+        "maximize": "10"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 784,
+     "premierJetonEquipeMs": 284,
+     "totalMs": 1371,
+     "vitesses": [
+      129.2,
+      132.7,
+      138.5
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-32",
+     "categorie": "fichier-ouvrir",
+     "texte": "ouvre le fichié bujet dans exel",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "bujet excel"
+       }
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur/Documents/bujet excel.xlsx"
+       }
+      }
+     ],
+     "reply": "Le fichier « bujet excel.xlsx » est ouvert dans le traitement Excel sur votre écran.\n\nPour une orthographe plus claire, ce fichier semble porter sur votre **budget**.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "bujet excel"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "fichier_ouvrir",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur/Documents/bujet excel.xlsx"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1003,
+     "premierJetonEquipeMs": 479,
+     "totalMs": 1250,
+     "vitesses": [
+      129.3,
+      134.4,
+      128.4
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-40",
+     "categorie": "telephone",
+     "texte": "Envoie le fichier plan.pdf sur mon téléphone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "plan.pdf"
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\plan.pdf"
+       }
+      }
+     ],
+     "reply": "Fait. Le fichier plan.pdf a été envoyé sur votre iPhone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "plan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\plan.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 1002,
+     "premierJetonEquipeMs": 479,
+     "totalMs": 1073,
+     "vitesses": [
+      132.5,
+      136,
+      123.3
+     ],
+     "chargementMs": 24,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-41",
+     "categorie": "telephone",
+     "texte": "Mets la photo du garage sur mon iPhone",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "garage",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\garage.jpg"
+       }
+      }
+     ],
+     "reply": "Envoyé : « garage.jpg » (240 Ko) attend sur « iPhone », pendant 24 heures et tant que Jarvis tourne. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "garage",
+        "profondeur": 3,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\garage.jpg"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-42",
+     "categorie": "telephone",
+     "texte": "balance le pédéhef du devi sur mon tel",
+     "how": "express",
+     "team": "fichiers",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "search_files",
+       "arguments": {
+        "query": "devi",
+        "maxDepth": 3,
+        "maxResults": 10
+       }
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devi.pdf"
+       }
+      }
+     ],
+     "reply": "Envoyé : « devi.pdf » (240 Ko) attend sur « iPhone », pendant 24 heures et tant que Jarvis tourne. Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "fichiers_trouver",
+       "arguments": {
+        "nom": "devi",
+        "profondeur": 3,
+        "maximum": 10
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      },
+      {
+       "name": "telephone_envoyer",
+       "arguments": {
+        "chemin": "C:\\Users\\utilisateur\\Documents\\devi.pdf"
+       },
+       "status": "ok",
+       "equipe": "fichiers"
+      }
+     ],
+     "premierMotMs": 4,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-50",
+     "categorie": "pc-volume",
+     "texte": "Monte le son du PC",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "monter"
+       }
+      }
+     ],
+     "reply": "Volume du PC : 60 % (il était à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "monter"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-51",
+     "categorie": "pc-volume",
+     "texte": "Mets le volume du PC à 30",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 30
+       }
+      }
+     ],
+     "reply": "Volume du PC : 30 % (il était à 50 %).",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "regler",
+        "valeur": 30
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-52",
+     "categorie": "pc-volume",
+     "texte": "coup le son de lordi",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "couper"
+       }
+      }
+     ],
+     "reply": "Son du PC coupé (volume à 50 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "couper"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-53",
+     "categorie": "pc-volume",
+     "texte": "Le volume du PC est à combien ?",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "lire"
+       }
+      }
+     ],
+     "reply": "Le volume du PC est à 50 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "lire"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-54",
+     "categorie": "pc-volume",
+     "texte": "Baisse un peu le son",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Volume du PC : 40 % (il était à 50 %).",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_volume",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-55",
+     "categorie": "pc-volume",
+     "texte": "Baisse le volume de la musique à 30",
+     "how": "ordre",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 30
+       }
+      }
+     ],
+     "reply": "Volume Spotify réglé à 30 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "spotify_set_volume",
+       "arguments": {
+        "percent": 30
+       },
+       "status": "ok",
+       "equipe": "musique"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-60",
+     "categorie": "pc-arret",
+     "texte": "Éteins le PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "J'espère que ce message de bienvenue vous est agréable et utile ! N'hésitez pas à me demander de quoi que ce soit si vous avez d'autres besoins.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 673,
+     "premierJetonEquipeMs": 527,
+     "totalMs": 897,
+     "vitesses": [
+      135.6,
+      132
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-61",
+     "categorie": "pc-arret",
+     "texte": "Redémarre l'ordinateur s'il te plaît",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "redemarrer"
+       }
+      }
+     ],
+     "reply": "L'ordinateur va se redémarrer dans 60 secondes. Vous recevrez un avertissement concernant un document non enregistré qui empêchera l'arrêt.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "redemarrer"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 618,
+     "premierJetonEquipeMs": 465,
+     "totalMs": 830,
+     "vitesses": [
+      135,
+      135
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-62",
+     "categorie": "pc-arret",
+     "texte": "mé le pc en veye",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "veille"
+       }
+      }
+     ],
+     "reply": "Le PC se met en veille dans 10 secondes. Pour l’arrêter, dis « annule ».",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "pc_alimentation",
+       "arguments": {
+        "action": "veille"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-63",
+     "categorie": "pc-arret",
+     "texte": "Éteins",
+     "how": "question",
+     "team": null,
+     "modele": null,
+     "calls": [],
+     "reply": "Qu’est-ce que j’éteins : la musique ou le PC ?",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-70",
+     "categorie": "pc-annuler",
+     "texte": "Annule l'arrêt du PC",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Arrêt annulé, le PC ne sera plus éteint.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 581,
+     "premierJetonEquipeMs": 427,
+     "totalMs": 625,
+     "vitesses": [
+      138.3,
+      140.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-71",
+     "categorie": "pc-annuler",
+     "texte": "Finalement non, laisse l'ordinateur allumé",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Pas de problème, l'ordinateur reste allumé.",
+     "cerveauBrut": "pc",
+     "choixMs": 196,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 746,
+     "premierJetonEquipeMs": 604,
+     "totalMs": 792,
+     "vitesses": [
+      139.5,
+      139.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-72",
+     "categorie": "pc-annuler",
+     "texte": "anule le redémarage du pc",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "arret_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'arrêt a été annulé : le PC ne va pas redémarrer.",
+     "cerveauBrut": "pc",
+     "choixMs": 197,
+     "tentatives": [
+      {
+       "name": "arret_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 754,
+     "premierJetonEquipeMs": 602,
+     "totalMs": 823,
+     "vitesses": [
+      139.7,
+      136.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-80",
+     "categorie": "presse-papiers",
+     "texte": "Lis ce que j'ai copié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici le texte que vous avez copié : « The spare parts will be delivered on Tuesday morning. Please check the box before signing. »",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 289,
+     "premierJetonEquipeMs": 288,
+     "totalMs": 466,
+     "vitesses": [
+      132.1
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-81",
+     "categorie": "presse-papiers",
+     "texte": "Traduis le texte copié en français",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "« Le matériel de rechange sera livré le matin du mardi. Veuillez vérifier la boîte avant de signer. »",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 270,
+     "premierJetonEquipeMs": 270,
+     "totalMs": 402,
+     "vitesses": [
+      133.5
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-82",
+     "categorie": "presse-papiers",
+     "texte": "di moi ce quia dans le presse papié",
+     "how": "express",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Dans le presse-papiers, il y a ce message en anglais : « The spare parts will be delivered on Tuesday morning. Please check the box before signing. » (Les pièces détachées seront livrées mardi matin. Veuillez vérifier la boîte avant de signer.)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 279,
+     "premierJetonEquipeMs": 279,
+     "totalMs": 637,
+     "vitesses": [
+      133.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-90",
+     "categorie": "presse-papiers",
+     "texte": "Copie ça",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {}
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (54 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-91",
+     "categorie": "presse-papiers",
+     "texte": "Mets ta réponse dans le presse-papiers",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {}
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (54 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-92",
+     "categorie": "presse-papiers",
+     "texte": "copi la référense ABX 42 dans le press papier",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "ABX 42"
+       }
+      }
+     ],
+     "reply": "Copié dans le presse-papiers du PC (6 caractères). Tu peux le coller avec Ctrl+V.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "presse_papiers_copier",
+       "arguments": {
+        "texte": "ABX 42"
+       },
+       "status": "ok",
+       "equipe": "pc"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-100",
+     "categorie": "page",
+     "texte": "Ouvre YouTube",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "YouTube"
+       }
+      }
+     ],
+     "reply": "YouTube est à l’écran, dans le navigateur.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "YouTube"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-101",
+     "categorie": "page",
+     "texte": "Va sur lemonde point fr",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "lemonde.fr"
+       }
+      }
+     ],
+     "reply": "lemonde.fr est à l’écran, dans le navigateur.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "lemonde.fr"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-102",
+     "categorie": "page",
+     "texte": "ouvre moi le site de la essènecéef",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "SNCF Connect"
+       }
+      }
+     ],
+     "reply": "SNCF Connect est à l’écran, dans le navigateur.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "SNCF Connect"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-103",
+     "categorie": "page",
+     "texte": "Ouvre le deuxième lien",
+     "how": "ordre",
+     "team": "web",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "2"
+       }
+      }
+     ],
+     "reply": "journal.example est à l’écran, dans le navigateur.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "page_ouvrir",
+       "arguments": {
+        "adresse": "2"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-110",
+     "categorie": "meteo",
+     "texte": "Je prends un parapluie demain ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Demain il pleut modérément avec un risque de pluie de 80 % et du vent de 30 km/h. Il vous semble judicieux d'emmener un parapluie.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 339,
+     "premierJetonEquipeMs": 339,
+     "totalMs": 614,
+     "vitesses": [
+      134.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-111",
+     "categorie": "meteo",
+     "texte": "Il fait combien dehors ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il fait 6 °C dehors (ressenti 3 °C) avec du ciel couvert et un vent de 15 km/h. Il y a un risque de pluie de 20 % aujourd'hui.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 283,
+     "premierJetonEquipeMs": 283,
+     "totalMs": 556,
+     "vitesses": [
+      134.9
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-112",
+     "categorie": "meteo",
+     "texte": "Et à Lille ?",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Lille",
+        "jour": "demain"
+       }
+      }
+     ],
+     "reply": "Demain à Lille : 4 à 9 °C, avec une pluie modérée et un vent jusqu'à 30 km/h.",
+     "cerveauBrut": "web",
+     "choixMs": 195,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Lille",
+        "jour": "demain"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 547,
+     "premierJetonEquipeMs": 547,
+     "totalMs": 686,
+     "vitesses": [
+      139.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-113",
+     "categorie": "meteo",
+     "texte": "la meteo a nente samedi",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Nantes"
+       }
+      }
+     ],
+     "reply": "Samedi, Nantes : 1 à 7 °C, ciel dégagé et un léger risque de pluie (5 %). Le vent ne dépasse pas 10 km/h. Bon temps pour des sorties extérieures !",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "meteo_lire",
+       "arguments": {
+        "ville": "Nantes"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 298,
+     "premierJetonEquipeMs": 298,
+     "totalMs": 567,
+     "vitesses": [
+      136.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-120",
+     "categorie": "actualites",
+     "texte": "Quels sont les gros titres ?",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quels sont les gros titres ?",
+        "query": "Quels sont les gros titres",
+        "newsQuery": "*",
+        "freshness": "week",
+        "preferNews": true
+       }
+      }
+     ],
+     "reply": "Je n'ai pas trouvé d'informations sur les gros titres dans mes résultats actuels. Le seul résultat concerne la météo pour demain (pluie l'après-midi à 9°C) et aujourd'hui (nuageux à 7°C).\n\nPour obtenir les gros titres, j'ai besoin de connaître :\n- Quelle région ou pays vous intéresse ?\n- Quel type d'actualité vous préoccupe (politique, sport, culture, etc.) ?\n\nUne fois ces informations, je pourrai chercher plus précisément.\n\nSources (recherche web du vendredi 25 décembre 2026, 12:28) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "Quels sont les gros titres ?",
+        "query": "Quels sont les gros titres",
+        "newsQuery": "*",
+        "freshness": "week",
+        "preferNews": true
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 326,
+     "premierJetonEquipeMs": 326,
+     "totalMs": 1107,
+     "vitesses": [
+      132.6
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-121",
+     "categorie": "actualites",
+     "texte": "Donne-moi les titres des journaux sur l'espace",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "espace"
+       }
+      }
+     ],
+     "reply": "Voici les titres des journaux sur l'espace pour aujourd'hui :\n\n1. **Une fusée européenne met deux satellites en orbite** — Le Journal (24 décembre 2026)",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {
+        "sujet": "espace"
+       },
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 328,
+     "premierJetonEquipeMs": 328,
+     "totalMs": 629,
+     "vitesses": [
+      131.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "opc-122",
+     "categorie": "actualites",
+     "texte": "donne moi les zactus",
+     "how": "express",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "actualites_lire",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les faits des actualités du jour :\n\n1. Une fusée européenne a réussi à placer deux satellites en orbite la nuit dernière, sans incident. Source : Le Journal.\n2. Les trains fonctionnent normalement pour célébrer les fêtes. Source : La Gazette.\n3. Un musée rouvre après deux ans de travaux. Source : Le Courrier.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "actualites_lire",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "web"
+      }
+     ],
+     "premierMotMs": 268,
+     "premierJetonEquipeMs": 268,
+     "totalMs": 821,
+     "vitesses": [
+      131.3
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

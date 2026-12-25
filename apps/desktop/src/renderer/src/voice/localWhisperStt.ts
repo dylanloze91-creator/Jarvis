@@ -14,6 +14,7 @@ import {
   describeWhisperProgress,
   subscribeWhisperProgress,
   transcribeWithWhisper,
+  whisperRunsApart,
 } from './whisper/pipelineLoader';
 
 /**
@@ -69,6 +70,9 @@ export class LocalWhisperSttProvider implements SpeechToTextProvider {
     let prefixFrameCount = 0;
     let prefixMarked = false;
     let settled = false;
+    /** La phrase transcrite d'avance, tant qu'aucune voix n'a repris. Une seule à la fois. */
+    let draft: Promise<string> | null = null;
+    let drafting = false;
 
     return {
       pushAudio: (frame) => {
@@ -79,10 +83,22 @@ export class LocalWhisperSttProvider implements SpeechToTextProvider {
         prefixFrameCount = frames.length;
         prefixMarked = true;
       },
+      prepare: (quiet) => {
+        draft = null;
+        // Dans la page (worker en panne), une transcription bloquerait l'écoute.
+        if (!quiet || settled || drafting || !whisperRunsApart()) return;
+        const heard = [...frames];
+        if (tooQuiet(heard, prefixMarked ? prefixFrameCount : 0)) return;
+        drafting = true;
+        draft = this.whisper(heard, options).finally(() => {
+          drafting = false;
+        });
+        draft.catch(() => undefined);
+      },
       stop: () => {
         if (settled) return;
         settled = true;
-        void this.transcribe(frames, prefixMarked ? prefixFrameCount : 0, handlers, options);
+        void this.transcribe(frames, prefixMarked ? prefixFrameCount : 0, handlers, options, draft);
       },
       abort: () => {
         settled = true;
@@ -95,26 +111,18 @@ export class LocalWhisperSttProvider implements SpeechToTextProvider {
     prefixFrameCount: number,
     handlers: SpeechToTextHandlers,
     options: { language?: string; signal?: AbortSignal },
+    draft: Promise<string> | null,
   ): Promise<void> {
     if (frames.length === 0) {
       handlers.onError("Aucun son capturé avant la fin de l'écoute.");
       return;
     }
 
-    const gateFrames = frames.slice(prefixFrameCount);
-    const tooQuiet =
-      prefixFrameCount > 0
-        ? speechDurationMs(concatFloat32(gateFrames), SAMPLE_RATE) < MIN_COMMAND_SPEECH_MS
-        : peakEnergy(concatFloat32(frames)) < MIN_UTTERANCE_PEAK_ENERGY;
-    if (tooQuiet) {
+    if (tooQuiet(frames, prefixFrameCount)) {
       // Énoncé quasi silencieux (hors préfixe) : ne pas solliciter Whisper pour rien (coût CPU, et hallucinations connues sur du bruit).
       handlers.onFinal('');
       return;
     }
-
-    // Fin de parole détectée après 650 ms de silence ; Whisper en reçoit ~1 s comme en 0.4.16.
-    // Il complète de toute façon à 30 s (même coût) : couper le silence lui faisait perdre des mots.
-    const pcm = extendTrailingSilence(concatFloat32(frames), SAMPLE_RATE);
 
     handlers.onPartial?.('Transcription…');
     const unsubscribe = subscribeWhisperProgress((info) => {
@@ -122,11 +130,8 @@ export class LocalWhisperSttProvider implements SpeechToTextProvider {
     });
 
     try {
-      const started = performance.now();
-      const text = await transcribeWithWhisper(pcm, {
-        language: frenchNameOrDefault(options.language),
-      });
-      latencyLog(`[latence] whisper ${Math.round(performance.now() - started)} ms pour ${(pcm.length / SAMPLE_RATE).toFixed(2)} s d’audio`);
+      // Un brouillon raté ne perd rien : la phrase entière est transcrite comme d'habitude.
+      const text = (await draft?.catch(() => null)) ?? (await this.whisper(frames, options));
       if (options.signal?.aborted) return;
       handlers.onFinal(text);
     } catch (error) {
@@ -136,6 +141,22 @@ export class LocalWhisperSttProvider implements SpeechToTextProvider {
       unsubscribe();
     }
   }
+
+  private async whisper(frames: Float32Array[], options: { language?: string }): Promise<string> {
+    // Whisper reçoit ~1 s de silence de fin, comme en 0.4.16, même quand la transcription part après
+    // 650 ms. Il complète de toute façon à 30 s (même coût) : couper le silence lui faisait perdre des mots.
+    const pcm = extendTrailingSilence(concatFloat32(frames), SAMPLE_RATE);
+    const started = performance.now();
+    const text = await transcribeWithWhisper(pcm, { language: frenchNameOrDefault(options.language) });
+    latencyLog(`[latence] whisper ${Math.round(performance.now() - started)} ms pour ${(pcm.length / SAMPLE_RATE).toFixed(2)} s d’audio`);
+    return text;
+  }
+}
+
+function tooQuiet(frames: Float32Array[], prefixFrameCount: number): boolean {
+  return prefixFrameCount > 0
+    ? speechDurationMs(concatFloat32(frames.slice(prefixFrameCount)), SAMPLE_RATE) < MIN_COMMAND_SPEECH_MS
+    : peakEnergy(concatFloat32(frames)) < MIN_UTTERANCE_PEAK_ENERGY;
 }
 
 function latencyLog(line: string): void {

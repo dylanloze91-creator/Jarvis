@@ -41,6 +41,7 @@ describe('Whisper dans un worker', () => {
     reply({ type: 'text', id: 1, text: 'quelle heure est-il ?' });
     await expect(result).resolves.toBe('quelle heure est-il ?');
     expect(fallback.transcribe).not.toHaveBeenCalled();
+    expect(backend.apart?.()).toBe(true);
   });
 
   it('repasse dans la page si le worker plante, sans perdre la dictée en cours', async () => {
@@ -53,6 +54,8 @@ describe('Whisper dans un worker', () => {
     await expect(result).resolves.toBe('texte du repli');
     await expect(backend.transcribe(new Float32Array(4))).resolves.toBe('texte du repli');
     expect(lines.join('\n')).toMatch(/repasse dans la page/);
+    // Dans la page, transcrire bloquerait l'écoute : plus rien n'est transcrit d'avance.
+    expect(backend.apart?.()).toBe(false);
   });
 
   it('repasse dans la page si le worker ne peut pas être créé', async () => {

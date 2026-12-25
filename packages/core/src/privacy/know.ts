@@ -1,6 +1,8 @@
 export const KNOW_CATEGORY_IDS = [
   'personalization',
   'memories',
+  'retained',
+  'recipes',
   'learning',
   'conversations',
   'documents',
@@ -25,6 +27,8 @@ export interface KnowCategory {
 export const KNOW_LABELS: Record<KnowCategoryId, { label: string; hint: string }> = {
   personalization: { label: 'Personnalisation', hint: 'Prénom et règles' },
   memories: { label: 'Souvenirs', hint: 'Mémoire' },
+  retained: { label: 'Retenu tout seul', hint: 'Ce que tu as dit de durable, avec ta phrase' },
+  recipes: { label: 'Recettes', hint: 'Les demandes en plusieurs étapes que tu as gardées' },
   learning: { label: 'Corrections et préférences', hint: 'Ce que tu as corrigé ou préféré' },
   conversations: { label: 'Conversations', hint: 'Une par une, ou toutes' },
   documents: { label: 'Documents indexés', hint: 'Textes rangés pour la recherche' },
@@ -41,7 +45,7 @@ export interface KnowChunk {
   text?: string;
   kind?: string;
   source?: string;
-  learning?: { type?: string; content?: string };
+  learning?: { type?: string; content?: string; retained?: { said?: string } };
 }
 
 export function countPersonalization(profile: { user?: Record<string, string>; rules?: unknown[] } | null): number {
@@ -51,20 +55,24 @@ export function countPersonalization(profile: { user?: Record<string, string>; r
   return user + rules;
 }
 
-export function countKnowledge(chunks: readonly KnowChunk[]): { memories: number; documents: number; learning: number } {
+export function countKnowledge(chunks: readonly KnowChunk[]): { memories: number; documents: number; learning: number; retained: number } {
   let memories = 0;
+  let retained = 0;
   let documents = 0;
   let learning = 0;
   for (const chunk of chunks) {
-    if (chunk.learning && LEARNING_TYPES.has(chunk.learning.type ?? '')) learning += 1;
+    if (chunk.learning?.retained) retained += 1;
+    else if (chunk.learning && LEARNING_TYPES.has(chunk.learning.type ?? '')) learning += 1;
     else if (chunk.kind === 'memory') memories += 1;
     else if (chunk.kind === 'file') documents += 1;
   }
-  return { memories, documents, learning };
+  return { memories, documents, learning, retained };
 }
 
-export function eraseKnowledge<T extends KnowChunk>(chunks: readonly T[], category: 'memories' | 'documents' | 'learning'): T[] {
+export function eraseKnowledge<T extends KnowChunk>(chunks: readonly T[], category: 'memories' | 'documents' | 'learning' | 'retained'): T[] {
   return chunks.filter((chunk) => {
+    if (category === 'retained') return !chunk.learning?.retained;
+    if (chunk.learning?.retained) return true;
     if (category === 'learning') return !(chunk.learning && LEARNING_TYPES.has(chunk.learning.type ?? ''));
     if (chunk.learning && LEARNING_TYPES.has(chunk.learning.type ?? '')) return true;
     if (category === 'memories') return chunk.kind !== 'memory';

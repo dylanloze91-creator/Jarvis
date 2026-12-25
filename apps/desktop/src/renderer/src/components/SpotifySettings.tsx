@@ -233,7 +233,10 @@ function StatusBadge({
     return (
       <p className="flex items-center gap-2 rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs text-emerald-100">
         <CheckCircle2 className="size-3.5 shrink-0" />
-        <span>Compte Spotify connecté.</span>
+        <span>
+          Compte Spotify connecté.
+          {status.libraryMissing ? ' Pour tes titres aimés et tes playlists, clique une fois sur « Se connecter ».' : ''}
+        </span>
       </p>
     );
   }

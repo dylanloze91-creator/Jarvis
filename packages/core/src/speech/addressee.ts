@@ -16,6 +16,7 @@ import {
   defaultWakeWordVariants,
   levenshteinDistance,
   normalizeForWakeWordMatch,
+  stripLeadingWakeWord,
   type WakeWordTextMatchConfig,
 } from './wakeWordTextMatch.js';
 
@@ -148,6 +149,14 @@ export function wakeWordAddress(transcript: string, config: WakeWordTextMatchCon
 }
 
 /**
+ * Whisper a-t-il écrit « Jarvis » (ou une de ses déformations connues) ? Sinon, le réveil a pu être un
+ * faux : la phrase passe par la vérification du destinataire, comme une suite.
+ */
+export function wakeWordHeard(transcript: string, config: WakeWordTextMatchConfig): boolean {
+  return wakeWordAddress(transcript, config) !== 'absent' || stripLeadingWakeWord(transcript, config) !== transcript.trim();
+}
+
+/**
  * « Quelle heure est-il, Jarvis ? » → « Quelle heure est-il ? ». Ne touche qu'au mot de réveil en
  * fin de phrase (le début est déjà retiré par `commandAfterWakeWord`).
  */
@@ -166,6 +175,12 @@ const COMMAND_START =
 const SECOND_PERSON_QUESTION =
   /^(?:et\s+)?(?:est[- ]ce que (?:tu|vous)|peux[- ]tu|pourrais[- ]tu|tu (?:peux|pourrais|sais|connais|as|veux|penses|crois)|sais[- ]tu|as[- ]tu|connais[- ]tu)\b/iu;
 const SHORT_FOLLOW_UP = /^(?:et\s+(?:(?:demain|apr[eè]s|maintenant|ensuite|pour|si|le|la|les|l['’]|en|avec|celui|celle|a)\b|à)|merci\b|oui\b|non\b|d['’]accord\b|ok\b|vas[- ]y\b|parfait\b|super\b)/iu;
+
+/** L'ordre qui commence la phrase (« mets… », « rappelle… »), sans le « non » ou le « Jarvis » d'avant ; `null` : pas un ordre. */
+export function leadingOrder(text: string): string | null {
+  const plain = text.trim().replace(/^(?:(?:non|bon|ok|jarvis|en fait|finalement|attends)[\s,.!]+)+/iu, '');
+  return COMMAND_START.test(plain) ? plain : null;
+}
 
 /**
  * Règles sûres pour une parole sans mot de réveil, pendant la discussion. `unsure` : la session

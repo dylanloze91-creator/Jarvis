@@ -16,7 +16,7 @@ import { describeDirectResult, describeImagesResult, type ImagesService } from '
 
 export const IMAGES_DISABLED_MESSAGE = 'Le module images est coupé : active-le dans Réglages → Images (il faut Forge installé dans C:\\dev\\Forge).';
 
-function failure(error: unknown): ToolResult {
+export function imagesFailure(error: unknown): ToolResult {
   if (error instanceof ForgeError) {
     const detail = `${error.kind}: ${error.detail ?? error.message}`;
     switch (error.kind) {
@@ -125,7 +125,7 @@ export function createImagesTools(service: ImagesService, deps: ImagesToolsDeps 
           if (first && deps.openPath && service.settings().openAfterGeneration) await deps.openPath(first.png).catch(() => undefined);
           return toolSuccess(describeDirectResult(result), result);
         } catch (error) {
-          return failure(error);
+          return imagesFailure(error);
         }
       },
     }),
@@ -148,7 +148,7 @@ export function createImagesTools(service: ImagesService, deps: ImagesToolsDeps 
           if (status.error) lines.push(`Attention : ${status.error}`);
           return toolSuccess(lines.join('\n'), status);
         } catch (error) {
-          return failure(error);
+          return imagesFailure(error);
         }
       },
     }),

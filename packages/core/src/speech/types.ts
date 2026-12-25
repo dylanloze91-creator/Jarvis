@@ -68,6 +68,11 @@ export interface SpeechToTextController {
    * capture alors son propre micro et cette méthode n'a pas d'effet.
    */
   pushAudio?: (frame: Float32Array, sampleRate: number) => void;
+  /**
+   * `true` : le silence dure, ce qui est déjà dit peut être transcrit d'avance ; `false` : la voix
+   * reprend, ce brouillon ne vaut plus rien. Sans effet pour un moteur qui ne sait pas faire.
+   */
+  prepare?: (quiet: boolean) => void;
   /** Signale la fin de la phrase (silence détecté) et déclenche la transcription finale. */
   stop: () => void;
   /** Annule la session en cours sans produire de transcription. */

@@ -1,8 +1,9 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app, desktopCapturer, screen } from 'electron';
 import { z } from 'zod';
-import { defineTool, type ToolResult } from '@jarvis/core';
+import { defineTool, toolFailure, type ToolResult } from '@jarvis/core';
+import { fileFailure } from './platform/fileCheck.js';
 
 /** `desktopCapturer.getSources` peut ne jamais répondre (pilote, multi-écrans) : on borne. */
 export const SCREENSHOT_TIMEOUT_MS = 15_000;
@@ -76,11 +77,23 @@ export async function captureScreen(
   }
 
   const dir = screenshotFolder();
-  await mkdir(dir, { recursive: true });
   const fileName = `capture-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
   const filePath = join(dir, fileName);
 
-  await writeFile(filePath, source.thumbnail.toPNG());
+  try {
+    await mkdir(dir, { recursive: true });
+    await writeFile(filePath, source.thumbnail.toPNG());
+  } catch (error) {
+    return fileFailure("la capture d'écran n'a pas été enregistrée", error);
+  }
+  // « Capture enregistrée » n'est dit que si l'image est sur le disque (§ 8, 24 décembre 2026).
+  const size = await stat(filePath).then(
+    (info) => info.size,
+    () => 0,
+  );
+  if (size === 0) {
+    return toolFailure('definitive', `Échec : l'image de la capture est absente ou vide (${filePath}).`, 'capture vide');
+  }
 
   return {
     ok: true,

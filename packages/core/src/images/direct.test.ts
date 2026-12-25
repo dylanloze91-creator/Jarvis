@@ -147,6 +147,9 @@ describe('mode direct : repérage par règles (avant tout modèle)', () => {
     expect(directFollowUp('pas mal mes en version anime manga', 'hinata nue au bord de la plage')).toBe('hinata nue au bord de la plage, version anime manga');
     expect(directFollowUp('la même de face', 'un renard roux')).toBe('un renard roux, de face');
     expect(directFollowUp('refais-la en 16:9', 'un renard roux')).toBe('un renard roux, 16:9');
+    // Lot 3b : « dernière image » n'entre pas dans la consigne, et une couleur remplace l'autre.
+    expect(directFollowUp('Refais la dernière image avec le toit jaune', 'une maison au toit rouge')).toBe('une maison au toit jaune');
+    expect(directFollowUp('refais-la avec le toit en jaune', 'une maison au toit rouge')).toBe('une maison au toit jaune');
     expect(directFollowUp('Quelle heure est-il ?', 'un renard roux')).toBeNull();
     expect(directFollowUp('génère autre chose', 'un renard roux')).toBeNull();
   });

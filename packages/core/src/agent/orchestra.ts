@@ -16,17 +16,29 @@
  * L'équipe choisie répond avec son modèle et seulement ses outils.
  */
 import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
+import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
-import { looksLikeGoogleIntent } from '../google/intent.js';
+import { looksForOwnPaper } from './fileOrders.js';
+import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
+import { foldRequest, looksLikeFileGesture } from './teamIntents.js';
+import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from './pcIntents.js';
+import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
+import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { isCurrentTrackQuestion } from '../media/currentTrackIntent.js';
-import { isMusicIntent } from '../media/playIntent.js';
+import { attachmentRequest, contactAsked } from '../google/contacts.js';
+import { musicLibraryRequest, songPickedFromSearch } from '../media/library.js';
+import { isCommandLineRequest, isMusicIntent } from '../media/playIntent.js';
 import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
+import { imageAgainFollowUp, imageAgainRequest, imageJustMade, imageRecolor, imageRepaint } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
+import { looksLikePrinterIntent } from '../imprimante/demande.js';
+import { looksLikeLightIntent } from '../maison/demande.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
+import { looksLikeSpeakerVoice } from '../speaker/voiceControl.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
 import { DEFAULT_SYSTEM_PROMPT, looksLikeWebResearchIntent } from './agent.js';
 import { detectCurrentInfoIntent } from './currentInfo.js';
@@ -38,6 +50,7 @@ import {
   type OrchestraConfig,
   type OrchestraTeam,
 } from './orchestraTeams.js';
+import { teamViewToolNames } from './teamFacades.js';
 import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
@@ -255,8 +268,14 @@ export interface ExpressInput {
   now?: Date;
   /** Module images : le message porte une photo jointe (elle sert à faire une image). */
   hasImageAttachment?: boolean;
+  /** La phrase vient d'une enceinte : « monte le son » n'y vise pas forcément le PC, le cerveau décide. */
+  fromSpeaker?: boolean;
   /** Une enceinte est reliée : l'outil `afficher_sur_enceinte` est proposé (équipe PC). */
   speakerScreen?: boolean;
+  /** Une enceinte est reliée : son volume, les annonces (`voiceControl.ts`, équipe PC). */
+  speakerVoice?: boolean;
+  /** Les contacts Google sont autorisés : `contact_trouver` est proposé (équipe Google). */
+  contacts?: boolean;
 }
 
 /** Équipe désignée par une règle de Jarvis, sans modèle ; `null` : le cerveau décide. */
@@ -267,6 +286,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (extractYoutubeUrl(text)) return pick('web');
   // Écran d'une enceinte : seulement si une enceinte est reliée (sinon, le chemin d'avant).
   if (input.speakerScreen && looksLikeSpeakerScreenIntent(text)) return pick('pc');
+  if (input.speakerVoice && looksLikeSpeakerVoice(text, input.fromSpeaker)) return pick('pc');
   // 22 décembre 2026 : « Réfléchis bien … » dit à qui la demande s'adresse. Elle gagne même si un
   // mot mal dicté fait ressembler la suite à autre chose (« … de B ouates » partait à la musique).
   // Les empêchements de la règle (« musique », « Spotify », l'heure, la météo…) restent.
@@ -274,7 +294,79 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const heavy = matchExpressRules(EXPRESS_RULES, text, input.available);
     if (heavy?.team === 'tete') return heavy.team;
   }
-  if (isMusicIntent(text) || isCurrentTrackQuestion(text)) return pick('musique');
+  // 24 décembre 2026 : « lance git status », « fais un ipconfig » : l'équipe PC, `run_command` et sa carte.
+  if (isCommandLineRequest(text)) return pick('pc');
+  // Mesures du 24 décembre 2026 avec `qwen3.5:4b` : « j'aimerais que tu m'appelles chef » partait en
+  // Conversation, et ce qui tourne sur le PC était inventé (la liste est lue avant le modèle).
+  if (looksLikePreferenceIntent(text)) {
+    const memory = pick('memoire');
+    if (memory) return memory;
+  }
+  // « Qu'est-ce que tu as retenu sur mon imprimante 3D ? » : la mémoire, pas l'imprimante (lot 4).
+  if (asksWhatIsKept(text)) {
+    const memory = pick('memoire');
+    if (memory) return memory;
+  }
+  if (isProcessListRequest(text)) {
+    const pc = pick('pc');
+    if (pc) return pc;
+  }
+  // Outils manquants, lot 3a (`pcIntents.ts`) : volume de Windows, veille, arrêt, presse-papiers. Un
+  // « monte le son » sans précision vise la musique juste après un tour de musique, sinon le PC (et
+  // l'outil demande lequel si la musique joue ailleurs). Depuis une enceinte : comme avant.
+  const vagueSound = soundOrder(text) === 'flou' && !input.fromSpeaker;
+  if ((vagueSound && musicJustPlayed(input.history)) || musicSoundOrder(text)) {
+    const music = pick('musique');
+    if (music) return music;
+  }
+  if (vagueSound || looksLikePcGesture(text)) {
+    const pc = pick('pc');
+    if (pc) return pc;
+  }
+  // Outils manquants, lot 3b : « montre-moi la dernière image », « refais-la avec le toit jaune » juste
+  // après une image. Avant les fichiers : « envoie la dernière image sur mon téléphone » n'en est pas un.
+  const afterImage = imageJustMade(input.history, text);
+  if (imageAgainRequest(text) || (afterImage && (imageAgainFollowUp(text) || imageRecolor(text)))) {
+    const images = pick('images');
+    if (images) return images;
+  }
+  // L'imprimante 3D (lot 4). L'atelier 3D est déjà passé : « imprime-la » ne vient pas jusqu'ici.
+  if (looksLikePrinterIntent(text)) {
+    const printer = pick('imprimante');
+    if (printer) return printer;
+  }
+  // Les lumières du bureau (lot 4), avant la musique : « mets la lumière en bleu » n'est pas un morceau.
+  if (looksLikeLightIntent(text)) {
+    const house = pick('maison');
+    if (house) return house;
+  }
+  // « Ajoute ce morceau à la file », « mets ça dans ma playlist Route », « cherche des morceaux de… »,
+  // et « lance la deuxième » juste après une recherche.
+  if (musicLibraryRequest(text) || songPickedFromSearch(text, input.history)) {
+    const music = pick('musique');
+    if (music) return music;
+  }
+  // « C'est quoi le numéro de Paul ? », « enregistre la pièce jointe » : l'équipe Google. Sans l'accès
+  // aux contacts, la première phrase garde son chemin d'avant.
+  if ((input.contacts && contactAsked(text)) || attachmentRequest(text)) {
+    const google = pick('google');
+    if (google) return google;
+  }
+  if (looksLikeFileOrder(text) || looksLikeFileGesture(text) || looksForOwnPaper(text)) {
+    const files = pick('fichiers');
+    if (files) return files;
+  }
+  // « Ouvre YouTube », « va sur lemonde.fr », « ouvre le premier lien » : l'équipe Internet (`webIntents.ts`).
+  if (looksLikeOpenPage(text)) {
+    const web = pick('web');
+    if (web) return web;
+  }
+  if (isMusicIntent(text) || isCurrentTrackQuestion(text) || asksForMoodMusic(text)) return pick('musique');
+  // « Demain préviens-moi quand tu as fini » : ni un rappel (aucune heure ne dit « quand »), ni un outil.
+  if (tellMeWhenDone(text)) {
+    const talk = pick('conversation');
+    if (talk) return talk;
+  }
   // 5.0.64 : le suivi d'un tour Google n'est plus forcé vers l'équipe Google (« ouvre Chrome »
   // juste après un mail y partait, sans outil du PC) : le cerveau tranche avec les derniers échanges.
   if (looksLikeGoogleIntent(text)) {
@@ -282,7 +374,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     if (google) return google;
   }
   if (extractSiteBlockIntent(text)) return pick('concentration');
-  if (extractKnowledgeIntent(text)) return pick('memoire');
+  if (extractKnowledgeIntent(text) || asksToRemember(text)) return pick('memoire');
   // Bases du quotidien : une phrase qui parle de liste, de rappel, de minuteur ou de note et que les
   // règles d'avant le modèle n'ont pas faite va à l'équipe Quotidien. Équipe absente : chemin d'avant.
   if (looksLikePenseBeteIntent(text)) {
@@ -294,6 +386,14 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (looksLikeImageIntent(text) || input.hasImageAttachment) {
     const images = pick('images');
     if (images) return images;
+  }
+  // « Je prends un parapluie ? », « il pleut demain ? » : la météo, avec un vrai relevé (`meteo_lire`).
+  // « Donne-moi les zactus », « les titres sur l'espace » : les journaux du jour (`actualites_lire`).
+  // « Et à Lille ? » juste après : la même question, ailleurs.
+  const now = input.now ?? new Date();
+  if (weatherRequest(text, now) || newsRequest(text) || weatherFollowUp(text, requestsBefore(input.history, text), now)) {
+    const web = pick('web');
+    if (web) return web;
   }
   // 22 décembre 2026 : « compare », « quel est le meilleur », « avant d'acheter ». Un achat va à
   // la tête (Qwen 4) si elle est là, sinon à l'équipe Internet ; dans les deux cas la recherche
@@ -309,7 +409,50 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (detectCurrentInfoIntent(text, input.now ?? new Date()) || looksLikeWebResearchIntent(text)) return pick('web');
   // Règles ajoutées par l'outil des règles express (`expressRules.ts`), chacune avec ses essais.
   // Elles passent après les règles en place, et ne décident rien dans le doute.
-  return matchExpressRules(EXPRESS_RULES, text, input.available)?.team ?? null;
+  const rule = matchExpressRules(EXPRESS_RULES, text, input.available)?.team;
+  // « Enlève le chien », juste après une image, quand personne d'autre ne l'a pris.
+  return rule ?? (afterImage && imageRepaint(text) ? pick('images') : null);
+}
+
+const MOOD =
+  "(?:calmes?|douce?s?|tranquilles?|zen|relax(?:ant|ante)?|relaxe?|cool|chill|posee?s?|planante?|apaisante?|joyeux|joyeuse|gaie?s?|entrainante?|rythmee?|dynamique|energique|motivante?|qui bouge|qui motive|qui detend|qui reveille)";
+/** « Un truc calme pour bosser » : le fond sonore, sans le mot musique. Toute la phrase doit être comprise. */
+const MOOD_MUSIC = new RegExp(
+  `^(?:(?:mets|met|mettre|lance|envoie|balance|passe|fais)(?:[- ]moi)? |(?:j'aimerais|je voudrais|je veux|il me faut|j'ai envie (?:de |d')) ?)?(?:(?:un|une) (?:petite? )?(?:truc|fond|ambiance|chose|machin)|quelque chose|de quoi)(?: (?:sonore|musicale?))?(?: (?:de |d'))?(?: ?(?:un peu |plutot |bien |assez |tres )?${MOOD}(?: et ${MOOD})?)(?: (?:pour|en) (?:bosser|bossant|travailler|travaillant|me concentrer|reviser|coder|codant|lire|lisant|dormir|m'endormir|cuisiner|cuisinant|manger|me detendre|me reveiller|le menage|faire le menage|courir|le sport|faire du sport|l'apero|la soiree|ce soir|conduire|la route))?(?: (?:s'il te plait|stp|merci))*[ .!?]*$`,
+  'u',
+);
+
+/** « Un truc calme pour bosser », « quelque chose de doux ». Mesure du 25 décembre 2026 : pris pour SiteBlock. */
+export function asksForMoodMusic(text: string): boolean {
+  return MOOD_MUSIC.test(foldRequest(text));
+}
+
+const REMEMBER_THAT = /^(?:(?:tu peux |peux[- ]tu |il faut que tu |je veux que tu |j'aimerais que tu )?(?:te )?)(?:retiens|retient|retenir|retiennes|souviens[- ]toi|souvenir|souviennes|rappelle[- ]toi|memorise[rs]?|n'oublie pas|garde (?:bien )?en (?:memoire|tete))(?: bien)?,? (?:que |qu'|le fait que )/u;
+
+/** « Retiens que mon dentiste est le docteur Morel » : la mémoire. « Note que… » reste le carnet. */
+export function asksToRemember(text: string): boolean {
+  return REMEMBER_THAT.test(foldRequest(text));
+}
+
+const KEPT = '(?:retenu|memorise|enregistre en memoire|garde en (?:memoire|tete)|en (?:memoire|tete))';
+const ABOUT = "(?:sur|de|a propos (?:de|d')|concernant|au sujet (?:de|du|d'))";
+const WHAT_IS_KEPT = new RegExp(
+  `^(?:(?:dis|redis|rappelle)[- ]moi )?(?:(?:et |bon |alors ),? ?)?(?:qu'est[- ]ce que (?:tu as|t'as|tu)|ce que (?:tu as|t'as)|qu'as[- ]tu|tu as|t'as) (?:deja |bien )?${KEPT}(?: quoi| des choses| quelque chose)? ${ABOUT} ?`,
+  'u',
+);
+
+/** « Qu'est-ce que tu as retenu sur mon imprimante ? », « t'as quoi en mémoire sur… » : la mémoire de Jarvis. */
+export function asksWhatIsKept(text: string): boolean {
+  return WHAT_IS_KEPT.test(foldRequest(text).replace(/^((?:tu as|t'as)) quoi (en (?:memoire|tete))/u, '$1 $2'));
+}
+
+const TELL_ME = "(?:previen[st]?|avertis|dis|fais)(?:[- ]moi)(?: (?:signe|savoir|le))?";
+const WHEN_DONE = "(?:quand|des que|lorsque|une fois que?|aussitot que) (?:tu (?:as|auras|aura) (?:tout )?(?:fini|termine)|c'est (?:fini|termine|fait|pret|bon)|ce sera (?:fini|termine|fait|pret))";
+const TELL_WHEN_DONE = new RegExp(`^(?:(?:et |bon |alors )?(?:demain|ce soir|plus tard|tout a l'heure|apres)?,? ?)?(?:tu (?:me|peux me) (?:previens|prevenir|diras|dis|dire) ?|${TELL_ME} )${WHEN_DONE}(?: (?:stp|s'il te plait|merci))*[ .!?]*$`, 'u');
+
+/** « Préviens-moi quand tu as fini » : quelque chose que Jarvis ferait plus tard, sans heure ni travail nommé. */
+export function tellMeWhenDone(text: string): boolean {
+  return TELL_WHEN_DONE.test(foldRequest(text));
 }
 
 /** La phrase appelle la tête par son nom : « réfléchis bien », « prends ton temps », « Qwen 4 ». */
@@ -377,13 +520,19 @@ export function teamMissedNotice(team: string): string {
 /** Mot que le cerveau répond à la place d'une équipe quand la phrase n'a aucun sens. */
 export const ROUTER_NOT_UNDERSTOOD = 'incompris';
 
+/** Mot du cerveau quand la phrase ne fait que corriger ou compléter ce qui vient d'être fait (lot 5a). */
+export const ROUTER_FOLLOW_UP = 'suite';
+
 /**
+ * `suite` : dit seulement quand une action vient d'être faite et que les règles (`suites.ts`) n'ont pas
+ * su lire une phrase courte. Absent : la consigne d'avant.
+ *
  * `incompris` (22 décembre 2026) : le cerveau peut répondre « incompris » à une phrase sans queue
  * ni tête (dictée ratée) ; Jarvis dit alors « Je n'ai pas compris, tu peux répéter ? » au lieu
  * d'envoyer la phrase à une équipe. Absent : la consigne d'avant, mot pour mot (le trieur entraîné
  * ne connaît pas ce mot, il garde la sienne).
  */
-export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean } = {}): string {
+export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean; suite?: boolean } = {}): string {
   return [
     'Tu es le chef d’orchestre de Jarvis, l’assistant de l’utilisateur sur son PC.',
     'Tu ne réponds jamais à la demande : tu choisis l’équipe qui va la traiter.',
@@ -396,6 +545,9 @@ export function routerSystemPrompt(available: readonly OrchestraTeam[], options:
           `Une demande claire est toujours comprise, même si aucune équipe ne sait la faire : choisis alors conversation, qui le dira.`,
           `Seulement si la phrase n’est pas une phrase (des mots sans suite, impossible de deviner ce qui est demandé), réponds : ${ROUTER_NOT_UNDERSTOOD}`,
         ]
+      : []),
+    ...(options.suite
+      ? [`Si la phrase corrige ou complète seulement ce que Jarvis vient de faire (« celui de l’an dernier », « en plus court »), réponds : ${ROUTER_FOLLOW_UP}`]
       : []),
     'Réponds par un seul mot : le nom de l’équipe, sans rien d’autre.',
   ].join('\n');
@@ -445,6 +597,13 @@ export function routerSaysNotUnderstood(reply: string, available: readonly Orche
     if (word === ROUTER_NOT_UNDERSTOOD) return true;
   }
   return false;
+}
+
+/** Le cerveau a répondu « suite » (et aucune équipe avant ce mot). */
+export function routerSaysFollowUp(reply: string, available: readonly OrchestraTeam[]): boolean {
+  const words = plain(reply).match(/[a-z]+/g) ?? [];
+  const first = words.find((word) => word === ROUTER_FOLLOW_UP || available.some((candidate) => candidate === word));
+  return first === ROUTER_FOLLOW_UP;
 }
 
 /** Demande montrée au cerveau : les derniers échanges (pour « et ferme-le »), puis la demande. */
@@ -535,10 +694,16 @@ export function teamPrompt(team: OrchestraTeam, character?: string | null, clock
   return [base, character, clock].filter(Boolean).join('\n\n');
 }
 
-/** Équipes utilisables : sans outil, ou avec au moins un outil enregistré. */
+/**
+ * Équipes utilisables : sans outil, ou avec au moins un outil enregistré.
+ * `toolNames` : les noms du catalogue réel ; ils sont traduits ici vers les noms que voient les
+ * équipes (`teamViewToolNames` : `search_files` → `fichiers_trouver`…), si bien que l'équipe
+ * Mémoire existe dès qu'un de ses onze outils d'avant est enregistré.
+ */
 export function availableTeams(toolNames: readonly string[]): OrchestraTeam[] {
+  const seen = teamViewToolNames(toolNames);
   return ORCHESTRA_TEAMS.filter(
-    (team) => TEAM_SPECS[team].tools.length === 0 || toolNames.some((name) => teamHasTool(team, name)),
+    (team) => TEAM_SPECS[team].tools.length === 0 || seen.some((name) => teamHasTool(team, name)),
   );
 }
 

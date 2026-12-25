@@ -4,8 +4,10 @@
  * modèle est toujours affiché par `textContent`, jamais comme du HTML.
  *
  * Chaque fichier est un `String.raw` : pas d'accent grave ni de « dollar accolade » à l'intérieur
- * (les expressions régulières utilisent \x60 pour l'accent grave).
+ * (les expressions régulières utilisent \x60 pour l'accent grave). Une exception voulue : les cases
+ * d'une demande en plusieurs étapes, reprises du cœur.
  */
+import { PLAN_STEP_MARKS } from '@jarvis/core';
 
 export const PHONE_HTML = String.raw`<!doctype html>
 <html lang="fr">
@@ -67,6 +69,10 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <button id="siri-banner-open" type="button" class="ghost">Voir</button>
   </div>
   <div id="messages" class="messages" aria-live="polite"></div>
+  <div id="retained-banner" class="banner" hidden>
+    <span id="retained-text"></span>
+    <button id="retained-forget" type="button" class="ghost">Oublie ça</button>
+  </div>
   <p id="tip" class="tip" hidden>Astuce : le micro du clavier permet de dicter.</p>
   <form id="composer" class="composer" autocomplete="off">
     <button id="mic" type="button" class="icon mic" aria-label="Parler">🎤</button>
@@ -107,7 +113,22 @@ export const PHONE_HTML = String.raw`<!doctype html>
   <div id="device-entry" class="device-entry" hidden>
     <button id="open-device" type="button" class="ghost">📱 Ce téléphone : notifications</button>
   </div>
+  <div id="memory-entry" class="device-entry" hidden>
+    <button id="open-memory" type="button" class="ghost">🧠 Ce que Jarvis a retenu tout seul</button>
+  </div>
   <div id="settings-list" class="settings-list"></div>
+</main>
+<main id="view-memory" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-memory" type="button" class="ghost back" aria-label="Retour aux réglages">‹ Réglages</button>
+      <div>
+        <h1>Ce que Jarvis a retenu</h1>
+        <p id="memory-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <div id="memory-body" class="settings-list"></div>
 </main>
 <main id="view-device" class="settings" hidden>
   <header>
@@ -227,11 +248,18 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .header-actions { display: flex; gap: 2px; }
 .messages { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; }
 .msg { max-width: 86%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; }
+.msg .from { display: block; font-size: 11px; opacity: 0.7; margin-bottom: 2px; }
 .msg.user { align-self: flex-end; background: var(--accent); color: #031018; border-bottom-right-radius: 6px; }
 .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
 .msg.note { align-self: flex-start; font-size: 12px; color: var(--muted); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
 .msg.note.waiting { font-style: italic; border-radius: 14px; white-space: normal; }
 .msg.note.waiting.late { color: var(--danger); }
+.plan { align-self: flex-end; max-width: 86%; margin: -4px 0 0; padding: 8px 12px; list-style: none; border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
+.plan li { display: flex; gap: 8px; color: var(--muted); }
+.plan li.cours, .plan li.question, .plan li.fait { color: var(--text); }
+.plan li.rate, .plan li.refuse { color: var(--danger); }
+.plan .mark { width: 12px; text-align: center; color: var(--accent); }
+.plan .rate .mark, .plan .refuse .mark { color: var(--danger); }
 .msg.error { align-self: stretch; max-width: 100%; color: var(--danger); background: rgba(251, 113, 133, 0.08); border: 1px solid rgba(251, 113, 133, 0.25); font-size: 14px; }
 .msg.hint { align-self: center; text-align: center; color: var(--muted); font-size: 14px; margin-top: 30%; }
 .sources-compact { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
@@ -268,6 +296,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .shared-file { margin: 0 0 12px; }
 .shared-file:last-child { margin-bottom: 0; }
 .shared-file img { display: block; width: 100%; border-radius: 10px; background: #0c131c; }
+.sent-title { margin: 0 0 10px; font-weight: 600; }
 .shared-name { margin: 6px 0; font-size: 13px; color: var(--muted); word-break: break-all; }
 .shared-file button { width: 100%; }
 .atelier-3d { display: block; width: 100%; height: 280px; border-radius: 10px; touch-action: none; }
@@ -328,6 +357,9 @@ button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 export const PHONE_JS = String.raw`(function () {
   'use strict';
 
+  /* Les cases d'une demande en plusieurs étapes, les mêmes que dans la fenêtre du PC. */
+  var PLAN_MARKS = ${JSON.stringify(PLAN_STEP_MARKS)};
+
   var TOKEN_KEY = 'jarvis.phone.token';
   var CONVERSATION_KEY = 'jarvis.phone.conversation';
   var SPEAK_KEY = 'jarvis.phone.speak';
@@ -357,7 +389,13 @@ export const PHONE_JS = String.raw`(function () {
   var hashMatch = /code=(\d{6})/.exec(window.location.hash || '');
   var hashCode = hashMatch ? hashMatch[1] : '';
   /* Page ouverte depuis une notification : l'onglet à montrer une fois reliée. */
-  var startView = /rappels/.test(window.location.hash || '') ? 'rappels' : /siri/.test(window.location.hash || '') ? 'siri' : '';
+  var startView = /rappels/.test(window.location.hash || '')
+    ? 'rappels'
+    : /siri/.test(window.location.hash || '')
+      ? 'siri'
+      : /fichiers/.test(window.location.hash || '')
+        ? 'fichiers'
+        : '';
   if (window.location.hash && window.history && window.history.replaceState) {
     window.history.replaceState(null, '', window.location.pathname);
   }
@@ -367,6 +405,9 @@ export const PHONE_JS = String.raw`(function () {
   var speakReplies = load(SPEAK_KEY) !== 'off';
   var piperVoice = false;
   var phoneAudio = null;
+  /* Phrase d'attente en train d'être dite, et au plus combien de temps la réponse l'attend. */
+  var news = null;
+  var NEWS_MS = 5000;
   var busy = false;
   var controller = null;
   var current = null;
@@ -384,6 +425,13 @@ export const PHONE_JS = String.raw`(function () {
   var waitingBubble = null;
   var pendingBubble = null;
   var streamTurnId = '';
+  /* Discussion commune (25 décembre 2026) : voir « Discussion commune » plus bas. */
+  var SYNC_MS = 5000;
+  var syncTimer = null;
+  var sharedDiscussion = false;
+  var seenChange = '';
+  var shownMark = '';
+  var renewal = null;
 
   var list = $('messages');
   var input = $('input');
@@ -396,6 +444,7 @@ export const PHONE_JS = String.raw`(function () {
     $('view-settings').hidden = view !== 'settings';
     $('view-daily').hidden = view !== 'daily';
     $('view-device').hidden = view !== 'device';
+    $('view-memory').hidden = view !== 'memory';
   }
 
   function setStatus(text, bad) {
@@ -593,10 +642,32 @@ export const PHONE_JS = String.raw`(function () {
     element.appendChild(line);
   }
 
+  /* Une phrase d'attente (« Je cherche. ») se dit tout de suite ; la réponse, si elle arrive avant la fin, la suit. */
+  function sayNow(text) {
+    if (!speakReplies || news) return;
+    var mine = { reply: '' };
+    news = mine;
+    var next = function () {
+      if (news !== mine) return;
+      news = null;
+      if (mine.reply) speak(mine.reply);
+    };
+    setTimeout(next, NEWS_MS);
+    aloud(text, next);
+  }
+
   function speak(text) {
     if (!speakReplies) return;
+    if (news) {
+      news.reply = text;
+      return;
+    }
+    aloud(text, function () {});
+  }
+
+  function aloud(text, ended) {
     var spoken = speakable(text);
-    if (!spoken) return;
+    if (!spoken) return ended();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (phoneAudio) {
       phoneAudio.pause();
@@ -618,20 +689,24 @@ export const PHONE_JS = String.raw`(function () {
           phoneAudio = new Audio(url);
           phoneAudio.addEventListener('ended', function () {
             URL.revokeObjectURL(url);
+            ended();
           });
           return phoneAudio.play();
         })
         .catch(function () {
           /* rien : le texte reste lisible à l'écran */
+          ended();
         });
       return;
     }
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis) return ended();
     window.speechSynthesis.cancel();
     var utterance = new SpeechSynthesisUtterance(spoken.slice(0, 1500));
     utterance.lang = 'fr-FR';
     var voice = frenchVoice();
     if (voice) utterance.voice = voice;
+    utterance.onend = ended;
+    utterance.onerror = ended;
     window.speechSynthesis.speak(utterance);
   }
 
@@ -825,7 +900,8 @@ export const PHONE_JS = String.raw`(function () {
   }
 
   /* Une image s'affiche tout de suite ; un autre fichier est une ligne avec son nom. */
-  function sharedFile(shared) {
+  /* « later » : rien n'est chargé avant un appui (fichiers envoyés depuis le PC, revus à chaque ouverture). */
+  function sharedFile(shared, later) {
     var isImage = shared.genre === 'image';
     var box = make(isImage ? 'figure' : 'div', 'shared-file');
     var name = make(isImage ? 'figcaption' : 'p', 'shared-name', shared.nom + ' · ' + sizeLabel(shared.taille));
@@ -862,7 +938,7 @@ export const PHONE_JS = String.raw`(function () {
       else fetchIt();
     });
     /* Un gros fichier n'est chargé que si on le demande : la 4G n'est pas gratuite. */
-    if (isImage || (Number(shared.taille) || 0) <= 8 * 1024 * 1024) fetchIt();
+    if (!later && (isImage || (Number(shared.taille) || 0) <= 8 * 1024 * 1024)) fetchIt();
     else {
       button.textContent = 'Préparer le fichier (' + sizeLabel(shared.taille) + ')';
       button.disabled = false;
@@ -878,6 +954,42 @@ export const PHONE_JS = String.raw`(function () {
     list.appendChild(card);
     scrollDown();
     return card;
+  }
+
+  /* ---------- Fichiers envoyés depuis le PC (« envoie devis.pdf sur mon téléphone ») ---------- */
+
+  var sentCard = null;
+
+  /* Gardés un jour par le PC, et tant que Jarvis tourne : la carte revient à chaque ouverture. */
+  function loadSentFiles(focus) {
+    return api('/api/envois')
+      .then(function (response) {
+        return response.ok ? response.json() : { files: [] };
+      })
+      .then(function (data) {
+        if (sentCard) sentCard.remove();
+        sentCard = null;
+        var files = (data && data.files) || [];
+        if (files.length === 0) {
+          if (focus) setStatus('Ce fichier n’est plus disponible : renvoie-le depuis le PC.', true);
+          return;
+        }
+        sentCard = make('div', 'card shared');
+        sentCard.appendChild(make('p', 'sent-title', files.length > 1 ? 'Fichiers envoyés depuis ton PC' : 'Fichier envoyé depuis ton PC'));
+        files.forEach(function (shared) {
+          sentCard.appendChild(sharedFile(shared, true));
+        });
+        list.appendChild(sentCard);
+        scrollDown();
+      })
+      .catch(function () {
+        /* un Jarvis sans cette fonction, ou PC injoignable : rien à montrer */
+      });
+  }
+
+  function openSentFiles() {
+    show('chat');
+    return loadSentFiles(true);
   }
 
   function safeName(text) {
@@ -1120,7 +1232,7 @@ export const PHONE_JS = String.raw`(function () {
     wrap.className = 'route-row';
     var note = document.createElement('div');
     note.className = 'msg note';
-    note.textContent = event.label + ' · ' + event.model;
+    note.textContent = event.label + ' · ' + event.model + (event.how === 'changement' && event.from ? ' · demande passée par ' + event.from : '');
     wrap.appendChild(note);
     if (!event.validation) {
       list.appendChild(wrap);
@@ -1173,6 +1285,34 @@ export const PHONE_JS = String.raw`(function () {
     };
   }
 
+  /* Une demande en plusieurs étapes : ses cases avancent sous la phrase. */
+  function showPlan(plan) {
+    var card = null;
+    for (var i = 0; i < list.children.length; i += 1) {
+      if (list.children[i]._plan === plan.id) card = list.children[i];
+    }
+    if (!card) {
+      card = document.createElement('ol');
+      card.className = 'plan';
+      card._plan = plan.id;
+      list.appendChild(card);
+    }
+    while (card.firstChild) card.removeChild(card.firstChild);
+    plan.steps.forEach(function (step) {
+      var shown = PLAN_MARKS[step.state] || PLAN_MARKS.attente;
+      var line = document.createElement('li');
+      line.className = step.state;
+      var mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = shown.mark;
+      mark.setAttribute('aria-label', shown.label);
+      line.appendChild(mark);
+      line.appendChild(document.createTextNode(step.text));
+      card.appendChild(line);
+    });
+    scrollDown();
+  }
+
   function handle(event) {
     switch (event.type) {
       case 'started':
@@ -1184,6 +1324,10 @@ export const PHONE_JS = String.raw`(function () {
         break;
       case 'waiting':
         showWaiting(event.message, event.overdue === true);
+        if (event.say) sayNow(event.say);
+        break;
+      case 'plan':
+        showPlan(event.plan);
         break;
       case 'delta':
         /* « Je passe la main à Qwen 4 » n'est pas encore la réponse : la nouvelle d'attente reste. */
@@ -1240,6 +1384,7 @@ export const PHONE_JS = String.raw`(function () {
           save(CONVERSATION_KEY, conversationId);
         }
         var messages = event.messages || [];
+        shownMark = event.mark || '';
         for (var i = messages.length - 1; i >= 0; i -= 1) {
           if (messages[i].role === 'assistant' && messages[i].content && messages[i].content.trim()) {
             speak(messages[i].content);
@@ -1295,6 +1440,7 @@ export const PHONE_JS = String.raw`(function () {
     var trimmed = (text || '').trim();
     if (!trimmed) return;
     unlockSpeech();
+    news = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (controller) controller.abort();
     if (following) endFollow();
@@ -1308,7 +1454,11 @@ export const PHONE_JS = String.raw`(function () {
     streamTurnId = '';
     setBusy(true);
     startWatchdog(mine);
-    api('/api/chat', { text: trimmed, conversationId: conversationId, source: source || 'text' }, mine ? mine.signal : undefined)
+    var ask = function () {
+      return api('/api/chat', { text: trimmed, conversationId: conversationId, source: source || 'text' }, mine ? mine.signal : undefined);
+    };
+    /* « Nouvelle » vient d'être touché : la page blanche est prise pour tous avant d'envoyer la phrase. */
+    (renewal ? renewal.then(ask) : ask())
       .then(function (response) {
         if (response.status === 401) {
           forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
@@ -1366,6 +1516,105 @@ export const PHONE_JS = String.raw`(function () {
     list.textContent = '';
     waitingBubble = null;
     pendingBubble = null;
+    shownMark = '';
+    emptyHint();
+    if (!sharedDiscussion) return;
+    var mine = api('/api/discussion', {})
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (data) {
+        if (data && data.shared) seenChange = changeOf(data);
+      })
+      .catch(function () {
+        /* PC injoignable : la phrase suivante le dira */
+      })
+      .then(function () {
+        if (renewal === mine) renewal = null;
+      });
+    renewal = mine;
+  }
+
+  /* ---------- Discussion commune (25 décembre 2026) ---------- */
+  /* Le PC, le téléphone et les enceintes suivent la même discussion : la page demande de temps en temps
+     s'il y a du neuf, et se remet à jour si un autre appareil a parlé. Rien n'est lu à voix haute ici.
+     Réglage coupé sur le PC : la page garde sa discussion, comme avant. */
+
+  function changeOf(data) {
+    return data.id + ':' + data.changedAt;
+  }
+
+  function askDiscussion() {
+    return api('/api/discussion')
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (data) {
+        sharedDiscussion = !!(data && data.shared);
+        showRetained((data && data.retained) || []);
+        if (sharedDiscussion && !syncTimer) syncTimer = setInterval(syncDiscussion, SYNC_MS);
+        return sharedDiscussion ? data : null;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  /* À l'ouverture : la discussion en cours, même commencée ailleurs. */
+  function joinDiscussion() {
+    return askDiscussion().then(function (data) {
+      if (!data || !data.id) return;
+      seenChange = changeOf(data);
+      conversationId = data.id;
+      save(CONVERSATION_KEY, conversationId);
+    });
+  }
+
+  function idle() {
+    return token && !busy && !following && !renewal && document.visibilityState !== 'hidden' && !$('view-chat').hidden;
+  }
+
+  function syncDiscussion() {
+    if (!sharedDiscussion || !idle()) return Promise.resolve();
+    return askDiscussion().then(function (data) {
+      if (!data || !data.id || !idle() || changeOf(data) === seenChange) return;
+      var change = changeOf(data);
+      return api('/api/conversation?id=' + encodeURIComponent(data.id))
+        .then(function (response) {
+          if (response.status === 404) return { messages: [], mark: '' };
+          return response.ok ? response.json() : null;
+        })
+        .then(function (talk) {
+          if (!talk || !idle()) return;
+          seenChange = change;
+          if (talk.mark === shownMark && conversationId === data.id) return;
+          conversationId = data.id;
+          save(CONVERSATION_KEY, conversationId);
+          list.textContent = '';
+          waitingBubble = null;
+          pendingBubble = null;
+          showConversation(talk);
+        });
+    }).catch(function () {
+      /* PC injoignable un instant : au prochain passage */
+    });
+  }
+
+  function showConversation(data) {
+    (data.messages || []).forEach(function (message) {
+      var line = bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
+      /* Dite sur un autre appareil : « PC », « Siri », « Salon ». */
+      if (message.from) {
+        var from = document.createElement('span');
+        from.className = 'from';
+        from.textContent = message.from;
+        line.insertBefore(from, line.firstChild);
+      }
+      if (message.plan) showPlan(message.plan);
+      /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
+      if (message.files && message.files.length) filesCard(message.files);
+    });
+    shownMark = data.mark || '';
     emptyHint();
   }
 
@@ -1557,14 +1806,7 @@ export const PHONE_JS = String.raw`(function () {
         emptyHint();
         return;
       }
-      return response.json().then(function (data) {
-        (data.messages || []).forEach(function (message) {
-          bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
-          /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
-          if (message.files && message.files.length) filesCard(message.files);
-        });
-        emptyHint();
-      });
+      return response.json().then(showConversation);
     });
   }
 
@@ -1582,7 +1824,8 @@ export const PHONE_JS = String.raw`(function () {
           offerSettings();
           offerDaily();
           offerDevice();
-          return loadConversation()
+          return joinDiscussion()
+            .then(loadConversation)
             .then(checkTurn)
             .then(function () {
               if (startView === 'rappels') {
@@ -1593,6 +1836,9 @@ export const PHONE_JS = String.raw`(function () {
                 startView = '';
                 loadSiri().then(openSiriTalk);
               }
+              var wanted = startView === 'fichiers';
+              if (wanted) startView = '';
+              return loadSentFiles(wanted);
             });
         });
       })
@@ -1847,10 +2093,205 @@ export const PHONE_JS = String.raw`(function () {
 
   function openSettings() {
     show('settings');
+    /* L'entrée n'apparaît que si ce Jarvis sait servir cette liste. */
+    loadMemory();
     settingsStatus('Chargement…', false);
     loadSettings().then(function (ok) {
       if (!token) return;
       settingsStatus(ok ? SETTINGS_READY : 'PC injoignable : réglages non chargés.', !ok);
+    });
+  }
+
+  /* ---------- Ce que Jarvis a retenu tout seul ---------- */
+  /* La même liste et les mêmes gestes que sur le PC ; tout texte est posé par textContent. */
+
+  var memoryBody = $('memory-body');
+  var memoryView = null;
+  var memoryArmed = '';
+  var memoryEditing = '';
+  var retainedNow = [];
+  var retainedSeen = {};
+
+  function memoryStatus(text, bad) {
+    var status = $('memory-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function memoryAct(action) {
+    return api('/api/memoire', action)
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        return response.json().then(function (data) {
+          if (data.view) memoryView = data.view;
+          memoryArmed = '';
+          var good = response.ok && data.ok !== false;
+          if (good) memoryEditing = '';
+          renderMemory();
+          memoryStatus(data.text || data.error || (good ? 'C’est fait.' : 'Le PC a refusé.'), !good);
+          return good;
+        });
+      })
+      .catch(function () {
+        memoryStatus('PC injoignable : rien n’a été changé.', true);
+        return false;
+      });
+  }
+
+  function memoryRow(item) {
+    var row = make('div', 'setting');
+    if (memoryEditing === item.id) {
+      var form = make('form', 'daily-form');
+      form.autocomplete = 'off';
+      var field = make('input');
+      field.type = 'text';
+      field.value = item.content;
+      field.maxLength = 300;
+      field.setAttribute('aria-label', 'Texte de la fiche');
+      var keep = make('button', '', 'Garder');
+      keep.type = 'submit';
+      form.appendChild(field);
+      form.appendChild(keep);
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (field.value.trim()) memoryAct({ type: 'correct', id: item.id, text: field.value.trim() });
+      });
+      row.appendChild(form);
+    } else {
+      row.appendChild(make('p', 'setting-label', item.content + (item.state === 'a-confirmer' ? ' (à confirmer)' : '')));
+    }
+    var when = new Date(item.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    row.appendChild(
+      make(
+        'p',
+        'setting-help',
+        'Le ' + when + (item.device ? ', ' + item.device : '') + ' : « ' + item.said + ' »' +
+          (item.state === 'a-confirmer' ? ' Dit à une enceinte, quelqu’un d’autre a pu parler : Jarvis ne s’en sert pas encore.' : '')
+      )
+    );
+    var actions = make('div', 'device-actions');
+    if (item.state !== 'retenu') {
+      actions.appendChild(
+        makeButton(item.state === 'ancien' ? 'Reprendre' : 'C’est juste', '', function () {
+          memoryAct({ type: 'confirm', id: item.id });
+        })
+      );
+    }
+    if (item.state !== 'ancien') {
+      actions.appendChild(
+        makeButton(memoryEditing === item.id ? 'Annuler' : 'Corriger', 'ghost', function () {
+          memoryEditing = memoryEditing === item.id ? '' : item.id;
+          renderMemory();
+        })
+      );
+    }
+    var armed = memoryArmed === item.id;
+    actions.appendChild(
+      makeButton(armed ? 'Sûr ? Appuie encore' : 'Oublier', 'ghost', function () {
+        if (armed) {
+          memoryAct({ type: 'forget', id: item.id });
+        } else {
+          memoryArmed = item.id;
+          renderMemory();
+        }
+      })
+    );
+    row.appendChild(actions);
+    return row;
+  }
+
+  function renderMemory() {
+    if (!memoryView) return;
+    var top = memoryBody.scrollTop;
+    memoryBody.textContent = '';
+    var items = memoryView.items || [];
+    var old = items.filter(function (item) {
+      return item.state === 'ancien';
+    });
+    var current = items.filter(function (item) {
+      return item.state !== 'ancien';
+    });
+    memoryBody.appendChild(
+      make(
+        'p',
+        'setting-help',
+        memoryView.on
+          ? 'Des faits que tu as dits, jamais des consignes. Jarvis ne retient ni tes mails, ni ton presse-papiers, ni un mot de passe.'
+          : 'Coupé : Jarvis ne retient que ce que tu lui demandes. Se rallume dans les réglages du chef d’orchestre.'
+      )
+    );
+    if (memoryView.full) memoryBody.appendChild(make('p', 'setting-help', 'Le carnet est plein : rien de nouveau n’est ajouté. Oublie quelques fiches.'));
+    if (!current.length) memoryBody.appendChild(make('p', 'daily-empty', 'Rien pour l’instant.'));
+    current.forEach(function (item) {
+      memoryBody.appendChild(memoryRow(item));
+    });
+    if (old.length) {
+      memoryBody.appendChild(make('h3', '', 'Anciennes réponses, remplacées'));
+      old.forEach(function (item) {
+        memoryBody.appendChild(memoryRow(item));
+      });
+    }
+    memoryBody.scrollTop = top;
+  }
+
+  function loadMemory() {
+    return api('/api/memoire')
+      .then(function (response) {
+        if (!response.ok) return false;
+        return response.json().then(function (view) {
+          memoryView = view;
+          $('memory-entry').hidden = false;
+          renderMemory();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function openMemory() {
+    memoryArmed = '';
+    memoryEditing = '';
+    show('memory');
+    memoryStatus('Chargement…', false);
+    loadMemory().then(function (ok) {
+      if (token) memoryStatus(ok ? '' : 'PC injoignable : rien n’a été chargé.', !ok);
+    });
+  }
+
+  /* Le petit signe : quelque chose vient d'être retenu, et « Oublie ça » juste à côté. */
+  function showRetained(facts) {
+    retainedNow = facts.filter(function (fact) {
+      return !retainedSeen[fact.id];
+    });
+    $('retained-banner').hidden = !retainedNow.length;
+    if (!retainedNow.length) return;
+    $('retained-text').textContent =
+      'Retenu : ' +
+      retainedNow
+        .map(function (fact) {
+          return fact.content;
+        })
+        .join(' ; ');
+  }
+
+  function forgetRetained() {
+    var facts = retainedNow;
+    Promise.all(
+      facts.map(function (fact) {
+        return memoryAct({ type: 'forget', id: fact.id }).then(function (ok) {
+          if (ok) retainedSeen[fact.id] = true;
+          return ok;
+        });
+      })
+    ).then(function (results) {
+      var ok = results.every(Boolean);
+      if (ok) showRetained([]);
+      else $('retained-text').textContent = 'PC injoignable : rien n’a été oublié. Réessaie.';
     });
   }
 
@@ -2783,6 +3224,9 @@ export const PHONE_JS = String.raw`(function () {
   $('close-settings').addEventListener('click', function () {
     show('chat');
   });
+  $('open-memory').addEventListener('click', openMemory);
+  $('close-memory').addEventListener('click', openSettings);
+  $('retained-forget').addEventListener('click', forgetRetained);
   $('open-device').addEventListener('click', function () {
     openDevice('settings');
   });
@@ -2817,6 +3261,7 @@ export const PHONE_JS = String.raw`(function () {
       var data = event && event.data;
       if (token && data && data.type === 'jarvis-open' && /rappels/.test(String(data.url || ''))) openReminders();
       if (token && data && data.type === 'jarvis-open' && /siri/.test(String(data.url || ''))) loadSiri().then(openSiriTalk);
+      if (token && data && data.type === 'jarvis-open' && /fichiers/.test(String(data.url || ''))) openSentFiles();
     });
   }
   $('speak').addEventListener('click', function () {

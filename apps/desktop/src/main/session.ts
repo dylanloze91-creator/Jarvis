@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import type { WebContents } from 'electron';
 import {
   Agent,
@@ -7,6 +8,10 @@ import {
   newConversation,
   randomId,
   withMessages,
+  withoutPast,
+  mergeTurn,
+  settledMessages,
+  upToTurn,
   withSiteBlockPrompt,
   withKnowledgePrompt,
   classifyUtterance,
@@ -14,6 +19,7 @@ import {
   EXPRESS_RULE_TOOLS,
   expressToolReply,
   expressToolRule,
+  type DirectOrder,
   type ExpressRule,
   type ToolCallOutcome,
   coderLearningPrompt,
@@ -33,6 +39,7 @@ import {
   addresseeCheckEnabled,
   addresseeUserPrompt,
   ADDRESSEE_SYSTEM_PROMPT,
+  CLARIFICATION_TTL_MS,
   followUpAddressee,
   parseAddresseeReply,
   availableTeams,
@@ -46,6 +53,9 @@ import {
   stockNotFoundReply,
   orchestraBasePrompt,
   orchestraProviderConfig,
+  coveredByRecap,
+  recapPrompt,
+  OLLAMA_RECOMMENDED_NUM_CTX,
   modelServerRole,
   parseRouterReply,
   routerSystemPrompt,
@@ -57,7 +67,6 @@ import {
   teteIsHandoff,
   TETE_HANDOFF_NOTICE,
   TETE_TEAM,
-  teamHasTool,
   teamPrompt,
   TEAM_SPECS,
   ORCHESTRA_TEAMS,
@@ -65,14 +74,101 @@ import {
   CHAT_MISSION_DIRECT_INTRO,
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
+  applianceReply,
+  earlierTalkNote,
   looksLikeHealthIntent,
   musicDoubt,
+  musicSoundOrder,
+  CANCEL_POWER_TOOL,
+  stopsPowerAction,
+  vagueOffDoubt,
   misheardQuantity,
   looksUnintelligible,
   resolveClarification,
+  precisionPending,
+  hopNote,
+  isFreshOrder,
+  onlyTells,
+  readTelling,
+  TELLING_NOTE,
+  orderForTurn,
+  ruleForTurn,
+  recentTools,
+  runWithSafetyNet,
+  teamTurnSetup,
+  teamViewToolNames,
+  turnFacts,
+  sealPrivateMessages,
+  hidePrivateAnswers,
+  withoutPrivateTurns,
+  TEAM_MEMORY_PROMPT,
+  type SafetyNetHop,
   musicChoiceIsDoubtful,
   routerSaysNotUnderstood,
+  routerSaysFollowUp,
+  readFollowUp,
+  genericFollowUp,
+  lastAction,
+  mayBeFollowUp,
+  letGoReply,
+  teamOfTool,
+  type FollowUp,
+  type PastAction,
+  PLAN_MAX_STEPS,
+  PLAN_SYSTEM_PROMPT,
+  answersOnly,
+  callsTheHead,
+  directOrder,
+  extendPlan,
+  hiddenStep,
+  looksLikePenseBeteIntent,
+  newPlan,
+  parsePlan,
+  patchMessage,
+  planClosing,
+  planDropped,
+  planOpening,
+  RECIPE_OFFER,
+  RECIPE_SYSTEM_PROMPT,
+  closeRecipes,
+  filledSteps,
+  foldRequest,
+  impliedChanges,
+  SHORT_SPEECH_PROMPT,
+  asksForMore,
+  readMore,
+  type ReadingPlace,
+  readRecipeAnswer,
+  readRecipeChoice,
+  sameAsRecipe,
+  readRecipeOrder,
+  readReplayAnswer,
+  recipeBlocked,
+  recipeChanges,
+  recipeDraft,
+  recipeHint,
+  recipeKeptReply,
+  recipeListReply,
+  recipeOpening,
+  recipeQuestion,
+  recipeRequest,
+  recipesFullReply,
+  recipeShowReply,
+  recipesOn,
+  whichRecipeReply,
+  type Recipe,
+  type RecipeAction,
+  type RecipeChange,
+  type RecipeDraft,
+  planTooLong,
+  runPlan,
+  saysContinue,
+  saysStop,
+  splitRequest,
+  withoutPlans,
+  type PlanRun,
   NO_TEAM_NOTE,
+  tellMeWhenDone,
   saysNotUnderstandable,
   UNDERSTANDABLE_SYSTEM_PROMPT,
   understandableUserPrompt,
@@ -95,6 +191,7 @@ import {
   withAttachmentNotes,
   lastUserHasImageAttachment,
   SPEAKER_SCREEN_TOOL,
+  SPEAKER_VOLUME_TOOL,
   parseSpeakerScreenRequest,
   type SpeakerScreenRequest,
   MAX_ATTACHMENTS_PER_MESSAGE,
@@ -106,6 +203,7 @@ import {
   type OrchestraTeam,
   type ModelPlace,
   type AuditLogStore,
+  type ChatDevice,
   type ChatMessage,
   type ConfirmationRequest,
   type Conversation,
@@ -117,6 +215,7 @@ import {
   type ProviderConfig,
   type ToolCall,
   type ToolManager,
+  type ToolTurn,
   parseImageCommand,
   detectDirectImageRequest,
   guessProject,
@@ -133,17 +232,25 @@ import {
   suiteDePiece3d,
   deciderAtelier,
   dernierAtelier,
+  CONTACT_TOOL,
+  musicJustPlayed,
+  musicLibraryRequest,
   type PendingClarification,
   readPenseBete,
   resolvePending,
   summaryForAction,
   toolCallForAction,
   type PenseBeteAction,
+  type PenseBeteDecision,
   type PenseBetePending,
   type PenseBeteReply,
 } from '@jarvis/core';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
+import type { CurrentDiscussion } from './discussion/current.js';
+import { DiscussionMemory } from './discussion/memory.js';
+import { Looking } from './looking.js';
+import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn } from './planTurn.js';
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
 import type { PersonalizationStore } from './personalization.js';
@@ -167,7 +274,9 @@ interface TurnRoute {
   team: OrchestraTeam | 'calcul' | 'horloge' | 'bourse' | 'incompris';
   label: string;
   model: string;
-  how: 'calcul' | 'express' | 'cerveau' | 'trieur';
+  how: 'calcul' | 'express' | 'ordre' | 'cerveau' | 'trieur';
+  /** Les équipes disponibles à ce tour : celles à qui une équipe peut passer la demande (`changer_de_famille`). */
+  teams?: OrchestraTeam[];
   /** Réponse déjà prête (calcul) : aucun modèle n'est appelé. */
   reply?: string;
   provider?: LLMProvider;
@@ -176,12 +285,19 @@ interface TurnRoute {
    * qui ne sert que si l'outil échoue.
    */
   expressTool?: ExpressRule;
+  /**
+   * Ordre évident (`directOrders.ts`) : l'agent de l'équipe appelle l'outil tout de suite (carte,
+   * politiques et journal habituels) et répond avec sa phrase, sans appel au modèle.
+   */
+  order?: DirectOrder;
   /** Jarvis pose une question au lieu d'agir (doute sur la musique) : à retenir pour la réponse. */
   clarify?: PendingClarification;
   /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
   heavy?: { label: string; model: string };
-  /** Consigne de plus pour l'équipe, ce tour seulement (demande claire qu'aucune équipe ne sait faire). */
+  /** Consigne de plus pour l'équipe, ce tour seulement (demande claire qu'aucune équipe ne sait faire, suite). */
   note?: string;
+  /** Le cerveau a dit « suite » : la demande d'avant, complétée, remplace le texte du tour. */
+  request?: string;
 }
 
 /** Réponse fixe, au même format que les événements de l'agent. */
@@ -246,7 +362,7 @@ interface SessionDeps {
   /** Le modèle est-il chargé dans Ollama ? Sert aux nouvelles (« Je charge Qwen 4… »). Absent : on ne sait pas. */
   isModelLoaded?: (model: string) => Promise<boolean | null>;
   /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
-  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
+  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number; lookingMs?: number };
   /**
    * Une carte graphique par modèle (réglage `orchestra.cartes`) : l'adresse du serveur de modèles
    * de ce rôle quand les deux serveurs de Jarvis sont prêts, sinon `null`. Absent ou `null` : le
@@ -260,10 +376,45 @@ interface SessionDeps {
    */
   exemplesStyle?: (demande: string, equipe: OrchestraTeam, outils: readonly string[]) => string;
   /**
+   * Filet de sécurité (`changer_de_famille`) : une équipe a passé la demande à une autre, qui l'a
+   * gardée. Le couple « phrase, bonne équipe, équipe de départ » est noté sur le PC pour le futur
+   * trieur (`orchestra/familyChanges.ts`). Absent : rien n'est noté.
+   */
+  familyChanges?: { record(change: { phrase: string; team: OrchestraTeam; from: OrchestraTeam }): unknown };
+  /**
    * Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes.
    * Les demandes claires sont lues par règles et faites avant tout modèle. Absent : rien ne change.
    */
   pensebete?: PenseBeteSessionPort;
+  /**
+   * Lot 5a (25 décembre 2026) — la discussion commune au PC, au téléphone et aux enceintes : sans
+   * identifiant, la phrase va dans la discussion en cours. Absent ou coupé : une discussion par appareil.
+   */
+  discussion?: SharedDiscussion;
+  /** Question en attente et dernière équipe de chaque discussion, partagées par les sessions. Absent : propres à celle-ci. */
+  memory?: DiscussionMemory;
+  /** Le résumé des longues discussions, mis à jour après la réponse (lot 5a). Absent : jamais. */
+  recaps?: { after(conversationId: string): void };
+  /**
+   * Lot 5b — Jarvis retient tout seul ce qui est durable, après la réponse ; « qu'est-ce que tu as retenu
+   * aujourd'hui ? », « oublie ça » et « non, c'est faux, mon dentiste c'est… » sont lus par règles. Absent : jamais.
+   */
+  selfMemory?: {
+    after(conversationId: string): void;
+    answer(text: string, conversationId: string, aloud: boolean): Promise<string | null>;
+    /** « Mon chien s'appelle Rex » : écrit tout de suite, par règles. `true` : c'est dans le carnet. */
+    learn(text: string, conversationId: string, from?: ChatDevice): Promise<boolean>;
+  };
+  /**
+   * Lot 5b — les recettes : une demande en plusieurs étapes réussie, gardée après le « oui » de
+   * l'utilisateur, puis refaite étape par étape avec ses cartes. Absent : jamais proposées.
+   */
+  recipes?: RecipePort;
+  /**
+   * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
+   * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
+   */
+  powerPending?: () => boolean;
   /**
    * Atelier 3D : « fais-moi une boîte », questions, versions, « imprime-la ». Règles seules, avant
    * tout modèle. `null` : la phrase n'est pas pour l'atelier. Absent : rien ne change.
@@ -288,10 +439,28 @@ export interface PenseBeteSessionPort {
   now?(): number;
 }
 
+/** Ce que la session attend du carnet de recettes (`recettes/book.ts`). */
+export interface RecipePort {
+  all(): Promise<Recipe[]>;
+  /** Faut-il proposer de garder cette suite d'étapes ? Une seule fois par suite. */
+  offer(draft: RecipeDraft): Promise<boolean>;
+  /** `null` : le carnet est plein, rien n'est gardé. */
+  keep(draft: RecipeDraft, name?: string): Promise<Recipe | null>;
+  used(id: string): Promise<void>;
+  act(action: RecipeAction): Promise<{ ok: boolean; text: string }>;
+}
+
+/** Ce que la session attend de la discussion en cours (`discussion/current.ts`). */
+export type SharedDiscussion = Pick<CurrentDiscussion, 'on' | 'peek' | 'current' | 'isFresh' | 'note'>;
+
 /** Un tour pris par les bases du quotidien : la réponse, et l'action faite s'il y en a une. */
 interface PenseBeteTurn {
   reply: string;
+  /** L'équipe affichée ; absente : Quotidien. */
+  team?: OrchestraTeam;
   pending?: PenseBetePending;
+  /** « Dis-m'en plus » : où la lecture s'arrête cette fois. */
+  reading?: ReadingPlace | null;
   done?: { name: string; arguments: Record<string, unknown>; summary: string; ok: boolean; content: string; durationMs: number };
 }
 
@@ -350,30 +519,39 @@ async function* expressToolRun(
   yield { type: 'done' };
 }
 
+/** Ce que `readPlan` a lu : un plan neuf, ou la suite d'un plan en pause. */
+type PlanStart =
+  | { kind: 'neuf'; conversation: Conversation; run: PlanRun; facts: PlanFacts }
+  | { kind: 'reponse' | 'suite' | 'abandon'; conversation: Conversation; paused: PausedPlan };
+
+/** Un tour ordinaire dont `readPlan` sait déjà quelque chose : l'équipe, la réponse, ou la phrase à suivre. */
+type KnownTurn =
+  | { kind: 'tete' }
+  | { kind: 'dit'; conversation: Conversation; reply: PenseBeteTurn }
+  | { kind: 'rendu'; conversation: Conversation; text: string };
+
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
   private controller: AbortController | null = null;
+  /** Le tour en cours joue un plan : une étape finie ne libère pas `controller`, « stop » arrête tout. */
+  private planController: AbortController | null = null;
   /** 5.0.62 : un envoi plus récent rend caduque une vérification de destinataire en cours. */
   private sendSeq = 0;
   /** Fenêtre, téléphone et chaque enceinte ont leur question Spotify. */
   private readonly spotifyVoiceSessionId = randomId();
-  /** Dernière équipe d'un tour d'orchestre, pour une correction (« non », « passe par »). */
-  private readonly lastTeamByConversation = new Map<string, string>();
-  /** Discussions où la dernière pièce a été dessinée par les outils 3D (`cao_*`) : ses retouches retournent à la tête. */
-  private readonly pieceOutils3d = new Set<string>();
-  /** 22 décembre 2026 : question posée par Jarvis dans le doute (« Tu veux dire 1000 watts ? »), par discussion. */
-  private readonly pendingClarifications = new Map<string, PendingClarification>();
-  /** Bases du quotidien : question de Jarvis en attente (« Qu'est-ce que je note ? », « Oui ou non ? »), par discussion. */
-  private readonly pensebetePending = new Map<string, PenseBetePending>();
+  /** Dernière équipe, pièce 3D et question en attente de chaque discussion : communes aux appareils (lot 5a). */
+  private readonly memory: DiscussionMemory;
 
-  constructor(private readonly deps: SessionDeps) {}
+  constructor(private readonly deps: SessionDeps) {
+    this.memory = deps.memory ?? new DiscussionMemory();
+  }
 
   private async turnContext(
     settings: Settings,
     text: string,
     source: 'text' | 'voice',
     /** 5.0.60 (orchestre) : consigne de base et fragments à ajouter. Absent : le prompt d'avant. */
-    orchestra?: { base: string; siteBlock: boolean; knowledge: boolean },
+    orchestra?: { base: string; siteBlock: boolean; knowledge: boolean; learn?: boolean },
     /** Jarvis venait de poser une question : « non… » y répond, ce n'est pas une correction à retenir. */
     afterQuestion = false,
   ): Promise<{
@@ -385,7 +563,9 @@ export class ChatSession {
       withVoiceOriginNotice(orchestra?.base ?? settings.systemPrompt, source) +
       buildPersonalizationPrompt(await this.deps.personalization.get());
     const base = orchestra
-      ? [personal, orchestra.siteBlock ? withSiteBlockPrompt('') : '', orchestra.knowledge ? withKnowledgePrompt('') : '']
+      ? // Équipe Mémoire : sa consigne cite les outils regroupés qu'elle voit (`teamFacades.ts`), pas
+        // ceux du chat sans chef d'orchestre.
+        [personal, orchestra.siteBlock ? withSiteBlockPrompt('') : '', orchestra.knowledge ? TEAM_MEMORY_PROMPT : '']
           .map((part) => part.trim())
           .filter(Boolean)
           .join(' ')
@@ -394,7 +574,8 @@ export class ChatSession {
     if (!learningOn) return { systemPrompt: base };
     const kind = classifyUtterance(text);
     const knowledge = this.deps.knowledge;
-    if (kind !== 'one-off' && knowledge.applyLearning) {
+    // `learn: false` : une seconde équipe reprend la même phrase (filet de sécurité), déjà notée.
+    if (kind !== 'one-off' && knowledge.applyLearning && orchestra?.learn !== false) {
       await knowledge
         .applyLearning(noteToRecord({ id: randomId(), text, now: Date.now(), kind, afterQuestion }))
         .catch(() => undefined);
@@ -409,6 +590,8 @@ export class ChatSession {
     });
     const trusted = hits.filter(
       (item) =>
+        // Un fait retenu tout seul n'est jamais une règle à faire respecter.
+        !item.retained &&
         (item.origin === 'user' || item.origin === 'mission') &&
         !(item.type === 'experience' && item.hint),
     );
@@ -453,9 +636,8 @@ export class ChatSession {
     resolve(approved);
   }
 
-  async send(sender: WebContents, received: SendChatInput): Promise<void> {
-    /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
-    let input = received;
+  async send(sender: WebContents, input: SendChatInput): Promise<void> {
+    const heardAt = Date.now();
     const emit = (event: ChatEvent): void => {
       if (!sender.isDestroyed()) sender.send(IpcChannel.chatEvent, event);
     };
@@ -466,7 +648,12 @@ export class ChatSession {
     if (input.source === 'voice' && input.followUp) {
       const checkSettings = this.deps.getSettings();
       if (addresseeCheckEnabled(checkSettings.voice)) {
-        const addressed = await this.addressedToJarvis(checkSettings, input).catch(() => true);
+        // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
+        const heard =
+          input.conversationId === null && this.deps.discussion?.on()
+            ? { ...input, conversationId: await this.deps.discussion.peek().catch(() => null) }
+            : input;
+        const addressed = await this.addressedToJarvis(checkSettings, heard).catch(() => true);
         if (seq !== this.sendSeq) return;
         if (!addressed) {
           if (checkSettings.debugLogging) debugLog(true, 'voix', 'phrase de suivi pas pour Jarvis : ignorée');
@@ -479,26 +666,96 @@ export class ChatSession {
     this.cancel();
     const controller = new AbortController();
     this.controller = controller;
+    // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
+    const plan =
+      (await this.readOn(input)) ??
+      (await this.readPlan(input, controller.signal).catch((error: unknown) => {
+        console.error('[jarvis] demande en plusieurs étapes non lue :', error);
+        return null;
+      }));
+    const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
+    if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
+    await this.turn(sender, input, controller, {
+      heardAt,
+      ...(known?.kind === 'tete' ? { team: TETE_TEAM } : {}),
+      ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: known.reply } : {}),
+      ...(known?.kind === 'rendu' ? { conversation: known.conversation, instead: known.text } : {}),
+    });
+  }
 
+  /**
+   * Un tour de la discussion. `step` : une étape d'un plan ; `team` : l'équipe est déjà choisie ;
+   * `answered` : la réponse aussi ; `instead` : la demande d'avant, que ce « non » rend au chemin habituel.
+   */
+  private async turn(
+    sender: WebContents,
+    received: SendChatInput,
+    controller: AbortController,
+    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number; conversation?: Conversation; answered?: PenseBeteTurn; instead?: string } = {},
+  ): Promise<void> {
+    /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
+    let input = received;
+    const { step } = how;
+    /** Une étape d'après n'est jamais la correction de celle d'avant. */
+    const nextStep = step !== undefined && step.index > 0 && !step.answer;
+    /** « Je regarde. » si la réponse se fait attendre (équipes du chef d'orchestre ; un plan a sa propre annonce). */
+    let looking: Looking | null = null;
+    const emit = (event: ChatEvent): void => {
+      looking?.saw(event);
+      if (!sender.isDestroyed()) sender.send(IpcChannel.chatEvent, event);
+    };
     let conversationId = input.conversationId ?? '';
+    const device = chatDevice(input.place);
     const superseded = (): boolean =>
       controller.signal.aborted && this.controller !== null && this.controller !== controller;
     try {
     const settings = this.deps.getSettings();
-    const conversation = await this.loadConversation(input.conversationId);
+    const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
+    const stored = how.conversation ?? (await this.loadConversation(input.conversationId, discussion));
+    // Ce que ce tour lit : sans la phrase d'un autre appareil encore sans réponse, ni, hors de la
+    // fenêtre du PC, une réponse tirée d'un contenu privé (le presse-papiers).
+    const conversation: Conversation = {
+      ...stored,
+      // Une demande en plusieurs étapes se lit comme autant d'échanges.
+      messages: withoutPlans(visibleFrom(device, settledMessages(stored.messages))),
+    };
     conversationId = conversation.id;
+    /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
+    const aloud = withoutScreen(input.place);
+    this.memory.toldAloud(conversation.id, device, null);
     // Photos jointes : enregistrées sur le disque avant le tour ; seul leur chemin ira au modèle.
     const attachments = await this.saveAttachments(input);
-    this.deps.noteUserTurn?.({ text: input.text, attachments });
+    this.deps.noteUserTurn?.({ text: how.instead ?? input.text, attachments });
     // 22 décembre 2026 — Jarvis avait posé une question dans le doute (« Tu veux dire 1000 watts ? »,
     // « Tu veux que je mette de la musique ? ») : « oui » rejoue la demande corrigée, « non » l'abandonne,
     // autre chose est une nouvelle demande. Le message enregistré reste ce que l'utilisateur a dit.
     const said = input.text;
-    const asked = this.pendingClarifications.get(conversation.id);
-    this.pendingClarifications.delete(conversation.id);
-    const answer = asked && !attachments.length ? resolveClarification(asked, said) : null;
+    if (how.instead) input = { ...input, text: how.instead };
+    const asked = this.memory.questions.get(conversation.id);
+    /** La question en attente a été posée sur un autre appareil : une phrase sans rapport ne l'efface pas. */
+    const askedElsewhere = this.memory.askedElsewhere(conversation.id, device);
+    const read = asked && !attachments.length && !how.instead ? resolveClarification(asked, said) : null;
+    // Un ordre sans rapport donné à la place de la réponse (« mets un minuteur de dix minutes ») :
+    // une nouvelle demande, pas une précision.
+    const answer =
+      asked?.kind === 'precision' &&
+      read?.action === 'replay' &&
+      isFreshOrder(said, asked.team ?? '', new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))))
+        ? null
+        : read;
+    if (asked && (!askedElsewhere || (answer !== null && answer.action !== 'ignore'))) this.memory.settle(conversation.id, 'questions');
     const replayed = answer?.action === 'replay';
     if (answer?.action === 'replay') input = { ...input, text: answer.text };
+    // 24 décembre 2026 — la question venait d'une équipe (`demander_precision`, ou une question écrite en
+    // texte) : la demande, complétée par la réponse, lui revient telle quelle, sans repasser par les
+    // règles ni par le tri. Sauf l'équipe Conversation, qui n'a aucun outil : « ouvre l'appli » s'y était
+    // perdu, et la demande complétée (« … (précision : Discord) ») repasse par le tri.
+    const precisionTeam =
+      replayed && asked?.kind === 'precision' && asked.team && asked.team !== 'conversation' && ORCHESTRA_TEAMS.includes(asked.team as OrchestraTeam) &&
+        // « Le son du PC ou de la musique ? — la musique » : la demande change d'équipe, les règles la donnent à la Musique.
+        !(asked.team === 'pc' && musicSoundOrder(input.text))
+        ? (asked.team as OrchestraTeam)
+        : undefined;
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
     const quantity = replayed || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
     if (quantity?.corrected) input = { ...input, text: quantity.corrected };
@@ -509,31 +766,94 @@ export class ChatSession {
     // insert…, ou une pièce qu'il ne connaît pas) va à la tête, qui a les outils `cao_*`.
     // Bases du quotidien (24 décembre 2026) : liste de choses à faire, rappel, minuteur, réveil, note.
     // Une demande claire est faite ici, par règles, avant l'atelier, Imager et tout modèle.
-    const daily = attachments.length || answer?.action === 'drop' ? null : await this.pensebeteRequest(conversation.id, input);
-    const pieceVersTete = attachments.length || daily ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete ? undefined : this.deps.atelier;
+    // « Annule » pendant le délai d'un arrêt du PC : tout de suite, avant tout le reste.
+    const stopsPower = Boolean(this.deps.powerPending?.()) && stopsPowerAction(said) ? await this.cancelPower(said, input) : null;
+    // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
+    // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
+    // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
+    const follow =
+      nextStep || stopsPower || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+        ? null
+        : this.followUp(settings, input.text, conversation);
+    if (follow) input = { ...input, text: follow.request };
+    /** Une vraie suite : ni l'atelier, ni les outils 3D, ni le mode direct d'Imager ne la reprennent. */
+    const continues = follow !== null && follow.by !== 'ordre neuf';
+    const daily =
+      stopsPower ??
+      how.answered ??
+      (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
+        ? null
+        : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
+          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily)) ??
+          this.letGo(settings, said, conversation, nextStep || follow !== null || replayed)));
+    // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
+    // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
+    const telling =
+      step || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+    const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
+    /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
+    const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
+    // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
+    const music =
+      musicLibraryRequest(input.text) !== null &&
+      musicJustPlayed(conversation.messages) &&
+      dernierAtelier(conversation.messages)?.etape !== 'piece';
+    const pieceVersTete =
+      attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete || precisionTeam || music || continues ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
-    const direct = attachments.length || pourLAtelier || pieceVersTete || daily ? null : await this.directImageRequest(input.text, conversation.messages);
+    const direct =
+      attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
+        ? null
+        : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
+      // La demande complète suivie par ce tour : une suite de suite repart d'elle.
+      ...(input.text !== said ? { asked: input.text } : {}),
+      ...(device ? { from: device } : {}),
+      ...(step ? { step: { plan: step.plan, index: step.index, ...(step.answer ? { answer: true as const } : {}) } } : {}),
     });
     const messages: ChatMessage[] = [...conversation.messages, userMessage];
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
     // Les réponses de l'atelier 3D sont masquées : un modèle qui les lisait les imitait.
-    const modelMessages = withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
-      // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
-      message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
-    );
+    const forModel = (): ChatMessage[] =>
+      withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
+        // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
+        message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+      );
+    let modelMessages = forModel();
+
+    // La phrase est enregistrée tout de suite : rien n'est perdu si le tour est coupé, et les autres
+    // appareils la voient arriver. Le tour y ajoutera ses messages, sans toucher au reste.
+    void this.deps.store
+      .update(conversation.id, (current) => {
+        const base = current ?? withoutPast(conversation);
+        return withMessages(base, mergeTurn(base.messages, [{ ...userMessage, pending: true }]));
+      })
+      .then(() => discussion?.note(conversation.id, 'message', device))
+      .catch((error: unknown) => console.error('[jarvis] phrase non enregistrée tout de suite :', error));
 
     emit({ type: 'started', conversationId: conversation.id, message: userMessage });
+    if (!step && activeOrchestra(settings)) {
+      looking = new Looking(emit, {
+        text: input.text,
+        voice: input.source === 'voice',
+        startedAt: how.heardAt ?? Date.now(),
+        signal: controller.signal,
+        afterMs: this.deps.waitingClock?.lookingMs,
+      });
+    }
 
     if (direct) {
-      await this.directImageTurn(emit, conversation, messages, direct, controller, superseded);
+      looking?.chosen('images');
+      await this.directImageTurn(emit, conversation, messages, direct, controller, superseded, device);
+      void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
     if (daily) {
-      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded);
+      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded, device);
+      void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
 
@@ -542,7 +862,7 @@ export class ChatSession {
     // vient plus bas, après les règles sûres : il ne passe devant aucune d'elles.
     const clarifiable = !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
     const question = clarifiable ? (quantity?.clarification ?? null) : null;
-    if (question) this.pendingClarifications.set(conversation.id, question.pending);
+    if (question) this.memory.ask(conversation.id, question.pending, device);
     const clarifyText =
       answer?.action === 'drop'
         ? answer.reply
@@ -555,6 +875,7 @@ export class ChatSession {
     const source = input.source ?? 'text';
     const atelierCallId = randomId();
     let atelierStarted = false;
+    let atelierFailed = false;
     const atelierReply = atelier && !clarifyText
       ? await atelier({
             text: input.text,
@@ -574,12 +895,22 @@ export class ChatSession {
               } else emit({ type: 'tool_progress', callId: atelierCallId, message });
             },
           })
-          .catch((error: unknown): { texte: string; etat?: AtelierEtat } => ({
-            texte: `L'atelier a eu un problème : ${error instanceof Error ? error.message : String(error)}`,
-          }))
+          .catch((error: unknown): { texte: string; etat?: AtelierEtat } => {
+            atelierFailed = true;
+            return {
+              texte: `L'atelier a eu un problème : ${error instanceof Error ? error.message : String(error)}`,
+            };
+          })
       : null;
     if (atelierStarted) {
-      emit({ type: 'tool_result', callId: atelierCallId, toolName: 'atelier', status: 'ok', content: 'Fait.' });
+      // Le résultat est dans la réponse : la bulle dit seulement que l'atelier a fini, jamais « Fait ».
+      emit({
+        type: 'tool_result',
+        callId: atelierCallId,
+        toolName: 'atelier',
+        status: atelierFailed ? 'error' : 'ok',
+        content: atelierFailed ? "L'atelier s'est arrêté sur un problème." : "L'atelier a terminé : le résultat est dans la réponse.",
+      });
     }
     const atelierText = atelierReply?.texte ?? null;
     const healthIntent = !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
@@ -591,19 +922,32 @@ export class ChatSession {
           input.text,
           messages,
           controller.signal,
-          this.lastTeamByConversation.get(conversation.id) ?? null,
+          this.memory.lastTeam.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
-          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : undefined,
+          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : (precisionTeam ?? follow?.team ?? how.team ?? (step?.files ? 'fichiers' : tellsOnly ? 'conversation' : undefined)),
+          input.place?.kind ?? 'fenetre',
+          // Les règles n'ont pas su lire la phrase : le cerveau qui trie peut répondre « suite ».
+          nextStep || follow || replayed || attachments.length ? null : lastAction(conversation.messages),
+          follow?.order,
         )
       : null;
-    if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
+    if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
+    const listens = tellsOnly && route?.team === 'conversation' && route.reply === undefined && !route.order;
+    if (route && listens) route.note = TELLING_NOTE;
+    if (route && follow?.note) route.note = [route.note, follow.note].filter(Boolean).join('\n\n');
+    if (route?.request) {
+      input = { ...input, text: route.request };
+      userMessage.asked = route.request;
+      modelMessages = forModel();
+    }
+    if (route?.clarify) this.memory.ask(conversation.id, route.clarify, device);
     // Sans chef d'orchestre : même question avant de jouer un titre dit sans verbe de musique.
     const plainDoubt =
       !orchestra && clarifiable && !clarifyText && !atelierText && !healthIntent ? musicDoubt(input.text) : null;
-    if (plainDoubt) this.pendingClarifications.set(conversation.id, plainDoubt.pending);
+    if (plainDoubt) this.memory.ask(conversation.id, plainDoubt.pending, device);
     // L'atelier a pris la demande : la pièce en cours est la sienne.
-    if (atelierText) this.pieceOutils3d.delete(conversation.id);
-    if (route && route.team !== 'incompris') this.lastTeamByConversation.set(conversation.id, route.team);
+    if (atelierText) this.memory.pieces3d.delete(conversation.id);
+    if (route && route.team !== 'incompris') this.memory.lastTeam.set(conversation.id, route.team);
 
     const chatMissionHub = this.deps.getChatMissionHub?.() ?? null;
     const chatMissionsOn =
@@ -619,6 +963,9 @@ export class ChatSession {
     const directMissionTake = Boolean(directReq && chatMissionHub && !chatMissionHub.missionBusy());
     const directMissionBlocked = Boolean(directReq && chatMissionHub && chatMissionHub.missionBusy());
 
+    // Un ordre fait par les règles est fini en un instant : rien à annoncer.
+    if (route?.how === 'ordre' && !route.order?.explain) looking?.over();
+    else if (route && ORCHESTRA_TEAMS.includes(route.team as OrchestraTeam)) looking?.chosen(route.team as OrchestraTeam, route.heavy?.label);
     if (route) {
       const routeEvent: ChatEvent = {
         type: 'route',
@@ -633,7 +980,7 @@ export class ChatSession {
         route.how !== 'calcul' &&
         ORCHESTRA_TEAMS.includes(route.team as OrchestraTeam)
       ) {
-        const teams = availableTeams(this.deps.tools.schemas().map((tool) => tool.name));
+        const teams = availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name));
         routeEvent.validation = {
           phrase: input.text,
           context: routerUserPrompt(input.text, messages.slice(0, -1)),
@@ -647,6 +994,10 @@ export class ChatSession {
 
     let run: AsyncGenerator<AgentEvent>;
     let appendMissionProposal: (() => void) | null = null;
+    /** Les outils du tour tels que l'équipe les voit (résumé d'une bulle d'outil regroupé). */
+    let shownTools: ToolManager = this.deps.tools;
+    /** Filet de sécurité : la demande passe à un modèle lent (la tête) en cours de tour. */
+    let becomeHeavy: ((slow: { label: string; model: string }) => void) | null = null;
     if (clarifyText) {
       run = fixedReply(clarifyText);
     } else if (atelierText) {
@@ -691,69 +1042,190 @@ export class ChatSession {
       run = fixedReply(plainDoubt.question);
     } else if (route?.reply !== undefined) {
       run = fixedReply(route.reply);
-    } else if (route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
-      const team = route.team;
-      const turn = await this.turnContext(settings, input.text, source, {
-        base: orchestraBasePrompt(settings.systemPrompt),
-        siteBlock: team === 'concentration',
-        knowledge: team === 'memoire',
-      }, endsWithQuestion(conversation.messages));
-      // Caractère de Jarvis : dans les consignes de l'équipe, comme l'avis franc (5.0.62).
-      // Le cerveau routeur et le chat sans orchestre ne le reçoivent jamais.
-      const character = teamPersonaPrompt(team, activePersona(settings), {
-        now: new Date(),
-        userName: userFirstName((await this.deps.personalization.get()).user),
-        source,
-      });
-      const missionPrompt = chatMissionsOn ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
-      const turnTools =
-        chatMissionsOn && chatMissionHub
-          ? this.deps.tools.compose(createProposerMissionTool(chatMissionHub))
-          : this.deps.tools;
-      // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
-      // « ce n'est pas toi qui dessines » des autres équipes.
-      const nomsOutils = this.deps.tools.schemas().map((tool) => tool.name);
-      const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
-      const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
-      // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
-      const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
-      const exemples = blocExemples ? `\n\n${blocExemples}` : '';
-      const agent = new Agent(route.provider, turnTools, {
-        // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-        systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${exemples}${route.note ? `\n\n${route.note}` : ''}`,
-        temperature: settings.temperature,
-        homeLocation: settings.homeLocation ?? null,
-        allowedTools: (name) =>
-          teamHasTool(team, name) || (chatMissionsOn && name === PROPOSER_MISSION_TOOL_NAME),
-        spotifyAskDevice: settings.spotifyAskDevice === true,
-        spotifyVoiceSessionId: this.spotifyVoiceSessionId,
-        ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
-        ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
-      });
-      run = agent.run(modelMessages, {
-        signal: controller.signal,
-        policies: settings.toolPolicies,
-        debug: settings.debugLogging,
-        spotifyVoiceSessionId: this.spotifyVoiceSessionId,
-        requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
-      });
-      if (route.expressTool) {
-        run = expressToolRun(
-          route.expressTool,
+    } else if (orchestra && route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
+      const startTeam = route.team;
+      const startProvider = route.provider;
+      const teamsNow = route.teams ?? [];
+      const afterQuestion = endsWithQuestion(conversation.messages);
+      const facts = turnFacts(conversation.messages);
+      /** Les consignes du tour (fiches, préférences, résumé), sans les phrases d'exemple du recueil. */
+      let toldToModel = '';
+      /** Le tour d'une équipe sur la demande : la première (choisie par le tri), ou celle à qui on l'a passée. */
+      const teamRun = async (hop: SafetyNetHop): Promise<AsyncGenerator<AgentEvent>> => {
+        const team = hop.team;
+        const first = hop.index === 0;
+        const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
+        const missions = chatMissionsOn && team === 'code';
+        const turn = await this.turnContext(settings, input.text, source, {
+          base: orchestraBasePrompt(settings.systemPrompt),
+          siteBlock: team === 'concentration',
+          knowledge: team === 'memoire',
+          learn: first && !hop.retry,
+        }, afterQuestion);
+        // Caractère de Jarvis : dans les consignes de l'équipe, comme l'avis franc (5.0.62).
+        // Le cerveau routeur et le chat sans orchestre ne le reçoivent jamais.
+        const character = teamPersonaPrompt(team, activePersona(settings), {
+          now: new Date(),
+          userName: userFirstName((await this.deps.personalization.get()).user),
+          // Sans écran, la consigne « deux phrases, puis le détail » remplace celle de l'oral.
+          source: aloud ? 'text' : source,
+        });
+        const spokenNote = aloud ? `\n\n${SHORT_SPEECH_PROMPT}` : '';
+        const recap = recapPrompt(stored.recap);
+        const missionPrompt = missions ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
+        // Filet de sécurité (24 décembre 2026) : chaque équipe peut passer la demande à une autre
+        // (une seule fois par tour) ou poser une question. La dernière étape (fin honnête) ne l'a plus.
+        // Vue d'équipe : les outils regroupés (`teamFacades.ts`) à la place des outils trop proches.
+        // Le catalogue enregistré (`this.deps.tools`) ne change pas ; le chat sans orchestre non plus.
+        // Monté par `teamTurnSetup` (cœur), comme dans le banc du cerveau.
+        const setup = teamTurnSetup(
           this.deps.tools,
-          controller.signal,
-          (outcome) => {
-            void this.deps.auditLog
-              .append(buildAuditEntry(outcome))
-              .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+          hop,
+          teamsNow,
+          missions && chatMissionHub ? [createProposerMissionTool(chatMissionHub)] : [],
+          {
+            request: input.text,
+            // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
+            turn: {
+              place: input.place?.kind ?? 'fenetre',
+              ...(input.place?.kind === 'enceinte' ? { speaker: input.place.name } : {}),
+              ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
+              ...facts,
+            },
+            net: !listens,
           },
-          run,
         );
-      }
-      // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
-      if (team === TETE_TEAM && orchestra && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
-        run = withHandoffNotice(pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE, run);
-      }
+        const turnTools = setup.tools;
+        shownTools = turnTools;
+        // La tête qui a les outils 3D dessine elle-même : elle reçoit leur mode d'emploi, pas la note
+        // « ce n'est pas toi qui dessines » des autres équipes.
+        const nomsOutils = turnTools.schemas().map((tool) => tool.name);
+        const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
+        const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
+        // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
+        const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
+        const exemples = blocExemples ? `\n\n${blocExemples}` : '';
+        const note = first ? route.note : hopNote(hop, startTeam);
+        const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
+        toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
+        const agent = new Agent(provider, turnTools, {
+          // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
+          systemPrompt: `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${spokenNote}${net}${exemples}${note ? `\n\n${note}` : ''}`,
+          temperature: settings.temperature,
+          homeLocation: settings.homeLocation ?? null,
+          allowedTools: setup.allowed,
+          context: { limit: OLLAMA_RECOMMENDED_NUM_CTX, covered: coveredByRecap(stored.messages, stored.recap) },
+          // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
+          directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
+          spotifyAskDevice: settings.spotifyAskDevice === true,
+          spotifyVoiceSessionId: this.spotifyVoiceSessionId,
+          ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
+          ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
+        });
+        let teamTurn = agent.run(modelMessages, {
+          signal: controller.signal,
+          policies: settings.toolPolicies,
+          debug: settings.debugLogging,
+          spotifyVoiceSessionId: this.spotifyVoiceSessionId,
+          requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
+        });
+        if (first && route.expressTool && !hop.retry) {
+          teamTurn = expressToolRun(
+            route.expressTool,
+            this.deps.tools,
+            controller.signal,
+            (outcome) => {
+              void this.deps.auditLog
+                .append(buildAuditEntry(outcome))
+                .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+            },
+            teamTurn,
+          );
+        }
+        // La tête prend la main : Jarvis le dit tout de suite (la voix le dit pendant que Qwen 4 se charge).
+        if (!hop.retry && team === TETE_TEAM && teteIsHandoff(orchestra.brain, teamAssignment(orchestra, TETE_TEAM))) {
+          teamTurn = withHandoffNotice(first && pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE, teamTurn);
+        }
+        return teamTurn;
+      };
+      run = runWithSafetyNet(
+        startTeam,
+        {
+          run: teamRun,
+          // Une équipe passe la demande : la pastille de la discussion le montre, et la suite des
+          // corrections (« non, pas ça ») vise la bonne équipe.
+          onChange: (change) => {
+            const next = this.teamProvider(settings, orchestra, change.to);
+            this.memory.lastTeam.set(conversation.id, change.to);
+            if (next.heavy) becomeHeavy?.(next.heavy);
+            looking?.chosen(change.to, next.heavy?.label);
+            emit({
+              type: 'route',
+              team: change.to,
+              label: TEAM_SPECS[change.to].label,
+              model: next.model,
+              how: 'changement',
+              from: TEAM_SPECS[change.from].label,
+            });
+            if (settings.debugLogging) {
+              debugLog(true, 'orchestre', `changement → ${change.to} (depuis ${change.from}${change.final ? ', fin honnête' : ''})`);
+            }
+          },
+          // La seconde équipe a gardé la demande : le couple est noté pour le futur trieur (sur le PC).
+          // Seulement si elle a vraiment agi (un outil réussi), ou si c'est une équipe sans outil.
+          onKept: ({ from, to, acted }) => {
+            if (replayed || attachments.length || !(acted || TEAM_SPECS[to].tools.length === 0)) return;
+            void Promise.resolve(this.deps.familyChanges?.record({ phrase: input.text, team: to, from })).catch(
+              (error: unknown) => console.error('[jarvis] changement de famille non noté :', error),
+            );
+          },
+          // Une équipe pose une question : la demande attend la réponse (deux minutes, comme les autres questions).
+          onQuestion: (question) => {
+            this.memory.ask(
+              conversation.id,
+              precisionPending({
+                team: question.team,
+                original: input.text,
+                question: question.question,
+                choices: question.choices,
+                ...(question.yes ? { yes: question.yes } : {}),
+              }),
+              device,
+            );
+          },
+        },
+        {
+          signal: controller.signal,
+          // « Le modèle ne peut pas prétendre » (§ 8) : ce qu'une équipe annonce est comparé à ce que ses
+          // outils ont vraiment réussi, avant l'écran et avant la voix.
+          guard: {
+            request: input.text,
+            recent: recentTools(messages.slice(0, -1)),
+            before: facts.before ?? [],
+            known: [facts.lastReply, ...facts.read],
+            // Un numéro, une adresse ou un chemin qui n'est nulle part là-dedans est inventé.
+            sources: () => [
+              toldToModel,
+              ...modelMessages.flatMap((message) => [message.content, ...(message.toolCalls ?? []).map((call) => JSON.stringify(call.arguments ?? {}))]),
+            ],
+            // Phrase gardée par l'apprentissage de Jarvis (`turnContext`) : « c'est noté » est alors vrai.
+            remembered: () =>
+              learned ||
+              (settings.localLearning?.enabled !== false &&
+                Boolean(this.deps.knowledge.applyLearning) &&
+                classifyUtterance(input.text) !== 'one-off'),
+            ...(telling && (telling.plain || telling.facts.length + telling.rest.length > 0) ? { told: { only: listens } } : {}),
+          },
+          // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
+          rule: ruleForTurn(input.text, {
+            history: messages,
+            teams: teamsNow,
+            toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
+            place: input.place?.kind ?? 'fenetre',
+            projectFolder: settings.developer.repoPath,
+          }),
+        },
+      );
     } else {
       const { provider } = this.deps.registry.createOrFallback(chatProviderConfig(settings));
       const turn = await this.turnContext(settings, input.text, source, undefined, endsWithQuestion(conversation.messages));
@@ -779,15 +1251,16 @@ export class ChatSession {
     }
 
     let visibleReply = false;
+    /** Ce que l'enceinte ou Siri ont reçu, pour « dis-m'en plus ». */
+    let told = '';
     let missionProposed = false;
     // 22 décembre 2026 — des nouvelles tant qu'aucun texte n'arrive (« Je charge Qwen 4… », « Je
     // cherche sur Internet… »), et le dire au-delà de 3 minutes. Un tour ordinaire ne dit rien avant
     // 15 secondes de silence ; un modèle lent (la tête) donne des nouvelles tout de suite.
-    const heavy = clarifyText || atelierText || healthIntent ? undefined : route?.heavy;
+    let heavy = clarifyText || atelierText || healthIntent ? undefined : route?.heavy;
     const turnStartedAt = Date.now();
     const clock = this.deps.waitingClock;
     const everyMs = clock?.everyMs ?? WAITING_EVERY_MS;
-    const quietMs = heavy ? 0 : (clock?.quietMs ?? WAITING_QUIET_MS);
     let lastOutputAt = turnStartedAt;
     let lastNewsAt = 0;
     let runningTool: string | null = null;
@@ -799,6 +1272,7 @@ export class ChatSession {
       const at = Date.now();
       // Une fois la réponse commencée, plus de nouvelles tant que le texte arrive : seulement s'il
       // se tait de nouveau (la tête qui repart chercher, par exemple).
+      const quietMs = heavy ? 0 : (clock?.quietMs ?? WAITING_QUIET_MS);
       const quietNeeded = lastOutputAt > turnStartedAt ? Math.max(quietMs, everyMs) : quietMs;
       if (at - lastOutputAt < quietNeeded || at - lastNewsAt < everyMs) return;
       lastNewsAt = at;
@@ -815,27 +1289,44 @@ export class ChatSession {
     const newsTimer = setInterval(() => void tellNews(), Math.max(20, Math.min(2_000, Math.floor(everyMs / 4))));
     if (heavy) void tellNews();
     // Plafond d'un modèle lent : il a un transport sans délai, il lui faut une fin (et le bouton Arrêter reste).
-    const heavyDeadline = heavy
-      ? setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-        }, clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS)
-      : null;
+    let heavyDeadline: ReturnType<typeof setTimeout> | null = null;
+    const armDeadline = (): void => {
+      if (!heavy || heavyDeadline) return;
+      heavyDeadline = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS);
+    };
+    armDeadline();
+    becomeHeavy = (slow) => {
+      heavy = slow;
+      armDeadline();
+      void tellNews();
+    };
     const stopNews = (): void => {
       waitingStopped = true;
       clearInterval(newsTimer);
       if (heavyDeadline) clearTimeout(heavyDeadline);
     };
-    const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
     try {
       for await (const event of run) {
         switch (event.type) {
-          case 'assistant_delta':
+          case 'assistant_delta': {
             if (event.delta.trim()) visibleReply = true;
             // L'annonce « Je passe la main à Qwen 4 » n'est pas encore la réponse : les nouvelles continuent.
-            if (!handoffNotice || !event.delta.startsWith(handoffNotice)) lastOutputAt = Date.now();
-            emit({ type: 'delta', text: event.delta });
+            const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
+            const notice = handoffNotice !== null && event.delta.startsWith(handoffNotice);
+            if (!notice) {
+              lastOutputAt = Date.now();
+              told += event.delta;
+            }
+            emit({ type: 'delta', text: event.delta, ...(notice ? { notice: true as const } : {}) });
+            // L'enceinte lit la réponse au fil de l'eau ; ailleurs, l'annonce se dirait après coup.
+            if (heavy && notice && source === 'voice' && input.place?.kind !== 'enceinte') {
+              emit({ type: 'waiting', message: `${heavy.label} réfléchit…`, elapsedMs: Date.now() - turnStartedAt, say: handoffNotice });
+            }
             break;
+          }
           case 'assistant_message': {
             const proposerOnly =
               chatMissionsOn &&
@@ -855,7 +1346,7 @@ export class ChatSession {
               type: 'tool_start',
               callId: event.call.id,
               toolName: event.call.name,
-              ...summaryOf(this.deps.tools, event.call),
+              ...summaryOf(shownTools, event.call),
             });
             break;
           case 'tool_progress':
@@ -884,13 +1375,15 @@ export class ChatSession {
             } else {
               visibleReply = true;
               messages.push(event.message);
-              if (event.outcome.name.startsWith('cao_') && event.outcome.status === 'ok') this.pieceOutils3d.add(conversation.id);
+              if (event.outcome.name.startsWith('cao_') && event.outcome.status === 'ok') this.memory.pieces3d.add(conversation.id);
               emit({
                 type: 'tool_result',
                 callId: event.outcome.callId,
                 toolName: event.outcome.name,
                 status: event.outcome.status,
                 content: event.outcome.content,
+                // Une équipe pose la question de l'outil juste après (le chat sans équipe ne la connaît pas).
+                ...(shownTools !== this.deps.tools && event.outcome.ask ? { asks: true as const } : {}),
               });
             }
             void this.deps.auditLog
@@ -912,7 +1405,7 @@ export class ChatSession {
       }
     } finally {
       stopNews();
-      if (this.controller === controller) this.controller = null;
+      this.release(controller);
     }
     // Le plafond du modèle lent est passé : c'est dit, ce n'est pas un arrêt demandé par l'utilisateur.
     if (timedOut && heavy && !superseded()) {
@@ -971,7 +1464,11 @@ export class ChatSession {
       }
     }
 
-    if (superseded()) return;
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
 
     // Atelier 3D : l'état (question ou pièce) est posé sur la réponse ; une pièce s'affiche en 3D.
     const atelierEtat = atelierReply?.etat;
@@ -996,27 +1493,9 @@ export class ChatSession {
       emit({ type: 'imager_offer', text: input.text });
     }
 
-    const updated = withMessages(conversation, messages);
-    try {
-      await this.deps.store.save(updated);
-    } catch (error) {
-      // `done` doit partir quand même : sinon l'interface reste « Jarvis réfléchit… ».
-      emit({
-        type: 'error',
-        message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}`,
-      });
-    }
-    void this.deps.knowledge
-      .indexConversation(
-        `conversation:${updated.id}`,
-        messages
-          .filter((message) => (message.role === 'user' || message.role === 'assistant') && !isDirectImageMessage(message))
-          .map((message) => `${message.role}: ${message.content}`)
-          .join('\n'),
-        settings,
-      )
-      .catch(() => undefined);
-    void this.deps.localLearning.recordTurn(updated.id, stripDirectTurns(updated.messages)).catch(() => undefined);
+    if (aloud && !step) this.memory.toldAloud(conversation.id, device, told);
+    const updated = await this.saveTurn(emit, conversation, messages, device);
+    if (!step) this.learnFrom(updated, settings);
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
     if (!visibleReply && !controller.signal.aborted) {
       emit({
@@ -1025,8 +1504,9 @@ export class ChatSession {
       });
     }
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+    void discussion?.note(updated.id, 'reponse', device);
     } catch {
-      if (this.controller === controller) this.controller = null;
+      this.release(controller);
       if (superseded()) return;
       emit({
         type: 'error',
@@ -1034,6 +1514,384 @@ export class ChatSession {
       });
       emit({ type: 'done', conversationId, messages: [] });
     }
+  }
+
+  /** Le tour est fini : plus rien à arrêter, sauf si un plan joue encore ses étapes. */
+  private release(controller: AbortController): void {
+    if (this.controller === controller && this.planController !== controller) this.controller = null;
+  }
+
+  /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
+  private learnFrom(updated: Conversation, settings: Settings): void {
+    const open = withoutPrivateTurns(settledMessages(updated.messages));
+    void this.deps.knowledge
+      .indexConversation(
+        `conversation:${updated.id}`,
+        open
+          .filter((message) => (message.role === 'user' || message.role === 'assistant') && !isDirectImageMessage(message) && !hiddenStep(message))
+          .map((message) => `${message.role}: ${message.content}`)
+          .join('\n'),
+        settings,
+      )
+      .catch(() => undefined);
+    void this.deps.localLearning.recordTurn(updated.id, withoutPlans(stripDirectTurns(open))).catch(() => undefined);
+  }
+
+  /**
+   * La phrase est-elle une demande en plusieurs étapes, ou la réponse à un plan en pause ? `null` : un
+   * tour ordinaire. Le découpage est fait par règles ; dans le doute seulement, le cerveau l'écrit, et une
+   * réponse illisible laisse le chemin habituel.
+   */
+  private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
+    const settings = this.deps.getSettings();
+    const orchestra = activeOrchestra(settings);
+    if (!orchestra || input.attachments?.length) return null;
+    const text = input.text;
+    const split = splitRequest(text, { known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) });
+    const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
+    if (recipe) return recipe;
+    if (!split && !this.memory.hasPlans) return null;
+    const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
+    const conversation = await this.loadConversation(input.conversationId, discussion);
+    const id = conversation.id;
+    const elsewhere = this.memory.askedElsewhere(id, chatDevice(input.place));
+    const paused = this.memory.pausedPlan(id);
+    if (paused) {
+      const resumed = this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
+      if (resumed) return { kind: resumed, conversation, paused };
+      // Il parle d'autre chose : ce qui restait du plan n'est pas fait, et ses cases le disent.
+      if (!elsewhere) {
+        this.memory.settlePlan(id);
+        paused.run.plan.state = 'arrete';
+        await this.showPlan(id, paused.messageId, paused.run);
+      }
+    }
+    if (!split) return null;
+    const sure = 'steps' in split;
+    // La réponse à une question de Jarvis (« Qu'est-ce que je note ? ») n'est pas une suite d'ordres.
+    if (!elsewhere && (this.memory.dailyQuestions.has(id) || (!sure && this.memory.questions.has(id)))) return null;
+    if (callsTheHead(text) || (this.deps.powerPending?.() && stopsPowerAction(text))) return null;
+    const messages = withoutPlans(settledMessages(conversation.messages));
+    if (this.deps.atelier && pourAtelier(text, messages)) return null;
+    if (await this.pieceVersTete(settings, text, { ...conversation, messages })) return null;
+    const missions = this.deps.getChatMissionHub?.() ?? null;
+    if (missions?.enabled() && chatMissionsEnabled(settings)) {
+      const wakeWord = { word: settings.voice.wakeWord, variants: settings.voice.wakeWordVariants };
+      if (directMissionRequest(text, { wakeWord, knownProjectNames: missions.knownProjectNames() })) return null;
+    }
+    let steps = sure ? split.steps : null;
+    if (!steps) {
+      if (await this.directImageRequest(text, messages)) return null;
+      steps = parsePlan(await this.askShortly(settings, orchestra, PLAN_SYSTEM_PROMPT, `Demande : « ${text.trim()} »`, 160, signal), text);
+      if (!steps) return null;
+    }
+    // Plus de quatre choses à lire ou à chercher : la tête sait les tenir ensemble. Des gestes : par quatre.
+    if (steps.length > PLAN_MAX_STEPS && answersOnly(steps) && (await this.teteReady(settings, orchestra))) return { kind: 'tete' };
+    if (settings.debugLogging) debugLog(true, 'orchestre', `plan de ${steps.length} étapes (${sure ? 'règles' : 'cerveau'})`);
+    return { kind: 'neuf', conversation, run: newPlan(randomId(), steps), facts: planFacts(text) };
+  }
+
+  /**
+   * « Dis-m'en plus », à une enceinte ou par Siri : la suite de la réponse, déjà écrite dans la discussion.
+   * Ni recherche ni modèle. Rien de plus à lire : la phrase suit le chemin habituel.
+   */
+  private async readOn(input: SendChatInput): Promise<KnownTurn | null> {
+    if (!this.memory.hasReadings || !withoutScreen(input.place) || !asksForMore(input.text)) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null).catch(() => null);
+    const place = conversation && this.memory.leftToRead(conversation.id, chatDevice(input.place));
+    if (!place) return null;
+    const { text, place: reading } = readMore(place);
+    const team = this.memory.lastTeam.get(conversation.id) as OrchestraTeam | undefined;
+    return { kind: 'dit', conversation, reply: { reply: text, team: team && ORCHESTRA_TEAMS.includes(team) ? team : 'conversation', reading } };
+  }
+
+  /**
+   * Ce que la phrase dit des recettes (lot 5b) : la réponse à « Je garde la recette ? », une recette à
+   * refaire, à voir, à renommer ou à oublier. Lu par règles. Une demande proche d'une recette, sans la
+   * nommer, vaut une question d'un mot au cerveau, qui ne voit que leur nom et leur description (sauf si
+   * elle en reprend chaque étape : `sameAsRecipe`) ; puis Jarvis demande : il ne relance rien de lui-même.
+   */
+  private async readRecipe(settings: Settings, orchestra: OrchestraConfig, input: SendChatInput, several: boolean, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
+    const book = this.deps.recipes;
+    if (!book || !recipesOn(settings)) return null;
+    const { text } = input;
+    const kept = await book.all();
+    const order = readRecipeOrder(text, kept);
+    const close = order || several || directOrder(text) || looksLikePenseBeteIntent(text) ? [] : closeRecipes(text, kept);
+    if (!order && !close.length && !this.memory.recipes.size) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+    const id = conversation.id;
+    const says = (reply: string): KnownTurn => ({ kind: 'dit', conversation, reply: { reply, team: 'memoire' } });
+    const failed = (error: unknown): string => `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`;
+    const act = (action: RecipeAction): Promise<string> => book.act(action).then((done) => done.text, failed);
+    const start = (recipe: Recipe, changes: RecipeChange[]): PlanStart => {
+      const replay = { recipe, changes };
+      return { kind: 'neuf', conversation, run: newPlan(randomId(), filledSteps(recipe, changes)), facts: planFacts(recipe.request, replay) };
+    };
+    const blocked = (recipe: Recipe, changes: RecipeChange[]): string | null => recipeBlocked(recipe, { hasTool: (name) => this.hasTool(name), exists: existsSync, changes });
+
+    const talk = this.memory.recipes.get(id);
+    const waiting = talk?.askedAt != null && Date.now() - talk.askedAt <= CLARIFICATION_TTL_MS;
+    if (talk?.kind === 'replay') {
+      this.memory.recipes.delete(id);
+      const answer = waiting ? readReplayAnswer(text) : null;
+      if (answer) {
+        if (!answer.go) return { kind: 'rendu', conversation, text: talk.text };
+        const read = answer.asked ? recipeChanges(talk.recipe, answer.asked) : { changes: talk.changes };
+        if ('unsure' in read) return says(read.unsure);
+        const why = blocked(talk.recipe, read.changes);
+        return why ? says(why) : start(talk.recipe, read.changes);
+      }
+    } else if (talk) {
+      const answer = waiting || /(?<![a-z])recette(?![a-z])/u.test(foldRequest(text)) ? readRecipeAnswer(text) : null;
+      if (answer) {
+        this.memory.recipes.delete(id);
+        if (!answer.keep) return says('D’accord, je ne la garde pas.');
+        try {
+          const recipe = await book.keep(talk.draft, answer.name);
+          if (recipe) return says(recipeKeptReply(recipe));
+        } catch (error) {
+          return says(failed(error));
+        }
+        this.memory.recipes.set(id, { ...talk, askedAt: null });
+        return says(recipesFullReply(kept));
+      }
+      talk.askedAt = null;
+    }
+
+    switch (order?.kind) {
+      case 'list':
+        return says(recipeListReply(kept, input.source === 'voice' || input.place?.kind === 'enceinte'));
+      case 'show':
+        return says(recipeShowReply(order.recipe));
+      case 'which':
+        return says(whichRecipeReply(order.recipes));
+      case 'forget':
+        return says(await act({ type: 'archive', id: order.recipe.id }));
+      case 'rename':
+        return says(await act({ type: 'rename', id: order.recipe.id, name: order.name }));
+      case 'run': {
+        const read = recipeChanges(order.recipe, order.asked);
+        if ('unsure' in read) return says(read.unsure);
+        const why = blocked(order.recipe, read.changes);
+        return why ? says(why) : start(order.recipe, read.changes);
+      }
+      default:
+    }
+    if (!close.length || this.memory.questions.has(id) || this.memory.dailyQuestions.has(id) || this.memory.pausedPlan(id)) return null;
+    const recipe = sameAsRecipe(text, close) ?? readRecipeChoice(await this.askShortly(settings, orchestra, RECIPE_SYSTEM_PROMPT, recipeRequest(text, close), 8, signal), close);
+    const changes = recipe && impliedChanges(recipe, text);
+    if (!recipe || !changes || blocked(recipe, changes)) return null;
+    this.memory.recipes.set(id, { kind: 'replay', recipe, changes, text, askedAt: Date.now() });
+    return says(recipeQuestion(recipe, changes));
+  }
+
+  /** Cet outil est-il là, et utilisable en ce moment ? */
+  private hasTool(name: string): boolean {
+    const tool = this.deps.tools.get(name);
+    return tool !== undefined && tool.risk !== 'denied' && (tool.isAvailable?.() ?? true);
+  }
+
+  /**
+   * Un plan vient de réussir de bout en bout : « Je garde la recette ? », une seule fois pour la même suite
+   * d'étapes. La recette est écrite d'après les outils appelés, pas d'après la réponse d'un modèle.
+   */
+  private async recipeOffer(id: string, run: PlanRun, facts: PlanFacts): Promise<string> {
+    const book = this.deps.recipes;
+    if (!book || !recipesOn(this.deps.getSettings())) return '';
+    try {
+      if (facts.replay) {
+        await book.used(facts.replay.recipe.id);
+        return '';
+      }
+      const draft = recipeDraft(facts.request, run, { cards: facts.cards, questions: facts.questions, paths: [...facts.paths], known: (name) => this.hasTool(name) });
+      if (!draft) return '';
+      const asks = await book.offer(draft);
+      this.memory.recipes.set(id, { kind: 'offer', draft, askedAt: asks ? Date.now() : null });
+      return asks ? RECIPE_OFFER : '';
+    } catch (error) {
+      console.error('[jarvis] recette non proposée :', error);
+      return '';
+    }
+  }
+
+  /** Ce que la phrase fait d'un plan en pause ; `null` : elle parle d'autre chose. */
+  private resumedPlan(paused: PausedPlan, id: string, text: string, otherPlan: boolean): 'reponse' | 'suite' | 'abandon' | null {
+    if (!paused.run.plan.steps.some((step) => step.state === 'question')) {
+      return saysContinue(text) ? 'suite' : saysStop(text) ? 'abandon' : null;
+    }
+    if (otherPlan) return null;
+    const teams = new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name)));
+    const asked = this.memory.questions.get(id);
+    if (asked) {
+      const read = resolveClarification(asked, text);
+      if (read.action === 'drop') return 'abandon';
+      return read.action === 'replay' && !(asked.kind === 'precision' && isFreshOrder(text, asked.team ?? '', teams)) ? 'reponse' : null;
+    }
+    if (saysStop(text)) return 'abandon';
+    if (this.memory.dailyQuestions.has(id)) return isFreshOrder(text, 'quotidien', teams) ? null : 'reponse';
+    // « Sur la Devialet ou sur le PC ? » : la question est gardée par l'équipe Musique.
+    return text.trim().split(/\s+/u).length <= 8 && !isFreshOrder(text, '', teams) ? 'reponse' : null;
+  }
+
+  /** Une question courte au cerveau, dans le doute. Vide : pas de réponse, la demande suit le chemin habituel. */
+  private async askShortly(settings: Settings, orchestra: OrchestraConfig, system: string, text: string, maxTokens: number, signal: AbortSignal): Promise<string> {
+    const { provider } = this.deps.registry.createOrFallback(
+      this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
+    );
+    const deadline = AbortSignal.any([signal, AbortSignal.timeout(BRAIN_DEADLINE_MS)]);
+    let reply = '';
+    try {
+      for await (const event of provider.streamChat({
+        system,
+        messages: [createMessage('user', text)],
+        temperature: 0,
+        maxTokens,
+        signal: deadline,
+      })) {
+        if (event.type === 'text') reply += event.delta;
+        if (event.type === 'error') return '';
+      }
+    } catch {
+      return '';
+    }
+    return deadline.aborted ? '' : reply;
+  }
+
+  /** Le plan coché, dans la discussion enregistrée (les autres appareils le voient avancer). */
+  private async showPlan(conversationId: string, messageId: string, run: PlanRun): Promise<void> {
+    const plan = structuredClone(run.plan);
+    await this.deps.store
+      .update(conversationId, (stored) => (stored ? patchMessage(stored, messageId, (message) => ({ ...message, plan })) : null))
+      .catch((error: unknown) => console.error('[jarvis] plan non enregistré :', error));
+  }
+
+  /**
+   * Une demande en plusieurs étapes : chacune est un tour ordinaire (règles, équipe, carte, garde), jugé
+   * avant de passer à la suivante. Un raté ou un refus arrête tout, une question met en pause, et la
+   * réponse finale dit ce qui est fait et ce qui ne l'est pas. `false` : la discussion n'a pas pu être
+   * enregistrée, la demande suit le chemin habituel.
+   */
+  private async planTurn(sender: WebContents, input: SendChatInput, controller: AbortController, start: PlanStart): Promise<boolean> {
+    const emit = (event: ChatEvent): void => {
+      if (!sender.isDestroyed()) sender.send(IpcChannel.chatEvent, event);
+    };
+    const { conversation } = start;
+    const id = conversation.id;
+    const device = chatDevice(input.place);
+    const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
+    const { run, facts } = start.kind === 'neuf' ? start : start.paused;
+    const { plan } = run;
+    const { replay } = facts;
+    const append = (message: ChatMessage): Promise<Conversation | null> =>
+      this.deps.store.update(id, (stored) => {
+        const base = stored ?? withoutPast(conversation);
+        return withMessages(base, mergeTurn(base.messages, [message]));
+      });
+    const said = createMessage('user', input.text, {
+      ...(start.kind === 'neuf' ? { plan: structuredClone(plan) } : { planTalk: plan.id }),
+      ...(device ? { from: device } : {}),
+    });
+    const messageId = start.kind === 'neuf' ? said.id : start.paused.messageId;
+    // La réponse à la question d'une étape est la phrase de cette étape : son tour l'enregistre.
+    if (start.kind !== 'reponse') {
+      try {
+        await append(said);
+      } catch (error) {
+        console.error('[jarvis] demande en plusieurs étapes non enregistrée :', error);
+        return false;
+      }
+      emit({ type: 'started', conversationId: id, message: said });
+      void discussion?.note(id, 'message', device);
+    }
+    this.planController = controller;
+    this.memory.settlePlan(id);
+    if (start.kind === 'neuf') await this.learn(input.text, id, device);
+    const settings = this.deps.getSettings();
+    const show = async (): Promise<void> => {
+      emit({ type: 'plan', messageId, plan: structuredClone(plan) });
+      await this.showPlan(id, messageId, run);
+    };
+    /** Plus de quatre étapes : rien ne part avant le « oui ». */
+    const proposes = start.kind === 'neuf' && plan.until === 0;
+    if (start.kind === 'neuf' && !proposes) {
+      const opening = replay ? recipeOpening(replay.recipe, replay.changes) : planOpening(plan.steps.length);
+      emit({ type: 'waiting', message: opening, elapsedMs: 0, ...(input.source === 'voice' ? { say: opening } : {}) });
+    }
+    let from = 0;
+    let secret = false;
+    if (start.kind === 'abandon') {
+      this.memory.settle(id, 'questions');
+      this.memory.settle(id, 'dailyQuestions');
+      for (const step of plan.steps) if (step.state === 'question') step.state = 'saute';
+      plan.state = 'arrete';
+      await show();
+    } else {
+      if (start.kind === 'suite') extendPlan(run);
+      const { attachments: _photos, followUp: _heard, ...spokenOrTyped } = input;
+      from = await runPlan(run, {
+        ...(start.kind === 'reponse' ? { answer: input.text } : {}),
+        onChange: show,
+        step: async (call) => {
+          if (controller.signal.aborted) return { tools: [], reply: '', question: false, cancelled: true };
+          const asked = this.memory.questions.get(id);
+          const askedDaily = this.memory.dailyQuestions.get(id);
+          const relay = stepRelay(sender, IpcChannel.chatEvent, { answer: call.answer });
+          await this.turn(relay.sender, { ...spokenOrTyped, conversationId: id, text: call.text }, controller, {
+            step: { plan: plan.id, index: call.index, answer: call.answer, note: replay ? `${call.note} ${recipeHint(replay.recipe, call.index)}`.trim() : call.note, files: call.files },
+          });
+          const now = this.memory.questions.get(id);
+          const nowDaily = this.memory.dailyQuestions.get(id);
+          if (relay.secret()) secret = true;
+          if (relay.carded()) facts.cards.add(call.index);
+          for (const path of relay.paths()) facts.paths.add(path);
+          const result = relay.result({
+            question: (now !== undefined && now !== asked) || (nowDaily !== undefined && nowDaily !== askedDaily),
+            cancelled: controller.signal.aborted,
+          });
+          if (result.question && result.reply) facts.questions.set(call.index, result.reply);
+          return result;
+        },
+      });
+    }
+    if (this.planController === controller) this.planController = null;
+    // Un message plus récent a pris la place : le plan montre où il s'est arrêté, sans rien ajouter.
+    const replaced = controller.signal.aborted && this.controller !== null && this.controller !== controller;
+    this.release(controller);
+    if (replaced) {
+      void discussion?.note(id, 'reponse', device);
+      return true;
+    }
+    if (plan.state === 'pause') this.memory.askPlan(id, { run, facts, messageId, at: Date.now() }, device);
+    const offer = plan.state === 'fini' && !secret ? await this.recipeOffer(id, run, facts) : '';
+    const noScreen = input.place?.kind === 'enceinte' || (input.place?.kind === 'telephone' && input.place.siri === true);
+    const text =
+      start.kind === 'abandon'
+        ? planDropped(plan)
+        : proposes
+          ? planTooLong(plan.steps)
+          : planClosing(plan, run.turns.map((turn) => turn?.reply ?? ''), {
+              from,
+              // La page du téléphone montre les images de la réponse : elle garde la réponse entière.
+              spoken: input.source === 'voice' && (noScreen || input.place?.kind !== 'telephone'),
+              ...(noScreen ? { refusal: 'il me faut ton accord. Demande-le-moi sur le PC ou le téléphone.' } : {}),
+            });
+    const closing = createMessage('assistant', offer ? `${text}\n\n${offer}` : text, { planTalk: plan.id, ...(secret ? { private: true as const } : {}) });
+    emit({ type: 'delta', text: closing.content, whole: true });
+    const updated = await append(closing).catch((error: unknown) => {
+      emit({
+        type: 'error',
+        message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}`,
+      });
+      return null;
+    });
+    const messages = visibleFrom(device, updated ? upToTurn(updated.messages, [closing]) : [said, closing]);
+    if (updated) this.learnFrom(updated, settings);
+    this.deps.recaps?.after(id);
+    this.deps.selfMemory?.after(id);
+    emit({ type: 'done', conversationId: id, messages });
+    void discussion?.note(id, 'reponse', device);
+    return true;
   }
 
   /**
@@ -1068,6 +1926,7 @@ export class ChatSession {
     direct: { prompt: string; project: ImageProject; how: 'commande' | 'regle' | 'suite' },
     controller: AbortController,
     superseded: () => boolean,
+    device: ChatDevice | undefined,
   ): Promise<void> {
     const images = this.deps.images!;
     emit({
@@ -1114,18 +1973,37 @@ export class ChatSession {
         )
         .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
     }
-    if (this.controller === controller) this.controller = null;
-    if (superseded()) return;
-    emit({ type: 'delta', text: content });
+    this.release(controller);
     messages.push(createMessage('assistant', content, { direct: 'image' }));
-    const updated = withMessages(conversation, messages);
-    try {
-      await this.deps.store.save(updated);
-    } catch (error) {
-      emit({ type: 'error', message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}` });
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
     }
+    emit({ type: 'delta', text: content });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
     // Rien pour la mémoire ni pour l'apprentissage : un tour direct ne nourrit aucun modèle.
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+  }
+
+  /** La phrase est-elle la suite de ce qui vient d'être fait dans cette discussion ? (`suites.ts`) */
+  private followUp(settings: Settings, text: string, conversation: Conversation): FollowUp | null {
+    if (!activeOrchestra(settings)) return null;
+    // La pièce 3D à l'écran a ses propres suites (« plus haut », « non, 80 de large »).
+    if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
+    return readFollowUp(text, {
+      history: conversation.messages,
+      lastTeam: this.memory.lastTeam.get(conversation.id) ?? null,
+      available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))),
+    });
+  }
+
+  /** « Non mais laisse tomber », juste après une action : une phrase courte, sans modèle ni outil. */
+  private letGo(settings: Settings, text: string, conversation: Conversation, other: boolean): PenseBeteTurn | null {
+    if (other || !activeOrchestra(settings)) return null;
+    // Une pièce 3D en cours a ses propres mots pour s'arrêter.
+    if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
+    const reply = letGoReply(text, conversation.messages);
+    return reply ? { reply, team: 'conversation' } : null;
   }
 
   /**
@@ -1134,11 +2012,16 @@ export class ChatSession {
    * modèle. L'action est faite ici : une action « douce » qui ne trouve rien (« j'ai acheté le pain »
    * sans tâche de ce nom) rend la phrase à son chemin habituel. `null` : pas pour les bases du quotidien.
    */
-  private async pensebeteRequest(conversationId: string, input: SendChatInput): Promise<PenseBeteTurn | null> {
+  private async pensebeteRequest(
+    conversationId: string,
+    input: SendChatInput,
+    askedElsewhere: boolean,
+    ready?: PenseBeteAction,
+  ): Promise<PenseBeteTurn | null> {
     const port = this.deps.pensebete;
     if (!port) return null;
-    const pending = this.pensebetePending.get(conversationId);
-    this.pensebetePending.delete(conversationId);
+    const pending = this.memory.dailyQuestions.get(conversationId);
+    if (pending && !askedElsewhere) this.memory.settle(conversationId, 'dailyQuestions');
     const text = input.text;
     if (!text.trim() || text.trimStart().startsWith('/')) return null;
     const spoken = input.source === 'voice' || input.place?.kind === 'enceinte';
@@ -1148,7 +2031,10 @@ export class ChatSession {
       if (known.ringing) void port.hush?.().catch(() => undefined);
       const now = port.now?.() ?? Date.now();
       const context = { now: new Date(now), lists: known.lists, notes: known.notes, ringing: known.ringing };
-      const decision = (pending ? resolvePending(pending, text, context) : null) ?? readPenseBete(text, context);
+      // `ready` : l'action d'une suite (« non, 20 minutes »), déjà lue.
+      const answered = pending && !ready ? resolvePending(pending, text, context) : null;
+      if (answered) this.memory.settle(conversationId, 'dailyQuestions');
+      const decision: PenseBeteDecision = ready ? { kind: 'act', action: ready } : (answered ?? readPenseBete(text, context));
       if (decision.kind === 'none') return null;
       if (decision.kind === 'say') return { reply: decision.text };
       if (decision.kind === 'ask') return { reply: decision.question, pending: decision.pending };
@@ -1175,6 +2061,43 @@ export class ChatSession {
     }
   }
 
+  private async learn(text: string, conversationId: string, device: ChatDevice | null | undefined): Promise<boolean> {
+    try {
+      return (await this.deps.selfMemory?.learn(text, conversationId, device ?? undefined)) ?? false;
+    } catch (error) {
+      console.error('[jarvis] ce que l’utilisateur dit de lui :', error);
+      return false;
+    }
+  }
+
+  /** « Qu'est-ce que tu as retenu aujourd'hui ? », « oublie ça » : lu par règles, jamais à la place d'une réponse attendue. */
+  private async memoryRequest(conversationId: string, input: SendChatInput, asked: boolean): Promise<PenseBeteTurn | null> {
+    if (!this.deps.selfMemory || asked || this.memory.dailyQuestions.has(conversationId)) return null;
+    const aloud = input.source === 'voice' || input.place?.kind === 'enceinte';
+    try {
+      const reply = await this.deps.selfMemory.answer(input.text, conversationId, aloud);
+      return reply ? { reply, team: 'memoire' } : null;
+    } catch (error) {
+      console.error('[jarvis] ce que Jarvis a retenu :', error);
+      return { reply: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`, team: 'memoire' };
+    }
+  }
+
+  /** Arrêt du PC annoncé, puis « annule » : l'outil est appelé ici, un modèle prendrait trop de temps. */
+  private async cancelPower(text: string, input: SendChatInput): Promise<PenseBeteTurn> {
+    const summary = 'Annuler l’arrêt du PC.';
+    const started = Date.now();
+    const outcome = await this.deps.tools.execute(
+      { id: randomId(), name: CANCEL_POWER_TOOL, arguments: {} },
+      { requestConfirmation: async () => false, turn: { request: text, place: input.place?.kind ?? 'fenetre', lastReply: '', read: [] } },
+    );
+    return {
+      reply: outcome.content,
+      team: 'pc',
+      done: { name: CANCEL_POWER_TOOL, arguments: {}, summary, ok: outcome.status === 'ok', content: outcome.content, durationMs: Date.now() - started },
+    };
+  }
+
   /**
    * Un tour des bases du quotidien : pastille de route, bulle d'outil, journal d'audit, réponse. La
    * discussion garde l'appel et son résultat comme si le modèle avait appelé l'outil (même raison que
@@ -1187,9 +2110,11 @@ export class ChatSession {
     turn: PenseBeteTurn,
     controller: AbortController,
     superseded: () => boolean,
+    device: ChatDevice | undefined,
   ): Promise<void> {
-    emit({ type: 'route', team: 'quotidien', label: TEAM_SPECS.quotidien.label, model: 'règle, sans modèle', how: 'direct' });
-    if (turn.pending) this.pensebetePending.set(conversation.id, turn.pending);
+    const team = turn.team ?? 'quotidien';
+    emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
+    if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
     const done = turn.done;
     if (done) {
       const callId = randomId();
@@ -1213,16 +2138,15 @@ export class ChatSession {
       messages.push(createMessage('assistant', '', { toolCalls: [{ id: callId, name: done.name, arguments: done.arguments }] }));
       messages.push(createMessage('tool', done.content, { toolCallId: callId, toolName: done.name, toolStatus: status }));
     }
-    if (this.controller === controller) this.controller = null;
-    if (superseded()) return;
-    emit({ type: 'delta', text: turn.reply });
+    this.release(controller);
     messages.push(createMessage('assistant', turn.reply));
-    const updated = withMessages(conversation, messages);
-    try {
-      await this.deps.store.save(updated);
-    } catch (error) {
-      emit({ type: 'error', message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}` });
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
     }
+    if (turn.reading !== undefined) this.memory.toldAloud(conversation.id, device, turn.reading);
+    emit({ type: 'delta', text: turn.reply, whole: true });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
@@ -1235,11 +2159,19 @@ export class ChatSession {
     const wake = { word: settings.voice.wakeWord, variants: settings.voice.wakeWordVariants };
     const rule = followUpAddressee(input.text, wake);
     if (rule !== 'unsure') return rule === 'yes';
+    // Jarvis attend la réponse à sa question (« Documents », « le deuxième », « 850 ») : une réponse
+    // courte est pour lui, sans demander au modèle, qui jugerait mal une réponse d'un mot. Une phrase
+    // plus longue ou une question (« tu as vu mes clés ? ») reste vérifiée comme d'habitude.
+    const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
+    const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
+    if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
+    if (asksForMore(input.text)) return true;
+    // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
+    const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
+    if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee) return true;
-    const history = input.conversationId
-      ? ((await this.deps.store.get(input.conversationId).catch(() => null))?.messages ?? [])
-      : [];
+    const history = current?.messages ?? [];
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
       orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),
@@ -1300,6 +2232,12 @@ export class ChatSession {
     previousTeam: string | null,
     /** Équipe déjà décidée par la session (pièce pour les outils 3D) ; ignorée si elle n'est pas proposée. */
     forced?: OrchestraTeam,
+    /** D'où vient la phrase. */
+    saidFrom: NonNullable<ToolTurn['place']> = 'fenetre',
+    /** Ce qui vient d'être fait, si la phrase peut en être la suite. */
+    past: PastAction | null = null,
+    /** L'action d'avant, refaite avec ce que la phrase change (`FollowUp.order`). */
+    ready?: DirectOrder,
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -1312,7 +2250,8 @@ export class ChatSession {
       const reply = await this.stockQuoteReply(stock.names, stock.prefer, signal);
       return { team: 'bourse', label: 'Bourse', model: 'express', how: 'express', reply };
     }
-    const toolNames = this.deps.tools.schemas().map((tool) => tool.name);
+    // Avec les outils réservés aux équipes : le chat sans chef d'orchestre ne passe pas ici.
+    const toolNames = this.deps.tools.teamSchemas().map((tool) => tool.name);
     // 5.0.79 : une demande simple d'affichage sur une enceinte est lue par règles et l'outil est
     // appelé ici, sans modèle (il répondait parfois « affiché » sans appeler l'outil).
     const screen = toolNames.includes(SPEAKER_SCREEN_TOOL) ? parseSpeakerScreenRequest(text) : null;
@@ -1323,6 +2262,29 @@ export class ChatSession {
     const teteReady = await this.teteReady(settings, orchestra);
     const teams = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
     const available = new Set(teams);
+    const withPhoto = lastUserHasImageAttachment(messages);
+    // « Allume le salon », « lance l'aspirateur », « chauffe le plateau » : ce que Jarvis ne peut pas faire
+    // est dit franchement, sans modèle (lot 4).
+    const cannot = withPhoto || forced ? null : applianceReply(text, teams);
+    if (cannot) return { team: cannot.team, label: TEAM_SPECS[cannot.team].label, model: 'sans modèle', how: 'express', reply: cannot.reply };
+    // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
+    const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
+    const order = withPhoto ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
+    if (order) {
+      const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);
+      if (settings.debugLogging) debugLog(true, 'orchestre', `ordre direct → ${order.team} · ${order.tool}`);
+      return {
+        team: order.team,
+        label: TEAM_SPECS[order.team].label,
+        // `explain` : l'outil est appelé par les règles, le modèle répond avec le résultat.
+        model: order.explain ? model : 'sans modèle',
+        how: 'ordre',
+        provider,
+        teams,
+        order,
+        ...(order.explain && heavy ? { heavy } : {}),
+      };
+    }
     let team: OrchestraTeam | null =
       forced && available.has(forced)
         ? forced
@@ -1330,11 +2292,19 @@ export class ChatSession {
             text,
             history: messages,
             available,
-            hasImageAttachment: lastUserHasImageAttachment(messages),
+            hasImageAttachment: withPhoto,
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
+            speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
+            contacts: toolNames.includes(CONTACT_TOOL),
+            fromSpeaker: saidFrom === 'enceinte',
           });
+    // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
+    const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
+    if (earlier) team = 'conversation';
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
-    let note: string | undefined;
+    // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
+    let request: string | undefined;
+    let note: string | undefined = earlier ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;
@@ -1344,6 +2314,11 @@ export class ChatSession {
         : null;
     const notice =
       !team && previousTeam && isTeamCorrection(text) ? teamMissedNotice(previousTeam) : undefined;
+    // « Éteins. » tout court : la musique ou le PC ? Une question, jamais une devinette.
+    const vague = !team && !forced ? vagueOffDoubt(text) : null;
+    if (vague) {
+      return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: vague.question, clarify: vague.pending };
+    }
     // 22 décembre 2026 — un titre dit sans verbe de musique (« On Verra de Nekfeu ») qu'aucune règle
     // n'a pris : avant, Spotify partait tout de suite (et une phrase mal transcrite aussi). Jarvis
     // demande d'abord ; « oui » lance la lecture.
@@ -1365,7 +2340,8 @@ export class ChatSession {
         if (team) how = 'trieur';
       }
       if (!team) {
-        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice);
+        const maybeFollows = past !== null && !notice && mayBeFollowUp(text, past);
+        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows);
         // 22 décembre 2026 : une phrase sans queue ni tête n'est plus envoyée à une équipe.
         if (choice === 'incompris') {
           return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
@@ -1374,6 +2350,14 @@ export class ChatSession {
         if (choice === 'aucune') {
           team = available.has('conversation') ? 'conversation' : null;
           if (team) note = NO_TEAM_NOTE;
+        } else if (choice === 'suite') {
+          // « Celui de l'an dernier » : la demande d'avant repart, complétée, dans la même équipe.
+          const suite = past ? genericFollowUp(text, past, teamOfTool(past.tool, previousTeam, available)) : null;
+          if (suite?.team) {
+            team = suite.team;
+            note = suite.note;
+            request = suite.request;
+          }
         } else {
           team = choice;
         }
@@ -1396,6 +2380,23 @@ export class ChatSession {
       if (settings.debugLogging) debugLog(true, 'orchestre', 'le cerveau n’a pas choisi d’équipe : chemin habituel');
       return null;
     }
+    const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
+    const slow = heavy ? { heavy } : {};
+    if (settings.debugLogging) {
+      debugLog(true, 'orchestre', `${how} → ${team} · ${model} (${place})`);
+    }
+    if (toolRule) {
+      return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
+    }
+    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
+  }
+
+  /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */
+  private teamProvider(
+    settings: Settings,
+    orchestra: OrchestraConfig,
+    team: OrchestraTeam,
+  ): { provider: LLMProvider; model: string; place: ModelPlace; heavy?: { label: string; model: string } } {
     const assignment = teamAssignment(orchestra, team);
     const brain = assignment.model === orchestra.brain && assignment.place === 'carte';
     // Modèle lent : la tête (Qwen 4), ou toute équipe quand Qwen 4 est le cerveau. Son transport
@@ -1405,14 +2406,12 @@ export class ChatSession {
       ...this.onServer(settings, team, orchestraProviderConfig(settings, assignment.model, assignment.place, brain)),
       ...(heavy && this.deps.heavyFetch ? { fetch: this.deps.heavyFetch } : {}),
     });
-    const slow = heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {};
-    if (settings.debugLogging) {
-      debugLog(true, 'orchestre', `${how} → ${team} · ${assignment.model} (${assignment.place})`);
-    }
-    if (toolRule) {
-      return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, expressTool: toolRule };
-    }
-    return { team, label: TEAM_SPECS[team].label, model: assignment.model, how, provider, ...slow, ...(note ? { note } : {}) };
+    return {
+      provider,
+      model: assignment.model,
+      place: assignment.place,
+      ...(heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {}),
+    };
   }
 
   /**
@@ -1428,7 +2427,7 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra) return false;
     if (!this.deps.tools.schemas().some((tool) => tool.name.startsWith('cao_'))) return false;
-    const suite = this.pieceOutils3d.has(conversation.id) && suiteDePiece3d(text);
+    const suite = this.memory.pieces3d.has(conversation.id) && suiteDePiece3d(text);
     const precedent = this.deps.atelier ? dernierAtelier(conversation.messages) : null;
     // Une pièce des outils 3D est en cours : l'atelier ne reprend la main que pour une pièce neuve qu'il connaît.
     const decision = this.deps.atelier ? deciderAtelier(text, suite ? null : precedent) : null;
@@ -1543,7 +2542,8 @@ export class ChatSession {
     history: ChatMessage[],
     signal: AbortSignal,
     notice?: string,
-  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | null> {
+    maybeFollows = false,
+  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | null> {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
     );
@@ -1555,7 +2555,7 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: routerSystemPrompt(teams, { incompris: true }),
+        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}) }),
         messages: [createMessage('user', routerUserPrompt(text, history, notice))],
         temperature: 0,
         maxTokens: 12,
@@ -1570,6 +2570,7 @@ export class ChatSession {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
     }
+    if (maybeFollows && routerSaysFollowUp(reply, teams)) return 'suite';
     const team = parseRouterReply(reply, teams);
     if (team || !routerSaysNotUnderstood(reply, teams)) return team;
     // « incompris » : seulement si le cerveau confirme qu'on ne peut pas deviner ce qui est demandé.
@@ -1654,10 +2655,82 @@ export class ChatSession {
     });
   }
 
-  private async loadConversation(id: string | null): Promise<Conversation> {
-    if (!id) return newConversation();
-    return (await this.deps.store.get(id)) ?? newConversation();
+  /** Discussion commune : sans identifiant (ou avec celui d'une discussion disparue), celle en cours. */
+  private async loadConversation(id: string | null, discussion: SharedDiscussion | null): Promise<Conversation> {
+    const asked = id ? await this.deps.store.get(id) : null;
+    if (asked) return asked;
+    if (!discussion) return newConversation();
+    const current = id && discussion.isFresh(id) ? id : await discussion.current();
+    return (await this.deps.store.get(current)) ?? { ...newConversation(), id: current };
   }
+
+  /**
+   * Les messages de ce tour, ajoutés à la discussion enregistrée sans toucher au reste : un autre
+   * appareil a pu y écrire entre-temps. `cut` : le tour a été remplacé par une phrase plus récente ; sans
+   * aucune réponse, la phrase reste marquée « sans réponse ».
+   */
+  private async keepTurn(conversation: Conversation, messages: readonly ChatMessage[], cut = false): Promise<Conversation> {
+    // Ce qu'un outil a lu de privé (le presse-papiers) n'est pas écrit dans l'historique.
+    const turn = sealPrivateMessages(messages.slice(conversation.messages.length));
+    const open = cut && !turn.some((message) => message.role === 'assistant' && message.content.trim());
+    const step = turn[0]?.step;
+    const block = turn.map((message, index) => ({
+      ...message,
+      ...(open && message.role === 'user' ? { pending: true as const } : {}),
+      // Le tour d'une étape : ses réponses portent sa marque (l'écran montre le plan à la place).
+      ...(step && index > 0 ? { step: { plan: step.plan, index: step.index } } : {}),
+    }));
+    const kept = await this.deps.store.update(conversation.id, (stored) => {
+      // Discussion supprimée pendant le tour : au plus ce tour-ci, et rien s'il a été coupé.
+      if (!stored && cut && conversation.messages.length) return null;
+      const base = stored ?? withoutPast(conversation);
+      return withMessages(base, mergeTurn(base.messages, block));
+    });
+    if (!step) {
+      this.deps.recaps?.after(conversation.id);
+      this.deps.selfMemory?.after(conversation.id);
+    }
+    return kept ?? withMessages(conversation, [...conversation.messages, ...block]);
+  }
+
+  /** Fin d'un tour : enregistré, et rendu tel que l'appareil qui a parlé doit le montrer (jusqu'à ce tour). */
+  private async saveTurn(
+    emit: (event: ChatEvent) => void,
+    conversation: Conversation,
+    messages: readonly ChatMessage[],
+    device: ChatDevice | undefined,
+  ): Promise<Conversation> {
+    let saved: Conversation;
+    try {
+      saved = await this.keepTurn(conversation, messages);
+    } catch (error) {
+      // `done` doit partir quand même : sinon l'interface reste « Jarvis réfléchit… ».
+      saved = withMessages(conversation, sealPrivateMessages(messages));
+      emit({
+        type: 'error',
+        message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}`,
+      });
+    }
+    return { ...saved, messages: visibleFrom(device, upToTurn(saved.messages, messages.slice(conversation.messages.length))) };
+  }
+}
+
+/** L'appareil d'où vient la phrase, écrit avec elle dans la discussion. */
+/** Une enceinte ou Siri : ce qui n'est pas dit ne se voit pas là. */
+function withoutScreen(place: SendChatInput['place']): boolean {
+  const device = chatDevice(place)?.kind;
+  return device === 'enceinte' || device === 'siri';
+}
+
+function chatDevice(place: SendChatInput['place']): ChatDevice | undefined {
+  if (!place) return undefined;
+  if (place.kind === 'enceinte') return { kind: 'enceinte', name: place.name };
+  return { kind: place.kind === 'telephone' && place.siri ? 'siri' : place.kind };
+}
+
+/** Une réponse tirée d'un contenu privé ne se montre que sur le PC : ni au téléphone, ni à une enceinte. */
+function visibleFrom(device: ChatDevice | undefined, messages: ChatMessage[]): ChatMessage[] {
+  return device && device.kind !== 'fenetre' ? hidePrivateAnswers(messages) : messages;
 }
 
 /**
@@ -1666,7 +2739,14 @@ export class ChatSession {
  * (JSON des arguments) et un `summarize` qui lève sont ignorés : la bulle garde
  * alors un libellé tiré du nom.
  */
-function summaryOf(tools: ToolManager, call: ToolCall): { summary?: string } {
+function summaryOf(tools: ToolManager, shown: ToolCall): { summary?: string } {
+  // Outil regroupé d'une équipe (`TeamToolView`) : le résumé est celui de l'outil réel qui s'exécute.
+  let call = shown;
+  try {
+    call = tools.resolveCall(shown);
+  } catch {
+    call = shown;
+  }
   const tool = tools.get(call.name);
   if (!tool) return {};
   try {

@@ -22,6 +22,7 @@ interface FakeMessage {
   labelIds: string[];
   headers: Record<string, string>;
   body: string;
+  files?: { name: string; content: Buffer; mimeType?: string; inline?: boolean }[];
 }
 
 interface FakeEvent {
@@ -104,6 +105,8 @@ export class FakeGoogle {
   readonly docs = new Map<string, { title: string; text: string }>();
   readonly files = new Map<string, { name: string; mimeType: string; content: string }>();
   readonly sheets = new Map<string, { title: string; tabs: Map<string, Cell[][]>; formatted: Map<string, string[][]> }>();
+  /** Carnet de Google Contacts, tel que l'API People le rend. */
+  contacts: Json[] = [];
   private readonly codes = new Map<string, { challenge: string; redirectUri: string; scopes: string[]; clientId: string }>();
   private counter = 0;
 
@@ -252,6 +255,14 @@ export class FakeGoogle {
       if (denied) return denied;
       return this.spreadsheets(call, pathname.replace('/v4/spreadsheets', ''), body);
     }
+    if (host === 'people.googleapis.com' && pathname === '/v1/people/me/connections') {
+      const denied = this.need(scopes, [R.contactsRead]);
+      if (denied) return denied;
+      const size = Number(call.url.searchParams.get('pageSize'));
+      const from = Number(call.url.searchParams.get('pageToken') ?? 0);
+      const next = from + size;
+      return json({ connections: this.contacts.slice(from, next), ...(next < this.contacts.length ? { nextPageToken: String(next) } : {}) });
+    }
     return json({ error: { code: 404, message: 'Not found' } }, 404);
   }
 
@@ -265,7 +276,24 @@ export class FakeGoogle {
       labelIds: message.labelIds,
       snippet: message.body.slice(0, 80),
       internalDate: String(Date.UTC(2026, 9, 1, 8, 30)),
-      payload: format === 'metadata' ? { headers } : { mimeType: 'text/plain', headers, body: { data: enc(message.body) } },
+      payload:
+        format === 'metadata'
+          ? { headers }
+          : message.files
+            ? {
+                mimeType: 'multipart/mixed',
+                headers,
+                parts: [
+                  { mimeType: 'text/plain', filename: '', body: { data: enc(message.body) } },
+                  ...message.files.map((file, index) => ({
+                    mimeType: file.mimeType ?? 'application/octet-stream',
+                    filename: file.name,
+                    headers: [{ name: 'Content-Disposition', value: file.inline ? 'inline' : 'attachment' }],
+                    body: { size: file.content.length, attachmentId: `att-${index}` },
+                  })),
+                ],
+              }
+            : { mimeType: 'text/plain', headers, body: { data: enc(message.body) } },
     };
   }
 
@@ -293,8 +321,9 @@ export class FakeGoogle {
         if (q.includes('is:unread') && !message.labelIds.includes('UNREAD')) return false;
         const from = q.match(/from:(\S+)/)?.[1];
         if (from && !message.headers.From?.toLowerCase().includes(from)) return false;
-        const words = q.replace(/(in|is|from):\S+/g, '').trim();
-        if (words && !`${message.headers.Subject} ${message.body}`.toLowerCase().includes(words)) return false;
+        if (q.includes('has:attachment') && !message.files) return false;
+        const words = q.replace(/(in|is|from|has):\S+/g, '').trim();
+        if (words && !`${message.headers.From} ${message.headers.Subject} ${message.body}`.toLowerCase().includes(words)) return false;
         return true;
       });
       return json({ messages: found.slice(0, Number(params.get('maxResults') ?? 10)).map(({ id, threadId }) => ({ id, threadId })) });
@@ -304,6 +333,12 @@ export class FakeGoogle {
       const message = this.messages.get(decodeURIComponent(messageMatch[1]!));
       if (!message) return apiError(404, 'notFound', 'Requested entity was not found.', 'NOT_FOUND');
       return json(this.messagePayload(message, params.get('format') ?? 'full', params.getAll('metadataHeaders')));
+    }
+    const attachment = path.match(/^\/messages\/([^/]+)\/attachments\/att-(\d+)$/);
+    if (attachment && call.method === 'GET') {
+      const file = this.messages.get(decodeURIComponent(attachment[1]!))?.files?.[Number(attachment[2])];
+      if (!file) return apiError(404, 'notFound', 'Requested entity was not found.', 'NOT_FOUND');
+      return json({ size: file.content.length, data: file.content.toString('base64url') });
     }
     if (path === '/drafts' && call.method === 'POST') {
       const parsed = this.parseRaw(String((body.message as Json).raw));

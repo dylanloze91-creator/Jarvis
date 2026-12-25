@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AtelierEtat, ChatAttachment, ChatMessage, ChatMissionEnvelope, Conversation } from '@jarvis/core';
+import { deviceLabel, hiddenStep, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type ChatPlan, type Conversation } from '@jarvis/core';
 import type { ChatAttachmentInput, ChatEvent } from '../../../shared/ipc';
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; attachments?: ChatAttachment[] }
+  | {
+      kind: 'user';
+      id: string;
+      text: string;
+      attachments?: ChatAttachment[];
+      /** Venue d'un autre appareil : « Salon », « Téléphone ». */
+      from?: string;
+      /** Demande en plusieurs étapes : où en est chacune. */
+      plan?: ChatPlan;
+    }
   | { kind: 'assistant'; id: string; text: string; streaming: boolean }
   | {
       kind: 'tool';
@@ -23,7 +32,9 @@ export type ChatItem =
       id: string;
       label: string;
       model: string;
-      how: 'calcul' | 'express' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct';
+      how: 'calcul' | 'express' | 'ordre' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
+      /** Filet de sécurité : l'équipe qui a passé la demande à celle-ci. */
+      from?: string;
       validation?: {
         phrase: string;
         context: string;
@@ -40,7 +51,9 @@ export type ChatItem =
   /** Atelier 3D : la pièce en 3D, sous la réponse qui la décrit. */
   | { kind: 'atelier'; id: string; etat: Extract<AtelierEtat, { etape: 'piece' }> }
   /** Bases du quotidien : un rappel, un minuteur ou un réveil vient de sonner (ligne d'écran, pas enregistrée). */
-  | { kind: 'reminder'; id: string; reminderId: string; title: string; text: string; missed: boolean };
+  | { kind: 'reminder'; id: string; reminderId: string; title: string; text: string; missed: boolean }
+  /** Lot 5b : Jarvis vient de retenir quelque chose tout seul. */
+  | { kind: 'retained'; id: string; facts: { id: string; content: string }[] };
 
 /** Ce qu'il faut pour écrire la ligne d'un rappel qui sonne. */
 export type ReminderNotice = Omit<Extract<ChatItem, { kind: 'reminder' }>, 'kind' | 'id'>;
@@ -59,6 +72,8 @@ const nextId = (): string => `local-${(localId += 1)}`;
 export interface UseChatOptions {
   /** Appelé avec le texte final de l'assistant à chaque tour, pour la réponse vocale. */
   onAssistantFinal?: (text: string) => void;
+  /** Une phrase à dire tout de suite, pendant que la réponse se prépare (« D’accord, je fais ça en deux étapes. »). */
+  onSay?: (text: string) => void;
   /** 5.0.62 : une phrase de suivi vocale ne s'adressait pas à Jarvis (aucun tour lancé). */
   onNotAddressed?: (text: string) => void;
 }
@@ -72,6 +87,8 @@ export function useChat(options: UseChatOptions = {}) {
   const [waiting, setWaiting] = useState<string | null>(null);
   const onAssistantFinal = useRef(options.onAssistantFinal);
   onAssistantFinal.current = options.onAssistantFinal;
+  const onSay = useRef(options.onSay);
+  onSay.current = options.onSay;
   const onNotAddressed = useRef(options.onNotAddressed);
   onNotAddressed.current = options.onNotAddressed;
   /** Un tour est en cours côté main (entre `started` et `done`). */
@@ -82,6 +99,11 @@ export function useChat(options: UseChatOptions = {}) {
       switch (event.type) {
         case 'waiting': {
           setWaiting(event.message);
+          if (event.say) onSay.current?.(event.say);
+          break;
+        }
+        case 'plan': {
+          setItems((current) => withPlan(current, event.messageId, event.plan));
           break;
         }
         case 'started': {
@@ -95,6 +117,7 @@ export function useChat(options: UseChatOptions = {}) {
               id: event.message.id,
               text: event.message.content,
               ...(event.message.attachments?.length ? { attachments: event.message.attachments } : {}),
+              ...(event.message.plan ? { plan: event.message.plan } : {}),
             },
           ]);
           break;
@@ -115,6 +138,7 @@ export function useChat(options: UseChatOptions = {}) {
               label: event.label,
               model: event.model,
               how: event.how,
+              ...(event.from ? { from: event.from } : {}),
               ...(event.validation ? { validation: event.validation } : {}),
             },
           ]);
@@ -277,20 +301,30 @@ export function useChat(options: UseChatOptions = {}) {
 
   /** Un rappel sonne : sa ligne s'ajoute à la discussion affichée (rien n'est enregistré). */
   const notice = useCallback((reminder: ReminderNotice) => {
-    setItems((current) => withReminderNotice(current, { kind: 'reminder', id: nextId(), ...reminder }));
+    setItems((current) => withNotice(current, { kind: 'reminder', id: nextId(), ...reminder }));
   }, []);
 
-  return { items, busy, waiting, confirmation, conversationId, send, cancel, respond, reset, load, notice };
+  /** Le petit signe « Retenu : … · Oublie ça » ; un seul à la fois. */
+  const retained = useCallback((facts: { id: string; content: string }[]) => {
+    if (facts.length) setItems((current) => withNotice(current.filter((item) => item.kind !== 'retained'), { kind: 'retained', id: nextId(), facts }));
+  }, []);
+
+  return { items, busy, waiting, confirmation, conversationId, send, cancel, respond, reset, load, notice, retained };
 }
 
 /**
- * La ligne d'un rappel qui sonne. Pendant qu'une réponse s'écrit, elle se place juste avant la bulle
+ * La ligne d'un rappel qui sonne, ou de ce qui vient d'être retenu. Pendant qu'une réponse s'écrit, elle se place juste avant la bulle
  * en cours : le texte de la réponse continue dans la même bulle.
  */
-export function withReminderNotice(items: ChatItem[], reminder: Extract<ChatItem, { kind: 'reminder' }>): ChatItem[] {
+export function withNotice(items: ChatItem[], notice: Extract<ChatItem, { kind: 'reminder' | 'retained' }>): ChatItem[] {
   const last = items.at(-1);
-  if (last?.kind === 'assistant' && last.streaming) return [...items.slice(0, -1), reminder, last];
-  return [...items, reminder];
+  if (last?.kind === 'assistant' && last.streaming) return [...items.slice(0, -1), notice, last];
+  return [...items, notice];
+}
+
+/** Les cases d'une demande en plusieurs étapes avancent sous la phrase de l'utilisateur. */
+export function withPlan(items: ChatItem[], messageId: string, plan: ChatPlan): ChatItem[] {
+  return items.map((item) => (item.kind === 'user' && item.id === messageId ? { ...item, plan } : item));
 }
 
 /**
@@ -315,12 +349,16 @@ function closeStreaming(items: ChatItem[]): ChatItem[] {
 export function toItems(messages: ChatMessage[]): ChatItem[] {
   const items: ChatItem[] = [];
   for (const message of messages) {
+    // La phrase et la réponse d'une étape : le plan coché et la réponse finale les disent déjà.
+    if (hiddenStep(message)) continue;
     if (message.role === 'user') {
       items.push({
         kind: 'user',
         id: message.id,
         text: message.content,
         ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+        ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}),
+        ...(message.plan ? { plan: message.plan } : {}),
       });
     } else if (message.role === 'assistant' && message.content.trim().length > 0) {
       items.push({ kind: 'assistant', id: message.id, text: message.content, streaming: false });

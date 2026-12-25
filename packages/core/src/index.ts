@@ -1,6 +1,7 @@
 export * from './types.js';
 export * from './settings.js';
 export * from './learning/index.js';
+export * from './recettes/recettes.js';
 export {
   applyMachineProfile,
   assertChatModelDownload,
@@ -61,14 +62,20 @@ export {
 } from './providers/ollamaDiagnostics.js';
 
 export * from './tools/types.js';
-export { ToolManager, defineTool } from './tools/manager.js';
+export { ToolManager, defineTool, teamOnlyTools } from './tools/manager.js';
+export type { ToolExecutionEvents } from './tools/manager.js';
+export { mayRepeat, REPEAT_WAIT_MS, TeamToolView } from './tools/teamView.js';
+export type { FacadeResolution, TeamToolViewOptions, ToolFacade } from './tools/teamView.js';
+export * from './files/fileRules.js';
 export {
   TOOL_OUTCOME_KINDS,
   classifyThrownError,
+  isUnverifiedContent,
   outcomeFromResult,
   presentUserContent,
   toolFailure,
   toolSuccess,
+  toolUnverified,
   type ClassifiedToolFailure,
 } from './tools/outcome.js';
 export { redactSecrets, redactValue } from './security/redact.js';
@@ -107,6 +114,23 @@ export * from './agent/modelIdle.js';
 export * from './agent/expressRules.js';
 export * from './agent/compareIntent.js';
 export * from './agent/clarify.js';
+export * from './agent/suites.js';
+export * from './agent/plan.js';
+export * from './agent/teamFacades.js';
+export * from './agent/claimGuard.js';
+export { DATA_RETRY_NOTE, unseenReply } from './agent/unseenData.js';
+export * from './agent/overwriteGuard.js';
+export * from './agent/safetyNet.js';
+export * from './agent/textQuestion.js';
+export * from './agent/directOrders.js';
+export * from './agent/fileOrders.js';
+export * from './agent/earlierTalk.js';
+export * from './agent/teamTurn.js';
+export * from './agent/privateTurns.js';
+export * from './agent/pcIntents.js';
+export * from './agent/webIntents.js';
+export * from './search/providers/openMeteoReport.js';
+export * from './agent/familyChanges.js';
 export * from './agent/waitingNews.js';
 export * from './agent/gpuSplit.js';
 export {
@@ -165,6 +189,7 @@ export {
   dedupeResults,
   describeAttempts,
   newsProviderOrder,
+  searchAllMerged,
   searchWithFallback,
   webProviderOrder,
   type ChainSearchOptions,
@@ -221,8 +246,11 @@ export {
 } from './agent/homePlace.js';
 
 export * from './media/types.js';
+export * from './media/library.js';
+export * from './agent/nameMatch.js';
 export {
   extractSpotifyPlayQuery,
+  isCommandLineRequest,
   isMusicIntent,
   isSpotifyNextPhrase,
   isSpotifyPausePhrase,
@@ -275,6 +303,7 @@ export {
 export {
   extractSiteBlockIntent,
   normalizeSiteBlockDomain,
+  siteAddressQuestion,
   type SiteBlockToolPlan,
 } from './siteblock/intent.js';
 export { SITEBLOCK_SYSTEM_PROMPT_FRAGMENT, withSiteBlockPrompt } from './siteblock/prompt.js';
@@ -380,8 +409,14 @@ export {
   newConversation,
   summarize,
   withMessages,
+  withoutPast,
   type ConversationStore,
 } from './history/store.js';
+export * from './history/merge.js';
+export * from './history/shared.js';
+export * from './agent/lookingPhrase.js';
+export * from './history/budget.js';
+export * from './history/recap.js';
 
 export * from './speech/types.js';
 export { SpeechToTextRegistry, TextToSpeechRegistry } from './speech/registry.js';
@@ -592,12 +627,14 @@ export {
   ADDRESSEE_SYSTEM_PROMPT,
   DEFAULT_FOLLOW_UP_SECONDS,
   addresseeCheckEnabled,
+  leadingOrder,
   addresseeUserPrompt,
   followUpAddressee,
   followUpWindowMs,
   parseAddresseeReply,
   stripTrailingWakeWord,
   wakeWordAddress,
+  wakeWordHeard,
   type AddresseeVerdict,
   type WakeAddress,
 } from './speech/addressee.js';
@@ -605,6 +642,7 @@ export {
   ConversationSession,
   FOLLOW_UP_WINDOW_MS,
   type ConversationSessionOptions,
+  LISTEN_MAX_MS,
   WAKE_GRACE_MS,
   classifySpokenTurn,
   isConversationStop,
@@ -625,12 +663,15 @@ export * from './speaker/setupFlow.js';
 export * from './speaker/interfaces.js';
 export * from './speaker/diag.js';
 export * from './speaker/signal.js';
+export * from './speaker/shortSpeech.js';
 export * from './speaker/pcScreen.js';
 export * from './speaker/chrono.js';
 export * from './speaker/bargeIn.js';
 export * from './speaker/reflex.js';
 export * from './speaker/warmup.js';
 export * from './speaker/screen.js';
+export * from './speaker/voiceControl.js';
+export { foldRequest } from './agent/teamIntents.js';
 export { encodeQr, qrSvgPath, QR_MAX_VERSION, type QrMatrix } from './qr/qrCode.js';
 export * from './rover/index.js';
 export * from './images/index.js';
@@ -648,3 +689,8 @@ export * from './pensebete/index.js';
 export * from './cao/index.js';
 export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';
+// L'imprimante 3D pour les équipes du chef d'orchestre (outils manquants, lot 4).
+export * from './imprimante/index.js';
+// Les lumières du bureau, et les appareils de la maison qui ne sont pas reliés (lot 4).
+export * from './maison/index.js';
+export { applianceReply, type ApplianceReply } from './agent/appareils.js';

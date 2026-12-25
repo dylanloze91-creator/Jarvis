@@ -1,6 +1,29 @@
 import { z } from 'zod';
-import { defineTool, formatVideoMemory, type Settings, type VideoMemoryRecord } from '@jarvis/core';
+import {
+  defineTool,
+  formatVideoMemory,
+  toolFailure,
+  type Settings,
+  type ToolResult,
+  type VideoMemoryRecord,
+} from '@jarvis/core';
 import type { KnowledgeStore } from '../knowledge.js';
+
+/** Un dossier sans aucun fichier lisible : rien n'a été indexé, et ce n'est pas une réussite. */
+function describeIndexing(result: { files: number; chunks: number }): ToolResult {
+  if (result.files === 0 || result.chunks === 0) {
+    return toolFailure(
+      'definitive',
+      "Je n'ai rien indexé : ce dossier ne contient aucun document lisible (texte, code ou PDF).",
+      `${result.files} fichier(s), ${result.chunks} passage(s)`,
+    );
+  }
+  return {
+    ok: true,
+    outcome: 'success',
+    content: `${result.files} fichier(s) indexé(s), ${result.chunks} passage(s) créés.`,
+  };
+}
 
 export function createKnowledgeTools(store: KnowledgeStore, getSettings: () => Settings) {
   const search = defineTool({
@@ -66,11 +89,7 @@ export function createKnowledgeTools(store: KnowledgeStore, getSettings: () => S
     describeCommand: ({ path }) => path,
     execute: async ({ path }) => {
       try {
-        const result = await store.indexFolder(path, getSettings());
-        return {
-          ok: true,
-          content: `${result.files} fichier(s) indexé(s), ${result.chunks} passage(s) créés.`,
-        };
+        return describeIndexing(await store.indexFolder(path, getSettings()));
       } catch (error) {
         return {
           ok: false,
@@ -126,12 +145,7 @@ export function createKnowledgeTools(store: KnowledgeStore, getSettings: () => S
     describeCommand: ({ path }) => path,
     execute: async ({ path }) => {
       try {
-        const result = await store.indexFolder(path, getSettings());
-        return {
-          ok: true,
-          outcome: 'success',
-          content: `${result.files} fichier(s) indexé(s), ${result.chunks} passage(s) créés.`,
-        };
+        return describeIndexing(await store.indexFolder(path, getSettings()));
       } catch (error) {
         return {
           ok: false,

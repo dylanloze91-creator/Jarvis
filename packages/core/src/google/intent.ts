@@ -49,6 +49,32 @@ const GOOGLE_VOCABULARY = [
   /docs\.google\.com|drive\.google\.com/,
 ];
 
+const FILE_NAME = String.raw`[\p{L}\p{N}_()-]+\.(?:txt|md|csv|log|json|xml|html?|pdf|docx?|odt|rtf|xlsx?|ods|pptx?|odp|zip|rar|7z|exe|msi|png|jpe?g|webp|gif|bmp|svg|mp3|wav|flac|mp4|mkv|avi|mov|stl|3mf|step|gcode|py|js|ts|css|bat|ps1|ini|cfg)`;
+const FILE_NAMES = new RegExp(String.raw`(?<![\p{L}\p{N}])${FILE_NAME}(?![\p{L}\p{N}])`, 'gu');
+/** « Le fichier brouillon du bureau », « le fichier planning dans Documents ». */
+const FILE_ON_PC =
+  /(?<=\bfichiers? )(?:(?:appele|nomme) )?[\p{L}\p{N}_-]+(?: [\p{L}\p{N}_-]+)?(?= (?:du|sur (?:le|mon)|dans (?:le|mon)|de mon) (?:bureau|pc|ordinateur|disque|dossier)\b| (?:dans|de) (?:mes |les )?(?:documents|telechargements|images)\b)/gu;
+
+/**
+ * Le nom d'un fichier du PC ne dit rien de Google : « supprime le fichier brouillon.txt du bureau »
+ * partait à l'équipe Google (24 décembre 2026). Le reste de la phrase est lu comme avant
+ * (« envoie brouillon.txt par mail » parle bien de Gmail).
+ */
+function withoutFileNames(text: string): string {
+  return text.replace(FILE_NAMES, ' ').replace(FILE_ON_PC, ' ');
+}
+
+const FILE_ORDER = new RegExp(
+  String.raw`^(?:jarvis[, ]+)?(?:tu peux |peux-tu |est-ce que tu peux )?(?:me )?(?:supprimer?|effacer?|renommer?|deplacer?|copier?|lis|lire)(?:[- ]moi)?\s+(?:(?:le|mon|ce) )?(?:fichier )?${FILE_NAME}(?![\p{L}\p{N}])`,
+  'u',
+);
+
+/** « Supprime le fichier brouillon.txt du bureau », « lis-moi notes.txt » : l'équipe Fichiers, sans demander au cerveau. */
+export function looksLikeFileOrder(prompt: string): boolean {
+  const text = normalize(prompt.trim());
+  return FILE_ORDER.test(text) && !looksLikeGoogleIntent(prompt);
+}
+
 /**
  * Demande qui concerne Gmail, l'agenda, Drive, Docs ou Sheets. Sert
  * uniquement à proposer les outils `google_*` au modèle pour ce tour : un
@@ -56,8 +82,8 @@ const GOOGLE_VOCABULARY = [
  * application.
  */
 export function looksLikeGoogleIntent(prompt: string): boolean {
-  const text = normalize(prompt.trim());
-  if (!text) return false;
+  const text = withoutFileNames(normalize(prompt.trim()));
+  if (!text.trim()) return false;
   return GOOGLE_VOCABULARY.some((pattern) => pattern.test(text));
 }
 

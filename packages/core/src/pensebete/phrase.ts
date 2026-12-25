@@ -78,6 +78,14 @@ export function originalSlice(phrase: Phrase, start: number, end: number = phras
   return phrase.original.slice(begin, Math.max(stop, begin)).replace(EDGE, '').trim();
 }
 
+/** « take five » → « Take Five » : les mêmes mots, tels qu'ils ont été dits dans la phrase. */
+export function asOriginallySaid(text: string, simplified: string): string {
+  const phrase = toPhrase(text);
+  const wanted = plainOf(simplified);
+  const at = wanted ? ` ${phrase.plain} `.indexOf(` ${wanted} `) : -1;
+  return at < 0 ? simplified.trim() : originalSlice(phrase, at, at + wanted.length);
+}
+
 /** Forme simple d'un texte seul (comparaisons de noms de listes, recherche). */
 export function plainOf(text: string): string {
   return toPhrase(text).plain;

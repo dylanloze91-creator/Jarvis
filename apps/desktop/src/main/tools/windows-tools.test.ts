@@ -109,6 +109,77 @@ describe('5.0.64 — close_application dit « Fermé » seulement si le processu
     expect(describeCloseResult('Word', 'GONE=\nSTILL=WINWORD\n')).toMatchObject({ ok: false });
     expect(describeCloseResult('Word', 'GONE=\nSTILL=WINWORD\n').content).toMatch(/toujours ouvert/);
     expect(describeCloseResult('notepad', 'GONE=notepad\nSTILL=\n')).toEqual({ ok: true, content: 'Fermé : notepad' });
-    expect(describeCloseResult('notepad', 'notepad')).toEqual({ ok: true, content: 'Fermé : notepad' });
+  });
+
+  it('§ 8 : une réponse de Windows sans résultat n’est plus « Fermé », c’est « pas vérifié »', async () => {
+    const { describeCloseResult } = await import('./applications.js');
+    const result = describeCloseResult('notepad', 'notepad');
+    expect(result.content).toMatch(/demandé à « notepad » de se fermer/);
+    expect(result.content).toMatch(/pas pu vérifier/);
+    expect(result.content).not.toMatch(/^Fermé/);
+  });
+});
+
+describe('§ 8 — open_application dit « lancée » seulement si quelque chose s’est ouvert', () => {
+  beforeAll(() => Object.defineProperty(process, 'platform', { value: 'win32' }));
+  afterAll(() => Object.defineProperty(process, 'platform', { value: originalPlatform }));
+  beforeEach(() => {
+    vi.mocked(runPowerShell).mockReset();
+  });
+
+  const open = (name: string) => openApplicationTool.run({ name }, context);
+
+  it('fenêtre vue : confirmé, avec un seul lancement', async () => {
+    vi.mocked(runPowerShell).mockResolvedValue({ ...ok, stdout: 'TARGET=chrome.exe\nSEEN=window\n' });
+    const result = await open('Chrome');
+    expect(result).toMatchObject({ ok: true, outcome: 'success' });
+    expect(result.content).toBe('Application lancée : Chrome (chrome.exe). Vérifié : sa fenêtre est ouverte.');
+    expect(runPowerShell).toHaveBeenCalledTimes(1);
+  });
+
+  it('programme présent sans fenêtre : dit tel quel', async () => {
+    vi.mocked(runPowerShell).mockResolvedValue({ ...ok, stdout: 'TARGET=Photoshop.exe\r\nSEEN=running\r\n' });
+    const result = await open('photoshop');
+    expect(result.ok).toBe(true);
+    expect(result.content).toMatch(/le programme tourne, sa fenêtre n'est pas encore visible/);
+  });
+
+  it('Windows accepte mais rien n’apparaît : échec, jamais « lancée »', async () => {
+    vi.mocked(runPowerShell).mockResolvedValue({ ...ok, stdout: 'TARGET=steam.exe\nSEEN=none\n' });
+    const result = await open('steam');
+    expect(result).toMatchObject({ ok: false, outcome: 'timeout' });
+    expect(result.content).toMatch(/^Échec : .*aucun programme ni fenêtre/);
+    expect(result.content).not.toMatch(/Application lancée/);
+    // Pas de second lancement : l'application peut encore arriver.
+    expect(runPowerShell).toHaveBeenCalledTimes(1);
+  });
+
+  it('contrôle coupé par le délai après le lancement : « pas pu vérifier », pas de second lancement', async () => {
+    vi.mocked(runPowerShell).mockResolvedValue({
+      ...ok,
+      code: null,
+      timedOut: true,
+      stdout: 'TARGET=chrome.exe\n',
+    });
+    const result = await open('chrome');
+    expect(result.ok).toBe(true);
+    expect(result.content).toMatch(/pas pu vérifier/);
+    expect(result.content).not.toMatch(/Application lancée/);
+    expect(runPowerShell).toHaveBeenCalledTimes(1);
+  });
+
+  it('déjà ouverte sans fenêtre visible (icône près de l’horloge) : demandé, pas vérifié', async () => {
+    vi.mocked(runPowerShell).mockResolvedValue({ ...ok, stdout: 'TARGET=Discord.exe\nSEEN=already\n' });
+    const result = await open('discord');
+    expect(result.content).toMatch(/tournait déjà/);
+    expect(result.content).toMatch(/pas pu vérifier/);
+  });
+
+  it('introuvable : les deux essais ratent, et c’est dit', async () => {
+    vi.mocked(runPowerShell).mockResolvedValue({ ...ok, code: 1, stderr: 'introuvable' });
+    const result = await open('Zorglub Studio');
+    expect(result.ok).toBe(false);
+    expect(result.content).toMatch(/« Zorglub Studio » introuvable/);
+    expect(runPowerShell).toHaveBeenCalledTimes(2);
   });
 });

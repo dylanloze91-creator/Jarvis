@@ -10,6 +10,21 @@ describe('toolLabel (5.0.64)', () => {
     expect(toolLabel('rover_emergency_stop')).toBe('Robot : arrêt d’urgence');
   });
 
+  it('outils des équipes du chef d’orchestre : filet de sécurité et outils regroupés', () => {
+    expect(toolLabel('changer_de_famille')).toBe('Demande passée à une autre équipe');
+    expect(toolLabel('demander_precision')).toBe('Question de Jarvis');
+    for (const name of ['memoire_chercher', 'memoire_retenir', 'mes_preferences', 'fichiers_trouver', 'documents_chercher', 'dossier_indexer']) {
+      expect(toolLabel(name), name).not.toBe(name.replace(/_/g, ' '));
+    }
+  });
+
+  it('outils réservés aux équipes : un libellé français, pas un nom technique', () => {
+    expect(toolLabel('telephone_envoyer')).toBe('Envoi d’un fichier au téléphone');
+    for (const name of ['fichier_ecrire', 'fichier_renommer', 'fichier_ouvrir', 'zip_creer', 'telephone_envoyer', 'pc_volume', 'pc_alimentation', 'arret_annuler', 'presse_papiers_lire', 'presse_papiers_copier', 'page_ouvrir', 'meteo_lire', 'actualites_lire']) {
+      expect(toolLabel(name), name).not.toBe(name.replace(/_/g, ' '));
+    }
+  });
+
   it('garde un libellé lisible pour un outil inconnu, jamais vide', () => {
     expect(toolLabel('dev_search_code')).toBe('dev search code');
     expect(toolLabel('')).toBe('outil');

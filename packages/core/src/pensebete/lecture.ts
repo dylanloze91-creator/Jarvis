@@ -347,7 +347,7 @@ function readReminder(reading: Reading, ringing: boolean): PenseBeteDecision | n
 /* ------------------------------------------------------------------ */
 
 const NOT_A_TASK_LIST =
-  /\bplaylists?\b|\bliste (?:de lecture|d attente|chainee|deroulante|noire|blanche|rouge)\b|\bliste des? (?:processus|process|fichiers?|dossiers?|applications?|applis?|programmes?|fenetres?|modeles?|imprimantes?|appareils?|enceintes?|outils?|commandes?|mails?|messages?|evenements?|rendez vous|contacts?|capitales?|pays|films?|series?)\b|\b(?:python|javascript|typescript|json|sql|html|css|tableau excel|array)\b/;
+  /\bplaylists?\b|\bliste (?:de lecture|d attente|chainee|deroulante|noire|blanche|rouge)\b|\bliste des? (?:processus|process|fichiers?|dossiers?|applications?|applis?|programmes?|fenetres?|modeles?|imprimantes?|appareils?|enceintes?|outils?|commandes?|mails?|messages?|evenements?|rendez vous|contacts?|capitales?|pays|films?|series?)\b|\bsites? (?:web |internet )?(?:bloques?|a bloquer)\b|\b(?:python|javascript|typescript|json|sql|html|css|tableau excel|array)\b/;
 const DAY_WORD = /\b(?:aujourd hui|demain|ce soir|ce matin|cet apres midi|cette semaine|ce week end|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|agenda|calendrier|planning)\b/;
 
 /** « la liste X » (sans « ma ») n'est une liste de Jarvis que si X en est une. */

@@ -8,6 +8,7 @@ import {
   type JarvisApi,
   type MachinePullProgress,
   type PhoneStatus,
+  type DiscussionChange,
   type PenseBeteAnnouncePayload,
   type SendChatInput,
   type SpeakerShowConversation,
@@ -113,6 +114,8 @@ const api: JarvisApi = {
     list: () => ipcRenderer.invoke(IpcChannel.historyList),
     get: (id: string) => ipcRenderer.invoke(IpcChannel.historyGet, id),
     remove: (id: string) => ipcRenderer.invoke(IpcChannel.historyRemove, id),
+    recap: (id: string) => ipcRenderer.invoke(IpcChannel.historyRecap, id),
+    clearRecap: (id: string) => ipcRenderer.invoke(IpcChannel.historyRecapClear, id),
     clear: () => ipcRenderer.invoke(IpcChannel.historyClear),
   },
   tools: {
@@ -217,6 +220,15 @@ const api: JarvisApi = {
       return () => ipcRenderer.removeListener(IpcChannel.phoneEvent, handler);
     },
   },
+  discussion: {
+    state: () => ipcRenderer.invoke(IpcChannel.discussionState),
+    startNew: () => ipcRenderer.invoke(IpcChannel.discussionNew),
+    onChange: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, change: DiscussionChange): void => listener(change);
+      ipcRenderer.on(IpcChannel.discussionChanged, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.discussionChanged, handler);
+    },
+  },
   pensebete: {
     get: () => ipcRenderer.invoke(IpcChannel.pensebeteGet),
     act: (action) => ipcRenderer.invoke(IpcChannel.pensebeteAct, action),
@@ -232,6 +244,12 @@ const api: JarvisApi = {
       ipcRenderer.on(IpcChannel.pensebeteAnnounce, handler);
       return () => ipcRenderer.removeListener(IpcChannel.pensebeteAnnounce, handler);
     },
+  },
+  maison: {
+    lights: () => ipcRenderer.invoke(IpcChannel.maisonLights),
+    blink: (id: string) => ipcRenderer.invoke(IpcChannel.maisonBlink, id),
+    rename: (id: string, name: string) => ipcRenderer.invoke(IpcChannel.maisonRename, id, name),
+    forget: (id: string) => ipcRenderer.invoke(IpcChannel.maisonForget, id),
   },
   speaker: {
     status: () => ipcRenderer.invoke(IpcChannel.speakerStatus),
@@ -293,6 +311,19 @@ const api: JarvisApi = {
     list: () => ipcRenderer.invoke(IpcChannel.backupList),
     pickDirectory: () => ipcRenderer.invoke(IpcChannel.backupPick),
     restore: (name: string) => ipcRenderer.invoke(IpcChannel.backupRestore, name),
+  },
+  memory: {
+    get: () => ipcRenderer.invoke(IpcChannel.memoryGet),
+    act: (action) => ipcRenderer.invoke(IpcChannel.memoryAct, action),
+    onRetained: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, items: { id: string; content: string }[]): void => listener(items);
+      ipcRenderer.on(IpcChannel.memoryRetained, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.memoryRetained, handler);
+    },
+  },
+  recipes: {
+    get: () => ipcRenderer.invoke(IpcChannel.recipesGet),
+    act: (action) => ipcRenderer.invoke(IpcChannel.recipesAct, action),
   },
   know: {
     summary: () => ipcRenderer.invoke(IpcChannel.knowSummary),

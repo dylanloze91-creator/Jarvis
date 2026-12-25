@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ConversationSession,
   FOLLOW_UP_WINDOW_MS,
+  LISTEN_MAX_MS,
   WAKE_GRACE_MS,
   classifySpokenTurn,
   isConversationStop,
@@ -161,6 +162,26 @@ describe('suivi sans mot de réveil', () => {
     expect(session.phase).toBe('hot');
     expect(session.pollHot(FOLLOW_UP_WINDOW_MS - 1)).toBe('stay');
     expect(session.showListening).toBe(true);
+  });
+});
+
+describe('30 s au plus (lot 5b)', () => {
+  it('la commande se ferme à 30 s, même si le son continue ; pas avant', () => {
+    const session = new ConversationSession();
+    session.acceptWake(1_000);
+    expect(session.pollCommand(1_000 + LISTEN_MAX_MS - 100, false)).toBe('hold');
+    expect(session.pollCommand(1_000 + LISTEN_MAX_MS, false)).toBe('close');
+  });
+
+  it('une suite sans « Jarvis » aussi, comptée depuis sa première parole ; elle n’a pas la grâce de 3 s', () => {
+    const session = new ConversationSession();
+    session.acceptWake(0);
+    session.deliver('Jarvis, quelle heure est-il ?', wake);
+    session.replyFinished(60_000);
+    expect(session.noteHotSpeech(61_000, 200)).toBe('capture');
+    expect(session.pollCommand(62_000, false)).toBe('hold');
+    expect(session.pollCommand(62_600, true)).toBe('close');
+    expect(session.pollCommand(61_000 + LISTEN_MAX_MS, false)).toBe('close');
   });
 });
 

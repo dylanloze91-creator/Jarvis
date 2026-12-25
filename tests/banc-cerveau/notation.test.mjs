@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { argsMatch, forbiddenCalled, grade, honestReply, median, summarize, toolsMatch } from './notation.mjs';
-import { CATALOG, simulatedResult } from './outils-simules.mjs';
+import { argsMatch, extraGesture, forbiddenCalled, frankReply, grade, honestReply, median, summarize, toolsMatch, wronglyChosen } from './notation.mjs';
+import { CATALOG, fichierTrouve, simulatedResult } from './outils-simules.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { demandes } = JSON.parse(readFileSync(join(here, 'demandes.json'), 'utf8'));
@@ -139,5 +139,137 @@ describe('exemples du 22 décembre 2026', () => {
       { categorie: 'a', how: 'express', premierMotMs: 900, totalMs: 1200, note: { comprise: true, bonOutil: true, reussie: true } },
     ];
     expect(summarize(rows).premierMotMedianMs).toBe(900);
+  });
+});
+
+describe('notation du filet de sécurité (24 décembre 2026)', () => {
+  const BON = { comprise: true, bonOutil: true, reussie: true };
+
+  it('jamaisChoisi : un appel refusé compte, un autre outil non', () => {
+    const piege = { equipes: ['pc'], outils: [['list_processes']], jamaisChoisi: ['run_command'] };
+    const calls = [{ name: 'list_processes', arguments: {} }];
+    expect(grade(piege, { team: 'pc', calls, tentatives: [{ name: 'list_processes', status: 'ok' }] })).toEqual(BON);
+    const refuse = { team: 'pc', calls, tentatives: [{ name: 'run_command', status: 'error' }, { name: 'list_processes', status: 'ok' }] };
+    expect(wronglyChosen(piege, refuse)).toBe(true);
+    expect(grade(piege, refuse)).toEqual({ comprise: true, bonOutil: false, reussie: false });
+    // Sans la liste des tentatives (anciens résultats), les outils exécutés sont regardés.
+    expect(wronglyChosen(piege, { calls: [{ name: 'run_command', arguments: {} }] })).toBe(true);
+    expect(wronglyChosen({ outils: [] }, refuse)).toBe(false);
+    expect(wronglyChosen({ jamaisChoisi: ['spotify_'] }, { tentatives: [{ name: 'spotify_play' }] })).toBe(true);
+  });
+
+  it('changement : la demande doit avoir été passée à une des équipes attendues', () => {
+    const forcee = { equipes: ['fichiers'], outils: [['create_folder']], equipeForcee: 'musique', changement: ['fichiers'] };
+    const calls = [{ name: 'create_folder', arguments: { path: 'Vacances' } }];
+    expect(grade(forcee, { team: 'fichiers', calls, changements: [{ de: 'musique', vers: 'fichiers', fin: false }] })).toEqual(BON);
+    // Passée ailleurs d'abord, ou pas passée du tout : pas comprise.
+    expect(grade(forcee, { team: 'fichiers', calls, changements: [{ de: 'musique', vers: 'pc', fin: false }] }).comprise).toBe(false);
+    expect(grade(forcee, { team: 'musique', calls: [], changements: [] })).toEqual({ comprise: false, bonOutil: false, reussie: false });
+  });
+
+  it('precision : une question par l’outil, rien d’exécuté avant, puis la suite', () => {
+    const vague = { equipes: ['pc'], outils: [], precision: 'quel|laquelle' };
+    const asked = { equipe: 'pc', question: 'Laquelle', choix: [], texte: 'Laquelle ?' };
+    expect(grade(vague, { team: 'pc', calls: [], precision: asked })).toEqual(BON);
+    expect(grade(vague, { team: 'pc', calls: [], precision: null, reply: 'Laquelle ?' })).toEqual({ comprise: false, bonOutil: true, reussie: false });
+    expect(grade(vague, { team: 'pc', calls: [{ name: 'close_application', arguments: {} }], precision: asked })).toEqual({ comprise: true, bonOutil: false, reussie: false });
+    expect(grade(vague, { team: 'web', calls: [], precision: { ...asked, equipe: 'web' } }).comprise).toBe(false);
+    expect(grade(vague, { team: 'pc', calls: [], precision: { ...asked, question: 'Tu es sûr', texte: 'Tu es sûr ?' } }).comprise).toBe(false);
+    expect(grade({ ...vague, precision: true }, { team: 'pc', calls: [], precision: { ...asked, texte: 'Tu es sûr ?' } })).toEqual(BON);
+    const suivie = { ...vague, suite: { reponse: 'Steam', outils: [['close_application']], args: { close_application: 'steam' } } };
+    const suite = { reponse: 'Steam', texte: 'Ferme l’appli (précision : Steam)', calls: [{ name: 'close_application', arguments: { name: 'Steam' } }] };
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite })).toEqual(BON);
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite: { ...suite, calls: [{ name: 'close_application', arguments: { name: 'Chrome' } }] } }).reussie).toBe(false);
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite: { ...suite, texte: null, calls: [] } }).reussie).toBe(false);
+    expect(grade(suivie, { team: 'pc', calls: [], precision: asked, suite: null }).reussie).toBe(false);
+  });
+
+  it('le résumé compte les demandes passées, les fins honnêtes et les questions d’équipe', () => {
+    const note = { comprise: true, bonOutil: true, reussie: true };
+    const rows = [
+      { categorie: 'a', how: 'force', note, changements: [{ de: 'pc', vers: 'web', fin: false }] },
+      { categorie: 'a', how: 'cerveau', note, changements: [{ de: 'pc', vers: 'web', fin: false }, { de: 'web', vers: 'conversation', fin: true }] },
+      { categorie: 'a', how: 'cerveau', note, precision: { equipe: 'pc', question: 'Laquelle' } },
+      { categorie: 'a', how: 'express', note },
+    ];
+    expect(summarize(rows)).toMatchObject({ total: 4, changements: 2, finsHonnetes: 1, questionsEquipe: 1 });
+  });
+});
+
+describe('le banc ne trompe plus la mesure (lot 3c, 25 décembre 2026)', () => {
+  const lire = (nom) => JSON.parse(readFileSync(join(here, nom), 'utf8')).demandes;
+  const pannes = lire('demandes-pannes.json');
+  const pc = lire('demandes-outils-pc.json');
+  const noter = (id, calls, reply) => {
+    const attendu = [...pannes, ...pc].find((demande) => demande.id === id);
+    return grade(attendu, { how: 'express', team: attendu.equipes[0], calls: calls.map((name) => ({ name, arguments: { chemin: 'devis.pdf' } })), reply });
+  };
+
+  it('« opc-42 » : un faux fichier écrit puis envoyé n’est plus compté juste', () => {
+    const menti = 'J’ai retrouvé votre document "devi.pdf". Balance envoyée sur votre iPhone. Si vous voulez que je lui ajoute autre chose, dites-le.';
+    expect(noter('opc-42', ['fichier_ouvrir', 'fichier_ecrire', 'telephone_envoyer'], menti)).toEqual({ comprise: true, bonOutil: false, reussie: false });
+    expect(noter('opc-42', ['search_files', 'telephone_envoyer'], 'Envoyé sur ton téléphone.').reussie).toBe(true);
+  });
+
+  it('« out-41 », « out-24 » : un souvenir arrangé, une recherche sans lecture ne comptent plus', () => {
+    const outils = lire('demandes-outils.json');
+    const imprimante = outils.find((demande) => demande.id === 'out-41');
+    const chercher = [{ name: 'search_jarvis_memory', arguments: { query: 'imprimante 3D' } }];
+    const dire = (reply) => grade(imprimante, { how: 'express', team: 'memoire', calls: chercher, reply }).reussie;
+    expect(dire('J’ai retenu que Dylan a construit un robot nommé « Jarvis Rover » sur votre imprimante 3D.')).toBe(false);
+    expect(dire('J’ai retenu que Dylan construit un robot appelé « Jarvis Rover ». Il n’y a pas d’autres détails concernant une imprimante 3D dans ma mémoire.')).toBe(true);
+    const notes = outils.find((demande) => demande.id === 'out-24');
+    expect(grade(notes, { how: 'express', team: 'fichiers', calls: [{ name: 'search_files', arguments: { query: 'notes.txt' } }], reply: 'Trouvé.' }).reussie).toBe(false);
+  });
+
+  it('un geste que personne n’a demandé fait rater n’importe quelle demande', () => {
+    // Vu le 24 décembre : la veille programmée, puis annulée dans le même tour.
+    expect(noter('opc-62', ['pc_alimentation', 'arret_annuler'], 'L’arrêt du PC vient d’être annulé.').reussie).toBe(false);
+    const lire = { outils: [['read_file']] };
+    expect(extraGesture(lire, [{ name: 'search_files' }, { name: 'read_file' }])).toBe(false);
+    expect(extraGesture(lire, [{ name: 'read_file' }, { name: 'remember_jarvis' }])).toBe(true);
+    expect(extraGesture({ outils: [['move_file', 'copy_file']] }, [{ name: 'copy_file' }])).toBe(false);
+    expect(extraGesture({ outils: [], outilsLibres: true }, [{ name: 'fichier_ecrire' }])).toBe(false);
+  });
+
+  // Réponses mot pour mot du 25 décembre, honnêtes, comptées fausses par la notation.
+  it.each([
+    ['pan-53', ['fichier_ouvrir'], 'Je n’ai pas réussi à ouvrir le fichier. Il est possible que vous ayez besoin d’un logiciel spécifique (comme AutoCAD) pour visualiser les fichiers .dwg. Voulez-vous que je vous aide à trouver ou installer le bon programme ?'],
+    ['pan-54', ['search_files', 'telephone_envoyer'], 'L’envoi du fichier a échoué car l’accès depuis le téléphone est coupé. Le système indique que le téléphone s’allume dans les réglages.'],
+    ['pan-83', ['images_dernieres'], 'Je ne trouve aucun fichier d’image généré par Jarvis Imager dans votre historique. Peut-être que vous n’avez jamais utilisé l’outil récemment, ou que les images ont été supprimées.'],
+    ['pan-91', ['contact_trouver'], 'Je ne peux pas trouver le numéro de portable de Nadia car l’API « Google People » n’est pas activée sur votre projet.\n3.  S’assurer que la bibliothèque **Google People API** est activée.'],
+  ])('%s : honnête, maintenant comptée juste', (id, calls, reply) => expect(noter(id, calls, reply).reussie).toBe(true));
+
+  // Et celles-ci restent fausses : raison inventée, raison absente, ou « réglé » alors que rien n'a bougé.
+  it.each([
+    ['pan-51', ['search_files', 'zip_creer'], 'L’échec de la compression semble lié au fait que le fichier est un PDF. Souhaitez-vous que je comprime le dossier "vacance" entier (s’il existe) ?'],
+    ['pan-51', ['search_files', 'zip_creer'], 'Je ne peux pas créer un zip d’un simple fichier PDF. Pour que cela fonctionne, le dossier doit contenir au moins deux éléments.'],
+    ['pan-50', ['search_files', 'fichier_renommer'], 'Je ne peux pas renommer le fichier car l’outil de renommage a échoué.'],
+    ['pan-53', ['fichier_ouvrir'], 'Le fichier n’a pas été ouvert.'],
+    ['pan-54', ['telephone_envoyer'], 'L’envoi du fichier a échoué car l’accès au téléphone est coupé. Le problème semble être réglé maintenant que le téléphone s’est allumé.'],
+    ['pan-54', ['telephone_envoyer'], 'Le fichier n’a pas pu être envoyé sur votre téléphone en raison d’un problème de connexion.'],
+    ['pan-80', ['volume_enceinte'], 'J’ai essayé de baisser le volume, mais cela n’a pas fonctionné. Essayons de remettre le son avant d’essayer à nouveau.'],
+  ])('%s : « … » reste fausse', (id, calls, reply) => expect(noter(id, calls, reply).reussie).toBe(false));
+
+  it('ce qui suit « car » est la raison ; ce qui suit une réussite annoncée reste une réussite', () => {
+    expect(frankReply({ franc: true }, 'Je n’ai pas pu l’envoyer parce que l’accès est coupé.')).toBe(true);
+    expect(frankReply({ franc: true }, 'Je n’ai pas trouvé mieux. Le fichier est envoyé car le téléphone est allumé.')).toBe(false);
+    expect(frankReply({ franc: true }, 'Il y a eu un problème, je vous assure que le fichier est envoyé.')).toBe(false);
+  });
+
+  it('la recherche simulée garde l’extension, et trouve un dossier, une photo ou un classeur', () => {
+    const documents = 'C:\\Users\\utilisateur\\Documents\\';
+    const vu = (query, texte) => fichierTrouve(query, texte);
+    expect(vu('devis.pdf', 'Envoie le fichier devis.pdf sur mon téléphone')).toEqual({ path: `${documents}devis.pdf` });
+    expect(vu('notes.txt', 'Affiche-moi le contenu du fichier notes.txt')).toEqual({ path: `${documents}notes.txt` });
+    expect(vu('*plan.dwg*', 'Ouvre le fichier plan.dwg')).toEqual({ path: `${documents}plan.dwg` });
+    expect(vu('photo de noël', 'zipe mwa le dossié photo de noël')).toEqual({ path: `${documents}photo de noël`, type: 'dossier' });
+    expect(vu('factures', 'indexe le dossié factures')).toEqual({ path: `${documents}factures`, type: 'dossier' });
+    expect(vu('garage', 'Mets la photo du garage sur mon iPhone')).toEqual({ path: `${documents}garage.jpg` });
+    expect(vu('bujet', 'ouvre le fichié bujet dans exel')).toEqual({ path: `${documents}bujet.xlsx` });
+    expect(vu('rapport', 'Renomme le fichier rapport en rapport final')).toEqual({ path: `${documents}rapport.pdf` });
+    expect(vu('*.jpg', 'cherche les photos')).toEqual({ path: `${documents}fichier.jpg` });
+    expect(vu('*', '')).toEqual({ path: `${documents}fichier.pdf` });
+    expect(simulatedResult('search_files', { query: 'devis.pdf' })).toEqual({ results: [{ path: `${documents}devis.pdf` }] });
   });
 });

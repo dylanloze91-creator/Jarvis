@@ -412,11 +412,13 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
   it('pendant que la réponse de Qwen 4 s’écrit, plus de « Qwen 4 réfléchit… » (essai réel du 23 décembre : il continuait)', async () => {
     const { say } = build({
       qwen4: true,
-      slowMs: 150,
-      // La réponse s'écrit pendant 600 ms, un morceau toutes les 30 ms : jamais 60 ms de silence.
-      stream: { chunks: 20, everyMs: 30 },
+      slowMs: 700,
+      // La réponse s'écrit pendant 1,5 s, un morceau toutes les 30 ms, avec des nouvelles prévues toutes
+      // les 500 ms : il y en aurait deux au moins si l'écriture ne les arrêtait pas. Avec 60 ms, un PC
+      // chargé qui livrait deux morceaux à plus de 60 ms d'écart faisait un vrai silence, et un faux échec.
+      stream: { chunks: 50, everyMs: 30 },
       isModelLoaded: async () => true,
-      waitingClock: { everyMs: 60 },
+      waitingClock: { everyMs: 500 },
     });
     const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
     expect(turn.waiting.length).toBeGreaterThanOrEqual(1);
@@ -424,7 +426,7 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     const lastNews = turn.events.map((event) => event.type).lastIndexOf('waiting');
     expect(firstPiece).toBeGreaterThan(-1);
     expect(lastNews).toBeLessThan(firstPiece);
-    expect(turn.reply).toContain('morceau 20.');
+    expect(turn.reply).toContain('morceau 50.');
   });
 
   it('un tour ordinaire ne dit rien, et garde le transport habituel', async () => {

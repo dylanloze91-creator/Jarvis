@@ -1,10 +1,11 @@
-import { AlertTriangle, BellRing, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
+import { AlertTriangle, BellRing, Brain, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { splitSourcesFooterForDisplay } from '@jarvis/core';
 import type { ChatItem } from '@/hooks/useChat';
 import { ChatMissionBlock } from '@/components/chat/ChatMissionBlock';
+import { PlanSteps } from '@/components/PlanSteps';
 import { SourcesLine } from '@/components/SourcesLine';
 import { toolLabel } from '@/lib/toolLabels';
 import { AtelierDiscussion } from './atelier/AtelierDiscussion';
@@ -68,7 +69,7 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
   }
 
   if (item.kind === 'user') {
-    return (
+    const row = (
       <div className="message-row user-row">
         <div className="user-bubble">
           {item.attachments?.length ? (
@@ -87,9 +88,17 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
               ))}
             </div>
           ) : null}
+          {item.from ? <div className="mb-0.5 text-[10px] opacity-60">{item.from}</div> : null}
           {item.text}
         </div>
       </div>
+    );
+    if (!item.plan) return row;
+    return (
+      <>
+        {row}
+        <PlanSteps plan={item.plan} />
+      </>
     );
   }
 
@@ -150,8 +159,36 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
   }
 
   if (item.kind === 'reminder') return <ReminderItem item={item} />;
+  if (item.kind === 'retained') return <RetainedNotice item={item} />;
 
   return <ToolItem item={item} />;
+}
+
+/** Lot 5b — Jarvis vient de retenir quelque chose tout seul : discret, et repris d'un clic. */
+function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }> }) {
+  const [said, setSaid] = useState<string | null>(null);
+  const what = item.facts.map((fact) => fact.content).join(' ; ');
+  return (
+    <div className="tool-row">
+      <span className="tool-chip" title={`${what}. Tout se voit et se corrige dans Réglages → Moi → Ce que Jarvis sait de moi.`}>
+        <Brain className="size-3.5 text-cyan-300" />
+        <span className="max-w-[440px] truncate">{said ?? `Retenu : ${what}`}</span>
+      </span>
+      {said ? null : (
+        <button
+          type="button"
+          className="tool-chip hover:bg-white/15"
+          onClick={() => {
+            void Promise.all(item.facts.map((fact) => window.jarvis.memory.act({ type: 'forget', id: fact.id }))).then((results) => {
+              setSaid(results.find((result) => !result.ok)?.text ?? 'C’est oublié.');
+            });
+          }}
+        >
+          Oublie ça
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Un rappel, un minuteur ou un réveil qui vient de sonner. « C'est vu » le range et arrête les répétitions. */
@@ -229,10 +266,12 @@ function AssistantMarkdown({ text }: { text: string }) {
 const ROUTE_HOW: Record<Extract<ChatItem, { kind: 'route' }>['how'], string> = {
   calcul: 'calcul exact',
   express: 'express',
+  ordre: 'ordre direct',
   cerveau: 'choisi par le cerveau',
   trieur: 'choisi par le trieur',
   'mission-directe': 'mission directe',
   direct: 'Imager direct, sans modèle',
+  changement: 'demande passée',
 };
 
 function RouteItem({ item }: { item: Extract<ChatItem, { kind: 'route' }> }) {
@@ -268,7 +307,9 @@ function RouteItem({ item }: { item: Extract<ChatItem, { kind: 'route' }> }) {
         <span className="max-w-[440px] truncate">
           {item.label} · {item.model}
         </span>
-        <span className="tool-status">{ROUTE_HOW[item.how]}</span>
+        <span className="tool-status">
+          {item.how === 'changement' && item.from ? `demande passée par ${item.from}` : ROUTE_HOW[item.how]}
+        </span>
       </span>
       {validation && !saved ? (
         pickerOpen ? (

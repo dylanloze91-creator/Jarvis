@@ -1,12 +1,15 @@
 import { constants } from 'node:fs';
-import { access, mkdir, rename, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, open, rename, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import { basename, join } from 'node:path';
+import type { ToolOutcomeKind } from '@jarvis/core';
 import { psQuote, run, runPowerShell } from './exec.js';
+import { isLockedError, LOCKED_REASON, waitUntilGone } from './fileCheck.js';
 
 export interface TrashResult {
   ok: boolean;
   message: string;
+  outcome?: ToolOutcomeKind;
 }
 
 /**
@@ -28,6 +31,18 @@ export async function moveToTrash(targetPath: string): Promise<TrashResult> {
     return { ok: false, message: `Chemin introuvable : ${targetPath}` };
   }
 
+  const sent = await sendToTrash(targetPath);
+  if (!sent.ok) return sent;
+  // « Envoyé à la corbeille » n'est dit que si le fichier n'est plus à sa place (§ 8, 24 décembre 2026).
+  if (await waitUntilGone(targetPath)) return sent;
+  return {
+    ok: false,
+    outcome: 'definitive',
+    message: `Échec : « ${targetPath} » est toujours à sa place, il n'est pas parti à la corbeille.`,
+  };
+}
+
+async function sendToTrash(targetPath: string): Promise<TrashResult> {
   if (process.platform === 'win32') return trashOnWindows(targetPath);
   if (process.platform === 'darwin') return trashOnMac(targetPath);
   if (process.platform === 'linux') return trashOnLinux(targetPath);
@@ -37,8 +52,29 @@ export async function moveToTrash(targetPath: string): Promise<TrashResult> {
   };
 }
 
+/**
+ * Un fichier tenu par un autre programme (Word, Excel…) : Windows ouvrirait une boîte de dialogue
+ * que personne ne voit depuis Jarvis, et la commande attendrait 15 s. On le sait avant, en
+ * l'ouvrant sans rien y écrire.
+ */
+async function isLocked(path: string): Promise<boolean> {
+  try {
+    await (await open(path, 'r+')).close();
+    return false;
+  } catch (error) {
+    return isLockedError(error);
+  }
+}
+
 async function trashOnWindows(targetPath: string): Promise<TrashResult> {
   const info = await stat(targetPath);
+  if (info.isFile() && (await isLocked(targetPath))) {
+    return {
+      ok: false,
+      outcome: 'recoverable',
+      message: `Échec : « ${targetPath} » n'a pas été supprimé, car ${LOCKED_REASON}.`,
+    };
+  }
   const method = info.isDirectory() ? 'DeleteDirectory' : 'DeleteFile';
   const script = [
     'Add-Type -AssemblyName Microsoft.VisualBasic;',
@@ -48,6 +84,13 @@ async function trashOnWindows(targetPath: string): Promise<TrashResult> {
   const result = await runPowerShell(script, { timeoutMs: 15_000 });
   if (result.code === 0 && !result.timedOut) {
     return { ok: true, message: `Envoyé à la corbeille : ${targetPath}` };
+  }
+  if (result.timedOut) {
+    return {
+      ok: false,
+      outcome: 'timeout',
+      message: `Échec : Windows n'a pas répondu en 15 secondes pour envoyer « ${targetPath} » à la corbeille. Il est peut-être ouvert dans un autre programme.`,
+    };
   }
   return {
     ok: false,

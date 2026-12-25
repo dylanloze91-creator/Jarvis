@@ -9,7 +9,11 @@ import {
   phonePushRequestSchema,
   phoneSettingChangeSchema,
   phoneShortcutRequestSchema,
+  deviceLabel,
+  discussionMark,
+  hidePrivateAnswers,
   scrubSharedPaths,
+  shownMessages,
   SIRI_BAD_KEY,
   SIRI_LATE_FAILED,
   SIRI_LATE_READY,
@@ -21,10 +25,13 @@ import {
   phoneSpeakRequestSchema,
   phoneTeamValidationSchema,
   pensebeteActionSchema,
+  retainedActionSchema,
   speechTextForSpeaker,
   type AtelierEtat,
   type Conversation,
   type PenseBeteAction,
+  type RetainedAction,
+  type RetainedView,
   type PenseBeteSnapshot,
   type PhoneSettingValue,
   type PhoneSettingsView,
@@ -86,11 +93,26 @@ function phoneDailyView(snapshot: PenseBeteSnapshot): Omit<PenseBeteSnapshot, 'n
   return { lists: snapshot.lists, reminders: snapshot.reminders, notes: snapshot.notes, now: snapshot.now };
 }
 
+/** Lot 5b — ce que Jarvis a retenu tout seul, montré et corrigé depuis le téléphone. */
+export interface PhoneMemoryBridge {
+  view: () => Promise<RetainedView>;
+  act: (action: RetainedAction) => Promise<{ ok: boolean; text: string }>;
+  latest: () => Promise<{ id: string; content: string }[]>;
+}
+
 export interface PhoneServerDeps {
   store: Pick<PhoneStore, 'verify' | 'addDevice' | 'shortcutOf' | 'createShortcut' | 'removeShortcut' | 'verifyShortcut'>;
   chat: PhoneChat;
   validateTeam: (input: TeamValidationInput) => Promise<{ ok: true } | { ok: false; error: string }>;
   conversation: (id: string) => Promise<Conversation | null>;
+  /**
+   * Lot 5a — la discussion commune au PC, au téléphone et aux enceintes. `state` rend `null` quand chaque
+   * appareil a la sienne ; `id` nul : aucune en cours. Absent : la page garde sa discussion, comme avant.
+   */
+  discussion?: {
+    state: () => Promise<{ id: string | null; changedAt: number } | null>;
+    startNew: () => Promise<string>;
+  };
   icon: () => Promise<Buffer | null>;
   version: () => string;
   /** `piper` si le PC peut servir un WAV Piper, sinon le téléphone garde sa voix. */
@@ -106,6 +128,8 @@ export interface PhoneServerDeps {
   fichierAtelier?: (dossier: string, fichier: string) => Promise<Uint8Array>;
   /** Listes, rappels et notes. Absent : `/api/quotidien` répond 404 et le bouton reste caché. */
   pensebete?: PhonePenseBeteBridge;
+  /** Lot 5b — ce que Jarvis a retenu. Absent : `/api/memoire` répond 404 et l'entrée reste cachée. */
+  memory?: PhoneMemoryBridge;
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
   /**
@@ -122,7 +146,7 @@ export interface PhoneServerDeps {
    * Raccourci de l'iPhone (« Dis Siri, Jarvis ») : une session de chat par clé de raccourci.
    * Absent : `/api/siri` et `/api/raccourci` répondent 404 et la page ne propose rien.
    */
-  siri?: Pick<PhoneSiriDeps, 'chatFor' | 'conversations' | 'deadlineMs'>;
+  siri?: Pick<PhoneSiriDeps, 'chatFor' | 'conversations' | 'deadlineMs' | 'sharedDiscussion'>;
   /** Silence au bout duquel le flux d'une réponse envoie une ligne « ping » (essais). Absent : 10 s. */
   keepAliveMs?: number;
   log?: (line: string) => void;
@@ -448,11 +472,18 @@ export class PhoneServer {
       const conversation = await this.deps.conversation(id);
       if (!conversation) throw new HttpError(404, 'Discussion introuvable.');
       const share = this.deps.files;
-      const messages = conversation.messages
-        .filter((message) => (message.role === 'user' || message.role === 'assistant') && message.content.trim())
+      // La demande encore en cours de ce téléphone est montrée par la page elle-même (`/api/turn`). Une
+      // réponse tirée d'un contenu privé du PC (le presse-papiers) ne quitte pas le PC.
+      const running = this.turns.get(device.id)?.active ? this.turnMessages.get(device.id) : undefined;
+      const shown = shownMessages(hidePrivateAnswers(conversation.messages)).filter((message) => message.id !== running);
+      const messages = shown
         .slice(-MAX_HISTORY)
         .map((message) => {
-          if (!share || message.role !== 'assistant') return { role: message.role, content: message.content };
+          const from = {
+            ...(message.from && message.from.kind !== 'telephone' ? { from: deviceLabel(message.from) } : {}),
+            ...(message.plan ? { plan: message.plan } : {}),
+          };
+          if (!share || message.role !== 'assistant') return { role: message.role, content: message.content, ...from };
           // Relecture : jamais un chemin du PC. Un fichier encore offert à ce téléphone revient avec
           // son lien ; sinon son nom, « à revoir sur le PC ».
           const cleaned = scrubSharedPaths(message.content, {
@@ -468,7 +499,18 @@ export class PhoneServer {
             ...(files.size ? { files: [...files.values()].map(fichierTelephone) } : {}),
           };
         });
-      return sendJson(res, 200, { id: conversation.id, title: conversation.title, messages });
+      return sendJson(res, 200, { id: conversation.id, title: conversation.title, messages, mark: discussionMark(shown) });
+    }
+    if (path === '/api/discussion' && (method === 'GET' || method === 'POST')) {
+      const shared = this.deps.discussion;
+      if (method === 'POST') {
+        await readJson(req);
+        // « Nouvelle discussion » : une page blanche pour le PC, le téléphone et les enceintes.
+        if (await shared?.state()) await shared?.startNew();
+      }
+      const state = (await shared?.state()) ?? null;
+      const retained = (await this.deps.memory?.latest()) ?? [];
+      return sendJson(res, 200, { ...(state ? { shared: true, ...state } : { shared: false, id: null }), ...(retained.length ? { retained } : {}) });
     }
     if (path === '/api/turn' && method === 'GET') {
       const turn = this.turns.get(device.id);
@@ -529,6 +571,21 @@ export class PhoneServer {
       });
       res.end(Buffer.from(opened.data));
       return;
+    }
+    // Ce que l'utilisateur a envoyé depuis le PC (« envoie devis.pdf sur mon téléphone ») : jamais un chemin.
+    if (path === '/api/envois' && method === 'GET' && this.deps.files) {
+      return sendJson(res, 200, {
+        files: this.deps.files.sentTo(device.id).map((file) => ({ ...fichierTelephone(file), quand: file.quand })),
+      });
+    }
+    if (path === '/api/memoire' && this.deps.memory) {
+      const bridge = this.deps.memory;
+      if (method === 'GET') return sendJson(res, 200, await bridge.view());
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const parsed = retainedActionSchema.safeParse(await readJson(req));
+      if (!parsed.success) throw new HttpError(400, 'Action illisible.');
+      const result = await bridge.act(parsed.data);
+      return sendJson(res, 200, { ...result, view: await bridge.view() });
     }
     if (path === '/api/quotidien' && this.deps.pensebete) {
       const bridge = this.deps.pensebete;
@@ -656,6 +713,8 @@ export class PhoneServer {
 
   /** Tour en cours ou dernier tour de chaque téléphone (mémoire seulement, rien sur le disque). */
   private readonly turns = new Map<string, PhoneTurn>();
+  /** L'identifiant de la phrase de ce tour, telle qu'elle est écrite dans la discussion. */
+  private readonly turnMessages = new Map<string, string>();
 
   private settingsQueue: Promise<unknown> = Promise.resolve();
 
@@ -821,7 +880,10 @@ export class PhoneServer {
           }
         }
         // Le journal du tour se remplit même si le téléphone n'écoute plus.
-        if (event.type === 'started') turn.conversationId = event.conversationId;
+        if (event.type === 'started') {
+          turn.conversationId = event.conversationId;
+          this.turnMessages.set(device.id, event.message.id);
+        }
         else if (event.type === 'delta') turn.reply = (turn.reply + event.text).slice(0, MAX_TURN_REPLY);
         else if (event.type === 'waiting') turn.news = event.message;
         else if (event.type === 'error') turn.error = event.message;
@@ -849,7 +911,7 @@ export class PhoneServer {
               ? this.cartePiece(event.etat, device)
               : null
             : event.type === 'done'
-              ? { ...event, messages: event.messages.map(({ atelier: _atelier, ...message }) => message) }
+              ? { ...event, ...(event.messages.length ? { mark: discussionMark(event.messages) } : {}), messages: event.messages.map(({ atelier: _atelier, ...message }) => message) }
               : event;
         if (sortie) write(`${JSON.stringify(sortie)}\n`);
       },

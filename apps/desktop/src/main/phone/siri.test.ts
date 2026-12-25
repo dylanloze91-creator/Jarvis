@@ -103,7 +103,7 @@ afterEach(async () => {
 let stores = 0;
 async function setup(
   build: (conversations: Map<string, Conversation>) => Script,
-  options: { deadlineMs?: number; withSiri?: boolean; withFiles?: boolean } = {},
+  options: { deadlineMs?: number; withSiri?: boolean; withFiles?: boolean; shared?: boolean } = {},
 ) {
   const clock = { now: Date.UTC(2026, 11, 24, 9, 0, 0) };
   const file = join(base, `phone-${(stores += 1)}.json`);
@@ -144,9 +144,13 @@ async function setup(
       : {
           siri: {
             deadlineMs: options.deadlineMs,
+            ...(options.shared ? { sharedDiscussion: () => true } : {}),
             conversations: {
-              get: async (id: string) => conversations.get(id) ?? null,
-              save: async (conversation: Conversation) => void conversations.set(conversation.id, conversation),
+              update: async (id: string, change: (stored: Conversation | null) => Conversation | null) => {
+                const next = change(conversations.get(id) ?? null);
+                if (next) conversations.set(id, next);
+                return next;
+              },
             },
             chatFor: (shortcutId: string) => {
               sessions.push(shortcutId);
@@ -187,6 +191,8 @@ function answering(
   conversations: Map<string, Conversation>,
   text: string | ((input: SendChatInput) => string),
   during?: (send: (event: ChatEvent) => void, input: SendChatInput) => Promise<void> | void,
+  /** Une réponse faite pour l'oral (la fin d'un plan). */
+  whole = false,
 ): Script {
   return async (sender, input) => {
     const existing = input.conversationId ? conversations.get(input.conversationId) : undefined;
@@ -196,7 +202,7 @@ function answering(
     send({ type: 'started', conversationId: conversation.id, message: user });
     await during?.(send, input);
     const said = typeof text === 'function' ? text(input) : text;
-    if (said) send({ type: 'delta', text: said });
+    if (said) send({ type: 'delta', text: said, ...(whole ? { whole: true as const } : {}) });
     const messages = [...(existing?.messages ?? []), user, ...(said ? [createMessage('assistant', said)] : [])];
     conversations.set(conversation.id, withMessages(conversation, messages));
     send({ type: 'done', conversationId: conversation.id, messages });
@@ -358,7 +364,7 @@ describe('une demande dictée', () => {
     expect(reply.type).toContain('application/json');
     expect(reply.json).toEqual({ dire: 'Météo\nIl fait 12 °C à Lyon, avec du vent.\npluie ce soir', continuer: 'non' });
     // La phrase arrive à la session du raccourci comme une phrase dite depuis le téléphone.
-    expect(made.inputs).toEqual([{ conversationId: null, text: 'Quel temps fait-il à Lyon ?', source: 'voice', place: { kind: 'telephone' } }]);
+    expect(made.inputs).toEqual([{ conversationId: null, text: 'Quel temps fait-il à Lyon ?', source: 'voice', place: { kind: 'telephone', siri: true } }]);
     expect(made.pageTurns).toEqual([]);
     const [saved] = [...made.conversations.values()];
     expect(saved!.title.startsWith(SIRI_TITLE_PREFIX)).toBe(true);
@@ -387,6 +393,15 @@ describe('une demande dictée', () => {
     expect(made.sessions).toHaveLength(1);
   });
 
+  it('discussion commune (lot 5a) : la demande va dans celle en cours, sans titre « Siri · »', async () => {
+    const made = await setup((conversations) => answering(conversations, 'Bonjour.'), { shared: true });
+    const key = await made.createKey();
+    await made.siri(key, 'Bonjour');
+    await made.siri(key, 'Et demain ?');
+    expect(made.inputs.map((input) => input.conversationId)).toEqual([null, null]);
+    expect([...made.conversations.values()].some((conversation) => conversation.title.startsWith(SIRI_TITLE_PREFIX))).toBe(false);
+  });
+
   it('une action à confirmer est refusée d’office, et Jarvis le dit', async () => {
     const made = await setup((conversations) =>
       answering(conversations, 'Tu as refusé : je n’ai rien supprimé.', (send) => {
@@ -398,6 +413,18 @@ describe('une demande dictée', () => {
     expect(reply.json).toEqual({ dire: SIRI_CONFIRMATION_REFUSAL, continuer: 'non' });
     expect(SIRI_CONFIRMATION_REFUSAL).toBe('Pour ça, il me faut ton accord : ouvre Jarvis sur le téléphone ou le PC.');
     // Refusée tout de suite, jamais acceptée.
+    expect(made.confirmations).toEqual([{ id: 'carte-1', approved: false }]);
+  });
+
+  it('une étape qui demande un accord est refusée, et Siri dit la fin du plan', async () => {
+    const said = 'Je me suis arrêté à l’étape 2. Fait : la musique. Pas fait : « supprime notes.txt ».';
+    const made = await setup((conversations) =>
+      answering(conversations, said, (send) => {
+        send({ type: 'confirm', requestId: 'carte-1', toolName: 'delete_file', details: 'Supprimer notes.txt', step: true });
+      }, true),
+    );
+    const key = await made.createKey();
+    expect((await made.siri(key, 'Mets du jazz et supprime notes.txt')).json).toEqual({ dire: said, continuer: 'non' });
     expect(made.confirmations).toEqual([{ id: 'carte-1', approved: false }]);
   });
 

@@ -45,6 +45,11 @@ export const pensebeteActionSchema = z.discriminatedUnion('type', [
     when: when.optional(),
     byMs: z.number().positive().optional(),
     dueAt: z.number().optional(),
+    durationMs: z.number().positive().optional(),
+    /** Le dernier posé, pas le prochain à sonner (« non, 20 minutes » juste après). */
+    latest: z.boolean().optional(),
+    /** Une correction : l'heure dite remplace celle d'avant, elle ne s'y ajoute pas. */
+    correct: z.boolean().optional(),
   }),
   z.object({ type: z.literal('reminder-ack'), id: id.optional() }),
   /** Sans `note` : les notes rapides. `text` vide avec `note` : crée la note. */

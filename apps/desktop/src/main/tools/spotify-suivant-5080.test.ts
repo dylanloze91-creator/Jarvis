@@ -94,6 +94,76 @@ describe('Spotify : suivant et précédent vérifiés', () => {
   });
 });
 
+describe('§ 8 — Spotify : pause, volume et lecture aléatoire relus', () => {
+  const state = (over: Partial<PlaybackState>): PlaybackState => ({ ...playing('Un'), ...over });
+
+  it('la pause est vérifiée ; encore en lecture une demi-seconde plus tard : échec dit', async () => {
+    const paused = spotifyTool('spotify_pause', { getPlaybackState: async () => state({ isPlaying: false }) });
+    expect((await paused.tool.run({}, context())).content).toBe('Spotify est en pause.');
+    expect(paused.waits).toEqual([]);
+
+    const still = spotifyTool('spotify_pause', { getPlaybackState: async () => state({}) });
+    const result = await still.tool.run({}, context());
+    expect(result).toMatchObject({ ok: false, outcome: 'recoverable' });
+    expect(result.content).toMatch(/joue encore/);
+    expect(still.waits).toEqual([500]);
+  });
+
+  it('Spotify qui met un instant à suivre n’est pas un échec', async () => {
+    let reads = 0;
+    const { tool } = spotifyTool('spotify_pause', {
+      getPlaybackState: async () => state({ isPlaying: (reads += 1) === 1 }),
+    });
+    expect((await tool.run({}, context())).content).toBe('Spotify est en pause.');
+  });
+
+  it('état illisible : demandé, jamais « en pause »', async () => {
+    const { tool } = spotifyTool('spotify_pause', {
+      getPlaybackState: async () => {
+        throw new Error('réseau');
+      },
+    });
+    const result = await tool.run({}, context());
+    expect(result.ok).toBe(true);
+    expect(result.content).toMatch(/pas pu vérifier/);
+    expect(result.content).not.toMatch(/est en pause/);
+  });
+
+  it('le volume dit est celui que Spotify a pris', async () => {
+    const run = (volumePercent: number | undefined, percent: number) =>
+      spotifyTool('spotify_set_volume', { getPlaybackState: async () => state({ volumePercent }) }).tool.run(
+        { percent },
+        context(),
+      );
+    expect((await run(42, 42)).content).toBe('Volume Spotify réglé à 42 %.');
+    expect((await run(41, 42)).content).toBe('Volume Spotify réglé à 42 %.');
+    expect((await run(undefined, 42)).content).toMatch(/pas pu vérifier/);
+    const stuck = await run(80, 20);
+    expect(stuck.ok).toBe(false);
+    expect(stuck.content).toMatch(/resté à 80 %/);
+  });
+
+  it('la lecture aléatoire est relue quand Spotify la donne', async () => {
+    const run = (shuffle: boolean | undefined, enabled: boolean) =>
+      spotifyTool('spotify_set_shuffle', { getPlaybackState: async () => state({ shuffle }) }).tool.run(
+        { enabled },
+        context(),
+      );
+    expect((await run(true, true)).content).toBe('Lecture aléatoire Spotify activée.');
+    expect((await run(true, false)).ok).toBe(false);
+    expect((await run(undefined, true)).content).toMatch(/pas pu vérifier/);
+  });
+
+  it('Spotify pas connecté : il manque quelque chose, ce n’est pas un raté ordinaire', async () => {
+    const { tool } = spotifyTool('spotify_pause', {
+      pause: async () => {
+        throw new Error("Spotify n'est pas connecté. Reconnecte-toi dans les réglages.");
+      },
+    });
+    expect(await tool.run({}, context())).toMatchObject({ ok: false, outcome: 'missing_dependency' });
+  });
+});
+
 describe('Spotify : pause et reprise en double', () => {
   it('« pause » alors que c’est déjà en pause', async () => {
     const { tool } = spotifyTool('spotify_pause', { pause: restriction, getPlaybackState: async () => ({ isPlaying: false }) });

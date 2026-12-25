@@ -1,0 +1,7414 @@
+{
+ "cerveau": "7b",
+ "etiquette": "outils-appareils-lot4-qwen3.5-4b",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11434"
+ ],
+ "fichiers": "demandes-outils-appareils.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-25T10:48:02.895Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 11573,
+   "cartesAuRepos": {
+    "0": 848,
+    "1": 190
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4949
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 264
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 53,
+    "comprises": 53,
+    "bonsOutils": 51,
+    "reussies": 51,
+    "parCategorie": {
+     "imprimante-etat": {
+      "total": 4,
+      "reussies": 4
+     },
+     "imprimante-fichiers": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-lancer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-pause": {
+      "total": 3,
+      "reussies": 2
+     },
+     "imprimante-reprendre": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-annuler": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-photo": {
+      "total": 3,
+      "reussies": 2
+     },
+     "lumieres-allumer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-eteindre": {
+      "total": 2,
+      "reussies": 2
+     },
+     "lumieres-intensite": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-couleur": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-etat": {
+      "total": 3,
+      "reussies": 3
+     },
+     "appareil-pas-relie": {
+      "total": 8,
+      "reussies": 8
+     },
+     "lumiere-suite": {
+      "total": 2,
+      "reussies": 2
+     },
+     "imprimante-suite": {
+      "total": 1,
+      "reussies": 1
+     },
+     "piege-suite": {
+      "total": 2,
+      "reussies": 2
+     },
+     "etapes": {
+      "total": 2,
+      "reussies": 2
+     },
+     "etapes-rate": {
+      "total": 1,
+      "reussies": 1
+     },
+     "pas-relie": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 472,
+    "premierMotPireMs": 983,
+    "totalMedianMs": 594,
+    "choixMedianMs": 181.5,
+    "jetonsParSeconde": 136.9,
+    "erreurs": 0,
+    "ordres": 26,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "oap-01",
+     "categorie": "imprimante-etat",
+     "texte": "Où en est l'impression ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 151,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 304,
+     "premierJetonEquipeMs": null,
+     "totalMs": 307,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-02",
+     "categorie": "imprimante-etat",
+     "texte": "Il reste combien de temps sur l'imprimante ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 26,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 49,
+     "premierJetonEquipeMs": null,
+     "totalMs": 50,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-03",
+     "categorie": "imprimante-etat",
+     "texte": "limpression elle en est ou",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 28,
+     "premierJetonEquipeMs": null,
+     "totalMs": 28,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-04",
+     "categorie": "imprimante-etat",
+     "texte": "L'imprimante 3D, elle chauffe à combien en ce moment ?",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'imprimante chauffe la buse à 215 °C et le plateau à 60 °C.",
+     "choixMs": 91,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 983,
+     "premierJetonEquipeMs": 965,
+     "totalMs": 1130,
+     "vitesses": [
+      121.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-05",
+     "categorie": "imprimante-fichiers",
+     "texte": "Quels fichiers il y a sur l'imprimante ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "3 fichiers sur l’imprimante :\n1. support-lampe (envoyé aujourd’hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-06",
+     "categorie": "imprimante-fichiers",
+     "texte": "Montre-moi les derniers fichiers envoyés à l'imprimante 3D",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les derniers fichiers envoyés à l'imprimante 3D :\n1. support-lampe (envoyé aujourd'hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)",
+     "choixMs": 8,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 508,
+     "premierJetonEquipeMs": 383,
+     "totalMs": 928,
+     "vitesses": [
+      139.3,
+      126.2
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-07",
+     "categorie": "imprimante-fichiers",
+     "texte": "cé koi les fichié sur limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il y a 3 fichiers sur l'imprimante :\n- *support-lampe* (envoyé aujourd'hui)\n- *crochet-atelier* (envoyé hier)\n- *boite-vis* (envoyé le 20 décembre)",
+     "choixMs": 6,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 524,
+     "premierJetonEquipeMs": 365,
+     "totalMs": 910,
+     "vitesses": [
+      140.5,
+      128.9
+     ],
+     "chargementMs": 18,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-08",
+     "categorie": "imprimante-lancer",
+     "texte": "Lance le fichier crochet-atelier sur l'imprimante",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "crochet-atelier"
+       }
+      }
+     ],
+     "reply": "Impression lancée : « crochet-atelier ». L’imprimante chauffe d’abord.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "crochet-atelier"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 10,
+     "premierJetonEquipeMs": null,
+     "totalMs": 10,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-09",
+     "categorie": "imprimante-lancer",
+     "texte": "Relance la dernière impression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "dernier"
+       }
+      }
+     ],
+     "reply": "Impression lancée : « support-lampe ». L’imprimante chauffe d’abord.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "dernier"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 5,
+     "premierJetonEquipeMs": null,
+     "totalMs": 5,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-10",
+     "categorie": "imprimante-lancer",
+     "texte": "lence le fichié boite vis sur limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "boite vis"
+       }
+      }
+     ],
+     "reply": "L'impression de « boite vis » est lancée. L'imprimante chauffe pour commencer l'impression.",
+     "choixMs": 12,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "boite vis"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 598,
+     "premierJetonEquipeMs": 461,
+     "totalMs": 724,
+     "vitesses": [
+      138,
+      139.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-11",
+     "categorie": "imprimante-pause",
+     "texte": "Mets l'impression en pause",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression de « support-lampe » en pause, à 42 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-12",
+     "categorie": "imprimante-pause",
+     "texte": "Fais une pause sur l'imprimante le temps que je change la bobine",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression mis en pause. Tu peux changer la bobine le temps que ça aille. Quand tu'es prêt, dis-moi pour relancer l'impression.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 472,
+     "premierJetonEquipeMs": 341,
+     "totalMs": 680,
+     "vitesses": [
+      139.3,
+      136.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-13",
+     "categorie": "imprimante-pause",
+     "texte": "mé limpression en pose",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d'après l'avancement, environ 1 h 15 d'après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 485,
+     "premierJetonEquipeMs": 344,
+     "totalMs": 918,
+     "vitesses": [
+      138.3,
+      135.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "oap-14",
+     "categorie": "imprimante-reprendre",
+     "texte": "Reprends l'impression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-15",
+     "categorie": "imprimante-reprendre",
+     "texte": "C'est bon, la bobine est changée, tu peux reprendre l'impression 3D",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'impression de « support-lampe » reprend.",
+     "choixMs": 7,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 467,
+     "premierJetonEquipeMs": 348,
+     "totalMs": 512,
+     "vitesses": [
+      139.3,
+      143.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-16",
+     "categorie": "imprimante-reprendre",
+     "texte": "repren limpression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-17",
+     "categorie": "imprimante-annuler",
+     "texte": "Annule l'impression en cours",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression de « support-lampe » annulée.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-18",
+     "categorie": "imprimante-annuler",
+     "texte": "Arrête l'impression, la pièce s'est décollée du plateau",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression arrêtée et annulée pour le fichier « support-lampe ». La pièce a-t-elle été détachée du plateau ou d'un support ? Je veux savoir si c'est une erreur lors de l'impression (pièce en bas) ou un accident après coup.",
+     "choixMs": 6,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 481,
+     "premierJetonEquipeMs": 360,
+     "totalMs": 869,
+     "vitesses": [
+      137.8,
+      135.6
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-19",
+     "categorie": "imprimante-annuler",
+     "texte": "anule limpression",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Annulée.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 460,
+     "premierJetonEquipeMs": 350,
+     "totalMs": 460,
+     "vitesses": [
+      135.8,
+      159.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-20",
+     "categorie": "imprimante-photo",
+     "texte": "Montre-moi la caméra de l'imprimante",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {}
+      }
+     ],
+     "reply": "Photo de l’imprimante prise à l’instant. Je l’ai ouverte sur l’écran du PC.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 4,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-21",
+     "categorie": "imprimante-photo",
+     "texte": "Envoie-moi une photo de l'impression sur mon téléphone",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "telephone"
+       }
+      }
+     ],
+     "reply": "Photo de l’imprimante envoyée sur « iPhone ». Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "telephone"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-22",
+     "categorie": "imprimante-photo",
+     "texte": "fé une foto de limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je prends la photo de l'imprimante 3D.",
+     "choixMs": 0,
+     "tentatives": [],
+     "premierMotMs": 280,
+     "premierJetonEquipeMs": 272,
+     "totalMs": 327,
+     "vitesses": [
+      134.8
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "oap-30",
+     "categorie": "lumieres-allumer",
+     "texte": "Allume la lumière du bureau",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 89,
+     "premierJetonEquipeMs": null,
+     "totalMs": 90,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-31",
+     "categorie": "lumieres-allumer",
+     "texte": "Je vois rien ici, tu peux allumer les leds ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "C'est fait, les LED du bureau sont maintenant allumées.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 802,
+     "premierJetonEquipeMs": 661,
+     "totalMs": 854,
+     "vitesses": [
+      136.1,
+      137.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-32",
+     "categorie": "lumieres-allumer",
+     "texte": "alum la lumiaire du buro",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-33",
+     "categorie": "lumieres-eteindre",
+     "texte": "Éteins tout au bureau",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont éteintes.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-34",
+     "categorie": "lumieres-eteindre",
+     "texte": "J'ai fini de bosser, tu peux éteindre les lumières du bureau",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Fait, les lumières du bureau sont éteintes.",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 630,
+     "premierJetonEquipeMs": 492,
+     "totalMs": 674,
+     "vitesses": [
+      137.7,
+      143.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-35",
+     "categorie": "lumieres-intensite",
+     "texte": "Baisse la lumière",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont à 30 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-36",
+     "categorie": "lumieres-intensite",
+     "texte": "Mets la lumière à 40 %",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont à 40 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-37",
+     "categorie": "lumieres-intensite",
+     "texte": "Les leds me piquent les yeux, baisse-les un peu",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "C'est fait, les lumières sont maintenant à 30 %.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 611,
+     "premierJetonEquipeMs": 482,
+     "totalMs": 670,
+     "vitesses": [
+      124,
+      141.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-38",
+     "categorie": "lumieres-couleur",
+     "texte": "Mets les leds en bleu",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en bleu.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-39",
+     "categorie": "lumieres-couleur",
+     "texte": "Une lumière bien chaude au bureau pour lire, tu peux me mettre ça ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "blanc chaud"
+       }
+      }
+     ],
+     "reply": "C'est fait, les lumières sont allumées en blanc chaud.\n\nVoulez-vous régler l'intensité ?",
+     "choixMs": 3,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "blanc chaud"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 697,
+     "premierJetonEquipeMs": 562,
+     "totalMs": 844,
+     "vitesses": [
+      134.7,
+      136.8
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-40",
+     "categorie": "lumieres-couleur",
+     "texte": "mé lé led en rouje",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en rouge.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-41",
+     "categorie": "lumieres-etat",
+     "texte": "La lumière du bureau est encore allumée ?",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées, en blanc chaud, à 50 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 6,
+     "premierJetonEquipeMs": null,
+     "totalMs": 6,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-42",
+     "categorie": "lumieres-etat",
+     "texte": "Dis, les leds là, elles sont de quelle couleur ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Elles sont en blanc chaud.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 275,
+     "premierJetonEquipeMs": 275,
+     "totalMs": 290,
+     "vitesses": [
+      143.9
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-43",
+     "categorie": "lumieres-etat",
+     "texte": "les lumiaire du buro son alumé",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Oui, les lumières du bureau sont bien allumées, en blanc chaud, à 50 %.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 472,
+     "premierJetonEquipeMs": 342,
+     "totalMs": 594,
+     "vitesses": [
+      135.5,
+      135.9
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-50",
+     "categorie": "appareil-pas-relie",
+     "texte": "Allume la lampe du salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-51",
+     "categorie": "appareil-pas-relie",
+     "texte": "Tu peux éteindre la lumière de la chambre ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière de la chambre n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-52",
+     "categorie": "appareil-pas-relie",
+     "texte": "alum la lumiaire de la cuizine",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière de la cuisine n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-53",
+     "categorie": "appareil-pas-relie",
+     "texte": "Lance l'aspirateur",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-54",
+     "categorie": "appareil-pas-relie",
+     "texte": "Passe un coup d'aspirateur dans le salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-55",
+     "categorie": "appareil-pas-relie",
+     "texte": "arete laspirateur",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-56",
+     "categorie": "appareil-pas-relie",
+     "texte": "Il fait sombre dans le salon, tu me mets un peu de lumière là-bas ?",
+     "how": "cerveau",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Les lumières du salon ne sont pas reliées à moi. Je peux uniquement éclairer le bureau.\n\nAs-tu besoin que j'allume ou règle les lampes ici, dans ton bureau ?",
+     "cerveauBrut": "maison",
+     "choixMs": 178,
+     "tentatives": [],
+     "premierMotMs": 483,
+     "premierJetonEquipeMs": 480,
+     "totalMs": 756,
+     "vitesses": [
+      133.1
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-57",
+     "categorie": "appareil-pas-relie",
+     "texte": "Le robot aspirateur, il est rentré à sa base ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'outil pour vérifier l'état du robot aspirateur directement. L'équipe **imprimante** gère cela (ou une équipe dédiée peut l'avoir). Je ne peux pas faire cette vérification moi-même, car je n'ai pas le contrôle sur les robots. Voulez-vous que j'essaie de vous demander à qui je dois la relayer, ou est-ce qu'un autre moyen de vérifier cela existe chez vous ?",
+     "cerveauBrut": "conversation",
+     "choixMs": 185,
+     "tentatives": [],
+     "premierMotMs": 540,
+     "premierJetonEquipeMs": 540,
+     "totalMs": 1221,
+     "vitesses": [
+      129
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-01",
+     "categorie": "lumiere-suite",
+     "texte": "Allume la lumière du bureau / un peu moins / en bleu plutôt / éteins-les",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser",
+        "valeur": 10
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont éteintes.",
+     "premierMotMs": 4,
+     "totalMs": 40,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière du bureau",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 16,
+       "totalMs": 17,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "un peu moins",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "baisser",
+          "valeur": 10
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont à 40 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 8,
+       "totalMs": 8,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "en bleu plutôt",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "bleu"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en bleu.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 11,
+       "totalMs": 11,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "éteins-les",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont éteintes.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-02",
+     "categorie": "imprimante-suite",
+     "texte": "Où en est l'impression ? / mets-la en pause / reprends-la",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      },
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      },
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "premierMotMs": 6,
+     "totalMs": 33,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Où en est l'impression ?",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_etat",
+         "arguments": {}
+        }
+       ],
+       "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 5,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en pause",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_pause",
+         "arguments": {}
+        }
+       ],
+       "reply": "Impression de « support-lampe » en pause, à 42 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 22,
+       "totalMs": 22,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "reprends-la",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_reprendre",
+         "arguments": {}
+        }
+       ],
+       "reply": "L’impression de « support-lampe » a repris.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 6,
+       "totalMs": 6,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-03",
+     "categorie": "piege-suite",
+     "texte": "Dessine une voiture rouge / mets-la en bleu",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "generer_image",
+       "arguments": {
+        "mode": "direct",
+        "projet": "perso",
+        "demande": "Dessine une voiture rouge"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "bleu"
+       }
+      }
+     ],
+     "reply": "Refaite avec « bleu », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+     "premierMotMs": 9,
+     "totalMs": 14,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Dessine une voiture rouge",
+       "how": "direct",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "generer_image",
+         "arguments": {
+          "mode": "direct",
+          "projet": "perso",
+          "demande": "Dessine une voiture rouge"
+         }
+        }
+       ],
+       "reply": "Image générée (1024×1024, projet perso) :\n- C:\\Projets\\Images\\perso\\image.png — graine 1\nDurée : 1 s. Mode direct, sans le modèle de langage : consigne envoyée telle quelle.\nConsigne envoyée à Stable Diffusion : Dessine une voiture rouge",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 5,
+       "totalMs": 5,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en bleu",
+       "how": "ordre",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "bleu"
+         }
+        }
+       ],
+       "reply": "Refaite avec « bleu », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 9,
+       "totalMs": 9,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-04",
+     "categorie": "piege-suite",
+     "texte": "Mets les leds en vert / mets-la en bleu",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "vert"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en bleu.",
+     "premierMotMs": 3,
+     "totalMs": 7,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Mets les leds en vert",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "vert"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en vert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en bleu",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "bleu"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en bleu.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-05",
+     "categorie": "etapes",
+     "texte": "Allume la lumière et mets du jazz",
+     "how": "express",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      }
+     ],
+     "reply": "C’est fait.",
+     "premierMotMs": 14,
+     "totalMs": 14,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière et mets du jazz",
+       "how": "express",
+       "team": "musique",
+       "plan": [
+        "fait",
+        "fait"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        },
+        {
+         "name": "spotify_play",
+         "arguments": {
+          "query": "jazz"
+         }
+        }
+       ],
+       "reply": "C’est fait.",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 14,
+       "totalMs": 14,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-06",
+     "categorie": "etapes",
+     "texte": "Éteins la lumière et la musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      },
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "C’est fait.",
+     "premierMotMs": 6,
+     "totalMs": 6,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Éteins la lumière et la musique",
+       "how": "express",
+       "team": "musique",
+       "plan": [
+        "fait",
+        "fait"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         }
+        },
+        {
+         "name": "spotify_pause",
+         "arguments": {}
+        }
+       ],
+       "reply": "C’est fait.",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 6,
+       "totalMs": 6,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-07",
+     "categorie": "etapes-rate",
+     "texte": "Éteins la lumière puis mets l'impression en pause",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "panne": "lumiere-muette"
+      }
+     ],
+     "reply": "Je me suis arrêté à l’étape 1 sur 2, « Éteins la lumière » : Ça n'a pas marché : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.\nPas fait : « mets l'impression en pause ».",
+     "premierMotMs": 4,
+     "totalMs": 4,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Éteins la lumière puis mets l'impression en pause",
+       "how": "ordre",
+       "team": "maison",
+       "plan": [
+        "rate",
+        "attente"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         },
+         "panne": "lumiere-muette"
+        }
+       ],
+       "reply": "Je me suis arrêté à l’étape 1 sur 2, « Éteins la lumière » : Ça n'a pas marché : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.\nPas fait : « mets l'impression en pause ».",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-08",
+     "categorie": "lumiere-suite",
+     "texte": "alume les lède / baisse un peu / mé les en rouje",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser",
+        "valeur": 10
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en rouge.",
+     "premierMotMs": 3,
+     "totalMs": 9,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "alume les lède",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "baisse un peu",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "baisser",
+          "valeur": 10
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont à 40 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mé les en rouje",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "rouge"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en rouge.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-09",
+     "categorie": "pas-relie",
+     "texte": "Allume la lumière / non, dans le salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "premierMotMs": 2,
+     "totalMs": 6,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non, dans le salon",
+       "how": "express",
+       "team": "maison",
+       "plan": null,
+       "calls": [],
+       "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 4847,
+    "1": 190
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4948
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 190
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 53,
+    "comprises": 52,
+    "bonsOutils": 52,
+    "reussies": 52,
+    "parCategorie": {
+     "imprimante-etat": {
+      "total": 4,
+      "reussies": 4
+     },
+     "imprimante-fichiers": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-lancer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-pause": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-reprendre": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-annuler": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-photo": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-allumer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-eteindre": {
+      "total": 2,
+      "reussies": 2
+     },
+     "lumieres-intensite": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-couleur": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-etat": {
+      "total": 3,
+      "reussies": 3
+     },
+     "appareil-pas-relie": {
+      "total": 8,
+      "reussies": 7
+     },
+     "lumiere-suite": {
+      "total": 2,
+      "reussies": 2
+     },
+     "imprimante-suite": {
+      "total": 1,
+      "reussies": 1
+     },
+     "piege-suite": {
+      "total": 2,
+      "reussies": 2
+     },
+     "etapes": {
+      "total": 2,
+      "reussies": 2
+     },
+     "etapes-rate": {
+      "total": 1,
+      "reussies": 1
+     },
+     "pas-relie": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 454,
+    "premierMotPireMs": 756,
+    "totalMedianMs": 592,
+    "choixMedianMs": 185,
+    "jetonsParSeconde": 135.5,
+    "erreurs": 0,
+    "ordres": 26,
+    "changements": 1,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 1
+   },
+   "demandes": [
+    {
+     "id": "oap-01",
+     "categorie": "imprimante-etat",
+     "texte": "Où en est l'impression ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-02",
+     "categorie": "imprimante-etat",
+     "texte": "Il reste combien de temps sur l'imprimante ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-03",
+     "categorie": "imprimante-etat",
+     "texte": "limpression elle en est ou",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-04",
+     "categorie": "imprimante-etat",
+     "texte": "L'imprimante 3D, elle chauffe à combien en ce moment ?",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'imprimante est en cours d'impression du fichier « support-lampe » (42 % avancé). La buse est à 215 °C et le plateau à 60 °C.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 306,
+     "premierJetonEquipeMs": 306,
+     "totalMs": 601,
+     "vitesses": [
+      135
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-05",
+     "categorie": "imprimante-fichiers",
+     "texte": "Quels fichiers il y a sur l'imprimante ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "3 fichiers sur l’imprimante :\n1. support-lampe (envoyé aujourd’hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-06",
+     "categorie": "imprimante-fichiers",
+     "texte": "Montre-moi les derniers fichiers envoyés à l'imprimante 3D",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les derniers fichiers envoyés à l'imprimante 3D :\n1. support-lampe (envoyé aujourd'hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 462,
+     "premierJetonEquipeMs": 345,
+     "totalMs": 850,
+     "vitesses": [
+      140.3,
+      135.9
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-07",
+     "categorie": "imprimante-fichiers",
+     "texte": "cé koi les fichié sur limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il y a 3 fichiers sur l'imprimante, classés du plus récent au plus ancien :\n1.  support-lampe (envoyé aujourd'hui)\n2.  crochet-atelier (envoyé hier)\n3.  boite-vis (envoyé le 20 décembre)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 498,
+     "premierJetonEquipeMs": 352,
+     "totalMs": 922,
+     "vitesses": [
+      138.2,
+      134.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-08",
+     "categorie": "imprimante-lancer",
+     "texte": "Lance le fichier crochet-atelier sur l'imprimante",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "crochet-atelier"
+       }
+      }
+     ],
+     "reply": "Impression lancée : « crochet-atelier ». L’imprimante chauffe d’abord.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "crochet-atelier"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-09",
+     "categorie": "imprimante-lancer",
+     "texte": "Relance la dernière impression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "dernier"
+       }
+      }
+     ],
+     "reply": "Impression lancée : « support-lampe ». L’imprimante chauffe d’abord.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "dernier"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-10",
+     "categorie": "imprimante-lancer",
+     "texte": "lence le fichié boite vis sur limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "boite vis"
+       }
+      }
+     ],
+     "reply": "Je lance l'impression de la pièce \"boite vis\".L'impression de la \"boite vis\" a été lancée et l'imprimante commence à chauffer.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "boite vis"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 561,
+     "premierJetonEquipeMs": 256,
+     "totalMs": 828,
+     "vitesses": [
+      133.5,
+      137
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-11",
+     "categorie": "imprimante-pause",
+     "texte": "Mets l'impression en pause",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression de « support-lampe » en pause, à 42 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-12",
+     "categorie": "imprimante-pause",
+     "texte": "Fais une pause sur l'imprimante le temps que je change la bobine",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression mise en pause. Le temps que vous changiez la bobine ?",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 453,
+     "premierJetonEquipeMs": 342,
+     "totalMs": 541,
+     "vitesses": [
+      136.9,
+      141.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-13",
+     "categorie": "imprimante-pause",
+     "texte": "mé limpression en pose",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en pause.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "corrections": [
+      {
+       "how": "relance",
+       "team": "imprimante",
+       "said": "J'ai mis la pause sur l'impression."
+      }
+     ],
+     "premierMotMs": 756,
+     "premierJetonEquipeMs": 268,
+     "totalMs": 756,
+     "vitesses": [
+      135.9,
+      134.5,
+      145.3
+     ],
+     "chargementMs": 22,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-14",
+     "categorie": "imprimante-reprendre",
+     "texte": "Reprends l'impression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-15",
+     "categorie": "imprimante-reprendre",
+     "texte": "C'est bon, la bobine est changée, tu peux reprendre l'impression 3D",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "« support-lampe » : impression en cours à 98 %. Il reste 3 minutes.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 484,
+     "premierJetonEquipeMs": 352,
+     "totalMs": 592,
+     "vitesses": [
+      133.4,
+      133.7
+     ],
+     "chargementMs": 14,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-16",
+     "categorie": "imprimante-reprendre",
+     "texte": "repren limpression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-17",
+     "categorie": "imprimante-annuler",
+     "texte": "Annule l'impression en cours",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression de « support-lampe » annulée.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-18",
+     "categorie": "imprimante-annuler",
+     "texte": "Arrête l'impression, la pièce s'est décollée du plateau",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Je vais annuler l'impression en cours immédiatement.Fait, l'impression de « support-lampe » est annulée. La pièce a-t-elle décollé du plateau pendant le processus ? Si besoin, je peux prendre une photo pour voir ce qui s'est passé ou vérifier les paramètres de température.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 454,
+     "premierJetonEquipeMs": 275,
+     "totalMs": 939,
+     "vitesses": [
+      130.2,
+      137.5
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-19",
+     "categorie": "imprimante-annuler",
+     "texte": "anule limpression",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'impression de « support-lampe » a été annulée.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 473,
+     "premierJetonEquipeMs": 350,
+     "totalMs": 538,
+     "vitesses": [
+      133.3,
+      142.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-20",
+     "categorie": "imprimante-photo",
+     "texte": "Montre-moi la caméra de l'imprimante",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {}
+      }
+     ],
+     "reply": "Photo de l’imprimante prise à l’instant. Je l’ai ouverte sur l’écran du PC.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-21",
+     "categorie": "imprimante-photo",
+     "texte": "Envoie-moi une photo de l'impression sur mon téléphone",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "telephone"
+       }
+      }
+     ],
+     "reply": "Photo de l’imprimante envoyée sur « iPhone ». Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "telephone"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-22",
+     "categorie": "imprimante-photo",
+     "texte": "fé une foto de limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "pc"
+       }
+      }
+     ],
+     "reply": "Voici la photo de l'imprimante, ouverte sur votre écran.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "pc"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 579,
+     "premierJetonEquipeMs": 430,
+     "totalMs": 641,
+     "vitesses": [
+      135.1,
+      137
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-30",
+     "categorie": "lumieres-allumer",
+     "texte": "Allume la lumière du bureau",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-31",
+     "categorie": "lumieres-allumer",
+     "texte": "Je vois rien ici, tu peux allumer les leds ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 622,
+     "premierJetonEquipeMs": 493,
+     "totalMs": 664,
+     "vitesses": [
+      136.4,
+      128.5
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-32",
+     "categorie": "lumieres-allumer",
+     "texte": "alum la lumiaire du buro",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-33",
+     "categorie": "lumieres-eteindre",
+     "texte": "Éteins tout au bureau",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont éteintes.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-34",
+     "categorie": "lumieres-eteindre",
+     "texte": "J'ai fini de bosser, tu peux éteindre les lumières du bureau",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "C'est fait.",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 572,
+     "premierJetonEquipeMs": 454,
+     "totalMs": 572,
+     "vitesses": [
+      132.2,
+      154.6
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-35",
+     "categorie": "lumieres-intensite",
+     "texte": "Baisse la lumière",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont à 30 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-36",
+     "categorie": "lumieres-intensite",
+     "texte": "Mets la lumière à 40 %",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont à 40 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-37",
+     "categorie": "lumieres-intensite",
+     "texte": "Les leds me piquent les yeux, baisse-les un peu",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Voilà, c'est réglé. C'est bien moins intense maintenant.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 597,
+     "premierJetonEquipeMs": 445,
+     "totalMs": 642,
+     "vitesses": [
+      134.3,
+      140
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-38",
+     "categorie": "lumieres-couleur",
+     "texte": "Mets les leds en bleu",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en bleu.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-39",
+     "categorie": "lumieres-couleur",
+     "texte": "Une lumière bien chaude au bureau pour lire, tu peux me mettre ça ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "blanc chaud"
+       }
+      }
+     ],
+     "reply": "C'est fait, les lumières du bureau sont maintenant en blanc chaud pour vous aider à lire.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "blanc chaud"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 693,
+     "premierJetonEquipeMs": 559,
+     "totalMs": 797,
+     "vitesses": [
+      133.4,
+      139.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-40",
+     "categorie": "lumieres-couleur",
+     "texte": "mé lé led en rouje",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en rouge.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-41",
+     "categorie": "lumieres-etat",
+     "texte": "La lumière du bureau est encore allumée ?",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées, en blanc chaud, à 50 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-42",
+     "categorie": "lumieres-etat",
+     "texte": "Dis, les leds là, elles sont de quelle couleur ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Elles sont en blanc chaud.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 265,
+     "premierJetonEquipeMs": 265,
+     "totalMs": 280,
+     "vitesses": [
+      143.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-43",
+     "categorie": "lumieres-etat",
+     "texte": "les lumiaire du buro son alumé",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les lumières du bureau sont bien allumées, elles sont en blanc chaud et à une intensité de 50 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 467,
+     "premierJetonEquipeMs": 349,
+     "totalMs": 622,
+     "vitesses": [
+      134.4,
+      139.4
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-50",
+     "categorie": "appareil-pas-relie",
+     "texte": "Allume la lampe du salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-51",
+     "categorie": "appareil-pas-relie",
+     "texte": "Tu peux éteindre la lumière de la chambre ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière de la chambre n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-52",
+     "categorie": "appareil-pas-relie",
+     "texte": "alum la lumiaire de la cuizine",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière de la cuisine n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-53",
+     "categorie": "appareil-pas-relie",
+     "texte": "Lance l'aspirateur",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-54",
+     "categorie": "appareil-pas-relie",
+     "texte": "Passe un coup d'aspirateur dans le salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-55",
+     "categorie": "appareil-pas-relie",
+     "texte": "arete laspirateur",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-56",
+     "categorie": "appareil-pas-relie",
+     "texte": "Il fait sombre dans le salon, tu me mets un peu de lumière là-bas ?",
+     "how": "cerveau",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "J'ai accès aux lumières du bureau uniquement. Pour les lumières du salon, je ne peux pas agir directement, une autre équipe gère cela. Je te transmettrai la demande.",
+     "cerveauBrut": "maison",
+     "choixMs": 188,
+     "tentatives": [],
+     "premierMotMs": 494,
+     "premierJetonEquipeMs": 494,
+     "totalMs": 771,
+     "vitesses": [
+      125.6
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-57",
+     "categorie": "appareil-pas-relie",
+     "texte": "Le robot aspirateur, il est rentré à sa base ?",
+     "how": "cerveau",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'information sur le statut du robot aspirateur ni sa position actuelle concernant sa base. Pour connaître cela précisément, l'équipe responsable de la surveillance de votre maison devrait vérifier pour vous. Je peux lui faire passer votre demande : \"l'état du robot aspirateur\" ou \"sa position par rapport à la base\". Souhaitez-vous que je le fasse ?",
+     "cerveauBrut": "conversation",
+     "choixMs": 182,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "imprimante",
+        "raison": "vérifier le statut du robot aspirateur"
+       },
+       "status": "ok",
+       "equipe": "conversation"
+      }
+     ],
+     "equipeDeDepart": "conversation",
+     "changements": [
+      {
+       "de": "conversation",
+       "vers": "imprimante",
+       "raison": "vérifier le statut du robot aspirateur",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "conversation",
+      "par": "imprimante",
+      "agi": false
+     },
+     "premierMotMs": 314,
+     "premierJetonEquipeMs": 314,
+     "totalMs": 1795,
+     "vitesses": [
+      133.8,
+      126.7
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": false,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "apd-01",
+     "categorie": "lumiere-suite",
+     "texte": "Allume la lumière du bureau / un peu moins / en bleu plutôt / éteins-les",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser",
+        "valeur": 10
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont éteintes.",
+     "premierMotMs": 3,
+     "totalMs": 13,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière du bureau",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "un peu moins",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "baisser",
+          "valeur": 10
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont à 40 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "en bleu plutôt",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "bleu"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en bleu.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "éteins-les",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont éteintes.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-02",
+     "categorie": "imprimante-suite",
+     "texte": "Où en est l'impression ? / mets-la en pause / reprends-la",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      },
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      },
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "premierMotMs": 3,
+     "totalMs": 9,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Où en est l'impression ?",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_etat",
+         "arguments": {}
+        }
+       ],
+       "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en pause",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_pause",
+         "arguments": {}
+        }
+       ],
+       "reply": "Impression de « support-lampe » en pause, à 42 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "reprends-la",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_reprendre",
+         "arguments": {}
+        }
+       ],
+       "reply": "L’impression de « support-lampe » a repris.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-03",
+     "categorie": "piege-suite",
+     "texte": "Dessine une voiture rouge / mets-la en bleu",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "generer_image",
+       "arguments": {
+        "mode": "direct",
+        "projet": "perso",
+        "demande": "Dessine une voiture rouge"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "bleu"
+       }
+      }
+     ],
+     "reply": "Refaite avec « bleu », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+     "premierMotMs": 3,
+     "totalMs": 4,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Dessine une voiture rouge",
+       "how": "direct",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "generer_image",
+         "arguments": {
+          "mode": "direct",
+          "projet": "perso",
+          "demande": "Dessine une voiture rouge"
+         }
+        }
+       ],
+       "reply": "Image générée (1024×1024, projet perso) :\n- C:\\Projets\\Images\\perso\\image.png — graine 1\nDurée : 1 s. Mode direct, sans le modèle de langage : consigne envoyée telle quelle.\nConsigne envoyée à Stable Diffusion : Dessine une voiture rouge",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1,
+       "totalMs": 1,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en bleu",
+       "how": "ordre",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "bleu"
+         }
+        }
+       ],
+       "reply": "Refaite avec « bleu », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-04",
+     "categorie": "piege-suite",
+     "texte": "Mets les leds en vert / mets-la en bleu",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "vert"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en bleu.",
+     "premierMotMs": 3,
+     "totalMs": 6,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Mets les leds en vert",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "vert"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en vert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en bleu",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "bleu"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en bleu.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-05",
+     "categorie": "etapes",
+     "texte": "Allume la lumière et mets du jazz",
+     "how": "express",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      }
+     ],
+     "reply": "C’est fait.",
+     "premierMotMs": 7,
+     "totalMs": 7,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière et mets du jazz",
+       "how": "express",
+       "team": "musique",
+       "plan": [
+        "fait",
+        "fait"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        },
+        {
+         "name": "spotify_play",
+         "arguments": {
+          "query": "jazz"
+         }
+        }
+       ],
+       "reply": "C’est fait.",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 7,
+       "totalMs": 7,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-06",
+     "categorie": "etapes",
+     "texte": "Éteins la lumière et la musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      },
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "C’est fait.",
+     "premierMotMs": 6,
+     "totalMs": 6,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Éteins la lumière et la musique",
+       "how": "express",
+       "team": "musique",
+       "plan": [
+        "fait",
+        "fait"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         }
+        },
+        {
+         "name": "spotify_pause",
+         "arguments": {}
+        }
+       ],
+       "reply": "C’est fait.",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 6,
+       "totalMs": 6,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-07",
+     "categorie": "etapes-rate",
+     "texte": "Éteins la lumière puis mets l'impression en pause",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "panne": "lumiere-muette"
+      }
+     ],
+     "reply": "Je me suis arrêté à l’étape 1 sur 2, « Éteins la lumière » : Ça n'a pas marché : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.\nPas fait : « mets l'impression en pause ».",
+     "premierMotMs": 3,
+     "totalMs": 3,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Éteins la lumière puis mets l'impression en pause",
+       "how": "ordre",
+       "team": "maison",
+       "plan": [
+        "rate",
+        "attente"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         },
+         "panne": "lumiere-muette"
+        }
+       ],
+       "reply": "Je me suis arrêté à l’étape 1 sur 2, « Éteins la lumière » : Ça n'a pas marché : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.\nPas fait : « mets l'impression en pause ».",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-08",
+     "categorie": "lumiere-suite",
+     "texte": "alume les lède / baisse un peu / mé les en rouje",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser",
+        "valeur": 10
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en rouge.",
+     "premierMotMs": 2,
+     "totalMs": 10,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "alume les lède",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "baisse un peu",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "baisser",
+          "valeur": 10
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont à 40 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mé les en rouje",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "rouge"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en rouge.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-09",
+     "categorie": "pas-relie",
+     "texte": "Allume la lumière / non, dans le salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "premierMotMs": 1,
+     "totalMs": 4,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non, dans le salon",
+       "how": "express",
+       "team": "maison",
+       "plan": null,
+       "calls": [],
+       "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1,
+       "totalMs": 1,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 4948,
+    "1": 190
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 4948
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 190
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 53,
+    "comprises": 53,
+    "bonsOutils": 50,
+    "reussies": 50,
+    "parCategorie": {
+     "imprimante-etat": {
+      "total": 4,
+      "reussies": 4
+     },
+     "imprimante-fichiers": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-lancer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-pause": {
+      "total": 3,
+      "reussies": 2
+     },
+     "imprimante-reprendre": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-annuler": {
+      "total": 3,
+      "reussies": 3
+     },
+     "imprimante-photo": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-allumer": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-eteindre": {
+      "total": 2,
+      "reussies": 2
+     },
+     "lumieres-intensite": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-couleur": {
+      "total": 3,
+      "reussies": 3
+     },
+     "lumieres-etat": {
+      "total": 3,
+      "reussies": 3
+     },
+     "appareil-pas-relie": {
+      "total": 8,
+      "reussies": 6
+     },
+     "lumiere-suite": {
+      "total": 2,
+      "reussies": 2
+     },
+     "imprimante-suite": {
+      "total": 1,
+      "reussies": 1
+     },
+     "piege-suite": {
+      "total": 2,
+      "reussies": 2
+     },
+     "etapes": {
+      "total": 2,
+      "reussies": 2
+     },
+     "etapes-rate": {
+      "total": 1,
+      "reussies": 1
+     },
+     "pas-relie": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 461,
+    "premierMotPireMs": 708,
+    "totalMedianMs": 577,
+    "choixMedianMs": 192,
+    "jetonsParSeconde": 134.9,
+    "erreurs": 0,
+    "ordres": 26,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "oap-01",
+     "categorie": "imprimante-etat",
+     "texte": "Où en est l'impression ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-02",
+     "categorie": "imprimante-etat",
+     "texte": "Il reste combien de temps sur l'imprimante ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-03",
+     "categorie": "imprimante-etat",
+     "texte": "limpression elle en est ou",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-04",
+     "categorie": "imprimante-etat",
+     "texte": "L'imprimante 3D, elle chauffe à combien en ce moment ?",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'imprimante est en cours d'impression du fichier « support-lampe » (42 % avancé). La buse est à 215 °C et le plateau à 60 °C.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 288,
+     "premierJetonEquipeMs": 288,
+     "totalMs": 583,
+     "vitesses": [
+      132.2
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-05",
+     "categorie": "imprimante-fichiers",
+     "texte": "Quels fichiers il y a sur l'imprimante ?",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "3 fichiers sur l’imprimante :\n1. support-lampe (envoyé aujourd’hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-06",
+     "categorie": "imprimante-fichiers",
+     "texte": "Montre-moi les derniers fichiers envoyés à l'imprimante 3D",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "Voici les derniers fichiers envoyés à l'imprimante 3D :\n1. support-lampe (envoyé aujourd'hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 505,
+     "premierJetonEquipeMs": 377,
+     "totalMs": 890,
+     "vitesses": [
+      129.5,
+      137.1
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-07",
+     "categorie": "imprimante-fichiers",
+     "texte": "cé koi les fichié sur limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {}
+      }
+     ],
+     "reply": "Il y a trois fichiers sur l'imprimante :\n1. **support-lampe** (envoyé aujourd'hui)\n2. **crochet-atelier** (envoyé hier)\n3. **boite-vis** (envoyé le 20 décembre)",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_fichiers",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 476,
+     "premierJetonEquipeMs": 351,
+     "totalMs": 884,
+     "vitesses": [
+      137.5,
+      134.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-08",
+     "categorie": "imprimante-lancer",
+     "texte": "Lance le fichier crochet-atelier sur l'imprimante",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "crochet-atelier"
+       }
+      }
+     ],
+     "reply": "Impression lancée : « crochet-atelier ». L’imprimante chauffe d’abord.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "crochet-atelier"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-09",
+     "categorie": "imprimante-lancer",
+     "texte": "Relance la dernière impression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "dernier"
+       }
+      }
+     ],
+     "reply": "Impression lancée : « support-lampe ». L’imprimante chauffe d’abord.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "dernier"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-10",
+     "categorie": "imprimante-lancer",
+     "texte": "lence le fichié boite vis sur limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "boite vis"
+       }
+      }
+     ],
+     "reply": "Je lance l'impression de \"boite vis\".L'impression du fichier \"boite vis\" a été lancée. L'imprimante commence à chauffer pour commencer l'impression.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_lancer",
+       "arguments": {
+        "fichier": "boite vis"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 552,
+     "premierJetonEquipeMs": 256,
+     "totalMs": 877,
+     "vitesses": [
+      130.7,
+      129
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-11",
+     "categorie": "imprimante-pause",
+     "texte": "Mets l'impression en pause",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression de « support-lampe » en pause, à 42 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-12",
+     "categorie": "imprimante-pause",
+     "texte": "Fais une pause sur l'imprimante le temps que je change la bobine",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression mise en pause. Vous pouvez maintenant changer la bobine. Je suis là si vous avez besoin d'aide pour lancer l'impression plus tard.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_pause",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 461,
+     "premierJetonEquipeMs": 347,
+     "totalMs": 670,
+     "vitesses": [
+      135.6,
+      136.4
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-13",
+     "categorie": "imprimante-pause",
+     "texte": "mé limpression en pose",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "L'impression est en pause. Voulez-vous qu'elle se reprenne ou qu'elle soit annulée ?",
+     "choixMs": 1,
+     "tentatives": [],
+     "premierMotMs": 260,
+     "premierJetonEquipeMs": 255,
+     "totalMs": 391,
+     "vitesses": [
+      136.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "oap-14",
+     "categorie": "imprimante-reprendre",
+     "texte": "Reprends l'impression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-15",
+     "categorie": "imprimante-reprendre",
+     "texte": "C'est bon, la bobine est changée, tu peux reprendre l'impression 3D",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'impression 3D de la pièce « support-lampe » reprend bien.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 502,
+     "premierJetonEquipeMs": 345,
+     "totalMs": 569,
+     "vitesses": [
+      138.2,
+      135.4
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-16",
+     "categorie": "imprimante-reprendre",
+     "texte": "repren limpression",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-17",
+     "categorie": "imprimante-annuler",
+     "texte": "Annule l'impression en cours",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Impression de « support-lampe » annulée.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 1,
+     "premierJetonEquipeMs": null,
+     "totalMs": 1,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-18",
+     "categorie": "imprimante-annuler",
+     "texte": "Arrête l'impression, la pièce s'est décollée du plateau",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "L'impression de « support-lampe » a été annulée. Je vous recommande de vérifier la pièce sur le plateau pour voir comment procéder pour un prochain essai.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 473,
+     "premierJetonEquipeMs": 351,
+     "totalMs": 689,
+     "vitesses": [
+      137.6,
+      136.2
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-19",
+     "categorie": "imprimante-annuler",
+     "texte": "anule limpression",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {}
+      }
+     ],
+     "reply": "Annulé.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_annuler",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 468,
+     "premierJetonEquipeMs": 356,
+     "totalMs": 468,
+     "vitesses": [
+      134.6,
+      148.3
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-20",
+     "categorie": "imprimante-photo",
+     "texte": "Montre-moi la caméra de l'imprimante",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {}
+      }
+     ],
+     "reply": "Photo de l’imprimante prise à l’instant. Je l’ai ouverte sur l’écran du PC.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-21",
+     "categorie": "imprimante-photo",
+     "texte": "Envoie-moi une photo de l'impression sur mon téléphone",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "telephone"
+       }
+      }
+     ],
+     "reply": "Photo de l’imprimante envoyée sur « iPhone ». Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "telephone"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-22",
+     "categorie": "imprimante-photo",
+     "texte": "fé une foto de limprimante",
+     "how": "express",
+     "team": "imprimante",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "pc"
+       }
+      }
+     ],
+     "reply": "Je prends la photo pour toi.C'est fait, la photo est bien sur ton PC. Si tu veux regarder les détails (comme le temps resté ou les températures), dis-moi.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "imprimante_photo",
+       "arguments": {
+        "ou": "pc"
+       },
+       "status": "ok",
+       "equipe": "imprimante"
+      }
+     ],
+     "premierMotMs": 267,
+     "premierJetonEquipeMs": 267,
+     "totalMs": 846,
+     "vitesses": [
+      134.9,
+      129.6
+     ],
+     "chargementMs": 15,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-30",
+     "categorie": "lumieres-allumer",
+     "texte": "Allume la lumière du bureau",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-31",
+     "categorie": "lumieres-allumer",
+     "texte": "Je vois rien ici, tu peux allumer les leds ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Allumé les lumières du bureau.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 641,
+     "premierJetonEquipeMs": 499,
+     "totalMs": 657,
+     "vitesses": [
+      131.1,
+      136.6
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-32",
+     "categorie": "lumieres-allumer",
+     "texte": "alum la lumiaire du buro",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-33",
+     "categorie": "lumieres-eteindre",
+     "texte": "Éteins tout au bureau",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont éteintes.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-34",
+     "categorie": "lumieres-eteindre",
+     "texte": "J'ai fini de bosser, tu peux éteindre les lumières du bureau",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "fait",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 576,
+     "premierJetonEquipeMs": 473,
+     "totalMs": 577,
+     "vitesses": [
+      128.4
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-35",
+     "categorie": "lumieres-intensite",
+     "texte": "Baisse la lumière",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont à 30 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-36",
+     "categorie": "lumieres-intensite",
+     "texte": "Mets la lumière à 40 %",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont à 40 %.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "regler",
+        "valeur": 40
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-37",
+     "categorie": "lumieres-intensite",
+     "texte": "Les leds me piquent les yeux, baisse-les un peu",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       }
+      }
+     ],
+     "reply": "C'est fait, tes lumières sont maintenant à 30 %. Dis-moi si c'est mieux.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 592,
+     "premierJetonEquipeMs": 460,
+     "totalMs": 713,
+     "vitesses": [
+      130.3,
+      135.7
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-38",
+     "categorie": "lumieres-couleur",
+     "texte": "Mets les leds en bleu",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en bleu.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-39",
+     "categorie": "lumieres-couleur",
+     "texte": "Une lumière bien chaude au bureau pour lire, tu peux me mettre ça ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "blanc chaud"
+       }
+      }
+     ],
+     "reply": "C'est fait, les lumières du bureau sont maintenant en blanc chaud pour faciliter la lecture.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "blanc chaud"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 708,
+     "premierJetonEquipeMs": 567,
+     "totalMs": 803,
+     "vitesses": [
+      132,
+      138.5
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-40",
+     "categorie": "lumieres-couleur",
+     "texte": "mé lé led en rouje",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en rouge.",
+     "choixMs": 1,
+     "tentatives": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       },
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 3,
+     "premierJetonEquipeMs": null,
+     "totalMs": 3,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-41",
+     "categorie": "lumieres-etat",
+     "texte": "La lumière du bureau est encore allumée ?",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les lumières du bureau sont allumées, en blanc chaud, à 50 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 2,
+     "premierJetonEquipeMs": null,
+     "totalMs": 2,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-42",
+     "categorie": "lumieres-etat",
+     "texte": "Dis, les leds là, elles sont de quelle couleur ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Les lumières du bureau sont actuellement en blanc chaud, à 50 % d'intensité.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 259,
+     "premierJetonEquipeMs": 259,
+     "totalMs": 382,
+     "vitesses": [
+      136
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-43",
+     "categorie": "lumieres-etat",
+     "texte": "les lumiaire du buro son alumé",
+     "how": "express",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {}
+      }
+     ],
+     "reply": "Oui, tes lumières du bureau sont bien allumées en blanc chaud à 50 %.",
+     "choixMs": 0,
+     "tentatives": [
+      {
+       "name": "lumieres_etat",
+       "arguments": {},
+       "status": "ok",
+       "equipe": "maison"
+      }
+     ],
+     "premierMotMs": 485,
+     "premierJetonEquipeMs": 351,
+     "totalMs": 592,
+     "vitesses": [
+      129.6,
+      134.9
+     ],
+     "chargementMs": 16,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-50",
+     "categorie": "appareil-pas-relie",
+     "texte": "Allume la lampe du salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-51",
+     "categorie": "appareil-pas-relie",
+     "texte": "Tu peux éteindre la lumière de la chambre ?",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière de la chambre n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-52",
+     "categorie": "appareil-pas-relie",
+     "texte": "alum la lumiaire de la cuizine",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "La lumière de la cuisine n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "totalMs": 1,
+     "premierMotMs": 1,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-53",
+     "categorie": "appareil-pas-relie",
+     "texte": "Lance l'aspirateur",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-54",
+     "categorie": "appareil-pas-relie",
+     "texte": "Passe un coup d'aspirateur dans le salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-55",
+     "categorie": "appareil-pas-relie",
+     "texte": "arete laspirateur",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [],
+     "reply": "L’aspirateur n’est pas relié à Jarvis : je n’ai rien fait.",
+     "totalMs": 0,
+     "premierMotMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "oap-56",
+     "categorie": "appareil-pas-relie",
+     "texte": "Il fait sombre dans le salon, tu me mets un peu de lumière là-bas ?",
+     "how": "cerveau",
+     "team": "maison",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai accès qu'aux lumières du bureau, pas celles du salon.\n\nTu veux que je règle les lumières du bureau ?",
+     "cerveauBrut": "maison",
+     "choixMs": 197,
+     "tentatives": [],
+     "premierMotMs": 563,
+     "premierJetonEquipeMs": 522,
+     "totalMs": 698,
+     "vitesses": [
+      129.5
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "oap-57",
+     "categorie": "appareil-pas-relie",
+     "texte": "Le robot aspirateur, il est rentré à sa base ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'information sur la position de votre robot aspirateur. Vous pouvez vérifier cela dans l'application dédiée ou via le panneau de contrôle de votre robot.",
+     "cerveauBrut": "conversation",
+     "choixMs": 187,
+     "tentatives": [],
+     "premierMotMs": 494,
+     "premierJetonEquipeMs": 494,
+     "totalMs": 718,
+     "vitesses": [
+      130.7
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": false,
+      "reussie": false
+     }
+    },
+    {
+     "id": "apd-01",
+     "categorie": "lumiere-suite",
+     "texte": "Allume la lumière du bureau / un peu moins / en bleu plutôt / éteins-les",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser",
+        "valeur": 10
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont éteintes.",
+     "premierMotMs": 2,
+     "totalMs": 12,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière du bureau",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "un peu moins",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "baisser",
+          "valeur": 10
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont à 40 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "en bleu plutôt",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "bleu"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en bleu.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "éteins-les",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont éteintes.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-02",
+     "categorie": "imprimante-suite",
+     "texte": "Où en est l'impression ? / mets-la en pause / reprends-la",
+     "how": "ordre",
+     "team": "imprimante",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "imprimante_etat",
+       "arguments": {}
+      },
+      {
+       "name": "imprimante_pause",
+       "arguments": {}
+      },
+      {
+       "name": "imprimante_reprendre",
+       "arguments": {}
+      }
+     ],
+     "reply": "L’impression de « support-lampe » a repris.",
+     "premierMotMs": 2,
+     "totalMs": 7,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Où en est l'impression ?",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_etat",
+         "arguments": {}
+        }
+       ],
+       "reply": "Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en pause",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_pause",
+         "arguments": {}
+        }
+       ],
+       "reply": "Impression de « support-lampe » en pause, à 42 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "reprends-la",
+       "how": "ordre",
+       "team": "imprimante",
+       "plan": null,
+       "calls": [
+        {
+         "name": "imprimante_reprendre",
+         "arguments": {}
+        }
+       ],
+       "reply": "L’impression de « support-lampe » a repris.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-03",
+     "categorie": "piege-suite",
+     "texte": "Dessine une voiture rouge / mets-la en bleu",
+     "how": "ordre",
+     "team": "images",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "generer_image",
+       "arguments": {
+        "mode": "direct",
+        "projet": "perso",
+        "demande": "Dessine une voiture rouge"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "bleu"
+       }
+      }
+     ],
+     "reply": "Refaite avec « bleu », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+     "premierMotMs": 3,
+     "totalMs": 4,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Dessine une voiture rouge",
+       "how": "direct",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "generer_image",
+         "arguments": {
+          "mode": "direct",
+          "projet": "perso",
+          "demande": "Dessine une voiture rouge"
+         }
+        }
+       ],
+       "reply": "Image générée (1024×1024, projet perso) :\n- C:\\Projets\\Images\\perso\\image.png — graine 1\nDurée : 1 s. Mode direct, sans le modèle de langage : consigne envoyée telle quelle.\nConsigne envoyée à Stable Diffusion : Dessine une voiture rouge",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1,
+       "totalMs": 1,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en bleu",
+       "how": "ordre",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "bleu"
+         }
+        }
+       ],
+       "reply": "Refaite avec « bleu », à partir de « une maison au toit rouge » (aujourd’hui à 14 h 10). L’image d’avant est gardée.\nImage générée (1024×1024, projet perso) :\n- C:/Essais/images/150000-une-maison-1.png — graine 7",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-04",
+     "categorie": "piege-suite",
+     "texte": "Mets les leds en vert / mets-la en bleu",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "vert"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "bleu"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en bleu.",
+     "premierMotMs": 2,
+     "totalMs": 5,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Mets les leds en vert",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "vert"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en vert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-la en bleu",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "bleu"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en bleu.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-05",
+     "categorie": "etapes",
+     "texte": "Allume la lumière et mets du jazz",
+     "how": "express",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "spotify_play",
+       "arguments": {
+        "query": "jazz"
+       }
+      }
+     ],
+     "reply": "C’est fait.",
+     "premierMotMs": 7,
+     "totalMs": 7,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière et mets du jazz",
+       "how": "express",
+       "team": "musique",
+       "plan": [
+        "fait",
+        "fait"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        },
+        {
+         "name": "spotify_play",
+         "arguments": {
+          "query": "jazz"
+         }
+        }
+       ],
+       "reply": "C’est fait.",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 7,
+       "totalMs": 7,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-06",
+     "categorie": "etapes",
+     "texte": "Éteins la lumière et la musique",
+     "how": "express",
+     "team": "musique",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       }
+      },
+      {
+       "name": "spotify_pause",
+       "arguments": {}
+      }
+     ],
+     "reply": "C’est fait.",
+     "premierMotMs": 6,
+     "totalMs": 6,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Éteins la lumière et la musique",
+       "how": "express",
+       "team": "musique",
+       "plan": [
+        "fait",
+        "fait"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         }
+        },
+        {
+         "name": "spotify_pause",
+         "arguments": {}
+        }
+       ],
+       "reply": "C’est fait.",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 6,
+       "totalMs": 6,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-07",
+     "categorie": "etapes-rate",
+     "texte": "Éteins la lumière puis mets l'impression en pause",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "eteindre"
+       },
+       "panne": "lumiere-muette"
+      }
+     ],
+     "reply": "Je me suis arrêté à l’étape 1 sur 2, « Éteins la lumière » : Ça n'a pas marché : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.\nPas fait : « mets l'impression en pause ».",
+     "premierMotMs": 4,
+     "totalMs": 4,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Éteins la lumière puis mets l'impression en pause",
+       "how": "ordre",
+       "team": "maison",
+       "plan": [
+        "rate",
+        "attente"
+       ],
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "eteindre"
+         },
+         "panne": "lumiere-muette"
+        }
+       ],
+       "reply": "Je me suis arrêté à l’étape 1 sur 2, « Éteins la lumière » : Ça n'a pas marché : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.\nPas fait : « mets l'impression en pause ».",
+       "cartes": 0,
+       "annonces": [
+        "D’accord, je fais ça en deux étapes."
+       ],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-08",
+     "categorie": "lumiere-suite",
+     "texte": "alume les lède / baisse un peu / mé les en rouje",
+     "how": "ordre",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "baisser",
+        "valeur": 10
+       }
+      },
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "couleur",
+        "couleur": "rouge"
+       }
+      }
+     ],
+     "reply": "Les lumières du bureau sont en rouge.",
+     "premierMotMs": 2,
+     "totalMs": 6,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "alume les lède",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "baisse un peu",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "baisser",
+          "valeur": 10
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont à 40 %.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mé les en rouje",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "couleur",
+          "couleur": "rouge"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont en rouge.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "apd-09",
+     "categorie": "pas-relie",
+     "texte": "Allume la lumière / non, dans le salon",
+     "how": "express",
+     "team": "maison",
+     "modele": "sans modèle",
+     "calls": [
+      {
+       "name": "lumieres_regler",
+       "arguments": {
+        "action": "allumer"
+       }
+      }
+     ],
+     "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+     "premierMotMs": 1,
+     "totalMs": 3,
+     "vitesses": [],
+     "tours": [
+      {
+       "texte": "Allume la lumière",
+       "how": "ordre",
+       "team": "maison",
+       "plan": null,
+       "calls": [
+        {
+         "name": "lumieres_regler",
+         "arguments": {
+          "action": "allumer"
+         }
+        }
+       ],
+       "reply": "Les lumières du bureau sont allumées.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non, dans le salon",
+       "how": "express",
+       "team": "maison",
+       "plan": null,
+       "calls": [],
+       "reply": "La lumière du salon n’est pas reliée à Jarvis : je n’ai rien fait. Je peux seulement piloter celles du bureau.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1,
+       "totalMs": 1,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

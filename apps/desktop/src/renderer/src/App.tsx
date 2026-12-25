@@ -13,7 +13,7 @@ import {
   PinOff,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { stripSourcesFooter, looksLikeQuestionnaireIntent, type Conversation, type QuestionnaireAnswers, type Settings } from '@jarvis/core';
+import { windowSpeechText, looksLikeQuestionnaireIntent, type Conversation, type QuestionnaireAnswers, type Settings } from '@jarvis/core';
 import { AuditPanel } from '@/components/AuditPanel';
 import { Dashboard } from '@/dashboard/Dashboard';
 import { useWideLayout } from '@/dashboard/useWideLayout';
@@ -26,6 +26,7 @@ import { SETTINGS_SPECIAL_LINKS } from '@/components/settings/settingsDeepLinks'
 import { UpdateBadge } from '@/components/UpdateBadge';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@/hooks/useChat';
+import { useSharedDiscussion } from '@/hooks/useSharedDiscussion';
 import { useUpdate } from '@/hooks/useUpdate';
 import { createReminderAnnouncer } from '@/lib/reminderAnnounce';
 import { isDemoRuntime } from '@/lib/runtimeStatus';
@@ -104,17 +105,22 @@ export default function App() {
 
   const voiceRef = useRef<ReturnType<typeof useVoice> | null>(null);
   const handleAssistantFinal = useCallback(
-    (text: string) => voiceRef.current?.noteAssistantReply(stripSourcesFooter(text)),
+    (text: string) => voiceRef.current?.noteAssistantReply(windowSpeechText(text)),
     [],
   );
   // 5.0.62 : la phrase de suivi était pour quelqu'un d'autre → fin de la discussion vocale.
   const handleNotAddressed = useCallback(() => voiceRef.current?.endConversation(), []);
-  const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed });
+  const handleSay = useCallback((text: string) => voiceRef.current?.sayWhileWorking(text), []);
+  const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed, onSay: handleSay });
+  const sharedDiscussion = useSharedDiscussion(chat, sceneFromLocation() === null);
   const loadSpeakerConversation = useRef(chat.load);
   loadSpeakerConversation.current = chat.load;
   // Bases du quotidien : un rappel, un minuteur ou un réveil sonne (ligne, sonnerie, phrase dite).
   const chatNotice = useRef(chat.notice);
   chatNotice.current = chat.notice;
+  // Lot 5b : « Retenu : … · Oublie ça ».
+  const { retained } = chat;
+  useEffect(() => window.jarvis.memory.onRetained(retained), [retained]);
   useEffect(() => {
     const announcer = createReminderAnnouncer({
       chime: playReminderChime,
@@ -296,7 +302,7 @@ export default function App() {
   }, [view, chat.items.length, booting, bootError, wide]);
 
   const startNew = (): void => {
-    chat.reset();
+    sharedDiscussion.startNew();
     setView('chat');
   };
 

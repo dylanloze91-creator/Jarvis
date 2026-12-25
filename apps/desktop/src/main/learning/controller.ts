@@ -259,7 +259,8 @@ export class LocalLearningController {
     const missionSuccesses = runs.filter((run) => run.success).length;
     const settings = this.getSettings();
     return {
-      records: records.slice(0, 12),
+      // Les faits retenus tout seuls ont leur propre liste (« Ce que Jarvis sait de moi »).
+      records: records.filter((record) => !record.retained).slice(0, 12),
       metrics: learningMetrics({
         records,
         ...(missionTotal > 0 ? { missionSuccesses, missionTotal } : {}),

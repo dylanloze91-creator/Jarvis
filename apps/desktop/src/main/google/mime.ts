@@ -132,6 +132,33 @@ export function listAttachments(payload: GmailPart | undefined): string[] {
   return names;
 }
 
+export interface AttachmentPart {
+  name: string;
+  size: number;
+  attachmentId?: string;
+  data?: string;
+}
+
+/** Les pièces jointes d'un message. Le logo d'une signature (image « inline ») n'en est pas une, sauf s'il n'y a que lui. */
+export function attachmentParts(payload: GmailPart | undefined): AttachmentPart[] {
+  const found: (AttachmentPart & { inline: boolean })[] = [];
+  const walk = (part: GmailPart | undefined): void => {
+    if (!part) return;
+    if (part.filename && (part.body?.attachmentId || part.body?.data)) {
+      found.push({
+        name: decodeHeader(part.filename),
+        size: part.body.size ?? 0,
+        ...(part.body.attachmentId ? { attachmentId: part.body.attachmentId } : { data: part.body.data }),
+        inline: Boolean(part.mimeType?.startsWith('image/')) && /^inline/i.test(headerOf(part, 'Content-Disposition')),
+      });
+    }
+    for (const child of part.parts ?? []) walk(child);
+  };
+  walk(payload);
+  const real = found.filter((part) => !part.inline);
+  return (real.length ? real : found).map(({ inline: _inline, ...part }) => part);
+}
+
 export function normalizeForCompare(text: string): string {
   return text.replace(/\r\n/g, '\n').replace(/\s+/g, ' ').trim();
 }

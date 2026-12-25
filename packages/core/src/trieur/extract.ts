@@ -160,6 +160,8 @@ const TEAM_LABEL: Record<OrchestraTeam, string> = {
   images: 'Images',
   tete: 'Tête (Qwen 4)',
   quotidien: 'Quotidien',
+  imprimante: 'Imprimante 3D',
+  maison: 'Maison',
 };
 
 export { TEAM_LABEL as trieurTeamLabels };

@@ -35,16 +35,37 @@ export const AUTH_PORT = 53124;
  */
 const AUTH_TIMEOUT_MS = 5 * 60_000;
 
-const SCOPES = [
-  'user-read-playback-state',
-  'user-modify-playback-state',
-  'user-read-currently-playing',
-].join(' ');
+const PLAYER_SCOPES = ['user-read-playback-state', 'user-modify-playback-state', 'user-read-currently-playing'];
+/**
+ * Titres aimés et playlists (25 décembre 2026, outils manquants, lot 3b). Un compte connecté avant
+ * garde son jeton et ses droits d'avant : il faut cliquer une fois sur « Se connecter » pour ceux-ci.
+ */
+const LIBRARY_SCOPES = [
+  'user-library-read',
+  'user-library-modify',
+  'playlist-read-private',
+  'playlist-read-collaborative',
+  'playlist-modify-public',
+  'playlist-modify-private',
+];
+const SCOPES = [...PLAYER_SCOPES, ...LIBRARY_SCOPES].join(' ');
+
+/** L'autorisation d'avant ne couvre ni les titres aimés, ni les playlists. */
+export class SpotifyScopeError extends Error {
+  constructor() {
+    super(
+      'Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».',
+    );
+    this.name = 'SpotifyScopeError';
+  }
+}
 
 type TokenStore = {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
+  /** Droits accordés, tels que Spotify les rend ; absent d'un jeton d'avant le 25 décembre 2026. */
+  scope?: string;
 };
 
 type SpotifySearch = {
@@ -73,6 +94,7 @@ type SpotifyDevicesResponse = {
 
 type SpotifyPlayback = {
   is_playing?: boolean;
+  shuffle_state?: boolean;
   item?: {
     uri?: string;
     name?: string;
@@ -132,6 +154,11 @@ const DEFAULT_SPEAKER_MAX_VOLUME = 70;
 const DEFAULT_TARGET_RETRY_ATTEMPTS = 5;
 const DEFAULT_TARGET_RETRY_MS = 1_500;
 const AUDIBLE_VOLUME = 50;
+/** Playlists et morceaux relus au plus. */
+const PLAYLISTS_PAGE = 50;
+const PLAYLISTS_READ = 200;
+const ITEMS_PAGE = 100;
+const ITEMS_READ = 1_000;
 
 export type SpotifyConnectDeviceSummary = {
   id: string;
@@ -212,10 +239,26 @@ export class SpotifyProvider implements MediaProvider {
     return null;
   }
 
-  private async searchOnce(
-    query: string,
-    extra: Record<string, string>,
-  ): Promise<MediaTrack | null> {
+  /** Plusieurs morceaux, sans rien lancer. Un même titre du même artiste n'est donné qu'une fois. */
+  async searchTracks(query: string, max: number): Promise<MediaTrack[]> {
+    for (const extra of [{ market: 'from_token' }, {}] as Record<string, string>[]) {
+      for (const candidate of searchQueryVariants(query)) {
+        const seen = new Set<string>();
+        const tracks = (await this.searchAll(candidate, extra)).filter((track) => {
+          const key = `${track.title}|${track.artists[0] ?? ''}`.toLowerCase();
+          return !seen.has(key) && Boolean(seen.add(key));
+        });
+        if (tracks.length) return tracks.slice(0, max);
+      }
+    }
+    return [];
+  }
+
+  private async searchOnce(query: string, extra: Record<string, string>): Promise<MediaTrack | null> {
+    return (await this.searchAll(query, extra))[0] ?? null;
+  }
+
+  private async searchAll(query: string, extra: Record<string, string>): Promise<MediaTrack[]> {
     const params = new URLSearchParams({
       q: query,
       type: 'track',
@@ -225,10 +268,8 @@ export class SpotifyProvider implements MediaProvider {
 
     try {
       const response = await this.request<SpotifySearch>(`/search?${params}`, { method: 'GET' });
-      const item = (response.tracks?.items ?? []).find((entry) => Boolean(entry?.uri));
-      if (!item) return null;
-
-      return {
+      const items = (response.tracks?.items ?? []).filter((entry) => entry?.uri);
+      return items.map((entry) => entry!).map((item) => ({
         provider: this.id,
         uri: item.uri,
         title: item.name,
@@ -238,11 +279,11 @@ export class SpotifyProvider implements MediaProvider {
         ...(item.artists?.find((artist) => artist.uri)?.uri
           ? { artistUri: item.artists.find((artist) => artist.uri)?.uri }
           : {}),
-      };
+      }));
     } catch (error) {
       // `from_token` peut renvoyer 400 si le jeton n'a pas `user-read-private`.
       if (error instanceof SpotifyApiError && (error.status === 400 || error.status === 403)) {
-        return null;
+        return [];
       }
       throw error;
     }
@@ -696,12 +737,97 @@ export class SpotifyProvider implements MediaProvider {
           album: state.item.album?.name,
         },
         deviceName: state.device?.name ?? undefined,
+        ...(state.device?.type ? { deviceType: state.device.type } : {}),
         volumePercent: state.device?.volume_percent ?? undefined,
+        ...(typeof state.shuffle_state === 'boolean' ? { shuffle: state.shuffle_state } : {}),
       };
     } catch (error) {
       if (error instanceof SpotifyApiError && error.status === 204) return null;
       throw error;
     }
+  }
+
+  // --- file d'attente, titres aimés, playlists (25 décembre 2026)
+
+  /** Ajoute après le morceau en cours, puis relit la file. `false` : accepté, mais pas vu dans la file. */
+  async queueTrack(uri: string): Promise<boolean> {
+    const queued = async (): Promise<number> => {
+      const state = await this.request<{ queue?: ({ uri?: string } | null)[] } | undefined>('/me/player/queue');
+      return (state?.queue ?? []).filter((item) => item?.uri === uri).length;
+    };
+    const before = await queued().catch(() => 0);
+    await this.request(`/me/player/queue?uri=${encodeURIComponent(uri)}`, { method: 'POST' });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      await this.sleep(this.pollIntervalMs);
+      if ((await queued().catch(() => 0)) > before) return true;
+    }
+    return false;
+  }
+
+  /** Les droits « titres aimés et playlists » ont été accordés (affiché dans les réglages). */
+  async canEditLibrary(): Promise<boolean> {
+    await this.loadToken();
+    const granted = new Set((this.token?.scope ?? '').split(' '));
+    return LIBRARY_SCOPES.every((scope) => granted.has(scope));
+  }
+
+  private async libraryRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+    await this.ensureToken();
+    // Droits inconnus (jeton d'avant) : Spotify répond lui-même.
+    if (this.token?.scope !== undefined && !(await this.canEditLibrary())) throw new SpotifyScopeError();
+    try {
+      return await this.request<T>(path, init);
+    } catch (error) {
+      if (error instanceof SpotifyApiError && error.status === 403 && /scope/i.test(error.message)) throw new SpotifyScopeError();
+      throw error;
+    }
+  }
+
+  async isLiked(uri: string): Promise<boolean> {
+    return (await this.libraryRequest<boolean[]>(`/me/library/contains?uris=${encodeURIComponent(uri)}`))?.[0] === true;
+  }
+
+  async likeTrack(uri: string): Promise<void> {
+    await this.libraryRequest(`/me/library?uris=${encodeURIComponent(uri)}`, { method: 'PUT' });
+  }
+
+  /** Les playlists de l'utilisateur et celles où il peut ajouter ; pas celles qu'il suit seulement. */
+  async editablePlaylists(): Promise<{ id: string; name: string; total: number }[]> {
+    type Page = {
+      items?: ({ id: string; name?: string; collaborative?: boolean; owner?: { id?: string }; items?: { total?: number }; tracks?: { total?: number } } | null)[];
+      next?: string | null;
+    };
+    const me = await this.libraryRequest<{ id?: string }>('/me');
+    const found: { id: string; name: string; total: number }[] = [];
+    for (let offset = 0; offset < PLAYLISTS_READ; offset += PLAYLISTS_PAGE) {
+      const page = await this.libraryRequest<Page>(`/me/playlists?limit=${PLAYLISTS_PAGE}&offset=${offset}`);
+      for (const item of page.items ?? []) {
+        if (!item?.id || !item.name || !(item.collaborative || (me.id !== undefined && item.owner?.id === me.id))) continue;
+        found.push({ id: item.id, name: item.name, total: item.items?.total ?? item.tracks?.total ?? 0 });
+      }
+      if (!page.next) break;
+    }
+    return found;
+  }
+
+  /** Ajoute à la fin, sauf si le morceau y est déjà ; relit la fin de la playlist. */
+  async addToPlaylist(playlist: { id: string }, uri: string): Promise<'ajoute' | 'deja' | 'pas-vu'> {
+    type Page = { items?: ({ item?: { uri?: string } | null; track?: { uri?: string } | null } | null)[]; total?: number };
+    const path = `/playlists/${encodeURIComponent(playlist.id)}/items`;
+    const page = async (offset: number): Promise<{ uris: (string | undefined)[]; total: number }> => {
+      const read = await this.libraryRequest<Page>(`${path}?limit=${ITEMS_PAGE}&offset=${offset}`);
+      return { uris: (read.items ?? []).map((entry) => entry?.item?.uri ?? entry?.track?.uri), total: read.total ?? 0 };
+    };
+    let total = 0;
+    for (let offset = 0; offset < ITEMS_READ; offset += ITEMS_PAGE) {
+      const read = await page(offset);
+      if (read.uris.includes(uri)) return 'deja';
+      total = read.total;
+      if (offset + ITEMS_PAGE >= total) break;
+    }
+    await this.libraryRequest(path, { method: 'POST', body: JSON.stringify({ uris: [uri] }) });
+    const after = await page(total).catch(() => null);
+    return after?.uris.includes(uri) ? 'ajoute' : 'pas-vu';
   }
 
   /**
@@ -846,12 +972,14 @@ export class SpotifyProvider implements MediaProvider {
       access_token: string;
       refresh_token: string;
       expires_in: number;
+      scope?: string;
     };
 
     this.token = {
       accessToken: data.access_token,
       refreshToken: data.refresh_token,
       expiresAt: Date.now() + data.expires_in * 1000 - 60_000,
+      ...(data.scope ? { scope: data.scope } : {}),
     };
 
     await this.saveToken();
@@ -882,12 +1010,15 @@ export class SpotifyProvider implements MediaProvider {
       access_token: string;
       refresh_token?: string;
       expires_in: number;
+      scope?: string;
     };
+    const scope = data.scope ?? this.token.scope;
 
     this.token = {
       accessToken: data.access_token,
       refreshToken: data.refresh_token ?? this.token.refreshToken,
       expiresAt: Date.now() + data.expires_in * 1000 - 60_000,
+      ...(scope ? { scope } : {}),
     };
 
     await this.saveToken();

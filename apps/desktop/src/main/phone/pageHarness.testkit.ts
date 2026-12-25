@@ -131,10 +131,14 @@ export interface FakePageOptions {
   navigator?: Record<string, unknown>;
   /** Ajouts à `window` (`Notification`, `PushManager`…). */
   windowExtras?: Record<string, unknown>;
+  /** Ajouts aux noms globaux du script (`SpeechSynthesisUtterance`…). */
+  globals?: Record<string, unknown>;
   /** Le `#…` de l'adresse à l'ouverture. */
   hash?: string;
   /** Attentes de la page raccourcies à 20 ms. */
   fastTimers?: boolean;
+  /** Intervalle entre deux demandes « du neuf dans la discussion ? » (la page : cinq secondes). */
+  syncMs?: number;
 }
 
 export interface FakePage {
@@ -177,6 +181,11 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     visibilityState: 'visible',
     getElementById: (id: string) => (id === 'empty-hint' ? (byId('messages').children.find((element) => element.id === id) ?? null) : byId(id)),
     createElement: (tag: string) => new FakeElement(tag),
+    createTextNode: (text: string) => {
+      const node = new FakeElement('#text');
+      node.textContent = text;
+      return node;
+    },
     addEventListener: (type: string, listener: () => void) => {
       (documentListeners[type] ??= []).push(listener);
     },
@@ -205,7 +214,7 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     },
     setTimeout: options.fastTimers ? (callback: () => void, ms: number) => setTimeout(callback, Math.min(ms, 20)) : setTimeout,
     clearTimeout,
-    setInterval,
+    setInterval: options.syncMs ? (callback: () => void, ms: number) => setInterval(callback, ms === 5000 ? options.syncMs : ms) : setInterval,
     clearInterval,
     AbortController,
     TextDecoder,
@@ -220,6 +229,7 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     Number,
     String,
     isFinite,
+    ...(options.globals ?? {}),
   });
   return {
     byId,

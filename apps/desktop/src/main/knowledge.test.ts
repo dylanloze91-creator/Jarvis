@@ -83,6 +83,16 @@ describe('KnowledgeStore', () => {
     expect((await third.listLearning()).map((item) => item.id)).toContain('regle');
   });
 
+  it('une très longue discussion : sa fin est gardée, pas son début', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jarvis-memoire-longue-'));
+    const store = new KnowledgeStore({ getUserDataPath: () => dir, fetchImpl: async () => new Response('nope', { status: 404 }) });
+    const middle = Array.from({ length: 3_000 }, (_, index) => `user: phrase numéro ${index}`).join('\n');
+    await store.indexConversation('conversation:longue', `user: le tout premier sujet, les hirondelles\n${middle}\nuser: le dernier sujet, la brouette`, defaultSettings);
+    const raw = await readFile(join(dir, 'knowledge-index.json'), 'utf8');
+    expect(raw).toContain('la brouette');
+    expect(raw).not.toContain('les hirondelles');
+  });
+
   it('marque périmée une page web trop ancienne au rechargement', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'jarvis-learning-stale-'));
     const first = new KnowledgeStore({

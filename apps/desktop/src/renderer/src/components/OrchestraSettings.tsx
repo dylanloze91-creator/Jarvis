@@ -187,6 +187,43 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
               }}
             />
           </div>
+          <div data-settings-highlight="orchestra-discussion">
+            <Toggle
+              label="Même discussion partout"
+              hint="Le PC, le téléphone, Siri et les enceintes suivent la même discussion : tu commences sur l’un, tu continues sur l’autre. « Nouvelle discussion » en ouvre une neuve pour tous ; après six heures sans rien dire, la phrase suivante en ouvre une aussi. Éteint : une discussion par appareil, comme avant."
+              checked={current.discussionCommune !== false}
+              onChange={(on) => {
+                if (on) {
+                  const { discussionCommune: _removed, ...rest } = current;
+                  onChange(rest as Orchestra);
+                  return;
+                }
+                onChange({ ...current, discussionCommune: false });
+              }}
+            />
+          </div>
+          <div data-settings-highlight="orchestra-retenir">
+            <Toggle
+              label="Retenir tout seul"
+              hint="Après une discussion, quand il n’a rien d’autre à faire, Jarvis note ce que tu as dit de durable sur toi ou tes projets (« ma sœur est allergique aux arachides »). Jamais un mail, un texte collé, ton presse-papiers ni un mot de passe. Tout se voit, se corrige et s’efface dans Moi → Ce que Jarvis sait de moi. Éteint : il ne retient que ce que tu lui demandes."
+              checked={current.retenir !== false}
+              onChange={(on) => {
+                const { retenir: _removed, ...rest } = current;
+                onChange(on ? (rest as Orchestra) : { ...current, retenir: false });
+              }}
+            />
+          </div>
+          <div data-settings-highlight="orchestra-recettes">
+            <Toggle
+              label="Proposer des recettes"
+              hint="Après une demande en plusieurs étapes réussie, Jarvis demande une fois « Je garde la recette ? ». Rien n’est gardé sans ton oui. « Fais la recette… pour Dupont » refait ensuite les mêmes étapes, avec toutes tes confirmations. Tout se voit dans Moi → Ce que Jarvis sait de moi. Éteint : ni proposées, ni refaites."
+              checked={current.recettes !== false}
+              onChange={(on) => {
+                const { recettes: _removed, ...rest } = current;
+                onChange(on ? (rest as Orchestra) : { ...current, recettes: false });
+              }}
+            />
+          </div>
           <div data-settings-highlight="orchestra-cartes">
             <Toggle
               label="Une carte graphique par modèle"

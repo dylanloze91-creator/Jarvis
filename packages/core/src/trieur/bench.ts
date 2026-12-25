@@ -63,6 +63,8 @@ export const BENCH_TOOLS = [
   'write_file',
   'generer_image',
   'taches_ajouter',
+  'imprimante_etat',
+  'lumieres_etat',
 ];
 const ALL_TOOLS = BENCH_TOOLS;
 

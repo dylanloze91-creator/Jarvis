@@ -5,6 +5,7 @@
 
 import { SPEAKER_CONFIRMATION_REFUSAL, SPEAKER_MISSION_PROPOSAL, speechTextForSpeaker } from './speaker.js';
 import { speakerReflexPhrase } from './reflex.js';
+import { SPOKEN_CHARS, readingAfter, speechSentences } from './shortSpeech.js';
 
 /** Pas d'estimation Imager avant le calcul : phrase fixe. */
 export const SPEAKER_IMAGE_WAIT = 'Je la prépare sur le PC, ça prend environ une minute.';
@@ -19,15 +20,6 @@ export interface SpeakerEarsReply {
   spoken: string;
   /** La fenêtre du PC doit montrer la discussion de l'enceinte. */
   showOnPc: boolean;
-}
-
-function sentencesOf(text: string): string[] {
-  return text
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(/(?<=[.!?])\s+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
 }
 
 function isGeneratedImage(text: string): boolean {
@@ -56,20 +48,12 @@ function hasDocument(text: string): boolean {
   return /\.(?:pdf|docx?|xlsx?|pptx?|md)\b/i.test(text);
 }
 
-function withDetail(prose: string): string {
-  const head = sentencesOf(prose).slice(0, 3).join(' ');
+function withDetail(raw: string): string {
+  const head = speechSentences(raw).slice(0, readingAfter(raw)?.next).join(' ');
   if (!head) return SPEAKER_DETAIL_ON_PC;
   if (head.includes(SPEAKER_DETAIL_ON_PC)) return head;
   return `${head} ${SPEAKER_DETAIL_ON_PC}`;
 }
-
-/**
- * Phrase courte et vraie pour l'enceinte. Le texte complet reste dans la
- * discussion, sur l'écran du PC quand `showOnPc` est vrai.
- */
-/** Même plafond que `speakerReplyForEars` : 3 phrases, ou 300 caractères. */
-export const SPEAKER_EARLY_SENTENCES = 3;
-export const SPEAKER_EARLY_CHARS = 300;
 
 /**
  * Pendant que le texte arrive : dès que la partie dite est complète, on peut
@@ -89,14 +73,10 @@ export function earlySpeakerUtterance(
   if (isGeneratedImage(raw)) return { ready: true, spoken: SPEAKER_IMAGE_READY, showOnPc: true };
   if (isListOrTable(raw)) return { ready: true, spoken: SPEAKER_LIST_ON_PC, showOnPc: true };
   const prose = speechTextForSpeaker(raw);
-  const complete = sentencesOf(prose).filter((sentence) => /[.!?…]$/u.test(sentence));
-  if (complete.length < SPEAKER_EARLY_SENTENCES && prose.length < SPEAKER_EARLY_CHARS) {
-    return { ready: false, spoken: '', showOnPc: false };
-  }
-  const head =
-    complete.length >= SPEAKER_EARLY_SENTENCES
-      ? complete.slice(0, SPEAKER_EARLY_SENTENCES).join(' ')
-      : prose.slice(0, SPEAKER_EARLY_CHARS).trim();
+  const complete = speechSentences(raw).filter((sentence) => /[.!?…]$/u.test(sentence));
+  const rest = readingAfter(complete.join('\n'));
+  if (!rest && prose.length < SPOKEN_CHARS) return { ready: false, spoken: '', showOnPc: false };
+  const head = rest ? complete.slice(0, rest.next).join(' ') : prose.slice(0, SPOKEN_CHARS).trim();
   if (!head) return { ready: false, spoken: '', showOnPc: false };
   const spoken = head.includes(SPEAKER_DETAIL_ON_PC) ? head : `${head} ${SPEAKER_DETAIL_ON_PC}`;
   return { ready: true, spoken, showOnPc: true };
@@ -139,15 +119,18 @@ export function decideSpeakerSpeech(input: {
   return { ready: early.ready, spoken: early.spoken, showOnPc: early.showOnPc, reflex: false };
 }
 
+/**
+ * Phrase courte et vraie pour l'enceinte. Le texte complet reste dans la
+ * discussion, sur l'écran du PC quand `showOnPc` est vrai.
+ */
 export function speakerReplyForEars(reply: string): SpeakerEarsReply {
   const raw = reply.trim();
   if (!raw) return { spoken: '', showOnPc: false };
   if (isGeneratedImage(raw)) return { spoken: SPEAKER_IMAGE_READY, showOnPc: true };
   if (isListOrTable(raw)) return { spoken: SPEAKER_LIST_ON_PC, showOnPc: true };
   const prose = speechTextForSpeaker(raw);
-  const long = sentencesOf(prose).length > 3;
-  if (hasCode(raw) || hasSources(raw) || hasDocument(raw) || long) {
-    return { spoken: withDetail(prose), showOnPc: true };
+  if (hasCode(raw) || hasSources(raw) || hasDocument(raw) || readingAfter(raw)) {
+    return { spoken: withDetail(raw), showOnPc: true };
   }
   return { spoken: prose, showOnPc: false };
 }
