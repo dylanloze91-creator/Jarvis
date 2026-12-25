@@ -3,6 +3,8 @@ import {
   ConversationSession,
   END_OF_SPEECH_RMS,
   EndOfSpeechDetector,
+  LISTEN_MAX_MS,
+  RoomNoise,
   captureFailureText,
   followUpWindowMs,
   splitWakeWordWindow,
@@ -14,6 +16,7 @@ import {
   type WakeWordDetectorConfig,
   type WakeWordEngine,
   type WakeWordEngineController,
+  wakeWordHeard,
   wrapWakeWordEngineWithVerifier,
 } from '@jarvis/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +31,8 @@ import { describeWhisperProgress, getWhisperPipeline, subscribeWhisperProgress }
 export type VoiceState = 'idle' | 'sleeping' | 'listening' | 'speaking' | 'error';
 
 const SILENCE_RMS = END_OF_SPEECH_RMS;
-const MAX_UTTERANCE_MS = 12_000;
+/** Secours à l'horloge si le micro ne donne plus rien ; la vraie limite est `LISTEN_MAX_MS`, en durée d'audio. */
+const MAX_UTTERANCE_MS = LISTEN_MAX_MS + 2_000;
 const LEVEL_SMOOTHING = 0.35;
 /** Vumètre hors captation (réglages) : 4 rafraîchissements par seconde suffisent. */
 const IDLE_LEVEL_INTERVAL_MS = 250;
@@ -41,8 +45,8 @@ export interface UseVoiceOptions {
   voiceKeyConfigured: boolean;
   /**
    * Envoie un texte dans la boucle de conversation, exactement comme un message tapé.
-   * `followUp` (5.0.62) : dit sans « Jarvis » pendant la discussion — la session vérifie
-   * qu'il lui est adressé avant de répondre.
+   * `followUp` (5.0.62) : dit sans « Jarvis » pendant la discussion, ou juste après un réveil alors
+   * que « Jarvis » n'est pas dans le texte entendu — la session vérifie qu'il lui est adressé.
    */
   onTranscript: (text: string, meta?: { followUp?: boolean }) => void;
 }
@@ -152,6 +156,10 @@ export function useVoice({
    */
   const pendingWakeWordStripRef = useRef<{ word: string; variants: string[] } | null>(null);
   const endOfSpeechRef = useRef<EndOfSpeechDetector | null>(null);
+  /** Le bruit de la pièce, écouté aussi en veille. */
+  const roomRef = useRef(new RoomNoise());
+  /** La phrase est en train d'être transcrite d'avance. */
+  const preparedRef = useRef(false);
   const maxDurationTimerRef = useRef<number | null>(null);
   const ttsControllerRef = useRef<TextToSpeechController | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
@@ -283,7 +291,8 @@ export function useVoice({
     closingRef.current = false;
     clearMaxDurationTimer();
     sttControllerRef.current = null;
-    endOfSpeechRef.current = new EndOfSpeechDetector();
+    endOfSpeechRef.current = new EndOfSpeechDetector(roomRef.current);
+    preparedRef.current = false;
     hotTailRef.current.clear();
     setVoiceState('listening');
   }, [clearMaxDurationTimer, setVoiceState]);
@@ -293,9 +302,12 @@ export function useVoice({
       clearMaxDurationTimer();
       sttControllerRef.current = null;
       setLiveTranscript('');
+      const wakeWas = pendingWakeWordStripRef.current;
       pendingWakeWordStripRef.current = null;
       closingRef.current = false;
       const followUp = conversationRef.current.phase === 'follow-up';
+      // Le son du réveil a été transcrit et « Jarvis » n'y est pas : peut-être un faux réveil.
+      const unsure = followUp || (wakeWas !== null && !wakeWordHeard(text, wakeWas));
       const decision = conversationRef.current.deliver(text, wakeMatch());
       const sent = decision.kind === 'send' ? decision.text : '';
       const timing = timingRef.current;
@@ -314,7 +326,7 @@ export function useVoice({
         wakeLearningSession.outcome(decision.kind === 'stop' ? 'stop' : sent, failed);
       }
       if (decision.kind === 'send') {
-        onTranscriptRef.current(sent, followUp ? { followUp: true } : undefined);
+        onTranscriptRef.current(sent, unsure ? { followUp: true } : undefined);
         armHot();
         syncVoiceConversation();
         return;
@@ -360,8 +372,9 @@ export function useVoice({
     timingRef.current = { wakeAt: performance.now(), endAt: null };
     setVoiceState('listening');
     setLiveTranscript('');
-    const endOfSpeech = new EndOfSpeechDetector();
+    const endOfSpeech = new EndOfSpeechDetector(roomRef.current);
     endOfSpeechRef.current = endOfSpeech;
+    preparedRef.current = false;
 
     const provider = resolveStt();
     sttOwnsCaptureRef.current = provider.managesOwnCapture;
@@ -468,6 +481,7 @@ export function useVoice({
       if (listening) window.jarvis.voice.sendLevel(smoothed);
 
       if (stateRef.current === 'sleeping') {
+        roomRef.current.push(rms, (frame.length / sampleRate) * 1000);
         if (!wakeWordOwnsCaptureRef.current)
           wakeWordControllerRef.current?.pushAudio?.(frame, sampleRate);
         if (settingsRef.current?.voice.wakeLearning && !wakeLearningSession.enrolling) {
@@ -488,7 +502,7 @@ export function useVoice({
             return;
           }
           hotTailRef.current.push(frame, sampleRate);
-          const detector = endOfSpeechRef.current ?? new EndOfSpeechDetector();
+          const detector = endOfSpeechRef.current ?? new EndOfSpeechDetector(roomRef.current);
           endOfSpeechRef.current = detector;
           const started = detector.commandStarted;
           detector.pushPcm(frame, sampleRate);
@@ -512,9 +526,15 @@ export function useVoice({
         if (closingRef.current) return;
         if (session.phase !== 'command' && session.phase !== 'follow-up') return;
         if (!sttOwnsCaptureRef.current) sttControllerRef.current?.pushAudio?.(frame, sampleRate);
-        const ended = endOfSpeechRef.current?.pushPcm(frame, sampleRate) ?? false;
-        const decision = session.phase === 'command' ? session.pollCommand(at, ended) : ended ? 'close' : 'hold';
-        if (decision === 'close') finishListening();
+        const detector = endOfSpeechRef.current;
+        const ended = detector?.pushPcm(frame, sampleRate) ?? false;
+        // Le silence dure : la phrase part déjà à la transcription ; la voix reprend : ce brouillon est jeté.
+        const quiet = detector?.readyToPrepare ?? false;
+        if (quiet !== preparedRef.current) {
+          preparedRef.current = quiet;
+          sttControllerRef.current?.prepare?.(quiet);
+        }
+        if (session.pollCommand(at, ended) === 'close') finishListening();
       }
     },
     [audioMs, beginFollowUp, finishListening, returnToStandby, stopPlayback],

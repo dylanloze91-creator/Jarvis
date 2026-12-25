@@ -8,6 +8,7 @@ import {
   parseAddresseeReply,
   stripTrailingWakeWord,
   wakeWordAddress,
+  wakeWordHeard,
 } from './addressee.js';
 
 const wake = { word: 'jarvis' };
@@ -118,6 +119,13 @@ describe('followUpAddressee : suite sans « Jarvis »', () => {
     expect(followUpAddressee('Chérie, tu as vu mes clés ?', wake)).toBe('unsure');
     expect(followUpAddressee('Il fait super beau aujourd’hui', wake)).toBe('unsure');
   });
+});
+
+describe('« Jarvis » est-il dans ce que Whisper a entendu ? (lot 5b)', () => {
+  it.each(['Jarvis, ouvre Chrome', 'Quelle heure est-il, Jarvis ?', 'Tu connais Jarvis ?', 'J’en avise, mets du jazz', 'J’ai envie ce, quelle heure est-il'])('oui : %s', (text) =>
+    expect(wakeWordHeard(text, wake)).toBe(true),
+  );
+  it.each(['On mange à quelle heure ce soir', 'Le service était long hier soir', 'mets du jazz', ''])('non, peut-être un faux réveil : « %s »', (text) => expect(wakeWordHeard(text, wake)).toBe(false));
 });
 
 describe('question au modèle', () => {

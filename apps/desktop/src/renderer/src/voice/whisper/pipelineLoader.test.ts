@@ -164,6 +164,10 @@ describe('chargement de Whisper', () => {
     await loader.transcribe(new Float32Array(16000), { language: 'english', maxNewTokens: 12 });
     expect(calls[0]).toMatchObject({ language: 'french', task: 'transcribe', max_new_tokens: 96 });
     expect(calls[1]).toMatchObject({ language: 'english', max_new_tokens: 12 });
+    // Une phrase longue a droit à plus de mots, sinon sa fin serait perdue ; jamais plus que Whisper n'en écrit.
+    await loader.transcribe(new Float32Array(16000 * 20));
+    await loader.transcribe(new Float32Array(16000 * 60));
+    expect(calls.slice(2).map((call) => call.max_new_tokens)).toEqual([160, 224]);
   });
 
   it('partage un seul chargement entre dictée, mot de réveil et YouTube', async () => {

@@ -633,6 +633,7 @@ export {
   parseAddresseeReply,
   stripTrailingWakeWord,
   wakeWordAddress,
+  wakeWordHeard,
   type AddresseeVerdict,
   type WakeAddress,
 } from './speech/addressee.js';
@@ -640,6 +641,7 @@ export {
   ConversationSession,
   FOLLOW_UP_WINDOW_MS,
   type ConversationSessionOptions,
+  LISTEN_MAX_MS,
   WAKE_GRACE_MS,
   classifySpokenTurn,
   isConversationStop,

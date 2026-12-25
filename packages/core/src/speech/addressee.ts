@@ -16,6 +16,7 @@ import {
   defaultWakeWordVariants,
   levenshteinDistance,
   normalizeForWakeWordMatch,
+  stripLeadingWakeWord,
   type WakeWordTextMatchConfig,
 } from './wakeWordTextMatch.js';
 
@@ -145,6 +146,14 @@ export function wakeWordAddress(transcript: string, config: WakeWordTextMatchCon
   // En fin de phrase sans virgule : « C'est quoi la météo Jarvis », « … Jarvis s'il te plaît ».
   if (after.every((word) => TRAILING_POLITENESS.has(word.plain))) return 'address';
   return 'mention';
+}
+
+/**
+ * Whisper a-t-il écrit « Jarvis » (ou une de ses déformations connues) ? Sinon, le réveil a pu être un
+ * faux : la phrase passe par la vérification du destinataire, comme une suite.
+ */
+export function wakeWordHeard(transcript: string, config: WakeWordTextMatchConfig): boolean {
+  return wakeWordAddress(transcript, config) !== 'absent' || stripLeadingWakeWord(transcript, config) !== transcript.trim();
 }
 
 /**

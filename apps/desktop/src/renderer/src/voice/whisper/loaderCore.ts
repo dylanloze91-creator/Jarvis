@@ -22,7 +22,7 @@ export const WHISPER_LOAD_TIMEOUT_MS = 120_000;
  * « Préparer maintenant » et « Tester la voix » passent outre (`force`).
  */
 export const WHISPER_RETRY_AFTER_MS = 30_000;
-/** Une dictée dure au plus 12 s : une inférence plus longue est anormale. */
+/** Une dictée dure au plus 30 s (`LISTEN_MAX_MS`) : une inférence plus longue est anormale. */
 export const WHISPER_TRANSCRIBE_TIMEOUT_MS = 60_000;
 
 export type WhisperLoadStage = 'runtime' | 'files' | 'session' | 'verify';
@@ -99,8 +99,12 @@ export interface TranscribeOptions {
   maxNewTokens?: number;
 }
 
-/** Une dictée dure au plus 12 s : ~40 mots. */
+/** Une dictée de 12 s : ~40 mots. */
 export const DICTATION_MAX_NEW_TOKENS = 96;
+/** Une phrase plus longue (30 s au plus) a droit à plus de mots, sinon sa fin serait perdue. */
+export function dictationMaxTokens(seconds: number): number {
+  return Math.min(224, Math.max(DICTATION_MAX_NEW_TOKENS, Math.ceil(seconds * 8)));
+}
 const DICTATION_SAMPLE_RATE = 16_000;
 /** Au-delà, on garde des fenêtres de 30 s avec recouvrement. */
 const SINGLE_CHUNK_MAX_SECONDS = 15;
@@ -277,7 +281,8 @@ export function createWhisperLoader(deps: WhisperLoaderDeps) {
         ? preprocessDictationPcm(normalizeDictationLevel(pcm))
         : pcm;
     const leveled = attenuateClipping(prepared).pcm;
-    const chunk_length_s = leveled.length / DICTATION_SAMPLE_RATE <= SINGLE_CHUNK_MAX_SECONDS ? 0 : 30;
+    const seconds = leveled.length / DICTATION_SAMPLE_RATE;
+    const chunk_length_s = seconds <= SINGLE_CHUNK_MAX_SECONDS ? 0 : 30;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(
@@ -292,7 +297,7 @@ export function createWhisperLoader(deps: WhisperLoaderDeps) {
             language,
             task: 'transcribe',
             chunk_length_s,
-            max_new_tokens: options.maxNewTokens ?? DICTATION_MAX_NEW_TOKENS,
+            max_new_tokens: options.maxNewTokens ?? dictationMaxTokens(seconds),
             temperature: 0,
           }),
         ),
