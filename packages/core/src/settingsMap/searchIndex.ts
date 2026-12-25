@@ -16,6 +16,7 @@ export const SETTINGS_SEARCH_INDEX: SettingsSearchEntry[] = [
   { category: 'moi', subcategory: 'home-location', label: 'Chez moi', keywords: ['météo', 'lieu', 'ville'] },
   { category: 'moi', subcategory: 'knowledge', label: 'Mémoire documentaire', keywords: ['documents', 'index', 'apprentissage local'] },
   { category: 'parler', subcategory: 'voice', label: 'Voix et micro', keywords: ['micro', 'réveil', 'whisper', 'parler'] },
+  { category: 'parler', subcategory: 'initiative', label: 'Initiative', keywords: ['nouvelles', 'annonces', 'nuit', 'dehors', 'je sors', 'ntfy', 'notification', 'impression finie'] },
   { category: 'services', subcategory: 'spotify', label: 'Spotify', keywords: ['musique', 'lecture'] },
   { category: 'services', subcategory: 'google', label: 'Google', keywords: ['gmail', 'agenda', 'drive', 'mail'] },
   { category: 'services', subcategory: 'siteblock', label: 'Blocage de sites', keywords: ['siteblock', 'distraction'] },

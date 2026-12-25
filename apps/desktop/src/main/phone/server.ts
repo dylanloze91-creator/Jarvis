@@ -35,8 +35,12 @@ import {
   type PenseBeteSnapshot,
   type PhoneSettingValue,
   type PhoneSettingsView,
+  ANSWER_API_PREFIX,
+  ANSWER_PAGE_PREFIX,
 } from '@jarvis/core';
 import type { ChatEvent, SendChatInput, TeamValidationInput } from '../../shared/ipc.js';
+import type { InitiativeService } from '../initiative/service.js';
+import { answeredPage, askPage, sendAnswerPage } from './pageReponse.js';
 import { PHONE_CSS, PHONE_HTML, PHONE_JS, PHONE_MANIFEST, PHONE_SW } from './page.js';
 import type { PhoneFilesBridge } from './partage.js';
 import type { PhonePushBridge } from './push.js';
@@ -100,6 +104,8 @@ export interface PhoneMemoryBridge {
   latest: () => Promise<{ id: string; content: string }[]>;
 }
 
+export type PhoneInitiativeBridge = Pick<InitiativeService, 'on' | 'view' | 'setMode' | 'pending' | 'answered' | 'take'>;
+
 export interface PhoneServerDeps {
   store: Pick<PhoneStore, 'verify' | 'addDevice' | 'shortcutOf' | 'createShortcut' | 'removeShortcut' | 'verifyShortcut'>;
   chat: PhoneChat;
@@ -130,6 +136,11 @@ export interface PhoneServerDeps {
   pensebete?: PhonePenseBeteBridge;
   /** Lot 5b — ce que Jarvis a retenu. Absent : `/api/memoire` répond 404 et l'entrée reste cachée. */
   memory?: PhoneMemoryBridge;
+  /**
+   * Lot 6 — maison ou dehors, et la question d'une nouvelle (« je lance la suivante ? »). Absent, ou sans
+   * chef d'orchestre : `/api/mode` répond 404 et la page est celle d'avant.
+   */
+  initiative?: PhoneInitiativeBridge;
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
   /**
@@ -268,10 +279,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const type = String(req.headers['content-type'] ?? '');
-  // JSON obligatoire : une page d'un autre site ne peut pas l'envoyer sans autorisation préalable (CORS).
-  if (!/^application\/json\b/i.test(type)) throw new HttpError(415, 'Format attendu : JSON.');
+async function readText(req: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
@@ -280,8 +288,16 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
     if (size > MAX_BODY) throw new HttpError(413, 'Message trop long.');
     chunks.push(buffer);
   }
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const type = String(req.headers['content-type'] ?? '');
+  // JSON obligatoire : une page d'un autre site ne peut pas l'envoyer sans autorisation préalable (CORS).
+  if (!/^application\/json\b/i.test(type)) throw new HttpError(415, 'Format attendu : JSON.');
+  const text = await readText(req);
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+    return JSON.parse(text || '{}');
   } catch {
     throw new HttpError(400, 'JSON illisible.');
   }
@@ -416,7 +432,23 @@ export class PhoneServer {
 
     if (!path.startsWith('/api/')) {
       if (method !== 'GET' && method !== 'HEAD') throw new HttpError(405, 'Méthode refusée.');
+      if (path.startsWith(ANSWER_PAGE_PREFIX) && this.deps.initiative) {
+        // La regarder n'use pas le jeton : un aperçu de lien ne répond pas à sa place.
+        const token = path.slice(ANSWER_PAGE_PREFIX.length);
+        return sendAnswerPage(res, askPage(this.deps.initiative.pending(token), token));
+      }
       return this.serveStatic(path, res);
+    }
+
+    // Le bouton d'une notification n'a pas le jeton du téléphone : le sien ne vaut que pour cette question.
+    if (path.startsWith(ANSWER_API_PREFIX) && this.deps.initiative) {
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const form = /^application\/x-www-form-urlencoded\b/i.test(String(req.headers['content-type'] ?? ''));
+      const reply = form ? new URLSearchParams(await readText(req)).get('r') : ((await readJson(req)) as { r?: unknown } | null)?.r;
+      if (reply !== 'oui' && reply !== 'non') throw new HttpError(400, 'Réponse illisible.');
+      const ok = this.deps.initiative.answered(path.slice(ANSWER_API_PREFIX.length), reply === 'oui');
+      if (form) return sendAnswerPage(res, answeredPage(ok ? reply : null));
+      return sendJson(res, ok ? 200 : 410, { ok });
     }
 
     if (path === '/api/pair') {
@@ -604,6 +636,16 @@ export class PhoneServer {
       if (!note) throw new HttpError(404, 'Note introuvable.');
       const cut = note.content.length > PHONE_NOTE_MAX_CHARS;
       return sendJson(res, 200, { name: note.name, content: cut ? note.content.slice(-PHONE_NOTE_MAX_CHARS) : note.content, cut, updatedAt: note.updatedAt });
+    }
+    if (path === '/api/mode' && this.deps.initiative?.on()) {
+      const { initiative } = this.deps;
+      if (method === 'GET') return sendJson(res, 200, await initiative.view());
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const body = (await readJson(req)) as { away?: unknown; take?: unknown } | null;
+      if (body?.take === true) return sendJson(res, 200, { ok: initiative.take() });
+      if (typeof body?.away !== 'boolean') throw new HttpError(400, 'Demande incomplète.');
+      const text = await initiative.setMode(body.away, { kind: 'telephone' });
+      return sendJson(res, 200, { ok: true, text, ...(await initiative.view()) });
     }
     if (path === '/api/settings' && this.deps.settings) {
       const bridge = this.deps.settings;
@@ -873,7 +915,7 @@ export class PhoneServer {
             }
             if (raw.type === 'done' && share) {
               // Les fichiers du tour restent rattachés à la réponse, pour la relecture de la discussion.
-              const answer = [...raw.messages].reverse().find((message) => message.role === 'assistant');
+              const answer = [...raw.messages].reverse().find((message) => message.role === 'assistant' && !message.news);
               const conversationId = raw.conversationId || turn.conversationId;
               if (answer && conversationId) share.anchor(device.id, turnId, conversationId, answer.id);
             }

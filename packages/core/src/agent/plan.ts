@@ -580,10 +580,12 @@ export async function runPlan(
  * Ce que les modèles et les règles lisent d'une discussion qui contient des plans : chaque étape est un
  * échange ordinaire ; la demande entière et la réponse finale, qui les répètent, sont retirées. Un petit
  * modèle qui lisait « Je me suis arrêté à l'étape 2 » l'imitait. Ce qui n'a pas été fait reste écrit.
+ * Ce que Jarvis ajoute de lui-même (`news`) n'est pas non plus une réponse à imiter.
  */
-export function withoutPlans(messages: readonly ChatMessage[]): ChatMessage[] {
+export function withoutPlans(all: readonly ChatMessage[]): ChatMessage[] {
+  const messages = all.filter((message) => !message.news);
   const plans = new Map(messages.flatMap((message) => (message.plan ? [[message.plan.id, message.plan] as const] : [])));
-  if (!plans.size) return messages.some((message) => message.planTalk) ? messages.filter((message) => !message.planTalk) : [...messages];
+  if (!plans.size) return messages.filter((message) => !message.planTalk);
   const kept = messages.filter((message) => !message.plan && !message.planTalk);
   for (const plan of plans.values()) {
     const left = plan.state === 'arrete' ? plan.steps.filter((step) => step.state === 'attente') : [];

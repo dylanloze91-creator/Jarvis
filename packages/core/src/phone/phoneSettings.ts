@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { PERSONA_STYLES, PERSONA_STYLE_LABELS } from '../agent/persona.js';
 import { isSecretObjectKey, redactSecrets } from '../security/redact.js';
 import { parseSettings, type Settings } from '../settings.js';
+import { NIGHT_END_DEFAULT, NIGHT_START_DEFAULT } from '../initiative/etat.js';
 import { SETTINGS_CATEGORY_LABELS } from '../settingsMap/categories.js';
 import { DEFAULT_FOLLOW_UP_SECONDS } from '../speech/addressee.js';
 import { PIPER_TTS_ID } from '../speech/piper.js';
@@ -235,6 +236,73 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     fallback: true,
   },
 
+  {
+    path: 'initiative.level',
+    section: PARLER,
+    group: 'Initiative',
+    label: 'Combien il en dit de lui-même',
+    help: 'Discret : le point du jour seulement si tu dis bonjour ou « quoi de neuf ? ». Normal : au premier message de la journée. Bavard : aussi après quatre heures de silence.',
+    kind: 'choice',
+    options: [
+      { value: 'discret', label: 'Discret' },
+      { value: 'normal', label: 'Normal' },
+      { value: 'bavard', label: 'Bavard' },
+    ],
+    fallback: 'normal',
+    createsBlock: true,
+    available: needsOrchestra,
+  },
+  {
+    path: 'initiative.nightStart',
+    section: PARLER,
+    group: 'Initiative',
+    label: 'Début de la nuit (heure)',
+    help: 'La nuit, aucune nouvelle ni notification : elles attendent le matin. Un rappel ou un réveil que tu as posé sonne toujours.',
+    kind: 'number',
+    min: 0,
+    max: 23,
+    step: 1,
+    integer: true,
+    fallback: NIGHT_START_DEFAULT,
+    createsBlock: true,
+    available: needsOrchestra,
+  },
+  {
+    path: 'initiative.nightEnd',
+    section: PARLER,
+    group: 'Initiative',
+    label: 'Fin de la nuit (heure)',
+    kind: 'number',
+    min: 0,
+    max: 23,
+    step: 1,
+    integer: true,
+    fallback: NIGHT_END_DEFAULT,
+    createsBlock: true,
+    available: needsOrchestra,
+  },
+  {
+    path: 'initiative.longWork',
+    section: PARLER,
+    group: 'Initiative',
+    label: 'La fin d’un long travail',
+    help: 'Quand une réponse a pris plus de trois minutes et que tu n’étais plus devant.',
+    kind: 'toggle',
+    fallback: true,
+    createsBlock: true,
+    available: needsOrchestra,
+  },
+  {
+    path: 'initiative.tasks',
+    section: PARLER,
+    group: 'Initiative',
+    label: 'Mes choses à faire dans le point du jour',
+    kind: 'toggle',
+    fallback: true,
+    createsBlock: true,
+    available: needsOrchestra,
+  },
+
   // ----- Ce que Jarvis sait faire -----
   {
     path: 'spotifyAskDevice',
@@ -405,6 +473,16 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     help: 'Chaque envoi demande ta confirmation et rappelle de vérifier le plateau. Coupé : le fichier est préparé, rien n’est envoyé.',
     kind: 'toggle',
     fallback: true,
+    createsBlock: true,
+  },
+  {
+    path: 'printer.announce',
+    section: SERVICES,
+    group: 'Atelier 3D',
+    label: 'Me prévenir pour mes impressions',
+    help: 'Quand une impression finit, rate ou se met en pause.',
+    kind: 'toggle',
+    fallback: false,
     createsBlock: true,
   },
 

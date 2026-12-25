@@ -51,7 +51,16 @@ export type ChatItem =
   /** Atelier 3D : la pièce en 3D, sous la réponse qui la décrit. */
   | { kind: 'atelier'; id: string; etat: Extract<AtelierEtat, { etape: 'piece' }> }
   /** Bases du quotidien : un rappel, un minuteur ou un réveil vient de sonner (ligne d'écran, pas enregistrée). */
-  | { kind: 'reminder'; id: string; reminderId: string; title: string; text: string; missed: boolean }
+  | {
+      kind: 'reminder';
+      id: string;
+      reminderId: string;
+      title: string;
+      text: string;
+      missed: boolean;
+      /** Lot 6 : une nouvelle de Jarvis, pas un rappel. `question` : elle attend « oui » ou « non ». */
+      news?: 'dite' | 'question';
+    }
   /** Lot 5b : Jarvis vient de retenir quelque chose tout seul. */
   | { kind: 'retained'; id: string; facts: { id: string; content: string }[] };
 
@@ -71,7 +80,7 @@ const nextId = (): string => `local-${(localId += 1)}`;
 
 export interface UseChatOptions {
   /** Appelé avec le texte final de l'assistant à chaque tour, pour la réponse vocale. */
-  onAssistantFinal?: (text: string) => void;
+  onAssistantFinal?: (text: string, news?: string) => void;
   /** Une phrase à dire tout de suite, pendant que la réponse se prépare (« D’accord, je fais ça en deux étapes. »). */
   onSay?: (text: string) => void;
   /** 5.0.62 : une phrase de suivi vocale ne s'adressait pas à Jarvis (aucun tour lancé). */
@@ -178,6 +187,10 @@ export function useChat(options: UseChatOptions = {}) {
           );
           break;
         }
+        case 'news': {
+          setItems((current) => [...closeStreaming(current), { kind: 'assistant', id: event.message.id, text: event.message.content, streaming: false }]);
+          break;
+        }
         case 'mission_proposal': {
           setItems((current) => [
             ...closeStreaming(current),
@@ -234,10 +247,11 @@ export function useChat(options: UseChatOptions = {}) {
           setBusy(false);
           setConversationId(event.conversationId);
           setItems(closeStreaming);
-          const lastAssistant = [...event.messages]
-            .reverse()
-            .find((message) => message.role === 'assistant' && message.content.trim().length > 0);
-          onAssistantFinal.current?.(lastAssistant?.content ?? '');
+          const spoken = event.messages.filter((message) => message.role === 'assistant' && message.content.trim().length > 0);
+          const lastAssistant = spoken.findLast((message) => !message.news);
+          // Ce que Jarvis ajoute de lui-même se dit après la réponse (sources retirées).
+          const news = spoken.at(-1)?.news ? spoken.at(-1)!.content : '';
+          onAssistantFinal.current?.(lastAssistant?.content ?? '', news);
           break;
         }
       }

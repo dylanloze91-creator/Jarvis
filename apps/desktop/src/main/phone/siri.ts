@@ -8,6 +8,7 @@ import {
   SIRI_TITLE_PREFIX,
   scrubSharedPaths,
   siriAnswer,
+  siriSpeech,
   type ChatMessage,
   type ConversationStore,
   type SiriAnswer,
@@ -75,7 +76,7 @@ interface SiriSession {
 
 function lastAssistant(messages: readonly ChatMessage[]): { text: string; id: string | null } {
   const lastUser = messages.map((message) => message.role).lastIndexOf('user');
-  const answers = messages.slice(lastUser + 1).filter((message) => message.role === 'assistant' && message.content.trim());
+  const answers = messages.slice(lastUser + 1).filter((message) => message.role === 'assistant' && !message.news && message.content.trim());
   return {
     text: answers.map((message) => message.content.trim()).join('\n'),
     id: answers.length ? answers[answers.length - 1]!.id : null,
@@ -178,7 +179,7 @@ export class PhoneSiri {
     const turnId = randomBytes(8).toString('hex');
     const wasNew = session.conversationId === null && this.deps.sharedDiscussion?.() !== true;
     const outcome: SiriOutcome = { reply: '', refused: false, missionProposal: false, error: null };
-    const seen: { answerId: string | null; conversationId: string | null } = { answerId: null, conversationId: session.conversationId };
+    const seen: { answerId: string | null; conversationId: string | null; news: string } = { answerId: null, conversationId: session.conversationId, news: '' };
     // Un fichier fabriqué pendant le tour (image, capture, pièce) est offert au téléphone de la clé :
     // il le retrouvera dans la discussion. Son chemin sur le PC n'est jamais dit.
     const scrub = (value: string): string =>
@@ -210,6 +211,9 @@ export class PhoneSiri {
             break;
           case 'mission_proposal':
             outcome.missionProposal = true;
+            break;
+          case 'news':
+            seen.news = event.message.content;
             break;
           case 'error':
             outcome.error = event.message;
@@ -246,6 +250,8 @@ export class PhoneSiri {
     if (files && seen.conversationId && seen.answerId) files.anchor(session.deviceId, turnId, seen.conversationId, seen.answerId);
     if (wasNew && seen.conversationId) await this.title(seen.conversationId);
     const answer = failed && !outcome.reply ? { dire: SIRI_FAILED, continuer: 'non' as const } : siriAnswer(outcome);
+    // Ce que Jarvis ajoute de lui-même vient après : la suite à écouter reste celle de la réponse.
+    if (seen.news) answer.dire = siriSpeech(`${answer.dire} ${seen.news}`);
     return { answer, ok: !failed && !outcome.error };
   }
 

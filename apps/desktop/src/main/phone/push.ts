@@ -184,6 +184,13 @@ export class PhonePush implements PhonePushBridge {
     return this.deps.store.has(deviceId);
   }
 
+  /** Au moins un téléphone relié peut recevoir une notification. */
+  async reachesSomeone(): Promise<boolean> {
+    if (!this.deps.enabled()) return false;
+    await this.deps.store.load();
+    return this.deps.deviceIds().some((id) => this.deps.store.has(id));
+  }
+
   async subscribe(deviceId: string, subscription: PhonePushSubscription): Promise<{ ok: true } | { ok: false; error: string }> {
     if (!allowedPushEndpoint(subscription.endpoint)) return { ok: false, error: REFUSED_ENDPOINT };
     let p256dh: Buffer;
