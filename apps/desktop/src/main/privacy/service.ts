@@ -98,6 +98,7 @@ export class PrivacyService {
     const counts: Record<KnowCategoryId, { count: number; included: boolean }> = {
       personalization: { count: countPersonalization(profile), included: true },
       memories: { count: knowledge.memories, included: true },
+      retained: { count: knowledge.retained, included: true },
       learning: { count: knowledge.learning, included: true },
       conversations: { count: conversations.length, included: true },
       documents: { count: knowledge.documents, included: true },
@@ -149,6 +150,7 @@ export class PrivacyService {
     }
     const chunks = await this.deps.knowledge.listChunks();
     const wanted = chunks.filter((chunk) => {
+      if (id === 'retained') return Boolean(chunk.learning?.retained);
       if (id === 'learning') return chunk.learning?.type === 'correction' || chunk.learning?.type === 'preference';
       if (id === 'memories') return chunk.kind === 'memory' && !chunk.learning;
       if (id === 'documents') return chunk.kind === 'file';
@@ -211,11 +213,14 @@ export class PrivacyService {
     }
     const chunks = await this.deps.knowledge.listChunks();
     const wanted = chunks.filter((chunk) => {
+      if (id === 'retained') return Boolean(chunk.learning?.retained);
       if (id === 'learning') return chunk.learning?.type === 'correction' || chunk.learning?.type === 'preference';
       if (id === 'memories') return chunk.kind === 'memory' && !chunk.learning;
       return chunk.kind === 'file';
     });
-    return wanted.map((chunk) => redactSecrets(chunk.learning?.content || chunk.title || chunk.text || chunk.id)).join('\n');
+    return wanted
+      .map((chunk) => redactSecrets(`${chunk.learning?.content || chunk.title || chunk.text || chunk.id}${chunk.learning?.retained?.said ? ` (dit : « ${chunk.learning.retained.said} »)` : ''}`))
+      .join('\n');
   }
 
   async erase(id: string, conversationId?: string): Promise<void> {
@@ -245,8 +250,7 @@ export class PrivacyService {
       return;
     }
     const chunks = await this.deps.knowledge.listChunks();
-    const category = id === 'memories' ? 'memories' : id === 'documents' ? 'documents' : 'learning';
-    await this.deps.knowledge.replaceChunks(eraseKnowledge(chunks, category));
+    await this.deps.knowledge.replaceChunks(eraseKnowledge(chunks, id));
     if (id === 'memories') await this.deps.knowledge.clearMemoryFiles();
   }
 

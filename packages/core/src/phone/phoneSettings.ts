@@ -481,6 +481,17 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     available: needsOrchestra,
   },
   {
+    path: 'orchestra.retenir',
+    section: BRAIN,
+    group: 'Chef d’orchestre',
+    label: 'Retenir tout seul',
+    help: 'Jarvis retient ce que tu dis de durable sur toi ou tes projets. Tout se voit, se corrige et s’efface. Coupé : seulement ce que tu lui demandes de retenir.',
+    kind: 'toggle',
+    fallback: true,
+    unsetOnFallback: true,
+    available: needsOrchestra,
+  },
+  {
     path: 'temperature',
     section: BRAIN,
     group: 'Modèle',

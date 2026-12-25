@@ -1,4 +1,4 @@
-import { AlertTriangle, BellRing, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
+import { AlertTriangle, BellRing, Brain, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -159,8 +159,36 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
   }
 
   if (item.kind === 'reminder') return <ReminderItem item={item} />;
+  if (item.kind === 'retained') return <RetainedNotice item={item} />;
 
   return <ToolItem item={item} />;
+}
+
+/** Lot 5b — Jarvis vient de retenir quelque chose tout seul : discret, et repris d'un clic. */
+function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }> }) {
+  const [said, setSaid] = useState<string | null>(null);
+  const what = item.facts.map((fact) => fact.content).join(' ; ');
+  return (
+    <div className="tool-row">
+      <span className="tool-chip" title={`${what}. Tout se voit et se corrige dans Réglages → Moi → Ce que Jarvis sait de moi.`}>
+        <Brain className="size-3.5 text-cyan-300" />
+        <span className="max-w-[440px] truncate">{said ?? `Retenu : ${what}`}</span>
+      </span>
+      {said ? null : (
+        <button
+          type="button"
+          className="tool-chip hover:bg-white/15"
+          onClick={() => {
+            void Promise.all(item.facts.map((fact) => window.jarvis.memory.act({ type: 'forget', id: fact.id }))).then((results) => {
+              setSaid(results.find((result) => !result.ok)?.text ?? 'C’est oublié.');
+            });
+          }}
+        >
+          Oublie ça
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Un rappel, un minuteur ou un réveil qui vient de sonner. « C'est vu » le range et arrête les répétitions. */

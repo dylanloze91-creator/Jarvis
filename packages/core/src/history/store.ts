@@ -44,7 +44,7 @@ export function newConversation(messages: ChatMessage[] = []): Conversation {
  */
 export function withoutPast(conversation: Conversation): Conversation {
   if (conversation.messages.length === 0) return conversation;
-  const { recap: _recap, ...rest } = conversation;
+  const { recap: _recap, remembered: _remembered, ...rest } = conversation;
   return { ...rest, title: 'Nouvelle conversation', messages: [] };
 }
 

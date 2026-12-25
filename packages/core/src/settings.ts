@@ -414,6 +414,11 @@ export const settingsSchema = z.object({
        */
       discussionCommune: z.boolean().optional(),
       /**
+       * Lot 5b — Jarvis retient tout seul ce que l'utilisateur dit de durable sur lui ou ses projets.
+       * Absent : oui (demande de l'utilisateur, 25 décembre 2026) ; `false` : seulement ce qu'il demande.
+       */
+      retenir: z.boolean().optional(),
+      /**
        * 22 décembre 2026 — une carte graphique par modèle (`agent/gpuSplit.ts`). Absent ou
        * `partagees` : un seul serveur de modèles, comme avant. `separees` : Jarvis lance deux
        * serveurs à lui, le cerveau qui parle sur une carte, Qwen 4 seul sur l'autre. Pas de défaut Zod.

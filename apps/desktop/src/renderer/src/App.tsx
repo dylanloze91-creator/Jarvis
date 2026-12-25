@@ -118,6 +118,9 @@ export default function App() {
   // Bases du quotidien : un rappel, un minuteur ou un réveil sonne (ligne, sonnerie, phrase dite).
   const chatNotice = useRef(chat.notice);
   chatNotice.current = chat.notice;
+  // Lot 5b : « Retenu : … · Oublie ça ».
+  const { retained } = chat;
+  useEffect(() => window.jarvis.memory.onRetained(retained), [retained]);
   useEffect(() => {
     const announcer = createReminderAnnouncer({
       chime: playReminderChime,

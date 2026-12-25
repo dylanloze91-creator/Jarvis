@@ -357,6 +357,11 @@ interface SessionDeps {
   /** Le résumé des longues discussions, mis à jour après la réponse (lot 5a). Absent : jamais. */
   recaps?: { after(conversationId: string): void };
   /**
+   * Lot 5b — Jarvis retient tout seul ce qui est durable, après la réponse ; « qu'est-ce que tu as retenu
+   * aujourd'hui ? », « oublie ça » et « non, c'est faux, mon dentiste c'est… » sont lus par règles. Absent : jamais.
+   */
+  selfMemory?: { after(conversationId: string): void; answer(text: string, conversationId: string, aloud: boolean): Promise<string | null> };
+  /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
    */
@@ -391,6 +396,8 @@ export type SharedDiscussion = Pick<CurrentDiscussion, 'on' | 'peek' | 'current'
 /** Un tour pris par les bases du quotidien : la réponse, et l'action faite s'il y en a une. */
 interface PenseBeteTurn {
   reply: string;
+  /** L'équipe affichée ; absente : Quotidien. */
+  team?: OrchestraTeam;
   pending?: PenseBetePending;
   done?: { name: string; arguments: Record<string, unknown>; summary: string; ok: boolean; content: string; durationMs: number };
 }
@@ -515,6 +522,8 @@ export class ChatSession {
     });
     const trusted = hits.filter(
       (item) =>
+        // Un fait retenu tout seul n'est jamais une règle à faire respecter.
+        !item.retained &&
         (item.origin === 'user' || item.origin === 'mission') &&
         !(item.type === 'experience' && item.hint),
     );
@@ -690,7 +699,8 @@ export class ChatSession {
       stopsPower ??
       (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
-        : await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily));
+        : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
+          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily))));
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
       musicLibraryRequest(input.text) !== null &&
@@ -750,7 +760,7 @@ export class ChatSession {
       return;
     }
     if (daily) {
-      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded, device, stopsPower ? 'pc' : 'quotidien');
+      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded, device);
       void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
@@ -1626,6 +1636,7 @@ export class ChatSession {
     const messages = visibleFrom(device, updated ? upToTurn(updated.messages, [closing]) : [said, closing]);
     if (updated) this.learnFrom(updated, settings);
     this.deps.recaps?.after(id);
+    this.deps.selfMemory?.after(id);
     emit({ type: 'done', conversationId: id, messages });
     void discussion?.note(id, 'reponse', device);
     return true;
@@ -1789,6 +1800,19 @@ export class ChatSession {
     }
   }
 
+  /** « Qu'est-ce que tu as retenu aujourd'hui ? », « oublie ça » : lu par règles, jamais à la place d'une réponse attendue. */
+  private async memoryRequest(conversationId: string, input: SendChatInput, asked: boolean): Promise<PenseBeteTurn | null> {
+    if (!this.deps.selfMemory || asked || this.memory.dailyQuestions.has(conversationId)) return null;
+    const aloud = input.source === 'voice' || input.place?.kind === 'enceinte';
+    try {
+      const reply = await this.deps.selfMemory.answer(input.text, conversationId, aloud);
+      return reply ? { reply, team: 'memoire' } : null;
+    } catch (error) {
+      console.error('[jarvis] ce que Jarvis a retenu :', error);
+      return { reply: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`, team: 'memoire' };
+    }
+  }
+
   /** Arrêt du PC annoncé, puis « annule » : l'outil est appelé ici, un modèle prendrait trop de temps. */
   private async cancelPower(text: string, input: SendChatInput): Promise<PenseBeteTurn> {
     const summary = 'Annuler l’arrêt du PC.';
@@ -1799,6 +1823,7 @@ export class ChatSession {
     );
     return {
       reply: outcome.content,
+      team: 'pc',
       done: { name: CANCEL_POWER_TOOL, arguments: {}, summary, ok: outcome.status === 'ok', content: outcome.content, durationMs: Date.now() - started },
     };
   }
@@ -1816,8 +1841,8 @@ export class ChatSession {
     controller: AbortController,
     superseded: () => boolean,
     device: ChatDevice | undefined,
-    team: OrchestraTeam = 'quotidien',
   ): Promise<void> {
+    const team = turn.team ?? 'quotidien';
     emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
     if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
     const done = turn.done;
@@ -2385,7 +2410,10 @@ export class ChatSession {
       const base = stored ?? withoutPast(conversation);
       return withMessages(base, mergeTurn(base.messages, block));
     });
-    if (!step) this.deps.recaps?.after(conversation.id);
+    if (!step) {
+      this.deps.recaps?.after(conversation.id);
+      this.deps.selfMemory?.after(conversation.id);
+    }
     return kept ?? withMessages(conversation, [...conversation.messages, ...block]);
   }
 

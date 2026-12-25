@@ -163,6 +163,8 @@ export interface Conversation {
   updatedAt: number;
   messages: ChatMessage[];
   recap?: ConversationRecap;
+  /** Jusqu'où Jarvis a cherché ce qu'il pouvait retenir de l'utilisateur (`learning/autoMemory.ts`). */
+  remembered?: { upTo: string; at: number };
 }
 
 export interface ConversationSummary {

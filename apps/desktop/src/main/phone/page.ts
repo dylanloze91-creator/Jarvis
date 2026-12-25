@@ -69,6 +69,10 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <button id="siri-banner-open" type="button" class="ghost">Voir</button>
   </div>
   <div id="messages" class="messages" aria-live="polite"></div>
+  <div id="retained-banner" class="banner" hidden>
+    <span id="retained-text"></span>
+    <button id="retained-forget" type="button" class="ghost">Oublie ça</button>
+  </div>
   <p id="tip" class="tip" hidden>Astuce : le micro du clavier permet de dicter.</p>
   <form id="composer" class="composer" autocomplete="off">
     <button id="mic" type="button" class="icon mic" aria-label="Parler">🎤</button>
@@ -109,7 +113,22 @@ export const PHONE_HTML = String.raw`<!doctype html>
   <div id="device-entry" class="device-entry" hidden>
     <button id="open-device" type="button" class="ghost">📱 Ce téléphone : notifications</button>
   </div>
+  <div id="memory-entry" class="device-entry" hidden>
+    <button id="open-memory" type="button" class="ghost">🧠 Ce que Jarvis a retenu tout seul</button>
+  </div>
   <div id="settings-list" class="settings-list"></div>
+</main>
+<main id="view-memory" class="settings" hidden>
+  <header>
+    <div class="title">
+      <button id="close-memory" type="button" class="ghost back" aria-label="Retour aux réglages">‹ Réglages</button>
+      <div>
+        <h1>Ce que Jarvis a retenu</h1>
+        <p id="memory-status" class="status" role="status"></p>
+      </div>
+    </div>
+  </header>
+  <div id="memory-body" class="settings-list"></div>
 </main>
 <main id="view-device" class="settings" hidden>
   <header>
@@ -425,6 +444,7 @@ export const PHONE_JS = String.raw`(function () {
     $('view-settings').hidden = view !== 'settings';
     $('view-daily').hidden = view !== 'daily';
     $('view-device').hidden = view !== 'device';
+    $('view-memory').hidden = view !== 'memory';
   }
 
   function setStatus(text, bad) {
@@ -1531,6 +1551,7 @@ export const PHONE_JS = String.raw`(function () {
       })
       .then(function (data) {
         sharedDiscussion = !!(data && data.shared);
+        showRetained((data && data.retained) || []);
         if (sharedDiscussion && !syncTimer) syncTimer = setInterval(syncDiscussion, SYNC_MS);
         return sharedDiscussion ? data : null;
       })
@@ -2072,10 +2093,205 @@ export const PHONE_JS = String.raw`(function () {
 
   function openSettings() {
     show('settings');
+    /* L'entrée n'apparaît que si ce Jarvis sait servir cette liste. */
+    loadMemory();
     settingsStatus('Chargement…', false);
     loadSettings().then(function (ok) {
       if (!token) return;
       settingsStatus(ok ? SETTINGS_READY : 'PC injoignable : réglages non chargés.', !ok);
+    });
+  }
+
+  /* ---------- Ce que Jarvis a retenu tout seul ---------- */
+  /* La même liste et les mêmes gestes que sur le PC ; tout texte est posé par textContent. */
+
+  var memoryBody = $('memory-body');
+  var memoryView = null;
+  var memoryArmed = '';
+  var memoryEditing = '';
+  var retainedNow = [];
+  var retainedSeen = {};
+
+  function memoryStatus(text, bad) {
+    var status = $('memory-status');
+    status.textContent = text;
+    status.className = bad ? 'status bad' : 'status';
+  }
+
+  function memoryAct(action) {
+    return api('/api/memoire', action)
+      .then(function (response) {
+        if (response.status === 401) {
+          forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
+          return false;
+        }
+        return response.json().then(function (data) {
+          if (data.view) memoryView = data.view;
+          memoryArmed = '';
+          var good = response.ok && data.ok !== false;
+          if (good) memoryEditing = '';
+          renderMemory();
+          memoryStatus(data.text || data.error || (good ? 'C’est fait.' : 'Le PC a refusé.'), !good);
+          return good;
+        });
+      })
+      .catch(function () {
+        memoryStatus('PC injoignable : rien n’a été changé.', true);
+        return false;
+      });
+  }
+
+  function memoryRow(item) {
+    var row = make('div', 'setting');
+    if (memoryEditing === item.id) {
+      var form = make('form', 'daily-form');
+      form.autocomplete = 'off';
+      var field = make('input');
+      field.type = 'text';
+      field.value = item.content;
+      field.maxLength = 300;
+      field.setAttribute('aria-label', 'Texte de la fiche');
+      var keep = make('button', '', 'Garder');
+      keep.type = 'submit';
+      form.appendChild(field);
+      form.appendChild(keep);
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (field.value.trim()) memoryAct({ type: 'correct', id: item.id, text: field.value.trim() });
+      });
+      row.appendChild(form);
+    } else {
+      row.appendChild(make('p', 'setting-label', item.content + (item.state === 'a-confirmer' ? ' (à confirmer)' : '')));
+    }
+    var when = new Date(item.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    row.appendChild(
+      make(
+        'p',
+        'setting-help',
+        'Le ' + when + (item.device ? ', ' + item.device : '') + ' : « ' + item.said + ' »' +
+          (item.state === 'a-confirmer' ? ' Dit à une enceinte, quelqu’un d’autre a pu parler : Jarvis ne s’en sert pas encore.' : '')
+      )
+    );
+    var actions = make('div', 'device-actions');
+    if (item.state !== 'retenu') {
+      actions.appendChild(
+        makeButton(item.state === 'ancien' ? 'Reprendre' : 'C’est juste', '', function () {
+          memoryAct({ type: 'confirm', id: item.id });
+        })
+      );
+    }
+    if (item.state !== 'ancien') {
+      actions.appendChild(
+        makeButton(memoryEditing === item.id ? 'Annuler' : 'Corriger', 'ghost', function () {
+          memoryEditing = memoryEditing === item.id ? '' : item.id;
+          renderMemory();
+        })
+      );
+    }
+    var armed = memoryArmed === item.id;
+    actions.appendChild(
+      makeButton(armed ? 'Sûr ? Appuie encore' : 'Oublier', 'ghost', function () {
+        if (armed) {
+          memoryAct({ type: 'forget', id: item.id });
+        } else {
+          memoryArmed = item.id;
+          renderMemory();
+        }
+      })
+    );
+    row.appendChild(actions);
+    return row;
+  }
+
+  function renderMemory() {
+    if (!memoryView) return;
+    var top = memoryBody.scrollTop;
+    memoryBody.textContent = '';
+    var items = memoryView.items || [];
+    var old = items.filter(function (item) {
+      return item.state === 'ancien';
+    });
+    var current = items.filter(function (item) {
+      return item.state !== 'ancien';
+    });
+    memoryBody.appendChild(
+      make(
+        'p',
+        'setting-help',
+        memoryView.on
+          ? 'Des faits que tu as dits, jamais des consignes. Jarvis ne retient ni tes mails, ni ton presse-papiers, ni un mot de passe.'
+          : 'Coupé : Jarvis ne retient que ce que tu lui demandes. Se rallume dans les réglages du chef d’orchestre.'
+      )
+    );
+    if (memoryView.full) memoryBody.appendChild(make('p', 'setting-help', 'Le carnet est plein : rien de nouveau n’est ajouté. Oublie quelques fiches.'));
+    if (!current.length) memoryBody.appendChild(make('p', 'daily-empty', 'Rien pour l’instant.'));
+    current.forEach(function (item) {
+      memoryBody.appendChild(memoryRow(item));
+    });
+    if (old.length) {
+      memoryBody.appendChild(make('h3', '', 'Anciennes réponses, remplacées'));
+      old.forEach(function (item) {
+        memoryBody.appendChild(memoryRow(item));
+      });
+    }
+    memoryBody.scrollTop = top;
+  }
+
+  function loadMemory() {
+    return api('/api/memoire')
+      .then(function (response) {
+        if (!response.ok) return false;
+        return response.json().then(function (view) {
+          memoryView = view;
+          $('memory-entry').hidden = false;
+          renderMemory();
+          return true;
+        });
+      })
+      .catch(function () {
+        return false;
+      });
+  }
+
+  function openMemory() {
+    memoryArmed = '';
+    memoryEditing = '';
+    show('memory');
+    memoryStatus('Chargement…', false);
+    loadMemory().then(function (ok) {
+      if (token) memoryStatus(ok ? '' : 'PC injoignable : rien n’a été chargé.', !ok);
+    });
+  }
+
+  /* Le petit signe : quelque chose vient d'être retenu, et « Oublie ça » juste à côté. */
+  function showRetained(facts) {
+    retainedNow = facts.filter(function (fact) {
+      return !retainedSeen[fact.id];
+    });
+    $('retained-banner').hidden = !retainedNow.length;
+    if (!retainedNow.length) return;
+    $('retained-text').textContent =
+      'Retenu : ' +
+      retainedNow
+        .map(function (fact) {
+          return fact.content;
+        })
+        .join(' ; ');
+  }
+
+  function forgetRetained() {
+    var facts = retainedNow;
+    Promise.all(
+      facts.map(function (fact) {
+        return memoryAct({ type: 'forget', id: fact.id }).then(function (ok) {
+          if (ok) retainedSeen[fact.id] = true;
+          return ok;
+        });
+      })
+    ).then(function (results) {
+      var ok = results.every(Boolean);
+      if (ok) showRetained([]);
+      else $('retained-text').textContent = 'PC injoignable : rien n’a été oublié. Réessaie.';
     });
   }
 
@@ -3008,6 +3224,9 @@ export const PHONE_JS = String.raw`(function () {
   $('close-settings').addEventListener('click', function () {
     show('chat');
   });
+  $('open-memory').addEventListener('click', openMemory);
+  $('close-memory').addEventListener('click', openSettings);
+  $('retained-forget').addEventListener('click', forgetRetained);
   $('open-device').addEventListener('click', function () {
     openDevice('settings');
   });

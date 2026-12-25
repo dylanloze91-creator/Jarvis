@@ -4,6 +4,9 @@ import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   admitSkill,
   applyIncoming,
+  applyRetained,
+  confirmRetained,
+  correctRetained,
   markStale,
   relevantRecords,
   retrieveExperiences,
@@ -21,6 +24,7 @@ import {
   resolveLocalOllamaBase,
   type KnowledgeStats,
   type LearningRecord,
+  type RetainResult,
   type Settings,
   type SkillTrainRow,
 } from '@jarvis/core';
@@ -164,7 +168,7 @@ export class KnowledgeStore {
 
     const embedding = await this.embed(q, settings).catch(() => null);
     const terms = tokenize(q);
-    const pool = kind ? index.chunks.filter((chunk) => chunk.kind === kind) : index.chunks;
+    const pool = (kind ? index.chunks.filter((chunk) => chunk.kind === kind) : index.chunks).filter(servable);
     const scored = pool.map((chunk) => {
       const lexical = lexicalScore(terms, `${chunk.title} ${chunk.text}`);
       const semantic = embedding && chunk.embedding ? cosine(embedding, chunk.embedding) : 0;
@@ -294,6 +298,24 @@ export class KnowledgeStore {
     return records;
   }
 
+  /** Ce que Jarvis vient de retenir tout seul (`autoMemory.ts`) : contrôlé et rangé sous un seul verrou. */
+  async retain(incoming: readonly LearningRecord[]): Promise<RetainResult[]> {
+    const results: RetainResult[] = [];
+    if (!incoming.length) return results;
+    await this.mutate((index) => {
+      results.length = 0;
+      const said = index.chunks.filter((chunk) => chunk.kind === 'memory' && !chunk.learning).map((chunk) => chunk.text);
+      let records = learningOf(index);
+      for (const record of incoming) {
+        const result = applyRetained(records, record, said);
+        records = result.records;
+        results.push(result);
+      }
+      replaceLearning(index, records);
+    });
+    return results;
+  }
+
   async promptLearning(query: string, limit = 4): Promise<LearningRecord[]> {
     const hits = selectPromptRecords(await this.listLearning(), query, limit);
     if (!hits.length) return hits;
@@ -364,6 +386,8 @@ export class KnowledgeStore {
       if (found?.skill && found.status === 'validated') {
         const { created } = reviseSkill(found, content, Date.now(), randomId());
         records = created ? [created, ...current] : current;
+      } else if (found?.retained) {
+        records = correctRetained(current, id, content, Date.now());
       } else if (found?.skill) {
         records = current.map((item) => (item.id === id ? reviseSkill(item, content, Date.now(), randomId()).kept : item));
       } else {
@@ -422,9 +446,11 @@ export class KnowledgeStore {
   async setLearningStatus(id: string, status: LearningRecord['status']): Promise<LearningRecord[]> {
     let records: LearningRecord[] = [];
     await this.mutate((index) => {
-      records = learningOf(index).map((item) =>
-        item.id === id ? { ...item, status, lastCheckedAt: Date.now() } : item,
-      );
+      const current = learningOf(index);
+      records =
+        status === 'validated' && current.some((item) => item.id === id && item.retained)
+          ? confirmRetained(current, id, Date.now())
+          : current.map((item) => (item.id === id ? { ...item, status, lastCheckedAt: Date.now() } : item));
       replaceLearning(index, records);
     });
     return records;
@@ -635,12 +661,20 @@ function learningOf(index: KnowledgeIndex): LearningRecord[] {
   return index.chunks.flatMap((chunk) => (chunk.learning ? [chunk.learning] : []));
 }
 
+/** Une ancienne réponse remplacée, ou un fait dit à une enceinte et pas confirmé, n'est jamais donné comme vrai. */
+function servable(chunk: KnowledgeChunk): boolean {
+  const { learning } = chunk;
+  if (!learning) return true;
+  return learning.status !== 'rejected' && !learning.retained?.toConfirm;
+}
+
 function replaceLearning(index: KnowledgeIndex, records: readonly LearningRecord[]): void {
   const rest = index.chunks.filter((chunk) => !chunk.learning);
   const chunks: KnowledgeChunk[] = records.map((record) => ({
     id: record.id,
     source: `learning:${record.id}`,
-    title: record.type,
+    // « Qu'est-ce que tu sais sur moi ? » cherche « informations sur l'utilisateur » (`forcedReads.ts`).
+    title: record.retained ? 'Information sur l’utilisateur, dite par lui' : record.type,
     text: record.content.slice(0, 4_000),
     kind: 'memory',
     updatedAt: record.lastCheckedAt,

@@ -34,7 +34,7 @@ import type {
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat } from '@jarvis/core';
-import type { PenseBeteAction, PenseBeteSnapshot, ReminderKind } from '@jarvis/core';
+import type { PenseBeteAction, PenseBeteSnapshot, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
 
@@ -191,6 +191,10 @@ export const IpcChannel = {
   discussionState: 'discussion:state',
   discussionNew: 'discussion:new',
   discussionChanged: 'discussion:changed',
+  /** Lot 5b — ce que Jarvis a retenu tout seul. */
+  memoryGet: 'memory:get',
+  memoryAct: 'memory:act',
+  memoryRetained: 'memory:retained',
   pensebeteGet: 'pensebete:get',
   pensebeteAct: 'pensebete:act',
   pensebeteNote: 'pensebete:note',
@@ -1150,6 +1154,13 @@ export interface JarvisApi {
     list(): Promise<BackupListItem[]>;
     pickDirectory(): Promise<string | null>;
     restore(name: string): Promise<{ ok: boolean; file: string; error: string }>;
+  };
+  /** Lot 5b — ce que Jarvis a retenu tout seul : voir, confirmer, corriger, oublier. */
+  memory: {
+    get(): Promise<RetainedView>;
+    act(action: RetainedAction): Promise<{ ok: boolean; text: string }>;
+    /** Quelque chose vient d'être retenu : le petit signe dans la discussion. */
+    onRetained(listener: (items: { id: string; content: string }[]) => void): () => void;
   };
   know: {
     summary(): Promise<KnowSummaryItem[]>;

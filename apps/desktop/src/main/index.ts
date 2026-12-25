@@ -42,6 +42,8 @@ import {
   parseSettings,
   NOTES_FOLDER_NAME,
   pensebeteActionSchema,
+  retainedActionSchema,
+  autoMemoryOn,
   sanitizeQuestionnaireSetPatch,
   searchOpenMeteoPlaces,
   testOllamaConnection,
@@ -131,6 +133,8 @@ import { availableParallelism, hostname } from 'node:os';
 import { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { RecapKeeper } from './discussion/recap.js';
+import { SelfMemory } from './discussion/selfMemory.js';
+import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
 import { BackupService } from './backup/service.js';
@@ -539,19 +543,36 @@ const loadedModels = createLoadedModels();
 // pour le futur trieur (`userData/orchestre/changements-de-famille.json`).
 const familyChanges = FamilyChangesStore.inUserData(() => app.getPath('userData'));
 
+/** Le cerveau qui parle, pour un travail fait après la réponse ; `null` sans chef d'orchestre. */
+function talkingModel(): IdleModel | null {
+  const orchestra = activeOrchestra(settings);
+  if (!orchestra) return null;
+  const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
+  return {
+    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true), fetch: patientFetch }).provider,
+    loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
+  };
+}
+
 /** Le début des longues discussions, résumé après la réponse, sur le modèle déjà chargé (lot 5a). */
-const recaps = new RecapKeeper({
+const recaps: RecapKeeper = new RecapKeeper({
   store,
-  model: () => {
-    const orchestra = activeOrchestra(settings);
-    if (!orchestra) return null;
-    const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
-    return {
-      provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true), fetch: patientFetch }).provider,
-      loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
-    };
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || selfMemory.working,
+  log: (line) => console.log(line),
+});
+
+/** Lot 5b — ce que l'utilisateur dit de durable sur lui, retenu après la réponse, par le même modèle. */
+const selfMemory: SelfMemory = new SelfMemory({
+  store,
+  knowledge,
+  on: () => autoMemoryOn(settings),
+  model: talkingModel,
+  busy: () => gpuInUse() || images.working || recaps.working,
+  onRetained: (records) => {
+    const contents = overlay?.browserWindow.webContents;
+    if (contents && !contents.isDestroyed()) contents.send(IpcChannel.memoryRetained, records.filter((item) => !item.retained?.toConfirm).map(({ id, content }) => ({ id, content })));
   },
-  busy: () => gpuInUse() || images.working,
   log: (line) => console.log(line),
 });
 
@@ -588,6 +609,7 @@ const session = new ChatSession({
   discussion,
   memory: discussionMemory,
   recaps,
+  selfMemory,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -629,6 +651,7 @@ function newPhoneSession(): ChatSession {
     discussion,
     memory: discussionMemory,
     recaps,
+    selfMemory,
   });
 }
 const phoneSession = newPhoneSession();
@@ -715,6 +738,12 @@ const phone = new PhoneService({
     },
     readNote: (name) => pensebete.readNote(name),
   },
+  // Ce que Jarvis a retenu tout seul : la même liste et les mêmes gestes que la fenêtre du PC.
+  memory: {
+    view: () => selfMemory.view(),
+    act: (action) => selfMemory.act(action),
+    latest: () => selfMemory.latest(),
+  },
   // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
   settings: {
     view: () => phoneSettingsView(settingsForWindow()),
@@ -775,16 +804,20 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => {
   modelIdle.noteUse();
-  if (chatActivity.busy) recaps.cancel();
-  else recaps.resume();
+  for (const work of [recaps, selfMemory]) {
+    if (chatActivity.busy) work.cancel();
+    else work.resume();
+  }
 };
 
 async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
   // Une phrase arrive : elle ne doit pas attendre la fin d'un résumé.
-  recaps.cancel();
-  recaps.resume(20_000);
+  for (const work of [recaps, selfMemory]) {
+    work.cancel();
+    work.resume(20_000);
+  }
   const base =
     ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ??
     (settings.provider === 'ollama' && settings.baseUrl.trim()
@@ -859,6 +892,7 @@ const speakers = new SpeakerService({
       discussion,
       memory: discussionMemory,
       recaps,
+      selfMemory,
     });
     return {
       send: async (sender, input) => {
@@ -1404,6 +1438,16 @@ function registerIpc(): void {
   ipcMain.handle(IpcChannel.backupRestore, (_event, name: string) =>
     backupService?.restore(typeof name === 'string' ? name : '') ?? { ok: false, file: '', error: 'Sauvegarde indisponible.' },
   );
+  ipcMain.handle(IpcChannel.memoryGet, () => selfMemory.view());
+  ipcMain.handle(IpcChannel.memoryAct, async (_event, raw: unknown) => {
+    const parsed = retainedActionSchema.safeParse(raw);
+    if (!parsed.success) return { ok: false, text: 'Action illisible.' };
+    try {
+      return await selfMemory.act(parsed.data);
+    } catch (error) {
+      return { ok: false, text: `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.` };
+    }
+  });
   ipcMain.handle(IpcChannel.knowSummary, () => privacy.summary());
   ipcMain.handle(IpcChannel.knowView, (_event, id: string) => {
     if (!isKnowCategoryId(id)) throw new Error('Catégorie inconnue.');
@@ -1421,10 +1465,13 @@ function registerIpc(): void {
   });
   ipcMain.handle(IpcChannel.knowErase, async (_event, id: string, conversationId?: string) => {
     if (!isKnowCategoryId(id)) throw new Error('Catégorie inconnue.');
+    // Un passage en cours ne doit rien réécrire derrière l'effacement.
+    selfMemory.cancel();
     await privacy.erase(id, conversationId);
     return privacy.summary();
   });
   ipcMain.handle(IpcChannel.knowEraseAll, async () => {
+    selfMemory.cancel();
     await privacy.eraseAll();
     return privacy.summary();
   });

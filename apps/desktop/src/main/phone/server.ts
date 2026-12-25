@@ -25,10 +25,13 @@ import {
   phoneSpeakRequestSchema,
   phoneTeamValidationSchema,
   pensebeteActionSchema,
+  retainedActionSchema,
   speechTextForSpeaker,
   type AtelierEtat,
   type Conversation,
   type PenseBeteAction,
+  type RetainedAction,
+  type RetainedView,
   type PenseBeteSnapshot,
   type PhoneSettingValue,
   type PhoneSettingsView,
@@ -90,6 +93,13 @@ function phoneDailyView(snapshot: PenseBeteSnapshot): Omit<PenseBeteSnapshot, 'n
   return { lists: snapshot.lists, reminders: snapshot.reminders, notes: snapshot.notes, now: snapshot.now };
 }
 
+/** Lot 5b — ce que Jarvis a retenu tout seul, montré et corrigé depuis le téléphone. */
+export interface PhoneMemoryBridge {
+  view: () => Promise<RetainedView>;
+  act: (action: RetainedAction) => Promise<{ ok: boolean; text: string }>;
+  latest: () => Promise<{ id: string; content: string }[]>;
+}
+
 export interface PhoneServerDeps {
   store: Pick<PhoneStore, 'verify' | 'addDevice' | 'shortcutOf' | 'createShortcut' | 'removeShortcut' | 'verifyShortcut'>;
   chat: PhoneChat;
@@ -118,6 +128,8 @@ export interface PhoneServerDeps {
   fichierAtelier?: (dossier: string, fichier: string) => Promise<Uint8Array>;
   /** Listes, rappels et notes. Absent : `/api/quotidien` répond 404 et le bouton reste caché. */
   pensebete?: PhonePenseBeteBridge;
+  /** Lot 5b — ce que Jarvis a retenu. Absent : `/api/memoire` répond 404 et l'entrée reste cachée. */
+  memory?: PhoneMemoryBridge;
   /** Réglages offerts au téléphone. Absent : `/api/settings` répond 404 et l'onglet reste caché. */
   settings?: PhoneSettingsBridge;
   /**
@@ -497,7 +509,8 @@ export class PhoneServer {
         if (await shared?.state()) await shared?.startNew();
       }
       const state = (await shared?.state()) ?? null;
-      return sendJson(res, 200, state ? { shared: true, ...state } : { shared: false, id: null });
+      const retained = (await this.deps.memory?.latest()) ?? [];
+      return sendJson(res, 200, { ...(state ? { shared: true, ...state } : { shared: false, id: null }), ...(retained.length ? { retained } : {}) });
     }
     if (path === '/api/turn' && method === 'GET') {
       const turn = this.turns.get(device.id);
@@ -564,6 +577,15 @@ export class PhoneServer {
       return sendJson(res, 200, {
         files: this.deps.files.sentTo(device.id).map((file) => ({ ...fichierTelephone(file), quand: file.quand })),
       });
+    }
+    if (path === '/api/memoire' && this.deps.memory) {
+      const bridge = this.deps.memory;
+      if (method === 'GET') return sendJson(res, 200, await bridge.view());
+      if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
+      const parsed = retainedActionSchema.safeParse(await readJson(req));
+      if (!parsed.success) throw new HttpError(400, 'Action illisible.');
+      const result = await bridge.act(parsed.data);
+      return sendJson(res, 200, { ...result, view: await bridge.view() });
     }
     if (path === '/api/quotidien' && this.deps.pensebete) {
       const bridge = this.deps.pensebete;

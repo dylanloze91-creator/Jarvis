@@ -39,4 +39,10 @@ describe('bases du quotidien à l’écran', () => {
     expect(html).toContain('manqué');
     expect(html).not.toContain('C’est vu');
   });
+
+  it('ce qui vient d’être retenu : discret, avec « Oublie ça » (lot 5b)', () => {
+    const html = renderToStaticMarkup(<Messages items={[{ kind: 'retained', id: 'r', facts: [{ id: 'f', content: 'Chien : Rex' }] }]} />);
+    expect(html).toContain('Retenu : Chien : Rex');
+    expect(html).toContain('Oublie ça');
+  });
 });

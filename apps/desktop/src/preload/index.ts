@@ -306,6 +306,15 @@ const api: JarvisApi = {
     pickDirectory: () => ipcRenderer.invoke(IpcChannel.backupPick),
     restore: (name: string) => ipcRenderer.invoke(IpcChannel.backupRestore, name),
   },
+  memory: {
+    get: () => ipcRenderer.invoke(IpcChannel.memoryGet),
+    act: (action) => ipcRenderer.invoke(IpcChannel.memoryAct, action),
+    onRetained: (listener) => {
+      const handler = (_event: Electron.IpcRendererEvent, items: { id: string; content: string }[]): void => listener(items);
+      ipcRenderer.on(IpcChannel.memoryRetained, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.memoryRetained, handler);
+    },
+  },
   know: {
     summary: () => ipcRenderer.invoke(IpcChannel.knowSummary),
     view: (id: string) => ipcRenderer.invoke(IpcChannel.knowView, id),

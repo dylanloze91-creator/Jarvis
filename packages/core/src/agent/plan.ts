@@ -80,6 +80,16 @@ const ASKS_THAT = /^(?:je veux|je voudrais|j'aimerais|il faut|il faudrait|faudra
 const START_INFINITIVE = new RegExp(`^(?:me |m'|le |la |les |l')?(?:${INFINITIVES})(?![a-z])`, 'u');
 const START_SUBJUNCTIVE = new RegExp(`^(?:me |m'|le |la |les |l')?(?:${SUBJUNCTIVES})(?![a-z])`, 'u');
 
+/** Vouloir une chose tout de suite est une demande ; « je veux refaire la terrasse » est un projet. */
+const WANTS_NOW = /^(?:je veux bien|je veux|je voudrais|j'aimerais) (?:un|une|du|de la|des|le|la|les|que|savoir|voir|ecouter|entendre|connaitre)(?![a-z])/u;
+
+/** La phrase commence par un ordre donné à Jarvis : « mets… », « tu peux mettre… », « je veux que tu… ». */
+export function startsWithOrder(text: string): boolean {
+  const plain = foldRequest(text).replace(LEAD_IN, '');
+  if (START_ORDER.test(plain) || ASKS_THAT.test(plain) || WANTS_NOW.test(plain)) return true;
+  return /^(?:est-ce que )?(?:tu (?:peux|pourrais|veux bien|voudrais)|peux-tu|pourrais-tu)(?![a-z])/u.test(plain);
+}
+
 /* ------------------------------------------------------------------ */
 /* Le découpage                                                        */
 /* ------------------------------------------------------------------ */
