@@ -96,6 +96,11 @@ export interface ChatMessage {
   /** Message utilisateur direct : la consigne réellement confiée à Imager (sert aux suites « la même en anime »). */
   directPrompt?: string;
   /**
+   * Message utilisateur : la demande complète suivie par ce tour, quand ce n'est pas ce qui a été dit
+   * (« non, Excel » → « Ouvre Excel », « oui » → la demande corrigée). Jamais affichée.
+   */
+  asked?: string;
+  /**
    * Contenu privé (le presse-papiers) : montré dans la discussion en cours, jamais envoyé à la mémoire
    * ni à l'apprentissage. Le texte lu par l'outil n'est pas gardé dans l'historique non plus.
    */

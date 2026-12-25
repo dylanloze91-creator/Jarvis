@@ -88,6 +88,14 @@ import {
   type SafetyNetHop,
   musicChoiceIsDoubtful,
   routerSaysNotUnderstood,
+  routerSaysFollowUp,
+  readFollowUp,
+  genericFollowUp,
+  lastAction,
+  mayBeFollowUp,
+  teamOfTool,
+  type FollowUp,
+  type PastAction,
   NO_TEAM_NOTE,
   tellMeWhenDone,
   saysNotUnderstandable,
@@ -161,6 +169,7 @@ import {
   summaryForAction,
   toolCallForAction,
   type PenseBeteAction,
+  type PenseBeteDecision,
   type PenseBetePending,
   type PenseBeteReply,
 } from '@jarvis/core';
@@ -209,8 +218,10 @@ interface TurnRoute {
   clarify?: PendingClarification;
   /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
   heavy?: { label: string; model: string };
-  /** Consigne de plus pour l'équipe, ce tour seulement (demande claire qu'aucune équipe ne sait faire). */
+  /** Consigne de plus pour l'équipe, ce tour seulement (demande claire qu'aucune équipe ne sait faire, suite). */
   note?: string;
+  /** Le cerveau a dit « suite » : la demande d'avant, complétée, remplace le texte du tour. */
+  request?: string;
 }
 
 /** Réponse fixe, au même format que les événements de l'agent. */
@@ -572,33 +583,49 @@ export class ChatSession {
     // Une demande claire est faite ici, par règles, avant l'atelier, Imager et tout modèle.
     // « Annule » pendant le délai d'un arrêt du PC : tout de suite, avant tout le reste.
     const stopsPower = Boolean(this.deps.powerPending?.()) && stopsPowerAction(said) ? await this.cancelPower(said, input) : null;
+    // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
+    // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
+    // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
+    const follow =
+      stopsPower || attachments.length || answer?.action === 'drop' || replayed || this.pensebetePending.has(conversation.id)
+        ? null
+        : this.followUp(settings, input.text, conversation);
+    if (follow) input = { ...input, text: follow.request };
+    /** Une vraie suite : ni l'atelier, ni les outils 3D, ni le mode direct d'Imager ne la reprennent. */
+    const continues = follow !== null && follow.by !== 'ordre neuf';
     const daily =
       stopsPower ??
-      (attachments.length || answer?.action === 'drop' || precisionTeam ? null : await this.pensebeteRequest(conversation.id, input));
+      (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
+        ? null
+        : await this.pensebeteRequest(conversation.id, input, follow?.daily));
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
       musicLibraryRequest(input.text) !== null &&
       musicJustPlayed(conversation.messages) &&
       dernierAtelier(conversation.messages)?.etape !== 'piece';
     const pieceVersTete =
-      attachments.length || daily || precisionTeam || music ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete || precisionTeam || music ? undefined : this.deps.atelier;
+      attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete || precisionTeam || music || continues ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
     const direct =
-      attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam
+      attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
         ? null
         : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
       ...(attachments.length ? { attachments } : {}),
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
+      // La demande complète suivie par ce tour : une suite de suite repart d'elle.
+      ...(input.text !== said ? { asked: input.text } : {}),
     });
     const messages: ChatMessage[] = [...conversation.messages, userMessage];
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
     // Les réponses de l'atelier 3D sont masquées : un modèle qui les lisait les imitait.
-    const modelMessages = withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
-      // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
-      message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
-    );
+    const forModel = (): ChatMessage[] =>
+      withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
+        // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
+        message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+      );
+    let modelMessages = forModel();
 
     emit({ type: 'started', conversationId: conversation.id, message: userMessage });
 
@@ -678,10 +705,18 @@ export class ChatSession {
           controller.signal,
           this.lastTeamByConversation.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
-          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : precisionTeam,
+          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : (precisionTeam ?? follow?.team),
           input.place?.kind ?? 'fenetre',
+          // Les règles n'ont pas su lire la phrase : le cerveau qui trie peut répondre « suite ».
+          follow || replayed || attachments.length ? null : lastAction(conversation.messages),
         )
       : null;
+    if (route && follow?.note) route.note = [route.note, follow.note].filter(Boolean).join('\n\n');
+    if (route?.request) {
+      input = { ...input, text: route.request };
+      userMessage.asked = route.request;
+      modelMessages = forModel();
+    }
     if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
     // Sans chef d'orchestre : même question avant de jouer un titre dit sans verbe de musique.
     const plainDoubt =
@@ -1320,13 +1355,25 @@ export class ChatSession {
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
+  /** La phrase est-elle la suite de ce qui vient d'être fait dans cette discussion ? (`suites.ts`) */
+  private followUp(settings: Settings, text: string, conversation: Conversation): FollowUp | null {
+    if (!activeOrchestra(settings)) return null;
+    // La pièce 3D à l'écran a ses propres suites (« plus haut », « non, 80 de large »).
+    if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
+    return readFollowUp(text, {
+      history: conversation.messages,
+      lastTeam: this.lastTeamByConversation.get(conversation.id) ?? null,
+      available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))),
+    });
+  }
+
   /**
    * Bases du quotidien : la phrase est-elle une demande claire de liste, de rappel, de minuteur, de
    * réveil ou de note (ou la réponse à une question que Jarvis vient de poser) ? Règles seules, aucun
    * modèle. L'action est faite ici : une action « douce » qui ne trouve rien (« j'ai acheté le pain »
    * sans tâche de ce nom) rend la phrase à son chemin habituel. `null` : pas pour les bases du quotidien.
    */
-  private async pensebeteRequest(conversationId: string, input: SendChatInput): Promise<PenseBeteTurn | null> {
+  private async pensebeteRequest(conversationId: string, input: SendChatInput, ready?: PenseBeteAction): Promise<PenseBeteTurn | null> {
     const port = this.deps.pensebete;
     if (!port) return null;
     const pending = this.pensebetePending.get(conversationId);
@@ -1340,7 +1387,10 @@ export class ChatSession {
       if (known.ringing) void port.hush?.().catch(() => undefined);
       const now = port.now?.() ?? Date.now();
       const context = { now: new Date(now), lists: known.lists, notes: known.notes, ringing: known.ringing };
-      const decision = (pending ? resolvePending(pending, text, context) : null) ?? readPenseBete(text, context);
+      // `ready` : l'action d'une suite (« non, 20 minutes »), déjà lue.
+      const decision: PenseBeteDecision = ready
+        ? { kind: 'act', action: ready }
+        : ((pending ? resolvePending(pending, text, context) : null) ?? readPenseBete(text, context));
       if (decision.kind === 'none') return null;
       if (decision.kind === 'say') return { reply: decision.text };
       if (decision.kind === 'ask') return { reply: decision.question, pending: decision.pending };
@@ -1448,11 +1498,12 @@ export class ChatSession {
     const asked = input.conversationId ? this.pendingClarifications.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
+    // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
+    const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
+    if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee) return true;
-    const history = input.conversationId
-      ? ((await this.deps.store.get(input.conversationId).catch(() => null))?.messages ?? [])
-      : [];
+    const history = current?.messages ?? [];
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
       orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),
@@ -1515,6 +1566,8 @@ export class ChatSession {
     forced?: OrchestraTeam,
     /** D'où vient la phrase. */
     saidFrom: NonNullable<ToolTurn['place']> = 'fenetre',
+    /** Ce qui vient d'être fait, si la phrase peut en être la suite. */
+    past: PastAction | null = null,
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -1572,6 +1625,7 @@ export class ChatSession {
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
+    let request: string | undefined;
     let note: string | undefined = team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined;
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
@@ -1608,7 +1662,8 @@ export class ChatSession {
         if (team) how = 'trieur';
       }
       if (!team) {
-        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice);
+        const maybeFollows = past !== null && !notice && mayBeFollowUp(text, past);
+        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows);
         // 22 décembre 2026 : une phrase sans queue ni tête n'est plus envoyée à une équipe.
         if (choice === 'incompris') {
           return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
@@ -1617,6 +1672,14 @@ export class ChatSession {
         if (choice === 'aucune') {
           team = available.has('conversation') ? 'conversation' : null;
           if (team) note = NO_TEAM_NOTE;
+        } else if (choice === 'suite') {
+          // « Celui de l'an dernier » : la demande d'avant repart, complétée, dans la même équipe.
+          const suite = past ? genericFollowUp(text, past, teamOfTool(past.tool, previousTeam, available)) : null;
+          if (suite?.team) {
+            team = suite.team;
+            note = suite.note;
+            request = suite.request;
+          }
         } else {
           team = choice;
         }
@@ -1647,7 +1710,7 @@ export class ChatSession {
     if (toolRule) {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
     }
-    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}) };
+    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */
@@ -1801,7 +1864,8 @@ export class ChatSession {
     history: ChatMessage[],
     signal: AbortSignal,
     notice?: string,
-  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | null> {
+    maybeFollows = false,
+  ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | null> {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
     );
@@ -1813,7 +1877,7 @@ export class ChatSession {
     let reply = '';
     try {
       for await (const event of provider.streamChat({
-        system: routerSystemPrompt(teams, { incompris: true }),
+        system: routerSystemPrompt(teams, { incompris: true, ...(maybeFollows ? { suite: true } : {}) }),
         messages: [createMessage('user', routerUserPrompt(text, history, notice))],
         temperature: 0,
         maxTokens: 12,
@@ -1828,6 +1892,7 @@ export class ChatSession {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
     }
+    if (maybeFollows && routerSaysFollowUp(reply, teams)) return 'suite';
     const team = parseRouterReply(reply, teams);
     if (team || !routerSaysNotUnderstood(reply, teams)) return team;
     // « incompris » : seulement si le cerveau confirme qu'on ne peut pas deviner ce qui est demandé.

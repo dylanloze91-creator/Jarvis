@@ -595,12 +595,12 @@ export class PenseBeteService {
         return outcome.reply.ok ? outcome.reply : { ...outcome.reply, nothing: true };
       }
       case 'reminder-postpone': {
-        let change: { byMs?: number; dueAt?: number } = {};
-        if (action.dueAt !== undefined) change = { dueAt: action.dueAt };
+        let change: { byMs?: number; dueAt?: number; durationMs?: number } = {};
+        if (action.dueAt !== undefined) change = { dueAt: action.dueAt, ...(action.durationMs ? { durationMs: action.durationMs } : {}) };
         else if (action.byMs) change = { byMs: action.byMs };
         else if (action.when) {
           // « de dix minutes », « encore 10 minutes » : une durée ; « à 8 h », « demain matin » : un moment.
-          const by = readDuration(toPhrase(action.when).plain.replace(/^(?:(?:de|d|dans|encore|pour) )+/, '').replace(/ (?:de plus|en plus|plus tard)$/, ''));
+          const by = action.correct ? null : readDuration(toPhrase(action.when).plain.replace(/^(?:(?:de|d|dans|encore|pour) )+/, '').replace(/ (?:de plus|en plus|plus tard)$/, ''));
           if (by) change = { byMs: by };
           else {
             const moment = this.moment({ when: action.when }, 'heure');

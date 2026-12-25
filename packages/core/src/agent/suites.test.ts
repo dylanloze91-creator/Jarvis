@@ -1,0 +1,183 @@
+/** Les suites et les corrections (outils manquants, lot 5a). Phrases inventées. */
+import { describe, expect, it } from 'vitest';
+import { createMessage, type ChatMessage } from '../types.js';
+import { ORCHESTRA_TEAMS, type OrchestraTeam } from './orchestraTeams.js';
+import { SUITE_FAMILIES, genericFollowUp, lastAction, mayBeFollowUp, readChange, readFollowUp } from './suites.js';
+
+const NOW = new Date(2026, 11, 28, 14, 0, 0);
+const available = new Set<OrchestraTeam>(ORCHESTRA_TEAMS);
+
+/** Un échange : la demande, l'outil appelé et sa réponse. */
+function exchange(said: string, tool?: string, args: Record<string, unknown> = {}, status: 'ok' | 'error' | 'denied' = 'ok', more: Partial<ChatMessage> = {}): ChatMessage[] {
+  const at = NOW.getTime() - 60_000;
+  const id = `c-${said}`;
+  return [
+    { ...createMessage('user', said, more), createdAt: at },
+    ...(tool
+      ? [
+          { ...createMessage('assistant', '', { toolCalls: [{ id, name: tool, arguments: args }] }), createdAt: at },
+          { ...createMessage('tool', 'Résultat.', { toolCallId: id, toolName: tool, toolStatus: status }), createdAt: at },
+        ]
+      : []),
+    { ...createMessage('assistant', 'Voilà.'), createdAt: at },
+  ];
+}
+
+const follow = (text: string, history: ChatMessage[], lastTeam: string | null = null) => readFollowUp(text, { history, lastTeam, available, now: NOW });
+
+describe('ce que la phrase change', () => {
+  it.each([
+    ['non, 20 minutes', 'non', '20 minutes'],
+    ['Non, plutôt du jazz.', 'non', 'du jazz'],
+    ['nan pas celui-là, le deuxième', 'non', 'le deuxieme'],
+    ['En fait, à Lyon', 'non', 'a lyon'],
+    ['je voulais dire Excel', 'non', 'excel'],
+    ['Euh non, je préférerais en rouge', 'non', 'en rouge'],
+    ['pas Paul mais Pierre', 'non', 'pierre'],
+    ['le troisième, pas le deuxième, plutôt', 'non', 'le troisieme'],
+    ['Et du lait', 'et', 'du lait'],
+    ['pareil pour demain', 'et', 'pour demain'],
+    ['un peu moins', 'nu', 'un peu moins'],
+    ['dans Documents plutôt', 'non', 'dans documents'],
+  ])('« %s »', (text, how, plain) => {
+    expect(readChange(text)).toMatchObject({ how, plain });
+  });
+
+  it.each(['non', 'Non.', 'non merci', 'non c’est bon', 'non laisse tomber', 'non, rien', 'pas maintenant', 'non, pourquoi ?', 'en fait non', '', '/image un chat'])('rien à changer : « %s »', (text) => {
+    expect(readChange(text)).toBeNull();
+  });
+});
+
+describe('l’action d’avant', () => {
+  it('l’outil qui agit passe devant celui qui lit, et la politesse ne compte pas', () => {
+    const history = [
+      ...exchange('cherche le devis et renomme-le', 'fichiers_trouver', { nom: 'devis' }),
+      ...exchange('merci'),
+    ];
+    expect(lastAction(history, NOW.getTime())).toMatchObject({ tool: 'fichiers_trouver', request: 'cherche le devis et renomme-le', status: 'ok' });
+  });
+
+  it('une action vieille d’une heure n’est plus « celle d’avant »', () => {
+    expect(lastAction(exchange('ouvre Word', 'open_application', { name: 'Word' }), NOW.getTime() + 3_600_000)).toBeNull();
+  });
+
+  it('une suite de suite repart de la demande déjà récrite', () => {
+    const history = exchange('non, Excel', 'open_application', { name: 'Excel' }, 'ok', { asked: 'Ouvre Excel' });
+    expect(lastAction(history, NOW.getTime())?.request).toBe('Ouvre Excel');
+  });
+
+  it('un échange privé (presse-papiers) n’est jamais repris', () => {
+    expect(lastAction(exchange('lis le presse-papiers', 'presse_papiers_lire', {}, 'ok', { private: true }), NOW.getTime())).toBeNull();
+  });
+});
+
+describe('les familles', () => {
+  const image = exchange('Génère une maison en bois', 'generer_image', {});
+  it.each<[string, ChatMessage[], string]>([
+    ['non, le toit je le veux jaune', image, 'Refais la dernière image, mais avec le toit en jaune'],
+    ['Le toit, je le voulais jaune', image, 'Refais la dernière image, mais avec le toit en jaune'],
+    ['non, sans le garage', image, 'Refais la dernière image, mais sans le garage'],
+    ['et avec de la neige', image, 'Refais la dernière image, mais avec de la neige'],
+    ['non plus sombre', image, 'Refais la dernière image, mais en plus sombre'],
+    ['non, 40', exchange('mets le son à 70', 'pc_volume', { action: 'regler', niveau: 70 }), 'Mets le son du PC à 40 %'],
+    ['un peu moins', exchange('monte le son', 'pc_volume', { action: 'monter' }), 'Baisse le son du PC'],
+    ['encore', exchange('monte le son', 'pc_volume', { action: 'monter' }), 'Monte le son du PC'],
+    ['encore un peu', exchange('baisse l’enceinte', 'volume_enceinte', { action: 'baisser', enceinte: 'Salon' }), 'Baisse le son de l’enceinte Salon'],
+    ['c’est trop fort', exchange('mets le volume de Spotify à 60', 'spotify_set_volume', { percent: 60 }), 'Mets le volume de la musique à 50 %'],
+    ['non, à cinquante', exchange('mets le volume de Spotify à 60', 'spotify_set_volume', { percent: 60 }), 'Mets le volume de la musique à 50 %'],
+    ['non, Excel', exchange('ouvre Word', 'open_application', { name: 'Word' }), 'Ouvre Excel'],
+    ['et le bloc-notes', exchange('ferme la calculatrice', 'close_application', { name: 'calc' }), 'Ferme le bloc-notes'],
+    ['non, plutôt du jazz', exchange('mets du rock', 'spotify_play', { query: 'rock' }), 'Mets du jazz'],
+    ['pas celle-là, une autre', exchange('mets du rock', 'spotify_play', { query: 'rock' }), 'Morceau suivant'],
+    ['non, la version live', exchange('mets Bohemian Rhapsody', 'spotify_play', { query: 'Bohemian Rhapsody' }), 'Mets Bohemian Rhapsody version live'],
+    ['plutôt en français', exchange('cherche une recette de brioche', 'web_search', { query: 'recette brioche' }), 'cherche une recette de brioche, en français'],
+    ['et moins cher', exchange('trouve-moi un casque sans fil', 'web_research', {}), 'trouve-moi un casque sans fil, et moins cher'],
+    ['non, à Lyon', exchange('quel temps fait-il à Lille demain ?', 'meteo_lire', { ville: 'Lille' }), 'Quel temps fait-il à Lyon demain ?'],
+    ['Et à Lyon ?', exchange('quel temps fait-il à Lille demain ?', 'meteo_lire', { ville: 'Lille' }), 'Quel temps fait-il à Lyon demain ?'],
+    ['et Airbus ?', exchange('donne-moi le cours de Danone'), 'Le cours de Airbus'],
+  ])('« %s »', (text, history, request) => {
+    expect(follow(text, history)?.request).toBe(request);
+  });
+
+  it('« non, 20 minutes » : le minuteur posé change, il n’y en a pas un second', () => {
+    const history = exchange('mets un minuteur de 10 minutes', 'rappels_creer', { type: 'minuteur', quand: '10 minutes' });
+    expect(follow('non, 20 minutes', history)?.daily).toEqual({ type: 'reminder-postpone', latest: true, correct: true, kind: 'minuteur', dueAt: NOW.getTime() + 1_200_000, durationMs: 1_200_000 });
+    expect(follow('non vingt minutes', history)?.daily).toMatchObject({ dueAt: NOW.getTime() + 1_200_000 });
+  });
+
+  it('« demain à 8 h », puis « non, 9 h » : toujours demain', () => {
+    const history = exchange('rappelle-moi le garage demain à 8 h', 'rappels_creer', { type: 'rappel', quand: 'demain à 8 h', texte: 'le garage' });
+    expect(follow('non, 9 h', history)?.daily).toMatchObject({ type: 'reminder-postpone', dueAt: new Date(2026, 11, 29, 9, 0).getTime() });
+    expect(follow('non, mercredi à 10 h', history)?.daily).toMatchObject({ when: 'mercredi a 10 h' });
+  });
+
+  it('« et du lait » : dans la même liste', () => {
+    const history = exchange('ajoute du pain à la liste de courses', 'taches_ajouter', { taches: ['pain'], liste: 'courses' });
+    expect(follow('et du lait', history)?.daily).toEqual({ type: 'task-add', texts: ['du lait'], list: 'courses' });
+  });
+
+  it('chaque famille nomme de vrais outils', () => {
+    expect(new Set(SUITE_FAMILIES.map((family) => family.id)).size).toBe(SUITE_FAMILIES.length);
+  });
+});
+
+describe('sans règle : la demande d’avant, avec la correction, dans la même équipe', () => {
+  it('« non, dans Documents » après un fichier écrit sur le bureau', () => {
+    const history = exchange('écris un fichier courses.txt sur le bureau avec pain et lait', 'fichier_ecrire', { chemin: 'Bureau/courses.txt', texte: 'pain et lait' });
+    const found = follow('non, dans Documents', history, 'fichiers')!;
+    expect(found.request).toBe('écris un fichier courses.txt sur le bureau avec pain et lait (précision : dans Documents)');
+    expect(found.team).toBe('fichiers');
+    expect(found.note).toContain('fichier_ecrire');
+    expect(found.note).toContain('pain et lait');
+  });
+
+  it('l’action d’avant a échoué : c’est dit à l’équipe', () => {
+    const history = exchange('envoie le devis sur mon téléphone', 'telephone_envoyer', { chemin: 'devis.pdf' }, 'error');
+    expect(follow('non, la facture', history, 'fichiers')?.note).toContain('échoué');
+  });
+
+  it('un ordre complet après « non » : le « non » s’en va, la demande suit son chemin', () => {
+    const history = exchange('ouvre Word', 'open_application', { name: 'Word' });
+    expect(follow('non, cherche plutôt la météo de Nantes', history)).toEqual({ request: 'cherche plutôt la météo de Nantes', by: 'ordre neuf' });
+  });
+});
+
+describe('jamais une suite', () => {
+  const word = exchange('ouvre Word', 'open_application', { name: 'Word' });
+  it.each([
+    ['ouvre Excel', word],
+    ['quelle heure est-il ?', word],
+    ['non', word],
+    ['non merci', word],
+    ['non, c’est faux', word],
+    ['mets un minuteur de 5 minutes', exchange('mets un minuteur de 10 minutes', 'rappels_creer', { type: 'minuteur', quand: '10 minutes' })],
+    ['et toi ça va ?', word],
+    ['et alors ?', word],
+    ['40', exchange('mets le son à 70', 'pc_volume', { action: 'regler', niveau: 70 })],
+    ['plus tard', exchange('monte le son', 'pc_volume', { action: 'monter' })],
+    ['je ne suis pas d’accord', word],
+    ['non je t’ai pas demandé ça', word],
+    ['et demain je vais à la piscine', word],
+  ])('« %s »', (text, history) => {
+    expect(follow(text, history)).toBeNull();
+  });
+
+  it('sans action avant, rien à reprendre', () => {
+    expect(follow('non, dans Documents', [])).toBeNull();
+    expect(follow('non, dans Documents', exchange('tu vas bien ?'))).toBeNull();
+  });
+});
+
+describe('le doute, pour le cerveau qui trie', () => {
+  it('seulement une phrase courte, après une action, qui n’est pas un ordre', () => {
+    const past = lastAction(exchange('ouvre Word', 'open_application', { name: 'Word' }), NOW.getTime());
+    expect(mayBeFollowUp('celui de l’année dernière', past)).toBe(true);
+    expect(mayBeFollowUp('ouvre Excel', past)).toBe(false);
+    expect(mayBeFollowUp('celui de l’année dernière', null)).toBe(false);
+  });
+
+  it('la demande complétée garde l’équipe d’avant', () => {
+    const past = lastAction(exchange('cherche le devis', 'fichiers_trouver', { nom: 'devis' }), NOW.getTime())!;
+    expect(genericFollowUp('celui de l’année dernière', past, 'fichiers')).toMatchObject({ request: 'cherche le devis (précision : celui de l’année dernière)', team: 'fichiers' });
+  });
+});

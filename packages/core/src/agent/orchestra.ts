@@ -483,13 +483,19 @@ export function teamMissedNotice(team: string): string {
 /** Mot que le cerveau répond à la place d'une équipe quand la phrase n'a aucun sens. */
 export const ROUTER_NOT_UNDERSTOOD = 'incompris';
 
+/** Mot du cerveau quand la phrase ne fait que corriger ou compléter ce qui vient d'être fait (lot 5a). */
+export const ROUTER_FOLLOW_UP = 'suite';
+
 /**
+ * `suite` : dit seulement quand une action vient d'être faite et que les règles (`suites.ts`) n'ont pas
+ * su lire une phrase courte. Absent : la consigne d'avant.
+ *
  * `incompris` (22 décembre 2026) : le cerveau peut répondre « incompris » à une phrase sans queue
  * ni tête (dictée ratée) ; Jarvis dit alors « Je n'ai pas compris, tu peux répéter ? » au lieu
  * d'envoyer la phrase à une équipe. Absent : la consigne d'avant, mot pour mot (le trieur entraîné
  * ne connaît pas ce mot, il garde la sienne).
  */
-export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean } = {}): string {
+export function routerSystemPrompt(available: readonly OrchestraTeam[], options: { incompris?: boolean; suite?: boolean } = {}): string {
   return [
     'Tu es le chef d’orchestre de Jarvis, l’assistant de l’utilisateur sur son PC.',
     'Tu ne réponds jamais à la demande : tu choisis l’équipe qui va la traiter.',
@@ -502,6 +508,9 @@ export function routerSystemPrompt(available: readonly OrchestraTeam[], options:
           `Une demande claire est toujours comprise, même si aucune équipe ne sait la faire : choisis alors conversation, qui le dira.`,
           `Seulement si la phrase n’est pas une phrase (des mots sans suite, impossible de deviner ce qui est demandé), réponds : ${ROUTER_NOT_UNDERSTOOD}`,
         ]
+      : []),
+    ...(options.suite
+      ? [`Si la phrase corrige ou complète seulement ce que Jarvis vient de faire (« celui de l’an dernier », « en plus court »), réponds : ${ROUTER_FOLLOW_UP}`]
       : []),
     'Réponds par un seul mot : le nom de l’équipe, sans rien d’autre.',
   ].join('\n');
@@ -551,6 +560,13 @@ export function routerSaysNotUnderstood(reply: string, available: readonly Orche
     if (word === ROUTER_NOT_UNDERSTOOD) return true;
   }
   return false;
+}
+
+/** Le cerveau a répondu « suite » (et aucune équipe avant ce mot). */
+export function routerSaysFollowUp(reply: string, available: readonly OrchestraTeam[]): boolean {
+  const words = plain(reply).match(/[a-z]+/g) ?? [];
+  const first = words.find((word) => word === ROUTER_FOLLOW_UP || available.some((candidate) => candidate === word));
+  return first === ROUTER_FOLLOW_UP;
 }
 
 /** Demande montrée au cerveau : les derniers échanges (pour « et ferme-le »), puis la demande. */

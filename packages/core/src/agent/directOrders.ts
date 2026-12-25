@@ -16,7 +16,7 @@
  * Pur. Équipes du chef d'orchestre seulement. Phrases pour et contre dans `directOrders.test.ts`.
  */
 import { ATTACHMENT_READ_TOOL, ATTACHMENT_SAVE_TOOL, plainAttachmentRead, plainAttachmentSave } from '../google/contacts.js';
-import { IMAGE_SHOW_TOOL, plainLastImage } from '../images/again.js';
+import { IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL, imageAgainRequest, plainLastImage, readImageChange } from '../images/again.js';
 import { plainSongOrder } from '../media/library.js';
 import { NUMBER_SOURCE, originalSlice, readNumber, toPhrase, trimRequest } from '../pensebete/phrase.js';
 import { isSpeakerVolumeOrder, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
@@ -506,6 +506,8 @@ const namesTwice = (text: string, order: DirectOrder): boolean =>
 /* L'ordre                                                             */
 /* ------------------------------------------------------------------ */
 
+const REMAKES_LAST = /^(?:refais|refaire|regenere|recommence) (?:moi )?la derniere image /u;
+
 /** L'ordre que la phrase donne, complet et sans ambiguïté ; `null` : le modèle garde la main. */
 export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectOrder | null {
   // Un message à commande (`/image …`) n'est pas une phrase.
@@ -523,6 +525,9 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   const song = songOrder(text, facts.read);
   if (song) return { team: 'musique', ...song };
   if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
+  // « Refais la dernière image avec le toit en jaune » : le changement est dit, rien à choisir.
+  const change = REMAKES_LAST.test(said.plain) && imageAgainRequest(text) === 'refaire' ? readImageChange(text) : null;
+  if (change) return { team: 'images', tool: IMAGE_REMAKE_TOOL, arguments: { changement: change } };
   const attachment = plainAttachmentRead(text);
   if (attachment) return { team: 'google', tool: ATTACHMENT_READ_TOOL, arguments: { ...attachment }, explain: 'si-long' };
   const saved = plainAttachmentSave(text);

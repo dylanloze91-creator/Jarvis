@@ -265,7 +265,13 @@ describe('dernière image', () => {
     expect(read(text)).toEqual(['image_montrer', {}]);
   });
 
-  it.each(['Montre-moi la dernière image sur mon téléphone', 'refais la dernière image en bleu', 'montre-moi une image de chat', 'Remontre-moi le sticker de moto', 'la dernière image était ratée'])(NOT_AN_ORDER, (text) => {
+  it('« refais la dernière image, mais… » (lot 5a) : le changement est dit, rien à choisir', () => {
+    expect(read('refais la dernière image en bleu')).toEqual(['image_refaire', { changement: 'bleu' }]);
+    expect(read('Refais la dernière image, mais avec le toit en jaune')).toEqual(['image_refaire', { changement: 'le toit en jaune' }]);
+    expect(read('Refais la dernière image, mais sans le garage')).toEqual(['image_refaire', { changement: 'sans le garage' }]);
+  });
+
+  it.each(['Montre-moi la dernière image sur mon téléphone', 'refais la dernière image', 'montre-moi une image de chat', 'Remontre-moi le sticker de moto', 'la dernière image était ratée'])(NOT_AN_ORDER, (text) => {
     expect(read(text)).toBeNull();
   });
 });
