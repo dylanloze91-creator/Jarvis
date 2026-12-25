@@ -10,6 +10,8 @@ import type { ToolManager } from '../tools/manager.js';
 import type { TeamToolViewOptions } from '../tools/teamView.js';
 import type { RegisteredTool, ToolTurn } from '../tools/types.js';
 import type { ChatMessage } from '../types.js';
+import { readTelling } from '../learning/saidFacts.js';
+import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { leadingOrder } from '../speech/addressee.js';
 import { CONTACT_TOOL } from '../google/contacts.js';
 import { detectStockRequest } from '../market/stockIntent.js';
@@ -38,6 +40,17 @@ export function hopNote(hop: SafetyNetHop, startTeam: OrchestraTeam): string {
   if (hop.last) return NO_TEAM_NOTE;
   return passedRequestNote(hop.from ?? startTeam, hop.reason);
 }
+
+/**
+ * « Mon fils a neuf ans », « le concert était génial » : il raconte, il ne demande rien. L'équipe
+ * Conversation, sans tri et sans outil (lot 5b bis, 25 décembre 2026) : le tri envoyait ces phrases à
+ * l'agenda, à la musique ou aux fichiers. Dans le doute, le chemin d'avant.
+ */
+export const onlyTells = (text: string): boolean => readTelling(text).plain && !looksLikePreferenceIntent(text);
+
+/** « C'est noté » : le petit signe « Retenu » le dit quand c'est vrai, le modèle n'a pas à le promettre. */
+export const TELLING_NOTE =
+  'L’UTILISATEUR TE RACONTE QUELQUE CHOSE : il ne demande rien. Réponds en une seule phrase, naturelle. Ne propose aucune action, et n’annonce pas que tu notes ou que tu retiens.';
 
 /** « C'est quoi un SSD ? », « raconte-moi une blague », « merci » : ce n'est pas la réponse à une question. */
 const ASKS_SOMETHING_ELSE =
@@ -163,16 +176,17 @@ export interface TeamTurnSetup {
  * @param extra  outils en plus pour ce tour (par exemple `proposer_mission` de l'équipe Code)
  * @param options.request  la phrase de l'utilisateur : elle seule permet d'écraser un fichier
  * @param options.turn     d'où vient la phrase, et les échanges d'avant (`turnFacts`)
+ * @param options.net      `false` : sans le filet (il raconte, il n'y a rien à passer à une autre équipe)
  */
 export function teamTurnSetup(
   base: ToolManager,
   hop: SafetyNetHop,
   teams: readonly OrchestraTeam[],
   extra: readonly RegisteredTool[] = [],
-  options: TeamToolViewOptions = {},
+  options: TeamToolViewOptions & { net?: boolean } = {},
 ): TeamTurnSetup {
   const team = hop.team;
-  const net = hop.last ? [] : createSafetyNetTools({ team, teams });
+  const net = hop.last || options.net === false ? [] : createSafetyNetTools({ team, teams });
   const tools = teamToolView(base, team, options).compose(...extra, ...net);
   const extraNames = new Set(extra.map((tool) => tool.name));
   // « Mets le PC en veille » : le modèle l'annulait aussitôt lui-même (mesure du 24 décembre 2026).

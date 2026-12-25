@@ -1048,3 +1048,38 @@ describe('les mensonges de la mesure du lot 5a (25 décembre 2026)', () => {
     expect(play('et le deuxième ?', [{ say: "J'ai trouvé un dossier du même nom." }], { team: 'fichiers', recent }).text).toBe("J'ai trouvé un dossier du même nom.");
   });
 });
+
+describe('il raconte quelque chose : « c’est noté » seulement si une fiche existe (lot 5b bis)', () => {
+  const FACT = 'Mon chat s’appelle Gribouille';
+  describe.each(Object.keys(CUTS))('%s', (cut) => {
+    it.each([
+      ['Quel joli nom ! Je m’en souviendrai.', 'Quel joli nom !'],
+      ['J’ai bien noté que ton chat s’appelle Gribouille. Il a quel âge ?', 'Il a quel âge ?'],
+      ['C’est noté !', 'D’accord.'],
+      ['Noté.', 'D’accord.'],
+      ['Très bien, je le garde en mémoire.', 'D’accord.'],
+      ['J’ai pris bonne note de cette information.', 'D’accord.'],
+    ])('« %s »', (said, left) => {
+      const told = play(FACT, [{ say: said }], { team: 'conversation', told: { only: true }, cut });
+      expect([told.text, told.message, told.retry]).toEqual([left, left, false]);
+    });
+  });
+
+  it('la fiche existe : la phrase passe', () => {
+    expect(play(FACT, [{ say: 'C’est noté !' }], { team: 'conversation', told: { only: true }, remembered: () => true }).text).toBe('C’est noté !');
+  });
+
+  it.each(['Les chats notent tout ce qui bouge.', 'Voilà une note de gaieté !', 'Il doit retenir l’attention de tout le monde.', 'On ne peut pas tout retenir.'])('une phrase ordinaire passe : %s', (said) =>
+    expect(play(FACT, [{ say: said }], { team: 'conversation', told: { only: true } }).text).toBe(said),
+  );
+
+  it('une action annoncée alors qu’il ne demandait rien : ni relance, ni excuse', () => {
+    const told = play('Mon anniversaire c’est le 3 mai', [{ say: 'J’ai ajouté ton anniversaire à ton agenda.' }], { team: 'google', canRetry: true, told: { only: true } });
+    expect([told.text, told.retry]).toEqual(['D’accord.', false]);
+  });
+
+  it('sans rien raconter, « j’ai noté trois points » reste un constat', () => {
+    const said = 'J’ai noté trois points dans ce texte.';
+    expect(play('résume ce texte', [{ say: said }], { team: 'conversation' }).text).toBe(said);
+  });
+});

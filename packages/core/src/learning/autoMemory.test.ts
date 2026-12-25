@@ -10,30 +10,29 @@ import {
   mayTellSomething,
   memoryRequest,
   memoryWork,
+  readChosen,
   readMemoryOrder,
-  readRetained,
+  readRetainedQuestion,
   retainedAbout,
+  retainedAnswer,
   retainedRecord,
   retainedReply,
-  type MemoryWork,
 } from './autoMemory.js';
 import { formatLearningContext, LEARNING_RULES_HEADER, relevantRecords, RETAINED_HEADER, type LearningRecord } from './continuous.js';
+import { readTelling } from './saidFacts.js';
 
 const NOW = new Date(2026, 11, 28, 14, 0, 0).getTime();
 const HOUSE = { kind: 'enceinte', name: 'Salon' } as const;
 
-const work = (...said: string[]): MemoryWork => ({ upTo: 'm', statements: said.map((text, index) => ({ id: `m${index}`, text, at: NOW })) });
-/** Ce qui est gardé, « sujet : valeur », quand le modèle répond ces lignes à ces phrases. */
-const kept = (said: string, reply: string): string[] => readRetained(reply, work(said))!.facts.map((fact) => `${fact.subject} : ${fact.value}`);
-const why = (said: string, reply: string): string[] => readRetained(reply, work(said))!.refused.map((line) => line.why);
-
 let ids = 0;
-const record = (said: string, reply: string, from?: typeof HOUSE, now = NOW, conversationId = 'c1'): LearningRecord => {
-  const asked = work(said);
-  if (from) asked.statements[0]!.from = from;
-  const fact = readRetained(reply, asked)!.facts[0]!;
-  return retainedRecord(fact, { id: `f${(ids += 1)}`, now, conversationId });
+/** La fiche que les règles tirent de cette phrase ; sinon celle que le modèle aurait dite durable. */
+const record = (said: string, from?: typeof HOUSE, now = NOW, conversationId = 'c1'): LearningRecord => {
+  const { facts, rest } = readTelling(said);
+  const { subject, value } = [...facts, ...rest][0]!;
+  return retainedRecord({ subject, value, from: { id: 'm', text: said, at: NOW, ...(from ? { from } : {}) } }, { id: `f${(ids += 1)}`, now, conversationId });
 };
+/** Une fiche écrite par une version d'avant, au même format. */
+const older = (subject: string, value: string): LearningRecord => ({ ...record('Mon chien s’appelle Rex'), id: `v${(ids += 1)}`, content: `${subject} : ${value}`, retained: { subject, value, said: 'une phrase d’avant' } });
 
 describe('ce que le modèle reçoit', () => {
   it.each([
@@ -83,26 +82,34 @@ describe('ce que le modèle reçoit', () => {
 
   const say = (role: ChatMessage['role'], content: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({ ...createMessage(role, content, extra), createdAt: extra.createdAt ?? NOW - 1000 });
 
-  it('seulement les phrases de l’utilisateur, jamais une réponse, un mail lu ni un contenu privé', () => {
+  it('seulement les propositions que les règles n’ont pas lues, numérotées, jamais une réponse, un mail lu ni un contenu privé', () => {
     const messages = [
       say('user', 'lis mon dernier mail'),
       say('tool', 'Julie : mon fils a huit ans', { toolName: 'google_gmail_read' }),
       say('assistant', 'Julie écrit que son fils a huit ans.'),
-      say('user', 'Mon frère habite à Nantes'),
+      say('user', 'Mon chien s’appelle Rex, et ma femme collectionne les timbres. Mets du jazz.'),
+      say('user', 'Mon frère collectionne les vinyles, mon chien s’appelle Rex'),
       say('assistant', 'Noté.'),
+      say('user', 'Ma femme n’aime pas le poisson'),
       say('user', 'mon texte copié parle de mon salaire'),
       say('tool', 'salaire 3000', { toolName: 'presse_papiers_lire', private: true }),
     ];
     const found = memoryWork({ messages }, NOW)!;
-    expect(found.statements.map((statement) => statement.text)).toEqual(['Mon frère habite à Nantes']);
+    expect(found.statements.map((statement) => statement.text)).toEqual(['Mon frère collectionne les vinyles', 'Ma femme n’aime pas le poisson']);
+    expect(memoryRequest(found)).toContain('1. Mon frère collectionne les vinyles\n2. Ma femme n’aime pas le poisson');
     expect(found.upTo).toBe(messages.at(-1)!.id);
     expect(memoryRequest(found)).not.toMatch(/Julie|salaire|Noté/u);
   });
 
   it('reprend après le dernier passage, groupe les échanges, s’arrête à un tour en cours', () => {
-    const messages = [say('user', 'Mon frère habite à Nantes'), say('user', 'Ma sœur est infirmière'), say('user', 'Mon chien s’appelle Rex'), say('user', 'Mon chat s’appelle Félix', { pending: true })];
+    const messages = [say('user', 'Mon frère joue du violon'), say('user', 'Ma sœur collectionne les timbres'), say('user', 'Mon vélo est rouge'), say('user', 'Mon chat dort sur le radiateur', { pending: true })];
     expect(memoryWork({ messages, remembered: { upTo: messages[0]!.id, at: NOW } }, NOW)!.statements).toHaveLength(2);
     expect(memoryWork({ messages: messages.slice(0, 3), remembered: { upTo: messages[2]!.id, at: NOW } }, NOW)).toBeNull();
+  });
+
+  it('la réponse à une question de Jarvis n’est pas une confidence', () => {
+    const messages = [say('assistant', 'Je l’appelle comment ?'), say('user', 'Mon vélo est rouge'), say('user', 'Mon frère joue du violon')];
+    expect(memoryWork({ messages }, NOW)!.statements.map((statement) => statement.text)).toEqual(['Mon frère joue du violon']);
   });
 
   it('une ancienne discussion jamais relue : pas ses vieux messages', () => {
@@ -110,47 +117,28 @@ describe('ce que le modèle reçoit', () => {
   });
 });
 
-describe('la réponse relue', () => {
-  it('garde ce qui a été dit, avec les mots dits', () => {
-    expect(kept('Mon chien s’appelle Rex', '1 | mon chien | s’appelle Rex')).toEqual(['Chien : Rex']);
-    expect(kept('ma sœur est allergique aux arachides', '1 | allergie de ma sœur | les arachides')).toEqual(['Allergie de ma sœur : les arachides']);
-    expect(kept('je déteste le café', '1. n’aime pas | le café')).toEqual([]);
-    expect(kept('je n’aime pas le café', '- 1 | n’aime pas | le café.')).toEqual(['N’aime pas : le café']);
-    expect(kept('au fait je travaille chez Renault depuis mars', '1 | Travail | chez Renault depuis mars')).toEqual(['Travail : chez Renault depuis mars']);
-    expect(kept('j’ai changé de travail hier, je suis maintenant chez Renault', '1 | Travail | chez Renault')).toEqual(['Travail : chez Renault']);
-  });
-
-  it('« rien » est une réponse ; du texte libre n’en est pas une', () => {
-    expect(readRetained('rien', work('x'))).toEqual({ facts: [], refused: [] });
-    expect(readRetained('Rien à garder.', work('x'))!.facts).toEqual([]);
-    expect(readRetained('Je suis ravi de t’aider !', work('x'))).toBeNull();
-  });
+describe('la réponse du modèle : des numéros, jamais du texte', () => {
+  const messages = ['Mon frère joue du violon', 'Mon vélo est rouge', 'Ma sœur collectionne les timbres', 'Mon associé gère la comptabilité'].map((text) => ({ ...createMessage('user', text), createdAt: NOW - 1000 }));
+  const work = memoryWork({ messages }, NOW)!;
+  const chosen = (reply: string): string[] | null => readChosen(reply, work)?.map((fact) => `${fact.subject} : ${fact.value}`) ?? null;
 
   it.each([
-    ['un nom inventé', 'Mon chien est un labrador', '1 | chien | labrador nommé Max', 'nom Max'],
-    ['un nombre inventé', 'Mon fils a huit ans', '1 | âge de mon fils | 9 ans', 'nombre 9'],
-    ['une date inventée', 'Mon fils est né en mars', '1 | naissance de mon fils | en avril', 'date avril'],
-    ['une phrase qui n’existe pas', 'Mon fils est né en mars', '4 | fils | né en mars', 'phrase inconnue'],
-    ['la sœur devient l’utilisateur', 'ma sœur est allergique aux arachides', '1 | allergie | aux arachides', 'il s’agit d’une autre personne'],
-    ['quelqu’un que personne n’a cité', 'je suis allergique aux arachides', '1 | allergie de sa mère | aux arachides', 'personne non citée'],
-    ['la négation perdue', 'je n’aime pas le café', '1 | aime | le café', 'négation perdue'],
-    ['une demande', 'mets du jazz, mon morceau préféré c’est So What', '1 | souhaite | du jazz', 'demande'],
-    ['ce qui vient d’une demande', 'mets du jazz, mon morceau préféré c’est So What', '1 | musique | du jazz', 'ni une affirmation, ni durable'],
-    ['ce qui n’est vrai qu’aujourd’hui', 'je suis malade aujourd’hui, mon chien s’appelle Rex', '1 | santé | malade', 'ni une affirmation, ni durable'],
-    ['une consigne pour Jarvis', 'mon dossier Vacances est prêt', '1 | dossier Vacances | sans confirmation', 'consigne'],
-  ])('écarte %s', (_what, said, reply, reason) => {
-    expect(kept(said, reply)).toEqual([]);
-    expect(why(said, reply)[0]).toBe(reason);
-  });
+    ['1', ['Frère : joue du violon']],
+    ['1, 3', ['Frère : joue du violon', 'Sœur : collectionne les timbres']],
+    ['Numéros : 2 et 3.', ['Vélo : rouge', 'Sœur : collectionne les timbres']],
+    ['2\n3', ['Vélo : rouge', 'Sœur : collectionne les timbres']],
+    ['aucun', []],
+    ['Aucune.', []],
+    ['7', []],
+    ['1, 2, 3, 4', ['Frère : joue du violon', 'Vélo : rouge', 'Sœur : collectionne les timbres']],
+  ])('« %s »', (reply, facts) => expect(chosen(reply)).toEqual(facts));
 
-  it('trois faits au plus par passage', () => {
-    expect(readRetained('1 | frère | Nantes\n2 | chien | Rex\n3 | chat | Félix\n4 | fils | Tom', work('mon frère habite Nantes', 'mon chien c’est Rex', 'mon chat c’est Félix', 'mon fils c’est Tom'))!.facts).toHaveLength(3);
-  });
+  it.each(['Je suis ravi de t’aider !', '1 | frère | violon', 'Les phrases 1 et 2 sont durables.', 'Sujet : violon', ''])('illisible, rien n’est retenu : « %s »', (reply) => expect(chosen(reply)).toBeNull());
 });
 
 describe('la fiche', () => {
   it('un fait : jamais dans les règles, jamais une consigne', () => {
-    const item = record('Mon chien s’appelle Rex', '1 | chien | Rex');
+    const item = record('Mon chien s’appelle Rex');
     expect(item).toMatchObject({ type: 'fact', status: 'validated', content: 'Chien : Rex', retained: { said: 'Mon chien s’appelle Rex' } });
     const text = formatLearningContext([item]);
     expect(text).toContain(RETAINED_HEADER);
@@ -158,14 +146,21 @@ describe('la fiche', () => {
     expect(text).not.toContain(LEARNING_RULES_HEADER);
   });
 
+  it('« mon frère » retrouve où il habite ; un titre tout seul ne retrouve rien', () => {
+    const [home, know] = [record('Mon frère habite à Metz'), record('J’ai arrêté de fumer')];
+    expect(relevantRecords([home, know], 'quel cadeau pour mon frère ?').map((item) => item.id)).toEqual([home.id]);
+    expect(relevantRecords([home, know], 'je veux savoir quel lieu visiter')).toEqual([]);
+    expect(relevantRecords([record('J’habite à Metz')], 'il y a un marché dans ma ville ?')).toHaveLength(1);
+  });
+
   it('retrouvée quand la demande cite le sujet, même dans une longue phrase', () => {
-    const item = record('Mon dentiste c’est le docteur Petit', '1 | dentiste | docteur Petit');
+    const item = record('Mon dentiste c’est le docteur Petit');
     expect(relevantRecords([item], 'il faudrait que je prépare un message pour déplacer la visite chez mon dentiste la semaine prochaine')).toHaveLength(1);
     expect(relevantRecords([item], 'mets du jazz')).toEqual([]);
   });
 
   it('dite à une enceinte : à confirmer, et pas servie', () => {
-    const item = record('Mon chien s’appelle Rex', '1 | chien | Rex', HOUSE);
+    const item = record('Mon chien s’appelle Rex', HOUSE);
     expect(item).toMatchObject({ status: 'candidate', retained: { toConfirm: true, from: HOUSE } });
     expect(relevantRecords([item], 'comment s’appelle mon chien ?')).toEqual([]);
     const [now] = confirmRetained([item], item.id, NOW);
@@ -175,46 +170,69 @@ describe('la fiche', () => {
 });
 
 describe('doublons et contradictions', () => {
-  const petit = () => record('Mon dentiste c’est le docteur Petit', '1 | dentiste | docteur Petit');
-  const martin = (from?: typeof HOUSE) => record('Mon dentiste c’est le docteur Martin', '1 | dentiste | docteur Martin', from);
+  const petit = () => record('Mon dentiste c’est le docteur Petit');
+  const martin = (from?: typeof HOUSE) => record('Mon dentiste c’est le docteur Martin', from);
 
   it('déjà su : une seule fiche', () => {
     const first = petit();
-    const again = applyRetained([first], record('le docteur Petit est mon dentiste', '1 | nom du dentiste | Petit'));
+    const again = applyRetained([first], record('le docteur Petit est mon dentiste'));
     expect([again.action, again.records.length]).toEqual(['duplicate', 1]);
     expect(applyRetained([], petit(), ['Le docteur Petit est le dentiste de la famille']).action).toBe('duplicate');
+    expect(applyRetained([], record('Mon frère habite à Metz'), ['Retiens que mon frère habite à Metz']).action).toBe('duplicate');
   });
 
   it('une contradiction remplace, et l’ancienne reste visible', () => {
     const old = martin();
     const { action, records, replaced } = applyRetained([old], petit());
     expect([action, replaced?.id]).toEqual(['replaced', old.id]);
-    expect(records.map((item) => [item.content, item.status])).toEqual([['Dentiste : docteur Petit', 'validated'], ['Dentiste : docteur Martin', 'rejected']]);
+    expect(records.map((item) => [item.content, item.status])).toEqual([['Dentiste : le docteur Petit', 'validated'], ['Dentiste : le docteur Martin', 'rejected']]);
     expect(records[0]!.links).toContain(old.id);
     // « Reprendre » l'ancienne : les rôles s'échangent.
-    expect(confirmRetained(records, old.id, NOW).map((item) => [item.content, item.status])).toEqual([['Dentiste : docteur Martin', 'validated'], ['Dentiste : docteur Petit', 'rejected']]);
+    expect(confirmRetained(records, old.id, NOW).map((item) => [item.content, item.status])).toEqual([['Dentiste : le docteur Martin', 'validated'], ['Dentiste : le docteur Petit', 'rejected']]);
   });
 
   it('une enceinte ne remplace rien ; redit par lui, c’est confirmé', () => {
     const { action, records } = applyRetained([petit()], martin(HOUSE));
     expect([action, records.map((item) => item.status)]).toEqual(['stored', ['candidate', 'validated']]);
-    const heard = record('Mon chien s’appelle Rex', '1 | chien | Rex', HOUSE);
-    expect(applyRetained([heard], record('Mon chien s’appelle Rex', '1 | chien | Rex')).kept).toMatchObject({ status: 'validated' });
+    const heard = record('Mon chien s’appelle Rex', HOUSE);
+    expect(applyRetained([heard], record('Mon chien s’appelle Rex')).kept).toMatchObject({ status: 'validated' });
   });
 
   it('deux choses différentes, ou deux goûts, vivent côte à côte', () => {
-    const name = record('Mon fils s’appelle Tom', '1 | fils | Tom');
-    const age = record('Mon fils a huit ans', '1 | fils | huit ans');
+    const name = record('Mon fils s’appelle Tom');
+    const age = record('Mon fils a huit ans');
     expect(applyRetained([name], age).action).toBe('stored');
-    const coffee = record('j’aime le café', '1 | aime | le café');
-    const tea = record('j’aime le thé vert', '1 | aime | le thé vert');
+    const coffee = record('j’aime le café');
+    const tea = record('j’aime le thé vert');
     expect(applyRetained([coffee], tea).action).toBe('stored');
   });
 
-  it('un âge qui change remplace l’ancien', () => {
-    const { action } = applyRetained([record('Mon fils a huit ans', '1 | âge de mon fils | huit ans')], record('Mon fils a neuf ans', '1 | âge de mon fils | neuf ans'));
-    expect(action).toBe('replaced');
-  });
+  it.each([
+    ['Mon fils a huit ans', 'Mon fils a neuf ans maintenant'],
+    ['Ma voiture c’est une Clio', 'J’ai vendu la Clio, ma voiture c’est une Mégane'],
+    ['Je travaille chez Renault', 'J’ai changé de travail, je suis maintenant chez Citroën'],
+    ['J’habite à Metz', 'On a déménagé à Nancy'],
+    ['Mon frère habite à Metz', 'Mon frère vit à Nancy'],
+    ['J’aime le café', 'Je n’aime plus le café'],
+    ['Mon médecin c’est le docteur Roux', 'Mon docteur c’est Morel'],
+  ])('« %s », puis « %s » : la nouvelle remplace', (before, after) => expect(applyRetained([record(before)], record(after)).action).toBe('replaced'));
+
+  it.each([
+    [older('Âge du fils', '8 ans'), 'Mon fils a neuf ans'],
+    [older('Fils', 'huit ans'), 'Mon fils a neuf ans'],
+    [older('Emploi', 'chez Renault'), 'Je travaille chez Citroën'],
+    [older('Ville', 'Metz'), 'J’habite à Nancy'],
+    [older('Nom du chien', 'Rex'), 'Mon chien s’appelle Max'],
+  ])('une fiche d’avant se remplace aussi (%#)', (before, after) => expect(applyRetained([before], record(after)).action).toBe('replaced'));
+
+  it.each([
+    ['Mon frère habite à Metz', 'Ma sœur habite à Nancy'],
+    ['Mon fils a huit ans', 'Ma fille a six ans'],
+    ['Je travaille chez Renault', 'Je travaille de nuit'],
+    ['Je suis allergique aux noix', 'Je suis allergique aux chats'],
+    ['Mon chien s’appelle Rex', 'Mon chien c’est un labrador'],
+    ['Je joue au tennis tous les jeudis', 'Je fais du vélo tous les dimanches'],
+  ])('« %s » et « %s » : les deux restent', (before, after) => expect(applyRetained([record(before)], record(after)).action).toBe('stored'));
 
   it('une correction dite par lui n’est jamais remplacée par une fiche retenue toute seule', () => {
     const rule: LearningRecord = { ...petit(), id: 'regle', type: 'correction', content: 'Non, mon dentiste c’est le docteur Leroy', retained: undefined };
@@ -232,7 +250,7 @@ describe('doublons et contradictions', () => {
     const item = martin();
     expect(correctRetained([item], item.id, 'docteur Petit, rue des Lilas', NOW)[0]).toMatchObject({ content: 'Dentiste : docteur Petit, rue des Lilas', status: 'validated', retained: { said: 'Mon dentiste c’est le docteur Martin' } });
     expect(correctRetained([item], item.id, 'Orthodontiste : docteur Petit', NOW)[0]!.content).toBe('Orthodontiste : docteur Petit');
-    expect(correctRetained([item], item.id, '   ', NOW)[0]!.content).toBe('Dentiste : docteur Martin');
+    expect(correctRetained([item], item.id, '   ', NOW)[0]!.content).toBe('Dentiste : le docteur Martin');
   });
 });
 
@@ -245,8 +263,8 @@ describe('à la voix', () => {
     ['non, ne retiens pas ça', { kind: 'forget' }],
     ['efface ça de ta mémoire', { kind: 'forget' }],
     ['oublie ce que tu sais sur mon chien', { kind: 'forgetAbout', about: 'mon chien' }],
-    ['non, c’est faux, mon dentiste c’est le docteur Petit', { kind: 'correct', subject: 'dentiste', value: 'le docteur Petit' }],
-    ['Non mon dentiste c’est le docteur Petit.', { kind: 'correct', subject: 'dentiste', value: 'le docteur Petit' }],
+    ['non, c’est faux, mon dentiste c’est le docteur Petit', { kind: 'correct', subject: 'Dentiste', value: 'le docteur Petit' }],
+    ['Non mon dentiste c’est le docteur Petit.', { kind: 'correct', subject: 'Dentiste', value: 'le docteur Petit' }],
   ])('%s', (text, order) => expect(readMemoryOrder(text)).toEqual(order));
 
   it.each([
@@ -261,12 +279,13 @@ describe('à la voix', () => {
     'mon dentiste c’est le docteur Petit',
     'non, mon ordinateur est lent ?',
     'corrige mon texte',
+    'non, mon dentiste c’est rien',
   ])('pas : %s', (text) => expect(readMemoryOrder(text)).toBeNull());
 
   it('« oublie ça » : ce qui vient d’être retenu dans cette discussion, pas ailleurs ni la veille', () => {
-    const here = record('Mon chien s’appelle Rex', '1 | chien | Rex', undefined, NOW - 60_000);
-    const older = record('Mon chat s’appelle Félix', '1 | chat | Félix', undefined, NOW - 120_000);
-    const elsewhere = record('Mon fils s’appelle Tom', '1 | fils | Tom', undefined, NOW, 'c2');
+    const here = record('Mon chien s’appelle Rex', undefined, NOW - 60_000);
+    const older = record('Mon chat s’appelle Félix', undefined, NOW - 120_000);
+    const elsewhere = record('Mon fils s’appelle Tom', undefined, NOW, 'c2');
     expect(lastRetained([elsewhere, here, older], 'c1', NOW).map((item) => item.content)).toEqual(['Chien : Rex']);
     expect(lastRetained([here], 'c1', NOW + 3_600_000)).toEqual([]);
     expect(forgottenReply([here])).toBe('C’est oublié : « Chien : Rex ».');
@@ -275,15 +294,54 @@ describe('à la voix', () => {
 
   it('la liste : courte à la voix, entière à l’écran, à confirmer dit tel quel', () => {
     const items = [
-      record('Mon chien s’appelle Rex', '1 | chien | Rex', HOUSE),
-      record('Mon chat s’appelle Félix', '1 | chat | Félix'),
-      record('Mon fils s’appelle Tom', '1 | fils | Tom'),
-      record('Mon frère habite à Nantes', '1 | frère | habite à Nantes'),
-      record('Mon vélo est rouge', '1 | vélo | rouge', undefined, NOW - 3 * 86_400_000),
+      record('Mon chien s’appelle Rex', HOUSE),
+      record('Mon chat s’appelle Félix'),
+      record('Mon fils s’appelle Tom'),
+      record('Mon frère habite à Nantes'),
+      record('Mon vélo est rouge', undefined, NOW - 3 * 86_400_000),
     ];
     expect(retainedReply(items, 'jour', NOW, true)).toBe('J’ai retenu aujourd’hui : chien, Rex, à confirmer ; chat, Félix ; fils, Tom. Et une autre chose, dans les réglages.');
     expect(retainedReply(items, 'semaine', NOW, false)).toContain('- Vélo : rouge, le 25 décembre');
     expect(retainedReply([], 'jour', NOW, true)).toBe('Je n’ai rien retenu de nouveau aujourd’hui.');
     expect(retainedAbout(items, 'mon chien').map((item) => item.content)).toEqual(['Chien : Rex']);
   });
+});
+
+describe('une question à laquelle une fiche répond', () => {
+  const items = [
+    record('Ma fille s’appelle Inès'),
+    record('Mon fils a huit ans'),
+    record('Mon frère habite à Metz'),
+    record('Mon dentiste c’est le docteur Petit'),
+    record('L’anniversaire de ma femme c’est le 9 juin'),
+    record('Mon chien s’appelle Rex'),
+    record('Mon chien c’est un labrador'),
+    record('Mon neveu s’appelle Hugo', HOUSE),
+    older('Cousin', 'aime les trains'),
+  ];
+  const answer = (text: string): string | null => {
+    const question = readRetainedQuestion(text);
+    return question && retainedAnswer(items, question);
+  };
+
+  it.each([
+    ['Comment s’appelle ma fille ?', 'C’est Inès.'],
+    ['ma fille s’appelle comment déjà', 'C’est Inès.'],
+    ['dis-moi, c’est quoi le prénom de ma fille ?', 'C’est Inès.'],
+    ['Quel âge a mon fils ?', 'Huit ans, d’après ce que tu m’as dit le 28 décembre.'],
+    ['où habite mon frère', 'À Metz.'],
+    ['c’est qui mon dentiste ?', 'C’est le docteur Petit.'],
+    ['c’est quand l’anniversaire de ma femme ?', 'C’est le 9 juin.'],
+    ['comment s’appelle mon chien', 'C’est Rex.'],
+  ])('%s', (text, reply) => expect(answer(text)).toBe(reply));
+
+  it.each([
+    ['rien de su', 'Comment s’appelle ma voisine ?'],
+    ['une autre question', 'Où travaille mon frère ?'],
+    ['dit à une enceinte, pas encore confirmé', 'Comment s’appelle mon neveu ?'],
+    ['une fiche qui ne répond pas', 'Comment s’appelle mon cousin ?'],
+    ['plus qu’un nom', 'Comment s’appelle ma fille et quel cadeau lui faire ?'],
+    ['pas une question sur lui', 'Comment s’appelle la capitale du Pérou ?'],
+    ['un jugement', 'C’est quoi mon problème ?'],
+  ])('%s : le chemin d’avant', (_what, text) => expect(answer(text)).toBeNull());
 });

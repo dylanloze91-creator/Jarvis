@@ -5,16 +5,22 @@ import {
   memoryRequest,
   memoryWork,
   randomId,
+  readChosen,
   readMemoryOrder,
-  readRetained,
+  readRetainedQuestion,
+  readTelling,
   retainedAbout,
+  retainedAnswer,
+  retainedLike,
   retainedRecord,
   retainedReply,
   retainedView,
   holdsSecret,
+  type ChatDevice,
   type ConversationStore,
   type LearningRecord,
   type RetainedAction,
+  type RetainedFact,
   type RetainedView,
   type RetainResult,
 } from '@jarvis/core';
@@ -38,21 +44,48 @@ export interface SelfMemoryDeps extends IdleWorkDeps {
 
 /** Le temps d'une suite : plusieurs échanges sont relus d'un coup, pas un par un. */
 const QUIET_MS = 20_000;
-const REPLY_TOKENS = 160;
+/** Des numéros, ou « aucun ». */
+const REPLY_TOKENS = 24;
 /** Le petit signe reste offert ce temps-là sur la page du téléphone. */
 const SIGN_MS = 2 * 60_000;
 
 /**
- * Jarvis retient tout seul (outils manquants, lot 5b) : après les échanges, en arrière-plan, une question
- * courte au cerveau, sur les phrases de l'utilisateur seulement, puis des contrôles sans modèle
- * (`learning/autoMemory.ts`). « Qu'est-ce que tu as retenu ? », « oublie ça » et « non, c'est faux, mon
- * dentiste c'est… » se lisent par règles.
+ * Jarvis retient tout seul (outils manquants, lots 5b et 5b bis). Une forme courante (« mon chien s'appelle
+ * Rex ») est lue par règles et écrite tout de suite (`learn`) ; pour le reste, après les échanges et en
+ * arrière-plan, le cerveau dit seulement quelles phrases sont durables, par leurs numéros
+ * (`learning/autoMemory.ts`). « Qu'est-ce que tu as retenu ? », « oublie ça », « non, c'est faux, mon
+ * dentiste c'est… » et « comment s'appelle ma fille ? » se lisent par règles.
  */
 export class SelfMemory extends IdleWork<SelfMemoryDeps> {
   private signed: { id: string; at: number }[] = [];
 
   constructor(deps: SelfMemoryDeps) {
     super(deps, QUIET_MS);
+  }
+
+  /**
+   * Ce que l'utilisateur vient de dire de lui, sous une forme courante : écrit avant la réponse, sans modèle.
+   * `true` : c'est vraiment dans le carnet. Dit à une enceinte, ça attend sa confirmation : `false`.
+   */
+  async learn(text: string, conversationId: string, from?: ChatDevice): Promise<boolean> {
+    if (!this.deps.on()) return false;
+    const { facts } = readTelling(text);
+    if (!facts.length) return false;
+    const said = { id: '', text: text.trim(), at: this.now(), ...(from ? { from } : {}) };
+    const kept = await this.write(facts.map((fact) => ({ ...fact, from: said })), conversationId, said.at);
+    return kept.length > 0 && kept.every((item) => item.status === 'validated');
+  }
+
+  /** Les fiches qui le disent maintenant, écrites ou déjà là. */
+  private async write(facts: readonly RetainedFact[], conversationId: string, now: number): Promise<LearningRecord[]> {
+    const results = await this.deps.knowledge.retain(facts.map((fact) => retainedRecord(fact, { id: randomId(), now, conversationId })));
+    const fresh = results.flatMap(({ action, kept }) => (kept && (action === 'stored' || action === 'replaced') ? [kept] : []));
+    if (fresh.length) {
+      this.signed = fresh.filter((item) => !item.retained?.toConfirm).map((item) => ({ id: item.id, at: this.now() }));
+      this.deps.onRetained?.(fresh, conversationId);
+    }
+    if (results.some(({ action }) => action === 'full')) this.deps.log?.('[jarvis] retenir tout seul : le carnet est plein, plus rien n’est ajouté.');
+    return results.flatMap(({ kept }) => (kept ? [kept] : []));
   }
 
   protected async update(id: string, signal: AbortSignal): Promise<boolean> {
@@ -68,20 +101,14 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
       if (signal.aborted) return true;
       // Le modèle n'a pas répondu : ces phrases seront relues avec les suivantes.
       if (reply === null) return false;
-      const read = readRetained(reply, work);
-      if (read?.refused.length) this.deps.log?.(`[jarvis] retenir tout seul : ${read.refused.length} ligne(s) écartée(s).`);
-      if (read?.facts.length) {
+      const chosen = readChosen(reply, work);
+      if (!chosen) this.deps.log?.('[jarvis] retenir tout seul : réponse illisible, rien n’est retenu.');
+      if (chosen?.length) {
         // « Oublie ça », ou la discussion supprimée, pendant la question : rien n'est écrit.
         const still = await this.deps.store.get(id);
         if (signal.aborted) return true;
         if (!this.deps.on() || !still?.messages.some((message) => message.id === work.upTo) || (still.remembered?.at ?? 0) >= now) return false;
-        const results = await this.deps.knowledge.retain(read.facts.map((fact) => retainedRecord(fact, { id: randomId(), now, conversationId: id })));
-        const fresh = results.flatMap(({ action, kept }) => (kept && (action === 'stored' || action === 'replaced') ? [kept] : []));
-        if (fresh.length) {
-          this.signed = fresh.filter((item) => !item.retained?.toConfirm).map((item) => ({ id: item.id, at: this.now() }));
-          this.deps.onRetained?.(fresh, id);
-        }
-        if (results.some(({ action }) => action === 'full')) this.deps.log?.('[jarvis] retenir tout seul : le carnet est plein, plus rien n’est ajouté.');
+        await this.write(chosen, id, now);
       }
     }
     await this.mark(id, work.upTo, now);
@@ -100,8 +127,10 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
   /** La phrase parle de ce que Jarvis a retenu : sa réponse, sans modèle. `null` : elle suit son chemin. */
   async answer(text: string, conversationId: string, aloud: boolean): Promise<string | null> {
     const order = readMemoryOrder(text);
-    if (!order) return null;
+    const question = order ? null : readRetainedQuestion(text);
+    if (!order && !question) return null;
     const records = await this.deps.knowledge.listLearning();
+    if (!order) return this.deps.on() ? retainedAnswer(records, question!) : null;
     const now = this.now();
     if (order.kind === 'list') return this.deps.on() || records.some((item) => item.retained) ? retainedReply(records, order.since, now, aloud) : null;
     if (order.kind === 'forget') {
@@ -111,7 +140,7 @@ export class SelfMemory extends IdleWork<SelfMemoryDeps> {
       await this.mark(conversationId, undefined, now);
       return forgottenReply(await this.erase(items));
     }
-    const about = retainedAbout(records, order.kind === 'correct' ? order.subject : order.about);
+    const about = order.kind === 'correct' ? retainedLike(records, order) : retainedAbout(records, order.about);
     if (!about.length) return null;
     if (about.length > 1) return `J’ai plusieurs choses là-dessus : ${about.map((item) => `« ${item.content} »`).join(', ')}. Dis-moi laquelle, avec ses mots.`;
     const old = about[0]!;

@@ -414,7 +414,7 @@ export async function* runWithSafetyNet(
     }
     if (!step || stopped) {
       // La question d'un outil (« Sur la Devialet ou sur le PC ? ») a déjà sa propre attente.
-      if (options.guard && !failed && !stopped && !changed && !fromTool && !results.includes(reply)) {
+      if (options.guard && !options.guard.told?.only && !failed && !stopped && !changed && !fromTool && !results.includes(reply)) {
         const asked = missingInfoQuestion(reply, { request: options.guard.request, team });
         if (asked) await hooks.onQuestion?.({ team, ...asked, text: reply, written: true });
       }

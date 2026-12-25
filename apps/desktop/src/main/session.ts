@@ -87,6 +87,9 @@ import {
   precisionPending,
   hopNote,
   isFreshOrder,
+  onlyTells,
+  readTelling,
+  TELLING_NOTE,
   orderForTurn,
   ruleForTurn,
   recentTools,
@@ -393,7 +396,12 @@ interface SessionDeps {
    * Lot 5b — Jarvis retient tout seul ce qui est durable, après la réponse ; « qu'est-ce que tu as retenu
    * aujourd'hui ? », « oublie ça » et « non, c'est faux, mon dentiste c'est… » sont lus par règles. Absent : jamais.
    */
-  selfMemory?: { after(conversationId: string): void; answer(text: string, conversationId: string, aloud: boolean): Promise<string | null> };
+  selfMemory?: {
+    after(conversationId: string): void;
+    answer(text: string, conversationId: string, aloud: boolean): Promise<string | null>;
+    /** « Mon chien s'appelle Rex » : écrit tout de suite, par règles. `true` : c'est dans le carnet. */
+    learn(text: string, conversationId: string, from?: ChatDevice): Promise<boolean>;
+  };
   /**
    * Lot 5b — les recettes : une demande en plusieurs étapes réussie, gardée après le « oui » de
    * l'utilisateur, puis refaite étape par étape avec ses cartes. Absent : jamais proposées.
@@ -774,6 +782,13 @@ export class ChatSession {
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
           (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily))));
+    // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
+    // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
+    const telling =
+      step || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+    const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
+    /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
+    const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
       musicLibraryRequest(input.text) !== null &&
@@ -905,7 +920,7 @@ export class ChatSession {
           controller.signal,
           this.memory.lastTeam.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
-          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : (precisionTeam ?? follow?.team ?? how.team ?? (step?.files ? 'fichiers' : undefined)),
+          pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : (precisionTeam ?? follow?.team ?? how.team ?? (step?.files ? 'fichiers' : tellsOnly ? 'conversation' : undefined)),
           input.place?.kind ?? 'fenetre',
           // Les règles n'ont pas su lire la phrase : le cerveau qui trie peut répondre « suite ».
           nextStep || follow || replayed || attachments.length ? null : lastAction(conversation.messages),
@@ -913,6 +928,8 @@ export class ChatSession {
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
+    const listens = tellsOnly && route?.team === 'conversation' && route.reply === undefined && !route.order;
+    if (route && listens) route.note = TELLING_NOTE;
     if (route && follow?.note) route.note = [route.note, follow.note].filter(Boolean).join('\n\n');
     if (route?.request) {
       input = { ...input, text: route.request };
@@ -1064,6 +1081,7 @@ export class ChatSession {
             request: input.text,
             // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
             turn: { place: input.place?.kind ?? 'fenetre', ...(input.place?.kind === 'enceinte' ? { speaker: input.place.name } : {}), ...facts },
+            net: !listens,
           },
         );
         const turnTools = setup.tools;
@@ -1175,9 +1193,11 @@ export class ChatSession {
             known: [facts.lastReply, ...facts.read],
             // Phrase gardée par l'apprentissage de Jarvis (`turnContext`) : « c'est noté » est alors vrai.
             remembered: () =>
-              settings.localLearning?.enabled !== false &&
-              Boolean(this.deps.knowledge.applyLearning) &&
-              classifyUtterance(input.text) !== 'one-off',
+              learned ||
+              (settings.localLearning?.enabled !== false &&
+                Boolean(this.deps.knowledge.applyLearning) &&
+                classifyUtterance(input.text) !== 'one-off'),
+            ...(telling && (telling.plain || telling.facts.length + telling.rest.length > 0) ? { told: { only: listens } } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
           rule: ruleForTurn(input.text, {
@@ -1769,6 +1789,7 @@ export class ChatSession {
     }
     this.planController = controller;
     this.memory.settlePlan(id);
+    if (start.kind === 'neuf') await this.learn(input.text, id, device);
     const settings = this.deps.getSettings();
     const show = async (): Promise<void> => {
       emit({ type: 'plan', messageId, plan: structuredClone(plan) });
@@ -2011,6 +2032,15 @@ export class ChatSession {
     } catch (error) {
       console.error('[jarvis] bases du quotidien :', error);
       return { reply: `Je n'ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}` };
+    }
+  }
+
+  private async learn(text: string, conversationId: string, device: ChatDevice | null | undefined): Promise<boolean> {
+    try {
+      return (await this.deps.selfMemory?.learn(text, conversationId, device ?? undefined)) ?? false;
+    } catch (error) {
+      console.error('[jarvis] ce que l’utilisateur dit de lui :', error);
+      return false;
     }
   }
 

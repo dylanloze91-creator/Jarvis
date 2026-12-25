@@ -808,6 +808,13 @@ export const WRONG_TOOL_RETRY_NOTE =
 export const CARD_RETRY_NOTE =
   'ATTENTION : ne demande pas la permission en texte. Appelle tout de suite pc_alimentation : Jarvis affiche lui-même une carte et n’agit qu’après l’accord de l’utilisateur.';
 
+/** « J'ai noté que ta voiture est rouge », « C'est noté ! », « je m'en souviendrai » : seulement si une fiche existe. */
+const SAYS_KEPT = new RegExp(
+  "(?<!\\p{L})(?:(?:j'ai|je l'ai|je vais|je|c'est|tout est) (?:(?:bien|aussi|donc|le|la|les|l'|m'en) ?)*(?:not(?:er?|ée?s?)|ret(?:iens|enir|enue?s?)|mémoris(?:er?|ée?s?)|enregistr(?:er?|ée?s?)|souviendrai|rappellerai|garder? (?:(?:ça|cela|cette information|l'information) )?en (?:mémoire|tête))|(?:pris|prends|prendre) (?:bonne |bien )?note)(?!\\p{L})|^\\P{L}*(?:bien |très bien[, ]+)?(?:noté|retenu|enregistré)(?!\\p{L})",
+  'u',
+);
+const AGREED = 'D’accord.';
+
 const REASON_LIMIT = 260;
 /** Au-delà, ce qui suit « c'est fait » est un vrai contenu (un texte, une réponse longue) : on n'y touche pas. */
 const LONG_REPLY = 500;
@@ -917,6 +924,8 @@ export interface ClaimGuardOptions {
   known?: readonly string[];
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
+  /** Il raconte quelque chose (`readTelling`) ; `only` : il ne demande rien d'autre. */
+  told?: { only: boolean };
   onCorrection?: (correction: ClaimCorrection) => void;
 }
 
@@ -984,6 +993,9 @@ export class ClaimGuard {
   private skipping = false;
   private content = false;
   private claim: ClaimKind | null = null;
+  /** Il raconte : la phrase en cours, tant qu'elle n'est pas finie, et si l'une d'elles a été retirée. */
+  private telling = '';
+  private dropped = false;
   /** « C'est fait » écrit avant l'appel de l'outil : gardé au cas où le modèle ne dirait plus rien. */
   private saidTooSoon = '';
 
@@ -994,7 +1006,7 @@ export class ClaimGuard {
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
-    this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried };
+    this.hop = { team: hop.team, canRetry: hop.canRetry && !this.retried && !this.options.told?.only };
     this.wantsRetry = false;
     this.emittedInHop = '';
     this.resetMessage();
@@ -1154,8 +1166,24 @@ export class ClaimGuard {
 
   // --- le texte qui arrive
 
+  /** « C'est noté ! » sans fiche : la phrase est retirée, le reste part, phrase par phrase. */
+  private withoutPromises(delta: string, ended = false): string {
+    this.telling += delta;
+    let out = '';
+    while (this.telling) {
+      const at = sentenceEnd(this.telling, /^\s*/u.exec(this.telling)![0].length);
+      if (at < 0 && !ended) break;
+      const sentence = at < 0 ? this.telling : this.telling.slice(0, at);
+      this.telling = this.telling.slice(sentence.length);
+      if (!SAYS_KEPT.test(plain(sentence)) || this.options.remembered?.()) out += this.dropped && !`${this.written}${out}`.trim() ? sentence.trimStart() : sentence;
+      else this.dropped = true;
+    }
+    return out;
+  }
+
   /** Rend le texte qui peut partir tout de suite. */
-  private read(delta: string): string {
+  private read(said: string, ended = false): string {
+    const delta = this.options.told ? this.withoutPromises(said, ended) : said;
     this.pending += delta;
     this.written += delta;
     if (this.claim) return '';
@@ -1275,6 +1303,16 @@ export class ClaimGuard {
   private finishMessage(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
     const calls = event.message.toolCalls?.length ?? 0;
     this.round += 1;
+    let before = this.options.told ? this.read('', true) : '';
+    if (this.dropped) {
+      this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
+      if (!this.written.trim() && calls === 0) before += this.say(AGREED);
+    }
+    if (this.dropped && !this.written.trim()) {
+      const content = this.emitted;
+      this.resetMessage();
+      return [...this.asDelta(before), { ...event, message: { ...event.message, content } }];
+    }
     // Texte écrit sans être passé par des morceaux (réponse fixe) : rien à relire.
     if (!this.written) {
       const silentEnd = calls === 0 && !event.message.content.trim() ? this.missingReply() : '';
@@ -1282,12 +1320,11 @@ export class ClaimGuard {
       if (!silentEnd) return [event];
       return [...this.asDelta(silentEnd), { ...event, message: { ...event.message, content: silentEnd } }];
     }
-    let before = '';
     if (this.repeating) {
       if (this.said.includes(this.written.trim())) return this.skipRepeated(event, calls);
       // Seulement le début d'un message déjà écrit : relu comme s'il arrivait maintenant.
       this.repeating = false;
-      before = this.read('');
+      before += this.read('');
     }
     if (this.asksPermission() && this.hop.canRetry && !this.silent()) {
       if (calls === 0 && !this.emittedInHop.trim() && !ADMITS.test(plain(this.pending))) return this.retry(CARD_RETRY_NOTE);
@@ -1347,11 +1384,13 @@ export class ClaimGuard {
       if (!admitted && !this.honestSaid) out += this.say(NOT_DONE_REPLY);
     } else {
       this.corrected('phrase');
-      if (!this.honestSaid) out = this.say(this.honest(this.claim, reply));
+      // Il racontait : rien n'était demandé, rien n'est donc « pas fait ».
+      const sentence = !this.options.told?.only ? this.honest(this.claim, reply) : this.emitted.trim() ? '' : AGREED;
+      if (sentence && !this.honestSaid) out = this.say(sentence);
     }
 
     const content = this.emitted;
-    const same = content === this.written;
+    const same = !this.dropped && content === this.written;
     if (content.trim().length >= REPEAT_MIN) this.said.push(content.trim());
     this.resetMessage();
     return [...this.asDelta(before + out), same ? event : { ...event, message: { ...event.message, content } }];
@@ -1492,6 +1531,8 @@ export class ClaimGuard {
     this.skipping = false;
     this.content = false;
     this.claim = null;
+    this.telling = '';
+    this.dropped = false;
     this.repeating = true;
   }
 }

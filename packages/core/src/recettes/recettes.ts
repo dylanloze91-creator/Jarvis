@@ -6,7 +6,7 @@ import { pathsIn, saysContinue, saysStop, startsWithOrder, type PlanRun } from '
 import { teamViewToolNames } from '../agent/teamFacades.js';
 import { foldRequest } from '../agent/teamIntents.js';
 import { sourceOf } from '../history/said.js';
-import { holdsSecret } from '../learning/autoMemory.js';
+import { holdsSecret } from '../learning/saidFacts.js';
 import { contentTokens, sanitizeWebExtract } from '../learning/continuous.js';
 import type { Settings } from '../settings.js';
 

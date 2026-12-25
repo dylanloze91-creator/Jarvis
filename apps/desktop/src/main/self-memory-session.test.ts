@@ -12,7 +12,7 @@ import type * as SessionModule from './session.js';
 vi.mock('electron', () => ({ app: { getPath: () => tmpdir() }, shell: { openPath: async () => '' } }));
 
 /**
- * Jarvis retient tout seul (outils manquants, lot 5b) : une vraie session, le vrai rangement
+ * Jarvis retient tout seul (outils manquants, lots 5b et 5b bis) : une vraie session, le vrai rangement
  * (`knowledge-index.json`) dans un dossier d'essai, un faux modèle. Les phrases sont inventées.
  */
 let core: typeof Core;
@@ -46,7 +46,7 @@ async function setup(answers: string[], options: TalkOptions = {}) {
     async *streamChat(request: Parameters<LLMProvider['streamChat']>[0]) {
       asked.push(request.messages[0]!.content);
       if (state.hold) await state.hold;
-      yield { type: 'text' as const, delta: answers.shift() ?? 'rien' };
+      yield { type: 'text' as const, delta: answers.shift() ?? 'aucun' };
     },
   } as unknown as LLMProvider;
   const selfMemory = new SelfMemory({
@@ -86,15 +86,98 @@ const fact = (id: string, content: string, extra: Partial<LearningRecord> = {}):
   ...extra,
 });
 
-describe('retenir après la réponse', () => {
-  it('une phrase dite, une question au cerveau, une fiche, un petit signe', async () => {
-    const made = await setup(['1 | mon chien | Rex']);
-    await made.say('Mon chien s’appelle Rex');
-    await made.settled();
+/** Dit quelque chose qu'aucune règle ne lit : le cerveau dira si c'est durable. */
+const HOBBY = 'Ma femme collectionne les timbres';
+const KEPT = 'Femme : collectionne les timbres';
+
+describe('une forme courante : lue par règles, écrite avant la réponse', () => {
+  it('une fiche, un petit signe, aucun modèle pour l’écrire ; la phrase va à la Conversation, sans tri ni outil', async () => {
+    const made = await setup([], { scripts: { CONVERSATION: [{ say: 'Joli nom. C’est noté !' }] } });
+    const turn = await made.say('Mon chien s’appelle Rex');
     expect(await made.facts()).toEqual(['validated Chien : Rex']);
     expect(made.signs).toEqual(['Chien : Rex']);
+    expect(turn.routes).toEqual([['conversation', 'express']]);
+    expect(turn.who).toEqual(['CONVERSATION']);
+    expect(turn.requests[0]!.tools).toEqual([]);
+    expect(turn.requests[0]!.system).toContain(core.TELLING_NOTE);
+    // La fiche existe : « c'est noté » est vrai.
+    expect(turn.reply).toBe('Joli nom. C’est noté !');
+    await made.settled();
+    expect(made.asked).toEqual([]);
     expect((await made.selfMemory.view()).items[0]).toMatchObject({ content: 'Chien : Rex', said: 'Mon chien s’appelle Rex', state: 'retenu', device: '' });
     expect(await made.selfMemory.latest()).toEqual([{ id: expect.any(String), content: 'Chien : Rex' }]);
+  });
+
+  it('une nouvelle réponse remplace l’ancienne', async () => {
+    const made = await setup([]);
+    await made.say('Mon fils a huit ans');
+    await made.say('Mon fils a neuf ans maintenant');
+    expect(await made.facts()).toEqual(['validated Âge de mon fils : neuf ans', 'rejected Âge de mon fils : huit ans']);
+  });
+
+  it('dans une demande : le fait est gardé, la demande suit son chemin', async () => {
+    const made = await setup([]);
+    const turn = await made.say('Mon chien s’appelle Rex, mets un minuteur de dix minutes');
+    expect(await made.facts()).toEqual(['validated Chien : Rex']);
+    expect(turn.routes[0]?.[0]).not.toBe('conversation');
+  });
+
+  it('un ordre sur la mémoire, la réponse à une question de Jarvis : rien de plus n’est retenu', async () => {
+    const made = await setup(['1']);
+    await made.knowledge.retain([fact('a', 'Dentiste : docteur Petit')]);
+    await made.say('Oublie ce que tu sais sur mon dentiste');
+    await made.settled();
+    expect(await made.facts()).toEqual([]);
+    expect(made.asked).toEqual([]);
+  });
+});
+
+describe('« c’est noté » n’est dit que si c’est vrai', () => {
+  const reply = async (text: string, said: string, how: Parameters<Awaited<ReturnType<typeof setup>>['say']>[1] = {}): Promise<string> => {
+    const made = await setup([], { scripts: { CONVERSATION: [{ say: said }] } });
+    const turn = await made.say(text, how);
+    // Ce qui est lu est aussi ce qui est enregistré.
+    expect((await made.saved()).messages.at(-1)!.content.trim()).toBe(turn.reply.trim());
+    return turn.reply.trim();
+  };
+
+  it('rien d’écrit : la phrase est retirée, le reste part', async () => {
+    expect(await reply('Le concert était génial', 'Super ! J’ai bien noté que tu as aimé.')).toBe('Super !');
+    expect(await reply('Le concert était génial', 'C’est noté !')).toBe('D’accord.');
+    expect(await reply(HOBBY, 'Une belle passion. Je m’en souviendrai.')).toBe('Une belle passion.');
+  });
+
+  it('dit à une enceinte, donc pas encore confirmé : non plus', async () => {
+    expect(await reply('Mon chien s’appelle Rex', 'Je le retiens. Il est grand ?', { place: HOUSE, source: 'voice' })).toBe('Il est grand ?');
+  });
+});
+
+describe('une question à laquelle une fiche répond', () => {
+  it('sans modèle ; sans fiche, le chemin d’avant', async () => {
+    const made = await setup([]);
+    await made.say('Ma fille s’appelle Inès');
+    const turn = await made.say('Comment s’appelle ma fille ?');
+    expect([turn.reply, turn.who, turn.routes]).toEqual(['C’est Inès.', [], [['memoire', 'direct']]]);
+    expect((await made.say('Comment s’appelle ma voisine ?')).who.length).toBeGreaterThan(0);
+  });
+});
+
+describe('le reste : après la réponse, en arrière-plan', () => {
+  it('le cerveau rend un numéro ; la fiche est la proposition de l’utilisateur', async () => {
+    const made = await setup(['1']);
+    await made.say(HOBBY);
+    await made.settled();
+    expect(await made.facts()).toEqual([`validated ${KEPT}`]);
+    expect(made.signs).toEqual([KEPT]);
+    expect((await made.selfMemory.view()).items[0]).toMatchObject({ content: KEPT, said: HOBBY, state: 'retenu', device: '' });
+  });
+
+  it('une réponse illisible : rien, et la discussion n’est pas relue sans fin', async () => {
+    const made = await setup(['Femme | timbres | elle collectionne']);
+    await made.say(HOBBY);
+    await made.settled();
+    expect(await made.facts()).toEqual([]);
+    expect(made.asked).toHaveLength(1);
   });
 
   it('plus tard : l’équipe la reçoit comme un fait, jamais comme une règle', async () => {
@@ -125,17 +208,16 @@ describe('retenir après la réponse', () => {
 
   it('le texte lu par un outil et la réponse de Jarvis ne partent pas au cerveau', async () => {
     const made = await setup([], { scripts: { CONVERSATION: [{ say: 'Bien noté. Au fait, votre voisin s’appelle Marcel.' }] } });
-    await made.say('Ma sœur est allergique aux arachides');
+    await made.say(HOBBY);
     await made.settled();
     expect(made.asked).toHaveLength(1);
-    expect(made.asked[0]).toContain('1. Ma sœur est allergique aux arachides');
+    expect(made.asked[0]).toContain(`1. ${HOBBY}`);
     expect(made.asked[0]).not.toContain('Marcel');
   });
 
   it('dit à une enceinte : à confirmer, sans signe, et pas servi', async () => {
-    const made = await setup(['1 | chien | Rex']);
+    const made = await setup([]);
     await made.say('Mon chien s’appelle Rex', { place: HOUSE, source: 'voice' });
-    await made.settled();
     expect(await made.facts()).toEqual(['candidate Chien : Rex']);
     expect((await made.selfMemory.view()).items[0]).toMatchObject({ state: 'a-confirmer', device: 'Salon' });
     expect(await made.selfMemory.latest()).toEqual([]);
@@ -145,9 +227,9 @@ describe('retenir après la réponse', () => {
 
   it('un nouveau tour arrête la question ; rien n’est perdu', async () => {
     let release = (): void => undefined;
-    const made = await setup(['1 | chien | Rex', '1 | chien | Rex']);
+    const made = await setup(['1', '1']);
     made.state.hold = new Promise((resolve) => (release = resolve));
-    await made.say('Mon chien s’appelle Rex');
+    await made.say(HOBBY);
     await vi.waitFor(() => expect(made.asked).toHaveLength(1));
     made.selfMemory.cancel();
     made.state.hold = null;
@@ -156,26 +238,27 @@ describe('retenir après la réponse', () => {
     expect(await made.facts()).toEqual([]);
     made.selfMemory.resume(1);
     await made.settled();
-    expect(await made.facts()).toEqual(['validated Chien : Rex']);
+    expect(await made.facts()).toEqual([`validated ${KEPT}`]);
   });
 
   it('modèle pas chargé, réglage coupé : rien', async () => {
-    const made = await setup(['1 | chien | Rex']);
+    const made = await setup(['1']);
     made.state.loaded = false;
-    await made.say('Mon chien s’appelle Rex');
+    await made.say(HOBBY);
     await new Promise((resolve) => setTimeout(resolve, 30));
     made.state.loaded = true;
     made.state.on = false;
     await made.say('Mon chat s’appelle Félix');
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(made.asked).toEqual([]);
+    expect(await made.facts()).toEqual([]);
   });
 
   it('une discussion supprimée pendant la question : rien n’est écrit', async () => {
     let release = (): void => undefined;
-    const made = await setup(['1 | chien | Rex']);
+    const made = await setup(['1']);
     made.state.hold = new Promise((resolve) => (release = resolve));
-    await made.say('Mon chien s’appelle Rex');
+    await made.say(HOBBY);
     await vi.waitFor(() => expect(made.asked).toHaveLength(1));
     await made.store.remove(made.id()!);
     release();
@@ -184,8 +267,8 @@ describe('retenir après la réponse', () => {
   });
 
   it('les messages de la discussion ne bougent pas', async () => {
-    const made = await setup(['1 | chien | Rex']);
-    await made.say('Mon chien s’appelle Rex');
+    const made = await setup(['1']);
+    await made.say(HOBBY);
     const before = (await made.saved()).messages;
     await made.settled();
     expect((await made.saved()).messages).toEqual(before);
@@ -194,9 +277,8 @@ describe('retenir après la réponse', () => {
 
 describe('voir, corriger, oublier à la voix', () => {
   it('« qu’est-ce que tu as retenu aujourd’hui ? » : sans modèle', async () => {
-    const made = await setup(['1 | chien | Rex']);
+    const made = await setup([]);
     await made.say('Mon chien s’appelle Rex');
-    await made.settled();
     const turn = await made.say('Qu’est-ce que tu as retenu aujourd’hui ?', { source: 'voice' });
     expect(turn.reply).toBe('J’ai retenu aujourd’hui : chien, Rex.');
     expect(turn.who).toEqual([]);
@@ -204,18 +286,17 @@ describe('voir, corriger, oublier à la voix', () => {
   });
 
   it('« oublie ça » juste après : la fiche n’est plus dans le fichier', async () => {
-    const made = await setup(['1 | chien | Rex']);
+    const made = await setup([]);
     await made.say('Mon chien s’appelle Rex');
-    await made.settled();
     expect((await made.say('Oublie ça')).reply).toBe('C’est oublié : « Chien : Rex ».');
     expect(await made.facts()).toEqual([]);
   });
 
   it('« oublie ça » avant le passage : la phrase ne sera pas relue', async () => {
     let release = (): void => undefined;
-    const made = await setup(['1 | chien | Rex']);
+    const made = await setup(['1']);
     made.state.hold = new Promise((resolve) => (release = resolve));
-    await made.say('Mon chien s’appelle Rex');
+    await made.say(HOBBY);
     await vi.waitFor(() => expect(made.asked).toHaveLength(1));
     expect((await made.say('oublie ça')).reply).toBe('D’accord, je ne le retiens pas.');
     release();

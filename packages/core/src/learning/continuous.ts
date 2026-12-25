@@ -168,6 +168,30 @@ export function contentTokens(text: string): string[] {
   return tokens(text).filter((token) => !SMALL_WORDS.has(token));
 }
 
+/** Les titres que les règles donnent aux fiches retenues : l'utilisateur, lui, a dit « j'habite », « je travaille ». */
+export const SUBJECT_LABELS: ReadonlySet<string> = new Set('age lieu metier travail langue regime main naissance logement sante'.split(' '));
+/** Ceux qui ne disent rien du sujet : « à savoir » n'est pas cité par « je veux savoir ». */
+const EMPTY_LABELS = new Set('savoir vie aime adore deteste prefere supporte possede animal famille habitude projet fan horreur'.split(' '));
+
+/** « Où j'habite ? », « ma boîte » : le titre de la fiche, dit autrement. */
+const SAME_AS_LABEL: Readonly<Record<string, string>> = {
+  habite: 'lieu', ville: 'lieu', adresse: 'lieu', travaille: 'travail', bosse: 'travail', boulot: 'travail', job: 'travail', boite: 'travail', parle: 'langue',
+};
+
+/** Les mots du sujet que la demande doit citer : « mon fils » suffit à « Âge de mon fils ». */
+function subjectTokens(subject: string): string[] {
+  const words = contentTokens(subject).filter((token) => !EMPTY_LABELS.has(token));
+  const own = words.filter((token) => !SUBJECT_LABELS.has(token));
+  return own.length ? own : words;
+}
+
+/** La demande cite-t-elle le sujet de cette fiche ? */
+function names(query: readonly string[], subject: string): boolean {
+  const cited = subjectTokens(subject);
+  const said = new Set([...query, ...query.map((token) => SAME_AS_LABEL[token] ?? token)]);
+  return cited.length > 0 && cited.every((token) => said.has(token));
+}
+
 const AUTO_VALIDATED_REASON = 'Correction ou préférence explicite de l’utilisateur.';
 const BARE_NO = /^non\b[\s,.!;:]*/i;
 const CORRECTION_MARK = /^(pas ça|pas ca|corrige|plutôt|plutot|c'est faux|c’est faux|tu as tort|erreur\b)[\s,.!;:]*/i;
@@ -339,14 +363,14 @@ export function relevantRecords(
   const scored = records
     .filter((item) => item.status === 'validated' && item.type !== 'procedure' && !isStaleAutoCorrection(item))
     .map((item) => {
-      const hay = new Set(contentTokens(`${item.content} ${item.errorSignature ?? ''} ${item.fix ?? ''}`));
+      const { retained } = item;
+      const hay = new Set(retained ? [...subjectTokens(retained.subject), ...contentTokens(retained.value)] : contentTokens(`${item.content} ${item.errorSignature ?? ''} ${item.fix ?? ''}`));
       const hits = q.filter((token) => hay.has(token)).length;
       // Une fiche retenue dont la demande cite le sujet (« mon dentiste ») sert, même dans une longue phrase.
-      const subject = item.retained ? contentTokens(item.retained.subject) : [];
-      const named = subject.length > 0 && subject.every((token) => q.includes(token));
+      const named = retained !== undefined && names(q, retained.subject);
       return { item, hits, score: Math.max(hits / q.length, named ? 0.5 : 0) };
     })
-    .filter((row) => row.hits >= 1 && row.score >= RECALL_THRESHOLD)
+    .filter((row) => row.score >= RECALL_THRESHOLD)
     .sort((a, b) => b.score - a.score || b.item.confidence - a.item.confidence);
   return scored.slice(0, limit).map((row) => ({ ...row.item, reused: (row.item.reused ?? 0) + 1 }));
 }

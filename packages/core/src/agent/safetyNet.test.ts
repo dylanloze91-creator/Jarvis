@@ -24,7 +24,7 @@ import {
 import { CLAIM_RETRY_NOTE, NOT_DONE_REPLY } from './claimGuard.js';
 import { overwriteQuestion } from './overwriteGuard.js';
 import { teamToolView } from './teamFacades.js';
-import { isFreshOrder, ruleForTurn, teamTurnSetup } from './teamTurn.js';
+import { isFreshOrder, onlyTells, ruleForTurn, teamTurnSetup } from './teamTurn.js';
 import { ToolManager, defineTool } from '../tools/manager.js';
 import type { ChatRequest, ChatStreamEvent, LLMProvider } from '../providers/types.js';
 import { createMessage, type ToolCallOutcome } from '../types.js';
@@ -665,5 +665,20 @@ describe('ce que le filet ne touche pas', () => {
       expect(TEAM_SPECS[team].prompt).not.toContain(CHANGE_TEAM_TOOL);
     }
     expect(catalogue().schemas().some((schema) => isSafetyNetTool(schema.name))).toBe(false);
+  });
+});
+
+describe('il raconte, il ne demande rien (lot 5b bis)', () => {
+  it.each(['Ma tortue s’appelle Caroline', 'Le match était nul', 'Mon neveu a douze ans'])('oui : %s', (text) => expect(onlyTells(text)).toBe(true));
+  // Une préférence sur Jarvis a déjà son chemin : l'équipe Mémoire.
+  it.each(['Je préfère que tu me tutoies', 'Mon neveu a douze ans, trouve-lui un livre', 'Il fait trop chaud'])('non : %s', (text) => expect(onlyTells(text)).toBe(false));
+
+  it('aucun outil, pas même le filet', () => {
+    const base = new ToolManager();
+    const hop: SafetyNetHop = { team: 'conversation', index: 0, last: false };
+    const names = (net?: boolean): string[] => teamTurnSetup(base, hop, ORCHESTRA_TEAMS, [], net === undefined ? {} : { net }).tools.schemas().map((tool) => tool.name);
+    expect(names()).toEqual([CHANGE_TEAM_TOOL, ASK_PRECISION_TOOL]);
+    expect(names(false)).toEqual([]);
+    expect(teamTurnSetup(base, hop, ORCHESTRA_TEAMS, [], { net: false }).safetyNetNote).toBe('');
   });
 });
