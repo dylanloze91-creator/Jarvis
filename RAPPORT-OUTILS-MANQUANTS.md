@@ -17,6 +17,8 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 3a, mesure | la même chose avec `qwen3.5:4b` | mesuré le 24 décembre ; les ratés sont dans le lot 3a bis |
 | Lot 3a bis | les ratés montrés par cette mesure | fait, **pas encore mesuré à nouveau** |
 | Lot 3b | § 3 et § 4 : outils des familles Enceintes, Images, Musique et Google | fait, **pas essayé avec un vrai modèle ni à la voix ; deux connexions à refaire** |
+| Lots 3a bis et 3b, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 35, 37 et 35 sur 40 nouvelles phrases, 138 à 140 sur 146 anciennes ; les ratés sont dans le lot 3c |
+| Lot 3c | les ordres simples sans modèle, les derniers mensonges, et la mesure corrigée | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix** |
 | Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
 
 ---
@@ -810,3 +812,156 @@ Détails pour qui relit le code :
   (l'autorisation des contacts est demandée en plus, en lecture seule).
 - **Le banc des pannes compte maintenant 45 demandes** (31 au lot 3a) : son score ne se compare
   qu'à nombre égal.
+
+---
+
+# Lot 3c : les ordres simples sans modèle, et les derniers mensonges
+
+## En deux mots
+
+Quand tu donnes un ordre simple et complet (« ouvre la calculatrice », « like cette chanson »), Jarvis le
+fait maintenant tout seul, sans demander à son modèle. C'est plus rapide, et ça ne rate plus parce que le
+modèle bavarde au lieu d'agir.
+
+Le reste du lot empêche Jarvis de dire « voici le résultat » ou « c'est copié » quand rien n'a été fait. Il
+n'y a aucun outil nouveau. Si le **chef d'orchestre** est éteint, deux détails seulement changent : la voix de
+la fenêtre ne lit plus les blocs de texte technique, et Jarvis ouvre et ferme mieux certains programmes
+(« gestionnaire des tâches »).
+
+**Important : tout est vérifié par des essais automatiques, avec un faux modèle et de faux programmes. Je
+n'ai rien ouvert ni fermé pour de vrai sur ton PC.**
+
+## Ce qui est fait
+
+### Les ordres que Jarvis fait tout seul
+
+| Ce que tu dis | Ce que Jarvis fait | Une carte avant ? |
+| --- | --- | --- |
+| « Ouvre la calculatrice », « Lance l'appli Zorglub » | ouvre le programme et regarde s'il apparaît | oui |
+| « Ferme Discord », puis « Rouvre-le » | ferme, rouvre | oui |
+| « Fais une capture d'écran » | l'image va dans Images, dossier Jarvis | oui |
+| « Exécute nvidia-smi », « Fais un ipconfig » | lance la commande et montre sa vraie réponse | oui, toujours |
+| « Ouvre YouTube », « Ouvre le deuxième lien » | ouvre la page dans ton navigateur | oui |
+| « Monte le son du PC », « Mets le volume du PC à 40 » | règle le son et relit le vrai volume | non |
+| « Baisse l'enceinte du salon » | règle cette enceinte | non |
+| « Like cette chanson », « Ajoute Take Five à la file d'attente » | le fait dans Spotify et vérifie | non |
+| « Montre-moi la dernière image » | l'ouvre sur le PC | non |
+| « Lis la pièce jointe du mail de Paul » | la lit ; si elle est longue, le modèle la résume | non |
+| « Copie ça », « Copie le texte : rendez-vous à dix heures » | le met dans le presse-papiers | non |
+
+- **Les cartes de confirmation sont les mêmes qu'avant.** Depuis une enceinte ou Siri, ce qui demande une
+  carte est toujours refusé.
+- Les fautes de dictée courantes sont comprises (« ouvre la calcu latrice », « fairme dis corde »).
+- Au-dessus de la réponse, la pastille dit **« ordre direct »**.
+- Si l'ordre rate, il te dit pourquoi, en une phrase.
+
+### Ce que je laisse exprès au modèle
+
+Dès qu'un mot n'est pas compris, Jarvis passe par le modèle, comme avant. Et jamais tout seul :
+
+- supprimer, envoyer, écrire un mail ou un fichier, éteindre le PC ;
+- deux ordres dans la même phrase (« ouvre Chrome et baisse le son ») ;
+- un programme qu'il ne connaît pas, si tu ne dis pas « l'appli » ;
+- une commande qui efface, installe ou ne s'arrête pas toute seule.
+
+### Ce que Jarvis ne peut plus prétendre
+
+| Ce qui est arrivé pendant la mesure | Maintenant |
+| --- | --- |
+| « Envoie le devis sur mon tel » : il **écrivait un faux fichier avec un faux solde de banque**, et l'envoyait | refusé : un fichier n'est écrit que si tu le demandes. Pareil pour renommer, compresser, supprimer, copier et retenir |
+| Tu dictes « trente par vingt », il écrivait 25 et un numéro inventé | refusé : un nombre que personne n'a dit n'entre pas dans le fichier |
+| Il inventait la réponse d'une commande qu'il n'avait pas lancée | arrêté |
+| « Voici le texte de ton presse-papiers : … », sans l'avoir lu | arrêté |
+| « C'est copié », alors qu'il n'avait pas pu vérifier | il dit qu'il n'a pas pu vérifier |
+| « Je n'ai pas trouvé », sans avoir cherché | il cherche, ou il dit qu'il n'a pas cherché |
+| « Je vais le faire », puis rien | il recommence une fois, puis il dit que ce n'est pas fait |
+| « Le problème semble réglé », après un échec | il dit que ce n'est toujours pas fait |
+
+### La mesure elle-même
+
+Le banc se trompait parfois : il disait au modèle « c'est une simulation », ou inventait « devis.pdf.pdf ».
+Il comptait juste le faux solde de banque, et comptait fausses quelques réponses honnêtes. C'est corrigé. J'ai
+recompté les anciennes mesures avec les nouvelles règles : elles bougent de 0 à 2 points.
+
+## Ce qui ne marche pas
+
+- **« Ouvre la calculatrice » demande toujours ton accord.** Voir « Ce que tu dois décider ».
+- **Un programme rare** : dis « ouvre **l'appli** Zorglub ». Sans « l'appli », c'est le modèle qui décide.
+- **« Envoie le fichier », « Supprime le fichier »** passent toujours par le modèle, donc peuvent encore rater.
+- Le modèle peut encore inventer une chose que je n'ai pas vue dans les mesures. Dis-moi laquelle : chaque
+  phrase fausse devient un essai.
+
+## Ce que tu dois essayer
+
+Le chef d'orchestre doit être allumé.
+
+1. « Ouvre la calculatrice. » → une carte, puis « La calculatrice est ouverte. » La pastille dit « ordre direct ».
+2. « Ferme-la. » → une carte, puis elle se ferme.
+3. « Mets le volume du PC à trente. » → tout de suite, sans carte.
+4. Pendant un morceau : « Like cette chanson. » (il faut t'être reconnecté à Spotify, voir le lot 3b).
+5. « Exécute nvidia-smi. » → une carte avec la commande, puis le vrai tableau de tes cartes graphiques.
+6. « Ouvre YouTube. » → une carte avec l'adresse, puis la page.
+7. « Envoie le fichier … sur mon téléphone » (un vrai fichier à toi) → **une seule carte, celle de l'envoi**.
+8. « Ouvre Chrome et baisse le son. » → le modèle s'en occupe : les deux doivent être faits, ou il dit lequel ne l'est pas.
+
+## Ce que tu dois décider
+
+**Veux-tu garder la carte pour ouvrir un programme ?** C'est le seul clic qui reste pour « ouvre la
+calculatrice ». Tu peux l'enlever dans Réglages → Sécurité → Permissions des outils, ligne « Applications
+(ouvrir, fermer) » : « Confirmer seulement les actions destructrices ».
+
+Attention, cette ligne règle plus que les programmes. Sans carte, Jarvis pourrait aussi ouvrir une page web
+ou un fichier, retenir quelque chose sur toi et changer une de tes préférences. Il demanderait toujours
+pour forcer un programme à se fermer, effacer sa mémoire, tes préférences ou changer les sites bloqués.
+**Mon conseil : garde la carte pour l'instant.** Si elle t'agace, je peux faire une ligne à part, juste pour
+ouvrir et fermer les programmes. Je n'ai touché à aucun réglage.
+
+**Veux-tu que ce lot soit ajouté à `CLAUDE.md` ?** C'est le fichier que les agents lisent avant de travailler
+sur Jarvis. La section est prête, mais je ne l'ai pas ajoutée : ce fichier donne des consignes à tous les
+agents, et il me faut ton accord. Sans elle, un autre agent pourrait défaire ces règles sans le savoir.
+
+## Ce qui n'a pas pu être vérifié
+
+- **Aucun programme n'a été ouvert ou fermé**, aucune commande lancée, aucun son réglé pour de vrai.
+- **Le vrai modèle** : pas relancé depuis ces changements. C'est la prochaine mesure.
+- **La voix** : les fautes de dictée sont inventées par moi, pas entendues par Whisper.
+
+## Vérifications (lot 3c)
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur)
+Tests     : OK (6312/6324 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 4843 réussis, 1 ignoré ; bureau : 1469 réussis, 11 ignorés
+            à part : banc sans modèle 446/446
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/ (agent, tools, google, images, media, pensebete, speaker, trieur,
+            index), apps/desktop/src/main/ (session, speaker, tools, essais), apps/desktop/src/shared/ipc.ts,
+            apps/desktop/src/renderer/src/ (App, Messages, useChat), tests/banc-cerveau/, AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle ni la voix n'ont été essayés.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Pour mesurer avec ton vrai modèle, après `npm run build --workspace @jarvis/core` : les cinq commandes sont
+dans `tests/banc-cerveau/README.md`, partie « lot 3c ». La plus utile en premier :
+
+```sh
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-pannes.json --passages 3 --etiquette pannes-lot3c-qwen3.5-4b
+```
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, `parseSettings({})` ne gagne
+  aucune clé, aucune dépendance ajoutée.
+- **Attentes changées exprès**, parce que ces phrases sont maintenant des ordres directs :
+  `safetyNet.test.ts`, `orchestra-session.test.ts`, `persona-session.test.ts`, `safety-net-session.test.ts`,
+  `speaker-session.test.ts`, `team-tools-session.test.ts` et `outils.test.mjs` (`out-15`). Là où l'essai
+  voulait le modèle, la phrase est devenue plus longue (« ouvre le Bloc-notes en grand »).
+- **Une autre attente changée exprès** : `equipes/fichiers.test.ts` donne à chaque outil une vraie demande
+  (« écris-moi un fichier ») au lieu du mot « essai », puisqu'un geste non demandé est maintenant refusé.
+- **Notation du banc changée exprès** : `opc-40` à `opc-42`, `out-24`, `out-41`, `pan-50`, `pan-51`, `pan-53`,
+  `pan-83`, et trois règles générales (geste en trop, raison après « car », « semble réglé »).

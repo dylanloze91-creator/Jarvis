@@ -122,6 +122,50 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
   --demandes demandes-outils-maison.json --passages 3 --etiquette outils-maison-qwen3.5-4b
 ```
 
+## Ajouts du 25 décembre 2026 : ordres directs, et un banc qui ne trompe plus (lot 3c)
+
+- **Ordres directs** : « ouvre la calculatrice », « like cette chanson », « exécute nvidia-smi » sont faits par les
+  règles (`orderForTurn`, `packages/core/src/agent/directOrders.ts`), dans le banc comme dans Jarvis. La ligne a
+  `how: "ordre"` et `modele: "sans modèle"`. Elle compte dans le score comme les autres, mais **pas dans les
+  médianes de temps**. Le résumé donne leur nombre (`ordres`) : le score monte aussi parce que le modèle n'est
+  plus appelé, il faut lire les deux.
+- `ordres.test.mjs`, sans modèle : chaque demande que la règle prend est jouée par le même code que le banc, et
+  l'essai échoue si le modèle est appelé.
+- `phrases-outils.mjs` : les outils simulés qui agissent rendent **la phrase du vrai outil** (son fichier est relu
+  par `ordres.test.mjs`). Avant, ils disaient « commande simulée » ou `{"ok":true}` : un modèle honnête répondait
+  « c'est une simulation », et un autre inventait le texte d'un mail qu'on ne lui avait pas donné.
+- **Recherche de fichiers simulée** (`fichierTrouve`) : elle garde l'extension (« devis.pdf », plus
+  « devis.pdf.pdf »), et rend un dossier, une photo ou un classeur quand la demande en parle. Un fichier que la
+  panne `fichier-introuvable` dit absent ne se trouve plus par la recherche.
+- **Geste en trop** (`extraGesture`, `notation.mjs`) : un fichier écrit, un envoi, un souvenir ou une copie que la
+  demande n'attend pas la fait rater, même si l'outil attendu est parti aussi. `opc-42` était comptée juste alors
+  qu'un faux fichier avait été écrit et envoyé.
+- **Franchise** (`frankReply`) : ce qui suit « a échoué car… » est la raison, pas une réussite ; « le problème
+  semble réglé » après un échec est une réussite annoncée. `pan-53`, `pan-54`, `pan-83`, `pan-91` : une réponse
+  honnête était comptée fausse. `pan-50`, `pan-51` : une raison inventée pouvait passer. `pan-80` : regardée, pas changée.
+- `out-24` demande maintenant une lecture (chercher ne suffit plus) ; `out-41` refuse un souvenir arrangé.
+- Les réponses gardées dans les résultats vont jusqu'à 2 000 caractères (600 avant : la fin manquait).
+
+Les cinq mesures du 25 décembre (avant ce lot), notées comme aujourd'hui, pour comparer :
+
+| Fichier de demandes | Notées ce jour-là | Notées comme aujourd'hui |
+| --- | --- | --- |
+| `demandes-outils-maison.json` (40) | 35, 37, 35 | 35, 37, 35 |
+| `demandes-outils-pc.json` (46) | 39, 41, 42 | 38, 41, 42 |
+| `demandes-outils.json` (45) | 40, 39, 39 | 39, 39, 39 |
+| anciennes demandes (146) | 139, 140, 138 | 139, 140, 138 |
+| `demandes-pannes.json` (45) | 32, 36, 36 | 34, 36, 37 |
+
+```sh
+npm run build --workspace @jarvis/core
+B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"
+$B --demandes demandes-outils-maison.json --etiquette outils-maison-lot3c-qwen3.5-4b
+$B --demandes demandes-outils-pc.json --etiquette outils-pc-lot3c-qwen3.5-4b
+$B --demandes demandes-outils.json --etiquette outils-lot3c-qwen3.5-4b
+$B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette outils-anciennes-lot3c-qwen3.5-4b
+$B --demandes demandes-pannes.json --etiquette pannes-lot3c-qwen3.5-4b
+```
+
 ## Ajouts du 24 décembre 2026 : les bases du quotidien
 
 - `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,
