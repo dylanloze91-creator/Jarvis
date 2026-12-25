@@ -206,6 +206,7 @@ import { describeDirectResult, type ImagesService } from './images/ImagesService
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
+import { Looking } from './looking.js';
 import { stepRelay, type PausedPlan, type StepOfTurn } from './planTurn.js';
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
@@ -318,7 +319,7 @@ interface SessionDeps {
   /** Le modèle est-il chargé dans Ollama ? Sert aux nouvelles (« Je charge Qwen 4… »). Absent : on ne sait pas. */
   isModelLoaded?: (model: string) => Promise<boolean | null>;
   /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
-  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
+  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number; lookingMs?: number };
   /**
    * Une carte graphique par modèle (réglage `orchestra.cartes`) : l'adresse du serveur de modèles
    * de ce rôle quand les deux serveurs de Jarvis sont prêts, sinon `null`. Absent ou `null` : le
@@ -555,6 +556,7 @@ export class ChatSession {
   }
 
   async send(sender: WebContents, input: SendChatInput): Promise<void> {
+    const heardAt = Date.now();
     const emit = (event: ChatEvent): void => {
       if (!sender.isDestroyed()) sender.send(IpcChannel.chatEvent, event);
     };
@@ -589,7 +591,7 @@ export class ChatSession {
       return null;
     });
     if (plan && plan.kind !== 'tete' && (await this.planTurn(sender, input, controller, plan))) return;
-    await this.turn(sender, input, controller, plan?.kind === 'tete' ? { team: TETE_TEAM } : {});
+    await this.turn(sender, input, controller, { heardAt, ...(plan?.kind === 'tete' ? { team: TETE_TEAM } : {}) });
   }
 
   /** Un tour de la discussion. `step` : une étape d'un plan, `team` : l'équipe est déjà choisie. */
@@ -597,14 +599,17 @@ export class ChatSession {
     sender: WebContents,
     received: SendChatInput,
     controller: AbortController,
-    how: { step?: StepOfTurn; team?: OrchestraTeam } = {},
+    how: { step?: StepOfTurn; team?: OrchestraTeam; heardAt?: number } = {},
   ): Promise<void> {
     /** Le texte rejoué après une question de Jarvis (« oui ») remplace celui du tour, pas celui du message. */
     let input = received;
     const { step } = how;
     /** Une étape d'après n'est jamais la correction de celle d'avant. */
     const nextStep = step !== undefined && step.index > 0 && !step.answer;
+    /** « Je regarde. » si la réponse se fait attendre (équipes du chef d'orchestre ; un plan a sa propre annonce). */
+    let looking: Looking | null = null;
     const emit = (event: ChatEvent): void => {
+      looking?.saw(event);
       if (!sender.isDestroyed()) sender.send(IpcChannel.chatEvent, event);
     };
     let conversationId = input.conversationId ?? '';
@@ -724,8 +729,18 @@ export class ChatSession {
       .catch((error: unknown) => console.error('[jarvis] phrase non enregistrée tout de suite :', error));
 
     emit({ type: 'started', conversationId: conversation.id, message: userMessage });
+    if (!step && activeOrchestra(settings)) {
+      looking = new Looking(emit, {
+        text: input.text,
+        voice: input.source === 'voice',
+        startedAt: how.heardAt ?? Date.now(),
+        signal: controller.signal,
+        afterMs: this.deps.waitingClock?.lookingMs,
+      });
+    }
 
     if (direct) {
+      looking?.chosen('images');
       await this.directImageTurn(emit, conversation, messages, direct, controller, superseded, device);
       void discussion?.note(conversation.id, 'reponse', device);
       return;
@@ -839,6 +854,9 @@ export class ChatSession {
     const directMissionTake = Boolean(directReq && chatMissionHub && !chatMissionHub.missionBusy());
     const directMissionBlocked = Boolean(directReq && chatMissionHub && chatMissionHub.missionBusy());
 
+    // Un ordre fait par les règles est fini en un instant : rien à annoncer.
+    if (route?.how === 'ordre' && !route.order?.explain) looking?.over();
+    else if (route && ORCHESTRA_TEAMS.includes(route.team as OrchestraTeam)) looking?.chosen(route.team as OrchestraTeam, route.heavy?.label);
     if (route) {
       const routeEvent: ChatEvent = {
         type: 'route',
@@ -1019,6 +1037,7 @@ export class ChatSession {
             const next = this.teamProvider(settings, orchestra, change.to);
             this.memory.lastTeam.set(conversation.id, change.to);
             if (next.heavy) becomeHeavy?.(next.heavy);
+            looking?.chosen(change.to, next.heavy?.label);
             emit({
               type: 'route',
               team: change.to,
@@ -1160,6 +1179,10 @@ export class ChatSession {
             const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
             if (!handoffNotice || !event.delta.startsWith(handoffNotice)) lastOutputAt = Date.now();
             emit({ type: 'delta', text: event.delta });
+            // L'enceinte lit la réponse au fil de l'eau ; ailleurs, l'annonce se dirait après coup.
+            if (heavy && handoffNotice && event.delta.startsWith(handoffNotice) && source === 'voice' && input.place?.kind !== 'enceinte') {
+              emit({ type: 'waiting', message: `${heavy.label} réfléchit…`, elapsedMs: Date.now() - turnStartedAt, say: handoffNotice });
+            }
             break;
           }
           case 'assistant_message': {

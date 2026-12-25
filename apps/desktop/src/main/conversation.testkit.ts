@@ -27,6 +27,8 @@ export interface TalkOptions {
   orchestra?: boolean;
   /** Les mots du cerveau qui trie, dans l'ordre. */
   brain?: string[];
+  /** Le temps qu'il met à choisir. */
+  brainMs?: number;
   /** Un script par équipe (libellé en capitales : `PC`, `FICHIERS`…). */
   scripts?: Record<string, Step[]>;
   /** Pannes des outils (`pannes.mjs`). */
@@ -67,6 +69,7 @@ export async function talk(core: typeof Core, Session: typeof ChatSession, optio
             : (/ÉQUIPE ([^:\n]+?) :/u.exec(system)?.[1]?.trim() ?? 'chat');
       requests.push({ who, system, messages: [...request.messages], tools: (request.tools ?? []).map((tool) => tool.name), schemas: request.tools ?? [] });
       const step: Step = who === 'tri' ? { say: brain.shift() ?? 'conversation' } : (scripts.get(who)?.shift() ?? { say: 'Très bien.' });
+      if (who === 'tri' && options.brainMs) await new Promise((resolve) => setTimeout(resolve, options.brainMs));
       if ('call' in step) {
         yield { type: 'tool_call' as const, call: { id: `appel-${(seq += 1)}`, ...step.call } };
         yield { type: 'done' as const, finishReason: 'tool_calls' as const };

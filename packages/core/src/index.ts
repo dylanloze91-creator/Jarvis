@@ -409,6 +409,7 @@ export {
 } from './history/store.js';
 export * from './history/merge.js';
 export * from './history/shared.js';
+export * from './agent/lookingPhrase.js';
 export * from './history/budget.js';
 export * from './history/recap.js';
 
