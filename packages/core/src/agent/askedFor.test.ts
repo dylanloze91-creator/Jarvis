@@ -16,6 +16,13 @@ describe('un geste que la phrase ne demande pas', () => {
     );
   });
 
+  it('« ouvre le bloc-notes » n’écrit pas de fichier, même juste après « crée un dossier » (mesure du 25 décembre 2026)', () => {
+    const before = { before: ['Crée un dossier Vacances sur le bureau'] };
+    for (const tool of ['fichier_ecrire', 'fichier_ouvrir', 'fichier_renommer']) expect(why(tool, 'ouvre le bloc-notes', { nom: 'bloc-notes.txt' }, before), tool).toBe(UNASKED_DETAIL);
+    expect(why('open_application', 'ouvre le bloc-notes', { name: 'Bloc-notes' }, before)).toBeNull();
+    expect(why('fichier_ouvrir', 'ouvre le fichier courses.txt', { nom: 'courses.txt' }, before)).toBeNull();
+  });
+
   it.each([
     // écrire
     ['fichier_ecrire', 'Écris un fichier recette.txt sur le bureau avec farine, œufs et lait'],

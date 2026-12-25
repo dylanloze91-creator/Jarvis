@@ -14,6 +14,7 @@
  */
 import type { ChatMessage, ChatPlan, PlanStep, PlanStepState } from '../types.js';
 import { isReadOnlyTool } from './claimGuard.js';
+import { programOrderDoneBy } from './directOrders.js';
 import { tellMeWhenDone } from './orchestra.js';
 import { foldRequest, HOW_TO } from './teamIntents.js';
 
@@ -302,7 +303,8 @@ export function stepVerdict(step: string, turn: StepTurn, last: boolean): PlanSt
   if (tool?.status === 'denied') return 'refuse';
   const asks = asksOnly(step);
   const acted = turn.tools.filter((call) => !isReadOnlyTool(call.name));
-  if (acted.length) return acted.at(-1)!.status === 'ok' ? 'fait' : 'rate';
+  // Un outil réussi ne vaut que pour ce qu'il fait : un fichier écrit n'ouvre pas le bloc-notes.
+  if (acted.length) return acted.at(-1)!.status === 'ok' && programOrderDoneBy(step, acted.at(-1)!.name) ? 'fait' : 'rate';
   // Le modèle n'a pas répondu : son message d'erreur n'est pas une réponse, même à « regarde si… ».
   if (turn.error) return 'rate';
   if (tool) {
@@ -318,8 +320,15 @@ export function stepVerdict(step: string, turn: StepTurn, last: boolean): PlanSt
   return asks || turn.answered ? 'fait' : 'rate';
 }
 
-/** « Copie-le sur le bureau » : reprend ce que l'étape d'avant a trouvé ou fait. */
-const TAKES_IT = new RegExp(`^(?:tu peux )?((?:${VERBS}))[- ](?:moi[- ])?(?:le|la|les)(?:[- ]moi)?(?![a-z'])(?! (?:[a-z]+ ){0,2}(?:son|volume|fichier|dossier|musique)(?![a-z]))`, 'u');
+/**
+ * « Copie-le sur le bureau » : reprend ce que l'étape d'avant a trouvé ou fait. Dictée, la phrase perd son
+ * trait d'union (« copie le sur le bureau ») : il faut alors que rien ne suive, ou un petit mot. « Ouvre le
+ * bloc-notes » nomme autre chose : ce « le » n'est pas le fichier d'avant.
+ */
+const TAKES_IT = new RegExp(
+  `^(?:tu peux )?((?:${VERBS}))(?:-(?:moi-)?(?:le|la|les)(?:[- ]moi)?(?![a-z'])| (?:moi[- ])?(?:le|la|les)(?: moi)?(?=$|[,.!?]| (?:sur|dans|a|au|aux|en|vers|par|pour|avec|chez|sous|aussi|ensuite|apres|maintenant|tout|vite|stp|s'il)(?![a-z])))`,
+  'u',
+);
 
 /** Les fichiers cités par un résultat d'outil. */
 export function pathsIn(content: string): string[] {

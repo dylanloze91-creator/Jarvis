@@ -115,7 +115,7 @@ interface KnownApp {
 /** Les programmes reconnus par leur nom seul. Les autres se disent « l'application X », « le logiciel X ». */
 const KNOWN_APPS: readonly KnownApp[] = [
   { name: 'Calculatrice', subject: 'La calculatrice', feminine: true, said: 'calcul(?:a|e)t+(?:e|rice|ris+e?)s?|calcu latrice' },
-  { name: 'Bloc-notes', subject: 'Le bloc-notes', said: 'blo(?:c|k|ck|cs)?s? ?(?:de |d )?notes?|note ?pad' },
+  { name: 'Bloc-notes', subject: 'Le bloc-notes', said: 'blo(?:c|k|ck|cs|que|qe)?s? ?(?:de |d )?notes?|note ?pad' },
   { name: 'Explorateur de fichiers', subject: 'L’explorateur de fichiers', said: 'explorateur(?: (?:de |des )?(?:fichiers?|fichie[sz]?|windows))?', neverClosed: true },
   { name: 'Gestionnaire des tâches', subject: 'Le gestionnaire des tâches', said: 'gestion+aires? (?:des?|de la|du) (?:taches?|tach|tass?es?)|task ?manager' },
   { name: 'Chrome', said: '(?:google |gougueul |gougle )?(?:ch|c|k)rom+e?s?' },
@@ -197,6 +197,19 @@ function appOrder(said: Said): DirectOrder | null {
   if (!program || name.split(' ').length > 4 || NOT_A_NAME.test(name) || STARTS_WITH_VERB.test(name)) return null;
   const spoken = said.from(said.plain.length - name.length);
   return !spoken || spoken.length > 60 || FILE_LIKE.test(spoken) ? null : openOrClose(closes, { name: spoken });
+}
+
+/**
+ * « Ouvre le bloc-notes » n'est fait que par l'outil qui ouvre un programme : un fichier vide écrit
+ * à la place, ou un document jamais demandé, ne compte pas (mesure du 25 décembre 2026, `eta-06`).
+ * Toute autre phrase : vrai, rien à dire ici. Une commande a eu l'accord de l'utilisateur, et le site
+ * d'un programme absent du PC s'ouvre dans le navigateur.
+ */
+export function programOrderDoneBy(text: string, tool: string): boolean {
+  const order = text.includes('\n') ? null : appOrder(readSaid(text));
+  if (!order || tool === order.tool || tool === RUN_COMMAND_TOOL) return true;
+  if (order.arguments.name === 'Spotify' && tool.startsWith('spotify_')) return true;
+  return order.tool === OPEN_APP_TOOL && tool === OPEN_PAGE_TOOL;
 }
 
 interface PastCall {

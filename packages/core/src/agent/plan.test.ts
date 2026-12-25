@@ -18,6 +18,7 @@ import {
   saysContinue,
   saysStop,
   splitRequest,
+  stepKeepsFiles,
   stepVerdict,
   withoutPlans,
   type StepTurn,
@@ -142,6 +143,24 @@ describe('juger une étape', () => {
     expect(resolveStep('monte le son', [one])).toBe('monte le son');
     expect(resolveStep('copie-le sur le bureau', [null])).toBe('copie-le sur le bureau');
     expect(pathsIn('Capture enregistrée : C:\\Images\\capture 1.png (2 Mo)')).toEqual(['C:\\Images\\capture 1.png']);
+  });
+  it('« ouvre le bloc-notes » n’est pas « ouvre-le » : l’étape ne reçoit pas le dossier qui vient d’être créé (25 décembre 2026)', () => {
+    const made = turn({ tools: [used('create_folder', 'Dossier créé : C:\\Bureau\\Vacances')] });
+    for (const said of ['ouvre le bloc-notes', 'ouvre le bloc note', 'lance la calculatrice', 'ferme les fenêtres']) {
+      expect(resolveStep(said, [made]), said).toBe(said);
+      expect(stepKeepsFiles(said, [made]), said).toBe(false);
+    }
+    expect(resolveStep('ouvre-le', [made])).toBe('ouvre « C:\\Bureau\\Vacances »');
+    // Dicté sans trait d'union.
+    expect(resolveStep('copie le sur le bureau', [made])).toBe('copie « C:\\Bureau\\Vacances » sur le bureau');
+    expect(resolveStep('envoie la', [made])).toBe('envoie « C:\\Bureau\\Vacances »');
+  });
+  it('un autre outil réussi ne fait pas l’étape : un fichier écrit n’a pas ouvert le bloc-notes', () => {
+    const wrote = turn({ tools: [used('fichier_ecrire', 'Fichier écrit.')], reply: 'Le bloc-notes est ouvert.' });
+    expect(stepVerdict('ouvre le bloc-notes', wrote, true)).toBe('rate');
+    expect(stepVerdict('ouvre le bloc-notes', turn({ tools: [used('fichier_ouvrir', 'Ouvert.')], reply: 'C’est ouvert.' }), true)).toBe('rate');
+    expect(stepVerdict('ouvre le bloc-notes', turn({ tools: [used('open_application', 'Ouvert.')], reply: 'C’est ouvert.' }), true)).toBe('fait');
+    expect(stepVerdict('ouvre YouTube', turn({ tools: [used('page_ouvrir', 'Page ouverte.')], reply: 'C’est ouvert.' }), true)).toBe('fait');
   });
   it('rien que des réponses à donner, ou des gestes', () => {
     expect(answersOnly(['cherche le prix', 'résume les avis'])).toBe(true);

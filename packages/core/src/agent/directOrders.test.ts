@@ -6,7 +6,7 @@ import { toolFailure, toolUnverified } from '../tools/outcome.js';
 import type { ToolContext, ToolResult } from '../tools/types.js';
 import { createMessage, type ChatMessage, type ToolCallOutcome } from '../types.js';
 import { Agent, type AgentEvent } from './agent.js';
-import { directOrder, directOrderReply, ORDER_REFUSED_REPLY, type DirectOrder } from './directOrders.js';
+import { directOrder, directOrderReply, ORDER_REFUSED_REPLY, programOrderDoneBy, type DirectOrder } from './directOrders.js';
 import { ORCHESTRA_TEAMS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 import { runWithSafetyNet, type SafetyNetQuestion } from './safetyNet.js';
 import { isFreshOrder, orderForTurn } from './teamTurn.js';
@@ -45,6 +45,7 @@ describe('ouvrir et fermer une application', () => {
     ['ouvre l’application Spotify', 'Spotify'],
     ['Affiche le gestionnaire des tâches', 'Gestionnaire des tâches'],
     ['Lance le bloc-notes maintenant', 'Bloc-notes'],
+    ['ouvre le bloque note', 'Bloc-notes'],
     ['Ouvre l’explorateur de fichiers', 'Explorateur de fichiers'],
     // Mal dictées.
     ['Ouf le blo de note.', 'Bloc-notes'],
@@ -670,6 +671,16 @@ describe('orderForTurn : seulement ce que Jarvis peut faire à ce tour', () => {
   it('la réponse à la question d’une équipe ne part pas chez une autre', () => {
     expect(orderForTurn('Ouvre la calculatrice', { ...base, forced: 'pc' })).not.toBeNull();
     expect(orderForTurn('Ouvre la calculatrice', { ...base, forced: 'fichiers' })).toBeNull();
+  });
+
+  it('un programme à ouvrir n’est fait que par ce qui l’ouvre', () => {
+    for (const tool of ['open_application', 'run_command']) expect(programOrderDoneBy('ouvre le bloc-notes', tool), tool).toBe(true);
+    for (const tool of ['fichier_ecrire', 'fichier_ouvrir', 'create_folder', 'spotify_play', 'close_application']) expect(programOrderDoneBy('ouvre le bloc-notes', tool), tool).toBe(false);
+    expect(programOrderDoneBy('ouvre Spotify', 'spotify_play')).toBe(true);
+    expect(programOrderDoneBy('ferme Chrome', 'page_ouvrir')).toBe(false);
+    // Une autre phrase n'est pas jugée ici.
+    expect(programOrderDoneBy('écris un fichier courses', 'fichier_ecrire')).toBe(true);
+    expect(programOrderDoneBy('ouvre le devis du garage', 'fichier_ouvrir')).toBe(true);
   });
 
   it('un ordre complet n’est pas une précision', () => {

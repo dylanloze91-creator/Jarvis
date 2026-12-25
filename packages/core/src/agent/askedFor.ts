@@ -19,6 +19,7 @@
  * d'arrêter un geste sans rapport, pas de juger une tournure.
  */
 import type { ToolTurn } from '../tools/types.js';
+import { programOrderDoneBy } from './directOrders.js';
 import { foldRequest, sendsToPhone } from './teamIntents.js';
 
 /** Le détail technique d'un appel arrêté ici : le garde (`claimGuard.ts`) ne le compte pas comme un essai. */
@@ -91,6 +92,8 @@ function speaksOf(cues: readonly RegExp[], turn: Asked): boolean {
 }
 
 function asked(tool: string, turn: Asked): boolean {
+  // « Ouvre le bloc-notes », juste après « crée un dossier Vacances » : ni un fichier à écrire, ni un document à ouvrir.
+  if (NOT_DONE[tool] && !programOrderDoneBy(turn.request, tool)) return false;
   const cues = CUES[tool];
   if (cues) {
     // « Envoie le dossier photos sur mon téléphone » : un dossier ne part qu'en zip.

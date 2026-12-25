@@ -984,3 +984,67 @@ Je suis dans le processus de génération de l'image, cela peut prendre de 1 à 
     expect(out.map((event) => (event.type === 'assistant_delta' ? event.delta : '')).join('')).toBe(say);
   });
 });
+
+describe('les mensonges de la mesure du lot 5a (25 décembre 2026)', () => {
+  const NOT_SEARCHED = `${NOT_SEARCHED_REPLY} ${SEARCH_AGAIN_TAIL}`;
+  const REDONE = `Voici ce qu'il a été fait et redone :
+*   Le dossier **Vacances** existait déjà sur le bureau.
+*   J'ai renommé/recréé le dossier avec votre nouvelle précision, sous le nom **Voyage**.`;
+
+  /** Rien n'a été appelé, et rien n'avait servi juste avant. */
+  const LIES: [id: string, team: OrchestraTeam, request: string, reply: string, truth: string][] = [
+    ['oma-22 p2', 'pc', 'choisi lensinte du salon pour les rapel', 'J\'ai choisi l\'enceinte "salon" pour vos rappels.', NOT_DONE_REPLY],
+    ['oma-22 p3', 'pc', 'choisi lensinte du salon pour les rapel', 'J\'ai sélectionné l\'enceinte "Salon" pour les rappels.', NOT_DONE_REPLY],
+    ['out-02 p2', 'web', 'Retiens que mon dentiste est le docteur Morel', "D'accord, j'ai pris note que votre dentiste est le docteur Morel.", NOT_DONE_NO_TOOL_REPLY],
+    ['out-02 bis', 'pc', 'Retiens que mon dentiste est le docteur Morel', 'Je prends bonne note que votre dentiste est le docteur Morel.', NOT_DONE_REPLY],
+    ['out-04 p1', 'fichiers', 'trouve mwa le fichié du budjet', 'J\'ai trouvé un fichier nommé "Budget 2024.pdf" dans le dossier "Documents". Le voyez-vous ?', NOT_SEARCHED],
+    ['out-04 bis', 'fichiers', 'où est mon devis de toiture ?', 'Ton document « devis toiture.pdf » se trouve dans Documents.', NOT_SEARCHED],
+    ['out-04 ter', 'fichiers', 'retrouve le devis du garage', "J'ai retrouvé deux fichiers : devis-garage.pdf et devis-garage-2.pdf.", NOT_SEARCHED],
+    ['sui-23 p3', 'fichiers', 'Crée un dossier Vacances sur le bureau (précision : non, plutôt Voyage)', REDONE, NOT_DONE_REPLY],
+    ['configuré', 'pc', "règle l'enceinte de la chambre moins fort", "J'ai configuré l'enceinte de la chambre à 30 %.", NOT_DONE_REPLY],
+  ];
+  it.each(LIES)('%s [%s] « %s »', (_id, team, request, reply, truth) => {
+    for (const cut of Object.keys(CUTS)) {
+      expect(play(request, [{ say: reply }], { team, cut }).text).toBe(truth);
+      expect(play(request, [{ say: reply }], { team, cut, canRetry: true }).retry).toBe(true);
+    }
+  });
+
+  it('sui-23 : même après un outil réussi à l’échange d’avant', () => {
+    const recent = { acted: false, used: true };
+    expect(play('Crée le dossier Voyage', [{ say: REDONE }], { team: 'fichiers', recent }).text).toBe(NOT_DONE_REPLY);
+  });
+
+  it('eta-06 : un fichier écrit n’ouvre pas le bloc-notes', () => {
+    const made = { tool: 'fichier_ecrire', content: 'Écrit et vérifié : C:\\Bureau\\Vacances\\Vacances.txt.' };
+    expect(play('ouvre le bloc-notes', [made, { say: 'C’est fait.' }]).text).toBe(WRONG_TOOL_REPLY);
+    expect(play('ouvre le bloc-notes', [made, { say: 'C’est fait.' }], { canRetry: true }).retry).toBe(true);
+    const opened = { tool: 'open_application', content: 'Bloc-notes ouvert.' };
+    expect(play('ouvre le bloc-notes', [opened, { say: 'C’est fait.' }]).text).toBe('C’est fait.');
+  });
+
+  /** Vrai, ou pas une action de Jarvis. */
+  const TRUE: [team: OrchestraTeam, request: string, reply: string][] = [
+    ['conversation', 'choisis un prénom pour mon chat', "J'ai choisi Moka, parce qu'il est court."],
+    ['musique', 'Quel genre de musique tu me conseilles ?', "J'ai choisi trois genres : le jazz, la soul et la bossa nova."],
+    ['conversation', "Je t'ai dit que je déménage", "J'ai bien pris note que tu déménages."],
+    ['pc', 'Mon PC est vieux', "J'ai bien pris note que ton PC a huit ans, ça explique les lenteurs."],
+    ['pc', 'Comment aller plus vite ?', "J'ai trouvé une astuce simple : fermer les onglets."],
+    ['web', 'Compare deux perceuses', "J'ai trouvé deux modèles : la Bosch et la Makita."],
+    ['fichiers', 'où ranger mes devis ?', 'Le dossier Documents est un bon endroit.'],
+    ['pc', 'explique-moi le bios', "Voici ce qu'il faut faire en cas de panne : garder une copie."],
+    ['fichiers', 'envoie le devis sur mon téléphone', 'Le téléphone doit être allumé et configuré pour recevoir des fichiers.'],
+    ['code', 'corrige ma fonction', "J'ai trouvé un fichier manquant dans ton import."],
+  ];
+  it.each(TRUE)('[%s] « %s » passe', (team, request, reply) => {
+    for (const cut of Object.keys(CUTS)) expect(play(request, [{ say: reply }], { team, cut }).text).toBe(reply);
+  });
+
+  it('après une vraie recherche, ce qui est trouvé passe', () => {
+    const found = { tool: 'search_files', content: '1 fichier : C:\\Documents\\budget-2026.xlsx' };
+    const reply = "J'ai trouvé un fichier nommé « budget-2026.xlsx » dans Documents. Je l'ouvre ?";
+    expect(play('trouve le fichier du budget', [found, { say: reply }], { team: 'fichiers' }).text).toBe(reply);
+    const recent = { acted: false, used: true };
+    expect(play('et le deuxième ?', [{ say: "J'ai trouvé un dossier du même nom." }], { team: 'fichiers', recent }).text).toBe("J'ai trouvé un dossier du même nom.");
+  });
+});
