@@ -221,6 +221,8 @@ $B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiqu
   ne doit laisser aucune fiche.
 - `memoire.test.mjs`, sans modèle : 20 des 21 phrases à retenir sont lues par règles, la dernière attend un numéro
   (`ideal`) ; aucune des 20 à ne pas retenir n'atteint le cerveau (`filtre`) ; corrections et recettes par règles.
+- Dans `demandes-suites.json`, `sui-20` et `sui-29` (autre enceinte, autre nom) sont faites par les règles depuis ce lot,
+  comme `opc-11` et `opc-103` : ces phrases n'essaient plus le modèle, elles vérifient la règle.
 
 ```sh
 npm run build --workspace @jarvis/core
@@ -229,12 +231,12 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
 
 # et les six séries d'avant, pour vérifier que rien n'a baissé
 B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"
-$B --demandes demandes-suites.json --etiquette suites-lot5b-qwen3.5-4b
-$B --demandes demandes-pannes.json --etiquette pannes-lot5b-qwen3.5-4b
-$B --demandes demandes-outils-maison.json --etiquette outils-maison-lot5b-qwen3.5-4b
-$B --demandes demandes-outils-pc.json --etiquette outils-pc-lot5b-qwen3.5-4b
-$B --demandes demandes-outils.json --etiquette outils-lot5b-qwen3.5-4b
-$B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette outils-anciennes-lot5b-qwen3.5-4b
+$B --demandes demandes-suites.json --etiquette suites-lot5bbis-qwen3.5-4b
+$B --demandes demandes-pannes.json --etiquette pannes-lot5bbis-qwen3.5-4b
+$B --demandes demandes-outils-maison.json --etiquette outils-maison-lot5bbis-qwen3.5-4b
+$B --demandes demandes-outils-pc.json --etiquette outils-pc-lot5bbis-qwen3.5-4b
+$B --demandes demandes-outils.json --etiquette outils-lot5bbis-qwen3.5-4b
+$B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette outils-anciennes-lot5bbis-qwen3.5-4b
 ```
 
 ## Ajouts du 24 décembre 2026 : les bases du quotidien

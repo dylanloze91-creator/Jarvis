@@ -22,7 +22,9 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 3c, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 39, 41 et 44 sur 45 (pannes), 39, 38 et 38 sur 40 (maison), 44, 41 et 41 sur 46 (PC), 42, 41 et 41 sur 45 (outils), 142, 141 et 141 sur 146 (anciennes) ; les ratés sont dans le lot 5a |
 | Lot 5a | suivre la conversation : corrections, demandes en étapes, même discussion partout, « je regarde » | fait, **pas essayé à la voix ni sur un vrai appareil** |
 | Lot 5a, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 49, 50 et 47 sur 56 (suites), 43, 45 et 43 sur 45 (pannes), 40, 39 et 39 sur 40 (maison), 45, 46 et 45 sur 46 (PC), 41, 42 et 41 sur 45 (outils), 145 à chaque fois sur 146 (anciennes) ; les ratés sont dans le lot 5b |
-| Lot 5b | retenir tout seul, les recettes, des réponses courtes à l'oral, une écoute qui ne coupe plus | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix** |
+| Lot 5b | retenir tout seul, les recettes, des réponses courtes à l'oral, une écoute qui ne coupe plus | fait, **pas essayé à la voix ni sur un vrai appareil** |
+| Lot 5b, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 40, 39 et 40 sur 57 (mémoire), 53, 54 et 53 sur 56 (suites), 43, 44 et 45 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 46, 43 et 43 sur 46 (PC), 43, 42 et 42 sur 45 (outils), 145, 144 et 144 sur 146 (anciennes) ; les ratés sont dans le lot 5b bis |
+| Lot 5b bis | la mémoire qui n'oublie plus, les numéros et adresses inventés, quelques ordres simples | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix** |
 | Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
 
 ---
@@ -1358,3 +1360,137 @@ Détails pour qui relit le code :
   - `useChat.reminder.test.ts`, `localWhisperStt.test.ts` : une fonction renommée, une fonction de plus dans le faux
     Whisper.
 - **Les autres séries du banc n'ont ni carnet ni recettes** : leurs scores se comparent à ceux d'avant.
+
+---
+
+# Lot 5b bis : la mémoire n'oublie plus, et ce qui ne s'invente pas
+
+## En deux mots
+
+La mesure du lot 5b avec ton vrai modèle (`qwen3.5:4b`) a montré trois choses : Jarvis **oubliait trop**
+(9 phrases retenues sur 21), il a **inventé un numéro de téléphone** et une adresse mail, et il ratait encore
+quelques ordres simples. Ce lot corrige ces trois points, sans changer de modèle.
+
+**Important : le vrai modèle n'a pas encore rejoué ce lot. Tout est vérifié avec un faux modèle. Je n'ai ni
+lancé Jarvis, ni parlé dans un micro, ni touché à un appareil.**
+
+La mesure du lot 5b, trois passages par série :
+
+| Série | lot 5a | lot 5b |
+| --- | --- | --- |
+| mémoire (nouvelle) | | 40, 39 et 40 sur 57 |
+| suites | 49, 50 et 47 | 53, 54 et 53 sur 56 |
+| pannes | 43, 45 et 43 | 43, 44 et 45 sur 45 |
+| maison | 40, 39 et 39 | 40 à chaque fois sur 40 |
+| PC, fichiers, Internet | 45, 46 et 45 | 46, 43 et 43 sur 46 |
+| outils | 41, 42 et 41 | 43, 42 et 42 sur 45 |
+| anciennes | 145 à chaque fois | 145, 144 et 144 sur 146 |
+
+## Ce qui est fait
+
+### La mémoire
+
+- **Le modèle n'écrit plus jamais une fiche.** Il savait dire « ceci est à retenir », mais pas le recopier :
+  « mon fils a huit ans » devenait « il aura dix ans dans deux mois ». Maintenant, la fiche, ce sont **tes mots**.
+- Les phrases courantes sont comprises **sans modèle**, tout de suite : « mon chien s'appelle Rex », « ma voiture
+  c'est une Clio », « je déteste le café », « je travaille chez… », « mon anniversaire, c'est le… ». Deux choses
+  dans une phrase donnent deux fiches.
+- Pour les autres phrases, le modèle ne rend qu'un **numéro** : « la 2 est à retenir ». Réponse pas claire : rien.
+- « Mon fils a neuf ans maintenant » remplace l'ancien âge. L'ancienne réponse reste visible.
+- « C'est noté » n'est dit **que si une fiche est vraiment écrite**. Sinon la phrase est retirée.
+- « Je suis crevé », « le film était nul » : une phrase naturelle, et c'est tout. Avant, il proposait de mettre
+  le PC en veille.
+- « Comment s'appelle ma fille ? » : s'il le sait, il répond tout de suite, sans modèle.
+- « Oublie ce que tu sais sur mon dentiste », ou une réponse à une question de Jarvis, ne laisse plus de fiche.
+
+### Ce qui ne s'invente plus
+
+- **Un numéro, une adresse mail, une adresse web, un IBAN ou un chemin de fichier** que personne n'a donné ne
+  t'est plus dit. Il faut qu'il vienne d'un outil, de la discussion ou d'une fiche. Sinon, l'équipe recommence
+  une fois, puis Jarvis dit : « Je n'ai pas ces coordonnées, et je préfère ne pas les inventer. »
+- Le 15, le 17, le 18, le 112, un exemple que tu demandes, un texte à écrire, du code : pas concernés.
+- « Je l'ai créé dans Documents » sans rien avoir créé : arrêté aussi quand la phrase suit un long texte.
+- **« Laisse tomber »** après une action : une phrase courte, et rien ne bouge. Avant, la calculatrice se rouvrait.
+
+J'ai repassé les **5 031 réponses différentes** de tous les anciens essais dans ce contrôle : **11 changent**. Six
+étaient de vraies inventions ou de faux « c'est fait ». Les cinq autres citaient une adresse ou un dossier que
+l'outil n'avait pas rendu, presque toujours parce que les outils du banc sont simulés (détail plus bas).
+
+### Les ordres simples, faits sans modèle
+
+- « Change le nom du dossier Photos en Vacances 2026 », « renomme… en… », avec la même carte qu'avant.
+- « Annonce à table sur l'enceinte du salon », puis « non, dans la chambre » : la même phrase, dans l'autre pièce.
+- Après un fichier envoyé au téléphone : « non, facture.pdf ». Après un renommage : « non, en version-2.txt ».
+- « Ouvre le deuxième lien » : l'adresse vient de ce qui vient d'être lu. Pas de deuxième lien ? Il le dit.
+- « Et celui de Karim ? » après un numéro : la fiche de l'autre contact est relue.
+- Une demande qui cite **toutes** les étapes d'une recette : « Je refais ta recette… ? », sans passer par le modèle.
+  Rien ne part avant ton oui.
+
+## Ce qui ne marche pas
+
+- **Une phrase tournée autrement** dépend encore du modèle (une seule sur les 21 du banc). S'il se trompe, la fiche
+  manque, mais elle n'est jamais fausse.
+- **« Annonce le repas »** passe encore par le modèle : il faut en faire une phrase. « Annonce que le repas est
+  prêt » n'en a pas besoin.
+- **« Renomme la photo de la plage en… »**, sans le nom exact du fichier : le modèle le cherche, comme avant.
+- **Un premier fichier parti au téléphone par erreur** ne se rappelle pas. Jarvis dit qu'il y est aussi.
+
+## Ce que tu dois essayer
+
+Le chef d'orchestre doit être allumé.
+
+1. « Mon chien s'appelle Rex » → le petit signe « Retenu » arrive tout de suite. Puis « oublie ça ».
+2. « Je suis crevé aujourd'hui » → une phrase gentille, sans action proposée, et rien de retenu.
+3. « C'est quoi le numéro de… » avec quelqu'un qui n'est pas dans tes contacts → il dit qu'il ne l'a pas.
+4. « Ferme la calculatrice », puis « laisse tomber » → elle reste fermée.
+5. « Annonce à table sur l'enceinte du salon », puis « non, dans la chambre ».
+
+## Ce que tu dois décider
+
+Rien de nouveau. Les questions du lot 5b tiennent toujours (1,5 seconde, les enceintes, `CLAUDE.md`).
+
+## Vérifications (lot 5b bis)
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur)
+Tests     : OK (7493/7505 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 5824 réussis, 1 ignoré ; bureau : 1669 réussis, 11 ignorés
+            à part : banc sans modèle 587/587
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/ (agent, learning, recettes, speaker), apps/desktop/src/main/ (session,
+            discussion, outils des équipes), tests/banc-cerveau/, AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle, ni la voix, ni un appareil n'ont été essayés.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Pour mesurer avec ton vrai modèle :
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-memoire.json --passages 3 --etiquette memoire-lot5bbis-qwen3.5-4b
+```
+
+Les six autres séries sont à refaire aussi : commandes dans `tests/banc-cerveau/README.md`.
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, aucune clé de réglage ajoutée, aucune
+  dépendance ajoutée, aucune phrase du banc changée.
+- **Attentes changées exprès** :
+  - `autoMemory.test.ts`, `self-memory-session.test.ts` : le modèle rend des numéros, la fiche garde les mots dits ;
+  - `memoire.test.mjs` et `demandes-memoire.json` : qui lit la phrase (règle ou modèle), et la liste exacte des
+    fiches pour les recettes et « oublie ce que tu sais sur… » ;
+  - `directOrders.test.ts` : un lien numéroté qui n'a pas été lu va quand même à l'outil, qui le refuse ;
+  - `team-tools-session.test.ts` : « annonce sur toutes les enceintes que… » ne passe plus par le modèle (un essai
+    neuf garde le modèle avec « annonce le repas ») ;
+  - `recettes-session.test.ts` : une demande moins complète pour l'essai du cerveau, l'ancienne sert au cas neuf ;
+  - `demandes-suites.json` (`sui-20`, `sui-29`), `demandes-memoire.json` (`rec-07`) : marquées « faites par les règles ».
+- **Ce que le contrôle change sur les anciennes réponses** : `sui-26` (numéro et mail inventés), `opc-02` et `opc-03`
+  (« je l'ai créé » sans outil), `opc-103` (adresse inventée), `sui-14` deux fois (adresses inventées) ; `stt-07`
+  (adresse d'un site jamais lue) ; et, à cause des outils simulés, `simple-06` deux fois, `etapes-06` et `out-06`. Trois seulement font recommencer
+  l'équipe : `sui-26`, `opc-02`, `opc-03`.
