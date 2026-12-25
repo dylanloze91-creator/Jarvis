@@ -67,6 +67,30 @@ export function plainAttachmentRead(text: string): { mail?: string } | null {
   return who ? { mail: asOriginallySaid(text, who) } : {};
 }
 
+/** « Dans Documents », « sur le bureau » ; « le mail de Camille sur le bail » dit de quoi il parle, pas où ranger. */
+const INTO = "(?: (?:(?:dans|vers) (?:le |la |mon |mes |les )?(?:dossier )?|sur (?:le |mon )?(?=bureau))([a-z0-9][a-z0-9 '_-]{1,40}?))?";
+const PLAIN_SAVE = new RegExp(
+  `^(?:(?:tu peux |peux-tu )?(?:me )?(?:enregistre[rsz]?|sauvegarde[rsz]?|telecharge[rsz]?|recupere[rsz]?|range[rsz]?)(?:[- ]moi)? )${THE_ATTACHMENT}${FROM_MAIL}${INTO}(?: ?(?:s'il te plait|stp|svp|merci))*[ .!?]*$`,
+  'u',
+);
+
+/**
+ * « Enregistre la pièce jointe du mail de Julien dans Documents », et rien d'autre : l'expéditeur et le
+ * dossier. L'outil cherche le mail lui-même et montre sa carte (mesure du 25 décembre 2026 : le modèle
+ * cherchait le mail à part et s'arrêtait là, trois fois sur trois).
+ */
+export function plainAttachmentSave(text: string): { mail: string; dossier?: string } | null {
+  if (attachmentRequest(text) !== 'enregistrer') return null;
+  const match = PLAIN_SAVE.exec(foldRequest(text).replace(/ ?\(precision : .*?\)[ .!?]*$/u, ''));
+  if (!match) return null;
+  const who = match[1]?.trim();
+  const where = match[2]?.trim();
+  // Sans expéditeur : celle du mail dont on vient de parler, le modèle sait lequel.
+  if (!who || who.split(' ').length > 3 || / (?:et|puis|pour|dans|sur) /u.test(` ${who} `)) return null;
+  if (where && (where.split(' ').length > 3 || / (?:et|puis|pour|avec|qui) /u.test(` ${where} `) || /^(?:drive|google drive|spotify|(?:mon )?(?:telephone|tel|iphone|portable))$/u.test(where))) return null;
+  return { mail: asOriginallySaid(text, who), ...(where ? { dossier: asOriginallySaid(text, where) } : {}) };
+}
+
 /** « Les pièces jointes » : toutes celles du mail. */
 export function allAttachments(text: string): boolean {
   const said = foldRequest(text);

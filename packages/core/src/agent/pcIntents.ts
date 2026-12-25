@@ -9,7 +9,8 @@ import { redactSecrets } from '../security/redact.js';
 import type { ChatMessage } from '../types.js';
 import { foldRequest, HOW_TO, order } from './teamIntents.js';
 
-const PC = "(?:pc|ordi|ordis|lordi|ordinateurs?|windows)(?![a-z])";
+/** « le pécé », « le p c » : ce que la dictée écrit aussi. */
+const PC = "(?:pc|p\\.? ?c\\.?|pece|pesse|ordi|ordis|lordi|ordinateurs?|windows)(?![a-z])";
 /** « le PC », « mon ordi », « l'ordinateur ». */
 const THE_PC = `(?:(?:le|mon|ce|cet|la) |l')?${PC}`;
 
@@ -121,6 +122,27 @@ export const VAGUE_OFF_CHOICES: readonly string[] = ['la musique', 'le PC'];
 /** « Éteins. », « Éteins tout. » : la musique ou le PC ? Jarvis demande, il ne devine pas. */
 export function vagueOff(text: string): boolean {
   return VAGUE_OFF.test(said(text));
+}
+
+/* ------------------------------------------------------------------ */
+/* Mémoire vive                                                        */
+/* ------------------------------------------------------------------ */
+
+const LOAD_WORD = '(?:memoire(?: vive)?|ram)';
+/** Où elle en est : combien, il reste, occupée, « niveau mémoire ». */
+const HOW_FULL = /\b(?:combien|(?:il )?(?:me )?reste|libre|occupee?|utilisee?|pleine?|dispo(?:nible)?|on en est ou|ou (?:on )?en est|niveau|etat|etats|charge|a combien)\b/u;
+/** Ce que Jarvis retient, un disque, une carte, un achat : pas la mémoire vive du moment. */
+const OTHER_MEMORY = /\b(?:ta memoire|jarvis|souvenirs?|retien\w*|souvien\w*|documents?|passages?|disque|disques|ssd|cle|cles|carte|cartes|gpu|vram|graphique|acheter|achete\w*|achat|prix|barrettes?|rajoute\w*|ajoute\w*|telephone|iphone|internet|installe\w*|libere\w*|vide|vider|nettoie|ferme\w*)\b/u;
+
+/**
+ * « On en est où niveau mémoire sur le PC ? », « il me reste combien de RAM ? ». « Mémoire » seul est
+ * aussi ce que Jarvis retient : il faut le PC, ou le mot RAM ou « mémoire vive ».
+ */
+export function asksMemoryLoad(text: string): boolean {
+  const folded = said(text);
+  if (folded.length > 120 || !new RegExp(`\\b${LOAD_WORD}(?![a-z])`, 'u').test(folded) || OTHER_MEMORY.test(folded)) return false;
+  if (/^(?:pourquoi|comment|explique|c'est quoi (?:la|de la) (?:memoire|ram)[ ?]*$)/u.test(folded) || / (?:et|puis) (?!(?:sur|de|la|le)\b)/u.test(folded)) return false;
+  return HOW_FULL.test(folded) && (NAMES_PC.test(folded) || /\b(?:ram|memoire vive)\b/u.test(folded));
 }
 
 /* ------------------------------------------------------------------ */

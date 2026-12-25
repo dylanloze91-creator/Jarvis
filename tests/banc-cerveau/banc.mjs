@@ -234,6 +234,8 @@ function provider(model, place, brain, server = ollama) {
 }
 
 const TOOL_NAMES = CATALOG.map((tool) => tool.name);
+/** « Le dossier du projet » : celui des réglages dans Jarvis, un dossier inventé ici. */
+const PROJET = 'C:\\Projets\\Exemple';
 // La tête (Qwen 4, travail lourd) : proposée comme dans la session, si elle n'est pas coupée
 // (`--tete non` ou `orchestra.tete: false`) et que son modèle est installé dans Ollama.
 async function teteInstalled() {
@@ -341,10 +343,10 @@ async function runTurn(demande) {
   // Ordre évident (« ouvre la calculatrice », lot 3c) : comme la session, l'outil est appelé par la
   // règle et sa phrase est la réponse, sans modèle.
   const avant = demande.echange ? [core.createMessage('user', demande.echange[0]), core.createMessage('assistant', demande.echange[1])] : [];
-  const ordre = forced ? null : core.orderForTurn(text, { history: [...avant, core.createMessage('user', text)], teams: TEAMS, toolNames: TOOL_NAMES, place: 'fenetre' });
+  const ordre = forced ? null : core.orderForTurn(text, { history: [...avant, core.createMessage('user', text)], teams: TEAMS, toolNames: TOOL_NAMES, place: 'fenetre', projectFolder: PROJET });
   let team = forced ?? ordre?.team ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true, contacts: true });
   row.how = forced ? 'force' : ordre ? 'ordre' : team ? 'express' : 'cerveau';
-  let teamNote = '';
+  let teamNote = !forced && team === 'conversation' && core.tellMeWhenDone(text) ? core.NO_TEAM_NOTE : '';
   if (!team) {
     // « Éteins. » tout court : la musique ou le PC ? Jarvis demande (lot 3a).
     const vague = core.vagueOffDoubt(text);

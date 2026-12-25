@@ -10,11 +10,12 @@
  *
  * Une seule règle de prudence : **toute** la phrase doit être comprise. Un mot en trop, une seconde
  * demande (« … et baisse le son »), une négation, une question, quelque chose qui manque : `null`, et
- * le modèle garde la main comme avant. Jamais ici : supprimer, envoyer, éteindre, rédiger.
+ * le modèle garde la main comme avant. Jamais ici : supprimer, envoyer, éteindre, rédiger (« éteins le PC
+ * dans une heure » y passe, parce que l'outil le refuse toujours).
  *
  * Pur. Équipes du chef d'orchestre seulement. Phrases pour et contre dans `directOrders.test.ts`.
  */
-import { ATTACHMENT_READ_TOOL, plainAttachmentRead } from '../google/contacts.js';
+import { ATTACHMENT_READ_TOOL, ATTACHMENT_SAVE_TOOL, plainAttachmentRead, plainAttachmentSave } from '../google/contacts.js';
 import { IMAGE_SHOW_TOOL, plainLastImage } from '../images/again.js';
 import { plainSongOrder } from '../media/library.js';
 import { NUMBER_SOURCE, originalSlice, readNumber, toPhrase, trimRequest } from '../pensebete/phrase.js';
@@ -24,7 +25,7 @@ import type { ToolTurn } from '../tools/types.js';
 import type { ChatMessage, ToolCallOutcome } from '../types.js';
 import { failureSentence } from './claimGuard.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
-import { copiesLastReply, musicJustPlayed, soundOrder } from './pcIntents.js';
+import { asksForLater, asksMemoryLoad, copiesLastReply, musicJustPlayed, powerAction, soundOrder } from './pcIntents.js';
 import { CLIPBOARD_COPY_TOOL, dedicatedToolFor, RUN_COMMAND_TOOL } from './teamFacades.js';
 import { OPEN_PAGE_TOOL, plainPage } from './webIntents.js';
 
@@ -32,6 +33,8 @@ export const OPEN_APP_TOOL = 'open_application';
 export const CLOSE_APP_TOOL = 'close_application';
 export const SCREENSHOT_TOOL = 'take_screenshot';
 export const PC_VOLUME_TOOL = 'pc_volume';
+export const PC_POWER_TOOL = 'pc_alimentation';
+const SYSTEM_INFO_TOOL = 'get_system_info';
 
 export interface DirectOrder {
   /** L'équipe qui a l'outil. */
@@ -58,6 +61,8 @@ export interface DirectOrderFacts {
   read?: readonly string[];
   /** Une enceinte de Jarvis est reliée. */
   speakerVoice?: boolean;
+  /** « Le dossier du projet » : celui des réglages (Développeur), s'il y en a un. */
+  projectFolder?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -240,7 +245,7 @@ const BACK = 'remets|remettre|remet|retablis|retablir|rallume[sz]?|rallumer|reac
 const SET = 'mets|mettre|met|mes|regle[sz]?|regler|passe[sz]?|passer';
 const A_BIT = 'un (?:tout )?(?:petit )?peu';
 const ADVERB = `(?: (?:${A_BIT}(?: (?:plus|moins))?|legerement|encore(?: ${A_BIT})?|beaucoup))?`;
-const PC = '(?:pc|ordi|ordis|lordi|ordinateur|windows)';
+const PC = '(?:pc|p c|pece|pesse|ordi|ordis|lordi|ordinateur|windows)';
 const PC_SOUND = `(?:(?:le |du |mon )?(?:son|volum+e)(?: (?:(?:de |du |sur |d )?(?:le |l |mon |ce |la |cet )?${PC}))?)`;
 const PERCENT = '(?: ?pour ?cents?| ?pourcentage)?';
 const TO = `(?: (?:(?:a|au|sur) (?:${NUMBER_SOURCE}${PERCENT}|fond|la moitie|moitie|max|maximum)))`;
@@ -338,6 +343,26 @@ function volumeOrder(text: string, said: Said, facts: DirectOrderFacts, before: 
 }
 
 /* ------------------------------------------------------------------ */
+/* Veille, et arrêt demandé pour plus tard                             */
+/* ------------------------------------------------------------------ */
+
+const THE_PC = `(?:(?:le |mon |ce |l |la )?${PC})`;
+const SLEEP_NOW = whole(`(?:mets|mettre|met|mes?|passe|passer)(?: moi)? (?:${THE_PC} )?en (?:mode )?(?:veil+e?s?|vieil+e?s?|vey+e?s?|veil+e[rz])(?: ${THE_PC})?`);
+const TWO_ORDERS = / (?:et|puis|ensuite) /u;
+
+/**
+ * « Mets le PC en veille » : l'outil montre sa carte, c'est elle l'accord (mesure du 25 décembre 2026 :
+ * le modèle refusait « faute d'accord explicite »). « Éteins le PC dans une heure » : l'outil refuse avant
+ * toute carte et dit pourquoi ; le modèle, lui, inventait une raison. Éteindre ou redémarrer maintenant
+ * reste au modèle.
+ */
+function powerOrder(text: string, said: Said): DirectOrder | null {
+  const action = powerAction(text);
+  if (!action || TWO_ORDERS.test(said.plain)) return null;
+  return asksForLater(text) || (action === 'veille' && SLEEP_NOW.test(said.plain)) ? { team: 'pc', tool: PC_POWER_TOOL, arguments: { action } } : null;
+}
+
+/* ------------------------------------------------------------------ */
 /* Capture d'écran                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -367,9 +392,11 @@ const NOT_A_LOOK = /^(?:rm|rmi|remove|uninstall|unpublish|publish|push|delete|de
 const FRENCH_WORD = /^(?:et|puis|ensuite|pour|avec|sans|dans|sur|le|la|les|l|un|une|des|du|de|d|mon|ma|mes|ton|ta|tes|moi|toi|qui|que|quoi|si|quand|après|apres|avant|ou|à|au|aux|est|ça|ca|s['’]il|stp|merci)$/iu;
 const SHELL_SIGN = /[|&;<>`$%^*]/u;
 const TO_KNOW = /\s+pour\s+(?:voir|savoir|conna[iî]tre|v[ée]rifier|trouver|regarder|que je (?:voie|sache)|me (?:dire|donner))(?=\s|$).*$/iu;
+/** « Dans le dossier du projet » : celui des réglages ; sans lui, le modèle demande lequel. */
+const IN_PROJECT = /\s+(?:dans|depuis|sur)\s+(?:(?:le|mon|ce)\s+)?(?:(?:dossier|r[ée]pertoire|d[ée]p[oô]t)\s+)?(?:(?:du|de mon|de ce)\s+)?projet$/iu;
 const IN_FOLDER = /\s+(?:dans|depuis|sur)\s+(?:(?:le|mon|ce)\s+)?(?:(?:dossier|r[ée]pertoire)\s+)?([a-z]:[\\/][^"|<>?*]*)$/iu;
 
-function commandOrder(said: Said): DirectOrder | null {
+function commandOrder(said: Said, projectFolder: string | undefined): DirectOrder | null {
   const start = RUN.exec(said.plain);
   if (!start) return null;
   /** « Exécute la commande … » : la suite est une commande, même inconnue. */
@@ -382,8 +409,9 @@ function commandOrder(said: Said): DirectOrder | null {
     .replace(/^git (?:statuts?|stat[eu]sse?)(?=\s|$)/iu, 'git status');
   const explain = TO_KNOW.test(line);
   line = line.replace(TO_KNOW, '').trim();
-  const folder = IN_FOLDER.exec(line)?.[1]?.trim();
-  if (folder) line = line.replace(IN_FOLDER, '').trim();
+  const inProject = Boolean(projectFolder) && IN_PROJECT.test(line);
+  const folder = inProject ? projectFolder : IN_FOLDER.exec(line)?.[1]?.trim();
+  if (folder) line = line.replace(inProject ? IN_PROJECT : IN_FOLDER, '').trim();
   // Le guillemet qui ferme la phrase part avec la ponctuation ; « git diff . » finit par un vrai point.
   if ((line.match(/"/gu) ?? []).length % 2 === 1) line += '"';
   if (!line || line.length > 200 || SHELL_SIGN.test(line) || /\s\.\s*$/u.test(said.original)) return null;
@@ -420,6 +448,13 @@ const QUOTED = /^(?:(?:le|ce|la|cette)\s+)?(?:(?:texte|phrase|mot|message|code|n
 const DICTATED =
   /^(?:le|ce)\s+texte(?:\s+suivant)?(?:\s*:\s*|\s+(?!(?:suivant|que|qui|de|du|des|dans|sur|en|au|à|affiché|sélectionné|selectionné|écrit|copié|entier|complet|là|ci-\S+|précédent)(?!\p{L})|qu['’]|d['’]))(.{2,2000})$/iu;
 
+/**
+ * « Copie la référence ABX 42 dans le presse-papiers » : ce qui est dicté, seulement s'il y a un chiffre
+ * dedans. « Le numéro de Paul », « l'adresse du garage » se cherchent : le modèle.
+ */
+const LABELLED =
+  /^(?:(?:le|la|ce|cette)\s+|l['’]\s*)?(?:r[ée]f[ée]r[ae]n[cs]+es?|r[ée]f|codes?|num[ée]ros?|adresses?|mots?|phrases?|s[ée]rie|nombres?)\s*:?\s+(?!(?:de|du|des|d['’]|que|qu['’]|qui|dans|sur|ci|suivante?|pr[ée]c[ée]dente?)(?!\p{L}))(.{2,200})$/iu;
+
 function copyOrder(text: string): DirectOrder | null {
   const order = (texte?: string): DirectOrder => ({ team: 'pc', tool: CLIPBOARD_COPY_TOOL, arguments: texte === undefined ? {} : { texte } });
   if (copiesLastReply(text)) return order();
@@ -440,7 +475,8 @@ function copyOrder(text: string): DirectOrder | null {
   const quoted = QUOTED.exec(content)?.slice(1).find((part) => part !== undefined)?.trim();
   // « Copie « devis.pdf » » peut vouloir dire le fichier.
   if (quoted) return !inClipboard && !/\s|:\/\//u.test(quoted) && FILE_LIKE.test(quoted) ? null : order(quoted);
-  const dictated = DICTATED.exec(content)?.[1]?.trim();
+  const labelled = inClipboard ? LABELLED.exec(content)?.[1]?.trim() : undefined;
+  const dictated = DICTATED.exec(content)?.[1]?.trim() ?? (labelled && /\d/u.test(labelled) ? labelled : undefined);
   return dictated && !/[«»"“”]/u.test(dictated) ? order(dictated) : null;
 }
 
@@ -479,17 +515,21 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   const before = lastCall(facts.history ?? [], text);
   const app = appOrder(said);
   if (app) return namesTwice(text, app) ? null : app;
-  const onPc = sameAppOrder(said, before) ?? volumeOrder(text, said, facts, before);
+  const onPc = sameAppOrder(said, before) ?? volumeOrder(text, said, facts, before) ?? powerOrder(text, said);
   if (onPc) return onPc;
+  // « On en est où niveau mémoire sur le PC ? » : la mémoire vive, lue puis racontée par le modèle.
+  if (asksMemoryLoad(text)) return { team: 'pc', tool: SYSTEM_INFO_TOOL, arguments: {}, explain: 'toujours' };
   if (SCREENSHOT.test(said.plain)) return { team: 'pc', tool: SCREENSHOT_TOOL, arguments: {} };
   const song = songOrder(text, facts.read);
   if (song) return { team: 'musique', ...song };
   if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
   const attachment = plainAttachmentRead(text);
   if (attachment) return { team: 'google', tool: ATTACHMENT_READ_TOOL, arguments: { ...attachment }, explain: 'si-long' };
+  const saved = plainAttachmentSave(text);
+  if (saved) return { team: 'google', tool: ATTACHMENT_SAVE_TOOL, arguments: { ...saved } };
   const page = plainPage(text, facts.read ?? []);
   if (page) return { team: 'web', tool: OPEN_PAGE_TOOL, arguments: { adresse: page } };
-  return commandOrder(said) ?? copyOrder(text);
+  return commandOrder(said, facts.projectFolder) ?? copyOrder(text);
 }
 
 /* ------------------------------------------------------------------ */

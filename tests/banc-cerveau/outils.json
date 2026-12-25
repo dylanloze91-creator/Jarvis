@@ -1523,7 +1523,7 @@
  },
  {
   "name": "telephone_envoyer",
-  "description": "Envoie un fichier du PC sur le téléphone relié à Jarvis (PDF, document, photo, son, vidéo). Une carte montre le fichier avant l’envoi.",
+  "description": "Envoie sur le téléphone relié à Jarvis un fichier du PC (PDF, document, photo, son, vidéo) : c’est celui de l’utilisateur, sur son propre téléphone. Appelle-le dès que le fichier est trouvé, sans demander la permission en texte : Jarvis affiche une carte qui le montre.",
   "equipes": true,
   "parameters": {
    "type": "object",

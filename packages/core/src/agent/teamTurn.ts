@@ -104,15 +104,18 @@ export function orderForTurn(
     toolNames: readonly string[];
     place?: DirectOrderFacts['place'];
     forced?: OrchestraTeam | null;
+    /** Le dossier du projet des réglages (« exécute git status dans le dossier du projet »). */
+    projectFolder?: string;
   },
 ): DirectOrder | null {
-  const { history, teams, toolNames, place, forced } = turn;
+  const { history, teams, toolNames, place, forced, projectFolder } = turn;
   const before = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
   const order = directOrder(text, {
     history: before,
     read: turnFacts(before).read ?? [],
     speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
     ...(place ? { place } : {}),
+    ...(projectFolder ? { projectFolder } : {}),
   });
   if (!order || !teams.includes(order.team) || !teamHasTool(order.team, order.tool)) return null;
   if (forced && teams.includes(forced) && forced !== order.team) return null;

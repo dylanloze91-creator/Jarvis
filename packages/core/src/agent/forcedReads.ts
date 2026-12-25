@@ -10,12 +10,16 @@
 import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { asksClipboardRead } from './pcIntents.js';
+import { asOriginallySaid } from '../pensebete/phrase.js';
 import type { ChatMessage } from '../types.js';
+import { phoneFileWanted } from './teamIntents.js';
 import { NEWS_TOOL, WEATHER_TOOL, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 
 export interface ForcedRead {
   name: string;
   arguments: Record<string, unknown>;
+  /** Seulement si cet outil est proposé aussi : la lecture le prépare (jamais dans le chat sans chef d'orchestre). */
+  needs?: string;
 }
 
 function fold(text: string): string {
@@ -102,6 +106,10 @@ export function forcedReadsFor(prompt: string, before: readonly string[] = []): 
   // « C'est quoi le numéro de Paul ? » : ses contacts Google, si l'accès est donné. Même règle.
   const contact = contactAsked(text);
   if (contact) return [{ name: CONTACT_TOOL, arguments: { nom: contact } }];
+  // « Mets la photo du garage sur mon iPhone » : le fichier est cherché d'abord. Mesure du 25 décembre
+  // 2026 : le modèle demandait son nom exact, deux fois sur trois. Peu profond : une seconde, pas quinze.
+  const file = phoneFileWanted(text);
+  if (file) return [{ name: 'search_files', arguments: { query: asOriginallySaid(text, file), maxDepth: 3, maxResults: 10 }, needs: 'telephone_envoyer' }];
   // La météo : même règle. L'outil relit le jour et le lieu dans la phrase ; la ville est rappelée pour la carte.
   const weather = weatherRequest(text);
   if (weather) return [{ name: WEATHER_TOOL, arguments: weather.city ? { ville: weather.city } : {} }];

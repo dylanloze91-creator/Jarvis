@@ -82,6 +82,26 @@ export function sendsToPhone(text: string): boolean {
   return TO_PHONE.test(foldRequest(text));
 }
 
+const SENT_TO_PHONE = new RegExp(
+  `${order("envoie[rs]?|envoyer|mets|mettre|met|transfere[rs]?|partage[rs]?|balance|passe|copie|fais passer")}(?:[- ]moi)? (?:(?:le|la|les|mon|ma|mes|ce|cette) |l')?(.{2,70}?) (?:sur|a|vers|dans) (?:mon |le |l')?(?:telephone|telefone|tel|iphone|portable|mobile)(?: (?:s'il te plait|stp|svp|merci))*[ .!?]*$`,
+  'u',
+);
+/** Ce que c'est, dictée comprise : « le pédéhef du devi » cherche « devi ». */
+const KIND_OF_FILE = /^(?:petits? |vieux |vieille )?(?:fichiers?|fichie[sz]?|documents?|doc|dossier pdf|pdf|pede ?h?e?f+e?|photos?|foto|images?|videos?|tableau|classeur|excel|word)(?: (?:du |de la |de l'|des |de |d'|avec (?:le |la |les |l')?|appelee? |nommee? |qui s'appelle )|$)/u;
+/** « Le dernier », « ça », « ce que tu as fait » : aucun nom à chercher. */
+const NO_NAME = /^(?:ca|cela|celui|celle|ceux|lui|tout|toutes?|tous|meme|autre)(?![a-z])|\b(?:derniere?s?|dernier|premiere?s?|recents?|que|qui|et|puis|telecharge\w*|dossiers?)\b/u;
+
+/**
+ * « Mets la photo du garage sur mon iPhone » → « garage » : le nom à chercher ; `null` : rien de sûr, ou
+ * un nom entier (« devis.pdf »), que l'outil d'envoi trouve seul.
+ */
+export function phoneFileWanted(text: string): string | null {
+  if (!looksLikeFileGesture(text) || !sendsToPhone(text)) return null;
+  const what = SENT_TO_PHONE.exec(foldRequest(text))?.[1]?.trim() ?? '';
+  const name = what.replace(KIND_OF_FILE, '').trim();
+  return name.length < 3 || name.split(' ').length > 5 || /\.[a-z0-9]{2,5}$/u.test(name) || NO_NAME.test(name) || KIND_OF_FILE.test(name) ? null : name;
+}
+
 /** « Renomme le fichier devis », « fais un zip du dossier Factures », « envoie le PDF sur mon téléphone ». */
 export function looksLikeFileGesture(text: string): boolean {
   const said = foldRequest(text);

@@ -454,6 +454,7 @@ export class Agent {
           // Équipe du chef d'orchestre : l'outil de lecture est proposé sous son nom regroupé
           // (`TeamToolView.viewCall`). Sans vue d'équipe, `viewCall` rend `null` : comme avant.
           const offered = (name: string): boolean => toolSchemas.some((schema) => schema.name === name);
+          if (read.needs && !offered(read.needs)) continue;
           const viewed = offered(read.name) ? null : this.tools.viewCall(read.name, read.arguments);
           const forced = viewed && offered(viewed.name) ? viewed : offered(read.name) ? read : null;
           if (!forced) continue;

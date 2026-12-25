@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { forcedReadsFor, isInboxCheck } from './forcedReads.js';
 
+describe('un fichier à envoyer sur le téléphone est cherché avant le modèle (lot 5a)', () => {
+  it.each([
+    ['Mets la photo du garage sur mon iPhone', 'garage'],
+    ['balance le pédéhef du devi sur mon tel', 'devi'],
+    ['envoie-moi le contrat Dupont sur mon téléphone stp', 'contrat Dupont'],
+  ])('« %s » → %s', (text, name) => {
+    expect(forcedReadsFor(text)).toEqual([{ name: 'search_files', arguments: { query: name, maxDepth: 3, maxResults: 10 }, needs: 'telephone_envoyer' }]);
+  });
+  it.each(['envoie devis.pdf sur mon téléphone', 'envoie-le sur mon téléphone', 'envoie le dernier fichier téléchargé sur mon téléphone', 'envoie la photo sur mon iPhone', 'mets de la musique sur mon téléphone', 'envoie ce que tu viens de faire sur mon téléphone'])(
+    '« %s » : aucun nom à chercher',
+    (text) => {
+      expect(forcedReadsFor(text)).toEqual([]);
+    },
+  );
+});
+
 describe('lectures avant le modèle (banc du 21 décembre)', () => {
   it('la boîte de réception : seulement une question de lecture, sans précision', () => {
     for (const text of ['t’as regardé mes mails ?', "T'as regardé mes mails ?", 'j’ai des nouveaux mails ?', 'lis mes mails', 'Jarvis, regarde ma boîte mail']) {

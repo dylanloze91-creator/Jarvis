@@ -47,9 +47,10 @@ export const runCommandTool = defineTool({
   forceConfirm: true,
   isDestructive: true,
   schema,
-  summarize: ({ command, args, elevate, useShell }) =>
+  summarize: ({ command, args, cwd, elevate, useShell }) =>
     [
       `Exécuter : ${commandLine(command, args)}`,
+      cwd ? `Dossier : ${cwd}.` : null,
       elevate ? '⚠ Avec élévation administrateur.' : null,
       useShell ? '(interprétée par le shell système)' : null,
     ]

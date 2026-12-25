@@ -89,6 +89,7 @@ import {
   musicChoiceIsDoubtful,
   routerSaysNotUnderstood,
   NO_TEAM_NOTE,
+  tellMeWhenDone,
   saysNotUnderstandable,
   UNDERSTANDABLE_SYSTEM_PROMPT,
   understandableUserPrompt,
@@ -1540,7 +1541,7 @@ export class ChatSession {
     const available = new Set(teams);
     const withPhoto = lastUserHasImageAttachment(messages);
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
-    const order = withPhoto ? null : orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced });
+    const order = withPhoto ? null : orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
     if (order) {
       const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);
       if (settings.debugLogging) debugLog(true, 'orchestre', `ordre direct → ${order.team} · ${order.tool}`);
@@ -1570,7 +1571,8 @@ export class ChatSession {
             fromSpeaker: saidFrom === 'enceinte',
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
-    let note: string | undefined;
+    // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
+    let note: string | undefined = team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined;
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;

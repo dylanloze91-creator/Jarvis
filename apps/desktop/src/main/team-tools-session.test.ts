@@ -736,11 +736,21 @@ describe('Google : contacts et pièces jointes', () => {
     const fake = await connect();
     fake.messages.set('m-pj', { id: 'm-pj', threadId: 'm-pj', labelIds: ['INBOX'], headers: { From: 'Camille <camille@example.com>', Subject: 'Bail' }, body: 'Voici.', files: [{ name: 'bail.pdf', content: Buffer.from('%PDF-1.4 bail') }] });
     const jarvis = setup(script({ call: { name: 'piece_jointe_enregistrer', arguments: { mail: 'camille' } } }, { say: 'C’est enregistré.' }));
-    const turn = await jarvis.say('Enregistre la pièce jointe du mail de Camille');
+    const turn = await jarvis.say('Enregistre la pièce jointe du mail de Camille sur le bail');
     expect(turn.requests[0]!.tools).toEqual(expect.arrayContaining(['contact_trouver', 'piece_jointe_lire', 'piece_jointe_enregistrer']));
     expect(turn.cards).toHaveLength(1);
     expect(JSON.stringify(turn.cards[0])).toContain('bail.pdf');
     expect(readFileSync(join(documents, 'bail.pdf'), 'utf8')).toBe('%PDF-1.4 bail');
     expect(turn.reply).toBe('C’est enregistré.');
+  });
+
+  it('la même demande, complète : la règle appelle l’outil, la carte reste, aucun modèle (lot 5a)', async () => {
+    const fake = await connect();
+    fake.messages.set('m-pj', { id: 'm-pj', threadId: 'm-pj', labelIds: ['INBOX'], headers: { From: 'Camille <camille@example.com>', Subject: 'Bail' }, body: 'Voici.', files: [{ name: 'bail.pdf', content: Buffer.from('%PDF-1.4 bail') }] });
+    const turn = await setup().say('Enregistre la pièce jointe du mail de Camille');
+    expect(turn.requests).toEqual([]);
+    expect(turn.cards).toHaveLength(1);
+    expect(readFileSync(join(documents, 'bail.pdf'), 'utf8')).toBe('%PDF-1.4 bail');
+    expect(turn.reply).toContain('bail.pdf');
   });
 });

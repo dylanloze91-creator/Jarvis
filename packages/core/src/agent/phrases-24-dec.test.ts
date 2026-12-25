@@ -5,7 +5,7 @@ import { looksLikePreferenceIntent } from '../personalization/intent.js';
 import { readPenseBete } from '../pensebete/lecture.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { forcedReadsFor } from './forcedReads.js';
-import { expressTeam } from './orchestra.js';
+import { expressTeam, tellMeWhenDone } from './orchestra.js';
 import { ORCHESTRA_TEAMS, type OrchestraTeam } from './orchestraTeams.js';
 
 /**
@@ -180,6 +180,22 @@ describe('mesures du 24 décembre avec qwen3.5:4b (lot 1 bis)', () => {
     for (const text of ['Pose la musique sur la table', 'Mais la musique est trop forte', 'Mets la musique du film Pose']) {
       expect(isSpotifyPausePhrase(text), text).toBe(false);
     }
+  });
+});
+
+describe('un fond sonore, et « préviens-moi quand tu as fini » (lot 5a)', () => {
+  it.each(['un truc calme pour bosser', 'mets quelque chose de doux', 'Mets-moi un truc qui bouge pour faire le ménage', 'je veux une ambiance zen'])('« %s » : musique', (text) => {
+    expect(express(text)).toBe('musique');
+  });
+  it.each(['un truc pour bosser', 'trouve un endroit calme pour bosser', 'achète un truc doux', 'un truc calme pour bosser à deux au café'])('« %s » : pas de la musique', (text) => {
+    expect(express(text)).not.toBe('musique');
+  });
+  it.each(['Demain préviens-moi quand tu as fini', 'préviens-moi quand c’est fini', 'dis-moi quand tu auras terminé stp'])('« %s » : personne ne sait le faire, dit honnêtement', (text) => {
+    expect(quotidien(text).kind).toBe('none');
+    expect(express(text)).toBe('conversation');
+  });
+  it.each(['préviens-moi dans dix minutes', 'préviens-moi quand le minuteur est fini', 'préviens-moi demain à 9 h'])('« %s » : pas cette règle', (text) => {
+    expect(tellMeWhenDone(text)).toBe(false);
   });
 });
 

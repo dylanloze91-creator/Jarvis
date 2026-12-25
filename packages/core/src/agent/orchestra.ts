@@ -22,7 +22,7 @@ import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
-import { looksLikeFileGesture } from './teamIntents.js';
+import { foldRequest, looksLikeFileGesture } from './teamIntents.js';
 import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from './pcIntents.js';
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 import { looksLikePreferenceIntent } from '../personalization/intent.js';
@@ -343,7 +343,12 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const web = pick('web');
     if (web) return web;
   }
-  if (isMusicIntent(text) || isCurrentTrackQuestion(text)) return pick('musique');
+  if (isMusicIntent(text) || isCurrentTrackQuestion(text) || asksForMoodMusic(text)) return pick('musique');
+  // « Demain préviens-moi quand tu as fini » : ni un rappel (aucune heure ne dit « quand »), ni un outil.
+  if (tellMeWhenDone(text)) {
+    const talk = pick('conversation');
+    if (talk) return talk;
+  }
   // 5.0.64 : le suivi d'un tour Google n'est plus forcé vers l'équipe Google (« ouvre Chrome »
   // juste après un mail y partait, sans outil du PC) : le cerveau tranche avec les derniers échanges.
   if (looksLikeGoogleIntent(text)) {
@@ -389,6 +394,28 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   const rule = matchExpressRules(EXPRESS_RULES, text, input.available)?.team;
   // « Enlève le chien », juste après une image, quand personne d'autre ne l'a pris.
   return rule ?? (afterImage && imageRepaint(text) ? pick('images') : null);
+}
+
+const MOOD =
+  "(?:calmes?|douce?s?|tranquilles?|zen|relax(?:ant|ante)?|relaxe?|cool|chill|posee?s?|planante?|apaisante?|joyeux|joyeuse|gaie?s?|entrainante?|rythmee?|dynamique|energique|motivante?|qui bouge|qui motive|qui detend|qui reveille)";
+/** « Un truc calme pour bosser » : le fond sonore, sans le mot musique. Toute la phrase doit être comprise. */
+const MOOD_MUSIC = new RegExp(
+  `^(?:(?:mets|met|mettre|lance|envoie|balance|passe|fais)(?:[- ]moi)? |(?:j'aimerais|je voudrais|je veux|il me faut|j'ai envie (?:de |d')) ?)?(?:(?:un|une) (?:petite? )?(?:truc|fond|ambiance|chose|machin)|quelque chose|de quoi)(?: (?:sonore|musicale?))?(?: (?:de |d'))?(?: ?(?:un peu |plutot |bien |assez |tres )?${MOOD}(?: et ${MOOD})?)(?: (?:pour|en) (?:bosser|bossant|travailler|travaillant|me concentrer|reviser|coder|codant|lire|lisant|dormir|m'endormir|cuisiner|cuisinant|manger|me detendre|me reveiller|le menage|faire le menage|courir|le sport|faire du sport|l'apero|la soiree|ce soir|conduire|la route))?(?: (?:s'il te plait|stp|merci))*[ .!?]*$`,
+  'u',
+);
+
+/** « Un truc calme pour bosser », « quelque chose de doux ». Mesure du 25 décembre 2026 : pris pour SiteBlock. */
+export function asksForMoodMusic(text: string): boolean {
+  return MOOD_MUSIC.test(foldRequest(text));
+}
+
+const TELL_ME = "(?:previen[st]?|avertis|dis|fais)(?:[- ]moi)(?: (?:signe|savoir|le))?";
+const WHEN_DONE = "(?:quand|des que|lorsque|une fois que?|aussitot que) (?:tu (?:as|auras|aura) (?:tout )?(?:fini|termine)|c'est (?:fini|termine|fait|pret|bon)|ce sera (?:fini|termine|fait|pret))";
+const TELL_WHEN_DONE = new RegExp(`^(?:(?:et |bon |alors )?(?:demain|ce soir|plus tard|tout a l'heure|apres)?,? ?)?(?:tu (?:me|peux me) (?:previens|prevenir|diras|dis|dire) ?|${TELL_ME} )${WHEN_DONE}(?: (?:stp|s'il te plait|merci))*[ .!?]*$`, 'u');
+
+/** « Préviens-moi quand tu as fini » : quelque chose que Jarvis ferait plus tard, sans heure ni travail nommé. */
+export function tellMeWhenDone(text: string): boolean {
+  return TELL_WHEN_DONE.test(foldRequest(text));
 }
 
 /** La phrase appelle la tête par son nom : « réfléchis bien », « prends ton temps », « Qwen 4 ». */

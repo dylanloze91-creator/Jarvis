@@ -90,8 +90,15 @@ export function simulatedResult(name, args = {}, texte = '') {
       return { title: 'Take Five', artist: 'Dave Brubeck', isPlaying: true };
     case 'google_calendar_list':
       return { events: [{ title: 'Dentiste', start: '10:00' }, { title: 'Appel avec Julie', start: '15:30' }] };
-    case 'google_gmail_search':
-      return { messages: [{ id: 'm1', from: 'Banque', subject: 'Relevé de décembre', unread: true }] };
+    case 'google_gmail_search': {
+      // Le mail dont la demande parle existe (lot 5a) : la pièce jointe simulée est « du mail de Julien »,
+      // et la recherche ne rendait que la banque ; le modèle disait, avec raison, ne pas le trouver.
+      const de = /(?<!\p{L})(?:mails?|messages?|m[ée]ls?) (?:de |d['’])(?!(?:la|le|les|ce|hier)(?!\p{L}))(\p{L}{3,})/iu.exec(texte)?.[1];
+      const banque = { id: 'm1', from: 'Banque', subject: 'Relevé de décembre', unread: true };
+      if (!de) return { messages: [banque] };
+      const nom = de.charAt(0).toUpperCase() + de.slice(1);
+      return { messages: [{ id: 'm2', from: `${nom} Exemple`, subject: 'Devis', unread: false, piecesJointes: ['devis.pdf'] }, banque] };
+    }
     case 'get_jarvis_personalization':
       return { name: 'Dylan', rules: ['réponses courtes'] };
     case 'search_jarvis_memory':

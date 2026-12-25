@@ -429,7 +429,7 @@ function sendTool(port: TeamFilesPort): RegisteredTool {
   return defineTool({
     name: 'telephone_envoyer',
     description:
-      'Envoie un fichier du PC sur le téléphone relié à Jarvis (PDF, document, photo, son, vidéo). Une carte montre le fichier avant l’envoi.',
+      'Envoie sur le téléphone relié à Jarvis un fichier du PC (PDF, document, photo, son, vidéo) : c’est celui de l’utilisateur, sur son propre téléphone. Appelle-le dès que le fichier est trouvé, sans demander la permission en texte : Jarvis affiche une carte qui le montre.',
     risk: 'confirm',
     // Une carte à chaque envoi, quelle que soit la politique : c'est un fichier qui sort de son dossier.
     forceConfirm: true,

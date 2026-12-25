@@ -378,7 +378,6 @@ describe('copier un texte dicté', () => {
   });
 
   it.each([
-    'copie la référence ABX 42 dans le presse-papiers',
     'Copie le texte de la page',
     'copie le texte sélectionné',
     'copie le texte',
@@ -389,6 +388,49 @@ describe('copier un texte dicté', () => {
     'j’ai copié le texte bonjour',
   ])(NOT_AN_ORDER, (text) => {
     expect(read(text)).toBeNull();
+  });
+});
+
+describe('ratés de la mesure du 25 décembre 2026 (lot 5a)', () => {
+  it.each([
+    ['Mets le PC en veille', { action: 'veille' }],
+    ['mé le pc en veye', { action: 'veille' }],
+    ['passe l’ordinateur en veille s’il te plaît', { action: 'veille' }],
+    // L'outil refuse toujours « plus tard », avant toute carte : sa phrase est la réponse.
+    ['éteint le pécé dans une heure', { action: 'eteindre' }],
+    ['Redémarre le PC à 23 h', { action: 'redemarrer' }],
+  ])('« %s »', (text, args) => {
+    expect(read(text)).toEqual(['pc_alimentation', args]);
+  });
+  it.each(['Éteins le PC', 'Redémarre l’ordinateur', 'mets le PC en veille et coupe la musique', 'ne mets pas le PC en veille', 'comment mettre le PC en veille ?', 'éteins le PC dans une heure et ferme Discord'])(
+    NOT_AN_ORDER,
+    (text) => {
+      expect(read(text)?.[0]).not.toBe('pc_alimentation');
+    },
+  );
+
+  it('un code dicté est copié sans son étiquette ; ce qu’il faut chercher reste au modèle', () => {
+    expect(read('copi la référense ABX 42 dans le press papier')).toEqual(['presse_papiers_copier', { texte: 'ABX 42' }]);
+    expect(read('Copie le code 7741 dans le presse-papiers')).toEqual(['presse_papiers_copier', { texte: '7741' }]);
+    for (const text of ['copie le numéro de Paul dans le presse-papiers', 'copie la référence du produit 12 dans le presse-papiers', 'copie l’adresse du garage dans le presse-papiers']) expect(read(text), text).toBeNull();
+  });
+
+  it('enregistrer une pièce jointe : l’expéditeur et le dossier, tels qu’ils ont été dits', () => {
+    expect(read('Enregistre la pièce jointe du mail de Julien dans Documents')).toEqual(['piece_jointe_enregistrer', { mail: 'Julien', dossier: 'Documents' }]);
+    expect(read('range la pièce jointe du mail de Camille sur le bureau')).toEqual(['piece_jointe_enregistrer', { mail: 'Camille', dossier: 'bureau' }]);
+    for (const text of ['télécharge la pièce jointe', 'enregistre la pièce jointe du mail de Camille sur le bail', 'enregistre la pièce jointe et envoie-la à Paul', 'enregistre la pièce jointe sur mon téléphone', 'comment enregistrer une pièce jointe ?', 'enregistre les pièces jointes du mail de Julien']) expect(read(text), text).toBeNull();
+  });
+
+  it('« dans le dossier du projet » : celui des réglages, sinon le modèle demande lequel', () => {
+    expect(read('Exécute la commande git status dans le dossier du projet', { projectFolder: 'C:/Projets/Exemple' })).toEqual(['run_command', { command: 'git', args: ['status'], cwd: 'C:/Projets/Exemple' }]);
+    expect(read('Exécute la commande git status dans le dossier du projet')?.[0] ?? null).toBeNull();
+  });
+
+  it.each(['on en est où niveau mémoire sur le pc', 'il me reste combien de RAM ?', 'la mémoire du PC est pleine ?'])('« %s » : la mémoire vive, lue puis racontée', (text) => {
+    expect(directOrder(text)).toMatchObject({ team: 'pc', tool: 'get_system_info', explain: 'toujours' });
+  });
+  it.each(['combien de souvenirs tu as en mémoire', 'il reste combien de place sur le disque', 'combien coûte une barrette de RAM', 'tu as quoi en mémoire sur mon PC portable, Jarvis ?', 'libère de la mémoire sur le PC'])(NOT_AN_ORDER, (text) => {
+    expect(read(text)?.[0]).not.toBe('get_system_info');
   });
 });
 
