@@ -78,7 +78,7 @@ export function createTeamMusicTools(port: TeamMusicPort): RegisteredTool[] {
   const common = {
     risk: 'safe' as const,
     isAvailable: () => port.configured(),
-    unavailableMessage: 'Spotify n’est pas réglé : colle l’identifiant client dans Réglages, section Musique.',
+    unavailableMessage: 'Spotify n’est pas réglé : colle l’identifiant client dans Réglages, Services, Spotify.',
   };
 
   /** Le morceau visé, ou ce qu'il faut répondre à la place. */

@@ -54,7 +54,7 @@ const SCOPES = [...PLAYER_SCOPES, ...LIBRARY_SCOPES].join(' ');
 export class SpotifyScopeError extends Error {
   constructor() {
     super(
-      'Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, section Musique, clique une fois sur « Se connecter ».',
+      'Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».',
     );
     this.name = 'SpotifyScopeError';
   }

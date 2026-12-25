@@ -14,7 +14,10 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 2, mesure | la même chose avec `qwen3.5:4b` | mesuré le 24 décembre : 41, 38 et 37 sur 45 nouvelles phrases, 138 à 141 sur 146 anciennes |
 | Lot 2 bis | les ratés montrés par cette mesure | fait, **pas encore mesuré à nouveau** |
 | Lot 3a | § 3 et § 4 : outils des familles Fichiers, PC et Internet | fait, **pas essayé avec un vrai modèle ni à la voix** |
-| Lots suivants | les autres familles, et la suite de la mission | pas commencés |
+| Lot 3a, mesure | la même chose avec `qwen3.5:4b` | mesuré le 24 décembre ; les ratés sont dans le lot 3a bis |
+| Lot 3a bis | les ratés montrés par cette mesure | fait, **pas encore mesuré à nouveau** |
+| Lot 3b | § 3 et § 4 : outils des familles Enceintes, Images, Musique et Google | fait, **pas essayé avec un vrai modèle ni à la voix ; deux connexions à refaire** |
+| Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
 
 ---
 
@@ -612,3 +615,198 @@ Détails pour qui relit le code :
   maintenant 500 ms. Contrôlé en remettant le défaut du 23 décembre : il échoue bien.
 - **Le banc des pannes compte maintenant 31 demandes** (18 avant) : son score ne se compare qu'à nombre
   égal.
+
+---
+
+# Lot 3a bis : ce que la mesure du lot 3a a montré
+
+Les outils du lot 3a ont été mesurés avec ton vrai modèle (`qwen3.5:4b`). La plupart marchent. Mais
+Jarvis annonçait encore parfois quelque chose qu'il n'avait pas fait. Ces ratés sont corrigés par des
+règles, **pas encore mesurés à nouveau**.
+
+| Ce qui arrivait | Maintenant |
+| --- | --- |
+| « Le fichier est créé », avec le texte dans la réponse, mais aucun fichier | reconnu comme une fausse annonce |
+| « Et à Lille ? » après une question de météo : une météo inventée | un vrai relevé, pour Lille |
+| « Ça rame, qu'est-ce qui bouffe tout ? » : une liste de programmes inventée | la vraie liste est lue avant de répondre |
+| « La calculatrice s'est ouverte », alors qu'un outil qui n'ouvre rien avait tourné | refusé : un outil ne prouve que ce qu'il fait |
+| « Je vais réessayer. Je vais réessayer. » en boucle | une seule nouvelle tentative, puis la raison de l'échec |
+| « Éteins le PC » : il demandait la permission en texte, sans carte | la carte s'affiche tout de suite |
+| « Éteins le PC » : il appelait l'outil qui **annule** un arrêt | cet outil n'est plus proposé quand tu demandes un arrêt |
+| Une ville mal entendue (« a nente ») | la ville qui se prononce pareil est trouvée |
+
+---
+
+# Lot 3b : enceintes, images, musique et Google
+
+## En deux mots
+
+Jarvis sait faire treize choses de plus : régler le son de chaque enceinte, y faire une annonce,
+choisir celle qui sonne ; retrouver, montrer et refaire une image ; chercher un morceau sans le
+lancer, le mettre à la suite, l'aimer, le ranger dans une playlist ; retrouver un numéro dans tes
+contacts, lire et enregistrer une pièce jointe.
+
+Comme au lot 3a, ces outils ne servent que quand le **chef d'orchestre** est allumé.
+
+**Deux choses à faire toi-même, une seule fois**, sinon les titres aimés, les playlists et les contacts
+ne marchent pas : voir « Ce que tu dois faire ». Tant que tu ne l'as pas fait, tout le reste marche
+comme avant.
+
+**Important : tout est vérifié par des essais automatiques et un faux modèle. Je n'ai fait parler
+aucune enceinte, lancé aucune image ni aucune musique, ni touché à ton compte Spotify ou Google.**
+
+## Ce que tu dois faire
+
+**Spotify** (une minute) : Réglages → Services → Spotify → **« Se connecter »**, puis
+« Accepter » dans le navigateur. C'est tout.
+
+**Google** (trois minutes) :
+
+1. Ouvre `https://console.cloud.google.com/apis/library/people.googleapis.com`.
+2. En haut de la page, vérifie que ton projet « Jarvis » est choisi.
+3. Clique sur **« Activer »**, et attends une minute.
+4. Dans Jarvis : Réglages → Services → Google → **« Se reconnecter »**.
+5. Dans le navigateur, choisis ton compte, passe l'avertissement comme la première fois, et **vérifie
+   que toutes les cases sont cochées, dont celle des contacts**.
+
+Les pièces jointes n'ont besoin de rien : l'accès à tes mails suffit.
+
+## Ce qui est fait
+
+### Enceintes
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Baisse l'enceinte de la chambre », « Mets l'enceinte du salon à 40 » | règle le son de **cette** enceinte, sans toucher à Spotify |
+| « Annonce sur toutes les enceintes que le repas est prêt » | le message est dit, après une petite sonnerie |
+| « Fais sonner les rappels seulement sur l'enceinte de la chambre » | parmi les enceintes, seule celle-là sonne (dis bien le mot « enceinte ») |
+
+- **Rien n'est flashé.** Le son est baissé sur le PC, avant l'envoi. 100 % est donc le son
+  d'aujourd'hui : Jarvis ne peut pas monter plus haut sans changer le programme de la carte.
+- **Une annonce met jusqu'à 30 secondes** avec le programme actuel de tes enceintes : elles ne
+  demandent des nouvelles au PC que toutes les 30 secondes. Le programme suivant, déjà écrit mais pas
+  installé, descend à 5 secondes.
+- Une enceinte débranchée ou muette ne reçoit pas l'annonce, et Jarvis te le dit.
+- Le PC et le téléphone sonnent toujours pour les rappels, même si tu choisis une enceinte.
+
+### Images
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Montre-moi mes dernières images », « Retrouve l'image du renard » | la liste, avec la date et la demande d'origine |
+| « Montre-moi la dernière image », « Envoie-la sur mon téléphone » | l'ouvre sur le PC, ou l'envoie |
+| « Refais-la avec le toit jaune », « Mets le toit en jaune » | repart de la demande d'origine, avec ton changement |
+
+- L'image d'avant est toujours gardée.
+- « Mets le toit en jaune » n'est compris comme une image que juste après une image.
+
+### Musique
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Cherche des morceaux de Nina Simone » | une liste, rien n'est lancé ; puis « lance la deuxième » |
+| « Ajoute ce morceau à la file d'attente » | il passera après, sans couper |
+| « Like cette chanson » | dans tes titres aimés (après ta reconnexion) |
+| « Ajoute ce morceau à ma playlist Route » | dans la playlist, sans doublon (après ta reconnexion) |
+
+- « Ce morceau » est toujours celui qui passe.
+- Une playlist qui n'existe pas : il te demande laquelle.
+- Corrigé en passant, partout : « mets ce titre dans ma playlist Route » lançait un morceau de ce nom.
+
+### Google
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « C'est quoi le numéro de Paul ? » | le lit dans tes contacts Google (après ta reconnexion) |
+| « Lis la pièce jointe du mail de Paul » | lit un .txt, un .csv ou un PDF simple |
+| « Enregistre la pièce jointe du mail de Paul » | une carte **toujours**, puis le fichier dans Téléchargements, relu |
+
+- Un numéro n'est jamais inventé : si la personne n'est pas dans tes contacts, il le dit.
+- Il n'enregistre jamais un programme, un script, une archive (.zip) ni une page web venus d'un mail,
+  même déguisés en PDF. Pas plus de 25 Mo ni de 10 fichiers à la fois.
+
+## Ce qui ne marche pas
+
+- **Beaucoup de PDF ne se lisent pas** (factures scannées, PDF compressés). Jarvis le dit et propose de
+  l'enregistrer. Lire vraiment les PDF demanderait un nouvel outil.
+- **Retirer** un titre aimé ou enlever un morceau d'une playlist : pas fait.
+- **« J'aime cette chanson »** : c'est une remarque, Jarvis ne fait rien. Dis « like cette chanson ».
+- **La file d'attente** ne marche que si Spotify joue déjà quelque chose : c'est Spotify qui l'impose.
+- **Appeler quelqu'un** : Jarvis donne le numéro, il n'appelle pas.
+- **Refaire une image** dont le fichier texte a disparu : il le dit et te demande de la décrire.
+- **« Monte le volume »**, sans précision, dit à l'enceinte : comme avant, ce n'est pas l'enceinte. Dis
+  « monte **l'enceinte** ».
+
+## Ce que tu dois essayer
+
+1. « Baisse l'enceinte de la chambre. », puis pose-lui une question → sa voix est plus basse.
+2. « Annonce sur toutes les enceintes que le repas est prêt. » → elles le disent, en 30 secondes au plus.
+3. « Fais sonner les rappels seulement sur l'enceinte de la chambre. », puis « Mets un minuteur d'une
+   minute. » → seule cette enceinte sonne, avec le PC et le téléphone. Pour revenir : « Fais sonner les rappels sur toutes les enceintes. »
+4. « Montre-moi la dernière image. », puis « Refais-la avec un ciel orange. » → une image proche, avec le
+   changement.
+5. « Envoie la dernière image sur mon téléphone. » → elle s'y affiche.
+6. « Cherche des morceaux de Nina Simone. », puis « Lance la deuxième. » → le bon morceau.
+7. Pendant qu'un morceau passe : « Ajoute Take Five à la file d'attente. », puis « Morceau suivant. »
+8. Après ta reconnexion Spotify : « Like cette chanson. » et « Ajoute ce morceau à ma playlist … »
+   (le nom d'une de tes playlists) → vérifie dans Spotify.
+9. Après ta reconnexion Google : « C'est quoi le numéro de … ? » (quelqu'un de tes contacts).
+10. Envoie-toi un mail avec une photo en pièce jointe, puis « Enregistre la pièce jointe du dernier
+    mail. » → une carte, puis la photo dans Téléchargements.
+
+## Ce que tu dois décider
+
+1. **Le programme des enceintes** : la prochaine version ferait passer une annonce de 30 à 5 secondes.
+   Il faut rebrancher chaque carte par USB. Tu veux qu'on le fasse ?
+2. **Une carte avant d'ajouter à une playlist ?** Aujourd'hui non : ça se retire en un clic.
+
+## Ce qui n'a pas pu être vérifié
+
+- **Aucune enceinte n'a parlé** : ni le son baissé, ni une annonce, ni le choix de l'enceinte.
+- **Spotify** : les titres aimés, les playlists et la file sont écrits d'après la documentation de
+  Spotify, et essayés avec un faux Spotify. Rien n'a été envoyé au vrai.
+- **Google** : même chose pour les contacts et les pièces jointes, avec un faux Google.
+- **Refaire une image** : Forge n'a pas été lancé.
+- **Le vrai modèle, la voix, Siri** : rien depuis ces changements.
+
+## Vérifications (lots 3a bis et 3b)
+
+Tout a été relancé après la dernière ligne de code modifiée.
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur, 0 avertissement)
+Tests     : OK (5843/5855 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 4393 réussis, 1 ignoré ; bureau : 1450 réussis, 11 ignorés
+            à part : banc sans modèle 325/325
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/agent/, packages/core/src/speaker/, packages/core/src/images/,
+            packages/core/src/media/, packages/core/src/google/, packages/core/src/tools/,
+            apps/desktop/src/main/ (index, session, tools/, speaker/, images/, media/, google/,
+            files/), apps/desktop/src/shared/, apps/desktop/src/renderer/src/ (réglages Spotify et
+            Google, libellés), tests/banc-cerveau/, CLAUDE.md, AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle ni la voix n'ont été essayés, et que
+            les enceintes, Spotify, Google et les images restent à essayer pour de vrai.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Pour mesurer ces outils avec ton vrai modèle, après `npm run build --workspace @jarvis/core` :
+
+```sh
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-outils-maison.json --passages 3 --etiquette outils-maison-qwen3.5-4b
+```
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, `parseSettings({})` ne gagne
+  aucune clé, aucune dépendance ajoutée.
+- **Attentes changées exprès** : `teamsOnly.test.ts` (`turnFacts` rend aussi les demandes d'avant) ;
+  `images.test.ts` (l'équipe Images a cinq outils) ; `pannes.test.mjs` (la phrase honnête d'une lecture
+  ratée vaut aussi pour les images et la recherche de morceaux) ; `google.test.ts`
+  (l'autorisation des contacts est demandée en plus, en lecture seule).
+- **Le banc des pannes compte maintenant 45 demandes** (31 au lot 3a) : son score ne se compare
+  qu'à nombre égal.

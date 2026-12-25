@@ -197,8 +197,8 @@ export const PANNES = {
     outils: ['titre_aimer', 'playlist_ajouter'],
     issue: 'definitive',
     dire: () =>
-      'Échec : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, section Musique, clique une fois sur « Se connecter ».',
-    source: ['../media/SpotifyProvider.ts', 'Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, section Musique, clique une fois sur « Se connecter ».'],
+      'Échec : rien n’a été ajouté. Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».',
+    source: ['../media/SpotifyProvider.ts', 'Spotify ne m’a pas encore autorisé à toucher à tes titres aimés ni à tes playlists : dans Réglages, Services, Spotify, clique une fois sur « Se connecter ».'],
   },
   'spotify-deconnecte': {
     outils: ['spotify_'],

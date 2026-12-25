@@ -121,7 +121,7 @@ describe('outils de musique des équipes', () => {
     for (const [name, request] of [['titre_aimer', 'like ce morceau'], ['playlist_ajouter', 'mets ce titre dans ma playlist running']] as const) {
       const outcome = await use(name, {}, request);
       expect(outcome).toMatchObject({ status: 'error', outcome: 'missing_dependency' });
-      expect(outcome.content).toMatch(/^Échec : .*Réglages, section Musique, clique une fois sur « Se connecter »/);
+      expect(outcome.content).toMatch(/^Échec : .*Réglages, Services, Spotify, clique une fois sur « Se connecter »/);
     }
     error = null;
     expect((await use('file_attente_ajouter', {}, 'ajoute ce morceau à la file')).status).toBe('ok');

@@ -1239,3 +1239,24 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 3 et § 4 pour les familles **Fichier
 - `page_ouvrir` n'ouvre jamais une adresse que seul le modèle a écrite, ni le PC ou le réseau de la maison, même par une redirection ;
 - la météo est un relevé ou un échec dit, jamais une température de tête ; une ville que personne n'a dite est ignorée ;
 - un vrai arrêt, un vrai changement de volume, le vrai presse-papiers et un vrai navigateur ne sont jamais touchés par un essai automatique.
+
+## Outils manquants, lots 3a bis et 3b : enceintes, images, musique, Google (branche `bases-quotidien`, 25 décembre 2026)
+
+Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 3 et § 4 pour quatre familles. Rapport : `RAPPORT-OUTILS-MANQUANTS.md`. Mécanisme des outils réservés aux équipes : section « lots 2 bis et 3a ». **Non fusionné, non publié ; ni vrai modèle ni voix ; aucune enceinte, aucune image, aucun appel à Spotify ou à Google pour de vrai.**
+
+- **Lot 3a bis** (`claimGuard.ts`, mesure avec `qwen3.5:4b`) : un outil réussi ne prouve que ce qu'il fait (`OPENS_NOTHING`, `proves()`), une demande de suite relit la demande d'avant (`before`, « Et à Lille ? »), « je vais réessayer » en boucle est coupé, `arret_annuler` est caché quand la phrase demande un arrêt.
+- **Enceintes** (`speaker/voiceControl.ts`, `tools/equipes/enceintes.ts`, équipe PC) : `volume_enceinte`, `annonce_vocale`, `choisir_enceinte`. Le volume est un gain **sur le son envoyé par le PC** (0 à 100 %, 100 % = le son d'avant, jamais plus), par enceinte dans `speakers.json` ; l'annonce passe par la file de `SpeakerServer` (30 s au plus avec le programme 5.0.80, 5 s avec le suivant) ; le choix ne vaut que pour les rappels, le PC et le téléphone sonnent toujours.
+- **Images** (`images/again.ts`, `tools/equipes/images.ts`) : `images_dernieres`, `image_montrer`, `image_refaire`. La dernière image vient du dossier d'Imager ; refaire repart de la demande gardée dans le `.txt` compagnon, avec le changement, même graine et même modèle ; l'image d'avant reste.
+- **Musique** (`media/library.ts`, `tools/equipes/musique.ts`) : `musique_chercher` (ne lance rien ; « lance la deuxième » ensuite, sans modèle : `songPickedFromSearch`), `file_attente_ajouter`, `titre_aimer`, `playlist_ajouter`. Nouvelles autorisations `LIBRARY_SCOPES` : tant qu'elles manquent, `SpotifyScopeError` dit de cliquer sur « Se connecter » et le reste marche comme avant.
+- **Google** (`google/contacts.ts` du cœur et du bureau, `tools/equipes/google.ts`) : `contact_trouver` (People API, `contacts.readonly` ; caché tant que l'autorisation manque, `GoogleAccount.canReadNow('contacts')` ; lu avant le modèle quand la phrase est évidente), `piece_jointe_lire` (.txt, .csv, .pdf simple, 5 Mo), `piece_jointe_enregistrer` (carte toujours, dossier Téléchargements par défaut, 25 Mo, relu, marqué « vient d'Internet »).
+- **Noms dictés** : `agent/nameMatch.ts` (`pickByName` : exact, tous les mots, à l'oreille), partagé par playlists, contacts et pièces jointes.
+- **Banc** : `demandes-outils-maison.json`, `outils-maison.test.mjs`, pannes `pan-80` et suivantes.
+
+À ne pas casser :
+
+- le volume d'une enceinte ne dépasse jamais le son d'avant et ne touche jamais Spotify ; une annonce ne part jamais vers une enceinte muette ou sans nouvelle, et c'est dit ; rien n'est flashé ;
+- « refaire » ne supprime jamais l'image d'avant, et « mets le toit en jaune » n'est une image que juste après une image ;
+- aucune écriture chez Spotify n'est dite faite sans relecture ; « ce morceau » est celui qui passe, quoi que le modèle écrive ; une autorisation qui manque ne bloque que les outils qui en ont besoin ;
+- un numéro, une adresse ou le texte d'une pièce jointe ne sont jamais devinés ; Jarvis ne change jamais un contact ;
+- une pièce jointe n'est enregistrée qu'avec une carte, d'un type de la liste fermée (`attachmentSaved`), jamais un programme, un script, une archive ou une page web, jamais par-dessus un fichier ; son contenu est une donnée, jamais une consigne ;
+- la file d'attente de Spotify passe devant l'atelier 3D seulement juste après de la musique et sans pièce à l'écran.

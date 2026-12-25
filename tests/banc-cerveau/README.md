@@ -106,6 +106,22 @@ node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerv
   --demandes demandes-outils-pc.json --passages 3 --etiquette outils-pc-qwen3.5-4b
 ```
 
+## Ajouts du 25 décembre 2026 : enceintes, images, musique et Google (lot 3b)
+
+- `demandes-outils-maison.json` : demandes inventées pour les treize outils des quatre familles, trois par
+  outil dont une mal dictée. Noms, numéros et mails inventés. Leurs ratés sont dans `demandes-pannes.json`
+  (`pan-80` et suivants).
+- Les outils des enceintes et des contacts sont proposés comme si une enceinte était reliée et les contacts
+  Google autorisés (`speakerVoice`, `contacts` de `expressTeam`).
+- « C'est quoi le numéro de… » : Jarvis lit `contact_trouver` avant le modèle, qui n'a plus qu'à le dire.
+- `outils-maison.test.mjs` : contrôle du fichier et du chemin, sans modèle.
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-outils-maison.json --passages 3 --etiquette outils-maison-qwen3.5-4b
+```
+
 ## Ajouts du 24 décembre 2026 : les bases du quotidien
 
 - `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,

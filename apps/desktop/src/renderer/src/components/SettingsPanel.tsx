@@ -352,7 +352,7 @@ export function SettingsPanel({
         {accordion(
           'google',
           'Google',
-          'Gmail, agenda, Drive',
+          'Gmail, agenda, Drive, contacts',
           <GoogleSettingsSection
             clientId={draft.googleClientId}
             clientSecret={draft.googleClientSecret}
