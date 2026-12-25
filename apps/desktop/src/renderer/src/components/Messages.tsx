@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import { splitSourcesFooterForDisplay } from '@jarvis/core';
 import type { ChatItem } from '@/hooks/useChat';
 import { ChatMissionBlock } from '@/components/chat/ChatMissionBlock';
+import { PlanSteps } from '@/components/PlanSteps';
 import { SourcesLine } from '@/components/SourcesLine';
 import { toolLabel } from '@/lib/toolLabels';
 import { AtelierDiscussion } from './atelier/AtelierDiscussion';
@@ -68,7 +69,7 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
   }
 
   if (item.kind === 'user') {
-    return (
+    const row = (
       <div className="message-row user-row">
         <div className="user-bubble">
           {item.attachments?.length ? (
@@ -91,6 +92,13 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
           {item.text}
         </div>
       </div>
+    );
+    if (!item.plan) return row;
+    return (
+      <>
+        {row}
+        <PlanSteps plan={item.plan} />
+      </>
     );
   }
 

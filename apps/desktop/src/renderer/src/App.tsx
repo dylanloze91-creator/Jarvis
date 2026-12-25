@@ -110,7 +110,8 @@ export default function App() {
   );
   // 5.0.62 : la phrase de suivi était pour quelqu'un d'autre → fin de la discussion vocale.
   const handleNotAddressed = useCallback(() => voiceRef.current?.endConversation(), []);
-  const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed });
+  const handleSay = useCallback((text: string) => voiceRef.current?.sayWhileWorking(text), []);
+  const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed, onSay: handleSay });
   const sharedDiscussion = useSharedDiscussion(chat, sceneFromLocation() === null);
   const loadSpeakerConversation = useRef(chat.load);
   loadSpeakerConversation.current = chat.load;

@@ -156,7 +156,9 @@ export function simulatedTools(core, calls, { pannes = [], texte = '' } = {}) {
           return { ok: true, content: rienTrouve(input ?? {}), data: { results: [] } };
         }
         const data = simulatedResult(entry.name, input ?? {}, texte);
-        return { ok: true, content: simulatedSentence(entry.name, data), data };
+        // Le presse-papiers est privé, comme avec le vrai outil : rien n'en reste dans la discussion.
+        const prive = entry.name === 'presse_papiers_lire' ? { private: true } : {};
+        return { ok: true, content: simulatedSentence(entry.name, data), data, ...prive };
       },
     });
   }

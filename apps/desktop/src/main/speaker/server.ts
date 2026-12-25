@@ -214,14 +214,18 @@ interface TurnLink {
 }
 
 /** File de phrases en cours d'envoi à la carte (réponse en flux). */
+/** La fin d'une demande en plusieurs étapes : « C'est fait. », les réponses, ce qui n'est pas fait. */
+const SPEAKER_PLAN_SENTENCES = 8;
+
 interface SpeakerStream {
   /** Entêtes HTTP et WAV déjà partis (première phrase envoyée). */
   started: boolean;
-  /** Phrases mises en file (0 = rien à dire). */
+  /** Phrases de la réponse mises en file (0 = rien à dire). */
   queued: number;
   /** Première erreur de synthèse, s'il y en a eu une. */
   failed: string | null;
-  enqueue(sentence: string): void;
+  /** `news` : une phrase d'attente (« Je cherche. »), pas encore la réponse. */
+  enqueue(sentence: string, news?: boolean): void;
   /** Jette les phrases pas encore synthétisées (une carte refusée) ; ce qui est parti reste. */
   discard(): void;
   /** Attend la fin de la file et termine la réponse. */
@@ -871,17 +875,19 @@ export class SpeakerServer {
         park();
         earFinish = stream.finish();
       };
+      /** Phrases dites avant « Le détail est sur le PC. » : la fin d'un plan se dit en entier. */
+      let earLimit = SPEAKER_EARLY_SENTENCES;
       const say = (sentences: string[], chatFinished: boolean): void => {
         for (const sentence of sentences) {
           if (earClosed || reflexPhrase) return;
-          if (earCount >= SPEAKER_EARLY_SENTENCES) {
+          if (earCount >= earLimit) {
             closeEar();
             return;
           }
           if (mark.spokenReadyMs === null) mark.spokenReadyMs = Math.max(0, this.now() - started);
           stream.enqueue(sentence);
           earCount += 1;
-          if (earCount >= SPEAKER_EARLY_SENTENCES && !chatFinished) closeEar();
+          if (earCount >= earLimit && !chatFinished) closeEar();
         }
       };
       const pending = this.runChat(
@@ -895,9 +901,15 @@ export class SpeakerServer {
         },
         undefined,
         {
-          onDelta: (delta) => {
+          onDelta: (delta, whole) => {
             if (reflexPhrase) return;
+            if (whole) earLimit = SPEAKER_PLAN_SENTENCES;
             say(streamer.push(delta), false);
+          },
+          // Fenêtre de suivi coupée : l'en-tête « micro ouvert » part avec le premier son, avant qu'on
+          // sache si Jarvis finira par une question. Dans ce cas, pas de phrase d'attente.
+          onNews: (news) => {
+            if (earCount === 0 && !earClosed && !reflexPhrase && followUpWindowMs(voice) > 0) stream.enqueue(news, true);
           },
           onUpdate: (outcome) => {
             if (outcome.asked) teamAsked = true;
@@ -965,7 +977,9 @@ export class SpeakerServer {
           say([...late.push(full), ...late.flush()], true);
         }
         const ears = speakerReplyForEars(full);
-        if (ears.showOnPc && ears.spoken.includes(SPEAKER_DETAIL_ON_PC) && !earClosed) {
+        if (earLimit === SPEAKER_PLAN_SENTENCES) {
+          if (outcome.conversationId) this.deps.onShowOnPc?.(outcome.conversationId);
+        } else if (ears.showOnPc && ears.spoken.includes(SPEAKER_DETAIL_ON_PC) && !earClosed) {
           stream.enqueue(SPEAKER_DETAIL_ON_PC);
           if (outcome.conversationId) this.deps.onShowOnPc?.(outcome.conversationId);
         } else if (ears.showOnPc && outcome.conversationId) {
@@ -1021,9 +1035,9 @@ export class SpeakerServer {
         state.streams.delete(stream);
         if (stream.started && !res.writableEnded) res.end();
       },
-      enqueue: (sentence: string) => {
+      enqueue: (sentence: string, news = false) => {
         if (stopped) return;
-        stream.queued += 1;
+        if (!news) stream.queued += 1;
         const mine = generation;
         chain = chain.then(async () => {
           if (link.gone || stream.failed || stopped || mine !== generation) return;
@@ -1049,7 +1063,7 @@ export class SpeakerServer {
             if (!res.write(Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength))) res.once('drain', () => resolve());
             else resolve();
           });
-          onFirstSound();
+          if (!news) onFirstSound();
         });
       },
       finish: async () => {
@@ -1213,7 +1227,9 @@ export class SpeakerServer {
     /** Session déjà choisie (l'image), qui ne doit pas devenir celle des phrases d'après. */
     bound?: { chat: SpeakerChat; conversationId: string | null },
     hooks?: {
-      onDelta?: (text: string) => void;
+      onDelta?: (text: string, whole: boolean) => void;
+      /** Une phrase d'attente, à dire avant la réponse. */
+      onNews?: (text: string) => void;
       onUpdate?: (outcome: ChatOutcome, finished: boolean) => void;
     },
   ): Promise<ChatOutcome> {
@@ -1254,12 +1270,13 @@ export class SpeakerServer {
             if (outcome.firstAt === null) outcome.firstAt = this.now();
             hooks?.onUpdate?.(outcome, false);
             // Après une carte refusée, le texte du modèle (« tu as refusé… ») ne s'adresse pas à l'enceinte.
-            if (!outcome.refused) hooks?.onDelta?.(event.text);
+            if (!outcome.refused) hooks?.onDelta?.(event.text, event.whole === true);
             break;
           case 'tool_result':
             // 5.0.77 : « Sur la Devialet ou sur le PC ? » est un résultat « ok » de spotify_play qui
             // n'a rien lancé : pas de phrase réflexe « C'est parti » à sa place, la question est dite.
-            if (event.status === 'ok' && !isSpotifyDeviceQuestion(event.content)) {
+            // Une étape d'un plan n'a pas sa phrase réflexe : « C'est parti » ferait taire la suite.
+            if (event.status === 'ok' && !event.step && !isSpotifyDeviceQuestion(event.content)) {
               outcome.tools.push(event.toolName);
               outcome.toolTexts[event.toolName] = event.content;
             }
@@ -1271,9 +1288,19 @@ export class SpeakerServer {
             outcome.missionProposal = true;
             hooks?.onUpdate?.(outcome, false);
             break;
+          case 'waiting':
+            if (event.say) hooks?.onNews?.(event.say);
+            break;
+          case 'plan':
+            // Une étape attend une réponse, ou « Je continue ? » : le micro reste ouvert.
+            if (event.plan.state === 'pause') outcome.asked = true;
+            hooks?.onUpdate?.(outcome, false);
+            break;
           case 'confirm':
-            outcome.refused = true;
             chat.respondConfirmation(event.requestId, false);
+            // Pendant un plan, sa réponse finale dit ce qui est fait et ce qui attend un accord.
+            if (event.step) break;
+            outcome.refused = true;
             hooks?.onUpdate?.(outcome, true);
             break;
           case 'not_addressed':

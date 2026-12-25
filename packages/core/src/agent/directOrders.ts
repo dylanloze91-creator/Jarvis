@@ -33,6 +33,7 @@ export const OPEN_APP_TOOL = 'open_application';
 export const CLOSE_APP_TOOL = 'close_application';
 export const SCREENSHOT_TOOL = 'take_screenshot';
 export const PC_VOLUME_TOOL = 'pc_volume';
+const MUSIC_VOLUME_TOOL = 'spotify_set_volume';
 export const PC_POWER_TOOL = 'pc_alimentation';
 const SYSTEM_INFO_TOOL = 'get_system_info';
 
@@ -328,7 +329,11 @@ function volumeOrder(text: string, said: Said, facts: DirectOrderFacts, before: 
     if (own) return { team: 'pc', tool: SPEAKER_VOLUME_TOOL, arguments: { action: own[1] === 'plus' ? 'monter' : 'baisser' } };
   }
   const which = soundOrder(text);
-  const pc = which === 'pc' || (which === 'flou' && !fromSpeaker && !musicJustPlayed(facts.history ?? []));
+  const music = which === 'flou' && musicJustPlayed(facts.history ?? []);
+  const pc = which === 'pc' || (which === 'flou' && !fromSpeaker && !music);
+  // « Mets du jazz », puis « monte le volume à 70 » : celui de la musique. « Un peu plus fort » : au modèle, qui lit d'abord où il en est.
+  const level = music ? pcVolume(said.plain) : null;
+  if (level?.action === 'regler') return { team: 'musique', tool: MUSIC_VOLUME_TOOL, arguments: { percent: level.valeur } };
   const wanted = pc ? pcVolume(said.plain) : null;
   if (wanted) return { team: 'pc', tool: PC_VOLUME_TOOL, arguments: { ...wanted } };
   // « Et baisse encore un peu », juste après un réglage du volume : le même.

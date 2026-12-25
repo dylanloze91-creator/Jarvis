@@ -414,6 +414,18 @@ describe('une demande dictée', () => {
     expect(made.confirmations).toEqual([{ id: 'carte-1', approved: false }]);
   });
 
+  it('une étape qui demande un accord est refusée, et Siri dit la fin du plan', async () => {
+    const said = 'Je me suis arrêté à l’étape 2. Fait : la musique. Pas fait : « supprime notes.txt ».';
+    const made = await setup((conversations) =>
+      answering(conversations, said, (send) => {
+        send({ type: 'confirm', requestId: 'carte-1', toolName: 'delete_file', details: 'Supprimer notes.txt', step: true });
+      }),
+    );
+    const key = await made.createKey();
+    expect((await made.siri(key, 'Mets du jazz et supprime notes.txt')).json).toEqual({ dire: said, continuer: 'non' });
+    expect(made.confirmations).toEqual([{ id: 'carte-1', approved: false }]);
+  });
+
   it('une mission proposée n’est jamais lancée d’ici', async () => {
     const made = await setup((conversations) =>
       answering(conversations, '', (send) => {

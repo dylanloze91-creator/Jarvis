@@ -2,10 +2,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
-import { createMessage, InMemoryConversationStore, newConversation, type ChatMessage } from '@jarvis/core';
+import { createMessage, InMemoryConversationStore, newConversation, type ChatMessage, type ChatPlan, type PlanStepState } from '@jarvis/core';
+import type { ChatEvent } from '../../shared/ipc.js';
 import { CurrentDiscussion } from '../discussion/current.js';
 import { runPhonePage, waitFor } from './pageHarness.testkit.js';
-import { PhoneServer } from './server.js';
+import { PhoneServer, type PhoneServerDeps } from './server.js';
 import { PhoneStore } from './store.js';
 
 /**
@@ -21,7 +22,7 @@ afterEach(async () => {
 });
 
 let stores = 0;
-async function setup(shared = true) {
+async function setup(shared = true, send: PhoneServerDeps['chat']['send'] = async () => undefined) {
   const number = (stores += 1);
   const phones = new PhoneStore(() => join(dir, `phone-${number}.json`));
   await phones.load();
@@ -30,7 +31,7 @@ async function setup(shared = true) {
   const discussion = new CurrentDiscussion({ file: () => join(dir, `en-cours-${number}.json`), store, enabled: () => shared, now: () => (clock.now += 1) });
   const server = new PhoneServer({
     store: phones,
-    chat: { send: async () => undefined, respondConfirmation: () => undefined, cancel: () => undefined },
+    chat: { send, respondConfirmation: () => undefined, cancel: () => undefined },
     validateTeam: async () => ({ ok: true }),
     conversation: (id) => store.get(id),
     discussion: {
@@ -106,6 +107,77 @@ describe('la page du téléphone et la discussion commune', () => {
     await waitFor(() => !page.byId('messages').textContent.includes('Second.'), 'la page blanche');
     // L'ancienne discussion reste entière.
     expect((await made.store.get(first))!.messages).toHaveLength(2);
+  });
+
+  describe('une demande en plusieurs étapes', () => {
+    const plan = (id: string, ...states: PlanStepState[]): ChatPlan => ({
+      id,
+      steps: states.map((state, index) => ({ text: ['mets du jazz', 'ouvre Word'][index]!, state })),
+      state: states.every((state) => state === 'fait') ? 'fini' : 'cours',
+    });
+
+    it('rouverte : la phrase, ses étapes cochées et la fin ; ce que chaque étape a dit reste caché', async () => {
+      const made = await setup();
+      const asked = createMessage('user', 'mets du jazz et ouvre Word', { plan: plan('p1', 'fait', 'fait') });
+      await made.speak([
+        asked,
+        createMessage('user', 'mets du jazz', { step: { plan: 'p1', index: 0 } }),
+        createMessage('assistant', 'Lecture lancée.', { step: { plan: 'p1', index: 0 } }),
+        createMessage('assistant', 'C’est fait.', { planTalk: 'p1' }),
+      ]);
+      const page = runPhonePage({ port: made.port, token: made.token });
+      await waitFor(() => page.byId('messages').textContent.includes('C’est fait.'), 'la fin');
+      expect(page.byId('messages').querySelectorAll('.plan').map((card) => card.children.map((line) => line.textContent))).toEqual([['✓mets du jazz', '✓ouvre Word']]);
+      expect(page.byId('messages').textContent).not.toContain('Lecture lancée');
+    });
+
+    it('en direct : la même carte avance ; l’ouverture se dit, la réponse la suit sans la couper', async () => {
+      const spoken: string[] = [];
+      const ended: Array<() => void> = [];
+      const made = await setup(true, async (sender, input) => {
+        const asked = createMessage('user', input.text, { plan: plan('p1', 'cours', 'attente') });
+        const event = (sent: ChatEvent) => sender.send('chat:event', sent);
+        event({ type: 'started', conversationId: 'c1', message: asked });
+        event({ type: 'plan', messageId: asked.id, plan: asked.plan! });
+        event({ type: 'waiting', message: 'D’accord, je fais ça en deux étapes.', elapsedMs: 0, say: 'D’accord, je fais ça en deux étapes.' });
+        event({ type: 'plan', messageId: asked.id, plan: plan('p1', 'fait', 'fait') });
+        event({ type: 'delta', text: 'C’est fait.', whole: true });
+        const messages = [{ ...asked, plan: plan('p1', 'fait', 'fait') }, createMessage('assistant', 'C’est fait.', { planTalk: 'p1' })];
+        await made.store.update('c1', () => ({ ...newConversation(), id: 'c1', messages }));
+        event({ type: 'done', conversationId: 'c1', messages });
+      });
+      class Utterance {
+        onend?: () => void;
+        constructor(readonly text: string) {}
+      }
+      const page = runPhonePage({
+        port: made.port,
+        token: made.token,
+        globals: { SpeechSynthesisUtterance: Utterance },
+        windowExtras: {
+          speechSynthesis: {
+            cancel: () => undefined,
+            getVoices: () => [],
+            speak: (utterance: Utterance) => {
+              // La page débloque la voix de l'iPhone par une phrase vide, au premier appui.
+              if (!utterance.text.trim()) return;
+              spoken.push(utterance.text);
+              ended.push(() => utterance.onend?.());
+            },
+          },
+        },
+      });
+      await waitFor(() => page.requests.includes('GET /api/discussion'), 'la page prête');
+      page.byId('input').value = 'mets du jazz et ouvre Word';
+      page.byId('composer').dispatch('submit');
+      await waitFor(() => page.byId('messages').textContent.includes('C’est fait.'), 'la réponse');
+      expect(page.byId('messages').querySelectorAll('.plan').map((card) => card.textContent)).toEqual(['✓mets du jazz✓ouvre Word']);
+      await waitFor(() => spoken.length > 0, 'l’ouverture');
+      expect(spoken).toEqual(['D’accord, je fais ça en deux étapes.']);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      ended[0]!();
+      expect(spoken).toEqual(['D’accord, je fais ça en deux étapes.', 'C’est fait.']);
+    });
   });
 
   it('une réponse tirée du presse-papiers du PC ne va pas sur le téléphone', async () => {

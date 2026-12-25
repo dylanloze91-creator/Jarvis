@@ -131,6 +131,8 @@ export interface FakePageOptions {
   navigator?: Record<string, unknown>;
   /** Ajouts à `window` (`Notification`, `PushManager`…). */
   windowExtras?: Record<string, unknown>;
+  /** Ajouts aux noms globaux du script (`SpeechSynthesisUtterance`…). */
+  globals?: Record<string, unknown>;
   /** Le `#…` de l'adresse à l'ouverture. */
   hash?: string;
   /** Attentes de la page raccourcies à 20 ms. */
@@ -179,6 +181,11 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     visibilityState: 'visible',
     getElementById: (id: string) => (id === 'empty-hint' ? (byId('messages').children.find((element) => element.id === id) ?? null) : byId(id)),
     createElement: (tag: string) => new FakeElement(tag),
+    createTextNode: (text: string) => {
+      const node = new FakeElement('#text');
+      node.textContent = text;
+      return node;
+    },
     addEventListener: (type: string, listener: () => void) => {
       (documentListeners[type] ??= []).push(listener);
     },
@@ -222,6 +229,7 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     Number,
     String,
     isFinite,
+    ...(options.globals ?? {}),
   });
   return {
     byId,

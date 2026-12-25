@@ -201,7 +201,8 @@ export class PhoneSiri {
             break;
           case 'confirm':
             // Pas d'écran pour lire la carte : refusée d'office, et Jarvis le dira.
-            outcome.refused = true;
+            // Pendant une demande en plusieurs étapes, sa réponse finale le dit avec le reste.
+            if (!event.step) outcome.refused = true;
             session.chat.respondConfirmation(event.requestId, false);
             break;
           case 'mission_proposal':

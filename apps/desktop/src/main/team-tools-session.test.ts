@@ -684,7 +684,7 @@ describe('la musique : chercher, ranger, mettre à la suite', () => {
 
   it('« c’est ajouté » sans outil : jamais dit', async () => {
     music = [];
-    const turn = await setup(script({ say: 'C’est ajouté à la file !' }, { say: 'C’est ajouté à la file !' })).say('Ajoute ce morceau à la file et dis-moi de qui il est');
+    const turn = await setup(script({ say: 'C’est ajouté à la file !' }, { say: 'C’est ajouté à la file !' })).say('Ajoute ce morceau à la file s’il est de Zorglub');
     expect(turn.requests).toHaveLength(2);
     expect(turn.reply).not.toContain('C’est ajouté');
     expect(music).toEqual([]);

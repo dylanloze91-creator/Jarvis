@@ -1,4 +1,5 @@
 import { activeOrchestra } from '../agent/orchestra.js';
+import { hiddenStep } from '../agent/plan.js';
 import type { Settings } from '../settings.js';
 import type { ChatDevice, ChatMessage } from '../types.js';
 
@@ -18,13 +19,14 @@ export function deviceLabel(device: ChatDevice | undefined): string {
   return device.kind === 'fenetre' ? 'PC' : device.kind === 'siri' ? 'Siri' : 'Téléphone';
 }
 
-/** Ce qu'une discussion montre au téléphone : les phrases et les réponses, pas les appels d'outils. */
+/** Ce qu'une discussion montre au téléphone : les phrases et les réponses, pas les appels d'outils ni les étapes d'un plan. */
 export function shownMessages(messages: readonly ChatMessage[]): ChatMessage[] {
-  return messages.filter((message) => (message.role === 'user' || message.role === 'assistant') && message.content.trim());
+  return messages.filter((message) => (message.role === 'user' || message.role === 'assistant') && message.content.trim() && !hiddenStep(message));
 }
 
 /** Repère d'une discussion telle qu'elle est montrée : s'il change, un autre appareil y a parlé. */
 export function discussionMark(messages: readonly ChatMessage[]): string {
   const shown = shownMessages(messages);
-  return `${shown.length}:${shown.at(-1)?.id ?? ''}`;
+  const plan = shown.findLast((message) => message.plan)?.plan;
+  return `${shown.length}:${shown.at(-1)?.id ?? ''}${plan ? `:${plan.steps.map((step) => step.state[0]).join('')}` : ''}`;
 }

@@ -463,11 +463,14 @@ export class PhoneServer {
       // La demande encore en cours de ce téléphone est montrée par la page elle-même (`/api/turn`). Une
       // réponse tirée d'un contenu privé du PC (le presse-papiers) ne quitte pas le PC.
       const running = this.turns.get(device.id)?.active ? this.turnMessages.get(device.id) : undefined;
-      const shown = shownMessages(hidePrivateAnswers(conversation.messages)).filter((message) => !message.pending || message.id !== running);
+      const shown = shownMessages(hidePrivateAnswers(conversation.messages)).filter((message) => message.id !== running);
       const messages = shown
         .slice(-MAX_HISTORY)
         .map((message) => {
-          const from = message.from && message.from.kind !== 'telephone' ? { from: deviceLabel(message.from) } : {};
+          const from = {
+            ...(message.from && message.from.kind !== 'telephone' ? { from: deviceLabel(message.from) } : {}),
+            ...(message.plan ? { plan: message.plan } : {}),
+          };
           if (!share || message.role !== 'assistant') return { role: message.role, content: message.content, ...from };
           // Relecture : jamais un chemin du PC. Un fichier encore offert à ce téléphone revient avec
           // son lien ; sinon son nom, « à revoir sur le PC ».
@@ -886,7 +889,7 @@ export class PhoneServer {
               ? this.cartePiece(event.etat, device)
               : null
             : event.type === 'done'
-              ? { ...event, messages: event.messages.map(({ atelier: _atelier, ...message }) => message) }
+              ? { ...event, ...(event.messages.length ? { mark: discussionMark(event.messages) } : {}), messages: event.messages.map(({ atelier: _atelier, ...message }) => message) }
               : event;
         if (sortie) write(`${JSON.stringify(sortie)}\n`);
       },

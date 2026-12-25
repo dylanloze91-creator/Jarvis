@@ -3,6 +3,7 @@ import type {
   ChatDevice,
   ChatMessage,
   ChatMissionEnvelope,
+  ChatPlan,
   Conversation,
   ConversationSummary,
   GoogleAccessMode,
@@ -604,7 +605,8 @@ export interface DiscussionChange {
 /** Événements poussés du processus principal vers l'interface pendant un tour. */
 export type ChatEvent =
   | { type: 'started'; conversationId: string; message: ChatMessage }
-  | { type: 'delta'; text: string }
+  /** `whole` : toute la réponse d'un plan, courte et déjà faite pour l'oral ; l'enceinte la dit en entier. */
+  | { type: 'delta'; text: string; whole?: true }
   | {
       type: 'confirm';
       requestId: string;
@@ -614,6 +616,8 @@ export type ChatEvent =
       command?: string;
       /** Confirmation incompressible : l'interface le signale distinctement. */
       forced?: boolean;
+      /** Pendant une étape d'un plan : refusée d'office, l'enceinte et Siri attendent la réponse finale, qui le dit. */
+      step?: true;
     }
   /**
    * 5.0.60 — chef d'orchestre : l'équipe qui traite la demande et son modèle, avant la réponse.
@@ -657,15 +661,21 @@ export type ChatEvent =
        * l'équipe : l'enceinte garde le micro ouvert pour la réponse.
        */
       asks?: true;
+      /** Pendant une étape d'un plan : pas de phrase réflexe, la réponse finale dit tout. */
+      step?: true;
     }
   | { type: 'error'; message: string }
+  /** Lot 5a — une demande en plusieurs étapes : où en est chacune. `messageId` : le message de la demande. */
+  | { type: 'plan'; messageId: string; plan: ChatPlan }
   /**
    * 22 décembre 2026 — une nouvelle pendant qu'un modèle lent travaille (« Je charge Qwen 4… »,
    * « Je cherche sur Internet… »). Ce n'est pas un message : rien n'est enregistré ni lu à voix
    * haute. `overdue` : plus de 3 minutes sans réponse, Jarvis le dit. Sur le téléphone, ces lignes
    * empêchent aussi la connexion de rester muette.
+   * `say` (lot 5a) : la même nouvelle, à dire tout de suite à voix haute (« D’accord, je fais ça en
+   * deux étapes. ») par l'appareil qui parle.
    */
-  | { type: 'waiting'; message: string; elapsedMs: number; overdue?: boolean }
+  | { type: 'waiting'; message: string; elapsedMs: number; overdue?: boolean; say?: string }
   /**
    * 5.0.62 — la phrase de suivi ne s'adressait pas à Jarvis (conversation dans la pièce) :
    * pas de tour, pas d'historique, et la discussion vocale se ferme. Seul événement envoyé.

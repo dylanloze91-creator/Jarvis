@@ -176,12 +176,19 @@ describe('ordre évident : fait par les règles, dans la vraie session', () => {
     expect(turn.routes).toEqual([{ team: 'pc', how: 'ordre', model: 'qwen2.5:7b' }]);
   });
 
-  it.each(['Ouvre Chrome et cherche une recette', 'N’ouvre pas la calculatrice', 'Comment on ouvre la calculatrice ?'])('« %s » : le modèle garde la main', async (text) => {
+  it.each(['Ouvre Chrome pour chercher une recette', 'N’ouvre pas la calculatrice', 'Comment on ouvre la calculatrice ?'])('« %s » : le modèle garde la main', async (text) => {
     const jarvis = setup();
     const turn = await jarvis.say(text);
     expect(turn.requests.length).toBeGreaterThan(0);
     expect(turn.routes.map((route) => route.how)).not.toContain('ordre');
     expect(jarvis.ran).toEqual([]);
+  });
+
+  it('« Ouvre Chrome et cherche une recette » : deux demandes, la première faite par les règles', async () => {
+    const jarvis = setup();
+    const turn = await jarvis.say('Ouvre Chrome et cherche une recette');
+    expect(jarvis.ran).toEqual(['open_application {"name":"Chrome"}']);
+    expect(turn.requests.at(-1)!.lastUser).toContain('cherche une recette');
   });
 
   it('sans chef d’orchestre : la phrase va au modèle, comme avant', async () => {

@@ -1,4 +1,5 @@
-import type { ChatDevice, PenseBetePending, PendingClarification } from '@jarvis/core';
+import { CLARIFICATION_TTL_MS, type ChatDevice, type PenseBetePending, type PendingClarification } from '@jarvis/core';
+import type { PausedPlan } from '../planTurn.js';
 
 /**
  * Ce que Jarvis garde en tête d'une discussion entre deux phrases, sans l'écrire : la dernière équipe,
@@ -17,6 +18,8 @@ export class DiscussionMemory {
   readonly questions = new Map<string, PendingClarification>();
   /** Question des bases du quotidien (« Qu'est-ce que je note ? », « Oui ou non ? »). */
   readonly dailyQuestions = new Map<string, PenseBetePending>();
+  /** Demande en plusieurs étapes en pause : une étape attend une réponse, ou « Je continue ? ». */
+  private readonly plans = new Map<string, PausedPlan>();
   /** L'appareil où la question en attente a été posée, par discussion. */
   private readonly askedOn = new Map<string, string>();
 
@@ -31,6 +34,27 @@ export class DiscussionMemory {
     this.askedOn.set(conversationId, deviceKey(device));
   }
 
+  askPlan(conversationId: string, plan: PausedPlan, device: ChatDevice | undefined): void {
+    this.plans.set(conversationId, plan);
+    this.askedOn.set(conversationId, deviceKey(device));
+  }
+
+  pausedPlan(conversationId: string, now: number = Date.now()): PausedPlan | null {
+    const plan = this.plans.get(conversationId);
+    if (!plan || now - plan.at <= CLARIFICATION_TTL_MS) return plan ?? null;
+    this.settlePlan(conversationId);
+    return null;
+  }
+
+  get hasPlans(): boolean {
+    return this.plans.size > 0;
+  }
+
+  settlePlan(conversationId: string): void {
+    this.plans.delete(conversationId);
+    this.forgetDevice(conversationId);
+  }
+
   /** La question en attente a-t-elle été posée sur un autre appareil ? */
   askedElsewhere(conversationId: string, device: ChatDevice | undefined): boolean {
     const on = this.askedOn.get(conversationId);
@@ -40,7 +64,11 @@ export class DiscussionMemory {
   /** La question a eu sa réponse, ou l'appareil qui l'a reçue parle d'autre chose. */
   settle(conversationId: string, which: 'questions' | 'dailyQuestions'): void {
     this[which].delete(conversationId);
-    if (!this.questions.has(conversationId) && !this.dailyQuestions.has(conversationId)) this.askedOn.delete(conversationId);
+    this.forgetDevice(conversationId);
+  }
+
+  private forgetDevice(id: string): void {
+    if (!this.questions.has(id) && !this.dailyQuestions.has(id) && !this.plans.has(id)) this.askedOn.delete(id);
   }
 }
 

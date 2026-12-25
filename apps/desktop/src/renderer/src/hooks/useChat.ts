@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { deviceLabel, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type Conversation } from '@jarvis/core';
+import { deviceLabel, hiddenStep, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type ChatPlan, type Conversation } from '@jarvis/core';
 import type { ChatAttachmentInput, ChatEvent } from '../../../shared/ipc';
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; attachments?: ChatAttachment[]; /** Venue d'un autre appareil : « Salon », « Téléphone ». */ from?: string }
+  | {
+      kind: 'user';
+      id: string;
+      text: string;
+      attachments?: ChatAttachment[];
+      /** Venue d'un autre appareil : « Salon », « Téléphone ». */
+      from?: string;
+      /** Demande en plusieurs étapes : où en est chacune. */
+      plan?: ChatPlan;
+    }
   | { kind: 'assistant'; id: string; text: string; streaming: boolean }
   | {
       kind: 'tool';
@@ -61,6 +70,8 @@ const nextId = (): string => `local-${(localId += 1)}`;
 export interface UseChatOptions {
   /** Appelé avec le texte final de l'assistant à chaque tour, pour la réponse vocale. */
   onAssistantFinal?: (text: string) => void;
+  /** Une phrase à dire tout de suite, pendant que la réponse se prépare (« D’accord, je fais ça en deux étapes. »). */
+  onSay?: (text: string) => void;
   /** 5.0.62 : une phrase de suivi vocale ne s'adressait pas à Jarvis (aucun tour lancé). */
   onNotAddressed?: (text: string) => void;
 }
@@ -74,6 +85,8 @@ export function useChat(options: UseChatOptions = {}) {
   const [waiting, setWaiting] = useState<string | null>(null);
   const onAssistantFinal = useRef(options.onAssistantFinal);
   onAssistantFinal.current = options.onAssistantFinal;
+  const onSay = useRef(options.onSay);
+  onSay.current = options.onSay;
   const onNotAddressed = useRef(options.onNotAddressed);
   onNotAddressed.current = options.onNotAddressed;
   /** Un tour est en cours côté main (entre `started` et `done`). */
@@ -84,6 +97,11 @@ export function useChat(options: UseChatOptions = {}) {
       switch (event.type) {
         case 'waiting': {
           setWaiting(event.message);
+          if (event.say) onSay.current?.(event.say);
+          break;
+        }
+        case 'plan': {
+          setItems((current) => withPlan(current, event.messageId, event.plan));
           break;
         }
         case 'started': {
@@ -97,6 +115,7 @@ export function useChat(options: UseChatOptions = {}) {
               id: event.message.id,
               text: event.message.content,
               ...(event.message.attachments?.length ? { attachments: event.message.attachments } : {}),
+              ...(event.message.plan ? { plan: event.message.plan } : {}),
             },
           ]);
           break;
@@ -296,6 +315,11 @@ export function withReminderNotice(items: ChatItem[], reminder: Extract<ChatItem
   return [...items, reminder];
 }
 
+/** Les cases d'une demande en plusieurs étapes avancent sous la phrase de l'utilisateur. */
+export function withPlan(items: ChatItem[], messageId: string, plan: ChatPlan): ChatItem[] {
+  return items.map((item) => (item.kind === 'user' && item.id === messageId ? { ...item, plan } : item));
+}
+
 /**
  * Le texte s'accumule dans la dernière bulle tant qu'elle est en cours. Un
  * appel d'outil la referme, si bien que la suite de la réponse s'affiche dans
@@ -318,6 +342,8 @@ function closeStreaming(items: ChatItem[]): ChatItem[] {
 export function toItems(messages: ChatMessage[]): ChatItem[] {
   const items: ChatItem[] = [];
   for (const message of messages) {
+    // La phrase et la réponse d'une étape : le plan coché et la réponse finale les disent déjà.
+    if (hiddenStep(message)) continue;
     if (message.role === 'user') {
       items.push({
         kind: 'user',
@@ -325,6 +351,7 @@ export function toItems(messages: ChatMessage[]): ChatItem[] {
         text: message.content,
         ...(message.attachments?.length ? { attachments: message.attachments } : {}),
         ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}),
+        ...(message.plan ? { plan: message.plan } : {}),
       });
     } else if (message.role === 'assistant' && message.content.trim().length > 0) {
       items.push({ kind: 'assistant', id: message.id, text: message.content, streaming: false });

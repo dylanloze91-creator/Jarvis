@@ -187,6 +187,14 @@ describe('volume du PC et des enceintes', () => {
     expect(read('Baisse le son', { place: 'enceinte', speakerVoice: false })).toBeNull();
   });
 
+  it('juste après de la musique, un volume chiffré est celui de la musique', () => {
+    const jazz = after('Mets du jazz', 'spotify_play', { query: 'jazz' });
+    expect(read('monte le volume à 70', { history: jazz })).toEqual(['spotify_set_volume', { percent: 70 }]);
+    expect(read('mets le son à trente pour cent', { history: jazz, place: 'enceinte' })).toEqual(['spotify_set_volume', { percent: 30 }]);
+    expect(read('monte le son du PC à 70', { history: jazz })).toEqual(['pc_volume', { action: 'regler', valeur: 70 }]);
+    expect(read('monte le volume de 10', { history: jazz })).toBeNull();
+  });
+
   it('« parle moins fort » dit à une enceinte : elle-même ; tapé dans la fenêtre : le modèle', () => {
     expect(read('Parle moins fort', { place: 'enceinte' })).toEqual(['volume_enceinte', { action: 'baisser' }]);
     expect(read('Parle moins fort', { place: 'fenetre' })).toBeNull();

@@ -244,7 +244,8 @@ export class KnowledgeStore {
   }
 
   async indexConversation(source: string, text: string, settings: Settings): Promise<number> {
-    const clipped = text.trim().slice(0, MAX_CONVERSATION_CHARS);
+    // Une discussion commune dure des heures : sa fin compte, pas ses quarante mille premiers caractères.
+    const clipped = text.trim().slice(-MAX_CONVERSATION_CHARS);
     if (!clipped) return 0;
     const chunks = splitText(clipped);
     const built: KnowledgeChunk[] = [];

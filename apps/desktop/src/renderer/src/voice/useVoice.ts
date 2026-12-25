@@ -77,6 +77,8 @@ export interface UseVoiceResult {
    * ouvert après la synthèse ou le texte seul si elle est coupée.
    */
   noteAssistantReply: (text: string) => void;
+  /** Lot 5a — une phrase dite pendant que Jarvis travaille ; la réponse la suit, sans la couper. */
+  sayWhileWorking: (text: string) => void;
   /** Vrai tant que l'utilisateur n'a pas fermé la session vocale (après « Jarvis »). */
   inVoiceConversation: boolean;
   /** Ferme la session d'écoute et revient en veille (mot de réveil à nouveau requis). */
@@ -168,6 +170,8 @@ export function useVoice({
   const closingRef = useRef(false);
   const hotTailRef = useRef(new FrameTail());
   const ttsGenerationRef = useRef(0);
+  /** Une phrase d'attente se dit (« Je cherche. ») ; la réponse arrivée entre-temps la suit. */
+  const newsRef = useRef<{ generation: number; reply: string | null } | null>(null);
 
   useEffect(() => microphone.subscribe(setMic), []);
 
@@ -477,6 +481,12 @@ export function useVoice({
         const at = audioMs();
 
         if (session.phase === 'hot') {
+          // Pendant « Je cherche. », le micro n'écoute pas : Jarvis s'entendrait et arrêterait son propre travail.
+          if (newsRef.current && newsRef.current.generation === ttsGenerationRef.current) {
+            endOfSpeechRef.current = null;
+            hotTailRef.current.clear();
+            return;
+          }
           hotTailRef.current.push(frame, sampleRate);
           const detector = endOfSpeechRef.current ?? new EndOfSpeechDetector();
           endOfSpeechRef.current = detector;
@@ -651,11 +661,13 @@ export function useVoice({
   );
 
   const speakInConversation = useCallback(
-    (text: string) => {
+    /** `then` : après cette phrase, au lieu de finir la réponse (« Je cherche. », la réponse arrive). */
+    (text: string, then?: () => void) => {
       const current = settingsRef.current;
       if (!current) return;
       stopPlayback();
       const generation = (ttsGenerationRef.current += 1);
+      newsRef.current = then ? { generation, reply: null } : null;
       const provider = resolveTts();
       setSpeakingText(text);
       if (stateRef.current !== 'listening') setVoiceState('listening');
@@ -664,6 +676,7 @@ export function useVoice({
         if (generation !== ttsGenerationRef.current) return;
         setSpeakingText(null);
         const session = conversationRef.current;
+        if (then) return then();
         if (session.phase !== 'hot') return;
         session.replyFinished(audioMs());
       };
@@ -699,9 +712,29 @@ export function useVoice({
         session.replyFinished(audioMs());
         return;
       }
+      // « Je cherche. » n'est pas coupé en plein mot : la réponse le suit.
+      const news = newsRef.current;
+      if (news && news.generation === ttsGenerationRef.current) {
+        news.reply = text;
+        return;
+      }
       speakInConversation(text);
     },
     [audioMs, speak, speakInConversation],
+  );
+
+  /** Lot 5a — une phrase courte pendant que la réponse se prépare, dans une discussion vocale seulement. */
+  const sayWhileWorking = useCallback(
+    (text: string) => {
+      const session = conversationRef.current;
+      if (!settingsRef.current?.voice.ttsEnabled || session.phase !== 'hot' || !session.awaitingReply) return;
+      speakInConversation(text, () => {
+        const reply = newsRef.current?.reply ?? null;
+        newsRef.current = null;
+        if (reply) speakInConversation(reply);
+      });
+    },
+    [speakInConversation],
   );
 
   useEffect(
@@ -746,6 +779,7 @@ export function useVoice({
     stopSpeaking,
     speak,
     noteAssistantReply,
+    sayWhileWorking,
     inVoiceConversation,
     endConversation,
     listMicrophones,

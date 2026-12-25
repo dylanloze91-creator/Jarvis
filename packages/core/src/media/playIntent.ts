@@ -74,7 +74,7 @@ const LISTEN_PREFIX =
 const LAUNCH_TRACK_PREFIX = /^(?:jarvis[,:]?\s*)?(?:lancer|lance|mettre|mets)\s+(?:moi\s+)?/iu;
 
 const NOT_A_TRACK =
-  /\b(images?|photos?|dessins?|illustrations?|stickers?|logos?|miniatures?|affiches?|visuels?|vid[ée]os?|syst[eè]me|machine|fichier|dossier|fen[eê]tre|processus|application|chrome|firefox|edge|notepad|calculatrice|word|excel|vscode|code|ordinateur|pc|ram|cpu|erreur|bourse|cours|action|navigateur|terminal|powershell|r[ée]glages?|m[ée]t[ée]o|heure|date|e-?mails?|courrier|google|wikipedia|recherche|internet|personnalisation|m[ée]moire)\b/iu;
+  /\b(images?|photos?|dessins?|illustrations?|stickers?|logos?|miniatures?|affiches?|visuels?|vid[ée]os?|syst[eè]me|machine|fichier|dossier|logiciel|programme(?= (?:de |d['’]))|fen[eê]tre|processus|application|chrome|firefox|edge|notepad|calculatrice|word|excel|vscode|code|ordinateur|pc|ram|cpu|erreur|bourse|cours|action|navigateur|terminal|powershell|r[ée]glages?|m[ée]t[ée]o|heure|date|e-?mails?|courrier|google|wikipedia|recherche|internet|personnalisation|m[ée]moire)\b/iu;
 
 const MUSIC_CONTROL = /\b(spotify|musique|morceau|chanson|playlist|shuffle|al[ée]atoire)\b/iu;
 

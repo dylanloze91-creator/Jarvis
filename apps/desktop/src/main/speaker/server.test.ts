@@ -19,7 +19,7 @@ import {
   type SpeakerChrono,
 } from '@jarvis/core';
 import type { SendChatInput } from '../../shared/ipc.js';
-import { parseSpeakerScreenHeader } from '@jarvis/core';
+import { parseSpeakerScreenHeader, type PlanStepState } from '@jarvis/core';
 import { SPEAKER_SCREEN_ALL, SpeakerServer, type SpeakerChat, type SpeakerSender } from './server.js';
 import { SpeakerService, localHostName } from './service.js';
 import { SpeakerStore } from './store.js';
@@ -740,6 +740,70 @@ describe('pont des enceintes (5.0.64)', () => {
     expect(reply.status).toBe(200);
     expect(reply.headers['x-jarvis-continue']).toBe('1');
     expect(synth.spoken.join(' ')).toContain('Je le remplace ?');
+  });
+
+  describe('une demande en plusieurs étapes (lot 5a)', () => {
+    const plan = (...states: PlanStepState[]) => ({
+      id: 'p1',
+      steps: states.map((state, index) => ({ text: `étape ${index + 1}`, state })),
+      state: states.includes('question') ? ('pause' as const) : ('fini' as const),
+    });
+    const opening = { type: 'waiting' as const, message: 'D’accord, je fais ça en deux étapes.', elapsedMs: 0, say: 'D’accord, je fais ça en deux étapes.' };
+
+    it('une phrase au début, une à la fin ; pas de phrase réflexe pour une étape', async () => {
+      const { port, token, synth } = await setup({
+        transcribe: async () => 'Jarvis, mets du jazz et ouvre la calculatrice.',
+        script: (sender) => {
+          sender.send('chat:event', opening);
+          sender.send('chat:event', { type: 'tool_result', callId: 'a', toolName: 'spotify_play', status: 'ok', content: 'Lecture lancée.', step: true });
+          sender.send('chat:event', { type: 'delta', text: 'C’est fait.', whole: true });
+          sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+        },
+      });
+      const reply = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(reply.status).toBe(200);
+      expect(synth.spoken).toEqual(['D’accord, je fais ça en deux étapes.', 'C’est fait.']);
+    });
+
+    it('la fin d’un plan raté est dite en entier, pas « le détail est sur le PC »', async () => {
+      const said = 'Je me suis arrêté à l’étape 2. Fait : la musique. Le téléphone n’a pas reçu le fichier. Pas fait : « ouvre Word ». Dis-moi si je reprends.';
+      const { port, token, synth } = await setup({
+        script: (sender) => {
+          sender.send('chat:event', { type: 'delta', text: said, whole: true });
+          sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+        },
+      });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(synth.spoken.join(' ')).toBe(said);
+    });
+
+    it('une étape qui demande un accord est refusée d’office, et la réponse finale est dite', async () => {
+      const { port, token, synth, chat } = await setup({
+        script: (sender) => {
+          sender.send('chat:event', { type: 'confirm', requestId: 'carte', toolName: 'move_file', details: 'Déplacer', step: true });
+          sender.send('chat:event', { type: 'delta', text: 'Je me suis arrêté : il me faut ton accord sur le PC.', whole: true });
+          sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+        },
+      });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(chat().confirmations).toEqual([['carte', false]]);
+      expect(synth.spoken).toEqual(['Je me suis arrêté : il me faut ton accord sur le PC.']);
+    });
+
+    it('un plan en pause garde le micro ouvert ; suivi à 0 : pas de phrase d’ouverture, elle le fermerait', async () => {
+      const { port, token, synth } = await setup({
+        followUpSeconds: 0,
+        script: (sender) => {
+          sender.send('chat:event', opening);
+          sender.send('chat:event', { type: 'plan', messageId: 'm1', plan: plan('fait', 'question') });
+          sender.send('chat:event', { type: 'delta', text: 'Quel dossier ?', whole: true });
+          sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+        },
+      });
+      const reply = await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(reply.headers['x-jarvis-continue']).toBe('1');
+      expect(synth.spoken).toEqual(['Quel dossier ?']);
+    });
   });
 
   it('la question écrite en texte par une équipe garde aussi le micro ouvert', async () => {

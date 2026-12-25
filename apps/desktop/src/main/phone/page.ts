@@ -4,8 +4,10 @@
  * modèle est toujours affiché par `textContent`, jamais comme du HTML.
  *
  * Chaque fichier est un `String.raw` : pas d'accent grave ni de « dollar accolade » à l'intérieur
- * (les expressions régulières utilisent \x60 pour l'accent grave).
+ * (les expressions régulières utilisent \x60 pour l'accent grave). Une exception voulue : les cases
+ * d'une demande en plusieurs étapes, reprises du cœur.
  */
+import { PLAN_STEP_MARKS } from '@jarvis/core';
 
 export const PHONE_HTML = String.raw`<!doctype html>
 <html lang="fr">
@@ -233,6 +235,12 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .msg.note { align-self: flex-start; font-size: 12px; color: var(--muted); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
 .msg.note.waiting { font-style: italic; border-radius: 14px; white-space: normal; }
 .msg.note.waiting.late { color: var(--danger); }
+.plan { align-self: flex-end; max-width: 86%; margin: -4px 0 0; padding: 8px 12px; list-style: none; border: 1px solid var(--line); border-radius: 14px; font-size: 13px; }
+.plan li { display: flex; gap: 8px; color: var(--muted); }
+.plan li.cours, .plan li.question, .plan li.fait { color: var(--text); }
+.plan li.rate, .plan li.refuse { color: var(--danger); }
+.plan .mark { width: 12px; text-align: center; color: var(--accent); }
+.plan .rate .mark, .plan .refuse .mark { color: var(--danger); }
 .msg.error { align-self: stretch; max-width: 100%; color: var(--danger); background: rgba(251, 113, 133, 0.08); border: 1px solid rgba(251, 113, 133, 0.25); font-size: 14px; }
 .msg.hint { align-self: center; text-align: center; color: var(--muted); font-size: 14px; margin-top: 30%; }
 .sources-compact { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
@@ -330,6 +338,9 @@ button.back { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 export const PHONE_JS = String.raw`(function () {
   'use strict';
 
+  /* Les cases d'une demande en plusieurs étapes, les mêmes que dans la fenêtre du PC. */
+  var PLAN_MARKS = ${JSON.stringify(PLAN_STEP_MARKS)};
+
   var TOKEN_KEY = 'jarvis.phone.token';
   var CONVERSATION_KEY = 'jarvis.phone.conversation';
   var SPEAK_KEY = 'jarvis.phone.speak';
@@ -375,6 +386,9 @@ export const PHONE_JS = String.raw`(function () {
   var speakReplies = load(SPEAK_KEY) !== 'off';
   var piperVoice = false;
   var phoneAudio = null;
+  /* Phrase d'attente en train d'être dite, et au plus combien de temps la réponse l'attend. */
+  var news = null;
+  var NEWS_MS = 5000;
   var busy = false;
   var controller = null;
   var current = null;
@@ -608,10 +622,32 @@ export const PHONE_JS = String.raw`(function () {
     element.appendChild(line);
   }
 
+  /* Une phrase d'attente (« Je cherche. ») se dit tout de suite ; la réponse, si elle arrive avant la fin, la suit. */
+  function sayNow(text) {
+    if (!speakReplies || news) return;
+    var mine = { reply: '' };
+    news = mine;
+    var next = function () {
+      if (news !== mine) return;
+      news = null;
+      if (mine.reply) speak(mine.reply);
+    };
+    setTimeout(next, NEWS_MS);
+    aloud(text, next);
+  }
+
   function speak(text) {
     if (!speakReplies) return;
+    if (news) {
+      news.reply = text;
+      return;
+    }
+    aloud(text, function () {});
+  }
+
+  function aloud(text, ended) {
     var spoken = speakable(text);
-    if (!spoken) return;
+    if (!spoken) return ended();
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (phoneAudio) {
       phoneAudio.pause();
@@ -633,20 +669,24 @@ export const PHONE_JS = String.raw`(function () {
           phoneAudio = new Audio(url);
           phoneAudio.addEventListener('ended', function () {
             URL.revokeObjectURL(url);
+            ended();
           });
           return phoneAudio.play();
         })
         .catch(function () {
           /* rien : le texte reste lisible à l'écran */
+          ended();
         });
       return;
     }
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis) return ended();
     window.speechSynthesis.cancel();
     var utterance = new SpeechSynthesisUtterance(spoken.slice(0, 1500));
     utterance.lang = 'fr-FR';
     var voice = frenchVoice();
     if (voice) utterance.voice = voice;
+    utterance.onend = ended;
+    utterance.onerror = ended;
     window.speechSynthesis.speak(utterance);
   }
 
@@ -1225,6 +1265,34 @@ export const PHONE_JS = String.raw`(function () {
     };
   }
 
+  /* Une demande en plusieurs étapes : ses cases avancent sous la phrase. */
+  function showPlan(plan) {
+    var card = null;
+    for (var i = 0; i < list.children.length; i += 1) {
+      if (list.children[i]._plan === plan.id) card = list.children[i];
+    }
+    if (!card) {
+      card = document.createElement('ol');
+      card.className = 'plan';
+      card._plan = plan.id;
+      list.appendChild(card);
+    }
+    while (card.firstChild) card.removeChild(card.firstChild);
+    plan.steps.forEach(function (step) {
+      var shown = PLAN_MARKS[step.state] || PLAN_MARKS.attente;
+      var line = document.createElement('li');
+      line.className = step.state;
+      var mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = shown.mark;
+      mark.setAttribute('aria-label', shown.label);
+      line.appendChild(mark);
+      line.appendChild(document.createTextNode(step.text));
+      card.appendChild(line);
+    });
+    scrollDown();
+  }
+
   function handle(event) {
     switch (event.type) {
       case 'started':
@@ -1236,6 +1304,10 @@ export const PHONE_JS = String.raw`(function () {
         break;
       case 'waiting':
         showWaiting(event.message, event.overdue === true);
+        if (event.say) sayNow(event.say);
+        break;
+      case 'plan':
+        showPlan(event.plan);
         break;
       case 'delta':
         /* « Je passe la main à Qwen 4 » n'est pas encore la réponse : la nouvelle d'attente reste. */
@@ -1292,7 +1364,7 @@ export const PHONE_JS = String.raw`(function () {
           save(CONVERSATION_KEY, conversationId);
         }
         var messages = event.messages || [];
-        shownMark = markOf(messages);
+        shownMark = event.mark || '';
         for (var i = messages.length - 1; i >= 0; i -= 1) {
           if (messages[i].role === 'assistant' && messages[i].content && messages[i].content.trim()) {
             speak(messages[i].content);
@@ -1348,6 +1420,7 @@ export const PHONE_JS = String.raw`(function () {
     var trimmed = (text || '').trim();
     if (!trimmed) return;
     unlockSpeech();
+    news = null;
     if (window.speechSynthesis) window.speechSynthesis.cancel();
     if (controller) controller.abort();
     if (following) endFollow();
@@ -1451,14 +1524,6 @@ export const PHONE_JS = String.raw`(function () {
     return data.id + ':' + data.changedAt;
   }
 
-  /* Même repère que le PC (discussionMark) : combien de messages montrés, et le dernier. */
-  function markOf(messages) {
-    var shown = messages.filter(function (message) {
-      return (message.role === 'user' || message.role === 'assistant') && message.content && message.content.trim();
-    });
-    return shown.length + ':' + (shown.length ? shown[shown.length - 1].id : '');
-  }
-
   function askDiscussion() {
     return api('/api/discussion')
       .then(function (response) {
@@ -1524,6 +1589,7 @@ export const PHONE_JS = String.raw`(function () {
         from.textContent = message.from;
         line.insertBefore(from, line.firstChild);
       }
+      if (message.plan) showPlan(message.plan);
       /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
       if (message.files && message.files.length) filesCard(message.files);
     });

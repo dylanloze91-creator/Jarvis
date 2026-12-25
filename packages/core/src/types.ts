@@ -112,7 +112,31 @@ export interface ChatMessage {
   pending?: true;
   /** Message utilisateur : l'appareil d'où il vient (discussion commune au PC, au téléphone et aux enceintes). */
   from?: ChatDevice;
+  /** Message utilisateur : une demande en plusieurs étapes, et où en est chacune (cochées à l'écran). */
+  plan?: ChatPlan;
+  /** Message du tour d'une étape. `answer` : ce que l'utilisateur a répondu à sa question, à montrer. */
+  step?: { plan: string; index: number; answer?: true };
+  /** Paroles autour d'un plan (la réponse finale, « oui, continue ») : montrées, jamais envoyées au modèle. */
+  planTalk?: string;
   createdAt: number;
+}
+
+export type PlanStepState = 'attente' | 'cours' | 'fait' | 'rate' | 'refuse' | 'question' | 'saute';
+
+export interface PlanStep {
+  /** L'étape, avec les mots de la demande. */
+  text: string;
+  state: PlanStepState;
+}
+
+/** Le plan d'une demande en plusieurs étapes, gardé avec elle dans la discussion et montré coché à l'écran. */
+export interface ChatPlan {
+  id: string;
+  steps: PlanStep[];
+  /** Plus de quatre étapes : jusqu'où aller avant de redemander. */
+  until?: number;
+  /** `pause` : Jarvis attend une réponse ; `arrete` : une étape a raté, ou le tour a été arrêté. */
+  state: 'cours' | 'pause' | 'fini' | 'arrete';
 }
 
 /** L'appareil d'où vient une phrase. `name` : le nom de l'enceinte. */
