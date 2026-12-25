@@ -37,7 +37,9 @@ const ANY_FILE =
 const named = (extensions: string): string => `(?:[\\p{L}\\p{N}_()-]+(?:\\.| point )${extensions})(?![\\p{L}\\p{N}])`;
 /** « fichier », et ce que la dictée écrit : « fichié », « fichiez ». */
 const FILE_WORD = '(?:fichiers?|fichie[sz]?|documents?|doc)(?![a-z])';
-const THINGS = `(?:${FILE_WORD}|dossiers?|sous-dossiers?|photos?|images?|pdf|videos?|factures?|devis|cv|captures?)(?![a-z])`;
+/** « dossier », et « dossié ». */
+const FOLDER_WORD = 'dossi(?:ers?|e[sz]?)(?![a-z])';
+const THINGS = `(?:${FILE_WORD}|${FOLDER_WORD}|sous-dossiers?|photos?|images?|pdf|videos?|factures?|devis|cv|captures?)(?![a-z])`;
 
 /** Un programme, une pièce 3D, Google, un mail : d'autres équipes. */
 const NOT_A_PLAIN_FILE =
@@ -56,7 +58,7 @@ const RENAME = new RegExp(`${order('renomm?e[rsz]?|re-nomme')}(?:[- ]moi)? (?:.{
 const RENAME_LONG = new RegExp(`${order('change|changer|changes|modifie|modifier')}(?:[- ]moi)? (?:le )?nom (?:du|de la|de l'|des|de mon|de ma|de) ?(?:.{0,20})?(?:${THINGS}|${named(ANY_FILE)})`, 'u');
 
 const ZIP = new RegExp(
-  `${order('compresse[rsz]?|compresses|zipp?e[rsz]?|archive[rsz]?')}(?:[- ](?:moi|le|la|les))? .{0,30}(?:dossiers?|fichiers?|fichie[sz]?|documents?|photos|${named(ANY_FILE)})`,
+  `${order('compresse[rsz]?|compresses|zipp?e[rsz]?|archive[rsz]?')}(?:[- ](?:moi|le|la|les))? .{0,30}(?:${FOLDER_WORD}|fichiers?|fichie[sz]?|documents?|photos|${named(ANY_FILE)})`,
   'u',
 );
 const ZIP_INTO = new RegExp(`${order('fais|faire|fasses|cree|creer|mets|mettre|met|prepare|regroupe|rassemble')}(?:[- ]moi)? (?:.{0,60} )?(?:(?:dans |en )?un (?:fichier )?zip|en zip|une archive zip)(?![a-z])`, 'u');
@@ -74,6 +76,11 @@ const TO_PHONE = new RegExp(
 /** La page du téléphone montre déjà les listes et les rappels ; le reste n'est pas un fichier. */
 const NOT_A_FILE_TO_SEND =
   /\b(?:musique|spotify|playlist|chanson|morceau|son|volume|rappels?|listes?|courses|minuteur|reveil|alarme|sms|textos?|messages?|notifications?|mails?|notes?|jarvis|applis?|applications?|itineraire|adresse|numero|appel|silencieux|mode)\b/u;
+
+/** « Balance le pdf du devis sur mon tel » : envoyer au téléphone, quel que soit le mot pour le fichier. */
+export function sendsToPhone(text: string): boolean {
+  return TO_PHONE.test(foldRequest(text));
+}
 
 /** « Renomme le fichier devis », « fais un zip du dossier Factures », « envoie le PDF sur mon téléphone ». */
 export function looksLikeFileGesture(text: string): boolean {

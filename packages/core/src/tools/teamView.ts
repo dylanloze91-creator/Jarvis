@@ -1,8 +1,9 @@
+import { unaskedCall, type Declined } from '../agent/askedFor.js';
 import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
 import type { ToolSchema } from '../providers/types.js';
 import type { ToolCall, ToolCallOutcome } from '../types.js';
-import { ToolManager, type ToolExecutionEvents } from './manager.js';
+import { auditedArguments, ToolManager, type ToolExecutionEvents } from './manager.js';
 import type { RegisteredTool, ToolContext, ToolTurn } from './types.js';
 
 /**
@@ -107,6 +108,8 @@ const READ_KEPT = 20_000;
 interface TurnState {
   failures: Failures;
   read: string[];
+  /** Ce qui a été lu et ne doit sortir nulle part (le texte copié) : sert seulement à reconnaître un nombre. */
+  unshared: string[];
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -123,7 +126,7 @@ export class TeamToolView extends ToolManager {
     base: ToolManager,
     facades: readonly ToolFacade[],
     options: TeamToolViewOptions = {},
-    state: TurnState = { failures: new Map(), read: [...(options.turn?.read ?? [])] },
+    state: TurnState = { failures: new Map(), read: [...(options.turn?.read ?? [])], unshared: [] },
   ) {
     super();
     this.base = base;
@@ -165,7 +168,7 @@ export class TeamToolView extends ToolManager {
     const real = this.base.get(call.name);
     const context: ToolContext = { ...asked, turn: this.turn() };
     const outcome = await (real && real === this.get(call.name) ? this.base.execute(call, context, events) : super.execute(call, context, events));
-    if (outcome.status === 'ok' && !outcome.private) this.state.read.push(outcome.content.slice(0, READ_KEPT));
+    if (outcome.status === 'ok') (outcome.private ? this.state.unshared : this.state.read).push(outcome.content.slice(0, READ_KEPT));
     return outcome;
   }
 
@@ -199,12 +202,39 @@ export class TeamToolView extends ToolManager {
     return outcome;
   }
 
+  /**
+   * Un geste que la phrase ne demande pas, ou un nombre que personne n'a dit (`askedFor.ts`) : arrêté
+   * avant la carte. Vaut quelle que soit la politique de confirmation, comme l'écrasement.
+   */
+  private decline(call: ToolCall, why: Declined, events: ToolExecutionEvents): ToolCallOutcome {
+    const outcome: ToolCallOutcome = {
+      callId: call.id,
+      name: call.name,
+      status: 'error',
+      content: why.content,
+      arguments: auditedArguments(this.get(call.name), asRecord(call.arguments)),
+      decision: 'auto',
+      durationMs: 0,
+      outcome: 'definitive',
+      technicalDetail: why.technical,
+    };
+    events.onFinish?.(outcome);
+    return outcome;
+  }
+
   /** L'appel, arrêté s'il a déjà raté deux fois pendant ce tour. */
   private async perform(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents): Promise<ToolCallOutcome> {
     const { call, allowed } = this.withoutSilentOverwrite(asked);
     const key = sameCallKey(call);
     const known = this.state.failures.get(key);
     if (known && known.count >= MAX_SAME_FAILURES) return this.giveUp(call, known.last, events);
+    const turn = this.turn();
+    const why = this.get(call.name) ? unaskedCall(call.name, asRecord(call.arguments), { ...turn, read: [...turn.read, ...this.state.unshared] }) : null;
+    if (why) {
+      const outcome = this.decline(call, why, events);
+      this.state.failures.set(key, { count: (known?.count ?? 0) + 1, last: outcome });
+      return outcome;
+    }
     const { outcome, tries } = await this.attempt(call, context, events);
     if (outcome.status === 'error') this.state.failures.set(key, { count: (known?.count ?? 0) + tries, last: outcome });
     else this.state.failures.delete(key);

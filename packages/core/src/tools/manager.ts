@@ -440,7 +440,7 @@ function describeFallback(name: string, input: unknown): string {
 }
 
 /** Les paramètres gardés par le journal : ceux que l'outil laisse voir, secrets masqués. */
-function auditedArguments(tool: RegisteredTool | undefined, value: Record<string, unknown>): Record<string, unknown> {
+export function auditedArguments(tool: RegisteredTool | undefined, value: Record<string, unknown>): Record<string, unknown> {
   if (!tool?.auditArguments) return redactArguments(value);
   try {
     return redactArguments(tool.auditArguments(value));

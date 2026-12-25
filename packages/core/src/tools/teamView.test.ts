@@ -364,3 +364,83 @@ describe('une seule nouvelle tentative après un raté passager (§ 8)', () => {
     }
   });
 });
+
+describe('un geste ou un nombre que l’utilisateur n’a pas demandé (lot 3c)', () => {
+  function desk(copied = '') {
+    const done: { name: string; args: Record<string, unknown> }[] = [];
+    const tool = (name: string, shape: z.ZodRawShape, content: string, more: { risk?: 'confirm'; private?: boolean } = {}) =>
+      defineTool({
+        name,
+        description: name,
+        ...(more.risk ? { risk: 'confirm' as const, category: 'files' as const } : { risk: 'safe' as const }),
+        schema: z.object(shape),
+        execute: async (args) => {
+          done.push({ name, args });
+          return { ok: true, content, ...(more.private ? { private: true } : {}) };
+        },
+      });
+    const base = new ToolManager().registerAll([
+      tool('fichier_ecrire', { nom: z.string(), contenu: z.string() }, 'Fichier écrit.', { risk: 'confirm' }),
+      tool('fichier_ouvrir', { chemin: z.string() }, 'Ouvert.'),
+      tool('telephone_envoyer', { chemin: z.string() }, 'Envoyé.', { risk: 'confirm' }),
+      tool('presse_papiers_lire', {}, copied, { private: true }),
+    ]);
+    return { base, done };
+  }
+  const call = (name: string, args: Record<string, unknown>) => ({ id: name, name, arguments: args });
+  const never = { ...context(), categoryPolicies: { apps: 'never', files: 'never', capture: 'never', shell: 'always' } as const };
+
+  it('« balance le pédéhef du devi sur mon tel » : rien d’écrit ni d’ouvert, aucune carte, l’envoi reste possible', async () => {
+    const { base, done } = desk();
+    const cards: ConfirmationRequest[] = [];
+    const logged: ToolCallOutcome[] = [];
+    const asks = { ...context(), requestConfirmation: async (request: ConfirmationRequest) => (cards.push(request), true) };
+    const view = new TeamToolView(base, [], { request: 'balance le pédéhef du devi sur mon tel' });
+    const events = { onFinish: (outcome: ToolCallOutcome) => void logged.push(outcome) };
+    const written = await view.execute(call('fichier_ecrire', { nom: 'devi_balance.jpg', contenu: 'Solde total : 17 900,48 €' }), asks, events);
+    expect(written).toMatchObject({ status: 'error', outcome: 'definitive', technicalDetail: 'pas demandé dans la phrase' });
+    expect(written.content).toMatch(/^Échec : je n’ai pas écrit de fichier, la demande n’en parle pas\./);
+    expect(await view.execute(call('fichier_ouvrir', { chemin: 'Documents/devi.pdf' }), asks, events)).toMatchObject({ status: 'error' });
+    expect(cards).toEqual([]);
+    expect(done).toEqual([]);
+    expect(await view.execute(call('telephone_envoyer', { chemin: 'Documents/devis.pdf' }), asks, events)).toMatchObject({ status: 'ok' });
+    expect(cards).toHaveLength(1);
+    // Chaque appel arrêté est au journal, comme les autres.
+    expect(logged.map((outcome) => [outcome.name, outcome.status])).toEqual([
+      ['fichier_ecrire', 'error'],
+      ['fichier_ouvrir', 'error'],
+      ['telephone_envoyer', 'ok'],
+    ]);
+  });
+
+  it('vaut aussi avec la politique « jamais de carte »', async () => {
+    const { base, done } = desk();
+    await new TeamToolView(base, [], { request: 'envoie la photo sur mon iPhone' }).execute(call('fichier_ecrire', { nom: 'a.txt', contenu: 'x' }), never);
+    expect(done).toEqual([]);
+  });
+
+  it('un nombre inventé : refusé, le modèle peut recommencer avec les bons', async () => {
+    const { base, done } = desk();
+    const view = new TeamToolView(base, [], { request: 'écri moi un fichié texte avec les cote de la caisse, trente par vingt' });
+    const wrong = await view.execute(call('fichier_ecrire', { nom: 'cotes.txt', contenu: 'X: 30\nY: 25' }), never);
+    expect(wrong).toMatchObject({ status: 'error', technicalDetail: 'nombre absent de la demande' });
+    expect(done).toEqual([]);
+    expect(await view.execute(call('fichier_ecrire', { nom: 'cotes.txt', contenu: 'Caisse : 30 x 20' }), never)).toMatchObject({ status: 'ok' });
+  });
+
+  it('un nombre lu pendant le tour compte, même dans un texte privé, qui ne sort pas pour autant', async () => {
+    const { base, done } = desk('Hauteur 45 mm');
+    const view = new TeamToolView(base, [], { request: 'écris la cote de 30 et celle que j’ai copiée dans un fichier' });
+    const write = call('fichier_ecrire', { nom: 'cotes.txt', contenu: '30 et 45' });
+    expect(await view.execute(write, never)).toMatchObject({ status: 'error' });
+    await view.execute(call('presse_papiers_lire', {}), never);
+    expect(await view.execute(write, never)).toMatchObject({ status: 'ok' });
+    expect(done.map(({ name }) => name)).toEqual(['presse_papiers_lire', 'fichier_ecrire']);
+  });
+
+  it('sans la phrase de l’utilisateur, rien ne change', async () => {
+    const { base, done } = desk();
+    await new TeamToolView(base, []).execute(call('fichier_ecrire', { nom: 'a.txt', contenu: '42' }), never);
+    expect(done).toHaveLength(1);
+  });
+});

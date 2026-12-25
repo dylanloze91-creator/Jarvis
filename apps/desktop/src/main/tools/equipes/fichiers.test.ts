@@ -57,10 +57,17 @@ beforeEach(() => {
 
 const docs = (...parts: string[]): string => join(home, 'Documents', ...parts);
 
+/** La demande qui va avec chaque outil : depuis le lot 3c, un geste que la phrase ne demande pas est refusé. */
+const ASKED: Record<string, string> = {
+  fichier_ecrire: 'écris-moi un fichier',
+  fichier_renommer: 'renomme le fichier',
+  zip_creer: 'fais-en un zip',
+};
+
 /** Comme dans un vrai tour : la vue d'équipe, sa phrase, et la carte de confirmation. */
 async function use(name: string, args: Record<string, unknown>, options: { request?: string; place?: 'fenetre' | 'telephone' | 'enceinte'; accept?: boolean; policies?: ToolContext['policies'] } = {}) {
   const manager = new ToolManager().registerAll(teamOnlyTools(createTeamFileTools(port())));
-  const view = teamToolView(manager, 'fichiers', { request: options.request ?? 'essai', turn: { place: options.place ?? 'fenetre' } });
+  const view = teamToolView(manager, 'fichiers', { request: options.request ?? ASKED[name] ?? 'essai', turn: { place: options.place ?? 'fenetre' } });
   return view.execute(
     { id: 'x', name, arguments: args },
     {
@@ -122,6 +129,13 @@ describe('retrouver le fichier dont on parle', () => {
 });
 
 describe('fichier_ecrire', () => {
+  it('« balance le pédéhef du devi sur mon tel » : aucun fichier inventé, aucune carte', async () => {
+    const outcome = await use('fichier_ecrire', { nom: 'devi_balance.txt', contenu: 'Solde total' }, { request: 'balance le pédéhef du devi sur mon tel' });
+    expect(outcome).toMatchObject({ status: 'error', outcome: 'definitive' });
+    expect(cards).toEqual([]);
+    expect(existsSync(docs('devi_balance.txt'))).toBe(false);
+  });
+
   it('écrit, relit, et dit où ; la carte montre le vrai chemin et le texte', async () => {
     const outcome = await use('fichier_ecrire', { nom: 'recette', contenu: 'farine\nœufs', dossier: 'Bureau' });
     expect(outcome).toMatchObject({ status: 'ok' });
