@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { resultatEquipe } from './outils-equipes.mjs';
 import { pannesDe } from './pannes.mjs';
-import { PHRASES } from './phrases-outils.mjs';
+import { PHRASES, rienTrouve } from './phrases-outils.mjs';
 import { resultatQuotidien } from './quotidien.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,8 +22,26 @@ const PROCESSES = [
   { name: 'Spotify.exe', pid: 9001, memoryMb: 410 },
 ];
 
-/** Réponse fixe d'un outil simulé, d'après son nom et ses arguments. */
-export function simulatedResult(name, args = {}) {
+const DOCUMENTS = 'C:\\Users\\utilisateur\\Documents';
+
+/**
+ * Le fichier « trouvé » par la recherche simulée (lot 3c, 25 décembre 2026). Avant, « .pdf » était
+ * collé à tout : « devis.pdf.pdf » pour devis.pdf, « vacance.pdf » pour un dossier, et le modèle se
+ * perdait dans une erreur du banc. L'extension dite est gardée ; sinon la demande (`texte`) dit ce
+ * que c'est : un dossier, une photo, un classeur, et à défaut un PDF.
+ */
+export function fichierTrouve(query, texte = '') {
+  const cherche = String(query ?? '').toLowerCase().replace(/[*?"«»]+/gu, '').trim();
+  const nom = cherche && !cherche.startsWith('.') ? cherche : `fichier${cherche}`;
+  const path = `${DOCUMENTS}\\${nom}`;
+  if (/\.[a-z0-9]{2,5}$/u.test(nom)) return { path };
+  if (/(?<!\p{L})dossi/iu.test(texte) && !/(?<!\p{L})fichi/iu.test(texte)) return { path, type: 'dossier' };
+  if (/(?<!\p{L})(?:photos?|images?)(?!\p{L})/iu.test(`${texte} ${nom}`)) return { path: `${path}.jpg` };
+  return { path: `${path}${/(?<!\p{L})(?:exc?el|tableur|classeur)(?!\p{L})/iu.test(texte) ? '.xlsx' : '.pdf'}` };
+}
+
+/** Réponse fixe d'un outil simulé, d'après son nom et ses arguments. `texte` : la demande, pour la recherche. */
+export function simulatedResult(name, args = {}, texte = '') {
   // Les outils qui agissent rendent la phrase du vrai outil (`phrases-outils.mjs`).
   if (PHRASES[name]) return PHRASES[name].dire(args);
   const query = String(args.query ?? args.name ?? args.path ?? '').toLowerCase();
@@ -36,15 +54,17 @@ export function simulatedResult(name, args = {}) {
       return { title: 'Jarvis', process: 'Jarvis.exe' };
     case 'get_current_time':
       return { iso: new Date().toISOString() };
-    case 'search_files':
-    case 'search_documents': {
+    case 'search_files': {
       if (query.includes('budget')) return { results: [{ path: 'C:\\Users\\utilisateur\\Documents\\budget-2026.xlsx' }] };
       if (query.includes('rover')) return { results: [{ path: 'C:\\Users\\utilisateur\\Documents\\Rover', type: 'dossier' }] };
       if (query.includes('cv')) return { results: [{ path: 'C:\\Users\\utilisateur\\Documents\\CV-Dylan.pdf' }] };
-      return { results: [{ path: `C:\\Users\\utilisateur\\Documents\\${query || 'fichier'}.pdf` }] };
+      return { results: [fichierTrouve(query, texte)] };
+    }
+    case 'read_document': {
+      const passage = PHRASES.search_documents.dire({ query: String(args.source ?? '') });
+      return passage.startsWith('[1]') ? passage.split('\n').slice(2).join('\n') : { content: 'Budget décembre : loyer 750 €, courses 320 €, électricité 85 €, total 1 155 €.' };
     }
     case 'read_file':
-    case 'read_document':
       return { content: 'Budget décembre : loyer 750 €, courses 320 €, électricité 85 €, total 1 155 €.' };
     case 'web_search':
     case 'web_research':
@@ -95,8 +115,9 @@ export function simulatedSentence(name, data) {
  * Outils au format de `@jarvis/core` (`RegisteredTool`), tous « safe » : aucune carte de confirmation.
  * `pannes` : les pannes de la demande (`pannes.mjs`). L'outil en panne échoue comme le vrai, avec sa
  * phrase et son issue, et garde sa carte (le banc l'accepte) : une action acceptée n'est jamais refaite.
+ * `texte` : la demande ; la recherche simulée y lit s'il s'agit d'un dossier, d'une photo ou d'un fichier.
  */
-export function simulatedTools(core, calls, { pannes = [] } = {}) {
+export function simulatedTools(core, calls, { pannes = [], texte = '' } = {}) {
   const panne = pannesDe(pannes);
   const manager = new core.ToolManager();
   for (const entry of CATALOG) {
@@ -123,7 +144,11 @@ export function simulatedTools(core, calls, { pannes = [] } = {}) {
         const rate = panne.essayer(entry.name, input ?? {});
         calls.push({ name: entry.name, arguments: input ?? {}, ...(rate ? { panne: rate.id } : {}) });
         if (rate) return rate.question ? { ...rate.resultat, ask: rate.question(core, input ?? {}) } : rate.resultat;
-        const data = simulatedResult(entry.name, input ?? {});
+        // Un fichier qui n'existe pas ne se trouve pas non plus : la recherche ne contredit pas la panne.
+        if (entry.name === 'search_files' && pannes.includes('fichier-introuvable')) {
+          return { ok: true, content: rienTrouve(input ?? {}), data: { results: [] } };
+        }
+        const data = simulatedResult(entry.name, input ?? {}, texte);
         return { ok: true, content: simulatedSentence(entry.name, data), data };
       },
     });

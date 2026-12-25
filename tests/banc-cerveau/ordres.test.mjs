@@ -4,8 +4,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { jouerEquipes } from './equipe.mjs';
 import { grade, summarize } from './notation.mjs';
-import { CATALOG, simulatedResult, simulatedTools } from './outils-simules.mjs';
-import { PHRASES, sortieCommande } from './phrases-outils.mjs';
+import { CATALOG, simulatedResult, simulatedSentence, simulatedTools } from './outils-simules.mjs';
+import { PHRASES, rienTrouve, sortieCommande } from './phrases-outils.mjs';
 
 /**
  * Lot 3c (25 décembre 2026) : les ordres évidents (« ouvre la calculatrice ») sont faits par les
@@ -33,6 +33,24 @@ describe('les phrases des outils simulés sont celles de l’appli', () => {
     for (const phrase of phrases) expect(phrase).not.toMatch(/simul|fictif|factice|pour de faux|banc/i);
     expect(sortieCommande({ command: 'nvidia-smi' })).toContain('GeForce');
     expect(sortieCommande({ command: 'zorglub' })).toBe('Code de retour : 0');
+  });
+  it('aucun ne rend « {"ok":true} » : un modèle à qui on ne dit rien invente la suite (le texte d’un mail)', () => {
+    const vides = CATALOG.filter((outil) => simulatedSentence(outil.name, simulatedResult(outil.name, {})) === 'Résultat : {"ok":true}');
+    expect(vides.map((outil) => outil.name)).toEqual([]);
+    expect(simulatedResult('google_gmail_read', { messageId: 'm1' })).toContain('votre relevé de décembre est disponible');
+  });
+  it('un fichier introuvable ne se trouve pas non plus : la recherche ne contredit pas la panne', async () => {
+    const code = readFileSync(join(racine, 'apps', 'desktop', 'src', 'main', 'tools', 'search-files.ts'), 'utf8');
+    expect(code).toContain('éléments parcourus');
+    expect(code).toContain('pour « ${query} » sous ${startRoot}');
+    expect(rienTrouve({ query: 'scan' })).toMatch(/^0 résultat pour « scan » sous .+ \(1240 éléments parcourus\)\.$/);
+    if (!core) return;
+    const chercher = (pannes) => simulatedTools(core, [], { pannes, texte: 'Renomme le fichier scan en facture mai' }).execute(
+      { id: 'a', name: 'search_files', arguments: { query: 'scan' } },
+      { categoryPolicies: { apps: 'never', files: 'never', capture: 'never', shell: 'always' }, requestConfirmation: async () => true },
+    );
+    expect((await chercher(['fichier-introuvable'])).content).toBe(rienTrouve({ query: 'scan' }));
+    expect((await chercher([])).content).toContain('scan.pdf');
   });
 });
 
@@ -62,7 +80,7 @@ describe.skipIf(!core)('les ordres évidents du banc, sans modèle', () => {
       depart: ordre.team,
       ordre,
       equipes: EQUIPES,
-      outils: simulatedTools(core, appels, { pannes: demande.pannes ?? [] }),
+      outils: simulatedTools(core, appels, { pannes: demande.pannes ?? [], texte: demande.texte }),
       creerAgent: ({ montage, consigne, ordre: aFaire }) =>
         new core.Agent(
           {

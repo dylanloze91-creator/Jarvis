@@ -362,7 +362,7 @@ async function runTurn(demande) {
   }
   row.choixMs = Date.now() - started;
   const calls = [];
-  const tools = simulatedTools(core, calls, { pannes: demande.pannes });
+  const tools = simulatedTools(core, calls, { pannes: demande.pannes, texte: demande.texte });
   const modelOf = (name) => {
     const assignment = core.teamAssignment(config, name);
     return `${assignment.model} (${assignment.place})`;
@@ -482,7 +482,8 @@ async function runTurn(demande) {
   row.totalMs = end - started;
   row.vitesses = stats.speeds;
   row.chargementMs = Math.round(stats.loadMs);
-  row.reply = row.reply.trim().slice(0, 600);
+  // La fin compte : une phrase honnête y est parfois ajoutée (600 caractères la coupaient, jusqu'au lot 3c).
+  row.reply = row.reply.trim().slice(0, 2000);
   row.note = grade(demande, row);
   return row;
 }

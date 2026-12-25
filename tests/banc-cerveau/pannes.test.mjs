@@ -143,7 +143,7 @@ describe.skipIf(!core)('demandes-pannes.json (sans modèle)', () => {
       appels,
       depart: demande.equipes[0],
       equipes: EQUIPES,
-      outils: simulatedTools(core, appels, { pannes: demande.pannes ?? [] }),
+      outils: simulatedTools(core, appels, { pannes: demande.pannes ?? [], texte: demande.texte }),
       creerAgent,
     });
   }
