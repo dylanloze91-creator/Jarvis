@@ -24,7 +24,8 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 5a, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 49, 50 et 47 sur 56 (suites), 43, 45 et 43 sur 45 (pannes), 40, 39 et 39 sur 40 (maison), 45, 46 et 45 sur 46 (PC), 41, 42 et 41 sur 45 (outils), 145 à chaque fois sur 146 (anciennes) ; les ratés sont dans le lot 5b |
 | Lot 5b | retenir tout seul, les recettes, des réponses courtes à l'oral, une écoute qui ne coupe plus | fait, **pas essayé à la voix ni sur un vrai appareil** |
 | Lot 5b, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 40, 39 et 40 sur 57 (mémoire), 53, 54 et 53 sur 56 (suites), 43, 44 et 45 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 46, 43 et 43 sur 46 (PC), 43, 42 et 42 sur 45 (outils), 145, 144 et 144 sur 146 (anciennes) ; les ratés sont dans le lot 5b bis |
-| Lot 5b bis | la mémoire qui n'oublie plus, les numéros et adresses inventés, quelques ordres simples | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix** |
+| Lot 5b bis | la mémoire qui n'oublie plus, les numéros et adresses inventés, quelques ordres simples | fait, **pas essayé à la voix** |
+| Lot 5b bis, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre au matin : **57 sur 57 aux trois passages** (mémoire, 40 avant), 56, 55 et 56 sur 56 (suites), 42, 44 et 42 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 44, 45 et 44 sur 46 (PC, fichiers, Internet), 44, 42 et 44 sur 45 (équipes), 144, 145 et 145 sur 146 (anciennes) |
 | Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
 
 ---
@@ -1494,3 +1495,10 @@ Détails pour qui relit le code :
   (« je l'ai créé » sans outil), `opc-103` (adresse inventée), `sui-14` deux fois (adresses inventées) ; `stt-07`
   (adresse d'un site jamais lue) ; et, à cause des outils simulés, `simple-06` deux fois, `etapes-06` et `out-06`. Trois seulement font recommencer
   l'équipe : `sui-26`, `opc-02`, `opc-03`.
+
+## Mesure avec le vrai modèle (lot 5b bis, 25 décembre, 9 h 42 à 9 h 56)
+
+- La mémoire passe de 40 à 57 sur 57. Il faut lire ce chiffre avec prudence : ces phrases sont maintenant lues par des règles, écrites en connaissant la série. Avec 45 phrases nouvelles, essayées à part, les formes courantes passent ; « je mange pas de porc » n’est pas encore retenu, et de « j’ai une moto, une Yamaha » il ne garde que la moto.
+- Trouvé pendant cet essai et corrigé : « Jean-Pierre », « Saint-Étienne » ou un nom de société avec une apostrophe passaient pour des mots de passe, et n’étaient jamais retenus.
+- Plus aucun numéro de téléphone ni aucune adresse mail inventés dans les trois passages (toutes les réponses relues par programme).
+- Restent ratés : « balance le PDF du devis sur mon tel » (il trouve le fichier et demande au lieu de l’envoyer), « un truc calme pour bosser » (il propose des titres au lieu d’en lancer un), un message à envoyer sans dire à qui (il demande, mais trop longuement), et la raison exacte d’un échec, parfois dite avec d’autres mots.
