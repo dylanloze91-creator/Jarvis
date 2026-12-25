@@ -3,9 +3,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { jouerEquipes } from './equipe.mjs';
-import { grade } from './notation.mjs';
+import { grade, gradeTour } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
 import { etapeQuotidien } from './quotidien.mjs';
+import { chargerJarvis, jouerDiscussion } from './session.mjs';
 
 /**
  * Mission « outils manquants », lot 4 (25 décembre 2026) : `demandes-outils-appareils.json`, l'imprimante
@@ -16,7 +17,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(resolve(here, '..', '..'), 'packages', 'core', 'dist', 'index.js');
 const core = existsSync(dist) ? await import(pathToFileURL(dist).href) : null;
 const lire = (nom) => JSON.parse(readFileSync(join(here, nom), 'utf8')).demandes;
-const demandes = lire('demandes-outils-appareils.json');
+const toutes = lire('demandes-outils-appareils.json');
+const demandes = toutes.filter((demande) => !demande.tours);
+/** Des suites et des étapes : plusieurs phrases, jouées dans la vraie session. */
+const discussions = toutes.filter((demande) => demande.tours);
 const NOMS = CATALOG.map((outil) => outil.name);
 const TOUT_BON = { comprise: true, bonOutil: true, reussie: true };
 
@@ -24,7 +28,7 @@ describe.skipIf(!core)('demandes-outils-appareils.json (sans modèle)', () => {
   const EQUIPES = core ? core.availableTeams(NOMS).filter((equipe) => equipe !== core.TETE_TEAM) : [];
 
   it('identifiants et phrases uniques, inventées, à part des autres fichiers', () => {
-    expect(new Set(demandes.map((demande) => demande.id)).size).toBe(demandes.length);
+    expect(new Set(toutes.map((demande) => demande.id)).size).toBe(toutes.length);
     const ailleurs = new Set(
       ['demandes.json', 'demandes-22-dec.json', 'demandes-lourdes.json', 'demandes-quotidien.json', 'demandes-outils.json', 'demandes-outils-pc.json', 'demandes-outils-maison.json', 'demandes-pannes.json'].flatMap((nom) =>
         lire(nom).map((demande) => demande.texte),
@@ -112,6 +116,28 @@ describe.skipIf(!core)('demandes-outils-appareils.json (sans modèle)', () => {
     const dejaLu = (nom === core.PRINTER_STATE_TOOL && core.asksPrinterState(demande.texte)) || (nom === core.LIGHT_STATE_TOOL && core.asksLightState(demande.texte));
     expect(etape, id).toBe(dejaLu ? 1 : 2);
     expect(grade(demande, vu), `${id} : ${vu.reply}`).toEqual(TOUT_BON);
+  });
+});
+
+describe.skipIf(!core)('suites et étapes de la maison, par les règles seules, dans la vraie session', () => {
+  it.each(discussions.map((demande) => [demande.id, demande]))('%s', async (_id, demande) => {
+    const jarvis = await chargerJarvis();
+    const settings = jarvis.core.parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' } });
+    const fournisseur = (config) => ({
+      id: 'ollama',
+      label: 'Ollama',
+      model: config.model,
+      requiresApiKey: false,
+      async *streamChat() {
+        yield { type: 'text', delta: 'Le modèle ne devait pas être appelé.' };
+        yield { type: 'done', finishReason: 'stop' };
+      },
+    });
+    const { tours } = await jouerDiscussion(jarvis, { demande, settings, fournisseur });
+    for (const [numero, { requetes, ...vu }] of tours.entries()) {
+      expect(gradeTour(demande.tours[numero], vu), JSON.stringify(vu, null, 1)).toEqual(TOUT_BON);
+      expect(requetes).toEqual([]);
+    }
   });
 });
 

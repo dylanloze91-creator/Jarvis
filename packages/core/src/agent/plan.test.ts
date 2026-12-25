@@ -47,6 +47,12 @@ describe('découper une demande en étapes, par règles', () => {
     ['quelle heure est-il et quel temps fait-il ?', ['quelle heure est-il', 'quel temps fait-il ?']],
     ['fais une capture et envoie la sur mon téléphone', ['fais une capture', 'envoie la sur mon téléphone']],
     ['Résume ce texte puis envoie-le à Julie', ['Résume ce texte', 'envoie-le à Julie']],
+    ['Allume la lumière et mets du jazz', ['Allume la lumière', 'mets du jazz']],
+    ['mets les leds en rouge, tamise la lumière puis lance la playlist Soirée', ['mets les leds en rouge', 'tamise la lumière', 'lance la playlist Soirée']],
+    ['mets l’impression en pause et éteins la lumière', ['mets l’impression en pause', 'éteins la lumière']],
+    ['éteins la lumière et dis-moi où en est l’impression', ['éteins la lumière', 'dis-moi où en est l’impression']],
+    ['Éteins la lumière et la musique', ['Éteins la lumière', 'Éteins la musique']],
+    ['éteins le PC et les lumières du bureau', ['éteins le PC', 'éteins les lumières du bureau']],
     ['Jarvis, ouvre Word, mets du jazz, baisse le son à 30 et note « réunion »', ['ouvre Word', 'mets du jazz', 'baisse le son à 30', 'note « réunion »']],
   ])('« %s »', (text, steps) => {
     expect(split(text)).toEqual(steps);
@@ -69,6 +75,9 @@ describe('découper une demande en étapes, par règles', () => {
     'mets un minuteur de 10 minutes et un autre de 20',
     'demain à 8 heures mets la radio et allume le PC',
     'copie le texte « ouvre et ferme » dans le presse-papiers',
+    'mets les leds en bleu et à 40 %',
+    'allume la lumière du bureau et la lampe',
+    'éteins Word et Excel',
     'envoie un mail à Julie et mets Paul en copie',
     'Résume ce texte et traduis-le en anglais',
     'Écris-moi un poème sur la mer et le vent',
@@ -116,6 +125,10 @@ describe('juger une étape', () => {
   it('un geste demande un outil réussi', () => {
     expect(stepVerdict('ferme Chrome', turn({ tools: [used('close_application', 'Fermé.')], reply: 'C’est fermé.' }), true)).toBe('fait');
     expect(stepVerdict('ferme Chrome', turn({ reply: 'D’accord, je ferme Chrome.' }), true)).toBe('rate');
+    expect(stepVerdict('allume la lumière', turn({ tools: [used('lumieres_regler', 'Les lumières du bureau sont allumées.')], reply: 'Les lumières du bureau sont allumées.' }), false)).toBe('fait');
+    expect(stepVerdict('allume la lumière', turn({ reply: 'La lumière est allumée.' }), false)).toBe('rate');
+    expect(stepVerdict('l’imprimante est allumée ?', turn({ tools: [used('imprimante_etat', 'Elle est prête.')], reply: 'Elle est prête.' }), true)).toBe('fait');
+    expect(stepVerdict('où en est l’impression', turn({ tools: [used('imprimante_etat', 'Impression de « cale », à 40 %.')], reply: 'Elle est à 40 %.' }), true)).toBe('fait');
     expect(stepVerdict('ferme Chrome', turn({ tools: [used('list_processes', 'chrome')], reply: 'Chrome est ouvert.' }), true)).toBe('rate');
     expect(stepVerdict('ferme Chrome', turn({ tools: [used('close_application', 'Échec : accès refusé.', 'error')], reply: 'Je n’ai pas pu.' }), true)).toBe('rate');
   });

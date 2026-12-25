@@ -32,6 +32,7 @@ import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { asksPrinterState } from '../imprimante/demande.js';
 import { asksLightState } from '../maison/demande.js';
+import { COLOR_SAID } from '../maison/lumieres.js';
 import { attachmentRequest, contactAsked } from '../google/contacts.js';
 import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
@@ -548,6 +549,11 @@ const LOCATED = new RegExp(
   `^${INSIDE}{2,60}? (?:est|sont) (?:(?:bien|donc) )*(?:(?:maintenant|désormais|à présent) (?:dans|sur|prête?s? à)|dans (?:le|ton|votre) presse-papiers)(?!\\p{L})`,
   'u',
 );
+/** « Les lumières sont maintenant en bleu », « la lumière est à 40 % » (lot 4) ; lu sans accents. */
+const LIGHT_SET = new RegExp(
+  `^(?:(?:la|les|ta|tes|votre|vos) |l')?(?:lumieres?|lampes?|leds?|rubans?|eclairages?) .{0,40}?(?:est|sont) (?:(?:bien|donc|maintenant|desormais|a present|toutes|tous) )*(?:(?:en |au )?${COLOR_SAID}|a \\d+ ?(?:%|pour ?cent)|au (?:minimum|maximum))(?![a-z])`,
+  'u',
+);
 /** « Le volume ne s'est pas modifié » : le contraire d'une affirmation. */
 const DENIED = /(?<!\p{L})(?:ne|n'|pas|jamais|aucune?)(?!\p{L})/u;
 const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: ${INSIDE}{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')}|en pause)${END}`, 'u');
@@ -707,6 +713,7 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   }
   if (NOT_A_SUBJECT.test(rest) || ADVICE.test(rest)) return null;
   if (ordered && !readOnly && !text && LOCATED.test(rest) && !DENIED.test(rest)) return 'action';
+  if (ordered && !readOnly && !text && LIGHT_SET.test(rest.normalize('NFD').replace(/\p{M}/gu, '')) && !DENIED.test(rest)) return 'action';
   const state = STATE.exec(rest);
   if (state?.groups) {
     // Un état (« est ouvert ») peut avoir été lu ; un événement (« a été ouvert ») non.

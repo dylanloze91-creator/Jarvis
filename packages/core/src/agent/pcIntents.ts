@@ -104,7 +104,7 @@ export const CANCEL_POWER_TOOL = 'arret_annuler';
 const STOPS_IT =
   /\b(?:annule[rz]?|stop|stoppe|attends?|arrete|laisse(?:-le)? allume|pas maintenant|finalement non|non finalement|(?:eteins|eteint|redemarre)(?:-le)? pas|n'eteins (?:pas|rien)|ne (?:l'eteins|redemarre|le mets) pas)\b|^(?:non|nan)[ ,.!]*$/u;
 const STOPS_SOMETHING_ELSE =
-  /\b(?:musiques?|spotify|minuteurs?|rappels?|reveil|alarme|robot|missions?|impression|imprimante|lecture|morceau|chanson|son|volume|applis?|applications?|programmes?|rendez-vous|listes?|taches?|notes?)\b/u;
+  /\b(?:musiques?|spotify|minuteurs?|rappels?|reveil|alarme|robot|missions?|impression|imprimante|lumieres?|lampes?|leds?|lecture|morceau|chanson|son|volume|applis?|applications?|programmes?|rendez-vous|listes?|taches?|notes?)\b/u;
 
 /** Seulement quand un arrêt est annoncé : « annule », « stop », « non, finalement », « n'éteins pas ». */
 export function stopsPowerAction(text: string): boolean {

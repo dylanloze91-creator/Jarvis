@@ -16,6 +16,16 @@ describe('un geste que la phrase ne demande pas', () => {
     );
   });
 
+  it('une impression qu’on regarde n’est ni mise en pause ni annulée (lot 4)', () => {
+    for (const tool of ['imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler']) expect(why(tool, 'l’impression, elle en est où ?'), tool).toBe(UNASKED_DETAIL);
+    expect(why('imprimante_pause', 'tu peux suspendre l’impression une minute ?')).toBeNull();
+    expect(why('imprimante_pause', 'mé limpression en poze')).toBeNull();
+    expect(why('imprimante_annuler', 'arete limpression')).toBeNull();
+    expect(why('imprimante_annuler', 'anule limpression')).toBeNull();
+    expect(why('imprimante_reprendre', 'remets-la en route', {}, { before: ['mets l’impression en pause'] })).toBeNull();
+    expect(unaskedCall('imprimante_annuler', {}, turn('ça avance ?'))!.content.split('\n')[0]).toBe('Échec : je n’ai rien annulé, la demande n’en parle pas.');
+  });
+
   it('« ouvre le bloc-notes » n’écrit pas de fichier, même juste après « crée un dossier » (mesure du 25 décembre 2026)', () => {
     const before = { before: ['Crée un dossier Vacances sur le bureau'] };
     for (const tool of ['fichier_ecrire', 'fichier_ouvrir', 'fichier_renommer']) expect(why(tool, 'ouvre le bloc-notes', { nom: 'bloc-notes.txt' }, before), tool).toBe(UNASKED_DETAIL);

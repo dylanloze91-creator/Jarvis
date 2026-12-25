@@ -1196,3 +1196,26 @@ describe('l’imprimante 3D (lot 4) : rien d’annoncé sans l’outil', () => {
     for (const tool of ['imprimante_lancer', 'imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler', 'imprimante_photo']) expect(isReadOnlyTool(tool)).toBe(false);
   });
 });
+
+describe('les lumières du bureau (lot 4) : rien d’annoncé sans l’outil', () => {
+  it.each([
+    ['allume la lumière du bureau', "J'ai allumé les lumières du bureau."],
+    ['allume la lumière du bureau', 'La lumière est allumée.'],
+    ['éteins les leds', 'Les leds sont éteintes.'],
+    ['baisse la lumière', "J'ai baissé la lumière à 40 %."],
+    ['mets la lumière en bleu', 'Les lumières du bureau sont maintenant en bleu.'],
+    ['mets la lumière à 40', 'La lumière est à 40 %.'],
+  ])('« %s » → « %s »', (request, reply) => {
+    expect(play(request, [{ say: reply }], { team: 'maison' }).text).toBe(NOT_DONE_REPLY);
+  });
+
+  it.each([
+    ['parle-moi de la photo de paysage', 'La lumière du soir est plus douce, elle allonge les ombres.'],
+    ['raconte-moi une histoire', 'Au bout du couloir, la lumière est allumée et la porte grince.'],
+    ['quel éclairage pour lire ?', 'Une lumière blanche et chaude, placée sur le côté, fatigue moins les yeux.'],
+    ['quelle lampe pour un bureau ?', 'Les leds sont en blanc froid dans la plupart des bureaux.'],
+    ['j’ai acheté des leds hier', 'Bonne idée ! Les leds consomment peu et durent longtemps.'],
+  ])('une phrase ordinaire n’est pas coupée : « %s »', (request, reply) => {
+    expect(play(request, [{ say: reply }], { team: 'conversation' }).text).toBe(reply);
+  });
+});

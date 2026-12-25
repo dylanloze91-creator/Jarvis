@@ -67,7 +67,20 @@ const CUES: Readonly<Record<string, readonly RegExp[]>> = {
   presse_papiers_copier: COPY,
 };
 
+/**
+ * L'imprimante 3D (lot 4) : une impression qu'on ne faisait que regarder n'est ni mise en pause ni
+ * annulée. À part : ces mots ne disent rien d'un fichier.
+ */
+const DEVICE_CUES: Readonly<Record<string, readonly RegExp[]>> = {
+  imprimante_pause: [/\b(?:pau[sz]\w*|po[sz]es?|arr?et\w*|stop\w*|suspen\w*|interromp\w*|attend\w*|coup\w*|bloqu\w*)\b/u],
+  imprimante_reprendre: [/\b(?:re?pren\w*|relanc\w*|contin\w*|remet\w*|remettre|redemar\w*|repar\w*|lanc\w*|poursui\w*|enlev\w*|sors)\b/u],
+  imprimante_annuler: [/\b(?:an+ul\w*|arr?et\w*|stop\w*|abandon\w*|coup\w*|laiss\w*|jet\w*)\b/u],
+};
+
 const NOT_DONE: Readonly<Record<string, string>> = {
+  imprimante_pause: 'je n’ai pas mis l’impression en pause',
+  imprimante_reprendre: 'je n’ai pas relancé l’impression',
+  imprimante_annuler: 'je n’ai rien annulé',
   fichier_ecrire: 'je n’ai pas écrit de fichier',
   fichier_renommer: 'je n’ai rien renommé',
   zip_creer: 'je n’ai rien compressé',
@@ -94,6 +107,8 @@ function speaksOf(cues: readonly RegExp[], turn: Asked): boolean {
 function asked(tool: string, turn: Asked): boolean {
   // « Ouvre le bloc-notes », juste après « crée un dossier Vacances » : ni un fichier à écrire, ni un document à ouvrir.
   if (NOT_DONE[tool] && !programOrderDoneBy(turn.request, tool)) return false;
+  const device = DEVICE_CUES[tool];
+  if (device) return speaksOf(device, turn);
   const cues = CUES[tool];
   if (cues) {
     // « Envoie le dossier photos sur mon téléphone » : un dossier ne part qu'en zip.

@@ -31,18 +31,18 @@ const MAX_LENGTH = 400;
 const PLAIN_ORDERS = 'mets|met|joins|remets|fais|refais|lis|dis|ecris|eteins|eteint|reponds|traduis|previens|prends|reduis|inscris|va|vas|viens|retiens|reviens';
 /** « Il ouvre », « ouvre » : pareil. Un ordre, sauf dans « un chat qui dort et ouvre un œil ». */
 const TWIN_ORDERS =
-  'ouvre|rouvre|ferme|referme|lance|relance|arrete|coupe|stoppe|monte|remonte|baisse|augmente|diminue|regle|allume|rallume|passe|joue|cherche|recherche|trouve|retrouve|affiche|montre|copie|recopie|colle|deplace|renomme|range|supprime|efface|vide|enleve|retire|cree|ajoute|rajoute|note|enregistre|sauvegarde|envoie|envoi|imprime|telecharge|compresse|zippe|decompresse|resume|explique|compare|calcule|donne|redonne|regarde|verifie|rappelle|annule|bloque|debloque|active|desactive|dessine|genere|annonce|programme|prepare|demarre|redemarre|coche|decoche|repete|continue|reprends|change|remplace|selectionne|choisis|installe|mute|demande';
+  'ouvre|rouvre|ferme|referme|lance|relance|arrete|coupe|stoppe|monte|remonte|baisse|augmente|diminue|regle|allume|rallume|passe|joue|cherche|recherche|trouve|retrouve|affiche|montre|copie|recopie|colle|deplace|renomme|range|supprime|efface|vide|enleve|retire|cree|ajoute|rajoute|note|enregistre|sauvegarde|envoie|envoi|imprime|telecharge|compresse|zippe|decompresse|resume|explique|compare|calcule|donne|redonne|regarde|verifie|rappelle|annule|bloque|debloque|active|desactive|dessine|genere|annonce|programme|prepare|demarre|redemarre|coche|decoche|repete|continue|reprends|change|remplace|selectionne|choisis|installe|mute|demande|tamise|suspends';
 const VERBS = `${PLAIN_ORDERS}|${TWIN_ORDERS}`;
 /** Les mêmes, après « tu peux » : « tu peux mettre du jazz et monter le son ? ». */
 const INFINITIVES =
-  'mettre|remettre|faire|refaire|lire|dire|ecrire|eteindre|repondre|traduire|prevenir|prendre|ouvrir|rouvrir|fermer|lancer|relancer|arreter|couper|monter|remonter|baisser|augmenter|diminuer|regler|allumer|passer|jouer|chercher|rechercher|trouver|retrouver|afficher|montrer|copier|coller|deplacer|renommer|ranger|supprimer|effacer|vider|enlever|retirer|creer|ajouter|rajouter|noter|enregistrer|envoyer|imprimer|telecharger|compresser|zipper|resumer|donner|regarder|verifier|rappeler|annuler|bloquer|debloquer|activer|desactiver|dessiner|generer|annoncer|programmer|demarrer|redemarrer|cocher';
+  'mettre|remettre|faire|refaire|lire|dire|ecrire|eteindre|repondre|traduire|prevenir|prendre|ouvrir|rouvrir|fermer|lancer|relancer|arreter|couper|monter|remonter|baisser|augmenter|diminuer|regler|allumer|passer|jouer|chercher|rechercher|trouver|retrouver|afficher|montrer|copier|coller|deplacer|renommer|ranger|supprimer|effacer|vider|enlever|retirer|creer|ajouter|rajouter|noter|enregistrer|envoyer|imprimer|telecharger|compresser|zipper|resumer|donner|regarder|verifier|rappeler|annuler|bloquer|debloquer|activer|desactiver|dessiner|generer|annoncer|programmer|demarrer|redemarrer|cocher|tamiser|suspendre';
 /** « Que tu mettes du jazz et que tu montes le son ». */
 const SUBJUNCTIVES =
-  'mettes|remettes|fasses|lises|dises|ecrives|eteignes|repondes|ouvres|fermes|lances|relances|arretes|coupes|montes|baisses|augmentes|diminues|regles|allumes|passes|joues|cherches|trouves|retrouves|affiches|montres|copies|deplaces|renommes|supprimes|crees|ajoutes|notes|enregistres|envoies|imprimes|resumes|donnes|verifies|annules|bloques|debloques|actives|desactives';
+  'mettes|remettes|fasses|lises|dises|ecrives|eteignes|repondes|ouvres|fermes|lances|relances|arretes|coupes|montes|baisses|augmentes|diminues|regles|allumes|passes|joues|cherches|trouves|retrouves|affiches|montres|copies|deplaces|renommes|supprimes|crees|ajoutes|notes|enregistres|envoies|imprimes|resumes|donnes|verifies|annules|bloques|debloques|actives|desactives|tamises';
 
 const START_ORDER = new RegExp(`^(?:${VERBS})(?![a-z])`, 'u');
 /** Une question courte qui peut être une étape (« … et quelle heure est-il ? »). */
-const START_QUESTION = /^(?:quelle heure|il est quelle heure|quel temps|quelle temperature|il fait (?:quel|combien)|c'est quoi (?:la meteo|le cours|le programme)|quel (?:jour|est le cours)|combien (?:fait|vaut|coute)|qu'est-ce qui (?:joue|passe))(?![a-z])/u;
+const START_QUESTION = /^(?:quelle heure|il est quelle heure|quel temps|quelle temperature|il fait (?:quel|combien)|c'est quoi (?:la meteo|le cours|le programme)|quel (?:jour|est le cours)|combien (?:fait|vaut|coute)|qu'est-ce qui (?:joue|passe)|ou en est|il reste combien|(?:est-ce que )?(?:les lumieres?|l'impression|l'imprimante) (?:sont|est))(?![a-z])/u;
 /** « Copie-le », « copie le sur le bureau » : le verbe et ce qu'il reprend. */
 const CLITIC = new RegExp(`^(?:${VERBS})(?:-(?:moi-)?(?:le|la|les|lui|leur|y|en|moi|ca)|[- ](?:le|la|les|ca)(?= (?:sur|dans|a|au|aux|en|moi|vers|avec|chez|par|de|du)(?![a-z])| ?$| ?[,.]))(?![a-z])`, 'u');
 /** Des noms aussi : « et note », « et commande », « et montre » ne sont des ordres que suivis de leur objet. */
@@ -71,7 +71,7 @@ const IN_MESSAGE =
 const YOU_DO = /^tu (?!me |m'|te |t'|peux|as |es |sais|veux|vas |crois|penses|connais)/u;
 const FILES = /(?:^| )(?:fichiers?|dossiers?|documents?|devis|factures?|cv|pdf|photos?|bail|contrat|tableau|classeur|excel|word)(?![a-z])/u;
 
-const HOUSE_THING = / (?:son|volume|musique|enceintes?|minuteur|alarme|reveil|pc|ordi|ordinateur)(?![a-z])/u;
+const HOUSE_THING = / (?:son|volume|musique|enceintes?|minuteur|alarme|reveil|pc|ordi|ordinateur|lumieres?|lampes?|leds?|impression|imprimante)(?![a-z])/u;
 
 const LEAD_IN = /^(?:(?:bon|alors|ok|okay|hey|et|euh+|dis(?=,| jarvis| tu )|jarvis|s'il te plait|stp|d'abord|premierement|deja|tu peux d'abord)[ ,.!:]+)+/u;
 const ASKS_TO = /^(?:est-ce que )?(?:tu (?:peux|pourrais|veux bien|voudrais)|peux-tu|pourrais-tu|il faut|il faudrait|faudrait|je veux|je voudrais|j'aimerais) (?:s'il te plait )?(?:me |m')?/u;
@@ -105,6 +105,25 @@ interface Cut {
   sure: boolean;
 }
 
+/**
+ * « Éteins la lumière et la musique » : un seul verbe pour deux appareils de deux équipes (lot 4). Seulement
+ * les lumières avec autre chose : « ouvre Word et Excel » reste une seule demande.
+ */
+const LIGHTS_NAMED = "(?:toutes? )?(?:la|les|l') ?(?:lumieres?|leds?|lampes?|eclairages?)(?: du bureau)?";
+const OTHER_NAMED = "(?:la|le|les|l') ?(?:musique|son|spotify|pc|ordi|ordinateur|imprimante(?: 3 ?d)?|teles?|television|chauffage|clim|aspirateur|volets?|ventilateur)";
+const ONE_VERB = new RegExp(`^((?:(?:tu peux |jarvis,? )?(?:eteins|eteint|eteindre|allume|allumer|rallume|coupe|couper))) (${LIGHTS_NAMED}|${OTHER_NAMED}) et (${LIGHTS_NAMED}|${OTHER_NAMED})[ .!?]*$`, 'u');
+
+function oneVerbTwoThings(said: string): string[] | null {
+  const plain = foldRequest(said);
+  const found = plain.length === said.length ? ONE_VERB.exec(plain) : null;
+  if (!found) return null;
+  const [, verb = '', first = '', second = ''] = found;
+  if (new RegExp(`^${LIGHTS_NAMED}$`, 'u').test(first) === new RegExp(`^${LIGHTS_NAMED}$`, 'u').test(second)) return null;
+  const order = said.slice(0, verb.length);
+  const at = plain.lastIndexOf(second);
+  return [said.slice(0, verb.length + 1 + first.length), `${order.replace(/^jarvis,? /iu, '')} ${said.slice(at, at + second.length)}`];
+}
+
 /** Les passages entre guillemets, et tout ce qui suit « : » : un contenu, jamais découpé. */
 function dictated(text: string): (at: number) => boolean {
   const spans: [number, number][] = [];
@@ -126,6 +145,8 @@ export interface SplitOptions {
 export function splitRequest(text: string, options: SplitOptions = {}): { steps: string[] } | { doubt: true } | null {
   const said = text.trim();
   if (!said || said.length > MAX_LENGTH || said.startsWith('/')) return null;
+  const shared = oneVerbTwoThings(said);
+  if (shared) return { steps: shared };
   const whole = foldRequest(said).replace(LEAD_IN, '');
   if ((HOW_TO.test(whole) && !START_QUESTION.test(whole)) || DEFERRED.test(whole) || /^(?:comment|pourquoi|est-ce qu'|si)(?![a-z])/u.test(whole)) return null;
   const that = ASKS_THAT.exec(whole);
@@ -293,7 +314,7 @@ const NOTHING_FOUND = /^(?:Résultat : )?(?:0 résultat|aucun|rien trouvé|je n[
 const GAVE_UP = /^échec|je n['’]ai (?:rien fait|pas (?:pu|réussi|trouvé|fait|de quoi|compris))|je ne (?:peux|sais) pas|aucun outil|n['’]a pas marché/iu;
 /** Répondre suffit : « dis-moi », « cherche », « écris un poème ». Le reste est un geste, qui demande un outil réussi. */
 const ASKS_ONLY =
-  /^(?:dis|donne|redonne|lis|cherche|recherche|trouve|retrouve|regarde|verifie|montre|affiche|resume|explique|compare|calcule|traduis|ecris|raconte|reponds|fais|refais|imprime|dessine|genere|va|vas|viens|quel|quelle|combien|il |c'est|qu'est)(?![a-z])/u;
+  /^(?:dis|donne|redonne|lis|cherche|recherche|trouve|retrouve|regarde|verifie|montre|affiche|resume|explique|compare|calcule|traduis|ecris|raconte|reponds|fais|refais|imprime|dessine|genere|va|vas|viens|quel|quelle|combien|il |c'est|qu'est|ou|est-ce|les lumieres? sont|l'impr[a-z]+ est)(?![a-z])/u;
 
 /** Chercher de tête n'est pas chercher : il faut un outil. */
 const MUST_LOOK = /^(?:cherche|recherche|trouve|retrouve|verifie)(?![a-z])/u;

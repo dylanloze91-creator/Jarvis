@@ -19,6 +19,11 @@ describe('« je regarde » : la phrase d’attente', () => {
     ['memoire', 'Qu’est-ce que tu sais sur mon chat ?', 'Je regarde.'],
     ['conversation', 'Cherche-moi une idée de cadeau', 'Je réfléchis.'],
     ['tete', 'Réfléchis bien, compare deux perceuses', 'Je réfléchis.'],
+    ['maison', 'Allume la lumière du bureau', 'Je m’en occupe.'],
+    ['maison', 'Tamise un peu la lumière', 'Je m’en occupe.'],
+    ['maison', 'Les leds sont encore allumées ?', 'Je regarde.'],
+    ['imprimante', 'Lance l’impression du support', 'Je m’en occupe.'],
+    ['imprimante', 'Où en est l’impression ?', 'Je regarde.'],
     // Équipe pas encore choisie : rien n'est promis.
     [null, 'Mets quelque chose de calme', 'Je regarde.'],
     [null, 'Cherche un bon restaurant', 'Je cherche.'],

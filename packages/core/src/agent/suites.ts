@@ -8,8 +8,8 @@
  * devient « Ouvre Excel ». Quand aucune règle ne sait récrire, la demande d'avant repart dans la même
  * équipe avec la correction à côté (« … (précision : dans Documents) »), comme la réponse à une question.
  *
- * Chaque famille a une ligne dans `SUITE_FAMILIES` : une nouvelle famille (lumières, imprimante)
- * s'ajoute là, sans toucher au reste. Ce qui existait déjà pour la météo (`weatherFollowUp`), les images
+ * Chaque famille a une ligne dans `SUITE_FAMILIES` : une nouvelle famille s'ajoute
+ * là, sans toucher au reste. Ce qui existait déjà pour la météo (`weatherFollowUp`), les images
  * (`imageAgainFollowUp`), la musique et les programmes continue de marcher sans passer par ici.
  *
  * Jamais : prendre un ordre neuf pour une suite, ni « non » tout seul. Rien n'est refait d'office : un
@@ -17,6 +17,10 @@
  */
 import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { imageRecolor, imageRepaint } from '../images/again.js';
+import { PRINTER_CANCEL_TOOL, PRINTER_PAUSE_TOOL, PRINTER_RESUME_TOOL, PRINTER_START_TOOL, PRINTER_STATE_TOOL } from '../imprimante/demande.js';
+import { LIGHT_SET_TOOL, LIGHT_STATE_TOOL, stepSize } from '../maison/demande.js';
+import { COLOR_SAID, readLightColor } from '../maison/lumieres.js';
+import { lightRoomSaid } from '../maison/pasRelie.js';
 import { detectStockRequest } from '../market/stockIntent.js';
 import { extractSpotifyPlayQuery } from '../media/playIntent.js';
 import type { PenseBeteAction } from '../pensebete/actions.js';
@@ -202,10 +206,15 @@ export interface SuiteFamily {
   tools: readonly string[];
   /** La demande récrite ; `null` : cette famille ne sait pas, la suivante essaie. */
   read(change: Change, past: PastAction, now: Date): Omit<FollowUp, 'by'> | null;
+  /**
+   * La phrase entière, à plat, avant que « arrête-la » ou « annule-la » ne passe pour un abandon : elle
+   * reprend l'appareil d'avant (« éteins-les », « mets-la en pause »).
+   */
+  whole?(plain: string, past: PastAction): Omit<FollowUp, 'by'> | null;
 }
 
 const words = (text: string): number => text.split(' ').filter(Boolean).length;
-const NUMBER = /^(?:(?:mets|regle|passe|monte|baisse|descends)(?:[- ]?(?:le|la|moi ca|ca))? )?(?:a |au |sur )?(\d{1,3}|dix|quinze|vingt(?:[- ]cinq)?|trente(?:[- ]cinq)?|quarante(?:[- ]cinq)?|cinquante|soixante(?:[- ]dix)?|quatre[- ]vingts?(?:[- ]dix)?|cent)(?: ?(?:%|pour ?cents?))?$/u;
+const NUMBER = /^(?:(?:mets|regle|passe|monte|baisse|descends)(?:[- ]?(?:les|le|la|moi ca|ca))? )?(?:a |au |sur )?(\d{1,3}|dix|quinze|vingt(?:[- ]cinq)?|trente(?:[- ]cinq)?|quarante(?:[- ]cinq)?|cinquante|soixante(?:[- ]dix)?|quatre[- ]vingts?(?:[- ]dix)?|cent)(?: ?(?:%|pour ?cents?))?$/u;
 const SPELLED: Readonly<Record<string, number>> = {
   dix: 10, quinze: 15, vingt: 20, 'vingt cinq': 25, trente: 30, 'trente cinq': 35, quarante: 40, 'quarante cinq': 45, cinquante: 50,
   soixante: 60, 'soixante dix': 70, 'quatre vingt': 80, 'quatre vingts': 80, 'quatre vingt dix': 90, cent: 100,
@@ -239,7 +248,7 @@ function pastDirection(past: PastAction): 'monter' | 'baisser' | null {
   return /(?:^| )(?:plus|monte[rsz]?|augmente[rsz]?)(?![a-z])/u.test(said) ? 'monter' : null;
 }
 
-/** Un réglage de 0 à 100 qu'on reprend : le volume aujourd'hui, une lumière demain. */
+/** Un réglage de 0 à 100 qu'on reprend : le volume. Les lumières ont leur famille, plus bas. */
 const volume: SuiteFamily = {
   id: 'volume',
   tools: ['pc_volume', 'volume_enceinte', 'spotify_set_volume'],
@@ -257,6 +266,85 @@ const volume: SuiteFamily = {
     if (!Number.isFinite(level)) return null;
     const step = /petit|legerement/u.test(change.plain) ? 5 : /beaucoup|bien/u.test(change.plain) ? 25 : 10;
     return { request: `Mets ${sound} à ${Math.max(0, Math.min(100, Math.round(level) + (way === 'monter' ? step : -step)))} %` };
+  },
+};
+
+/* ---- Les lumières du bureau, l'imprimante 3D (lot 4) ---- */
+
+/** « Trop claires », « plus douces » : les mots de la lumière, ramenés à fort et bas. */
+const asLoudness = (plain: string): string =>
+  plain
+    .replace(/^(?:elles? (?:est|sont)|la lumiere est|(?:mets|met|fais)[- ](?:les?|la|ca)) /u, '')
+    .replace(/\b(?:forte?s?|haute?s?|claire?s?|vives?|vifs?|lumineu(?:x|ses?)|intenses?|brillante?s?)\b/gu, 'fort')
+    .replace(/\b(?:basses?|douces?|doux|sombres?|faibles?|tamisee?s?)\b/gu, 'bas');
+const THESE = '(?:[- ](?:les|la|ca|tout|toutes(?: les deux)?|les deux))';
+const LIGHT_COLOR_ASKED = new RegExp(`^(?:(?:re)?(?:mets|met|mes?|passe|change)(?:[- ]moi)?${THESE}? )?(en |au |du )?(?:un |une |le |la )?(${COLOR_SAID})$`, 'u');
+const LIGHTS_ON = new RegExp(`^(?:rallume[sz]?${THESE}?|(?:allume[sz]?|remets?|remettre)${THESE})(?: maintenant)?$`, 'u');
+const LIGHTS_OFF = new RegExp(`^(?:eteins|eteint|eteindre|eteind|ferme|coupe)${THESE}(?: maintenant)?$`, 'u');
+const LIGHTS_STEP = new RegExp(`^(monte|remonte|augmente|baisse|rebaisse|diminue)${THESE}?(?: encore)?(?: (?:un (?:tout )?(?:petit )?peu|beaucoup|legerement))?(?: encore)?$`, 'u');
+
+/** « En bleu plutôt », « un peu moins », « éteins-les » : les mêmes lumières. */
+const lights: SuiteFamily = {
+  id: 'lumières',
+  tools: [LIGHT_SET_TOOL, LIGHT_STATE_TOOL],
+  whole(plain, past) {
+    if (LIGHTS_OFF.test(plain)) return lightAgain(past, 'eteindre', {}, 'Éteins');
+    return LIGHTS_ON.test(plain) ? lightAgain(past, 'allumer', {}, 'Allume') : null;
+  },
+  read(change, past) {
+    const { plain } = change;
+    // « Non, dans le salon » : une pièce où Jarvis n'a aucune lumière, il le dira.
+    if (change.how !== 'nu' && words(plain) <= 7 && !leadingOrder(plain)) {
+      const room = lightRoomSaid(plain);
+      if (room) return { request: `${past.arguments.action === 'eteindre' ? 'Éteins' : 'Allume'} la lumière ${room}` };
+    }
+    const [, link, said = ''] = LIGHT_COLOR_ASKED.exec(plain) ?? [];
+    const warmth = /^(?:un peu |encore )?(?:plus|moins) (chaude?s?|froide?s?)$/u.exec(plain);
+    const color = warmth ? readLightColor(plain.startsWith('moins') === warmth[1]!.startsWith('chaud') ? 'blanc froid' : 'blanc chaud') : said ? readLightColor(said) : null;
+    // « Vert » tout seul peut être autre chose ; « en vert », « non, vert », « mets-les vert », non.
+    if (color && (warmth || link || change.how !== 'nu' || plain !== said)) return lightAgain(past, 'couleur', { couleur: color.name }, 'Mets', `en ${color.name}`);
+    const value = percent(plain);
+    if (value !== null && (change.how !== 'nu' || !/^\d+$/u.test(plain))) return value === 0 ? lightAgain(past, 'eteindre', {}, 'Éteins') : lightAgain(past, 'regler', { valeur: value }, 'Mets', `à ${value} %`);
+    const step = LIGHTS_STEP.exec(plain)?.[1];
+    const way = step ? (/^(?:re)?mont|^augmente/u.test(step) ? 'monter' : 'baisser') : direction(asLoudness(plain), pastDirection(past));
+    if (!way) return null;
+    const size = stepSize(plain);
+    return lightAgain(past, way, size !== undefined ? { valeur: size } : {}, way === 'monter' ? 'Monte' : 'Baisse', '', size === 10 ? ' un peu' : size === 40 ? ' beaucoup' : '');
+  },
+};
+
+/** L'ordre complet pour les mêmes lumières : toutes, ou celle qui avait été nommée. */
+function lightAgain(past: PastAction, action: string, more: { valeur?: number; couleur?: string }, verb: string, what = '', how = ''): Omit<FollowUp, 'by'> {
+  const lampe = textOf(past.arguments.lampe);
+  const one = lampe && foldRequest(past.request).includes(foldRequest(lampe)) ? lampe : '';
+  return {
+    request: `${verb}${how} ${one ? `la lumière ${one}` : 'les lumières du bureau'}${what ? ` ${what}` : ''}`,
+    team: 'maison',
+    order: { team: 'maison', tool: LIGHT_SET_TOOL, arguments: { action, ...more, ...(one ? { lampe: one } : {}) } },
+  };
+}
+
+/** Avec « la » : « pause » et « mets en pause » tout seuls restent la musique. */
+const PRINT_PAUSE = /^(?:(?:mets?|passe)[- ]la en (?:pause|pose)|suspends?[- ]la)$/u;
+const PRINT_RESUME = /^(?:(?:reprends?|continue|relance|redemarre)[- ]la|(?:remets?|remet)[- ]la(?: en (?:route|marche))?|(?:elle peut|tu peux la) (?:reprendre|relancer|continuer))$/u;
+const PRINT_CANCEL = /^(?:(?:annule|arrete|stoppe|stop|coupe|abandonne)[- ]la)(?: (?:completement|pour de bon|tout de suite))?$/u;
+const PRINT_ASKS = /^(?:et (?:maintenant|la|en ce moment)|(?:et )?(?:il |y )?(?:en |me )?reste combien(?: de (?:temps|minutes))?|(?:et )?(?:il |y )?(?:en )?reste (?:beaucoup|longtemps)|(?:et )?(?:ca |elle )?(?:finit|sera finie?|est finie?|termine) (?:quand|a quelle heure)|(?:et )?elle en est ou|(?:et )?(?:elle est |on est )?a combien(?: de pourcents?)?)$/u;
+
+/** « Mets-la en pause », « reprends-la », « et maintenant ? » : la même impression. */
+const printing: SuiteFamily = {
+  id: 'imprimante 3D',
+  tools: [PRINTER_STATE_TOOL, PRINTER_START_TOOL, PRINTER_PAUSE_TOOL, PRINTER_RESUME_TOOL, PRINTER_CANCEL_TOOL],
+  whole(plain) {
+    if (PRINT_PAUSE.test(plain)) return { request: 'Mets l’impression en pause' };
+    if (PRINT_RESUME.test(plain)) return { request: 'Reprends l’impression' };
+    if (PRINT_CANCEL.test(plain)) return { request: 'Annule l’impression' };
+    return PRINT_ASKS.test(plain) ? { request: 'Où en est l’impression ?' } : null;
+  },
+  read(change, past) {
+    // « Non, le support de casque » : l'autre fichier, avec sa carte. Seulement si le premier n'est pas parti.
+    if (past.tool !== PRINTER_START_TOOL || past.status === 'ok' || change.how !== 'non' || change.question || words(change.plain) > 6) return null;
+    if (leadingOrder(change.said) || SENTENCE.test(change.plain) || !/[a-z]{3}/u.test(change.plain)) return null;
+    return { request: `Lance l’impression du fichier ${change.said}`, team: 'imprimante', order: { team: 'imprimante', tool: PRINTER_START_TOOL, arguments: { fichier: change.said } } };
   },
 };
 
@@ -319,6 +407,11 @@ const NOT_THIS_IMAGE = /\b(?:son|volume|musique|morceau|chanson|playlist|liste|r
 const images: SuiteFamily = {
   id: 'images',
   tools: ['generer_image', 'image_refaire', 'image_montrer'],
+  whole(plain, past) {
+    // « Mets-la en bleu » : l'image, pas les lumières du bureau (lot 4).
+    const color = /^(?:re)?(?:mets?|passe)[- ](?:la|le|les|ca) (?:tout |plutot )?en ([a-z ]{3,20})$/u.exec(plain)?.[1];
+    return past.status === 'ok' && color && imageRecolor(`mets le tout en ${color}`) ? { request: `Refais la dernière image, mais en ${color}`, team: 'images' } : null;
+  },
   read(change, past) {
     const wanted = WANTED_COLOR.exec(change.plain);
     // « Mais » : sans lui, « l'image avec le toit » dirait laquelle (`readImageChange`).
@@ -599,7 +692,7 @@ const stocks: SuiteFamily = {
 };
 
 /** Les familles, dans l'ordre. En ajouter une : une ligne ici, et ses phrases dans `suites.test.ts`. */
-export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, search, stocks];
+export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, lights, printing, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, search, stocks];
 
 /* ------------------------------------------------------------------ */
 /* La suite                                                            */
@@ -652,6 +745,16 @@ export interface FollowUpContext {
 export function readFollowUp(text: string, context: FollowUpContext): FollowUp | null {
   const now = context.now ?? new Date();
   const past = lastAction(context.history, now.getTime());
+  if (past?.tool) {
+    const plain = foldRequest(text)
+      .replace(/[ .!?…]+$/u, '')
+      .replace(/^(?:(?:ok|okay|bon|euh+|jarvis|allez|et|puis|non|finalement|maintenant)[ ,]+)+(?=(?:[a-z]+[- ](?:les?|la|ca|tout)(?![a-z])|rallume))/u, '')
+      .replace(TAIL, '');
+    for (const family of SUITE_FAMILIES) {
+      const found = family.tools.includes(past.tool) ? family.whole?.(plain, past) : null;
+      if (found) return { ...found, by: family.id };
+    }
+  }
   const change = past ? readChange(text) : null;
   // Une pièce des outils 3D a déjà son suivi (`suiteDePiece3d`).
   if (!past || !change || past.tool?.startsWith('cao_')) return null;

@@ -333,3 +333,78 @@ describe('le doute, pour le cerveau qui trie', () => {
     expect(genericFollowUp('celui de l’année dernière', past, 'fichiers')).toMatchObject({ request: 'cherche le devis (précision : celui de l’année dernière)', team: 'fichiers' });
   });
 });
+
+describe('les lumières du bureau et l’imprimante 3D (lot 4)', () => {
+  const on = exchange('allume la lumière', 'lumieres_regler', { action: 'allumer' });
+  const down = exchange('baisse la lumière', 'lumieres_regler', { action: 'baisser' });
+  it.each<[string, ChatMessage[], string, Record<string, unknown>]>([
+    ['un peu moins', on, 'Baisse un peu les lumières du bureau', { action: 'baisser', valeur: 10 }],
+    ['encore', down, 'Baisse les lumières du bureau', { action: 'baisser' }],
+    ['c’est trop fort', on, 'Baisse les lumières du bureau', { action: 'baisser' }],
+    ['plus clair', on, 'Monte les lumières du bureau', { action: 'monter' }],
+    ['trop sombre', down, 'Monte les lumières du bureau', { action: 'monter' }],
+    ['baisse-les encore un peu', on, 'Baisse un peu les lumières du bureau', { action: 'baisser', valeur: 10 }],
+    ['en bleu plutôt', on, 'Mets les lumières du bureau en bleu', { action: 'couleur', couleur: 'bleu' }],
+    ['mé les en rouje', on, 'Mets les lumières du bureau en rouge', { action: 'couleur', couleur: 'rouge' }],
+    ['mets-les en rouge', on, 'Mets les lumières du bureau en rouge', { action: 'couleur', couleur: 'rouge' }],
+    ['mets-la en bleu', on, 'Mets les lumières du bureau en bleu', { action: 'couleur', couleur: 'bleu' }],
+    ['non, vert', on, 'Mets les lumières du bureau en vert', { action: 'couleur', couleur: 'vert' }],
+    ['plus chaud', on, 'Mets les lumières du bureau en blanc chaud', { action: 'couleur', couleur: 'blanc chaud' }],
+    ['à 40', on, 'Mets les lumières du bureau à 40 %', { action: 'regler', valeur: 40 }],
+    ['mets-les à vingt', on, 'Mets les lumières du bureau à 20 %', { action: 'regler', valeur: 20 }],
+    ['éteins-les', on, 'Éteins les lumières du bureau', { action: 'eteindre' }],
+    ['finalement, éteins-la', on, 'Éteins les lumières du bureau', { action: 'eteindre' }],
+    ['rallume', exchange('éteins la lumière', 'lumieres_regler', { action: 'eteindre' }), 'Allume les lumières du bureau', { action: 'allumer' }],
+    ['éteins-les', exchange('les leds sont allumées ?', 'lumieres_etat'), 'Éteins les lumières du bureau', { action: 'eteindre' }],
+    ['en vert', exchange('allume la lumière Étagère', 'lumieres_regler', { action: 'allumer', lampe: 'Étagère' }), 'Mets la lumière Étagère en vert', { action: 'couleur', couleur: 'vert', lampe: 'Étagère' }],
+  ])('« %s »', (text, history, request, args) => {
+    const next = follow(text, history);
+    expect(next).toMatchObject({ request, team: 'maison', order: { tool: 'lumieres_regler', arguments: args }, by: 'lumières' });
+    expect(next!.order!.arguments).toEqual(args);
+  });
+
+  it('une autre pièce : la demande nomme la pièce, Jarvis dira qu’elle n’est pas reliée', () => {
+    expect(follow('non, dans le salon', on)?.request).toBe('Allume la lumière du salon');
+    expect(follow('et celle de la chambre', exchange('éteins la lumière', 'lumieres_regler', { action: 'eteindre' }))?.request).toBe('Éteins la lumière de la chambre');
+  });
+
+  it.each(['vert', 'merci', '40', 'éteins le PC', 'éteins', 'mets de la musique', 'lance l’impression', 'non', 'laisse tomber', 'baisse le son', 'coupe-lui la parole'])('pas une suite des lumières : « %s »', (text) => {
+    expect(follow(text, on)?.by).not.toBe('lumières');
+  });
+
+  it('« mets-la en bleu » juste après une image : l’image, jamais la lumière', () => {
+    const image = exchange('dessine une voiture', 'generer_image', { projet: 'perso' });
+    expect(follow('mets-la en bleu', image)).toMatchObject({ request: 'Refais la dernière image, mais en bleu', team: 'images', by: 'images' });
+    expect(follow('mets-la en grand écran', image)).toBeNull();
+    expect(follow('mets-la en pause', image)).toBeNull();
+    expect(follow('éteins-les', exchange('ouvre Word', 'open_application', { name: 'Word' }))?.by).not.toBe('lumières');
+  });
+
+  const state = exchange('où en est l’impression ?', 'imprimante_etat');
+  it.each<[string, ChatMessage[], string]>([
+    ['mets-la en pause', state, 'Mets l’impression en pause'],
+    ['reprends-la', exchange('mets l’impression en pause', 'imprimante_pause'), 'Reprends l’impression'],
+    ['ok, relance-la', exchange('mets l’impression en pause', 'imprimante_pause'), 'Reprends l’impression'],
+    ['annule-la', state, 'Annule l’impression'],
+    ['non, arrête-la', exchange('mets l’impression en pause', 'imprimante_pause'), 'Annule l’impression'],
+    ['et maintenant ?', state, 'Où en est l’impression ?'],
+    ['il reste combien de temps ?', state, 'Où en est l’impression ?'],
+  ])('imprimante, « %s »', (text, history, request) => {
+    expect(follow(text, history)).toMatchObject({ request, by: 'imprimante 3D' });
+  });
+
+  it('« non, la cale de porte » après une carte refusée : l’autre fichier, avec sa carte', () => {
+    const start = (status: 'ok' | 'denied') => exchange('lance l’impression du support', 'imprimante_lancer', { fichier: 'support' }, status);
+    expect(follow('non, la cale de porte', start('denied'))).toMatchObject({ team: 'imprimante', order: { tool: 'imprimante_lancer', arguments: { fichier: 'la cale de porte' } } });
+    // Déjà partie : rien ne se lance par-dessus.
+    expect(follow('non, la cale de porte', start('ok'))?.order).toBeUndefined();
+  });
+
+  it.each(['pause', 'mets en pause', 'stop', 'arrête', 'annule', 'merci', 'mets la musique en pause', 'reprends la musique'])('pas une suite de l’imprimante : « %s »', (text) => {
+    expect(follow(text, state)?.by).not.toBe('imprimante 3D');
+  });
+
+  it('sans rien avant, ces mots ne veulent rien dire de la maison', () => {
+    for (const text of ['éteins-les', 'mets-la en pause', 'en bleu plutôt', 'un peu moins']) expect(follow(text, [])).toBeNull();
+  });
+});

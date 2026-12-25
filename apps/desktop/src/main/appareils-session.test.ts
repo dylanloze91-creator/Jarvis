@@ -47,7 +47,7 @@ const lit = (): boolean[] => Object.values(lamps).map((lamp) => lamp.on);
 
 type Step = { call: { name: string; arguments: Record<string, unknown> } } | { say: string };
 
-function setup(options: { brain?: string[]; steps?: Step[]; printerOff?: boolean } = {}) {
+function setup(options: { brain?: string[]; steps?: Step[]; printerOff?: boolean; piece?: boolean } = {}) {
   const settings = core.parseSettings({
     provider: 'ollama',
     model: 'qwen2.5:3b',
@@ -107,7 +107,9 @@ function setup(options: { brain?: string[]; steps?: Step[]; printerOff?: boolean
     personalization: { get: async () => core.emptyPersonalization() } as never,
     knowledge: { indexConversation: async () => 0 } as never,
     localLearning: { recordTurn: async () => undefined } as never,
-  });
+    // Une pièce à l'écran : l'atelier prend « lance l'impression », et seulement ça.
+    ...(options.piece ? { atelier: async ({ text }: { text: string }) => (/^lance l’impression$/iu.test(text) ? { texte: 'L’atelier prépare la pièce.' } : null) } : {}),
+  } as ConstructorParameters<typeof ChatSession>[0]);
   let conversationId: string | null = null;
   const say = async (text: string, how: Partial<SendChatInput> = {}, accept = true) => {
     const events: ChatEvent[] = [];
@@ -180,6 +182,46 @@ describe('les lumières du bureau, dans une vraie session', () => {
     expect(turn.asked).toEqual(['MAISON', 'MAISON']);
     expect(orders).toEqual([]);
     expect(turn.reply).toBe(core.NOT_DONE_REPLY);
+  });
+});
+
+describe('la suite, juste après', () => {
+  it('« un peu moins », « en bleu plutôt », « éteins-les » : les mêmes lumières, sans modèle', async () => {
+    const jarvis = setup();
+    await jarvis.say('allume la lumière');
+    expect(await jarvis.say('un peu moins')).toMatchObject({ asked: [], cards: 0, reply: 'Les lumières du bureau sont à 50 %.' });
+    expect((await jarvis.say('en bleu plutôt', SPEAKER)).reply).toMatch(/^Les lumières du bureau sont en bleu/u);
+    expect((await jarvis.say('éteins-les')).reply).toBe('Les lumières du bureau sont éteintes.');
+    expect((await jarvis.say('non, dans le salon')).reply).toMatch(/salon n’est pas reliée à Jarvis/u);
+    expect(lit()).toEqual([false, false]);
+  });
+
+  it('« mets-la en pause », « reprends-la », « arrête-la » : la même impression, avec les mêmes cartes', async () => {
+    printing();
+    const jarvis = setup();
+    await jarvis.say('Où en est l’impression ?');
+    expect(await jarvis.say('mets-la en pause')).toMatchObject({ asked: [], cards: 0, reply: 'Impression de « crochet-atelier » en pause, à 50 %.' });
+    expect(await jarvis.say('reprends-la')).toMatchObject({ asked: [], cards: 1 });
+    expect(printer.status.state).toBe('printing');
+    expect(await jarvis.say('arrête-la', SPEAKER)).toMatchObject({ asked: [], cards: 0 });
+    expect(printer.status.state).toBe('printing');
+  });
+
+  it('« éteins la lumière et mets l’impression en pause » : deux étapes, sans modèle', async () => {
+    printing();
+    const jarvis = setup();
+    const turn = await jarvis.say('Éteins la lumière et mets l’impression en pause');
+    expect(turn.asked).toEqual([]);
+    expect([lit(), printer.status.state]).toEqual([[false, false], 'paused']);
+  });
+
+  it('« lance l’impression » avec une pièce à l’écran : l’atelier ; « pause » tout seul : jamais l’imprimante', async () => {
+    printing();
+    const jarvis = setup({ piece: true });
+    await jarvis.say('Où en est l’impression ?');
+    expect((await jarvis.say('Lance l’impression')).reply).toBe('L’atelier prépare la pièce.');
+    await jarvis.say('pause');
+    expect(printer.status.state).toBe('printing');
   });
 });
 
