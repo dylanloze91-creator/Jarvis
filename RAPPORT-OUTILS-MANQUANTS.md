@@ -18,7 +18,9 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 3a bis | les ratés montrés par cette mesure | fait, **pas encore mesuré à nouveau** |
 | Lot 3b | § 3 et § 4 : outils des familles Enceintes, Images, Musique et Google | fait, **pas essayé avec un vrai modèle ni à la voix ; deux connexions à refaire** |
 | Lots 3a bis et 3b, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 35, 37 et 35 sur 40 nouvelles phrases, 138 à 140 sur 146 anciennes ; les ratés sont dans le lot 3c |
-| Lot 3c | les ordres simples sans modèle, les derniers mensonges, et la mesure corrigée | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix** |
+| Lot 3c | les ordres simples sans modèle, les derniers mensonges, et la mesure corrigée | fait, **pas essayé à la voix** |
+| Lot 3c, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 39, 41 et 44 sur 45 (pannes), 39, 38 et 38 sur 40 (maison), 44, 41 et 41 sur 46 (PC), 42, 41 et 41 sur 45 (outils), 142, 141 et 141 sur 146 (anciennes) ; les ratés sont dans le lot 5a |
+| Lot 5a | suivre la conversation : corrections, demandes en étapes, même discussion partout, « je regarde » | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix ou sur un vrai appareil** |
 | Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
 
 ---
@@ -965,3 +967,194 @@ Détails pour qui relit le code :
   (« écris-moi un fichier ») au lieu du mot « essai », puisqu'un geste non demandé est maintenant refusé.
 - **Notation du banc changée exprès** : `opc-40` à `opc-42`, `out-24`, `out-41`, `pan-50`, `pan-51`, `pan-53`,
   `pan-83`, et trois règles générales (geste en trop, raison après « car », « semble réglé »).
+
+---
+
+# Lot 5a : suivre la conversation
+
+## En deux mots
+
+Jarvis suit maintenant ce que tu dis d'une phrase à l'autre. « Non, le toit je le veux jaune » refait
+l'image d'avant. « Mets du jazz et monte le volume à 70 » est fait en deux étapes, l'une après l'autre.
+Et c'est **la même discussion partout** : tu commences sur le PC, tu continues sur le téléphone ou à
+l'enceinte.
+
+Tout cela ne vaut que quand le **chef d'orchestre** est allumé. Sans lui, Jarvis est comme avant, à part
+une chose : une discussion est mieux protégée contre les pertes (voir plus bas).
+
+**Important : tout est vérifié par des essais automatiques, avec un faux modèle. Je n'ai pas lancé Jarvis,
+ni parlé à une enceinte, ni ouvert la page sur un vrai téléphone.**
+
+## Ce qui est fait
+
+### Corriger ou continuer, sans tout redire
+
+| Tu viens de dire | Puis tu dis | Jarvis |
+| --- | --- | --- |
+| « Dessine une maison en bois » | « non, le toit je le veux jaune » | refait l'image avec ce changement ; l'ancienne reste |
+| « Ouvre Word » | « non, Excel » | ouvre Excel |
+| « Mets un minuteur de dix minutes » | « non, vingt minutes » | change **ce** minuteur, n'en pose pas un deuxième |
+| « Ajoute du pain à la liste de courses » | « et du lait » | l'ajoute à la même liste |
+| « Quel temps fait-il à Lille ? » | « et à Lyon ? » | donne la météo de Lyon |
+| « Monte le son du PC » | « encore », « non, 40 » | monte encore, puis règle à 40 |
+| « Mets du rock » | « non, plutôt du jazz » | met du jazz |
+| « Donne-moi le cours de Danone » | « et Airbus ? » | donne le cours d'Airbus |
+
+- Ça marche pendant **15 minutes** après l'action.
+- Ce qui demandait une carte **redemande une carte**. « Non » tout seul et « non merci » n'enclenchent rien.
+- Une nouvelle demande complète n'est jamais prise pour une correction.
+
+### Plusieurs choses dans la même phrase
+
+« Ouvre Word et mets un minuteur de vingt minutes », jusqu'à **quatre** étapes.
+
+- Jarvis dit « D'accord, je fais ça en deux étapes. », puis fait la première, regarde si elle a marché, et
+  passe à la suivante. La liste se coche dans la fenêtre et sur le téléphone.
+- Si une étape rate ou si tu refuses une carte, **il s'arrête** et te dit ce qui est fait et ce qui ne
+  l'est pas. Il ne dit jamais « c'est fait » s'il en manque une.
+- S'il lui manque une information, il te la demande. Tu réponds, et il reprend où il en était.
+- Plus de quatre choses : il propose les quatre premières et te demande s'il continue.
+- « Mets Simon et Garfunkel » ou « ajoute du pain et du lait » restent **une seule** demande.
+
+### La même discussion sur tous tes appareils
+
+| Appareil | Ce que tu verras de différent |
+| --- | --- |
+| **La fenêtre du PC** | les phrases dites ailleurs apparaissent toutes seules, avec une petite étiquette (l'enceinte, le téléphone ou Siri) |
+| **La page du téléphone** | elle s'ouvre sur la discussion en cours et se met à jour toutes les 5 secondes quand elle est affichée |
+| **Les enceintes** | elles savent de quoi tu parlais sur le PC. Leur programme n'a pas changé |
+| **Le raccourci Siri** | il suit la même discussion, mais sa clé n'ouvre toujours que Siri : ni tes discussions, ni tes réglages |
+
+- « Nouvelle discussion » en ouvre une neuve **pour tous les appareils**. Après **6 heures** sans rien
+  dire nulle part, la phrase suivante en ouvre une aussi.
+- Une réponse tirée de ton **presse-papiers** ne quitte pas le PC : ailleurs, elle est masquée.
+- Pour revenir à une discussion par appareil : Réglages → Le cerveau de Jarvis → Chef d'orchestre →
+  « Même discussion partout ».
+
+### Aucun message perdu
+
+Avant, chaque tour réécrivait toute la discussion : deux appareils qui parlaient en même temps pouvaient
+effacer la phrase de l'autre. Maintenant, un tour **ajoute** ses messages. Ta phrase est enregistrée dès que
+tu l'as dite, même si tu arrêtes Jarvis avant sa réponse. **C'est la seule partie qui vaut aussi sans le
+chef d'orchestre.**
+
+### Les longues discussions
+
+Le petit modèle ne peut pas tout relire. Avant, le début d'une longue discussion était coupé sans que
+personne le sache. Maintenant, Jarvis garde les derniers échanges mot pour mot et **résume** le début :
+ce qui est décidé, les sujets, ce qui reste à faire, ce qui est fait.
+
+- Le résumé se fait quelques secondes après une réponse, quand rien d'autre n'occupe Jarvis. Si tu parles,
+  il s'arrête tout de suite.
+- Une ligne qui contient un nombre, une date ou un nom absent de la discussion est **jetée**.
+- Tu peux le lire et l'effacer en haut de la discussion, dans la fenêtre : « Le début de la discussion, en
+  résumé ». Tes messages, eux, restent tous.
+
+### « Je regarde. »
+
+Quand la réponse va durer, Jarvis dit une phrase courte : « Je regarde. », « Je cherche. », « Je lance ça. »,
+« Je m'en occupe. » ou « Je réfléchis. ». À l'écran, tout de suite. À la voix, **seulement** si rien n'est
+sorti après un peu plus d'une seconde. Un ordre simple comme « ouvre Word » n'y a pas droit : il est déjà fait.
+
+### Des ratés de la mesure d'avant, corrigés
+
+« Un truc calme pour bosser » met de la musique (il partait vers les sites bloqués), « préviens-moi quand tu
+as fini » ne pose plus un rappel au hasard, « niveau mémoire sur le PC » regarde le PC et pas ses souvenirs.
+« Mets le volume de la musique à 60 » se fait sans modèle. « Cherche mon fichier budget et lis-le » lit
+vraiment le fichier, s'il n'en trouve qu'un.
+
+## Ce qui ne marche pas
+
+- **Siri ne dit pas « je regarde ».** Le raccourci attend une seule réponse, en un bloc.
+- **Une demande à étapes qui parle d'une pièce 3D, d'une photo jointe ou d'un projet de code** n'est pas
+  découpée : elle suit son chemin d'avant.
+- **Le résumé ne se lit pas sur le téléphone**, seulement dans la fenêtre du PC.
+- **« Ouvre le deuxième lien »** quand Jarvis a donné les titres sans adresse : c'est encore le modèle qui
+  choisit la page, donc il peut se tromper. La carte te montre l'adresse avant.
+- Si ton enceinte est réglée pour ne pas écouter la suite (0 seconde), elle ne dit pas « je regarde ».
+
+## Ce que tu dois essayer
+
+Le chef d'orchestre doit être allumé.
+
+1. « Ouvre Word. », puis « Non, Excel. » → une carte pour Excel, puis il s'ouvre.
+2. « Dessine une maison en bois. », puis « Non, le toit je le veux jaune. » → une nouvelle image, même maison.
+3. « Mets un minuteur de dix minutes. », puis « Non, vingt minutes. » → regarde tes rappels : **un seul** minuteur.
+4. « Mets du jazz et monte le volume à 70. » → les deux, avec la liste cochée.
+5. « Mets un minuteur puis ouvre Word. » → il demande combien de temps ; réponds « dix minutes » → il finit.
+6. « Ouvre Zorglub Studio puis mets du jazz. » → il doit dire qu'il s'est arrêté, et que le jazz n'est pas fait.
+7. Sur le PC : « Quel temps fait-il à Lille demain ? » Puis à l'enceinte : « Jarvis, et à Lyon ? » → la météo
+   de Lyon, et ta phrase apparaît dans la fenêtre du PC avec le nom de l'enceinte.
+8. Ouvre la page du téléphone juste après → la même discussion.
+9. Après une longue discussion, demande une chose dite au début → il doit s'en souvenir. Regarde aussi le
+   résumé en haut.
+10. « Mets Simon et Garfunkel. » → un seul morceau, pas deux étapes.
+
+## Ce que tu dois décider
+
+**Les enceintes entrent-elles dans la même discussion ?** Aujourd'hui, oui. Donc si quelqu'un d'autre chez
+toi parle à une enceinte, sa phrase arrive dans ta discussion, et Jarvis peut lui répondre en tenant compte
+de ce que tu as dit sur le PC. **Mon conseil : essaie comme ça une semaine.** Si ça te gêne, éteins « Même
+discussion partout », ou demande-moi de laisser seulement les enceintes à part.
+
+**Six heures, c'est bien ?** C'est mon choix : une discussion du matin n'est plus celle du soir.
+
+**Veux-tu que ce lot soit ajouté à `CLAUDE.md` ?** Même question que pour le lot 3c. La section est prête,
+je n'ai pas touché au fichier.
+
+## Ce qui n'a pas pu être vérifié
+
+- **Le vrai modèle** : pas appelé. C'est lui qui fait le résumé et qui tranche quand une phrase est
+  douteuse. À mesurer avec la commande plus bas.
+- **La voix** : les phrases sont tapées par les essais, pas dites. Les fautes de dictée sont inventées.
+- **De vrais appareils** : ni enceinte, ni iPhone, ni Siri. Aucune image, aucun morceau, aucun programme lancé.
+- **Le délai de « Je regarde. »** à l'oral : réglé à 1,2 seconde sans l'avoir entendu.
+
+## Vérifications (lot 5a)
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur)
+Tests     : OK (6667/6679 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 5087 réussis, 1 ignoré ; bureau : 1580 réussis, 11 ignorés
+            à part : banc sans modèle 509/509
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/ (agent, history, images, settings, téléphone), apps/desktop/src/main/
+            (session, discussion, store, téléphone, enceintes), apps/desktop/src/renderer/src/,
+            tests/banc-cerveau/, AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle, ni la voix, ni un appareil n'ont été essayés.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Un essai du bureau a raté une fois pendant le dernier contrôle, PC chargé : il attendait 30 millièmes de
+seconde fixes. Le code n'était pas en cause. Il attend maintenant l'enregistrement, et tout est vert.
+
+Pour mesurer avec ton vrai modèle :
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-suites.json --passages 3 --etiquette suites-lot5a-qwen3.5-4b
+```
+
+Les cinq autres séries (pannes, maison, PC, outils, anciennes) sont à refaire aussi, pour vérifier que rien
+n'a baissé : commandes dans `tests/banc-cerveau/README.md`.
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, `parseSettings({})` ne gagne
+  aucune clé (`orchestra.discussionCommune` est facultatif), aucune dépendance ajoutée.
+- **Attentes changées exprès** :
+  - `directOrders.test.ts` : « copie la référence ABX 42 dans le presse-papiers », « refais la dernière image
+    en bleu » et « Baisse le volume de Spotify à 30 » sont maintenant des ordres directs ;
+  - `team-tools-session.test.ts` : la pièce jointe « sur le bail », et « … à la file … s'il est de Zorglub » ;
+  - `direct-orders-session.test.ts` : « Ouvre Chrome et cherche une recette » est maintenant deux étapes ; la
+    phrase de l'essai est devenue « Ouvre Chrome pour chercher une recette », et un essai neuf couvre l'autre ;
+  - `phone/siri.test.ts` : l'endroit d'une phrase dit aussi qu'elle vient de Siri ;
+  - `VoiceBar.test.tsx` : le faux micro de l'essai a une fonction de plus.
+- **Le banc joue la vraie session** pour les discussions et les demandes à étapes (`session.mjs`). Six
+  anciennes demandes (`etapes-01`, `02`, `04`, `05`, `06`, `07`) y passent aussi : leurs scores d'avant ne se
+  comparent plus tout à fait.
