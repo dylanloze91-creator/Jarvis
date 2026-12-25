@@ -11,6 +11,7 @@ import type { TeamToolViewOptions } from '../tools/teamView.js';
 import type { RegisteredTool, ToolTurn } from '../tools/types.js';
 import type { ChatMessage } from '../types.js';
 import { leadingOrder } from '../speech/addressee.js';
+import { CONTACT_TOOL } from '../google/contacts.js';
 import { detectStockRequest } from '../market/stockIntent.js';
 import { clockReply, expressTeam, NO_TEAM_NOTE, solveArithmetic } from './orchestra.js';
 import { TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
@@ -18,7 +19,7 @@ import { CLAIM_RETRY_NOTE } from './claimGuard.js';
 import { directOrder, type DirectOrder, type DirectOrderFacts } from './directOrders.js';
 import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
-import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop } from './safetyNet.js';
+import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop, type TeamRule } from './safetyNet.js';
 import { teamToolView, teamViewToolNames } from './teamFacades.js';
 import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 
@@ -120,6 +121,25 @@ export function orderForTurn(
   if (!order || !teams.includes(order.team) || !teamHasTool(order.team, order.tool)) return null;
   if (forced && teams.includes(forced) && forced !== order.team) return null;
   return teamViewToolNames(toolNames).includes(order.tool) ? order : null;
+}
+
+/**
+ * L'équipe que les règles donnent à la phrase (ordre direct, puis règle express), pour le filet de
+ * sécurité : quand une équipe veut passer la demande, la règle décide si elle sait. `null` : personne ne
+ * sait, le modèle choisit.
+ */
+export function ruleForTurn(text: string, turn: Omit<Parameters<typeof orderForTurn>[1], 'forced'>): TeamRule | null {
+  const order = orderForTurn(text, turn);
+  if (order) return { team: order.team, order };
+  const names = teamViewToolNames(turn.toolNames);
+  const team = expressTeam({
+    text,
+    history: [],
+    available: new Set(turn.teams),
+    speakerVoice: names.includes(SPEAKER_VOLUME_TOOL),
+    contacts: names.includes(CONTACT_TOOL),
+  });
+  return team && team !== 'conversation' ? { team } : null;
 }
 
 export interface TeamTurnSetup {

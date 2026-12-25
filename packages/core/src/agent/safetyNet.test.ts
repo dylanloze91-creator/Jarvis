@@ -24,7 +24,7 @@ import {
 import { CLAIM_RETRY_NOTE, NOT_DONE_REPLY } from './claimGuard.js';
 import { overwriteQuestion } from './overwriteGuard.js';
 import { teamToolView } from './teamFacades.js';
-import { isFreshOrder, teamTurnSetup } from './teamTurn.js';
+import { isFreshOrder, ruleForTurn, teamTurnSetup } from './teamTurn.js';
 import { ToolManager, defineTool } from '../tools/manager.js';
 import type { ChatRequest, ChatStreamEvent, LLMProvider } from '../providers/types.js';
 import { createMessage, type ToolCallOutcome } from '../types.js';
@@ -256,6 +256,50 @@ describe('une équipe passe la demande (changer_de_famille)', () => {
       ASK_PRECISION_TOOL,
       'fichiers_trouver',
     ]);
+  });
+
+  it('une règle connaît la bonne équipe : elle décide, pas le modèle (mesure du 25 décembre 2026, out-03)', async () => {
+    const { hops, run } = runner({ memoire: [call(CHANGE_TEAM_TOOL, { famille: 'musique', raison: 'pas moi' })], pc: [say('Voilà.')] });
+    const order = { team: 'pc' as const, tool: 'open_application', arguments: { name: 'Calculatrice' } };
+    const changes: SafetyNetChange[] = [];
+    await collect(runWithSafetyNet('memoire', { run, onChange: (change) => void changes.push(change) }, { rule: { team: 'pc', order } }));
+    expect(changes).toMatchObject([{ from: 'memoire', to: 'pc', final: false }]);
+    expect(hops[1]).toMatchObject({ team: 'pc', order });
+    expect(hops[0]!.order).toBeUndefined();
+  });
+
+  it('la mauvaise équipe a prétendu agir : la demande part à celle que la règle connaît, sans rejouer la première', async () => {
+    const { hops, run } = runner({ web: [say('C’est noté, j’ai ouvert la calculatrice.')], pc: [call('open_application', { name: 'calc' }), say('La calculatrice est ouverte.')] });
+    const events = await collect(runWithSafetyNet('web', { run }, { rule: { team: 'pc' }, guard: { request: 'Ouvre la calculatrice' } }));
+    expect(hops.map((hop) => hop.team)).toEqual(['web', 'pc']);
+    expect(texts(events)).toBe('La calculatrice est ouverte.');
+  });
+
+  it('la règle dit la même équipe, ou il n’y en a pas : le modèle choisit', async () => {
+    for (const rule of [null, { team: 'web' as const }]) {
+      const { hops, run } = runner({ web: [call(CHANGE_TEAM_TOOL, { famille: 'musique' })] });
+      await collect(runWithSafetyNet('web', { run }, { rule }));
+      expect(hops.map((hop) => hop.team)).toEqual(['web', 'musique']);
+    }
+  });
+
+  it('le nom d’une équipe pris pour un outil, ou une lettre de travers : compris (out-02, out-04)', async () => {
+    const { hops, run } = runner({ web: [call('memoire', { famille: 'memoire', raison: 'à retenir' })] });
+    await collect(runWithSafetyNet('web', { run }));
+    expect(hops.map((hop) => hop.team)).toEqual(['web', 'memoire']);
+    const asked: SafetyNetQuestion[] = [];
+    const other = runner({ fichiers: [call('demandeur_precision', { question: 'Quel fichier ?' })] });
+    await collect(runWithSafetyNet('fichiers', { run: other.run, onQuestion: (question) => void asked.push(question) }));
+    expect(asked).toMatchObject([{ team: 'fichiers', question: 'Quel fichier ?' }]);
+  });
+
+  it('ce que les règles savent d’une phrase', () => {
+    const turn = { history: [], teams: [...ORCHESTRA_TEAMS], toolNames: ['open_application', 'create_folder', 'remember_jarvis', 'search_files'], place: 'fenetre' as const };
+    expect(ruleForTurn('Ouvre la calculatrice', turn)).toMatchObject({ team: 'pc', order: { tool: 'open_application' } });
+    expect(ruleForTurn('Crée un dossier Vacances sur le bureau', turn)).toMatchObject({ team: 'fichiers', order: { tool: 'create_folder' } });
+    expect(ruleForTurn('Retiens que mon dentiste est le docteur Morel', turn)).toEqual({ team: 'memoire' });
+    expect(ruleForTurn('trouve mwa le fichié du budjet', turn)).toEqual({ team: 'fichiers' });
+    expect(ruleForTurn('Raconte-moi une histoire', turn)).toBeNull();
   });
 
   it('un seul changement par tour : au second, l’équipe Conversation finit honnêtement, sans outil', async () => {

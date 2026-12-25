@@ -75,7 +75,7 @@ export async function tourEquipes(core, options) {
     // La phrase accompagne la vue d'équipe : elle seule permet d'écraser un fichier (lot 2 bis).
     const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte, turn: { place: 'fenetre', ...core.turnFacts(avant) } });
     const consigne = consigneEquipe(core, { saut, depart, montage, noteDepart });
-    const agent = creerAgent({ equipe: saut.team, saut, montage, consigne, ordre: saut.index === 0 && !saut.retry ? ordre : null });
+    const agent = creerAgent({ equipe: saut.team, saut, montage, consigne, ordre: saut.retry ? null : ((saut.index === 0 ? ordre : saut.order) ?? null) });
     return agent.run([...avant, core.createMessage('user', texte)], { signal, requestConfirmation: async () => true });
   };
   const events = core.runWithSafetyNet(
@@ -104,6 +104,13 @@ export async function tourEquipes(core, options) {
         known: [core.turnFacts(avant).lastReply],
         onCorrection: (correction) => suivi.corrections.push(correction),
       },
+      // Une équipe veut passer la demande : une règle qui connaît la bonne décide, comme dans la session.
+      rule: core.ruleForTurn(texte, {
+        history: [...avant, core.createMessage('user', texte)],
+        teams: equipes,
+        toolNames: outils.teamSchemas().map((outil) => outil.name),
+        place: 'fenetre',
+      }),
     },
   );
   try {

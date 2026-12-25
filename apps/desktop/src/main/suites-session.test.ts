@@ -109,15 +109,25 @@ describe('une suite repart de l’action d’avant', () => {
 
   it('dans le doute, le cerveau peut répondre « suite » : la demande d’avant repart, complétée', async () => {
     const jarvis = await talk(core, ChatSession, {
-      brain: ['fichiers', 'suite'],
+      brain: ['suite'],
       scripts: { FICHIERS: [{ call: { name: 'fichiers_trouver', arguments: { nom: 'devis' } } }, { say: 'Je l’ai trouvé.' }, { say: 'Le voici.' }] },
     });
     await jarvis.say('retrouve le devis du garage');
-    const turn = await jarvis.say('celui de l’année dernière');
+    const turn = await jarvis.say('l’autre, du même artisan');
     expect(turn.who[0]).toBe('tri');
     expect(turn.requests[0]!.system).toContain('réponds : suite');
     expect(turn.routes[0]).toEqual(['fichiers', 'cerveau']);
-    expect(turn.requests[1]!.messages.at(-1)!.content).toBe('retrouve le devis du garage (précision : celui de l’année dernière)');
+    expect(turn.requests[1]!.messages.at(-1)!.content).toBe('retrouve le devis du garage (précision : l’autre, du même artisan)');
+  });
+
+  it('« celui de l’année dernière » n’a plus besoin du cerveau (lot 5b)', async () => {
+    const jarvis = await talk(core, ChatSession, {
+      scripts: { FICHIERS: [{ call: { name: 'fichiers_trouver', arguments: { nom: 'devis garage' } } }, { say: 'Je l’ai trouvé.' }, { say: 'Le voici.' }] },
+    });
+    await jarvis.say('retrouve le devis du garage');
+    const turn = await jarvis.say('celui de l’année dernière');
+    expect(turn.who[0]).toBe('FICHIERS');
+    expect(turn.requests[0]!.messages.at(-1)!.content).toBe('retrouve le devis du garage de l’année dernière');
   });
 
   it('après une simple réponse, la consigne du cerveau est celle d’avant', async () => {
@@ -158,6 +168,55 @@ describe('minuteurs, rappels et listes', () => {
     await jarvis.say('ajoute du pain à ma liste');
     await jarvis.say('et du lait');
     expect((await service.snapshot()).lists[0]!.open.map((task) => task.text)).toEqual(['du pain', 'du lait'].map((text) => expect.stringContaining(text.slice(3))));
+  });
+});
+
+describe('refait avec les paramètres connus, sans modèle (lot 5b)', () => {
+  it('« Crée un dossier Vacances sur le bureau », « non, plutôt Voyage » : une carte à chaque fois, l’ancien reste et c’est dit', async () => {
+    const jarvis = await talk(core, ChatSession, { confirm: ['create_folder'] });
+    const first = await jarvis.say('Crée un dossier Vacances sur le bureau');
+    expect([first.who, first.cards.length]).toEqual([[], 1]);
+    expect(first.reply).toBe('Le dossier « Vacances » est créé sur le bureau.');
+    const turn = await jarvis.say('non, plutôt Voyage');
+    expect([turn.who, turn.cards.length]).toEqual([[], 1]);
+    expect(turn.calls).toEqual([{ name: 'create_folder', arguments: { name: 'Voyage', location: 'desktop' } }]);
+    expect(turn.reply).toBe('Le dossier « Voyage » est créé sur le bureau. Le premier, « Vacances », reste sur le bureau.');
+    jarvis.refuse();
+    const refused = await jarvis.say('non, dans Documents');
+    expect(refused.calls).toEqual([]);
+    expect(refused.reply).not.toMatch(/est créé/u);
+  });
+
+  it('« Écris un fichier… », « non, dans Documents » : le même texte, sans rien remplacer d’office', async () => {
+    const jarvis = await talk(core, ChatSession, {
+      scripts: { FICHIERS: [{ call: { name: 'fichier_ecrire', arguments: { nom: 'courses.txt', contenu: 'pain\nlait', dossier: 'Bureau' } } }, { say: 'C’est écrit.' }] },
+    });
+    await jarvis.say('Écris un fichier courses.txt sur le bureau avec pain et lait');
+    const turn = await jarvis.say('non, dans Documents');
+    expect(turn.who).toEqual([]);
+    expect(turn.calls[0]).toMatchObject({ name: 'fichier_ecrire', arguments: { nom: 'courses.txt', contenu: 'pain\nlait', dossier: 'Documents' } });
+    expect(turn.reply).toContain('Le premier fichier reste où il était.');
+  });
+
+  it('« Mets du jazz », « un peu moins fort », « encore » : le volume, et le jazz ne repart pas', async () => {
+    const jarvis = await talk(core, ChatSession, { brain: ['musique'], scripts: { MUSIQUE: [{ call: { name: 'spotify_set_volume', arguments: { percent: 40 } } }, { say: 'Volume à 40.' }] } });
+    await jarvis.say('Mets du jazz');
+    await jarvis.say('un peu moins fort');
+    const turn = await jarvis.say('encore');
+    expect(turn.calls).toEqual([{ name: 'spotify_set_volume', arguments: { percent: 30 } }]);
+    expect((await jarvis.say('encore')).calls).toEqual([{ name: 'spotify_set_volume', arguments: { percent: 20 } }]);
+  });
+});
+
+describe('ce qui a été dit dans la discussion', () => {
+  it('« Camille passe quel jour déjà ? » : la phrase est redonnée mot pour mot à la Conversation, sans mémoire ni tri', async () => {
+    const jarvis = await talk(core, ChatSession, { scripts: { CONVERSATION: [{ say: 'Noté.' }, { say: 'Jeudi à 9 h.' }] } });
+    await jarvis.say('Camille passe jeudi à 9 h pour regarder la chaudière');
+    const turn = await jarvis.say('Camille passe quel jour déjà ?');
+    expect(turn.who).toEqual(['CONVERSATION']);
+    expect(turn.requests[0]!.system).toContain('DÉJÀ DIT DANS CETTE DISCUSSION');
+    expect(turn.requests[0]!.system).toContain('« Camille passe jeudi à 9 h pour regarder la chaudière »');
+    expect(turn.calls).toEqual([]);
   });
 });
 

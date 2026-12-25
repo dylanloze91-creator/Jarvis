@@ -27,8 +27,10 @@ import { leadingOrder } from '../speech/addressee.js';
 import type { ChatMessage } from '../types.js';
 import { isReadOnlyTool } from './claimGuard.js';
 import { completedRequest } from './clarify.js';
-import { directOrder } from './directOrders.js';
+import { directOrder, type DirectOrder } from './directOrders.js';
+import { CREATE_FOLDER_TOOL, isPlainName, placeOnly, PLACE_FOLDER, PLACE_SAID, WRITE_FILE_TOOL, type FolderPlace } from './fileOrders.js';
 import { ORCHESTRA_TEAMS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
+import { CLIPBOARD_COPY_TOOL } from './teamFacades.js';
 import { foldRequest } from './teamIntents.js';
 import { newsRequest, weatherFollowUp } from './webIntents.js';
 
@@ -43,6 +45,8 @@ export interface PastAction {
   status: 'ok' | 'error' | 'denied';
   /** La demande d'avant, complète : une suite de suite repart de la phrase déjà récrite. */
   request: string;
+  /** Les mots vraiment dits à ce moment-là (« un peu moins fort ») ; après « encore », ceux d'avant. */
+  said?: string;
   /** Les demandes encore avant, la plus récente en dernier. */
   earlier: string[];
   at: number;
@@ -56,6 +60,15 @@ const COURTESY = /^(?:(?:merci|ok|okay|super|parfait|cool|top|genial|nickel|d'ac
 /** La demande d'un message : récrite si c'était une suite, sinon ce qui a été dit. */
 export function requestOf(message: ChatMessage): string {
   return (message.asked ?? message.directPrompt ?? message.content).trim();
+}
+
+/** Les mots dits, en remontant les « encore » : « moins fort », « encore », « encore ». */
+function wordsBehind(history: readonly ChatMessage[], start: number): string {
+  for (let index = start; index >= 0; index -= 1) {
+    const message = history[index]!;
+    if (message.role === 'user' && !/^encore(?: un (?:petit )?peu)?[ .!]*$/u.test(foldRequest(message.content))) return message.content;
+  }
+  return history[start]!.content;
 }
 
 /** Ce que Jarvis a fait à l'échange d'avant. `history` : sans la phrase du tour. */
@@ -76,7 +89,7 @@ export function lastAction(history: readonly ChatMessage[], now: number = Date.n
       .filter((message) => message.role === 'user')
       .slice(-2)
       .map(requestOf);
-    const base = { request: requestOf(said), earlier, at: said.createdAt };
+    const base = { request: requestOf(said), said: wordsBehind(history, start), earlier, at: said.createdAt };
     if (said.direct === 'image') return { ...base, tool: 'generer_image', arguments: { demande: requestOf(said) }, status: 'ok' };
     const calls = new Map(history.slice(start, end).flatMap((message) => (message.toolCalls ?? []).map((call) => [call.id, call] as const)));
     const done = history.slice(start, end).flatMap((message) => {
@@ -173,6 +186,8 @@ export interface FollowUp {
   note?: string;
   /** Bases du quotidien : l'action toute prête (corriger le minuteur qui vient d'être posé). */
   daily?: PenseBeteAction;
+  /** L'outil et ses paramètres, repris du tour d'avant avec ce qui change : appelé sans modèle, avec sa carte. */
+  order?: DirectOrder;
   /** Quelle ligne de `SUITE_FAMILIES` a répondu (journal, banc). */
   by: string;
 }
@@ -211,6 +226,15 @@ function direction(plain: string, before: 'monter' | 'baisser' | null): 'monter'
   return before;
 }
 
+/** « Encore », après « un peu moins fort » : le sens est dans ce qui avait été dit. */
+function pastDirection(past: PastAction): 'monter' | 'baisser' | null {
+  const action = past.arguments.action;
+  if (action === 'monter' || action === 'baisser') return action;
+  const said = foldRequest(past.said ?? past.request).replace(/[ .!?…]+$/u, '');
+  if (/(?:^| )(?:moins|baisse[rsz]?|diminue[rsz]?|trop fort)(?![a-z])/u.test(said)) return 'baisser';
+  return /(?:^| )(?:plus|monte[rsz]?|augmente[rsz]?)(?![a-z])/u.test(said) ? 'monter' : null;
+}
+
 /** Un réglage de 0 à 100 qu'on reprend : le volume aujourd'hui, une lumière demain. */
 const volume: SuiteFamily = {
   id: 'volume',
@@ -222,8 +246,7 @@ const volume: SuiteFamily = {
     const value = percent(change.plain);
     // « 40 » tout seul, sans « non » ni « à » : peut-être autre chose.
     if (value !== null && (change.how !== 'nu' || !/^\d+$/u.test(change.plain))) return { request: `Mets ${sound} à ${value} %` };
-    const action = past.arguments.action;
-    const way = direction(change.plain, action === 'monter' || action === 'baisser' ? action : null);
+    const way = direction(change.plain, pastDirection(past));
     if (!way) return null;
     if (!spotify) return { request: `${way === 'monter' ? 'Monte' : 'Baisse'} ${sound}` };
     const level = Number(past.arguments.percent ?? past.arguments.volume);
@@ -337,6 +360,93 @@ const sameVerb: SuiteFamily = {
   },
 };
 
+/* ---- Dossier, fichier, texte copié : refaits avec les paramètres connus (lot 5b) ---- */
+
+const RENAMES = /^(?:(?:appelle|nomme|mets)[- ]?(?:le|la)?|(?:il |elle )?s'appelle|(?:avec )?(?:le |comme )?nom(?: de)?|sous le nom(?: de)?|un dossier|le dossier|au nom de) (?:de |d')?/u;
+const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
+/** « Non, plutôt Voyage », « non, dans Documents », après « crée un dossier Vacances sur le bureau ». */
+const newFolders: SuiteFamily = {
+  id: 'dossiers',
+  tools: [CREATE_FOLDER_TOOL],
+  read(change, past) {
+    const before = textOf(past.arguments.name);
+    // Un sous-dossier : l'équipe s'en occupe, avec ce qui a été fait.
+    if (change.how !== 'non' || change.question || !before || past.arguments.subPath) return null;
+    const from: FolderPlace = past.arguments.location === undefined ? 'documents' : (past.arguments.location as FolderPlace);
+    if (!(from in PLACE_SAID)) return null;
+    const moved = placeOnly(change.plain);
+    const plain = change.plain.replace(RENAMES, '');
+    const renamed = moved ? before : asOriginallySaid(change.said, plain).replace(/^[«"“\s]+|[»"”\s]+$/gu, '');
+    if (!moved && (words(plain) > 4 || leadingOrder(plain) || SENTENCE.test(plain) || /^(?:dans|sur|a|au|avec|pour|sans|en|et|un|une)(?![a-z])/u.test(plain) || !isPlainName(renamed))) return null;
+    const name = renamed.charAt(0).toUpperCase() + renamed.slice(1);
+    const place = moved ?? from;
+    if (name === before && place === from) return null;
+    return {
+      request: `Crée un dossier ${name} ${PLACE_SAID[place]}`,
+      team: 'fichiers',
+      order: {
+        team: 'fichiers',
+        tool: CREATE_FOLDER_TOOL,
+        arguments: { name, location: place },
+        subject: name,
+        ...(past.status === 'ok' ? { note: `Le premier, « ${before} », reste ${PLACE_SAID[from]}.` } : {}),
+      },
+    };
+  },
+};
+
+/** « Non, dans Documents » après un fichier écrit : le même texte, à l'autre endroit. */
+const writtenFiles: SuiteFamily = {
+  id: 'fichiers écrits',
+  tools: [WRITE_FILE_TOOL],
+  read(change, past) {
+    const name = textOf(past.arguments.nom).split(/[\\/]/u).at(-1) ?? '';
+    const text = typeof past.arguments.contenu === 'string' ? past.arguments.contenu : '';
+    const place = placeOnly(change.plain);
+    if (change.how !== 'non' || !place || !name || !text.trim()) return null;
+    return {
+      request: completedRequest(past.request, change.said),
+      team: 'fichiers',
+      order: {
+        team: 'fichiers',
+        tool: WRITE_FILE_TOOL,
+        arguments: { nom: name, contenu: text, dossier: PLACE_FOLDER[place] },
+        ...(past.status === 'ok' ? { note: 'Le premier fichier reste où il était.' } : {}),
+      },
+    };
+  },
+};
+
+/** « Non, ABX 43 » après « copie la référence ABX 42 ». */
+const copiedText: SuiteFamily = {
+  id: 'texte copié',
+  tools: [CLIPBOARD_COPY_TOOL],
+  read(change, past) {
+    const before = textOf(past.arguments.texte);
+    if (change.how !== 'non' || change.question || !before || before.includes('\n') || words(before) > 12 || words(change.plain) > 12) return null;
+    if (leadingOrder(change.said) || SENTENCE.test(change.plain) || /^(?:dans|sur|avec|sans|pour|en)(?![a-z])/u.test(change.plain)) return null;
+    // « Non, 43 » : seul le nombre change.
+    const text = /^\d+$/u.test(change.said) && /\d+(?=\D*$)/u.test(before) ? before.replace(/\d+(?=\D*$)/u, change.said) : change.said;
+    return {
+      request: `Copie le texte : ${text}`,
+      team: 'pc',
+      order: { team: 'pc', tool: CLIPBOARD_COPY_TOOL, arguments: { texte: text }, note: `C’est « ${text} ».` },
+    };
+  },
+};
+
+/** « Celui de l'année dernière », juste après « retrouve le devis du garage ». */
+const foundFiles: SuiteFamily = {
+  id: 'fichiers cherchés',
+  tools: ['fichiers_trouver', 'search_files', 'documents_chercher', 'search_documents'],
+  read(change, past) {
+    const which = /^(?:celui|celle|ceux|celles)(?:[- ]la)? ((?:de |d'|du |des |que |qui |avec |en ).{2,60})$/u.exec(change.plain)?.[1];
+    if (!which || change.how === 'non' || words(change.plain) > 10) return null;
+    return { request: `${bare(past.request)} ${asOriginallySaid(change.said, which)}`, team: 'fichiers' };
+  },
+};
+
 const SAME_SONG = /^(?:la |en )?(?:version (?:live|studio|acoustique|originale|longue|courte|remix|instrumentale|de |d').*|live|acoustique|remix|instrumentale?|l'original(?:e)?)$/u;
 const OTHER_SONG = /^(?:une? autre(?: (?:morceau|chanson|titre))?|autre chose|celui d'apres|celle d'apres|la suivante|le suivant|change)$/u;
 
@@ -384,7 +494,7 @@ const stocks: SuiteFamily = {
 };
 
 /** Les familles, dans l'ordre. En ajouter une : une ligne ici, et ses phrases dans `suites.test.ts`. */
-export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, reminders, tasks, images, weather, sameVerb, music, search, stocks];
+export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, copiedText, foundFiles, music, search, stocks];
 
 /* ------------------------------------------------------------------ */
 /* La suite                                                            */

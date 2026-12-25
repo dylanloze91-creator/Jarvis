@@ -13,6 +13,9 @@
  * Les deux outils sont ajoutés au tour de chaque équipe (`ToolManager.compose`), jamais enregistrés
  * dans le catalogue : le chat sans chef d'orchestre ne les voit pas. Ils ne touchent pas au PC.
  *
+ * Quand une règle sûre connaît l'équipe de la phrase (`ruleForTurn`), c'est elle qui choisit où passer
+ * la demande, pas le modèle : « ouvre la calculatrice » partait à l'équipe des listes et rappels.
+ *
  * Un petit modèle écrit souvent sa question en texte au lieu d'appeler l'outil : si rien n'a été fait
  * et que la réponse demande ce qui manque (`textQuestion.ts`), elle vaut `demander_precision`.
  *
@@ -21,9 +24,10 @@
  * (`claimGuard.ts`, § 8) : « c'est fait » sans action réussie n'arrive ni à l'écran ni à la voix.
  */
 import type { RegisteredTool } from '../tools/types.js';
-import { createMessage, type ToolCallOutcome } from '../types.js';
+import { createMessage, type ToolCall, type ToolCallOutcome } from '../types.js';
 import type { AgentEvent } from './agent.js';
 import { ClaimGuard, failureSentence, firstSentences, isReadOnlyTool, type ClaimGuardOptions } from './claimGuard.js';
+import type { DirectOrder } from './directOrders.js';
 import { ORCHESTRA_TEAMS, TEAM_SPECS, type OrchestraTeam } from './orchestraTeams.js';
 import { missingInfoQuestion } from './textQuestion.js';
 
@@ -105,6 +109,18 @@ export function readTeamName(value: unknown, teams: readonly OrchestraTeam[]): O
   }
   const alias = TEAM_ALIASES[said] ?? TEAM_ALIASES[first];
   return alias && teams.includes(alias) ? alias : null;
+}
+
+/**
+ * `memoire({ famille: 'memoire', raison: … })` : le nom de l'équipe pris pour un outil (mesure du 25
+ * décembre 2026). C'est un `changer_de_famille`, s'il est proposé à ce tour.
+ */
+export function misnamedChange(call: ToolCall, has: (name: string) => boolean): ToolCall | null {
+  if (!has(CHANGE_TEAM_TOOL)) return null;
+  const args = asRecord(call.arguments);
+  const named = ORCHESTRA_TEAMS.find((team) => team === call.name.trim().toLowerCase());
+  if (!named) return null;
+  return { ...call, name: CHANGE_TEAM_TOOL, arguments: { ...args, famille: args.famille ?? named } };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -273,6 +289,14 @@ export interface SafetyNetHop {
   /** L'équipe qui vient de passer la demande, et sa raison. */
   from?: OrchestraTeam;
   reason?: string;
+  /** L'équipe vient d'une règle, qui sait aussi quoi faire (`ruleForTurn`) : l'outil est appelé sans modèle. */
+  order?: DirectOrder;
+}
+
+/** L'équipe qu'une règle sûre donne à cette phrase, et l'ordre complet s'il se lit. */
+export interface TeamRule {
+  team: OrchestraTeam;
+  order?: DirectOrder;
 }
 
 export interface SafetyNetChange {
@@ -324,6 +348,8 @@ export async function* runWithSafetyNet(
     signal?: AbortSignal;
     /** Relit les réponses : une action annoncée sans outil réussi est corrigée. Absent : rien n'est relu. */
     guard?: ClaimGuardOptions;
+    /** Ce qu'une règle sait de cette phrase : elle décide de l'équipe suivante à la place du modèle. */
+    rule?: TeamRule | null;
   } = {},
 ): AsyncGenerator<AgentEvent> {
   const guard = options.guard ? new ClaimGuard(options.guard) : null;
@@ -331,6 +357,7 @@ export async function* runWithSafetyNet(
   let team = start;
   let from: OrchestraTeam | undefined;
   let reason: string | undefined;
+  let order: DirectOrder | undefined;
   for (let index = 0; index < 3; index += 1) {
     const last = index === 2;
     const run = await hooks.run({
@@ -340,6 +367,7 @@ export async function* runWithSafetyNet(
       ...(retry ? { retry, ...(guard ? { retryNote: guard.retryNote } : {}) } : {}),
       ...(from ? { from } : {}),
       ...(reason ? { reason } : {}),
+      ...(order && !retry ? { order } : {}),
     });
     guard?.startHop({ team, canRetry: !last });
     retry = false;
@@ -375,6 +403,9 @@ export async function* runWithSafetyNet(
     }
     const stopped = options.signal?.aborted === true;
     if (guard) yield* guard.endHop();
+    // La mauvaise équipe a prétendu agir, et une règle connaît la bonne : inutile de lui redemander.
+    const ruled = index === 0 && options.rule && options.rule.team !== team ? options.rule : null;
+    if (guard?.wantsRetry && ruled && !step && !failed && !stopped) step = { kind: 'changer', team: ruled.team, reason: '' };
     if (guard?.wantsRetry && !step && !failed && !stopped) {
       // Rien n'a été écrit ni fait : la même équipe recommence, avec la consigne d'appeler l'outil.
       retry = true;
@@ -403,7 +434,8 @@ export async function* runWithSafetyNet(
       break;
     }
     const final = index === 1;
-    const to = final ? HONEST_TEAM : step.team;
+    const to = final ? HONEST_TEAM : (ruled?.team ?? step.team);
+    order = final ? undefined : ruled?.order;
     await hooks.onChange?.({ from: team, to, reason: step.reason, final });
     from = team;
     reason = step.reason;

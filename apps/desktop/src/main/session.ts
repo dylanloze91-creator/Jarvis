@@ -72,6 +72,7 @@ import {
   CHAT_MISSION_DIRECT_INTRO,
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
+  earlierTalkNote,
   looksLikeHealthIntent,
   musicDoubt,
   musicSoundOrder,
@@ -85,9 +86,11 @@ import {
   hopNote,
   isFreshOrder,
   orderForTurn,
+  ruleForTurn,
   recentTools,
   runWithSafetyNet,
   teamTurnSetup,
+  teamViewToolNames,
   turnFacts,
   sealPrivateMessages,
   hidePrivateAnswers,
@@ -823,6 +826,7 @@ export class ChatSession {
           input.place?.kind ?? 'fenetre',
           // Les règles n'ont pas su lire la phrase : le cerveau qui trie peut répondre « suite ».
           nextStep || follow || replayed || attachments.length ? null : lastAction(conversation.messages),
+          follow?.order,
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
@@ -996,7 +1000,8 @@ export class ChatSession {
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
           context: { limit: OLLAMA_RECOMMENDED_NUM_CTX, covered: coveredByRecap(stored.messages, stored.recap) },
-          directOrder: first && !hop.retry ? (route.order ?? null) : null,
+          // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
+          directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
           spotifyAskDevice: settings.spotifyAskDevice === true,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
@@ -1089,6 +1094,14 @@ export class ChatSession {
               Boolean(this.deps.knowledge.applyLearning) &&
               classifyUtterance(input.text) !== 'one-off',
           },
+          // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
+          rule: ruleForTurn(input.text, {
+            history: messages,
+            teams: teamsNow,
+            toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
+            place: input.place?.kind ?? 'fenetre',
+            projectFolder: settings.developer.repoPath,
+          }),
         },
       );
     } else {
@@ -1926,6 +1939,8 @@ export class ChatSession {
     saidFrom: NonNullable<ToolTurn['place']> = 'fenetre',
     /** Ce qui vient d'être fait, si la phrase peut en être la suite. */
     past: PastAction | null = null,
+    /** L'action d'avant, refaite avec ce que la phrase change (`FollowUp.order`). */
+    ready?: DirectOrder,
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -1952,7 +1967,8 @@ export class ChatSession {
     const available = new Set(teams);
     const withPhoto = lastUserHasImageAttachment(messages);
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
-    const order = withPhoto ? null : orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
+    const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
+    const order = withPhoto ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
     if (order) {
       const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);
       if (settings.debugLogging) debugLog(true, 'orchestre', `ordre direct → ${order.team} · ${order.tool}`);
@@ -1981,10 +1997,13 @@ export class ChatSession {
             contacts: toolNames.includes(CONTACT_TOOL),
             fromSpeaker: saidFrom === 'enceinte',
           });
+    // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
+    const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
+    if (earlier) team = 'conversation';
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
-    let note: string | undefined = team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined;
+    let note: string | undefined = earlier ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;

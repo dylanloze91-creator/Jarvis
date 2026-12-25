@@ -1,9 +1,11 @@
 import { unaskedCall, type Declined } from '../agent/askedFor.js';
+import { misnamedChange } from '../agent/safetyNet.js';
 import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
 import type { ToolSchema } from '../providers/types.js';
 import type { ToolCall, ToolCallOutcome } from '../types.js';
 import { auditedArguments, ToolManager, type ToolExecutionEvents } from './manager.js';
+import { nearestToolName } from './nameRepair.js';
 import type { RegisteredTool, ToolContext, ToolTurn } from './types.js';
 
 /**
@@ -287,7 +289,15 @@ export class TeamToolView extends ToolManager {
     ];
   }
 
-  override resolveCall(call: ToolCall): ToolCall {
+  /** L'appel sous un nom qui existe : une lettre de travers, ou le nom d'une équipe pris pour un outil. */
+  private named(call: ToolCall): ToolCall {
+    if (this.get(call.name) || this.facade(call.name)) return call;
+    const near = nearestToolName(call.name, this.schemas().map((schema) => schema.name));
+    return near ? { ...call, name: near } : (misnamedChange(call, (name) => this.get(name) !== undefined) ?? call);
+  }
+
+  override resolveCall(asked: ToolCall): ToolCall {
+    const call = this.named(asked);
     const usable = this.usableNames();
     const facade = this.activeFacades(usable).find((candidate) => candidate.name === call.name);
     if (!facade) return call;
@@ -304,7 +314,8 @@ export class TeamToolView extends ToolManager {
     return null;
   }
 
-  override async execute(call: ToolCall, context: ToolContext, events: ToolExecutionEvents = {}): Promise<ToolCallOutcome> {
+  override async execute(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents = {}): Promise<ToolCallOutcome> {
+    const call = this.named(asked);
     const usable = this.usableNames();
     const facade = this.activeFacades(usable).find((candidate) => candidate.name === call.name);
     if (!facade) return this.perform(call, context, events);

@@ -99,6 +99,62 @@ describe('les familles', () => {
     expect(follow(text, history)?.request).toBe(request);
   });
 
+  it('« encore » après « un peu moins fort » : le volume, pas la musique (mesure du 25 décembre 2026, sui-30)', () => {
+    const played = exchange('Mets du jazz', 'spotify_play', { query: 'jazz' });
+    expect(follow('encore', [...played, ...exchange('un peu moins fort', 'spotify_set_volume', { percent: 50 })])?.request).toBe('Mets le volume de la musique à 40 %');
+    expect(follow('encore', [...played, ...exchange('plus fort', 'spotify_set_volume', { percent: 50 })])?.request).toBe('Mets le volume de la musique à 60 %');
+    // La suite de la suite : la phrase récrite ne dit plus le sens, les mots dits si.
+    expect(follow('encore', exchange('encore moins', 'spotify_set_volume', { percent: 40 }, 'ok', { asked: 'Mets le volume de la musique à 40 %' }))?.request).toBe('Mets le volume de la musique à 30 %');
+    expect(follow('encore', exchange('mets le volume de Spotify à 60', 'spotify_set_volume', { percent: 60 }))).toBeNull();
+  });
+
+  it('dossier créé : « non, plutôt Voyage », « non, dans Documents » refont l’action sans modèle, sans rien effacer', () => {
+    const made = exchange('Crée un dossier Vacances sur le bureau', 'create_folder', { name: 'Vacances', location: 'desktop' });
+    expect(follow('non, plutôt Voyage', made)).toMatchObject({
+      request: 'Crée un dossier Voyage sur le bureau',
+      by: 'dossiers',
+      order: { tool: 'create_folder', arguments: { name: 'Voyage', location: 'desktop' }, note: 'Le premier, « Vacances », reste sur le bureau.' },
+    });
+    expect(follow('non, dans Documents', made)?.order?.arguments).toEqual({ name: 'Vacances', location: 'documents' });
+    expect(follow('non, appelle-le Voyage', made)?.order?.arguments).toEqual({ name: 'Voyage', location: 'desktop' });
+    // Refusé sur la carte : rien n'a été créé, rien ne « reste ».
+    expect(follow('non, plutôt Voyage', exchange('Crée un dossier Vacances', 'create_folder', { name: 'Vacances' }, 'denied'))?.order?.note).toBeUndefined();
+    // Un emplacement inconnu, un sous-dossier : l'équipe, avec ce qui a été fait.
+    expect(follow('non, dans le dossier Photos', made)?.order).toBeUndefined();
+    expect(follow('non, plutôt Voyage', exchange('Crée un dossier', 'create_folder', { name: 'A', subPath: 'Photos' }))?.order).toBeUndefined();
+    expect(follow('non merci', made)).toBeNull();
+  });
+
+  it('fichier écrit : « non, dans Documents » récrit le même texte à l’autre endroit', () => {
+    const wrote = exchange('Écris un fichier courses.txt sur le bureau avec pain et lait', 'fichier_ecrire', { nom: 'courses.txt', contenu: 'pain\nlait', dossier: 'Bureau', overwrite: true });
+    expect(follow('non, dans Documents', wrote)).toMatchObject({
+      request: 'Écris un fichier courses.txt sur le bureau avec pain et lait (précision : dans Documents)',
+      // Jamais « remplacer » repris d'office.
+      order: { tool: 'fichier_ecrire', arguments: { nom: 'courses.txt', contenu: 'pain\nlait', dossier: 'Documents' }, note: 'Le premier fichier reste où il était.' },
+    });
+    expect(follow('non, dans Documents', wrote)!.order!.arguments).not.toHaveProperty('overwrite');
+    expect(follow('non, avec du beurre aussi', wrote)?.order).toBeUndefined();
+  });
+
+  it('texte copié : « non, ABX 43 »', () => {
+    const copied = exchange('Copie la référence ABX 42 dans le presse-papiers', 'presse_papiers_copier', { texte: 'ABX 42' });
+    expect(follow('non, ABX 43', copied)?.order?.arguments).toEqual({ texte: 'ABX 43' });
+    expect(follow('non, 43', copied)?.order?.arguments).toEqual({ texte: 'ABX 43' });
+    expect(follow('non, dans un fichier', copied)?.order).toBeUndefined();
+    // « Copie ça » : le texte n'est pas connu ici.
+    expect(follow('non, ABX 43', exchange('copie ça', 'presse_papiers_copier', {}))?.order).toBeUndefined();
+  });
+
+  it('programme mal dicté : « nan le bloque note »', () => {
+    expect(follow('nan le bloque note', exchange('ouvre la calculatrise', 'open_application', { name: 'Calculatrice' }))?.request).toBe('Ouvre le bloque note');
+  });
+
+  it('« celui de l’année dernière » : la même recherche, plus précise', () => {
+    const searched = exchange('Retrouve le devis du garage', 'fichiers_trouver', { nom: 'devis garage' });
+    expect(follow('celui de l’année dernière', searched)).toMatchObject({ request: 'Retrouve le devis du garage de l’année dernière', team: 'fichiers' });
+    expect(follow('le chien dort', searched)).toBeNull();
+  });
+
   it('« non, 20 minutes » : le minuteur posé change, il n’y en a pas un second', () => {
     const history = exchange('mets un minuteur de 10 minutes', 'rappels_creer', { type: 'minuteur', quand: '10 minutes' });
     expect(follow('non, 20 minutes', history)?.daily).toEqual({ type: 'reminder-postpone', latest: true, correct: true, kind: 'minuteur', dueAt: NOW.getTime() + 1_200_000, durationMs: 1_200_000 });

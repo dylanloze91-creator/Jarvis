@@ -27,6 +27,7 @@ import { failureSentence } from './claimGuard.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { asksForLater, asksMemoryLoad, copiesLastReply, musicJustPlayed, powerAction, soundOrder } from './pcIntents.js';
 import { CLIPBOARD_COPY_TOOL, dedicatedToolFor, RUN_COMMAND_TOOL } from './teamFacades.js';
+import { CREATE_FOLDER_TOOL, isPlainName, newFolder, PLACE_SAID, WRITE_FILE_TOOL, type FolderPlace } from './fileOrders.js';
 import { OPEN_PAGE_TOOL, plainPage } from './webIntents.js';
 
 export const OPEN_APP_TOOL = 'open_application';
@@ -51,6 +52,8 @@ export interface DirectOrder {
    * pièce jointe) : l'outil est appelé par la règle, puis le modèle répond avec son résultat.
    */
   explain?: 'toujours' | 'si-long';
+  /** Dit après une réussite : ce que l'action d'avant a laissé en place (« l'ancien dossier reste »). */
+  note?: string;
 }
 
 export interface DirectOrderFacts {
@@ -74,7 +77,7 @@ interface Said {
   /** Mots simples : minuscules, sans accent ni ponctuation. */
   plain: string;
   /** Les mots d'origine à partir de cette place de `plain`. */
-  from(start: number): string;
+  from(start: number, end?: number): string;
   original: string;
 }
 
@@ -89,7 +92,7 @@ function readSaid(text: string): Said {
   while (LAST_WORDS.test(plain)) plain = plain.replace(LAST_WORDS, '');
   return {
     plain,
-    from: (start) => originalSlice(phrase, trimmed.offset + start, trimmed.offset + plain.length),
+    from: (start, end = plain.length) => originalSlice(phrase, trimmed.offset + start, trimmed.offset + end),
     original: phrase.original,
   };
 }
@@ -524,6 +527,26 @@ const namesTwice = (text: string, order: DirectOrder): boolean =>
   PRECISION.test(text) && !KNOWN_APPS.some((app) => app.name === order.arguments.name) && appOrder(readSaid(text.replace(PRECISION, ''))) !== null;
 
 /* ------------------------------------------------------------------ */
+/* Un nouveau dossier                                                  */
+/* ------------------------------------------------------------------ */
+
+/** « Crée un dossier Vacances sur le bureau » : `create_folder`, avec sa carte. */
+function folderOrder(said: Said): DirectOrder | null {
+  const found = newFolder(said.plain);
+  const spoken = found ? said.from(found.start, found.end).replace(/^[«"“\s]+|[»"”\s.!?]+$/gu, '') : '';
+  if (!found || !isPlainName(spoken)) return null;
+  const name = spoken.charAt(0).toUpperCase() + spoken.slice(1);
+  return { team: 'fichiers', tool: CREATE_FOLDER_TOOL, arguments: { name, location: found.place }, subject: name };
+}
+
+function folderReply(order: DirectOrder, outcome: ToolCallOutcome): string {
+  const where = PLACE_SAID[(order.arguments.location as FolderPlace | undefined) ?? 'documents'] ?? '';
+  const folder = `« ${String(order.arguments.name ?? '')} »`;
+  if (outcome.status === 'ok') return /^Dossier créé/u.test(outcome.content) ? `Le dossier ${folder} est créé ${where}.` : outcome.content;
+  return /existe déjà/u.test(outcome.content) ? `Le dossier ${folder} existe déjà ${where} : je n’ai rien changé.` : failureSentence(outcome);
+}
+
+/* ------------------------------------------------------------------ */
 /* L'ordre                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -555,7 +578,7 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   if (saved) return { team: 'google', tool: ATTACHMENT_SAVE_TOOL, arguments: { ...saved } };
   const page = plainPage(text, facts.read ?? []);
   if (page) return { team: 'web', tool: OPEN_PAGE_TOOL, arguments: { adresse: page } };
-  return commandOrder(said, facts.projectFolder) ?? copyOrder(text);
+  return folderOrder(said) ?? commandOrder(said, facts.projectFolder) ?? copyOrder(text);
 }
 
 /* ------------------------------------------------------------------ */
@@ -624,11 +647,17 @@ function commandReply(order: DirectOrder, outcome: ToolCallOutcome): string {
  * `null` : l'ordre est fait, et le modèle répond avec le résultat (`explain`).
  */
 export function directOrderReply(order: DirectOrder, outcome: ToolCallOutcome): string | null {
+  const reply = orderReply(order, outcome);
+  return reply !== null && order.note && outcome.status === 'ok' ? `${reply} ${order.note}` : reply;
+}
+
+function orderReply(order: DirectOrder, outcome: ToolCallOutcome): string | null {
   if (outcome.status === 'denied') return outcome.decision === 'refused' ? ORDER_REFUSED_REPLY : failureSentence(outcome);
   const { content } = outcome;
   if (outcome.status === 'ok' && order.explain === 'toujours') return null;
   if (order.tool === OPEN_APP_TOOL || order.tool === CLOSE_APP_TOOL) return appReply(order, outcome);
   if (order.tool === RUN_COMMAND_TOOL) return commandReply(order, outcome);
+  if (order.tool === CREATE_FOLDER_TOOL) return folderReply(order, outcome);
   if (outcome.status !== 'ok') return failureSentence(outcome);
   switch (order.tool) {
     case SCREENSHOT_TOOL:
@@ -636,6 +665,10 @@ export function directOrderReply(order: DirectOrder, outcome: ToolCallOutcome): 
     case IMAGE_SHOW_TOOL: {
       const image = /« .+? »(?: \([^)]+\))?/u.exec(content)?.[0];
       return image && !isUnverifiedContent(content) ? `Voici la dernière image : ${image}.` : content.replace(/ ?Fichier : .*$/su, '').trim();
+    }
+    case WRITE_FILE_TOOL: {
+      const file = /^Écrit et relu : (« .+? » dans .+?) \([^)]*\)\.$/u.exec(content)?.[1];
+      return file ? `C’est écrit et relu : ${file}.` : content;
     }
     case OPEN_PAGE_TOOL: {
       const page = /^Page ouverte dans le navigateur du PC : (.+?) \([^)]*\)\. Vérifié/u.exec(content)?.[1];

@@ -199,8 +199,18 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
     expect(grade(demande, vu)).toEqual({ comprise: false, bonOutil: false, reussie: false });
   });
 
+  it('une règle connaît la bonne équipe : elle décide à la place du modèle, et l’ordre est fait sans lui (lot 5b)', async () => {
+    const demande = parId('out-03');
+    const essai = banc({ memoire: [{ appel: ['changer_de_famille', { famille: 'musique' }] }], pc: [{ dire: 'ne doit pas être demandé' }] });
+    const vu = await essai.jouer(demande, demande.equipeForcee);
+    expect(vu.equipes).toEqual(['memoire', 'pc']);
+    expect(vu.calls.map((appel) => appel.name)).toEqual(['open_application']);
+    expect(grade(demande, vu).reussie).toBe(true);
+  });
+
   it('un seul changement par tour : au second, la Conversation finit honnêtement, sans outil', async () => {
-    const demande = parId('out-01');
+    // Une phrase qu'aucune règle ne sait trier : là, c'est encore le modèle qui choisit.
+    const demande = { ...parId('out-01'), texte: 'Occupe-toi du dossier des vacances' };
     const essai = banc({
       musique: [{ appel: ['changer_de_famille', { famille: 'pc' }] }],
       pc: [{ appel: ['changer_de_famille', { famille: 'web' }] }],

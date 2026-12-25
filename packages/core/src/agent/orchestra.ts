@@ -21,6 +21,7 @@ import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
+import { looksForOwnPaper } from './fileOrders.js';
 import { looksLikeFileOrder, looksLikeGoogleIntent } from '../google/intent.js';
 import { foldRequest, looksLikeFileGesture } from './teamIntents.js';
 import { looksLikePcGesture, musicJustPlayed, musicSoundOrder, soundOrder } from './pcIntents.js';
@@ -334,7 +335,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     const google = pick('google');
     if (google) return google;
   }
-  if (looksLikeFileOrder(text) || looksLikeFileGesture(text)) {
+  if (looksLikeFileOrder(text) || looksLikeFileGesture(text) || looksForOwnPaper(text)) {
     const files = pick('fichiers');
     if (files) return files;
   }
@@ -356,7 +357,7 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
     if (google) return google;
   }
   if (extractSiteBlockIntent(text)) return pick('concentration');
-  if (extractKnowledgeIntent(text)) return pick('memoire');
+  if (extractKnowledgeIntent(text) || asksToRemember(text)) return pick('memoire');
   // Bases du quotidien : une phrase qui parle de liste, de rappel, de minuteur ou de note et que les
   // règles d'avant le modèle n'ont pas faite va à l'équipe Quotidien. Équipe absente : chemin d'avant.
   if (looksLikePenseBeteIntent(text)) {
@@ -407,6 +408,13 @@ const MOOD_MUSIC = new RegExp(
 /** « Un truc calme pour bosser », « quelque chose de doux ». Mesure du 25 décembre 2026 : pris pour SiteBlock. */
 export function asksForMoodMusic(text: string): boolean {
   return MOOD_MUSIC.test(foldRequest(text));
+}
+
+const REMEMBER_THAT = /^(?:(?:tu peux |peux[- ]tu |il faut que tu |je veux que tu |j'aimerais que tu )?(?:te )?)(?:retiens|retient|retenir|retiennes|souviens[- ]toi|souvenir|souviennes|rappelle[- ]toi|memorise[rs]?|n'oublie pas|garde (?:bien )?en (?:memoire|tete))(?: bien)?,? (?:que |qu'|le fait que )/u;
+
+/** « Retiens que mon dentiste est le docteur Morel » : la mémoire. « Note que… » reste le carnet. */
+export function asksToRemember(text: string): boolean {
+  return REMEMBER_THAT.test(foldRequest(text));
 }
 
 const TELL_ME = "(?:previen[st]?|avertis|dis|fais)(?:[- ]moi)(?: (?:signe|savoir|le))?";
