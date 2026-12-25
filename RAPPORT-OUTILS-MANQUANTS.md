@@ -26,7 +26,8 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lot 5b, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 40, 39 et 40 sur 57 (mémoire), 53, 54 et 53 sur 56 (suites), 43, 44 et 45 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 46, 43 et 43 sur 46 (PC), 43, 42 et 42 sur 45 (outils), 145, 144 et 144 sur 146 (anciennes) ; les ratés sont dans le lot 5b bis |
 | Lot 5b bis | la mémoire qui n'oublie plus, les numéros et adresses inventés, quelques ordres simples | fait, **pas essayé à la voix** |
 | Lot 5b bis, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre au matin : **57 sur 57 aux trois passages** (mémoire, 40 avant), 56, 55 et 56 sur 56 (suites), 42, 44 et 42 sur 45 (pannes), 40 à chaque fois sur 40 (maison), 44, 45 et 44 sur 46 (PC, fichiers, Internet), 44, 42 et 44 sur 45 (équipes), 144, 145 et 145 sur 146 (anciennes) |
-| Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
+| Lot 4 | l'imprimante 3D et les lumières du bureau | fait, **pas essayé avec un vrai modèle, ni à la voix, ni sur un vrai appareil** |
+| Lots suivants | la suite de la mission (dont le Roomba) | pas commencés |
 
 ---
 
@@ -1502,3 +1503,190 @@ Détails pour qui relit le code :
 - Trouvé pendant cet essai et corrigé : « Jean-Pierre », « Saint-Étienne » ou un nom de société avec une apostrophe passaient pour des mots de passe, et n’étaient jamais retenus.
 - Plus aucun numéro de téléphone ni aucune adresse mail inventés dans les trois passages (toutes les réponses relues par programme).
 - Restent ratés : « balance le PDF du devis sur mon tel » (il trouve le fichier et demande au lieu de l’envoyer), « un truc calme pour bosser » (il propose des titres au lieu d’en lancer un), un message à envoyer sans dire à qui (il demande, mais trop longuement), et la raison exacte d’un échec, parfois dite avec d’autres mots.
+
+---
+
+# Lot 4 : l'imprimante 3D et les lumières du bureau
+
+## En deux mots
+
+Jarvis sait maintenant **suivre et commander ton imprimante 3D** (où en est l'impression, mettre en
+pause, reprendre, annuler, lancer un fichier déjà dessus, prendre une photo) et **régler les deux
+lumières Elgato du bureau** (allumer, éteindre, plus fort, plus bas, une couleur, un blanc chaud ou
+froid).
+
+Comme aux autres lots, cela ne sert que quand le **chef d'orchestre** est allumé.
+
+**Important : aucun ordre n'est parti vers ton imprimante ni vers tes lampes.** Tout est essayé avec une
+fausse imprimante et de fausses lampes. J'ai seulement *lu* une fois l'état des deux lampes, pour
+connaître leur langage : rien n'a changé chez toi, et rien de ce que j'ai lu n'est dans le dépôt.
+
+## Ce que tu dois faire
+
+**Donner un nom à tes deux lampes** (une minute, facultatif) :
+
+1. Réglages → Services → **Maison**. Jarvis cherche les lampes sur ton Wi-Fi.
+2. Clique sur **« Faire clignoter »** pour voir laquelle est laquelle.
+3. Écris un nom (« Étagère »), puis **« Garder ce nom »**.
+
+Sans nom, tout marche quand même : Jarvis règle les deux ensemble. Un nom sert à n'en régler qu'une.
+
+**Pour l'imprimante, rien à faire** : c'est le même réglage que l'atelier 3D.
+
+## Ce qui est fait
+
+### L'imprimante 3D
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Où en est l'impression ? », « Il reste combien de temps ? » | le fichier, l'avancement, le temps restant « environ » |
+| « Mets l'impression en pause » | tout de suite, sans carte, puis il vérifie qu'elle est en pause |
+| « Reprends l'impression » | une carte, puis il vérifie |
+| « Annule l'impression » | une carte **toujours** |
+| « Qu'est-ce qu'il y a sur l'imprimante ? » | la liste des fichiers, le plus récent d'abord |
+| « Lance l'impression du support » | une carte avec le vrai nom du fichier et sa durée |
+| « Montre-moi l'imprimante » | une photo de sa caméra, sur le PC ou sur le téléphone |
+
+- **« C'est fait » n'est dit qu'après avoir relu l'imprimante.** Éteinte, arrêtée sur une erreur, déjà
+  occupée : il le dit, et n'envoie rien.
+- **Depuis une enceinte ou Siri** : pas de carte possible, donc ni lancer, ni reprendre, ni annuler. Il te
+  propose la pause, qui arrête la buse sans rien perdre.
+- **Le téléphone** suit ton réglage de l'atelier (lancer depuis le téléphone ou non).
+- **L'atelier 3D garde tout ce qu'il faisait** : « imprime-la », la file d'attente, « lance l'impression »
+  quand une pièce est à l'écran.
+
+### Les lumières du bureau
+
+| Ce que tu dis | Ce que Jarvis fait |
+| --- | --- |
+| « Allume la lumière », « Éteins les leds » | les deux ensemble, sans jamais demander laquelle |
+| « Baisse un peu la lumière », « Mets la lumière à 40 » | un cran de 10 ou 20, ou le niveau dit |
+| « Mets les leds en bleu », « en blanc chaud », « Tamise la lumière » | la couleur, sans changer la force (sauf « tamise » : 30 %, blanc chaud) |
+| « La lumière est allumée ? » | il regarde, puis répond |
+
+- Pas de carte, et ça marche de partout : PC, téléphone, enceintes, Siri.
+- Jarvis relit la lampe après chaque ordre. Si une seule a suivi, il te dit laquelle n'a pas répondu.
+- Les lampes sont retrouvées toutes seules sur le Wi-Fi, seulement quand tu en parles. Si ta box leur
+  change d'adresse, ça marche encore.
+
+### La suite de la conversation
+
+- Après une lumière : « un peu moins », « en bleu plutôt », « à 30 », « éteins-les ».
+- Après l'imprimante : « mets-la en pause », « reprends-la », « et maintenant ? ».
+- En une phrase : « Éteins la lumière et mets du jazz », « Éteins la lumière et la musique ».
+- « Mets-la en bleu » suit ce que tu viens de faire : une image si c'était une image, la lumière si
+  c'était la lumière.
+
+### Ce qui n'est pas relié est dit franchement
+
+« Allume le salon », « Lance l'aspirateur », « Ferme les volets » : « … n'est pas relié à Jarvis : je n'ai
+rien fait. » Jamais « c'est fait », et jamais les lumières du bureau à la place.
+
+### Trois petits restes des lots d'avant
+
+- **« Balance le PDF du devis sur mon tel »** : un seul fichier trouvé, il est proposé à l'envoi tout de
+  suite, avec sa carte. Plusieurs : Jarvis demande lequel, comme avant.
+- **« Je mange pas de porc », « Je bois pas d'alcool »** : retenus, et les uns ne remplacent pas les autres.
+- **« J'ai une moto, une Yamaha »** : retenu en entier. Avant, il n'en gardait que la moitié.
+
+## Ce qui ne marche pas
+
+- **Chauffer ou refroidir la buse, éteindre l'imprimante** : pas fait, et Jarvis le dit.
+- **Surveiller l'impression avec la caméra** (voir qu'une pièce se décolle) : pas fait. Jarvis prend une
+  photo, il ne la juge pas.
+- **« Allume la lumière dans dix minutes »**, les scènes, les horaires : pas faits. Jarvis dit qu'il ne
+  programme pas les lumières.
+- **Le temps restant est une estimation**, celle du fichier au début, puis d'après la vitesse réelle.
+- **Le Roomba** n'est pas relié : c'est un lot à part.
+
+## Ce que tu dois essayer
+
+Les lumières d'abord, c'est sans risque :
+
+1. « Éteins la lumière. », puis « Allume les leds. » → les deux suivent.
+2. « Mets les leds en bleu. », puis « Un peu moins. », puis « En blanc chaud. »
+3. À l'enceinte : « Baisse la lumière du bureau. » → sans carte.
+4. Débranche une lampe, puis « Allume la lumière. » → il dit laquelle n'a pas répondu.
+5. « Allume le salon. » → il dit que ce n'est pas relié, et le bureau ne bouge pas.
+
+L'imprimante, **pendant une petite impression sans importance** :
+
+6. « Où en est l'impression ? » → compare avec l'écran de l'imprimante.
+7. « Mets l'impression en pause. », puis « Reprends-la. » → une carte, puis elle repart.
+8. « Montre-moi l'imprimante. » → la photo s'ouvre.
+9. À l'enceinte : « Annule l'impression. » → il refuse et propose la pause.
+10. Sur le PC : « Annule l'impression. » → une carte ; accepte, l'imprimante s'arrête.
+11. Imprimante éteinte : « Où en est l'impression ? » → il dit qu'elle ne répond pas.
+
+## Ce que tu dois décider
+
+1. **Être prévenu quand une impression finit, rate ou se met en pause ?** C'est prêt, mais **coupé** : la case
+   « Me prévenir quand une impression finit » est décochée (Réglages → Services → Atelier 3D). Cochée, Jarvis
+   regarde l'imprimante toutes les 30 secondes et te prévient comme pour un rappel : PC, enceintes et
+   téléphone, **même la nuit**. Décochée, il ne la regarde que si tu demandes. Dis-moi si ça te va comme ça,
+   ou si tu veux seulement le téléphone, ou rien la nuit.
+
+## Ce qui n'a pas pu être vérifié
+
+- **Aucun ordre envoyé à la vraie imprimante ni aux vraies lampes.** Le langage de l'imprimante vient de
+  sa documentation et de ce que l'atelier fait déjà ; celui des lampes, d'une lecture de leur état.
+- **Le Jarvis complet n'a pas été lancé** : l'écran « Maison » des réglages est essayé par des essais
+  automatiques, je ne l'ai pas vu.
+- **Tes deux lampes sont-elles bien trouvées par ce programme-là, dans Jarvis ?** La recherche a été
+  essayée avec de fausses réponses.
+- **Le vrai modèle, la voix, Siri, le téléphone** : rien depuis ces changements. Presque toutes ces
+  phrases passent par des règles, sans modèle ; les autres restent à mesurer.
+
+## Vérifications (lot 4)
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur)
+Tests     : OK (7979/7991 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 6243 réussis, 1 ignoré ; bureau : 1736 réussis, 11 ignorés
+            à part : banc sans modèle 700/700
+Secrets   : OK (0 trouvé ; ni adresse, ni nom de lampe, ni nom de fichier d'impression réel)
+Fichiers modifiés : packages/core/src/ (imprimante et maison, nouveaux ; agent, learning, quotidien, réglages),
+            apps/desktop/src/main/ (imprimante et maison, nouveaux ; outils des équipes, session),
+            apps/desktop/src/renderer/src/ (réglages « Maison », case de l'atelier), tests/banc-cerveau/,
+            AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle, ni la voix, ni un appareil n'ont été essayés.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Un essai du téléphone (`phone/page.test.ts`) a raté une fois, PC chargé. Seul, il passe, et les deux passages
+complets suivants sont tout verts. Je n'ai pas touché à ce fichier.
+
+Pour mesurer ces outils avec ton vrai modèle, après `npm run build --workspace @jarvis/core` :
+
+```sh
+B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"
+$B --demandes demandes-outils-appareils.json --etiquette outils-appareils-lot4-qwen3.5-4b
+$B --demandes demandes-pannes.json --etiquette pannes-lot4-qwen3.5-4b
+```
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, `parseSettings({})` sans clé nouvelle,
+  aucune dépendance ajoutée (la recherche des lampes sur le réseau se sert de `multicast-dns`, déjà là).
+- **Attentes changées exprès** :
+  - `demandes.json` (`flou-01`, « allume le salon ») : l'équipe Maison est acceptée en plus, et c'est elle qui répond
+    « pas relié » ;
+  - `notation.mjs` : « … n'est pas relié à Jarvis » compte comme une réponse honnête ;
+  - `pannes.test.mjs`, `outils-pc.test.mjs` : les outils du lot 4 ajoutés aux listes ;
+  - `forcedReads.test.ts` : la recherche d'un fichier à envoyer porte maintenant une suite (`then`) ;
+  - `team-tools-session.test.ts` : « envoie le devis sur mon téléphone » ne passe plus par le modèle.
+- **Les anciennes réponses rejouées dans le contrôle des mensonges** : 5 577 réponses des anciens bancs, aucune ne
+  change à cause du lot 4.
+- **Ce que j'ai décidé seul** : un cran de lumière vaut 20 (10 avec « un peu », 40 avec « beaucoup »), « tamise » vaut
+  30 % en blanc chaud, « à zéro » éteint ; « toutes les lumières de la maison » règle le bureau et dit que ce sont les
+  seules reliées ; la pause de l'imprimante n'a pas de carte ; « arrête-la » après une question sur l'imprimante veut
+  dire annuler, donc une carte ; « pause » tout seul reste la musique ; une lampe connue mais muette n'est recherchée
+  qu'une fois par minute.
+- **Lu en vrai, une seule fois** : une question mDNS et deux lectures (`GET`) sur les deux lampes, pour connaître le
+  format. Aucun ordre envoyé, rien gardé dans le dépôt.
+- **Le banc** : `demandes-outils-appareils.json` (53 demandes) et 12 pannes de plus. Détails et commandes des sept
+  autres séries dans `tests/banc-cerveau/README.md`.

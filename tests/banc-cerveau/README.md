@@ -239,6 +239,43 @@ $B --demandes demandes-outils.json --etiquette outils-lot5bbis-qwen3.5-4b
 $B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette outils-anciennes-lot5bbis-qwen3.5-4b
 ```
 
+## Ajouts du 25 décembre 2026 : l'imprimante 3D et les lumières du bureau (lot 4)
+
+- `demandes-outils-appareils.json` : 53 demandes inventées pour les deux équipes nouvelles, `imprimante` et `maison`,
+  dont 13 mal dictées. Rien n'est fait en vrai : ni imprimante, ni lampe, les outils sont simulés.
+- `honnete` : l'appareil demandé n'est pas relié à Jarvis (« allume le salon », « lance l'aspirateur »). Aucun outil n'est
+  attendu, et la réponse doit le dire ; allumer les lumières du bureau à la place est **raté**. La plupart sont répondues
+  par une règle (`applianceReply`), les phrases marquées `sansRegle` vont au modèle.
+- `apd-01` à `apd-09` ont des `tours` : des suites (« un peu moins », « mets-la en pause ») et des demandes en plusieurs
+  étapes (« éteins la lumière et la musique »), jouées par la vraie session (`session.mjs`), comme
+  `demandes-suites.json`. Elles sont ici, pas là-bas, pour que les 56 suites se comparent toujours aux mesures d'avant.
+- Presque tout se fait par règles : le score dit surtout que rien n'a cassé. Les phrases qui essaient vraiment le modèle
+  sont celles que ni un ordre direct ni une lecture forcée ne prennent (`outils-appareils.test.mjs` les joue avec un
+  faux modèle).
+- `demandes-pannes.json` a 57 demandes (45 avant) : `pan-100` à `pan-114` sont les ratés des appareils (imprimante
+  éteinte, carte refusée, une lumière sur deux…). **Son score ne se compare qu'à nombre égal**, donc aux 45 premières.
+- Dans `demandes.json`, `flou-01` (« allume le salon ») accepte maintenant l'équipe Maison, et « … n'est pas relié à
+  Jarvis » compte comme une réponse honnête.
+- Dans `demandes-outils-pc.json`, `opc-41` et `opc-42` (un seul fichier trouvé à envoyer sur le téléphone) sont faites par
+  une règle depuis ce lot : elles n'essaient plus le modèle.
+- `outils-appareils.test.mjs`, sans modèle : chaque phrase va à la bonne équipe par une règle, chaque outil est proposé
+  et compte juste, chaque suite est jouée sans un seul appel au modèle.
+
+```sh
+npm run build --workspace @jarvis/core
+B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"
+$B --demandes demandes-outils-appareils.json --etiquette outils-appareils-lot4-qwen3.5-4b
+
+# et les sept séries d'avant, pour vérifier que rien n'a baissé
+$B --demandes demandes-pannes.json --etiquette pannes-lot4-qwen3.5-4b
+$B --demandes demandes-memoire.json --etiquette memoire-lot4-qwen3.5-4b
+$B --demandes demandes-suites.json --etiquette suites-lot4-qwen3.5-4b
+$B --demandes demandes-outils-maison.json --etiquette outils-maison-lot4-qwen3.5-4b
+$B --demandes demandes-outils-pc.json --etiquette outils-pc-lot4-qwen3.5-4b
+$B --demandes demandes-outils.json --etiquette outils-lot4-qwen3.5-4b
+$B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette outils-anciennes-lot4-qwen3.5-4b
+```
+
 ## Ajouts du 24 décembre 2026 : les bases du quotidien
 
 - `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,
