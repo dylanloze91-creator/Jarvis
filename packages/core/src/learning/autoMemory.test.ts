@@ -177,6 +177,7 @@ describe('doublons et contradictions', () => {
     const first = petit();
     const again = applyRetained([first], record('le docteur Petit est mon dentiste'));
     expect([again.action, again.records.length]).toEqual(['duplicate', 1]);
+    expect(applyRetained([record('Je mange pas de porc')], record('je ne mange pas de porc')).action).toBe('duplicate');
     expect(applyRetained([], petit(), ['Le docteur Petit est le dentiste de la famille']).action).toBe('duplicate');
     expect(applyRetained([], record('Mon frère habite à Metz'), ['Retiens que mon frère habite à Metz']).action).toBe('duplicate');
   });
@@ -230,6 +231,8 @@ describe('doublons et contradictions', () => {
     ['Mon fils a huit ans', 'Ma fille a six ans'],
     ['Je travaille chez Renault', 'Je travaille de nuit'],
     ['Je suis allergique aux noix', 'Je suis allergique aux chats'],
+    ['Je mange pas de porc', 'Je mange pas de gluten'],
+    ['Je bois pas d’alcool', 'Je ne bois plus de café'],
     ['Mon chien s’appelle Rex', 'Mon chien c’est un labrador'],
     ['Je joue au tennis tous les jeudis', 'Je fais du vélo tous les dimanches'],
   ])('« %s » et « %s » : les deux restent', (before, after) => expect(applyRetained([record(before)], record(after)).action).toBe('stored'));

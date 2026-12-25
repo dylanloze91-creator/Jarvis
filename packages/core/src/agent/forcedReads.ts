@@ -11,7 +11,10 @@ import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { asksPrinterState, PRINTER_STATE_TOOL } from '../imprimante/demande.js';
 import { asksLightState, LIGHT_STATE_TOOL } from '../maison/demande.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
+import type { DirectOrder } from './directOrders.js';
+import { SEND_TO_PHONE_TOOL } from './fileOrders.js';
 import { asksClipboardRead } from './pcIntents.js';
+import { pathsIn } from './plan.js';
 import { asOriginallySaid } from '../pensebete/phrase.js';
 import type { ChatMessage } from '../types.js';
 import { phoneFileWanted } from './teamIntents.js';
@@ -22,6 +25,23 @@ export interface ForcedRead {
   arguments: Record<string, unknown>;
   /** Seulement si cet outil est proposé aussi : la lecture le prépare (jamais dans le chat sans chef d'orchestre). */
   needs?: string;
+  /** Un seul fichier trouvé : ce geste suit tout de suite, avec sa carte, sans repasser par le modèle. */
+  then?(content: string): DirectOrder | null;
+}
+
+/** « Balance le PDF du devis sur mon tel » : le fichier trouvé, s'il n'y en a qu'un ; sinon au modèle de demander. */
+function sendOnlyFile(content: string, request: string): DirectOrder | null {
+  // Recherche coupée par son délai : il y en a peut-être d'autres.
+  if (/arrêt anticipé/u.test(content)) return null;
+  // La première ligne dit combien de résultats, et le dossier de départ : ce n'en est pas un.
+  const [path, ...others] = pathsIn(content.replace(/^\d+ résultats? pour .*$/mu, ''));
+  // Sans extension : un dossier, l'outil d'envoi ne le prendrait pas.
+  if (!path || others.length || !/\.[a-z0-9]{2,5}$/iu.test(path)) return null;
+  // « La photo du garage » n'est pas « garage.txt ».
+  const said = fold(request);
+  if (/\b(?:photos?|foto|images?)\b/u.test(said) && !/\.(?:png|jpe?g|webp|heic|gif|bmp|tiff?)$/iu.test(path)) return null;
+  if (/\b(?:pdf|pede ?h?e?f+e?)\b/u.test(said) && !/\.pdf$/iu.test(path)) return null;
+  return { team: 'fichiers', tool: SEND_TO_PHONE_TOOL, arguments: { chemin: path }, subject: path.split(/[\\/]/u).at(-1)! };
 }
 
 function fold(text: string): string {
@@ -115,7 +135,7 @@ export function forcedReadsFor(prompt: string, before: readonly string[] = []): 
   // « Mets la photo du garage sur mon iPhone » : le fichier est cherché d'abord. Mesure du 25 décembre
   // 2026 : le modèle demandait son nom exact, deux fois sur trois. Peu profond : une seconde, pas quinze.
   const file = phoneFileWanted(text);
-  if (file) return [{ name: 'search_files', arguments: { query: asOriginallySaid(text, file), maxDepth: 3, maxResults: 10 }, needs: 'telephone_envoyer' }];
+  if (file) return [{ name: 'search_files', arguments: { query: asOriginallySaid(text, file), maxDepth: 3, maxResults: 10 }, needs: SEND_TO_PHONE_TOOL, then: (content) => sendOnlyFile(content, text) }];
   // « Cherche mon fichier budget et lis-le » (lot 5a) : l'étape « lis-le » porte le chemin trouvé. Le modèle
   // l'ouvrait à l'écran, à chaque passage. Un PDF reste au modèle, qui lit ceux que Jarvis a indexés.
   const read = /^lis(?:[- ]moi)? « ([a-z]:\\[^»]+?) »(?: s['’]il te pla[iî]t| stp)?[ .!]*$/iu.exec(text)?.[1];

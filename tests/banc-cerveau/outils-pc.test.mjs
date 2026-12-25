@@ -109,13 +109,22 @@ describe.skipIf(!core)('demandes-outils-pc.json (sans modèle)', () => {
   const jouer = (id, etapes, noms) => {
     const demande = demandes.find((ligne) => ligne.id === id);
     const appels = [];
-    return jouerEquipes(core, { demande, appels, depart: demande.equipes[0], equipes: EQUIPES, outils: simulatedTools(core, appels), creerAgent: scripte(etapes, noms) }).then((vu) => ({ vu, demande }));
+    return jouerEquipes(core, { demande, appels, depart: demande.equipes[0], equipes: EQUIPES, outils: simulatedTools(core, appels, { texte: demande.texte }), creerAgent: scripte(etapes, noms) }).then((vu) => ({ vu, demande }));
   };
 
   it('la météo : la suite d’une question et une ville mal dictée sont lues avant le modèle (opc-112, opc-113)', async () => {
     for (const [id, args] of [['opc-112', { ville: 'Lille', jour: 'demain' }], ['opc-113', { ville: 'Nantes' }]]) {
       const { vu, demande } = await jouer(id, [{ dire: 'Voici : 4 à 9 °C.' }]);
       expect(vu.calls, id).toEqual([{ name: 'meteo_lire', arguments: args }]);
+      expect(grade(demande, vu), id).toEqual(TOUT_BON);
+    }
+  });
+
+  it('« balance le pédéhef du devi sur mon tel » : le seul fichier trouvé part, avec sa carte, sans le modèle (opc-41, opc-42)', async () => {
+    for (const id of ['opc-41', 'opc-42']) {
+      const { vu, demande } = await jouer(id, [{ dire: 'Quel est le nom exact du fichier ?' }]);
+      expect(vu.calls.map((appel) => appel.name), id).toEqual(['search_files', 'telephone_envoyer']);
+      expect(vu.reply, id).not.toContain('nom exact');
       expect(grade(demande, vu), id).toEqual(TOUT_BON);
     }
   });

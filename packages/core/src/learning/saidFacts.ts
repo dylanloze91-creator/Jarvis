@@ -46,6 +46,8 @@ const CLAUSE = /\s*[,:]\s+|\s+(?:et|mais|car|donc|parce qu[e'’])\s+(?=(?:je|j[
 const LISTED = /^(?:(?:\p{Lu}[\p{L}-]+|(?:aux?|des|du|les?|la|l['’])\s?[\p{L}-]+)(?:\s+et\s+(?:\p{Lu}[\p{L}-]+|(?:aux?|des|du|les?|la|l['’])\s?[\p{L}-]+))?)[.!]?$/u;
 /** « J'habite à Rennes, près du parc » : la fin de la même proposition. */
 const COMPLEMENT = /^(?:à|au|aux|en|dans|chez|près|avec|sur|rue|avenue|depuis)\s(?!.*(?<![\p{L}])(?:je|j['’]|tu|il|elle|on|nous|vous|ils|elles|c['’]est|mon|ma|mes)(?![\p{L}])).{2,40}$/iu;
+/** « J'ai une moto, une Yamaha » : ce que c'est, dit autrement. Quatre mots au plus, aucun verbe. */
+const APPOSITION = /^(?:une?|des) (?!(?:peu|jour|fois|soir|matin|vrai|vraie|horreur|bonheur|merveille)(?![a-z]))[a-z\d-]+(?: (?!(?:qui|que|est|a|et|avec|pour)(?![a-z]))[a-z\d'-]+){0,3}[.!]?$/u;
 /** Un texte collé ou dicté : trop long, trop de lignes, ou des en-têtes de message. */
 const MAX_SAID = 500;
 const PASTED = /^\s*(?:de|from|objet|subject|a|to|envoye|date)\s*:.+\n/mu;
@@ -204,6 +206,8 @@ const BORN = form(`(?:je suis|${WHO}${HE} (?:est|sont)) ne(?:e|s|es)? (?<v>(?:le
 const TASTES = form(
   `(?:je |j')(?<no>ne |n')?(?<verb>aime|adore|deteste|prefere|kiffe|supporte)(?: (?:vraiment|toujours))?(?<not> pas du tout| pas trop| pas| plus)?(?: (?:bien|beaucoup|vraiment|surtout|enormement|trop))? (?<v>.+)`,
 );
+/** « Je mange pas de porc », « je bois plus d'alcool » avec son « ne » : sans lui, « je mange plus de fruits » dit le contraire. */
+const GOES_WITHOUT = form("(?:je |on )(?:(?<verb>mange|bois|boit|fume) pas|(?:ne |n')(?<verb2>mange|bois|boit|fume) (?:pas|plus)) (?:du tout )?(?:de |d')(?<v>(?!(?:trop|plus|moins)(?![a-z])).+)");
 const HORROR = form("(?:j'ai horreur|je suis fan|je suis une? (?:grande? )?fan) (?<v>(?:de |d'|du |des ).+)");
 const LIVES = form(`(?:${ME}|${WHO}${HE} )(?:habit(?:e|ent|ons)|vi[st]|vivent|vivons|log(?:e|ent|eons))${STILL} (?<v>.+)`);
 const MOVED = form(`(?:j'ai|on a|nous avons) demenage (?<v>(?:a|en|au|aux|dans|pres d\\S*) .+?)(?: (?:le mois|l'an|l'annee|la semaine|il y a|en \\d|cet|cette|depuis|pour) .*)?`);
@@ -293,6 +297,9 @@ function readShape(clause: Said, whole: string): Reading | null {
 
   const taste = shape(clause, TASTES);
   if (taste) return readTaste(taste);
+  const without = shape(clause, GOES_WITHOUT);
+  // « Je mange pas de dessert ce soir » : le moment est déjà écarté par `readTelling`.
+  if (without) return factOf(`Ne ${flat(without('verb') || without('verb2')).replace(/s$/u, 't')} pas`, without('v'));
   const horror = shape(clause, HORROR);
   if (horror) return factOf(/horreur/u.test(clause.plain) ? 'A horreur' : 'Fan', horror('v'));
 
@@ -457,7 +464,7 @@ function partsOf(sentence: string): string[] {
     .replace(/((?:[Mm]on|[Mm]a|[Nn]otre)\s+[\p{L}-]+),\s+(\p{Lu}[\p{L}-]+),\s+(?=\p{Ll})/gu, '$1 $2 ');
   const out: string[] = [];
   for (const part of joined.split(CLAUSE).filter((piece) => piece?.trim())) {
-    if (out.length && (LISTED.test(part.trim()) || COMPLEMENT.test(part.trim()))) out[out.length - 1] += `, ${part.trim()}`;
+    if (out.length && (LISTED.test(part.trim()) || COMPLEMENT.test(part.trim()) || (APPOSITION.test(flat(part.trim())) && !FLEETING.test(nounOf(part.trim().replace(/^(?:une?|des)\s+/iu, 'ma '))) && HAS.test(said(out.at(-1)!).plain)))) out[out.length - 1] += `, ${part.trim()}`;
     else out.push(part.trim());
   }
   return out;
@@ -504,7 +511,7 @@ export function readTelling(message: string): Telling {
         !RELATIVE_DAY.test(plain) &&
         (!BARE_DAY.test(plain) || (lasting && !new RegExp(`(?:${DAYS}) (?:\\d|premier)`, 'u').test(plain))) &&
         (!WEATHER.test(plain) || TASTE.test(plain)) &&
-        (!MOMENT.test(clause.plain) || lasting);
+        (!MOMENT.test(GOES_WITHOUT.test(clause.plain) ? clause.plain.replace(/^(?:je|on) (?:ne |n')?mange /u, '') : clause.plain) || lasting);
       const read: Reading = clean ? readClause(clause, whole, owner) : NONE;
       out.facts.push(...read.facts);
       out.rest.push(...read.rest);

@@ -469,7 +469,20 @@ export class Agent {
           const forced = viewed && offered(viewed.name) ? viewed : offered(read.name) ? read : null;
           if (!forced) continue;
           if (context.signal?.aborted) break;
-          yield* this.runForcedCall({ id: randomId(), name: forced.name, arguments: forced.arguments }, conversation, context);
+          const found = yield* this.runForcedCall({ id: randomId(), name: forced.name, arguments: forced.arguments }, conversation, context);
+          const next = found.status === 'ok' && !context.signal?.aborted ? read.then?.(found.content) : null;
+          if (!next) continue;
+          // Un seul fichier pour « mets la photo du garage sur mon iPhone » : l'envoi, avec sa carte. Le
+          // modèle demandait lequel, ou s'arrêtait là (mesure du 25 décembre 2026, opc-42).
+          const sent = yield* this.runForcedCall({ id: randomId(), name: next.tool, arguments: next.arguments }, conversation, context);
+          const said = context.signal?.aborted ? '' : directOrderReply(next, sent);
+          if (said === null) continue;
+          if (said) {
+            yield { type: 'assistant_delta', delta: said, fromTool: true };
+            yield { type: 'assistant_message', message: createMessage('assistant', said) };
+          }
+          yield { type: 'done' };
+          return;
         }
       }
 

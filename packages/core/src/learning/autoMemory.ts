@@ -171,7 +171,7 @@ const SAME_WORD: Readonly<Record<string, string>> = {
 };
 /** Plusieurs réponses sont vraies à la fois : une langue n'en remplace pas une autre. */
 const MANY =
-  /^(?:famille|situation)$|(?:^|[^a-z])(?:gouts?|fan|horreur|allergi\w*|intoleran\w*|sante|loisirs?|passions?|langues?|projets?|habitudes?|animal|animaux|possede|savoir|enfants?|jeux|musiques?|films?|sports?|series?|livres?|outils?|materiel|amie?s?|collegues?|voisine?s?|freres?|soeurs?|cousine?s?|oncles?|tantes?)(?![a-z])/u;
+  /^(?:famille|situation|ne (?:mange|boit|fume) pas)$|(?:^|[^a-z])(?:gouts?|fan|horreur|allergi\w*|intoleran\w*|sante|loisirs?|passions?|langues?|projets?|habitudes?|animal|animaux|possede|savoir|enfants?|jeux|musiques?|films?|sports?|series?|livres?|outils?|materiel|amie?s?|collegues?|voisine?s?|freres?|soeurs?|cousine?s?|oncles?|tantes?)(?![a-z])/u;
 const TASTE = /^(?:n'aime|aime|adore|deteste|prefere|ne supporte)(?![a-z])/u;
 const DISLIKES = /^(?:n'|ne |deteste)/u;
 

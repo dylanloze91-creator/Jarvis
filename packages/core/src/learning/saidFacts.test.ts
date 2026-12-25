@@ -67,6 +67,13 @@ describe('les formes courantes, lues sans modèle, dans les mots dits', () => {
     ['j’ai 42 ans', ['Âge : 42 ans']],
     ['Mon ordinateur c’est un Dell', ['Ordinateur : un Dell']],
     ['Je suis au chômage', ['Situation : au chômage']],
+    ['je mange pas de porc', ['Ne mange pas : porc']],
+    ['Je ne mange pas de viande rouge', ['Ne mange pas : viande rouge']],
+    ['je bois pas d’alcool', ['Ne boit pas : alcool']],
+    ['Je ne bois plus de café', ['Ne boit pas : café']],
+    ['j’ai une moto, une Yamaha', ['Possède : une moto, une Yamaha']],
+    ['J’ai un chien, un berger allemand', ['Animal : un chien, un berger allemand']],
+    ['on a une voiture, une vieille Clio, et je travaille chez Renault', ['Possède : une voiture, une vieille Clio', 'Travail : chez Renault']],
   ])('%s', (text, expected) => {
     expect(facts(text)).toEqual(expected);
     expect(rest(text)).toEqual([]);
@@ -106,6 +113,11 @@ describe('rien à retenir : une demande, un moment, un avis, une chose finie', (
     'Je suis chez Paul',
     'je suis dans la cuisine',
     'je suis malade',
+    'je mange pas de dessert ce soir',
+    'je bois pas d’alcool en ce moment',
+    'je mange pas de pain aujourd’hui',
+    'je mange plus de légumes',
+    'je mange pas',
     'j’ai un problème avec mon imprimante',
     'j’ai une réunion à 14 h',
     'j’ai deux mails en retard',

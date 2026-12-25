@@ -38,6 +38,9 @@ afterAll(() => rmSync(userData, { recursive: true, force: true, maxRetries: 10, 
 type Step = { call: { name: string; arguments: Record<string, unknown> } } | { say: string };
 
 const documents = join(userData, 'Documents');
+// « Envoie le devis… » cherche dans le dossier personnel : ici, un dossier vide.
+vi.stubEnv('USERPROFILE', userData);
+vi.stubEnv('HOME', userData);
 let sent: string[] = [];
 let opened: string[] = [];
 let volumes: string[] = [];
@@ -321,6 +324,9 @@ describe('équipe Fichiers : les nouveaux outils dans un vrai tour', () => {
     const turn = await jarvis.say('envoie le devis sur mon téléphone');
     expect(turn.cards).toHaveLength(1);
     expect(sent).toEqual([join(documents, 'devis.pdf')]);
+    // Un seul fichier de ce nom : sans demander au modèle (lot 4).
+    expect(turn.requests).toEqual([]);
+    expect(turn.reply).toContain('devis.pdf');
 
     const fromPhone = setup({ scripts: { FICHIERS: [call, { say: 'C’est envoyé.' }] } });
     const refused = await fromPhone.say('envoie le devis sur mon téléphone', { place: { kind: 'telephone' } });
@@ -328,6 +334,19 @@ describe('équipe Fichiers : les nouveaux outils dans un vrai tour', () => {
     expect(refused.reply).toContain('depuis la fenêtre de Jarvis');
     expect(refused.reply).not.toContain('C’est envoyé');
     expect(sent).toHaveLength(1);
+  });
+
+  it('plusieurs fichiers de ce nom : le modèle demande lequel ; carte refusée : rien ne part', async () => {
+    writeFileSync(join(documents, 'devis.pdf'), 'x');
+    const refused = setup();
+    refused.answerCards(false);
+    const turn = await refused.say('balance le pédéhef du devi sur mon tel');
+    expect([turn.cards.length, turn.requests.length, turn.reply]).toEqual([1, 0, core.ORDER_REFUSED_REPLY]);
+    writeFileSync(join(documents, 'devis garage.pdf'), 'x');
+    const jarvis = setup({ scripts: { FICHIERS: [{ say: 'Lequel : devis.pdf ou devis garage.pdf ?' }] } });
+    const asks = await jarvis.say('balance le pédéhef du devi sur mon tel');
+    expect([asks.cards.length, asks.reply]).toEqual([0, 'Lequel : devis.pdf ou devis garage.pdf ?']);
+    expect(sent).toEqual([]);
   });
 
   it('« c’est écrit » sans avoir appelé l’outil : jamais dit', async () => {

@@ -7,7 +7,27 @@ describe('un fichier à envoyer sur le téléphone est cherché avant le modèle
     ['balance le pédéhef du devi sur mon tel', 'devi'],
     ['envoie-moi le contrat Dupont sur mon téléphone stp', 'contrat Dupont'],
   ])('« %s » → %s', (text, name) => {
-    expect(forcedReadsFor(text)).toEqual([{ name: 'search_files', arguments: { query: name, maxDepth: 3, maxResults: 10 }, needs: 'telephone_envoyer' }]);
+    expect(forcedReadsFor(text)).toMatchObject([{ name: 'search_files', arguments: { query: name, maxDepth: 3, maxResults: 10 }, needs: 'telephone_envoyer' }]);
+  });
+
+  const next = (...lines: string[]) => forcedReadsFor('balance le pédéhef du devi sur mon tel')[0]!.then!([`${lines.length} résultats pour « devi » sous C:\\Exemple (120 éléments parcourus).`, ...lines.map((line) => `- ${line}`)].join('\n'));
+  it('un seul fichier trouvé : c’est lui, avec sa carte ; sinon le modèle demande (lot 4)', () => {
+    expect(next('C:\\Exemple\\Documents\\devis toiture.pdf')).toEqual({
+      team: 'fichiers',
+      tool: 'telephone_envoyer',
+      arguments: { chemin: 'C:\\Exemple\\Documents\\devis toiture.pdf' },
+      subject: 'devis toiture.pdf',
+    });
+    expect(next('C:\\Exemple\\devis.pdf', 'C:\\Exemple\\devis 2.pdf')).toBeNull();
+    // Un dossier ne s'envoie pas, et le dossier de départ n'est pas un résultat.
+    expect(next('C:\\Exemple\\Devis')).toBeNull();
+    expect(next()).toBeNull();
+    // Pas ce qui est demandé, ou une recherche pas finie : à demander.
+    expect(next('C:\\Exemple\\devis.txt')).toBeNull();
+    const photo = forcedReadsFor('Mets la photo du garage sur mon iPhone')[0]!.then!;
+    expect(photo('1 résultat pour « garage » sous C:\\Exemple (9 éléments parcourus).\n- C:\\Exemple\\garage.jpg')?.arguments).toEqual({ chemin: 'C:\\Exemple\\garage.jpg' });
+    expect(photo('1 résultat pour « garage » sous C:\\Exemple (9 éléments parcourus).\n- C:\\Exemple\\garage.docx')).toBeNull();
+    expect(photo('1 résultat pour « garage » sous C:\\Exemple (9 éléments parcourus, arrêt anticipé : délai dépassé).\n- C:\\Exemple\\garage.jpg')).toBeNull();
   });
   it.each(['envoie devis.pdf sur mon téléphone', 'envoie-le sur mon téléphone', 'envoie le dernier fichier téléchargé sur mon téléphone', 'envoie la photo sur mon iPhone', 'mets de la musique sur mon téléphone', 'envoie ce que tu viens de faire sur mon téléphone'])(
     '« %s » : aucun nom à chercher',
