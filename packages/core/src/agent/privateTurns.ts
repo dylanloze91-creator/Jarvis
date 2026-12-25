@@ -22,6 +22,14 @@ export function sealPrivateMessages(messages: readonly ChatMessage[]): ChatMessa
   });
 }
 
+/** Les réponses tirées d'un contenu privé, masquées pour un appareil qui n'est pas la fenêtre du PC. */
+export function hidePrivateAnswers(messages: readonly ChatMessage[]): ChatMessage[] {
+  return messages.map((message) => (message.private && message.role !== 'user' ? { ...message, content: PRIVATE_ANSWER_ELSEWHERE } : message));
+}
+
+/** Ce que le téléphone et les enceintes lisent à la place d'une réponse privée. */
+export const PRIVATE_ANSWER_ELSEWHERE = '(Réponse privée, à lire sur le PC.)';
+
 /** Sans les échanges où quelque chose de privé a été lu : la demande, l'outil et la réponse. */
 export function withoutPrivateTurns(messages: readonly ChatMessage[]): ChatMessage[] {
   const turns: ChatMessage[][] = [];

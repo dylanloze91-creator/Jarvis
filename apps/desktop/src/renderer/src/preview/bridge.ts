@@ -421,6 +421,7 @@ export function installPreviewBridge(): void {
       reportResult: () => undefined,
     },
     // Bases du quotidien : un faux carnet en mémoire, pour l'aperçu de l'écran (`?scene=quotidien`).
+    discussion: { state: async () => ({ shared: false, id: null }), startNew: async () => undefined, onChange: () => () => undefined },
     pensebete: previewPenseBete(),
     phone: {
       status: async () => phone,

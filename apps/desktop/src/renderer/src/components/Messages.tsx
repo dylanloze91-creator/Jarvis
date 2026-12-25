@@ -87,6 +87,7 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
               ))}
             </div>
           ) : null}
+          {item.from ? <div className="mb-0.5 text-[10px] opacity-60">{item.from}</div> : null}
           {item.text}
         </div>
       </div>

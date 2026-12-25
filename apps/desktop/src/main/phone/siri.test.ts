@@ -103,7 +103,7 @@ afterEach(async () => {
 let stores = 0;
 async function setup(
   build: (conversations: Map<string, Conversation>) => Script,
-  options: { deadlineMs?: number; withSiri?: boolean; withFiles?: boolean } = {},
+  options: { deadlineMs?: number; withSiri?: boolean; withFiles?: boolean; shared?: boolean } = {},
 ) {
   const clock = { now: Date.UTC(2026, 11, 24, 9, 0, 0) };
   const file = join(base, `phone-${(stores += 1)}.json`);
@@ -144,9 +144,13 @@ async function setup(
       : {
           siri: {
             deadlineMs: options.deadlineMs,
+            ...(options.shared ? { sharedDiscussion: () => true } : {}),
             conversations: {
-              get: async (id: string) => conversations.get(id) ?? null,
-              save: async (conversation: Conversation) => void conversations.set(conversation.id, conversation),
+              update: async (id: string, change: (stored: Conversation | null) => Conversation | null) => {
+                const next = change(conversations.get(id) ?? null);
+                if (next) conversations.set(id, next);
+                return next;
+              },
             },
             chatFor: (shortcutId: string) => {
               sessions.push(shortcutId);
@@ -358,7 +362,7 @@ describe('une demande dictée', () => {
     expect(reply.type).toContain('application/json');
     expect(reply.json).toEqual({ dire: 'Météo\nIl fait 12 °C à Lyon, avec du vent.\npluie ce soir', continuer: 'non' });
     // La phrase arrive à la session du raccourci comme une phrase dite depuis le téléphone.
-    expect(made.inputs).toEqual([{ conversationId: null, text: 'Quel temps fait-il à Lyon ?', source: 'voice', place: { kind: 'telephone' } }]);
+    expect(made.inputs).toEqual([{ conversationId: null, text: 'Quel temps fait-il à Lyon ?', source: 'voice', place: { kind: 'telephone', siri: true } }]);
     expect(made.pageTurns).toEqual([]);
     const [saved] = [...made.conversations.values()];
     expect(saved!.title.startsWith(SIRI_TITLE_PREFIX)).toBe(true);
@@ -385,6 +389,15 @@ describe('une demande dictée', () => {
     expect(made.inputs[2]!.conversationId).toBeNull();
     expect(made.conversations.size).toBe(2);
     expect(made.sessions).toHaveLength(1);
+  });
+
+  it('discussion commune (lot 5a) : la demande va dans celle en cours, sans titre « Siri · »', async () => {
+    const made = await setup((conversations) => answering(conversations, 'Bonjour.'), { shared: true });
+    const key = await made.createKey();
+    await made.siri(key, 'Bonjour');
+    await made.siri(key, 'Et demain ?');
+    expect(made.inputs.map((input) => input.conversationId)).toEqual([null, null]);
+    expect([...made.conversations.values()].some((conversation) => conversation.title.startsWith(SIRI_TITLE_PREFIX))).toBe(false);
   });
 
   it('une action à confirmer est refusée d’office, et Jarvis le dit', async () => {

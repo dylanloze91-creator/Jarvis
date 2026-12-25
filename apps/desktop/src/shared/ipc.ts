@@ -1,5 +1,6 @@
 import type {
   AuditEntry,
+  ChatDevice,
   ChatMessage,
   ChatMissionEnvelope,
   Conversation,
@@ -182,6 +183,10 @@ export const IpcChannel = {
   phoneCancelPairing: 'phone:cancel-pairing',
   phoneRevoke: 'phone:revoke',
   phoneEvent: 'phone:event',
+  /** Lot 5a — discussion commune au PC, au téléphone et aux enceintes. */
+  discussionState: 'discussion:state',
+  discussionNew: 'discussion:new',
+  discussionChanged: 'discussion:changed',
   pensebeteGet: 'pensebete:get',
   pensebeteAct: 'pensebete:act',
   pensebeteNote: 'pensebete:note',
@@ -394,7 +399,7 @@ export interface SendChatInput {
    */
   rulesOnlyAddressee?: boolean;
   /** D'où vient la phrase (atelier 3D : rien ne se lance depuis une enceinte). Absent = la fenêtre. Jamais transmis au modèle. */
-  place?: { kind: 'fenetre' } | { kind: 'enceinte'; name: string } | { kind: 'telephone' };
+  place?: { kind: 'fenetre' } | { kind: 'enceinte'; name: string } | { kind: 'telephone'; siri?: true };
   /** Module images : photos jointes (3 au plus, 20 Mo chacune), enregistrées par le processus principal. */
   attachments?: ChatAttachmentInput[];
 }
@@ -579,6 +584,21 @@ export interface ToolInfo {
   risk: RiskLevel;
   category?: ToolCategory;
   forceConfirm: boolean;
+}
+
+/** La discussion commune : `shared` faux = chaque appareil a la sienne. `id` nul : aucune en cours. */
+export interface DiscussionState {
+  shared: boolean;
+  id: string | null;
+}
+
+/** La discussion en cours a changé, sur cet appareil ou sur un autre. */
+export interface DiscussionChange {
+  id: string;
+  /** `message` : un appareil vient de parler ; `reponse` : son tour est fini ; `nouvelle` : page blanche pour tous. */
+  what: 'message' | 'reponse' | 'nouvelle';
+  from?: ChatDevice;
+  at: number;
 }
 
 /** Événements poussés du processus principal vers l'interface pendant un tour. */
@@ -1024,6 +1044,12 @@ export interface JarvisApi {
     onEvent(listener: (status: PhoneStatus) => void): () => void;
   };
   /** Bases du quotidien : listes de choses à faire, rappels / minuteurs / réveils, carnet de notes. */
+  /** Lot 5a — la discussion en cours, la même sur le PC, le téléphone et les enceintes. */
+  discussion: {
+    state(): Promise<DiscussionState>;
+    startNew(): Promise<void>;
+    onChange(listener: (change: DiscussionChange) => void): () => void;
+  };
   pensebete: {
     get(): Promise<PenseBeteSnapshot>;
     /** Une action d'écran (ajouter, cocher, décaler…), bornée par le schéma côté processus principal. */

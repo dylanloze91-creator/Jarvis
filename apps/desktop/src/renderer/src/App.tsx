@@ -26,6 +26,7 @@ import { SETTINGS_SPECIAL_LINKS } from '@/components/settings/settingsDeepLinks'
 import { UpdateBadge } from '@/components/UpdateBadge';
 import { Button } from '@/components/ui/button';
 import { useChat } from '@/hooks/useChat';
+import { useSharedDiscussion } from '@/hooks/useSharedDiscussion';
 import { useUpdate } from '@/hooks/useUpdate';
 import { createReminderAnnouncer } from '@/lib/reminderAnnounce';
 import { isDemoRuntime } from '@/lib/runtimeStatus';
@@ -110,6 +111,7 @@ export default function App() {
   // 5.0.62 : la phrase de suivi était pour quelqu'un d'autre → fin de la discussion vocale.
   const handleNotAddressed = useCallback(() => voiceRef.current?.endConversation(), []);
   const chat = useChat({ onAssistantFinal: handleAssistantFinal, onNotAddressed: handleNotAddressed });
+  const sharedDiscussion = useSharedDiscussion(chat, sceneFromLocation() === null);
   const loadSpeakerConversation = useRef(chat.load);
   loadSpeakerConversation.current = chat.load;
   // Bases du quotidien : un rappel, un minuteur ou un réveil sonne (ligne, sonnerie, phrase dite).
@@ -296,7 +298,7 @@ export default function App() {
   }, [view, chat.items.length, booting, bootError, wide]);
 
   const startNew = (): void => {
-    chat.reset();
+    sharedDiscussion.startNew();
     setView('chat');
   };
 

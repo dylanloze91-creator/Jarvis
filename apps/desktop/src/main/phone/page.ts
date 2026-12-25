@@ -227,6 +227,7 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .header-actions { display: flex; gap: 2px; }
 .messages { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; }
 .msg { max-width: 86%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere; }
+.msg .from { display: block; font-size: 11px; opacity: 0.7; margin-bottom: 2px; }
 .msg.user { align-self: flex-end; background: var(--accent); color: #031018; border-bottom-right-radius: 6px; }
 .msg.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
 .msg.note { align-self: flex-start; font-size: 12px; color: var(--muted); background: var(--accent-soft); padding: 4px 10px; border-radius: 999px; }
@@ -391,6 +392,13 @@ export const PHONE_JS = String.raw`(function () {
   var waitingBubble = null;
   var pendingBubble = null;
   var streamTurnId = '';
+  /* Discussion commune (25 décembre 2026) : voir « Discussion commune » plus bas. */
+  var SYNC_MS = 5000;
+  var syncTimer = null;
+  var sharedDiscussion = false;
+  var seenChange = '';
+  var shownMark = '';
+  var renewal = null;
 
   var list = $('messages');
   var input = $('input');
@@ -1284,6 +1292,7 @@ export const PHONE_JS = String.raw`(function () {
           save(CONVERSATION_KEY, conversationId);
         }
         var messages = event.messages || [];
+        shownMark = markOf(messages);
         for (var i = messages.length - 1; i >= 0; i -= 1) {
           if (messages[i].role === 'assistant' && messages[i].content && messages[i].content.trim()) {
             speak(messages[i].content);
@@ -1352,7 +1361,11 @@ export const PHONE_JS = String.raw`(function () {
     streamTurnId = '';
     setBusy(true);
     startWatchdog(mine);
-    api('/api/chat', { text: trimmed, conversationId: conversationId, source: source || 'text' }, mine ? mine.signal : undefined)
+    var ask = function () {
+      return api('/api/chat', { text: trimmed, conversationId: conversationId, source: source || 'text' }, mine ? mine.signal : undefined);
+    };
+    /* « Nouvelle » vient d'être touché : la page blanche est prise pour tous avant d'envoyer la phrase. */
+    (renewal ? renewal.then(ask) : ask())
       .then(function (response) {
         if (response.status === 401) {
           forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
@@ -1410,6 +1423,111 @@ export const PHONE_JS = String.raw`(function () {
     list.textContent = '';
     waitingBubble = null;
     pendingBubble = null;
+    shownMark = '';
+    emptyHint();
+    if (!sharedDiscussion) return;
+    var mine = api('/api/discussion', {})
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (data) {
+        if (data && data.shared) seenChange = changeOf(data);
+      })
+      .catch(function () {
+        /* PC injoignable : la phrase suivante le dira */
+      })
+      .then(function () {
+        if (renewal === mine) renewal = null;
+      });
+    renewal = mine;
+  }
+
+  /* ---------- Discussion commune (25 décembre 2026) ---------- */
+  /* Le PC, le téléphone et les enceintes suivent la même discussion : la page demande de temps en temps
+     s'il y a du neuf, et se remet à jour si un autre appareil a parlé. Rien n'est lu à voix haute ici.
+     Réglage coupé sur le PC : la page garde sa discussion, comme avant. */
+
+  function changeOf(data) {
+    return data.id + ':' + data.changedAt;
+  }
+
+  /* Même repère que le PC (discussionMark) : combien de messages montrés, et le dernier. */
+  function markOf(messages) {
+    var shown = messages.filter(function (message) {
+      return (message.role === 'user' || message.role === 'assistant') && message.content && message.content.trim();
+    });
+    return shown.length + ':' + (shown.length ? shown[shown.length - 1].id : '');
+  }
+
+  function askDiscussion() {
+    return api('/api/discussion')
+      .then(function (response) {
+        return response.ok ? response.json() : null;
+      })
+      .then(function (data) {
+        sharedDiscussion = !!(data && data.shared);
+        if (sharedDiscussion && !syncTimer) syncTimer = setInterval(syncDiscussion, SYNC_MS);
+        return sharedDiscussion ? data : null;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  /* À l'ouverture : la discussion en cours, même commencée ailleurs. */
+  function joinDiscussion() {
+    return askDiscussion().then(function (data) {
+      if (!data || !data.id) return;
+      seenChange = changeOf(data);
+      conversationId = data.id;
+      save(CONVERSATION_KEY, conversationId);
+    });
+  }
+
+  function idle() {
+    return token && !busy && !following && !renewal && document.visibilityState !== 'hidden' && !$('view-chat').hidden;
+  }
+
+  function syncDiscussion() {
+    if (!sharedDiscussion || !idle()) return Promise.resolve();
+    return askDiscussion().then(function (data) {
+      if (!data || !data.id || !idle() || changeOf(data) === seenChange) return;
+      var change = changeOf(data);
+      return api('/api/conversation?id=' + encodeURIComponent(data.id))
+        .then(function (response) {
+          if (response.status === 404) return { messages: [], mark: '' };
+          return response.ok ? response.json() : null;
+        })
+        .then(function (talk) {
+          if (!talk || !idle()) return;
+          seenChange = change;
+          if (talk.mark === shownMark && conversationId === data.id) return;
+          conversationId = data.id;
+          save(CONVERSATION_KEY, conversationId);
+          list.textContent = '';
+          waitingBubble = null;
+          pendingBubble = null;
+          showConversation(talk);
+        });
+    }).catch(function () {
+      /* PC injoignable un instant : au prochain passage */
+    });
+  }
+
+  function showConversation(data) {
+    (data.messages || []).forEach(function (message) {
+      var line = bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
+      /* Dite sur un autre appareil : « PC », « Siri », « Salon ». */
+      if (message.from) {
+        var from = document.createElement('span');
+        from.className = 'from';
+        from.textContent = message.from;
+        line.insertBefore(from, line.firstChild);
+      }
+      /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
+      if (message.files && message.files.length) filesCard(message.files);
+    });
+    shownMark = data.mark || '';
     emptyHint();
   }
 
@@ -1601,14 +1719,7 @@ export const PHONE_JS = String.raw`(function () {
         emptyHint();
         return;
       }
-      return response.json().then(function (data) {
-        (data.messages || []).forEach(function (message) {
-          bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
-          /* Les fichiers encore offerts à ce téléphone reviennent sous la réponse. */
-          if (message.files && message.files.length) filesCard(message.files);
-        });
-        emptyHint();
-      });
+      return response.json().then(showConversation);
     });
   }
 
@@ -1626,7 +1737,8 @@ export const PHONE_JS = String.raw`(function () {
           offerSettings();
           offerDaily();
           offerDevice();
-          return loadConversation()
+          return joinDiscussion()
+            .then(loadConversation)
             .then(checkTurn)
             .then(function () {
               if (startView === 'rappels') {

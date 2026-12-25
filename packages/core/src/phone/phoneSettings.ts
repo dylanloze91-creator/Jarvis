@@ -470,6 +470,17 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     available: needsOrchestra,
   },
   {
+    path: 'orchestra.discussionCommune',
+    section: BRAIN,
+    group: 'Chef d’orchestre',
+    label: 'Même discussion partout',
+    help: 'Le PC, le téléphone, Siri et les enceintes suivent la même discussion. Coupé : une discussion par appareil.',
+    kind: 'toggle',
+    fallback: true,
+    unsetOnFallback: true,
+    available: needsOrchestra,
+  },
+  {
     path: 'temperature',
     section: BRAIN,
     group: 'Modèle',

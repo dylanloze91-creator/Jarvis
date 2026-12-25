@@ -47,7 +47,9 @@ export interface PhoneSiriDeps {
   /** Une session de chat par clé de raccourci (jamais celle de la page ni de la fenêtre). */
   chatFor: (shortcutId: string) => SiriChat;
   /** Historique du PC, pour préfixer le titre de la discussion. */
-  conversations?: Pick<ConversationStore, 'get' | 'save'>;
+  conversations?: Pick<ConversationStore, 'update'>;
+  /** Discussion commune au PC, au téléphone et aux enceintes : la demande va dans celle en cours. */
+  sharedDiscussion?: () => boolean;
   /** Fichiers fabriqués pendant le tour : offerts au téléphone qui a créé la clé. */
   files?: PhoneFilesBridge;
   /** La réponse est arrivée après la phrase d'attente : le téléphone peut être prévenu. */
@@ -137,7 +139,8 @@ export class PhoneSiri {
     }
     // Une demande à la fois : celle d'avant travaille peut-être encore sur le PC.
     if (session.busy) return { status: 429, body: { dire: SIRI_BUSY, continuer: 'non' } };
-    if (session.conversationId && now - session.lastAt > SIRI_SESSION_IDLE_MS) session.conversationId = null;
+    const shared = this.deps.sharedDiscussion?.() === true;
+    if (shared || (session.conversationId && now - session.lastAt > SIRI_SESSION_IDLE_MS)) session.conversationId = null;
     session.busy = true;
     session.lastAt = now;
     session.pending = null;
@@ -173,7 +176,7 @@ export class PhoneSiri {
   private async runTurn(session: SiriSession, text: string): Promise<{ answer: SiriAnswer; ok: boolean }> {
     const { files } = this.deps;
     const turnId = randomBytes(8).toString('hex');
-    const wasNew = session.conversationId === null;
+    const wasNew = session.conversationId === null && this.deps.sharedDiscussion?.() !== true;
     const outcome: SiriOutcome = { reply: '', refused: false, missionProposal: false, error: null };
     const seen: { answerId: string | null; conversationId: string | null } = { answerId: null, conversationId: session.conversationId };
     // Un fichier fabriqué pendant le tour (image, capture, pièce) est offert au téléphone de la clé :
@@ -228,7 +231,7 @@ export class PhoneSiri {
         conversationId: session.conversationId,
         text,
         source: 'voice',
-        place: { kind: 'telephone' },
+        place: { kind: 'telephone', siri: true },
       });
     } catch (error) {
       failed = true;
@@ -247,9 +250,11 @@ export class PhoneSiri {
     const store = this.deps.conversations;
     if (!store) return;
     try {
-      const conversation = await store.get(conversationId);
-      if (!conversation || conversation.title.startsWith(SIRI_TITLE_PREFIX)) return;
-      await store.save({ ...conversation, title: `${SIRI_TITLE_PREFIX}${conversation.title}` });
+      await store.update(conversationId, (conversation) =>
+        !conversation || conversation.title.startsWith(SIRI_TITLE_PREFIX)
+          ? null
+          : { ...conversation, title: `${SIRI_TITLE_PREFIX}${conversation.title}` },
+      );
     } catch (error) {
       this.deps.log?.(`[raccourci] titre non changé : ${error instanceof Error ? error.message : String(error)}`);
     }

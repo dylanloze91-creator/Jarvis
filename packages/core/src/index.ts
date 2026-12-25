@@ -406,6 +406,8 @@ export {
   withMessages,
   type ConversationStore,
 } from './history/store.js';
+export * from './history/merge.js';
+export * from './history/shared.js';
 
 export * from './speech/types.js';
 export { SpeechToTextRegistry, TextToSpeechRegistry } from './speech/registry.js';

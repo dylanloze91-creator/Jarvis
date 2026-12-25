@@ -105,7 +105,20 @@ export interface ChatMessage {
    * ni à l'apprentissage. Le texte lu par l'outil n'est pas gardé dans l'historique non plus.
    */
   private?: true;
+  /**
+   * Phrase enregistrée dès qu'elle est dite, tour pas encore fini (ou coupé avant toute réponse) : elle
+   * se lit dans la discussion, le modèle ne la reçoit pas comme une demande restée sans réponse.
+   */
+  pending?: true;
+  /** Message utilisateur : l'appareil d'où il vient (discussion commune au PC, au téléphone et aux enceintes). */
+  from?: ChatDevice;
   createdAt: number;
+}
+
+/** L'appareil d'où vient une phrase. `name` : le nom de l'enceinte. */
+export interface ChatDevice {
+  kind: 'fenetre' | 'telephone' | 'siri' | 'enceinte';
+  name?: string;
 }
 
 export interface Conversation {

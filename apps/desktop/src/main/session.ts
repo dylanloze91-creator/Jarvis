@@ -7,6 +7,9 @@ import {
   newConversation,
   randomId,
   withMessages,
+  mergeTurn,
+  settledMessages,
+  upToTurn,
   withSiteBlockPrompt,
   withKnowledgePrompt,
   classifyUtterance,
@@ -83,6 +86,7 @@ import {
   teamTurnSetup,
   turnFacts,
   sealPrivateMessages,
+  hidePrivateAnswers,
   withoutPrivateTurns,
   TEAM_MEMORY_PROMPT,
   type SafetyNetHop,
@@ -132,6 +136,7 @@ import {
   type OrchestraTeam,
   type ModelPlace,
   type AuditLogStore,
+  type ChatDevice,
   type ChatMessage,
   type ConfirmationRequest,
   type Conversation,
@@ -175,6 +180,8 @@ import {
 } from '@jarvis/core';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
+import type { CurrentDiscussion } from './discussion/current.js';
+import { DiscussionMemory } from './discussion/memory.js';
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
 import type { PersonalizationStore } from './personalization.js';
@@ -311,6 +318,13 @@ interface SessionDeps {
    */
   pensebete?: PenseBeteSessionPort;
   /**
+   * Lot 5a (25 décembre 2026) — la discussion commune au PC, au téléphone et aux enceintes : sans
+   * identifiant, la phrase va dans la discussion en cours. Absent ou coupé : une discussion par appareil.
+   */
+  discussion?: SharedDiscussion;
+  /** Question en attente et dernière équipe de chaque discussion, partagées par les sessions. Absent : propres à celle-ci. */
+  memory?: DiscussionMemory;
+  /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
    */
@@ -338,6 +352,9 @@ export interface PenseBeteSessionPort {
   /** L'heure du PC (essais). */
   now?(): number;
 }
+
+/** Ce que la session attend de la discussion en cours (`discussion/current.ts`). */
+export type SharedDiscussion = Pick<CurrentDiscussion, 'on' | 'peek' | 'current' | 'isFresh' | 'note'>;
 
 /** Un tour pris par les bases du quotidien : la réponse, et l'action faite s'il y en a une. */
 interface PenseBeteTurn {
@@ -408,16 +425,12 @@ export class ChatSession {
   private sendSeq = 0;
   /** Fenêtre, téléphone et chaque enceinte ont leur question Spotify. */
   private readonly spotifyVoiceSessionId = randomId();
-  /** Dernière équipe d'un tour d'orchestre, pour une correction (« non », « passe par »). */
-  private readonly lastTeamByConversation = new Map<string, string>();
-  /** Discussions où la dernière pièce a été dessinée par les outils 3D (`cao_*`) : ses retouches retournent à la tête. */
-  private readonly pieceOutils3d = new Set<string>();
-  /** 22 décembre 2026 : question posée par Jarvis dans le doute (« Tu veux dire 1000 watts ? »), par discussion. */
-  private readonly pendingClarifications = new Map<string, PendingClarification>();
-  /** Bases du quotidien : question de Jarvis en attente (« Qu'est-ce que je note ? », « Oui ou non ? »), par discussion. */
-  private readonly pensebetePending = new Map<string, PenseBetePending>();
+  /** Dernière équipe, pièce 3D et question en attente de chaque discussion : communes aux appareils (lot 5a). */
+  private readonly memory: DiscussionMemory;
 
-  constructor(private readonly deps: SessionDeps) {}
+  constructor(private readonly deps: SessionDeps) {
+    this.memory = deps.memory ?? new DiscussionMemory();
+  }
 
   private async turnContext(
     settings: Settings,
@@ -520,7 +533,12 @@ export class ChatSession {
     if (input.source === 'voice' && input.followUp) {
       const checkSettings = this.deps.getSettings();
       if (addresseeCheckEnabled(checkSettings.voice)) {
-        const addressed = await this.addressedToJarvis(checkSettings, input).catch(() => true);
+        // Discussion commune : la phrase se juge avec la discussion en cours, sans en ouvrir une neuve.
+        const heard =
+          input.conversationId === null && this.deps.discussion?.on()
+            ? { ...input, conversationId: await this.deps.discussion.peek().catch(() => null) }
+            : input;
+        const addressed = await this.addressedToJarvis(checkSettings, heard).catch(() => true);
         if (seq !== this.sendSeq) return;
         if (!addressed) {
           if (checkSettings.debugLogging) debugLog(true, 'voix', 'phrase de suivi pas pour Jarvis : ignorée');
@@ -535,11 +553,19 @@ export class ChatSession {
     this.controller = controller;
 
     let conversationId = input.conversationId ?? '';
+    const device = chatDevice(input.place);
     const superseded = (): boolean =>
       controller.signal.aborted && this.controller !== null && this.controller !== controller;
     try {
     const settings = this.deps.getSettings();
-    const conversation = await this.loadConversation(input.conversationId);
+    const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
+    const stored = await this.loadConversation(input.conversationId, discussion);
+    // Ce que ce tour lit : sans la phrase d'un autre appareil encore sans réponse, ni, hors de la
+    // fenêtre du PC, une réponse tirée d'un contenu privé (le presse-papiers).
+    const conversation: Conversation = {
+      ...stored,
+      messages: visibleFrom(device, settledMessages(stored.messages)),
+    };
     conversationId = conversation.id;
     // Photos jointes : enregistrées sur le disque avant le tour ; seul leur chemin ira au modèle.
     const attachments = await this.saveAttachments(input);
@@ -548,8 +574,9 @@ export class ChatSession {
     // « Tu veux que je mette de la musique ? ») : « oui » rejoue la demande corrigée, « non » l'abandonne,
     // autre chose est une nouvelle demande. Le message enregistré reste ce que l'utilisateur a dit.
     const said = input.text;
-    const asked = this.pendingClarifications.get(conversation.id);
-    this.pendingClarifications.delete(conversation.id);
+    const asked = this.memory.questions.get(conversation.id);
+    /** La question en attente a été posée sur un autre appareil : une phrase sans rapport ne l'efface pas. */
+    const askedElsewhere = this.memory.askedElsewhere(conversation.id, device);
     const read = asked && !attachments.length ? resolveClarification(asked, said) : null;
     // Un ordre sans rapport donné à la place de la réponse (« mets un minuteur de dix minutes ») :
     // une nouvelle demande, pas une précision.
@@ -559,6 +586,7 @@ export class ChatSession {
       isFreshOrder(said, asked.team ?? '', new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))))
         ? null
         : read;
+    if (asked && (!askedElsewhere || (answer !== null && answer.action !== 'ignore'))) this.memory.settle(conversation.id, 'questions');
     const replayed = answer?.action === 'replay';
     if (answer?.action === 'replay') input = { ...input, text: answer.text };
     // 24 décembre 2026 — la question venait d'une équipe (`demander_precision`, ou une question écrite en
@@ -587,7 +615,7 @@ export class ChatSession {
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     const follow =
-      stopsPower || attachments.length || answer?.action === 'drop' || replayed || this.pensebetePending.has(conversation.id)
+      stopsPower || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     if (follow) input = { ...input, text: follow.request };
@@ -597,7 +625,7 @@ export class ChatSession {
       stopsPower ??
       (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
-        : await this.pensebeteRequest(conversation.id, input, follow?.daily));
+        : await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily));
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
       musicLibraryRequest(input.text) !== null &&
@@ -616,6 +644,7 @@ export class ChatSession {
       ...(direct ? { direct: 'image' as const, directPrompt: direct.prompt } : {}),
       // La demande complète suivie par ce tour : une suite de suite repart d'elle.
       ...(input.text !== said ? { asked: input.text } : {}),
+      ...(device ? { from: device } : {}),
     });
     const messages: ChatMessage[] = [...conversation.messages, userMessage];
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
@@ -627,14 +656,26 @@ export class ChatSession {
       );
     let modelMessages = forModel();
 
+    // La phrase est enregistrée tout de suite : rien n'est perdu si le tour est coupé, et les autres
+    // appareils la voient arriver. Le tour y ajoutera ses messages, sans toucher au reste.
+    void this.deps.store
+      .update(conversation.id, (current) => {
+        const base = current ?? conversation;
+        return withMessages(base, mergeTurn(base.messages, [{ ...userMessage, pending: true }]));
+      })
+      .then(() => discussion?.note(conversation.id, 'message', device))
+      .catch((error: unknown) => console.error('[jarvis] phrase non enregistrée tout de suite :', error));
+
     emit({ type: 'started', conversationId: conversation.id, message: userMessage });
 
     if (direct) {
-      await this.directImageTurn(emit, conversation, messages, direct, controller, superseded);
+      await this.directImageTurn(emit, conversation, messages, direct, controller, superseded, device);
+      void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
     if (daily) {
-      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded, stopsPower ? 'pc' : 'quotidien');
+      await this.pensebeteTurn(emit, conversation, messages, daily, controller, superseded, device, stopsPower ? 'pc' : 'quotidien');
+      void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
 
@@ -643,7 +684,7 @@ export class ChatSession {
     // vient plus bas, après les règles sûres : il ne passe devant aucune d'elles.
     const clarifiable = !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
     const question = clarifiable ? (quantity?.clarification ?? null) : null;
-    if (question) this.pendingClarifications.set(conversation.id, question.pending);
+    if (question) this.memory.ask(conversation.id, question.pending, device);
     const clarifyText =
       answer?.action === 'drop'
         ? answer.reply
@@ -703,7 +744,7 @@ export class ChatSession {
           input.text,
           messages,
           controller.signal,
-          this.lastTeamByConversation.get(conversation.id) ?? null,
+          this.memory.lastTeam.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
           pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : (precisionTeam ?? follow?.team),
           input.place?.kind ?? 'fenetre',
@@ -717,14 +758,14 @@ export class ChatSession {
       userMessage.asked = route.request;
       modelMessages = forModel();
     }
-    if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
+    if (route?.clarify) this.memory.ask(conversation.id, route.clarify, device);
     // Sans chef d'orchestre : même question avant de jouer un titre dit sans verbe de musique.
     const plainDoubt =
       !orchestra && clarifiable && !clarifyText && !atelierText && !healthIntent ? musicDoubt(input.text) : null;
-    if (plainDoubt) this.pendingClarifications.set(conversation.id, plainDoubt.pending);
+    if (plainDoubt) this.memory.ask(conversation.id, plainDoubt.pending, device);
     // L'atelier a pris la demande : la pièce en cours est la sienne.
-    if (atelierText) this.pieceOutils3d.delete(conversation.id);
-    if (route && route.team !== 'incompris') this.lastTeamByConversation.set(conversation.id, route.team);
+    if (atelierText) this.memory.pieces3d.delete(conversation.id);
+    if (route && route.team !== 'incompris') this.memory.lastTeam.set(conversation.id, route.team);
 
     const chatMissionHub = this.deps.getChatMissionHub?.() ?? null;
     const chatMissionsOn =
@@ -916,7 +957,7 @@ export class ChatSession {
           // corrections (« non, pas ça ») vise la bonne équipe.
           onChange: (change) => {
             const next = this.teamProvider(settings, orchestra, change.to);
-            this.lastTeamByConversation.set(conversation.id, change.to);
+            this.memory.lastTeam.set(conversation.id, change.to);
             if (next.heavy) becomeHeavy?.(next.heavy);
             emit({
               type: 'route',
@@ -940,7 +981,7 @@ export class ChatSession {
           },
           // Une équipe pose une question : la demande attend la réponse (deux minutes, comme les autres questions).
           onQuestion: (question) => {
-            this.pendingClarifications.set(
+            this.memory.ask(
               conversation.id,
               precisionPending({
                 team: question.team,
@@ -949,6 +990,7 @@ export class ChatSession {
                 choices: question.choices,
                 ...(question.yes ? { yes: question.yes } : {}),
               }),
+              device,
             );
           },
         },
@@ -1108,7 +1150,7 @@ export class ChatSession {
             } else {
               visibleReply = true;
               messages.push(event.message);
-              if (event.outcome.name.startsWith('cao_') && event.outcome.status === 'ok') this.pieceOutils3d.add(conversation.id);
+              if (event.outcome.name.startsWith('cao_') && event.outcome.status === 'ok') this.memory.pieces3d.add(conversation.id);
               emit({
                 type: 'tool_result',
                 callId: event.outcome.callId,
@@ -1197,7 +1239,11 @@ export class ChatSession {
       }
     }
 
-    if (superseded()) return;
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
 
     // Atelier 3D : l'état (question ou pièce) est posé sur la réponse ; une pièce s'affiche en 3D.
     const atelierEtat = atelierReply?.etat;
@@ -1222,28 +1268,18 @@ export class ChatSession {
       emit({ type: 'imager_offer', text: input.text });
     }
 
-    // Ce qu'un outil a lu de privé (le presse-papiers) n'est pas écrit dans l'historique.
-    const updated = withMessages(conversation, sealPrivateMessages(messages));
-    try {
-      await this.deps.store.save(updated);
-    } catch (error) {
-      // `done` doit partir quand même : sinon l'interface reste « Jarvis réfléchit… ».
-      emit({
-        type: 'error',
-        message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}`,
-      });
-    }
+    const updated = await this.saveTurn(emit, conversation, messages, device);
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,
-        withoutPrivateTurns(updated.messages)
+        withoutPrivateTurns(settledMessages(updated.messages))
           .filter((message) => (message.role === 'user' || message.role === 'assistant') && !isDirectImageMessage(message))
           .map((message) => `${message.role}: ${message.content}`)
           .join('\n'),
         settings,
       )
       .catch(() => undefined);
-    void this.deps.localLearning.recordTurn(updated.id, withoutPrivateTurns(stripDirectTurns(updated.messages))).catch(() => undefined);
+    void this.deps.localLearning.recordTurn(updated.id, withoutPrivateTurns(stripDirectTurns(settledMessages(updated.messages)))).catch(() => undefined);
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
     if (!visibleReply && !controller.signal.aborted) {
       emit({
@@ -1252,6 +1288,7 @@ export class ChatSession {
       });
     }
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+    void discussion?.note(updated.id, 'reponse', device);
     } catch {
       if (this.controller === controller) this.controller = null;
       if (superseded()) return;
@@ -1295,6 +1332,7 @@ export class ChatSession {
     direct: { prompt: string; project: ImageProject; how: 'commande' | 'regle' | 'suite' },
     controller: AbortController,
     superseded: () => boolean,
+    device: ChatDevice | undefined,
   ): Promise<void> {
     const images = this.deps.images!;
     emit({
@@ -1342,15 +1380,13 @@ export class ChatSession {
         .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
     }
     if (this.controller === controller) this.controller = null;
-    if (superseded()) return;
-    emit({ type: 'delta', text: content });
     messages.push(createMessage('assistant', content, { direct: 'image' }));
-    const updated = withMessages(conversation, messages);
-    try {
-      await this.deps.store.save(updated);
-    } catch (error) {
-      emit({ type: 'error', message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}` });
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
     }
+    emit({ type: 'delta', text: content });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
     // Rien pour la mémoire ni pour l'apprentissage : un tour direct ne nourrit aucun modèle.
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
@@ -1362,7 +1398,7 @@ export class ChatSession {
     if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
     return readFollowUp(text, {
       history: conversation.messages,
-      lastTeam: this.lastTeamByConversation.get(conversation.id) ?? null,
+      lastTeam: this.memory.lastTeam.get(conversation.id) ?? null,
       available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))),
     });
   }
@@ -1373,11 +1409,16 @@ export class ChatSession {
    * modèle. L'action est faite ici : une action « douce » qui ne trouve rien (« j'ai acheté le pain »
    * sans tâche de ce nom) rend la phrase à son chemin habituel. `null` : pas pour les bases du quotidien.
    */
-  private async pensebeteRequest(conversationId: string, input: SendChatInput, ready?: PenseBeteAction): Promise<PenseBeteTurn | null> {
+  private async pensebeteRequest(
+    conversationId: string,
+    input: SendChatInput,
+    askedElsewhere: boolean,
+    ready?: PenseBeteAction,
+  ): Promise<PenseBeteTurn | null> {
     const port = this.deps.pensebete;
     if (!port) return null;
-    const pending = this.pensebetePending.get(conversationId);
-    this.pensebetePending.delete(conversationId);
+    const pending = this.memory.dailyQuestions.get(conversationId);
+    if (pending && !askedElsewhere) this.memory.settle(conversationId, 'dailyQuestions');
     const text = input.text;
     if (!text.trim() || text.trimStart().startsWith('/')) return null;
     const spoken = input.source === 'voice' || input.place?.kind === 'enceinte';
@@ -1388,9 +1429,9 @@ export class ChatSession {
       const now = port.now?.() ?? Date.now();
       const context = { now: new Date(now), lists: known.lists, notes: known.notes, ringing: known.ringing };
       // `ready` : l'action d'une suite (« non, 20 minutes »), déjà lue.
-      const decision: PenseBeteDecision = ready
-        ? { kind: 'act', action: ready }
-        : ((pending ? resolvePending(pending, text, context) : null) ?? readPenseBete(text, context));
+      const answered = pending && !ready ? resolvePending(pending, text, context) : null;
+      if (answered) this.memory.settle(conversationId, 'dailyQuestions');
+      const decision: PenseBeteDecision = ready ? { kind: 'act', action: ready } : (answered ?? readPenseBete(text, context));
       if (decision.kind === 'none') return null;
       if (decision.kind === 'say') return { reply: decision.text };
       if (decision.kind === 'ask') return { reply: decision.question, pending: decision.pending };
@@ -1443,10 +1484,11 @@ export class ChatSession {
     turn: PenseBeteTurn,
     controller: AbortController,
     superseded: () => boolean,
+    device: ChatDevice | undefined,
     team: OrchestraTeam = 'quotidien',
   ): Promise<void> {
     emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
-    if (turn.pending) this.pensebetePending.set(conversation.id, turn.pending);
+    if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
     const done = turn.done;
     if (done) {
       const callId = randomId();
@@ -1471,15 +1513,13 @@ export class ChatSession {
       messages.push(createMessage('tool', done.content, { toolCallId: callId, toolName: done.name, toolStatus: status }));
     }
     if (this.controller === controller) this.controller = null;
-    if (superseded()) return;
-    emit({ type: 'delta', text: turn.reply });
     messages.push(createMessage('assistant', turn.reply));
-    const updated = withMessages(conversation, messages);
-    try {
-      await this.deps.store.save(updated);
-    } catch (error) {
-      emit({ type: 'error', message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}` });
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
     }
+    emit({ type: 'delta', text: turn.reply });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
@@ -1495,7 +1535,7 @@ export class ChatSession {
     // Jarvis attend la réponse à sa question (« Documents », « le deuxième », « 850 ») : une réponse
     // courte est pour lui, sans demander au modèle, qui jugerait mal une réponse d'un mot. Une phrase
     // plus longue ou une question (« tu as vu mes clés ? ») reste vérifiée comme d'habitude.
-    const asked = input.conversationId ? this.pendingClarifications.get(input.conversationId) : undefined;
+    const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
@@ -1749,7 +1789,7 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra) return false;
     if (!this.deps.tools.schemas().some((tool) => tool.name.startsWith('cao_'))) return false;
-    const suite = this.pieceOutils3d.has(conversation.id) && suiteDePiece3d(text);
+    const suite = this.memory.pieces3d.has(conversation.id) && suiteDePiece3d(text);
     const precedent = this.deps.atelier ? dernierAtelier(conversation.messages) : null;
     // Une pièce des outils 3D est en cours : l'atelier ne reprend la main que pour une pièce neuve qu'il connaît.
     const decision = this.deps.atelier ? deciderAtelier(text, suite ? null : precedent) : null;
@@ -1977,10 +2017,64 @@ export class ChatSession {
     });
   }
 
-  private async loadConversation(id: string | null): Promise<Conversation> {
-    if (!id) return newConversation();
-    return (await this.deps.store.get(id)) ?? newConversation();
+  /** Discussion commune : sans identifiant (ou avec celui d'une discussion disparue), celle en cours. */
+  private async loadConversation(id: string | null, discussion: SharedDiscussion | null): Promise<Conversation> {
+    const asked = id ? await this.deps.store.get(id) : null;
+    if (asked) return asked;
+    if (!discussion) return newConversation();
+    const current = id && discussion.isFresh(id) ? id : await discussion.current();
+    return (await this.deps.store.get(current)) ?? { ...newConversation(), id: current };
   }
+
+  /**
+   * Les messages de ce tour, ajoutés à la discussion enregistrée sans toucher au reste : un autre
+   * appareil a pu y écrire entre-temps. `cut` : le tour a été remplacé par une phrase plus récente ; sans
+   * aucune réponse, la phrase reste marquée « sans réponse ».
+   */
+  private async keepTurn(conversation: Conversation, messages: readonly ChatMessage[], cut = false): Promise<Conversation> {
+    // Ce qu'un outil a lu de privé (le presse-papiers) n'est pas écrit dans l'historique.
+    const turn = sealPrivateMessages(messages.slice(conversation.messages.length));
+    const open = cut && !turn.some((message) => message.role === 'assistant' && message.content.trim());
+    const block = open ? turn.map((message) => (message.role === 'user' ? { ...message, pending: true as const } : message)) : turn;
+    const kept = await this.deps.store.update(conversation.id, (stored) => {
+      const base = stored ?? conversation;
+      return withMessages(base, mergeTurn(base.messages, block));
+    });
+    return kept ?? withMessages(conversation, [...conversation.messages, ...block]);
+  }
+
+  /** Fin d'un tour : enregistré, et rendu tel que l'appareil qui a parlé doit le montrer (jusqu'à ce tour). */
+  private async saveTurn(
+    emit: (event: ChatEvent) => void,
+    conversation: Conversation,
+    messages: readonly ChatMessage[],
+    device: ChatDevice | undefined,
+  ): Promise<Conversation> {
+    let saved: Conversation;
+    try {
+      saved = await this.keepTurn(conversation, messages);
+    } catch (error) {
+      // `done` doit partir quand même : sinon l'interface reste « Jarvis réfléchit… ».
+      saved = withMessages(conversation, sealPrivateMessages(messages));
+      emit({
+        type: 'error',
+        message: `Conversation non enregistrée dans l'historique : ${error instanceof Error ? error.message : String(error)}`,
+      });
+    }
+    return { ...saved, messages: visibleFrom(device, upToTurn(saved.messages, messages.slice(conversation.messages.length))) };
+  }
+}
+
+/** L'appareil d'où vient la phrase, écrit avec elle dans la discussion. */
+function chatDevice(place: SendChatInput['place']): ChatDevice | undefined {
+  if (!place) return undefined;
+  if (place.kind === 'enceinte') return { kind: 'enceinte', name: place.name };
+  return { kind: place.kind === 'telephone' && place.siri ? 'siri' : place.kind };
+}
+
+/** Une réponse tirée d'un contenu privé ne se montre que sur le PC : ni au téléphone, ni à une enceinte. */
+function visibleFrom(device: ChatDevice | undefined, messages: ChatMessage[]): ChatMessage[] {
+  return device && device.kind !== 'fenetre' ? hidePrivateAnswers(messages) : messages;
 }
 
 /**

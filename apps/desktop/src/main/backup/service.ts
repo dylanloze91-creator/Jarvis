@@ -68,6 +68,8 @@ async function walk(dir: string, root: string, out: string[], destDir: string): 
     if (destDir && isWithin(destDir, abs)) continue;
     const rel = relative(root, abs).replace(/\\/g, '/');
     if (SKIP.has(rel) || SKIP.has(name)) continue;
+    // Copie de secours ou fichier temporaire d'une discussion : la discussion elle-même est là.
+    if (/^conversations\/.*\.(?:bak|tmp)$/.test(rel)) continue;
     if (info.isDirectory()) await walk(abs, root, out, destDir);
     else if (info.isFile()) out.push(abs);
   }

@@ -135,6 +135,8 @@ export interface FakePageOptions {
   hash?: string;
   /** Attentes de la page raccourcies à 20 ms. */
   fastTimers?: boolean;
+  /** Intervalle entre deux demandes « du neuf dans la discussion ? » (la page : cinq secondes). */
+  syncMs?: number;
 }
 
 export interface FakePage {
@@ -205,7 +207,7 @@ export function runPhonePage(options: FakePageOptions): FakePage {
     },
     setTimeout: options.fastTimers ? (callback: () => void, ms: number) => setTimeout(callback, Math.min(ms, 20)) : setTimeout,
     clearTimeout,
-    setInterval,
+    setInterval: options.syncMs ? (callback: () => void, ms: number) => setInterval(callback, ms === 5000 ? options.syncMs : ms) : setInterval,
     clearInterval,
     AbortController,
     TextDecoder,

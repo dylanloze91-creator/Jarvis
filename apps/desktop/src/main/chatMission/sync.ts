@@ -1,6 +1,6 @@
 import {
+  patchMessage,
   trackFromMission,
-  withMessages,
   type ChatMissionEnvelope,
   type ConversationStore,
 } from '@jarvis/core';
@@ -49,18 +49,13 @@ export class ChatMissionSync {
     envelope: ChatMissionEnvelope,
     missionId?: string,
   ): Promise<void> {
-    const conversation = await this.deps.store.get(conversationId);
-    if (!conversation) return;
-    const messages = conversation.messages.map((message) =>
-      message.id === messageId
-        ? {
-            ...message,
-            chatMission: envelope,
-            ...(missionId ? { missionId } : {}),
-          }
-        : message,
+    // Un tour (sur n'importe quel appareil) peut écrire en même temps : seule la carte change.
+    const updated = await this.deps.store.update(conversationId, (stored) =>
+      stored
+        ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope, ...(missionId ? { missionId } : {}) }))
+        : null,
     );
-    await this.deps.store.save(withMessages(conversation, messages));
+    if (!updated) return;
     this.deps.pushEvent({ type: 'mission_update', conversationId, messageId, envelope });
   }
 }

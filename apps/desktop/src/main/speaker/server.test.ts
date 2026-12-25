@@ -142,6 +142,7 @@ interface SetupOptions {
   now?: () => number;
   turnTimeoutMs?: number;
   onShowOnPc?: (conversationId: string) => void;
+  shared?: () => boolean;
   chrono?: SpeakerChrono;
   warmupEnabled?: () => boolean;
   warm?: () => void;
@@ -172,6 +173,7 @@ async function setup(options: SetupOptions = {}) {
     onTurn: (speaker, at) => turns.push([speaker.name, at]),
     now: options.now,
     ...(options.onShowOnPc ? { onShowOnPc: options.onShowOnPc } : {}),
+    ...(options.shared ? { sharedDiscussion: options.shared } : {}),
     ...(options.turnTimeoutMs ? { turnTimeoutMs: options.turnTimeoutMs } : {}),
     ...(options.remote ? { remoteAddress: () => options.remote } : {}),
     ...(options.chrono ? { chrono: options.chrono } : {}),
@@ -341,6 +343,21 @@ describe('pont des enceintes (5.0.64)', () => {
     expect(chat().inputs[2]!.conversationId).toBeNull();
     const list = await conversations.list();
     expect(list.map((item) => item.title).sort()).toEqual(['Salon · la météo', 'Salon · quelle heure est-il']);
+  });
+
+  it('discussion commune (lot 5a) : chaque phrase va dans celle en cours, sans titre au nom de l’enceinte ; réglage coupé, comme avant', async () => {
+    let shared = true;
+    const { port, token, chat, conversations, setTranscript } = await setup({ shared: () => shared });
+    await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    setTranscript('Jarvis et demain ?');
+    await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    // C'est la session qui trouve la discussion en cours : l'enceinte n'en garde pas une à elle.
+    expect(chat().inputs.map((input) => input.conversationId)).toEqual([null, null]);
+    expect((await conversations.list()).some((item) => item.title.startsWith('Salon'))).toBe(false);
+    shared = false;
+    await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+    expect(chat().inputs[3]!.conversationId).not.toBeNull();
   });
 
   it('204 sans réponse : transcription vide, hallucination, mention de Jarvis, « stop », un seul mot inconnu', async () => {

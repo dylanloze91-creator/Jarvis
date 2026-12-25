@@ -409,6 +409,11 @@ export const settingsSchema = z.object({
        */
       exemples: z.boolean().optional(),
       /**
+       * Lot 5a — la même discussion sur le PC, le téléphone, Siri et les enceintes. Absent : oui
+       * (demande de l'utilisateur, 25 décembre 2026) ; `false` : une discussion par appareil, comme avant.
+       */
+      discussionCommune: z.boolean().optional(),
+      /**
        * 22 décembre 2026 — une carte graphique par modèle (`agent/gpuSplit.ts`). Absent ou
        * `partagees` : un seul serveur de modèles, comme avant. `separees` : Jarvis lance deux
        * serveurs à lui, le cerveau qui parle sur une carte, Qwen 4 seul sur l'autre. Pas de défaut Zod.

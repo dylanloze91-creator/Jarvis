@@ -91,7 +91,12 @@ export interface SpeakerServerDeps {
   voiceSettings: () => Pick<VoiceSettings, 'wakeWord' | 'wakeWordVariants' | 'followUpSeconds'>;
   version: () => string;
   /** Historique du PC : la discussion d'une enceinte y prend son nom en titre. */
-  conversations?: Pick<ConversationStore, 'get' | 'save'>;
+  conversations?: Pick<ConversationStore, 'update'>;
+  /**
+   * Lot 5a — la discussion est-elle commune au PC, au téléphone et aux enceintes ? Chaque phrase va
+   * alors dans la discussion en cours, sans titre au nom de l'enceinte. Absent : une par enceinte.
+   */
+  sharedDiscussion?: () => boolean;
   /** Une phrase vient d'arriver (heure gardée en mémoire pour les réglages). */
   onTurn?: (speaker: Speaker, at: number) => void;
   /** Ouvre la discussion de l'enceinte sur l'écran du PC, sans prendre le clavier. */
@@ -794,9 +799,10 @@ export class SpeakerServer {
         note('reflexe');
         return this.noReply(res, transcript);
       }
-      if (state.conversationId && now - state.lastTurnAt > SPEAKER_SESSION_IDLE_MS) state.conversationId = null;
+      const shared = this.deps.sharedDiscussion?.() === true;
+      if (shared || (state.conversationId && now - state.lastTurnAt > SPEAKER_SESSION_IDLE_MS)) state.conversationId = null;
       state.lastTurnAt = now;
-      const wasNew = state.conversationId === null;
+      const wasNew = !shared && state.conversationId === null;
       // « Refais la dernière image avec… » prend aussi une minute ou deux (lot 3b).
       if (looksLikeImageIntent(decision.text) || imageAgainRequest(decision.text) === 'refaire') {
         mark.path = 'reflexe';
@@ -1315,13 +1321,12 @@ export class SpeakerServer {
   /** Titre de l'historique préfixé du nom de l'enceinte (format inchangé par ailleurs). */
   private async titleConversation(conversationId: string, speaker: Speaker): Promise<void> {
     const store = this.deps.conversations;
-    if (!store) return;
+    if (!store || this.deps.sharedDiscussion?.()) return;
     try {
-      const conversation = await store.get(conversationId);
-      if (!conversation) return;
       const prefix = `${speaker.name} · `;
-      if (conversation.title.startsWith(prefix)) return;
-      await store.save({ ...conversation, title: `${prefix}${conversation.title}` });
+      await store.update(conversationId, (conversation) =>
+        !conversation || conversation.title.startsWith(prefix) ? null : { ...conversation, title: `${prefix}${conversation.title}` },
+      );
     } catch (error) {
       this.deps.log?.(`[enceinte] titre non changé : ${error instanceof Error ? error.message : String(error)}`);
     }

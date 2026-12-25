@@ -60,6 +60,7 @@ import {
   type ProviderDescriptor,
   type SearchProviderDescriptor,
   type OrchestraTeam,
+  sharedDiscussionOn,
   type Settings,
   validateRepo,
   normalizeDirectRequest,
@@ -69,6 +70,7 @@ import {
 import {
   IpcChannel,
   type GoogleConfigDraft,
+  type DiscussionState,
   type SendChatInput,
   type TeamValidationInput,
   type ChatEvent,
@@ -123,6 +125,8 @@ import { transcribeViaRenderer } from './speaker/transcribe.js';
 import { createNativeWhisper, transcribeNativeFirst, type TransformersLike } from './speaker/nativeWhisper.js';
 import { createRequire } from 'node:module';
 import { availableParallelism, hostname } from 'node:os';
+import { CurrentDiscussion } from './discussion/current.js';
+import { DiscussionMemory } from './discussion/memory.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
 import { BackupService } from './backup/service.js';
@@ -192,6 +196,15 @@ const registry = createDefaultRegistry();
 const searchRegistry = createWebSearchRegistry();
 const marketDataRegistry = createDefaultMarketDataRegistry();
 const store = new FileConversationStore();
+/** Lot 5a — la même discussion sur le PC, le téléphone, Siri et les enceintes (chef d'orchestre, réglage). */
+const discussion = new CurrentDiscussion({
+  file: () => join(app.getPath('userData'), 'discussion-en-cours.json'),
+  store,
+  enabled: () => sharedDiscussionOn(settings),
+  log: (line) => console.info(line),
+});
+/** Questions en attente et dernière équipe de chaque discussion, communes aux sessions des appareils. */
+const discussionMemory = new DiscussionMemory();
 const personalization = new PersonalizationStore();
 const knowledge = new KnowledgeStore({ getUserDataPath: () => app.getPath('userData') });
 const auditLog = new FileAuditLogStore();
@@ -552,6 +565,12 @@ const session = new ChatSession({
   familyChanges,
   atelier: atelierReply,
   pensebete,
+  discussion,
+  memory: discussionMemory,
+});
+discussion.onChange((change) => {
+  const contents = overlay?.browserWindow.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IpcChannel.discussionChanged, change);
 });
 
 // 5.0.63 — téléphone : une session de chat à part (un tour sur le téléphone n'annule pas celui de
@@ -586,6 +605,8 @@ function newPhoneSession(): ChatSession {
     familyChanges,
     atelier: atelierReply,
     pensebete,
+    discussion,
+    memory: discussionMemory,
   });
 }
 const phoneSession = newPhoneSession();
@@ -634,6 +655,7 @@ const phone = new PhoneService({
   // de confirmation y est refusée d'office (`phone/siri.ts`).
   siri: {
     conversations: store,
+    sharedDiscussion: () => discussion.on(),
     chatFor: () => {
       const siriSession = newPhoneSession();
       return {
@@ -652,6 +674,10 @@ const phone = new PhoneService({
   },
   validateTeam: (input) => appendTeamValidation(settings, teamValidationPayload(input)),
   conversation: (id) => store.get(id),
+  discussion: {
+    state: async () => (discussion.on() ? { id: await discussion.peek(), changedAt: discussion.changedAt } : null),
+    startNew: () => discussion.startNew({ kind: 'telephone' }),
+  },
   icon: () => readFile(join(__dirname, '../../resources/icon.png')),
   version: () => app.getVersion(),
   phoneVoice: async () =>
@@ -795,6 +821,8 @@ const speakers = new SpeakerService({
       familyChanges,
       atelier: atelierReply,
       pensebete,
+      discussion,
+      memory: discussionMemory,
     });
     return {
       send: async (sender, input) => {
@@ -891,8 +919,14 @@ const privacy = new PrivacyService({
   conversations: {
     list: async () => (await store.list()).map((item) => ({ id: item.id, title: item.title })),
     read: async (id) => JSON.stringify((await store.get(id)) ?? {}),
-    remove: (id) => store.remove(id),
-    clear: () => store.clear(),
+    remove: async (id) => {
+      await store.remove(id);
+      if (discussion.on()) await discussion.forget(id);
+    },
+    clear: async () => {
+      await store.clear();
+      if (discussion.on()) await discussion.forget();
+    },
   },
   questionnaire: {
     read: async () => {
@@ -1177,7 +1211,7 @@ function registerIpc(): void {
     // Jarvis Développeur (décision 5) : une tâche de code en cours cède la place pendant ce tour.
     chatActivity.begin();
     try {
-      await session.send(event.sender, { ...input, attachments: sanitizeAttachments(input.attachments) });
+      await session.send(event.sender, { ...input, place: { kind: 'fenetre' }, attachments: sanitizeAttachments(input.attachments) });
     } finally {
       chatActivity.end();
     }
@@ -1480,8 +1514,21 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.historyList, () => store.list());
   ipcMain.handle(IpcChannel.historyGet, (_event, id: string) => store.get(id));
-  ipcMain.handle(IpcChannel.historyRemove, (_event, id: string) => store.remove(id));
-  ipcMain.handle(IpcChannel.historyClear, () => store.clear());
+  ipcMain.handle(IpcChannel.historyRemove, async (_event, id: string) => {
+    await store.remove(id);
+    // La discussion en cours vient d'être supprimée : la phrase suivante, d'où qu'elle vienne, en ouvre une neuve.
+    if (discussion.on()) await discussion.forget(id);
+  });
+  ipcMain.handle(IpcChannel.historyClear, async () => {
+    await store.clear();
+    if (discussion.on()) await discussion.forget();
+  });
+  ipcMain.handle(IpcChannel.discussionState, async (): Promise<DiscussionState> =>
+    discussion.on() ? { shared: true, id: await discussion.peek() } : { shared: false, id: null },
+  );
+  ipcMain.handle(IpcChannel.discussionNew, async () => {
+    if (discussion.on()) await discussion.startNew({ kind: 'fenetre' });
+  });
 
   ipcMain.handle(IpcChannel.toolsList, (): ToolInfo[] =>
     tools

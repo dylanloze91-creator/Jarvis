@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { access, readFile, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { app } from 'electron';
 import {
@@ -10,7 +10,7 @@ import {
   type ConversationSummary,
   type Settings,
 } from '@jarvis/core';
-import { jsonParser, readStateFile, writeStateFile } from './safeFile.js';
+import { BACKUP_SUFFIX, jsonParser, readStateFile, writeStateFile } from './safeFile.js';
 
 const SETTINGS_FILE = 'settings.json';
 /** Même lecteur à la lecture et pour juger la version précédente avant d'en faire le `.bak`. */
@@ -77,12 +77,42 @@ export function writeSettings(settings: Settings): Promise<void> {
   });
 }
 
+/** Un fichier de discussion qui se lit : un identifiant et une liste de messages. */
+const parseConversation = jsonParser((data) => {
+  const conversation = data as Partial<Conversation> | null;
+  if (!conversation || typeof conversation.id !== 'string' || !Array.isArray(conversation.messages)) throw new Error('discussion illisible');
+  return conversation as Conversation;
+});
+
+/** Fichier tenu un instant par l'antivirus ou une lecture : on réessaie avant d'abandonner. */
+const LOCKED_RETRIES_MS = [40, 120, 300, 700];
+async function writeConversationFile(target: string, body: string): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await writeStateFile(target, body, { parse: parseConversation });
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? '';
+      const wait = LOCKED_RETRIES_MS[attempt];
+      if (wait === undefined || !['EPERM', 'EBUSY', 'EACCES'].includes(code)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+}
+
 /**
  * Historique sur disque : un fichier JSON par conversation, ce qui évite toute
  * dépendance native et garde les données lisibles par l'utilisateur.
+ *
+ * 25 décembre 2026 (lot 5a) : le PC, le téléphone et les enceintes écrivent dans la même discussion.
+ * Lectures et écritures d'une discussion passent l'une après l'autre (`locked`), un tour ne fait
+ * qu'ajouter ses messages (`update`), et le fichier est écrit sans jamais être laissé vide ou à moitié
+ * (`writeStateFile`, version d'avant gardée en `.bak`).
  */
 export class FileConversationStore implements ConversationStore {
   private readonly dir = userDataPath(HISTORY_DIR);
+  /** Un verrou par discussion : la suite attend la fin de ce qui précède. */
+  private readonly locks = new Map<string, Promise<void>>();
 
   async list(): Promise<ConversationSummary[]> {
     const conversations = await this.readAll();
@@ -90,25 +120,60 @@ export class FileConversationStore implements ConversationStore {
   }
 
   async get(id: string): Promise<Conversation | null> {
+    return this.locked(id, () => this.read(id));
+  }
+
+  async save(conversation: Conversation): Promise<void> {
+    await this.locked(conversation.id, () => this.write(conversation));
+  }
+
+  async update(id: string, change: (stored: Conversation | null) => Conversation | null): Promise<Conversation | null> {
+    return this.locked(id, async () => {
+      const stored = await this.read(id);
+      const next = change(stored);
+      if (next) await this.write(next);
+      return next ?? stored;
+    });
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.locked(id, async () => {
+      // Supprimée pour de bon : sa copie de secours aussi.
+      await rm(`${this.pathFor(id)}${BACKUP_SUFFIX}`, { force: true });
+      await rm(this.pathFor(id), { force: true });
+    });
+  }
+
+  async clear(): Promise<void> {
+    await rm(this.dir, { recursive: true, force: true });
+  }
+
+  private locked<T>(id: string, task: () => Promise<T>): Promise<T> {
+    const key = sanitize(id);
+    const run = (this.locks.get(key) ?? Promise.resolve()).then(task);
+    const tail = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.locks.set(key, tail);
+    void tail.then(() => {
+      if (this.locks.get(key) === tail) this.locks.delete(key);
+    });
+    return run;
+  }
+
+  /** `null` : pas de fichier, ou illisible sans copie de secours (il est alors mis de côté, jamais effacé). */
+  private async read(id: string): Promise<Conversation | null> {
     try {
-      const raw = await readFile(this.pathFor(id), 'utf8');
-      return JSON.parse(raw) as Conversation;
+      const read = await readStateFile(this.pathFor(id), parseConversation);
+      return read.status === 'ok' || read.status === 'restored' ? read.value : null;
     } catch {
       return null;
     }
   }
 
-  async save(conversation: Conversation): Promise<void> {
-    await mkdir(this.dir, { recursive: true });
-    await writeFile(this.pathFor(conversation.id), JSON.stringify(conversation, null, 2), 'utf8');
-  }
-
-  async remove(id: string): Promise<void> {
-    await rm(this.pathFor(id), { force: true });
-  }
-
-  async clear(): Promise<void> {
-    await rm(this.dir, { recursive: true, force: true });
+  private write(conversation: Conversation): Promise<void> {
+    return writeConversationFile(this.pathFor(conversation.id), JSON.stringify(conversation, null, 2));
   }
 
   private pathFor(id: string): string {
@@ -127,11 +192,11 @@ export class FileConversationStore implements ConversationStore {
     for (const file of files) {
       if (!file.endsWith('.json')) continue;
       try {
-        conversations.push(
-          JSON.parse(await readFile(join(this.dir, file), 'utf8')) as Conversation,
-        );
+        conversations.push(parseConversation(await readFile(join(this.dir, file))));
       } catch {
-        // Un fichier corrompu ne doit pas rendre tout l'historique illisible.
+        // Un fichier corrompu ne doit pas rendre tout l'historique illisible : sa copie de secours est reprise.
+        const restored = await this.get(file.slice(0, -'.json'.length));
+        if (restored) conversations.push(restored);
       }
     }
     return conversations;

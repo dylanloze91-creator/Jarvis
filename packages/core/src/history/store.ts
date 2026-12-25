@@ -15,6 +15,13 @@ export interface ConversationStore {
   list(): Promise<ConversationSummary[]>;
   get(id: string): Promise<Conversation | null>;
   save(conversation: Conversation): Promise<void>;
+  /**
+   * Relit la discussion, la change et l'enregistre **sans que rien ne s'intercale** (un verrou par
+   * discussion) : le seul moyen de modifier une discussion que deux appareils partagent. `change` reçoit
+   * la version enregistrée (`null` : pas encore de fichier) ; il rend `null` pour ne rien écrire.
+   * Rend la discussion telle qu'elle est après.
+   */
+  update(id: string, change: (stored: Conversation | null) => Conversation | null): Promise<Conversation | null>;
   remove(id: string): Promise<void>;
   clear(): Promise<void>;
 }
@@ -66,6 +73,14 @@ export class InMemoryConversationStore implements ConversationStore {
 
   async save(conversation: Conversation): Promise<void> {
     this.conversations.set(conversation.id, conversation);
+  }
+
+  async update(id: string, change: (stored: Conversation | null) => Conversation | null): Promise<Conversation | null> {
+    // Lecture, changement et écriture d'un seul tenant : aucun `await` entre les deux.
+    const stored = this.conversations.get(id) ?? null;
+    const next = change(stored);
+    if (next) await this.save(next);
+    return next ?? stored;
   }
 
   async remove(id: string): Promise<void> {

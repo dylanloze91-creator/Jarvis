@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AtelierEtat, ChatAttachment, ChatMessage, ChatMissionEnvelope, Conversation } from '@jarvis/core';
+import { deviceLabel, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type Conversation } from '@jarvis/core';
 import type { ChatAttachmentInput, ChatEvent } from '../../../shared/ipc';
 
 export type ChatItem =
-  | { kind: 'user'; id: string; text: string; attachments?: ChatAttachment[] }
+  | { kind: 'user'; id: string; text: string; attachments?: ChatAttachment[]; /** Venue d'un autre appareil : « Salon », « Téléphone ». */ from?: string }
   | { kind: 'assistant'; id: string; text: string; streaming: boolean }
   | {
       kind: 'tool';
@@ -324,6 +324,7 @@ export function toItems(messages: ChatMessage[]): ChatItem[] {
         id: message.id,
         text: message.content,
         ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+        ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}),
       });
     } else if (message.role === 'assistant' && message.content.trim().length > 0) {
       items.push({ kind: 'assistant', id: message.id, text: message.content, streaming: false });

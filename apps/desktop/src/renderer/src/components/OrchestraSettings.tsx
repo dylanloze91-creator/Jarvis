@@ -187,6 +187,21 @@ export function OrchestraSettingsSection({ baseUrl, chatModel, value, onChange, 
               }}
             />
           </div>
+          <div data-settings-highlight="orchestra-discussion">
+            <Toggle
+              label="Même discussion partout"
+              hint="Le PC, le téléphone, Siri et les enceintes suivent la même discussion : tu commences sur l’un, tu continues sur l’autre. « Nouvelle discussion » en ouvre une neuve pour tous ; après six heures sans rien dire, la phrase suivante en ouvre une aussi. Éteint : une discussion par appareil, comme avant."
+              checked={current.discussionCommune !== false}
+              onChange={(on) => {
+                if (on) {
+                  const { discussionCommune: _removed, ...rest } = current;
+                  onChange(rest as Orchestra);
+                  return;
+                }
+                onChange({ ...current, discussionCommune: false });
+              }}
+            />
+          </div>
           <div data-settings-highlight="orchestra-cartes">
             <Toggle
               label="Une carte graphique par modèle"
