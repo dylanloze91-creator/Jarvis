@@ -9,6 +9,7 @@
  */
 import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
 import { asksPrinterState, PRINTER_STATE_TOOL } from '../imprimante/demande.js';
+import { asksLightState, LIGHT_STATE_TOOL } from '../maison/demande.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { asksClipboardRead } from './pcIntents.js';
 import { asOriginallySaid } from '../pensebete/phrase.js';
@@ -109,6 +110,8 @@ export function forcedReadsFor(prompt: string, before: readonly string[] = []): 
   if (contact) return [{ name: CONTACT_TOOL, arguments: { nom: contact } }];
   // « L'imprimante 3D, elle chauffe à combien ? » : son état est lu, le modèle répond avec (lot 4).
   if (asksPrinterState(text)) return [{ name: PRINTER_STATE_TOOL, arguments: {} }];
+  // « Dis, les leds elles sont encore allumées ? » : pareil pour les lumières du bureau.
+  if (asksLightState(text)) return [{ name: LIGHT_STATE_TOOL, arguments: {} }];
   // « Mets la photo du garage sur mon iPhone » : le fichier est cherché d'abord. Mesure du 25 décembre
   // 2026 : le modèle demandait son nom exact, deux fois sur trois. Peu profond : une seconde, pas quinze.
   const file = phoneFileWanted(text);

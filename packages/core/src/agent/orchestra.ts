@@ -36,6 +36,7 @@ import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { imageAgainFollowUp, imageAgainRequest, imageJustMade, imageRecolor, imageRepaint } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { looksLikePrinterIntent } from '../imprimante/demande.js';
+import { looksLikeLightIntent } from '../maison/demande.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
 import { looksLikeSpeakerVoice } from '../speaker/voiceControl.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
@@ -328,6 +329,11 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (looksLikePrinterIntent(text)) {
     const printer = pick('imprimante');
     if (printer) return printer;
+  }
+  // Les lumières du bureau (lot 4), avant la musique : « mets la lumière en bleu » n'est pas un morceau.
+  if (looksLikeLightIntent(text)) {
+    const house = pick('maison');
+    if (house) return house;
   }
   // « Ajoute ce morceau à la file », « mets ça dans ma playlist Route », « cherche des morceaux de… »,
   // et « lance la deuxième » juste après une recherche.

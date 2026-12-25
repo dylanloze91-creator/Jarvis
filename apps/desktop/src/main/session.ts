@@ -74,6 +74,7 @@ import {
   CHAT_MISSION_DIRECT_INTRO,
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
+  applianceReply,
   earlierTalkNote,
   looksLikeHealthIntent,
   musicDoubt,
@@ -2262,6 +2263,10 @@ export class ChatSession {
     const teams = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
     const available = new Set(teams);
     const withPhoto = lastUserHasImageAttachment(messages);
+    // « Allume le salon », « lance l'aspirateur », « chauffe le plateau » : ce que Jarvis ne peut pas faire
+    // est dit franchement, sans modèle (lot 4).
+    const cannot = withPhoto || forced ? null : applianceReply(text, teams);
+    if (cannot) return { team: cannot.team, label: TEAM_SPECS[cannot.team].label, model: 'sans modèle', how: 'express', reply: cannot.reply };
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
     const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
     const order = withPhoto ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });

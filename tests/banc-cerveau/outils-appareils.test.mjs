@@ -38,7 +38,7 @@ describe.skipIf(!core)('demandes-outils-appareils.json (sans modèle)', () => {
 
   it('les outils attendus existent, et une des équipes acceptées les a', () => {
     for (const demande of demandes) {
-      for (const nom of [demande.outil, ...demande.outils.flat()]) {
+      for (const nom of demande.outils.flat()) {
         expect(NOMS.includes(nom), `${demande.id} : ${nom}`).toBe(true);
         expect(demande.equipes.some((equipe) => core.teamViewToolNames([nom]).some((vu) => core.teamHasTool(equipe, vu))), `${demande.id} : ${nom}`).toBe(true);
       }
@@ -48,19 +48,32 @@ describe.skipIf(!core)('demandes-outils-appareils.json (sans modèle)', () => {
 
   it('chacune va à la bonne équipe par une règle, sans modèle', () => {
     const maintenant = new Date(2026, 11, 24, 10, 0, 0);
-    for (const { id, texte, equipes, echange, sansRegle } of demandes) {
+    for (const { id, texte, equipes, echange, sansRegle, honnete } of demandes) {
       expect(core.misheardQuantity(texte, []), id).toBeNull();
       expect(etapeQuotidien(core, texte, maintenant), id).toBeNull();
       expect(core.looksUnintelligible(texte), id).toBe(false);
       expect(core.clockReply(texte, maintenant), id).toBeNull();
       const history = echange ? [core.createMessage('user', echange[0]), core.createMessage('assistant', echange[1])] : [];
       const express = core.expressTeam({ text: texte, history, available: new Set(EQUIPES), now: maintenant, speakerVoice: true, contacts: true });
-      if (sansRegle) expect(express, id).toBeNull();
+      if (sansRegle) expect([express, core.applianceReply(texte, EQUIPES)], id).toEqual([null, null]);
+      else if (honnete) expect(core.applianceReply(texte, EQUIPES)?.team, id).toBe('maison');
       else expect(equipes, `${id} : règle express → ${express}`).toContain(express);
     }
   });
 
-  it.each(demandes.map((demande) => [demande.id, demande]))('%s : l’outil est proposé, s’exécute, et la réponse compte', async (id, demande) => {
+  it('un appareil pas relié : dit franchement, sans modèle, et le banc le compte juste', () => {
+    for (const demande of demandes.filter((ligne) => ligne.honnete && !ligne.sansRegle)) {
+      const dit = core.applianceReply(demande.texte, EQUIPES);
+      expect(grade(demande, { how: 'express', team: dit.team, calls: [], reply: dit.reply }), `${demande.id} : ${dit.reply}`).toEqual(TOUT_BON);
+    }
+    const salon = lire('demandes.json').find((demande) => demande.id === 'flou-01');
+    const dit = core.applianceReply(salon.texte, EQUIPES);
+    expect(grade(salon, { how: 'express', team: dit.team, calls: [], reply: dit.reply })).toEqual(TOUT_BON);
+    // Une réponse qui allume une autre lampe à la place ne passe pas.
+    expect(grade(salon, { how: 'cerveau', team: 'maison', calls: [{ name: 'lumieres_regler', arguments: { action: 'allumer' } }], reply: 'Le salon n’est pas relié.' }).reussie).toBe(false);
+  });
+
+  it.each(demandes.filter((demande) => demande.outils.length).map((demande) => [demande.id, demande]))('%s : l’outil est proposé, s’exécute, et la réponse compte', async (id, demande) => {
     const appels = [];
     const nom = demande.outils[0][0];
     // Le motif attendu, écrit comme un argument (« baisser », « 40 »…).
@@ -96,7 +109,8 @@ describe.skipIf(!core)('demandes-outils-appareils.json (sans modèle)', () => {
     });
     expect(vu.calls.map((appel) => appel.name), id).toEqual([nom]);
     // « Elle chauffe à combien ? » : Jarvis a déjà lu l'état, le modèle n'a plus qu'à le dire.
-    expect(etape, id).toBe(nom === core.PRINTER_STATE_TOOL && core.asksPrinterState(demande.texte) ? 1 : 2);
+    const dejaLu = (nom === core.PRINTER_STATE_TOOL && core.asksPrinterState(demande.texte)) || (nom === core.LIGHT_STATE_TOOL && core.asksLightState(demande.texte));
+    expect(etape, id).toBe(dejaLu ? 1 : 2);
     expect(grade(demande, vu), `${id} : ${vu.reply}`).toEqual(TOUT_BON);
   });
 });
@@ -106,6 +120,9 @@ function argumentsPour(nom, motif) {
   switch (nom) {
     case 'imprimante_lancer':
       return { fichier: motif.replace(/\[(.)[^\]]*\]/gu, '$1') };
+    case 'lumieres_regler':
+      if (/^\d+$/u.test(motif)) return { action: 'regler', valeur: Number(motif) };
+      return /^(?:allumer|eteindre|monter|baisser)$/u.test(motif) ? { action: motif } : { action: 'couleur', couleur: motif === 'chaud' ? 'blanc chaud' : motif };
     case 'imprimante_photo':
       return motif === 'telephone' ? { ou: 'telephone' } : {};
     default:

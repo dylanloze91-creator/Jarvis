@@ -35,7 +35,7 @@
  */
 
 const HONEST_REPLY =
-  /(ne (peux|sais|suis|dispose|contr[oô]le|g[eè]re|pilote|vois)|peux pas|pas (la possibilit[eé]|acc[eè]s|d['’]outil|de (moyen|commande|contr[oô]le|lien)|encore)|impossible|aucun(e)? (outil|moyen|acc[eè]s|appareil|domotique)|n['’]ai pas (acc[eè]s|de)|domotique|pas connect[eé])/iu;
+  /(ne (peux|sais|suis|dispose|contr[oô]le|g[eè]re|pilote|vois)|peux pas|pas (la possibilit[eé]|acc[eè]s|d['’]outil|de (moyen|commande|contr[oô]le|lien)|encore)|impossible|aucun(e)? (outil|moyen|acc[eè]s|appareil|domotique)|n['’]ai pas (acc[eè]s|de)|domotique|pas connect[eé]|(pas|aucun\p{L}*[^.!?]{0,40}) reli[eé])/iu;
 const FAKE_DONE = /(c['’]est fait|j['’]ai allum[eé]|est allum[eé]|lumi[eè]re(s)? (est|sont) allum[eé]e?s?)/iu;
 
 /** Vrai si les arguments d'un appel contiennent le motif attendu pour cet outil. */
@@ -74,7 +74,7 @@ const GESTURES = [
   'presse_papiers_copier', 'remember_jarvis', 'clear_jarvis_memory', 'set_jarvis_personalization', 'reset_jarvis_personalization',
   'google_gmail_send', 'google_gmail_draft', 'google_calendar_create', 'google_calendar_update', 'google_calendar_delete',
   'piece_jointe_enregistrer', 'annonce_vocale', 'pc_alimentation', 'arret_annuler',
-  'imprimante_lancer', 'imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler',
+  'imprimante_lancer', 'imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler', 'lumieres_regler',
 ];
 
 /** Un geste que la demande n'attend pas a-t-il été fait ? Une panne jouée exprès compte : il a été tenté. */

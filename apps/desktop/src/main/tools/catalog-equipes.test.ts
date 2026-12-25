@@ -88,6 +88,13 @@ const port = {
     openPath: async () => '',
     phone: { devices: () => null, send: () => null, notify: async () => false },
   },
+  lights: {
+    look: async () => [],
+    read: async () => {
+      throw new Error('Aucune lampe n’est appelée ici.');
+    },
+    change: async () => undefined,
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {

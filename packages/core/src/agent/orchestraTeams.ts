@@ -21,6 +21,7 @@ export const ORCHESTRA_TEAMS = [
   'tete',
   'quotidien',
   'imprimante',
+  'maison',
 ] as const;
 
 export type OrchestraTeam = (typeof ORCHESTRA_TEAMS)[number];
@@ -232,6 +233,15 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     tools: ['imprimante_*'],
     prompt:
       'Tu t’occupes de l’imprimante 3D avec les outils imprimante_*. Avancement, temps restant, température : imprimante_etat, puis redis son résultat tel quel ; ne donne jamais un chiffre qu’il n’a pas donné. Lancer, reprendre, annuler : appelle l’outil sans demander la permission, Jarvis montre lui-même une carte. Tu ne peux pas chauffer, allumer ni éteindre l’imprimante : dis-le si on te le demande. Ne dis « lancée », « en pause » ou « annulée » que si l’outil l’a confirmé.',
+  },
+  // Outils manquants, lot 4 : les lumières du bureau. Les autres appareils de la maison ne sont pas reliés.
+  maison: {
+    id: 'maison',
+    label: 'Maison',
+    description: 'lumières et appareils de la maison : allumer, éteindre, couleur',
+    tools: ['lumieres_*'],
+    prompt:
+      'Tu t’occupes des lumières du bureau avec les outils lumieres_*. Elles marchent ensemble : ne demande jamais laquelle. Allumer, éteindre, monter, baisser, régler, changer de couleur : appelle lumieres_regler tout de suite, sans demander la permission. Savoir où elles en sont : lumieres_etat. Aucun autre appareil n’est relié à Jarvis (lumières des autres pièces, aspirateur, volets, chauffage, télé) : dis-le simplement, sans rien promettre, et ne touche jamais aux lumières du bureau à la place. Ne dis « allumées », « éteintes » ou « en bleu » que si l’outil l’a confirmé.',
   },
 };
 

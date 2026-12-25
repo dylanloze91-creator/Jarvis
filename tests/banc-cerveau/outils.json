@@ -2042,5 +2042,55 @@
     }
    }
   }
+ },
+ {
+  "name": "lumieres_regler",
+  "description": "Allume, éteint, règle ou colore les lumières du bureau, toutes ensemble. Pas celles des autres pièces. Jamais besoin de demander laquelle.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "action": {
+     "type": "string",
+     "enum": [
+      "allumer",
+      "eteindre",
+      "monter",
+      "baisser",
+      "regler",
+      "couleur"
+     ],
+     "description": "regler : une intensité précise (valeur). couleur : changer la couleur. monter et baisser : par rapport à maintenant."
+    },
+    "valeur": {
+     "description": "L’intensité de 1 à 100, ou de combien monter ou baisser.",
+     "type": "number",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "couleur": {
+     "description": "« bleu », « rouge », « blanc chaud », « blanc froid »…",
+     "type": "string",
+     "maxLength": 40
+    },
+    "lampe": {
+     "description": "Seulement si l’utilisateur nomme une seule lampe.",
+     "type": "string",
+     "maxLength": 60
+    }
+   },
+   "required": [
+    "action"
+   ]
+  }
+ },
+ {
+  "name": "lumieres_etat",
+  "description": "Dit si les lumières du bureau sont allumées, leur couleur et leur intensité.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
  }
 ]

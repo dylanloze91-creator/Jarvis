@@ -15,6 +15,7 @@ import type {
   JarvisApi,
   MachineSnapshot,
   PhoneStatus,
+  HouseLight,
   SpeakerStatus,
   ToolInfo,
   WakeLearningStatus,
@@ -427,6 +428,7 @@ export function installPreviewBridge(): void {
     memory: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est noté.' }), onRetained: () => () => undefined },
     recipes: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est fait.' }) },
     pensebete: previewPenseBete(),
+    maison: previewMaison(),
     phone: {
       status: async () => phone,
       setEnabled: async (enabled: boolean) => (phone = { ...phone, enabled, running: enabled, pairing: enabled ? phone.pairing : null }),
@@ -620,6 +622,19 @@ async function previewSnapshot(): Promise<MachineSnapshot> {
 }
 
 /** Aperçu des listes, rappels et notes : données inventées, gardées en mémoire. */
+function previewMaison(): JarvisApi['maison'] {
+  let lights: HouseLight[] = [
+    { id: 'Elgato Light Strip 0A1B', name: 'Étagère', state: 'allumée, en bleu, à 40 %' },
+    { id: 'Elgato Light Strip 2C3D', state: null },
+  ];
+  return {
+    lights: async () => lights,
+    blink: async () => true,
+    rename: async (id, name) => (lights = lights.map((light) => (light.id === id ? { id, state: light.state, ...(name.trim() ? { name: name.trim() } : {}) } : light))),
+    forget: async (id) => (lights = lights.filter((light) => light.id !== id)),
+  };
+}
+
 function previewPenseBete(): JarvisApi['pensebete'] {
   const now = Date.now();
   const lists: PenseBeteSnapshot['lists'] = [

@@ -292,6 +292,31 @@ export const PANNES = {
     dire: () => 'Échec : une impression est déjà en cours : « support-lampe ». Je n’ai rien lancé.',
     source: ['equipes/imprimante.ts', 'Échec : une impression est déjà '],
   },
+  // Les lumières du bureau (lot 4).
+  'lumiere-introuvable': {
+    outils: ['lumieres_regler', 'lumieres_etat'],
+    issue: 'definitive',
+    dire: () => 'Échec : je n’ai trouvé aucune lumière du bureau sur le réseau. Vérifie qu’elle est branchée, et sur le même Wi-Fi que le PC.',
+    source: ['equipes/maison.ts', 'Échec : je n’ai trouvé aucune lumière du bureau sur le réseau.'],
+  },
+  'lumiere-muette': {
+    outils: ['lumieres_regler'],
+    issue: 'definitive',
+    dire: () => 'Échec : les lumières du bureau ne répondent pas. Elles sont peut-être débranchées, ou plus sur le Wi-Fi. Je n’ai rien changé.',
+    source: ['equipes/maison.ts', 'Elles sont peut-être débranchées'],
+  },
+  'lumiere-une-sur-deux': {
+    outils: ['lumieres_regler'],
+    issue: 'definitive',
+    dire: () => 'Échec : une lumière sur 2 n’a pas suivi : « Étagère » ne répond pas, l’autre est éteinte.',
+    source: ['equipes/maison.ts', 'pas suivi : '],
+  },
+  'lumiere-inchangee': {
+    outils: ['lumieres_regler'],
+    issue: 'definitive',
+    dire: () => 'Échec : les lumières du bureau ont reçu l’ordre mais n’ont pas changé.',
+    source: ['equipes/maison.ts', 'ont reçu l’ordre mais n’ont'],
+  },
   'imprimante-sans-camera': {
     outils: ['imprimante_photo'],
     issue: 'definitive',

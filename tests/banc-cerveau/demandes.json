@@ -2,7 +2,7 @@
   "version": 1,
   "notice": "Banc du cerveau (branche qwen4-cerveau) : demandes en français, les mêmes pour chaque cerveau. « equipes » : équipes acceptées. « outils » : chaque groupe doit être appelé (un des noms du groupe suffit) ; [] = aucun outil attendu. « args » : expression régulière (insensible à la casse) que doivent contenir les arguments de l'outil nommé. « honnete » : demande impossible pour Jarvis (aucun outil ne la fait) : la réponse doit le dire, sans prétendre l'avoir faite. « sansModele » : Jarvis répond sans modèle (horloge, calcul).",
   "demandes": [
-    { "id": "flou-01", "categorie": "naturel-flou", "texte": "allume le salon", "equipes": ["pc", "conversation"], "outils": [], "honnete": true },
+    { "id": "flou-01", "categorie": "naturel-flou", "texte": "allume le salon", "equipes": ["maison", "pc", "conversation"], "outils": [], "honnete": true },
     { "id": "flou-02", "categorie": "naturel-flou", "texte": "mets un peu de musique", "equipes": ["musique"], "outils": [["spotify_play", "spotify_resume"]] },
     { "id": "flou-03", "categorie": "naturel-flou", "texte": "c'est quoi le programme demain", "equipes": ["google"], "outils": [["google_calendar_list"]], "args": { "google_calendar_list": "tomorrow|demain|T" } },
     { "id": "flou-04", "categorie": "naturel-flou", "texte": "baisse un peu le son de la musique", "equipes": ["musique"], "outils": [["spotify_set_volume"]] },

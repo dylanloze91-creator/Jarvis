@@ -691,3 +691,6 @@ export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';
 // L'imprimante 3D pour les équipes du chef d'orchestre (outils manquants, lot 4).
 export * from './imprimante/index.js';
+// Les lumières du bureau, et les appareils de la maison qui ne sont pas reliés (lot 4).
+export * from './maison/index.js';
+export { applianceReply, type ApplianceReply } from './agent/appareils.js';

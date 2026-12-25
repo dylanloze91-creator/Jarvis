@@ -18,6 +18,7 @@
 import { ATTACHMENT_READ_TOOL, ATTACHMENT_SAVE_TOOL, plainAttachmentRead, plainAttachmentSave } from '../google/contacts.js';
 import { IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL, imageAgainRequest, plainLastImage, readImageChange } from '../images/again.js';
 import { PRINTER_PHOTO_TOOL, PRINTER_START_TOOL, printerOrder, type PrinterAsk } from '../imprimante/demande.js';
+import { lightRequest, type LightAsk } from '../maison/demande.js';
 import { plainSongOrder } from '../media/library.js';
 import { toPhrase, trimRequest } from '../pensebete/phrase.js';
 import { isSpeakerVolumeOrder, readAnnouncement, SPEAKER_ANNOUNCE_TOOL, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
@@ -557,6 +558,11 @@ function printerAsk(text: string, said: Said): PrinterAsk | null {
   return first?.tool === PRINTER_START_TOOL ? { tool: first.tool, arguments: { fichier: answer } } : null;
 }
 
+/** « Change la couleur de la lumière (précision : bleu) », « règle la lumière (précision : 40) » : la réponse complète. */
+function lightAsk(text: string, said: Said): LightAsk | null {
+  return lightRequest(said) ?? (PRECISION.test(text) ? lightRequest(readSaid(text.replace(PRECISION, ' à $1'))) : null);
+}
+
 const REMAKES_LAST = /^(?:refais|refaire|regenere|recommence) (?:moi )?la derniere image /u;
 
 /** L'ordre que la phrase donne, complet et sans ambiguïté ; `null` : le modèle garde la main. */
@@ -575,6 +581,8 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   if (SCREENSHOT.test(said.plain)) return { team: 'pc', tool: SCREENSHOT_TOOL, arguments: {} };
   const printer = printerAsk(text, said);
   if (printer) return { team: 'imprimante', ...printer };
+  const light = lightAsk(text, said);
+  if (light) return { team: 'maison', ...light };
   const song = songOrder(text, facts.read);
   if (song) return { team: 'musique', ...song };
   if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };

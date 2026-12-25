@@ -121,6 +121,17 @@ Samedi : 1 à 7 °C, ciel dégagé, risque de pluie 5 %, vent jusqu’à 10 km/h
       return args.ou === 'telephone'
         ? 'Photo de l’imprimante envoyée sur « iPhone ». Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.'
         : 'Photo de l’imprimante prise à l’instant. Je l’ai ouverte sur l’écran du PC. Fichier : C:/Essais/captures/imprimante-101500.jpg';
+    // Lumières du bureau (lot 4) : deux rubans inventés, allumés à 50 %.
+    case 'lumieres_etat':
+      return 'Les lumières du bureau sont allumées, en blanc chaud, à 50 %.';
+    case 'lumieres_regler': {
+      const { action, valeur, couleur } = args;
+      if (action === 'allumer') return 'Les lumières du bureau sont allumées.';
+      if (action === 'eteindre' || valeur === 0) return 'Les lumières du bureau sont éteintes.';
+      const niveau = action === 'monter' ? 50 + (valeur ?? 20) : action === 'baisser' ? 50 - (valeur ?? 20) : valeur;
+      const dit = [couleur ? `en ${couleur}` : '', niveau === undefined ? '' : `à ${Math.max(5, Math.min(100, niveau))} %`].filter(Boolean).join(', ');
+      return `Les lumières du bureau sont ${dit || 'allumées'}.`;
+    }
     default:
       return null;
   }

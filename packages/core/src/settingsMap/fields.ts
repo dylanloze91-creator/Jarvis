@@ -178,6 +178,7 @@ export const SETTINGS_ACTION_MAP: Record<string, SettingsFieldLocation> = {
   'action.voice.diagnostic': { category: 'parler', subcategory: 'voice-advanced', highlight: 'voice-diagnostic' },
   'action.google.connect': { category: 'services', subcategory: 'google', highlight: 'google-connect' },
   'action.spotify.devices': { category: 'services', subcategory: 'spotify', highlight: 'spotify-devices' },
+  'action.maison.search': { category: 'services', subcategory: 'maison', highlight: 'maison-search' },
   'action.phone.pair': { category: 'services', subcategory: 'phone', highlight: 'phone-pair' },
   'action.speaker.add': { category: 'services', subcategory: 'speakers', highlight: 'speaker-add' },
   'action.speaker.install': { category: 'services', subcategory: 'speakers', highlight: 'speaker-add' },

@@ -115,6 +115,8 @@ import { PhoneFileShare } from './phone/partage.js';
 import { screenshotFolder } from './tools/screenshot.js';
 import { createPrinterPort, printerClient } from './imprimante/port.js';
 import { PrintWatch } from './imprimante/suivi.js';
+import { HouseLights } from './maison/lumieres.js';
+import { listLights } from './maison/reglages.js';
 import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
 import { gatherRepoFacts } from './developer/repo.js';
 import { runProcess } from './developer/runner.js';
@@ -230,6 +232,8 @@ const speakerChrono = new SpeakerChrono({
 });
 const updateManager = new UpdateManager();
 const voiceCaptureLog = new VoiceCaptureLog(() => join(app.getPath('userData'), 'logs', 'voice-capture.log'));
+/** Les lumières du bureau : rien n'est cherché avant qu'on en parle. */
+const houseLights = new HouseLights({ folder: () => app.getPath('userData') });
 const wakeLearning = new WakeLearningStore(() => app.getPath('userData'), (line) => voiceCaptureLog.append(line));
 let listeningIndicator: ListeningIndicatorWindow | null = null;
 
@@ -420,6 +424,7 @@ function buildTools() {
       music: { library: () => spotify.getProvider(), configured: () => Boolean(settings.spotifyClientId.trim()) },
       images: createImagesPort(images, { openPath: (path) => shell.openPath(path), windowTitled: (title) => watchWindowTitle(title), phone }),
       printer: createPrinterPort({ getSettings: () => settings, photoFolder: screenshotFolder, openPath: (path) => shell.openPath(path), phone }),
+      lights: { look: () => houseLights.look(), read: (id) => houseLights.read(id), change: (id, change) => houseLights.change(id, change) },
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>
@@ -1780,6 +1785,23 @@ function registerIpc(): void {
     }
   });
 
+  // Les lumières du bureau : cherchées sur le réseau à l'ouverture de la section des réglages.
+  const lightId = (id: unknown): string => (typeof id === 'string' && id.length <= 200 ? id : '');
+  ipcMain.handle(IpcChannel.maisonLights, async () => listLights(await houseLights.look(true)));
+  ipcMain.handle(IpcChannel.maisonBlink, (_event, id: unknown) =>
+    houseLights.blink(lightId(id)).then(
+      () => true,
+      () => false,
+    ),
+  );
+  ipcMain.handle(IpcChannel.maisonRename, async (_event, id: unknown, name: unknown) => {
+    await houseLights.rename(lightId(id), typeof name === 'string' ? name : '');
+    return listLights(await houseLights.look());
+  });
+  ipcMain.handle(IpcChannel.maisonForget, async (_event, id: unknown) => {
+    await houseLights.forget(lightId(id));
+    return listLights(await houseLights.look());
+  });
   ipcMain.handle(IpcChannel.phoneStatus, () => phone.status());
   ipcMain.handle(IpcChannel.phoneSetEnabled, (_event, enabled: unknown) => phone.setEnabled(enabled === true));
   ipcMain.handle(IpcChannel.phoneStartPairing, () => phone.startPairing());

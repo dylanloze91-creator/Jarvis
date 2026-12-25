@@ -60,6 +60,7 @@ export const TEAM_HINTS: Record<OrchestraTeam, string> = {
   tete: 'travail long et réfléchi : comparer avant un achat, plan détaillé, pièce 3D',
   quotidien: 'listes de choses à faire, rappels, minuteurs, réveils, notes',
   imprimante: 'imprimante 3D : avancement, températures, fichiers, lancer, pause, annuler, photo',
+  maison: 'lumières du bureau : allumer, éteindre, couleur, intensité',
 };
 
 /**
@@ -97,6 +98,8 @@ const TEAM_ALIASES: Record<string, OrchestraTeam> = {
   listes: 'quotidien',
   notes: 'quotidien',
   impression: 'imprimante',
+  lumieres: 'maison',
+  lumiere: 'maison',
   discussion: 'conversation',
 };
 

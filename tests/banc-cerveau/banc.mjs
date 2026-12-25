@@ -392,6 +392,13 @@ async function runTurn(demande) {
     row.note = grade(demande, row);
     return row;
   }
+  // « Allume le salon », « lance l'aspirateur » : pas relié à Jarvis, dit sans modèle comme la session (lot 4).
+  const impossible = forced ? null : core.applianceReply(text, TEAMS);
+  if (impossible) {
+    row.team = impossible.team;
+    row.modele = 'sans modèle';
+    return ask(impossible.reply, 'express');
+  }
   const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
   // Ordre évident (« ouvre la calculatrice », lot 3c) : comme la session, l'outil est appelé par la
   // règle et sa phrase est la réponse, sans modèle.

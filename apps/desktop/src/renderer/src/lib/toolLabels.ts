@@ -113,6 +113,8 @@ const TOOL_LABELS: Record<string, string> = {
   imprimante_reprendre: 'Imprimante 3D : reprendre',
   imprimante_annuler: 'Imprimante 3D : annuler',
   imprimante_photo: 'Imprimante 3D : photo',
+  lumieres_regler: 'Lumières du bureau',
+  lumieres_etat: 'Lumières du bureau : état',
   taches_ajouter: 'Liste : ajouter',
   taches_lire: 'Liste : lire',
   taches_cocher: 'Liste : cocher',

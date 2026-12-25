@@ -31,6 +31,7 @@ import type { OrchestraTeam } from './orchestraTeams.js';
 import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
 import { asksPrinterState } from '../imprimante/demande.js';
+import { asksLightState } from '../maison/demande.js';
 import { attachmentRequest, contactAsked } from '../google/contacts.js';
 import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
@@ -46,7 +47,7 @@ import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from 
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$|imprimante_(?:etat|fichiers)$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$|imprimante_(?:etat|fichiers)$|lumieres_etat$)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -141,6 +142,7 @@ const VERBS: readonly Verb[] = [
   { group: 'change', inf: 'sélectionner', pres: 'sélectionnes?', pp: 'sélectionnée?s?' },
   { group: 'change', inf: 'augmenter', pres: 'augmentes?', pp: 'augmentée?s?', device: true },
   { group: 'change', inf: 'baisser', pres: 'baisses?', pp: 'baissée?s?', device: true },
+  { group: 'change', inf: 'tamiser', pres: 'tamises?', pp: 'tamisée?s?', device: true },
   { group: 'change', inf: 'monter', pres: 'montes?', pp: 'montée?s?', device: true },
   { group: 'envoi', inf: 'envoyer', pres: 'envoies?', pp: 'envoyée?s?', device: true },
   { group: 'envoi', inf: 'annoncer', pres: 'annonces?', pp: 'annoncée?s?', device: true },
@@ -185,7 +187,7 @@ function plain(text: string): string {
 }
 
 const THINGS =
-  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|morceaux?|playlist|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|pièces? jointe|lumière|lampe|image|capture|tâche|préférence|règle|spotify|chrome|impression|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
+  "minuteur|rappel|réveil|alarme|note|liste|application|appli|programme|musique|morceaux?|playlist|lecture|volume|son|fichier|dossier|document|site|mode|blocage|événement|rendez-vous|mail|message|brouillon|pièces? jointe|lumière|lampe|led|ruban|éclairage|image|capture|tâche|préférence|règle|spotify|chrome|impression|imprimante|zip|archive|pc|ordinateur|presse-papiers|page|enceinte|annonce";
 const NAMES_A_THING = new RegExp(`${START}(?:${THINGS})s?${END}`, 'u');
 
 // --- la demande de l'utilisateur -------------------------------------------------------------------
@@ -318,8 +320,8 @@ export function readRequest(request: string, before: readonly string[] = []): Re
   const songs = groups.size === 0 && musicLibraryRequest(request) === 'chercher';
   // Un numéro, une adresse, le texte d'une pièce jointe : lus chez Google, jamais devinés.
   const google = groups.size === 0 && (contactAsked(request) !== null || attachmentRequest(request) === 'lire');
-  // Avancement, temps restant, températures : lus sur l'imprimante, jamais donnés de tête (lot 4).
-  const printer = groups.size === 0 && asksPrinterState(request);
+  // Avancement, températures, lumières allumées ou non : lus sur l'appareil, jamais donnés de tête (lot 4).
+  const appliance = groups.size === 0 && (asksPrinterState(request) || asksLightState(request));
   const command = isCommandLineRequest(request);
   return {
     drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
@@ -334,7 +336,7 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       image ||
       songs ||
       google ||
-      printer ||
+      appliance ||
       command ||
       (groups.size === 0 &&
         (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&

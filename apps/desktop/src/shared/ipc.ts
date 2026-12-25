@@ -203,6 +203,11 @@ export const IpcChannel = {
   pensebeteOpenNotes: 'pensebete:open-notes',
   pensebeteChanged: 'pensebete:changed',
   pensebeteAnnounce: 'pensebete:announce',
+  /** Lot 4 — les lumières du bureau. */
+  maisonLights: 'maison:lights',
+  maisonBlink: 'maison:blink',
+  maisonRename: 'maison:rename',
+  maisonForget: 'maison:forget',
   speakerStatus: 'speaker:status',
   speakerSetEnabled: 'speaker:set-enabled',
   speakerAdd: 'speaker:add',
@@ -262,6 +267,16 @@ export interface KnowSummaryItem {
 export interface KnowLine {
   id: string;
   text: string;
+}
+
+/** Lot 4 — une lumière du bureau, telle que montrée dans Réglages → Maison. */
+export interface HouseLight {
+  /** Le nom annoncé par la lampe. */
+  id: string;
+  /** Le nom donné par l'utilisateur. */
+  name?: string;
+  /** « allumée, en bleu, à 40 % » ; `null` : elle ne répond pas. */
+  state: string | null;
 }
 
 /** 5.0.64 — Enceinte Jarvis : état montré dans Réglages → Enceintes. */
@@ -1087,6 +1102,16 @@ export interface JarvisApi {
     /** Un rappel, un minuteur ou un réveil sonne (ou a été manqué pendant que le PC était éteint). */
     /** `null` : tout ce qui sonnait a reçu une réponse, se taire. */
     onAnnounce(listener: (announcement: PenseBeteAnnouncePayload | null) => void): () => void;
+  };
+  /** Lot 4 — les lumières du bureau. */
+  maison: {
+    /** Cherche les lampes sur le réseau de la maison. */
+    lights(): Promise<HouseLight[]>;
+    /** Faux : la lampe n'a pas répondu. */
+    blink(id: string): Promise<boolean>;
+    /** Nom vide : la lampe reprend le sien. */
+    rename(id: string, name: string): Promise<HouseLight[]>;
+    forget(id: string): Promise<HouseLight[]>;
   };
   /** 5.0.64 — enceintes Jarvis (ESP32-S3 sur le Wi-Fi local). */
   speaker: {

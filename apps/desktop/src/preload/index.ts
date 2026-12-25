@@ -245,6 +245,12 @@ const api: JarvisApi = {
       return () => ipcRenderer.removeListener(IpcChannel.pensebeteAnnounce, handler);
     },
   },
+  maison: {
+    lights: () => ipcRenderer.invoke(IpcChannel.maisonLights),
+    blink: (id: string) => ipcRenderer.invoke(IpcChannel.maisonBlink, id),
+    rename: (id: string, name: string) => ipcRenderer.invoke(IpcChannel.maisonRename, id, name),
+    forget: (id: string) => ipcRenderer.invoke(IpcChannel.maisonForget, id),
+  },
   speaker: {
     status: () => ipcRenderer.invoke(IpcChannel.speakerStatus),
     setEnabled: (enabled: boolean) => ipcRenderer.invoke(IpcChannel.speakerSetEnabled, enabled),

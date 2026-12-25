@@ -17,6 +17,7 @@ import { createTeamGoogleTools, type TeamGooglePort } from './google.js';
 import { createTeamImageTools, type TeamImagesPort } from './images.js';
 import { createTeamPrinterTools, type TeamPrinterPort } from './imprimante.js';
 import { createTeamInternetTools, type TeamInternetPort } from './internet.js';
+import { createTeamLightTools, type TeamLightsPort } from './maison.js';
 import { createTeamMusicTools, type TeamMusicPort } from './musique.js';
 import { createTeamPcTools, type TeamPcPort } from './pc.js';
 
@@ -29,6 +30,7 @@ export interface TeamToolsPort {
   music?: TeamMusicPort;
   google?: TeamGooglePort;
   printer?: TeamPrinterPort;
+  lights?: TeamLightsPort;
 }
 
 export function createTeamOnlyTools(port: TeamToolsPort): RegisteredTool[] {
@@ -41,5 +43,6 @@ export function createTeamOnlyTools(port: TeamToolsPort): RegisteredTool[] {
     ...(port.music ? createTeamMusicTools(port.music) : []),
     ...(port.google ? createTeamGoogleTools(port.google) : []),
     ...(port.printer ? createTeamPrinterTools(port.printer) : []),
+    ...(port.lights ? createTeamLightTools(port.lights) : []),
   ]);
 }
