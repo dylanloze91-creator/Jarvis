@@ -49,6 +49,7 @@ import { directOrderReply, type DirectOrder } from './directOrders.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
 import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherFollowUp, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
+import { PRINTER_STATE_TOOL } from '../imprimante/demande.js';
 import { SPEAKER_SCREEN_TOOL } from '../speaker/screen.js';
 import { fitToContext } from '../history/budget.js';
 import {
@@ -263,7 +264,9 @@ export class Agent {
     // Outils réservés aux équipes (lot 3a) : la météo est lue par `meteo_lire` et une page est ouverte
     // par `page_ouvrir`, un morceau est cherché sur Spotify, sans la recherche d'actualité d'avant. Sans équipe, `allowedTools` est absent.
     const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
+    // L'équipe Imprimante lit l'imprimante : « … en ce moment ? » n'est pas une question d'actualité (lot 4).
     const ownTool =
+      teamHas(PRINTER_STATE_TOOL) ||
       (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null) || (teamHas(CONTACT_TOOL) && contactAsked(lastUser) !== null) || (teamHas(ATTACHMENT_READ_TOOL) && attachmentRequest(lastUser) !== null);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).

@@ -30,6 +30,7 @@ import type { AgentEvent } from './agent.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { imageAgainFollowUp, imageAgainRequest } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
+import { asksPrinterState } from '../imprimante/demande.js';
 import { attachmentRequest, contactAsked } from '../google/contacts.js';
 import { musicLibraryRequest } from '../media/library.js';
 import { isCommandLineRequest } from '../media/playIntent.js';
@@ -45,7 +46,7 @@ import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from 
  * réussite laisse alors passer la réponse (dans le doute, on ne corrige pas).
  */
 const READ_ONLY =
-  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$)/;
+  /^(?:get_|list_|search_|read_|web_|fetch_|youtube_transcript$|spotify_current_track$|siteblock_get_status$|images_etat$|images_dernieres$|musique_chercher$|rover_status$|cao_(?:catalogue|lire_|verifier_)|google_\w+_(?:list|search|read)$|contact_trouver$|piece_jointe_lire$|(?:taches|rappels|carnet)_(?:lire|chercher)$|changer_de_famille$|demander_precision$|proposer_mission$|memoire_chercher$|fichiers_trouver$|documents_chercher$|(?:meteo|actualites|presse_papiers)_lire$|imprimante_(?:etat|fichiers)$)/;
 
 export function isReadOnlyTool(name: string): boolean {
   return READ_ONLY.test(name);
@@ -317,6 +318,8 @@ export function readRequest(request: string, before: readonly string[] = []): Re
   const songs = groups.size === 0 && musicLibraryRequest(request) === 'chercher';
   // Un numéro, une adresse, le texte d'une pièce jointe : lus chez Google, jamais devinés.
   const google = groups.size === 0 && (contactAsked(request) !== null || attachmentRequest(request) === 'lire');
+  // Avancement, temps restant, températures : lus sur l'imprimante, jamais donnés de tête (lot 4).
+  const printer = groups.size === 0 && asksPrinterState(request);
   const command = isCommandLineRequest(request);
   return {
     drafting: (DRAFTING_VERB.test(text) || (DRAFTING_NOUN.test(text) && creates)) && !WRITES_SOMEWHERE.test(text),
@@ -331,6 +334,7 @@ export function readRequest(request: string, before: readonly string[] = []): Re
       image ||
       songs ||
       google ||
+      printer ||
       command ||
       (groups.size === 0 &&
         (ASKS_TO_KNOW.test(text) || COPIED_TEXT.test(text)) &&
@@ -544,7 +548,7 @@ const LOCATED = new RegExp(
 );
 /** « Le volume ne s'est pas modifié » : le contraire d'une affirmation. */
 const DENIED = /(?<!\p{L})(?:ne|n'|pas|jamais|aucune?)(?!\p{L})/u;
-const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: ${INSIDE}{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')})${END}`, 'u');
+const ELLIPTIC = new RegExp(`^(?:(?:le|la|les|ton|ta|tes|votre|vos|un|une|nouveau|nouvelle) |l')?(?:${THINGS})s?(?: ${INSIDE}{1,40}?)? (?:(?:bien|maintenant) )?(${any(VERBS, 'pp')}|en pause)${END}`, 'u');
 
 /** « Je vais réessayer », « essayons encore une fois » : dit à chaque essai, le texte s'accumulait dans la réponse. */
 const RETRIES =

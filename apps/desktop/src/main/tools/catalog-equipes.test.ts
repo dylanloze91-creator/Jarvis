@@ -75,6 +75,19 @@ const port = {
       throw new Error('Spotify n’est pas appelé ici.');
     },
   },
+  printer: {
+    configured: () => true,
+    phoneMayStart: () => true,
+    report: async () => {
+      throw new Error('L’imprimante n’est pas appelée ici.');
+    },
+    files: async () => [],
+    slicerSeconds: async () => null,
+    order: async () => undefined,
+    photo: async () => 'none',
+    openPath: async () => '',
+    phone: { devices: () => null, send: () => null, notify: async () => false },
+  },
 } satisfies TeamToolsPort;
 
 function catalog(values: Record<string, unknown>, teamTools?: TeamToolsPort) {

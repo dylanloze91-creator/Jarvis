@@ -20,6 +20,7 @@ export const ORCHESTRA_TEAMS = [
   'images',
   'tete',
   'quotidien',
+  'imprimante',
 ] as const;
 
 export type OrchestraTeam = (typeof ORCHESTRA_TEAMS)[number];
@@ -221,6 +222,16 @@ export const TEAM_SPECS: Record<OrchestraTeam, TeamSpec> = {
     tools: ['taches_*', 'rappels_*', 'carnet_*'],
     prompt:
       'Tu tiens les listes de choses à faire (taches_*), les rappels, minuteurs et réveils (rappels_*) et le carnet de notes (carnet_*) de l’utilisateur. Tu peux toujours le faire : ne dis jamais que tu ne peux pas noter, rappeler, minuter ou ajouter à une liste ; appelle tout de suite l’outil le plus proche de la demande. Une chose à ne pas oublier sans moment précis va sur la liste (taches_ajouter) ; avec un moment, c’est un rappel (rappels_creer, le moment dans « quand » avec les mots de l’utilisateur). « Note que… » va au carnet (carnet_ecrire). S’il manque le texte ou le moment, pose une seule question courte. Réponds avec le résultat de l’outil, en une phrase ; ne dis jamais « c’est noté » sans avoir appelé l’outil.',
+  },
+  // Outils manquants, lot 4 (25 décembre 2026). Disponible seulement si l'imprimante est réglée comme
+  // pour l'atelier 3D, qui garde ses pièces, son « imprime-la » et sa file d'attente.
+  imprimante: {
+    id: 'imprimante',
+    label: 'Imprimante 3D',
+    description: 'imprimante 3D : avancement, fichiers, lancer, pause, photo',
+    tools: ['imprimante_*'],
+    prompt:
+      'Tu t’occupes de l’imprimante 3D avec les outils imprimante_*. Avancement, temps restant, température : imprimante_etat, puis redis son résultat tel quel ; ne donne jamais un chiffre qu’il n’a pas donné. Lancer, reprendre, annuler : appelle l’outil sans demander la permission, Jarvis montre lui-même une carte. Tu ne peux pas chauffer, allumer ni éteindre l’imprimante : dis-le si on te le demande. Ne dis « lancée », « en pause » ou « annulée » que si l’outil l’a confirmé.',
   },
 };
 

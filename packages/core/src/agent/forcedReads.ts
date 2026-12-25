@@ -8,6 +8,7 @@
  * jamais une confirmation), et seulement s'ils sont proposés au modèle pour ce tour.
  */
 import { CONTACT_TOOL, contactAsked } from '../google/contacts.js';
+import { asksPrinterState, PRINTER_STATE_TOOL } from '../imprimante/demande.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { asksClipboardRead } from './pcIntents.js';
 import { asOriginallySaid } from '../pensebete/phrase.js';
@@ -106,6 +107,8 @@ export function forcedReadsFor(prompt: string, before: readonly string[] = []): 
   // « C'est quoi le numéro de Paul ? » : ses contacts Google, si l'accès est donné. Même règle.
   const contact = contactAsked(text);
   if (contact) return [{ name: CONTACT_TOOL, arguments: { nom: contact } }];
+  // « L'imprimante 3D, elle chauffe à combien ? » : son état est lu, le modèle répond avec (lot 4).
+  if (asksPrinterState(text)) return [{ name: PRINTER_STATE_TOOL, arguments: {} }];
   // « Mets la photo du garage sur mon iPhone » : le fichier est cherché d'abord. Mesure du 25 décembre
   // 2026 : le modèle demandait son nom exact, deux fois sur trois. Peu profond : une seconde, pas quinze.
   const file = phoneFileWanted(text);

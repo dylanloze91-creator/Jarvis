@@ -27,7 +27,29 @@ export interface PrintStatus {
 export interface PrinterFile {
   path: string;
   size: number;
+  /** Date d'envoi du fichier (ms). Absente si Moonraker ne la donne pas. */
+  modified?: number;
 }
+
+/**
+ * L'état de Klipper lui-même (`webhooks.state`). `disconnected` : Moonraker répond, Klipper non (HTTP 503).
+ * Carte de l'imprimante coupée, `print_stats.state` vaut quand même `standby` : seul ce champ dit la vérité.
+ */
+export type KlippyState = 'ready' | 'startup' | 'shutdown' | 'error' | 'disconnected' | 'unknown';
+
+export interface PrinterReport {
+  klippy: KlippyState;
+  status: PrintStatus;
+}
+
+/** Une caméra déclarée dans Moonraker (`/server/webcams/list`). */
+export interface PrinterWebcam {
+  name: string;
+  snapshotUrl: string;
+}
+
+/** Une image de la caméra : 5 Mo au plus. */
+export const PRINTER_SNAPSHOT_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Un travail de la file d'attente de Moonraker. */
 export interface QueuedJob {
@@ -52,7 +74,11 @@ export interface QueueSettings {
 }
 
 export class MoonrakerError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** Le code HTTP, quand Moonraker a répondu. Absent : il n'a pas répondu. */
+    readonly status?: number,
+  ) {
     super(message);
     this.name = 'MoonrakerError';
   }
@@ -78,9 +104,63 @@ export class MoonrakerClient {
     return readStatus(body.result?.status ?? {});
   }
 
+  /** L'état de l'impression et celui de Klipper, lus ensemble. Lève seulement si Moonraker ne répond pas. */
+  async report(): Promise<PrinterReport> {
+    try {
+      const body = await this.json<{ result?: { status?: StatusTree } }>(
+        '/printer/objects/query?webhooks&print_stats&heater_bed&extruder&virtual_sdcard',
+      );
+      const tree = body.result?.status ?? {};
+      return { klippy: readKlippy(tree.webhooks?.state), status: readStatus(tree) };
+    } catch (error) {
+      if (error instanceof MoonrakerError && error.status === 503) return { klippy: 'disconnected', status: readStatus({}) };
+      throw error;
+    }
+  }
+
   async files(): Promise<PrinterFile[]> {
-    const body = await this.json<{ result?: { path?: string; size?: number }[] }>('/server/files/list?root=gcodes');
-    return (body.result ?? []).map((file) => ({ path: file.path ?? '', size: file.size ?? 0 })).filter((file) => file.path);
+    const body = await this.json<{ result?: { path?: string; size?: number; modified?: number }[] }>('/server/files/list?root=gcodes');
+    return (body.result ?? [])
+      .map((file) => ({
+        path: file.path ?? '',
+        size: file.size ?? 0,
+        ...(typeof file.modified === 'number' && file.modified > 0 ? { modified: Math.round(file.modified * 1000) } : {}),
+      }))
+      .filter((file) => file.path);
+  }
+
+  /** La durée prévue par le trancheur (secondes), écrite dans le fichier ; `null` si elle n'y est pas. */
+  async slicerSeconds(filename: string): Promise<number | null> {
+    const body = await this.json<{ result?: { estimated_time?: number | null } }>(
+      `/server/files/metadata?filename=${encodeURIComponent(filename)}`,
+    );
+    const seconds = body.result?.estimated_time;
+    return typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+  }
+
+  async webcams(): Promise<PrinterWebcam[]> {
+    const body = await this.json<{ result?: { webcams?: { name?: string; enabled?: boolean; snapshot_url?: string }[] } }>('/server/webcams/list');
+    return (body.result?.webcams ?? [])
+      .filter((cam) => cam.enabled !== false && typeof cam.snapshot_url === 'string' && cam.snapshot_url.trim() !== '')
+      .map((cam) => ({ name: cam.name?.trim() || 'caméra', snapshotUrl: cam.snapshot_url!.trim() }));
+  }
+
+  /** Une image de la caméra, à l'instant. La clé de Moonraker ne part pas vers la caméra. */
+  async snapshot(webcam: PrinterWebcam): Promise<Uint8Array> {
+    const address = printerSnapshotAddress(this.origin, webcam.snapshotUrl);
+    if (!address) throw new MoonrakerError('Adresse de la caméra refusée : elle doit être sur le réseau de la maison.');
+    const response = await this.fetchImpl(address, { method: 'GET', redirect: 'error' });
+    if (!response.ok) throw new MoonrakerError(`La caméra a répondu ${response.status}.`, response.status);
+    if (Number(response.headers.get('content-length') ?? '0') > PRINTER_SNAPSHOT_MAX_BYTES) throw new MoonrakerError('Image de la caméra trop grande.');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > PRINTER_SNAPSHOT_MAX_BYTES) throw new MoonrakerError('Image de la caméra trop grande.');
+    return bytes;
+  }
+
+  /** Envoie un ordre sans relire l'état : `imprimante/` relit lui-même, plusieurs fois. */
+  async order(action: 'pause' | 'resume' | 'cancel' | { start: string }): Promise<void> {
+    if (typeof action === 'string') await this.request(`/printer/print/${action}`, { method: 'POST', json: {} });
+    else await this.request('/printer/print/start', { method: 'POST', json: { filename: action.start } });
   }
 
   /** Envoie un gcode. `print` vrai demande à Moonraker de lancer (`print=true`). */
@@ -161,7 +241,7 @@ export class MoonrakerClient {
       headers,
       body: init.body ?? (init.json !== undefined ? JSON.stringify(init.json) : undefined),
     });
-    if (!response.ok) throw new MoonrakerError(`Moonraker a répondu ${response.status}.`);
+    if (!response.ok) throw new MoonrakerError(`Moonraker a répondu ${response.status}.`, response.status);
     return response;
   }
 }
@@ -187,10 +267,29 @@ function vrai(value: unknown): boolean {
 }
 
 interface StatusTree {
+  webhooks?: { state?: string };
   print_stats?: { state?: string; filename?: string; print_duration?: number; total_duration?: number };
   virtual_sdcard?: { progress?: number };
   heater_bed?: { temperature?: number; target?: number };
   extruder?: { temperature?: number; target?: number };
+}
+
+const KLIPPY: readonly KlippyState[] = ['ready', 'startup', 'shutdown', 'error'];
+
+function readKlippy(state: string | undefined): KlippyState {
+  return KLIPPY.find((known) => known === state) ?? 'unknown';
+}
+
+/**
+ * L'adresse de l'image d'une caméra. Relative : la machine de l'imprimante, en HTTP sur le port 80 (règle
+ * de Moonraker). Absolue : réseau de la maison seulement. `null` : refusée.
+ */
+export function printerSnapshotAddress(origin: string, snapshotUrl: string): string | null {
+  const raw = snapshotUrl.trim();
+  if (!raw || raw.startsWith('//')) return null;
+  if (/^[a-z][a-z0-9+.-]*:/iu.test(raw)) return checkRoverBaseUrl(raw).ok ? new URL(raw).toString() : null;
+  const { hostname } = new URL(origin);
+  return new URL(raw.startsWith('/') ? raw : `/${raw}`, `http://${hostname}`).toString();
 }
 
 function readStatus(tree: StatusTree): PrintStatus {

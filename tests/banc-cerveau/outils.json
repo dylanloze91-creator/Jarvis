@@ -1954,5 +1954,93 @@
     }
    }
   }
+ },
+ {
+  "name": "imprimante_etat",
+  "description": "État de l’imprimante 3D : allumée ou éteinte, impression en cours, avancement, temps restant, températures.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_fichiers",
+  "description": "Liste les fichiers déjà sur l’imprimante 3D, le plus récent d’abord.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "mots": {
+     "description": "Un mot du nom, pour en chercher un.",
+     "type": "string",
+     "maxLength": 80
+    }
+   }
+  }
+ },
+ {
+  "name": "imprimante_lancer",
+  "description": "Lance un fichier déjà sur l’imprimante 3D. Appelle-le sans demander la permission : Jarvis montre une carte. Pas pour une pièce dessinée dans la discussion (« imprime-la »).",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "fichier": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200,
+     "description": "Le nom dit par l’utilisateur, ou « dernier » pour relancer la dernière impression."
+    }
+   },
+   "required": [
+    "fichier"
+   ]
+  }
+ },
+ {
+  "name": "imprimante_pause",
+  "description": "Met en pause l’impression 3D en cours. Elle pourra reprendre.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_reprendre",
+  "description": "Reprend l’impression 3D qui est en pause. Appelle-le sans demander la permission : Jarvis montre une carte.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_annuler",
+  "description": "Annule pour de bon l’impression 3D en cours. Appelle-le sans demander la permission : Jarvis montre une carte.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ {
+  "name": "imprimante_photo",
+  "description": "Prend une photo avec la caméra de l’imprimante 3D et la montre, sur le PC ou sur le téléphone.",
+  "equipes": true,
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "ou": {
+     "description": "telephone : l’envoyer sur le téléphone. pc par défaut.",
+     "type": "string",
+     "enum": [
+      "pc",
+      "telephone"
+     ]
+    }
+   }
+  }
  }
 ]

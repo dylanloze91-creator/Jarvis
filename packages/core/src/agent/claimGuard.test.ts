@@ -1162,3 +1162,37 @@ describe('« Voici le contenu du fichier » n’écrit rien (lot 5b bis)', () =>
     for (const cut of Object.keys(CUTS)) expect(play(request, [...steps, { say: reply }], { team, cut }).text).toBe(reply);
   });
 });
+
+describe('l’imprimante 3D (lot 4) : rien d’annoncé sans l’outil', () => {
+  it.each([
+    ['lance le fichier cale sur l’imprimante', "J'ai lancé l'impression de cale."],
+    ['annule l’impression', "L'impression est annulée."],
+    ['annule l’impression', "D'accord, j'annule l'impression."],
+    ['mets l’impression en pause', "J'ai mis l'impression en pause."],
+    ['mets l’impression en pause', "L'impression est en pause."],
+    ['mets l’impression en pause', 'Impression en pause.'],
+    ['reprends l’impression', "L'impression a repris."],
+  ])('%s → « %s »', (request, reply) => {
+    expect(play(request, [{ say: reply }], { team: 'imprimante' }).text).toBe(NOT_DONE_REPLY);
+  });
+
+  it.each([
+    ['où en est l’impression ?', "L'impression est à 45 %, il reste environ 20 minutes."],
+    ['l’imprimante 3D chauffe à combien ?', 'La buse est à 215 °C.'],
+  ])('un avancement, une température de tête : %s', (request, reply) => {
+    expect(play(request, [{ say: reply }], { team: 'imprimante' }).text).toBe(NOT_READ_REPLY);
+  });
+
+  it('l’état lu se dit, et une phrase ordinaire reste entière', () => {
+    const said = 'L’impression de « cale » est à 45 %.';
+    expect(play('où en est l’impression ?', [{ tool: 'imprimante_etat', content: said }, { say: said }], { team: 'imprimante' }).text).toBe(said);
+    const chat = 'Une impression de cette taille prend souvent plusieurs heures, elle doit être bien avancée.';
+    expect(play('j’ai lancé une impression ce matin', [{ say: chat }], { team: 'conversation' }).text).toBe(chat);
+  });
+
+  it('lire l’état n’est pas agir', () => {
+    expect(isReadOnlyTool('imprimante_etat')).toBe(true);
+    expect(isReadOnlyTool('imprimante_fichiers')).toBe(true);
+    for (const tool of ['imprimante_lancer', 'imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler', 'imprimante_photo']) expect(isReadOnlyTool(tool)).toBe(false);
+  });
+});

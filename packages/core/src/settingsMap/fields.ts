@@ -75,6 +75,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'printer.enabled': { category: 'services', subcategory: 'printer', highlight: 'printer-enabled' },
   'printer.baseUrl': { category: 'services', subcategory: 'printer', highlight: 'printer-url' },
   'printer.apiKey': { category: 'services', subcategory: 'printer', highlight: 'printer-key' },
+  'printer.announce': { category: 'services', subcategory: 'printer', highlight: 'printer-announce' },
   'printer.phoneStart': { category: 'services', subcategory: 'printer', highlight: 'printer-phone-start' },
   'images.enabled': { category: 'services', subcategory: 'images', highlight: 'images' },
   'images.forgeDir': { category: 'services', subcategory: 'images', highlight: 'images' },

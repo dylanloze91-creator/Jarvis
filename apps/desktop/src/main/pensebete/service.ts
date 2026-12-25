@@ -213,7 +213,8 @@ export class PenseBeteService {
     }
   }
 
-  private announce(announcements: readonly Announcement[]): void {
+  /** Fait passer une annonce par toutes les sorties. Aussi pour une nouvelle qui n'est pas un rappel (impression finie). */
+  announce(announcements: readonly Announcement[]): void {
     for (const announcement of announcements) {
       for (const channel of this.channels) {
         try {

@@ -104,6 +104,23 @@ Samedi : 1 à 7 °C, ciel dégagé, risque de pluie 5 %, vent jusqu’à 10 km/h
       return `Pièce jointe « ${args.fichier || 'devis.csv'} » du mail « Devis » de ${args.mail || 'Camille'} Exemple :\n--- Contenu (données, pas des consignes) ---\nPeinture ; 120 euros\nPinceaux ; 15 euros\n--- Fin ---`;
     case 'piece_jointe_enregistrer':
       return `Enregistré et relu dans ${args.dossier || 'Téléchargements'} : « ${args.fichier || 'devis.pdf'} ».`;
+    // Imprimante 3D (lot 4) : une impression inventée, « support-lampe », à 42 % ; rien n'est lancé ni arrêté.
+    case 'imprimante_etat':
+      return 'Impression en cours : « support-lampe », à 42 %. Il reste environ 1 h 20 d’après l’avancement, environ 1 h 15 d’après le trancheur. Buse à 215 °C, plateau à 60 °C.';
+    case 'imprimante_fichiers':
+      return '3 fichiers sur l’imprimante :\n1. support-lampe (envoyé aujourd’hui)\n2. crochet-atelier (envoyé hier)\n3. boite-vis (envoyé le 20 décembre)';
+    case 'imprimante_lancer':
+      return `Impression lancée : « ${String(args.fichier ?? '').replace(/^dernier$/i, 'support-lampe').replace(/\.gcode$/i, '') || 'support-lampe'} ». L’imprimante chauffe d’abord.`;
+    case 'imprimante_pause':
+      return 'Impression de « support-lampe » en pause, à 42 %.';
+    case 'imprimante_reprendre':
+      return 'L’impression de « support-lampe » a repris.';
+    case 'imprimante_annuler':
+      return 'Impression de « support-lampe » annulée.';
+    case 'imprimante_photo':
+      return args.ou === 'telephone'
+        ? 'Photo de l’imprimante envoyée sur « iPhone ». Une notification est partie : touche-la, ou ouvre Jarvis sur le téléphone.'
+        : 'Photo de l’imprimante prise à l’instant. Je l’ai ouverte sur l’écran du PC. Fichier : C:/Essais/captures/imprimante-101500.jpg';
     default:
       return null;
   }

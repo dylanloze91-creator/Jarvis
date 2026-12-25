@@ -17,8 +17,9 @@
  */
 import { ATTACHMENT_READ_TOOL, ATTACHMENT_SAVE_TOOL, plainAttachmentRead, plainAttachmentSave } from '../google/contacts.js';
 import { IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL, imageAgainRequest, plainLastImage, readImageChange } from '../images/again.js';
+import { PRINTER_PHOTO_TOOL, PRINTER_START_TOOL, printerOrder, type PrinterAsk } from '../imprimante/demande.js';
 import { plainSongOrder } from '../media/library.js';
-import { NUMBER_SOURCE, originalSlice, readNumber, toPhrase, trimRequest } from '../pensebete/phrase.js';
+import { toPhrase, trimRequest } from '../pensebete/phrase.js';
 import { isSpeakerVolumeOrder, readAnnouncement, SPEAKER_ANNOUNCE_TOOL, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 import { isUnverifiedContent } from '../tools/outcome.js';
 import type { ToolTurn } from '../tools/types.js';
@@ -26,6 +27,7 @@ import type { ChatMessage, ToolCallOutcome } from '../types.js';
 import { failureSentence } from './claimGuard.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
 import { asksForLater, asksMemoryLoad, copiesLastReply, musicJustPlayed, powerAction, soundOrder } from './pcIntents.js';
+import { A_BIT, amount, BY, DOWN, PRECISION, readSaid, SET, TO, UP, whole, type Said } from './said.js';
 import { CLIPBOARD_COPY_TOOL, dedicatedToolFor, RENAME_TOOL, RUN_COMMAND_TOOL } from './teamFacades.js';
 import { foldRequest } from './teamIntents.js';
 import { CREATE_FOLDER_TOOL, isFileName, isPlainName, newFolder, newName, PLACE_FOLDER, PLACE_SAID, WRITE_FILE_TOOL, writtenName, type FolderPlace } from './fileOrders.js';
@@ -69,36 +71,6 @@ export interface DirectOrderFacts {
   /** « Le dossier du projet » : celui des réglages (Développeur), s'il y en a un. */
   projectFolder?: string;
 }
-
-/* ------------------------------------------------------------------ */
-/* La phrase, sans politesse                                           */
-/* ------------------------------------------------------------------ */
-
-interface Said {
-  /** Mots simples : minuscules, sans accent ni ponctuation. */
-  plain: string;
-  /** Les mots d'origine à partir de cette place de `plain`. */
-  from(start: number, end?: number): string;
-  original: string;
-}
-
-const LAST_WORDS = / (?:s il te plait|s il vous plait|stp|svp|merci|maintenant|tout de suite|immediatement|vite|vas y|allez)$/u;
-/** « Ouvre l'appli (précision : Discord) » : la réponse à la question complète la phrase. */
-const PRECISION = /\s*\(précision\s*:\s*(.*?)\)\s*[.!?]*\s*$/iu;
-
-function readSaid(text: string): Said {
-  const phrase = toPhrase(text.replace(PRECISION, ' $1'));
-  const trimmed = trimRequest(phrase);
-  let plain = trimmed.text;
-  while (LAST_WORDS.test(plain)) plain = plain.replace(LAST_WORDS, '');
-  return {
-    plain,
-    from: (start, end = plain.length) => originalSlice(phrase, trimmed.offset + start, trimmed.offset + end),
-    original: phrase.original,
-  };
-}
-
-const whole = (pattern: string): RegExp => new RegExp(`^(?:${pattern})$`, 'u');
 
 /* ------------------------------------------------------------------ */
 /* Applications                                                        */
@@ -256,18 +228,11 @@ function sameAppOrder(said: Said, before: PastCall | null): DirectOrder | null {
 /* Volume du PC et des enceintes                                       */
 /* ------------------------------------------------------------------ */
 
-const UP = 'monte[sz]?|monter|augmente[sz]?|augmenter|hausse[sz]?|hausser|remonte[sz]?|remonter';
-const DOWN = 'baisse[sz]?|baisser|baises?|diminue[sz]?|diminuer|rebaisse[sz]?|rebaisser|reduis|reduire';
 const CUT = 'coupe[sz]?|couper|coup';
 const BACK = 'remets|remettre|remet|retablis|retablir|rallume[sz]?|rallumer|reactive[sz]?';
-const SET = 'mets|mettre|met|mes|regle[sz]?|regler|passe[sz]?|passer';
-const A_BIT = 'un (?:tout )?(?:petit )?peu';
 const ADVERB = `(?: (?:${A_BIT}(?: (?:plus|moins))?|legerement|encore(?: ${A_BIT})?|beaucoup))?`;
 const PC = '(?:pc|p c|pece|pesse|ordi|ordis|lordi|ordinateur|windows)';
 const PC_SOUND = `(?:(?:le |du |mon )?(?:son|volum+e)(?: (?:(?:de |du |sur |d )?(?:le |l |mon |ce |la |cet )?${PC}))?)`;
-const PERCENT = '(?: ?pour ?cents?| ?pourcentage)?';
-const TO = `(?: (?:(?:a|au|sur) (?:${NUMBER_SOURCE}${PERCENT}|fond|la moitie|moitie|max|maximum)))`;
-const BY = `(?: de ${NUMBER_SOURCE}${PERCENT})`;
 const SPEAKER = '(?:l?(?:en|an)(?:c|s|ss)(?:ein|ain|in)tes?|haut parleurs?)';
 /** Le nom de la pièce : un mot, deux au plus (« salle à manger » se dit au modèle). */
 const ROOM_WORD = '(?!(?:a|au|en|un|une|encore|moins?|plus|sur|de|est|il|et|puis|beaucoup)(?: |$))[a-z]+';
@@ -290,14 +255,6 @@ const SPEAKER_BACK = whole(`(?:${BACK})(?: moi)? (?:le |du )?(?:son|volum+e) ${T
 const OWN_VOICE = whole('(?:parle |parler )?(?:un peu |beaucoup )?(plus|moins) fort');
 const STEP_AGAIN = whole(`(${UP}|${DOWN})(?: (?:${A_BIT}|encore(?: ${A_BIT})?|la|le|legerement))*`);
 const ONLY_UP = whole(UP);
-
-/** « à trente pour cent », « à fond », « à la moitié », « de dix » → le nombre. */
-function amount(words: string): number | null {
-  if (/ (?:fond|max|maximum)$/u.test(words)) return 100;
-  if (/ moitie$/u.test(words)) return 50;
-  const value = readNumber(words.trim().replace(/^(?:a|au|sur|de) /u, '').replace(new RegExp(`${PERCENT}$`, 'u'), ''));
-  return value !== null && value >= 0 && value <= 100 ? value : null;
-}
 
 type VolumeArguments = { action: 'lire' | 'monter' | 'baisser' | 'regler' | 'couper' | 'remettre'; valeur?: number; enceinte?: string };
 
@@ -592,6 +549,14 @@ function announceOrder(text: string): DirectOrder | null {
 /* L'ordre                                                             */
 /* ------------------------------------------------------------------ */
 
+/** « Lance le fichier cale sur l'imprimante (précision : cale_v2) » : la réponse à « Lequel ? » est le fichier. */
+function printerAsk(text: string, said: Said): PrinterAsk | null {
+  const answer = PRECISION.exec(text)?.[1]?.trim();
+  if (!answer) return printerOrder(said);
+  const first = printerOrder(readSaid(text.replace(PRECISION, '')));
+  return first?.tool === PRINTER_START_TOOL ? { tool: first.tool, arguments: { fichier: answer } } : null;
+}
+
 const REMAKES_LAST = /^(?:refais|refaire|regenere|recommence) (?:moi )?la derniere image /u;
 
 /** L'ordre que la phrase donne, complet et sans ambiguïté ; `null` : le modèle garde la main. */
@@ -608,6 +573,8 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   // « On en est où niveau mémoire sur le PC ? » : la mémoire vive, lue puis racontée par le modèle.
   if (asksMemoryLoad(text)) return { team: 'pc', tool: SYSTEM_INFO_TOOL, arguments: {}, explain: 'toujours' };
   if (SCREENSHOT.test(said.plain)) return { team: 'pc', tool: SCREENSHOT_TOOL, arguments: {} };
+  const printer = printerAsk(text, said);
+  if (printer) return { team: 'imprimante', ...printer };
   const song = songOrder(text, facts.read);
   if (song) return { team: 'musique', ...song };
   if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
@@ -708,6 +675,9 @@ function orderReply(order: DirectOrder, outcome: ToolCallOutcome): string | null
       const image = /« .+? »(?: \([^)]+\))?/u.exec(content)?.[0];
       return image && !isUnverifiedContent(content) ? `Voici la dernière image : ${image}.` : content.replace(/ ?Fichier : .*$/su, '').trim();
     }
+    // Au téléphone, la phrase garde le chemin : la page le remplace par la photo (`phone/partage.ts`).
+    case PRINTER_PHOTO_TOOL:
+      return content.replace(/ Fichier : .*$/su, '').trim();
     case WRITE_FILE_TOOL: {
       const file = /^Écrit et relu : (« .+? » dans .+?) \([^)]*\)\.$/u.exec(content)?.[1];
       return file ? `C’est écrit et relu : ${file}.` : content;

@@ -2,7 +2,7 @@
  * Faux Moonraker pour les tests. Aucune adresse réelle, aucune clé réelle.
  * Les exemples portent la marque synthetique-test.
  */
-import type { PrintStatus } from './moonraker.js';
+import type { KlippyState, PrintStatus } from './moonraker.js';
 
 export class FakeMoonraker {
   status: PrintStatus = {
@@ -16,11 +16,20 @@ export class FakeMoonraker {
     extruder: 21,
     extruderTarget: 0,
   };
-  files: { path: string; size: number }[] = [{ path: 'synthetique-test.gcode', size: 12 }];
+  files: { path: string; size: number; modified?: number }[] = [{ path: 'synthetique-test.gcode', size: 12 }];
   calls: string[] = [];
   apiKeys: string[] = [];
   /** Vrai : l'imprimante est éteinte, aucun appel ne répond. */
   stopped = false;
+  /** L'état de Klipper. `disconnected` : Moonraker répond 503, comme quand Klipper ne tourne pas. */
+  klippy: KlippyState = 'ready';
+  /** Vrai : les ordres sont acceptés, l'impression ne change pas d'état. */
+  deaf = false;
+  /** Durée prévue par le trancheur, par fichier (secondes). Absente : le fichier ne la dit pas. */
+  slicer: Record<string, number> = {};
+  cameras: { name: string; enabled?: boolean; snapshot_url: string }[] = [];
+  /** Ce que la caméra renvoie. `null` : elle ne répond pas. */
+  picture: Uint8Array | null = null;
   /**
    * File d'attente, comme `job_queue.py` de Moonraker : `null` = pas de section `[job_queue]`
    * (les adresses de la file répondent 404). Valeurs en texte, comme dans moonraker.conf.
@@ -36,10 +45,23 @@ export class FakeMoonraker {
     const url = new URL(String(input));
     const method = init?.method ?? 'GET';
     this.calls.push(`${method} ${url.pathname}`);
+    if (this.cameras.some((cam) => cam.snapshot_url === `${url.pathname}${url.search}` || cam.snapshot_url === url.toString())) {
+      if (!this.picture) return new Response('pas d’image', { status: 502 });
+      return new Response(Uint8Array.from(this.picture), { status: 200, headers: { 'Content-Type': 'image/jpeg' } });
+    }
     const headers = new Headers(init?.headers);
     const key = headers.get('X-Api-Key');
     if (key) this.apiKeys.push(key);
+    if (this.klippy === 'disconnected' && url.pathname.startsWith('/printer/')) return new Response('Klippy Host not connected', { status: 503 });
     if (url.pathname === '/printer/objects/query') return json({ result: { status: this.tree() } });
+    if (url.pathname === '/server/files/metadata') {
+      const name = url.searchParams.get('filename') ?? '';
+      if (!this.files.some((file) => file.path === name)) return new Response('fichier absent', { status: 404 });
+      return json({ result: { filename: name, ...(this.slicer[name] ? { estimated_time: this.slicer[name] } : {}) } });
+    }
+    if (url.pathname === '/server/webcams/list') return json({ result: { webcams: this.cameras } });
+    if (url.pathname.startsWith('/printer/print/') && this.klippy !== 'ready') return new Response('Klippy not ready', { status: 400 });
+    if (url.pathname.startsWith('/printer/print/') && this.deaf) return json({ result: 'ok' });
     if (url.pathname === '/server/files/list') return json({ result: this.files });
     if (url.pathname === '/server/files/upload' && method === 'POST') {
       const form = init?.body instanceof FormData ? init.body : null;
@@ -139,6 +161,7 @@ export class FakeMoonraker {
 
   private tree() {
     return {
+      webhooks: { state: this.klippy, state_message: '' },
       print_stats: {
         state: this.status.state,
         filename: this.status.filename,

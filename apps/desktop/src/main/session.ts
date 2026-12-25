@@ -1085,7 +1085,12 @@ export class ChatSession {
           {
             request: input.text,
             // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
-            turn: { place: input.place?.kind ?? 'fenetre', ...(input.place?.kind === 'enceinte' ? { speaker: input.place.name } : {}), ...facts },
+            turn: {
+              place: input.place?.kind ?? 'fenetre',
+              ...(input.place?.kind === 'enceinte' ? { speaker: input.place.name } : {}),
+              ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
+              ...facts,
+            },
             net: !listens,
           },
         );

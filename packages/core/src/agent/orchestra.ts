@@ -35,6 +35,7 @@ import { detectComparisonIntent } from './compareIntent.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { imageAgainFollowUp, imageAgainRequest, imageJustMade, imageRecolor, imageRepaint } from '../images/again.js';
 import { looksLikeImageIntent } from '../images/intent.js';
+import { looksLikePrinterIntent } from '../imprimante/demande.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
 import { looksLikeSpeakerVoice } from '../speaker/voiceControl.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
@@ -322,6 +323,11 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   if (imageAgainRequest(text) || (afterImage && (imageAgainFollowUp(text) || imageRecolor(text)))) {
     const images = pick('images');
     if (images) return images;
+  }
+  // L'imprimante 3D (lot 4). L'atelier 3D est déjà passé : « imprime-la » ne vient pas jusqu'ici.
+  if (looksLikePrinterIntent(text)) {
+    const printer = pick('imprimante');
+    if (printer) return printer;
   }
   // « Ajoute ce morceau à la file », « mets ça dans ma playlist Route », « cherche des morceaux de… »,
   // et « lance la deuxième » juste après une recherche.

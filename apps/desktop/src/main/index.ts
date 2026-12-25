@@ -113,6 +113,8 @@ import { PhoneStore } from './phone/store.js';
 import { PhonePush, PhonePushStore } from './phone/push.js';
 import { PhoneFileShare } from './phone/partage.js';
 import { screenshotFolder } from './tools/screenshot.js';
+import { createPrinterPort, printerClient } from './imprimante/port.js';
+import { PrintWatch } from './imprimante/suivi.js';
 import { phoneAnnounceChannel } from './phone/pensebeteChannel.js';
 import { gatherRepoFacts } from './developer/repo.js';
 import { runProcess } from './developer/runner.js';
@@ -417,6 +419,7 @@ function buildTools() {
       speakers: createSpeakersPort(speakerStore, () => speakers.server),
       music: { library: () => spotify.getProvider(), configured: () => Boolean(settings.spotifyClientId.trim()) },
       images: createImagesPort(images, { openPath: (path) => shell.openPath(path), windowTitled: (title) => watchWindowTitle(title), phone }),
+      printer: createPrinterPort({ getSettings: () => settings, photoFolder: screenshotFolder, openPath: (path) => shell.openPath(path), phone }),
     },
     spotifyConnected: () => spotify.connectedNow(),
     summarizeYoutube: (url, onProgress, signal) =>
@@ -485,6 +488,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
   // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
   const cartes = ollamaSplit.sync().catch(() => undefined);
+  printWatch.sync();
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
 }
 
@@ -971,6 +975,17 @@ pensebete.addChannel(
 // Et arrive sur les téléphones reliés qui ont activé les notifications (une par rappel).
 pensebete.addChannel(phoneAnnounceChannel({ notify: (notification) => phonePush.notifyAll(notification) }));
 
+/** Impressions finies, ratées, en pause : coupé tant que `printer.announce` n'est pas coché. */
+const printWatch = new PrintWatch({
+  enabled: () => settings.printer?.announce === true && printerClient(settings.printer) !== null,
+  read: async () => {
+    const printer = printerClient(settings.printer);
+    if (!printer) throw new Error('imprimante non réglée');
+    return printer.report();
+  },
+  announce: (announcement) => pensebete.announce([announcement]),
+});
+
 backupService = new BackupService({
   userData: () => app.getPath('userData'),
   getSettings: () => settings,
@@ -1176,6 +1191,7 @@ async function bootstrap(): Promise<void> {
   void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
   powerMonitor.on('resume', () => void pensebete.resync());
   powerMonitor.on('unlock-screen', () => void pensebete.resync());
+  printWatch.sync();
   backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
@@ -1962,6 +1978,7 @@ app.on('will-quit', (event) => {
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
   ]).finally(() => app.quit());
+  printWatch.stop();
   pensebete.stop();
   void phone.stop();
   void speakers.stop();

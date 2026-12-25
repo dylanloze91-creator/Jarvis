@@ -323,6 +323,11 @@ export const settingsSchema = z.object({
        * pause). Absent : le téléphone peut lancer après une carte.
        */
       phoneStart: z.boolean().optional(),
+      /**
+       * `true` : Jarvis suit les impressions et annonce quand l'une finit, rate ou se met en pause.
+       * Absent = coupé : l'imprimante n'est alors jamais lue toute seule (`main/imprimante/suivi.ts`).
+       */
+      announce: z.boolean().optional(),
     })
     .optional(),
   /**

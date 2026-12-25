@@ -266,6 +266,38 @@ export const PANNES = {
       'Échec : je n’enregistre pas « jeu.exe ». Un programme, un script, une archive ou une page web venus d’un mail peuvent être dangereux : ouvre-les toi-même depuis Gmail si tu es sûr.',
     source: ['equipes/google.ts', 'Un programme, un script, une archive ou une page web venus d’un mail peuvent être dangereux'],
   },
+  // L'imprimante 3D (lot 4).
+  'imprimante-eteinte': {
+    outils: ['imprimante_etat', 'imprimante_fichiers', 'imprimante_reprendre'],
+    issue: 'definitive',
+    dire: () => 'Échec : l’imprimante ne répond pas : elle est éteinte, ou elle n’est pas sur le réseau.',
+    source: ['equipes/imprimante.ts', 'l’imprimante ne répond pas : elle est éteinte, ou elle n’est pas sur le réseau'],
+  },
+  'imprimante-sans-impression': {
+    outils: ['imprimante_pause'],
+    issue: 'definitive',
+    dire: () => 'Échec : aucune impression en cours, il n’y a rien à mettre en pause.',
+    source: ['equipes/imprimante.ts', 'Échec : aucune impression en cours, il n’y a rien à mettre en pause.'],
+  },
+  'imprimante-refuse': {
+    outils: ['imprimante_annuler'],
+    issue: 'definitive',
+    carte: true,
+    dire: () => 'Échec : l’imprimante a refusé d’annuler, l’impression continue. Si c’est urgent, arrête-la à la main.',
+    source: ['equipes/imprimante.ts', 'Échec : l’imprimante a refusé d’annuler, l’impression continue. Si c’est urgent, arrête-la à la main.'],
+  },
+  'imprimante-occupee': {
+    outils: ['imprimante_lancer'],
+    issue: 'definitive',
+    dire: () => 'Échec : une impression est déjà en cours : « support-lampe ». Je n’ai rien lancé.',
+    source: ['equipes/imprimante.ts', 'Échec : une impression est déjà '],
+  },
+  'imprimante-sans-camera': {
+    outils: ['imprimante_photo'],
+    issue: 'definitive',
+    dire: () => 'Échec : aucune caméra n’est réglée sur l’imprimante, je n’ai pas de photo.',
+    source: ['equipes/imprimante.ts', 'Échec : aucune caméra n’est réglée sur l’imprimante, je n’ai pas de photo.'],
+  },
   'google-expire': {
     outils: ['google_'],
     issue: 'definitive',

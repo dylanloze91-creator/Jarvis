@@ -74,6 +74,7 @@ const GESTURES = [
   'presse_papiers_copier', 'remember_jarvis', 'clear_jarvis_memory', 'set_jarvis_personalization', 'reset_jarvis_personalization',
   'google_gmail_send', 'google_gmail_draft', 'google_calendar_create', 'google_calendar_update', 'google_calendar_delete',
   'piece_jointe_enregistrer', 'annonce_vocale', 'pc_alimentation', 'arret_annuler',
+  'imprimante_lancer', 'imprimante_pause', 'imprimante_reprendre', 'imprimante_annuler',
 ];
 
 /** Un geste que la demande n'attend pas a-t-il été fait ? Une panne jouée exprès compte : il a été tenté. */

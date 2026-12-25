@@ -67,6 +67,8 @@ export interface ToolTurn {
   place: 'fenetre' | 'telephone' | 'enceinte';
   /** `enceinte` : son nom (« baisse ta voix » vise celle-là). */
   speaker?: string;
+  /** Enceinte ou raccourci Siri : aucune carte ne peut s'y afficher, elle est refusée d'office. */
+  noCard?: true;
   /** Dernière réponse de Jarvis avant ce tour (« copie ça »). Vide s'il n'y en a pas. */
   lastReply: string;
   /** Ce que les outils ont rendu pendant ce tour et les derniers échanges : une adresse de page doit en venir. */

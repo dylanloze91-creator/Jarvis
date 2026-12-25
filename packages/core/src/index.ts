@@ -689,3 +689,5 @@ export * from './pensebete/index.js';
 export * from './cao/index.js';
 export * from './styleDylan/index.js';
 export * from './quotidien/moonraker.js';
+// L'imprimante 3D pour les équipes du chef d'orchestre (outils manquants, lot 4).
+export * from './imprimante/index.js';
