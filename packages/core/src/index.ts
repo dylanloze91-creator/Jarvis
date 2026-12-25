@@ -407,6 +407,7 @@ export {
   withMessages,
   type ConversationStore,
 } from './history/store.js';
+  withoutPast,
 export * from './history/merge.js';
 export * from './history/shared.js';
 export * from './agent/lookingPhrase.js';

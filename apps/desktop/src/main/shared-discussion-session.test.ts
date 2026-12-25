@@ -110,6 +110,43 @@ describe('deux appareils parlent en même temps', () => {
   });
 });
 
+describe('une discussion supprimée pendant que la réponse s’écrit', () => {
+  for (const [name, make] of [
+    ['en mémoire', () => new core.InMemoryConversationStore()],
+    ['sur le disque', () => new FileConversationStore()],
+  ] as const) {
+    it(`ses anciens messages ne reviennent pas : au plus le tour en cours (${name})`, async () => {
+      const home = house(make());
+      const slow = gate();
+      const pc = await home.device({ brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ say: 'Noté, un secret.' }, { wait: slow.wait, say: 'Voici mon avis.' }] } });
+      await pc.say('Je te raconte un secret de famille', PC);
+      const id = (await home.discussion.peek())!;
+      const waiting = pc.say('Donne-moi ton avis sur ce plan', PC);
+      await saved(home, 'Donne-moi ton avis sur ce plan');
+      await home.store.remove(id);
+      slow.open();
+      await waiting;
+      const all = JSON.stringify(await Promise.all((await home.store.list()).map((summary) => home.store.get(summary.id))));
+      expect(all).toContain('Voici mon avis.');
+      expect(all).not.toContain('secret');
+    });
+  }
+
+  it('« tout effacer », puis le tour arrêté : l’ancien ne revient pas non plus', async () => {
+    const home = house();
+    const slow = gate();
+    const pc = await home.device({ brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ say: 'Noté, un secret.' }, { wait: slow.wait, say: 'Voici mon avis.' }] } });
+    await pc.say('Je te raconte un secret de famille', PC);
+    const waiting = pc.say('Donne-moi ton avis sur ce plan', PC);
+    await saved(home, 'Donne-moi ton avis sur ce plan');
+    await home.store.clear();
+    pc.session.cancel();
+    slow.open();
+    await waiting;
+    expect(JSON.stringify(await Promise.all((await home.store.list()).map((summary) => home.store.get(summary.id))))).not.toContain('secret');
+  });
+});
+
 describe('ce qui se dit sur un appareil continue sur l’autre', () => {
   it('« Ouvre Word » sur le PC, « non, Excel » à l’enceinte', async () => {
     const home = house();

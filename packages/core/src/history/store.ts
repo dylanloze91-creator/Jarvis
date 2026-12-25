@@ -37,6 +37,17 @@ export function newConversation(messages: ChatMessage[] = []): Conversation {
   };
 }
 
+/**
+ * La base d'une écriture quand la discussion n'a pas (ou plus) de fichier. Neuve : elle-même, vide. Déjà
+ * remplie en mémoire : elle a été **supprimée pendant le tour**, et ses anciens messages, son résumé et
+ * son titre ne reviennent pas avec la réponse.
+ */
+export function withoutPast(conversation: Conversation): Conversation {
+  if (conversation.messages.length === 0) return conversation;
+  const { recap: _recap, ...rest } = conversation;
+  return { ...rest, title: 'Nouvelle conversation', messages: [] };
+}
+
 export function withMessages(conversation: Conversation, messages: ChatMessage[]): Conversation {
   return {
     ...conversation,

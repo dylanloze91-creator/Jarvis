@@ -7,6 +7,7 @@ import {
   newConversation,
   randomId,
   withMessages,
+  withoutPast,
   mergeTurn,
   settledMessages,
   upToTurn,
@@ -722,7 +723,7 @@ export class ChatSession {
     // appareils la voient arriver. Le tour y ajoutera ses messages, sans toucher au reste.
     void this.deps.store
       .update(conversation.id, (current) => {
-        const base = current ?? conversation;
+        const base = current ?? withoutPast(conversation);
         return withMessages(base, mergeTurn(base.messages, [{ ...userMessage, pending: true }]));
       })
       .then(() => discussion?.note(conversation.id, 'message', device))
@@ -1515,7 +1516,7 @@ export class ChatSession {
     const { plan } = run;
     const append = (message: ChatMessage): Promise<Conversation | null> =>
       this.deps.store.update(id, (stored) => {
-        const base = stored ?? { ...conversation, messages: [] };
+        const base = stored ?? withoutPast(conversation);
         return withMessages(base, mergeTurn(base.messages, [message]));
       });
     const said = createMessage('user', input.text, {
@@ -2360,7 +2361,9 @@ export class ChatSession {
       ...(step && index > 0 ? { step: { plan: step.plan, index: step.index } } : {}),
     }));
     const kept = await this.deps.store.update(conversation.id, (stored) => {
-      const base = stored ?? conversation;
+      // Discussion supprimée pendant le tour : au plus ce tour-ci, et rien s'il a été coupé.
+      if (!stored && cut && conversation.messages.length) return null;
+      const base = stored ?? withoutPast(conversation);
       return withMessages(base, mergeTurn(base.messages, block));
     });
     if (!step) this.deps.recaps?.after(conversation.id);
