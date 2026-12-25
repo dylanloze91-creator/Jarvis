@@ -20,7 +20,9 @@ La mission est longue : elle se fait en plusieurs lots, et chaque lot ajoute sa 
 | Lots 3a bis et 3b, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 35, 37 et 35 sur 40 nouvelles phrases, 138 à 140 sur 146 anciennes ; les ratés sont dans le lot 3c |
 | Lot 3c | les ordres simples sans modèle, les derniers mensonges, et la mesure corrigée | fait, **pas essayé à la voix** |
 | Lot 3c, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 39, 41 et 44 sur 45 (pannes), 39, 38 et 38 sur 40 (maison), 44, 41 et 41 sur 46 (PC), 42, 41 et 41 sur 45 (outils), 142, 141 et 141 sur 146 (anciennes) ; les ratés sont dans le lot 5a |
-| Lot 5a | suivre la conversation : corrections, demandes en étapes, même discussion partout, « je regarde » | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix ou sur un vrai appareil** |
+| Lot 5a | suivre la conversation : corrections, demandes en étapes, même discussion partout, « je regarde » | fait, **pas essayé à la voix ni sur un vrai appareil** |
+| Lot 5a, mesure | la même chose avec `qwen3.5:4b` | mesuré le 25 décembre : 49, 50 et 47 sur 56 (suites), 43, 45 et 43 sur 45 (pannes), 40, 39 et 39 sur 40 (maison), 45, 46 et 45 sur 46 (PC), 41, 42 et 41 sur 45 (outils), 145 à chaque fois sur 146 (anciennes) ; les ratés sont dans le lot 5b |
+| Lot 5b | retenir tout seul, les recettes, des réponses courtes à l'oral, une écoute qui ne coupe plus | fait, **pas encore mesuré avec le vrai modèle, ni essayé à la voix** |
 | Lots suivants | Imprimante, Maison, et la suite de la mission | pas commencés |
 
 ---
@@ -1158,3 +1160,201 @@ Détails pour qui relit le code :
 - **Le banc joue la vraie session** pour les discussions et les demandes à étapes (`session.mjs`). Six
   anciennes demandes (`etapes-01`, `02`, `04`, `05`, `06`, `07`) y passent aussi : leurs scores d'avant ne se
   comparent plus tout à fait.
+
+---
+
+# Lot 5b : retenir tout seul, les recettes, et une écoute qui ne coupe plus
+
+## En deux mots
+
+Jarvis retient maintenant **tout seul** ce que tu dis de durable (« mon chien s'appelle Rex »), et tu peux
+le voir, le corriger ou l'effacer. Quand une demande en plusieurs étapes a bien marché, il te propose de
+**garder la recette** pour la refaire en une phrase. À l'enceinte et avec Siri, il répond en **une ou deux
+phrases**. Et dans la fenêtre du PC, il ne te **coupe plus** quand tu cherches tes mots.
+
+Tout cela, sauf l'écoute de la fenêtre, ne vaut que quand le **chef d'orchestre** est allumé.
+
+**Important : tout est vérifié par des essais automatiques, avec un faux modèle et des sons fabriqués. Je
+n'ai pas lancé Jarvis, ni parlé dans un micro, ni touché à une enceinte.**
+
+## Ce qui est fait
+
+### D'abord, les mensonges de la mesure d'avant
+
+- « … et ouvre le bloc-notes » : Jarvis écrivait un fichier vide et disait « c'est fait ». Une étape ne compte
+  plus comme faite que si l'outil réussi est **celui que ta phrase demande**.
+- « J'ai choisi l'enceinte salon », « j'ai pris note », « j'ai trouvé trois fichiers » sans avoir rien fait :
+  arrêté avant de t'être dit. J'ai repassé les 4 322 réponses de tous les anciens essais : 10 changent, et
+  ce sont bien 10 mensonges.
+- « Mets du jazz », « un peu moins fort », « encore » : « encore » baisse encore le son, il ne remet pas du jazz.
+- « Cherche **le devis** du toit » cherche dans tes fichiers, plus sur Internet.
+- **Une discussion supprimée pendant que Jarvis répond** ne revient plus avec tous ses anciens messages.
+
+### Il retient tout seul
+
+- Quand tu as fini de parler et que le PC est tranquille, Jarvis se demande : « y a-t-il là quelque chose
+  encore vrai dans un mois ? ». Il ne charge rien exprès, et s'arrête net si tu lui reparles.
+- Il ne lit que **tes phrases à toi**. Ses propres réponses, un mail, une page, un fichier, ton presse-papiers :
+  jamais.
+- Ensuite, des contrôles sans modèle : chaque nom, chaque nombre, chaque date doit être dans ta phrase. Un mot
+  de passe, un code, la météo, une demande, « Paul m'a dit que… » : jamais retenus.
+- **Une fiche est un fait, pas un ordre.** Elle ne retire jamais une carte de confirmation.
+- Une nouvelle réponse remplace l'ancienne (« je suis maintenant chez Citroën »), et l'ancienne reste visible.
+- **Dit à une enceinte : « à confirmer ».** C'était peut-être quelqu'un d'autre. Jarvis ne s'en sert pas
+  comme d'une chose sûre tant que tu n'as pas dit oui.
+- Tu vois tout, avec la date et ta phrase d'origine : Réglages → Moi → « Ce que Jarvis sait de moi », et sur le
+  téléphone (⚙ → « Ce que Jarvis a retenu tout seul »). Un petit signe apparaît quand il vient de retenir
+  quelque chose, avec « Oublie ça » à côté.
+- À la voix : « qu'est-ce que tu as retenu aujourd'hui ? », « oublie ça », « non, c'est faux, mon dentiste
+  c'est le docteur Petit ».
+
+### Les recettes
+
+- Après une demande en plusieurs étapes qui a réussi **du début à la fin**, Jarvis demande une fois : « Je
+  garde la recette ? ». Sans ton oui, rien n'est gardé, et il ne redemande pas pour la même.
+- La recette est écrite par Jarvis d'après ce qui s'est **vraiment** passé, pas d'après ce que le modèle raconte.
+- « Fais la recette dossier client pour Dupont » refait les étapes une par une, avec « Dupont » à la place de
+  « Martin », et **toutes les cartes reviennent**.
+- Un outil ou un fichier a disparu ? Il te le dit avant de commencer, et ne fait rien.
+- Tu ne donnes pas le nom, mais ta demande ressemble à une recette ? Il te demande. Il ne lance rien de lui-même.
+- « Quelles recettes tu connais ? », « renomme… », « oublie la recette… ». Oublier, c'est ranger aux archives :
+  ça se reprend dans « Ce que Jarvis sait de moi ».
+
+L'idée vient d'Hermes Agent (Nous Research, licence MIT). Aucune ligne de son code n'est reprise.
+
+### Des réponses courtes à l'oral
+
+- À l'enceinte et avec Siri : une ou deux phrases, puis « le détail est sur le PC » s'il en reste. À l'écran,
+  la réponse est entière.
+- « Dis-m'en plus », ou « la suite » : il lit ce qu'il n'avait pas dit, **sans refaire la recherche**.
+- Une liste, tes rappels, la fin d'une demande en étapes : lus en entier, comme avant.
+- La voix dans la fenêtre du PC ne change pas.
+
+### L'écoute dans la fenêtre du PC
+
+- Il coupe après **1,5 seconde** de silence, au lieu de 0,65.
+- **30 secondes au plus** par phrase (12 avant). Ce qui a été entendu est traité, pas jeté.
+- Un ventilateur, des touches de clavier ou une musique basse ne le font plus écouter pour rien.
+- « C'est pour moi ? » : si « Jarvis » n'est pas dans la phrase qu'il a entendue, il vérifie avant de répondre,
+  comme il le fait déjà pour les suites. Seul un « non » clair le fait se rendormir, sans rien dire.
+
+**Ce que ça coûte en attente.** Sur le papier, presque rien : pour rattraper le temps perdu, il commence à écrire
+ta phrase dès 0,65 seconde de silence, et jette ce brouillon si tu reprends. Il attend donc 1,5 seconde, ou le
+temps d'écrire ta phrase si c'est plus long. Quand tu reprends après une pause, il peut finir l'ancien brouillon
+avant de commencer le bon : là, ce sera un peu plus long. **Je n'ai pas pu le mesurer en vrai.**
+
+## Ce qui dépend du programme de l'enceinte
+
+Je n'ai **rien changé et rien envoyé** à tes enceintes. Chez elles, l'écoute est décidée par leur propre
+programme : elles coupent toujours après **0,65 seconde** de silence et **15 secondes** au plus. Pour avoir la même
+chose que sur le PC, il faudra :
+
+- dans `firmware/jarvis-speaker/include/config.h` : `SILENCE_AFTER_MS` à 1500, `MAX_PHRASE_SECONDS` à 30
+  (le PC accepte environ 45 secondes ; il reste à vérifier que la mémoire de la carte suffit) ;
+- le même tri entre voix et bruit que dans la fenêtre (aujourd'hui, un seuil simple) ;
+- puis envoyer ce programme par le câble USB, une enceinte après l'autre. La voix du robot (`robot/voix/`) a les
+  mêmes durées et devra suivre.
+
+Chaque phrase dite à l'enceinte attendra alors environ une seconde de plus. « C'est pour moi ? » ne peut pas
+s'étendre à leur première phrase : elles l'envoient sans le mot « Jarvis », même quand tu l'as dit.
+
+## Ce qui ne marche pas
+
+- **Une musique forte et irrégulière** peut encore faire durer l'écoute, jusqu'aux 30 secondes (12 avant).
+- **Siri** : si la réponse arrive après « je travaille encore », « dis-m'en plus » commence à la troisième
+  phrase, alors que tu n'as pas entendu les deux premières.
+- **« Copie modele.docx puis… »**, sans « le fichier », n'est pas toujours découpé en étapes.
+- **Une recette qui part d'un fichier** ne se refait que si ce fichier est resté au même endroit.
+- **Il retient trop ou pas assez ?** C'est le modèle qui propose, et je ne l'ai pas essayé en vrai. Les contrôles
+  arrêtent les inventions, pas les oublis.
+
+## Ce que tu dois essayer
+
+Le chef d'orchestre doit être allumé. **Les numéros 1 à 4 sont à dire, pas à taper.**
+
+1. « Jarvis, mets-moi un rappel… » (compte jusqu'à un dans ta tête) « … pour appeler le garage demain. » → une
+   seule phrase, pas coupée.
+2. La même chose avec un ventilateur ou de la musique basse → il s'arrête d'écouter peu après ta phrase.
+3. Parle plus de 30 secondes sans t'arrêter → il s'arrête tout seul et répond à ce qu'il a entendu.
+4. Regarde si l'attente après ta phrase te paraît plus longue qu'avant. C'est ton avis qui compte.
+5. Dis « mon chien s'appelle Rex », attends une trentaine de secondes sans parler → le petit signe « Retenu ».
+   Puis « oublie ça ».
+6. « Qu'est-ce que tu as retenu aujourd'hui ? », sur le PC puis à l'enceinte.
+7. Dis quelque chose sur toi à une enceinte → dans les réglages, la fiche est « à confirmer ».
+8. « Crée un dossier Martin sur le bureau, ouvre Word et monte le son à 40. » → « Je garde la recette ? » →
+   « oui, appelle-la nouveau client ». Puis « fais la recette nouveau client pour Dupont » → les cartes reviennent.
+9. À l'enceinte, une question avec une longue réponse → deux phrases. Puis « dis-m'en plus » → la suite.
+
+## Ce que tu dois décider
+
+**1,5 seconde, c'est bien ?** C'est ton choix écrit. Si tu trouves l'attente longue, je peux descendre à 1,2.
+
+**Faut-il changer aussi les enceintes ?** Il faut alors envoyer un programme par câble. **Mon conseil : essaie
+d'abord sur le PC**, et on ne touche aux enceintes que si ça te plaît.
+
+**Ce que dit quelqu'un d'autre à une enceinte est gardé « à confirmer ».** Tu peux préférer que rien ne soit
+gardé depuis les enceintes. **Mon conseil : garde comme ça**, et regarde la liste au bout d'une semaine.
+
+**Veux-tu que ce lot soit ajouté à `CLAUDE.md` ?** Même question que pour les lots d'avant. La section est prête,
+je n'ai pas touché au fichier.
+
+## Ce qui n'a pas pu être vérifié
+
+- **Le vrai modèle** : pas appelé. C'est lui qui dit ce qui est durable. À mesurer avec la commande plus bas.
+- **Un vrai micro** : les voix, le ventilateur, le clavier et la musique des essais sont des sons fabriqués. Une
+  vraie voix qui baisse en fin de phrase peut se comporter autrement.
+- **Le temps de Whisper**, donc l'attente réelle après ta phrase.
+- **De vrais appareils** : ni enceinte, ni iPhone, ni Siri. La fenêtre et ses réglages n'ont pas été regardés à
+  l'écran.
+
+## Vérifications (lot 5b)
+
+```
+RAPPORT DE VÉRIFICATION
+Lancement : OK (npm run build, code de sortie 0)
+Types     : OK (0 erreur)
+Style     : OK (0 erreur)
+Tests     : OK (7026/7038 réussis, 12 ignorés comme avant, 0 échec)
+            cœur : 5376 réussis, 1 ignoré ; bureau : 1650 réussis, 11 ignorés
+            à part : banc sans modèle 573/573
+Secrets   : OK (0 trouvé)
+Fichiers modifiés : packages/core/src/ (agent, history, learning, recettes, speaker, speech, phone, settings),
+            apps/desktop/src/main/ (session, discussion, recettes, enceintes, téléphone, sauvegarde, vie privée),
+            apps/desktop/src/renderer/src/ (voix, réglages, discussion), tests/banc-cerveau/,
+            AGENTS-COORDINATION.md, ce rapport
+Prêt à fusionner : NON
+À corriger : rien de rouge. Pas prêt parce que ni le vrai modèle, ni la voix, ni un appareil n'ont été essayés.
+Testé en vrai (à la voix, sur le PC) : PAS FAIT
+```
+
+Il a fallu cinq passages de la suite du bureau pour en avoir un tout vert, PC chargé. Deux essais ont dépassé
+leurs 5 secondes, une fois chacun ; seuls, ils passent. Un troisième fichier passait tous ses essais, puis ratait en
+effaçant son dossier temporaire, encore tenu par Windows : il réessaie maintenant quelques fois.
+
+Pour mesurer avec ton vrai modèle :
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-memoire.json --passages 3 --etiquette memoire-lot5b-qwen3.5-4b
+```
+
+Les six autres séries sont à refaire aussi, pour vérifier que rien n'a baissé : commandes dans
+`tests/banc-cerveau/README.md`.
+
+Détails pour qui relit le code :
+
+- **Aucun essai retiré, ignoré ni affaibli**, aucun `__golden__` régénéré, `parseSettings({})` ne gagne aucune clé
+  (`orchestra.retenir` et `orchestra.recettes` sont facultatifs, absents = allumés avec le chef d'orchestre), aucune
+  dépendance ajoutée.
+- **Attentes changées exprès** :
+  - banc, `out-01` : la phrase de l'essai sans modèle est devenue « Occupe-toi du dossier des vacances », parce qu'une
+    règle connaît maintenant la bonne équipe pour l'ancienne ; un essai neuf couvre ce cas ;
+  - `suites-session.test.ts` : « celui de l'année dernière » est devenu « l'autre, du même artisan » ;
+  - `know.test.ts`, `privacy/service.test.ts` : « Ce que Jarvis sait de moi » compte aussi les fiches et les recettes ;
+  - `speaker/server.test.ts`, `pcScreen.test.ts` : deux phrases dites au lieu de trois ;
+  - `phone/siri.test.ts` : la fin d'une demande en étapes est marquée « à lire en entier » ;
+  - `endOfSpeech.test.ts` : 1,5 s au lieu de 650 ms après la commande ;
+  - `useChat.reminder.test.ts`, `localWhisperStt.test.ts` : une fonction renommée, une fonction de plus dans le faux
+    Whisper.
+- **Les autres séries du banc n'ont ni carnet ni recettes** : leurs scores se comparent à ceux d'avant.
