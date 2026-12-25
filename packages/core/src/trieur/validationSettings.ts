@@ -7,6 +7,7 @@ export function teamValidationEnabled(
   return Boolean(dir && orchestra?.teamValidation);
 }
 
-export function validationPathForHow(how: 'express' | 'cerveau' | 'trieur'): ValidationPath {
-  return how;
+export function validationPathForHow(how: 'express' | 'ordre' | 'cerveau' | 'trieur'): ValidationPath {
+  // Un ordre direct est lu par les règles, comme une règle express.
+  return how === 'ordre' ? 'express' : how;
 }

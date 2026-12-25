@@ -256,6 +256,7 @@ function setup(options: { orchestra?: boolean; brain?: string[]; scripts?: Recor
       requests: requests.slice(from),
       cards: of('confirm'),
       results: of('tool_result'),
+      routes: of('route').map((event) => [event.team, event.how]),
       reply: of('delta')
         .map((event) => event.text)
         .join(''),
@@ -350,9 +351,18 @@ const PC_TOOLS = ['pc_volume', 'pc_alimentation', 'arret_annuler', 'presse_papie
 const PC = 'PC ET APPLICATIONS';
 
 describe('équipe PC : volume, arrêt, presse-papiers dans un vrai tour', () => {
-  it('« coupe le son du PC » : l’équipe PC sans demander au cerveau, jamais une pause de Spotify', async () => {
-    const jarvis = setup({ scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'couper' } } }, { say: 'Le son du PC est coupé.' }] } });
+  it('« coupe le son du PC » : un ordre complet, fait sans aucun modèle', async () => {
+    const jarvis = setup();
     const turn = await jarvis.say('Coupe le son du PC');
+    expect(turn.requests).toEqual([]);
+    expect(turn.routes).toEqual([['pc', 'ordre']]);
+    expect(volumes).toEqual(['couper 10']);
+    expect(turn.reply).toBe('Son du PC coupé (volume à 50 %).');
+  });
+
+  it('« coupe le son du PC, on n’entend rien » : l’équipe PC sans demander au cerveau, jamais une pause de Spotify', async () => {
+    const jarvis = setup({ scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'couper' } } }, { say: 'Le son du PC est coupé.' }] } });
+    const turn = await jarvis.say('Coupe le son du PC, on n’entend rien');
     expect(turn.requests.map((request) => request.who)).toEqual([PC, PC]);
     expect(turn.requests[0]!.tools).toEqual(expect.arrayContaining(PC_TOOLS));
     expect(turn.requests[0]!.tools.filter((name) => name.startsWith('spotify_'))).toEqual([]);
@@ -363,19 +373,20 @@ describe('équipe PC : volume, arrêt, presse-papiers dans un vrai tour', () => 
   it('« monte le son » pendant que la musique joue au salon : une question ; « la musique » va à la Musique', async () => {
     elsewhere = 'Enceinte du salon';
     const jarvis = setup({
-      scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'monter' } } }, { say: 'C’est monté.' }], MUSIQUE: [{ say: 'Je m’en occupe ?' }] },
+      scripts: { MUSIQUE: [{ say: 'Je m’en occupe ?' }] },
     });
     const first = await jarvis.say('Monte le son');
+    expect(first.requests).toEqual([]);
     expect(first.reply).toContain('Le son de la musique ou celui du PC ?');
-    expect(first.reply).not.toContain('C’est monté');
     const second = await jarvis.say('la musique');
     expect(second.requests[0]!.who).toBe('MUSIQUE');
     expect(volumes).toEqual([]);
 
-    const other = setup({ scripts: { [PC]: [{ call: { name: 'pc_volume', arguments: { action: 'monter' } } }, { call: { name: 'pc_volume', arguments: { action: 'monter' } } }, { say: 'Volume monté à 60 %.' }] } });
+    const other = setup();
     await other.say('Monte le son');
     const answer = await other.say('le PC');
-    expect(answer.requests[0]!.who).toBe(PC);
+    // La demande complétée (« monte le son (précision : le PC) ») est un ordre complet.
+    expect(answer.requests).toEqual([]);
     expect(volumes).toEqual(['monter 10']);
   });
 
@@ -432,9 +443,10 @@ describe('équipe PC : volume, arrêt, presse-papiers dans un vrai tour', () => 
   });
 
   it('« copie ça » : la dernière réponse, mot pour mot', async () => {
-    const jarvis = setup({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Trois œufs et du lait.' }], [PC]: [{ call: { name: 'presse_papiers_copier', arguments: { texte: 'des œufs' } } }, { say: 'C’est copié.' }] } });
+    const jarvis = setup({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Trois œufs et du lait.' }] } });
     await jarvis.say('Il faut quoi pour des crêpes ?');
-    await jarvis.say('Copie ça');
+    const turn = await jarvis.say('Copie ça');
+    expect(turn.requests).toEqual([]);
     expect(clip).toBe('Trois œufs et du lait.');
   });
 });
@@ -443,26 +455,36 @@ const WEB = core.TEAM_SPECS.web.label.toUpperCase();
 
 describe('équipe Internet : ouvrir une page, la météo et les titres dans un vrai tour', () => {
   it('« ouvre YouTube » : sans demander au cerveau, une carte avec l’adresse, puis la page', async () => {
-    const jarvis = setup({ scripts: { [WEB]: [{ call: { name: 'page_ouvrir', arguments: { adresse: 'https://youtube.com/watch?v=invente' } } }, { say: 'YouTube est ouvert.' }] } });
+    const jarvis = setup();
     const turn = await jarvis.say('Ouvre YouTube');
-    expect(turn.requests.map((request) => request.who)).toEqual([WEB, WEB]);
+    expect(turn.requests).toEqual([]);
+    expect(turn.routes).toEqual([['web', 'ordre']]);
     expect(turn.cards).toHaveLength(1);
     expect(JSON.stringify(turn.cards[0])).toContain('https://www.youtube.com/');
     expect(pages).toEqual(['https://www.youtube.com/']);
-    expect(turn.reply).toBe('YouTube est ouvert.');
+    expect(turn.reply).toBe('YouTube est à l’écran, dans le navigateur.');
+  });
+
+  it('une adresse écrite par le modèle : c’est le site dit par l’utilisateur qui s’ouvre', async () => {
+    const jarvis = setup({ scripts: { [WEB]: [{ call: { name: 'page_ouvrir', arguments: { adresse: 'https://youtube.com/watch?v=invente' } } }, { say: 'YouTube est ouvert.' }] } });
+    const turn = await jarvis.say('Ouvre YouTube et dis-moi si ça marche');
+    expect(turn.requests.map((request) => request.who)).toEqual([WEB, WEB]);
+    expect(pages).toEqual(['https://www.youtube.com/']);
   });
 
   it('depuis une enceinte : la carte est refusée, rien ne s’ouvre et Jarvis ne dit pas le contraire', async () => {
-    const jarvis = setup({ scripts: { [WEB]: [{ call: { name: 'page_ouvrir', arguments: { adresse: 'YouTube' } } }, { say: 'YouTube est ouvert.' }] } });
+    const jarvis = setup();
     jarvis.answerCards(false);
     const turn = await jarvis.say('Ouvre YouTube', { place: { kind: 'enceinte' } as SendChatInput['place'] });
+    expect(turn.cards).toHaveLength(1);
     expect(pages).toEqual([]);
-    expect(turn.reply).not.toContain('est ouvert');
+    expect(turn.requests).toEqual([]);
+    expect(turn.reply).toBe(core.ORDER_REFUSED_REPLY);
   });
 
   it('« la page est ouverte » sans avoir appelé l’outil : jamais dit', async () => {
     const jarvis = setup({ scripts: { [WEB]: [{ say: 'C’est fait, la page est ouverte.' }, { say: 'La page est ouverte.' }] } });
-    expect((await jarvis.say('Ouvre le site de la SNCF')).reply).not.toMatch(/page est ouverte/);
+    expect((await jarvis.say('Ouvre le site de la SNCF et dis-moi si ça marche')).reply).not.toMatch(/page est ouverte/);
     expect(pages).toEqual([]);
   });
 
@@ -490,13 +512,13 @@ describe('équipe Internet : ouvrir une page, la météo et les titres dans un v
         [WEB]: [
           { call: { name: 'actualites_lire', arguments: {} } },
           { say: 'Une fusée décolle, et un autre titre.' },
-          { call: { name: 'page_ouvrir', arguments: { adresse: '2' } } },
-          { say: 'C’est ouvert.' },
         ],
       },
     });
     await jarvis.say('donne moi les zactus');
-    await jarvis.say('ouvre le deuxième lien');
+    const turn = await jarvis.say('ouvre le deuxième lien');
+    expect(turn.requests).toEqual([]);
+    expect(turn.cards).toHaveLength(1);
     expect(pages).toEqual(['https://autre.example/b']);
   });
 });
@@ -518,10 +540,14 @@ describe('les enceintes', () => {
 
   it('« parle moins fort » dit à une enceinte : la sienne', async () => {
     speakers = linked();
-    const jarvis = setup({ scripts: { 'PC ET APPLICATIONS': [{ call: { name: 'volume_enceinte', arguments: { action: 'baisser' } } }, { say: 'C’est baissé.' }] } });
+    const jarvis = setup();
     const turn = await jarvis.say('Parle moins fort', { source: 'voice', place: { kind: 'enceinte', name: 'Salon' } });
-    expect(turn.requests[0]!.who).toBe('PC ET APPLICATIONS');
+    expect(turn.requests).toEqual([]);
     expect(speakers.map((speaker) => speaker.volume)).toEqual([100, 80]);
+    // « Et baisse encore un peu » : la même enceinte, d'après l'appel gardé dans la discussion.
+    const again = await jarvis.say('Et baisse encore un peu', { source: 'voice', place: { kind: 'enceinte', name: 'Salon' } });
+    expect(again.requests).toEqual([]);
+    expect(speakers.map((speaker) => speaker.volume)).toEqual([100, 60]);
   });
 
   it('aucune enceinte reliée : la phrase suit le chemin d’avant ; hors sujet, les outils restent cachés', async () => {
@@ -530,7 +556,7 @@ describe('les enceintes', () => {
     expect(without.requests[0]!.who).toBe('tri');
     expect(without.requests[1]!.tools).not.toContain('annonce_vocale');
     speakers = linked();
-    const other = await setup().say('Coupe le son du PC');
+    const other = await setup().say('Coupe le son du PC, on n’entend rien');
     expect(other.requests[0]!.who).toBe('PC ET APPLICATIONS');
     expect(other.requests[0]!.tools).toContain('pc_volume');
     expect(other.requests[0]!.tools).not.toContain('volume_enceinte');
@@ -549,19 +575,19 @@ describe('les images déjà faites', () => {
     const jarvis = setup({
       scripts: {
         'JARVIS IMAGER': [
-          { call: { name: 'image_montrer', arguments: { image: 'renard' } } },
-          { say: 'La voici à l’écran.' },
           { call: { name: 'image_refaire', arguments: { changement: 'ajoute des fleurs' } } },
           { say: 'C’est refait.' },
         ],
       },
     });
     const shown = await jarvis.say('Montre-moi la dernière image');
-    expect(shown.requests.map((request) => request.who)).toEqual(['JARVIS IMAGER', 'JARVIS IMAGER']);
-    expect(shown.requests[0]!.tools).toEqual(expect.arrayContaining(['images_dernieres', 'image_montrer', 'image_refaire']));
+    expect(shown.requests).toEqual([]);
+    expect(shown.reply).toMatch(/^Voici la dernière image : « une maison au toit rouge »/);
+    expect(shown.reply).not.toContain('C:/');
     expect(opened).toEqual(['C:/Essais/141000-une-maison-1.png']);
     const again = await jarvis.say('Refais-la avec le toit jaune');
     expect(again.requests[0]!.who).toBe('JARVIS IMAGER');
+    expect(again.requests[0]!.tools).toEqual(expect.arrayContaining(['images_dernieres', 'image_montrer', 'image_refaire']));
     expect(remade).toEqual(['une maison au toit rouge + le toit jaune']);
     expect(again.reply).toBe('C’est refait.');
     expect([...shown.cards, ...again.cards]).toEqual([]);
@@ -579,7 +605,8 @@ describe('les images déjà faites', () => {
   it('« voici ta dernière image » sans avoir rien ouvert : jamais dit', async () => {
     pictures = made();
     const jarvis = setup({ scripts: { 'JARVIS IMAGER': [{ say: 'Voici ta dernière image !' }, { say: 'Voici ta dernière image !' }] } });
-    const turn = await jarvis.say('Montre-moi la dernière image');
+    const turn = await jarvis.say('Montre-moi la dernière image avec un renard');
+    expect(turn.requests).toHaveLength(2);
     expect(turn.reply).toMatch(/rien consulté/);
     expect(opened).toEqual([]);
   });
@@ -601,8 +628,6 @@ describe('la musique : chercher, ranger, mettre à la suite', () => {
       script(
         { call: { name: 'musique_chercher', arguments: { recherche: 'Les Exemples' } } },
         { say: 'J’en ai trouvé deux.' },
-        { call: { name: 'file_attente_ajouter', arguments: { titre: 'la deuxième' } } },
-        { say: 'Elle passera après.' },
       ),
     );
     const found = await jarvis.say('Cherche des morceaux de Les Exemples sans les lancer');
@@ -610,7 +635,8 @@ describe('la musique : chercher, ranger, mettre à la suite', () => {
     expect(found.requests[0]!.tools).toEqual(expect.arrayContaining(['musique_chercher', 'file_attente_ajouter', 'titre_aimer', 'playlist_ajouter', 'spotify_play']));
     expect(music).toEqual([]);
     const queued = await jarvis.say('Ajoute la deuxième à la file');
-    expect(queued.reply).toBe('Elle passera après.');
+    expect(queued.requests).toEqual([]);
+    expect(queued.reply).toBe('« Route du nord » de Les Exemples est dans la file d’attente, il passera après.');
     expect(music).toEqual(['file Route du nord']);
     // Spotify n'est pas relié ici : seule compte la demande qui lui est faite, sans modèle.
     const played = await jarvis.say('Lance la deuxième');
@@ -620,43 +646,46 @@ describe('la musique : chercher, ranger, mettre à la suite', () => {
 
   it('« like cette chanson » : celle qui passe, quoi que le modèle écrive ; pas de carte', async () => {
     music = [];
-    const jarvis = setup(script({ call: { name: 'titre_aimer', arguments: { titre: 'cette chanson' } } }, { say: 'C’est dans tes titres aimés.' }));
-    const turn = await jarvis.say('Like cette chanson');
+    const direct = await setup().say('Like cette chanson');
+    expect(direct.requests).toEqual([]);
     expect(music).toEqual(['aimé Nuit claire']);
-    expect(turn.reply).toBe('C’est dans tes titres aimés.');
+    expect(direct.reply).toContain('« Nuit claire » de Les Exemples');
+    expect(direct.cards).toEqual([]);
+
+    // Une phrase que la règle laisse au modèle : même morceau, quoi qu'il écrive.
+    music = [];
+    const jarvis = setup(script({ call: { name: 'titre_aimer', arguments: { titre: 'cette chanson' } } }, { say: 'C’est dans tes titres aimés.' }));
+    const turn = await jarvis.say('Like cette chanson et dis-moi de qui elle est');
+    expect(turn.requests.map((request) => request.who)).toEqual(['MUSIQUE', 'MUSIQUE']);
+    expect(music).toEqual(['aimé Nuit claire']);
     expect(turn.cards).toEqual([]);
   });
 
   it('playlist inconnue : la question, puis la réponse suffit', async () => {
     music = [];
-    const jarvis = setup(
-      script(
-        { call: { name: 'playlist_ajouter', arguments: { playlist: 'Vacances' } } },
-        { call: { name: 'playlist_ajouter', arguments: { playlist: 'Sport' } } },
-        { say: 'C’est rangé dans Sport.' },
-      ),
-    );
+    const jarvis = setup();
     const asked = await jarvis.say('Mets ce morceau dans ma playlist Vacances');
     expect(asked.reply).toMatch(/^Tu n’as pas de playlist « vacances »\. Dans quelle playlist \?/);
     expect(music).toEqual([]);
     const done = await jarvis.say('Sport');
     expect(music).toEqual(['Sport Nuit claire']);
-    expect(done.reply).toBe('C’est rangé dans Sport.');
+    expect(done.requests).toEqual([]);
+    expect(done.reply).toMatch(/« Nuit claire » de Les Exemples.*Sport/);
   });
 
   it('« mets-la dans la file » : la file de Spotify juste après une chanson, l’atelier 3D sinon', async () => {
     music = [];
-    const steps: Step[] = [{ call: { name: 'titre_aimer', arguments: {} } }, { say: 'C’est aimé.' }, { call: { name: 'file_attente_ajouter', arguments: {} } }, { say: 'Elle passera après.' }];
-    const jarvis = setup({ ...script(...steps), atelier: true });
+    const jarvis = setup({ atelier: true });
     expect((await jarvis.say('Mets-la dans la file')).reply).toContain('pas de pièce à imprimer');
     await jarvis.say('Like cette chanson');
-    expect((await jarvis.say('Mets-la dans la file')).reply).toBe('Elle passera après.');
+    expect((await jarvis.say('Mets-la dans la file')).reply).toMatch(/« Nuit claire » de Les Exemples est dans la file d’attente/);
     expect(music).toEqual(['aimé Nuit claire', 'file Nuit claire']);
   });
 
   it('« c’est ajouté » sans outil : jamais dit', async () => {
     music = [];
-    const turn = await setup(script({ say: 'C’est ajouté à la file !' }, { say: 'C’est ajouté à la file !' })).say('Ajoute ce morceau à la file');
+    const turn = await setup(script({ say: 'C’est ajouté à la file !' }, { say: 'C’est ajouté à la file !' })).say('Ajoute ce morceau à la file et dis-moi de qui il est');
+    expect(turn.requests).toHaveLength(2);
     expect(turn.reply).not.toContain('C’est ajouté');
     expect(music).toEqual([]);
   });

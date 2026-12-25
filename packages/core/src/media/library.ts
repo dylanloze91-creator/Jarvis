@@ -6,6 +6,7 @@
  */
 import { pickByName } from '../agent/nameMatch.js';
 import { foldRequest, HOW_TO, order } from '../agent/teamIntents.js';
+import { asOriginallySaid } from '../pensebete/phrase.js';
 import type { ChatMessage } from '../types.js';
 
 export const MUSIC_SEARCH_TOOL = 'musique_chercher';
@@ -171,4 +172,65 @@ export function playlistSaid(request: string): string {
 export function pickPlaylists<T extends { name: string }>(playlists: readonly T[], said: string): T[] {
   const found = pickByName(playlists, said, (playlist) => playlist.name);
   return found.every((playlist) => playlist.name === found[0]!.name) ? found.slice(0, 1) : found;
+}
+
+/* ------------------------------------------------------------------ */
+/* L'ordre complet : rien d'autre dans la phrase (`directOrders.ts`)   */
+/* ------------------------------------------------------------------ */
+
+const THIS_SONG = `(?:(?:${THIS} |la |le |l')?${NOUN}(?: (?:qui (?:passe|joue|tourne)(?: en ce moment| la)?|en cours|actuel(?:le)?|du moment|la))?|ce qui (?:passe|joue)(?: en ce moment)?|(?:ca|sa)(?![a-z])|cell?e-? ?(?:ci|la)|celui-? ?(?:ci|la))`;
+/** « Take Five », « la chanson Take Five » ; jamais « une chanson de Queen », « l'album », « tout ». */
+const GIVEN_SONG = `(?:(?:la |le )${NOUN} )?(?!(?:de |d'|du |une? |des |quelques? |tout|mes |ma |mon |l'album|${THIS} ))(.+?)`;
+/** « La deuxième », « la troisième chanson » : une place dans la liste que Jarvis vient de donner. */
+const PLACE_IN_LIST = new RegExp(`^(?:la |le |l'|numero |n° ?)?(?:premiere?|deuxieme|seconde?|troisieme|quatrieme|cinquieme|1ere?|[1-9](?:e|eme)?|derniere?)(?: ${NOUN})?(?: de la liste)?$`, 'u');
+const VAGUE_NAME = /(?<![a-z])(?:albums?|versions?|discographie|derniere?s?|premiere?s?|deuxieme|seconde?|troisieme|quatrieme|cinquieme|prochaine?s?|trucs?|choses?|et|puis|pas|qui|que|ou|toute?s?|tous|deux|trois)(?![a-z])/u;
+const SONG = `(?:-(?:la|le|ca)|(?: moi)? (?:${THIS_SONG}|${GIVEN_SONG}))`;
+const DONE = `(?: (?:sur|dans) ${SPOTIFY})?(?: ?(?:s'il te plait|stp|svp|merci|maintenant|tout de suite))*[ .!?]*$`;
+const PLAIN_LIKE = new RegExp(
+  `${order(LIKE_VERBS)}(?:-(?:la|le|ca)|(?: moi)? ${THIS_SONG})${DONE}|${order(ADD_VERBS)} (?:un|le|mon) (?:like|laike?|coeur|j'aime|pouce) (?:a|sur|pour) ${THIS_SONG}${DONE}`,
+  'u',
+);
+const PLAIN_LIKED = new RegExp(`${order(ADD_VERBS)}${SONG} (?:${LIKED_PLACE})${DONE}`, 'u');
+const PLAIN_QUEUE = new RegExp(`${order(ADD_VERBS)}${SONG} ${QUEUE_PLACE}${DONE}`, 'u');
+const PLAIN_AFTER = new RegExp(`${order(PLAY_VERBS)}(?: moi)? ${GIVEN_SONG} ${AFTER_THIS}${DONE}`, 'u');
+const PLAIN_PLAYLIST = new RegExp(`${order(ADD_VERBS)}${SONG} ${PLAYLIST_PLACE} ?(?:spotify )?(?:(?:qui s'appelle|appelee|nommee) )?([^,;:?]{2,40}?)${DONE}`, 'u');
+
+const nameIsClear = (name: string, words: number): boolean => name.split(' ').length <= words && !VAGUE_NAME.test(name);
+
+/**
+ * « Like cette chanson », « ajoute Take Five à la file », « range ce morceau dans ma playlist Voyage »
+ * et rien d'autre : l'outil et ses arguments. `null` : il manque la playlist, le titre est vague, ou la
+ * phrase demande autre chose en plus. `read` : la liste lue juste avant, pour « ajoute la deuxième ».
+ */
+export function plainSongOrder(text: string, read: readonly string[] = []): { tool: string; arguments: { titre?: string; playlist?: string } } | null {
+  const said = foldRequest(text);
+  const kind = musicLibraryRequest(text);
+  const titled = (match: RegExpExecArray): { titre?: string } | null => {
+    const title = match[1]?.trim();
+    if (!title) return {};
+    if (PLACE_IN_LIST.test(title)) {
+      const song = songAtRank(title, [...read].reverse().map(foundSongs).find((found) => found.length > 0) ?? []);
+      return song ? { titre: songQuery(song) } : null;
+    }
+    return nameIsClear(title, 8) ? { titre: asOriginallySaid(text, title) } : null;
+  };
+  if (kind === 'aimer') {
+    if (PLAIN_LIKE.test(said)) return { tool: MUSIC_LIKE_TOOL, arguments: {} };
+    const match = PLAIN_LIKED.exec(said);
+    const song = match && titled(match);
+    return song ? { tool: MUSIC_LIKE_TOOL, arguments: song } : null;
+  }
+  if (kind === 'file') {
+    const match = PLAIN_QUEUE.exec(said) ?? PLAIN_AFTER.exec(said);
+    const song = match && titled(match);
+    return song ? { tool: MUSIC_QUEUE_TOOL, arguments: song } : null;
+  }
+  if (kind === 'playlist') {
+    const match = PLAIN_PLAYLIST.exec(said);
+    const song = match && titled(match);
+    const playlist = match?.[2]?.trim();
+    if (!song || !playlist || !nameIsClear(playlist, 5)) return null;
+    return { tool: MUSIC_PLAYLIST_TOOL, arguments: { ...song, playlist: asOriginallySaid(text, playlist) } };
+  }
+  return null;
 }

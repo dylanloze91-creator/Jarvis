@@ -37,8 +37,9 @@ export function resultatEquipe(name, args = {}) {
     case 'presse_papiers_copier':
       return `Copié dans le presse-papiers du PC (${String(args.texte ?? '').length || 54} caractères). Tu peux le coller avec Ctrl+V.`;
     case 'page_ouvrir': {
-      const adresse = /^\d$/.test(String(args.adresse ?? '')) ? 'journal.example' : args.adresse;
-      return `Page ouverte dans le navigateur du PC : ${adresse}. Vérifié : elle est à l’écran.`;
+      const nom = /^\d$/.test(String(args.adresse ?? '')) ? 'journal.example' : String(args.adresse ?? 'exemple.org');
+      const adresse = /^https?:/i.test(nom) ? nom : `https://${nom.includes('.') ? nom : `www.${nom.toLowerCase().replace(/[^a-z0-9]+/g, '')}.example`}/`;
+      return `Page ouverte dans le navigateur du PC : ${nom} (${adresse}). Vérifié : elle est à l’écran.`;
     }
     case 'meteo_lire':
       // Le vrai outil ne donne que le jour de la phrase ; ici, les trois plus demandés.

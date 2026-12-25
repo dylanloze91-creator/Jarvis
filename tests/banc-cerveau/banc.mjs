@@ -19,7 +19,7 @@
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
  * question posée dans le doute (unité mal dictée, titre dit sans verbe de musique, phrase vide),
- * calcul ou horloge sans modèle, règles express, puis le cerveau qui choisit l'équipe ; l'équipe
+ * calcul ou horloge sans modèle, ordre évident (l'outil est appelé par la règle), règles express, puis le cerveau qui choisit l'équipe ; l'équipe
  * répond avec le vrai `Agent` de `@jarvis/core`, son modèle et seulement ses outils. Depuis le
  * 24 décembre 2026 (`equipe.mjs`), comme la session : outils regroupés de l'équipe, filet de sécurité
  * (`changer_de_famille` rejoue la phrase dans l'équipe nommée, une fois ; `demander_precision` pose
@@ -338,8 +338,12 @@ async function runTurn(demande) {
     return row;
   }
   const stats = { firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 };
-  let team = forced ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true, contacts: true });
-  row.how = forced ? 'force' : team ? 'express' : 'cerveau';
+  // Ordre évident (« ouvre la calculatrice », lot 3c) : comme la session, l'outil est appelé par la
+  // règle et sa phrase est la réponse, sans modèle.
+  const avant = demande.echange ? [core.createMessage('user', demande.echange[0]), core.createMessage('assistant', demande.echange[1])] : [];
+  const ordre = forced ? null : core.orderForTurn(text, { history: [...avant, core.createMessage('user', text)], teams: TEAMS, toolNames: TOOL_NAMES, place: 'fenetre' });
+  let team = forced ?? ordre?.team ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true, contacts: true });
+  row.how = forced ? 'force' : ordre ? 'ordre' : team ? 'express' : 'cerveau';
   let teamNote = '';
   if (!team) {
     // « Éteins. » tout court : la musique ou le PC ? Jarvis demande (lot 3a).
@@ -364,7 +368,7 @@ async function runTurn(demande) {
     return `${assignment.model} (${assignment.place})`;
   };
   /** L'agent d'une équipe pour une étape du tour : son modèle, ses outils regroupés, le filet de sécurité. */
-  const teamAgent = ({ equipe, montage, consigne }) => {
+  const teamAgent = ({ equipe, montage, consigne, ordre: aFaire }) => {
     const assignment = core.teamAssignment(config, equipe);
     const brain = assignment.model === config.brain && assignment.place === 'carte';
     const server = equipe === core.TETE_TEAM ? ollamaTete : ollama;
@@ -372,6 +376,7 @@ async function runTurn(demande) {
       systemPrompt: consigne,
       temperature: settings.temperature,
       allowedTools: montage.allowed,
+      directOrder: aFaire,
       homeLocation: settings.homeLocation ?? null,
     });
   };
@@ -428,6 +433,7 @@ async function runTurn(demande) {
         texte: text,
         appels: calls,
         depart: team,
+        ordre,
         equipes: TEAMS,
         outils: tools,
         noteDepart: teamNote,
@@ -439,7 +445,8 @@ async function runTurn(demande) {
         surSuite: () => rearm(team),
       });
       row.team = tour.team;
-      row.modele = modelOf(tour.team);
+      // Aucun appel à Ollama pendant ce tour : l'ordre a été fait par la règle seule.
+      row.modele = row.how === 'ordre' && stats.calls === 0 && stats.firstTokenAt === null ? 'sans modèle' : modelOf(tour.team);
       row.reply = tour.reply;
       row.calls = tour.calls;
       row.tentatives = tour.tentatives;
@@ -546,7 +553,7 @@ try {
     const report = { passage, chargementCerveauMs: chargementMs, cartesAuRepos: repos, cartes: gpu.report(), ollama: await ollamaPs(), resume, demandes: rows };
     passages.push(report);
     console.log(
-      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe} (dont ${resume.questionsEnTexte} en texte), réponses corrigées ${resume.corrigees}`,
+      `[${label} ${passage}] réussies ${resume.reussies}/${resume.total}, comprises ${resume.comprises}, bons outils ${resume.bonsOutils}, dont ${resume.ordres} par ordre direct (sans modèle), premier mot médian ${resume.premierMotMedianMs} ms, ${resume.jetonsParSeconde} jetons/s, demandes passées à une autre équipe ${resume.changements} (fins honnêtes ${resume.finsHonnetes}), questions d’équipe ${resume.questionsEquipe} (dont ${resume.questionsEnTexte} en texte), réponses corrigées ${resume.corrigees}`,
     );
   }
 } finally {

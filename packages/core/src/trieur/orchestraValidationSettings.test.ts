@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teamValidationEnabled } from './validationSettings.js';
+import { teamValidationEnabled, validationPathForHow } from './validationSettings.js';
 
 describe('OrchestraSettings — validation des équipes', () => {
   it('n’active la validation que si dossier et interrupteur sont présents', () => {
@@ -13,5 +13,9 @@ describe('OrchestraSettings — validation des équipes', () => {
         teamValidation: true,
       }),
     ).toBe(true);
+  });
+
+  it('un ordre direct se range avec les règles express', () => {
+    expect(validationPathForHow('ordre')).toBe(validationPathForHow('express'));
   });
 });

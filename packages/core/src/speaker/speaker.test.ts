@@ -19,6 +19,7 @@ import {
   sortLocalAddresses,
   speakerSecretsBlock,
   speechTextForSpeaker,
+  windowSpeechText,
   toSpeakerWav,
 } from './speaker.js';
 
@@ -195,6 +196,14 @@ describe('enceinte (5.0.64) — texte et secrets', () => {
       '- [1] Titre — média (exemple.fr), 2026 — https://exemple.fr',
     ].join('\n');
     expect(speechTextForSpeaker(text)).toBe('Voici la réponse avec du code et un lien.\npremier point\nsecond point');
+  });
+
+  it('la voix de la fenêtre ne lit pas une sortie de commande, seulement la phrase qui l’annonce', () => {
+    expect(windowSpeechText('Voici ce que renvoie « ipconfig » :\n\n```\nCarte Ethernet\n```')).toBe('Voici ce que renvoie « ipconfig » :');
+    expect(windowSpeechText('Avant.\n\n```js\na()\n```\n\nAprès.')).toBe('Avant.\n\nAprès.');
+    expect(windowSpeechText('Bonjour.')).toBe('Bonjour.');
+    // Rien d'autre qu'un bloc : comme avant.
+    expect(windowSpeechText('```\nseul\n```')).toContain('seul');
   });
 
   it('coupe à 1 500 caractères, à une fin de phrase', () => {

@@ -13,7 +13,7 @@ import {
   PinOff,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { stripSourcesFooter, looksLikeQuestionnaireIntent, type Conversation, type QuestionnaireAnswers, type Settings } from '@jarvis/core';
+import { windowSpeechText, looksLikeQuestionnaireIntent, type Conversation, type QuestionnaireAnswers, type Settings } from '@jarvis/core';
 import { AuditPanel } from '@/components/AuditPanel';
 import { Dashboard } from '@/dashboard/Dashboard';
 import { useWideLayout } from '@/dashboard/useWideLayout';
@@ -104,7 +104,7 @@ export default function App() {
 
   const voiceRef = useRef<ReturnType<typeof useVoice> | null>(null);
   const handleAssistantFinal = useCallback(
-    (text: string) => voiceRef.current?.noteAssistantReply(stripSourcesFooter(text)),
+    (text: string) => voiceRef.current?.noteAssistantReply(windowSpeechText(text)),
     [],
   );
   // 5.0.62 : la phrase de suivi était pour quelqu'un d'autre → fin de la discussion vocale.

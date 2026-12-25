@@ -412,7 +412,8 @@ describe('une équipe pose une question (demander_precision)', () => {
     ['Rappelle-moi de sortir le gâteau dans dix minutes', 'pc', true],
     ['Mets-le dans Documents', 'fichiers', false],
     ['Dans le Drive', 'fichiers', false],
-    ['Ouvre Steam', 'pc', false],
+    // Un ordre complet (lot 3c) : il est fait, au lieu de compléter « Ouvre l'appli ».
+    ['Ouvre Steam', 'pc', true],
     ['celui de la semaine dernière', 'fichiers', false],
     ['le deuxième', 'fichiers', false],
     // Une question à la place de la réponse (lot 1 bis : les questions en attente sont plus fréquentes).

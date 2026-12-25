@@ -23,7 +23,7 @@ export type ChatItem =
       id: string;
       label: string;
       model: string;
-      how: 'calcul' | 'express' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
+      how: 'calcul' | 'express' | 'ordre' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
       /** Filet de sécurité : l'équipe qui a passé la demande à celle-ci. */
       from?: string;
       validation?: {

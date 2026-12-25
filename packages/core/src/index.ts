@@ -118,6 +118,7 @@ export * from './agent/claimGuard.js';
 export * from './agent/overwriteGuard.js';
 export * from './agent/safetyNet.js';
 export * from './agent/textQuestion.js';
+export * from './agent/directOrders.js';
 export * from './agent/teamTurn.js';
 export * from './agent/privateTurns.js';
 export * from './agent/pcIntents.js';

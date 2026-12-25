@@ -15,11 +15,12 @@ import { detectStockRequest } from '../market/stockIntent.js';
 import { clockReply, expressTeam, NO_TEAM_NOTE, solveArithmetic } from './orchestra.js';
 import { TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 import { CLAIM_RETRY_NOTE } from './claimGuard.js';
+import { directOrder, type DirectOrder, type DirectOrderFacts } from './directOrders.js';
 import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop } from './safetyNet.js';
-import { teamToolView } from './teamFacades.js';
-import { mentionsSpeakers, SPEAKER_VOICE_TOOLS } from '../speaker/voiceControl.js';
+import { teamToolView, teamViewToolNames } from './teamFacades.js';
+import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 
 /** Dit à la seconde équipe d'où vient la demande, et de ne pas prétendre agir si elle ne peut pas non plus. */
 export function passedRequestNote(from: OrchestraTeam, reason?: string): string {
@@ -56,12 +57,12 @@ function isNewQuestion(said: string, now: Date): boolean {
 /**
  * Une équipe attend la réponse à sa question, et l'utilisateur donne un ordre qui n'a rien à voir
  * (« mets un minuteur de dix minutes », « mets du jazz ») : une nouvelle demande, pas une précision.
- * Seulement si une règle sûre (`expressTeam`) la donne à une **autre** équipe, ou si c'est une
- * question (« quelle heure est-il ? ») ; tout le reste (« dans Documents », « mets-le sur le
- * Bureau ») complète la demande en attente.
+ * Seulement si une règle sûre (`expressTeam`) la donne à une **autre** équipe, si c'est un ordre
+ * complet à lui seul (« ouvre Discord »), ou une question (« quelle heure est-il ? ») ; tout le reste
+ * (« dans Documents », « mets-le sur le Bureau ») complète la demande en attente.
  */
 export function isFreshOrder(said: string, askedBy: string, available: ReadonlySet<OrchestraTeam>, now?: Date): boolean {
-  if (isNewQuestion(said, now ?? new Date())) return true;
+  if (isNewQuestion(said, now ?? new Date()) || directOrder(said, { speakerVoice: true }) !== null) return true;
   const order = leadingOrder(said);
   if (!order) return false;
   const team = expressTeam({ text: order, history: [], available, ...(now ? { now } : {}) });
@@ -88,6 +89,34 @@ export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'last
     if (message.role === 'tool' && message.toolStatus === 'ok') read.unshift(message.content);
   }
   return { lastReply, read, before: requestsBefore(history, '') };
+}
+
+/**
+ * L'ordre évident de la phrase (`directOrders.ts`), s'il peut être fait ce tour-ci : son équipe est
+ * disponible et a l'outil. `toolNames` : les outils enregistrés (`ToolManager.teamSchemas`). `forced` :
+ * l'équipe déjà décidée (la réponse à sa question) ; un ordre pour une autre équipe ne passe pas devant.
+ */
+export function orderForTurn(
+  text: string,
+  turn: {
+    history: readonly ChatMessage[];
+    teams: readonly OrchestraTeam[];
+    toolNames: readonly string[];
+    place?: DirectOrderFacts['place'];
+    forced?: OrchestraTeam | null;
+  },
+): DirectOrder | null {
+  const { history, teams, toolNames, place, forced } = turn;
+  const before = history.at(-1)?.role === 'user' ? history.slice(0, -1) : history;
+  const order = directOrder(text, {
+    history: before,
+    read: turnFacts(before).read ?? [],
+    speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
+    ...(place ? { place } : {}),
+  });
+  if (!order || !teams.includes(order.team) || !teamHasTool(order.team, order.tool)) return null;
+  if (forced && teams.includes(forced) && forced !== order.team) return null;
+  return teamViewToolNames(toolNames).includes(order.tool) ? order : null;
 }
 
 export interface TeamTurnSetup {

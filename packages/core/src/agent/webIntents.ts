@@ -364,7 +364,7 @@ export const KNOWN_SITES: readonly KnownSite[] = [
   { label: 'Le Monde', url: 'https://www.lemonde.fr/', said: 'le monde', needsSite: true },
   { label: 'Franceinfo', url: 'https://www.francetvinfo.fr/', said: 'france ?info' },
   { label: 'L’Équipe', url: 'https://www.lequipe.fr/', said: "l'equipe", needsSite: true },
-  { label: 'SNCF Connect', url: 'https://www.sncf-connect.com/', said: 'sncf(?:[ -]?connect)?' },
+  { label: 'SNCF Connect', url: 'https://www.sncf-connect.com/', said: '(?:sncf|es+en+e?cee?f+e?)(?:[ -]?connect)?' },
   { label: 'impots.gouv.fr', url: 'https://www.impots.gouv.fr/', said: 'impots?(?:[. ]gouv(?:[. ]fr)?)?', needsSite: true },
   { label: 'Ameli', url: 'https://www.ameli.fr/', said: "ameli|(?:l'assurance maladie|la secu(?:rite sociale)?)", needsSite: true },
   { label: 'CAF', url: 'https://www.caf.fr/', said: 'caf', needsSite: true },
@@ -561,4 +561,37 @@ export function choosePage(said: string, turn: { request: string; read: readonly
   const subject = site.label === 'Wikipédia' ? wikipediaSubject(turn.request) : null;
   if (subject) return accept(new URL(`https://fr.wikipedia.org/w/index.php?search=${encodeURIComponent(subject)}`), `Wikipédia, « ${subject} »`);
   return accept(new URL(site.url), site.label);
+}
+
+/* ------------------------------------------------------------------ */
+/* L'ordre complet : rien d'autre dans la phrase (`directOrders.ts`)   */
+/* ------------------------------------------------------------------ */
+
+const PLAIN_PAGE = new RegExp(
+  `${order('ouvre|ouvrir|ouvres|ouf|ouvrez|affiche|afficher|affiches|montre|montrer|montres|va|aller|vas|lance|lancer')}(?:[- ]moi)?(?: (?:sur|a|voir))? (.+)$`,
+  'u',
+);
+const PAGE_OF = "(?:(?:la |le |l'|un |une )?(?:sites?|pages?(?: d'accueil)?|adresse|onglet)(?: (?:internet|web|officiel))?(?: (?:de la|de l'|du|des|de|d'))? ?)?(?:la |le |les |l')?";
+const PAGE_TAIL = /(?: (?:dans|sur) (?:le |mon |l')?(?:navigateur|pc|ordi|ordinateur|ecran|internet))?(?: ?(?:s'il te plait|stp|svp|merci|maintenant|tout de suite))*[ .!?]*$/u;
+const PLAIN_RANK = new RegExp(`^(?:(?:le |la |l')?(?:${ORDINALS.map(([words]) => words).join('|')})(?: ${LINKED})?|(?:le |la |l')?${LINKED} (?:numero |n° ?)?\\d{1,2})$`, 'u');
+
+/**
+ * « Ouvre YouTube », « va sur lemonde point fr », « ouvre le deuxième lien » et rien d'autre : ce
+ * qu'il faut donner à `page_ouvrir`. `null` : il reste des mots, ou l'adresse n'est pas sûre.
+ */
+export function plainPage(text: string, read: readonly string[] = []): string | null {
+  if (!looksLikeOpenPage(text)) return null;
+  const rest = PLAIN_PAGE.exec(foldRequest(writtenAddress(text)).replace(PAGE_TAIL, ''))?.[1]?.trim();
+  if (!rest) return null;
+  const sure = (adresse: string): string | null => (choosePage(adresse, { request: text, read }).ok ? adresse : null);
+  const rank = ordinalLink(text);
+  if (rank !== null) return PLAIN_RANK.test(rest) ? sure(String(rank)) : null;
+  const addresses = addressesIn(text);
+  if (addresses.length) {
+    const bare = rest.replace(new RegExp(`^${PAGE_OF}`, 'u'), '');
+    const only = addresses.length === 1 && [rest, bare].includes(foldRequest(addresses[0]!));
+    return only ? sure(addresses[0]!) : null;
+  }
+  const site = KNOWN_SITES.find((known) => new RegExp(`^${PAGE_OF}(?:${known.said})$`, 'u').test(rest));
+  return site ? sure(site.label) : null;
 }

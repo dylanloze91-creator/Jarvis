@@ -229,6 +229,7 @@ function AssistantMarkdown({ text }: { text: string }) {
 const ROUTE_HOW: Record<Extract<ChatItem, { kind: 'route' }>['how'], string> = {
   calcul: 'calcul exact',
   express: 'express',
+  ordre: 'ordre direct',
   cerveau: 'choisi par le cerveau',
   trieur: 'choisi par le trieur',
   'mission-directe': 'mission directe',

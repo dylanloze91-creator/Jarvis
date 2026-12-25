@@ -180,7 +180,9 @@ export function summarize(rows) {
   }
   const speeds = rows.flatMap((row) => row.vitesses ?? []);
   // « quotidien » : listes, rappels et notes faits par règles, sans modèle (comme l'horloge et le calcul).
-  const withModel = rows.filter((row) => row.how !== 'horloge' && row.how !== 'calcul' && row.how !== 'question' && row.how !== 'quotidien');
+  // « ordre » (lot 3c) : « ouvre la calculatrice », fait par la règle ; à part quand le modèle n'a rien dit.
+  const byOrder = (row) => row.how === 'ordre' && row.modele === 'sans modèle';
+  const withModel = rows.filter((row) => !['horloge', 'calcul', 'question', 'quotidien'].includes(row.how) && !byOrder(row));
   return {
     total,
     comprises: count('comprise'),
@@ -193,6 +195,8 @@ export function summarize(rows) {
     choixMedianMs: median(rows.filter((row) => row.how === 'cerveau').map((row) => row.choixMs)),
     jetonsParSeconde: median(speeds),
     erreurs: rows.filter((row) => row.erreur).length,
+    // Demandes faites sans modèle, par un ordre direct : hors des médianes de temps.
+    ordres: rows.filter(byOrder).length,
     // Filet de sécurité (24 décembre 2026) : combien de demandes ont changé d'équipe, combien ont
     // fini par la fin honnête (second changement), combien ont reçu une question d'une équipe.
     changements: rows.filter((row) => row.changements?.length).length,

@@ -14,6 +14,7 @@ import {
   EXPRESS_RULE_TOOLS,
   expressToolReply,
   expressToolRule,
+  type DirectOrder,
   type ExpressRule,
   type ToolCallOutcome,
   coderLearningPrompt,
@@ -76,6 +77,7 @@ import {
   precisionPending,
   hopNote,
   isFreshOrder,
+  orderForTurn,
   recentTools,
   runWithSafetyNet,
   teamTurnSetup,
@@ -132,6 +134,7 @@ import {
   type ProviderConfig,
   type ToolCall,
   type ToolManager,
+  type ToolTurn,
   parseImageCommand,
   detectDirectImageRequest,
   guessProject,
@@ -185,7 +188,7 @@ interface TurnRoute {
   team: OrchestraTeam | 'calcul' | 'horloge' | 'bourse' | 'incompris';
   label: string;
   model: string;
-  how: 'calcul' | 'express' | 'cerveau' | 'trieur';
+  how: 'calcul' | 'express' | 'ordre' | 'cerveau' | 'trieur';
   /** Les équipes disponibles à ce tour : celles à qui une équipe peut passer la demande (`changer_de_famille`). */
   teams?: OrchestraTeam[];
   /** Réponse déjà prête (calcul) : aucun modèle n'est appelé. */
@@ -196,6 +199,11 @@ interface TurnRoute {
    * qui ne sert que si l'outil échoue.
    */
   expressTool?: ExpressRule;
+  /**
+   * Ordre évident (`directOrders.ts`) : l'agent de l'équipe appelle l'outil tout de suite (carte,
+   * politiques et journal habituels) et répond avec sa phrase, sans appel au modèle.
+   */
+  order?: DirectOrder;
   /** Jarvis pose une question au lieu d'agir (doute sur la musique) : à retenir pour la réponse. */
   clarify?: PendingClarification;
   /** Modèle lent (la tête, Qwen 4) : nouvelles régulières pendant l'attente, sous ce nom. */
@@ -670,7 +678,7 @@ export class ChatSession {
           this.lastTeamByConversation.get(conversation.id) ?? null,
           // « oui » à « Tu veux que je mette de la musique ? » : l'équipe Musique, sans redemander.
           pieceVersTete ? TETE_TEAM : replayed && asked?.kind === 'musique' ? 'musique' : precisionTeam,
-          input.place?.kind === 'enceinte',
+          input.place?.kind ?? 'fenetre',
         )
       : null;
     if (route?.clarify) this.pendingClarifications.set(conversation.id, route.clarify);
@@ -832,6 +840,7 @@ export class ChatSession {
           temperature: settings.temperature,
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
+          directOrder: first && !hop.retry ? (route.order ?? null) : null,
           spotifyAskDevice: settings.spotifyAskDevice === true,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
@@ -1503,7 +1512,8 @@ export class ChatSession {
     previousTeam: string | null,
     /** Équipe déjà décidée par la session (pièce pour les outils 3D) ; ignorée si elle n'est pas proposée. */
     forced?: OrchestraTeam,
-    fromSpeaker = false,
+    /** D'où vient la phrase. */
+    saidFrom: NonNullable<ToolTurn['place']> = 'fenetre',
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -1528,6 +1538,24 @@ export class ChatSession {
     const teteReady = await this.teteReady(settings, orchestra);
     const teams = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
     const available = new Set(teams);
+    const withPhoto = lastUserHasImageAttachment(messages);
+    // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
+    const order = withPhoto ? null : orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced });
+    if (order) {
+      const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);
+      if (settings.debugLogging) debugLog(true, 'orchestre', `ordre direct → ${order.team} · ${order.tool}`);
+      return {
+        team: order.team,
+        label: TEAM_SPECS[order.team].label,
+        // `explain` : l'outil est appelé par les règles, le modèle répond avec le résultat.
+        model: order.explain ? model : 'sans modèle',
+        how: 'ordre',
+        provider,
+        teams,
+        order,
+        ...(order.explain && heavy ? { heavy } : {}),
+      };
+    }
     let team: OrchestraTeam | null =
       forced && available.has(forced)
         ? forced
@@ -1535,11 +1563,11 @@ export class ChatSession {
             text,
             history: messages,
             available,
-            hasImageAttachment: lastUserHasImageAttachment(messages),
+            hasImageAttachment: withPhoto,
             speakerScreen: toolNames.includes(SPEAKER_SCREEN_TOOL),
             speakerVoice: toolNames.includes(SPEAKER_VOLUME_TOOL),
             contacts: toolNames.includes(CONTACT_TOOL),
-            fromSpeaker,
+            fromSpeaker: saidFrom === 'enceinte',
           });
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     let note: string | undefined;

@@ -1,0 +1,585 @@
+/**
+ * Les ordres évidents, faits par les règles, sans appel au modèle (outils manquants, lot 3c, 25
+ * décembre 2026).
+ *
+ * Mesures avec `qwen3.5:4b` : « ouvre la calculatrice », « lance Spotify », « like cette chanson »
+ * ratés trois fois sur trois. Le modèle bavardait ou prétendait, alors que la phrase disait tout.
+ * Quand l'ordre est **complet et sans ambiguïté**, Jarvis appelle lui-même l'outil : même chemin que
+ * d'habitude (Tool Manager, contrôle, carte de confirmation, journal), et la réponse est la phrase
+ * de l'outil, ou sa raison d'échec.
+ *
+ * Une seule règle de prudence : **toute** la phrase doit être comprise. Un mot en trop, une seconde
+ * demande (« … et baisse le son »), une négation, une question, quelque chose qui manque : `null`, et
+ * le modèle garde la main comme avant. Jamais ici : supprimer, envoyer, éteindre, rédiger.
+ *
+ * Pur. Équipes du chef d'orchestre seulement. Phrases pour et contre dans `directOrders.test.ts`.
+ */
+import { ATTACHMENT_READ_TOOL, plainAttachmentRead } from '../google/contacts.js';
+import { IMAGE_SHOW_TOOL, plainLastImage } from '../images/again.js';
+import { plainSongOrder } from '../media/library.js';
+import { NUMBER_SOURCE, originalSlice, readNumber, toPhrase, trimRequest } from '../pensebete/phrase.js';
+import { isSpeakerVolumeOrder, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
+import { isUnverifiedContent } from '../tools/outcome.js';
+import type { ToolTurn } from '../tools/types.js';
+import type { ChatMessage, ToolCallOutcome } from '../types.js';
+import { failureSentence } from './claimGuard.js';
+import type { OrchestraTeam } from './orchestraTeams.js';
+import { copiesLastReply, musicJustPlayed, soundOrder } from './pcIntents.js';
+import { CLIPBOARD_COPY_TOOL, dedicatedToolFor, RUN_COMMAND_TOOL } from './teamFacades.js';
+import { OPEN_PAGE_TOOL, plainPage } from './webIntents.js';
+
+export const OPEN_APP_TOOL = 'open_application';
+export const CLOSE_APP_TOOL = 'close_application';
+export const SCREENSHOT_TOOL = 'take_screenshot';
+export const PC_VOLUME_TOOL = 'pc_volume';
+
+export interface DirectOrder {
+  /** L'équipe qui a l'outil. */
+  team: OrchestraTeam;
+  /** Le nom de l'outil, tel que l'équipe le voit. */
+  tool: string;
+  arguments: Record<string, unknown>;
+  /** Ce dont on parle, tel que Jarvis le dit : « La calculatrice », « Discord », « nvidia-smi ». */
+  subject?: string;
+  feminine?: boolean;
+  /**
+   * La réponse demande de lire le résultat (« fais un ipconfig pour voir mon adresse », une longue
+   * pièce jointe) : l'outil est appelé par la règle, puis le modèle répond avec son résultat.
+   */
+  explain?: 'toujours' | 'si-long';
+}
+
+export interface DirectOrderFacts {
+  /** Les échanges d'avant (la phrase du tour peut être la dernière). */
+  history?: readonly ChatMessage[];
+  /** D'où vient la phrase : « baisse le son » dit à une enceinte ne vise pas le PC. */
+  place?: ToolTurn['place'];
+  /** Ce que les outils ont lu juste avant : liens et morceaux numérotés (`turnFacts`). */
+  read?: readonly string[];
+  /** Une enceinte de Jarvis est reliée. */
+  speakerVoice?: boolean;
+}
+
+/* ------------------------------------------------------------------ */
+/* La phrase, sans politesse                                           */
+/* ------------------------------------------------------------------ */
+
+interface Said {
+  /** Mots simples : minuscules, sans accent ni ponctuation. */
+  plain: string;
+  /** Les mots d'origine à partir de cette place de `plain`. */
+  from(start: number): string;
+  original: string;
+}
+
+const LAST_WORDS = / (?:s il te plait|s il vous plait|stp|svp|merci|maintenant|tout de suite|immediatement|vite|vas y|allez)$/u;
+/** « Ouvre l'appli (précision : Discord) » : la réponse à la question complète la phrase. */
+const PRECISION = /\s*\(précision\s*:\s*(.*?)\)\s*[.!?]*\s*$/iu;
+
+function readSaid(text: string): Said {
+  const phrase = toPhrase(text.replace(PRECISION, ' $1'));
+  const trimmed = trimRequest(phrase);
+  let plain = trimmed.text;
+  while (LAST_WORDS.test(plain)) plain = plain.replace(LAST_WORDS, '');
+  return {
+    plain,
+    from: (start) => originalSlice(phrase, trimmed.offset + start, trimmed.offset + plain.length),
+    original: phrase.original,
+  };
+}
+
+const whole = (pattern: string): RegExp => new RegExp(`^(?:${pattern})$`, 'u');
+
+/* ------------------------------------------------------------------ */
+/* Applications                                                        */
+/* ------------------------------------------------------------------ */
+
+interface KnownApp {
+  /** Le nom donné à l'outil. */
+  name: string;
+  /** Au début d'une phrase : « La calculatrice ». Absent : le nom. */
+  subject?: string;
+  feminine?: true;
+  /** Ce qu'on entend, dictée comprise (forme simple, sans article). */
+  said: string;
+  /** Fermer ce programme-là par règle ferait trop : la barre des tâches, une fenêtre de commandes en cours. */
+  neverClosed?: true;
+}
+
+/** Les programmes reconnus par leur nom seul. Les autres se disent « l'application X », « le logiciel X ». */
+const KNOWN_APPS: readonly KnownApp[] = [
+  { name: 'Calculatrice', subject: 'La calculatrice', feminine: true, said: 'calcul(?:a|e)t+(?:e|rice|ris+e?)s?|calcu latrice' },
+  { name: 'Bloc-notes', subject: 'Le bloc-notes', said: 'blo(?:c|k|ck|cs)?s? ?(?:de |d )?notes?|note ?pad' },
+  { name: 'Explorateur de fichiers', subject: 'L’explorateur de fichiers', said: 'explorateur(?: (?:de |des )?(?:fichiers?|fichie[sz]?|windows))?', neverClosed: true },
+  { name: 'Gestionnaire des tâches', subject: 'Le gestionnaire des tâches', said: 'gestion+aires? (?:des?|de la|du) (?:taches?|tach|tass?es?)|task ?manager' },
+  { name: 'Chrome', said: '(?:google |gougueul |gougle )?(?:ch|c|k)rom+e?s?' },
+  { name: 'Firefox', said: '(?:mozilla )?(?:fire|faire|faille?r?) ?foxe?' },
+  { name: 'Edge', said: '(?:microsoft )?(?:edge|edje?|hedge)' },
+  { name: 'Word', said: '(?:microsoft )?(?:words?|worde|weurde?|ouorde?)' },
+  { name: 'Excel', said: '(?:microsoft )?(?:exc?el+e?|egzel+e?)' },
+  { name: 'PowerPoint', said: '(?:microsoft )?(?:power|pawer|paweur|pauer) ?pointe?' },
+  { name: 'Outlook', said: '(?:microsoft )?a?out ?lou?o?k' },
+  { name: 'Photoshop', said: '(?:adobe )?(?:ph|f)oto ?(?:sh|ch)op+e?s?' },
+  { name: 'Spotify', said: 's?pot+ ?[iy] ?f(?:y|ie|i|aie|ail+e?|ay|aye|ai|ei|eil+e?)' },
+  { name: 'Visual Studio Code', subject: 'VS Code', said: 'visual (?:studio )?codes?|v ?s ?codes?' },
+  { name: 'Paint', said: '(?:microsoft |ms )?painte?' },
+  { name: 'Terminal', subject: 'Le terminal', said: '(?:windows )?terminal', neverClosed: true },
+  { name: 'PowerShell', said: 'power ?(?:shell|chelle?)', neverClosed: true },
+  { name: 'Discord', said: '(?:dis|dix|disque|this) ?[ck]or[dt]?e?s?' },
+  { name: 'Slack', said: 'slac?k|slaque' },
+  { name: 'Steam', said: 'stea?me?|sti[mn]e?|steeme?' },
+  { name: 'VLC', said: 'v ?l ?c' },
+  { name: 'OBS', said: 'o ?b ?s(?: studio)?' },
+  { name: 'Blender', said: 'blend(?:er|eur)' },
+  { name: 'GIMP', said: 'gu?im+pe?' },
+  { name: 'Audacity', said: 'audacit(?:y|i|ie|e)' },
+  { name: 'DaVinci Resolve', said: 'da ?vinci(?: resolve)?' },
+  { name: 'Teams', said: '(?:microsoft )?teams?' },
+  { name: 'WhatsApp', said: '(?:what ?s|wha?ts?|ouats?) ?ap+e?' },
+  { name: 'Telegram', said: 'telegram(?:me)?' },
+  { name: 'Zoom', said: 'zoom' },
+  { name: 'Epic Games Launcher', subject: 'Epic Games', said: 'epic games?(?: launcher| store)?' },
+  { name: 'Battle.net', said: 'battle ?net' },
+  { name: 'Minecraft', said: '(?:mine|maine|main|maille?n) ?crafte?' },
+  { name: 'FreeCAD', said: '(?:free|fri) ?cad' },
+  { name: 'OpenSCAD', said: 'open ?s ?cad' },
+  { name: 'OrcaSlicer', said: 'orca ?(?:slicer|sla[iy]ceur)' },
+  { name: 'PrusaSlicer', said: 'prusa ?(?:slicer|sla[iy]ceur)' },
+  { name: 'Bambu Studio', said: 'bam+bo?u ?studio' },
+  { name: 'Cura', said: '(?:ultimaker )?cura' },
+  { name: 'Thunderbird', said: 'thunder ?bird' },
+  { name: 'Notion', said: 'notion' },
+];
+
+const OPEN_VERB = 'ouvre[sz]?|ouvrir|ouf|ouve|ouvr|lance[sz]?|lancer|demarre[sz]?|demarrer|demare|rouvre[sz]?|rouvrir|aff?iche[sz]?|aff?icher';
+const CLOSE_VERB = 'ferme[sz]?|fermer|fairme|quitte[sz]?|quitter';
+const ARTICLE = '(?:le|la|les|l|mon|ma|un|une)';
+/** « l'application », « l'appli », « le logiciel », « le jeu ». */
+const PROGRAM = '(?:applications?|applis?|apps?|logiciels?|programmes?|jeux?)';
+/** « tu peux me lancer Excel », « je veux que tu m'ouvres Chrome ». */
+const TO_ME = '(?:(?:me|m|nous) )?';
+const APP_ORDER = new RegExp(`^${TO_ME}(${OPEN_VERB}|${CLOSE_VERB})(?: moi)? (?:${ARTICLE} )?(?:(${PROGRAM}) (?:${ARTICLE} )?)?(.+)$`, 'u');
+const CLOSES = whole(CLOSE_VERB);
+/** « L'application de dessin », « le programme de ce soir », « le jeu vidéo » : ce n'est pas un nom. */
+const NOT_A_NAME =
+  /(?:^| )(?:de|du|des|d|pour|qui|que|qu|et|ou|puis|avec|sans|sur|dans|en|a|au|aux|ce|cet|cette|ces|mes|ma|mon|ton|ta|tes|pas|plus|videos?|tv|tele|suivante?|precedente?|derniere?|premiere?|nouveau|nouvelle|ouverte?s?|habituel|moi|toi|la|le|les|il|elle|on|je|tu|tout|toutes|tous|autres?|meme|si|quand|apres|avant|demain|soir)(?: |$)/u;
+/** « l'appli (précision : lance machin) » : un second verbe n'est pas un nom. */
+const STARTS_WITH_VERB = new RegExp(`^(?:${OPEN_VERB}|${CLOSE_VERB}|mets|met|fais|fait) `, 'u');
+const FILE_LIKE = /\.[a-z0-9]{2,5}$|[\\/]/iu;
+
+const appNamed = (name: string): KnownApp | undefined => KNOWN_APPS.find((app) => app.name === name || whole(app.said).test(toPhrase(name).plain));
+
+function openOrClose(closes: boolean, app: { name: string; subject?: string; feminine?: true }): DirectOrder {
+  return {
+    team: 'pc',
+    tool: closes ? CLOSE_APP_TOOL : OPEN_APP_TOOL,
+    arguments: { name: app.name },
+    subject: app.subject ?? app.name,
+    ...(app.feminine ? { feminine: true } : {}),
+  };
+}
+
+function appOrder(said: Said): DirectOrder | null {
+  const match = APP_ORDER.exec(said.plain);
+  // « Notepad++ » n'est pas le bloc-notes.
+  if (!match || said.original.includes('++')) return null;
+  const [, verb = '', program, name = ''] = match;
+  const closes = CLOSES.test(verb);
+  const known = KNOWN_APPS.find((app) => whole(app.said).test(name));
+  if (known) return closes && known.neverClosed ? null : openOrClose(closes, known);
+  // Un nom que Jarvis ne connaît pas : seulement annoncé comme un programme.
+  if (!program || name.split(' ').length > 4 || NOT_A_NAME.test(name) || STARTS_WITH_VERB.test(name)) return null;
+  const spoken = said.from(said.plain.length - name.length);
+  return !spoken || spoken.length > 60 || FILE_LIKE.test(spoken) ? null : openOrClose(closes, { name: spoken });
+}
+
+interface PastCall {
+  tool: string;
+  arguments: Record<string, unknown>;
+}
+
+/** Le dernier appel d'outil de l'échange juste avant, s'il a réussi. */
+function lastCall(history: readonly ChatMessage[], said: string): PastCall | null {
+  let index = history.length - 1;
+  if (index >= 0 && history[index]!.role === 'user' && history[index]!.content.trim() === said.trim()) index -= 1;
+  for (; index >= 0; index -= 1) {
+    const message = history[index]!;
+    if (message.role === 'user') return null;
+    if (message.role !== 'tool') continue;
+    if (message.toolStatus !== 'ok') return null;
+    for (let before = index - 1; before >= 0; before -= 1) {
+      const call = history[before]!.toolCalls?.find((candidate) => candidate.id === message.toolCallId);
+      if (call) return { tool: call.name, arguments: call.arguments };
+    }
+    return null;
+  }
+  return null;
+}
+
+const CLOSE_IT = whole(`(?:${CLOSE_VERB}) (?:la|le|l appli|l application)`);
+const OPEN_IT_AGAIN = whole('(?:rouvre[sz]?|rouvrir|ouvre|relance|relancer) (?:la|le|l appli|l application)');
+
+/** « Ferme-la », juste après « ouvre la calculatrice » ; « rouvre-le » juste après l'avoir fermé. */
+function sameAppOrder(said: Said, before: PastCall | null): DirectOrder | null {
+  const closes = before?.tool === OPEN_APP_TOOL && CLOSE_IT.test(said.plain);
+  const opens = before?.tool === CLOSE_APP_TOOL && OPEN_IT_AGAIN.test(said.plain);
+  const name = before?.arguments.name;
+  if ((!closes && !opens) || typeof name !== 'string' || !name.trim()) return null;
+  const known = appNamed(name);
+  return closes && known?.neverClosed ? null : openOrClose(closes, { ...(known ?? {}), name });
+}
+
+/* ------------------------------------------------------------------ */
+/* Volume du PC et des enceintes                                       */
+/* ------------------------------------------------------------------ */
+
+const UP = 'monte[sz]?|monter|augmente[sz]?|augmenter|hausse[sz]?|hausser|remonte[sz]?|remonter';
+const DOWN = 'baisse[sz]?|baisser|baises?|diminue[sz]?|diminuer|rebaisse[sz]?|rebaisser|reduis|reduire';
+const CUT = 'coupe[sz]?|couper|coup';
+const BACK = 'remets|remettre|remet|retablis|retablir|rallume[sz]?|rallumer|reactive[sz]?';
+const SET = 'mets|mettre|met|mes|regle[sz]?|regler|passe[sz]?|passer';
+const A_BIT = 'un (?:tout )?(?:petit )?peu';
+const ADVERB = `(?: (?:${A_BIT}(?: (?:plus|moins))?|legerement|encore(?: ${A_BIT})?|beaucoup))?`;
+const PC = '(?:pc|ordi|ordis|lordi|ordinateur|windows)';
+const PC_SOUND = `(?:(?:le |du |mon )?(?:son|volum+e)(?: (?:(?:de |du |sur |d )?(?:le |l |mon |ce |la |cet )?${PC}))?)`;
+const PERCENT = '(?: ?pour ?cents?| ?pourcentage)?';
+const TO = `(?: (?:(?:a|au|sur) (?:${NUMBER_SOURCE}${PERCENT}|fond|la moitie|moitie|max|maximum)))`;
+const BY = `(?: de ${NUMBER_SOURCE}${PERCENT})`;
+const SPEAKER = '(?:l?(?:en|an)(?:c|s|ss)(?:ein|ain|in)tes?|haut parleurs?)';
+/** Le nom de la pièce : un mot, deux au plus (« salle à manger » se dit au modèle). */
+const ROOM_WORD = '(?!(?:a|au|en|un|une|encore|moins?|plus|sur|de|est|il|et|puis|beaucoup)(?: |$))[a-z]+';
+const ROOM = `(?: (?:(?:de la|du|de l|des|de|dans la|dans le|dans l|d) )?(${ROOM_WORD}(?: ${ROOM_WORD})?))?`;
+const THE_SPEAKER = `(?:(?:de |du |sur |dans |a )?(?:la |l |les |mon |mes |ton |toutes? les |cette )?${SPEAKER}${ROOM})`;
+const SPEAKER_SOUND = '(?: (?:le |du |ton |son )?(?:son|volum+e|voix))?';
+
+const PC_STEP = whole(`(${UP}|${DOWN})(?: moi)?${ADVERB} ${PC_SOUND}${ADVERB}(${TO}|${BY})?`);
+const PC_SET = whole(`(?:${SET})(?: moi)? ${PC_SOUND}(${TO})`);
+const PC_CUT = whole(`(?:${CUT})(?: moi)? ${PC_SOUND}|(?:${SET}) (?:(?:le |l |mon )?${PC} )?en (?:mode )?(?:muet|sourdine|silencieux)|mute`);
+const PC_BACK = whole(`(?:${BACK})(?: moi)? ${PC_SOUND}`);
+const PC_READ = whole(`(?:quel est |c est quoi |dis moi )?${PC_SOUND}(?: (?:il )?est (?:a combien|a quel niveau|a quel volume))?|(?:a combien|a quel niveau) est ${PC_SOUND}`);
+const SPEAKER_STEP = whole(`(${UP}|${DOWN})(?: moi)?${ADVERB}${SPEAKER_SOUND}${ADVERB} ${THE_SPEAKER}${ADVERB}(${TO}|${BY})?`);
+const SPEAKER_LOUDER = whole(`(?:${SET})(?: moi)?${SPEAKER_SOUND} ${THE_SPEAKER} (?:${A_BIT} |beaucoup )?(plus|moins?) (?:fort|haut|bas)`);
+const SPEAKER_SET = whole(`(?:${SET})(?: moi)?${SPEAKER_SOUND} ${THE_SPEAKER}(${TO})`);
+const SPEAKER_CUT = whole(`(?:${CUT})(?: moi)?${SPEAKER_SOUND} ${THE_SPEAKER}|(?:${SET}) ${THE_SPEAKER} en (?:mode )?(?:muet|sourdine|silencieux)`);
+const SPEAKER_BACK = whole(`(?:${BACK})(?: moi)? (?:le |du )?(?:son|volum+e) ${THE_SPEAKER}`);
+const OWN_VOICE = whole('(?:parle |parler )?(?:un peu |beaucoup )?(plus|moins) fort');
+const STEP_AGAIN = whole(`(${UP}|${DOWN})(?: (?:${A_BIT}|encore(?: ${A_BIT})?|la|le|legerement))*`);
+const ONLY_UP = whole(UP);
+
+/** « à trente pour cent », « à fond », « à la moitié », « de dix » → le nombre. */
+function amount(words: string): number | null {
+  if (/ (?:fond|max|maximum)$/u.test(words)) return 100;
+  if (/ moitie$/u.test(words)) return 50;
+  const value = readNumber(words.trim().replace(/^(?:a|au|sur|de) /u, '').replace(new RegExp(`${PERCENT}$`, 'u'), ''));
+  return value !== null && value >= 0 && value <= 100 ? value : null;
+}
+
+type VolumeArguments = { action: 'lire' | 'monter' | 'baisser' | 'regler' | 'couper' | 'remettre'; valeur?: number; enceinte?: string };
+
+const setTo = (how: string): VolumeArguments | null => {
+  const valeur = amount(how);
+  return valeur === null ? null : { action: 'regler', valeur };
+};
+
+/** « Monte le son à 40 » règle, « monte le son de 10 » monte. */
+function stepOf(verb: string, how: string | undefined): VolumeArguments | null {
+  const action = ONLY_UP.test(verb) ? 'monter' : 'baisser';
+  if (!how) return { action };
+  if (!how.startsWith(' de ')) return setTo(how);
+  const valeur = amount(how);
+  return valeur === null ? null : { action, valeur };
+}
+
+function pcVolume(plain: string): VolumeArguments | null {
+  const step = PC_STEP.exec(plain);
+  if (step) return stepOf(step[1]!, step[2]);
+  const set = PC_SET.exec(plain);
+  if (set) return setTo(set[1]!);
+  if (PC_CUT.test(plain)) return { action: 'couper' };
+  if (PC_BACK.test(plain)) return { action: 'remettre' };
+  return PC_READ.test(plain) ? { action: 'lire' } : null;
+}
+
+function speakerVolume(plain: string): VolumeArguments | null {
+  const at = (args: VolumeArguments | null, room: string | undefined): VolumeArguments | null => args && { ...args, ...(room ? { enceinte: room } : {}) };
+  const step = SPEAKER_STEP.exec(plain);
+  if (step) return at(stepOf(step[1]!, step[3]), step[2]);
+  const louder = SPEAKER_LOUDER.exec(plain);
+  if (louder) return at({ action: louder[2] === 'plus' ? 'monter' : 'baisser' }, louder[1]);
+  const set = SPEAKER_SET.exec(plain);
+  if (set) return at(setTo(set[2]!), set[1]);
+  const cut = SPEAKER_CUT.exec(plain);
+  if (cut) return at({ action: 'couper' }, cut[1] ?? cut[2]);
+  const back = SPEAKER_BACK.exec(plain);
+  return back ? at({ action: 'remettre' }, back[1]) : null;
+}
+
+function volumeOrder(text: string, said: Said, facts: DirectOrderFacts, before: PastCall | null): DirectOrder | null {
+  const fromSpeaker = facts.place === 'enceinte';
+  if (facts.speakerVoice) {
+    const wanted = isSpeakerVolumeOrder(text, fromSpeaker) ? speakerVolume(said.plain) : null;
+    if (wanted) return { team: 'pc', tool: SPEAKER_VOLUME_TOOL, arguments: { ...wanted } };
+    const own = fromSpeaker ? OWN_VOICE.exec(said.plain) : null;
+    if (own) return { team: 'pc', tool: SPEAKER_VOLUME_TOOL, arguments: { action: own[1] === 'plus' ? 'monter' : 'baisser' } };
+  }
+  const which = soundOrder(text);
+  const pc = which === 'pc' || (which === 'flou' && !fromSpeaker && !musicJustPlayed(facts.history ?? []));
+  const wanted = pc ? pcVolume(said.plain) : null;
+  if (wanted) return { team: 'pc', tool: PC_VOLUME_TOOL, arguments: { ...wanted } };
+  // « Et baisse encore un peu », juste après un réglage du volume : le même.
+  const again = STEP_AGAIN.exec(said.plain);
+  if (!again || !before || (before.tool !== PC_VOLUME_TOOL && before.tool !== SPEAKER_VOLUME_TOOL)) return null;
+  const same = before.arguments.enceinte;
+  return {
+    team: 'pc',
+    tool: before.tool,
+    arguments: { action: ONLY_UP.test(again[1]!) ? 'monter' : 'baisser', ...(typeof same === 'string' && same ? { enceinte: same } : {}) },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Capture d'écran                                                     */
+/* ------------------------------------------------------------------ */
+
+const SCREEN = '(?:de |d )?(?:l |mon |le )?ecran';
+const SCREENSHOT = whole(
+  '(?:me )?(?:(?:fais|faire|fait|fasses|prends|prendre|prend|refais)(?: moi)?(?: (?:une|un|la))?(?: (?:nouvelle|autre|petite))? )' +
+    `(?:captures?(?: ${SCREEN})?|screen ?shots?|screen|(?:copie|photo) ${SCREEN})(?: du (?:pc|ordi))?` +
+    `|capture[rsz]? (?:moi )?${SCREEN}(?: du (?:pc|ordi))?|screen ?shot`,
+);
+
+/* ------------------------------------------------------------------ */
+/* Ligne de commande                                                   */
+/* ------------------------------------------------------------------ */
+
+const RUN = /^(?:me |m )?(?:(?:execute[rsz]?|lance[rsz]?|tape[rsz]?)(?: moi)?(?: (?:un|une|le|la|cette))?( commande)?|(?:fais|fait|faire|fasses)(?: moi)?(?: (?:un|une|le|la))?) /u;
+/** Ceux qui disent quelque chose sans argument ; les autres en demandent (« ping example.org »). */
+const ALONE = new Set(['nvidia-smi', 'ipconfig', 'netstat']);
+const COMMANDS = new Set([...ALONE, 'git', 'npm', 'npx', 'node', 'yarn', 'pnpm', 'python', 'python3', 'pip', 'pip3', 'ping', 'tracert', 'nslookup', 'winget', 'docker', 'ollama', 'ffmpeg', 'dotnet']);
+/** Des scripts `.cmd` ou des mots de l'invite de commandes : sans elle, Windows ne les trouve pas. */
+const NEEDS_SHELL = new Set(['npm', 'npx', 'yarn', 'pnpm', 'dir', 'ver', 'echo', 'vol']);
+/** Ceux-là effacent, arrêtent, élèvent, ou lancent autre chose qu'eux-mêmes : jamais par règle. */
+const NOT_BY_RULE =
+  /^(?:del|erase|rd|rmdir|rm|format|shutdown|diskpart|reg|regedit|cipher|bcdedit|sfc|dism|chkdsk|takeown|icacls|net|sc|taskkill|powershell|pwsh|cmd|wsl|bash|sh|runas|sudo|curl|wget|ssh|scp|ftp|robocopy|xcopy|schtasks|vssadmin|wmic|msiexec|remove-.*|stop-.*|restart-.*|set-.*|clear-.*|invoke-.*|new-.*|vocale|en|suivante|precedente|chez|numero)$/iu;
+/** Efface, publie, installe, ou ne finit jamais (un serveur). */
+const NOT_A_LOOK = /^(?:rm|rmi|remove|uninstall|unpublish|publish|push|delete|del|purge|prune|reset|clean|kill|format|erase|drop|wipe|restore|checkout|rebase|merge|install|i|upgrade|pull|serve|start|dev|watch|--force|-f|--hard)$/iu;
+/** Un mot de phrase parmi les arguments : ce n'est plus une commande dictée. */
+const FRENCH_WORD = /^(?:et|puis|ensuite|pour|avec|sans|dans|sur|le|la|les|l|un|une|des|du|de|d|mon|ma|mes|ton|ta|tes|moi|toi|qui|que|quoi|si|quand|après|apres|avant|ou|à|au|aux|est|ça|ca|s['’]il|stp|merci)$/iu;
+const SHELL_SIGN = /[|&;<>`$%^*]/u;
+const TO_KNOW = /\s+pour\s+(?:voir|savoir|conna[iî]tre|v[ée]rifier|trouver|regarder|que je (?:voie|sache)|me (?:dire|donner))(?=\s|$).*$/iu;
+const IN_FOLDER = /\s+(?:dans|depuis|sur)\s+(?:(?:le|mon|ce)\s+)?(?:(?:dossier|r[ée]pertoire)\s+)?([a-z]:[\\/][^"|<>?*]*)$/iu;
+
+function commandOrder(said: Said): DirectOrder | null {
+  const start = RUN.exec(said.plain);
+  if (!start) return null;
+  /** « Exécute la commande … » : la suite est une commande, même inconnue. */
+  const dictated = start[1] !== undefined;
+  // « ipé config », « nvidia smi » : ce que la dictée écrit d'un nom de programme.
+  let line = said
+    .from(start[0].length)
+    .replace(/^(?:i ?p[ée]?)[ -]?config(?=\s|$)/iu, 'ipconfig')
+    .replace(/^e?n?vidia[ -]?s ?m ?i(?=\s|$)/iu, 'nvidia-smi')
+    .replace(/^git (?:statuts?|stat[eu]sse?)(?=\s|$)/iu, 'git status');
+  const explain = TO_KNOW.test(line);
+  line = line.replace(TO_KNOW, '').trim();
+  const folder = IN_FOLDER.exec(line)?.[1]?.trim();
+  if (folder) line = line.replace(IN_FOLDER, '').trim();
+  // Le guillemet qui ferme la phrase part avec la ponctuation ; « git diff . » finit par un vrai point.
+  if ((line.match(/"/gu) ?? []).length % 2 === 1) line += '"';
+  if (!line || line.length > 200 || SHELL_SIGN.test(line) || /\s\.\s*$/u.test(said.original)) return null;
+  const [program = '', ...args] = (line.match(/"[^"]*"|\S+/gu) ?? []).map((word) => word.replace(/^"(.*)"$/u, '$1'));
+  const name = program.toLowerCase().replace(/\.exe$/u, '');
+  if (!/^\w[\w.-]*$/u.test(program) || (!dictated && !COMMANDS.has(name)) || NOT_BY_RULE.test(name) || FRENCH_WORD.test(name)) return null;
+  if (args.length > 8 || (args.length === 0 && !ALONE.has(name) && !dictated)) return null;
+  if (args.some((arg) => arg.includes('"') || FRENCH_WORD.test(arg) || NOT_A_LOOK.test(arg)) || dedicatedToolFor(program, args)) return null;
+  // Par l'invite de commandes, les guillemets d'un argument se perdraient.
+  if (NEEDS_SHELL.has(name) && args.some((arg) => /\s/u.test(arg))) return null;
+  const command = COMMANDS.has(name) ? name : program;
+  return {
+    team: 'pc',
+    tool: RUN_COMMAND_TOOL,
+    arguments: {
+      command,
+      ...(args.length ? { args } : {}),
+      ...(folder ? { cwd: folder } : {}),
+      ...(NEEDS_SHELL.has(name) ? { useShell: true } : {}),
+    },
+    subject: [command, ...args].join(' '),
+    ...(explain ? { explain: 'toujours' as const } : {}),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Copier un texte dicté                                               */
+/* ------------------------------------------------------------------ */
+
+const COPY = /^(?:copie|copies|copier|copi|mets|mettre|met)(?: moi)? /u;
+const CLIPBOARD = /\s+(?:dans|sur)\s+(?:le\s+|mon\s+)?(?:presses?[- ]?papiers?|press\s?papiers?|clipboard)$/iu;
+const QUOTED = /^(?:(?:le|ce|la|cette)\s+)?(?:(?:texte|phrase|mot|message|code|num[ée]ro|adresse)\s+)?(?:suivante?\s*)?:?\s*(?:«\s*([^«»]+?)\s*»|"([^"]+)"|“([^“”]+)”)$/iu;
+/** « Copie le texte : … » ; sans les deux-points, « le texte de la page », « le texte sélectionné » n'en sont pas. */
+const DICTATED =
+  /^(?:le|ce)\s+texte(?:\s+suivant)?(?:\s*:\s*|\s+(?!(?:suivant|que|qui|de|du|des|dans|sur|en|au|à|affiché|sélectionné|selectionné|écrit|copié|entier|complet|là|ci-\S+|précédent)(?!\p{L})|qu['’]|d['’]))(.{2,2000})$/iu;
+
+function copyOrder(text: string): DirectOrder | null {
+  const order = (texte?: string): DirectOrder => ({ team: 'pc', tool: CLIPBOARD_COPY_TOOL, arguments: texte === undefined ? {} : { texte } });
+  if (copiesLastReply(text)) return order();
+  const phrase = toPhrase(text);
+  const trimmed = trimRequest(phrase);
+  const verb = COPY.exec(trimmed.text)?.[0];
+  if (!verb) return null;
+  // Le texte garde sa ponctuation : repris dans la phrase d'origine, avec son guillemet ouvrant.
+  const start = phrase.map[trimmed.offset + verb.length] ?? 0;
+  const opening = phrase.original.slice(0, start).search(/[«"“]\s*$/u);
+  const rest = phrase.original
+    .slice(opening >= 0 ? opening : start)
+    .replace(/\s*,?\s*(?:s['’]il te pla[iî]t|stp)?[\s.!]*$/iu, '')
+    .trim();
+  const inClipboard = CLIPBOARD.test(rest);
+  if (verb.startsWith('m') && !inClipboard) return null;
+  const content = rest.replace(CLIPBOARD, '').trim();
+  const quoted = QUOTED.exec(content)?.slice(1).find((part) => part !== undefined)?.trim();
+  // « Copie « devis.pdf » » peut vouloir dire le fichier.
+  if (quoted) return !inClipboard && !/\s|:\/\//u.test(quoted) && FILE_LIKE.test(quoted) ? null : order(quoted);
+  const dictated = DICTATED.exec(content)?.[1]?.trim();
+  return dictated && !/[«»"“”]/u.test(dictated) ? order(dictated) : null;
+}
+
+/* ------------------------------------------------------------------ */
+/* La réponse à une question de l'outil                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * « Mets ce morceau dans ma playlist Vacances (précision : Sport) » : la réponse **remplace** le nom
+ * de playlist qui n'existait pas ; « range ce morceau dans ma playlist (précision : Sport) » le donne.
+ */
+function songOrder(text: string, read: readonly string[] | undefined): ReturnType<typeof plainSongOrder> {
+  const answer = PRECISION.exec(text)?.[1];
+  if (answer === undefined) return plainSongOrder(text, read);
+  const first = plainSongOrder(text.replace(PRECISION, ''), read);
+  if (!first?.arguments.playlist) return plainSongOrder(text.replace(PRECISION, ' $1'), read);
+  const name = answer.replace(/^(?:(?:dans|la|ma|plut[oô]t|non|playlist)[ ,]+)+/iu, '');
+  const playlist = plainSongOrder(`range ce morceau dans ma playlist ${name}`)?.arguments.playlist;
+  return playlist ? { tool: first.tool, arguments: { ...first.arguments, playlist } } : null;
+}
+
+/** Un nom déjà dit et une précision en plus (« Zorglub (précision : Blender) ») : au modèle de démêler. */
+const namesTwice = (text: string, order: DirectOrder): boolean =>
+  PRECISION.test(text) && !KNOWN_APPS.some((app) => app.name === order.arguments.name) && appOrder(readSaid(text.replace(PRECISION, ''))) !== null;
+
+/* ------------------------------------------------------------------ */
+/* L'ordre                                                             */
+/* ------------------------------------------------------------------ */
+
+/** L'ordre que la phrase donne, complet et sans ambiguïté ; `null` : le modèle garde la main. */
+export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectOrder | null {
+  // Un message à commande (`/image …`) n'est pas une phrase.
+  if (!text.trim() || text.length > 2_500 || /^\s*\//u.test(text)) return null;
+  if (text.includes('\n')) return copyOrder(text);
+  const said = readSaid(text);
+  const before = lastCall(facts.history ?? [], text);
+  const app = appOrder(said);
+  if (app) return namesTwice(text, app) ? null : app;
+  const onPc = sameAppOrder(said, before) ?? volumeOrder(text, said, facts, before);
+  if (onPc) return onPc;
+  if (SCREENSHOT.test(said.plain)) return { team: 'pc', tool: SCREENSHOT_TOOL, arguments: {} };
+  const song = songOrder(text, facts.read);
+  if (song) return { team: 'musique', ...song };
+  if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
+  const attachment = plainAttachmentRead(text);
+  if (attachment) return { team: 'google', tool: ATTACHMENT_READ_TOOL, arguments: { ...attachment }, explain: 'si-long' };
+  const page = plainPage(text, facts.read ?? []);
+  if (page) return { team: 'web', tool: OPEN_PAGE_TOOL, arguments: { adresse: page } };
+  return commandOrder(said) ?? copyOrder(text);
+}
+
+/* ------------------------------------------------------------------ */
+/* La réponse                                                          */
+/* ------------------------------------------------------------------ */
+
+export const ORDER_REFUSED_REPLY = 'D’accord, je n’ai rien fait.';
+
+/** Au-delà, une pièce jointe se résume : le modèle répond avec son texte. */
+const READ_ALOUD_MAX = 500;
+const OUTPUT_SHOWN = 3_000;
+
+/** « La calculatrice », « Le bloc-notes » au milieu d'une phrase ; un nom de programme garde sa majuscule. */
+const withArticle = (subject: string): boolean => /^(?:La |Le |L’)\p{Ll}/u.test(subject);
+const inSentence = (subject: string): string => (withArticle(subject) ? subject.charAt(0).toLowerCase() + subject.slice(1) : subject);
+const toSubject = (subject: string): string => (/^Le \p{Ll}/u.test(subject) ? `au ${subject.slice(3)}` : `à ${inSentence(subject)}`);
+
+function appReply(order: DirectOrder, outcome: ToolCallOutcome): string {
+  const subject = order.subject ?? 'L’application';
+  const e = order.feminine ? 'e' : '';
+  const it = order.feminine ? 'elle' : 'il';
+  const { content } = outcome;
+  const closes = order.tool === CLOSE_APP_TOOL;
+  if (outcome.status !== 'ok') {
+    if (/introuvable|aucun processus/iu.test(content)) {
+      return closes ? `Je n’ai pas trouvé ${inSentence(subject)} parmi les programmes ouverts.` : `Je n’ai pas trouvé ${inSentence(subject)} sur ce PC. Le nom est peut-être différent.`;
+    }
+    if (/aucun programme ni fenêtre n'est apparu/u.test(content)) {
+      return `${subject} ne s’est pas ouvert${e} : rien n’est apparu à l’écran. ${order.feminine ? 'Elle' : 'Il'} est peut-être très lent${e} à démarrer.`;
+    }
+    return failureSentence(outcome);
+  }
+  if (isUnverifiedContent(content)) {
+    if (/tournait déjà/u.test(content)) return `${subject} tournait déjà : j’ai redemandé sa fenêtre, mais je n’ai pas pu vérifier qu’elle est à l’écran.`;
+    return closes
+      ? `J’ai demandé ${toSubject(subject)} de se fermer, mais je n’ai pas pu vérifier que c’est fait.`
+      : `J’ai demandé à Windows d’ouvrir ${inSentence(subject)}, mais je n’ai pas pu vérifier qu’${it} est ouvert${e}.`;
+  }
+  if (closes) return /^Fermé/u.test(content) ? `${subject} est fermé${e}.` : content;
+  if (/fenêtre n'est pas encore visible/u.test(content)) return `${subject} démarre, sa fenêtre n’est pas encore à l’écran.`;
+  return `${subject} est ouvert${e}.`;
+}
+
+/** La sortie d'une commande, sans les lignes de service de l'outil. */
+function commandOutput(content: string): string {
+  const shown = content
+    .split('\n')
+    .filter((line) => !/^(?:Échec : |Code de retour : |--- sortie (?:standard|d'erreur) ---$)/u.test(line))
+    .join('\n')
+    .trim();
+  return shown.length > OUTPUT_SHOWN ? `${shown.slice(0, OUTPUT_SHOWN).trimEnd()}\n… (la suite est coupée)` : shown;
+}
+
+function commandReply(order: DirectOrder, outcome: ToolCallOutcome): string {
+  const line = `« ${order.subject ?? ''} »`;
+  const output = commandOutput(outcome.content);
+  const block = output ? `\n\n\`\`\`\n${output.replace(/```/gu, "'''")}\n\`\`\`` : '';
+  if (outcome.status === 'ok') return output ? `Voici ce que renvoie ${line} :${block}` : `La commande ${line} est passée, elle n’a rien affiché.`;
+  if (/n'existe pas sur ce PC/u.test(outcome.content)) return `La commande ${line} n’existe pas sur ce PC : rien n’a été fait.`;
+  const code = /erreur \(code (-?\d+)\)/u.exec(outcome.content)?.[1];
+  return code ? `La commande ${line} s’est terminée avec une erreur (code ${code}).${block}` : failureSentence(outcome);
+}
+
+/**
+ * Ce que Jarvis répond : la phrase de l'outil, sans chemin de fichier ni adresse à lire à voix haute.
+ * `null` : l'ordre est fait, et le modèle répond avec le résultat (`explain`).
+ */
+export function directOrderReply(order: DirectOrder, outcome: ToolCallOutcome): string | null {
+  if (outcome.status === 'denied') return outcome.decision === 'refused' ? ORDER_REFUSED_REPLY : failureSentence(outcome);
+  const { content } = outcome;
+  if (outcome.status === 'ok' && order.explain === 'toujours') return null;
+  if (order.tool === OPEN_APP_TOOL || order.tool === CLOSE_APP_TOOL) return appReply(order, outcome);
+  if (order.tool === RUN_COMMAND_TOOL) return commandReply(order, outcome);
+  if (outcome.status !== 'ok') return failureSentence(outcome);
+  switch (order.tool) {
+    case SCREENSHOT_TOOL:
+      return /[\\/]Jarvis[\\/][^\\/]+$/u.test(content.trim()) ? 'La capture est faite. Elle est dans le dossier Images, sous Jarvis.' : 'La capture est faite.';
+    case IMAGE_SHOW_TOOL: {
+      const image = /« .+? »(?: \([^)]+\))?/u.exec(content)?.[0];
+      return image && !isUnverifiedContent(content) ? `Voici la dernière image : ${image}.` : content.replace(/ ?Fichier : .*$/su, '').trim();
+    }
+    case OPEN_PAGE_TOOL: {
+      const page = /^Page ouverte dans le navigateur du PC : (.+?) \([^)]*\)\. Vérifié/u.exec(content)?.[1];
+      return page ? `${page} est à l’écran, dans le navigateur.` : content.replace(/ \(https?:\/\/[^)]*\)/gu, '');
+    }
+    case ATTACHMENT_READ_TOOL: {
+      const file = /^(Pièce jointe .+?) :\n--- Contenu[^\n]*\n([\s\S]*?)\n--- Fin ---$/u.exec(content.trim());
+      return file && file[2]!.length <= READ_ALOUD_MAX ? `${file[1]!} :\n\n${file[2]!}` : null;
+    }
+    default:
+      return content;
+  }
+}

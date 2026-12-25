@@ -349,12 +349,15 @@ export async function* runWithSafetyNet(
     /** Un outil a changé quelque chose : une question de fin de réponse ne demande plus ce qui manque. */
     let changed = false;
     let reply = '';
+    /** Ordre direct : la réponse est la phrase d'un outil, jamais une question du modèle. */
+    let fromTool = false;
     const results: string[] = [];
     /** Ce qui est vraiment fait, au cas où la suite est abandonnée. */
     const achieved: string[] = [];
     for await (const event of run) {
       if (event.type === 'done') continue;
       if (event.type === 'error') failed = true;
+      if (event.type === 'assistant_delta' && event.fromTool) fromTool = true;
       for (const out of guard ? guard.push(event) : [event]) {
         if (out.type === 'assistant_message') reply = out.message.toolCalls?.length ? '' : out.message.content.trim();
         yield out;
@@ -380,7 +383,7 @@ export async function* runWithSafetyNet(
     }
     if (!step || stopped) {
       // La question d'un outil (« Sur la Devialet ou sur le PC ? ») a déjà sa propre attente.
-      if (options.guard && !failed && !stopped && !changed && !results.includes(reply)) {
+      if (options.guard && !failed && !stopped && !changed && !fromTool && !results.includes(reply)) {
         const asked = missingInfoQuestion(reply, { request: options.guard.request, team });
         if (asked) await hooks.onQuestion?.({ team, ...asked, text: reply, written: true });
       }

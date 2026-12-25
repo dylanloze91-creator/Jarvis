@@ -340,3 +340,13 @@ export function imageJustMade(history: readonly ChatMessage[], said: string): bo
   return false;
 }
 const IMAGE_MADE = new Set(['generer_image', IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL]);
+
+const PLAIN_LAST = new RegExp(
+  `${order("montre|montrer|remontre|remontrer|aff?iche|aff?icher|reaffiche|ouvre|ouvrir|ouf|rouvre|fais voir")}(?:[- ](?:moi|nous))? (?:la |l'|ma |mon |le )?derniere? ${IMAGE}(?: (?:que tu (?:as|m'as) (?:faite?|generee?|dessinee?|creee?)|que tu viens de (?:faire|generer|dessiner|creer)))?(?: (?:a|sur) (?:l'|mon |le |l)?(?:ecran|pc|ordi|ordinateur))?(?: ?(?:s'il te plait|stp|svp|merci|maintenant|tout de suite))*[ .!?]*$`,
+  'u',
+);
+
+/** « Montre-moi la dernière image », « affiche la dernière image à l'écran », et rien d'autre. */
+export function plainLastImage(text: string): boolean {
+  return imageAgainRequest(text) === 'voir' && PLAIN_LAST.test(foldRequest(text));
+}

@@ -821,7 +821,8 @@ export class ClaimGuard {
     if (this.wantsRetry) return [];
     switch (event.type) {
       case 'assistant_delta':
-        return this.asDelta(this.read(event.delta));
+        // La phrase d'un outil après un ordre direct (`directOrders.ts`) : rien n'y vient du modèle.
+        return event.fromTool ? [event] : this.asDelta(this.read(event.delta));
       case 'assistant_message':
         return this.finishMessage(event);
       case 'tool_result':

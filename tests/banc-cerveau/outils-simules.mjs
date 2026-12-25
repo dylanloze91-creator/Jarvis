@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { resultatEquipe } from './outils-equipes.mjs';
 import { pannesDe } from './pannes.mjs';
+import { PHRASES } from './phrases-outils.mjs';
 import { resultatQuotidien } from './quotidien.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -23,6 +24,8 @@ const PROCESSES = [
 
 /** Réponse fixe d'un outil simulé, d'après son nom et ses arguments. */
 export function simulatedResult(name, args = {}) {
+  // Les outils qui agissent rendent la phrase du vrai outil (`phrases-outils.mjs`).
+  if (PHRASES[name]) return PHRASES[name].dire(args);
   const query = String(args.query ?? args.name ?? args.path ?? '').toLowerCase();
   switch (name) {
     case 'get_system_info':
@@ -31,12 +34,6 @@ export function simulatedResult(name, args = {}) {
       return { processes: PROCESSES };
     case 'get_active_window':
       return { title: 'Jarvis', process: 'Jarvis.exe' };
-    case 'open_application':
-      return { ok: true, opened: args.name ?? 'application' };
-    case 'close_application':
-      return { ok: true, closed: args.name ?? 'application' };
-    case 'take_screenshot':
-      return { ok: true, path: 'C:\\Users\\utilisateur\\Pictures\\Jarvis\\capture.png' };
     case 'get_current_time':
       return { iso: new Date().toISOString() };
     case 'search_files':
@@ -49,13 +46,6 @@ export function simulatedResult(name, args = {}) {
     case 'read_file':
     case 'read_document':
       return { content: 'Budget décembre : loyer 750 €, courses 320 €, électricité 85 €, total 1 155 €.' };
-    case 'create_folder':
-    case 'copy_file':
-    case 'move_file':
-    case 'index_folder':
-      return { ok: true };
-    case 'delete_file':
-      return { ok: true, recycleBin: true };
     case 'web_search':
     case 'web_research':
       return {
@@ -86,17 +76,6 @@ export function simulatedResult(name, args = {}) {
       return { name: 'Dylan', rules: ['réponses courtes'] };
     case 'search_jarvis_memory':
       return { results: [{ text: 'Dylan construit un robot, Jarvis Rover.' }] };
-    // Mission « outils manquants » (24 décembre 2026) : les outils que les équipes atteignent par
-    // leurs outils regroupés (memoire_*, mes_preferences, dossier_indexer) et la commande.
-    case 'get_jarvis_memory_stats':
-      return { documents: 12, passages: 240, souvenirs: 34 };
-    case 'remember_jarvis':
-    case 'remember_video':
-      return { ok: true, saved: true };
-    case 'index_jarvis_folder':
-      return { ok: true };
-    case 'run_command':
-      return { exitCode: 0, stdout: 'Commande simulée : rien n’a été lancé sur le PC.' };
     default:
       if (name.startsWith('taches_') || name.startsWith('rappels_') || name.startsWith('carnet_')) return resultatQuotidien(name, args) ?? { ok: true };
       if (name.startsWith('spotify_') || name.startsWith('siteblock_') || name.startsWith('google_')) return { ok: true };
@@ -107,11 +86,7 @@ export function simulatedResult(name, args = {}) {
 /** Phrase renvoyée au modèle, comme les vrais outils (une phrase française, puis les données). */
 export function simulatedSentence(name, data) {
   if (name === 'spotify_play') return 'Lecture lancée : Take Five, Dave Brubeck.';
-  if (name === 'spotify_pause') return 'Musique en pause.';
-  if (name === 'spotify_resume') return 'Lecture reprise.';
-  if (name === 'spotify_next') return 'Morceau suivant.';
-  if (name === 'spotify_set_volume') return 'Volume réglé.';
-  // Listes de choses à faire, rappels, carnet de notes : la phrase de l'outil, telle quelle.
+  // La phrase de l'outil, telle quelle (listes, rappels, notes, outils des équipes, outils qui agissent).
   if (typeof data === 'string') return data;
   return `Résultat : ${JSON.stringify(data)}`;
 }

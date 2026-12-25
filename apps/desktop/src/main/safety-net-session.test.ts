@@ -345,15 +345,24 @@ describe('demander_precision : une question courte au lieu de deviner', () => {
 
   it('question posée par la Conversation, qui n’a pas d’outil : la demande complétée repasse par le tri', async () => {
     const jarvis = setup({
-      brain: ['conversation'],
-      scripts: { CONVERSATION: [{ say: 'Quel logiciel souhaitez-vous fermer ?' }], 'PC ET APPLICATIONS': [{ say: 'Je ne trouve pas Discord.' }] },
+      brain: ['conversation', 'pc'],
+      scripts: { CONVERSATION: [{ say: 'Quel logiciel souhaitez-vous fermer ?' }], 'PC ET APPLICATIONS': [{ say: 'Je ne sais pas lequel c’est.' }] },
     });
     await jarvis.say('Tu veux bien fermer le logiciel ?');
+    const second = await jarvis.say('celui pour dessiner');
+    expect(second.routes.map((route) => [route.team, route.how])).toEqual([['pc', 'cerveau']]);
+    expect(second.requests.map((request) => request.who)).toEqual(['tri', 'PC ET APPLICATIONS']);
+    expect(second.requests[1]!.lastUser).toBe('Tu veux bien fermer le logiciel (précision : celui pour dessiner)');
+  });
+
+  it('la réponse complète l’ordre (« Discord ») : il est fait sans modèle, avec sa carte (refusée ici)', async () => {
+    const jarvis = setup({ brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Quel logiciel souhaitez-vous fermer ?' }] } });
+    await jarvis.say('Tu veux bien fermer le logiciel ?');
     const second = await jarvis.say('Discord');
-    // Une règle express la reconnaît maintenant ; sinon, ce serait le cerveau qui trie.
-    expect(second.routes.map((route) => [route.team, route.how])).toEqual([['pc', 'express']]);
-    expect(second.requests.map((request) => request.who)).toEqual(['PC ET APPLICATIONS']);
-    expect(second.requests[0]!.lastUser).toBe('Tu veux bien fermer le logiciel (précision : Discord)');
+    expect(second.routes.map((route) => [route.team, route.how])).toEqual([['pc', 'ordre']]);
+    expect(second.requests).toEqual([]);
+    expect(second.confirms).toHaveLength(1);
+    expect(second.reply).toBe(core.ORDER_REFUSED_REPLY);
   });
 
   it('une politesse ou une question de discussion n’attend rien', async () => {
@@ -393,7 +402,7 @@ describe('le modèle ne peut pas prétendre (§ 8)', () => {
   it('il recommence : la phrase honnête remplace l’annonce, à l’écran et dans l’historique', async () => {
     const lie = { say: 'Je ferme Discord pour toi.' };
     const jarvis = setup({ brain: ['pc'], scripts: { 'PC ET APPLICATIONS': [lie, lie, { say: 'ne doit jamais tourner' }] } });
-    const turn = await jarvis.say('Tu veux bien fermer Discord ?');
+    const turn = await jarvis.say('Tu veux bien fermer Discord et Steam ?');
     expect(turn.requests.filter((request) => request.who !== 'tri')).toHaveLength(2);
     expect(turn.reply).toBe(core.NOT_DONE_REPLY);
     expect(turn.messages.at(-1)?.content).toBe(core.NOT_DONE_REPLY);

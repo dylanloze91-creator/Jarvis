@@ -52,7 +52,7 @@ const COMMAND_OR_BLOCKED_SITES =
  * « git status », « lance le mode concentration » un morceau nommé « le mode concentration ». Un
  * programme en ligne de commande connu, un mode ou une séance de travail ne sont jamais des titres.
  */
-const COMMAND_LINE_PROGRAMS = String.raw`(?:git|npm|npx|node|nodejs|yarn|pnpm|python3?|pip3?|ip ?config|ip[ée] ?config|ping(?!\s+pong)|tracert|nslookup|netstat|tasklist|taskkill|robocopy|chkdsk|sfc|dism|winget|docker|ollama|ffmpeg|curl|ssh|dotnet|powershell|cmd)`;
+const COMMAND_LINE_PROGRAMS = String.raw`(?:git|npm|npx|node|nodejs|yarn|pnpm|python3?|pip3?|ip ?config|ip[ée] ?config|ping(?!\s+pong)|tracert|nslookup|netstat|nvidia[- ]?smi|tasklist|taskkill|robocopy|chkdsk|sfc|dism|winget|docker|ollama|ffmpeg|curl|ssh|dotnet|powershell|cmd)`;
 const COMMAND_LINE = new RegExp(
   String.raw`^(?:jarvis[,:]?\s*)?(?:lancer?|ex[ée]cuter?|fais|fait|faire|tape)\s+(?:moi\s+)?(?:un\s+|une\s+|le\s+|la\s+)?${COMMAND_LINE_PROGRAMS}(?=$|[\s.!?])`,
   'iu',

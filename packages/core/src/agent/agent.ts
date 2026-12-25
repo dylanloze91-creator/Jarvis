@@ -45,6 +45,7 @@ import { localTimeZone } from '../search/dates.js';
 import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import type { CurrentInfoPlan } from './currentInfo.js';
+import { directOrderReply, type DirectOrder } from './directOrders.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
 import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherFollowUp, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
@@ -68,7 +69,8 @@ export const CURRENT_INFO_TOOL_NAME = 'web_search_current';
 const WEB_TOOL_NAMES = new Set(['web_search', 'web_research', 'fetch_page']);
 
 export type AgentEvent =
-  | { type: 'assistant_delta'; delta: string }
+  /** `fromTool` : la phrase d'un outil, dite telle quelle (ordre direct) : le garde n'a rien à relire. */
+  | { type: 'assistant_delta'; delta: string; fromTool?: true }
   | { type: 'assistant_message'; message: ChatMessage }
   | { type: 'tool_start'; call: ToolCall }
   | { type: 'tool_progress'; callId: string; message: string }
@@ -129,6 +131,11 @@ export interface AgentOptions {
   spotifyAskDevice?: boolean;
   /** Fenêtre, téléphone ou enceinte : chacun garde sa question 60 secondes. */
   spotifyVoiceSessionId?: string;
+  /**
+   * Ordre évident lu par les règles (`directOrders.ts`) : l'outil est appelé tout de suite, par le
+   * même chemin que si le modèle l'avait appelé, et sa phrase est la réponse, sans appel au modèle.
+   */
+  directOrder?: DirectOrder | null;
 }
 
 export const DEFAULT_SYSTEM_PROMPT = [
@@ -292,7 +299,27 @@ export class Agent {
     let learningRetried = false;
     let reviewSystem: string | null = null;
 
-    for (let round = 0; round <= maxRounds; round += 1) {
+    const { directOrder } = this.options;
+    if (directOrder) {
+      const outcome = yield* this.runForcedCall(
+        { id: randomId(), name: directOrder.tool, arguments: directOrder.arguments },
+        conversation,
+        context,
+      );
+      const said = context.signal?.aborted ? '' : directOrderReply(directOrder, outcome);
+      // `null` : le résultat est à expliquer ou à résumer, le modèle répond avec lui.
+      if (said !== null) {
+        if (said) {
+          yield { type: 'assistant_delta', delta: said, fromTool: true };
+          yield { type: 'assistant_message', message: createMessage('assistant', said) };
+        }
+        yield { type: 'done' };
+        return;
+      }
+    }
+
+    // Après un ordre déjà fait, aucun autre outil n'est appelé d'office : le modèle répond.
+    for (let round = directOrder ? 1 : 0; round <= maxRounds; round += 1) {
       const forcedYoutube =
         round === 0 && youtubeTurn ? this.forcedYoutubeTranscript(conversation) : null;
       if (forcedYoutube) {

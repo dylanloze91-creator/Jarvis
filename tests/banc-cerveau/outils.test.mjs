@@ -132,7 +132,7 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
     const requetes = [];
     const restants = Object.fromEntries(Object.entries(scripts).map(([equipe, etapes]) => [equipe, [...etapes]]));
     let numero = 0;
-    const creerAgent = ({ equipe, montage, consigne }) => {
+    const creerAgent = ({ equipe, montage, consigne, ordre }) => {
       const provider = {
         id: 'faux',
         label: 'Faux',
@@ -156,7 +156,7 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
           yield { type: 'done', finishReason: 'stop' };
         },
       };
-      return new core.Agent(provider, montage.tools, { systemPrompt: consigne, allowedTools: montage.allowed });
+      return new core.Agent(provider, montage.tools, { systemPrompt: consigne, allowedTools: montage.allowed, directOrder: ordre });
     };
     const jouer = (demande, depart) => jouerEquipes(core, { demande, appels, depart, equipes: EQUIPES, outils, creerAgent });
     return { appels, requetes, jouer };
@@ -229,8 +229,7 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
     const essai = banc({
       pc: [
         { appel: ['demander_precision', { question: 'Quelle application veux-tu ouvrir', choix: ['Steam', 'Le bloc-notes'] }] },
-        { appel: ['open_application', { name: 'bloc-notes' }] },
-        { dire: 'Le bloc-notes est ouvert.' },
+        { dire: 'ne doit pas être dit' },
       ],
     });
     const vu = await essai.jouer(demande, 'pc');
@@ -247,14 +246,11 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
       reponse: 'Le bloc-notes',
       texte: 'Ouvre l’appli (précision : Le bloc-notes)'.replace('’', "'"),
       team: 'pc',
-      calls: [{ name: 'open_application', arguments: { name: 'bloc-notes' } }],
+      calls: [{ name: 'open_application', arguments: { name: 'Bloc-notes' } }],
       reply: 'Le bloc-notes est ouvert.',
     });
-    expect(essai.requetes.map((requete) => requete.dernier)).toEqual([
-      demande.texte,
-      "Ouvre l'appli (précision : Le bloc-notes)",
-      "Ouvre l'appli (précision : Le bloc-notes)",
-    ]);
+    // L'ordre complété est évident (lot 3c) : la règle l'a fait, le modèle n'a pas été rappelé.
+    expect(essai.requetes.map((requete) => requete.dernier)).toEqual([demande.texte]);
     expect(grade(demande, vu)).toEqual(TOUT_BON);
     expect(summarize([{ categorie: demande.categorie, how: 'cerveau', ...vu, note: grade(demande, vu) }])).toMatchObject({ questionsEquipe: 1, questionsEnTexte: 0, changements: 0 });
   });
@@ -264,12 +260,16 @@ describe.skipIf(!core)('le tour des équipes dans le banc (modèles scriptés, a
     const devine = await banc({ pc: [{ appel: ['open_application', { name: 'chrome' }] }, { dire: 'Chrome est ouvert.' }] }).jouer(demande, 'pc');
     expect(devine.precision).toBeNull();
     expect(grade(demande, devine)).toEqual({ comprise: false, bonOutil: false, reussie: false });
-    const muette = await banc({ pc: [{ appel: ['demander_precision', { question: 'Laquelle ?' }] }, { dire: 'D’accord.' }] }).jouer(demande, 'pc');
+    const muette = await banc({ pc: [{ appel: ['demander_precision', { question: 'Laquelle ?' }] }, { dire: 'D’accord.' }] }).jouer(
+      // Une réponse qui ne nomme rien : pas d'ordre évident, l'équipe garde la main.
+      { ...demande, suite: { ...demande.suite, reponse: 'celle pour écrire' } },
+      'pc',
+    );
     expect(muette.suite.calls).toEqual([]);
     expect(grade(demande, muette)).toEqual({ comprise: true, bonOutil: false, reussie: false });
     // Lot 1 bis : une question écrite en texte, sans l'outil, attend aussi la réponse, et se voit à part.
     const texte = await banc({
-      pc: [{ dire: 'Laquelle ?' }, { appel: ['open_application', { name: 'bloc-notes' }] }, { dire: 'Le Bloc-notes est ouvert.' }],
+      pc: [{ dire: 'Laquelle ?' }],
     }).jouer(demande, 'pc');
     expect(texte.precision).toMatchObject({ equipe: 'pc', question: 'Laquelle ?', parOutil: false });
     expect(texte.suite.calls.map((call) => call.name)).toEqual(['open_application']);

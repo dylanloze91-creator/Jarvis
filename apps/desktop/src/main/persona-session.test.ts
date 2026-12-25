@@ -105,7 +105,7 @@ describe('caractère de Jarvis dans le chat', () => {
 
   it('équipe à outils (PC) : version courte, et à l’oral la réponse reste brève', async () => {
     const { team } = await turn(
-      'Ouvre le Bloc-notes',
+      'Ouvre le Bloc-notes en grand',
       { orchestra: ORCHESTRA, persona: { enabled: true } },
       { source: 'voice', brainReply: 'pc' },
     );

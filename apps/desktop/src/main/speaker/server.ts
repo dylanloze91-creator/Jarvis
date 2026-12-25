@@ -272,7 +272,7 @@ async function readBody(req: IncomingMessage, max: number): Promise<Uint8Array> 
 /** Texte des messages de l'assistant après le dernier message de l'utilisateur. */
 function chronoPath(how: string, model: string): SpeakerChronoPath {
   if (how === 'calcul' || model === 'sans modèle') return 'reflexe';
-  if (how === 'express' || how === 'direct') return 'express';
+  if (how === 'express' || how === 'ordre' || how === 'direct') return 'express';
   if (how === 'trieur') return 'trieur';
   return 'cerveau';
 }

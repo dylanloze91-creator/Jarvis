@@ -598,6 +598,7 @@ export type ChatEvent =
   /**
    * 5.0.60 — chef d'orchestre : l'équipe qui traite la demande et son modèle, avant la réponse.
    * `how` : calcul exact sans modèle, règle express, ou choix du cerveau. Jamais envoyé sans orchestre.
+   * `ordre` : ordre évident, l'outil est appelé par les règles et sa phrase est la réponse.
    * `changement` (filet de sécurité) : une équipe a passé la demande à une autre ; second événement
    * du même tour, avec `from` (le nom de l'équipe de départ).
    */
@@ -606,7 +607,7 @@ export type ChatEvent =
       team: string;
       label: string;
       model: string;
-      how: 'calcul' | 'express' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
+      how: 'calcul' | 'express' | 'ordre' | 'cerveau' | 'trieur' | 'mission-directe' | 'direct' | 'changement';
       from?: string;
       /** Validation en direct : pastilles ✓ / Changer (seulement si réglages actifs). */
       validation?: {

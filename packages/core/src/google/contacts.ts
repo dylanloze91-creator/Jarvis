@@ -5,6 +5,7 @@
 import { pickByName } from '../agent/nameMatch.js';
 import { foldRequest, order } from '../agent/teamIntents.js';
 import { extensionOf } from '../files/fileRules.js';
+import { asOriginallySaid } from '../pensebete/phrase.js';
 
 export const CONTACT_TOOL = 'contact_trouver';
 export const ATTACHMENT_READ_TOOL = 'piece_jointe_lire';
@@ -44,6 +45,26 @@ export function attachmentRequest(text: string): 'lire' | 'enregistrer' | null {
   if (!ATTACHMENT.test(said) || /\b(?:avec|en|comme|ajoute[rz]?|envoie[rsz]?|envoyer|joins|joindre) (?:une |la |des |les |en |cette |ma )?(?:piece|pj|p\.j)/u.test(said)) return null;
   if (ATTACHMENT_SAVE.test(said)) return 'enregistrer';
   return ATTACHMENT_READ.test(said) || ATTACHMENT_QUESTION.test(said) ? 'lire' : null;
+}
+
+const THE_ATTACHMENT = "(?:(?:la|l'|cette|le|ma) ?)?(?:pie(?:c|ss)es? ?-?join?te?s?|p\\.?j\\.?|fichiers? joints?|documents? joints?)";
+const FROM_MAIL = "(?: (?:du|de mon|de ce|dans le|dans mon|sur le) (?:tout )?(?:dernier )?(?:e-?mail|mail|message)(?: (?:recu|que j'ai recu))?)?(?: (?:de |d')(?!(?:la|le|les|l'|un|une|mon|ma|ce|cette|hier|ce matin)(?![a-z]))([a-z][a-z' -]{1,40}?))?";
+const PLAIN_READ = new RegExp(
+  `^(?:(?:et )?(?:qu'est-ce (?:qu'il y a|qu'y a-t-il|qui est ecrit) dans|(?:il )?y a quoi dans|c'est quoi|que (?:dit|contient)|elle dit quoi,?) |(?:(?:tu peux |peux-tu )?(?:me )?(?:lis|lire|lit|affiche|montre|dis)(?:[- ]moi)? (?:ce qu'il y a dans )?))${THE_ATTACHMENT}${FROM_MAIL}(?: ?(?:s'il te plait|stp|svp|merci))*[ .!?]*$`,
+  'u',
+);
+
+/**
+ * « Lis-moi la pièce jointe du dernier mail de Camille », « qu'est-ce qu'il y a dans la pièce
+ * jointe ? », et rien d'autre : le mail à chercher (vide : le dernier). « Résume… » reste au modèle.
+ */
+export function plainAttachmentRead(text: string): { mail?: string } | null {
+  if (attachmentRequest(text) !== 'lire') return null;
+  const match = PLAIN_READ.exec(foldRequest(text).replace(/ ?\(precision : .*?\)[ .!?]*$/u, ''));
+  if (!match) return null;
+  const who = match[1]?.trim();
+  if (who && (who.split(' ').length > 3 || / (?:et|puis|pour) /u.test(` ${who} `))) return null;
+  return who ? { mail: asOriginallySaid(text, who) } : {};
 }
 
 /** « Les pièces jointes » : toutes celles du mail. */

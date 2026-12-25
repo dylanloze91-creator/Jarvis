@@ -181,6 +181,22 @@ describe('enceinte + vraie session (5.0.64)', () => {
     }
   });
 
+  it('« ouvre la calculatrice » (ordre direct, lot 3c) : même refus d’office, sans modèle, une seule phrase dite', async () => {
+    const ctx = await setup([[{ type: 'text', delta: 'La calculatrice est ouverte.' }]], { orchestra: true });
+    try {
+      ctx.say('Jarvis, ouvre la calculatrice');
+      const reply = await turn(ctx.port, ctx.token, voiceWav());
+      expect(reply.status).toBe(200);
+      expect(ctx.spoken).toEqual([core.SPEAKER_CONFIRMATION_REFUSAL]);
+      expect(ctx.calls()).toBe(0);
+      const [conversation] = await ctx.store.list();
+      const full = await ctx.store.get(conversation!.id);
+      expect(full?.messages.find((message) => message.role === 'tool')?.toolStatus).toBe('denied');
+    } finally {
+      await ctx.server.stop();
+    }
+  });
+
   it('une réponse en texte est lue, et la phrase suivante reste dans la même discussion', async () => {
     const ctx = await setup([
       [{ type: 'text', delta: 'Il est ' }, { type: 'text', delta: '**midi**.' }],
@@ -211,7 +227,7 @@ describe('enceinte + vraie session (5.0.64)', () => {
     const lie: Turn = [{ type: 'text', delta: 'Je ferme ' }, { type: 'text', delta: 'Discord pour toi. ' }, { type: 'text', delta: 'Autre chose ?' }];
     const ctx = await setup([lie, lie], { orchestra: true });
     try {
-      ctx.say('Jarvis, tu veux bien fermer Discord ?');
+      ctx.say('Jarvis, tu veux bien fermer Discord et Steam ?');
       const reply = await turn(ctx.port, ctx.token, voiceWav());
       expect(reply.status).toBe(200);
       // « ferme Discord » est une règle : pas de tri. Deux essais de l'équipe, pas un de plus.
