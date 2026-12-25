@@ -70,12 +70,14 @@ export async function tourEquipes(core, options) {
     erreur: null,
   };
   const parAppel = new Map();
+  let consigneDuTour = '';
   const run = (saut) => {
     suivi.equipes.push(saut.team);
     suivi.equipe = saut.team;
     // La phrase accompagne la vue d'équipe : elle seule permet d'écraser un fichier (lot 2 bis).
     const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte, turn: { place: 'fenetre', ...core.turnFacts(avant) }, net: !raconte });
     const consigne = consigneEquipe(core, { saut, depart, montage, noteDepart });
+    consigneDuTour = consigne;
     const agent = creerAgent({ equipe: saut.team, saut, montage, consigne, ordre: saut.retry ? null : ((saut.index === 0 ? ordre : saut.order) ?? null) });
     return agent.run([...avant, core.createMessage('user', texte)], { signal, requestConfirmation: async () => true });
   };
@@ -103,6 +105,8 @@ export async function tourEquipes(core, options) {
         request: texte,
         before: core.turnFacts(avant).before,
         known: [core.turnFacts(avant).lastReply],
+        // Comme dans la session : un numéro ou une adresse qui n'est nulle part là-dedans est inventé.
+        sources: () => [consigneDuTour, ...avant.map((message) => message.content)],
         ...(raconte ? { told: { only: true } } : {}),
         onCorrection: (correction) => suivi.corrections.push(correction),
       },

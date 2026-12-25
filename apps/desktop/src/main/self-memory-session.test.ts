@@ -180,6 +180,16 @@ describe('le reste : après la réponse, en arrière-plan', () => {
     expect(made.asked).toHaveLength(1);
   });
 
+  it('un numéro écrit dans une fiche peut être redonné ; un autre, jamais (lot 5b bis)', async () => {
+    const ask = async (number: string): Promise<string> => {
+      const made = await setup([], { brain: ['memoire'], scripts: { MÉMOIRE: [1, 2].map(() => ({ say: `Le garage répond au ${number}.` })) } });
+      await made.knowledge.retain([fact('g', 'Garage : ouvert le samedi, 01 99 00 12 34')]);
+      return (await made.say('je voudrais appeler le garage, tu te souviens du numéro ?')).reply;
+    };
+    expect(await ask('01 99 00 12 34')).toBe('Le garage répond au 01 99 00 12 34.');
+    expect(await ask('01 99 00 56 78')).toBe(core.unseenReply('telephone'));
+  });
+
   it('plus tard : l’équipe la reçoit comme un fait, jamais comme une règle', async () => {
     const made = await setup([]);
     await made.knowledge.retain([fact('a', 'Chien : Rex')]);

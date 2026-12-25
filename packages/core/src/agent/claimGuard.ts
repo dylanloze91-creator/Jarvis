@@ -14,7 +14,8 @@
  *   reproche exact (`CLAIM_RETRY_NOTE`), ce qui fait souvent l'action pour de bon ;
  * - une action ratée que la réponse passe sous silence est dite à la fin, en une phrase ;
  * - une donnée du PC demandée (« liste les programmes qui tournent ») et répondue sans qu'aucun
- *   outil n'ait lu quoi que ce soit est inventée : même traitement.
+ *   outil n'ait lu quoi que ce soit est inventée : même traitement ;
+ * - un numéro, une adresse, un IBAN ou un chemin que personne n'a donné ne part jamais (`unseenData.ts`).
  *
  * Rien n'est retenu dans une réponse ordinaire : seul le début d'une proposition qui ressemble à
  * une affirmation d'action attend quelques mots (« J'ai… », « C'est… »). Une phrase déjà partie vers
@@ -36,6 +37,7 @@ import { UNASKED_DETAIL } from './askedFor.js';
 import { programOrderDoneBy } from './directOrders.js';
 import { asksForLater, powerAction } from './pcIntents.js';
 import { looksLikeFileGesture } from './teamIntents.js';
+import { asksForExactData, asksForExample, DATA_RETRY_NOTE, exactDataIn, SeenData, sentenceEnd, UnseenDataFilter, unseenReply, type ExactDatum } from './unseenData.js';
 import { looksLikeOpenPage, newsRequest, weatherFollowUp, weatherRequest } from './webIntents.js';
 
 /**
@@ -240,6 +242,9 @@ const ORDER = new RegExp(`(?<![\\p{L}\\p{N}-])(${any(VERBS, 'pres')}|${any(VERBS
 const NOUN_FORM = /^(?:notes?|r[èe]gles?|programmes?|commandes?|copies?|coupes?|archives?|partages?|annonces?)$/u;
 const DETERMINER = /(?<!\p{L})(?:le|la|les|l'|un|une|des|du|de|ma|mes|ta|tes|ce|cette|ces|quels?|quelles?|nouvelles?)\s*$/u;
 
+/** « Crée un fichier texte », « écri moi un fichié » : un fichier à écrire sur le PC. */
+const WRITES_A_FILE = /(?<!\p{L})(?:cré(?:e[rz]?|es)|écri[st]?|écrire|fai[st]|faire|f[ée]|génère|prépare|enregistre|mets?)(?!\p{L}).{0,30}(?<!\p{L})fichi(?:ers?|és?|ez)(?!\p{L})/u;
+
 export interface RequestRead {
   /** Un texte à écrire : le garde se tait. */
   drafting: boolean;
@@ -266,6 +271,8 @@ export interface RequestRead {
   howTo: boolean;
   /** « zipe mwa le dossié » : un geste sur un fichier, même quand aucun verbe d'ordre ne se lit. */
   fileGesture: boolean;
+  /** « Crée un fichier texte avec les cotes » : montrer son contenu dans la réponse ne l'écrit pas. */
+  writesFile: boolean;
 }
 
 /** `before` : les demandes d'avant, la plus récente en dernier (« et à Lille ? » après une question de météo). */
@@ -334,6 +341,7 @@ export function readRequest(request: string, before: readonly string[] = []): Re
     command,
     howTo: HOW_TO.test(text),
     fileGesture: looksLikeFileGesture(request),
+    writesFile: !question && WRITES_A_FILE.test(text) && !/(?<!\p{L})(?:contenu|exemples?|comment|idées?)(?!\p{L})/u.test(text),
   };
 }
 
@@ -444,6 +452,8 @@ const HERE_IS_IMAGE = /^voici (?:ton |ta |votre |la |une |l')(?:nouvelle |derni�
  * fichier » n'en est pas un.
  */
 const HERE_IS = /^voici (?:donc |maintenant )?(?:(?:le|la|les|un|une|du|des|ton|ta|tes|votre|vos|ce|cette) |l')(?:(?:nouveau|nouvelle|petit|petite|dernier|dernière|joli) )?(?<nom>[\p{L}\p{N}-]+)/u;
+/** « Voici le contenu du fichier que vous avez demandé » : montré, pas écrit. */
+const HERE_IS_CONTENT = /^voici (?:donc )?(?:le |son |du |l')?(?:contenu|texte)(?!\p{L})/u;
 /** Des choses qu'une réponse ne peut pas contenir : il faut un outil pour les montrer ou les faire. */
 const NOT_TEXT = /^(?:fichiers?|documents?|dossiers?|fenêtres?|bloc-notes|calculatrice|applications?|applis?|logiciels?|pages?|photos?|images?|captures?|zip|archives?|pdf)$/u;
 /** « Voici les étapes », « voici comment » : la marche à suivre au lieu de l'action demandée. */
@@ -723,6 +733,7 @@ function unkeptClaim(rest: string, context: ClauseContext): ClaimKind | null {
   if (request.question || request.howTo) return null;
   if (PRESS_SHOWN.test(rest)) return 'lecture';
   if ((request.groups.size > 0 || request.fileGesture) && HERE_ARE_STEPS.test(rest)) return 'etapes';
+  if (request.writesFile && HERE_IS_CONTENT.test(rest)) return 'voici';
   const shown = HERE_IS.exec(rest)?.groups?.nom;
   if (!shown || (context.recent && request.groups.size === 0)) return null;
   return NOT_TEXT.test(shown) || (request.groups.size > 0 && context.asked.has(shown)) ? 'voici' : null;
@@ -924,6 +935,11 @@ export interface ClaimGuardOptions {
   known?: readonly string[];
   /** Jarvis a lui-même gardé la phrase (apprentissage local) : « c'est noté » est vrai. */
   remembered?: () => boolean;
+  /**
+   * Tout ce que le modèle a sous les yeux ce tour (discussion, consignes, fiches), en plus de la
+   * demande et des résultats d'outils : un numéro ou une adresse qui n'y est pas est inventé.
+   */
+  sources?: () => readonly string[];
   /** Il raconte quelque chose (`readTelling`) ; `only` : il ne demande rien d'autre. */
   told?: { only: boolean };
   onCorrection?: (correction: ClaimCorrection) => void;
@@ -955,15 +971,6 @@ function clauseEnd(text: string, from: number, before: string): { end: number; s
   return null;
 }
 
-/** Fin de la phrase (point, retour à la ligne) à partir de `from`, ou -1 si elle n'est pas finie. */
-function sentenceEnd(text: string, from: number): number {
-  for (let index = from; index < text.length; index += 1) {
-    if (text[index] === '\n') return index;
-    if (/[.!?…]/u.test(text[index]!) && index + 1 < text.length && /\s/u.test(text[index + 1]!)) return index + 1;
-  }
-  return -1;
-}
-
 /**
  * Relit les événements d'un tour, un par un. `push` rend ce qui peut partir ; `wantsRetry` dit, à la
  * fin d'une équipe, qu'il faut la relancer une fois.
@@ -991,11 +998,18 @@ export class ClaimGuard {
   private readonly said: string[] = [];
   private repeating = true;
   private skipping = false;
-  private content = false;
+  /** Un bloc ```…``` en cours (`bloc`), ou tout le reste du message après « Voici le brouillon : » (`suite`). */
+  private content: 'bloc' | 'suite' | null = null;
   private claim: ClaimKind | null = null;
   /** Il raconte : la phrase en cours, tant qu'elle n'est pas finie, et si l'une d'elles a été retirée. */
   private telling = '';
   private dropped = false;
+  /** Numéros, adresses, chemins : relus avant tout le reste. `null` : rien à relire (code, texte à rédiger, exemple). */
+  private unseen: UnseenDataFilter | null = null;
+  private replaced = false;
+  /** La demande porte sur une de ces données (« et celui de Dominique ? »). */
+  private readonly exact: boolean;
+  private readonly mayInvent: boolean;
   /** « C'est fait » écrit avant l'appel de l'outil : gardé au cas où le modèle ne dirait plus rien. */
   private saidTooSoon = '';
 
@@ -1003,6 +1017,8 @@ export class ClaimGuard {
     this.request = readRequest(options.request, options.before);
     this.asked = new Set(plain(options.request).match(/[\p{L}\p{N}-]{4,}/gu) ?? []);
     this.power = powerAction(options.request) !== null && !asksForLater(options.request);
+    this.exact = this.request.groups.size === 0 && !this.request.page && asksForExactData(options.request, options.before);
+    this.mayInvent = this.request.drafting || asksForExample(options.request);
   }
 
   startHop(hop: { team: OrchestraTeam; canRetry: boolean }): void {
@@ -1026,7 +1042,7 @@ export class ClaimGuard {
         return [event];
       case 'error': {
         // Le message d'erreur dit déjà ce qui se passe ; une affirmation en attente ne part pas.
-        const rest = this.claim ? '' : this.flush();
+        const rest = this.claim ? '' : this.flush() + (this.unseen?.drain() ?? '');
         return [...this.asDelta(rest), event];
       }
       default:
@@ -1036,7 +1052,7 @@ export class ClaimGuard {
 
   /** L'équipe s'est arrêtée sans finir son message (tour arrêté) : le texte ordinaire retenu part quand même. */
   endHop(): AgentEvent[] {
-    const rest = this.claim || this.wantsRetry ? '' : this.flush();
+    const rest = this.claim || this.wantsRetry ? '' : this.flush() + (this.unseen?.drain() ?? '');
     this.resetMessage();
     return this.asDelta(rest);
   }
@@ -1086,7 +1102,7 @@ export class ClaimGuard {
   /** Rien à relire : l'action est confirmée, ou la réponse n'est pas de Jarvis sur ses actes. */
   private silent(): boolean {
     // « Résume le texte copié » sans avoir pu le lire : un résumé inventé, pas un texte à rédiger.
-    if (this.content || (this.request.drafting && !this.invents())) return true;
+    if (this.content === 'suite' || (this.request.drafting && !this.invents())) return true;
     // Un seul ordre, un outil a réussi : tout passe. Plusieurs ordres : la suite est relue (`missing`).
     if (this.confirmed()) return this.request.orders < 2 || this.missing() === null;
     // Le code écrit dans la réponse est le travail : « j'ai créé le fichier », suivi du code, est juste.
@@ -1183,7 +1199,11 @@ export class ClaimGuard {
 
   /** Rend le texte qui peut partir tout de suite. */
   private read(said: string, ended = false): string {
-    const delta = this.options.told ? this.withoutPromises(said, ended) : said;
+    const known = this.unseen ? this.unseen.push(said, ended) : said;
+    return this.take(this.options.told ? this.withoutPromises(known, ended) : known);
+  }
+
+  private take(delta: string): string {
     this.pending += delta;
     this.written += delta;
     if (this.claim) return '';
@@ -1192,6 +1212,30 @@ export class ClaimGuard {
     if (this.silent()) return this.flush();
     if (this.invents() || (this.asksPermission() && this.hop.canRetry)) return '';
     return this.readOn();
+  }
+
+  /**
+   * Le message sans ses données inventées : la vérité est dite à la place de la première, le reste est
+   * relu comme d'habitude. Si la demande portait dessus et que rien n'a été lu, toute la réponse en parlait.
+   */
+  private withoutInvented(invented: ExactDatum, calls: number): string {
+    const filter = this.unseen!;
+    const whole = this.exact && !this.results.some(({ outcome }) => outcome.status === 'ok');
+    const rest = whole ? '' : filter.withoutUnseen();
+    this.unseen = null;
+    this.replaced = true;
+    this.repeating = false;
+    let out = '';
+    // Un appel suit : le modèle reparle après avoir lu.
+    if (!this.claim && calls === 0 && !this.honestSaid) {
+      const guessed = this.invents() && !this.silent();
+      if (guessed) this.pending = this.lead = '';
+      out = this.flush();
+      if (filter.begun && !/:\s*$/u.test(this.emitted)) out += this.release(0, '…');
+      const failed = this.unresolved() ?? this.failedRead();
+      out += this.say(failed ? failureSentence(failed) : guessed && /^(?:web|chemin)$/u.test(invented.kind) ? NOT_READ_REPLY : unseenReply(invented.kind));
+    }
+    return rest.trim() ? out + this.take(out && !/^\s/u.test(rest) ? ` ${rest}` : rest) : out;
   }
 
   /** Le message en cours est-il, jusqu'ici, un message déjà écrit ce tour ? */
@@ -1203,9 +1247,22 @@ export class ClaimGuard {
   private readOn(): string {
     let out = '';
     for (;;) {
-      // Un bloc de code commence : la suite est un contenu. Ce qui le précède est relu d'abord (« j'ai créé le fichier : »).
-      if (/^\s*```/u.test(this.pending)) this.content = true;
-      if (this.content) return out + this.flush();
+      // Un bloc de code est un contenu, jusqu'à sa fin. Ce qui le précède est relu (« j'ai créé le fichier : »),
+      // et ce qui le suit aussi : « ```…``` Je l'ai créé dans Documents. » (25 décembre 2026).
+      if (this.content === 'bloc') {
+        const end = this.pending.indexOf('```');
+        if (end < 0) return out + this.release(this.pending.length - /`{0,2}$/u.exec(this.pending)![0].length);
+        out += this.release(end + 3);
+        this.content = null;
+        continue;
+      }
+      const opening = /^\s*```/u.exec(this.pending);
+      if (opening) {
+        out += this.release(opening[0].length);
+        this.content = 'bloc';
+        continue;
+      }
+      if (/^\s*`{1,2}$/u.test(this.pending)) return out;
       if (this.skipping) {
         const boundary = clauseEnd(this.pending, 0, this.emitted.slice(-12));
         if (!boundary) return out + this.flush();
@@ -1219,8 +1276,8 @@ export class ClaimGuard {
       const start = /^\s*/u.exec(this.pending)![0].length;
       // « Voici le brouillon : » puis une ligne : la suite est un contenu, plus des actes de Jarvis.
       if (/:\s*\n\s*$/u.test(`${this.emitted}${this.lead}`.slice(-8) + this.pending.slice(0, start))) {
-        this.content = true;
-        continue;
+        this.content = 'suite';
+        return out + this.flush();
       }
       const boundary = clauseEnd(this.pending, start, '');
       const clause = this.pending.slice(0, boundary?.end ?? this.pending.length);
@@ -1275,13 +1332,13 @@ export class ClaimGuard {
   }
 
   private quoted(): boolean {
-    const before = `${this.emitted}${this.lead}`;
+    const before = `${this.emitted}${this.lead}`.replace(/```[\s\S]*?(?:```|$)/gu, '');
     const open = (before.match(/[«“]/gu)?.length ?? 0) - (before.match(/[»”]/gu)?.length ?? 0);
     return open > 0 || (before.match(/"/gu)?.length ?? 0) % 2 === 1;
   }
 
-  private release(length: number): string {
-    const text = `${this.lead}${this.pending.slice(0, length)}`;
+  private release(length: number, added = ''): string {
+    const text = `${this.lead}${this.pending.slice(0, length)}${added}`;
     this.lead = '';
     this.pending = this.pending.slice(length);
     this.emitted += text;
@@ -1303,12 +1360,21 @@ export class ClaimGuard {
   private finishMessage(event: Extract<AgentEvent, { type: 'assistant_message' }>): AgentEvent[] {
     const calls = event.message.toolCalls?.length ?? 0;
     this.round += 1;
-    let before = this.options.told ? this.read('', true) : '';
+    let before = this.options.told || this.unseen ? this.read('', true) : '';
+    const invented = this.unseen?.found;
+    if (invented) {
+      if (calls === 0 && this.hop.canRetry && this.results.length === 0 && !this.emittedInHop.trim()) {
+        this.written = event.message.content;
+        return this.retry(DATA_RETRY_NOTE);
+      }
+      this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
+      before += this.withoutInvented(invented, calls);
+    }
     if (this.dropped) {
       this.options.onCorrection?.({ how: 'phrase', team: this.hop.team, said: event.message.content.trim().slice(0, 300) });
       if (!this.written.trim() && calls === 0) before += this.say(AGREED);
     }
-    if (this.dropped && !this.written.trim()) {
+    if ((this.dropped || this.replaced) && !this.written.trim()) {
       const content = this.emitted;
       this.resetMessage();
       return [...this.asDelta(before), { ...event, message: { ...event.message, content } }];
@@ -1347,8 +1413,10 @@ export class ClaimGuard {
         (/```/u.test(reply) || (/^\P{L}*voici(?!\p{L})/u.test(text) && !this.request.howTo && !HERE_ARE_STEPS.test(text)));
       const honest =
         !shows &&
-        ((this.failedRead() ? READ_FAILED.test(text) || this.saysNone(text) : (text.match(/[\p{L}']+/gu) ?? []).every((word) => LEAD_WORDS.has(word))) ||
-        /\?\s*[»"”)*]*$/u.test(text) || (this.request.command && /\?/u.test(text)) || ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text));
+        // Le numéro demandé est dans une fiche ou plus haut dans la discussion : `UnseenDataFilter` l'a vérifié.
+        ((this.exact && this.unseen !== null && !this.replaced && exactDataIn(reply, { bareSites: true }).length > 0) ||
+          (this.failedRead() ? READ_FAILED.test(text) || this.saysNone(text) : (text.match(/[\p{L}']+/gu) ?? []).every((word) => LEAD_WORDS.has(word))) ||
+          /\?\s*[»"”)*]*$/u.test(text) || (this.request.command && /\?/u.test(text)) || ADMITS.test(text) || /(?<!\p{L})je (?:ne|n')/u.test(text));
       // « C'est fait » après « lance npm run build » : la commande n'est pas partie ; un chiffre, lui, serait inventé.
       if (!honest && (calls === 0 || reply.length > 160)) this.claim = this.request.command && !shows && !/\d/u.test(text) ? 'action' : 'lecture';
     } else if (!this.claim && !this.skipping && !this.silent() && this.pending.trim()) {
@@ -1390,7 +1458,7 @@ export class ClaimGuard {
     }
 
     const content = this.emitted;
-    const same = !this.dropped && content === this.written;
+    const same = !this.dropped && !this.replaced && content === this.written;
     if (content.trim().length >= REPEAT_MIN) this.said.push(content.trim());
     this.resetMessage();
     return [...this.asDelta(before + out), same ? event : { ...event, message: { ...event.message, content } }];
@@ -1529,8 +1597,23 @@ export class ClaimGuard {
     this.emitted = '';
     this.written = '';
     this.skipping = false;
-    this.content = false;
+    this.content = null;
     this.claim = null;
+    this.replaced = false;
+    this.unseen =
+      this.mayInvent || this.hop.team === 'code'
+        ? null
+        : new UnseenDataFilter({
+            asked: this.exact,
+            seen: () =>
+              new SeenData([
+                this.options.request,
+                ...(this.options.known ?? []),
+                ...(this.options.sources?.() ?? []),
+                // `data` : les liens des « Sources », ajoutés par Jarvis sous la réponse.
+                ...this.results.flatMap(({ outcome }) => [outcome.content, JSON.stringify([outcome.arguments ?? {}, outcome.data ?? {}])]),
+              ]),
+          });
     this.telling = '';
     this.dropped = false;
     this.repeating = true;

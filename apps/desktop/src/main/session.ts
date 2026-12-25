@@ -1044,6 +1044,8 @@ export class ChatSession {
       const teamsNow = route.teams ?? [];
       const afterQuestion = endsWithQuestion(conversation.messages);
       const facts = turnFacts(conversation.messages);
+      /** Les consignes du tour (fiches, préférences, résumé), sans les phrases d'exemple du recueil. */
+      let toldToModel = '';
       /** Le tour d'une équipe sur la demande : la première (choisie par le tri), ou celle à qui on l'a passée. */
       const teamRun = async (hop: SafetyNetHop): Promise<AsyncGenerator<AgentEvent>> => {
         const team = hop.team;
@@ -1096,6 +1098,7 @@ export class ChatSession {
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
+        toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const agent = new Agent(provider, turnTools, {
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
           systemPrompt: `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${spokenNote}${net}${exemples}${note ? `\n\n${note}` : ''}`,
@@ -1191,6 +1194,11 @@ export class ChatSession {
             recent: recentTools(messages.slice(0, -1)),
             before: facts.before ?? [],
             known: [facts.lastReply, ...facts.read],
+            // Un numéro, une adresse ou un chemin qui n'est nulle part là-dedans est inventé.
+            sources: () => [
+              toldToModel,
+              ...modelMessages.flatMap((message) => [message.content, ...(message.toolCalls ?? []).map((call) => JSON.stringify(call.arguments ?? {}))]),
+            ],
             // Phrase gardée par l'apprentissage de Jarvis (`turnContext`) : « c'est noté » est alors vrai.
             remembered: () =>
               learned ||

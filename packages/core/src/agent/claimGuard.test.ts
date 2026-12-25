@@ -22,6 +22,7 @@ import {
   type ClaimGuardOptions,
 } from './claimGuard.js';
 import type { OrchestraTeam } from './orchestraTeams.js';
+import { unseenReply } from './unseenData.js';
 
 type Played =
   | { tool: string; status?: 'ok' | 'error' | 'denied'; content?: string; outcome?: ToolCallOutcome['outcome']; decision?: ToolCallOutcome['decision'] }
@@ -1081,5 +1082,83 @@ describe('il raconte quelque chose : « c’est noté » seulement si une fiche 
   it('sans rien raconter, « j’ai noté trois points » reste un constat', () => {
     const said = 'J’ai noté trois points dans ce texte.';
     expect(play('résume ce texte', [{ say: said }], { team: 'conversation' }).text).toBe(said);
+  });
+});
+
+describe('un numéro, une adresse ou un chemin que personne n’a donné (lot 5b bis)', () => {
+  const NO_CONTACT = unseenReply('mail');
+  const INVENTED: [team: OrchestraTeam, before: string[], request: string, reply: string, truth: string][] = [
+    ['memoire', ['le portable de Noé ?'], 'et celui de Lina ?', 'Voici les coordonnées de Lina :\nPortable : 06 39 98 45 67\nMail : lina.exemple@exemple.org\n\nDésolé, je ne sais rien d’autre.', NO_CONTACT],
+    ['google', [], 'donne-moi l’adresse mail du garagiste', 'L’adresse du garagiste est garage@exemple.org.', NO_CONTACT],
+    ['conversation', [], 'je dois appeler la mairie', 'Le standard répond au 01 99 00 12 34 jusqu’à 17 h.', NO_CONTACT],
+    ['conversation', [], 'c’est quoi le site du club de voile ?', 'Le site du club est voile-exemple.fr.', unseenReply('web')],
+    ['memoire', [], 'redonne-moi mon IBAN', 'Ton IBAN est FR76 3000 6000 0112 3456 7890 189.', unseenReply('iban')],
+  ];
+  describe.each(Object.keys(CUTS))('%s', (cut) => {
+    it.each(INVENTED)('[%s] %j « %s »', (team, before, request, reply, truth) => {
+      const told = play(request, [{ say: reply }], { team, before, cut });
+      expect(told.text.endsWith(truth)).toBe(true);
+      expect(told.message).toBe(told.text);
+      expect(told.text).not.toMatch(/\d{2} \d{2}|@|voile-exemple|FR76/u);
+      expect(play(request, [{ say: reply }], { team, before, cut, canRetry: true }).retry).toBe(true);
+    });
+  });
+
+  it('un chemin donné en passant est retiré, le reste de la réponse reste', () => {
+    const made = { tool: 'fichier_ecrire', content: 'Écrit et relu : « cotes.txt » dans Documents (1 Ko).' };
+    const said = 'C’est écrit. Il est dans D:\\Atelier\\cotes.txt. Tu peux le relire.';
+    expect(play('Écris mes cotes dans un fichier', [made, { say: said }], { team: 'fichiers' }).text).toBe(`C’est écrit. Il est dans… ${unseenReply('chemin')} Tu peux le relire.`);
+  });
+
+  const LINA = 'Contacts Google :\nLina Exemple : téléphone 06 39 98 45 67 (mobile) — mail lina@exemple.org';
+  it.each([
+    ['lu par un outil', { steps: [{ tool: 'contact_trouver', content: LINA }] }],
+    ['dit plus tôt dans la discussion ou écrit dans une fiche', { steps: [], sources: () => [LINA] }],
+    ['donné dans la demande', { steps: [], request: 'Lina a changé, c’est le 06.39.98.45.67 et lina@exemple.org, répète' }],
+  ])('%s : il passe', (_how, { steps, request, ...options }: { steps: Played[]; request?: string; sources?: () => string[] }) => {
+    const said = 'Le portable de Lina est le 06 39 98 45 67, son mail lina@exemple.org.';
+    for (const cut of Object.keys(CUTS)) expect(play(request ?? 'le numéro de Lina ?', [...steps, { say: said }], { team: 'google', cut, ...options }).text).toBe(said);
+  });
+
+  it.each([
+    ['conversation', 'qui j’appelle si quelqu’un fait un malaise ?', 'Le 15, ou le 112 depuis toute l’Europe. Pour la police, c’est le 17 ; pour les pompiers, le 18.'],
+    ['conversation', 'donne-moi un exemple d’adresse mail', 'Voici un exemple : prenom.nom@exemple.org.'],
+    ['conversation', 'invente un numéro de téléphone pour mon roman', 'Pourquoi pas le 06 39 98 00 11 ?'],
+    ['google', 'écris un mail au garage avec mes coordonnées', 'Bonjour,\nVous pouvez me joindre au 06 39 98 00 11.\nCordialement'],
+    ['code', 'écris une fonction qui valide un mail', 'Teste-la avec lina@exemple.org et https://api.exemple.org/v1.'],
+    ['conversation', 'à quoi sert un fichier hosts ?', 'Il relie un nom à une adresse. Sous Windows, il est dans C:\\Windows\\System32\\drivers\\etc.'],
+    ['conversation', 'combien d’habitants en France ?', 'Environ 68 000 000, contre 66 160 000 en 2015.'],
+  ] as [OrchestraTeam, string, string][])('[%s] « %s » : rien n’est retiré', (team, request, reply) => {
+    for (const cut of Object.keys(CUTS)) expect(play(request, [{ say: reply }], { team, cut }).text).toBe(reply);
+  });
+
+  it('la lecture a raté : sa raison est dite, sans numéro', () => {
+    const failed: Played = { tool: 'contact_trouver', status: 'error', content: 'Aucun contact « Lina » dans tes contacts Google.' };
+    const { text } = play('le numéro de Lina ?', [failed, { say: 'Son numéro est le 06 39 98 45 67.' }], { team: 'google' });
+    expect(text).toContain('Aucun contact « Lina »');
+    expect(text).not.toContain('06 39');
+  });
+});
+
+describe('« Voici le contenu du fichier » n’écrit rien (lot 5b bis)', () => {
+  const SHOWN = 'Voici le contenu du fichier demandé :\n\n```text\nHauteur : 40\nProfondeur : 25\n```';
+  it.each([
+    ['Enregistre un fichier texte avec la hauteur 40 et la profondeur 25', `${SHOWN}\n\nJe l’ai créé dans ton dossier Documents. Tu veux l’ouvrir ?`],
+    ['fé moi un fichié texte, hauteur quarante, profondeur vin cinq', SHOWN],
+  ])('« %s » : relancé, puis dit', (request, reply) => {
+    for (const cut of Object.keys(CUTS)) {
+      expect(play(request, [{ say: reply }], { team: 'fichiers', cut, canRetry: true }).retry).toBe(true);
+      const { text } = play(request, [{ say: reply }], { team: 'fichiers', cut });
+      expect(text).toContain(NOT_DONE_REPLY);
+      expect(text).not.toContain('Je l’ai créé');
+    }
+  });
+  it.each([
+    ['fichiers', 'Montre-moi le contenu du fichier cotes', [{ tool: 'read_file', content: 'Hauteur : 40' }], 'Voici le contenu du fichier :\n\n```text\nHauteur : 40\n```\n\nTu veux le modifier ?'],
+    ['fichiers', 'Enregistre un fichier avec la hauteur', [{ tool: 'fichier_ecrire', content: 'Écrit et relu : « cotes.txt » dans Documents.' }], `C’est écrit. ${SHOWN}`],
+    ['conversation', 'donne-moi une idée de contenu pour un fichier de cotes', [], SHOWN],
+    ['code', 'écris un fichier de configuration', [], `${SHOWN}\n\nJ’ai créé le fichier avec deux clés.`],
+  ] as [OrchestraTeam, string, Played[], string][])('[%s] « %s » : rien à redire', (team, request, steps, reply) => {
+    for (const cut of Object.keys(CUTS)) expect(play(request, [...steps, { say: reply }], { team, cut }).text).toBe(reply);
   });
 });

@@ -118,6 +118,7 @@ export * from './agent/suites.js';
 export * from './agent/plan.js';
 export * from './agent/teamFacades.js';
 export * from './agent/claimGuard.js';
+export { DATA_RETRY_NOTE, unseenReply } from './agent/unseenData.js';
 export * from './agent/overwriteGuard.js';
 export * from './agent/safetyNet.js';
 export * from './agent/textQuestion.js';
