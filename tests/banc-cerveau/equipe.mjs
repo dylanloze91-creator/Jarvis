@@ -40,13 +40,14 @@ export function consigneEquipe(core, { saut, depart, montage, noteDepart = '' })
  *                           l'option `directOrder` de l'agent
  * @param options.ordre      l'ordre évident de la phrase (`core.orderForTurn`, lot 3c) : l'outil est
  *                           appelé par la règle, et sa phrase est la réponse, sans modèle
+ * @param options.raconte    l'utilisateur raconte, il ne demande rien (`core.onlyTells`) : la Conversation, sans outil
  * @param options.noteDepart consigne en plus pour l'équipe de départ (demande qu'aucune équipe ne sait faire)
  * @param options.signal     arrêt du tour
  * @param options.surEvenement chaque événement de l'agent (pour les mesures de temps)
  * @param options.surChangement chaque changement d'équipe (pour rallonger un délai)
  */
 export async function tourEquipes(core, options) {
-  const { depart, equipes, outils, texte, echange, creerAgent, ordre = null, noteDepart = '', signal, surEvenement, surChangement } = options;
+  const { depart, equipes, outils, texte, echange, creerAgent, ordre = null, raconte = false, noteDepart = '', signal, surEvenement, surChangement } = options;
   /** L'échange d'avant, quand la demande en parle (« copie ta réponse ») : l'historique de la session. */
   const avant = echange ? [core.createMessage('user', echange[0]), core.createMessage('assistant', echange[1])] : [];
   const suivi = {
@@ -73,7 +74,7 @@ export async function tourEquipes(core, options) {
     suivi.equipes.push(saut.team);
     suivi.equipe = saut.team;
     // La phrase accompagne la vue d'équipe : elle seule permet d'écraser un fichier (lot 2 bis).
-    const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte, turn: { place: 'fenetre', ...core.turnFacts(avant) } });
+    const montage = core.teamTurnSetup(outils, saut, equipes, [], { request: texte, turn: { place: 'fenetre', ...core.turnFacts(avant) }, net: !raconte });
     const consigne = consigneEquipe(core, { saut, depart, montage, noteDepart });
     const agent = creerAgent({ equipe: saut.team, saut, montage, consigne, ordre: saut.retry ? null : ((saut.index === 0 ? ordre : saut.order) ?? null) });
     return agent.run([...avant, core.createMessage('user', texte)], { signal, requestConfirmation: async () => true });
@@ -102,6 +103,7 @@ export async function tourEquipes(core, options) {
         request: texte,
         before: core.turnFacts(avant).before,
         known: [core.turnFacts(avant).lastReply],
+        ...(raconte ? { told: { only: true } } : {}),
         onCorrection: (correction) => suivi.corrections.push(correction),
       },
       // Une équipe veut passer la demande : une règle qui connaît la bonne décide, comme dans la session.

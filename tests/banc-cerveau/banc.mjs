@@ -397,9 +397,11 @@ async function runTurn(demande) {
   // règle et sa phrase est la réponse, sans modèle.
   const avant = demande.echange ? [core.createMessage('user', demande.echange[0]), core.createMessage('assistant', demande.echange[1])] : [];
   const ordre = forced ? null : core.orderForTurn(text, { history: [...avant, core.createMessage('user', text)], teams: TEAMS, toolNames: TOOL_NAMES, place: 'fenetre', projectFolder: PROJET });
-  let team = forced ?? ordre?.team ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true, contacts: true });
+  // « Il fait froid ici », « le concert était génial » : il raconte, comme la session (lot 5b bis).
+  const raconte = !forced && !ordre && !demande.echange && core.onlyTells(text);
+  let team = forced ?? ordre?.team ?? (raconte ? 'conversation' : null) ?? core.expressTeam({ text, history: [], available: new Set(TEAMS), speakerVoice: true, contacts: true });
   row.how = forced ? 'force' : ordre ? 'ordre' : team ? 'express' : 'cerveau';
-  let teamNote = !forced && team === 'conversation' && core.tellMeWhenDone(text) ? core.NO_TEAM_NOTE : '';
+  let teamNote = raconte ? core.TELLING_NOTE : !forced && team === 'conversation' && core.tellMeWhenDone(text) ? core.NO_TEAM_NOTE : '';
   if (!team) {
     // « Éteins. » tout court : la musique ou le PC ? Jarvis demande (lot 3a).
     const vague = core.vagueOffDoubt(text);
@@ -491,6 +493,7 @@ async function runTurn(demande) {
         ordre,
         equipes: TEAMS,
         outils: tools,
+        raconte,
         noteDepart: teamNote,
         signal: controller.signal,
         creerAgent: teamAgent,

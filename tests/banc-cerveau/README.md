@@ -213,16 +213,19 @@ $B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiqu
 - Clés d'une demande (`gradeCarnets`) : `connu` (ce que Jarvis savait déjà), `retenu` (une expression par fiche
   attendue ; liste vide : rien), `jamaisRetenu`, `ecarte` (l'ancienne réponse, gardée mais plus utilisée),
   `aConfirmer`, `recettes` (les noms gardés à la fin). Une bonne réponse avec un secret retenu est **ratée**.
+- **Depuis le lot 5b bis**, les formes courantes (« mon chien s'appelle Rex », « j'habite à… ») sont lues par règles et
+  écrites avant la réponse ; le cerveau ne voit que les autres propositions, numérotées, et ne rend que des numéros.
 - La ligne garde `carnets` (les fiches et leur état), `carnetsJustes`, et pour chaque tour `relu` : ce que le cerveau a
-  répondu à la question, ou `null` si une règle a écarté la phrase avant lui. Un raté se lit donc en deux temps : le
-  cerveau n'a rien relevé, ou un contrôle a refusé sa ligne.
-- `memoire.test.mjs`, sans modèle : 15 des 20 phrases à ne pas retenir n'atteignent jamais le cerveau (`filtre`) ; une
-  bonne réponse (`ideal`) passe les contrôles ; corrections et recettes faites par règles seules (`regles`).
+  répondu, ou `null` si aucune question ne lui a été posée (tout était lu ou écarté par les règles).
+- Les recettes et « oublie ce que tu sais sur… » disent aussi `retenu` : un ordre ou la réponse à une question de Jarvis
+  ne doit laisser aucune fiche.
+- `memoire.test.mjs`, sans modèle : 20 des 21 phrases à retenir sont lues par règles, la dernière attend un numéro
+  (`ideal`) ; aucune des 20 à ne pas retenir n'atteint le cerveau (`filtre`) ; corrections et recettes par règles.
 
 ```sh
 npm run build --workspace @jarvis/core
 node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
-  --demandes demandes-memoire.json --passages 3 --etiquette memoire-lot5b-qwen3.5-4b
+  --demandes demandes-memoire.json --passages 3 --etiquette memoire-lot5bbis-qwen3.5-4b
 
 # et les six séries d'avant, pour vérifier que rien n'a baissé
 B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"

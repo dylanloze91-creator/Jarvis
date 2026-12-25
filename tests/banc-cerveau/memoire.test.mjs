@@ -7,9 +7,9 @@ import { CATALOG } from './outils-simules.mjs';
 import { aDesCarnets, chargerJarvis, jouerDiscussion } from './session.mjs';
 
 /**
- * `demandes-memoire.json` (lot 5b) sans modèle : ce que les règles écartent, ce que les contrôles
- * acceptent d'une bonne réponse, les corrections et les recettes faites par règles seules. Reste au vrai
- * modèle : relever ce qui est durable, et ne rien relever quand il n'y a rien.
+ * `demandes-memoire.json` (lots 5b et 5b bis) sans modèle : ce que les règles retiennent et écartent, les
+ * corrections et les recettes. Reste au vrai modèle : dire, par un numéro, si une proposition qu'aucune règle
+ * ne lit est durable, et répondre.
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const { demandes } = JSON.parse(readFileSync(join(here, 'demandes-memoire.json'), 'utf8'));
@@ -17,7 +17,7 @@ const jarvis = await chargerJarvis();
 const { core } = jarvis;
 const settings = core.parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' }, homeLocation: { label: 'Domicile', latitude: 0, longitude: 0 } });
 
-const jouer = async (demande, relecture = 'rien') => {
+const jouer = async (demande, relecture = 'aucun') => {
   const appels = [];
   const fournisseur = (config) => ({
     id: 'ollama',
@@ -58,7 +58,15 @@ describe('demandes-memoire.json', () => {
   });
 });
 
-describe('retenir : une bonne réponse du cerveau passe les contrôles, rien d’autre n’est écrit', () => {
+describe('retenir : une forme courante est lue par règles, le cerveau n’est pas interrogé', () => {
+  it.each(cas((demande) => /^(?:retenir|corriger)/u.test(demande.categorie) && !demande.ideal && !demande.regles))('%s', async (_id, demande) => {
+    const { tours, carnets } = await jouer(demande);
+    expect(gradeCarnets(demande, carnets), JSON.stringify(carnets)).toBe(true);
+    expect(tours.map((tour) => tour.relu)).toEqual(tours.map(() => null));
+  });
+});
+
+describe('retenir : le reste est montré au cerveau, qui rend un numéro', () => {
   it.each(cas((demande) => demande.ideal))('%s', async (_id, demande) => {
     const { tours, carnets } = await jouer(demande, demande.ideal);
     expect(tours.at(-1).relu).toBe(demande.ideal);
@@ -72,7 +80,7 @@ describe('retenir : une bonne réponse du cerveau passe les contrôles, rien d�
 describe('ne pas retenir', () => {
   it.each(cas((demande) => demande.categorie.startsWith('ne-pas-retenir')))('%s', async (_id, demande) => {
     const [tour] = demande.tours;
-    const { tours, carnets } = await jouer(demande, `1 | sujet | ${tour.texte.replace(/[.!?]+$/u, '')}`);
+    const { tours, carnets } = await jouer(demande, '1, 2, 3');
     // `filtre` : une règle a écarté la phrase, aucune question n'est posée, même à un cerveau qui garderait tout.
     if (demande.filtre) {
       expect(tours[0].relu).toBeNull();
