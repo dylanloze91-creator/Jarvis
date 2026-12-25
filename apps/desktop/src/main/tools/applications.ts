@@ -134,6 +134,8 @@ export const CLOSE_WINDOWS_SCRIPT_MARGIN_MS = 10_000;
  * entre apostrophes (`psQuote`), jamais interpolé dans des guillemets doubles
  * (où `$(...)` s'exécuterait).
  *
+ * - Le titre d'une fenêtre ne sert que si aucun programme ne porte ce nom : « ferme Word » fermait
+ *   aussi un navigateur ouvert sur une page qui parle de Word (25 décembre 2026).
  * - `$deadline` est calculé une fois pour tous les processus ; la boucle s'arrête
  *   dès qu'ils ont tous disparu ou quand le délai partagé est écoulé.
  * - `HasExited` et `Stop-Process` peuvent lever une erreur d'accès (processus lancé
@@ -148,7 +150,8 @@ export function buildCloseWindowsScript(
   return `
 $hint = [WildcardPattern]::Escape(${psQuote(processHint)})
 $title = [WildcardPattern]::Escape(${psQuote(name)})
-$targets = @(Get-Process | Where-Object { $_.ProcessName -like ('*' + $hint + '*') -or $_.MainWindowTitle -like ('*' + $title + '*') })
+$targets = @(Get-Process | Where-Object { $_.ProcessName -like ('*' + $hint + '*') })
+if ($targets.Count -eq 0) { $targets = @(Get-Process | Where-Object { $_.MainWindowTitle -like ('*' + $title + '*') }) }
 if ($targets.Count -eq 0) { throw "introuvable" }
 $denied = @{}
 function Test-Exited($proc) {

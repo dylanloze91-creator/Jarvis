@@ -47,6 +47,13 @@ export const APP_ALIASES: AppAlias[] = [
     linux: ['nautilus', 'dolphin', 'pcmanfm', 'nemo'],
   },
   {
+    // 25 décembre 2026 : « ouvre le gestionnaire des tâches » répondait « introuvable ».
+    names: ['gestionnaire des taches', 'gestionnaire de taches', 'gestionnaire de tache', 'task manager', 'taskmgr'],
+    win: 'taskmgr.exe',
+    mac: 'Activity Monitor',
+    linux: ['gnome-system-monitor', 'plasma-systemmonitor', 'xfce4-taskmanager'],
+  },
+  {
     names: ['calculatrice', 'calculator'],
     win: 'calc.exe',
     mac: 'Calculator',

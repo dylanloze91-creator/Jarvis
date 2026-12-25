@@ -104,6 +104,12 @@ describe('close_application (Windows simulé) : délai partagé et accès refus�
     expect(result.content).not.toMatch(/Aucun processus/);
   });
 
+  it('le titre d’une fenêtre ne sert que si aucun programme ne porte le nom (« ferme Word » et un navigateur qui en parle)', () => {
+    const script = buildCloseWindowsScript('Word', 'WINWORD', false);
+    expect(script).toMatch(/\$targets = @\(Get-Process \| Where-Object \{ \$_\.ProcessName -like [^}]*\}\)\n/);
+    expect(script).toMatch(/if \(\$targets\.Count -eq 0\) \{ \$targets = @\(Get-Process \| Where-Object \{ \$_\.MainWindowTitle -like /);
+  });
+
   it('le script attrape les erreurs d’accès au lieu de les laisser arrêter le script', () => {
     const script = buildCloseWindowsScript('Teams', 'Teams', false);
     expect(script).toMatch(
