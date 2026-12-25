@@ -5,6 +5,7 @@ import { messagesPourAtelier, unifiedChatSubmitTarget } from '@/components/unifi
 import { cn } from '@/lib/utils';
 import { Composer } from '@/components/Composer';
 import { ConfirmationCard } from '@/components/ConfirmationCard';
+import { RecapNote } from '@/components/RecapNote';
 import { Messages } from '@/components/Messages';
 import { VoiceBar } from '@/components/VoiceBar';
 import type { ChatItem, PendingConfirmation } from '@/hooks/useChat';
@@ -33,6 +34,7 @@ export function UnifiedJarvisChat({
   chat: {
     items: ChatItem[];
     busy: boolean;
+  conversationId?: string | null;
     waiting?: string | null;
     confirmation: PendingConfirmation | null;
     send: (text: string, source?: 'voice' | 'text', extra?: { attachments?: ChatAttachmentInput[] }) => void;
@@ -147,7 +149,10 @@ export function UnifiedJarvisChat({
               </p>
             </div>
           ) : (
-            <Messages items={chat.items} scrollParentRef={scrollRef} onSend={(text) => submit(text, 'text')} />
+            <>
+              <RecapNote conversationId={chat.conversationId ?? null} turn={busy} />
+              <Messages items={chat.items} scrollParentRef={scrollRef} onSend={(text) => submit(text, 'text')} />
+            </>
           )}
         </div>
       </div>

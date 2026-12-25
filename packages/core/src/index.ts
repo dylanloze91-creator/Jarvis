@@ -409,6 +409,8 @@ export {
 } from './history/store.js';
 export * from './history/merge.js';
 export * from './history/shared.js';
+export * from './history/budget.js';
+export * from './history/recap.js';
 
 export * from './speech/types.js';
 export { SpeechToTextRegistry, TextToSpeechRegistry } from './speech/registry.js';

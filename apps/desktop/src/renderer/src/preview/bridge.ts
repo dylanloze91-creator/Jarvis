@@ -327,6 +327,8 @@ export function installPreviewBridge(): void {
       get: async () => null,
       remove: async () => undefined,
       clear: async () => undefined,
+      recap: async () => null,
+      clearRecap: async () => undefined,
     },
     tools: {
       list: async () => tools,

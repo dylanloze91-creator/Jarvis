@@ -50,6 +50,7 @@ import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } fro
 import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherFollowUp, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
 import { SPEAKER_SCREEN_TOOL } from '../speaker/screen.js';
+import { fitToContext } from '../history/budget.js';
 import {
   CURRENT_INFO_TURN_PROMPT,
   currentDatePrompt,
@@ -136,6 +137,11 @@ export interface AgentOptions {
    * même chemin que si le modèle l'avait appelé, et sa phrase est la réponse, sans appel au modèle.
    */
   directOrder?: DirectOrder | null;
+  /**
+   * Équipes du chef d'orchestre (lot 5a) : taille du contexte du modèle, et ce que le résumé de la
+   * discussion couvre. Ce qui part tient toujours dedans. Absent : toute la discussion part, comme avant.
+   */
+  context?: { limit: number; covered?: ReadonlySet<string> };
 }
 
 export const DEFAULT_SYSTEM_PROMPT = [
@@ -231,6 +237,7 @@ export class Agent {
       HARD_TOOL_ROUND_CAP,
     );
     const lastUser = lastUserMessage(conversation);
+    const turnFrom = Math.max(0, conversation.findLastIndex((message) => message.role === 'user'));
     // « Et à Lille ? » se lit avec la demande d'avant.
     const before = requestsBefore(conversation, lastUser);
     const youtubeTurn = extractYoutubeUrl(lastUser) !== null;
@@ -468,8 +475,9 @@ export class Agent {
       let failed = false;
 
       try {
+        const { context: window } = this.options;
         const stream = this.provider.streamChat({
-          messages: [...conversation],
+          messages: window ? fitToContext(conversation, { ...window, system: reviewSystem ?? system, tools: toolSchemas, turnFrom }) : [...conversation],
           system: reviewSystem ?? system,
           tools: toolSchemas,
           // Réponse tirée des sources : presque déterministe, pour ne pas glisser vers la mémoire.

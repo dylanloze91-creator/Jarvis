@@ -5,6 +5,7 @@ import type {
   ChatMissionEnvelope,
   ChatPlan,
   Conversation,
+  ConversationRecap,
   ConversationSummary,
   GoogleAccessMode,
   GoogleServiceAccess,
@@ -124,6 +125,8 @@ export const IpcChannel = {
   historyGet: 'history:get',
   historyRemove: 'history:remove',
   historyClear: 'history:clear',
+  historyRecap: 'history:recap',
+  historyRecapClear: 'history:recap-clear',
   toolsList: 'tools:list',
   auditList: 'audit:list',
   auditClear: 'audit:clear',
@@ -957,6 +960,10 @@ export interface JarvisApi {
     get(id: string): Promise<Conversation | null>;
     remove(id: string): Promise<void>;
     clear(): Promise<void>;
+    /** Le résumé que Jarvis garde du début d'une longue discussion. */
+    recap(id: string): Promise<ConversationRecap | null>;
+    /** Efface ce résumé ; les messages restent. */
+    clearRecap(id: string): Promise<void>;
   };
   tools: {
     list(): Promise<ToolInfo[]>;

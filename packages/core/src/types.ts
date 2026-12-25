@@ -145,12 +145,24 @@ export interface ChatDevice {
   name?: string;
 }
 
+/** Le début d'une longue discussion en quelques lignes. Ses messages, eux, restent tous enregistrés. */
+export interface ConversationRecap {
+  /** Dernier message couvert ; tout ce qui suit part mot pour mot au modèle. */
+  upTo: string;
+  decisions: string[];
+  sujets: string[];
+  aFaire: string[];
+  faits: string[];
+  updatedAt: number;
+}
+
 export interface Conversation {
   id: string;
   title: string;
   createdAt: number;
   updatedAt: number;
   messages: ChatMessage[];
+  recap?: ConversationRecap;
 }
 
 export interface ConversationSummary {

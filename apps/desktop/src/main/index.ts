@@ -19,6 +19,9 @@ import {
 } from 'electron';
 import {
   modelServerRole,
+  activeOrchestra,
+  clearedRecap,
+  orchestraProviderConfig,
   applyPhoneSettingChange,
   applySecretEdit,
   checkOllamaStatus,
@@ -127,6 +130,7 @@ import { createRequire } from 'node:module';
 import { availableParallelism, hostname } from 'node:os';
 import { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
+import { RecapKeeper } from './discussion/recap.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
 import { KeyVault } from './vault/store.js';
 import { BackupService } from './backup/service.js';
@@ -535,6 +539,22 @@ const loadedModels = createLoadedModels();
 // pour le futur trieur (`userData/orchestre/changements-de-famille.json`).
 const familyChanges = FamilyChangesStore.inUserData(() => app.getPath('userData'));
 
+/** Le début des longues discussions, résumé après la réponse, sur le modèle déjà chargé (lot 5a). */
+const recaps = new RecapKeeper({
+  store,
+  model: () => {
+    const orchestra = activeOrchestra(settings);
+    if (!orchestra) return null;
+    const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
+    return {
+      provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true), fetch: patientFetch }).provider,
+      loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
+    };
+  },
+  busy: () => gpuInUse() || images.working,
+  log: (line) => console.log(line),
+});
+
 const session = new ChatSession({
   registry,
   get tools() {
@@ -567,6 +587,7 @@ const session = new ChatSession({
   pensebete,
   discussion,
   memory: discussionMemory,
+  recaps,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -607,6 +628,7 @@ function newPhoneSession(): ChatSession {
     pensebete,
     discussion,
     memory: discussionMemory,
+    recaps,
   });
 }
 const phoneSession = newPhoneSession();
@@ -731,6 +753,16 @@ const nativeWhisper = createNativeWhisper({
   log: (line) => console.info(line),
 });
 
+/** Un tour, une mission, un entraînement ou un travail de Développeur est en cours. */
+function gpuInUse(): boolean {
+  return (
+    chatActivity.busy ||
+    (chatMissionHub?.missionBusy() ?? false) ||
+    localLearning.status().running ||
+    (developerIpc?.current()?.workInProgress() ?? false)
+  );
+}
+
 /**
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
@@ -738,18 +770,21 @@ const nativeWhisper = createNativeWhisper({
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
   extraBaseUrls: () => Object.values(ollamaSplit.servers() ?? {}),
-  busy: () =>
-    chatActivity.busy ||
-    (chatMissionHub?.missionBusy() ?? false) ||
-    localLearning.status().running ||
-    (developerIpc?.current()?.workInProgress() ?? false),
+  busy: gpuInUse,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
-chatActivity.onActivity = () => modelIdle.noteUse();
+chatActivity.onActivity = () => {
+  modelIdle.noteUse();
+  if (chatActivity.busy) recaps.cancel();
+  else recaps.resume();
+};
 
 async function warmSpeakerSide(): Promise<void> {
   // Un réveil d'enceinte (ou le démarrage) charge le modèle : c'est un usage, le repos repart de là.
   modelIdle.noteUse();
+  // Une phrase arrive : elle ne doit pas attendre la fin d'un résumé.
+  recaps.cancel();
+  recaps.resume(20_000);
   const base =
     ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ??
     (settings.provider === 'ollama' && settings.baseUrl.trim()
@@ -823,6 +858,7 @@ const speakers = new SpeakerService({
       pensebete,
       discussion,
       memory: discussionMemory,
+      recaps,
     });
     return {
       send: async (sender, input) => {
@@ -1518,6 +1554,10 @@ function registerIpc(): void {
     await store.remove(id);
     // La discussion en cours vient d'être supprimée : la phrase suivante, d'où qu'elle vienne, en ouvre une neuve.
     if (discussion.on()) await discussion.forget(id);
+  });
+  ipcMain.handle(IpcChannel.historyRecap, async (_event, id: string) => (await store.get(id))?.recap ?? null);
+  ipcMain.handle(IpcChannel.historyRecapClear, async (_event, id: string) => {
+    await store.update(id, (stored) => (stored?.recap ? { ...stored, recap: clearedRecap(stored.recap) } : null));
   });
   ipcMain.handle(IpcChannel.historyClear, async () => {
     await store.clear();

@@ -50,6 +50,9 @@ import {
   stockNotFoundReply,
   orchestraBasePrompt,
   orchestraProviderConfig,
+  coveredByRecap,
+  recapPrompt,
+  OLLAMA_RECOMMENDED_NUM_CTX,
   modelServerRole,
   parseRouterReply,
   routerSystemPrompt,
@@ -346,6 +349,8 @@ interface SessionDeps {
   discussion?: SharedDiscussion;
   /** Question en attente et dernière équipe de chaque discussion, partagées par les sessions. Absent : propres à celle-ci. */
   memory?: DiscussionMemory;
+  /** Le résumé des longues discussions, mis à jour après la réponse (lot 5a). Absent : jamais. */
+  recaps?: { after(conversationId: string): void };
   /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
@@ -935,6 +940,7 @@ export class ChatSession {
           userName: userFirstName((await this.deps.personalization.get()).user),
           source,
         });
+        const recap = recapPrompt(stored.recap);
         const missionPrompt = missions ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
         // Filet de sécurité (24 décembre 2026) : chaque équipe peut passer la demande à une autre
         // (une seule fois par tour) ou poser une question. La dernière étape (fin honnête) ne l'a plus.
@@ -966,10 +972,11 @@ export class ChatSession {
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
         const agent = new Agent(provider, turnTools, {
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-          systemPrompt: `${turn.systemPrompt}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${net}${exemples}${note ? `\n\n${note}` : ''}`,
+          systemPrompt: `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${net}${exemples}${note ? `\n\n${note}` : ''}`,
           temperature: settings.temperature,
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
+          context: { limit: OLLAMA_RECOMMENDED_NUM_CTX, covered: coveredByRecap(stored.messages, stored.recap) },
           directOrder: first && !hop.retry ? (route.order ?? null) : null,
           spotifyAskDevice: settings.spotifyAskDevice === true,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
@@ -1581,6 +1588,7 @@ export class ChatSession {
     });
     const messages = visibleFrom(device, updated ? upToTurn(updated.messages, [closing]) : [said, closing]);
     if (updated) this.learnFrom(updated, settings);
+    this.deps.recaps?.after(id);
     emit({ type: 'done', conversationId: id, messages });
     void discussion?.note(id, 'reponse', device);
     return true;
@@ -2332,6 +2340,7 @@ export class ChatSession {
       const base = stored ?? conversation;
       return withMessages(base, mergeTurn(base.messages, block));
     });
+    if (!step) this.deps.recaps?.after(conversation.id);
     return kept ?? withMessages(conversation, [...conversation.messages, ...block]);
   }
 

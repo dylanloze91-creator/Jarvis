@@ -49,6 +49,15 @@ describe('l’historique partagé par plusieurs appareils (lot 5a)', () => {
     expect((await readdir(folder)).filter((name) => name.startsWith('finie'))).toEqual([]);
     expect(await store.get('finie')).toBeNull();
   });
+
+  it('un résumé écrit par une autre version est laissé de côté ; la discussion se lit', async () => {
+    const store = new FileConversationStore();
+    const conversation = { ...newConversation([createMessage('user', 'Bonjour')]), id: 'autre-resume' };
+    await store.save({ ...conversation, recap: { upTo: 'x', points: [] } as never });
+    const read = (await store.get('autre-resume'))!;
+    expect(read.messages.map((message) => message.content)).toEqual(['Bonjour']);
+    expect(read.recap).toBeUndefined();
+  });
 });
 
 describe('écriture des réglages', () => {

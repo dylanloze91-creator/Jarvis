@@ -114,6 +114,8 @@ const api: JarvisApi = {
     list: () => ipcRenderer.invoke(IpcChannel.historyList),
     get: (id: string) => ipcRenderer.invoke(IpcChannel.historyGet, id),
     remove: (id: string) => ipcRenderer.invoke(IpcChannel.historyRemove, id),
+    recap: (id: string) => ipcRenderer.invoke(IpcChannel.historyRecap, id),
+    clearRecap: (id: string) => ipcRenderer.invoke(IpcChannel.historyRecapClear, id),
     clear: () => ipcRenderer.invoke(IpcChannel.historyClear),
   },
   tools: {

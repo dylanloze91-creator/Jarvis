@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { app } from 'electron';
 import {
   blankSecrets,
+  RECAP_SECTIONS,
   parseSettings,
   summarize,
   type Conversation,
@@ -81,6 +82,8 @@ export function writeSettings(settings: Settings): Promise<void> {
 const parseConversation = jsonParser((data) => {
   const conversation = data as Partial<Conversation> | null;
   if (!conversation || typeof conversation.id !== 'string' || !Array.isArray(conversation.messages)) throw new Error('discussion illisible');
+  // Un résumé d'une autre forme (autre version) : la discussion se lit quand même, il sera refait.
+  if (conversation.recap && !RECAP_SECTIONS.every(({ key }) => Array.isArray(conversation.recap?.[key]))) delete conversation.recap;
   return conversation as Conversation;
 });
 

@@ -371,6 +371,11 @@ export class ImagesService {
     );
   }
 
+  /** Une image est en cours : la carte graphique est prise. */
+  get working(): boolean {
+    return this.busy !== null;
+  }
+
   isEnabled(): boolean {
     return this.settings().enabled;
   }

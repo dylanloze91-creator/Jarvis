@@ -47,7 +47,7 @@ export async function talk(core: typeof Core, Session: typeof ChatSession, optio
     ...(options.orchestra === false ? {} : { orchestra: { enabled: true, brain: 'qwen2.5:7b' } }),
     ...options.settings,
   });
-  const requests: { who: string; system: string; messages: ChatMessage[]; tools: string[] }[] = [];
+  const requests: { who: string; system: string; messages: ChatMessage[]; tools: string[]; schemas: readonly unknown[] }[] = [];
   const brain = [...(options.brain ?? [])];
   const scripts = new Map(Object.entries(options.scripts ?? {}).map(([team, steps]) => [team, [...steps]]));
   let seq = 0;
@@ -65,7 +65,7 @@ export async function talk(core: typeof Core, Session: typeof ChatSession, optio
           : system.includes('résumé d’une discussion')
             ? 'résumé'
             : (/ÉQUIPE ([^:\n]+?) :/u.exec(system)?.[1]?.trim() ?? 'chat');
-      requests.push({ who, system, messages: [...request.messages], tools: (request.tools ?? []).map((tool) => tool.name) });
+      requests.push({ who, system, messages: [...request.messages], tools: (request.tools ?? []).map((tool) => tool.name), schemas: request.tools ?? [] });
       const step: Step = who === 'tri' ? { say: brain.shift() ?? 'conversation' } : (scripts.get(who)?.shift() ?? { say: 'Très bien.' });
       if ('call' in step) {
         yield { type: 'tool_call' as const, call: { id: `appel-${(seq += 1)}`, ...step.call } };
@@ -133,6 +133,7 @@ export async function talk(core: typeof Core, Session: typeof ChatSession, optio
   return {
     say,
     session,
+    registry,
     store,
     audit,
     requests,
