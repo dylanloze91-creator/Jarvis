@@ -160,7 +160,6 @@ describe('volume du PC et des enceintes', () => {
 
   it.each([
     'Monte le son de la musique',
-    'Baisse le volume de Spotify à 30',
     'Monte le son de la télé',
     'Monte le son de la Devialet',
     'Mets du jazz et monte le volume',
@@ -193,6 +192,12 @@ describe('volume du PC et des enceintes', () => {
     expect(read('mets le son à trente pour cent', { history: jazz, place: 'enceinte' })).toEqual(['spotify_set_volume', { percent: 30 }]);
     expect(read('monte le son du PC à 70', { history: jazz })).toEqual(['pc_volume', { action: 'regler', valeur: 70 }]);
     expect(read('monte le volume de 10', { history: jazz })).toBeNull();
+    // Nommée, elle n'a pas besoin de jouer déjà (lot 5a : « Mets le volume de la musique à 50 % » est aussi une suite).
+    for (const text of ['Baisse le volume de Spotify à 30', 'mets le volume de la musique à trente', 'Mets le volume de la musique à 30 %']) {
+      expect(read(text), text).toEqual(['spotify_set_volume', { percent: 30 }]);
+    }
+    expect(read('Baisse le volume de la musique')).toBeNull();
+    expect(read('Mets le volume de la vidéo à 30')).toBeNull();
   });
 
   it('« parle moins fort » dit à une enceinte : elle-même ; tapé dans la fenêtre : le modèle', () => {

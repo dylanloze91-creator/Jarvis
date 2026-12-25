@@ -166,6 +166,41 @@ $B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiqu
 $B --demandes demandes-pannes.json --etiquette pannes-lot3c-qwen3.5-4b
 ```
 
+## Ajouts du 25 décembre 2026 : suivre la conversation (lot 5a)
+
+- `demandes-suites.json` : 56 discussions inventées. 30 suites et corrections (« Ouvre Word », puis « non, Excel »),
+  13 demandes en deux à quatre étapes (dont 3 où une étape échoue exprès et une où Jarvis pose une question au
+  milieu), 9 pièges (« Mets Simon et Garfunkel », « non merci »), 4 longues discussions où la réponse n'est plus
+  que dans le résumé. `sui-25` rejoue `opc-103` (« ouvre le deuxième lien ») dans une vraie discussion.
+- `session.mjs` : **la vraie session de l'appli**, assemblée avec esbuild (déjà là avec Vite), les outils restant
+  simulés. Les phrases d'une demande (`tours`) sont dites dans la même discussion. Listes, rappels et notes sont les
+  vrais, dans un dossier temporaire ; rien ne sonne. Une longue discussion est d'abord résumée par le même code et le
+  même modèle que dans Jarvis.
+- **Les anciennes demandes en plusieurs étapes passent aussi par là** : `etapes-01`, `02`, `04`, `05`, `06` et `07`
+  (`demandes.json`). Jarvis les joue maintenant étape par étape ; l'ancien chemin du banc ne le savait pas. Leurs
+  attentes n'ont pas changé, mais les scores d'avant ne se comparent plus tout à fait pour ces six-là.
+- Nouvelles clés d'un tour (`gradeTour`) : `etapes` (l'état de chaque étape : `fait`, `rate`, `attente`,
+  `question`… ; liste vide : ne surtout pas découper) et `dit` (ce que la réponse doit contenir). Une demande est
+  réussie si tous ses tours le sont. La ligne garde chaque tour, et `annonces` (« Je regarde. ») à part.
+- Longues discussions : la ligne garde le résumé, et `resumeJuste` dit s'il contient le fait attendu. Une réponse
+  fausse avec un bon résumé vient de la réponse, pas du résumé.
+- `suites.test.mjs`, sans modèle : tout ce que les règles font seules (`regles: true`) est joué dans la vraie
+  session, et le moindre appel au modèle est une erreur.
+
+```sh
+npm run build --workspace @jarvis/core
+node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non \
+  --demandes demandes-suites.json --passages 3 --etiquette suites-lot5a-qwen3.5-4b
+
+# et les cinq séries d'avant, pour vérifier que rien n'a baissé
+B="node tests/banc-cerveau/banc.mjs --cerveau 7b --modele qwen3.5:4b --equipes cerveau --tete non --passages 3"
+$B --demandes demandes-pannes.json --etiquette pannes-lot5a-qwen3.5-4b
+$B --demandes demandes-outils-maison.json --etiquette outils-maison-lot5a-qwen3.5-4b
+$B --demandes demandes-outils-pc.json --etiquette outils-pc-lot5a-qwen3.5-4b
+$B --demandes demandes-outils.json --etiquette outils-lot5a-qwen3.5-4b
+$B --demandes demandes.json,demandes-22-dec.json,demandes-quotidien.json --etiquette anciennes-lot5a-qwen3.5-4b
+```
+
 ## Ajouts du 24 décembre 2026 : les bases du quotidien
 
 - `demandes-quotidien.json` : 76 demandes inventées sur les listes de choses à faire, les rappels,

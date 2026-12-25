@@ -260,6 +260,8 @@ const SPEAKER_SOUND = '(?: (?:le |du |ton |son )?(?:son|volum+e|voix))?';
 
 const PC_STEP = whole(`(${UP}|${DOWN})(?: moi)?${ADVERB} ${PC_SOUND}${ADVERB}(${TO}|${BY})?`);
 const PC_SET = whole(`(?:${SET})(?: moi)? ${PC_SOUND}(${TO})`);
+/** « Le volume de la musique à 60 » : nommé, donc sans regarder ce qui a été joué. */
+const MUSIC_SET = whole(`(?:${SET}|${UP}|${DOWN})(?: moi)? (?:le |du )?(?:son|volum+e) (?:de |sur |d )(?:la |ma )?(?:musique|spotify)(${TO})`);
 const PC_CUT = whole(`(?:${CUT})(?: moi)? ${PC_SOUND}|(?:${SET}) (?:(?:le |l |mon )?${PC} )?en (?:mode )?(?:muet|sourdine|silencieux)|mute`);
 const PC_BACK = whole(`(?:${BACK})(?: moi)? ${PC_SOUND}`);
 const PC_READ = whole(`(?:quel est |c est quoi |dis moi )?${PC_SOUND}(?: (?:il )?est (?:a combien|a quel niveau|a quel volume))?|(?:a combien|a quel niveau) est ${PC_SOUND}`);
@@ -332,7 +334,8 @@ function volumeOrder(text: string, said: Said, facts: DirectOrderFacts, before: 
   const music = which === 'flou' && musicJustPlayed(facts.history ?? []);
   const pc = which === 'pc' || (which === 'flou' && !fromSpeaker && !music);
   // « Mets du jazz », puis « monte le volume à 70 » : celui de la musique. « Un peu plus fort » : au modèle, qui lit d'abord où il en est.
-  const level = music ? pcVolume(said.plain) : null;
+  const named = which === 'autre' ? MUSIC_SET.exec(said.plain) : null;
+  const level = named ? setTo(named[1]!) : music ? pcVolume(said.plain) : null;
   if (level?.action === 'regler') return { team: 'musique', tool: MUSIC_VOLUME_TOOL, arguments: { percent: level.valeur } };
   const wanted = pc ? pcVolume(said.plain) : null;
   if (wanted) return { team: 'pc', tool: PC_VOLUME_TOOL, arguments: { ...wanted } };

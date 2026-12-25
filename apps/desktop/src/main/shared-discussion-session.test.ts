@@ -45,7 +45,17 @@ const gate = () => {
   const wait = new Promise<void>((resolve) => (open = resolve));
   return { wait, open };
 };
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Attend qu'une phrase soit enregistrée, au lieu d'un délai fixe : un PC chargé met plus de 30 ms. */
+const saved = (home: ReturnType<typeof house>, text: string) =>
+  vi.waitFor(
+    async () => {
+      const id = await home.discussion.peek();
+      const messages = (id && (await home.store.get(id))?.messages) || [];
+      expect(messages.map((message) => message.content)).toContain(text);
+      return messages;
+    },
+    { timeout: 4_000, interval: 5 },
+  );
 
 describe('deux appareils parlent en même temps', () => {
   for (const [name, make] of [
@@ -60,14 +70,14 @@ describe('deux appareils parlent en même temps', () => {
       await pc.say('Bonjour Jarvis', PC);
       // Le PC attend sa réponse ; l'enceinte parle, et finit avant lui.
       const waiting = pc.say('Donne-moi ton avis sur ce plan', PC);
-      await pause(40);
+      await saved(home, 'Donne-moi ton avis sur ce plan');
       const quick = await speaker.say('Raconte-moi une blague', SPEAKER);
       slow.open();
       const late = await waiting;
       expect(quick.reply).toBe('Une blague.');
       expect(late.reply).toBe('Voici mon avis.');
-      const saved = (await home.store.get((await home.discussion.peek())!))!;
-      expect(saved.messages.map((message) => message.content)).toEqual([
+      const kept = (await home.store.get((await home.discussion.peek())!))!;
+      expect(kept.messages.map((message) => message.content)).toEqual([
         'Bonjour Jarvis',
         'Bonjour.',
         'Donne-moi ton avis sur ce plan',
@@ -75,8 +85,8 @@ describe('deux appareils parlent en même temps', () => {
         'Raconte-moi une blague',
         'Une blague.',
       ]);
-      expect(saved.messages.filter((message) => message.role === 'user').map((message) => core.deviceLabel(message.from))).toEqual(['PC', 'PC', 'Salon']);
-      expect(saved.messages.some((message) => message.pending)).toBe(false);
+      expect(kept.messages.filter((message) => message.role === 'user').map((message) => core.deviceLabel(message.from))).toEqual(['PC', 'PC', 'Salon']);
+      expect(kept.messages.some((message) => message.pending)).toBe(false);
       // L'enceinte n'a pas répondu à la phrase du PC, encore sans réponse : son modèle ne l'a pas vue.
       expect(JSON.stringify(quick.requests.at(-1)!.messages)).not.toContain('ton avis');
       // La fenêtre lit à voix haute SA réponse : le dernier message rendu est le sien.
@@ -145,14 +155,12 @@ describe('rien n’est perdu quand un tour est coupé', () => {
     const slow = gate();
     const pc = await home.device({ brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ wait: slow.wait, say: 'Trop tard.' }, { say: 'La seconde.' }] } });
     const first = pc.say('Raconte-moi la première histoire', PC);
-    await pause(30);
+    await saved(home, 'Raconte-moi la première histoire');
     const second = pc.say('Raconte-moi plutôt la seconde histoire', PC);
     slow.open();
     await Promise.all([first, second]);
-    await pause(10);
-    const said = (await home.store.get((await home.discussion.peek())!))!.messages.map((message) => message.content);
-    expect(said).toContain('Raconte-moi la première histoire');
-    expect(said).toContain('La seconde.');
+    const said = await saved(home, 'La seconde.');
+    expect(said.map((message) => message.content)).toContain('Raconte-moi la première histoire');
   });
 
   it('la phrase est enregistrée avant la réponse', async () => {
@@ -160,9 +168,9 @@ describe('rien n’est perdu quand un tour est coupé', () => {
     const slow = gate();
     const pc = await home.device({ brain: ['conversation'], scripts: { CONVERSATION: [{ wait: slow.wait, say: 'Voilà.' }] } });
     const turn = pc.say('Raconte-moi une longue histoire', PC);
-    await pause(30);
-    const during = (await home.store.get((await home.discussion.peek())!))!;
-    expect(during.messages.map((message) => [message.content, message.pending])).toEqual([['Raconte-moi une longue histoire', true]]);
+    // La réponse est encore bloquée : ce qui est lu ici a été écrit avant elle.
+    const during = await saved(home, 'Raconte-moi une longue histoire');
+    expect(during.map((message) => [message.content, message.pending])).toEqual([['Raconte-moi une longue histoire', true]]);
     slow.open();
     await turn;
   });

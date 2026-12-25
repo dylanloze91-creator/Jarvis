@@ -42,6 +42,7 @@ describe('découper une demande en étapes, par règles', () => {
     ['Je voudrais que tu mettes du jazz et que tu montes le son', ['Je voudrais que tu mettes du jazz', 'monte le son']],
     ['mets du jazz et ensuite tu montes le volume', ['mets du jazz', 'monte le volume']],
     ['donne-moi l’heure et mets la radio', ['donne-moi l’heure', 'mets la radio']],
+    ['ouvre la calculatrice et dis-moi quelle heure il est', ['ouvre la calculatrice', 'dis-moi quelle heure il est']],
     ['quelle heure est-il et quel temps fait-il ?', ['quelle heure est-il', 'quel temps fait-il ?']],
     ['fais une capture et envoie la sur mon téléphone', ['fais une capture', 'envoie la sur mon téléphone']],
     ['Résume ce texte puis envoie-le à Julie', ['Résume ce texte', 'envoie-le à Julie']],
@@ -127,6 +128,9 @@ describe('juger une étape', () => {
     expect(stepVerdict('cherche le devis', empty, false)).toBe('rate');
     expect(stepVerdict('dis-moi l’heure', turn({ reply: 'Il est 8 h.' }), true)).toBe('fait');
     expect(stepVerdict('dis-moi l’heure', turn({ reply: 'Je ne sais pas.' }), true)).toBe('rate');
+    // Ollama arrêté : le message d'erreur était pris pour la réponse, et l'étape cochée.
+    expect(stepVerdict('regarde si j’ai des mails', turn({ reply: 'Le modèle ne répond pas.', error: 'Le modèle ne répond pas.' }), true)).toBe('rate');
+    expect(stepVerdict('ferme Chrome', turn({ tools: [used('close_application', 'Fermé.')], reply: 'Coupé.', error: 'Coupé.' }), true)).toBe('fait');
   });
   it('« copie-le » reprend le seul fichier trouvé', () => {
     const one = turn({ tools: [used('fichiers_trouver', 'Résultat : 1 fichier.\nC:\\Docs\\devis toiture.pdf')] });

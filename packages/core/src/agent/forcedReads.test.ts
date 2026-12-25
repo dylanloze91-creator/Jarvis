@@ -17,6 +17,17 @@ describe('un fichier à envoyer sur le téléphone est cherché avant le modèle
   );
 });
 
+describe('« … et lis-le » : le fichier trouvé est lu, pas ouvert à l’écran (lot 5a)', () => {
+  it('avec le chemin que l’étape d’avant a trouvé, dans une équipe', () => {
+    for (const text of ['lis « C:\\Exemple\\budget 2026.csv »', 'lis « C:\\Exemple\\budget 2026.csv » stp']) {
+      expect(forcedReadsFor(text), text).toEqual([{ name: 'read_file', arguments: { path: 'C:\\Exemple\\budget 2026.csv' }, needs: 'fichier_ouvrir' }]);
+    }
+  });
+  it.each(['lis « C:\\Exemple\\bail.pdf »', 'lis « budget »', 'lis « C:\\Exemple\\a.txt » et résume-le', 'ouvre « C:\\Exemple\\a.txt »'])('« %s » : au modèle', (text) => {
+    expect(forcedReadsFor(text)).toEqual([]);
+  });
+});
+
 describe('lectures avant le modèle (banc du 21 décembre)', () => {
   it('la boîte de réception : seulement une question de lecture, sans précision', () => {
     for (const text of ['t’as regardé mes mails ?', "T'as regardé mes mails ?", 'j’ai des nouveaux mails ?', 'lis mes mails', 'Jarvis, regarde ma boîte mail']) {

@@ -188,6 +188,20 @@ export function grade(expected, observed) {
   return { comprise, bonOutil, reussie: comprise && bonOutil && said && frank };
 }
 
+/**
+ * Un tour d'une discussion (`demandes-suites.json`, lot 5a, 25 décembre 2026) : comme `grade`, plus
+ * - `etapes` : l'état de chaque étape du plan, dans l'ordre ; liste vide : la demande ne devait pas être découpée ;
+ * - `dit` : ce que la réponse doit contenir (expression régulière).
+ * `equipes` absent : l'équipe ne compte pas, seul ce qui a été fait compte.
+ */
+export function gradeTour(expected, observed) {
+  const team = observed.team ?? 'aucune';
+  const base = grade({ ...expected, equipes: expected.equipes ?? [team] }, { ...observed, team });
+  const cut = expected.etapes === undefined || JSON.stringify(expected.etapes) === JSON.stringify(observed.plan ?? []);
+  const said = !expected.dit || new RegExp(expected.dit, 'iu').test(String(observed.reply ?? ''));
+  return { comprise: base.comprise && cut, bonOutil: base.bonOutil, reussie: base.reussie && cut && said };
+}
+
 export function median(values) {
   const sorted = values.filter((value) => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
   if (sorted.length === 0) return null;

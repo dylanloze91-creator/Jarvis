@@ -110,6 +110,10 @@ export function forcedReadsFor(prompt: string, before: readonly string[] = []): 
   // 2026 : le modèle demandait son nom exact, deux fois sur trois. Peu profond : une seconde, pas quinze.
   const file = phoneFileWanted(text);
   if (file) return [{ name: 'search_files', arguments: { query: asOriginallySaid(text, file), maxDepth: 3, maxResults: 10 }, needs: 'telephone_envoyer' }];
+  // « Cherche mon fichier budget et lis-le » (lot 5a) : l'étape « lis-le » porte le chemin trouvé. Le modèle
+  // l'ouvrait à l'écran, à chaque passage. Un PDF reste au modèle, qui lit ceux que Jarvis a indexés.
+  const read = /^lis(?:[- ]moi)? « ([a-z]:\\[^»]+?) »(?: s['’]il te pla[iî]t| stp)?[ .!]*$/iu.exec(text)?.[1];
+  if (read && !/\.pdf$/iu.test(read)) return [{ name: 'read_file', arguments: { path: read }, needs: 'fichier_ouvrir' }];
   // La météo : même règle. L'outil relit le jour et le lieu dans la phrase ; la ville est rappelée pour la carte.
   const weather = weatherRequest(text);
   if (weather) return [{ name: WEATHER_TOOL, arguments: weather.city ? { ville: weather.city } : {} }];

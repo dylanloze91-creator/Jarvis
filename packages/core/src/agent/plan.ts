@@ -60,6 +60,7 @@ const DEFERRED =
 /** Chercher, puis « dis-moi » ou « résume » ce qu'on a trouvé : une seule réponse. */
 const LOOKS_UP = /^(?:tu peux )?(?:cherche|chercher|recherche|rechercher|trouve|trouver|regarde|regarder|lis|lire|verifie|verifier|va|vas|consulte|ouvre)(?![a-z])/u;
 const TELLS = /^(?:dis|donne|resume|explique|compare|traduis|montre|affiche)(?![a-z])/u;
+const OWN_QUESTION = /^(?:dis|donne)(?:-moi| moi)? (?:quelle heure|l'heure|quel jour)(?![a-z])/u;
 /** Résumer puis traduire, comparer puis choisir : une seule réponse, par le même modèle. */
 const THINKS = /^(?:tu peux )?(?:compare|comparer|resume|resumer|explique|expliquer|raconte|raconter|traduis|traduire|calcule|calculer|ecris|ecrire|redige|rediger|reformule|reformuler|corrige|corriger)(?![a-z])/u;
 /** « Dis-lui que… », « mets Paul en copie » : la suite d'un message, pas une étape. */
@@ -210,6 +211,8 @@ function judge(
   if (THINKS.test(first) && TELLS.test(plain) && !how.strong) return 'non';
   if (LOOKS_UP.test(first) && TELLS.test(plain) && !how.strong) {
     // « Cherche mon fichier budget et lis-le » : deux gestes. « Cherche la météo et dis-moi… » : un seul.
+    // « Ouvre la calculatrice et dis-moi quelle heure il est » : la question n'a rien à voir avec ce qui s'ouvre.
+    if (OWN_QUESTION.test(plain)) return 'oui';
     return clitic && /^(?:resume|explique|traduis|montre|affiche)/u.test(plain) && FILES.test(first) ? 'oui' : 'non';
   }
   if (clitic || how.strong) return 'oui';
@@ -297,10 +300,11 @@ export function stepVerdict(step: string, turn: StepTurn, last: boolean): PlanSt
   if (turn.cancelled) return 'saute';
   const tool = turn.tools.at(-1);
   if (tool?.status === 'denied') return 'refuse';
-  if (turn.error && !turn.reply.trim()) return 'rate';
   const asks = asksOnly(step);
   const acted = turn.tools.filter((call) => !isReadOnlyTool(call.name));
   if (acted.length) return acted.at(-1)!.status === 'ok' ? 'fait' : 'rate';
+  // Le modèle n'a pas répondu : son message d'erreur n'est pas une réponse, même à « regarde si… ».
+  if (turn.error) return 'rate';
   if (tool) {
     if (tool.status !== 'ok') return 'rate';
     // Chercher sans rien trouver : l'étape suivante n'aurait rien à copier.

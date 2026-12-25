@@ -16,6 +16,7 @@
  *                              dernier recours : mission « outils manquants » du 24 décembre 2026)
  *             --demandes demandes-pannes.json (des outils échouent exprès : Jarvis doit le dire)
  *             --demandes demandes-outils-pc.json (outils nouveaux des équipes Fichiers, PC et Internet)
+ *             --demandes demandes-suites.json (suites, étapes et longues discussions, lot 5a)
  *
  * Chaque demande suit le chemin de la session de Jarvis (`apps/desktop/src/main/session.ts`) :
  * question posée dans le doute (unité mal dictée, titre dit sans verbe de musique, phrase vide),
@@ -27,6 +28,9 @@
  * son équipe de départ (`equipeForcee`) pour vérifier qu'une mauvaise équipe passe la main. Les outils sont
  * simulés (`outils-simules.mjs`) : rien n'est fait sur le PC. Les réglages sont ceux de l'utilisateur
  * (`%APPDATA%\@jarvis\desktop\settings.json`), ou la proposition de Jarvis s'ils manquent.
+ *
+ * Depuis le 25 décembre 2026 (lot 5a), une demande en plusieurs phrases (`tours`) ou en plusieurs étapes
+ * (« mets du jazz et monte le volume ») est jouée par la vraie session de l'appli (`session.mjs`).
  *
  * Mesures par demande : chemin, équipe, outils appelés, temps du choix, temps avant le premier mot
  * (début de la réponse écrite, ou premier outil s'il n'y a pas de texte avant), durée totale, vitesse
@@ -41,9 +45,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { jouerEquipes } from './equipe.mjs';
 import { masquerLieu } from './lieu.mjs';
-import { grade, summarize } from './notation.mjs';
+import { grade, gradeTour, summarize } from './notation.mjs';
 import { CATALOG, simulatedTools } from './outils-simules.mjs';
 import { etapeQuotidien } from './quotidien.mjs';
+import { chargerJarvis, jouerDiscussion } from './session.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..', '..');
@@ -297,7 +302,52 @@ async function chooseTeam(text, stats, echange) {
   };
 }
 
+/** Une suite de phrases, ou une demande en plusieurs étapes : la vraie session, dans une même discussion. */
+async function runDiscussion(demande) {
+  const { tours: phrases = [demande] } = demande;
+  const neuves = () => ({ firstTokenAt: null, speeds: [], calls: 0, loadMs: 0 });
+  let stats = neuves();
+  const mesures = [];
+  const { tours, resume } = await jouerDiscussion(await chargerJarvis(), {
+    demande: { ...demande, tours: phrases },
+    settings,
+    tete: TETE,
+    limiteMs: TETE ? core.HEAVY_TURN_DEADLINE_MS : 180_000,
+    fournisseur: (config) => measuredProvider(new core.OllamaProvider(config), stats),
+    adresse: (role) => (role === 'tete' ? ollamaTete : ollama),
+    surTour: (numero) => {
+      stats = mesures[numero] = neuves();
+    },
+  });
+  const joues = tours.map(({ requetes, ...tour }, numero) => ({
+    ...tour,
+    appelsModele: requetes.length,
+    vitesses: mesures[numero].speeds,
+    note: gradeTour(phrases[numero], tour),
+  }));
+  const dernier = joues.at(-1);
+  const partout = (cle) => joues.every((tour) => tour.note[cle]);
+  return {
+    id: demande.id,
+    categorie: demande.categorie,
+    texte: phrases.map((phrase) => phrase.texte).join(' / '),
+    how: dernier.how,
+    team: dernier.team,
+    modele: joues.some((tour) => tour.appelsModele) ? config.brain : 'sans modèle',
+    calls: joues.flatMap((tour) => tour.calls),
+    reply: dernier.reply,
+    premierMotMs: dernier.premierMotMs,
+    totalMs: joues.reduce((somme, tour) => somme + tour.totalMs, 0),
+    vitesses: joues.flatMap((tour) => tour.vitesses),
+    ...(dernier.erreur ? { erreur: dernier.erreur } : {}),
+    ...(demande.bavardage ? { resume, resumeJuste: new RegExp(demande.resumeDit, 'iu').test(JSON.stringify(resume)) } : {}),
+    tours: joues,
+    note: { comprise: partout('comprise'), bonOutil: partout('bonOutil'), reussie: partout('reussie') },
+  };
+}
+
 async function runTurn(demande) {
+  if (demande.tours || (!demande.equipeForcee && !demande.echange && core.splitRequest(demande.texte))) return runDiscussion(demande);
   const started = Date.now();
   const row = { id: demande.id, categorie: demande.categorie, texte: demande.texte, how: null, team: null, modele: null, calls: [], reply: '' };
   /** Jarvis pose une question (ou dit qu'il n'a pas compris) au lieu d'agir : aucun outil, aucune équipe. */
@@ -549,7 +599,7 @@ try {
       rows.push(row);
       const mark = row.note.reussie ? 'ok ' : 'RATÉ';
       console.log(
-        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? `  question posée (${row.precision.parOutil ? 'par l’outil' : 'en texte'})` : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
+        `[${label} ${passage}/${args.passages}] ${mark} ${row.id.padEnd(10)} ${String(row.how).padEnd(12)} ${String(row.team ?? '-').padEnd(13)} ${String(row.premierMotMs).padStart(6)} ms  ${row.calls.map((call) => call.name).join('+') || '(aucun outil)'}${row.changements?.length ? `  passée par ${row.changements.map((change) => change.de).join(' puis ')}` : ''}${row.precision ? `  question posée (${row.precision.parOutil ? 'par l’outil' : 'en texte'})` : ''}${row.corrections ? `  corrigée (${row.corrections.map((correction) => correction.how).join(', ')})` : ''}${row.resumeJuste === false ? '  (absent du résumé)' : ''}${row.erreur ? `  ERREUR ${row.erreur.slice(0, 80)}` : ''}`,
       );
     }
     const resume = summarize(rows);

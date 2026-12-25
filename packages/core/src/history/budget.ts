@@ -2,7 +2,7 @@ import type { ChatMessage } from '../types.js';
 
 /**
  * Tout ce qu'une équipe envoie à son modèle doit tenir dans son contexte (outils manquants, lot 5a) :
- * au-delà, Ollama coupe le début sans le dire, et la première chose perdue est ce que Dylan a dit.
+ * au-delà, Ollama coupe le début sans le dire, et la première chose perdue est ce que l'utilisateur a dit.
  * Rien n'est retiré de la discussion enregistrée : seul ce qui part au modèle est choisi ici.
  */
 

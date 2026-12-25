@@ -20,7 +20,9 @@ const NOMS = CATALOG.map((outil) => outil.name);
 
 const demandes = readdirSync(dossier)
   .filter((nom) => /^demandes.*\.json$/.test(nom))
-  .flatMap((nom) => JSON.parse(readFileSync(join(dossier, nom), 'utf8')).demandes.map((demande) => ({ ...demande, fichier: nom })));
+  .flatMap((nom) => JSON.parse(readFileSync(join(dossier, nom), 'utf8')).demandes.map((demande) => ({ ...demande, fichier: nom })))
+  // Les discussions (`tours`) sont jouées dans la vraie session par `suites.test.mjs`.
+  .filter((demande) => !demande.tours);
 
 describe('les phrases des outils simulés sont celles de l’appli', () => {
   it.each(Object.entries(PHRASES))('%s', (nom, { dire, source: [fichier, extrait] }) => {
