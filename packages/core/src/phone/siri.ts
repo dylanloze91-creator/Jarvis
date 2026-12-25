@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PHONE_MAX_TEXT } from './phone.js';
+import { SIRI_DETAIL, shortSpeech } from '../speaker/shortSpeech.js';
 import { speechTextForSpeaker } from '../speaker/speaker.js';
 
 /**
@@ -77,6 +78,8 @@ export interface SiriOutcome {
   refused: boolean;
   /** Une mission a été proposée : jamais lancée d'ici. */
   missionProposal: boolean;
+  /** Réponse déjà faite pour l'oral (une règle, la fin d'un plan, « dis-m'en plus ») : dite en entier. */
+  whole?: boolean;
   /** Erreur du tour, en français, ou `null`. */
   error: string | null;
 }
@@ -85,7 +88,8 @@ export interface SiriOutcome {
 export function siriAnswer(outcome: SiriOutcome): SiriAnswer {
   // Après une carte refusée, le texte du modèle (« tu as refusé… ») ne s'adresse pas à celui qui parle.
   if (outcome.refused) return { dire: SIRI_CONFIRMATION_REFUSAL, continuer: 'non' };
-  const said = siriSpeech(outcome.reply);
+  // Une ou deux phrases ; le reste se lit dans Jarvis, ou se demande (« dis-m'en plus »).
+  const said = siriSpeech(outcome.whole ? outcome.reply : shortSpeech(outcome.reply, SIRI_DETAIL));
   if (outcome.missionProposal) return { dire: SIRI_MISSION_PROPOSAL, continuer: 'non' };
   if (said) return { dire: said, continuer: siriContinues(said) ? 'oui' : 'non' };
   if (outcome.error) {

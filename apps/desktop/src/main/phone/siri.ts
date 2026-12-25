@@ -194,7 +194,10 @@ export class PhoneSiri {
             session.conversationId = event.conversationId;
             break;
           case 'delta':
+            // « Je passe la main à Qwen 4… » n'est pas la réponse.
+            if (event.notice) break;
             outcome.reply += event.text;
+            if (event.whole) outcome.whole = true;
             break;
           case 'tool_result':
             if (event.status === 'ok') scrub(event.content);

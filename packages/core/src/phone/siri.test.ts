@@ -51,6 +51,13 @@ describe('raccourci de l’iPhone — ce que Siri dit', () => {
     expect(long.endsWith('.')).toBe(true);
   });
 
+  it('une ou deux phrases, puis où lire le reste ; une réponse faite pour l’oral se dit en entier', () => {
+    const reply = 'La première est la meilleure. Elle coûte 189 €. Elle est plus silencieuse. Sa garantie dure dix ans.';
+    expect(siriAnswer(outcome({ reply }))).toEqual({ dire: 'La première est la meilleure. Elle coûte 189 €. Le détail est dans Jarvis.', continuer: 'non' });
+    expect(siriAnswer(outcome({ reply, whole: true })).dire).toBe(reply);
+    expect(siriAnswer(outcome({ reply: `${reply} Je l’ajoute à ta liste ?` })).continuer).toBe('oui');
+  });
+
   it('une question de Jarvis : le raccourci peut réécouter', () => {
     expect(siriAnswer(outcome({ reply: 'Sur quelle liste ?' }))).toEqual({ dire: 'Sur quelle liste ?', continuer: 'oui' });
     expect(siriContinues('Tu veux dire 1000 watts ? ')).toBe(true);

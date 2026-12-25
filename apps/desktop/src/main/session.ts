@@ -129,6 +129,10 @@ import {
   filledSteps,
   foldRequest,
   impliedChanges,
+  SHORT_SPEECH_PROMPT,
+  asksForMore,
+  readMore,
+  type ReadingPlace,
   readRecipeAnswer,
   readRecipeChoice,
   readRecipeOrder,
@@ -444,6 +448,8 @@ interface PenseBeteTurn {
   /** L'équipe affichée ; absente : Quotidien. */
   team?: OrchestraTeam;
   pending?: PenseBetePending;
+  /** « Dis-m'en plus » : où la lecture s'arrête cette fois. */
+  reading?: ReadingPlace | null;
   done?: { name: string; arguments: Record<string, unknown>; summary: string; ok: boolean; content: string; durationMs: number };
 }
 
@@ -510,7 +516,7 @@ type PlanStart =
 /** Un tour ordinaire dont `readPlan` sait déjà quelque chose : l'équipe, la réponse, ou la phrase à suivre. */
 type KnownTurn =
   | { kind: 'tete' }
-  | { kind: 'dit'; conversation: Conversation; reply: string }
+  | { kind: 'dit'; conversation: Conversation; reply: PenseBeteTurn }
   | { kind: 'rendu'; conversation: Conversation; text: string };
 
 export class ChatSession {
@@ -650,16 +656,18 @@ export class ChatSession {
     const controller = new AbortController();
     this.controller = controller;
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
-    const plan = await this.readPlan(input, controller.signal).catch((error: unknown) => {
-      console.error('[jarvis] demande en plusieurs étapes non lue :', error);
-      return null;
-    });
+    const plan =
+      (await this.readOn(input)) ??
+      (await this.readPlan(input, controller.signal).catch((error: unknown) => {
+        console.error('[jarvis] demande en plusieurs étapes non lue :', error);
+        return null;
+      }));
     const known = plan?.kind === 'tete' || plan?.kind === 'dit' || plan?.kind === 'rendu' ? plan : null;
     if (plan && !known && (await this.planTurn(sender, input, controller, plan as PlanStart))) return;
     await this.turn(sender, input, controller, {
       heardAt,
       ...(known?.kind === 'tete' ? { team: TETE_TEAM } : {}),
-      ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: { reply: known.reply, team: 'memoire' } } : {}),
+      ...(known?.kind === 'dit' ? { conversation: known.conversation, answered: known.reply } : {}),
       ...(known?.kind === 'rendu' ? { conversation: known.conversation, instead: known.text } : {}),
     });
   }
@@ -701,6 +709,9 @@ export class ChatSession {
       messages: withoutPlans(visibleFrom(device, settledMessages(stored.messages))),
     };
     conversationId = conversation.id;
+    /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
+    const aloud = withoutScreen(input.place);
+    this.memory.toldAloud(conversation.id, device, null);
     // Photos jointes : enregistrées sur le disque avant le tour ; seul leur chemin ira au modèle.
     const attachments = await this.saveAttachments(input);
     this.deps.noteUserTurn?.({ text: how.instead ?? input.text, attachments });
@@ -1033,8 +1044,10 @@ export class ChatSession {
         const character = teamPersonaPrompt(team, activePersona(settings), {
           now: new Date(),
           userName: userFirstName((await this.deps.personalization.get()).user),
-          source,
+          // Sans écran, la consigne « deux phrases, puis le détail » remplace celle de l'oral.
+          source: aloud ? 'text' : source,
         });
+        const spokenNote = aloud ? `\n\n${SHORT_SPEECH_PROMPT}` : '';
         const recap = recapPrompt(stored.recap);
         const missionPrompt = missions ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
         // Filet de sécurité (24 décembre 2026) : chaque équipe peut passer la demande à une autre
@@ -1067,7 +1080,7 @@ export class ChatSession {
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
         const agent = new Agent(provider, turnTools, {
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-          systemPrompt: `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${net}${exemples}${note ? `\n\n${note}` : ''}`,
+          systemPrompt: `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${spokenNote}${net}${exemples}${note ? `\n\n${note}` : ''}`,
           temperature: settings.temperature,
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
@@ -1201,6 +1214,8 @@ export class ChatSession {
     }
 
     let visibleReply = false;
+    /** Ce que l'enceinte ou Siri ont reçu, pour « dis-m'en plus ». */
+    let told = '';
     let missionProposed = false;
     // 22 décembre 2026 — des nouvelles tant qu'aucun texte n'arrive (« Je charge Qwen 4… », « Je
     // cherche sur Internet… »), et le dire au-delà de 3 minutes. Un tour ordinaire ne dit rien avant
@@ -1263,10 +1278,14 @@ export class ChatSession {
             if (event.delta.trim()) visibleReply = true;
             // L'annonce « Je passe la main à Qwen 4 » n'est pas encore la réponse : les nouvelles continuent.
             const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
-            if (!handoffNotice || !event.delta.startsWith(handoffNotice)) lastOutputAt = Date.now();
-            emit({ type: 'delta', text: event.delta });
+            const notice = handoffNotice !== null && event.delta.startsWith(handoffNotice);
+            if (!notice) {
+              lastOutputAt = Date.now();
+              told += event.delta;
+            }
+            emit({ type: 'delta', text: event.delta, ...(notice ? { notice: true as const } : {}) });
             // L'enceinte lit la réponse au fil de l'eau ; ailleurs, l'annonce se dirait après coup.
-            if (heavy && handoffNotice && event.delta.startsWith(handoffNotice) && source === 'voice' && input.place?.kind !== 'enceinte') {
+            if (heavy && notice && source === 'voice' && input.place?.kind !== 'enceinte') {
               emit({ type: 'waiting', message: `${heavy.label} réfléchit…`, elapsedMs: Date.now() - turnStartedAt, say: handoffNotice });
             }
             break;
@@ -1437,6 +1456,7 @@ export class ChatSession {
       emit({ type: 'imager_offer', text: input.text });
     }
 
+    if (aloud && !step) this.memory.toldAloud(conversation.id, device, told);
     const updated = await this.saveTurn(emit, conversation, messages, device);
     if (!step) this.learnFrom(updated, settings);
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
@@ -1535,6 +1555,20 @@ export class ChatSession {
   }
 
   /**
+   * « Dis-m'en plus », à une enceinte ou par Siri : la suite de la réponse, déjà écrite dans la discussion.
+   * Ni recherche ni modèle. Rien de plus à lire : la phrase suit le chemin habituel.
+   */
+  private async readOn(input: SendChatInput): Promise<KnownTurn | null> {
+    if (!this.memory.hasReadings || !withoutScreen(input.place) || !asksForMore(input.text)) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null).catch(() => null);
+    const place = conversation && this.memory.leftToRead(conversation.id, chatDevice(input.place));
+    if (!place) return null;
+    const { text, place: reading } = readMore(place);
+    const team = this.memory.lastTeam.get(conversation.id) as OrchestraTeam | undefined;
+    return { kind: 'dit', conversation, reply: { reply: text, team: team && ORCHESTRA_TEAMS.includes(team) ? team : 'conversation', reading } };
+  }
+
+  /**
    * Ce que la phrase dit des recettes (lot 5b) : la réponse à « Je garde la recette ? », une recette à
    * refaire, à voir, à renommer ou à oublier. Lu par règles. Une demande proche d'une recette, sans la
    * nommer, vaut une question d'un mot au cerveau, qui ne voit que leur nom et leur description ; puis
@@ -1550,7 +1584,7 @@ export class ChatSession {
     if (!order && !close.length && !this.memory.recipes.size) return null;
     const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
     const id = conversation.id;
-    const says = (reply: string): KnownTurn => ({ kind: 'dit', conversation, reply });
+    const says = (reply: string): KnownTurn => ({ kind: 'dit', conversation, reply: { reply, team: 'memoire' } });
     const failed = (error: unknown): string => `Je n’ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}.`;
     const act = (action: RecipeAction): Promise<string> => book.act(action).then((done) => done.text, failed);
     const start = (recipe: Recipe, changes: RecipeChange[]): PlanStart => {
@@ -2054,7 +2088,8 @@ export class ChatSession {
       await this.keepTurn(conversation, messages, true).catch(() => undefined);
       return;
     }
-    emit({ type: 'delta', text: turn.reply });
+    if (turn.reading !== undefined) this.memory.toldAloud(conversation.id, device, turn.reading);
+    emit({ type: 'delta', text: turn.reply, whole: true });
     const updated = await this.saveTurn(emit, conversation, messages, device);
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
@@ -2074,6 +2109,7 @@ export class ChatSession {
     const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
+    if (asksForMore(input.text)) return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;
@@ -2620,6 +2656,12 @@ export class ChatSession {
 }
 
 /** L'appareil d'où vient la phrase, écrit avec elle dans la discussion. */
+/** Une enceinte ou Siri : ce qui n'est pas dit ne se voit pas là. */
+function withoutScreen(place: SendChatInput['place']): boolean {
+  const device = chatDevice(place)?.kind;
+  return device === 'enceinte' || device === 'siri';
+}
+
 function chatDevice(place: SendChatInput['place']): ChatDevice | undefined {
   if (!place) return undefined;
   if (place.kind === 'enceinte') return { kind: 'enceinte', name: place.name };

@@ -614,8 +614,11 @@ export interface DiscussionChange {
 /** Événements poussés du processus principal vers l'interface pendant un tour. */
 export type ChatEvent =
   | { type: 'started'; conversationId: string; message: ChatMessage }
-  /** `whole` : toute la réponse d'un plan, courte et déjà faite pour l'oral ; l'enceinte la dit en entier. */
-  | { type: 'delta'; text: string; whole?: true }
+  /**
+   * `whole` : la réponse entière, courte et déjà faite pour l'oral (un plan, une règle) ; l'enceinte et Siri
+   * la disent en entier. `notice` : une annonce avant la réponse (« Je passe la main à Qwen 4… »).
+   */
+  | { type: 'delta'; text: string; whole?: true; notice?: true }
   | {
       type: 'confirm';
       requestId: string;

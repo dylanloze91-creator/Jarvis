@@ -147,6 +147,7 @@ interface SetupOptions {
   warmupEnabled?: () => boolean;
   warm?: () => void;
   rulesOnlyAddressee?: () => boolean;
+  quickStart?: boolean;
   headers?: Record<string, string>;
 }
 
@@ -180,6 +181,7 @@ async function setup(options: SetupOptions = {}) {
     ...(options.warmupEnabled ? { warmupEnabled: options.warmupEnabled } : {}),
     ...(options.warm ? { warm: options.warm } : {}),
     ...(options.rulesOnlyAddressee ? { rulesOnlyAddressee: options.rulesOnlyAddressee } : {}),
+    ...(options.quickStart ? { quickStart: () => true } : {}),
   });
   await server.start(0);
   servers.push(server);
@@ -546,7 +548,7 @@ describe('pont des enceintes (5.0.64)', () => {
     expect((await call(port, '/api/speaker/turn', { token, body: voiceWav() })).status).toBe(504);
   });
 
-  it('une longue réponse est dite en deux ou trois phrases et s’affiche sur le PC', async () => {
+  it('une longue réponse est dite en deux phrases et s’affiche sur le PC', async () => {
     const shown: string[] = [];
     const text = 'Première phrase. Deuxième phrase. Troisième phrase. Quatrième phrase qui reste sur l’écran.';
     const { port, token, synth } = await setup({
@@ -570,10 +572,9 @@ describe('pont des enceintes (5.0.64)', () => {
     expect(synth.spoken).toEqual([
       'Première phrase.',
       'Deuxième phrase.',
-      'Troisième phrase.',
       'Le détail est sur le PC.',
     ]);
-    expect(synth.spoken.join(' ')).not.toContain('Quatrième');
+    expect(synth.spoken.join(' ')).not.toContain('Troisième');
     expect(shown).toEqual(['conv-long']);
   });
 
@@ -1191,7 +1192,6 @@ describe('enceinte réflexe', () => {
     expect(synth.spoken).toEqual([
       'Première phrase.',
       'Deuxième phrase.',
-      'Troisième phrase.',
       'Le détail est sur le PC.',
     ]);
     expect(synth.spoken.join(' ')).not.toContain('secrète');
@@ -1225,7 +1225,7 @@ describe('enceinte réflexe', () => {
     expect(synth.spoken).toEqual(['Il est 14 h.']);
   });
 
-  it('réponse longue en flux : 2 ou 3 phrases envoyées une par une, puis « Le détail est sur le PC », la suite sur le PC', async () => {
+  it('réponse longue en flux : 2 phrases envoyées une par une, puis « Le détail est sur le PC », la suite sur le PC', async () => {
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => {
       release = resolve;
@@ -1251,7 +1251,6 @@ describe('enceinte réflexe', () => {
     expect(synth.spoken).toEqual([
       'Première phrase.',
       'Deuxième phrase.',
-      'Troisième phrase.',
       'Le détail est sur le PC.',
     ]);
     expect(suite).toBe('');
@@ -1260,6 +1259,88 @@ describe('enceinte réflexe', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     expect(suite).toContain('Quatrième');
     expect(synth.spoken.join(' ')).not.toContain('Quatrième');
+  });
+
+  describe('une ou deux phrases à l’oral (lot 5b)', () => {
+    const long = 'Un volcan est une ouverture. Le magma y remonte. Les gaz poussent la lave.';
+    /** Une réponse sans fin de ligne : la dernière phrase n'arrive qu'à la fin du tour. */
+    const reply = (text: string, extra: { whole?: true } = {}) => (sender: SpeakerSender, input: SendChatInput) => {
+      const id = input.conversationId ?? 'conv-orale';
+      sender.send('chat:event', { type: 'started', conversationId: id, message: createMessage('user', input.text) });
+      sender.send('chat:event', { type: 'delta', text, ...extra });
+      sender.send('chat:event', { type: 'done', conversationId: id, messages: [createMessage('assistant', text)] });
+    };
+
+    it('la question juste après les deux phrases est dite, sans renvoi au PC', async () => {
+      const asked = 'J’ai trouvé deux fichiers. L’un est de mars. Lequel tu veux ?';
+      const { port, token, synth } = await setup({ script: reply(asked) });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(synth.spoken.join(' ')).toBe(asked);
+    });
+
+    it('un début de phrase dit dès sa virgule ne compte pas pour une phrase', async () => {
+      const { port, token, synth } = await setup({
+        quickStart: true,
+        script: async (sender) => {
+          for (const text of ['Il fait plutôt doux à Lyon ce matin, ', 'avec un peu de vent. ', 'Prends une veste. ', 'Demain, il pleut.']) {
+            sender.send('chat:event', { type: 'delta', text });
+          }
+          sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+        },
+      });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(synth.spoken).toEqual(['Il fait plutôt doux à Lyon ce matin,', 'avec un peu de vent.', 'Prends une veste.', 'Le détail est sur le PC.']);
+    });
+
+    it('trois phrases déjà finies : la discussion continue avec la phrase suivante', async () => {
+      const { port, token, synth, chat } = await setup({ script: reply(long) });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(synth.spoken).toEqual(['Un volcan est une ouverture.', 'Le magma y remonte.', 'Le détail est sur le PC.']);
+      const first = chat();
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(chat()).toBe(first);
+      expect(first.inputs.map((input) => input.conversationId)).toEqual([null, 'conv-orale']);
+    });
+
+    it('l’annonce de la tête ne compte pas ; une réponse faite pour l’oral est dite en entier, sans ouvrir le PC', async () => {
+      const shown: string[] = [];
+      const { port, token, synth } = await setup({
+        onShowOnPc: (id) => shown.push(id),
+        script: (sender) => {
+          sender.send('chat:event', { type: 'delta', text: 'Je passe la main à Qwen 4.\n\n', notice: true });
+          sender.send('chat:event', { type: 'delta', text: 'Prends la rouge. Elle coûte 189 €.' });
+          sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+        },
+      });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      expect(synth.spoken).toEqual(['Je passe la main à Qwen 4.', 'Prends la rouge.', 'Elle coûte 189 €.']);
+      expect(shown).toEqual([]);
+
+      const read = await setup({ onShowOnPc: (id) => shown.push(id), script: reply('Le cône grandit. Il refroidit. Il dort.', { whole: true }) });
+      await call(read.port, '/api/speaker/turn', { token: read.token, body: voiceWav() });
+      expect(read.synth.spoken).toEqual(['Le cône grandit.', 'Il refroidit.', 'Il dort.']);
+    });
+
+    it('« dis-m’en plus » pendant que la réponse s’écrit encore : attend sa fin, dans la même discussion', async () => {
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const { port, token, setTranscript, chat } = await setup({
+        script: async (sender, input) => {
+          sender.send('chat:event', { type: 'started', conversationId: 'conv-orale', message: createMessage('user', input.text) });
+          sender.send('chat:event', { type: 'delta', text: `${long} ` });
+          if (!input.conversationId) await gate;
+          sender.send('chat:event', { type: 'done', conversationId: 'conv-orale', messages: [createMessage('assistant', long)] });
+        },
+      });
+      await call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      const first = chat();
+      setTranscript('dis-m’en plus');
+      const more = call(port, '/api/speaker/turn', { token, body: voiceWav() });
+      setTimeout(release, 120);
+      expect((await more).status).toBe(200);
+      expect(chat()).toBe(first);
+      expect(first.inputs.map((input) => [input.text, input.conversationId])).toEqual([['quelle heure est-il', null], ['dis-m’en plus', 'conv-orale']]);
+    });
   });
 
   it('Spotify express dit une phrase courte', async () => {

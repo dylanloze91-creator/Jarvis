@@ -191,6 +191,8 @@ function answering(
   conversations: Map<string, Conversation>,
   text: string | ((input: SendChatInput) => string),
   during?: (send: (event: ChatEvent) => void, input: SendChatInput) => Promise<void> | void,
+  /** Une réponse faite pour l'oral (la fin d'un plan). */
+  whole = false,
 ): Script {
   return async (sender, input) => {
     const existing = input.conversationId ? conversations.get(input.conversationId) : undefined;
@@ -200,7 +202,7 @@ function answering(
     send({ type: 'started', conversationId: conversation.id, message: user });
     await during?.(send, input);
     const said = typeof text === 'function' ? text(input) : text;
-    if (said) send({ type: 'delta', text: said });
+    if (said) send({ type: 'delta', text: said, ...(whole ? { whole: true as const } : {}) });
     const messages = [...(existing?.messages ?? []), user, ...(said ? [createMessage('assistant', said)] : [])];
     conversations.set(conversation.id, withMessages(conversation, messages));
     send({ type: 'done', conversationId: conversation.id, messages });
@@ -419,7 +421,7 @@ describe('une demande dictée', () => {
     const made = await setup((conversations) =>
       answering(conversations, said, (send) => {
         send({ type: 'confirm', requestId: 'carte-1', toolName: 'delete_file', details: 'Supprimer notes.txt', step: true });
-      }),
+      }, true),
     );
     const key = await made.createKey();
     expect((await made.siri(key, 'Mets du jazz et supprime notes.txt')).json).toEqual({ dire: said, continuer: 'non' });

@@ -14,7 +14,8 @@ import {
   SPEAKER_CONFIRMATION_REFUSAL,
   SPEAKER_MISSION_PROPOSAL,
   SPEAKER_DETAIL_ON_PC,
-  SPEAKER_EARLY_SENTENCES,
+  SpokenHead,
+  asksForMore,
   SPEAKER_IMAGE_WAIT,
   SPEAKER_SAMPLE_RATE,
   SentenceStreamer,
@@ -213,10 +214,13 @@ interface TurnLink {
   detach(): void;
 }
 
-/** File de phrases en cours d'envoi à la carte (réponse en flux). */
-/** La fin d'une demande en plusieurs étapes : « C'est fait. », les réponses, ce qui n'est pas fait. */
-const SPEAKER_PLAN_SENTENCES = 8;
+/** Une réponse faite pour l'oral : la fin d'une demande en plusieurs étapes, une liste lue, « dis-m'en plus ». */
+const SPEAKER_WHOLE_SENTENCES = 8;
+/** « Dis-m'en plus » attend au plus ça la fin d'une réponse qui s'écrit encore. */
+const MORE_WAIT_MS = 6_000;
+const SPEAKER_STILL_WRITING = 'J’écris encore la suite. Redemande-moi dans un instant.';
 
+/** File de phrases en cours d'envoi à la carte (réponse en flux). */
 interface SpeakerStream {
   /** Entêtes HTTP et WAV déjà partis (première phrase envoyée). */
   started: boolean;
@@ -246,6 +250,8 @@ interface ChatOutcome {
   toolTexts: Record<string, string>;
   /** Une équipe a posé une question (`demander_precision`) : l'enceinte garde le micro ouvert pour la réponse. */
   asked: boolean;
+  /** Une demande en plusieurs étapes : ses cases sont sur l'écran du PC. */
+  plan: boolean;
   path: SpeakerChronoPath;
   firstAt: number | null;
   /** Texte du dernier message assistant quand le chat n'a rien diffusé en deltas. */
@@ -767,7 +773,7 @@ export class SpeakerServer {
       note();
       state.busy = false;
       this.deps.log?.(`[enceinte] ${speaker.name} : transcription impossible (${error instanceof Error ? error.message : String(error)})`);
-      return this.errorWav(res, 503, SPEAKER_TRANSCRIBE_FAILED, speaker.id);
+      return this.sayOnce(res, 503, SPEAKER_TRANSCRIBE_FAILED, speaker.id);
     }
     mark.transcriptionMs = Math.max(0, this.now() - transcribeStarted);
     const followUp = String(req.headers[SPEAKER_HEADER_FOLLOW_UP] ?? '') === '1';
@@ -796,6 +802,14 @@ export class SpeakerServer {
     const link = this.watchLink(res);
     let parked = false;
     try {
+      // « Dis-m'en plus » pendant que la réponse s'écrit encore : sa suite se lit dès qu'elle est finie.
+      if (state.live && decision.kind === 'send' && asksForMore(decision.text)) {
+        for (let waited = 0; state.live && !link.gone && waited < MORE_WAIT_MS; waited += 50) await new Promise((done) => setTimeout(done, 50));
+        if (state.live) {
+          note('reflexe');
+          return this.sayOnce(res, 200, SPEAKER_STILL_WRITING, speaker.id);
+        }
+      }
       const now = this.now();
       this.deps.onTurn?.(speaker, now);
       this.deps.log?.(`[enceinte] ${speaker.name}${followUp ? ' (suivi)' : ''} : « ${transcript.slice(0, 120)} »`);
@@ -865,29 +879,31 @@ export class SpeakerServer {
         }
         state.busy = false;
       };
-      const closeEar = (): void => {
+      /** `finished` : la réponse est entière, plus rien ne travaille pour cette phrase. */
+      const closeEar = (finished: boolean): void => {
         if (earClosed) return;
         earClosed = true;
         mark.spokenReadyMs = Math.max(0, this.now() - started);
         stream.enqueue(SPEAKER_DETAIL_ON_PC);
         const showId = state.conversationId ?? conversationSeen;
         if (showId) this.deps.onShowOnPc?.(showId);
+        if (finished) return;
         park();
         earFinish = stream.finish();
       };
-      /** Phrases dites avant « Le détail est sur le PC. » : la fin d'un plan se dit en entier. */
-      let earLimit = SPEAKER_EARLY_SENTENCES;
-      const say = (sentences: string[], chatFinished: boolean): void => {
+      /** Une ou deux phrases avant « Le détail est sur le PC. » ; une réponse faite pour l'oral se dit en entier. */
+      let head = new SpokenHead();
+      let wholeReply = false;
+      const say = (sentences: string[], when: 'flux' | 'annonce' | 'fin' = 'flux'): void => {
         for (const sentence of sentences) {
           if (earClosed || reflexPhrase) return;
-          if (earCount >= earLimit) {
-            closeEar();
+          if (when !== 'annonce' && !head.take(sentence)) {
+            closeEar(when === 'fin');
             return;
           }
           if (mark.spokenReadyMs === null) mark.spokenReadyMs = Math.max(0, this.now() - started);
           stream.enqueue(sentence);
           earCount += 1;
-          if (earCount >= earLimit && !chatFinished) closeEar();
         }
       };
       const pending = this.runChat(
@@ -901,10 +917,13 @@ export class SpeakerServer {
         },
         undefined,
         {
-          onDelta: (delta, whole) => {
+          onDelta: (delta, kind) => {
             if (reflexPhrase) return;
-            if (whole) earLimit = SPEAKER_PLAN_SENTENCES;
-            say(streamer.push(delta), false);
+            if (kind === 'entier' && !wholeReply) {
+              wholeReply = true;
+              head = new SpokenHead(SPEAKER_WHOLE_SENTENCES);
+            }
+            say(streamer.push(delta), kind === 'annonce' ? 'annonce' : 'flux');
           },
           // Fenêtre de suivi coupée : l'en-tête « micro ouvert » part avec le premier son, avant qu'on
           // sache si Jarvis finira par une question. Dans ce cas, pas de phrase d'attente.
@@ -970,15 +989,15 @@ export class SpeakerServer {
         earClosed = true;
         stream.enqueue(SPEAKER_CONFIRMATION_REFUSAL);
       } else if (!reflexPhrase && !earClosed) {
-        say(streamer.flush(), true);
+        say(streamer.flush(), 'fin');
         const full = outcome.reply || outcome.fromMessages;
         if (!stream.queued && full) {
           const late = new SentenceStreamer();
-          say([...late.push(full), ...late.flush()], true);
+          say([...late.push(full), ...late.flush()], 'fin');
         }
         const ears = speakerReplyForEars(full);
-        if (earLimit === SPEAKER_PLAN_SENTENCES) {
-          if (outcome.conversationId) this.deps.onShowOnPc?.(outcome.conversationId);
+        if (outcome.plan || wholeReply) {
+          if ((outcome.plan || ears.showOnPc) && outcome.conversationId) this.deps.onShowOnPc?.(outcome.conversationId);
         } else if (ears.showOnPc && ears.spoken.includes(SPEAKER_DETAIL_ON_PC) && !earClosed) {
           stream.enqueue(SPEAKER_DETAIL_ON_PC);
           if (outcome.conversationId) this.deps.onShowOnPc?.(outcome.conversationId);
@@ -1139,8 +1158,8 @@ export class SpeakerServer {
     res.end();
   }
 
-  /** Court WAV d'erreur (Whisper indisponible) ; si même la voix manque, JSON. */
-  private async errorWav(res: ServerResponse, status: number, text: string, speakerId: string): Promise<void> {
+  /** Une seule phrase, dite hors de la discussion (Whisper indisponible…) ; si même la voix manque, JSON. */
+  private async sayOnce(res: ServerResponse, status: number, text: string, speakerId: string): Promise<void> {
     let wav: Uint8Array;
     try {
       wav = await this.voice(speakerId, text);
@@ -1227,7 +1246,8 @@ export class SpeakerServer {
     /** Session déjà choisie (l'image), qui ne doit pas devenir celle des phrases d'après. */
     bound?: { chat: SpeakerChat; conversationId: string | null },
     hooks?: {
-      onDelta?: (text: string, whole: boolean) => void;
+      /** `entier` : une réponse déjà faite pour l'oral ; `annonce` : ce qui se dit avant la réponse. */
+      onDelta?: (text: string, kind: 'entier' | 'annonce' | null) => void;
       /** Une phrase d'attente, à dire avant la réponse. */
       onNews?: (text: string) => void;
       onUpdate?: (outcome: ChatOutcome, finished: boolean) => void;
@@ -1244,6 +1264,7 @@ export class SpeakerServer {
       tools: [],
       toolTexts: {},
       asked: false,
+      plan: false,
       path: 'cerveau',
       firstAt: null,
       fromMessages: '',
@@ -1266,11 +1287,11 @@ export class SpeakerServer {
             hooks?.onUpdate?.(outcome, false);
             break;
           case 'delta':
-            outcome.reply += event.text;
+            if (!event.notice) outcome.reply += event.text;
             if (outcome.firstAt === null) outcome.firstAt = this.now();
             hooks?.onUpdate?.(outcome, false);
             // Après une carte refusée, le texte du modèle (« tu as refusé… ») ne s'adresse pas à l'enceinte.
-            if (!outcome.refused) hooks?.onDelta?.(event.text, event.whole === true);
+            if (!outcome.refused) hooks?.onDelta?.(event.text, event.whole ? 'entier' : event.notice ? 'annonce' : null);
             break;
           case 'tool_result':
             // 5.0.77 : « Sur la Devialet ou sur le PC ? » est un résultat « ok » de spotify_play qui
@@ -1294,6 +1315,7 @@ export class SpeakerServer {
           case 'plan':
             // Une étape attend une réponse, ou « Je continue ? » : le micro reste ouvert.
             if (event.plan.state === 'pause') outcome.asked = true;
+            outcome.plan = true;
             hooks?.onUpdate?.(outcome, false);
             break;
           case 'confirm':
