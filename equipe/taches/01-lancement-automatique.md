@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: attend-dylan
 pour: senior
 depend-de: rien
 ---
@@ -19,7 +19,16 @@ Les scripts sont écrits (`equipe/lancer.ps1`, `equipe/planifier.ps1`) mais **n'
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Ce qui manque : créer la tâche Windows. Claude Code a refusé de le faire seul. Dylan, dans une fenêtre PowerShell :
+
+`powershell -ExecutionPolicy Bypass -File C:\dev\Jarvis-senior\equipe\planifier.ps1`
+
+Il doit répondre « Tache prete : Jarvis - equipe, tous les jours a 22:00 ». Pour l'essayer tout de suite : `Start-ScheduledTask -TaskName 'Jarvis - equipe'`, puis lire `%LOCALAPPDATA%\JarvisEquipe\journal.txt`. Si le testeur est arrêté, il est lancé pour de bon.
 
 ## Journal
 
+- 28/12, senior. But compris : le soir, un agent arrêté repart seul, un agent en route n'est pas touché. Réussi quand le journal montre les deux cas et que la prochaine exécution est à 22 h.
+- `lancer.ps1` : **essayé, marche**, sans changement. Avec `-Essai`, le senior est vu « deja en route », le testeur « arrete » (il ne tournait pas). Avec un faux `claude` et un dossier d'essai : testeur arrêté → lancé dans sa fenêtre, copie du code créée, bonne consigne ; second passage → « deja en route » pour les deux ; à la fin du faux agent → « fini (code 0) ».
+- `planifier.ps1` : **pas lancé** (création de la tâche refusée par Claude Code). Vérifié seulement : syntaxe correcte, horaire calculé 22 h puis chaque heure pendant 8 h.
+- Pas essayé : la vraie tâche Windows et sa prochaine exécution.
+- Veille : le PC est en « Performances élevées », mise en veille et veille prolongée sur « jamais ». Rien à changer.

@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 01
 ---
@@ -20,3 +20,4 @@ Le testeur doit pouvoir ouvrir Jarvis depuis le code pendant que la Live tourne.
 
 ## Journal
 
+- 28/12, senior. Commencée sans attendre la 01 : il n'y manque que l'accord de Dylan pour la tâche Windows, et rien ici n'en dépend.
