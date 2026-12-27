@@ -334,6 +334,7 @@ export class MissionWorkflow {
   private gate: MissionGate | null = null;
   private history: MissionSummary[] | null = null;
   private historyProject: string = MISSION_PROJECT_ID;
+  private decisions: string[] = [];
   /** Projet de la mission en cours (null pour « Nouveau projet » avant sa création). */
   private project: ResolvedProject | null = null;
   private memory = '';
@@ -364,11 +365,12 @@ export class MissionWorkflow {
     return this.deps.now ? this.deps.now() : Date.now();
   }
 
-  view(): Pick<DeveloperState, 'mission' | 'missions' | 'missionsProject' | 'missionGate'> {
+  view(): Pick<DeveloperState, 'mission' | 'missions' | 'missionsProject' | 'missionDecisions' | 'missionGate'> {
     return {
       mission: this.current,
       missions: this.history,
       missionsProject: this.historyProject,
+      ...(this.decisions.length ? { missionDecisions: this.decisions } : {}),
       missionGate: this.gate && !this.gate.ok ? this.gate : null,
     };
   }
@@ -844,6 +846,7 @@ export class MissionWorkflow {
   async listMissions(projectId: string = MISSION_PROJECT_ID): Promise<DeveloperState> {
     this.historyProject = projectId;
     this.history = await this.deps.store.list(projectId);
+    this.decisions = await this.deps.projects.decisions(projectId).catch(() => []);
     return this.host.emit();
   }
 

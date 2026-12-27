@@ -387,6 +387,8 @@ export interface DeveloperState {
   missions: MissionSummary[] | null;
   /** Projet de l'historique affiché. */
   missionsProject: string;
+  /** Décisions de l'utilisateur pour ce projet, montrées dans la fiche de travail. */
+  missionDecisions?: string[];
   /** Dernière mission refusée par le contrôle de difficulté (5.0.1), avec sa version ciblée. */
   missionGate?: MissionGate | null;
   /** Projets connus, Jarvis en premier (null : pas encore lus). */

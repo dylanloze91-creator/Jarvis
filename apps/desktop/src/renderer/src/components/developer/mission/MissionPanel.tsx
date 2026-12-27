@@ -75,7 +75,7 @@ export function MissionPanel({
   }, [scope]);
   useEffect(() => setAnswers([]), [mission?.id]);
   const developer = settings?.developer ?? { codeModel: '' };
-  const sheet = workSheet(state.missions ?? []);
+  const sheet = workSheet(state.missions ?? [], state.missionDecisions ?? []);
   const active = mission && (mission.status === 'running' || mission.status === 'task');
   const project = state.projects?.find((p) => p.id === projectId);
   const repoReady = creates

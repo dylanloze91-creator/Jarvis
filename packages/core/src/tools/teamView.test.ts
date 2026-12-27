@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { overwriteQuestion } from '../agent/overwriteGuard.js';
 import { ToolManager, defineTool } from './manager.js';
-import { mayRepeat, TeamToolView, type ToolFacade } from './teamView.js';
+import { ALREADY_READ, mayRepeat, TeamToolView, type ToolFacade } from './teamView.js';
 import type { ConfirmationRequest } from './types.js';
 import type { ToolCallOutcome } from '../types.js';
 
@@ -442,5 +442,32 @@ describe('un geste ou un nombre que l’utilisateur n’a pas demandé (lot 3c)'
     const { base, done } = desk();
     await new TeamToolView(base, []).execute(call('fichier_ecrire', { nom: 'a.txt', contenu: '42' }), never);
     expect(done).toHaveLength(1);
+  });
+
+  it('une recherche déjà réussie n’est pas relancée ; une action qui change quelque chose permet de relire', async () => {
+    const ran: string[] = [];
+    const tool = (name: string) =>
+      defineTool({ name, description: name, risk: 'safe', schema: z.object({ q: z.string().default('') }), execute: async ({ q }) => (ran.push(name), { ok: true, content: `${name} ${q} n° ${ran.length}` }) });
+    const base = new ToolManager().registerAll(['web_search', 'read_file', 'create_folder', 'meteo_lire'].map(tool));
+    const view = new TeamToolView(base, []);
+    const run = (name: string, q = 'vis', tools = view) => tools.execute({ id: `${ran.length}`, name, arguments: { q } }, context());
+
+    expect((await run('web_search')).content).toBe('web_search vis n° 1');
+    const second = await run('web_search', 'vis', view.compose());
+    expect(second.status).toBe('ok');
+    // Redonné une fois (il a pu sortir du contexte), puis la remarque seule.
+    expect(second.content).toBe(`${ALREADY_READ}\n\nweb_search vis n° 1`);
+    expect((await run('web_search')).content).toBe(ALREADY_READ);
+    expect(ran).toEqual(['web_search']);
+    expect((await run('web_search', 'écrous')).content).toContain('écrous');
+
+    await run('read_file');
+    await run('create_folder');
+    expect((await run('read_file')).content).not.toContain(ALREADY_READ);
+    // Un relevé peut bouger : jamais retenu.
+    await run('meteo_lire');
+    expect((await run('meteo_lire')).content).not.toContain(ALREADY_READ);
+    // Un autre tour relit.
+    expect((await run('web_search', 'vis', new TeamToolView(base, []))).content).not.toContain(ALREADY_READ);
   });
 });

@@ -32,7 +32,6 @@ Elle distingue « réussi », « dans ton projet » et « annulé ». Visible da
 
 - Une petite modification faite directement dans la discussion d'un projet n'entre pas dans la fiche.
   (Pièces 3D et images : faites depuis, voir la deuxième partie.)
-- Dans l'onglet Missions, la fiche s'affiche sans les décisions. La mission, elle, les reçoit bien.
 - La documentation hors ligne ne concerne que les projets JavaScript / TypeScript, pas les applis Windows (.NET).
 - La reprise ne marche pas pour un projet neuf ni une compétence.
 
@@ -68,3 +67,31 @@ Testé en vrai (à la voix, sur le PC, avec Qwen 4) : PAS FAIT.
 
 À mesurer en plus sur le PC : la tête redit-elle le but sans poser de question inutile (`demandes-lourdes.json`) ;
 une pièce 3D avec dix retouches garde-t-elle la demande de départ ; couper Jarvis pendant une mission, puis « Reprendre ».
+
+## Troisième partie : ce qui raccourcit le travail sur le PC
+
+- **Recherches en boucle arrêtées.** Dans les résultats des 21 et 23 décembre, 11 gros travaux sur 90 refaisaient les
+  mêmes recherches, déjà réussies : 103 appels en trop. Une recherche identique n'est plus relancée pendant un tour.
+- **La fiche de l'onglet Missions montre les décisions.**
+- **`tests/banc-cerveau/avant-apres.mjs`** lance la même mesure sur deux copies du dépôt et dit ce qui est gagné,
+  perdu, plus lent, avec des seuils fixés d'avance.
+
+Mode d'emploi sur le PC, carte graphique libre et réservée au registre :
+
+```
+git worktree add C:\dev\jarvis-avant origin/bases-quotidien
+git worktree add C:\dev\jarvis-apres origin/claude/outils-travail
+```
+
+Dans chaque copie : `npm ci`, puis `npm run build --workspace @jarvis/core`. Ensuite, depuis `jarvis-apres` :
+
+```
+node tests/banc-cerveau/avant-apres.mjs --avant C:\dev\jarvis-avant --apres C:\dev\jarvis-apres
+```
+
+Lire ensuite `resultats/<date>-cote-a-cote.md` soi-même : aucune note ne dit si une reformulation est juste.
+Restent à la main : dix retouches d'une pièce 3D, « Reprendre » après une coupure, la suite d'essais sous Windows.
+
+Vérifié ici : cœur 6 291 essais réussis, application 1 737 réussis et les 16 ratés Linux connus, banc sans modèle
+706 sur 706, types et style sans erreur, fusion avec `main` sans conflit. Des ratés que j'ai suivis viennent de chemins
+de fichiers écrits façon Windows (`C:\…`), que Linux n'a pas. Testé en vrai : PAS FAIT.

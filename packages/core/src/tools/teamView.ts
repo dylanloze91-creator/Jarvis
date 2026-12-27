@@ -87,6 +87,17 @@ function pause(ms: number, signal?: AbortSignal): Promise<void> {
 /** Le même outil, avec les mêmes arguments, n'est pas essayé plus de deux fois dans un tour. */
 export const MAX_SAME_FAILURES = 2;
 
+/**
+ * Lectures dont le résultat ne bouge pas pendant un tour : Internet, fichiers, mémoire, mails. Mesuré les
+ * 21 et 23 décembre 2026 : dans 11 gros travaux sur 90, Qwen 4 relançait en boucle les mêmes recherches,
+ * réussies (103 appels en trop). Un état qui bouge (imprimante, Spotify, météo, volume) n'y est pas.
+ */
+const STEADY_READS =
+  /^(?:web_search|web_research|fetch_page|actualites_lire|youtube_transcript|search_files|read_file|read_document|search_documents|search_jarvis_memory|google_(?:gmail|drive)_(?:search|read)|google_(?:docs|sheets)_read)$/;
+
+export const ALREADY_READ =
+  'Tu as déjà fait exactement cet appel pendant ce tour : il n’est pas refait, le résultat est le même. Sers-t’en pour répondre, ou cherche autre chose.';
+
 /** Les ratés du tour, par appel exact : partagés par les copies de la vue (`compose`). */
 type Failures = Map<string, { count: number; last: ToolCallOutcome }>;
 
@@ -109,6 +120,8 @@ const READ_KEPT = 20_000;
 /** Un tour ne change pas : `read` grandit seulement avec les résultats des outils. */
 interface TurnState {
   failures: Failures;
+  /** Lectures déjà réussies, par appel exact ; oubliées dès qu'une action change quelque chose. */
+  done: Map<string, { count: number; last: ToolCallOutcome }>;
   read: string[];
   /** Ce qui a été lu et ne doit sortir nulle part (le texte copié) : sert seulement à reconnaître un nombre. */
   unshared: string[];
@@ -128,7 +141,7 @@ export class TeamToolView extends ToolManager {
     base: ToolManager,
     facades: readonly ToolFacade[],
     options: TeamToolViewOptions = {},
-    state: TurnState = { failures: new Map(), read: [...(options.turn?.read ?? [])], unshared: [] },
+    state: TurnState = { failures: new Map(), done: new Map(), read: [...(options.turn?.read ?? [])], unshared: [] },
   ) {
     super();
     this.base = base;
@@ -205,6 +218,23 @@ export class TeamToolView extends ToolManager {
   }
 
   /**
+   * La première fois, le résultat est redonné avec la remarque : il a pu sortir du contexte du modèle.
+   * Ensuite, la remarque seule : c'est une boucle.
+   */
+  private alreadyRead(call: ToolCall, seen: { count: number; last: ToolCallOutcome }, events: ToolExecutionEvents): ToolCallOutcome {
+    seen.count += 1;
+    const outcome: ToolCallOutcome = {
+      ...seen.last,
+      callId: call.id,
+      durationMs: 0,
+      content: seen.count === 2 ? `${ALREADY_READ}\n\n${seen.last.content}` : ALREADY_READ,
+      technicalDetail: 'même lecture déjà réussie pendant ce tour : pas relancée',
+    };
+    events.onFinish?.(outcome);
+    return outcome;
+  }
+
+  /**
    * Un geste que la phrase ne demande pas, ou un nombre que personne n'a dit (`askedFor.ts`) : arrêté
    * avant la carte. Vaut quelle que soit la politique de confirmation, comme l'écrasement.
    */
@@ -230,6 +260,9 @@ export class TeamToolView extends ToolManager {
     const key = sameCallKey(call);
     const known = this.state.failures.get(key);
     if (known && known.count >= MAX_SAME_FAILURES) return this.giveUp(call, known.last, events);
+    const steady = STEADY_READS.test(call.name);
+    const seen = steady ? this.state.done.get(key) : undefined;
+    if (seen) return this.alreadyRead(call, seen, events);
     const turn = this.turn();
     const why = this.get(call.name) ? unaskedCall(call.name, asRecord(call.arguments), { ...turn, read: [...turn.read, ...this.state.unshared] }) : null;
     if (why) {
@@ -240,6 +273,10 @@ export class TeamToolView extends ToolManager {
     const { outcome, tries } = await this.attempt(call, context, events);
     if (outcome.status === 'error') this.state.failures.set(key, { count: (known?.count ?? 0) + tries, last: outcome });
     else this.state.failures.delete(key);
+    if (outcome.status === 'ok') {
+      if (steady) this.state.done.set(key, { count: 1, last: outcome });
+      else this.state.done.clear();
+    }
     if (!outcome.ask || !allowed || !canOverwrite(call.name)) return outcome;
     // La phrase permet déjà d'écraser : rien à demander, l'outil a dit au modèle comment faire.
     const { ask: _asked, ...rest } = outcome;

@@ -1273,6 +1273,8 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 3 et § 4 pour quatre familles. Rappo
 - **Fiche de la discussion** (`agent/discussionWork.ts`) : la pièce 3D en cours (équipe `tete`) ou la dernière image (équipe `images`), relue dans les messages enregistrés : demande de départ, changements réussis, dernier état ; « annule » et « rétablis » suivis un par un ; remise à zéro par une pièce neuve, l'atelier ou une image en mode direct. Ajoutée par `teamTurnSetup` (`ToolTurn.history`), donc la même dans la session et au banc.
 - **Reprendre une mission** (`engine/resume.ts`, `MissionWorkflow.resume`, bouton « Reprendre » de l'historique) : modifier, corriger, documenter. Objectif, réponses et conception gardés et revalidés, questions sans réponse reposées, code refait dans une copie isolée neuve. Une mission restée « en cours » sur le disque est dite interrompue et ne bloque plus les suivantes. Les questions sont écrites sur le disque avant d'être montrées.
 - **La tête redit le but** (`TEAM_SPECS.tete.prompt`) : ce qu'elle a compris, ce qui fera que c'est réussi, une seule question si deux lectures donnent un résultat différent, vérification avant de conclure.
+- **Recherches en boucle** (`tools/teamView.ts`, `STEADY_READS`, `ALREADY_READ`) : dans une équipe, une lecture stable déjà réussie (Internet, fichiers, mémoire, mails) n'est pas relancée à l'identique pendant le tour ; son résultat est redonné une fois, puis la remarque seule. Une action réussie remet à zéro. Un état qui bouge (météo, imprimante, Spotify) n'y est pas.
+- **Mesure avant / après** (`tests/banc-cerveau/avant-apres.mjs`) : deux copies du dépôt, mêmes demandes, seuils écrits d'avance, réponses côte à côte.
 
 À ne pas casser :
 
