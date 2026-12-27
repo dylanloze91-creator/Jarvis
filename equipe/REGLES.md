@@ -1,0 +1,76 @@
+# Règles de l'équipe Jarvis
+
+Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les deux agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
+
+## Qui fait quoi
+
+| Poste | Qui | Ce qu'il fait |
+| --- | --- | --- |
+| Planification | Dylan et Claude (le chat) | choisissent les tâches et leur ordre (`equipe/taches/`) |
+| Développeur senior | Claude Code, « Jarvis senior » | construit |
+| Testeur manager | Claude Code, « Jarvis testeur » | essaie, valide ou renvoie, fusionne, forme l'apprenti |
+| Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
+| Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
+
+Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le dit.
+
+## Les tâches
+
+- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior ou testeur).
+- Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour au senior), ou `attend-dylan` (dire quoi, en une phrase).
+- Prends **la première tâche à ton nom** dont les dépendances sont prêtes. `a-corriger` passe avant tout. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
+- Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
+- N'invente pas de nouveau chantier. Une idée va dans `equipe/IDEES.md`, une ligne.
+- La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
+
+## Git
+
+- `claude/equipe` est la branche commune, la base de la future version. **Seul le testeur y met du code**, une fois validé. Les deux y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
+- Le senior travaille sur `claude/equipe-<numéro>-<sujet>`, partie de `origin/claude/equipe`. Il pousse au moins toutes les heures : du travail non poussé est du travail perdu.
+- Jamais : `main`, `--force`, `reset --hard`, suppression d'une branche ou d'une copie de travail. Un conflit de code que tu ne comprends pas : arrête cette tâche, dis-le sur la carte, prends la suivante.
+- Chaque agent reste dans sa copie (`C:\dev\Jarvis-senior`, `C:\dev\Jarvis-testeur`). Les autres copies de `C:\dev` se lisent, ne se modifient pas.
+
+## Ce que l'équipe fait seule, et ce qui attend Dylan
+
+**Seule** : coder, lancer les tests, pousser ses branches, fusionner dans `claude/equipe` ce qui est validé, construire et installer **Jarvis Test**.
+
+**Jamais sans un oui écrit de Dylan** (carte en `attend-dylan`, puis tâche suivante) :
+
+- publier, toucher à la Live installée ou à ses données (elles se lisent, sans les copier dans le dépôt) ;
+- installer un programme ou télécharger un modèle ; les dépendances du projet (`npm ci`) sont permises ;
+- lancer une impression, envoyer quoi que ce soit à l'imprimante, flasher une carte, faire bouger un robot, agir sur les lumières ou la musique, ouvrir une serrure ;
+- dépenser : achat, carte louée, clé API payante ;
+- changer un réglage de Windows, de l'antivirus ou les variables du serveur Ollama. Seule exception : la tâche planifiée de la carte 01, que Dylan a demandée.
+
+Si Claude Code bloque une action, ne cherche pas un autre chemin pour la faire quand même : note-la et passe à la suite.
+
+## Ne jamais attendre dans le vide
+
+- Ne finis jamais un tour par « j'attends ». Une question se pose sur la carte, et tu prends la tâche suivante.
+- Une commande longue a toujours une durée maximale. Un travail en fond se revérifie toi-même.
+- Au démarrage, crée un réveil **dans ta session** (outil `CronCreate`, récurrent, `17 * * * *`) : « Reprends equipe/REGLES.md : récupère les cartes et fais la prochaine tâche à ton nom. Rien à faire : réponds en une ligne. » Il te relance si tu t'es arrêté ou si le quota est revenu. Un seul réveil : vérifie avec `CronList`. Il expire au bout de 30 jours, recrée-le avant.
+- Plus rien à ton nom : une ligne dans `equipe/MATIN.md`, et tu t'arrêtes là. N'invente pas du travail.
+
+## Quota
+
+Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rien de payant.
+
+- Délègue : une page à lire ou une recherche simple → `chercheur` (Haiku) ; recherche croisée ou repérage dans le code → `chercheur-croise` (Sonnet). Pas pour une petite chose. Tu gardes les décisions et le code, et tu revérifies les chiffres importants.
+- `docs/historique/CLAUDE-complet-2026-12-28.md` ne se lit que par morceaux.
+- Pas d'autre agent permanent.
+
+## La carte graphique
+
+- **Seul le testeur s'en sert.** Le senior teste sans vrai modèle.
+- Avant chaque usage : `nvidia-smi`. Si un jeu ou un logiciel de Dylan s'en sert, remets à plus tard et fais un travail sans carte. Dylan est souvent sur son PC tard le soir : il passe toujours avant.
+- N'arrête que les programmes que tu as lancés. Libère le modèle quand tu as fini.
+
+## Le dépôt est public
+
+Aucun secret, aucune phrase de Dylan, aucun nom de réseau, lieu ou chemin personnel (`C:\dev\…` est permis) dans un commit. Ce qui vient de lui reste dans `C:\dev\jarvis-data`.
+
+## Les essais
+
+- **Tout ce qu'une machine peut essayer est essayé par l'équipe.** Whisper ne change pas : une phrase tapée vaut une phrase dite. On ne demande jamais à Dylan de tester la compréhension ou une réponse.
+- Restent pour lui : ses mains devant les webcams, l'imprimante, le son dans la pièce, et son usage de tous les jours.
+- « Fait » veut dire essayé, avec le résultat. Pas essayé : c'est écrit.

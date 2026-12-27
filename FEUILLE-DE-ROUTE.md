@@ -1,5 +1,7 @@
 # Feuille de route de Jarvis — à lire avant chaque tâche
 
+> **28 décembre 2026 : l'ordre et les tâches en cours sont maintenant dans `equipe/`** (`CAP.md`, `taches/`, `REGLES.md`). Ce qui suit reste comme historique ; en cas de désaccord, `equipe/` gagne.
+
 Tenue par Claude (le chat, manager du projet). Dernière mise à jour : 19 novembre 2026.
 
 **Claude Code et Cursor la lisent avant chaque tâche**, en même temps que `AGENTS-COORDINATION.md`. Elle dit vers où va Jarvis, qui fait quoi et dans quel ordre, et ce qui en dépend. Le but : qu'aucun outil ne soit construit sans tenir compte de ceux qui viendront s'y brancher.
