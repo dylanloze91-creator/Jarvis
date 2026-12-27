@@ -10,6 +10,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PorteCao, ReponseCao } from '@jarvis/core';
+import { dossierDe } from '../essai/edition.js';
 
 const DELAI_COURT_MS = 30_000;
 const DELAI_LONG_MS = 900_000;
@@ -42,7 +43,7 @@ export function trouverPythonFreecad(donne?: string): string | null {
  * `RACINE_PAR_DEFAUT` de `cao/jarvis_cao/interface.py`. Sert à la liste fermée des dossiers dont un
  * fichier peut partir vers le téléphone.
  */
-export const DOSSIER_PIECES_CAO = 'C:\\dev\\jarvis-data\\cao';
+export const DOSSIER_PIECES_CAO = dossierDe('cao', 'C:\\dev\\jarvis-data\\cao');
 
 export interface ServiceCaoOptions {
   /** Dossier `cao/` du dépôt (celui qui contient `jarvis_cao/`). */

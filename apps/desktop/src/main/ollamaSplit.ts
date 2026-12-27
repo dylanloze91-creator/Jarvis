@@ -68,6 +68,13 @@ export interface OllamaSplitDeps {
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   log?: (line: string) => void;
+  /** Ports des deux serveurs. Absent : ceux de la Live (`SPLIT_SERVER_PORTS`). */
+  ports?: Readonly<Record<ModelServerRole, number>>;
+  /**
+   * Jarvis d'essai : si les deux serveurs de la Live répondent déjà, s'en servir au lieu d'en lancer
+   * deux autres (les mêmes modèles chargés deux fois ne tiendraient pas). Ils ne sont jamais arrêtés d'ici.
+   */
+  shareLive?: boolean;
   /** Temps laissé aux deux serveurs pour répondre. Absent : 30 s. */
   startTimeoutMs?: number;
 }
@@ -83,18 +90,29 @@ export class OllamaSplit {
   /** Partage en place (identifiants des deux cartes), pour voir qu'un changement de cerveau le déplace. */
   private planKey = '';
   private stopping = false;
+  /** Les serveurs utilisés sont ceux de la Live (`shareLive`). */
+  private shared = false;
   private queue: Promise<void> = Promise.resolve();
 
   constructor(private readonly deps: OllamaSplitDeps) {}
 
+  private url(role: ModelServerRole): string {
+    return splitServerUrl(role, this.shared ? undefined : this.deps.ports);
+  }
+
+  /** Les serveurs utilisés appartiennent à la Live : leurs modèles ne sont pas à libérer d'ici. */
+  borrowed(): boolean {
+    return this.shared;
+  }
+
   /** Adresse du serveur de ce rôle, seulement quand les deux serveurs sont prêts. */
   urlFor(role: ModelServerRole): string | null {
-    return this.state === 'pret' ? splitServerUrl(role) : null;
+    return this.state === 'pret' ? this.url(role) : null;
   }
 
   /** Les deux serveurs de Jarvis quand ils sont prêts (décharger avant une image, libérer au repos). */
   servers(): { parole: string; tete: string } | null {
-    return this.state === 'pret' ? { parole: splitServerUrl('parole'), tete: splitServerUrl('tete') } : null;
+    return this.state === 'pret' ? { parole: this.url('parole'), tete: this.url('tete') } : null;
   }
 
   status(): OllamaSplitStatus {
@@ -134,8 +152,19 @@ export class OllamaSplit {
       if (this.state !== 'coupe') await this.shutdown('coupe', '');
       return;
     }
+    if (this.deps.shareLive && (this.state !== 'pret' || this.shared)) {
+      const doFetch = this.deps.fetchImpl ?? fetch;
+      const live = await Promise.all(ROLES.map((role) => answers(doFetch, splitServerUrl(role))));
+      if (live.every(Boolean)) {
+        this.shared = true;
+        this.state = 'pret';
+        this.detail = 'Les deux serveurs de modèles de la Live sont utilisés.';
+        return;
+      }
+      if (this.shared) await this.shutdown('coupe', '');
+    }
     // Serveurs déjà lancés : la taille du cerveau se lit chez eux (l'Ollama habituel peut être éteint).
-    const wanted = await this.wantedPlan(this.state === 'pret' ? splitServerUrl('parole') : undefined);
+    const wanted = await this.wantedPlan(this.state === 'pret' ? this.url('parole') : undefined);
     if (this.state === 'pret') {
       // Même partage, ou taille illisible à l'instant : rien ne bouge. Le cerveau a changé de taille :
       // les serveurs changent de carte.
@@ -148,7 +177,7 @@ export class OllamaSplit {
     // Taille du cerveau inconnue au lancement (l'Ollama habituel pas encore démarré) : elle se lit
     // maintenant sur un des serveurs de Jarvis. Si elle change le partage, on relance une fois.
     if (wanted.sizeUnknown && this.state === 'pret') {
-      const again = await this.wantedPlan(splitServerUrl('parole'));
+      const again = await this.wantedPlan(this.url('parole'));
       if (!('error' in again) && !again.sizeUnknown && keyOf(again.plan) !== this.planKey) {
         this.log('taille du cerveau qui parle connue : les deux serveurs de modèles changent de carte.');
         await this.shutdown('coupe', '');
@@ -192,8 +221,8 @@ export class OllamaSplit {
 
     // Un port encore pris : on ne sait pas par quoi (un autre Jarvis ouvert ?). On n'y touche pas.
     for (const role of ROLES) {
-      if (await answers(doFetch, splitServerUrl(role))) {
-        const port = new URL(splitServerUrl(role)).port;
+      if (await answers(doFetch, this.url(role))) {
+        const port = new URL(this.url(role)).port;
         return this.fail(`Le port ${port} est déjà pris par un autre programme (un autre Jarvis ouvert ?) : ${FALLBACK}.`);
       }
     }
@@ -203,7 +232,7 @@ export class OllamaSplit {
     let notLaunched = false;
     try {
       for (const role of ROLES) {
-        const child = (this.deps.spawnServer ?? defaultSpawnServer)(splitServerEnv(plan[role], role));
+        const child = (this.deps.spawnServer ?? defaultSpawnServer)(splitServerEnv(plan[role], role, this.deps.ports));
         this.children[role] = child;
         child.stderr?.on('data', (chunk: Buffer) => {
           stderr[role] = `${stderr[role] ?? ''}${chunk.toString('utf8')}`.slice(-600);
@@ -240,7 +269,7 @@ export class OllamaSplit {
         this.log(`le serveur « ${gone} » n’a pas démarré. ${why}`);
         return this.fail(`Un des deux serveurs de modèles n’a pas démarré : ${FALLBACK}.`);
       }
-      const ready = await Promise.all(ROLES.map((role) => answers(doFetch, splitServerUrl(role))));
+      const ready = await Promise.all(ROLES.map((role) => answers(doFetch, this.url(role))));
       if (ready.every(Boolean)) break;
       if (Date.now() > deadline) return this.fail(`Les deux serveurs de modèles n’ont pas répondu à temps : ${FALLBACK}.`);
       await sleep(300);
@@ -277,6 +306,7 @@ export class OllamaSplit {
       if (children.length) await this.forgetServers();
     } finally {
       this.stopping = false;
+      this.shared = false;
       this.state = state;
       this.detail = detail;
     }

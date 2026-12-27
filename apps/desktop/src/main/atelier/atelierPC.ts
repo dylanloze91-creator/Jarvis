@@ -20,6 +20,7 @@ import {
   type Settings,
   type VolumeImpression,
 } from '@jarvis/core';
+import { dossierDe } from '../essai/edition.js';
 import { guardUrl } from '../tools/web.js';
 import type { DepsChercherCotes } from './chercherCotes.js';
 import { texteDuPdf } from './pdfTexte.js';
@@ -27,7 +28,10 @@ import { preparerPresetsOrca, rendreImage, rendreStl, rendreVues, trancher, trou
 import { nomSimple, tourAtelier, type AtelierEntree, type AtelierSortie } from './tourAtelier.js';
 
 /** Dossier des pièces (cahier de l'atelier) : hors du dépôt, à côté des autres données de Jarvis. */
-export const ATELIER_RACINE = process.platform === 'win32' ? 'C:\\dev\\jarvis-data\\atelier' : join(process.cwd(), 'jarvis-data', 'atelier');
+export const ATELIER_RACINE = dossierDe(
+  'atelier',
+  process.platform === 'win32' ? 'C:\\dev\\jarvis-data\\atelier' : join(process.cwd(), 'jarvis-data', 'atelier'),
+);
 
 /**
  * Limite quand le préréglage OrcaSlicer ne se lit pas : 250 mm, plus petite que le plateau réel

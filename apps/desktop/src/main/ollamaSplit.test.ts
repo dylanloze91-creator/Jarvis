@@ -56,6 +56,8 @@ function split(
     brain?: string;
     /** Processus encore en vie d'un lancement précédent : numéro → nom du programme et port tenu. */
     alive?: Record<number, { name: string; port?: number }>;
+    /** Jarvis d'essai : ses ports, et les serveurs de la Live s'ils répondent. */
+    essai?: boolean;
   } = {},
 ) {
   const state = {
@@ -110,8 +112,9 @@ function split(
     sleep: async () => undefined,
     log: (line) => state.logs.push(line),
     startTimeoutMs: 50,
+    ...(options.essai ? { ports: { parole: 11445, tete: 11446 }, shareLive: true } : {}),
   });
-  return { instance, state };
+  return { instance, state, listening };
 }
 
 describe('deux serveurs de modèles, un par carte', () => {
@@ -357,5 +360,34 @@ describe('deux serveurs de modèles, un par carte', () => {
         await clean();
       }
     });
+  });
+});
+
+describe('Jarvis d’essai à côté de la Live', () => {
+  it('se sert des deux serveurs de la Live quand ils répondent, et ne les arrête jamais', async () => {
+    const { instance, state } = split({ cartes: 'separees', essai: true, taken: [11435, 11436] });
+    await instance.sync();
+    expect(state.spawned).toHaveLength(0);
+    expect(instance.urlFor('tete')).toBe('http://127.0.0.1:11436');
+    expect(instance.borrowed()).toBe(true);
+    await instance.stop();
+    expect(state.killedPids).toEqual([]);
+    expect(instance.urlFor('tete')).toBeNull();
+  });
+
+  it('la Live fermée entre deux tours : il lance les siens, sur ses propres ports', async () => {
+    const { instance, state, listening } = split({ cartes: 'separees', essai: true, taken: [11435, 11436] });
+    await instance.sync();
+    listening.clear();
+    await instance.sync();
+    expect(state.spawned.map((entry) => entry.env.OLLAMA_HOST)).toEqual(['127.0.0.1:11445', '127.0.0.1:11446']);
+    expect(instance.urlFor('parole')).toBe('http://127.0.0.1:11445');
+    expect(instance.borrowed()).toBe(false);
+  });
+
+  it('réglage absent : ne regarde même pas ceux de la Live', async () => {
+    const { instance } = split({ essai: true, taken: [11435, 11436] });
+    await instance.sync();
+    expect(instance.servers()).toBeNull();
   });
 });

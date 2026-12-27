@@ -1,3 +1,5 @@
+// Toujours en premier : un Jarvis d'essai prend ses propres dossiers avant tout le reste.
+import './essai/boot.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { readRouterScore } from './orchestra/routerScore.js';
 import { join } from 'node:path';
@@ -15,7 +17,7 @@ import {
   powerMonitor,
   safeStorage,
   session as electronSession,
-  shell,
+  shell as electronShell,
 } from 'electron';
 import {
   modelServerRole,
@@ -89,6 +91,11 @@ import {
   type ImagerDirectEvent,
   type ImagerDirectResult,
 } from '../shared/ipc.js';
+import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, essai } from './essai/edition.js';
+import { garderOutils } from './essai/garde.js';
+import { ecouterJournal, modelesDejaCharges, reglagesDeDepart } from './essai/depart.js';
+import { reglagesEssai } from './essai/reglages.js';
+import { PorteEssai } from './essai/porte.js';
 import { FileAuditLogStore } from './audit-store.js';
 import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
@@ -197,6 +204,19 @@ app.commandLine.appendSwitch('enable-features', 'SharedArrayBuffer');
 
 const isDev = !app.isPackaged;
 
+/** Essai sans fenêtre : rien ne s'ouvre et rien ne s'affiche sur l'écran de l'utilisateur. */
+const muet = essai?.sansFenetre === true;
+const shell: Pick<typeof electronShell, 'openPath' | 'openExternal'> = muet
+  ? {
+      openPath: async () => 'Rien ne s’ouvre dans le Jarvis d’essai.',
+      openExternal: async () => {
+        throw new Error('Rien ne s’ouvre dans le Jarvis d’essai.');
+      },
+    }
+  : electronShell;
+/** Les réglages, dans les limites d'un essai. Live : tels quels. */
+const cadrer = (value: Settings): Settings => (essai ? reglagesEssai(value, essai.racine) : value);
+
 function teamValidationPayload(input: TeamValidationInput): TeamValidationPayload {
   return {
     phrase: input.phrase,
@@ -223,6 +243,7 @@ const discussionMemory = new DiscussionMemory();
 const personalization = new PersonalizationStore();
 const knowledge = new KnowledgeStore({ getUserDataPath: () => app.getPath('userData') });
 const auditLog = new FileAuditLogStore();
+const surOutil = essai ? ecouterJournal(auditLog) : null;
 const voice = new VoiceBridge(() => settings);
 const piper = new PiperService();
 const speakerChronoFile = new SpeakerChronoFile(() => join(app.getPath('userData'), 'logs', 'enceinte-chrono.jsonl'));
@@ -303,6 +324,7 @@ const ollamaSplit = new OllamaSplit({
   getSettings: () => settings,
   mainUrl: () => (settings.provider === 'ollama' ? settings.baseUrl : ''),
   stateFile: () => join(app.getPath('userData'), 'ollama-cartes.json'),
+  ...(essai ? { ports: ESSAI_SERVER_PORTS, shareLive: true } : {}),
   log: (line) => console.info(line),
 });
 
@@ -349,7 +371,11 @@ function openPlayProject(projectId: string | null): void {
 // 21 décembre 2026. Le moteur n'est lancé qu'au premier outil appelé ; coupés dans les réglages
 // (`orchestra.outils3d`, `orchestra.exemples`) ou sans FreeCAD, Jarvis se comporte comme avant.
 const cheminsCao = cheminsOutils3d(app, process.resourcesPath);
-const serviceCao = new ServiceCao({ dossierMoteur: cheminsCao.moteur, fichierTolerances: cheminsCao.tolerances });
+const serviceCao = new ServiceCao({
+  dossierMoteur: cheminsCao.moteur,
+  fichierTolerances: cheminsCao.tolerances,
+  ...(essai ? { dossierPieces: DOSSIER_PIECES_CAO } : {}),
+});
 let caoPresent: { vu: number; oui: boolean } | null = null;
 /** FreeCAD et le moteur sont-ils là ? Regardé au plus une fois par minute (lecture de dossiers). */
 function caoDisponible(): boolean {
@@ -376,7 +402,7 @@ function buildTools() {
     }),
     privateFolders: () => [app.getPath('userData')],
   };
-  return createToolManager({
+  const catalogue = createToolManager({
     pensebete,
     cao: serviceCao,
     caoActif: outils3dActifs,
@@ -436,9 +462,12 @@ function buildTools() {
         signal,
       }),
   });
+  return essai ? garderOutils(catalogue, essai.racine) : catalogue;
 }
 
-let tools = buildTools();
+// Rempli au démarrage (`bootstrap`), pas ici : le catalogue se sert de services déclarés plus bas, et le
+// construire au chargement faisait planter Jarvis avant sa première fenêtre (28 décembre 2026).
+let tools: ReturnType<typeof buildTools>;
 
 function startGoogleIfAllowed(): void {
   if (googleStarted) return;
@@ -474,11 +503,11 @@ function settingsForWindow(): Settings {
  */
 async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   const edited = applySecretEdit(settings, patch, await vault.load(), vault.encryptionAvailable());
-  const next = edited.settings;
+  const next = cadrer(edited.settings);
   if (vault.encryptionAvailable()) await vault.save(edited.secrets);
   const hotkeyChanged = next.hotkey !== settings.hotkey;
   settings = next;
-  await writeSettings(edited.disk);
+  await writeSettings(cadrer(edited.disk));
 
   overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
   if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
@@ -486,7 +515,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
     settings = parseSettings({ ...settings, hotkey: 'Control+Space' });
     await writeSettings(settings);
   }
-  if (app.isPackaged) {
+  if (app.isPackaged && !essai) {
     app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
   }
 
@@ -532,7 +561,7 @@ pensebete.addChannel(
     },
     // Notification de Windows muette (le son vient de la fenêtre) : visible même fenêtre cachée.
     notify: (title, body) => {
-      if (!app.isReady() || !Notification.isSupported()) return;
+      if (muet || !app.isReady() || !Notification.isSupported()) return;
       new Notification({ title, body: body.slice(0, 240), silent: true }).show();
     },
   }),
@@ -813,9 +842,12 @@ function gpuInUse(): boolean {
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
  */
+let modelesDesAutres: ReadonlySet<string> = new Set();
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
-  extraBaseUrls: () => Object.values(ollamaSplit.servers() ?? {}),
+  // Un essai qui se sert des serveurs de la Live n'y décharge rien.
+  extraBaseUrls: () => (ollamaSplit.borrowed() ? [] : Object.values(ollamaSplit.servers() ?? {})),
+  spare: () => modelesDesAutres,
   busy: gpuInUse,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
@@ -1095,20 +1127,26 @@ if (!app.requestSingleInstanceLock()) {
   });
   void bootstrap().catch((error: unknown) => {
     console.error(error);
+    // Sans fenêtre, personne ne verrait un essai à moitié démarré.
+    if (muet) app.exit(1);
     overlay?.show();
   });
 }
 
 async function bootstrap(): Promise<void> {
-  app.setName('Jarvis');
+  app.setName(essai ? ESSAI_NOM : 'Jarvis');
   modelIdle.start();
+  if (essai && (process.env.JARVIS_ESSAI_REPRENDRE === '1' || !(await settingsFileExists()))) {
+    await writeSettings(cadrer(await reglagesDeDepart()));
+  }
   settingsFileExisted = await settingsFileExists();
   const [loaded] = await Promise.all([
     settingsFileExisted ? readSettings() : Promise.resolve(parseSettings({})),
     app.whenReady(),
   ]);
   const migrated = await vault.migrate(loaded);
-  settings = migrated.memory;
+  settings = cadrer(migrated.memory);
+  if (essai) modelesDesAutres = await modelesDejaCharges(settings.baseUrl);
   setSettingsDiskStripsSecrets(vault.encryptionAvailable());
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
@@ -1121,9 +1159,9 @@ async function bootstrap(): Promise<void> {
   // Profil modeste et premier lancement : Google n’est chargé qu’à l’ouverture des réglages.
   startGoogleIfAllowed();
   // Coupé par défaut : sans « Accès depuis le téléphone », aucun port n'est ouvert.
-  void phone.init().catch((error: unknown) => console.error(error));
+  if (!essai) void phone.init().catch((error: unknown) => console.error(error));
   // Coupé par défaut aussi : sans « Enceintes », le port 53131 reste fermé.
-  void speakers
+  if (!essai) void speakers
     .init()
     .then(async () => {
       // Whisper des enceintes chargé à l'avance (comme la fenêtre le faisait), après le démarrage.
@@ -1141,7 +1179,11 @@ async function bootstrap(): Promise<void> {
     `[démarrage] Jarvis ${app.getVersion()} · Electron ${process.versions.electron} · Chromium ${process.versions.chrome} · ${process.platform} ${process.arch} · écoute ${settings.voice.enabled ? 'activée' : 'coupée'}`,
   );
 
-  app.setAppUserModelId('com.thedexios.jarvis');
+  app.setAppUserModelId(essai ? ESSAI_APP_ID : 'com.thedexios.jarvis');
+  if (essai?.sansFenetre) {
+    await ouvrirEssaiSansFenetre(essai.racine);
+    return;
+  }
   if (process.platform === 'darwin') app.dock?.hide();
 
   // Micro seul, depuis l'interface ; chaque décision va dans le journal de capture.
@@ -1197,7 +1239,7 @@ async function bootstrap(): Promise<void> {
   powerMonitor.on('resume', () => void pensebete.resync());
   powerMonitor.on('unlock-screen', () => void pensebete.resync());
   printWatch.sync();
-  backupService?.start();
+  if (!essai) backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
   // porte d'entrée ; comme à l'enregistrement, on retombe sur Control+Space.
   if (!registerHotkey(settings.hotkey) && settings.hotkey !== 'Control+Space') {
@@ -1211,12 +1253,47 @@ async function bootstrap(): Promise<void> {
   updateManager.onStateChange((state) => {
     overlay?.browserWindow.webContents.send(IpcChannel.updateEvent, state);
   });
-  updateManager.start();
+  if (!essai) updateManager.start();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) return;
     overlay?.show();
   });
+}
+
+/** Personne ne lui parle depuis une demi-heure : l'essai s'arrête et rend la carte graphique. */
+const ESSAI_SILENCE_MS = 30 * 60_000;
+
+/** Jarvis d'essai sans fenêtre : la même session que la fenêtre, jointe par un tube local. */
+async function ouvrirEssaiSansFenetre(racine: string): Promise<void> {
+  registerIpc();
+  void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
+  const porte = new PorteEssai(racine, {
+    chat: {
+      send: async (sender, input) => {
+        chatActivity.begin();
+        try {
+          await session.send(sender as Electron.WebContents, input);
+        } finally {
+          chatActivity.end();
+        }
+      },
+      respondConfirmation: (requestId, approved) => session.respondConfirmation(requestId, approved),
+      cancel: () => session.cancel(),
+    },
+    surOutil: surOutil!,
+    avantTour: () => ollamaSplit.sync(),
+    nouvelleDiscussion: async () => {
+      if (discussion.on()) await discussion.startNew();
+    },
+    etat: () => ({ version: app.getVersion(), statut: session.status(), serveurs: ollamaSplit.status(), donnees: app.getPath('userData') }),
+    quitter: () => app.quit(),
+  });
+  app.on('will-quit', () => porte.fermer());
+  await porte.ouvrir();
+  setInterval(() => {
+    if (porte.silenceMs() > ESSAI_SILENCE_MS) app.quit();
+  }, 60_000).unref();
 }
 
 async function loadRenderer(window: BrowserWindow, page = 'index.html'): Promise<void> {
@@ -1233,6 +1310,8 @@ async function loadRenderer(window: BrowserWindow, page = 'index.html'): Promise
  * rester enregistré, même si l'utilisateur en choisit un autre.
  */
 function registerHotkey(accelerator: string): boolean {
+  // Le raccourci est à la Live : un essai s'ouvre par son icône.
+  if (essai) return true;
   globalShortcut.unregisterAll();
   try {
     return globalShortcut.register(accelerator, () => overlay?.toggle());
@@ -1244,10 +1323,10 @@ function registerHotkey(accelerator: string): boolean {
 function createTray(): void {
   const icon = nativeImage.createFromPath(join(__dirname, '../../resources/tray.png'));
   tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon);
-  tray.setToolTip('Jarvis');
+  tray.setToolTip(essai ? ESSAI_NOM : 'Jarvis');
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Ouvrir Jarvis', click: () => overlay?.show() },
+      { label: `Ouvrir ${essai ? ESSAI_NOM : 'Jarvis'}`, click: () => overlay?.show() },
       { type: 'separator' },
       { label: 'Quitter', click: () => app.quit() },
     ]),
@@ -1434,7 +1513,7 @@ function registerIpc(): void {
 
   const persistSettings = async (next: Settings): Promise<{ settings: Settings; status: RuntimeStatus }> => {
     const hotkeyChanged = next.hotkey !== settings.hotkey;
-    settings = parseSettings(next, settings);
+    settings = cadrer(parseSettings(next, settings));
     await writeSettings(settings);
     overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
     if (hotkeyChanged && !registerHotkey(settings.hotkey)) {
@@ -1442,7 +1521,7 @@ function registerIpc(): void {
       settings = parseSettings({ ...settings, hotkey: 'Control+Space' }, settings);
       await writeSettings(settings);
     }
-    if (app.isPackaged) {
+    if (app.isPackaged && !essai) {
       app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin });
     }
     return { settings: settingsForWindow(), status: session.status() };
@@ -1803,11 +1882,12 @@ function registerIpc(): void {
     return listLights(await houseLights.look());
   });
   ipcMain.handle(IpcChannel.phoneStatus, () => phone.status());
-  ipcMain.handle(IpcChannel.phoneSetEnabled, (_event, enabled: unknown) => phone.setEnabled(enabled === true));
+  ipcMain.handle(IpcChannel.phoneSetEnabled, (_event, enabled: unknown) => (essai ? phone.status() : phone.setEnabled(enabled === true)));
   ipcMain.handle(IpcChannel.phoneStartPairing, () => phone.startPairing());
   ipcMain.handle(IpcChannel.phoneCancelPairing, () => phone.cancelPairing());
   ipcMain.handle(IpcChannel.speakerStatus, () => speakers.status());
   ipcMain.handle(IpcChannel.speakerSetEnabled, async (_event, enabled: unknown) => {
+    if (essai) return speakers.status();
     const status = await speakers.setEnabled(enabled === true);
     if (status.running) void warmSpeakerSide();
     if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
@@ -1893,7 +1973,7 @@ function registerIpc(): void {
   );
 
   ipcMain.handle(IpcChannel.updateGetState, () => updateManager.getState());
-  ipcMain.handle(IpcChannel.updateCheck, () => updateManager.checkNow());
+  ipcMain.handle(IpcChannel.updateCheck, () => (essai ? undefined : updateManager.checkNow()));
   ipcMain.handle(IpcChannel.updateInstall, () => updateManager.quitAndInstall());
 
   // Jarvis Développeur : session séparée du chat, créée seulement si le mode est activé.
