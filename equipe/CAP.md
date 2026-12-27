@@ -29,7 +29,7 @@ Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, v
 
 ## L'ordre décidé
 
-1. Qwen 4 bien branché et le dialogue : outils mesurés, essai Strata, 50 000 jetons de contexte.
+1. Qwen 4 bien branché et le dialogue : outils mesurés, essai Strata, 50 000 jetons de contexte au moins, plus si la qualité tient.
 2. Les yeux et le Holo desk dans la Live.
 3. La liaison avec VX.
 4. L'assistant qui sait.
