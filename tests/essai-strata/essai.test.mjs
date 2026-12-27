@@ -1,0 +1,128 @@
+/** Contrôle des outils de l'essai, sans modèle : `npx vitest run --root tests/essai-strata`. */
+import { createServer } from 'node:http';
+import { afterEach, describe, expect, it } from 'vitest';
+import { boucleLocale, creerAdaptateur } from './adaptateur.mjs';
+import { mesurerTaille, tableau, texteAvecCodes } from './contexte.mjs';
+import { conclusion, juger, lireBanc } from './verdict.mjs';
+import { OllamaProvider, createMessage } from '../../packages/core/dist/index.js';
+
+const ouverts = [];
+const ouvrir = (serveur) => new Promise((ok) => serveur.listen(0, '127.0.0.1', () => { ouverts.push(serveur); ok(`http://127.0.0.1:${serveur.address().port}`); }));
+afterEach(() => { for (const serveur of ouverts.splice(0)) { serveur.closeAllConnections(); serveur.close(); } });
+
+/** Un faux moteur « OpenAI » : rend les morceaux donnés, coupés n'importe où. */
+async function moteur(morceaux, vus = [], code = 200) {
+  return ouvrir(createServer(async (req, res) => {
+    let corps = '';
+    for await (const bout of req) corps += bout;
+    vus.push(JSON.parse(corps));
+    if (code !== 200) { res.writeHead(code); return res.end('contexte trop grand'); }
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const flux = Buffer.from(`${morceaux.map((m) => `data: ${JSON.stringify(m)}\n\n`).join('')}data: [DONE]\n\n`);
+    for (let i = 0; i < flux.length; i += 7) res.write(flux.subarray(i, i + 7));
+    res.end();
+  }));
+}
+const texte = (content) => ({ choices: [{ delta: { content } }] });
+const OUTIL = [{ name: 'web_search', description: 'Cherche', parameters: { type: 'object', properties: { query: { type: 'string' } } } }];
+async function demander(base, messages, tools = OUTIL) {
+  const fournisseur = new OllamaProvider({ model: 'essai', baseUrl: base, ollama: { think: false, recoverToolCalls: true } });
+  const vus = [];
+  for await (const event of fournisseur.streamChat({ system: 'S', messages, tools, temperature: 0, maxTokens: 50 })) vus.push(event);
+  return vus;
+}
+
+describe('traducteur, lu par le vrai fournisseur de Jarvis', () => {
+  it('texte accentué coupé au milieu, usage compris', async () => {
+    const vus = [];
+    const base = await ouvrir(creerAdaptateur({ moteur: await moteur([texte('Voilà l’été'), texte(', c’est prêt.'), { choices: [{ delta: {}, finish_reason: 'stop' }] }, { choices: [], usage: { prompt_tokens: 40, completion_tokens: 9 }, timings: { prompt_ms: 100, predicted_ms: 300 } }], vus), modele: 'essai' }));
+    const events = await demander(base, [createMessage('user', 'Salut')]);
+    expect(events.filter((e) => e.type === 'text').map((e) => e.delta).join('')).toBe('Voilà l’été, c’est prêt.');
+    expect(events.at(-1)).toMatchObject({ finishReason: 'stop', usage: { promptTokens: 40, outputTokens: 9, promptMs: 100, outputMs: 300 } });
+    expect(vus[0]).toMatchObject({ temperature: 0, max_tokens: 50, chat_template_kwargs: { enable_thinking: false } });
+    expect(vus[0].messages[0]).toEqual({ role: 'system', content: 'S' });
+  });
+
+  it('deux appels en morceaux, puis leurs résultats reliés aux bons identifiants', async () => {
+    const vus = [];
+    const appel = (index, name, args) => ({ choices: [{ delta: { tool_calls: [{ index, function: { ...(name ? { name } : {}), arguments: args } }] } }] });
+    const base = await ouvrir(creerAdaptateur({ moteur: await moteur([appel(0, 'web_search', '{"que'), appel(0, '', 'ry":"vis"}'), appel(1, 'web_search', '{"query":"écrous"}')], vus), modele: 'essai' }));
+    const events = await demander(base, [createMessage('user', 'Cherche')]);
+    const appels = events.filter((e) => e.type === 'tool_call').map((e) => e.call);
+    expect(appels.map((c) => c.arguments)).toEqual([{ query: 'vis' }, { query: 'écrous' }]);
+    await demander(base, [createMessage('user', 'Cherche'), createMessage('assistant', '', { toolCalls: appels }), createMessage('tool', 'R1'), createMessage('tool', 'R2')]);
+    const [assistant, un, deux] = vus[1].messages.slice(2);
+    expect([un.tool_call_id, deux.tool_call_id]).toEqual(assistant.tool_calls.map((c) => c.id));
+    expect(assistant.tool_calls[1].function.arguments).toBe('{"query":"écrous"}');
+  });
+
+  it('une panne du moteur se voit, et rien ne sort du PC', async () => {
+    const base = await ouvrir(creerAdaptateur({ moteur: await moteur([], [], 400), modele: 'essai' }));
+    await expect(demander(base, [createMessage('user', 'x')])).rejects.toThrow(/contexte trop grand/);
+    expect(() => boucleLocale('http://exemple.fr:80')).toThrow(/refusée/);
+  });
+});
+
+/** Un faux Ollama qui compte un jeton pour quatre caractères ; `garde` : ce qu'il lit au plus. */
+function fauxOllama(garde = Infinity) {
+  return ouvrir(createServer(async (req, res) => {
+    let corps = '';
+    for await (const bout of req) corps += bout;
+    const { messages, options } = JSON.parse(corps);
+    if (options.num_ctx > 40_000 && garde === 0) { res.writeHead(500); return res.end('plus de mémoire'); }
+    const tout = messages.map((m) => m.content).join('\n').slice(garde ? -garde * 4 : 0);
+    const codes = [...tout.matchAll(/coffre (?:bleu|rouge|vert) est (\d{4})/g)].map((m) => m[1]);
+    res.write(`${JSON.stringify({ message: { content: codes.join(' ') || 'rien' }, done: false })}\n`);
+    res.end(JSON.stringify({ message: { content: '' }, done: true, prompt_eval_count: Math.round(tout.length / 4), eval_count: 10, eval_duration: 5e8 }));
+  }));
+}
+
+describe('mesure du contexte', () => {
+  it('trois codes, au début, au milieu et à la fin ; texte différent à chaque passage', () => {
+    const { texte: journal, codes } = texteAvecCodes(20_000, 5);
+    const places = codes.map((code) => journal.indexOf(`est ${code}`) / journal.length);
+    expect(places[0]).toBeLessThan(0.1);
+    expect(places[1]).toBeGreaterThan(0.4);
+    expect(places[1]).toBeLessThan(0.6);
+    expect(places[2]).toBeGreaterThan(0.9);
+    expect(texteAvecCodes(20_000, 5).texte).toBe(journal);
+    expect(texteAvecCodes(20_000, 6).texte.slice(0, 40)).not.toBe(journal.slice(0, 40));
+  });
+
+  it('tout retrouvé quand tout est lu, et les trois quarts du contexte sont remplis', async () => {
+    const mesure = await mesurerTaille(await fauxOllama(), 'm', 8192, 2);
+    expect(mesure.passages.map((p) => [p.codesRetrouves, p.rougeRedit, p.coupe])).toEqual([[3, true, false], [3, true, false]]);
+    expect(mesure.passages[0].premiere.jetonsLus / 8192).toBeCloseTo(0.75, 1);
+    expect(tableau([mesure])).toContain('| 8192 | oui | 6/6 |');
+  });
+
+  it('un moteur qui coupe sans le dire est pris', async () => {
+    const mesure = await mesurerTaille(await fauxOllama(8_000), 'm', 32_768, 1);
+    expect(mesure.passages[0]).toMatchObject({ coupe: true });
+    expect(mesure.passages[0].codesRetrouves).toBeLessThan(3);
+    expect(tableau([mesure])).toContain('| OUI |');
+  });
+
+  it('un contexte qui ne démarre pas est dit, sans arrêter la suite', async () => {
+    const mesure = await mesurerTaille(await fauxOllama(0), 'm', 51_200, 1);
+    expect(mesure).toMatchObject({ demarre: false, erreur: expect.stringContaining('plus de mémoire') });
+    expect(tableau([mesure])).toContain('| 51200 | non |');
+  });
+});
+
+describe('verdict', () => {
+  const banc = (totalMs, ratees = 0) => lireBanc([{ passages: [0, 1].map(() => ({ demandes: Array.from({ length: 10 }, (_, i) => ({ id: `d${i}`, modele: 'm', totalMs, note: { reussie: i >= ratees } })) })) }]);
+  const faits = { froidA: 78, froidB: 40, ramLibreB: 12, plantagesB: 0, horsPcB: 'non' };
+  it('bon seulement si tout est rempli', () => {
+    expect(conclusion(juger(banc(27_000), banc(12_000), faits), banc(12_000))).toBe('ON LE BRANCHE.');
+    expect(conclusion(juger(banc(27_000), banc(15_000), faits), banc(15_000))).toMatch(/NE LE BRANCHE PAS.*2 fois plus rapide/);
+    expect(conclusion(juger(banc(27_000), banc(9_000, 3), faits), banc(9_000, 3))).toMatch(/NE LE BRANCHE PAS.*réussies de moins/);
+  });
+  it('une mesure absente ne vaut jamais « bon »', () => {
+    expect(conclusion(juger(banc(27_000), banc(9_000), { ...faits, ramLibreB: undefined }), banc(9_000))).toMatch(/PAS DE VERDICT.*mémoire vive/);
+  });
+  it('llama.cpp préféré à qualité égale ; demandes différentes refusées', () => {
+    expect(conclusion(juger(banc(27_000), banc(10_000), faits), banc(10_000), banc(11_000))).toMatch(/llama\.cpp/);
+    expect(() => juger(banc(1), { ...banc(1), ids: ['autre'] })).toThrow(/refusée/);
+  });
+});

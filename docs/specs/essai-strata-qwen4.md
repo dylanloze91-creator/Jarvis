@@ -76,8 +76,15 @@ C demande plus d'une heure de mise au point, saute-le et dis-le.
    (défaut déjà connu de Qwen 4), réponses cassées. Ajoute les demandes de `tests/banc-outils-3d` si FreeCAD est là.
 4. **Solidité** : 30 demandes à la suite, une annulation au milieu, une demande après 15 minutes de repos.
 
-Le banc parle à Ollama. Écris un petit adaptateur dans `tests/essai-strata/` (API compatible OpenAI ↔ ce que le
-banc attend), sans toucher au cœur. Vérifie-le d'abord avec A : il doit retrouver les scores du banc normal,
+**Les outils sont déjà écrits** dans `tests/essai-strata/`, essayés sans vrai modèle (`npx vitest run --root
+tests/essai-strata`, après la construction du cœur). Corrige-les si le vrai moteur se comporte autrement, et dis-le.
+
+- `adaptateur.mjs` : traduit Ollama ↔ API OpenAI. `--moteur http://127.0.0.1:<port> --modele <nom> --port 11500`, puis
+  `--ollama http://127.0.0.1:11500` au banc. `GET /compteurs` dit si le moteur réfléchit alors que c'est coupé.
+- `contexte.mjs` : 8 192, 32 768 et 51 200 jetons, trois codes cachés, message suivant. `--serveur … --modele … --etiquette A`.
+- `verdict.mjs` : applique les seuils de l'étape 4. Une mesure absente ne vaut jamais « bon ».
+
+Vérifie d'abord l'adaptateur avec A (Ollama a aussi une API OpenAI, sur le même port) : il doit retrouver les scores du banc normal,
 sinon c'est l'adaptateur que tu mesures.
 
 Prépare aussi `C:\dev\essai-strata\a-l-aveugle.md`, **hors dépôt** : 6 demandes lourdes, les réponses mélangées
