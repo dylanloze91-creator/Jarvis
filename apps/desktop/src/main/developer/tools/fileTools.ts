@@ -6,6 +6,7 @@ import { defineTool, toolSuccess, type RegisteredTool } from '@jarvis/core';
 import type { Sandbox } from '../task/sandbox.js';
 import { resolveForWrite } from '../task/writeJail.js';
 import { fail, guarded } from './common.js';
+import { nearestExcerpt } from './editHint.js';
 
 export interface FileToolDeps {
   sandbox: () => Sandbox | null;
@@ -104,7 +105,7 @@ export function createFileTools(deps: FileToolDeps): RegisteredTool[] {
             return fail(
               'recoverable',
               edit.reason === 'introuvable'
-                ? `Extrait introuvable dans ${file.relative}. Relis le fichier (dev_read_file) et copie l’extrait exact, indentation comprise.`
+                ? `Extrait introuvable dans ${file.relative}. ${nearestExcerpt(before, search) ?? 'Relis le fichier (dev_read_file) et copie l’extrait exact, indentation comprise.'}`
                 : `L’extrait est ${edit.reason} dans ${file.relative} : ajoute des lignes autour pour qu’il soit unique.`,
             );
           await writeFile(file.absolute, edit.text, 'utf8');

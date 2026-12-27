@@ -140,7 +140,9 @@ describe('gestionnaire d’outils d’une tâche (jamais passé au chat)', () =>
     expect(tasks.list().map((t) => [t.name, t.risk, t.forceConfirm])).toEqual(
       TASK_TOOLS.map((name) => [
         name,
-        name.startsWith('dev_read') || name.startsWith('dev_search') ? 'safe' : 'confirm',
+        name.startsWith('dev_read') || name.startsWith('dev_search') || name === 'dev_package_docs'
+          ? 'safe'
+          : 'confirm',
         ['dev_delete_file', 'dev_rollback', 'dev_discard_sandbox', 'dev_install_sandbox'].includes(
           name,
         ),

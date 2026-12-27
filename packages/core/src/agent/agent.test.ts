@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   Agent,
   DEFAULT_SYSTEM_PROMPT,
+  LAST_ROUND_NOTE,
   composeSystemPrompt,
   looksLikeWebResearchIntent,
   type AgentEvent,
@@ -826,6 +827,50 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
     await collect(agent, 'Baisse un peu');
     // Sans orchestre, spotify_pause serait retiré (la demande n'est pas une intention musicale).
     expect(provider.requests[0]!.tools?.map((item) => item.name)).toEqual(['spotify_pause']);
+  });
+
+  describe('un modèle qui enchaîne les recherches sans s’arrêter', () => {
+    const again: ChatStreamEvent[] = [
+      { type: 'tool_call', call: { id: 'x', name: 'get_system_info', arguments: {} } },
+      { type: 'done', finishReason: 'tool_calls' },
+    ];
+    const say = (text: string): ChatStreamEvent[] => [
+      { type: 'text', delta: text },
+      { type: 'done', finishReason: 'stop' },
+    ];
+    const run = (script: ChatStreamEvent[][], team: boolean) => {
+      const provider = new ScriptedProvider(script);
+      const agent = new Agent(provider, new ToolManager().register(systemInfo), {
+        systemPrompt: 'S',
+        ...(team ? { allowedTools: () => true } : {}),
+      });
+      return { provider, events: collect(agent, 'Regarde la machine') };
+    };
+
+    it('équipe : au dernier tour il répond avec ce qu’il a trouvé, et la note reste hors de la discussion', async () => {
+      const { provider, events } = run([...Array.from({ length: 6 }, () => again), say('Voilà le résumé.')], true);
+      const seen = await events;
+      expect(seen.some((event) => event.type === 'error')).toBe(false);
+      expect(seen.at(-2)).toMatchObject({ type: 'assistant_message', message: { content: 'Voilà le résumé.' } });
+      const last = provider.requests.at(-1)!;
+      expect(provider.requests).toHaveLength(7);
+      expect(last.tools).toEqual([]);
+      expect(last.messages.at(-1)!.content).toBe(LAST_ROUND_NOTE);
+      expect(provider.requests[5]!.tools).toHaveLength(1);
+      expect(JSON.stringify(seen)).not.toContain('Tu n’as plus d’outil');
+    });
+
+    it('s’il appelle encore un outil, rien n’est exécuté et l’arrêt est dit', async () => {
+      const seen = await run(Array.from({ length: 9 }, () => again), true).events;
+      expect(seen.filter((event) => event.type === 'tool_start')).toHaveLength(6);
+      expect(seen.at(-1)).toMatchObject({ type: 'error' });
+    });
+
+    it('sans équipe : le chat d’avant, outils proposés à chaque tour', async () => {
+      const { provider, events } = run(Array.from({ length: 9 }, () => again), false);
+      expect((await events).at(-1)).toMatchObject({ type: 'error' });
+      expect(provider.requests.every((request) => request.tools?.length === 1)).toBe(true);
+    });
   });
 
   it('sans allowedTools : catalogue d’avant, Spotify retiré hors intention musicale', async () => {

@@ -9,6 +9,7 @@ import {
   type GoalOutput,
   type ReviewerOutput,
 } from './specialistSchemas.js';
+import { MEMORY_BLOCK_MAX } from './workSheet.js';
 
 export const GOAL_MARKER = 'ÉTAPE : OBJECTIF';
 export const DESIGN_MARKER = 'ÉTAPE : CONCEPTION';
@@ -70,7 +71,7 @@ export function briefBlock(brief: MissionBrief): string {
     if (answer.trim())
       lines.push(`Question : ${question}\nRéponse de l'utilisateur : ${answer.trim()}`);
   if (brief.memory?.trim())
-    lines.push(`Mémoire du projet :\n${brief.memory.trim().slice(0, 2_000)}`);
+    lines.push(`Mémoire du projet :\n${brief.memory.trim().slice(0, MEMORY_BLOCK_MAX)}`);
   return lines.join('\n');
 }
 

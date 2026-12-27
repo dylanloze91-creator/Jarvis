@@ -81,6 +81,7 @@ describe('« Poser une question » sur le code (0.5.1)', () => {
       'dev_git_diff',
       'dev_git_status',
       'dev_inspect_logs',
+      'dev_package_docs',
       'dev_read_file',
       'dev_search_code',
       'dev_search_files',

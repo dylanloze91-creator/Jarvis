@@ -102,6 +102,7 @@ import {
   type MissionBrief,
   type MissionKind,
   type MissionState,
+  type MissionStatus,
   type MissionStep,
   type MissionSummary,
   type OllamaCodeOptions,
@@ -209,6 +210,8 @@ export interface MissionHost {
 export interface MissionProjects {
   resolve(id: string): Promise<ResolvedProject | string>;
   memoryNotes(id: string): Promise<string>;
+  /** Décisions gardées dans la discussion du projet. */
+  decisions(id: string): Promise<string[]>;
   create(
     input: {
       template: ProjectTemplateId;
@@ -315,8 +318,12 @@ const PHASE_LABELS: Record<TaskPhase, string> = {
  * branchés dessus. Le routeur est fait de règles fixes ; chaque rôle prend
  * le modèle choisi par l'utilisateur.
  */
+const BUSY: readonly MissionStatus[] = ['running', 'waiting-answers', 'task'];
+
 export class MissionWorkflow {
   private current: MissionState | null = null;
+  /** Mission de la dernière tâche de code finie : c'est elle qu'« Appliquer » concerne. */
+  private taskMission: MissionState | null = null;
   /** Dernier contrôle de difficulté (5.0.1). */
   private gate: MissionGate | null = null;
   private history: MissionSummary[] | null = null;
@@ -842,13 +849,29 @@ export class MissionWorkflow {
     return this.host.emit();
   }
 
-  /** Mémoire du projet et missions récentes, données aux spécialistes. */
-  private async loadMemory(projectId: string): Promise<string> {
+  /** Notes du projet et fiche de travail, données aux spécialistes et à la discussion du projet. */
+  async loadMemory(projectId: string, options: { decisions?: boolean } = {}): Promise<string> {
     const notes = await this.deps.projects.memoryNotes(projectId);
     const history = (await this.deps.store.list(projectId)).filter(
-      (m) => m.id !== this.current?.id,
+      (m) => m.id !== this.current?.id || !BUSY.includes(m.status),
     );
-    return memoryBlock(notes, history);
+    const decisions =
+      options.decisions === false ? [] : await this.deps.projects.decisions(projectId);
+    return memoryBlock(notes, history, decisions);
+  }
+
+  /** « Appliquer » ou « Annuler l'application » : la fiche dit si le travail est dans le projet. */
+  async noteApplied(): Promise<void> {
+    const mission = this.taskMission;
+    const task = this.host.currentTask();
+    if (!mission || !task?.applied || mission.taskId !== task.id) return;
+    const applied = task.applied.revertedAt === null;
+    if (mission.applied === applied) return;
+    mission.applied = applied;
+    // Le journal d'une mission ne fait jamais échouer une fusion déjà faite.
+    await this.deps.store.save(mission).catch(() => undefined);
+    if (this.historyProject === mission.projectId && this.history)
+      this.history = await this.deps.store.list(mission.projectId);
   }
 
   async start(
@@ -2450,6 +2473,13 @@ export class MissionWorkflow {
     if (!mission) return;
     const task = this.host.currentTask();
     mission.taskId = task?.id ?? null;
+    if (task) {
+      this.taskMission = mission;
+      mission.changed = {
+        files: task.diff.map((file) => file.path).slice(0, 40),
+        ...(task.plan?.summary ? { plan: task.plan.summary.slice(0, 400) } : {}),
+      };
+    }
     const declared = task?.report?.verdict ?? (task?.status === 'refused' ? 'stopped' : 'failed');
     const replacement = task ? experienceReplacement(task.diff) : null;
     const seen = (this.history ?? [])

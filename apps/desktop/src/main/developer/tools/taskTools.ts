@@ -53,6 +53,7 @@ export const TASK_MODEL_TOOLS = [
   'dev_read_file',
   'dev_search_code',
   'dev_search_files',
+  'dev_package_docs',
   'dev_create_file',
   'dev_edit_file',
   'dev_delete_file',

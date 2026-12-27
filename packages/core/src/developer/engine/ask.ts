@@ -13,6 +13,7 @@ export const ASK_TOOLS = [
   'dev_git_status',
   'dev_git_diff',
   'dev_inspect_logs',
+  'dev_package_docs',
 ] as const;
 
 const citationSchema = z

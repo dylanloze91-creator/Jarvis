@@ -12,10 +12,12 @@ import {
   EVIDENCE_STATUS_LABELS,
   MISSION_LIFECYCLE_LABELS,
   resolveMissionLifecyclePhase,
+  workSheet,
   type MissionKind,
   type Settings,
 } from '@jarvis/core';
 import { Button } from '@/components/ui/button';
+import { Disclosure } from '@/components/ui/disclosure';
 import type { DeveloperApi, DeveloperState } from '../../../../../shared/developerIpc';
 import { TaskPanel } from '../task/TaskPanel';
 import { ProposalList } from './ProposalList';
@@ -71,6 +73,7 @@ export function MissionPanel({
   }, [scope]);
   useEffect(() => setAnswers([]), [mission?.id]);
   const developer = settings?.developer ?? { codeModel: '' };
+  const sheet = workSheet(state.missions ?? []);
   const active = mission && (mission.status === 'running' || mission.status === 'task');
   const project = state.projects?.find((p) => p.id === projectId);
   const repoReady = creates
@@ -294,6 +297,16 @@ export function MissionPanel({
         timeline
       )}
 
+      {sheet ? (
+        <Disclosure
+          title="Fiche de travail"
+          hint="Ce que la prochaine mission de ce projet saura, avec tes décisions."
+        >
+          <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-slate-300" data-work-sheet>
+            {sheet}
+          </p>
+        </Disclosure>
+      ) : null}
       {state.missions?.length ? (
         <section className="flex flex-col gap-1 rounded-xl border border-white/8 bg-white/[0.02] px-3.5 py-3">
           <span className="flex items-center gap-1.5 text-[13px] font-medium text-slate-100">

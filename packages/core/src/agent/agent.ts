@@ -83,6 +83,13 @@ export type AgentEvent =
 /** Plafond dur de tours d'outils, même si l'appelant en demande plus. */
 export const HARD_TOOL_ROUND_CAP = 6;
 
+/**
+ * Dernier tour d'une équipe du chef d'orchestre : plus d'outil, il faut répondre avec ce qui a été trouvé.
+ * Sans ça, un modèle qui enchaîne les recherches finissait par « trop d'appels d'outils » et tout était perdu.
+ */
+export const LAST_ROUND_NOTE =
+  'Tu n’as plus d’outil pour cette demande. Réponds maintenant avec les résultats déjà obtenus ci-dessus. Dis ce qui est fait et ce qui ne l’est pas, et ce qui manque, sans rien inventer.';
+
 /** Température basse dès qu'un tour porte sur des faits, des outils ou des chiffres. */
 export function temperatureForTurn(text: string, configured = 0.4): number {
   if (
@@ -489,13 +496,18 @@ export class Agent {
       let text = '';
       const calls: ToolCall[] = [];
       let failed = false;
+      // Équipes seulement (`allowed`) : le chat sans chef d'orchestre garde son comportement.
+      const lastRound = allowed !== undefined && round === maxRounds && round > 0;
+      const offeredTools = lastRound ? [] : toolSchemas;
+      // La note part au modèle, jamais dans la discussion.
+      const told = lastRound ? [...conversation, createMessage('user', LAST_ROUND_NOTE)] : conversation;
 
       try {
         const { context: window } = this.options;
         const stream = this.provider.streamChat({
-          messages: window ? fitToContext(conversation, { ...window, system: reviewSystem ?? system, tools: toolSchemas, turnFrom }) : [...conversation],
+          messages: window ? fitToContext(told, { ...window, system: reviewSystem ?? system, tools: offeredTools, turnFrom }) : [...told],
           system: reviewSystem ?? system,
-          tools: toolSchemas,
+          tools: offeredTools,
           // Réponse tirée des sources : presque déterministe, pour ne pas glisser vers la mémoire.
           temperature: currentSearch
             ? Math.min(temperatureForTurn(lastUser, this.options.temperature), 0.1)
@@ -511,7 +523,8 @@ export class Agent {
             text += event.delta;
             if (!this.options.learningReview) yield { type: 'assistant_delta', delta: event.delta };
           } else if (event.type === 'tool_call') {
-            calls.push(event.call);
+            // Un appel sans outil proposé n'est pas exécuté : la réponse est ce que le modèle a écrit.
+            if (!lastRound) calls.push(event.call);
           } else if (event.type === 'error') {
             failed = true;
             yield { type: 'error', message: event.message };
@@ -528,6 +541,8 @@ export class Agent {
       }
 
       if (failed) return;
+      // Rien d'écrit même sans outil : l'arrêt est dit, comme avant.
+      if (lastRound && !text.trim() && !currentSearch) break;
 
       if (calls.length === 0 && currentSearch) {
         if (!text.trim()) {
@@ -552,7 +567,7 @@ export class Agent {
 
       if (calls.length === 0) {
         const reminder =
-          this.options.learningReview && !learningRetried
+          this.options.learningReview && !learningRetried && !lastRound
             ? this.options.learningReview(text)
             : null;
         if (reminder) {

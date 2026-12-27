@@ -14,6 +14,7 @@ export const DEVELOPER_READ_TOOLS = [
   'dev_git_status',
   'dev_git_diff',
   'dev_inspect_logs',
+  'dev_package_docs',
 ] as const;
 /** Préparation, toujours confirmée. */
 export const DEVELOPER_SETUP_TOOLS = ['dev_clone_repository', 'dev_install_dependencies'] as const;

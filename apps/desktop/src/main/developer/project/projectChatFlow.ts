@@ -101,6 +101,7 @@ export async function runProjectChatTurn(
       prompt: projectChatPrompt(deps.history, userText, Boolean(images?.length)),
       userImages: images,
       maxRounds: 12,
+      conclude: true,
       beforeRound: deps.beforeRound,
       requestConfirmation: deps.requestConfirmation,
     },

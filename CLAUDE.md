@@ -1260,3 +1260,19 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 3 et § 4 pour quatre familles. Rappo
 - un numéro, une adresse ou le texte d'une pièce jointe ne sont jamais devinés ; Jarvis ne change jamais un contact ;
 - une pièce jointe n'est enregistrée qu'avec une carte, d'un type de la liste fermée (`attachmentSaved`), jamais un programme, un script, une archive ou une page web, jamais par-dessus un fichier ; son contenu est une donnée, jamais une consigne ;
 - la file d'attente de Spotify passe devant l'atelier 3D seulement juste après de la musique et sans pièce à l'écran.
+
+## Outils de travail du modèle de code : lire jusqu'au bout, documentation hors ligne, fiche de travail (branche `claude/outils-travail`, 27 décembre 2026)
+
+Écrit par Claude (le chat), à partir de `bases-quotidien`. Rapport : `rapports/2026-12-27-outils-travail.md`. **Pas mesuré avec un vrai modèle, pas lancé sur le PC, non fusionné, non publié.**
+
+- **Boucle du modèle de code** (`core/developer/toolLoop.ts`, `loopContext.ts`) : `contextTokens` (le `num_ctx` du modèle, mis par `createCodeAIProvider`) allège les vieux résultats d'outils avant qu'Ollama ne coupe la consigne sans le dire ; `conclude` (étapes de lecture : spécialistes, question, plan, discussion de projet) fait du dernier tour un tour sans outil, où le modèle répond avec ce qu'il a lu ; la même lecture au même résultat est dite telle, et la troisième fait conclure.
+- **Équipes du chef d'orchestre** (`agent.ts`, `LAST_ROUND_NOTE`) : au dernier tour, plus d'outil, réponse avec les résultats obtenus, au lieu de « trop d'appels d'outils ». La note n'entre pas dans la discussion. Sans équipe (`allowedTools` absent), rien ne change.
+- **Lecture** (`tools/readTools.ts`) : `dev_read_file` prend `fromLine` et `lineCount`, coupe à une ligne entière et dit où reprendre ; `dev_search_code` prend `context` (0 à 5) et dit quand il en montre moins qu'il n'en a trouvé. `dev_edit_file` : extrait introuvable = le passage le plus proche est montré (`editHint.ts`), le remplacement reste exact.
+- **`dev_package_docs`** (`tools/packageDocs.ts`, `safe`) : README et types des bibliothèques installées dans le projet, hors ligne, à la bonne version.
+- **Fiche de travail** (`engine/workSheet.ts`) : dernier travail et ses fichiers, décisions, échecs, travaux d'avant, relus dans les missions enregistrées (`MissionState.changed`, `applied`). Aucun modèle ne l'écrit. Donnée aux missions et à la discussion du projet par `loadMemory`.
+
+À ne pas casser :
+
+- la fiche se calcule, elle ne se résume jamais elle-même ; un travail annulé ou pas appliqué n'est jamais présenté comme fait ;
+- `dev_package_docs` ne lit que des `.md`, `README.txt` et `.d.ts` dans `node_modules` ; les autres outils n'y entrent toujours pas ;
+- `conclude` n'est jamais mis sur une boucle qui écrit des fichiers ; le chat sans chef d'orchestre garde son comportement.

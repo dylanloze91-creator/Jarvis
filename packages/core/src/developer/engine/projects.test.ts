@@ -123,7 +123,7 @@ describe('registre et mémoire des projets', () => {
     expect(projectEntrySchema.safeParse({ ...entry, id: '../x' }).success).toBe(false);
   });
 
-  it('mémoire : notes puis missions récentes, bornée', () => {
+  it('mémoire : notes puis fiche de travail, bornée', () => {
     const block = memoryBlock('Pas de dépendance réseau.', [
       {
         id: 'a',
@@ -135,10 +135,12 @@ describe('registre et mémoire des projets', () => {
         updatedAt: 2,
       },
     ]);
-    expect(block).toBe(
-      'Pas de dépendance réseau.\nMissions récentes :\n- Modifier ou ajouter « Ajoute --dry-run » : réussie',
+    expect(block).toMatch(
+      /^Pas de dépendance réseau\.\nFiche de travail :\nDernier travail : « Ajoute --dry-run » \(réussie\)\./,
     );
     expect(memoryBlock('x'.repeat(5_000), []).length).toBe(2_000);
+    // Des notes trop longues ne chassent pas la fiche.
+    expect(memoryBlock('x'.repeat(5_000), [], ['Vitesse max 600'])).toContain('- Vitesse max 600');
     expect(JARVIS_DEFAULT_MEMORY).toContain('CLAUDE.md');
   });
 });

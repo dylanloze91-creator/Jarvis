@@ -1,4 +1,5 @@
 import type { ChatUsage, LLMProvider } from '../providers/types.js';
+import { fitLoopMessages } from './loopContext.js';
 import type { ToolManager } from '../tools/manager.js';
 import type { ConfirmationRequest } from '../tools/types.js';
 import { createMessage, type ChatMessage, type ToolCall, type ToolCallOutcome } from '../types.js';
@@ -34,6 +35,16 @@ export interface ToolLoopInput {
    * `true` : le fichier est écrit, la boucle continue.
    */
   adoptPlainAnswer?: (answer: string) => Promise<boolean>;
+  /**
+   * Taille du contexte du modèle (`num_ctx`). Donnée : les vieux résultats d'outils sont allégés avant
+   * qu'Ollama ne coupe le début (la consigne) sans le dire. Absente : rien n'est retiré.
+   */
+  contextTokens?: number;
+  /**
+   * Étapes de lecture seule : le dernier tour se fait sans outil, pour que le modèle conclue avec ce qu'il
+   * a lu au lieu de tout perdre. Même chose s'il redemande sans cesse la même lecture.
+   */
+  conclude?: boolean;
 }
 
 export interface ToolLoopCall {
@@ -51,6 +62,15 @@ export interface ToolLoopResult {
   error: string | null;
   usage: ChatUsage;
 }
+
+/** La même lecture, au même résultat, redemandée tant de fois : le modèle tourne en rond. */
+export const MAX_REPEATED_READS = 3;
+
+export const CONCLUDE_NOW =
+  'Tu n’as plus d’outil. Donne maintenant ta réponse finale, au format demandé, avec ce que tu as déjà lu. Si une information manque, dis laquelle au lieu de l’inventer.';
+
+const REPEATED_READ =
+  'Même appel, même résultat que plus haut : rien n’a changé. Sers-toi de ce que tu as déjà, cherche autre chose, ou réponds.';
 
 const EMPTY_USAGE: ChatUsage = {
   promptTokens: 0,
@@ -107,15 +127,39 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
   const calls: ToolLoopCall[] = [];
   let usage = EMPTY_USAGE;
   let finalText = '';
+  /** Lectures déjà faites : où est leur résultat, et ce qu'il disait. */
+  const seen = new Map<string, { messageId: string; content: string }>();
+  let repeats = 0;
+  let concluding = false;
   for (let round = 1; round <= maxRounds; round += 1) {
     let text = '';
     const pending: ToolCall[] = [];
     try {
       await input.beforeRound?.(round);
+      if (
+        input.conclude &&
+        !concluding &&
+        calls.length > 0 &&
+        (round === maxRounds || repeats >= MAX_REPEATED_READS)
+      ) {
+        concluding = true;
+        messages.push(createMessage('user', CONCLUDE_NOW));
+      }
+      const schemas = concluding ? [] : input.tools.schemas();
+      const sent = input.contextTokens
+        ? fitLoopMessages(messages, {
+            system: input.system,
+            tools: schemas,
+            limit: input.contextTokens,
+            reserve: input.maxTokens,
+          })
+        : null;
+      // Un résultat allégé n'est plus sous les yeux du modèle : le relire redevient utile.
+      for (const [key, read] of seen) if (sent?.trimmed.has(read.messageId)) seen.delete(key);
       for await (const event of input.provider.streamChat({
         system: input.system,
-        messages,
-        tools: input.tools.schemas(),
+        messages: sent?.messages ?? messages,
+        tools: schemas,
         temperature: input.temperature ?? 0,
         ...(input.maxTokens ? { maxTokens: input.maxTokens } : {}),
         signal: input.signal,
@@ -132,6 +176,17 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
         rounds: round,
         stoppedBy: 'error',
         error: error instanceof Error ? error.message : String(error),
+        usage,
+      };
+    }
+    // Sans outil proposé, un appel n'est pas exécuté : la réponse est ce que le modèle a écrit.
+    if (concluding) {
+      return {
+        finalText: text,
+        calls,
+        rounds: round,
+        stoppedBy: text.trim() ? 'answer' : 'max-rounds',
+        error: null,
         usage,
       };
     }
@@ -165,13 +220,18 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
         status: outcome.status,
         content: outcome.content,
       });
-      messages.push(
-        createMessage('tool', outcome.content, {
-          toolCallId: call.id,
-          toolName: call.name,
-          toolStatus: outcome.status,
-        }),
-      );
+      const key = `${call.name} ${JSON.stringify(call.arguments)}`;
+      const before = outcome.status === 'ok' ? seen.get(key) : undefined;
+      const same = before !== undefined && before.content === outcome.content;
+      if (same) repeats += 1;
+      const message = createMessage('tool', same ? REPEATED_READ : outcome.content, {
+        toolCallId: call.id,
+        toolName: call.name,
+        toolStatus: outcome.status,
+      });
+      messages.push(message);
+      if (outcome.status === 'ok' && !same)
+        seen.set(key, { messageId: message.id, content: outcome.content });
     }
   }
   return { finalText, calls, rounds: maxRounds, stoppedBy: 'max-rounds', error: null, usage };

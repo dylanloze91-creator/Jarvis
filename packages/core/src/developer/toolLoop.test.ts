@@ -3,7 +3,9 @@ import { z } from 'zod';
 import type { ChatRequest, ChatStreamEvent, LLMProvider } from '../providers/types.js';
 import { defineTool, ToolManager } from '../tools/manager.js';
 import { toolSuccess } from '../tools/outcome.js';
-import { runToolLoop, toolView } from './toolLoop.js';
+import { messagesTokens } from '../history/budget.js';
+import { OLD_RESULT } from './loopContext.js';
+import { CONCLUDE_NOW, runToolLoop, toolView } from './toolLoop.js';
 
 function provider(replies: ChatStreamEvent[][]): LLMProvider & { requests: ChatRequest[] } {
   const requests: ChatRequest[] = [];
@@ -81,5 +83,95 @@ describe('boucle d’outils de Jarvis Développeur', () => {
       },
     });
     expect(result).toMatchObject({ stoppedBy: 'error', error: 'Annulé.', rounds: 1 });
+  });
+});
+
+describe('la boucle ne perd plus son travail', () => {
+  const read = (id: string, path = 'a'): ChatStreamEvent[] => [
+    { type: 'tool_call', call: { id, name: 'lire_fichier', arguments: { path } } },
+    { type: 'done', finishReason: 'tool_calls' },
+  ];
+  const say = (text: string): ChatStreamEvent[] => [
+    { type: 'text', delta: text },
+    { type: 'done', finishReason: 'stop' },
+  ];
+  const files = (content: (path: string) => string) =>
+    new ToolManager().registerAll([
+      defineTool({
+        name: 'lire_fichier',
+        description: 'lit',
+        risk: 'safe',
+        schema: z.object({ path: z.string() }),
+        execute: async ({ path }) => toolSuccess(content(path)),
+      }),
+    ]);
+
+  it('au dernier tour, le modèle n’a plus d’outil et conclut avec ce qu’il a lu', async () => {
+    const llm = provider([read('1', 'a'), read('2', 'b'), say('voilà')]);
+    const result = await runToolLoop({
+      provider: llm,
+      tools: files((path) => `contenu ${path}`),
+      system: 's',
+      prompt: 'p',
+      maxRounds: 3,
+      conclude: true,
+    });
+    expect(result).toMatchObject({ finalText: 'voilà', stoppedBy: 'answer', rounds: 3 });
+    expect(llm.requests[2]!.tools).toEqual([]);
+    expect(llm.requests[2]!.messages.at(-1)!.content).toBe(CONCLUDE_NOW);
+  });
+
+  it('sans l’option, une boucle d’écriture garde ses outils jusqu’au bout', async () => {
+    const llm = provider([read('1', 'a'), read('2', 'b')]);
+    const result = await runToolLoop({ provider: llm, tools: files(() => 'x'), system: 's', prompt: 'p', maxRounds: 2 });
+    expect(result.stoppedBy).toBe('max-rounds');
+    expect(llm.requests[1]!.tools).toHaveLength(1);
+  });
+
+  it('la même lecture redemandée est dite telle, puis le modèle doit conclure', async () => {
+    const llm = provider([read('1'), read('2'), read('3'), read('4'), say('fini')]);
+    const result = await runToolLoop({
+      provider: llm,
+      tools: files(() => 'le contenu'),
+      system: 's',
+      prompt: 'p',
+      maxRounds: 12,
+      conclude: true,
+    });
+    const results = llm.requests.at(-1)!.messages.filter((m) => m.role === 'tool').map((m) => m.content);
+    expect(results[0]).toBe('le contenu');
+    expect(results.slice(1).every((text) => text.startsWith('Même appel, même résultat'))).toBe(true);
+    expect(result).toMatchObject({ rounds: 5, finalText: 'fini' });
+  });
+
+  it('un fichier changé entre-temps est rendu en entier', async () => {
+    let version = 0;
+    const llm = provider([read('1'), read('2'), say('ok')]);
+    await runToolLoop({ provider: llm, tools: files(() => `version ${(version += 1)}`), system: 's', prompt: 'p' });
+    expect(llm.requests[2]!.messages.filter((m) => m.role === 'tool').map((m) => m.content)).toEqual(['version 1', 'version 2']);
+  });
+
+  it('contexte plein : la demande et les dernières lectures restent, les vieilles partent et peuvent être relues', async () => {
+    const big = (path: string) => `début ${path} ${'mot '.repeat(1_500)}`;
+    const llm = provider([read('1', 'a'), read('2', 'b'), read('3', 'c'), read('4', 'a'), say('ok')]);
+    await runToolLoop({
+      provider: llm,
+      tools: files(big),
+      system: 'consigne',
+      prompt: 'LA DEMANDE',
+      maxRounds: 8,
+      maxTokens: 500,
+      contextTokens: 5_000,
+    });
+    const sent = llm.requests[3]!.messages;
+    expect(sent[0]!.content).toBe('LA DEMANDE');
+    const results = sent.filter((m) => m.role === 'tool').map((m) => m.content);
+    expect(results[0]).toBe(OLD_RESULT);
+    expect(results[2]).toBe(big('c'));
+    // « a » n'était plus sous ses yeux : il le reçoit en entier, pas « même résultat que plus haut ».
+    expect(llm.requests[4]!.messages.filter((m) => m.role === 'tool').at(-1)!.content).toBe(big('a'));
+    for (const request of llm.requests) {
+      expect(messagesTokens(request.messages)).toBeLessThan(5_000 - 500);
+    }
   });
 });

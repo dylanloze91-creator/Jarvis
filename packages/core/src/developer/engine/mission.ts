@@ -73,6 +73,10 @@ export interface MissionState {
   journalNote?: string;
   /** Preuve lue sur les contrôles, pas sur la phrase du modèle (5.0.51). */
   evidence?: MissionEvidence;
+  /** Fichiers changés par la boucle de code et résumé du plan suivi : pour la fiche de travail. */
+  changed?: { files: string[]; plan?: string };
+  /** Dans le projet (true), appliquée puis annulée (false) ; absent : jamais appliquée. */
+  applied?: boolean;
 }
 
 export interface MissionSummary {
@@ -87,6 +91,11 @@ export interface MissionSummary {
   datasetStatus?: MissionEvidence['staging']['validationStatus'];
   datasetReason?: string;
   evidenceFingerprint?: string;
+  /** Pour la fiche de travail (`workSheet`). */
+  files?: string[];
+  plan?: string;
+  summary?: string;
+  applied?: boolean;
 }
 
 export function createMission(input: {
@@ -125,6 +134,10 @@ export function summarizeMission(mission: MissionState): MissionSummary {
     verdict,
     createdAt,
     updatedAt,
+    ...(mission.changed?.files.length ? { files: mission.changed.files } : {}),
+    ...(mission.changed?.plan ? { plan: mission.changed.plan } : {}),
+    ...(mission.summary ? { summary: mission.summary } : {}),
+    ...(mission.applied === undefined ? {} : { applied: mission.applied }),
     ...(evidence
       ? {
           evidenceStatus: evidence.status,

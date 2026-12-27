@@ -160,7 +160,12 @@ export function createCodeAIProvider(
     baseUrl,
     locality: 'local',
     chat: () => llm,
-    runTools: (input) => runToolLoop({ ...input, provider: llm }),
+    runTools: (input) =>
+      runToolLoop({
+        ...(config.options?.numCtx ? { contextTokens: config.options.numCtx } : {}),
+        ...input,
+        provider: llm,
+      }),
     complete,
     completeJson,
     analyzeCode: ({ files, question }) =>

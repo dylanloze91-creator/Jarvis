@@ -373,6 +373,7 @@ export class TaskRun extends TaskRunBase {
           system: planSystemPrompt(this.profile, this.manualText()),
           prompt: this.planRequest(),
           maxRounds: 10,
+          conclude: true,
           beforeRound: pause,
         },
         STEP_LIMITS.plan,

@@ -371,7 +371,7 @@ export class DeveloperController {
         startTask: (request, options) => this.tasks.start(request, options),
         currentTask: () => this.tasks.view().codeTask,
         deliverWindowsExe: async (projectId) => {
-          const applied = await this.tasks.applyDirectToProject();
+          const applied = await this.noteApplied(this.tasks.applyDirectToProject());
           const task = applied.codeTask;
           if (!task?.applied || task.applied.revertedAt !== null) return applied;
           return this.projects.build(projectId, { autoConfirm: true });
@@ -392,7 +392,7 @@ export class DeveloperController {
           });
           return shortcut?.label ?? null;
         },
-        applyTaskToProject: () => this.tasks.applyDirectToProject(),
+        applyTaskToProject: () => this.noteApplied(this.tasks.applyDirectToProject()),
         openProjectPreview: async (project) =>
           this.projectPreview.open(project.id, project.root, project.template ?? null),
       },
@@ -1087,7 +1087,8 @@ export class DeveloperController {
           options: this.models.optionsFor(model),
           fetch: patientFetch,
         });
-        const memory = await this.projects.memoryNotes(id);
+        // Les décisions ont déjà leur place dans la consigne de la discussion.
+        const memory = await this.missions.loadMemory(id, { decisions: false });
         const history = chatPersisted.messages.map((m) => ({
           role: m.role,
           content: m.content,
@@ -1515,7 +1516,7 @@ export class DeveloperController {
     const verdict = task?.report?.verdict;
     let applied = false;
     if (verdict === 'success') {
-      const applyState = await this.tasks.applyDirectToProject();
+      const applyState = await this.noteApplied(this.tasks.applyDirectToProject());
       applied = Boolean(applyState.notice?.includes('Modification appliquée'));
       this.notice = applyState.notice;
     } else if (this.notice === null && task?.report) {
@@ -1648,11 +1649,18 @@ export class DeveloperController {
   }
 
   async applyTask(): Promise<DeveloperState> {
-    return this.guard() ?? this.tasks.apply();
+    return this.guard() ?? this.noteApplied(this.tasks.apply());
   }
 
   async revertTask(): Promise<DeveloperState> {
-    return this.guard() ?? this.tasks.revertApply();
+    return this.guard() ?? this.noteApplied(this.tasks.revertApply());
+  }
+
+  /** La mission dont vient la tâche retient si son travail est dans le projet. */
+  private async noteApplied(done: Promise<DeveloperState>): Promise<DeveloperState> {
+    await done;
+    await this.missions.noteApplied();
+    return this.emit();
   }
 
   async realBenchmark(modelId: string): Promise<DeveloperState> {

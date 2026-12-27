@@ -87,6 +87,7 @@ async function turn(
         system,
         prompt,
         maxRounds: withTools ? (call.maxRounds ?? 10) : 1,
+        conclude: withTools,
         ...(limit ? { maxTokens: limit.maxTokens } : {}),
         signal,
         beforeRound: call.beforeRound,

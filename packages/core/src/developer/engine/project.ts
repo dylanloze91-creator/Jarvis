@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { slugify } from '../taskPolicy.js';
 import type { MissionSummary } from './mission.js';
-import { MISSION_LABELS } from './router.js';
 import { PROJECT_TEMPLATE_IDS } from './templates.js';
+import { MEMORY_NOTES_MAX, workSheet } from './workSheet.js';
 
 /**
  * Registre des projets de Jarvis Développeur (décision D3) : dans les données
@@ -64,23 +64,15 @@ Code, messages et documentation en français.
 Les tests figés (chat-unchanged, ollama-unchanged, catalog-current) ne sont jamais régénérés ; le catalogue d'outils du chat ne change pas sans l'accord de l'utilisateur.
 Le mode Développeur reste coupé par défaut ; aucune publication (push, release) par Jarvis.`;
 
-const VERDICTS: Record<string, string> = {
-  success: 'réussie',
-  failed: 'pas réussie',
-  stopped: 'arrêtée',
-};
 
-/** Mémoire et historique donnés aux spécialistes d'une mission (courts : 2 000 caractères au plus). */
-export function memoryBlock(notes: string, history: readonly MissionSummary[], max = 5): string {
-  const lines: string[] = [];
-  if (notes.trim()) lines.push(notes.trim());
-  const past = history.slice(0, max);
-  if (past.length) {
-    lines.push('Missions récentes :');
-    for (const m of past)
-      lines.push(
-        `- ${MISSION_LABELS[m.kind]} « ${m.request.slice(0, 120)} » : ${m.verdict ? (VERDICTS[m.verdict] ?? m.verdict) : m.status}`,
-      );
-  }
-  return lines.join('\n').slice(0, 2_000);
+/**
+ * Mémoire donnée aux spécialistes d'une mission : les notes du projet, puis la fiche de travail. Chacune a
+ * sa place : des notes longues ne chassent jamais la fiche.
+ */
+export function memoryBlock(
+  notes: string,
+  history: readonly MissionSummary[],
+  decisions: readonly string[] = [],
+): string {
+  return [notes.trim().slice(0, MEMORY_NOTES_MAX), workSheet(history, decisions)].filter(Boolean).join('\n');
 }

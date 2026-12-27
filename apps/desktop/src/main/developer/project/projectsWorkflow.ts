@@ -513,6 +513,10 @@ export class ProjectsWorkflow {
     return memory?.notes ?? (id === JARVIS_PROJECT_ID ? JARVIS_DEFAULT_MEMORY : '');
   }
 
+  async decisions(id: string): Promise<string[]> {
+    return (await this.deps.store.loadChatState(id)).decisions;
+  }
+
   async loadChatState(id: string): Promise<ProjectChatPersisted> {
     return this.deps.store.loadChatState(id);
   }

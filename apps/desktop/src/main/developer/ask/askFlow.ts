@@ -93,6 +93,7 @@ export async function runAsk(deps: AskDeps, question: string): Promise<AskResult
       system,
       prompt: askPrompt(question),
       maxRounds: deps.maxRounds ?? 12,
+      conclude: true,
       beforeRound: deps.beforeRound,
     },
     limit,
