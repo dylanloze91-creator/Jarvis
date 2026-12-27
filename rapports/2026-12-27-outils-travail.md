@@ -30,11 +30,11 @@ Elle distingue « réussi », « dans ton projet » et « annulé ». Visible da
 
 ## Ce qui ne marche pas encore
 
-- La fiche ne couvre que les **missions de code**. Une pièce 3D, une image, ou une petite modification faite
-  directement dans la discussion d'un projet n'y entrent pas.
+- Une petite modification faite directement dans la discussion d'un projet n'entre pas dans la fiche.
+  (Pièces 3D et images : faites depuis, voir la deuxième partie.)
 - Dans l'onglet Missions, la fiche s'affiche sans les décisions. La mission, elle, les reçoit bien.
 - La documentation hors ligne ne concerne que les projets JavaScript / TypeScript, pas les applis Windows (.NET).
-- La reprise d'une mission interrompue n'est pas faite.
+- La reprise ne marche pas pour un projet neuf ni une compétence.
 
 ## Vérifications
 
@@ -65,3 +65,6 @@ Elle distingue « réussi », « dans ton projet » et « annulé ». Visible da
 Essais : `discussionWork.test.ts` (10) et `mission/resume.test.ts` (4, repassé 8 fois de suite). Suite du cœur entière jouée : un seul raté, une attente à mettre à jour (`teamsOnly.test.ts`), corrigée puis rejouée. Suite du bureau entière jouée : les 16 ratés déjà connus sur cette machine Linux, et l'essai qui a montré le défaut ci-dessus. Après la correction, seules les parties touchées ont été rejouées, vertes. Banc sans modèle : 703 sur 703. Types et style : 0 erreur.
 
 Testé en vrai (à la voix, sur le PC, avec Qwen 4) : PAS FAIT.
+
+À mesurer en plus sur le PC : la tête redit-elle le but sans poser de question inutile (`demandes-lourdes.json`) ;
+une pièce 3D avec dix retouches garde-t-elle la demande de départ ; couper Jarvis pendant une mission, puis « Reprendre ».
