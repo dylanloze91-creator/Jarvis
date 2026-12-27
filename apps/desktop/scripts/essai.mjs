@@ -151,10 +151,11 @@ async function lancer(reprendre) {
   enfant.on('error', () => (arrete = true));
   enfant.unref();
   closeSync(journal);
-  const limite = Date.now() + 45_000;
+  let limite = Date.now() + 45_000;
   while (Date.now() < limite) {
     if (await vivant()) return;
-    if (arrete) break;
+    // Parti tout de suite : il a planté, ou une autre commande a lancé le sien au même instant.
+    if (arrete) limite = Math.min(limite, (arrete === true ? (arrete = Date.now()) : arrete) + 10_000);
     await attendre(300);
   }
   if (!arrete) enfant.kill();
