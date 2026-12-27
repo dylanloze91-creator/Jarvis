@@ -179,13 +179,13 @@ describe('une carte graphique par modèle : les serveurs de Jarvis sont libéré
 });
 
 describe('Jarvis d’essai : les modèles des autres', () => {
-  it('ne décharge pas, même en quittant, un modèle chargé avant lui', async () => {
+  it('ne décharge pas, même en quittant, un modèle qu’il n’a pas chargé', async () => {
     const ollama = fauxOllama(['qwen2.5:7b', 'qwen2.5:3b']);
     const repos = new ModelIdleRelease({
       getSettings: () => settings,
       busy: () => false,
       fetch: ollama.faux,
-      spare: () => new Set(['qwen2.5:7b']),
+      spare: (modele) => modele === 'qwen2.5:7b',
     });
     await repos.releaseNow();
     expect(ollama.appels).not.toContain('décharge qwen2.5:7b (0)');

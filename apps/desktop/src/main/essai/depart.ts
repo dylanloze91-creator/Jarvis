@@ -3,16 +3,40 @@ import { join } from 'node:path';
 import type { AuditEntry, Settings } from '@jarvis/core';
 import { reglagesDepuisLive } from './reglages.js';
 
-/** Réglages de départ : ceux de la Live, lus seulement, réduits à la liste fermée de `reglages.ts`. */
-export async function reglagesDeDepart(appData = process.env.APPDATA ?? ''): Promise<Settings> {
+/** Réglages de départ : ceux de la Live, lus seulement, réduits à la liste fermée de `reglages.ts`. `null` : illisibles. */
+export async function reglagesDeDepart(appData = process.env.APPDATA ?? ''): Promise<Settings | null> {
   try {
     return reglagesDepuisLive(JSON.parse(await readFile(join(appData, '@jarvis', 'desktop', 'settings.json'), 'utf8')));
   } catch {
-    return reglagesDepuisLive({});
+    return null;
   }
 }
 
-/** Les modèles déjà chargés quand l'essai démarre : ils servent à quelqu'un d'autre, il ne les décharge pas. */
+/**
+ * Les modèles que l'essai a chargés lui-même : apparus pendant un de ses tours. Il ne décharge qu'eux,
+ * les autres servent peut-être à la Live.
+ */
+export class MesModeles {
+  private avant: ReadonlySet<string> = new Set();
+  private readonly miens = new Set<string>();
+
+  constructor(private readonly charges: () => Promise<ReadonlySet<string>>) {}
+
+  async avantTour(): Promise<void> {
+    this.avant = await this.charges();
+    // Déchargé entre-temps puis rechargé par un autre : ce n'est plus le sien.
+    for (const modele of this.miens) if (!this.avant.has(modele)) this.miens.delete(modele);
+  }
+
+  async apresTour(): Promise<void> {
+    for (const modele of await this.charges()) if (!this.avant.has(modele)) this.miens.add(modele);
+  }
+
+  aUnAutre(modele: string): boolean {
+    return !this.miens.has(modele);
+  }
+}
+
 export async function modelesDejaCharges(baseUrl: string, doFetch: typeof fetch = fetch): Promise<Set<string>> {
   try {
     const reponse = await doFetch(`${(baseUrl.trim() || 'http://127.0.0.1:11434').replace(/\/+$/, '')}/api/ps`, { signal: AbortSignal.timeout(3_000) });

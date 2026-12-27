@@ -43,6 +43,8 @@ function sortDuDossier(args: unknown, racine: string): boolean {
 export function permisEnEssai(nom: string, args: unknown, racine: string): boolean {
   if (PRIVE.test(nom)) return false;
   if (isReadOnlyTool(nom) || ECRIT_CHEZ_LUI.test(nom)) return true;
+  // Ces trois-là prennent un chemin relatif depuis le dossier du programme : il leur faut un chemin complet.
+  if (/^(?:move_file|copy_file|delete_file)$/.test(nom) && textes(args).some((chemin) => !isAbsolute(chemin.trim()))) return false;
   return FICHIERS.test(nom) && !sortDuDossier(args, racine);
 }
 

@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToolManager, defineTool, parseSettings, type AuditEntry, type RiskLevel } from '@jarvis/core';
 import { z } from 'zod';
 import type { ChatEvent, SendChatInput } from '../../shared/ipc.js';
-import { modelesDejaCharges, ecouterJournal, reglagesDeDepart } from './depart.js';
+import { adresseImprimante } from '../atelier/atelierPC.js';
+import { printerClient } from '../imprimante/port.js';
+import { MesModeles, modelesDejaCharges, ecouterJournal, reglagesDeDepart } from './depart.js';
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, dossierDe, essai, lireEssai } from './edition.js';
 import { REFUS_ESSAI, garderOutils, permisEnEssai } from './garde.js';
 import { FICHIER_PORTE, PorteEssai, jouerTour, type PorteDeps } from './porte.js';
@@ -92,8 +94,8 @@ describe('réglages', () => {
     expect(JSON.stringify(repris)).not.toMatch(/cle-secrete|compte|Quelque part|micro"/);
   });
 
-  it('sans réglages de la Live, part des défauts', async () => {
-    expect(await reglagesDeDepart(join(racine, 'absent'))).toEqual(parseSettings({}));
+  it('réglages de la Live illisibles : le dit, au lieu d’inventer des défauts', async () => {
+    expect(await reglagesDeDepart(join(racine, 'absent'))).toBeNull();
   });
 
   it('coupe ce qui est à la Live, même si on le rallume', () => {
@@ -102,7 +104,10 @@ describe('réglages', () => {
     expect(cadre.launchAtLogin).toBe(false);
     expect(cadre.spotifyClientId + cadre.googleClientId).toBe('');
     expect(cadre.localLearning.enabled).toBe(false);
-    expect(cadre.printer).toBeUndefined();
+    // `printer` absent donnerait l'adresse par défaut de l'imprimante à l'atelier 3D.
+    expect(adresseImprimante(cadre.printer, true)).toBeNull();
+    expect(adresseImprimante(reglagesEssai(parseSettings({}), racine).printer, true)).toBeNull();
+    expect(printerClient(cadre.printer)).toBeNull();
     expect(cadre.orchestra?.trieurDataDir).toBeUndefined();
     expect(cadre.developer.repoPath).toBe('');
     expect(cadre.developer.worktreeRoot).toBe(join(racine, 'taches'));
@@ -133,6 +138,8 @@ describe('garde-fou', () => {
   it('n’écrit des fichiers que dans le dossier d’essai', () => {
     expect(permisEnEssai('fichier_ecrire', { nom: 'a.txt', dossier: 'Bureau', contenu: 'x' }, racine)).toBe(true);
     expect(permisEnEssai('move_file', { source: join(racine, 'a'), destination: join(racine, 'b') }, racine)).toBe(true);
+    expect(permisEnEssai('delete_file', { path: 'package.json' }, racine)).toBe(false);
+    expect(permisEnEssai('move_file', { source: join(racine, 'a'), destination: 'src2' }, racine)).toBe(false);
     for (const chemin of [join(tmpdir(), 'ailleurs.txt'), '..\\..\\x', '~/x', '%USERPROFILE%\\x', 'C:\\Users\\x', `${racine}-voisin/x`]) {
       expect(permisEnEssai('delete_file', { path: chemin }, racine), chemin).toBe(false);
     }
@@ -181,6 +188,7 @@ describe('porte', () => {
         cancel: () => arreter?.(),
       },
       surOutil,
+      demonstration: () => false,
       nouvelleDiscussion: vi.fn(async () => undefined),
       etat: () => ({ version: 'x' }),
       quitter: vi.fn(),
@@ -228,6 +236,13 @@ describe('porte', () => {
     expect(await jouerTour(vide.deps, { jeton: '', type: 'dire', texte: 'x' }, null)).toMatchObject({ ok: false, reponse: '' });
   });
 
+  it('le modèle de démonstration n’est jamais une réussite, et rien ne lui est envoyé', async () => {
+    const { deps, recus } = monter((dire) => dire(fin('Bonjour !')));
+    const tour = await jouerTour({ ...deps, demonstration: () => true }, { jeton: '', type: 'dire', texte: 'x' }, null);
+    expect(tour).toMatchObject({ ok: false, erreur: expect.stringContaining('démonstration') });
+    expect(recus).toHaveLength(0);
+  });
+
   it('demande le jeton, garde la discussion, en ouvre une neuve sur demande', async () => {
     const { deps, recus } = monter((dire) => dire(fin('ok')));
     const porte = new PorteEssai(racine, deps);
@@ -259,6 +274,21 @@ describe('porte', () => {
 });
 
 describe('modèles des autres', () => {
+  it('ne compte pour siens que ceux apparus pendant un de ses tours', async () => {
+    let charges = ['live'];
+    const miens = new MesModeles(async () => new Set(charges));
+    expect(miens.aUnAutre('live')).toBe(true);
+    await miens.avantTour();
+    charges = ['live', 'essai'];
+    await miens.apresTour();
+    expect([miens.aUnAutre('live'), miens.aUnAutre('essai')]).toEqual([true, false]);
+    charges = ['live'];
+    await miens.avantTour();
+    charges = ['live', 'essai'];
+    await miens.avantTour();
+    expect(miens.aUnAutre('essai')).toBe(true);
+  });
+
   it('note ceux qui étaient déjà chargés ; serveur éteint : aucun', async () => {
     const lit = vi.fn(async () => new Response(JSON.stringify({ models: [{ name: 'a' }, {}] })));
     expect(await modelesDejaCharges('', lit as unknown as typeof fetch)).toEqual(new Set(['a']));

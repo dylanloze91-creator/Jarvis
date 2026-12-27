@@ -95,6 +95,7 @@ function demander(message) {
   });
 }
 
+const PRET = join(bureau, 'out/main/index.js');
 const vivant = () => demander({ type: 'etat' }).then((etat) => etat.ok === true, () => false);
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -115,21 +116,29 @@ function lancerOutil(paquet, bin, args, cwd) {
   if (status !== 0) throw new Error(`${stdout}${stderr}\n${bin} a échoué : le Jarvis d’essai n’est pas à jour.`);
 }
 
-/** Le programme essayé est toujours celui du code : reconstruit s'il est plus vieux que lui. */
-function construireAuBesoin() {
+function aConstruire() {
   const coeur = join(depot, 'packages/core');
   const age = (fichier) => (existsSync(fichier) ? statSync(fichier).mtimeMs : 0);
   const sourcesCoeur = plusRecent(join(coeur, 'src'));
-  const pret = join(bureau, 'out/main/index.js');
-  if (age(pret) > Math.max(sourcesCoeur, plusRecent(join(bureau, 'src')))) return;
+  return age(PRET) <= Math.max(sourcesCoeur, plusRecent(join(bureau, 'src')));
+}
+
+function construire() {
+  const coeur = join(depot, 'packages/core');
   console.error('Construction du Jarvis d’essai…');
   lancerOutil('typescript', 'tsc', ['-p', 'tsconfig.json'], coeur);
   lancerOutil('electron-vite', 'electron-vite', ['build'], bureau);
 }
 
 async function lancer(reprendre) {
-  if (await vivant()) return;
-  construireAuBesoin();
+  // Le programme essayé est toujours celui du code. S'il a changé, un essai déjà lancé est remplacé.
+  const vieux = aConstruire();
+  if (await vivant()) {
+    if (!vieux && statSync(join(racine, 'porte.json')).mtimeMs > statSync(PRET).mtimeMs) return;
+    console.error('Le code a changé : le Jarvis d’essai redémarre (une question en attente est perdue, la discussion est gardée).');
+    await arreter();
+  }
+  if (vieux) construire();
   mkdirSync(racine, { recursive: true });
   const journal = openSync(join(racine, 'essai.log'), 'w');
   const env = { ...process.env, JARVIS_ESSAI: '1', JARVIS_ESSAI_DIR: racine, JARVIS_ESSAI_SANS_FENETRE: '1' };

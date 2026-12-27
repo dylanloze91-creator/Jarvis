@@ -64,6 +64,10 @@ export interface PorteDeps {
   surOutil: (ecoute: (entree: AuditEntry) => void) => () => void;
   /** Avant chaque tour : serveurs de modèles revérifiés. */
   avantTour?: () => Promise<unknown>;
+  /** Après chaque tour, réussi ou non. */
+  apresTour?: () => Promise<unknown>;
+  /** Vrai si c'est le modèle de démonstration qui répondrait : un essai ne vaut alors rien. */
+  demonstration: () => boolean;
   /** Ouvre une discussion neuve (la discussion commune de Jarvis). */
   nouvelleDiscussion: () => Promise<unknown>;
   etat: () => Record<string, unknown>;
@@ -81,6 +85,10 @@ export async function jouerTour(deps: PorteDeps, demande: DemandeEssai, conversa
   const tour: TourEssai = {
     ok: false, reponse: '', conversation, equipes: [], outils: [], cartes: [], annonces: [], premierMotMs: null, dureeMs: 0,
   };
+  if (deps.demonstration()) {
+    tour.erreur = 'Pas de vrai modèle : les réglages repris donnent le modèle de démonstration. Relance avec --reprendre-reglages quand la Live est réglée sur Ollama.';
+    return tour;
+  }
   let fini: string | null = null;
   const arreter = deps.surOutil((entree) => {
     tour.outils.push({
@@ -161,6 +169,7 @@ export async function jouerTour(deps: PorteDeps, demande: DemandeEssai, conversa
   } finally {
     clearTimeout(minuteur);
     arreter();
+    await deps.apresTour?.().catch(() => undefined);
   }
   if (trop) tour.erreur = `Pas fini en ${Math.round(delai / 1000)} s : tour arrêté.`;
   tour.reponse = (fini || tour.reponse).trim();

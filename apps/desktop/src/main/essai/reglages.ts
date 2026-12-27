@@ -35,7 +35,7 @@ export function reglagesDepuisLive(live: unknown): Settings {
  * imprimante, robot, entraînement, et les dossiers de la Live.
  */
 export function reglagesEssai(settings: Settings, racine: string): Settings {
-  const { printer: _imprimante, homeLocation: _lieu, roverBaseUrl: _robot, roverToken: _jeton, backup: _sauvegarde, ...reste } = settings;
+  const { homeLocation: _lieu, roverBaseUrl: _robot, roverToken: _jeton, backup: _sauvegarde, ...reste } = settings;
   const { trieurDataDir: _trieur, teamValidation: _validation, ...orchestra } = settings.orchestra ?? { enabled: false, brain: '' };
   return parseSettings({
     ...reste,
@@ -44,6 +44,8 @@ export function reglagesEssai(settings: Settings, racine: string): Settings {
     googleClientId: '',
     googleClientSecret: '',
     siteBlockToken: '',
+    // Décochée, pas absente : sans réglage, l'atelier 3D joint l'imprimante à son adresse par défaut.
+    printer: { enabled: false },
     voice: { ...settings.voice, enabled: false, wakeLearning: false },
     localLearning: { ...settings.localLearning, enabled: false, autoTrain: false },
     developer: {

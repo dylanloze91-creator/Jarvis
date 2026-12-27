@@ -92,8 +92,8 @@ import {
   type ImagerDirectResult,
 } from '../shared/ipc.js';
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, essai } from './essai/edition.js';
-import { garderOutils } from './essai/garde.js';
-import { ecouterJournal, modelesDejaCharges, reglagesDeDepart } from './essai/depart.js';
+import { REFUS_ESSAI, garderOutils } from './essai/garde.js';
+import { MesModeles, ecouterJournal, modelesDejaCharges, reglagesDeDepart } from './essai/depart.js';
 import { reglagesEssai } from './essai/reglages.js';
 import { PorteEssai } from './essai/porte.js';
 import { FileAuditLogStore } from './audit-store.js';
@@ -335,6 +335,13 @@ const images = new ImagesService({
   // Rechargement après une image et reformulation : mêmes options que le chat.
   ollamaOptions: (model: string) => ollamaLoadOptions(settings, model),
 });
+// Le mode direct d'Imager ne passe pas par les outils, et il décharge tous les modèles avant de chercher
+// Forge : dans un essai, il s'arrête avant (les modèles de la Live restent chargés).
+if (essai) {
+  images.generateDirect = async () => {
+    throw new Error(REFUS_ESSAI);
+  };
+}
 // Jetons chiffrés par safeStorage (DPAPI), consentement dans le navigateur système.
 const google = createGoogleRuntime({
   userDataPath: () => app.getPath('userData'),
@@ -842,12 +849,12 @@ function gpuInUse(): boolean {
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
  */
-let modelesDesAutres: ReadonlySet<string> = new Set();
+const mesModeles = essai ? new MesModeles(() => modelesDejaCharges(settings.baseUrl)) : null;
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
   // Un essai qui se sert des serveurs de la Live n'y décharge rien.
   extraBaseUrls: () => (ollamaSplit.borrowed() ? [] : Object.values(ollamaSplit.servers() ?? {})),
-  spare: () => modelesDesAutres,
+  ...(mesModeles ? { spare: (model: string) => mesModeles.aUnAutre(model) } : {}),
   busy: gpuInUse,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
@@ -1119,6 +1126,8 @@ healthMonitor = new HealthMonitor({
 });
 
 if (!app.requestSingleInstanceLock()) {
+  // Un essai lancé deux fois : le second n'a rien ouvert, il part tout de suite.
+  if (muet) app.exit(0);
   app.quit();
 } else {
   app.on('second-instance', (_event, argv) => {
@@ -1137,7 +1146,8 @@ async function bootstrap(): Promise<void> {
   app.setName(essai ? ESSAI_NOM : 'Jarvis');
   modelIdle.start();
   if (essai && (process.env.JARVIS_ESSAI_REPRENDRE === '1' || !(await settingsFileExists()))) {
-    await writeSettings(cadrer(await reglagesDeDepart()));
+    const depart = await reglagesDeDepart();
+    if (depart) await writeSettings(cadrer(depart));
   }
   settingsFileExisted = await settingsFileExists();
   const [loaded] = await Promise.all([
@@ -1146,7 +1156,6 @@ async function bootstrap(): Promise<void> {
   ]);
   const migrated = await vault.migrate(loaded);
   settings = cadrer(migrated.memory);
-  if (essai) modelesDesAutres = await modelesDejaCharges(settings.baseUrl);
   setSettingsDiskStripsSecrets(vault.encryptionAvailable());
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
@@ -1282,7 +1291,12 @@ async function ouvrirEssaiSansFenetre(racine: string): Promise<void> {
       cancel: () => session.cancel(),
     },
     surOutil: surOutil!,
-    avantTour: () => ollamaSplit.sync(),
+    avantTour: async () => {
+      await ollamaSplit.sync();
+      await mesModeles?.avantTour();
+    },
+    apresTour: async () => mesModeles?.apresTour(),
+    demonstration: () => settings.provider === 'mock' || session.status().usingFallback,
     nouvelleDiscussion: async () => {
       if (discussion.on()) await discussion.startNew();
     },
