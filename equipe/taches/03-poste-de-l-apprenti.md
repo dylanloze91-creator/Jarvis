@@ -10,7 +10,7 @@ Le testeur doit pouvoir lancer une vraie mission de Jarvis Développeur depuis u
 
 - Entrée : le projet, la demande, le modèle (`qwen4` d'abord), le dossier où garder les traces.
 - Pas de personne devant l'écran : seules les actions dans la copie isolée sont acceptées d'office ; tout ce qui demande plus est refusé et noté.
-- Un essai raté peut continuer avec **la sortie des tests seulement**.
+- Un essai raté peut continuer avec la sortie des tests, plus une **clé du formateur** facultative (un texte court ; un bloc de code y est refusé).
 - Les traces suivent `ROLE-TESTEUR.md` (« L'apprenti », points 5 et 6), hors du dépôt.
 - Durée maximale par mission.
 

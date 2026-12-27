@@ -35,11 +35,18 @@ Commence quand la tâche 03 est validée. Deux ou trois missions par nuit, aprè
    | 4 | un petit outil complet de Jarvis |
 
 2. Donne-la-lui par Jarvis Développeur, dans une copie isolée. Écris les tests **avant**, sans les lui montrer.
-3. Il rate : il reçoit **seulement la sortie des tests** (lequel a raté, le message). Jamais la solution, ni une piste, ni une ligne de code. Il corrige lui-même, trois essais au plus.
+3. **Tu es son formateur : tu donnes des clés, jamais la solution** (demande de Dylan). Il corrige toujours lui-même. L'aide monte d'un cran à chaque échec :
+   - **premier échec** : la sortie des tests seule (lequel a raté, le message). Il doit d'abord chercher sans toi ;
+   - **deuxième** : une question qui le fait regarder au bon endroit (« que se passe-t-il si la liste est vide ? », « qui appelle cette fonction ? ») ;
+   - **troisième** : une méthode (« écris le cas qui rate en une ligne, puis suis la valeur pas à pas », « lis la documentation de telle fonction ») ;
+   - **encore raté** : on arrête, la mission est notée ratée, et tu en choisis une plus petite sur la même difficulté.
+
+   Jamais une ligne de code, la correction dite en mots, ni la valeur attendue d'un test caché. Doute : si ta clé suffit à recopier la réponse, c'est la solution.
 4. Son code suit le même chemin que celui du senior : relu, essayé, puis fusionné si c'est bon. Une mission ratée n'est pas finie par toi en douce : elle est notée ratée.
-5. Garde chaque mission dans `C:\dev\jarvis-data\apprenti\`, un dossier par mission, jamais dans le dépôt : la demande et **qui l'a écrite**, les réponses de Qwen à chaque essai, la sortie des tests, le résultat, la durée, le niveau.
-6. **Rien de ce qui est écrit par Claude n'entraîne un modèle** : ni tes demandes, ni tes tests, ni tes remarques. Marque chaque texte `auteur: qwen`, `auteur: claude` ou `auteur: dylan`. Aucun entraînement n'est lancé par l'équipe.
-7. Tiens `equipe/APPRENTI.md` : missions, réussites du premier coup, réussites après correction, par niveau, et les défauts qui reviennent. Des chiffres et des constats, pas de phrases de Dylan.
+5. Garde chaque mission dans `C:\dev\jarvis-data\apprenti\`, un dossier par mission, jamais dans le dépôt : la demande et **qui l'a écrite**, les réponses de Qwen à chaque essai, la sortie des tests, **chaque clé donnée**, le résultat, la durée, le niveau.
+6. **Rien de ce qui est écrit par Claude n'entraîne un modèle** : ni tes demandes, ni tes tests, ni tes clés. Une réussite obtenue avec une clé est notée `aidee: oui`, à part des réussites seules. Marque chaque texte `auteur: qwen`, `auteur: claude` ou `auteur: dylan`. Aucun entraînement n'est lancé par l'équipe.
+7. Tiens `equipe/APPRENTI.md` : missions, réussites du premier coup, après la sortie des tests seule, et avec une clé, par niveau, et les défauts qui reviennent. Des chiffres et des constats, pas de phrases de Dylan.
+8. **Qwen ne se souvient pas d'une mission à l'autre.** Une clé qui a servi trois fois doit donc entrer dans Jarvis Développeur (consigne, outil ou vérification) : ouvre une carte pour le senior. C'est comme ça que l'apprenti progresse pour de bon.
 
 ## Le matin
 
