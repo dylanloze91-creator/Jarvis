@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: testeur
 depend-de: rien
 ---
@@ -21,3 +21,4 @@ depend-de: rien
 
 ## Journal
 
+- 28/12, 0 h 30 (testeur) : commencée. Copie « avant » : `bases-quotidien` ; copie « après » : `claude/equipe`.
