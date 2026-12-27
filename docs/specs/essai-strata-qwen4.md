@@ -53,7 +53,7 @@ donne le chiffre. Sinon écris le total à télécharger, puis continue sans att
 | B | Strata | IQ3_XXS 3,25 bits | la proposition |
 | C | llama.cpp | **le même** IQ3_XXS | si le gain vient du fichier ou de Strata |
 
-Conditions égales : 3080 seule, même contexte (8 192, puis 32 768), réflexion coupée, même température et même
+Conditions égales : 3080 seule, même contexte (8 192, 32 768, puis 51 200), réflexion coupée, même température et même
 plafond de jetons, un seul modèle chargé, ordre des demandes identique. Même table n-gram pour B et C. Pour A,
 un second serveur Ollama lancé par toi avec ses propres variables (comme `ollamaSplit.ts`) laisse celui de
 l'utilisateur intact. Note chaque écart que tu ne peux pas supprimer.
@@ -66,6 +66,9 @@ C demande plus d'une heure de mise au point, saute-le et dis-le.
 1. **Vitesse** : chargement à froid (après un redémarrage du moteur ; précise si Windows avait encore le fichier
    en mémoire), temps avant le premier mot, jetons/s, réponse entière, lecture d'un long texte (environ 6 000
    jetons). Avec et sans l'accélération MTP si elle existe.
+   **Objectif de l'utilisateur : 50 000 jetons de contexte.** Pour chaque taille : ça démarre ou non, mémoire de la
+   carte, vitesse, et temps avant le premier mot avec un contexte rempli aux trois quarts (premier message, puis
+   message suivant). Cache trois informations inventées au début, au milieu et à la fin : le modèle les retrouve-t-il ?
 2. **Place** : mémoire de la carte, mémoire vive prise et restante, lectures du disque pendant une réponse. Le PC
    reste-t-il utilisable ? Le cerveau de tous les jours tient-il en même temps sur la 2060 ?
 3. **Qualité** : `demandes-lourdes.json` (6) et `demandes.json` (56) de `tests/banc-cerveau`, outils simulés,
