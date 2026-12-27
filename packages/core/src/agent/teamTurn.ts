@@ -18,6 +18,7 @@ import { detectStockRequest } from '../market/stockIntent.js';
 import { clockReply, expressTeam, NO_TEAM_NOTE, solveArithmetic } from './orchestra.js';
 import { TEAM_SPECS, teamHasTool, type OrchestraTeam } from './orchestraTeams.js';
 import { CLAIM_RETRY_NOTE } from './claimGuard.js';
+import { discussionWork } from './discussionWork.js';
 import { directOrder, type DirectOrder, type DirectOrderFacts } from './directOrders.js';
 import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
@@ -91,7 +92,7 @@ const READ_TURNS = 3;
  * Jarvis (« copie ça »), et ce que les outils ont lu dans les derniers échanges (l'adresse d'une page
  * à ouvrir doit en venir, jamais de la tête du modèle). `history` : sans la phrase du tour.
  */
-export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'lastReply' | 'read' | 'before'> {
+export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'lastReply' | 'read' | 'before' | 'history'> {
   const read: string[] = [];
   let lastReply = '';
   let users = 0;
@@ -102,7 +103,7 @@ export function turnFacts(history: readonly ChatMessage[]): Pick<ToolTurn, 'last
     if (message.role === 'assistant' && !lastReply) lastReply = message.content.trim();
     if (message.role === 'tool' && message.toolStatus === 'ok') read.unshift(message.content);
   }
-  return { lastReply, read, before: requestsBefore(history, '') };
+  return { lastReply, read, before: requestsBefore(history, ''), history };
 }
 
 /**
@@ -164,7 +165,7 @@ export interface TeamTurnSetup {
   names: string[];
   /** Le filet de sécurité est proposé à ce tour (jamais à la dernière étape). */
   safetyNet: boolean;
-  /** La consigne du filet à ajouter à celle de l'équipe (vide sans filet), et le reproche d'une relance. */
+  /** À ajouter à la consigne de l'équipe : la fiche de travail, la consigne du filet, le reproche d'une relance. */
   safetyNetNote: string;
 }
 
@@ -204,6 +205,6 @@ export function teamTurnSetup(
       .map((schema) => schema.name)
       .filter(allowed),
     safetyNet: net.length > 0,
-    safetyNetNote: [net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
+    safetyNetNote: [hop.last ? '' : discussionWork(options.turn?.history ?? [], team), net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
   };
 }

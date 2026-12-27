@@ -300,6 +300,7 @@ export class MissionStore {
 
   async load(projectId: string, id: string): Promise<MissionState | null> {
     if (!ID.test(id)) return null;
+    await this.queue;
     try {
       const value = JSON.parse(await readFile(join(this.dir(projectId), `${id}.json`), 'utf8'));
       if (!isMissionState(value)) return null;

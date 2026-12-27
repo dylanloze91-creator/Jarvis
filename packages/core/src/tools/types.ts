@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import type { ChatMessage } from '../types.js';
 
 /**
  * Niveau de risque déclaré par chaque outil.
@@ -75,6 +76,8 @@ export interface ToolTurn {
   read: readonly string[];
   /** Les trois demandes d'avant, la plus récente en dernier : « et à Lille ? » se lit avec elles. */
   before?: readonly string[];
+  /** La discussion d'avant ce tour, pour la fiche de travail (`discussionWork.ts`). Jamais donnée telle quelle au modèle. */
+  history?: readonly ChatMessage[];
 }
 
 /**

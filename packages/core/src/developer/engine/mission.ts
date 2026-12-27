@@ -77,6 +77,8 @@ export interface MissionState {
   changed?: { files: string[]; plan?: string };
   /** Dans le projet (true), appliquée puis annulée (false) ; absent : jamais appliquée. */
   applied?: boolean;
+  /** Reprise de cette mission arrêtée en route. */
+  resumedFrom?: string;
 }
 
 export interface MissionSummary {

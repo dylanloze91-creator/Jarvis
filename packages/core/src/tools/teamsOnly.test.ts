@@ -133,7 +133,7 @@ describe('turnFacts : ce que les échanges d’avant ont donné', () => {
       createMessage('assistant', '', { toolCalls: [] }),
     ];
     // `before` : les trois dernières demandes (« Et à Lille ? » après une question de météo).
-    expect(turnFacts(history)).toEqual({ lastReply: 'Trois.', read: ['https://un.fr'], before: ['un', 'deux', 'trois'] });
-    expect(turnFacts([])).toEqual({ lastReply: '', read: [], before: [] });
+    expect(turnFacts(history)).toEqual({ lastReply: 'Trois.', read: ['https://un.fr'], before: ['un', 'deux', 'trois'], history });
+    expect(turnFacts([])).toEqual({ lastReply: '', read: [], before: [], history: [] });
   });
 });

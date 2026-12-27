@@ -40,6 +40,8 @@ export function createDeveloperApi(ipc: IpcRenderer): DeveloperApi {
       ipc.invoke(DeveloperChannel.missionStart, kind, request, skipQuestions, projectId),
     answerMission: (answers: string[]) => ipc.invoke(DeveloperChannel.missionAnswer, answers),
     listMissions: (projectId?: string) => ipc.invoke(DeveloperChannel.missions, projectId),
+    resumeMission: (id: string, projectId?: string) =>
+      ipc.invoke(DeveloperChannel.missionResume, id, projectId),
     openMission: (id: string, projectId?: string) =>
       ipc.invoke(DeveloperChannel.missionOpen, id, projectId),
     listProjects: () => ipc.invoke(DeveloperChannel.projects),

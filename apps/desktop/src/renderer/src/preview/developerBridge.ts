@@ -387,6 +387,7 @@ export function createPreviewDeveloperApi(
     answerMission: async () => set({ notice: 'Aperçu : rien n’est envoyé.' }),
     listMissions: async () => set({}),
     openMission: async () => set({}),
+    resumeMission: async () => set({}),
     listProjects: async () => set({}),
     importProject: async () => set({ notice: 'Aperçu : aucun dossier n’est importé.' }),
     prepareWorkspace: async () =>

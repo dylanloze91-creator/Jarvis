@@ -54,3 +54,14 @@ Elle distingue « réussi », « dans ton projet » et « annulé ». Visible da
 3. Une mission sur un petit projet, « Appliquer », puis une demande courte (« non, plutôt en bleu ») : la
    deuxième doit partir des bons fichiers.
 4. Regarder si le modèle se sert de `dev_package_docs`. S'il ne le fait jamais, il faudra le dire dans sa consigne.
+
+## Deuxième partie, le soir du 27 décembre
+
+- **La tête redit ce qu'elle a compris** avant de travailler, et pose une seule question quand la demande peut vouloir dire deux choses. C'est une consigne : son effet dépend du vrai modèle, il reste à mesurer.
+- **Fiche de la pièce 3D et de l'image en cours** : demande de départ, changements faits, dernier état. Elle se calcule à partir des outils qui ont réussi.
+- **Bouton « Reprendre »** sur une mission arrêtée en route (modifier, corriger, documenter). Le code est refait, le reste est gardé. Pas pour un projet neuf ni une compétence.
+- **Défaut trouvé en écrivant les essais** : les questions d'une mission étaient affichées avant d'être écrites sur le disque. Corrigé.
+
+Essais : `discussionWork.test.ts` (10) et `mission/resume.test.ts` (4, repassé 8 fois de suite). Suite du cœur entière jouée : un seul raté, une attente à mettre à jour (`teamsOnly.test.ts`), corrigée puis rejouée. Suite du bureau entière jouée : les 16 ratés déjà connus sur cette machine Linux, et l'essai qui a montré le défaut ci-dessus. Après la correction, seules les parties touchées ont été rejouées, vertes. Banc sans modèle : 703 sur 703. Types et style : 0 erreur.
+
+Testé en vrai (à la voix, sur le PC, avec Qwen 4) : PAS FAIT.

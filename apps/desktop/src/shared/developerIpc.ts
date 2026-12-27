@@ -285,6 +285,7 @@ export const DeveloperChannel = {
   missionAnswer: 'dev:mission-answer',
   missions: 'dev:missions',
   missionOpen: 'dev:mission-open',
+  missionResume: 'dev:mission-resume',
   projects: 'dev:projects',
   projectImport: 'dev:project-import',
   projectPrepareWorkspace: 'dev:project-prepare-workspace',
@@ -442,6 +443,8 @@ export interface DeveloperApi {
   answerMission(answers: string[]): Promise<DeveloperState>;
   listMissions(projectId?: string): Promise<DeveloperState>;
   openMission(id: string, projectId?: string): Promise<DeveloperState>;
+  /** Reprend une mission arrêtée en route (objectif, réponses et conception gardés). */
+  resumeMission(id: string, projectId?: string): Promise<DeveloperState>;
   listProjects(): Promise<DeveloperState>;
   importProject(path: string): Promise<DeveloperState>;
   /** Dossier vide (ou chemin fourni) : prochaines commandes y travaillent. */

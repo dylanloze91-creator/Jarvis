@@ -126,6 +126,7 @@ export * from './agent/directOrders.js';
 export * from './agent/fileOrders.js';
 export * from './agent/earlierTalk.js';
 export * from './agent/teamTurn.js';
+export * from './agent/discussionWork.js';
 export * from './agent/privateTurns.js';
 export * from './agent/pcIntents.js';
 export * from './agent/webIntents.js';

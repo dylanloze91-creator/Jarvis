@@ -49,6 +49,7 @@ export * from './engine/templates.js';
 export { isNeutralPlatformerLevel, platformerWebGameFiles } from './engine/webGamePlatformer.js';
 export * from './engine/project.js';
 export * from './engine/workSheet.js';
+export * from './engine/resume.js';
 export * from './engine/improve.js';
 export * from './engine/skill.js';
 export * from './engine/limits.js';

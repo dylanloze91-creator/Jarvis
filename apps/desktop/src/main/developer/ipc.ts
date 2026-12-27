@@ -164,6 +164,12 @@ export function registerDeveloperIpc(
       get()?.openMission(typeof id === 'string' ? id.slice(0, 80) : '', projectId(project)) ??
       refused(),
   );
+  ipcMain.handle(
+    DeveloperChannel.missionResume,
+    (_event, id: unknown, project: unknown) =>
+      get()?.resumeMission(typeof id === 'string' ? id.slice(0, 80) : '', projectId(project)) ??
+      refused(),
+  );
   ipcMain.handle(DeveloperChannel.projects, () => get()?.listProjects() ?? refused());
   ipcMain.handle(
     DeveloperChannel.projectImport,

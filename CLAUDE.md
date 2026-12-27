@@ -1270,9 +1270,13 @@ Mission `MISSIONS-OUTILS-MANQUANTS.md`, § 3 et § 4 pour quatre familles. Rappo
 - **Lecture** (`tools/readTools.ts`) : `dev_read_file` prend `fromLine` et `lineCount`, coupe à une ligne entière et dit où reprendre ; `dev_search_code` prend `context` (0 à 5) et dit quand il en montre moins qu'il n'en a trouvé. `dev_edit_file` : extrait introuvable = le passage le plus proche est montré (`editHint.ts`), le remplacement reste exact.
 - **`dev_package_docs`** (`tools/packageDocs.ts`, `safe`) : README et types des bibliothèques installées dans le projet, hors ligne, à la bonne version.
 - **Fiche de travail** (`engine/workSheet.ts`) : dernier travail et ses fichiers, décisions, échecs, travaux d'avant, relus dans les missions enregistrées (`MissionState.changed`, `applied`). Aucun modèle ne l'écrit. Donnée aux missions et à la discussion du projet par `loadMemory`.
+- **Fiche de la discussion** (`agent/discussionWork.ts`) : la pièce 3D en cours (équipe `tete`) ou la dernière image (équipe `images`), relue dans les messages enregistrés : demande de départ, changements réussis, dernier état ; « annule » et « rétablis » suivis un par un ; remise à zéro par une pièce neuve, l'atelier ou une image en mode direct. Ajoutée par `teamTurnSetup` (`ToolTurn.history`), donc la même dans la session et au banc.
+- **Reprendre une mission** (`engine/resume.ts`, `MissionWorkflow.resume`, bouton « Reprendre » de l'historique) : modifier, corriger, documenter. Objectif, réponses et conception gardés et revalidés, questions sans réponse reposées, code refait dans une copie isolée neuve. Une mission restée « en cours » sur le disque est dite interrompue et ne bloque plus les suivantes. Les questions sont écrites sur le disque avant d'être montrées.
+- **La tête redit le but** (`TEAM_SPECS.tete.prompt`) : ce qu'elle a compris, ce qui fera que c'est réussi, une seule question si deux lectures donnent un résultat différent, vérification avant de conclure.
 
 À ne pas casser :
 
+- une mission reprise ne repart jamais d'un code écrit à moitié ; un tour direct d'Imager ou privé n'entre jamais dans la fiche de la discussion ;
 - la fiche se calcule, elle ne se résume jamais elle-même ; un travail annulé ou pas appliqué n'est jamais présenté comme fait ;
 - `dev_package_docs` ne lit que des `.md`, `README.txt` et `.d.ts` dans `node_modules` ; les autres outils n'y entrent toujours pas ;
 - `conclude` n'est jamais mis sur une boucle qui écrit des fichiers ; le chat sans chef d'orchestre garde son comportement.

@@ -12,6 +12,8 @@ import {
   EVIDENCE_STATUS_LABELS,
   MISSION_LIFECYCLE_LABELS,
   resolveMissionLifecyclePhase,
+  canResume,
+  wasInterrupted,
   workSheet,
   type MissionKind,
   type Settings,
@@ -325,16 +327,29 @@ export function MissionPanel({
                 </span>
                 <span>{MISSION_LABELS[m.kind]}</span>
                 <span className="truncate text-slate-400">« {m.request} »</span>
-                <span className="text-slate-500">{STATUS[m.status] ?? m.status}</span>
+                <span className="text-slate-500">
+                  {wasInterrupted(m) && m.id !== mission?.id ? 'Interrompue' : (STATUS[m.status] ?? m.status)}
+                </span>
                 {m.evidenceStatus ? (
                   <span data-evidence-status={m.evidenceStatus}>
                     {EVIDENCE_STATUS_LABELS[m.evidenceStatus]}
                   </span>
                 ) : null}
+                {canResume(m) && !active && !(m.id === mission?.id && m.status === 'waiting-answers') ? (
+                  <Button
+                    size="sm"
+                    className="ml-auto"
+                    disabled={state.busy}
+                    title="Garde l’objectif, tes réponses et la conception. Le code est refait."
+                    onClick={() => act((api) => api.resumeMission(m.id, state.missionsProject))}
+                  >
+                    Reprendre
+                  </Button>
+                ) : null}
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="ml-auto"
+                  className={canResume(m) && !active ? '' : 'ml-auto'}
                   disabled={state.busy}
                   onClick={() => act((api) => api.openMission(m.id, state.missionsProject))}
                 >

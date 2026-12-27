@@ -696,6 +696,10 @@ export class DeveloperController {
     return this.missions.listMissions(projectId);
   }
 
+  async resumeMission(id: string, projectId?: string): Promise<DeveloperState> {
+    return this.guard() ?? this.missions.resume(id, projectId);
+  }
+
   async openMission(id: string, projectId?: string): Promise<DeveloperState> {
     return this.guard() ?? this.missions.openMission(id, projectId);
   }

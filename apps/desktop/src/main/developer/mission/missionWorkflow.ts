@@ -65,6 +65,10 @@ import {
   goalSystem,
   NEW_PROJECT_CONTEXT,
   memoryBlock,
+  canResume,
+  keptWork,
+  wasInterrupted,
+  type KeptWork,
   patchStep,
   randomId,
   evidenceFromTask,
@@ -166,6 +170,8 @@ export interface MissionStartExtras {
   discussionContext?: string;
   coderOverride?: { model: string; reason: string };
   projectDecisions?: string[];
+  /** Mission arrêtée en route que celle-ci reprend. */
+  resume?: { from: MissionState; kept: KeptWork };
 }
 
 export interface MissionHost {
@@ -331,6 +337,8 @@ export class MissionWorkflow {
   /** Projet de la mission en cours (null pour « Nouveau projet » avant sa création). */
   private project: ResolvedProject | null = null;
   private memory = '';
+  /** Conception gardée d'une mission reprise, consommée une fois. */
+  private keptDesign: KeptWork['design'] = null;
   private lastModel: string | null = null;
   private modelPlan: Map<SpecialistRole, RoleModelRoute> | null = null;
   private activeRole: SpecialistRole | null = null;
@@ -844,9 +852,36 @@ export class MissionWorkflow {
       return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
     const mission = await this.deps.store.load(projectId, id);
     if (!mission) return this.host.notice('Mission introuvable.');
+    // Restée « en cours » sur le disque alors que rien ne tourne : sans ça, elle bloquait les suivantes.
+    if (wasInterrupted(mission)) await this.closeInterrupted(mission);
     this.current = mission;
     this.project = null;
     return this.host.emit();
+  }
+
+  private async closeInterrupted(mission: MissionState): Promise<void> {
+    mission.status = 'cancelled';
+    mission.verdict = 'stopped';
+    mission.summary = 'Interrompue avant la fin (Jarvis s’est arrêté pendant qu’elle travaillait).';
+    for (const step of mission.steps)
+      if (step.status === 'running') patchStep(mission, step.id, { status: 'skipped' }, this.now);
+    await this.deps.store.save(mission).catch(() => undefined);
+  }
+
+  /** Reprend une mission arrêtée en route : objectif, réponses et conception gardés, code refait. */
+  async resume(id: string, projectId: string = MISSION_PROJECT_ID): Promise<DeveloperState> {
+    if (this.current && wasInterrupted(this.current))
+      return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
+    const old = await this.deps.store.load(projectId, id);
+    if (!old) return this.host.notice('Mission introuvable.');
+    if (!canResume(old)) return this.host.notice('Cette mission ne peut pas être reprise.');
+    const kept = keptWork(old);
+    const state = await this.start(old.kind, old.request, old.skipQuestions, projectId, undefined, {
+      ...(old.discussionContext ? { discussionContext: old.discussionContext } : {}),
+      ...(old.projectDecisions ? { projectDecisions: old.projectDecisions } : {}),
+      resume: { from: old, kept },
+    });
+    return state;
   }
 
   /** Notes du projet et fiche de travail, données aux spécialistes et à la discussion du projet. */
@@ -984,6 +1019,15 @@ export class MissionWorkflow {
     this.appliedMethodIds = [];
     this.uncertainMethodIds = [];
     this.failedSkillIds = [];
+    this.keptDesign = null;
+    const resumed = chatExtras?.resume;
+    if (resumed) {
+      if (wasInterrupted(resumed.from)) await this.closeInterrupted(resumed.from);
+      this.current.resumedFrom = resumed.from.id;
+      this.current.goal = resumed.kept.goal;
+      this.current.answers = resumed.kept.answers;
+      this.keptDesign = resumed.kept.design;
+    }
     await this.persist();
     if (link && project) {
       const source = await this.deps.store.load(project.id, link.missionId);
@@ -996,6 +1040,18 @@ export class MissionWorkflow {
     const cwd = project?.root ?? homedir();
     if (kind === 'question') return this.answerQuestion(cwd);
     if (kind === 'improve') return this.improveFlow(cwd);
+    if (resumed?.kept.goal) {
+      const { goal, asks } = resumed.kept;
+      if (asks) this.current.status = 'waiting-answers';
+      this.patch('goal', {
+        status: asks ? 'waiting' : 'done',
+        output: goal,
+        detail: asks ? `${goal.questions.length} question(s) pour toi` : 'repris de la mission arrêtée',
+      });
+      await this.persist();
+      if (asks) return this.host.emit();
+      return this.designAndTask(cwd);
+    }
     const state = await this.goalPhase(cwd);
     if (this.current.status !== 'running') return state;
     return creates ? this.factoryAndTask() : this.designAndTask(cwd);
@@ -1374,6 +1430,8 @@ export class MissionWorkflow {
               status: 'waiting',
               detail: `${goal.questions.length} question(s) pour toi`,
             });
+            // Écrites avant d'être montrées : PC éteint pendant l'attente, elles se retrouvent.
+            await this.persist();
             step('goal', 'done', 'questions posées');
             return 'L’objectif est prêt ; réponds aux questions (onglet Missions) pour continuer.';
           }
@@ -1416,6 +1474,13 @@ export class MissionWorkflow {
           : 'ARCHITECT'
     ) as 'ARCHITECT' | 'DEBUGGER' | 'DOCUMENTATION';
     let context = '';
+    const kept = this.keptDesign;
+    this.keptDesign = null;
+    if (kept) {
+      context = designContext(role, kept, this.brief());
+      this.patch('design', { status: 'done', output: kept, detail: 'reprise de la mission arrêtée' });
+      return this.codeFromDesign(root, context);
+    }
     const designed = await this.host.runTask(
       'mission',
       `Mission : conception (${ROLE_LABELS[role]})`,
@@ -1469,6 +1534,12 @@ export class MissionWorkflow {
       },
     );
     if (mission.status !== 'running' || !context) return designed;
+    return this.codeFromDesign(root, context);
+  }
+
+  /** La boucle de code, à partir d'une conception neuve ou gardée. */
+  private async codeFromDesign(root: string, context: string): Promise<DeveloperState> {
+    const mission = this.current!;
     mission.status = 'task';
     await this.persist();
     const coder = this.modelFor('CODER');
