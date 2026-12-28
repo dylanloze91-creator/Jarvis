@@ -388,6 +388,13 @@ describe('un très long texte', () => {
     const other = await say('Réfléchis bien : combien de couches de peinture sur un plafond humide ?');
     expect(other.route?.team).toBe('tete');
     expect(other.requests.at(-1)!.messages.join()).not.toContain('Rosalie');
+    // Le texte n'est toujours pas lu : « Résume-le » le relit, et le dit.
+    const back = await say('Résume-le');
+    expect(back.route?.team).toBe('tete');
+    expect(back.requests.at(-1)!.messages.join()).toContain('Rosalie');
+    expect(back.waiting.map((event) => event.message).join()).toContain('lit ton texte');
+    // Lu, cette fois : plus d'annonce.
+    expect((await say('Qui est Quentin ?')).waiting.map((event) => event.message).join()).not.toContain('lit ton texte');
     const about = build(options);
     options.never = true;
     const again = about.say(`Résume ce texte :\n${ARTICLE}`);

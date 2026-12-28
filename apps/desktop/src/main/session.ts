@@ -59,7 +59,7 @@ import {
   modelNumCtx,
   isLongText,
   requestOfLongText,
-  stillUnread,
+  hasOwnSubject,
   longTextFrom,
   refersToText,
   planCurrentInfoTurn,
@@ -1108,6 +1108,8 @@ export class ChatSession {
     /** Les outils du tour tels que l'équipe les voit (résumé d'une bulle d'outil regroupé). */
     let shownTools: ToolManager = this.deps.tools;
     /** Filet de sécurité : la demande passe à un modèle lent (la tête) en cours de tour. */
+    /** Le long texte envoyé à la tête pour ce tour. */
+    let textInSight: string | null = null;
     /** Minutes de lecture d'un long texte à dire pendant l'attente. */
     let readMinutes = readingMinutes(input.text);
     let becomeHeavy: ((slow: { label: string; model: string }) => void) | null = null;
@@ -1233,13 +1235,14 @@ export class ChatSession {
         // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
         // comme d'habitude, et le texte ne part pas.
         // Arrêté pendant la lecture : le texte n'est relu que si la phrase en parle, et l'attente est dite.
-        const unread = inView !== null && !pasted && stillUnread(modelMessages, inView);
-        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && (unread || planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none');
+        const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
+        const elsewhere = inView !== null && !pasted && ((unread && hasOwnSubject(input.text, inView.content)) || (!refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none'));
         if (unread && !elsewhere) {
           readMinutes = readingMinutes(inView.content);
           lastNewsAt = 0;
         }
         const longText = elsewhere ? null : inView;
+        textInSight = longText?.id ?? null;
         const left = elsewhere ? new Set([...covered, inView.id]) : covered;
         const tail = longText
           ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
@@ -1483,6 +1486,7 @@ export class ChatSession {
             const notice = handoffNotice !== null && event.delta.startsWith(handoffNotice);
             if (!notice) {
               if (event.delta.trim()) visibleReply = true;
+              if (textInSight) this.textsRead.add(textInSight);
               lastOutputAt = Date.now();
               told += event.delta;
             }
@@ -1509,6 +1513,7 @@ export class ChatSession {
             if (chatMissionsOn && event.call.name === PROPOSER_MISSION_TOOL_NAME) break;
             runningTool = event.call.name;
             toolSeen = true;
+            if (textInSight) this.textsRead.add(textInSight);
             emit({
               type: 'tool_start',
               callId: event.call.id,
@@ -2884,6 +2889,9 @@ export class ChatSession {
     if (!pour) return false;
     return this.teteReady(settings, orchestra);
   }
+
+  /** Les longs textes que la tête a lus jusqu'au bout depuis le lancement : elle a commencé à répondre. */
+  private readonly textsRead = new Set<string>();
 
   private async teteReady(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
     if (!teteOn(settings.orchestra)) return false;

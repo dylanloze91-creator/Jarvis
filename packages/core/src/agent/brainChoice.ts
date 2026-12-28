@@ -100,7 +100,8 @@ export async function* headTurn(start: () => AsyncGenerator<AgentEvent>, signal?
         held = '';
         if (!content.trim() && !event.message.toolCalls?.length) {
           again = attempt === 0 && !used;
-          continue;
+          // Sinon le message vide passe : la relecture du tour dit alors ce que l'outil a fait ou raté.
+          if (again) continue;
         }
         yield content === event.message.content ? event : { ...event, message: { ...event.message, content } };
         continue;

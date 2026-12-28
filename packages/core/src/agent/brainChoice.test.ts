@@ -154,7 +154,7 @@ describe('le tour de la tête', () => {
     const notice = [TETE_HANDOFF_NOTICE.slice(0, 20), TETE_HANDOFF_NOTICE.slice(20)];
     for (const first of [said(...notice), said('')]) {
       expect(await play(first, said('Le 14 mars.'))).toEqual({ calls: 2, text: 'Le 14 mars.', messages: ['Le 14 mars.'], done: 1 });
-      expect(await play(first)).toEqual({ calls: 2, text: '', messages: [], done: 1 });
+      expect(await play(first)).toEqual({ calls: 2, text: '', messages: [''], done: 1 });
     }
   });
 
@@ -162,6 +162,17 @@ describe('le tour de la tête', () => {
     expect(await play(said(`${TETE_HANDOFF_NOTICE}\n\n`, 'Le 14 mars.'))).toEqual({ calls: 1, text: 'Le 14 mars.', messages: ['Le 14 mars.'], done: 1 });
     expect(await play(said('Je'))).toEqual({ calls: 1, text: 'Je', messages: ['Je'], done: 1 });
     expect(await play(said('Je passe', ' mon tour.'))).toEqual({ calls: 1, text: 'Je passe mon tour.', messages: ['Je passe mon tour.'], done: 1 });
+  });
+
+  it('rien écrit après un outil : pas de seconde fois, et la relecture du tour voit le message vide', async () => {
+    const run = async function* (): AsyncGenerator<AgentEvent> {
+      const call = { id: 'a', name: 'open_application', arguments: { name: 'Word' } };
+      yield { type: 'assistant_message', message: createMessage('assistant', '', { toolCalls: [call] }) };
+      yield { type: 'tool_start', call };
+      yield { type: 'assistant_message', message: createMessage('assistant', '') };
+      yield { type: 'done' };
+    };
+    expect(await play(run)).toEqual({ calls: 1, text: '', messages: ['', ''], done: 1 });
   });
 
   it('les annonces ne sont pas relues par un modèle', () => {
