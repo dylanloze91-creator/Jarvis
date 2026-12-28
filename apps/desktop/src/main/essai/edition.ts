@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
  *
  * Deux façons de l'avoir :
  * - depuis le code : `JARVIS_ESSAI=1` (posé par `scripts/essai.mjs`) ;
- * - installé : `jarvisEssai: true` dans le `package.json` de l'installateur (`scripts/package-essai.mjs`).
+ * - installé : `jarvisEssai: true` dans le `package.json` de l'installateur (`scripts/essai-builder.cjs`).
  * Sans l'une ni l'autre, `essai` vaut `null` et la Live ne change en rien.
  *
  * Ce n'est pas l'ancien « Jarvis Test » 5.1.0 (branche `claude/dev`), qui reste installé avec ses données.
