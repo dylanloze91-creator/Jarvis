@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -28,3 +28,4 @@ La discussion (`conv-03`) : une maison est dessinée, le toit change deux fois, 
 
 ## Journal
 
+- 28/12, senior. Pris avec 04a à 04e, sur une seule branche : `claude/equipe-04-suites`. Ces cartes touchent les mêmes fichiers.

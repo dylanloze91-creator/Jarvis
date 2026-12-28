@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -24,3 +24,4 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle. Rare, mais grave :
 
 ## Journal
 
+- 28/12, senior. Pris avec 04a à 04e, sur une seule branche : `claude/equipe-04-suites`. Ces cartes touchent les mêmes fichiers.
