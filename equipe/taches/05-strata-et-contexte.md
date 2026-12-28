@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: testeur
 depend-de: 04
 ---
@@ -34,3 +34,4 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
 
 ## Journal
 
+- 28/12, 4 h 30 (testeur) : commencée. Aucun outil ne mesurait la qualité à grand contexte : ajouté, `tests/essai-strata/qualite.mjs` (neuf demandes par passage, dans une discussion remplie aux trois quarts). Limite annoncée par le modèle : 1 048 576 jetons. Mesure dès que l'apprenti rend la carte. Strata attend le oui de Dylan.

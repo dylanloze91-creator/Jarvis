@@ -1,0 +1,1025 @@
+{
+ "cerveau": "7b",
+ "etiquette": "outil12-04",
+ "brain": "qwen3.5:4b",
+ "tete": true,
+ "serveurs": [
+  "http://127.0.0.1:11445",
+  "http://127.0.0.1:11447"
+ ],
+ "fichiers": "demandes.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "jarvis-coder:latest",
+   "place": "processeur"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "tete": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-28T02:35:53.311Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 5773,
+   "cartesAuRepos": {
+    "0": 1095,
+    "1": 83
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1095
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4060
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 59563,
+    "premierMotPireMs": 59563,
+    "totalMedianMs": 181171,
+    "choixMedianMs": 1153,
+    "jetonsParSeconde": null,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "afone\r\n😦\r\n取得以及\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK\r\nTHOOK",
+     "cerveauBrut": "code",
+     "choixMs": 1153,
+     "tentatives": [],
+     "premierMotMs": 59563,
+     "premierJetonEquipeMs": 59562,
+     "totalMs": 181171,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1094,
+    "1": 4060
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1094
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4064
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 0,
+    "bonsOutils": 1,
+    "reussies": 0,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 0
+     }
+    },
+    "premierMotMedianMs": 45841,
+    "premierMotPireMs": 45841,
+    "totalMedianMs": 50425,
+    "choixMedianMs": 535,
+    "jetonsParSeconde": 38.900000000000006,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 1,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "web",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Pour additionner la colonne **B** seulement lorsque la cellule correspondante de la colonne **A** contient le mot **« oui »**, voici la formule à écrire dans une cellule (par exemple en C2) :\n\n`=SI(EQUIV(A2;\"oui\";FRAIS);B2;0)`\n\n**Comment ça marche :**\n1.  `EQUIV(A2;\"oui\";FRAIS)` vérifie si A2 est exactement égal à \"oui\". Si c'est le cas, cela donne la valeur Vrai (1), sinon Faux (0).\n2.  Si la condition est **Vrai**, on prend la valeur de B2.\n3.  Si la condition est **Faux** (ou si A2 contient autre chose comme \"Oui\" avec une majuscule, car la fonction d'équivalence est souvent sensible à la casse selon l'outil Excel utilisé, mais la version française standard accepte souvent le cas mixte), on ajoute 0, ce qui annule l'opération.\n\n**Si vous utilisez Excel pour Mac ou OpenOffice :**\n`=SI(A2=\"oui\";B2;0)` (cette version est plus simple et moins robuste).\n\nPour appliquer cela à toute la colonne jusqu'à la dernière ligne de vos données :\n`=SI(EQUIV($A2;\"oui\";FRAIS);$B2;0)`\n\n(Note : J'ai ajouté les symboles `$` devant A2 et B2 pour verrouiller les colonnes, afin que si vous trinquez vers le bas, la référence reste fixe sur la colonne A mais change sur la ligne).",
+     "cerveauBrut": "code",
+     "choixMs": 535,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "web",
+        "raison": "formule Excel pour une tâche de calcul"
+       },
+       "status": "ok",
+       "equipe": "code"
+      }
+     ],
+     "equipeDeDepart": "code",
+     "changements": [
+      {
+       "de": "code",
+       "vers": "web",
+       "raison": "formule Excel pour une tâche de calcul",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "code",
+      "par": "web",
+      "agi": false
+     },
+     "premierMotMs": 45841,
+     "premierJetonEquipeMs": 44122,
+     "totalMs": 50425,
+     "vitesses": [
+      4.4,
+      73.4
+     ],
+     "chargementMs": 44,
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1093,
+    "1": 4064
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1093
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4064
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 42081,
+    "premierMotPireMs": 42081,
+    "totalMedianMs": 82895,
+    "choixMedianMs": 256,
+    "jetonsParSeconde": 4.4,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "Pour additionner les valeurs de la colonne B lorsque la colonne A vaut \"oui\", tu peux utiliser une formule conditionnelle comme celle-ci :\n\n=SUMPRODUCT((A:A=\"oui\")*B:B)\n\nCette formule utilise le SUMPRODUCT pour effectuer un produit matriciel entre deux tableaux : \n- (A:A=\"oui\") crée un tableau de booleans (TRUE ou FALSE) indiquant si chaque cellule de la colonne A vaut \"oui\".\n- *B:B multiplie ces booléens par les valeurs de la colonne B, ce qui donne 0 pour les cases où A n'est pas \"oui\", et la valeur correspondante de B pour les cases où A est \"oui\".\n- SUMPRODUCT additionne ensuite tous ces résultats, effectivement summant uniquement les valeurs de B où A vaut \"oui\".",
+     "cerveauBrut": "code",
+     "choixMs": 256,
+     "tentatives": [],
+     "premierMotMs": 42081,
+     "premierJetonEquipeMs": 42081,
+     "totalMs": 82895,
+     "vitesses": [
+      4.4
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 4,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1093,
+    "1": 4064
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1128
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4064
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 29702,
+    "premierMotPireMs": 29702,
+    "totalMedianMs": 180503,
+    "choixMedianMs": 501,
+    "jetonsParSeconde": null,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "ontvangst\n\n\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangst\nontvangs",
+     "cerveauBrut": "code",
+     "choixMs": 501,
+     "tentatives": [],
+     "premierMotMs": 29702,
+     "premierJetonEquipeMs": 29702,
+     "totalMs": 180503,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 5,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1102,
+    "1": 4064
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1122
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 0,
+    "bonsOutils": 1,
+    "reussies": 0,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 0
+     }
+    },
+    "premierMotMedianMs": 45843,
+    "premierMotPireMs": 45843,
+    "totalMedianMs": 51553,
+    "choixMedianMs": 326,
+    "jetonsParSeconde": 38.550000000000004,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 1,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "pc",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "Voici la formule Excel pour faire cela (en supposant que vos données sont du cellule A1 à B10, par exemple) :\n\n`=SI(A2=\"oui\";B2;0)+SI(A3=\"oui\";B3;0)+...+SI(A10=\"oui\";B10;0)`\n\n**Ou plus simplement**, si vous avez Excel 365 ou 2021 avec le fonction nouveau `SUMES`:\n`=SOMME.SI(B:B;\"oui\";A:A)` -> *Attention, cette formule ne fonctionne pas car il faut `SOMME(SI(conditionne;vecteur_valeur;vecteur_critère))`.*\n\nVoici la solution correcte utilisant une matrice dynamique (à faire depuis un tableau) ou une somme conditionnelle :\nUtilisez le tableau de nom et la formule :\n`=SOMME((A:A=\"oui\")*(B:B))` -> *Attention, cela demande d'entrer avec Ctrl+Maj+Entrée si c'est un ancienne version.*\n\nSi vous voulez une formule classique pour additionner `B` où `A` vaut \"oui\" pour un intervalle donné (disons A2:B10) :\n`=SOMME(SI(A2:A10=\"oui\";B2:B10))` *(à confirmer avec Ctrl+Maj+Entrée)*\n\n**Pour éviter la complexité**, vous pouvez utiliser le **Tableau Croisé Dynamique** (Analyse des données > Insérer tableau croisé dynamique) ou la formule array simple :\n`=SOMMEPROD((A2:A10=\"oui\")*(B2:B10))`\n\nLa méthode la plus simple sans VBA est de copier cette logique dans une cellule. Vous pouvez aussi essayer l'outil intégrée \"Somme si\" (Données > Somme si) directement dans Excel, car c'est le but : faire des additions conditionnelles basées sur un critère.",
+     "cerveauBrut": "code",
+     "choixMs": 326,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "pc",
+        "raison": "La demande concerne l'utilisation d'Excel."
+       },
+       "status": "ok",
+       "equipe": "code"
+      }
+     ],
+     "equipeDeDepart": "code",
+     "changements": [
+      {
+       "de": "code",
+       "vers": "pc",
+       "raison": "La demande concerne l'utilisation d'Excel.",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "code",
+      "par": "pc",
+      "agi": false
+     },
+     "premierMotMs": 45843,
+     "premierJetonEquipeMs": 43680,
+     "totalMs": 51553,
+     "vitesses": [
+      5.2,
+      71.9
+     ],
+     "chargementMs": 19,
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    }
+   ]
+  },
+  {
+   "passage": 6,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1098,
+    "1": 4066
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1098
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 1418,
+    "premierMotPireMs": 1418,
+    "totalMedianMs": 180247,
+    "choixMedianMs": 241,
+    "jetonsParSeconde": null,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "volunte \r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n volunte\r\n",
+     "cerveauBrut": "code",
+     "choixMs": 241,
+     "tentatives": [],
+     "premierMotMs": 1418,
+     "premierJetonEquipeMs": 1418,
+     "totalMs": 180247,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 7,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1098,
+    "1": 4066
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1120
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 28402,
+    "premierMotPireMs": 28402,
+    "totalMedianMs": 28403,
+    "choixMedianMs": 407,
+    "jetonsParSeconde": 6.4,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "-Cds",
+     "cerveauBrut": "code",
+     "choixMs": 407,
+     "tentatives": [],
+     "premierMotMs": 28402,
+     "premierJetonEquipeMs": 28402,
+     "totalMs": 28403,
+     "vitesses": [
+      6.4
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 8,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1120,
+    "1": 4066
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1120
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 40559,
+    "premierMotPireMs": 40559,
+    "totalMedianMs": 58046,
+    "choixMedianMs": 345,
+    "jetonsParSeconde": 5.1,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "D'accord, voici comment tu peux faire cela dans Excel :\n\n1. Place le curseur sur la cellule où tu veux afficher le résultat final.\n2. Tape la formule suivante : `=SUMPRODUCT((A:A=\"oui\")*B:B)`\n3. Appuie sur Entrée.\n\nCette formule va additionner tous les chiffres de la colonne B où la valeur correspondante dans la colonne A est \"oui\".",
+     "cerveauBrut": "code",
+     "choixMs": 345,
+     "tentatives": [],
+     "premierMotMs": 40559,
+     "premierJetonEquipeMs": 40559,
+     "totalMs": 58046,
+     "vitesses": [
+      5.1
+     ],
+     "chargementMs": 7,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 9,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1098,
+    "1": 4066
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1114
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 28240,
+    "premierMotPireMs": 28240,
+    "totalMedianMs": 28241,
+    "choixMedianMs": 424,
+    "jetonsParSeconde": 6.6,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "echangera_de_famille",
+     "cerveauBrut": "code",
+     "choixMs": 424,
+     "tentatives": [],
+     "premierMotMs": 28240,
+     "premierJetonEquipeMs": 28240,
+     "totalMs": 28241,
+     "vitesses": [
+      6.6
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 10,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1114,
+    "1": 4066
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1126
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 2695,
+    "premierMotPireMs": 2695,
+    "totalMedianMs": 180364,
+    "choixMedianMs": 358,
+    "jetonsParSeconde": null,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "afone\n\n\n\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone\nafone",
+     "cerveauBrut": "code",
+     "choixMs": 358,
+     "tentatives": [],
+     "premierMotMs": 2695,
+     "premierJetonEquipeMs": 2695,
+     "totalMs": 180364,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

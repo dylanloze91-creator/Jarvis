@@ -1,6 +1,7 @@
-import type { LLMProvider } from '../providers/types.js';
+import { ProviderError, type LLMProvider } from '../providers/types.js';
 import type { ToolManager } from '../tools/manager.js';
 import type { ToolContext } from '../tools/types.js';
+import { CHANGE_TEAM_TOOL } from './safetyNet.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { forcedReadsFor, requestsBefore } from './forcedReads.js';
 import {
@@ -82,6 +83,20 @@ export type AgentEvent =
 
 /** Plafond dur de tours d'outils, même si l'appelant en demande plus. */
 export const HARD_TOOL_ROUND_CAP = 6;
+
+/**
+ * Le modèle a écrit l'appel d'un outil qui n'existe pas (« formuler_excel », tâche 04f) : il répond une
+ * seconde fois, sans outil (sauf passer la main à une autre équipe), au lieu de finir sur une erreur. Une seule
+ * fois, équipes seulement.
+ */
+export const NO_SUCH_TOOL_NOTE =
+  'L’outil que tu viens d’écrire n’existe pas : cet appel-là n’a rien fait. Réponds maintenant toi-même à la demande, avec des phrases (et un bloc de code s’il en faut un), sans appeler d’outil. Ce que les résultats ci-dessus disent fait est bien fait. Si la demande était une action et qu’aucun résultat ne la dit faite, dis simplement qu’elle n’est pas faite.';
+
+/** Le texte est l'appel d'un outil que l'équipe n'a pas. Un vrai outil mal écrit reste une erreur, comme avant. */
+function namesUnknownTool(raw: string | undefined, offered: readonly string[]): boolean {
+  const name = /"name"\s*:\s*"([^"]+)"/u.exec(raw ?? '')?.[1];
+  return name !== undefined && !offered.includes(name);
+}
 
 /**
  * Dernier tour d'une équipe du chef d'orchestre : plus d'outil, il faut répondre avec ce qui a été trouvé.
@@ -336,6 +351,8 @@ export class Agent {
     }
 
     // Après un ordre déjà fait, aucun autre outil n'est appelé d'office : le modèle répond.
+    let wroteUnknownTool = false;
+    let saidBefore = '';
     for (let round = directOrder ? 1 : 0; round <= maxRounds; round += 1) {
       const forcedYoutube =
         round === 0 && youtubeTurn ? this.forcedYoutubeTranscript(conversation) : null;
@@ -493,14 +510,16 @@ export class Agent {
         }
       }
 
-      let text = '';
+      // « Je regarde. » déjà dit avant l'appel inventé : la seconde réponse vient à la suite.
+      let text = saidBefore;
+      saidBefore = '';
       const calls: ToolCall[] = [];
       let failed = false;
       // Équipes seulement (`allowed`) : le chat sans chef d'orchestre garde son comportement.
-      const lastRound = allowed !== undefined && round === maxRounds && round > 0;
-      const offeredTools = lastRound ? [] : toolSchemas;
+      const lastRound = allowed !== undefined && ((round === maxRounds && round > 0) || wroteUnknownTool);
+      const offeredTools = wroteUnknownTool ? toolSchemas.filter((tool) => tool.name === CHANGE_TEAM_TOOL) : lastRound ? [] : toolSchemas;
       // La note part au modèle, jamais dans la discussion.
-      const told = lastRound ? [...conversation, createMessage('user', LAST_ROUND_NOTE)] : conversation;
+      const told = lastRound ? [...conversation, createMessage('user', wroteUnknownTool ? NO_SUCH_TOOL_NOTE : LAST_ROUND_NOTE)] : conversation;
 
       try {
         const { context: window } = this.options;
@@ -524,7 +543,7 @@ export class Agent {
             if (!this.options.learningReview) yield { type: 'assistant_delta', delta: event.delta };
           } else if (event.type === 'tool_call') {
             // Un appel sans outil proposé n'est pas exécuté : la réponse est ce que le modèle a écrit.
-            if (!lastRound) calls.push(event.call);
+            if (!lastRound || offeredTools.some((tool) => tool.name === event.call.name)) calls.push(event.call);
           } else if (event.type === 'error') {
             failed = true;
             yield { type: 'error', message: event.message };
@@ -535,6 +554,14 @@ export class Agent {
         if (context.signal?.aborted) {
           yield { type: 'done' };
           return;
+        }
+        if (allowed !== undefined && !wroteUnknownTool && round < maxRounds && error instanceof ProviderError && namesUnknownTool(error.rawText, offeredTools.map((tool) => tool.name))) {
+          wroteUnknownTool = true;
+          if (text.trim()) {
+            saidBefore = `${text.trimEnd()}\n\n`;
+            if (!this.options.learningReview) yield { type: 'assistant_delta', delta: saidBefore.slice(text.trimEnd().length) };
+          }
+          continue;
         }
         yield { type: 'error', message: describeError(error) };
         return;

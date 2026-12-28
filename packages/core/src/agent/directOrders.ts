@@ -16,7 +16,7 @@
  * Pur. Équipes du chef d'orchestre seulement. Phrases pour et contre dans `directOrders.test.ts`.
  */
 import { ATTACHMENT_READ_TOOL, ATTACHMENT_SAVE_TOOL, plainAttachmentRead, plainAttachmentSave } from '../google/contacts.js';
-import { IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL, imageAgainRequest, plainLastImage, readImageChange } from '../images/again.js';
+import { backToImage, IMAGE_AGAIN_TOOLS, IMAGE_LIST_TOOL, IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL, imageAgainRequest, imageJustMade, lastFewImages, plainLastImage, readImageChange } from '../images/again.js';
 import { PRINTER_PHOTO_TOOL, PRINTER_START_TOOL, printerOrder, type PrinterAsk } from '../imprimante/demande.js';
 import { lightRequest, type LightAsk } from '../maison/demande.js';
 import { plainSongOrder } from '../media/library.js';
@@ -214,6 +214,23 @@ function lastCall(history: readonly ChatMessage[], said: string): PastCall | nul
 
 const CLOSE_IT = whole(`(?:${CLOSE_VERB}) (?:la|le|l appli|l application)`);
 const OPEN_IT_AGAIN = whole('(?:rouvre[sz]?|rouvrir|ouvre|relance|relancer) (?:la|le|l appli|l application)');
+
+/** Le premier appel réussi de cet outil dans la discussion (« celui que tu as fermé en premier »). */
+function firstDone(history: readonly ChatMessage[], tool: string): Record<string, unknown> | null {
+  const calls = new Map(history.flatMap((message) => (message.toolCalls ?? []).map((call) => [call.id, call] as const)));
+  for (const message of history) {
+    const call = message.role === 'tool' && message.toolStatus === 'ok' ? calls.get(message.toolCallId ?? '') : undefined;
+    if (call?.name === tool) return call.arguments;
+  }
+  return null;
+}
+
+const REOPEN = '(?:relance[rsz]?|rouvre[sz]?|rouvrir|ouvre|remets?|redemarre)';
+const CLOSED_ONE = '(?:le |l )?(?:programme|appli|application|logiciel)|celui|celle|ce';
+/** « Le programme que je t'ai fait fermer en premier, relance-le » (tâche 04c). */
+const FIRST_CLOSED = whole(
+  `(?:et )?(?:${CLOSED_ONE}) (?:que|qu) (?:je t ai (?:fait|demande de) ferme[rz]?|tu (?:as|avais|m as) ferme[er]?|on a ferme) (?:en premier|au debut|d abord|en 1er) ${REOPEN} (?:le|la)|${REOPEN} (?:le |la |l )?(?:premiere? )?(?:${CLOSED_ONE}) (?:que|qu) (?:je t ai (?:fait|demande de) ferme[rz]?|tu (?:as|avais|m as) ferme[er]?|on a ferme) (?:en premier|au debut|d abord|en 1er)`,
+);
 
 /** « Ferme-la », juste après « ouvre la calculatrice » ; « rouvre-le » juste après l'avoir fermé. */
 function sameAppOrder(said: Said, before: PastCall | null): DirectOrder | null {
@@ -572,6 +589,11 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   if (text.includes('\n')) return copyOrder(text);
   const said = readSaid(text);
   const before = lastCall(facts.history ?? [], text);
+  const first = FIRST_CLOSED.test(said.plain) ? firstDone(facts.history ?? [], CLOSE_APP_TOOL)?.name : null;
+  if (typeof first === 'string' && first.trim()) {
+    const name = first.trim().replace(/\.exe$/iu, '');
+    return openOrClose(false, appNamed(name) ?? { name });
+  }
   const app = appOrder(said);
   if (app) return namesTwice(text, app) ? null : app;
   const onPc = sameAppOrder(said, before) ?? volumeOrder(text, said, facts, before) ?? powerOrder(text, said);
@@ -587,6 +609,10 @@ export function directOrder(text: string, facts: DirectOrderFacts = {}): DirectO
   if (asksWhichSpeakerRings(text)) return { team: 'pc', tool: SPEAKER_REMINDERS_TOOL, arguments: {} };
   const song = songOrder(text, facts.read);
   if (song) return { team: 'musique', ...song };
+  const back = facts.history?.some((message) => message.direct === 'image' || IMAGE_AGAIN_TOOLS.includes(message.toolName ?? '') || message.toolName === 'generer_image') ? backToImage(text) : null;
+  if (back) return back.change ? { team: 'images', tool: IMAGE_REMAKE_TOOL, arguments: { changement: back.change } } : { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
+  const few = lastFewImages(text, imageJustMade(facts.history ?? [], text));
+  if (few) return { team: 'images', tool: IMAGE_LIST_TOOL, arguments: { nombre: few } };
   if (plainLastImage(text)) return { team: 'images', tool: IMAGE_SHOW_TOOL, arguments: {} };
   // « Refais la dernière image avec le toit en jaune » : le changement est dit, rien à choisir.
   const change = REMAKES_LAST.test(said.plain) && imageAgainRequest(text) === 'refaire' ? readImageChange(text) : null;

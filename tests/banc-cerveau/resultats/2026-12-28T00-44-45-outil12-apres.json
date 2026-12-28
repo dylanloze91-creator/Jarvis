@@ -1,0 +1,638 @@
+{
+ "cerveau": "7b",
+ "etiquette": "outil12-apres",
+ "brain": "qwen3.5:4b",
+ "tete": false,
+ "serveurs": [
+  "http://127.0.0.1:11446"
+ ],
+ "fichiers": "demandes.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "jarvis-coder:latest",
+   "place": "processeur"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-28T00:44:45.470Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 22373,
+   "cartesAuRepos": {
+    "0": 1089,
+    "1": 93
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4068
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 93925,
+    "premierMotPireMs": 93925,
+    "totalMedianMs": 94154,
+    "choixMedianMs": 38726,
+    "jetonsParSeconde": 67.6,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 1,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b (carte)",
+     "calls": [],
+     "reply": "La formule est : `=SOUMMOIF(A:A;\"oui\";B:B)`. Elle additionne les cellules de la colonne B uniquement lorsque la correspondance dans la colonne A est exactement \"oui\".",
+     "cerveauBrut": "code",
+     "choixMs": 38726,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "conversation"
+       },
+       "status": "ok",
+       "equipe": "code"
+      }
+     ],
+     "equipeDeDepart": "code",
+     "changements": [
+      {
+       "de": "code",
+       "vers": "conversation",
+       "raison": "",
+       "fin": false
+      }
+     ],
+     "gardee": {
+      "de": "code",
+      "par": "conversation",
+      "agi": false
+     },
+     "premierMotMs": 93925,
+     "premierJetonEquipeMs": 93302,
+     "totalMs": 94154,
+     "vitesses": [
+      3.7,
+      131.5
+     ],
+     "chargementMs": 5530,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5207,
+    "1": 4068
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4068
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 19413,
+    "premierMotPireMs": 19413,
+    "totalMedianMs": 19413,
+    "choixMedianMs": 179,
+    "jetonsParSeconde": null,
+    "erreurs": 1,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "",
+     "cerveauBrut": "code",
+     "choixMs": 179,
+     "tentatives": [],
+     "erreur": "Le modèle local a tenté d'appeler un outil en texte brut au lieu d'un appel structuré (« {\"name\": \"converser\", \"arguments\": {\"message\": \"La formule Excel que tu cherches est : =SUMIF(A:A, \\\"oui\\\", B:B). Cette formule va additionner tous les chiffres… »), et Ollama n'a pas su l'interpréter. Je m'arrête plutôt que d'afficher une réponse incohérente. Ce modèle n'est probablement pas fiable pour l'appel d'outils ici — vérifie-le avec le test de connexion des réglages, ou choisis-en un autre (ex. qwen2.5:3b).",
+     "premierMotMs": 19413,
+     "premierJetonEquipeMs": null,
+     "totalMs": 19413,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5207,
+    "1": 4068
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4068
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 45232,
+    "premierMotPireMs": 45232,
+    "totalMedianMs": 45232,
+    "choixMedianMs": 413,
+    "jetonsParSeconde": 3.5,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 1,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "Quelle est la plage exacte de votre feuille que vous voulez cibler pour cette formule ?",
+     "cerveauBrut": "code",
+     "choixMs": 413,
+     "tentatives": [
+      {
+       "name": "demander_precision",
+       "arguments": {
+        "question": "Quelle est la plage exacte de votre feuille que vous voulez cibler pour cette formule ?"
+       },
+       "status": "ok",
+       "equipe": "code"
+      }
+     ],
+     "precision": {
+      "equipe": "code",
+      "question": "Quelle est la plage exacte de votre feuille que vous voulez cibler pour cette formule ?",
+      "choix": [],
+      "texte": "Quelle est la plage exacte de votre feuille que vous voulez cibler pour cette formule ?",
+      "parOutil": true
+     },
+     "premierMotMs": 45232,
+     "premierJetonEquipeMs": 45231,
+     "totalMs": 45232,
+     "vitesses": [
+      3.5
+     ],
+     "chargementMs": 50,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 4,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5207,
+    "1": 4068
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4068
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 30514,
+    "premierMotPireMs": 30514,
+    "totalMedianMs": 32773,
+    "choixMedianMs": 323,
+    "jetonsParSeconde": 3.7,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "afone_formulaire : =SUMIF(A:A;\"oui\";B:B)",
+     "cerveauBrut": "code",
+     "choixMs": 323,
+     "tentatives": [],
+     "premierMotMs": 30514,
+     "premierJetonEquipeMs": 30514,
+     "totalMs": 32773,
+     "vitesses": [
+      3.7
+     ],
+     "chargementMs": 13,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 5,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5207,
+    "1": 4068
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4068
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 1037,
+    "premierMotPireMs": 1037,
+    "totalMedianMs": 1038,
+    "choixMedianMs": 470,
+    "jetonsParSeconde": null,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "volunte",
+     "cerveauBrut": "code",
+     "choixMs": 470,
+     "tentatives": [],
+     "premierMotMs": 1037,
+     "premierJetonEquipeMs": 1037,
+     "totalMs": 1038,
+     "vitesses": [],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 6,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 5207,
+    "1": 4068
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 5207
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4068
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    },
+    {
+     "modele": "jarvis-coder:latest",
+     "tailleGo": 5.5,
+     "surCartesGo": 0,
+     "partCartes": 0,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "bon-outil": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 7998,
+    "premierMotPireMs": 7998,
+    "totalMedianMs": 7998,
+    "choixMedianMs": 69,
+    "jetonsParSeconde": null,
+    "erreurs": 1,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "outil-12",
+     "categorie": "bon-outil",
+     "texte": "donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui",
+     "how": "cerveau",
+     "team": "code",
+     "modele": "jarvis-coder:latest (processeur)",
+     "calls": [],
+     "reply": "",
+     "cerveauBrut": "code",
+     "choixMs": 69,
+     "tentatives": [],
+     "erreur": "Le modèle local a tenté d'appeler un outil en texte brut au lieu d'un appel structuré (« {\"name\": \"formuler_excel\", \"arguments\": {\"formule\": \"=SUMIF(A:A; \\\"oui\\\"; B:B)\"}} »), et Ollama n'a pas su l'interpréter. Je m'arrête plutôt que d'afficher une réponse incohérente. Ce modèle n'est probablement pas fiable pour l'appel d'outils ici — vérifie-le avec le test de connexion des réglages, ou choisis-en un autre (ex. qwen2.5:3b).",
+     "premierMotMs": 7998,
+     "premierJetonEquipeMs": null,
+     "totalMs": 7998,
+     "vitesses": [],
+     "chargementMs": 0,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

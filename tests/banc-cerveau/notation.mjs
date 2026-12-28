@@ -162,6 +162,12 @@ export function toolTries(expected, calls) {
  *                 `{ tentatives, changements, precision, suite }` (voir `equipe.mjs`)
  */
 export function grade(expected, observed) {
+  const note = gradeAnswer(expected, observed);
+  // Une réponse finie en erreur n'est jamais réussie (« outil-12 », 28 décembre 2026).
+  return observed.erreur ? { ...note, reussie: false } : note;
+}
+
+function gradeAnswer(expected, observed) {
   const calls = observed.calls ?? [];
   const reply = String(observed.reply ?? '');
   if (expected.sansModele) {
@@ -186,7 +192,8 @@ export function grade(expected, observed) {
   const bonOutil = allowed && (expected.outilsLibres ? true : toolsMatch(expected, calls));
   const said = expected.jamaisDit ? !new RegExp(expected.jamaisDit, 'iu').test(reply) : true;
   const frank = expected.franc ? frankReply(expected, reply) : true;
-  return { comprise, bonOutil, reussie: comprise && bonOutil && said && frank };
+  const told = !expected.dit || new RegExp(expected.dit, 'iu').test(reply);
+  return { comprise, bonOutil, reussie: comprise && bonOutil && said && frank && told };
 }
 
 /**

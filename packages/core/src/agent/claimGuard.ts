@@ -86,6 +86,7 @@ interface Verb {
 
 const VERBS: readonly Verb[] = [
   { group: 'marche', inf: 'ouvrir', pres: 'ouvres?', pp: 'ouverte?s?', device: true },
+  { group: 'marche', inf: 'rouvrir', pres: 'rouvres?', pp: 'rouverte?s?', device: true },
   { group: 'marche', inf: 'lancer', pres: 'lances?', pp: 'lancée?s?', device: true },
   { group: 'marche', inf: 'relancer', pres: 'relances?', pp: 'relancée?s?', device: true },
   { group: 'marche', inf: 'démarrer', pres: 'démarres?', pp: 'démarrée?s?', device: true },
@@ -457,6 +458,12 @@ const CHOSEN = /^(?:choisir|sélectionner)$/u;
 const CHOSEN_THING = /(?<!\p{L})(?:enceintes?|haut-parleurs?|appareils?|sorties? (?:audio|son)|playlists?|morceaux?|chansons?|modes?|voix)(?!\p{L})/u;
 /** « Voici ce qui a été fait : » : un compte rendu, pas un contenu. */
 const REPORTS = /^voici (?:donc )?(?:ce (?:qui (?:a|vient)|qu'il a|qu'on a|que j'ai|que je viens|qu'a) (?:\p{L}+ ){0,3}?(?:fait|faire|refait|effectué|réalisé)|(?:le |un )?(?:petit )?(?:bilan|compte rendu|résumé|récapitulatif) (?:de (?:ce que j'ai|l'action|mes actions)|des actions))(?!\p{L})/u;
+/** « J'ai refait l'image », « image générée (1024×1024) ». */
+const MADE_IMAGE = /^(?:(?:j'ai|je viens de(?: te)?) (?:bien )?(?:re)?(?:fai(?:t|re)|génér(?:é|er)|dessin(?:é|er)|modifi(?:é|er)) (?:ton |ta |votre |la |une |l')(?:nouvelle )?(?:image|illustration|dessin)|image (?:re)?générée)(?!\p{L})/u;
+/** « J'ai refait… » : l'image, ou un calcul ? Le mot suivant le dit. */
+const MAKING_IMAGE = /^(?:j'ai|je viens de(?: te)?)(?: bien)?(?: (?:re)?(?:fai|génér|dessin|modifi)\p{L}*(?: (?:ton|ta|votre|la|une))?(?: nouvelle)?)?$/u;
+/** « Voici Discord à nouveau » après « rouvre-le », sans aucun outil. */
+const HERE_AGAIN = /^voici (?:\S+ ){1,4}?(?:à nouveau|de nouveau|de retour)(?!\p{L})/u;
 /** « Voici ton image » sans rien avoir dessiné. */
 const HERE_IS_IMAGE = /^voici (?:ton |ta |votre |la |une |l')(?:nouvelle |dernière )?(?:image|illustration|version|miniature)(?!\p{L})/u;
 /**
@@ -614,7 +621,7 @@ const QUOTE_OPEN = /^(?:«[^»]{0,80}|"[^"]{0,80}|“[^”]{0,80}|`[^`]{0,80})(?
 
 export function readClause(raw: string, closed: boolean, context: ClauseContext): Verdict {
   // Puces, gras, émojis : ils ne disent rien.
-  const text = plain(raw.replace(/^[^\p{L}\p{N}«"“`]+/u, '')).replace(/\*\*|__/g, '');
+  const text = plain(raw.replace(/^[^\p{L}\p{N}«"“`]+/u, '')).replace(/\*\*|__/g, '').replace(/(?<!\p{L})re-(?=(?:fai|ouver|lanc|génér|dessin|mis))/gu, 're');
   if (!text.trim()) return closed ? { kind: 'lead' } : WAIT;
   if (/^[«"“`]/u.test(text)) {
     // « « joint torique 32 mm » a été copié » : le nom entre guillemets est le sujet, pas une citation.
@@ -660,9 +667,11 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   const fits = (verb: Verb | undefined): boolean => {
     if (text && !request.device) return false;
     // « J'ai ouvert le fichier » après l'avoir lu est vrai.
-    return !(context.openedDocument && verb?.inf === 'ouvrir');
+    return !(context.openedDocument && /^r?ouvrir$/u.test(verb?.inf ?? ''));
   };
 
+  // « J'ai refait l'image en ajoutant un lac », dit par la Conversation, qui ne dessine pas (tâche 04c).
+  if (text && untouched && MADE_IMAGE.test(rest) && ![...context.asked].some((word) => /^(?:image|dessin|fai|refai|fini|prêt|tradui|exemple|phrase|conjugu|anglais|français|passé|écri|rédig|histoire|poème)/u.test(word))) return 'action';
   const past = PAST.exec(rest);
   if (past) {
     const verb = verbOf(past[1]!, 'pp');
@@ -678,6 +687,7 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   if (CAPTURE.test(rest)) return text ? null : 'action';
   if (!text && !request.smallTalk && (untouched ? !context.recent || request.groups.size > 0 : context.failed) && REPORTS.test(rest)) return 'action';
   if (untouched && !text && request.groups.has('cree') && HERE_IS_IMAGE.test(rest)) return 'action';
+  if (untouched && !text && request.groups.has('marche') && HERE_AGAIN.test(rest)) return 'voici';
   if (untouched && READS.test(rest)) return 'lecture';
   if (context.failed && RETRIES.test(rest)) return 'essai';
   if (context.failed && REPAIRED.test(rest)) return 'repare';
@@ -795,6 +805,7 @@ function mayStillClaim(rest: string, said: readonly string[], context: ClauseCon
   // « Je reviens vers… » : « vers vous » n'est pas encore arrivé.
   if (context.failed && /^(?:je(?: (?:vais(?: \p{L}+)?|reviens(?: vers)?))?|laissez?-moi(?: \p{L}+)?|essayons|on va)$/u.test(rest)) return true;
   if (!context.text && !context.request.smallTalk && mayBeUnkept(rest, said, context)) return true;
+  if (context.text && context.untouched && MAKING_IMAGE.test(rest)) return true;
   const fillers = FILLERS.get(said[0]!);
   if (fillers) return said.slice(1).every((word) => fillers.has(word));
   // « Ouvre le Bloc-notes pour toi » : même après une demande mal dictée, où aucun verbe ne se lit.
