@@ -197,6 +197,17 @@ describe('missions sur Jarvis (0.5.2)', () => {
     await h.instance.discardTask();
   }, 180_000);
 
+  it('Codeur choisi mais absent d’Ollama : la mission dit qui écrit à sa place (tâche 03b)', async () => {
+    const h = createHarness({ base, repo, fake, developer: { codeModel: CODE, roleModels: { CODER: 'gros-code:latest' } } });
+    await h.instance.validate(repo);
+    askQuestions = true;
+    const state = await h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', false);
+    expect(state.mission?.status).toBe('waiting-answers');
+    expect(state.mission?.coderOverride).toEqual({ model: CODE, reason: `Codeur : tu as choisi « gros-code:latest », qui n’est pas dans Ollama. C’est « ${CODE} » qui écrit le code.` });
+    const question = await h.instance.startMission('question', 'Que contient src/index.ts ?', false);
+    expect(question.mission?.coderOverride).toBeUndefined();
+  });
+
   it('question : réponse du REASONER, citation relue, sans copie isolée', async () => {
     const h = createHarness({ base, repo, fake, developer: { codeModel: CODE } });
     await h.instance.validate(repo);

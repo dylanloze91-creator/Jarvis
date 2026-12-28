@@ -120,6 +120,33 @@ describe('mission de l’apprenti sans fenêtre', () => {
     expect(existsSync(join(projet, 'package.json'))).toBe(true);
   }, 180_000);
 
+  it('un gros modèle demandé fait toutes les étapes, même avec un autre codeur installé ; absent, rien ne part (tâche 03b)', async () => {
+    const GROS = 'gros-code:latest';
+    const AUTRE = 'qwen3.6:35b-a3b-coding';
+    jet = JUSTE;
+    corrige = null;
+    for (const nom of [GROS, AUTRE]) {
+      faux.installed.set(nom, 23e9);
+      faux.scripts.set(nom, apprenti);
+    }
+    faux.details.set(GROS, { parameter_size: '56.4B', family: 'dense' });
+    const mission = (nom: string, modele: string) =>
+      creerMission(join(base, 'traces', nom), { projet, genre: 'modify', modele, niveau: 1, demande: { auteur: 'claude', texte: 'La fonction double doit rendre le double du nombre reçu.' } });
+    try {
+      await mission('gros', GROS);
+      const { essai } = await faireEssai({ dossier: join(base, 'traces', 'gros'), dureeMaxMs: 120_000, ollama: faux.url });
+      expect(essai.resultat, essai.raison).toBe('reussi');
+      expect(Object.keys(essai.modeles!)).toEqual([GROS]);
+      expect(essai.modeles![GROS]!.etapes).toEqual(expect.arrayContaining(['plan-1', 'edit-1', 'review-1']));
+
+      await mission('absent', 'gros-code');
+      await expect(faireEssai({ dossier: join(base, 'traces', 'absent'), dureeMaxMs: 120_000, ollama: faux.url })).rejects.toThrow('« gros-code » n’est pas dans Ollama');
+      expect((await lireFiche(join(base, 'traces', 'absent'))).essais).toEqual([]);
+    } finally {
+      for (const nom of [GROS, AUTRE]) faux.installed.delete(nom);
+    }
+  }, 240_000);
+
   it('ratée, encore ratée avec la sortie seule, puis corrigée avec une clé', async () => {
     jet = FAUX;
     corrige = { mot: 'que rend double(5)', code: JUSTE };

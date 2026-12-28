@@ -50,6 +50,8 @@ function montrer(fiche: FicheMission, essai: Essai | undefined, dossier: string)
   if (essai) {
     console.log(`Essai ${essai.numero} : ${essai.resultat}. ${essai.raison}`);
     console.log(`  fichiers : ${essai.fichiers.join(', ') || 'aucun'} ; corrections : ${essai.corrections} ; actions refusées : ${essai.refus}`);
+    for (const [nom, fait] of Object.entries(essai.modeles ?? {}))
+      console.log(`  modèle : ${nom}, ${fait.reponses} réponse(s)${fait.etapes.length ? ` (${fait.etapes.join(', ')})` : ''}`);
     if (!essai.garde) console.log('  son code n’est pas gardé : l’essai suivant repart d’avant.');
   } else if (fiche.raison) console.log(`  ${fiche.raison}`);
   console.log(`  traces : ${dossier}`);
