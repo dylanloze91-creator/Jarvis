@@ -110,6 +110,8 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
         });
         if (reponse === null) continue;
         const lu = lireReponseVision(reponse);
+        // Description trop longue, coupée avant sa fin : la phrase commencée, jamais le JSON.
+        if (lu.brute && /^\s*\{/u.test(reponse)) lu.description = resteOuvert(reponse) ? `${resteOuvert(reponse).trim()}…` : '';
         if (lu.coupee) restes.push(resteOuvert(reponse));
         regardees.push(image.octets);
         instants.push({ t: image.t, description: lu.description, texteLu: lu.texteLu });
@@ -129,10 +131,13 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
           const vue = { octets, consigne: consigneRelecture(), demande: DEMANDE_RELECTURE, numPredict: 300, numCtx: IMAGE_NUM_CTX, garder: '2m' as const, delaiMs: IMAGE_CLE_DELAI_MS };
           const relu = await demanderVision(fetchImpl, options.ollama(), vue, signal).catch((error: unknown) => {
             if (signal?.aborted || !enBoucle(error)) throw error;
+            // Pas un désaccord : la même référence sera relue sur une autre image.
+            nouvelles.forEach((reference) => vues.delete(reference));
             return error.recu;
           });
-          restes.push(resteOuvert(relu));
-          tenues = referencesRelues(tenues, lireReponseVision(relu).texteLu);
+          const { texteLu } = lireReponseVision(relu);
+          restes.push(resteOuvert(relu), ...texteLu);
+          tenues = referencesRelues(tenues, texteLu);
         }
         sures.push(...tenues);
       }

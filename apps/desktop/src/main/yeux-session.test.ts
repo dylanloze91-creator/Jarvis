@@ -417,6 +417,11 @@ describe('le regard', () => {
       await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: 'llama runner process has terminated' }) })).rejects.toThrow(/^Ollama n’a pas réussi à regarder l’image \(erreur 500\)$/u);
     });
 
+    it('retrouvée une fois, puis relecture coupée : ce n’est pas dit comme un désaccord', async () => {
+      const { r } = await regarder({ question: 'C’est quoi cette carte ?', vision: couchee, relectures: [['ESP32-S3-N16R8']], repond: (corps) => (vue(corps)[2] === 1 || (vue(corps)[3] === 1 || vue(corps)[3] === 3) ? { status: 500, error: coupure } : null) });
+      expect(r.texte).toContain('je n’ai pas pu relire la photo pour vérifier');
+    });
+
     it('la réponse était entière avant la coupure : elle compte, son secret aussi', async () => {
       const entiere = { status: 200, error: coupure, avant: JSON.stringify({ texte_lu: ['Mot de passe : Soleil2024!', 'CE SRRC'] }) };
       const { r, cherche } = await regarder({ question: 'Tu peux lire la référence ?', vision: couchee, relectures, repond: (corps) => (vue(corps)[3] === 1 ? entiere : null) });

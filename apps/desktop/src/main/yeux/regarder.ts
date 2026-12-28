@@ -317,7 +317,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     let relectures: string[][] = [];
     /** Tout ce qui a été relu, dans tous les sens : un secret vu une seule fois suffit à ne rien chercher. */
     const toutRelu: string[] = [];
-    let relue = false;
+    /** Une relecture entière a contredit la première lecture. */
+    let contredite = false;
     let sures: string[] = [];
     let lues: string[] = [];
     try {
@@ -356,11 +357,11 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
             break;
           }
           coupee ||= lecture.coupee === true;
-          relue = true;
           const relu = lecture.texteLu;
           dansCeSens.push(relu);
           toutRelu.push(...relu);
           retrouvees = referencesRelues(retrouvees, relu);
+          contredite ||= !lecture.coupee && !retrouvees.length;
         }
         sures = retrouvees;
         // Du texte lu de travers n'est pas un texte de la photo : seul un sens qui redit la première lecture compte.
@@ -387,7 +388,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
       if (!sures.length && !demandees.length && pieceABrancher(question, [vision.description, vision.reponse])) {
         return {
-          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs, relue), question, recherches: [], modeleVision, oral: entree.oral, prive }),
+          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs, contredite), question, recherches: [], modeleVision, oral: entree.oral, prive }),
           vision: { description: '', texteLu: surs, reponse: '', doutes: ['référence illisible'], brute: vision.brute },
           recherches: [],
           modeleVision,

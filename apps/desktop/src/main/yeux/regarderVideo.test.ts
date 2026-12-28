@@ -69,13 +69,26 @@ describe('regarder une vidéo', () => {
     expect(r.texte).toContain('Je n’ai pas réussi à lire une image de la vidéo.');
     expect(r.texte).not.toMatch(/aborted|HTTP/u);
     expect(r.prive).toBe(false);
-    const relecture = await monter({ coupe: { a: [4] }, lu: ['ESP32-S3'], relu: ['ESP32-S3'] }).regarder({ video: video(), question: 'résume', oral: false });
+    const relecture = await monter({ coupe: { a: [4, 5, 6] }, lu: ['ESP32-S3'], relu: ['ESP32-S3'] }).regarder({ video: video(), question: 'résume', oral: false });
     expect(JSON.stringify(relecture)).not.toContain('ESP32');
     const secret = await monter({ coupe: { a: [2], avant: '{"description": "Étiquette, mot de passe : Soleil2024!' } }).regarder({ video: video(), question: 'résume', oral: false });
     expect(secret.prive).toBe(true);
+    // Une clé vue seulement en relisant : privée aussi, comme pour une photo.
+    const relue = await monter({ lu: ['ESP32-S3'], relu: ['ESP32-S3', 'Clé WPA : 8F3A22C19B'] }).regarder({ video: video(), question: 'résume', oral: false });
+    expect(relue.prive).toBe(true);
+    // Relecture coupée sur la première image : la référence est relue sur la suivante.
+    const reprise = monter({ coupe: { a: [4] }, lu: ['ESP32-S3'], relu: ['ESP32-S3'] });
+    expect(JSON.stringify(await reprise.regarder({ video: video(), question: 'résume', oral: false }))).toContain('ESP32-S3');
     const rien = monter({ coupe: { a: [1, 2, 3] } });
     await expect(rien.regarder({ video: video(), question: '', oral: false })).rejects.toThrow('je n’arrive pas à lire cette');
     expect(rien.demandes.at(-1)).toEqual(rendu);
+  });
+
+  it('description coupée par la longueur : la phrase commencée, jamais du JSON', async () => {
+    const fetchImpl = (async (url: string) => new Response(JSON.stringify({ message: { content: url.endsWith('/chat') ? '{"description": "Une personne tient une carte devant la' : '' } }))) as unknown as typeof fetch;
+    const r = await creerRegarderVideo({ ollama: () => 'http://127.0.0.1:1', fetchImpl })({ video: video(), question: 'résume', oral: false });
+    expect(r.texte).toContain('Une personne tient une carte devant la…');
+    expect(r.texte).not.toContain('{');
   });
 
   it('référence lue sur une seule image : gardée si les relectures la retrouvent, retirée sinon', async () => {
