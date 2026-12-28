@@ -493,6 +493,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la liste reste dans `userData/bourse/suivi.json` : ni réglages, ni journal, ni ntfy (`neutralSentence`) ; un fichier illisible n'est jamais remplacé par une liste vide ;
 - sans mot de bourse, seul un nom connu (`connues.ts`) compte : « suis Marie » n'envoie jamais un prénom à la source ; le point du dimanche et les alertes passent par `InitiativeService.told`, donc coupés tant que « prendre les devants » l'est ; `parseSettings({})` ne gagne aucune clé.
 
+### Des souvenirs depuis un fichier (carte 09i, branche `claude/equipe-09i-souvenirs`, 28 décembre 2026)
+
+- rien n'est retenu avant la validation ; la fenêtre ne rend que des numéros de lignes, jamais un texte ni un chemin ; le fichier n'est ni modifié ni recopié, et aucun modèle ne le lit ;
+- `retained.author: 'claude'` : ces lignes n'entraînent aucun modèle, ni l'échange qui a pu s'en servir (`drawsOnClaude`) ;
+- une ligne qui parle de confirmation, de vérification ou d'outil est refusée (`importFacts.ts`) ; « Comment lui parler » ne règle que le ton, 800 caractères au plus, jamais une règle à faire respecter ;
+- une fiche ne part au modèle que si la demande concerne l'utilisateur **et** le même sujet (`importRecall.ts`, sans modèle) ; ses vingt questions d'essai restent vertes ;
+- aucun essai, aucune carte ni aucun journal ne contient une ligne d'un vrai fichier.
+
 ### L'assistant qui sait, morceau 1 : calculs exacts (carte 10, branche `claude/equipe-10-savoir`, 28 décembre 2026)
 
 - `packages/core/src/savoir/` repris de `claude/dev` ; `calculs.ts` et ses essais sont ceux d'origine : une tournure nouvelle va dans `calculExact.ts`, une unité du quotidien dans `unites.ts` ;
