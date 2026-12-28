@@ -27,6 +27,8 @@ export interface ModelIdleReleaseDeps {
    * Leurs modèles sont libérés comme ceux du serveur habituel. Absent : le serveur habituel seul.
    */
   extraBaseUrls?: () => string[];
+  /** Jarvis d'essai : modèle jamais déchargé d'ici, la Live s'en sert peut-être. */
+  spare?: (model: string) => boolean;
   fetch?: typeof fetch;
   now?: () => number;
   log?: (line: string) => void;
@@ -113,6 +115,7 @@ export class ModelIdleRelease {
           continue;
         }
         for (const model of modelsToRelease(settings, loaded)) {
+          if (this.deps.spare?.(model)) continue;
           // Un tour a pu commencer pendant la lecture de la liste : on ne décharge plus rien.
           if (now ? this.deps.busy() : !this.idle()) return freed;
           const answer = await doFetch(`${base}/api/generate`, {

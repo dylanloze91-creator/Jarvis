@@ -107,8 +107,8 @@ export function talkingModels(orchestra: GpuSplitOrchestra | undefined): string[
   return [...new Set(models.filter(Boolean))];
 }
 
-export function splitServerUrl(role: ModelServerRole): string {
-  return `http://127.0.0.1:${SPLIT_SERVER_PORTS[role]}`;
+export function splitServerUrl(role: ModelServerRole, ports: Readonly<Record<ModelServerRole, number>> = SPLIT_SERVER_PORTS): string {
+  return `http://127.0.0.1:${ports[role]}`;
 }
 
 /**
@@ -116,9 +116,13 @@ export function splitServerUrl(role: ModelServerRole): string {
  * moteur graphique (sans `OLLAMA_VULKAN=false`, l'autre carte restait visible par Vulkan, mesuré
  * sur Ollama 0.40.25). Elles ne sont données qu'au processus lancé par Jarvis.
  */
-export function splitServerEnv(card: GpuCard, role: ModelServerRole): Record<string, string> {
+export function splitServerEnv(
+  card: GpuCard,
+  role: ModelServerRole,
+  ports: Readonly<Record<ModelServerRole, number>> = SPLIT_SERVER_PORTS,
+): Record<string, string> {
   return {
-    OLLAMA_HOST: `127.0.0.1:${SPLIT_SERVER_PORTS[role]}`,
+    OLLAMA_HOST: `127.0.0.1:${ports[role]}`,
     CUDA_VISIBLE_DEVICES: card.uuid,
     OLLAMA_VULKAN: 'false',
   };
