@@ -115,7 +115,11 @@ export function groupNews(news: readonly News[], now: Date): GroupedNews {
   const neutral = [...new Set(told.map(neutralSentence))];
   return {
     text: [...told.map((one) => newsSentence(one, now)), ...more].join(' '),
-    written: [...told.map((one) => (one.what.about === 'point-bourse' ? `${one.what.report}\n` : newsSentence(one, now))), ...more].join(' ').trim(),
+    written: [...told.map((one) => (one.what.about === 'point-bourse' ? `\n\n${one.what.report}\n\n` : newsSentence(one, now))), ...more]
+      .join(' ')
+      // Une ligne vide autour du point : sans elle, la phrase d'après se colle à la dernière valeur.
+      .replace(/ *\n\n */g, '\n\n')
+      .trim(),
     neutral: neutral.join(' '),
     asks: next !== undefined,
   };
