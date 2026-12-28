@@ -61,6 +61,7 @@ function lireBillet(texte: string): Billet | null {
 
 export class TourQwen4 {
   private tenu: { id: string; compte: number; minuterie: NodeJS.Timeout } | null = null;
+  private renouvelle = false;
   private attendent = 0;
   private devant: string | null = null;
 
@@ -164,17 +165,22 @@ export class TourQwen4 {
   }
 
   private async renouveler(id: string): Promise<void> {
+    if (this.renouvelle) return;
+    this.renouvelle = true;
     try {
       if ((await this.lire())?.id !== id || this.tenu?.id !== id) return;
       const brouillon = `${this.chemin}.${id}`;
       await writeFile(brouillon, this.billet(id));
       if (this.tenu?.id === id) await rename(brouillon, this.chemin);
       else await rm(brouillon, { force: true });
-      // Rendu pendant l'écriture : le fichier ne doit pas revenir.
-      if (this.tenu?.id !== id) await this.effacer(id);
     } catch {
-      // Sera refait dans vingt secondes, ou libéré tout seul.
+      // Fichier tenu un instant (antivirus, VX) : refait dans vingt secondes, ou libéré tout seul.
+      await rm(`${this.chemin}.${id}`, { force: true }).catch(() => undefined);
+    } finally {
+      this.renouvelle = false;
     }
+    // Rendu pendant l'écriture : le fichier ne doit pas revenir.
+    if (this.tenu?.id !== id) await this.effacer(id);
   }
 
   /** Efface le tour, seulement si c'est bien celui-là. */
