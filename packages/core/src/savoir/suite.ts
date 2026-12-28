@@ -2,7 +2,8 @@
  * Ce qui entoure une recherche vérifiée (carte 10, morceau 3) : de quelle voiture ou machine de la fiche on
  * parle, la réponse déjà au carnet, et ce que l'utilisateur en dit ensuite. Des règles seules, sans modèle.
  */
-import { ajouterAuCarnet, CARNET_VALIDITE_PRIX_JOURS, consulterCarnet, direDate, normaliserQuestion, SYNONYMES, type CarnetSavoir, type EntreeCarnet } from './carnet.js';
+import { ajouterAuCarnet, CARNET_VALIDITE_PRIX_JOURS, consulterCarnet, direDate, marquerRetour, normaliserQuestion, SYNONYMES, type CarnetSavoir, type EntreeCarnet } from './carnet.js';
+import { attendUneValeur, conformite } from './attendu.js';
 import { blocSources, type Enquete } from './enquete.js';
 import { choisirElement, contientMot, elementsDeLaFiche, MARQUES_VOITURE, motsDuNom, type ElementMonde, type FicheMonde } from './monde.js';
 import { analyserQuestion, sujetDangereux } from './questions.js';
@@ -208,7 +209,9 @@ export function direDuCarnet(carnet: CarnetSavoir, question: string, element: El
     // Un vieux prix confirmé ne cache pas celui d'hier.
     .filter((entree) => !(compte || entree.date_compte) || maintenant.getTime() - new Date(entree.date).getTime() <= CARNET_VALIDITE_PRIX_JOURS * 86_400_000)
     .map((entree) => ({ ...entree, question: forme }));
-  const vu = consulterCarnet({ version: 1, entrees }, question, element, maintenant, { dateCompte: compte });
+  // La même réponse, dite fausse sous une autre tournure : à chercher, jamais redonnée d'ici.
+  const sures = entrees.filter((entree) => entree.corrigee || entree.retour === 'marche' || !dejaDiteFausse(carnet, entree, element));
+  const vu = consulterCarnet({ version: 1, entrees: sures }, question, element, maintenant, { dateCompte: compte });
   if (vu.kind !== 'reponse') return null;
   const danger = sujetDangereux(question)?.avertissement;
   // Son propre texte : aucune page ne l'a dit.
@@ -239,17 +242,55 @@ export function pourLeCarnet(enquete: Enquete, question: string, element: Elemen
   };
 }
 
-/** Est-ce la réponse qu'il a déjà dite fausse ? */
+const chiffres = (texte: string): string => [...texte.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => m[0].replace(',', '.')).sort().join(' ');
+
+/**
+ * La même question dite autrement (« quelle est la portée d'un… », « c'est quoi la portée du… ») : les mots de l'une
+ * sont tous dans l'autre, avec les mêmes chiffres. Plus large que `cleQuestion`, qui sert à **redonner** ; ici on se méfie.
+ */
+function questionProche(une: string, autre: string, element: ElementMonde | null): boolean {
+  if (chiffres(une) !== chiffres(autre)) return false;
+  const [a, b] = [une, autre].map((texte) => normaliserQuestion(sansElement(texte, element)).split(' ').filter(Boolean)) as [string[], string[]];
+  const [petite, grande] = a.length <= b.length ? [a, b] : [b, a];
+  return petite.length >= Math.min(2, grande.length) && petite.length > 0 && petite.every((mot) => grande.includes(mot));
+}
+
+/** La même réponse : les mêmes mots, ou toutes les valeurs de l'une dans l'autre (celles de la grandeur demandée, s'il y en a). */
+function memeReponse(une: string, autre: string, question: string): boolean {
+  if (plat(une) === plat(autre)) return true;
+  const { sorte } = analyserQuestion(question);
+  const [a, b] = [une, autre].map((texte) => {
+    const toutes = valeursDansTexte(texte);
+    const demandees = sorte && attendUneValeur(sorte) ? toutes.filter((valeur) => conformite(valeur, sorte) === 'ok') : [];
+    return demandees.length ? demandees : toutes;
+  }) as [ReturnType<typeof valeursDansTexte>, ReturnType<typeof valeursDansTexte>];
+  const [petite, grande] = a.length <= b.length ? [a, b] : [b, a];
+  return petite.length > 0 && petite.every((valeur) => grande.some((one) => memeValeur(valeur, one)));
+}
+
+const jumelle = (une: EntreeCarnet, autre: EntreeCarnet, element: ElementMonde | null): boolean =>
+  (une.element?.id ?? null) === (autre.element?.id ?? null) && questionProche(une.titre, autre.titre, element) && memeReponse(une.reponse, autre.reponse, une.titre);
+
+/** Est-ce la réponse qu'il a déjà dite fausse, à cette question ou à la même dite autrement ? */
 export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): EntreeCarnet | null {
-  const valeurs = valeursDansTexte(entree.reponse);
-  return (
-    memeQuestion(carnet, entree.titre, element).find((autre) => {
-      if (autre.retour !== 'faux') return false;
-      if (plat(autre.reponse) === plat(entree.reponse)) return true;
-      const avant = valeursDansTexte(autre.reponse);
-      return valeurs.length > 0 && valeurs.length === avant.length && valeurs.every((valeur) => avant.some((one) => memeValeur(valeur, one)));
-    }) ?? null
-  );
+  return carnet.entrees.find((autre) => autre.retour === 'faux' && autre.id !== entree.id && jumelle(entree, autre, element)) ?? null;
+}
+
+/**
+ * « C'était faux » vaut pour la réponse, pas pour la tournure : la même réponse, gardée sous une autre phrase, devient
+ * fausse aussi, même confirmée avant. « Ça a marché » lève l'inverse. Ce qu'il a corrigé lui-même ne bouge jamais.
+ */
+export function noterRetour(carnet: CarnetSavoir, id: string, retour: EntreeCarnet['retour'], element: ElementMonde | null = null): CarnetSavoir {
+  const dite = carnet.entrees.find((one) => one.id === id);
+  const marque = marquerRetour(carnet, id, retour);
+  if (!dite || retour === null) return marque;
+  return {
+    version: 1,
+    entrees: marque.entrees.map((one) => {
+      if (one.id === id || one.corrigee || !jumelle(dite, one, element)) return one;
+      return retour === 'faux' ? { ...one, retour: 'faux' as const } : one.retour === 'faux' ? { ...one, retour: null } : one;
+    }),
+  };
 }
 
 /** Range la réponse. Ce qu'il a confirmé ou corrigé reste, comme ce qui a la même forme avec d'autres chiffres. */

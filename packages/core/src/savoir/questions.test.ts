@@ -78,6 +78,19 @@ const POUR: readonly string[] = [
   'Comment changer le film FEP de mon imprimante 3D ?',
   'Depuis que j’ai mis un nouveau fusible, pourquoi il saute encore ?',
   'Comment changer la pile de la clé de ma voiture ?',
+  'Combien de dents sur une poulie de moteur pas à pas ?',
+  'Combien de litres d’huile dans une boîte de vitesses de voiture ?',
+  'Quelle épaisseur minimale pour un disque de frein ?',
+  'Quel angle pour une lame de traceur de découpe ?',
+  'Pourquoi mon impression 3D se décolle du plateau ?',
+  'Pourquoi une pièce imprimée se fissure entre les couches ?',
+  'Pourquoi mon alternateur siffle ?',
+  'Pourquoi ma LiPo se décharge toute seule ?',
+  'Pourquoi les buses se bouchent souvent ?',
+  'Pourquoi le frein à main se bloque l’hiver ?',
+  'Pourquoi les phares restent allumés et la voiture se décharge pendant la nuit ?',
+  'Combien de pas fait un moteur pas à pas à 0,9° ?',
+  'Pourquoi les pneus s’usent plus vite à l’intérieur ?',
 ];
 
 /** Tout le reste (inventé) : jamais au savoir. */
@@ -86,6 +99,11 @@ const CONTRE: readonly string[] = [
   'Quelle est la température du plateau de mon imprimante 3D ?',
   'Quel est le couple le plus célèbre du cinéma ?',
   'Quelle est la portée de cette décision ?',
+  'Combien de tours de magie connais-tu ?',
+  'Combien de kilomètres jusqu’à Lyon ?',
+  'Pourquoi ma voiture est rouge ?',
+  'Pourquoi la salle se vide ?',
+  'Quelle longueur doit faire ma lettre ?',
   // Horloge et calcul
   'Quelle heure est-il ?',
   'On est quel jour ?',

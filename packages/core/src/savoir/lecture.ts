@@ -15,7 +15,7 @@ function racine(mot: string): string {
 /** Chaque mot de la question, avec sa traduction : la moitié des fiches techniques sont en anglais (« couple » → « torque »). */
 function motifsDe(mots: readonly string[]): string[][] {
   return [...new Set(mots)]
-    .map((mot) => [racine(mot), ...(EN_ANGLAIS[sansAccents(mot)] ? [racine(EN_ANGLAIS[sansAccents(mot)]!)] : [])].filter((r) => r.length >= 2))
+    .map((mot) => [racine(mot), ...(/^\d+\.\d+$/.test(mot) ? [mot.replace('.', ',')] : []), ...(EN_ANGLAIS[sansAccents(mot)] ? [racine(EN_ANGLAIS[sansAccents(mot)]!)] : [])].filter((r) => r.length >= 2))
     .filter((formes) => formes.length > 0);
 }
 

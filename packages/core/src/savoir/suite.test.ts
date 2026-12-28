@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntreeCarnet } from './carnet.js';
 import { controlerFiche, elementsDeLaFiche, type FicheMonde } from './monde.js';
 import { normaliserQuestion } from './carnet.js';
-import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
+import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, noterRetour, preciser, sansElement, suiteSavoir } from './suite.js';
 
 /** Véhicules, machines et réponses inventés. */
 const lue = controlerFiche({
@@ -43,6 +43,24 @@ describe('autour de la recherche vérifiée', () => {
     for (const dit of ['c’était faux', 'non c’est faux', 'ça n’a pas marché', 'ca a pas marché', 'c’est pas ça', 'tu t’es trompé', 'en fait c’était faux', 'finalement ça n’a pas marché']) expect(suiteSavoir(dit), dit).toBe('faux');
     for (const dit of ['cherche à nouveau', 'vérifie encore', 'refais la recherche', 'recherche encore une fois']) expect(suiteSavoir(dit), dit).toBe('encore');
     for (const dit of ['ça marche', 'ok merci', 'ça a marché pour l’impression ?', 'c’est faux de dire ça', 'cherche une vidéo', 'merci', 'est-ce que ça a marché']) expect(suiteSavoir(dit), dit).toBeNull();
+  });
+
+  it('« c’était faux » vaut pour la même réponse gardée sous une autre tournure', () => {
+    const note = (id: string, titre: string, reponse: string, plus: Partial<EntreeCarnet> = {}): EntreeCarnet => ({ id, titre, reponse, question: normaliserQuestion(titre), sources: [], niveau: 'site', confiance: 'probable', element: null, date: '2026-12-20T10:00:00.000Z', retour: null, date_compte: false, ...plus });
+    const A = 'Quelle est la portée d’un capteur EX-SR04 ?';
+    const B = 'C’est quoi la portée du capteur EX-SR04 ?';
+    const quand = new Date('2026-12-28T10:00:00.000Z');
+    const carnet = { version: 1 as const, entrees: [note('a', A, 'De 2 cm à 400 cm.', { retour: 'marche' }), note('b', B, 'De 2 cm à 4 m, avec une précision de 3 mm.'), note('c', A.replace('portée', 'tension'), '5 V.'), note('d', A.replace('04', '05'), 'De 2 cm à 400 cm.'), note('e', B, 'De 2 cm à 400 cm.', { retour: 'marche', corrigee: true })] };
+    const faux = noterRetour(carnet, 'b', 'faux');
+    expect(faux.entrees.map((one) => one.retour)).toEqual(['faux', 'faux', null, null, 'marche']);
+    const sans = { version: 1 as const, entrees: faux.entrees.filter((one) => one.id !== 'e') };
+    expect(direDuCarnet(sans, A, null, quand)).toBeNull();
+    // Trouvée à nouveau : reconnue, donc dite avec l'avertissement.
+    expect(dejaDiteFausse(sans, note('f', A, 'Sa portée va de 2 à 400 cm.'), null)).not.toBeNull();
+    expect(dejaDiteFausse(sans, note('f', A, 'De 3 cm à 6 m.'), null)).toBeNull();
+    // Un carnet d'avant ce correctif : la jumelle sans retour n'est pas redonnée non plus.
+    expect(direDuCarnet({ version: 1, entrees: [note('a', A, 'De 2 cm à 400 cm.'), note('b', B, 'De 2 cm à 4 m.', { retour: 'faux' })] }, A, null, quand)).toBeNull();
+    expect(noterRetour(sans, 'a', 'marche').entrees.slice(0, 2).map((one) => one.retour)).toEqual(['marche', null]);
   });
 
   const entree = (titre: string, reponse: string, id: string): EntreeCarnet => ({

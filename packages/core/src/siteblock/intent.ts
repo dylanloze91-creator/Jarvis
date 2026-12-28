@@ -31,7 +31,8 @@ const DOMAIN_SHAPE = /^[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.(?:\p{L}{2,}|xn--[a-
  */
 export function extractSiteBlockIntent(prompt: string): SiteBlockToolPlan | null {
   const text = prompt.trim();
-  if (!text) return null;
+  // « Pourquoi le frein à main se bloque l'hiver ? » : quelque chose qui coince, pas un site.
+  if (!text || /^(?:jarvis[,:]?\s*)?pourquoi(?!\p{L}).*(?<!\p{L})se\s+bloque(?:nt)?(?!\p{L})/iu.test(text)) return null;
   const normalized = text.toLowerCase();
 
   const edit = extractBlockedListEdit(text);

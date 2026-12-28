@@ -49,10 +49,32 @@ describe('une question, des pages, une réponse prouvée', () => {
   });
 
   it('la tête dit que rien ne répond : dit tout de suite, avec les pages lues', async () => {
-    const { deps, demandes } = web([{ trouve: false }]);
+    const sans = { 'https://boutique.test/ex996r': 'Servomoteur EX996R\nMoteur et capteur compris, pour robot. Tension : 4,8 à 7,2 V.' };
+    const { deps, demandes } = web([{ trouve: false }], sans);
     const enquete = await enqueter(SERVO, deps);
     expect([enquete.issue, demandes.length]).toEqual(['rien', 1]);
     expect(enquete.texte).toContain('boutique.test');
+  });
+
+  it('… mais une page donne la grandeur demandée : ses lignes lui sont montrées, une seule fois', async () => {
+    const non = web([{ trouve: false }, { trouve: false }]);
+    expect((await enqueter(SERVO, non.deps)).issue).toBe('rien');
+    expect(non.demandes).toHaveLength(2);
+    expect(non.demandes[1]).toContain(COUPLE);
+    const oui = await enqueter(SERVO, web([{ trouve: false }, { trouve: true, reponse: '9,4 kg·cm sous 4,8 V.', preuves: [{ page: 1, extrait: COUPLE }] }]).deps);
+    expect(oui.issue).toBe('trouve');
+    expect(oui.etapes).toEqual(['essai 1, contrôle : la tête dit que rien ne répond']);
+  });
+
+  it('une phrase de trop non prouvée est retirée, le reste repasse tous les contrôles', async () => {
+    const trop = { trouve: true, reponse: 'Son couple est de 9,4 kg·cm sous 4,8 V. Il pèse 55 g.', preuves: [{ page: 1, extrait: COUPLE }] };
+    const { deps, demandes } = web([trop]);
+    const enquete = await enqueter(SERVO, deps);
+    expect(enquete.reponse).toBe('Son couple est de 9,4 kg·cm sous 4,8 V.');
+    expect(demandes).toHaveLength(1);
+    // Ce qui reste ne répond pas : refusé.
+    const vide = { ...trop, reponse: 'Son couple est de 15 kg·cm. Il est livré avec un capteur.' };
+    expect((await enqueter(SERVO, web([vide, vide]).deps)).issue).toBe('rien');
   });
 
   it('la contre-lecture refuse un contresens : redemandé, puis abandonné', async () => {
@@ -118,6 +140,8 @@ describe('ce que le code refuse', () => {
     ['une variante du modèle demandé', 'Quelle tension sur la broche d’un EX32 ?', 'EX32-S3 : la broche VIN accepte 5 V.', 'La broche accepte 5 V.'],
     ['un numéro de fusible pris pour des ampères', 'Quel fusible pour l’allume-cigare de ma Zorglub ?', 'Fusible 12 - 20 A : allume-cigare.', 'C’est un fusible de 12 A.'],
     ['un numéro de broche au début d’une fausse plage', 'Quelle tension sur une broche GPIO ?', 'La broche GPIO 4 à 3,3 V maximum.', 'La broche accepte 4 V.'],
+    ['une conversion fausse', 'Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '60 mA au maximum.'],
+    ['des nombres qui ne sont pas une ligne de fiche', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441, broche 5 12 24 V', 'Il lui faut 5 V.'],
     ['un angle pris pour une température', 'Quelle température pour le plateau avec du PLA ?', 'Le plateau du PLA pivote de 60° pour le nettoyage.', 'Le plateau se règle à 60 °C.'],
   ])('refuse %s', (_quoi, question, preuve, reponse) => expect(libre(question, preuve, reponse)).not.toBe('ok'));
 
@@ -128,6 +152,9 @@ describe('ce que le code refuse', () => {
     ['Quelle température pour le filament PETG ?', 'Le PETG s’imprime à 240 degrés.', 'Il faut 240 °C.'],
     ['Quelle section de câble pour un allume-cigare ?', 'Câble de l’allume-cigare : 2,5 mm².', 'Il faut 2,5 millimètres carrés.'],
     ['À quoi sert un condensateur de découplage ?', 'Le condensateur de découplage filtre les parasites.', 'Il filtre les parasites.'],
+    ['Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '600 mA, soit 0,6 A.'],
+    ['Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : Collector Current (IC): 800mA', '800 mA (0,8 A) au maximum.'],
+    ['Quelle tension pour un capteur EX441 ?', 'EX441 supply voltage 2.3 3.3 3.6 V', 'De 2,3 V à 3,6 V, 3,3 V en usage normal.'],
   ])('accepte la même valeur dite autrement : %s', (question, preuve, reponse) => expect(libre(question, preuve, reponse)).toBe('ok'));
 
   it('une réponse illisible, sans preuve, ou une preuve d’une page qui n’existe pas', () => {
