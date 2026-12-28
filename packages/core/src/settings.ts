@@ -85,6 +85,11 @@ export const voiceSettingsSchema = z.object({
    * (règles, puis une question courte au modèle). Absent = activé ; `false` = tout est envoyé.
    */
   addresseeCheck: z.boolean().optional(),
+  /**
+   * Carte 10a — parler pendant que Jarvis parle le met en pause. Absent = activé ; `false` = seul « Jarvis »
+   * (et le bouton) le coupe.
+   */
+  interrupt: z.boolean().optional(),
 });
 
 export type VoiceSettings = z.infer<typeof voiceSettingsSchema>;

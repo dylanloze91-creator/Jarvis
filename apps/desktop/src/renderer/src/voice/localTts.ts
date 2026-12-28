@@ -39,39 +39,78 @@ export class LocalBrowserTtsProvider implements TextToSpeechProvider {
       return { stop: () => {} };
     }
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'fr-FR';
-
     const voices = window.speechSynthesis.getVoices();
     const match = options.voice
       ? voices.find((voice) => voice.voiceURI === options.voice)
       : undefined;
-    if (match) utterance.voice = match;
-
     // `cancel()` (bouton « Couper », ou nouvelle réponse qui remplace
     // l'ancienne) fait lever `interrupted` / `canceled` : ce n'est pas une
     // panne, et l'ancienne phrase ne doit plus toucher à l'état de la voix.
     let stopped = false;
-    utterance.onstart = () => {
-      if (!stopped) handlers.onStart?.();
+    let paused = false;
+    /** Où il en est dans `text`. */
+    let from = 0;
+    let at = 0;
+    let bounded = false;
+    let startedAt = 0;
+    let current: SpeechSynthesisUtterance | null = null;
+    const say = (): void => {
+      const utterance = new SpeechSynthesisUtterance(text.slice(from));
+      current = utterance;
+      const active = (): boolean => !stopped && !paused && current === utterance;
+      utterance.lang = 'fr-FR';
+      if (match) utterance.voice = match;
+      bounded = false;
+      startedAt = 0;
+      at = from;
+      utterance.onstart = () => {
+        startedAt = Date.now();
+        if (active() && from === 0) handlers.onStart?.();
+      };
+      utterance.onboundary = (event) => {
+        if (current !== utterance) return;
+        bounded = true;
+        at = from + event.charIndex;
+      };
+      utterance.onend = () => {
+        if (active()) handlers.onEnd?.();
+      };
+      utterance.onerror = (event) => {
+        if (!active() || event.error === 'interrupted' || event.error === 'canceled') return;
+        handlers.onError(`Erreur de synthèse vocale : ${event.error}`);
+      };
+      window.speechSynthesis.speak(utterance);
     };
-    utterance.onend = () => {
-      if (!stopped) handlers.onEnd?.();
-    };
-    utterance.onerror = (event) => {
-      if (stopped || event.error === 'interrupted' || event.error === 'canceled') return;
-      handlers.onError(`Erreur de synthèse vocale : ${event.error}`);
-    };
-
-    window.speechSynthesis.speak(utterance);
+    say();
 
     return {
       stop: () => {
         stopped = true;
         window.speechSynthesis.cancel();
       },
+      // `speechSynthesis.pause()` dépend de la voix : il se tait pour de bon, puis redit la phrase coupée.
+      pause: () => {
+        if (stopped || paused) return;
+        paused = true;
+        // Voix qui ne dit pas où elle en est : environ 13 lettres par seconde.
+        if (!bounded && startedAt) at = Math.min(text.length, from + Math.round((Date.now() - startedAt) * 0.013));
+        window.speechSynthesis.cancel();
+      },
+      resume: () => {
+        if (stopped || !paused) return;
+        paused = false;
+        from = sentenceStart(text, at);
+        say();
+      },
     };
   }
+}
+
+/** Le début de la phrase où l'on est. */
+export function sentenceStart(text: string, at: number): number {
+  let start = 0;
+  for (const end of text.slice(0, at).matchAll(/[.!?…:;]\s+|\n+/g)) start = end.index + end[0].length;
+  return start;
 }
 
 function loadVoices(): Promise<SpeechSynthesisVoice[]> {

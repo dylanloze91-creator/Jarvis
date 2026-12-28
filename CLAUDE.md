@@ -523,6 +523,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire ;
 - « ça a marché » et « c'était faux » ne valent que juste après une réponse trouvée, sur le même appareil ; « ça marche » tout court n'est pas un retour.
 
+### Couper Jarvis quand il parle, sur le PC (carte 10a, branche `claude/equipe-10a-couper-jarvis`, 28 décembre 2026)
+
+- le micro reste brut (0.4.16) : l'annulation d'écho n'est jamais allumée ; Jarvis apprend le niveau où il s'entend lui-même (`SelfEcho`, `packages/core/src/speech/interruption.ts`) ;
+- un son plus fort le met en **pause**, jamais à l'arrêt : seule la transcription décide (`classifyInterruption`) ; son écho, une toux ou une phrase pour quelqu'un d'autre et il reprend sa phrase ;
+- une réponse arrivée pendant une toux est dite quand même : le micro ne reste jamais ouvert sans fin à l'attendre ;
+- `voice.interrupt` est facultatif : absent = allumé, `false` = seul « Jarvis » le coupe ; `parseSettings({})` ne gagne aucune clé ; « Enchaîner sans Jarvis » à 0 vaut la même chose ;
+- une voix de synthèse nouvelle qui lit elle-même donne `pause` et `resume` ; pendant « Je cherche. », le micro n'écoute toujours pas.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

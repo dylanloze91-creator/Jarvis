@@ -670,6 +670,7 @@ export * from './speaker/shortSpeech.js';
 export * from './speaker/pcScreen.js';
 export * from './speaker/chrono.js';
 export * from './speaker/bargeIn.js';
+export * from './speech/interruption.js';
 export * from './speaker/reflex.js';
 export * from './speaker/warmup.js';
 export * from './speaker/screen.js';

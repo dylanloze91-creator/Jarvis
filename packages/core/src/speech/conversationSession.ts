@@ -169,6 +169,27 @@ export class ConversationSession {
     return 'capture';
   }
 
+  /** Carte 10a — quelqu'un parle pendant que Jarvis parle, même sans discussion ouverte (réponse à un texte tapé). */
+  interrupt(atMs: number): void {
+    this.phase = 'follow-up';
+    this.openedAt = atMs;
+  }
+
+  /** Ce n'était rien : la réponse reprend, dans la discussion ou (`apart`) hors d'elle. */
+  replyResumed(apart: boolean): void {
+    if (apart) return this.enterStandby();
+    this.phase = 'hot';
+    this.awaitingReply = true;
+    this.replyEndsAt = null;
+  }
+
+  /** « Attends » : il se tait et écoute, le temps d'une suite habituelle. */
+  listenOn(atMs: number): void {
+    this.phase = 'hot';
+    this.awaitingReply = false;
+    this.replyEndsAt = atMs;
+  }
+
   /**
    * Micro chaud : reste ouvert pendant la réponse, puis `followUpMs` après
    * sa fin. Au-delà, sans nouvelle parole, retour en veille.

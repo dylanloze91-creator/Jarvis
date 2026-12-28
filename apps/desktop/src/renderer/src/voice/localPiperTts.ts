@@ -26,6 +26,8 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
   readonly managesOwnPlayback = true;
 
   private activeAudio: HTMLAudioElement | null = null;
+  /** En pause : la partie suivante attend. */
+  private held: { wait: Promise<void>; release: () => void } | null = null;
 
   async listVoices(): Promise<VoiceDescriptor[]> {
     return listPiperVoiceDescriptors();
@@ -37,6 +39,7 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
     options: { voice?: string } = {},
   ): TextToSpeechController {
     let cancelled = false;
+    this.held = null;
     handlers.onStart?.();
 
     void this.render(text, options.voice, handlers, () => cancelled).catch((error: unknown) => {
@@ -51,6 +54,21 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
           this.activeAudio.src = '';
           this.activeAudio = null;
         }
+        this.held?.release();
+        this.held = null;
+      },
+      pause: () => {
+        if (cancelled || this.held) return;
+        let release = (): void => undefined;
+        const wait = new Promise<void>((resolve) => (release = resolve));
+        this.held = { wait, release };
+        this.activeAudio?.pause();
+      },
+      resume: () => {
+        if (cancelled || !this.held) return;
+        this.held.release();
+        this.held = null;
+        rewindAndPlay(this.activeAudio);
       },
     };
   }
@@ -78,7 +96,8 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
     if (!cancelled()) handlers.onEnd?.();
   }
 
-  private play(data: Uint8Array, mimeType: string, cancelled: () => boolean): Promise<void> {
+  private async play(data: Uint8Array, mimeType: string, cancelled: () => boolean): Promise<void> {
+    while (this.held && !cancelled()) await this.held.wait;
     return playPiperWavBytes(data, mimeType, undefined, cancelled, {
       onAudio: (audio) => {
         this.activeAudio = audio;
@@ -87,6 +106,13 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
       if (this.activeAudio) this.activeAudio = null;
     });
   }
+}
+
+/** Reprend une demi-seconde plus tôt : le mot coupé s'entend en entier. */
+export function rewindAndPlay(audio: HTMLAudioElement | null): void {
+  if (!audio) return;
+  audio.currentTime = Math.max(0, audio.currentTime - 0.6);
+  void audio.play().catch(() => undefined);
 }
 
 export function isLocalPiperProvider(id: string): boolean {

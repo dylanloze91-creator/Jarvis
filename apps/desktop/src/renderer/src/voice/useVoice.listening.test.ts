@@ -49,6 +49,34 @@ vi.mock('./whisper/pipelineLoader', () => ({
 }));
 
 const RATE = 16_000;
+/** La voix de Jarvis : `talking` tant qu'elle sort des haut-parleurs. */
+const voice = { talking: false, paused: 0, resumed: 0, said: [] as string[], end: () => undefined as void };
+const tts = {
+  managesOwnPlayback: true,
+  speak: (text: string, handlers: { onEnd?: () => void }) => {
+    voice.said.push(text);
+    voice.talking = true;
+    let alive = true;
+    voice.end = () => {
+      voice.talking = false;
+      if (alive) handlers.onEnd?.();
+    };
+    return {
+      stop: () => {
+        alive = false;
+        voice.talking = false;
+      },
+      pause: () => {
+        voice.paused += 1;
+        voice.talking = false;
+      },
+      resume: () => {
+        voice.resumed += 1;
+        voice.talking = true;
+      },
+    };
+  },
+};
 let wake: () => void = () => undefined;
 /** L'audio du réveil gardé par le moteur : « Jarvis » dit en une seconde. */
 let wakeWindow: Float32Array | null = null;
@@ -57,7 +85,7 @@ vi.mock('./registries', async () => {
   const { LocalWhisperSttProvider, localWhisperSttDescriptor } = await import('./localWhisperStt');
   return {
     createSttRegistry: () => new SpeechToTextRegistry().register(localWhisperSttDescriptor, () => new LocalWhisperSttProvider()),
-    createTtsRegistry: () => ({ describe: () => undefined, create: () => ({}) }),
+    createTtsRegistry: () => ({ describe: () => undefined, create: () => tts }),
     createWakeWordEngine: () => ({
       managesOwnCapture: false,
       start: (handlers: { onDetected: () => void }) => {
@@ -104,14 +132,16 @@ async function hear(...sounds: Float32Array[]): Promise<number | null> {
   return left;
 }
 
-function open(): void {
+let api: ReturnType<typeof useVoice>;
+const states: boolean[] = [];
+function open(voiceSettings: object = {}): void {
   vi.stubGlobal('window', {
     setTimeout: () => 0,
     clearTimeout: () => undefined,
-    jarvis: { voice: { setListening: () => undefined, sendLevel: () => undefined, log: () => undefined }, window: {} },
+    jarvis: { voice: { setListening: (on: boolean) => void states.push(on), sendLevel: () => undefined, log: () => undefined }, window: {} },
   });
-  useVoice({
-    settings: parseSettings({ voice: { enabled: true } }),
+  api = useVoice({
+    settings: parseSettings({ voice: { enabled: true, ...voiceSettings } }),
     voiceKeyConfigured: false,
     onTranscript: (text, meta) => sent.push([text, meta]),
   });
@@ -202,6 +232,146 @@ describe('l’écoute dans la fenêtre', () => {
     it('le son du réveil n’est pas dans la dictée : rien ne permet d’en douter', async () => {
       wakeWindow = null;
       expect(await say('mets du jazz')).toEqual([['mets du jazz', undefined]]);
+    });
+  });
+
+  describe('couper Jarvis quand il parle (carte 10a)', () => {
+    const REPLY = 'La mémoire vive sert à garder ce que le processeur utilise en ce moment.';
+    /** La pièce : Jarvis ressort des haut-parleurs (`echo`) tant qu'il parle, plus ce que dit la personne. */
+    const room = async (seconds: number, options: { echo?: number; person?: Float32Array } = {}) => {
+      const paused = voice.paused;
+      let stoppedAt: number | null = null;
+      const his = speech(seconds, options.echo ?? 0);
+      for (let start = 0; start < his.length; start += 1024) {
+        const frame = new Float32Array(1024);
+        for (let index = 0; index < 1024; index += 1) frame[index] = (voice.talking ? (his[start + index] ?? 0) : 0) + (options.person?.[start + index] ?? 0);
+        onFrame(frame, RATE);
+        await settle();
+        if (stoppedAt === null && voice.paused > paused) stoppedAt = (start + 1024) / RATE;
+      }
+      return stoppedAt;
+    };
+    const answer = async (echo = 0) => {
+      wake();
+      await hear(speech(2), silence(2));
+      sent.length = 0;
+      api.noteAssistantReply(REPLY);
+      await room(2, { echo });
+    };
+    beforeEach(() => {
+      Object.assign(voice, { talking: false, paused: 0, resumed: 0, said: [] });
+      states.length = 0;
+    });
+
+    it('une demande dite au casque : il se tait en moins d’une demi-seconde, la demande part', async () => {
+      await answer();
+      transcript = 'Non, plutôt celle de demain';
+      expect(await room(4, { person: speech(2) })).toBeLessThan(0.5);
+      expect(sent).toEqual([['Non, plutôt celle de demain', { followUp: true }]]);
+      expect(voice).toMatchObject({ talking: false, resumed: 0 });
+    });
+
+    it('« stop », très court : il se tait et se remet en veille', async () => {
+      await answer();
+      transcript = 'Stop.';
+      await room(3, { person: speech(0.4) });
+      expect(sent).toEqual([]);
+      expect(voice).toMatchObject({ talking: false, paused: 1, resumed: 0 });
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it('sur haut-parleurs, sa propre voix ne le coupe pas', async () => {
+      await answer(0.08);
+      expect(await room(20, { echo: 0.08 })).toBeNull();
+      expect(heard).toHaveLength(1);
+    });
+
+    it('le son monté d’un coup : une seule pause, il reprend, et ne s’y reprend plus', async () => {
+      await answer(0.03);
+      transcript = 'le processeur utilise en ce moment';
+      await room(20, { echo: 0.15 });
+      expect(voice).toMatchObject({ talking: true, paused: 1, resumed: 1 });
+      expect(sent).toEqual([]);
+    });
+
+    it('par-dessus sa voix dans les haut-parleurs, une personne plus forte le coupe', async () => {
+      await answer(0.04);
+      transcript = 'ce que le processeur Quelle heure est-il ?';
+      expect(await room(4, { echo: 0.04, person: speech(2, 0.2) })).toBeLessThan(0.5);
+      expect(sent).toEqual([['Quelle heure est-il', { followUp: true }]]);
+    });
+
+    it('une toux : il reprend sa phrase, puis le micro se referme après le délai', async () => {
+      await answer();
+      transcript = '';
+      await room(3, { person: speech(0.35) });
+      expect(voice).toMatchObject({ talking: true, paused: 1, resumed: 1 });
+      voice.end();
+      await room(9);
+      expect(states.at(-1)).toBe(false);
+      expect(sent).toEqual([]);
+    });
+
+    it('« attends » : il se tait et écoute ; « continue » : il reprend ; sans suite : veille', async () => {
+      await answer();
+      transcript = 'Attends';
+      await room(3, { person: speech(0.5) });
+      expect(voice).toMatchObject({ talking: false, resumed: 0 });
+      expect(states.at(-1)).toBe(true);
+      transcript = 'Continue';
+      await room(3, { person: speech(0.6) });
+      expect(voice).toMatchObject({ talking: true, resumed: 1 });
+      transcript = 'Attends';
+      await room(3, { person: speech(0.5) });
+      await room(9);
+      expect(states.at(-1)).toBe(false);
+      expect(sent).toEqual([]);
+    });
+
+    it('une phrase pour quelqu’un d’autre : il finit la sienne, puis la discussion se ferme', async () => {
+      await answer();
+      transcript = 'On mange à quelle heure ce soir ?';
+      await room(4, { person: speech(2) });
+      expect(sent).toHaveLength(1);
+      api.notForMe();
+      expect(voice).toMatchObject({ talking: true, resumed: 1 });
+      voice.end();
+      expect(states.at(-1)).toBe(false);
+    });
+
+    it('réponse à un texte tapé : une demande le coupe, une toux non', async () => {
+      api.speak(REPLY);
+      await room(2);
+      transcript = '';
+      await room(3, { person: speech(0.35) });
+      expect(voice).toMatchObject({ talking: true, resumed: 1 });
+      transcript = 'Et pour un téléphone ?';
+      await room(4, { person: speech(2) });
+      expect(sent).toEqual([['Et pour un téléphone', { followUp: true }]]);
+    });
+
+    it('« Jarvis » le coupe toujours, même réglage décoché ; une voix seule, non', async () => {
+      open({ interrupt: false });
+      await settle();
+      api.speak(REPLY);
+      await room(2);
+      transcript = 'Jarvis, quelle heure est-il ?';
+      expect(await room(4, { person: speech(2) })).toBeNull();
+      wake();
+      expect(voice).toMatchObject({ talking: false, paused: 1 });
+      await room(4, { person: speech(2) });
+      expect(sent).toEqual([['quelle heure est-il', undefined]]);
+    });
+
+    it('une toux pendant que la réponse arrive : elle est dite quand même', async () => {
+      wake();
+      await hear(speech(2), silence(2));
+      sent.length = 0;
+      transcript = '';
+      await room(0.6, { person: speech(0.6) });
+      api.noteAssistantReply(REPLY);
+      await room(3);
+      expect(voice.said).toEqual([REPLY]);
     });
   });
 });

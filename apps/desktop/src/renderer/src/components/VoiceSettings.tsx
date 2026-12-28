@@ -242,6 +242,12 @@ export function VoiceSettingsSection({
             checked={voice.addresseeCheck !== false}
             onChange={(addresseeCheck) => onChange({ addresseeCheck })}
           />
+          <Toggle
+            label="Couper Jarvis en parlant"
+            hint="Parle pendant qu’il parle : il se tait et t’écoute. Si ce n’était rien (une toux, sa propre voix), il reprend sa phrase. Décoché : dis « Jarvis » pour le couper."
+            checked={voice.interrupt !== false}
+            onChange={(interrupt) => onChange({ interrupt })}
+          />
         </div>
       </div>
 

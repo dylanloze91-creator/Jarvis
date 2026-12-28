@@ -136,6 +136,10 @@ export interface TextToSpeechHandlers {
 export interface TextToSpeechController {
   /** Interrompt la synthèse ou la lecture en cours ("possibilité de couper"). */
   stop: () => void;
+  /** Carte 10a : se tait sans rien perdre. Absents : la lecture appartient à l'appelant (`onAudio`). */
+  pause?: () => void;
+  /** Reprend un peu avant l'endroit où il s'est tu. */
+  resume?: () => void;
 }
 
 export interface TextToSpeechProvider {
