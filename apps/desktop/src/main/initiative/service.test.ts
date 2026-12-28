@@ -1,0 +1,327 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { parseSettings, type ChatDevice, type DayFacts, type NtfyMessage, type PhoneNotification, type PrintEvent, type Settings } from '@jarvis/core';
+import { InitiativeService, type FinishedTurn, type NewsLine } from './service.js';
+
+/**
+ * Lot 6 — la seule porte de sortie de ce que Jarvis dit de lui-même. Fausse horloge, fausses sorties,
+ * vrai fichier d'état dans un dossier temporaire. Aucune notification ne part. Noms inventés.
+ */
+const root = mkdtempSync(join(tmpdir(), 'jarvis-initiative-'));
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+
+const MINUTE = 60_000;
+const at = (hour: number, minute = 0, day = 23): number => new Date(2026, 11, day, hour, minute).getTime();
+const printed = (filename = 'boite.gcode', kind: PrintEvent['kind'] = 'finie'): PrintEvent => ({ kind, filename, seconds: 3600 }) as PrintEvent;
+const PC: ChatDevice | undefined = undefined;
+const SPEAKER = { kind: 'enceinte', name: 'Salon' } as ChatDevice;
+const PHONE = { kind: 'telephone' } as ChatDevice;
+const said = (text: string, more: Partial<FinishedTurn> = {}): FinishedTurn => ({ text, reply: 'Il est midi.', team: null, acted: false, speaker: false, asks: false, ...more });
+
+let files = 0;
+function setup(options: { settings?: Record<string, unknown>; file?: string; now?: number } = {}) {
+  const world = {
+    now: options.now ?? at(14),
+    busy: false,
+    next: false,
+    phonePrints: true,
+    seen: false,
+    speaker: true,
+    push: true,
+    ntfy: null as boolean | null,
+    reachable: true,
+    facts: { tasks: [], reminders: [], waiting: [] } as DayFacts,
+    settings: parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' }, printer: { enabled: true, announce: true }, ...options.settings }) as Settings,
+  };
+  const spoken: string[] = [];
+  const lines: NewsLine[] = [];
+  const pushed: PhoneNotification[] = [];
+  const ntfys: NtfyMessage[] = [];
+  let timer: { work: () => void; at: number } | null = null;
+  const file = options.file ?? join(root, `etat-${(files += 1)}`, 'etat.json');
+  const service = new InitiativeService({
+    file: () => file,
+    settings: () => world.settings,
+    saveSettings: async (patch) => void (world.settings = { ...world.settings, ...patch }),
+    facts: async () => world.facts,
+    busy: () => world.busy,
+    nextPrint: async () => world.next,
+    phoneMayPrint: () => world.phonePrints,
+    phoneOrigin: async () => 'https://pc.exemple.ts.net',
+    window: (line) => void lines.push(line),
+    windowSeen: () => world.seen,
+    speaker: async (text) => (world.speaker ? (spoken.push(text), true) : false),
+    push: async (notification) => (world.push ? (pushed.push(notification), true) : false),
+    ntfy: async (message) => {
+      if (world.ntfy === null) return null;
+      ntfys.push(message);
+      return world.ntfy;
+    },
+    phoneReachable: async () => world.reachable,
+    now: () => world.now,
+    setTimer: (work, ms) => (timer = { work, at: world.now + ms }),
+    clearTimer: () => void (timer = null),
+  });
+  /** Avance l'horloge et joue chaque minuterie à son heure. */
+  const until = async (when: number): Promise<void> => {
+    for (let turns = 0; ; turns += 1) {
+      if (turns > 20_000) throw new Error('la minuterie ne s’arrête pas');
+      await service.idle();
+      await new Promise((resolve) => setImmediate(resolve));
+      await service.idle();
+      if (!timer || timer.at > when) break;
+      const { work, at: due } = timer as { work: () => void; at: number };
+      timer = null;
+      world.now = Math.max(world.now, due);
+      work();
+      // Le tour lit et écrit le vrai fichier : lui laisser le temps de finir.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    world.now = when;
+  };
+  return { world, service, spoken, lines, pushed, ntfys, file, until, armed: () => timer !== null, start: () => service.start() };
+}
+
+describe('dire une nouvelle', () => {
+  it('à la maison : l’enceinte la dit, la fenêtre l’écrit sans la redire, une seule fois', async () => {
+    const jarvis = setup();
+    await jarvis.start();
+    await jarvis.service.print(printed());
+    await jarvis.service.print(printed());
+    await jarvis.until(at(15));
+    expect(jarvis.spoken).toHaveLength(1);
+    expect(jarvis.spoken[0]).toContain('boite');
+    expect(jarvis.lines).toMatchObject([{ mute: true, asks: false }]);
+    expect(jarvis.pushed).toEqual([]);
+  });
+
+  it('aucune enceinte ne répond : la fenêtre parle', async () => {
+    const jarvis = setup();
+    jarvis.world.speaker = false;
+    await jarvis.start();
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 1));
+    expect(jarvis.lines).toMatchObject([{ mute: false }]);
+  });
+
+  it('la nuit : rien, puis tout en une seule fois le matin', async () => {
+    const jarvis = setup({ now: at(23) });
+    await jarvis.start();
+    await jarvis.service.print(printed('a.gcode'));
+    await jarvis.until(at(23, 30));
+    await jarvis.service.print(printed('b.gcode'));
+    await jarvis.until(at(7, 59, 24));
+    expect(jarvis.spoken).toEqual([]);
+    await jarvis.until(at(8, 1, 24));
+    expect(jarvis.spoken).toHaveLength(1);
+    expect(jarvis.spoken[0]).toMatch(/a.*b/s);
+  });
+
+  it('pendant une discussion : elle attend la fin', async () => {
+    const jarvis = setup();
+    jarvis.world.busy = true;
+    await jarvis.start();
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 2));
+    expect(jarvis.spoken).toEqual([]);
+    jarvis.world.busy = false;
+    await jarvis.until(at(14, 3));
+    expect(jarvis.spoken).toHaveLength(1);
+  });
+
+  it('après un redémarrage, ou avec deux Jarvis sur le même fichier : jamais deux fois', async () => {
+    const first = setup();
+    await first.start();
+    await first.service.print(printed());
+    await first.until(at(14, 1));
+    const second = setup({ file: first.file, now: at(14, 2) });
+    await second.start();
+    await second.service.print(printed());
+    await second.until(at(15));
+    expect(first.spoken).toHaveLength(1);
+    expect(second.spoken).toEqual([]);
+  });
+
+  it('sans chef d’orchestre, ou annonces coupées : rien, et rien sur le disque', async () => {
+    for (const settings of [{ orchestra: undefined }, { printer: { enabled: true } }]) {
+      const jarvis = setup({ settings });
+      await jarvis.service.print(printed());
+      await jarvis.until(at(15));
+      expect(jarvis.lines).toEqual([]);
+      expect(() => readFileSync(jarvis.file)).toThrow();
+    }
+  });
+});
+
+describe('dehors', () => {
+  const outside = async (options: Parameters<typeof setup>[0] = {}) => {
+    const jarvis = setup(options);
+    await jarvis.start();
+    await jarvis.service.setMode(true, PC);
+    return jarvis;
+  };
+
+  it('une notification et rien sur les enceintes ; ntfy passe seul, sans nom de fichier', async () => {
+    const page = await outside();
+    await page.service.print(printed());
+    await page.until(at(14, 1));
+    expect([page.spoken.length, page.pushed.length]).toEqual([0, 1]);
+    const ntfy = await outside();
+    ntfy.world.ntfy = true;
+    await ntfy.service.print(printed());
+    await ntfy.until(at(14, 1));
+    expect([ntfy.spoken.length, ntfy.pushed.length, ntfy.ntfys.length]).toEqual([0, 0, 1]);
+    expect(JSON.stringify(ntfy.ntfys)).not.toContain('boite');
+  });
+
+  it('ntfy en panne : la page du téléphone prend le relais ; rien ne part : nouvel essai, pas de perte', async () => {
+    const jarvis = await outside();
+    jarvis.world.ntfy = false;
+    jarvis.world.push = false;
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 5));
+    expect(jarvis.lines).toEqual([]);
+    jarvis.world.push = true;
+    await jarvis.until(at(14, 15));
+    expect(jarvis.pushed).toHaveLength(1);
+  });
+
+  it('aucun téléphone : la nouvelle attend son retour, puis est dite même si le point du jour est déjà fait', async () => {
+    const jarvis = await outside();
+    await jarvis.service.after(said('bonjour', { device: PHONE }));
+    jarvis.world.reachable = false;
+    await jarvis.service.print(printed());
+    await jarvis.until(at(15));
+    expect([jarvis.spoken.length, jarvis.pushed.length, jarvis.armed()]).toEqual([0, 0, false]);
+    // Il reparle au PC : le mode change, et l'horloge repart.
+    expect(await jarvis.service.after(said('quelle heure est-il'))).toBe('Te revoilà : je repasse en mode maison.');
+    await jarvis.until(at(15, 1));
+    expect(jarvis.spoken).toHaveLength(1);
+  });
+
+  it('« je suis rentré » dit ce qui attendait, et ne le redit pas', async () => {
+    const jarvis = await outside();
+    jarvis.world.reachable = false;
+    await jarvis.service.print(printed());
+    await jarvis.until(at(15));
+    const back = await jarvis.service.answer('je suis rentré', PC);
+    expect(back).toContain('mode maison');
+    expect(back).toContain('boite');
+    await jarvis.until(at(17));
+    expect(jarvis.spoken).toEqual([]);
+  });
+
+  it('une phrase juste après « je sors », ou venue du téléphone, ne le fait pas rentrer', async () => {
+    const jarvis = await outside();
+    jarvis.world.now += 5 * MINUTE;
+    await jarvis.service.after(said('éteins la lumière'));
+    expect(jarvis.service.away()).toBe(true);
+    jarvis.world.now += 60 * MINUTE;
+    await jarvis.service.after(said('quelle heure est-il', { device: PHONE }));
+    expect(jarvis.service.away()).toBe(true);
+    await jarvis.service.after(said('quelle heure est-il', { device: SPEAKER, speaker: true }));
+    expect(jarvis.service.away()).toBe(false);
+  });
+});
+
+describe('la question de la pièce suivante', () => {
+  const asked = async (away = false) => {
+    const jarvis = setup();
+    jarvis.world.next = true;
+    jarvis.world.ntfy = away ? true : null;
+    await jarvis.start();
+    if (away) await jarvis.service.setMode(true, PC);
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 1));
+    return jarvis;
+  };
+
+  it('elle parle du plateau, et « oui » vaut la demande à l’atelier, qui montrera sa carte', async () => {
+    const jarvis = await asked();
+    expect(jarvis.lines[0]).toMatchObject({ asks: true });
+    expect(jarvis.lines[0]!.text).toContain('le plateau est vide et je la lance ?');
+    // L'enceinte ne pose pas de question : elle ne lance jamais d'impression.
+    expect(jarvis.spoken[0]).not.toContain('?');
+    expect(jarvis.service.reply('oui', PC)).toEqual({ request: 'Le plateau est vide, lance la suivante.' });
+    expect(jarvis.service.reply('oui', PC)).toBeNull();
+  });
+
+  it('« non », une autre phrase, dix minutes ou une enceinte : rien n’est lancé', async () => {
+    expect((await asked()).service.reply('non', PC)).toEqual({ text: 'D’accord, la file attend.' });
+    const other = await asked();
+    expect(other.service.reply('quelle heure est-il', PC)).toBeNull();
+    expect(other.service.reply('oui', PC)).toBeNull();
+    const late = await asked();
+    late.world.now += 11 * MINUTE;
+    expect(late.service.reply('oui', PC)).toBeNull();
+    expect((await asked()).service.reply('oui', SPEAKER)).toBeNull();
+  });
+
+  it('dans la notification : un jeton, une réponse, et la page ne prend ce « oui » qu’une fois', async () => {
+    const jarvis = await asked(true);
+    const token = jarvis.ntfys[0]!.answer!.token;
+    expect(jarvis.service.pending('x'.repeat(22))).toBeNull();
+    expect(jarvis.service.pending(token)).toContain('je la lance ?');
+    expect(jarvis.service.take()).toBe(false);
+    expect(jarvis.service.answered(token, true)).toBe(true);
+    expect(jarvis.service.answered(token, true)).toBe(false);
+    expect([jarvis.service.take(), jarvis.service.take()]).toEqual([true, false]);
+    // Le jeton n'est écrit nulle part.
+    expect(readFileSync(jarvis.file, 'utf8')).not.toContain(token);
+  });
+
+  it('le téléphone ne peut pas lancer d’impression : aucune question', async () => {
+    const jarvis = setup();
+    Object.assign(jarvis.world, { next: true, ntfy: true, phonePrints: false });
+    await jarvis.start();
+    await jarvis.service.setMode(true, PC);
+    await jarvis.service.print(printed());
+    await jarvis.until(at(14, 1));
+    expect(jarvis.ntfys).toEqual([{ title: 'Jarvis', text: 'L’impression est finie.' }]);
+  });
+});
+
+describe('un long travail', () => {
+  const work = { conversationId: 'c1', model: 'Qwen 4', askedAt: at(13, 50), endedAt: at(14), failed: false };
+  it('une nouvelle seulement s’il n’était plus devant', async () => {
+    for (const [seen, gone, device, times] of [
+      [true, false, PC, 0],
+      [false, false, PC, 1],
+      [false, false, PHONE, 0],
+      [false, true, PHONE, 1],
+      [true, false, SPEAKER, 1],
+      [false, true, { kind: 'siri' } as ChatDevice, 0],
+    ] as const) {
+      const jarvis = setup();
+      jarvis.world.seen = seen;
+      await jarvis.start();
+      await jarvis.service.workDone({ ...work, gone, ...(device ? { device } : {}) });
+      await jarvis.until(at(14, 1));
+      expect(jarvis.lines, JSON.stringify({ seen, gone, device })).toHaveLength(times);
+    }
+  });
+});
+
+describe('ce qui se règle en parlant, et le point du jour', () => {
+  it('« arrête de m’annoncer les impressions » change le réglage et le dit', async () => {
+    const jarvis = setup();
+    expect(await jarvis.service.answer('arrête de m’annoncer les impressions', PC)).toContain('je n’annonce plus la fin des impressions');
+    expect(jarvis.world.settings.printer?.announce).toBe(false);
+    expect(await jarvis.service.answer('arrête avec ça', PC)).toBeNull();
+    expect(await jarvis.service.answer('je sors les poubelles', PC)).toBeNull();
+  });
+
+  it('au premier message seulement ; pas après une question, pas la nuit à une enceinte', async () => {
+    const jarvis = setup({ now: at(9) });
+    jarvis.world.facts = { tasks: [{ id: 't1', text: 'acheter du ruban', createdAt: at(8) }], reminders: [], waiting: [] };
+    expect(await jarvis.service.after(said('mets un minuteur', { asks: true }))).toBeNull();
+    expect(await jarvis.service.after(said('quelle heure est-il'))).toContain('acheter du ruban');
+    expect(await jarvis.service.after(said('quelle heure est-il'))).toBeNull();
+    const night = setup({ now: at(23) });
+    night.world.facts = jarvis.world.facts;
+    expect(await night.service.after(said('quelle heure est-il', { device: SPEAKER, speaker: true }))).toBeNull();
+    expect(await night.service.after(said('quelle heure est-il'))).toContain('acheter du ruban');
+  });
+});

@@ -137,6 +137,31 @@ function dictated(text: string): (at: number) => boolean {
 export interface SplitOptions {
   /** Ce morceau, seul, est-il une demande que les règles reconnaissent ? Lève le doute. */
   known?: (piece: string) => boolean;
+  /**
+   * Un morceau qui n'a pas l'air d'un ordre et qui en est un (« je sors ») : dit avant ou après une vraie
+   * demande, il devient sa propre étape. Absent : rien ne change.
+   */
+  aside?: (piece: string) => boolean;
+}
+
+/** « Éteins la lumière et ferme Word, je sors » : la demande, découpée comme d'habitude, et l'autre à part. */
+function asideSteps(said: string, options: SplitOptions, inside: (at: number) => boolean): string[] | null {
+  if (!options.aside) return null;
+  for (const link of said.matchAll(LINK)) {
+    if (link.index === 0 || inside(link.index) || (!link[1] && !/[,;.]/u.test(link[0]) && !/[!?]\s*$/u.test(said.slice(0, link.index)))) continue;
+    const before = clean(said.slice(0, link.index));
+    const after = clean(said.slice(link.index + link[0].length));
+    const last = options.aside(after);
+    if (!last && !options.aside(before)) continue;
+    const order = last ? before : after;
+    const plain = foldRequest(order);
+    // « Dis à Camille que je mange, je sors » : peut-être la suite du message.
+    if (!startsWithOrder(order) || (last && DICTATES.test(plain) && DICTATED_THAT.test(plain))) return null;
+    const split = splitRequest(order, { known: options.known });
+    const steps = split && 'steps' in split ? split.steps : [order];
+    return last ? [...steps, after] : [before, ...steps];
+  }
+  return null;
 }
 
 /**
@@ -155,6 +180,8 @@ export function splitRequest(text: string, options: SplitOptions = {}): { steps:
   const that = ASKS_THAT.exec(whole);
   const to = that ? null : ASKS_TO.exec(whole);
   const inside = dictated(said);
+  const apart = asideSteps(said, options, inside);
+  if (apart) return { steps: apart };
   const cuts: Cut[] = [];
   let from = 0;
   let maybe = false;

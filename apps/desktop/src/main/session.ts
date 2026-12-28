@@ -1632,6 +1632,7 @@ export class ChatSession {
     const initiative = this.deps.initiative?.on() === true;
     const split = splitRequest(text, {
       known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece) !== null),
+      ...(initiative ? { aside: (piece: string) => readInitiative(piece)?.kind === 'mode' } : {}),
     });
     const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
     if (recipe) return recipe;

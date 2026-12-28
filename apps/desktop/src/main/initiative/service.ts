@@ -402,14 +402,20 @@ export class InitiativeService {
       // « Je sors » redit repart de maintenant : la phrase d'après ne le fait pas rentrer.
       return same && !away ? state : { ...state, mode: { away, since: now } };
     });
-    this.retryAt = 0;
-    this.deps.changed?.();
+    this.modeChanged();
     if (away) {
       if (!(await this.deps.phoneReachable())) return `C’est noté, tu es dehors. ${NOWHERE_TO_WRITE}`;
       return same ? 'C’est déjà noté : tu es dehors.' : 'C’est noté, tu es dehors : mes nouvelles et tes rappels iront sur ton téléphone, rien sur les enceintes.';
     }
     const point = await this.point(device, now);
     return [same ? 'C’est déjà noté : tu es à la maison.' : 'Bon retour ! Je repasse en mode maison.', ...(point ? [point] : [])].join(' ');
+  }
+
+  /** Une nouvelle gardée faute de téléphone n'a plus d'horloge : la sortie a changé, on revient voir. */
+  private modeChanged(): void {
+    this.retryAt = 0;
+    this.deps.changed?.();
+    this.sync();
   }
 
   /** Au retour : ce qui a attendu, dit une seule fois. */
@@ -476,7 +482,7 @@ export class InitiativeService {
       // Le point attend encore une demande qui lui laisse la place : le silence n'est pas fini.
       return due && !speaks ? next : { ...next, heardAt: now };
     });
-    if (before.mode.away !== this.state?.mode.away) this.deps.changed?.();
+    if (before.mode.away !== this.state?.mode.away) this.modeChanged();
     return said.length ? said.join(' ') : null;
   }
 

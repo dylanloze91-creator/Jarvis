@@ -168,6 +168,8 @@ $B --demandes demandes-pannes.json --etiquette pannes-lot3c-qwen3.5-4b
 
 ## Ajouts du 25 décembre 2026 : suivre la conversation (lot 5a)
 
+- `demandes-initiative.json` : maison ou dehors, « quoi de neuf ? », « arrête de m'annoncer… », et des pièges (« je sors
+  les poubelles »). Lues par règles : vérifiées par `initiative.test.mjs`, rien à lancer avec un modèle.
 - `demandes-suites.json` : 56 discussions inventées. 30 suites et corrections (« Ouvre Word », puis « non, Excel »),
   13 demandes en deux à quatre étapes (dont 3 où une étape échoue exprès et une où Jarvis pose une question au
   milieu), 9 pièges (« Mets Simon et Garfunkel », « non merci »), 4 longues discussions où la réponse n'est plus

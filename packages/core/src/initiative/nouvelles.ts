@@ -71,7 +71,8 @@ export function neutralSentence(news: News): string {
   return what.failed ? 'Le long travail s’est arrêté avant la fin.' : 'C’est prêt : la réponse est dans la discussion.';
 }
 
-export const NEXT_PRINT_QUESTION = 'Il y en a une autre dans la file : je la lance ?';
+/** Le « oui » dit aussi que le plateau est vide (`NEXT_PRINT_REQUEST`) : la question doit le demander. */
+export const NEXT_PRINT_QUESTION = 'Il y en a une autre dans la file : le plateau est vide et je la lance ?';
 /** Une enceinte ne lance jamais d'impression : elle ne pose pas la question. */
 export const NEXT_PRINT_SPEAKER = 'Il y en a une autre dans la file : tu peux la lancer depuis le PC ou le téléphone, quand le plateau est vide.';
 /** « Oui » vaut cette phrase : l'atelier la connaît, relit la file et montre sa carte. */

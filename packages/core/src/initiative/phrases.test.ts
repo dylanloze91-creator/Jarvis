@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { splitRequest } from '../agent/plan.js';
 import { greets, readInitiative, readYesNo } from './phrases.js';
 
 describe('maison ou dehors', () => {
@@ -161,5 +162,29 @@ describe('oui, non, bonjour', () => {
     expect(greets('Coucou, tu peux ouvrir Discord ?')).toBe(true);
     expect(greets('Hey Jarvis, bonjour')).toBe(true);
     expect(greets('ouvre le salut')).toBe(false);
+  });
+});
+
+describe('« je sors » avec un ordre dans la même phrase', () => {
+  const aside = (piece: string): boolean => readInitiative(piece)?.kind === 'mode';
+  it.each([
+    ['éteins la lumière, je sors', ['éteins la lumière', 'je sors']],
+    ['ouvre Word et je sors', ['ouvre Word', 'je sors']],
+    ['Je sors, ferme Word et coupe la musique', ['Je sors', 'ferme Word', 'coupe la musique']],
+    ['Je suis rentré ! Mets du jazz', ['Je suis rentré !', 'Mets du jazz']],
+    ['je pars au boulot, tu peux éteindre la lumière ?', ['je pars au boulot', 'tu peux éteindre la lumière ?']],
+    ['rappelle-moi d’acheter du pain à 18 h, je sors', ['rappelle-moi d’acheter du pain à 18 h', 'je sors']],
+  ])('« %s »', (text, steps) => {
+    expect(splitRequest(text, { aside })).toEqual({ steps });
+  });
+  it.each([
+    'quand je sors, éteins la lumière',
+    'je sors les poubelles, éteins la lumière',
+    'je sors, à ce soir',
+    'dis à Camille que je mange, je sors',
+    'écris à Camille : je mange, je sors',
+    'il fait beau, je sors',
+  ])('« %s » : rien de plus qu’avant', (text) => {
+    expect(splitRequest(text, { aside })).toEqual(splitRequest(text));
   });
 });
