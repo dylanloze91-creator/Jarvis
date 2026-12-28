@@ -40,7 +40,7 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Relecture** : deux passes, 18 défauts, corrigés avec leurs essais, sauf les prix en dollars. **Les six dernières corrections n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 451 bons. Bureau : 2 074 bons et banc 756 bons juste avant ces six corrections. Bureau relancé après, dossier principal seulement : 1 853 bons, mais `missionWorkflow.test.ts` et `dotnetProject.test.ts` n'ont pas démarré ; relancés seuls, 7 sur 7. Cause pas cherchée. Aucun `__golden__` régénéré.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
-- 28/12, 16 h 30 (testeur) : **attend Dylan** : un oui pour me servir de sa clé Tavily dans le Jarvis d'essai. Sans elle, les 20 questions ne mesurent rien. Elles sont écrites, avec leurs réponses attendues, hors du dépôt. **Rien n'est validé tant qu'elles ne sont pas passées.**
+- 28/12, 16 h 05 (testeur) : **attend Dylan** : un oui pour me servir de sa clé Tavily dans le Jarvis d'essai. Sans elle, les 20 questions ne mesurent rien. Elles sont écrites, avec leurs réponses attendues, hors du dépôt. **Rien n'est validé tant qu'elles ne sont pas passées.**
   - **Suite**, réunie avec la 05b, 09b, 09f, 09g et 10b : cœur 7 522, bureau 2 102, banc 756, aucun raté ; types et style bons.
   - **Conflits** : `CLAUDE.md` et `session.ts`, contre la 05b. J'ai gardé les deux côtés à l'essai. **À trancher par le senior** : un long texte est sous les yeux de Qwen 4 et une question de technique porte dessus ; est-ce le texte ou la recherche qui passe d'abord ? À l'essai, la recherche passe avant.
   - **Mes 32 phrases par les règles** : 27 bien classées.
