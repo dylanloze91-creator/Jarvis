@@ -59,7 +59,8 @@ describe('la recherche vérifiée', () => {
   it('un chiffre inventé n’est jamais dit', async () => {
     const jarvis = await start([reponse('Il donne 25 kg·cm.'), reponse('Il donne 25 kg·cm.')]);
     const out = await jarvis.say(QUESTION);
-    expect(out.reply).not.toContain('25');
+    // Pas « 25 » seul : l'heure des sources peut le contenir.
+    expect(out.reply).not.toMatch(/25\s*kg/);
     expect(out.reply).toContain('rien trouvé de sûr');
   });
 

@@ -101,7 +101,7 @@ export function demandeEnquete(question: string, pages: readonly PageLue[], refu
   ].join('\n\n');
 }
 
-const MILLIERS = /(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g;
+const MILLIERS = /(\d)[ \u00a0\u2009\u202f'’](?=\d{3}(?!\d))/g;
 const nombres = (texte: string): string[] => [...texte.replace(MILLIERS, '$1').matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => String(Number(m[0].replace(',', '.'))));
 /** « MG996R », « ESP32-S3 », « F23 » : des lettres et des chiffres collés. */
 const references = (texte: string): string[] => [...sansAccents(texte).matchAll(/(?<![a-z0-9])(?:[a-z]+-?\d[a-z0-9-]*|\d+[a-z]+\d[a-z0-9-]*)(?![a-z0-9])/g)].map((m) => m[0].replace(/-/g, ''));

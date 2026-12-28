@@ -284,7 +284,9 @@ const jumelle = (une: EntreeCarnet, autre: EntreeCarnet, element: ElementMonde |
  * réponse **après**, avec exactement les mêmes valeurs, c'est ce dernier avis qui compte.
  */
 export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): EntreeCarnet | null {
-  const avis = carnet.entrees.filter((autre) => autre.retour !== null && jumelle(entree, autre, element));
+  // Une réponse corrigée à la main était fausse avant : sa trace reste.
+  const avant = carnet.entrees.flatMap((un) => (un.fausse && !memesValeurs(un.fausse, un.reponse) ? [{ ...un, id: `${un.id}:avant`, reponse: un.fausse, retour: 'faux' as const }] : []));
+  const avis = [...carnet.entrees, ...avant].filter((autre) => autre.retour !== null && jumelle(entree, autre, element));
   // Son propre « ça a marché », ou celui d'une réponse aux mêmes valeurs.
   const confirmee = [entree, ...avis.filter((un) => memesValeurs(un.reponse, entree.reponse))].filter((un) => un.retour === 'marche').map((un) => un.retour_le ?? '').sort().at(-1) ?? '';
   return avis.find((autre) => autre.retour === 'faux' && (autre.retour_le ?? autre.date) >= confirmee) ?? null;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EntreeCarnet } from './carnet.js';
 import { controlerFiche, elementsDeLaFiche, type FicheMonde } from './monde.js';
-import { marquerRetour, normaliserQuestion } from './carnet.js';
+import { corrigerEntree, lireCarnetSavoir, marquerRetour, normaliserQuestion } from './carnet.js';
 import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
 
 /** Véhicules, machines et réponses inventés. */
@@ -74,6 +74,13 @@ describe('autour de la recherche vérifiée', () => {
     expect(dite('Quel couple de serrage pour les roues de ma Zita 4 ?', '110 N·m.', 'Quel couple de serrage pour les roues de ma voiture ?', '110 N·m.', zita)).toBe(true);
     expect(dite('Pourquoi ma buse se bouche ?', 'Un filament humide bouche la buse.', 'Pourquoi la buse est bouchée ?', 'La buse se bouche à cause d’un filament humide.')).toBe(true);
     expect(dite('Couple des roues de l’Exemplar Classe A ?', '130 N·m.', 'Couple des roues de l’Exemplar Classe C ?', '130 N·m.')).toBe(false);
+    // Corrigée à la main : ce qu'elle disait reste faux, sous une autre tournure aussi.
+    const volts = 'Quelle tension pour le servo EX996R ?';
+    const autre = 'Le servo EX996R s’alimente en combien de volts ?';
+    const corrige = corrigerEntree(book(note('a', volts, '6 V.', { retour: 'faux' }), note('b', autre, '6 V.')), 'a', '7,2 V.', new Date('2026-12-21T10:00:00.000Z'));
+    expect(direDuCarnet(corrige, autre, null, quand)).toBeNull();
+    expect(dejaDiteFausse(lireCarnetSavoir(JSON.stringify(corrige)), note('c', autre, 'Il faut 6 V.'), null)).not.toBeNull();
+    expect(direDuCarnet(corrige, volts, null, quand)?.texte).toContain('7,2 V');
     // Une réponse plus courte ne lève pas l'avis donné sur l'autre.
     const servo = book(note('a', 'Quelle est la tension du servo ?', '4,8 à 12 V.', { retour: 'faux', retour_le: '2026-12-20T11:00:00.000Z' }), note('b', 'Quelle est la tension minimale du servo ?', '4,8 V.'));
     const partiel = marquerRetour(servo, 'b', 'marche');
