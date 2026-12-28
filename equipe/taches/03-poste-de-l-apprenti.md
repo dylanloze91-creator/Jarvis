@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 02
 ---
@@ -40,3 +40,8 @@ Code de sortie : 0 réussie, 1 pas réussie ou à vérifier, 2 la mission n'a pa
 
 - 28/12, senior. Commencée. Branche `claude/equipe-03-poste-apprenti`, qui part de la 02.
 - 28/12, senior. Relue deux fois. Fermés : code sensible exécuté sans carte, bogue non réparé compté réussi, tests modifiés passés sous silence, panne comptée comme un échec, durée qui ne coupait pas toujours, copie isolée qui restait sur le disque sous Windows.
+- 28/12, 3 h 15 (testeur) : **validée**, avec un défaut à corriger dans la 03a. Vraie mission avec Qwen 4 sur un clone de Jarvis, deux essais (24 et 31 min).
+  - Traces complètes, projet d'origine intact, copie isolée effacée après chaque essai.
+  - Il a refusé de dire « réussi » : l'apprenti avait changé un essai existant pour qu'il passe. Mes tests cachés ont confirmé (5 sur 7).
+  - Le deuxième essai a bien reçu la sortie des tests seule. Pas essayé en vrai : une clé, un abandon, une durée dépassée (vus dans les essais automatiques seulement).
+  - Après la fusion : types et style 0 ; cœur 6 292 verts ; bureau 1 817 verts, 3 ratés par délai (`task/sandbox.test.ts`, `phone/pensebete.test.ts`) pendant que le banc tournait à côté ; ces deux fichiers rejoués seuls passent 3 fois sur 3.
