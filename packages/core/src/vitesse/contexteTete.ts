@@ -77,12 +77,16 @@ export function refersToText(text: string, source: string): boolean {
 
 /** Des tournures à la première personne qui ne parlent pas de l'utilisateur : « je veux savoir… », « dis-moi… », « mon texte ». */
 const ONLY_ASKING =
-  /(?<![\p{L}])(?:(?:est-ce que )?je (?:ne |n['’])?(?:veux|voudrais|voulais|cherche|comprends?|me demande|peux)|j['’]aimerais|j['’]ai (?:pas|rien|mal) (?:bien )?compris|je n['’]ai (?:pas|rien) (?:bien )?compris|(?:dis|redis|donne|explique|cite|résume|raconte|liste|trouve|montre|rappelle|parle)[- ]moi|(?:pour|selon|d['’]après) moi|à mon avis|m(?:on|a|es) (?:long )?(?:texte|journal|document|article|rapport|récit|histoire|lettre|roman)s?)(?![\p{L}])/giu;
+  /(?<![\p{L}])(?:(?:est-ce que )?je (?:ne |n['’])?(?:veux|voudrais|voulais|cherche|comprends?|me demande|peux)|j['’]aimerais|j['’]ai (?:pas|rien|mal) (?:bien )?compris|je n['’]ai (?:pas|rien) (?:bien )?compris|(?:j['’]ai|je n['’]ai) (?:pas|rien|mal|plus) (?:bien |trop |tout |vraiment )?(?:compris|suivi|saisi|retenu|vu)|j['’]ai oublié|je (?:ne )?sais (?:pas|plus)|je me trompe|je dois (?:retenir|savoir|comprendre)|(?:dois|puis)[- ]je|j['’]en (?:tire|retiens|conclus)|(?:dis|redis|donne|explique|cite|résume|raconte|liste|trouve|montre|rappelle|parle)[- ]moi|(?:pour|selon|d['’]après) moi|à mon avis|m(?:on|a|es) (?:long )?(?:texte|journal|document|article|rapport|récit|histoire|lettre|roman)s?)(?![\p{L}])/giu;
 /** L'utilisateur, sa vie. */
-const ABOUT_USER = /(?<![\p{L}])(?:(?:moi|mon|ma|mes|notre|nos|je)(?![\p{L}])|j['’]|m['’](?:appelle|as)(?![\p{L}]))/iu;
+const ABOUT_USER = /(?<![\p{L}])(?:(?:moi|mon|ma|mes|notre|nos|nous|je)(?![\p{L}])|j['’]|m['’](?:appelle|as)(?![\p{L}]))/iu;
 /** Ce que Jarvis a gardé, ou un ordre à sa mémoire. */
 const ABOUT_MEMORY =
-  /(?<![\p{L}])(?:tu te (?:souviens|rappelles)|te (?:souviens|rappelles)[- ]tu|(?:souviens|rappelle)[- ]toi|(?:tu as|t['’]as|as[- ]tu) (?:bien |déjà )?(?:retenu|appris|noté|enregistré)|(?:ta|en|la) m[ée]moire|tes souvenirs|on (?:a|avait) (?:dit|choisi|décidé|parlé|prévu|noté)|tu (?:sais|connais)\s*(?:quoi\s*)?\?*$)(?![\p{L}])|^\W*(?:jarvis\W+)?(?:oublie|efface|supprime|corrige|note|enregistre)[rsz]?(?![\p{L}])/iu;
+  /(?<![\p{L}])(?:tu te (?:souviens|rappelles)|te (?:souviens|rappelles)[- ]tu|vous (?:vous )?(?:souvenez|rappelez)|(?:souviens|rappelle)[- ]toi|(?:tu (?:m['’])?(?:as|avais)|t['’](?:as|avais)|(?:as|avais)[- ]tu) (?:bien |déjà )?(?:dit|retenu|appris|noté|enregistré)|que tu retiens|(?:ta|en|la) m[ée]moire(?! de)|tes souvenirs|on (?:a|avait) (?:dit|choisi|décidé|parlé|prévu|noté)|tu (?:sais|connais)\s*(?:quoi\s*)?\?*$)(?![\p{L}])|^\W*(?:jarvis\W+)?(?:(?:tu peux|peux[- ]tu|tu pourrais|pourrais[- ]tu|il faut|merci de)\s+)?(?:oublie|efface|supprime|corrige|note|enregistre|sache)[rsz]?(?![\p{L}]|-t-)/iu;
+/** La phrase désigne le texte : ce que Jarvis y a « noté » n'est pas un souvenir. */
+const IN_TEXT = /(?<![\p{L}])(?:dans|de|du|sur) (?:le|la|l['’]|ce|cet|cette)? ?(?:texte|journal|document|article|récit|rapport|histoire)(?![\p{L}])|(?<![\p{L}])en (?:le|la) lisant(?![\p{L}])/iu;
+/** Des choses de la vie de l'utilisateur, dites sans « mon » : « le code du wifi », « où habite julien ». */
+const PERSONAL_FACT = /(?<![\p{L}])(?:anniversaire|num[ée]ro|t[ée]l[ée]phone|adresse|mot de passe|wi-?fi|code|habite|dentiste|m[ée]decin|docteur|plombier|assurance)(?![\p{L}])/giu;
 const QUESTION_WORD = /(?<![\p{L}])(?:quoi|qui|combien|pourquoi|comment|où|quand|(?:les?|la)?quel(?:le)?s?|ce qu[ei'’]|explique|résume|raconte|rappelle|précise)(?![\p{L}])/iu;
 
 /**
@@ -91,10 +95,12 @@ const QUESTION_WORD = /(?<![\p{L}])(?:quoi|qui|combien|pourquoi|comment|où|quan
  * suffit pas : « Quelle erreur Tibère a-t-il faite ? » n'en a qu'un, et la Mémoire inventait la réponse.
  */
 export function memoryChoiceIsForText(text: string, source: string): boolean {
-  if (asksToKeep(text) || ABOUT_MEMORY.test(text) || ABOUT_USER.test(text.replace(ONLY_ASKING, ' '))) return false;
+  const known = source.toLowerCase();
+  if (asksToKeep(text) || ABOUT_USER.test(text.replace(ONLY_ASKING, ' '))) return false;
+  if (ABOUT_MEMORY.test(text) && !(IN_TEXT.test(text) && QUESTION_WORD.test(text))) return false;
+  if ((text.match(PERSONAL_FACT) ?? []).some((fact) => !known.includes(fact.toLowerCase()))) return false;
   if (refersToText(text, source)) return true;
   if (ONLINE.test(text)) return false;
-  const known = source.toLowerCase();
   // Une majuscule en début de phrase n'est pas un nom.
   const names = [...text.matchAll(/[\p{L}\d]+/gu)]
     .filter((match) => !/(?:^|[.?!…:])\W*$/u.test(text.slice(0, match.index)))
