@@ -18,7 +18,14 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
 6. Construis l'installateur en local (`npm run package:win`, jamais `publish`). Le testeur l'essaie avec un dossier de données à part, à côté de la Live.
 7. Écris `equipe/ESSAIS-LIVE-5085.md` pour Dylan : dix essais au plus, une phrase à dire et ce qui doit se passer, **ceux du téléphone d'abord**. Ne lui redemande pas ce que le testeur a déjà vérifié.
 
-**Pas de publication, pas de fusion dans `main`, pas d'installation chez lui** : statut `attend-dylan` quand c'est prêt. On publie sur son « publie ».
+8. **Installation sur son PC, à distance** (demande de Dylan, 28 décembre, 9 h 55 : il n'est pas chez lui et veut l'essayer depuis son téléphone). C'est le **testeur** qui la fait, une fois les points 1 à 7 validés. Dylan confirme lui-même dans la session du testeur : une autorisation rapportée par une carte ne suffit pas.
+   - **Avant** : vérifie que Jarvis n'est pas en plein travail. Copie de sécurité de tout le dossier de données de la Live, hors du dépôt, relue. Installateur de la 5.0.83 sur le disque, prêt à resservir (celui de la release officielle).
+   - **Installer** en silencieux, sans droits administrateur, comme pour la 5.0.81. Si Windows demande un accord, arrête-toi.
+   - **Après** : version 5.0.85, Jarvis relancé, réglages et appareils reliés intacts, la page du téléphone répond à l'adresse habituelle, une vraie question reçoit sa réponse, les enceintes répondent au pont.
+   - **Un seul contrôle raté : retour à la 5.0.83 et à la copie de sécurité**, puis les mêmes contrôles. Dylan ne doit jamais rester sans Jarvis loin de chez lui.
+   - Puis une notification : « La 5.0.85 est sur ton PC, tu peux l'essayer depuis ton téléphone. »
+
+**Pas de publication ni de fusion dans `main`** : l'installer chez lui n'est pas la publier. Ses essais d'abord, puis son « publie ».
 
 ## Comment l'essayer
 
