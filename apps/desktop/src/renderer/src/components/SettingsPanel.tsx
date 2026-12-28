@@ -1,4 +1,5 @@
 import { AtelierSettingsSection } from '@/components/AtelierSettingsSection';
+import { InitiativeSettingsSection } from '@/components/InitiativeSettingsSection';
 import { MaisonSettingsSection } from '@/components/MaisonSettingsSection';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -335,6 +336,24 @@ export function SettingsPanel({
             onChange={patchVoice}
             onMicrophoneChange={chooseMicrophone}
             learningSaved={settings.voice.wakeLearning}
+          />,
+        )}
+        {accordion(
+          'initiative',
+          'Initiative',
+          'Quand Jarvis parle de lui-même, maison ou dehors',
+          <InitiativeSettingsSection
+            value={draft.initiative}
+            printer={draft.printer}
+            orchestraEnabled={orchestraEnabled}
+            onChange={(initiative) => patch({ initiative })}
+            onPrinterChange={(printer) => patch({ printer })}
+            onAddressTaken={() => {
+              void window.jarvis.settings.get().then((payload) => {
+                const { ntfyAddress } = payload.settings.initiative ?? {};
+                setDraft((current) => ({ ...current, initiative: { ...current.initiative, ntfyAddress } }));
+              });
+            }}
           />,
         )}
       </CategoryPanel>

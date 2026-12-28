@@ -128,6 +128,11 @@ export interface ChatMessage {
   step?: { plan: string; index: number; answer?: true };
   /** Paroles autour d'un plan (la réponse finale, « oui, continue ») : montrées, jamais envoyées au modèle. */
   planTalk?: string;
+  /**
+   * Ajouté par Jarvis de lui-même après une réponse (le point du retour, « je repasse en mode maison ») :
+   * montré et dit, jamais envoyé au modèle, à la mémoire ni à l'apprentissage.
+   */
+  news?: true;
   createdAt: number;
 }
 

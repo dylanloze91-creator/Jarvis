@@ -433,6 +433,7 @@ export function installPreviewBridge(): void {
     memory: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est noté.' }), onRetained: () => () => undefined },
     recipes: { get: async () => ({ on: true, full: false, items: [] }), act: async () => ({ ok: true, text: 'C’est fait.' }) },
     pensebete: previewPenseBete(),
+    initiative: previewInitiative(),
     maison: previewMaison(),
     phone: {
       status: async () => phone,
@@ -627,6 +628,27 @@ async function previewSnapshot(): Promise<MachineSnapshot> {
 }
 
 /** Aperçu des listes, rappels et notes : données inventées, gardées en mémoire. */
+function previewInitiative(): JarvisApi['initiative'] {
+  let away = false;
+  let told: (() => void) | null = null;
+  return {
+    get: async () => ({ on: true, away, since: Date.now() }),
+    claim: async () => true,
+    setMode: async (next) => {
+      away = next;
+      told?.();
+      return next ? 'C’est noté, tu es dehors.' : 'Bon retour ! Je repasse en mode maison.';
+    },
+    testNtfy: async () => ({ ok: true, text: 'Essai envoyé : regarde ton téléphone.' }),
+    usePrinterAddress: async () => ({ ok: true, text: 'L’adresse de l’imprimante est enregistrée.' }),
+    onChanged: (listener) => {
+      told = listener;
+      return () => void (told = null);
+    },
+    voice: () => undefined,
+  };
+}
+
 function previewMaison(): JarvisApi['maison'] {
   let lights: HouseLight[] = [
     { id: 'Elgato Light Strip 0A1B', name: 'Étagère', state: 'allumée, en bleu, à 40 %' },

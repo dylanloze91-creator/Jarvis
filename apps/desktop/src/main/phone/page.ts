@@ -58,6 +58,7 @@ export const PHONE_HTML = String.raw`<!doctype html>
       </div>
     </div>
     <div class="header-actions">
+      <button id="mode" type="button" class="icon" hidden></button>
       <button id="open-daily" type="button" class="icon" aria-label="Listes, rappels et notes" hidden>☑</button>
       <button id="open-settings" type="button" class="icon" aria-label="Réglages" hidden>⚙</button>
       <button id="speak" type="button" class="icon" aria-label="Lecture des réponses">🔊</button>
@@ -67,6 +68,11 @@ export const PHONE_HTML = String.raw`<!doctype html>
   <div id="siri-banner" class="banner" hidden>
     <span id="siri-banner-text"></span>
     <button id="siri-banner-open" type="button" class="ghost">Voir</button>
+  </div>
+  <div id="question-banner" class="banner" role="status" hidden>
+    <span id="question-text"></span>
+    <button id="question-yes" type="button">Oui</button>
+    <button id="question-no" type="button" class="ghost">Non</button>
   </div>
   <div id="messages" class="messages" aria-live="polite"></div>
   <div id="retained-banner" class="banner" hidden>
@@ -1369,6 +1375,11 @@ export const PHONE_JS = String.raw`(function () {
         current = null;
         missionProposalCard(event);
         break;
+      case 'news':
+        /* Ce que Jarvis ajoute de lui-même : sa propre bulle, sous la réponse. */
+        current = null;
+        bubble('assistant', event.message.content);
+        break;
       case 'confirm':
         current = null;
         confirmationCard(event);
@@ -1399,13 +1410,20 @@ export const PHONE_JS = String.raw`(function () {
         }
         var messages = event.messages || [];
         shownMark = event.mark || '';
+        var added = '';
         for (var i = messages.length - 1; i >= 0; i -= 1) {
           if (messages[i].role === 'assistant' && messages[i].content && messages[i].content.trim()) {
-            speak(messages[i].content);
+            if (messages[i].news) {
+              added = '\n' + messages[i].content;
+              continue;
+            }
+            speak(messages[i].content + added);
             break;
           }
           if (messages[i].role === 'user') break;
         }
+        /* « Je sors », « oui » : le mode ou la question a pu changer. */
+        loadMode();
         break;
       }
       default:
@@ -1708,6 +1726,88 @@ export const PHONE_JS = String.raw`(function () {
     emptyHint();
   }
 
+  /* ---------- Maison ou dehors, et la question d'une nouvelle ---------- */
+  /* Dehors, Jarvis se tait sur les enceintes et prévient par une notification. Un « oui » donné dans la
+     notification arrive ici : la page le dit à Jarvis comme si on l'avait écrit, et sa carte s'affiche. */
+
+  var mode = null;
+
+  function renderMode() {
+    var button = $('mode');
+    button.hidden = !mode;
+    $('question-banner').hidden = !(mode && mode.question);
+    if (!mode) return;
+    button.textContent = mode.away ? '🚶' : '🏠';
+    button.setAttribute('aria-label', mode.away ? 'Mode dehors : toucher quand tu es rentré' : 'Mode maison : toucher quand tu sors');
+    $('question-text').textContent = mode.question ? mode.question.text : '';
+  }
+
+  function askMode(body) {
+    return api('/api/mode', body).then(function (response) {
+      return response.ok ? response.json() : null;
+    });
+  }
+
+  function loadMode() {
+    return askMode()
+      .then(function (data) {
+        mode = data && data.on ? data : null;
+        renderMode();
+        if (!mode || !mode.question || !mode.question.ready || busy || following) return;
+        /* Une seule page prend ce « oui », une seule fois. */
+        return askMode({ take: true }).then(function (taken) {
+          if (taken && taken.ok) answerQuestion('Oui');
+        });
+      })
+      .catch(function () {
+        /* PC injoignable : le bouton garde son dernier état */
+      });
+  }
+
+  function answerQuestion(reply) {
+    if (busy) {
+      setStatus('Jarvis répond encore : réessaie à la fin.', true);
+      return;
+    }
+    if (mode) mode.question = null;
+    renderMode();
+    show('chat');
+    send(reply, 'text');
+  }
+
+  /* Un bouton touché : la question a pu tomber entre-temps, « Oui » tout seul répondrait à autre chose. */
+  function tapQuestion(reply) {
+    if (busy) {
+      setStatus('Jarvis répond encore : réessaie à la fin.', true);
+      return;
+    }
+    askMode({ claim: true })
+      .then(function (data) {
+        if (data && data.ok) return answerQuestion(reply);
+        if (mode) mode.question = null;
+        renderMode();
+        bubble('note', 'Cette question n’attend plus de réponse.').className = 'msg note waiting';
+      })
+      .catch(function () {
+        bubble('error', 'PC injoignable : ta réponse n’est pas partie.');
+      });
+  }
+
+  function switchMode() {
+    if (!mode) return;
+    askMode({ away: !mode.away })
+      .then(function (data) {
+        if (!data) throw new Error('mode');
+        mode = data;
+        renderMode();
+        clearHint();
+        bubble('note', data.text).className = 'msg note waiting';
+      })
+      .catch(function () {
+        bubble('error', 'PC injoignable : le mode n’a pas changé.');
+      });
+  }
+
   /* ---------- Attente et reprise (22 décembre 2026) ---------- */
   /* Tant que Jarvis travaille, le PC envoie des nouvelles (« Je charge Qwen 4… ») et au moins une
      ligne toutes les 10 secondes. Si plus rien n'arrive, si le flux tombe ou si la page est
@@ -1930,7 +2030,8 @@ export const PHONE_JS = String.raw`(function () {
               var wanted = startView === 'fichiers';
               if (wanted) startView = '';
               return loadSentFiles(wanted);
-            });
+            })
+            .then(loadMode);
         });
       })
       .catch(function () {
@@ -2855,7 +2956,7 @@ export const PHONE_JS = String.raw`(function () {
   var pushServer = false;
   var pushLocal = null;
   var OTHER_WAY =
-    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Les notifications par l’appli ntfy arriveront avec une prochaine version.';
+    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Il y a aussi l’appli ntfy, si le chef d’orchestre est allumé : son adresse se règle sur le PC, dans Réglages → Parler à Jarvis → Initiative.';
 
   function deviceStatus(text, bad) {
     var status = $('device-status');
@@ -3327,6 +3428,13 @@ export const PHONE_JS = String.raw`(function () {
   $('open-memory').addEventListener('click', openMemory);
   $('close-memory').addEventListener('click', openSettings);
   $('retained-forget').addEventListener('click', forgetRetained);
+  $('mode').addEventListener('click', switchMode);
+  $('question-yes').addEventListener('click', function () {
+    tapQuestion('Oui');
+  });
+  $('question-no').addEventListener('click', function () {
+    tapQuestion('Non');
+  });
   $('open-device').addEventListener('click', function () {
     openDevice('settings');
   });
@@ -3362,6 +3470,10 @@ export const PHONE_JS = String.raw`(function () {
       if (token && data && data.type === 'jarvis-open' && /rappels/.test(String(data.url || ''))) openReminders();
       if (token && data && data.type === 'jarvis-open' && /siri/.test(String(data.url || ''))) loadSiri().then(openSiriTalk);
       if (token && data && data.type === 'jarvis-open' && /fichiers/.test(String(data.url || ''))) openSentFiles();
+      if (token && data && data.type === 'jarvis-open' && /nouvelles/.test(String(data.url || ''))) {
+        show('chat');
+        loadMode();
+      }
     });
   }
   $('speak').addEventListener('click', function () {

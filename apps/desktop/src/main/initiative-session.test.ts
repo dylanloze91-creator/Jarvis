@@ -1,0 +1,181 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { DayFacts, Settings } from '@jarvis/core';
+import { talk, type TalkOptions } from './conversation.testkit.js';
+
+/**
+ * Prendre les devants (outils manquants, lot 6) dans la vraie session, avec le vrai service : ce que
+ * Jarvis ajoute ne passe jamais pour une phrase de l'utilisateur. Aucun vrai modèle. Phrases inventées.
+ */
+const root = mkdtempSync(join(tmpdir(), 'jarvis-initiative-session-'));
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
+
+vi.mock('electron', () => ({
+  app: { getPath: () => root, getVersion: () => '5.0.84', isPackaged: false },
+  shell: { openExternal: async () => undefined },
+  desktopCapturer: {},
+  screen: {},
+  clipboard: {},
+  nativeImage: {},
+}));
+
+const core = await import('@jarvis/core');
+const { ChatSession } = await import('./session.js');
+const { InitiativeService } = await import('./initiative/service.js');
+
+const NOON = new Date(2026, 11, 23, 12).getTime();
+const TASK = 'acheter du ruban';
+let files = 0;
+
+async function start(options: TalkOptions & { facts?: Partial<DayFacts>; next?: boolean } = {}) {
+  const world = { now: NOON, facts: { tasks: [], reminders: [], waiting: [], ...options.facts } as DayFacts };
+  const indexed: string[] = [];
+  const recorded: string[] = [];
+  let settings: Settings | null = null;
+  const file = join(root, `etat-${(files += 1)}.json`);
+  const lines: string[] = [];
+  const service = new InitiativeService({
+    file: () => file,
+    settings: () => settings!,
+    saveSettings: async (patch) => void Object.assign(settings!, patch),
+    facts: async () => world.facts,
+    busy: () => false,
+    nextPrint: async () => options.next === true,
+    phoneMayPrint: () => false,
+    phoneOrigin: async () => null,
+    window: (line) => void lines.push(line.text),
+    windowSeen: () => true,
+    speaker: async () => false,
+    push: async () => true,
+    ntfy: async () => null,
+    phoneReachable: async () => true,
+    now: () => world.now,
+  });
+  const jarvis = await talk(core, ChatSession, {
+    ...options,
+    settings: { printer: { enabled: true, announce: true }, ...options.settings },
+    deps: {
+      initiative: service,
+      knowledge: { indexConversation: async (_id: string, text: string) => (indexed.push(text), 0) } as never,
+      localLearning: { recordTurn: async (_id: string, messages: unknown) => void recorded.push(JSON.stringify(messages)) } as never,
+      ...options.deps,
+    },
+  });
+  settings = jarvis.settings;
+  return { ...jarvis, world, service, indexed, recorded, lines };
+}
+
+const facts = { tasks: [{ id: 't1', text: TASK, createdAt: NOON - 3_600_000 }] };
+
+describe('le point du jour', () => {
+  it('après la réponse, dans son propre message, une fois ; jamais lu par un modèle, la mémoire ni l’apprentissage', async () => {
+    const jarvis = await start({ facts });
+    const first = await jarvis.say('explique-moi les marées');
+    expect(first.reply).not.toContain(TASK);
+    expect(first.of('news').map((event) => event.message.content)).toEqual([`Au fait : sur ta liste : « ${TASK} ».`]);
+    const done = first.of('done').at(-1)!.messages;
+    expect(done.at(-1)).toMatchObject({ role: 'assistant', news: true });
+    expect((await jarvis.saved()).messages.at(-1)).toMatchObject({ news: true });
+
+    const second = await jarvis.say('et les éclipses ?');
+    expect(second.of('news')).toEqual([]);
+    expect(JSON.stringify([jarvis.requests.map((request) => [request.system, request.messages]), jarvis.indexed, jarvis.recorded])).not.toContain(TASK);
+    expect(jarvis.indexed.length).toBeGreaterThan(0);
+  });
+
+  it('sans chef d’orchestre : rien n’est ajouté, et « je sors » va au modèle comme avant', async () => {
+    const jarvis = await start({ facts, orchestra: false });
+    const turn = await jarvis.say('je sors');
+    expect(turn.of('news')).toEqual([]);
+    expect(turn.who).toEqual(['chat']);
+    expect(jarvis.service.away()).toBe(false);
+  });
+});
+
+describe('dit par lui', () => {
+  it('« je sors » et « je suis rentré » : par règles, sans modèle ; « je sors les poubelles » ne change rien', async () => {
+    const jarvis = await start();
+    const out = await jarvis.say('Bon, je sors faire les courses');
+    expect(out.who).toEqual([]);
+    expect(out.reply).toContain('tu es dehors');
+    expect(jarvis.service.away()).toBe(true);
+    const back = await jarvis.say('je suis rentré');
+    expect(back.who).toEqual([]);
+    expect(back.reply).toContain('mode maison');
+    expect(back.of('news')).toEqual([]);
+    await jarvis.say('je sors les poubelles');
+    expect(jarvis.service.away()).toBe(false);
+  });
+
+  it('avec un ordre dans la même phrase : les deux sont faits', async () => {
+    const jarvis = await start();
+    const turn = await jarvis.say('ouvre Word et je sors');
+    expect(turn.calls.map((call) => call.name)).toEqual(['open_application']);
+    expect(jarvis.service.away()).toBe(true);
+  });
+
+  it('« quoi de neuf ? » : ce qui attend, sans modèle ni redite', async () => {
+    const jarvis = await start({ facts });
+    const turn = await jarvis.say('quoi de neuf ?');
+    expect(turn.who).toEqual([]);
+    expect(turn.reply).toContain(TASK);
+    expect(turn.of('news')).toEqual([]);
+  });
+});
+
+describe('« oui » à la question d’une nouvelle', () => {
+  const asked = async (options: TalkOptions = {}) => {
+    const jarvis = await start({ next: true, ...options });
+    await jarvis.service.start();
+    await jarvis.service.print({ kind: 'finie', filename: 'boite.gcode', seconds: 60 } as never);
+    await vi.waitFor(() => expect(jarvis.lines).toHaveLength(1));
+    jarvis.service.stop();
+    return jarvis;
+  };
+
+  it('la demande entière prend sa place ; « non » laisse la file', async () => {
+    const jarvis = await asked();
+    await jarvis.say('oui');
+    const messages = JSON.stringify([(await jarvis.saved()).messages, jarvis.requests.map((request) => request.messages)]);
+    expect(messages).toContain('Le plateau est vide, lance la suivante.');
+    const no = await (await asked()).say('non');
+    expect([no.who, no.reply]).toEqual([[], 'D’accord, la file attend.']);
+  });
+
+  it('« ok » pendant qu’un minuteur sonne arrête le minuteur, et la question attend', async () => {
+    const acts: string[] = [];
+    let ringing = true;
+    const jarvis = await asked({
+      deps: {
+        pensebete: {
+          context: async () => ({ lists: [], notes: [], ringing }),
+          hush: async () => undefined,
+          act: async (action: { type: string }) => (acts.push(action.type), (ringing = false), { ok: true, text: 'C’est arrêté.' }),
+        } as never,
+      },
+    });
+    expect((await jarvis.say('ok')).reply).toBe('C’est arrêté.');
+    expect(acts).toEqual(['reminder-ack']);
+    expect(jarvis.service.asking(undefined)).toBe(true);
+    await jarvis.say('ok');
+    expect(JSON.stringify((await jarvis.saved()).messages)).toContain('lance la suivante');
+  });
+
+  it('au téléphone, la question que Jarvis y a posée passe avant', async () => {
+    const jarvis = await asked();
+    const conversation = core.withMessages(core.newConversation(), [core.createMessage('user', 'salut'), core.createMessage('assistant', 'Tu veux de la musique ?')]);
+    await jarvis.store.save(conversation);
+    jarvis.use(conversation.id);
+    await jarvis.say('oui', { place: { kind: 'telephone' } as never });
+    expect(JSON.stringify((await jarvis.saved()).messages)).not.toContain('lance la suivante');
+    expect(jarvis.service.asking(undefined)).toBe(true);
+  });
+
+  it('un « oui » dit à une enceinte ne vaut rien', async () => {
+    const jarvis = await asked();
+    await jarvis.say('oui', { place: { kind: 'enceinte', name: 'Salon' }, source: 'voice' });
+    expect(JSON.stringify((await jarvis.saved()).messages)).not.toContain('lance la suivante');
+  });
+});

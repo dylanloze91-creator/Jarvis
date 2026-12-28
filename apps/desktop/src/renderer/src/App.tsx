@@ -105,7 +105,7 @@ export default function App() {
 
   const voiceRef = useRef<ReturnType<typeof useVoice> | null>(null);
   const handleAssistantFinal = useCallback(
-    (text: string) => voiceRef.current?.noteAssistantReply(windowSpeechText(text)),
+    (text: string, news = '') => voiceRef.current?.noteAssistantReply([windowSpeechText(text), news].filter(Boolean).join('\n')),
     [],
   );
   // 5.0.62 : la phrase de suivi était pour quelqu'un d'autre → fin de la discussion vocale.
@@ -129,7 +129,13 @@ export default function App() {
       stopSpeaking: () => voiceRef.current?.stopSpeaking(),
       speakingText: () => voiceRef.current?.speakingText ?? null,
       notice: (announcement) =>
-        chatNotice.current({ reminderId: announcement.id, title: announcement.title, text: announcement.text, missed: announcement.missed }),
+        chatNotice.current({
+          reminderId: announcement.id,
+          title: announcement.title,
+          text: announcement.text,
+          missed: announcement.missed,
+          ...(announcement.news ? { news: announcement.asks ? ('question' as const) : ('dite' as const) } : {}),
+        }),
     });
     return window.jarvis.pensebete.onAnnounce((announcement) => announcer.handle(announcement));
   }, []);
@@ -162,6 +168,9 @@ export default function App() {
     onTranscript: onVoiceTranscript,
   });
   voiceRef.current = voice;
+  // Lot 6 : pendant une dictée ou une lecture à voix haute, une nouvelle attend.
+  const voiceBusy = voice.state === 'listening' || voice.state === 'speaking';
+  useEffect(() => window.jarvis.initiative.voice(voiceBusy), [voiceBusy]);
   const wide = useWideLayout();
 
   useEffect(() => {

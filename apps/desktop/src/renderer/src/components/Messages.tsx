@@ -1,4 +1,4 @@
-import { AlertTriangle, BellRing, Brain, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
+import { AlertTriangle, BellRing, Brain, Check, Compass, ImageIcon, ImagePlus, Megaphone, MicOff, ShieldOff, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -16,12 +16,15 @@ export function Messages({
   items,
   scrollParentRef,
   onSend,
+  busy = false,
 }: {
   items: ChatItem[];
   /** Conteneur unique de discussion (évite un second panneau défilant). */
   scrollParentRef?: RefObject<HTMLElement | null>;
   /** Envoi d'un message depuis une carte (bouton « Envoyer à Imager »). Absent : le bouton n'est pas montré. */
   onSend?: (text: string) => void;
+  /** Jarvis répond : un message envoyé maintenant serait perdu. */
+  busy?: boolean;
 }) {
   const bottom = useRef<HTMLDivElement>(null);
   const prevLength = useRef(items.length);
@@ -43,14 +46,14 @@ export function Messages({
   return (
     <div className="messages-list">
       {items.map((item) => (
-        <Item key={item.id} item={item} onSend={onSend} />
+        <Item key={item.id} item={item} onSend={onSend} busy={busy} />
       ))}
       <div ref={bottom} />
     </div>
   );
 }
 
-function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => void }) {
+function Item({ item, onSend, busy }: { item: ChatItem; onSend?: (text: string) => void; busy: boolean }) {
   if (item.kind === 'imager_offer') {
     if (!onSend) return null;
     return (
@@ -160,7 +163,7 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
     );
   }
 
-  if (item.kind === 'reminder') return <ReminderItem item={item} />;
+  if (item.kind === 'reminder') return item.news ? <NewsItem item={item} busy={busy} {...(onSend ? { onSend } : {})} /> : <ReminderItem item={item} />;
   if (item.kind === 'retained') return <RetainedNotice item={item} />;
 
   return <ToolItem item={item} />;
@@ -189,6 +192,41 @@ function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }
           Oublie ça
         </button>
       )}
+    </div>
+  );
+}
+
+/** Lot 6 — une nouvelle de Jarvis (« L'impression est finie »). Une question se répond d'un clic, ou en parlant. */
+function NewsItem({ item, onSend, busy }: { item: Extract<ChatItem, { kind: 'reminder' }>; busy: boolean; onSend?: (text: string) => void }) {
+  const [answered, setAnswered] = useState<'non' | 'oui' | 'trop tard'>('non');
+  return (
+    <div className="tool-row">
+      <span className="tool-chip" title={`${item.text} Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.`}>
+        <Megaphone className="size-3.5 text-cyan-300" />
+        <span className="max-w-[440px] whitespace-normal">{item.text}</span>
+        <span className="tool-status">{item.title.toLowerCase()}</span>
+      </span>
+      {item.news === 'question' && onSend && answered === 'non'
+        ? ['Oui', 'Non'].map((reply) => (
+            <button
+              key={reply}
+              type="button"
+              className="tool-chip hover:bg-white/15"
+              disabled={busy}
+              onClick={() => {
+                setAnswered('oui');
+                // La question a pu tomber : un « Oui » tout seul répondrait à autre chose.
+                void window.jarvis.initiative
+                  .claim(item.reminderId)
+                  .catch(() => false)
+                  .then((open) => (open ? onSend(reply) : setAnswered('trop tard')));
+              }}
+            >
+              {reply}
+            </button>
+          ))
+        : null}
+      {answered === 'trop tard' ? <span className="tool-status">cette question n’attend plus de réponse</span> : null}
     </div>
   );
 }

@@ -254,6 +254,19 @@ const api: JarvisApi = {
       return () => ipcRenderer.removeListener(IpcChannel.pensebeteAnnounce, handler);
     },
   },
+  initiative: {
+    get: () => ipcRenderer.invoke(IpcChannel.initiativeGet),
+    claim: (id: string) => ipcRenderer.invoke(IpcChannel.initiativeClaim, id),
+    setMode: (away: boolean) => ipcRenderer.invoke(IpcChannel.initiativeSetMode, away),
+    testNtfy: (address: string) => ipcRenderer.invoke(IpcChannel.initiativeTestNtfy, address),
+    usePrinterAddress: () => ipcRenderer.invoke(IpcChannel.initiativeUsePrinter),
+    onChanged: (listener) => {
+      const handler = (): void => listener();
+      ipcRenderer.on(IpcChannel.initiativeChanged, handler);
+      return () => ipcRenderer.removeListener(IpcChannel.initiativeChanged, handler);
+    },
+    voice: (busy: boolean) => ipcRenderer.send(IpcChannel.initiativeVoice, busy),
+  },
   maison: {
     lights: () => ipcRenderer.invoke(IpcChannel.maisonLights),
     blink: (id: string) => ipcRenderer.invoke(IpcChannel.maisonBlink, id),
