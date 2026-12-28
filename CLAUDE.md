@@ -482,6 +482,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `vx.enabled` absent = aucune phrase n'est lue, le chemin d'avant ; tout est par règles (`packages/core/src/vx/`, `apps/desktop/src/main/vx/liaison.ts`), avant tout modèle et sans jamais tenir Qwen 4 : VX en a besoin pour répondre ;
 - un avancement n'est dit que si VX l'a mesuré ; un état de plus d'une minute ou d'un programme fermé = « VX est fermé » ;
 - « c'est fait » seulement si VX l'a dit ; une demande retirée n'est jamais faite, une demande prise sans réponse se dit « je ne sais pas » ;
+- « la vidéo », « ça avance ? » ne parlent de VX que si le tour d'avant, dans la même discussion, en parlait (`vxTalk`) ; « VX coupe la vidéo » raconte, « VX, coupe la vidéo » demande ; le temps qu'il reste n'est pas mesuré, et ça se dit ;
 - un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
 - le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
 - le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).

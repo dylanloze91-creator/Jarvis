@@ -78,17 +78,18 @@ describe('ce qui se dit sur VX', () => {
   ])('il parle à VX : « %s »', (phrase, texte) => {
     expect(readVx(phrase)).toEqual({ kind: 'demande', texte });
   });
-  it.each(['VX coupe la vidéo au mauvais endroit', 'VX monte mes vidéos tout seul', 'raccourcis l’intro', 'il reste combien de temps ?', 'il reste combien de temps pour l’impression ?', 'où en est la vidéo ?', 'ça avance ?', 'la vidéo est finie ?', 'VX, c’est quoi ?', 'combien de temps dure un export en général ?', 'combien de temps dure mon montage ?', 'combien de temps pour cuire des pâtes ?'])('pas pour VX : « %s »', (phrase) => {
+  it.each(['VX coupe la vidéo au mauvais endroit', 'VX monte mes vidéos tout seul', 'raccourcis l’intro', 'il reste combien de temps ?', 'il reste combien de temps pour l’impression ?', 'où en est la vidéo ?', 'ça avance ?', 'la vidéo est finie ?', 'VX, c’est quoi ?', 'combien de temps dure un export en général ?', 'combien de temps dure mon montage ?', 'combien de minutes dans mon montage ?', 'il y a combien de temps dans mon montage ?', 'combien de temps de mon montage ?', 'VX mets trois plombes à exporter', 'VX fais quoi', 'combien de temps pour cuire des pâtes ?'])('pas pour VX : « %s »', (phrase) => {
     expect(readVx(phrase)).toBeNull();
   });
   it('juste après une question sur VX, « la vidéo » est le montage', () => {
     for (const phrase of ['où en est la vidéo ?', 'la vidéo est finie ?', 'et ça avance ?', 'elle en est où ?', 'et maintenant ?', 'c’est fini ?']) expect(readVx(phrase, true), phrase).toEqual({ kind: 'etat' });
     expect(readVx('il reste combien de temps pour la vidéo ?', true)).toEqual({ kind: 'etat', reste: true });
-    for (const phrase of ['c’est quoi cette vidéo ?', 'mets une vidéo de chat', 'où en est l’impression ?', 'il fait quel temps ?', 'merci', 'la vidéo est finie']) expect(readVx(phrase, true), phrase).toBeNull();
+    for (const phrase of ['c’est quoi cette vidéo ?', 'mets une vidéo de chat', 'où en est l’impression ?', 'elle est où ?', 'il est où ?', 'il finit quand ?', 'il reste combien de temps ?', 'combien de temps prend le clip ?', 'il fait quel temps ?', 'merci', 'la vidéo est finie']) expect(readVx(phrase, true), phrase).toBeNull();
   });
   it('« puis quelle heure est-il ? » est pour Jarvis', () => {
     expect(splitVx('dis à VX de raccourcir l’intro puis quelle heure est-il ?', () => false)).toEqual(['dis à VX de raccourcir l’intro', 'quelle heure est-il ?']);
     expect(splitVx('dis à VX de raccourcir l’intro puis dis-moi l’heure', () => false)).toEqual(['dis à VX de raccourcir l’intro', 'dis-moi l’heure']);
+    for (const suite of ['la météo', 'la météo à la fin', 'l’heure en bas', 'quel temps il fait en image', 'dis-moi l’heure en incrustation']) expect(splitVx(`dis à VX de mettre un titre puis ${suite}`, () => false), suite).toBeNull();
     expect(splitVx('dis à VX d’écrire l’heure puis enlève le titre', () => false)).toBeNull();
   });
 

@@ -855,10 +855,12 @@ export class ChatSession {
     const askedByVx = this.vxAsked.get(conversation.id);
     this.vxAsked.delete(conversation.id);
     const answersVx = step?.answer === true && this.deps.vx?.active() === true && askedByVx?.plan === step.plan && askedByVx.index === step.index;
-    const vx = this.vxOrder(input) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
-    this.vxTalk = vx ? { id: conversation.id, at: Date.now() } : null;
+    const vx = this.vxOrder(input, conversation.id) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
+    this.memory.vxTalk.delete(conversation.id);
     if (vx) {
       await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
+      // Compté depuis la réponse : VX peut mettre plusieurs minutes.
+      this.memory.vxTalk.set(conversation.id, Date.now());
       void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
@@ -2618,13 +2620,11 @@ export class ChatSession {
   /** La dernière question de VX pendant un plan, par discussion : son étape, et elle seule, attend la réponse. */
   private readonly vxAsked = new Map<string, { plan: string; index: number }>();
 
-  /** La discussion dont le dernier tour parlait de VX : « et la vidéo ? » en est la suite. */
-  private vxTalk: { id: string; at: number } | null = null;
-
-  private vxOrder(input: SendChatInput): VxOrder | null {
+  /** `id` : la discussion du tour, quand elle est connue (une enceinte n'en envoie pas). */
+  private vxOrder(input: SendChatInput, id: string | null = input.conversationId ?? null): VxOrder | null {
     if (!this.deps.vx?.active() || input.attachments?.length || input.video) return null;
-    const talk = this.vxTalk;
-    const after = talk !== null && Date.now() - talk.at < VX_TALK_MS && (input.conversationId ? input.conversationId === talk.id : this.deps.discussion?.on() === true);
+    const at = id === null ? undefined : this.memory.vxTalk.get(id);
+    const after = at !== undefined && Date.now() - at < VX_TALK_MS;
     return readVx(input.text, after);
   }
 
@@ -2784,7 +2784,7 @@ export class ChatSession {
     const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
-    if (asksForMore(input.text) || this.vxOrder(input) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
+    if (asksForMore(input.text) || this.vxOrder(input, null) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;

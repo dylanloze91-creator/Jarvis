@@ -111,10 +111,19 @@ describe('VX dans la discussion', () => {
     expect(m.auModele).toHaveLength(3);
   });
 
+  it('la suite sur VX ne passe pas d’une discussion à l’autre', async () => {
+    const m = monter();
+    await m.dire('VX est ouvert ?');
+    await m.dire('où en est la vidéo ?', { conversationId: null });
+    expect(m.questions).toHaveLength(1);
+    expect(m.auModele).toHaveLength(1);
+  });
+
   it('« … puis quelle heure est-il ? » : VX reçoit l’intro, Jarvis donne l’heure', async () => {
     const m = monter({ orchestre: true });
     const messages = await m.dire('dis à VX de raccourcir l’intro puis quelle heure est-il ?');
-    console.log(JSON.stringify([messages, m.auModele.map((x) => x.at(-1))]));
+    expect(messages.at(-1)!.content).toMatch(/Intro raccourcie\.\nIl est \d+ h/);
+    expect(m.auModele).toEqual([]);
     expect(m.demandes).toEqual(['raccourcir l’intro']);
   });
 
