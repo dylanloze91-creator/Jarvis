@@ -60,6 +60,10 @@ interface BuildOptions {
   stream?: { chunks: number; everyMs: number };
   heavyFetch?: typeof fetch;
   isModelLoaded?: (model: string) => Promise<boolean | null>;
+  heavyWaiting?: () => string | null;
+  heavyTurn?: (signal: AbortSignal) => Promise<() => void>;
+  /** Qwen 4 partagé avec VX. */
+  vx?: boolean;
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
   /** Une carte graphique par modèle : adresse du serveur de chaque rôle (ou `null` : pas prêt). */
   ollamaUrlFor?: (role: 'parole' | 'tete') => string | null;
@@ -69,6 +73,7 @@ function build(options: BuildOptions = {}) {
   const settings = core.parseSettings({
     provider: 'ollama',
     model: 'qwen2.5:3b',
+    ...(options.vx ? { vx: { enabled: true } } : {}),
     ...(options.orchestra === null ? {} : { orchestra: options.orchestra ?? { enabled: true, brain: 'qwen2.5:7b' } }),
   });
   const getSettings = () => settings;
@@ -183,11 +188,13 @@ function build(options: BuildOptions = {}) {
     hasModel: async () => options.qwen4 === true,
     ...(options.heavyFetch ? { heavyFetch: options.heavyFetch } : {}),
     ...(options.isModelLoaded ? { isModelLoaded: options.isModelLoaded } : {}),
+    ...(options.heavyTurn ? { heavyTurn: options.heavyTurn } : {}),
+    ...(options.heavyWaiting ? { heavyWaiting: options.heavyWaiting } : {}),
     ...(options.waitingClock ? { waitingClock: options.waitingClock } : {}),
     ...(options.ollamaUrlFor ? { ollamaUrlFor: options.ollamaUrlFor } : {}),
   });
   let conversationId: string | null = null;
-  const say = async (text: string) => {
+  const say = async (text: string, source?: 'voice') => {
     const events: ChatEvent[] = [];
     const sender = {
       isDestroyed: () => false,
@@ -195,7 +202,7 @@ function build(options: BuildOptions = {}) {
     } as unknown as Electron.WebContents;
     const before = requests.length;
     const toolsBefore = toolCalls.length;
-    await session.send(sender, { conversationId, text });
+    await session.send(sender, { conversationId, text, ...(source ? { source } : {}) });
     const started = events.find((event): event is Extract<ChatEvent, { type: 'started' }> => event.type === 'started');
     conversationId = started?.conversationId ?? conversationId;
     return {
@@ -407,6 +414,86 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     // Le transport sans délai va à la tête seulement, jamais au cerveau qui trie.
     const tete = turn.requests.find((request) => request.model === 'qwen4:35b-a3b');
     expect(tete?.transport).toBe(patient);
+  });
+
+  it('VX se sert de Qwen 4 : dit tout de suite, puis Jarvis répond', async () => {
+    let regards = 0;
+    const { say } = build({
+      qwen4: true,
+      slowMs: 400,
+      isModelLoaded: async () => true,
+      heavyWaiting: () => ((regards += 1) > 1 && regards < 5 ? 'VX se sert de Qwen 4 : j’attends mon tour' : null),
+      waitingClock: { everyMs: 200 },
+    });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    const news = turn.waiting.map((event) => event.message);
+    expect(news[0]).toMatch(/^Qwen 4 réfléchit…/);
+    expect(news[1]).toMatch(/^VX se sert de Qwen 4 : j’attends mon tour… \(\d+ s\)$/);
+    expect(turn.reply).toContain('Voici ma réponse.');
+  });
+
+  describe('Qwen 4 trie aussi les demandes, et VX s’en sert', () => {
+    const PHRASE = 'VX se sert de Qwen 4 : j’attends mon tour';
+    const orchestra = { enabled: true, brain: 'qwen2.5:7b', cerveau: 'qwen4' as const };
+    const demande = 'Que penses-tu des chats qui dorment toute la journée';
+
+    it('le tri attend son tour, une seule fois, et le dit une seule fois à voix haute', async () => {
+      const order: string[] = [];
+      let waits = false;
+      let looks = 0;
+      const { say, requests } = build({
+        qwen4: true,
+        vx: true,
+        orchestra,
+        slowMs: 300,
+        waitingClock: { everyMs: 80 },
+        // Attente pendant le tri, puis de nouveau au début de la réponse.
+        heavyWaiting: () => (waits || (requests.length > 1 && (looks += 1) < 3) ? PHRASE : null),
+        heavyTurn: async () => {
+          order.push(`pris après ${requests.length} appel`);
+          waits = true;
+          await new Promise((resolve) => setTimeout(resolve, 500));
+          waits = false;
+          return () => void order.push(`rendu après ${requests.length} appel`);
+        },
+      });
+      const turn = await say(demande, 'voice');
+      expect(order).toEqual(['pris après 0 appel', 'rendu après 1 appel']);
+      expect(turn.waiting.filter((event) => event.message.startsWith(PHRASE)).length).toBeGreaterThanOrEqual(2);
+      expect(turn.waiting.filter((event) => event.say === `${PHRASE}.`)).toHaveLength(1);
+      expect(turn.reply).toContain('Voici ma réponse.');
+    });
+
+    it('dix minutes derrière VX : c’est dit, et aucun modèle n’est appelé', async () => {
+      const { say } = build({ qwen4: true, vx: true, orchestra, heavyTurn: async () => Promise.reject(new Error('VX se sert encore de Qwen 4 : j’arrête.')) });
+      const turn = await say(demande);
+      expect(turn.reply).toContain('VX se sert encore de Qwen 4 : j’arrête.');
+      expect(turn.requests).toHaveLength(0);
+    });
+
+    it('partage coupé, ou demande lue par règle : jamais d’attente', async () => {
+      let taken = 0;
+      const heavyTurn = async () => ((taken += 1), () => undefined);
+      await build({ qwen4: true, orchestra, heavyTurn }).say(demande);
+      await build({ qwen4: true, vx: true, orchestra, heavyTurn }).say('quelle heure est-il ?');
+      expect(taken).toBe(0);
+    });
+  });
+
+  it('attendre VX ne compte pas dans le temps laissé à Qwen 4, et sa phrase ne reste pas', async () => {
+    const until = Date.now() + 500;
+    const { say } = build({
+      qwen4: true,
+      slowMs: 700,
+      isModelLoaded: async () => true,
+      heavyWaiting: () => (Date.now() < until ? 'VX se sert de Qwen 4 : j’attends mon tour' : null),
+      waitingClock: { everyMs: 400, deadlineMs: 600 },
+    });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    expect(turn.reply).toContain('Voici ma réponse.');
+    const news = turn.waiting.map((event) => event.message);
+    expect(news[0]).toMatch(/^VX se sert de Qwen 4/);
+    expect(news.at(-1)).toMatch(/^Qwen 4 réfléchit…/);
   });
 
   it('pendant que la réponse de Qwen 4 s’écrit, plus de « Qwen 4 réfléchit… » (essai réel du 23 décembre : il continuait)', async () => {

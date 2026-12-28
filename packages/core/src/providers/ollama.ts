@@ -137,6 +137,8 @@ export class OllamaProvider implements LLMProvider {
         signal: request.signal,
       });
     } catch (error) {
+      // Dit par le transport lui-même (« VX se sert encore de Qwen 4 ») : déjà en clair.
+      if (error instanceof ProviderError) throw error;
       // Une annulation volontaire (Agent.run vérifie `signal.aborted`) prime sur
       // le message ci-dessous : celui-ci ne sera affiché que si ce n'en était pas une.
       throw new ProviderError(describeConnectionError(error, this.baseUrl));
