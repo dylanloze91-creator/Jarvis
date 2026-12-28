@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 06
 ---
@@ -18,3 +18,4 @@ Ordre : regarder une photo et répondre, depuis le PC puis le téléphone ; les 
 
 ## Journal
 
+- 28/12, senior. Commencée, la 06 attendant une réponse de Dylan (elle ne gêne pas celle-ci). Branche `claude/equipe-07-yeux`, qui part de la 02. Premier morceau : une photo jointe et une question, depuis le PC.
