@@ -168,7 +168,7 @@ export class HoloFenetre {
 
     ipcMain.handle(IpcChannel.holoPiece, async (event) => (duHolo(event.sender) ? service.piece() : null));
     ipcMain.handle(IpcChannel.holoReglages, async (event) => (duHolo(event.sender) ? service.reglages() : null));
-    ipcMain.handle(IpcChannel.holoRedessiner, async (event, cotes: unknown) => (duHolo(event.sender) ? service.redessiner(cotes) : refus));
+    ipcMain.handle(IpcChannel.holoRedessiner, async (event, cotes: unknown, cle: unknown) => (duHolo(event.sender) ? service.redessiner(cotes, cle) : refus));
     ipcMain.handle(IpcChannel.holoAnnuler, async (event) => (duHolo(event.sender) ? service.annuler() : refus));
     ipcMain.handle(IpcChannel.holoGarderProfondeur, async (event, reglage: unknown) => (duHolo(event.sender) ? service.garderProfondeur(reglage) : false));
     ipcMain.handle(IpcChannel.holoGarderWebcams, async (event, choix: unknown) => (duHolo(event.sender) ? service.garderWebcams(choix) : false));

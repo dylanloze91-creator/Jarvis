@@ -18,6 +18,7 @@ import {
   type AtelierEtat,
   type ChatMessage,
 } from '@jarvis/core';
+import { fabriquerVersion } from '../atelier/etapes.js';
 import type { AtelierDeps } from '../atelier/tourAtelier.js';
 import { allowPermissionCheck, allowPermissionRequest } from '../mediaPermissions.js';
 import { HoloCanal } from '../../shared/holoCanaux.js';
@@ -35,9 +36,10 @@ let userData: string;
 let rendus: string[];
 let webcams: { camFace: string; camGauche: string } | null;
 
-function fabrication(openscad: string | null = 'openscad.com'): Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour'> {
+function fabrication(openscad: string | null = 'openscad.com'): Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'numeroReserve'> {
   return {
     racine,
+    numeroReserve: true,
     jour: () => '2026-12-04',
     volume: async () => ({ x: 300, y: 300, z: 300 }),
     programmes: {
@@ -138,6 +140,38 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     const r = await apres.redessiner([100, 50, 40]);
     if (!r.ok) throw new Error(r.raison);
     expect(r.piece.version).toBe(3);
+  });
+
+  it('un geste fait sur une pièce ne vaut jamais pour une autre', async () => {
+    const s = service();
+    const { cle, stl } = await s.piece();
+    await s.importer(stl, 'x.stl');
+    expect((await s.redessiner([100, 50, 30], cle)).ok).toBe(false);
+    expect((await s.piece()).tailleMm).toEqual([80, 50, 30]);
+  });
+
+  it('une autre pièce arrivée pendant le dessin reste à l’écran, et la version faite n’est pas oubliée', async () => {
+    const autre = service();
+    await autre.redessiner([60, 50, 40]);
+    const b = autre.etatModifie()!;
+    const s = service();
+    await s.redessiner([80, 50, 40]);
+    const a = s.etatModifie()!;
+    const dessin = s.redessiner([90, 50, 40]);
+    await new Promise((r) => setTimeout(r, 0));
+    s.discussionAJour(b);
+    expect((await dessin).ok).toBe(false);
+    expect(await s.piece()).toMatchObject({ tailleMm: [60, 50, 40] });
+    expect(s.etatModifie(a.dossier)).toBeTruthy();
+  });
+
+  it('la discussion et le Holo desk ajoutent une version en même temps : deux numéros, rien d’écrasé', async () => {
+    const s = service();
+    await s.redessiner([80, 50, 40]);
+    const v1 = s.etatModifie()!;
+    const faire = (longueur: number) => fabriquerVersion({ gabarit: 'boite', valeurs: { ...v1.versions[0]!.valeurs, longueur }, base: v1 }, fabrication());
+    const [x, y] = await Promise.all([faire(90), faire(100)]);
+    expect([x, y].map((r) => r.produit?.version?.numero).sort()).toEqual([2, 3]);
   });
 
   it('une pièce changée puis quittée pour un STL reste connue de la discussion', async () => {

@@ -441,7 +441,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un geste ne lance jamais une impression ; la fenêtre du Holo desk ne peut demander ni impression, ni outil, ni discussion ;
 - sa fenêtre et sa session sont à part : la vidéo seulement, jamais le micro ; celle de Jarvis refuse toujours la caméra ; fermer détruit la fenêtre, donc coupe la caméra ; aucune image ni point des mains gardé ;
 - jamais une autre webcam que celle choisie, jamais une au hasard s'il y en a plusieurs, jamais une que « Les yeux » notent dans une chambre (`choisirWebcams`) ; décocher le Holo desk ferme sa fenêtre ;
-- une ancienne version rouverte n'écrase jamais une version plus récente (`apres`, `etapes.ts`) ; une discussion sans pièce ne vise celle du Holo desk que sur le PC, fenêtre ouverte ou fermée depuis moins de dix minutes ;
+- une ancienne version rouverte n'écrase jamais une version plus récente (`numeroReserve`, `etapes.ts`) ; une discussion sans pièce ne vise celle du Holo desk que sur le PC, fenêtre ouverte ou fermée depuis moins de dix minutes ;
 - MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur de la Live ne reçoit pas ces fichiers ;
 - `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte.
 

@@ -48,8 +48,6 @@ export interface EntreeVersion {
   base?: EtatPiece;
   /** « Hauteur : 30 → 38 mm », pour la fiche de la version. */
   changement?: string;
-  /** Dernier numéro déjà sur le disque : la version suivante vient après, jamais par-dessus. */
-  apres?: number;
   /** Mesures de composants données par l'utilisateur (pour les cotes et leurs sources). */
   mesures?: MesuresComposants;
   /** Cotes trouvées ailleurs (recherche, fiches, autre équipe), chacune avec sa source. */
@@ -80,6 +78,22 @@ async function dossierLibre(racine: string, base: (n: number) => string): Promis
 }
 
 /** Une version déjà rendue avec exactement le même .scad, dans le dossier de la pièce. */
+/**
+ * Le premier numéro libre sur le disque, pris tout de suite (création exclusive) : la discussion et le Holo desk
+ * peuvent ajouter une version à la même pièce sans jamais écraser celle de l'autre.
+ */
+async function reserverNumero(chemin: string, depuis: number): Promise<number> {
+  const pris = (await readdir(chemin)).map((nom) => Number(/^v(\d{1,6})[.-]/.exec(nom)?.[1] ?? 0));
+  for (let numero = Math.max(depuis, ...pris.map((n) => n + 1)); ; numero += 1) {
+    try {
+      await writeFile(join(chemin, `v${numero}.scad`), '', { flag: 'wx' });
+      return numero;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    }
+  }
+}
+
 async function dejaRendue(chemin: string, scad: string): Promise<number | null> {
   if (!existsSync(chemin)) return null;
   for (const nom of await readdir(chemin)) {
@@ -119,7 +133,7 @@ function cotesDesComposants(valeurs: Valeurs, mesures: MesuresComposants, cotes:
  */
 export async function fabriquerVersion(
   entree: EntreeVersion,
-  deps: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier'>,
+  deps: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier' | 'numeroReserve'>,
   avancement: (a: Avancement) => void = () => undefined,
 ): Promise<ResultatEtape<VersionProduite>> {
   const g = typeof entree.gabarit === 'string' ? gabaritNomme(entree.gabarit) : entree.gabarit;
@@ -149,13 +163,14 @@ export async function fabriquerVersion(
   const dossier = entree.base?.dossier ?? (await dossierLibre(deps.racine, (n) => nomDossierPiece(g, deps.jour(), n)));
   const chemin = join(deps.racine, dossier);
   await mkdir(chemin, { recursive: true });
-  const numero = entree.base ? Math.max(entree.apres ?? 0, ...entree.base.versions.map((v) => v.numero)) + 1 : 1;
-  const scad = join(chemin, `v${numero}.scad`);
-  const stl = join(chemin, `v${numero}.stl`);
-  const repris: string[] = [];
+  const suivant = entree.base ? Math.max(...entree.base.versions.map((v) => v.numero)) + 1 : 1;
 
   // Reprise : un rendu identique déjà fait (relance après une coupure, ou retour aux mêmes valeurs).
   const meme = await dejaRendue(chemin, piece.scad);
+  const numero = entree.base && deps.numeroReserve ? await reserverNumero(chemin, suivant) : suivant;
+  const scad = join(chemin, `v${numero}.scad`);
+  const stl = join(chemin, `v${numero}.stl`);
+  const repris: string[] = [];
   await writeFile(scad, piece.scad, 'utf8');
   if (meme !== null) {
     if (meme !== numero) await copyFile(join(chemin, `v${meme}.stl`), stl);

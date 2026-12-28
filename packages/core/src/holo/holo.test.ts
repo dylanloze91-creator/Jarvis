@@ -519,27 +519,31 @@ describe('Holo desk — quelle webcam', () => {
 });
 
 describe('Holo desk — lâchée pendant que l’atelier dessine', () => {
-  it('seule la dernière taille voulue part ensuite ; la réponse attend que la main lâche', async () => {
-    type R = { ok: boolean; mm: number };
+  type R = { ok: boolean; mm: number };
+  const souffle = () => new Promise((r) => setTimeout(r, 0));
+  const d1 = (mm: number, cle = 1) => ({ cle, mm: [mm, 1, 1] as [number, number, number] });
+  function atelier() {
     const envoyes: number[] = [];
     const montres: [R, R | null][] = [];
     const finir: ((ok: boolean) => void)[] = [];
-    let lacher = () => {};
-    let libre = Promise.resolve();
-    const d = new SuiteDessins<R>({
-      envoyer: ([mm]) => (envoyes.push(mm), new Promise((r) => finir.push((ok) => r({ ok, mm })))),
-      mainLibre: () => libre,
+    const main = { libre: Promise.resolve() };
+    const suite = new SuiteDessins<R>({
+      envoyer: ({ mm }) => (envoyes.push(mm[0]), new Promise((r) => finir.push((ok) => r({ ok, mm: mm[0] })))),
+      mainLibre: () => main.libre,
       montrer: (r, avant) => montres.push([r, avant]),
     });
-    const souffle = () => new Promise((r) => setTimeout(r, 0));
-    expect(d.demander([1, 1, 1])).toBe(true);
-    expect(d.demander([2, 1, 1])).toBe(false);
-    expect(d.demander([3, 1, 1])).toBe(false);
+    return { envoyes, montres, finir, main, suite };
+  }
+
+  it('seule la dernière taille voulue part ensuite ; la réponse attend que la main lâche', async () => {
+    const { envoyes, montres, finir, main, suite } = atelier();
+    expect([suite.demander(d1(1)), suite.demander(d1(2)), suite.demander(d1(3))]).toEqual(['parti', 'attend', 'attend']);
     finir[0]!(true);
     await souffle();
     expect(envoyes).toEqual([1, 3]);
     expect(montres).toEqual([]);
-    libre = new Promise((r) => (lacher = r));
+    let lacher = () => {};
+    main.libre = new Promise((r) => (lacher = r));
     finir[1]!(false);
     await souffle();
     expect(montres).toEqual([]);
@@ -547,6 +551,26 @@ describe('Holo desk — lâchée pendant que l’atelier dessine', () => {
     await souffle();
     // Le second a raté : le premier, réussi, est rendu avec.
     expect(montres).toEqual([[{ ok: false, mm: 3 }, { ok: true, mm: 1 }]]);
-    expect(d.enCours()).toBe(false);
+    expect(suite.enCours()).toBe(false);
+  });
+
+  it('seulement déplacée pendant le dessin : rien n’est redemandé ; revenue à la première taille : la suite est oubliée', async () => {
+    const { envoyes, montres, finir, suite } = atelier();
+    expect([suite.demander(d1(1)), suite.demander(d1(1)), suite.demander(d1(2)), suite.demander(d1(2)), suite.demander(d1(1))]).toEqual(['parti', 'pareil', 'attend', 'pareil', 'pareil']);
+    finir[0]!(true);
+    await souffle();
+    expect(envoyes).toEqual([1]);
+    expect(montres).toHaveLength(1);
+  });
+
+  it('une autre pièce entre-temps : la première n’est jamais rendue avec elle', async () => {
+    const { montres, finir, suite } = atelier();
+    suite.demander(d1(1));
+    expect(suite.demander(d1(1, 2))).toBe('attend');
+    finir[0]!(true);
+    await souffle();
+    finir[1]!(false);
+    await souffle();
+    expect(montres).toEqual([[{ ok: false, mm: 1 }, null]]);
   });
 });

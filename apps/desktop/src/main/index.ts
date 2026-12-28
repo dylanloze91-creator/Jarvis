@@ -589,6 +589,7 @@ pensebete.addChannel(
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
+  ...(essai && !muet ? { numeroReserve: true } : {}),
 });
 
 /**
@@ -599,7 +600,7 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
 const holoService =
   essai && !muet
     ? new HoloService({
-        fabrication: fabricationPC(),
+        fabrication: { ...fabricationPC(), numeroReserve: true },
         fichierReglage: () => join(app.getPath('userData'), 'holo.json'),
         reglage: () => settings.holo,
         interdites: () => webcamsInterdites(settings.yeux?.webcams),

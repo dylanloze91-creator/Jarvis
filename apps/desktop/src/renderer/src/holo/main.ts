@@ -70,6 +70,8 @@ let sortie: SortieHolo | null = null;
 let enAttente = false;
 let refus = false;
 let dernierTemps = -1;
+/** Quand la dernière image de la webcam a été lue. */
+let derniereImage = 0;
 let image = 0;
 let ferme = false;
 /** Mesure du coût, affichée en bas : durée moyenne du suivi et images par seconde. */
@@ -134,12 +136,15 @@ function recevoir(reponse: ReponseHolo, garderPlace: boolean): void {
 
 /** Un dessin à la fois ; la dernière taille lâchée entre-temps part ensuite, et rien ne change dans la main. */
 const dessins = new SuiteDessins<ReponseHolo>({
-  envoyer: (mm) => pont.redessiner(mm).catch((): ReponseHolo => ({ ok: false, raison: 'Le PC n’a pas répondu.' })),
+  envoyer: ({ mm, cle }) => pont.redessiner(mm, cle).catch((): ReponseHolo => ({ ok: false, raison: 'Le PC n’a pas répondu.' })),
   mainLibre: async () => {
-    while (!ferme && !etalonnage && fluxFace && sortie && sortie.mode !== 'libre') await new Promise((r) => setTimeout(r, 40));
+    // Image figée (webcam débranchée ou prise ailleurs) : la main n'est plus suivie, on n'attend pas.
+    while (!ferme && !etalonnage && fluxFace && sortie && sortie.mode !== 'libre' && performance.now() - derniereImage < 1500) await new Promise((r) => setTimeout(r, 40));
   },
-  montrer: (reponse, avant) => {
-    if (avant?.ok) poserPiece(avant.piece, true);
+  montrer: (reponse, avant, { cle }) => {
+    // Une autre pièce est venue entre-temps : elle reste à l'écran.
+    if (piece?.cle !== cle) return;
+    if (avant?.ok && avant.piece.cle === cle) poserPiece(avant.piece, true);
     recevoir(reponse, true);
   },
 });
@@ -153,8 +158,9 @@ function redessiner(echelle: Vec3): void {
     dire(`${cotes.phrase} La pièce garde sa taille.`, { erreur: true, duree: 8000 });
     return;
   }
-  const parti = dessins.demander(cotes.mm);
-  dire(!parti ? 'Je finis le dessin d’avant, puis je fais celui-ci…' : piece.genre === 'importee' ? 'J’agrandis le fichier…' : 'L’atelier redessine la pièce à ces cotes…', { duree: 0 });
+  const suite = dessins.demander({ mm: cotes.mm, cle: piece.cle });
+  if (suite === 'pareil') return;
+  dire(suite === 'attend' ? 'Je finis le dessin d’avant, puis je fais celui-ci…' : piece.genre === 'importee' ? 'J’agrandis le fichier…' : 'L’atelier redessine la pièce à ces cotes…', { duree: 0 });
 }
 
 async function annuler(): Promise<void> {
@@ -442,6 +448,7 @@ function boucle(): void {
   const t = performance.now();
   if (suivi && fluxFace && video.readyState >= 2 && video.currentTime !== dernierTemps) {
     dernierTemps = video.currentTime;
+    derniereImage = t;
     image += 1;
     const debut = performance.now();
     try {

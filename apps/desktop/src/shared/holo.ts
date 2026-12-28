@@ -5,6 +5,8 @@
 import type { ArrondiHolo, ReglageProfondeur, Vec3 } from '@jarvis/core';
 
 export interface PieceHolo {
+  /** Change quand la fenêtre passe à une autre pièce : un geste fait sur l'une ne vaut jamais pour l'autre. */
+  cle: number;
   nom: string;
   /** `atelier` : née d'un gabarit ; `essai` : la boîte d'essai ; `importee` : un STL ouvert. */
   genre: 'atelier' | 'essai' | 'importee';
@@ -40,7 +42,7 @@ export type EvenementFenetreHolo = { type: 'piece' } | { type: 'remettre' } | { 
 export interface PontHolo {
   piece(): Promise<PieceHolo | null>;
   reglages(): Promise<ReglagesHolo | null>;
-  redessiner(cotesMm: Vec3): Promise<ReponseHolo>;
+  redessiner(cotesMm: Vec3, cle: number): Promise<ReponseHolo>;
   annuler(): Promise<ReponseHolo>;
   /** Ouvre le choix d'un fichier STL ; `null` si annulé. */
   importer(): Promise<ReponseHolo | null>;

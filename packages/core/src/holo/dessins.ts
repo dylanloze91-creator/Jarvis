@@ -5,53 +5,68 @@
  */
 import type { Vec3 } from '../atelier/stl.js';
 
-export interface SuiteDessinsDeps<R extends { ok: boolean }> {
-  envoyer: (cotesMm: Vec3) => Promise<R>;
-  /** Tenue par une main ? Tant que c'est vrai, la réponse attend. */
-  mainLibre: () => Promise<void>;
-  /** La réponse à montrer. `avant` : le dernier dessin réussi quand le suivant a raté. */
-  montrer: (reponse: R, avant: R | null) => void;
+/** Une taille voulue, pour une pièce précise (`cle`). */
+export interface DemandeDessin {
+  cle: number;
+  mm: Vec3;
 }
 
+export interface SuiteDessinsDeps<R extends { ok: boolean }> {
+  envoyer: (demande: DemandeDessin) => Promise<R>;
+  /** Tant qu'une main tient la pièce, la réponse attend. */
+  mainLibre: () => Promise<void>;
+  /** La réponse à montrer. `avant` : le dernier dessin réussi quand le suivant a raté. */
+  montrer: (reponse: R, avant: R | null, demande: DemandeDessin) => void;
+}
+
+const pareille = (a: DemandeDessin | null, b: DemandeDessin): boolean => a !== null && a.cle === b.cle && a.mm.every((x, i) => x === b.mm[i]);
+
 export class SuiteDessins<R extends { ok: boolean }> {
-  private suivant: Vec3 | null = null;
-  private occupe = false;
+  private courante: DemandeDessin | null = null;
+  private suivante: DemandeDessin | null = null;
 
   constructor(private readonly deps: SuiteDessinsDeps<R>) {}
 
   enCours(): boolean {
-    return this.occupe;
+    return this.courante !== null;
   }
 
-  /** Rend `false` si la demande attend son tour. */
-  demander(cotesMm: Vec3): boolean {
-    if (this.occupe) {
-      this.suivant = cotesMm;
-      return false;
+  /** `parti` ; `attend` son tour ; `pareil` : déjà demandé (la pièce a seulement été déplacée). */
+  demander(demande: DemandeDessin): 'parti' | 'attend' | 'pareil' {
+    if (!this.courante) {
+      this.courante = demande;
+      void this.derouler(demande);
+      return 'parti';
     }
-    this.occupe = true;
-    void this.derouler(cotesMm);
-    return true;
+    if (pareille(this.courante, demande)) {
+      this.suivante = null;
+      return 'pareil';
+    }
+    if (pareille(this.suivante, demande)) return 'pareil';
+    this.suivante = demande;
+    return 'attend';
   }
 
-  private async derouler(premiere: Vec3): Promise<void> {
+  private async derouler(premiere: DemandeDessin): Promise<void> {
     let bon: R | null = null;
-    let cotes = premiere;
+    let demande = premiere;
     try {
       for (;;) {
-        const reponse = await this.deps.envoyer(cotes);
+        this.courante = demande;
+        const reponse = await this.deps.envoyer(demande);
         await this.deps.mainLibre();
-        const suivant = this.suivant;
-        this.suivant = null;
-        if (!suivant) {
-          this.deps.montrer(reponse, reponse.ok ? null : bon);
+        const suivante: DemandeDessin | null = this.suivante;
+        this.suivante = null;
+        if (!suivante) {
+          this.deps.montrer(reponse, reponse.ok ? null : bon, demande);
           return;
         }
-        if (reponse.ok) bon = reponse;
-        cotes = suivant;
+        // Une autre pièce est venue entre-temps : le dessin de la première n'a plus à revenir ici.
+        bon = suivante.cle !== demande.cle ? null : reponse.ok ? reponse : bon;
+        demande = suivante;
       }
     } finally {
-      this.occupe = false;
+      this.courante = null;
     }
   }
 }

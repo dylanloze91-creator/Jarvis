@@ -44,7 +44,7 @@ export type EtatPiece = Extract<AtelierEtat, { etape: 'piece' }>;
 export type { PieceHolo, ReponseHolo, ReglagesHolo };
 
 export interface HoloDeps {
-  fabrication: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier'>;
+  fabrication: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier' | 'numeroReserve'>;
   /** Fichier du réglage de profondeur (`userData/holo.json`). */
   fichierReglage: () => string;
   reglage: () => { arrondi?: ArrondiHolo; camFace?: string; camGauche?: string } | undefined;
@@ -54,6 +54,7 @@ export interface HoloDeps {
   garderWebcams: (choix: { camFace: string; camGauche: string }) => Promise<void>;
 }
 
+const AUTRE_PIECE = 'La pièce a changé entre-temps : ce geste n’est pas appliqué.';
 export const HOLO_STL_MAX_OCTETS = 40_000_000;
 const VALEURS_ESSAI: Valeurs = { longueur: 80, largeur: 50, hauteur: 30 };
 
@@ -84,6 +85,8 @@ export class HoloService {
   private importee: Importee | null = null;
   /** Vrai dès que le Holo desk a ajouté ou choisi une version : la discussion doit le savoir. */
   private modifie = false;
+  /** Le numéro de la pièce à l'écran : il change avec elle, pas avec ses versions. */
+  private cle = 1;
   /** Les pièces changées ici puis quittées (autre pièce, STL ouvert) : la discussion doit encore les connaître. */
   private readonly quittees = new Map<string, EtatPiece>();
   private file: Promise<unknown> = Promise.resolve();
@@ -97,12 +100,14 @@ export class HoloService {
     if (!etat) return;
     // La même pièce, déjà avancée par le Holo desk : on garde la plus récente.
     if (this.etat && this.etat.dossier === etat.dossier && this.derniere(this.etat) >= this.derniere(etat) && this.modifie) return;
+    const avant = this.etat?.dossier;
     this.quitter();
     const connue = this.quittees.get(etat.dossier);
     const reprise = connue !== undefined && this.derniere(connue) >= this.derniere(etat);
     this.etat = reprise ? connue : etat;
     this.modifie = reprise;
     this.quittees.delete(etat.dossier);
+    if (this.importee || avant !== etat.dossier) this.cle += 1;
     this.importee = null;
   }
 
@@ -122,6 +127,7 @@ export class HoloService {
     if (etat?.etape === 'piece') {
       if (this.etat?.dossier !== etat.dossier) this.quitter();
       this.quittees.delete(etat.dossier);
+      if (this.importee || this.etat?.dossier !== etat.dossier) this.cle += 1;
       this.etat = etat;
       this.importee = null;
       this.modifie = false;
@@ -135,6 +141,7 @@ export class HoloService {
       const stl = ecrireStlBinaire(positions);
       const m = lireStl(stl);
       return {
+        cle: this.cle,
         nom: this.importee.nom,
         genre: 'importee',
         version: null,
@@ -155,6 +162,7 @@ export class HoloService {
         if (stl) {
           const limites = g ? limitesSures(g, v.valeurs) : null;
           return {
+            cle: this.cle,
             nom: this.etat.nom,
             genre: 'atelier',
             version: v.numero,
@@ -171,6 +179,7 @@ export class HoloService {
       // Fichier disparu : on repart de la boîte d'essai, sans toucher à la pièce.
       this.etat = null;
       this.modifie = false;
+      this.cle += 1;
     }
     const boite = gabaritNomme('boite')!;
     const piece = fabriquer(boite, VALEURS_ESSAI, volumeDe(volume));
@@ -178,6 +187,7 @@ export class HoloService {
     const n = (id: string, defaut: number) => (typeof valeurs[id] === 'number' ? (valeurs[id] as number) : defaut);
     const limites = limitesSures(boite, valeurs);
     return {
+      cle: this.cle,
       nom: 'Boîte d’essai',
       genre: 'essai',
       version: null,
@@ -192,8 +202,8 @@ export class HoloService {
   }
 
   /** La pièce lâchée avec de nouvelles cotes (mm) : l'atelier la redessine. Une demande à la fois. */
-  redessiner(demande: unknown): Promise<ReponseHolo> {
-    return this.enFile(() => this.faireRedessiner(demande));
+  redessiner(demande: unknown, cle: unknown = this.cle): Promise<ReponseHolo> {
+    return this.enFile(async () => (cle === this.cle ? this.faireRedessiner(demande) : { ok: false, raison: AUTRE_PIECE }));
   }
 
   /** « annule », ou le geste « revenir » sur une pièce déjà en place : la version d'avant. */
@@ -227,6 +237,7 @@ export class HoloService {
       if (m.triangles === 0) return { ok: false, raison: 'Ce fichier STL est vide.' };
       this.importee = { nom: nom.replace(/\.stl$/i, '').slice(0, 60) || 'Pièce importée', pile: [m.positions], dossier: null };
       this.quitter();
+      this.cle += 1;
       this.etat = null;
       this.modifie = false;
       return { ok: true, piece: await this.piece(), message: AVERTISSEMENT_IMPORTE, notes: [] };
@@ -290,18 +301,15 @@ export class HoloService {
     }
   }
 
-  /** Le plus grand numéro de version déjà sur le disque : une ancienne version rouverte n'en écrase jamais une plus récente. */
-  private async derniereSurDisque(dossier: string): Promise<number> {
-    const noms = await readdir(join(this.deps.fabrication.racine, dossier)).catch(() => [] as string[]);
-    return Math.max(0, ...noms.map((nom) => Number(/^v(\d{1,6})\.(?:stl|scad)$/i.exec(nom)?.[1] ?? 0)));
-  }
-
   private async faireRedessiner(brut: unknown): Promise<ReponseHolo> {
     if (!Array.isArray(brut) || brut.length !== 3 || !brut.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 100_000)) {
       return { ok: false, raison: 'Cotes illisibles.' };
     }
     const demande = brut as Vec3;
+    const cle = this.cle;
     const volume = await this.volume();
+    if (cle !== this.cle) return { ok: false, raison: AUTRE_PIECE };
+    const base = this.etat;
     if (this.importee) return this.agrandirImportee(demande, volume);
 
     const v = this.etat ? this.courante(this.etat) : null;
@@ -311,12 +319,19 @@ export class HoloService {
     const plan = redessiner(g, valeurs, demande, volumeDe(volume));
     if (!plan.ok) return { ok: false, raison: plan.raison };
     const resultat = await fabriquerVersion(
-      { gabarit: g.id, valeurs: plan.valeurs, ...(this.etat ? { base: this.etat, apres: await this.derniereSurDisque(this.etat.dossier) } : {}), changement: plan.changement },
+      { gabarit: g.id, valeurs: plan.valeurs, ...(base ? { base } : {}), changement: plan.changement },
       this.deps.fabrication,
     );
     const etat = resultat.produit?.etat;
     if (!etat) return { ok: false, raison: resultat.raison ?? 'L’atelier n’a pas pu redessiner la pièce.' };
-    this.etat = etat;
+    if (cle !== this.cle && this.etat?.dossier !== etat.dossier) {
+      // Une autre pièce est arrivée pendant le dessin : elle reste à l'écran, et cette version n'est pas oubliée.
+      this.quittees.set(etat.dossier, etat);
+      return { ok: false, raison: AUTRE_PIECE };
+    }
+    // La discussion a pu ajouter une version à la même pièce pendant le dessin : aucune des deux n'est oubliée.
+    const autres = (this.etat?.dossier === etat.dossier ? this.etat.versions : []).filter((x) => !etat.versions.some((y) => y.numero === x.numero));
+    this.etat = autres.length ? { ...etat, versions: [...etat.versions, ...autres].sort((x, y) => x.numero - y.numero) } : etat;
     this.modifie = true;
     const notes = [...plan.notes, ...resultat.avertissements, ...(resultat.ok ? [] : [resultat.raison ?? 'Un contrôle de la pièce a raté.'])];
     return { ok: true, piece: await this.piece(), message: `Version ${etat.versionChoisie} : ${direCotes(this.courante(etat).taille)}.`, notes };

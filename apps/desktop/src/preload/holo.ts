@@ -12,7 +12,7 @@ import type { EvenementFenetreHolo, PontHolo } from '../shared/holo';
 const pont: PontHolo = {
   piece: () => ipcRenderer.invoke('holo:piece'),
   reglages: () => ipcRenderer.invoke('holo:reglages'),
-  redessiner: (cotesMm) => ipcRenderer.invoke('holo:redessiner', cotesMm),
+  redessiner: (cotesMm, cle) => ipcRenderer.invoke('holo:redessiner', cotesMm, cle),
   annuler: () => ipcRenderer.invoke('holo:annuler'),
   importer: () => ipcRenderer.invoke('holo:importer'),
   garderProfondeur: (reglage) => ipcRenderer.invoke('holo:garder-profondeur', reglage),
