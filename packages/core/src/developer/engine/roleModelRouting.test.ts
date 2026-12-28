@@ -212,6 +212,8 @@ describe('codeur qui tient dans 6 Go (pas le modèle de discussion)', () => {
       userChosen: true,
     };
     expect(chooseCreationCoder({ ...input, family: () => 'qwen4exp' })).toEqual({ model: 'qwen4-code:latest', pull: null, reason: '' });
+    const huge = chooseCreationCoder({ ...input, parameterSize: () => '235B', family: () => 'qwen3moe' });
+    expect(huge.model).toBe('qwen3.6:35b-a3b-coding');
     const dense = chooseCreationCoder({ ...input, family: () => 'qwen2' });
     expect(dense.model).toBe('qwen3.6:35b-a3b-coding');
     expect(dense.reason).toMatch(/tu as choisi « qwen4-code:latest ».*« qwen3\.6:35b-a3b-coding » qui écrit/u);

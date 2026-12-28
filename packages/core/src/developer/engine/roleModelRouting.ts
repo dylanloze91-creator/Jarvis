@@ -79,6 +79,9 @@ export function isMixtureFamily(family?: string | null): boolean {
   return /(?:moe|^qwen4exp)$/i.test(family?.trim() ?? '');
 }
 
+/** Au-delà, même un modèle à experts ne tient pas dans la mémoire vive de ce genre de PC (64 Go). */
+const MIXTURE_MAX_PARAMS_B = 80;
+
 function isCoderName(name: string): boolean {
   return /coder/i.test(name);
 }
@@ -134,7 +137,7 @@ export function chooseCreationCoder(input: {
   const fits =
     Boolean(selected) &&
     !isChat &&
-    (modelFitsSixGb(selected, sizeOf?.(selected)) || isMixtureFamily(input.family?.(selected)));
+    (modelFitsSixGb(selected, sizeOf?.(selected)) || (isMixtureFamily(input.family?.(selected)) && (modelParamsB(selected, sizeOf?.(selected)) ?? 0) <= MIXTURE_MAX_PARAMS_B));
   if (fits) return { model: selected, pull: null, reason: '' };
   if (input.userChosen && selected && !isChat && modelFitsSixGbRelaxed(selected, sizeOf?.(selected))) {
     return {

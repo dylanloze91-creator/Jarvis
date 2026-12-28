@@ -972,6 +972,9 @@ export class MissionWorkflow {
             userChosen: plannedCoder?.reason === 'user-role',
           })
         : { model: selectedCoder, pull: null, reason: '' };
+    const wantedCoder = developer.roleModels?.CODER?.trim() ?? '';
+    if (plannedCoder && !creationCoder.reason && creationCoder.model && wantedCoder && !installed.has(wantedCoder) && creationCoder.model !== wantedCoder)
+      creationCoder.reason = `Codeur : tu as choisi « ${wantedCoder} », qui n’est pas dans Ollama. C’est « ${creationCoder.model} » qui écrit le code.`;
     const coder = creationCoder.model;
     this.gate =
       coder && GATED_MISSION_KINDS.includes(kind)
