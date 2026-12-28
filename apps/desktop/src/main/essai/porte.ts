@@ -1,7 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type Socket } from 'node:net';
-import { join } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import type { AuditEntry } from '@jarvis/core';
 import type { ChatEvent, SendChatInput } from '../../shared/ipc.js';
 import { REFUS_ESSAI } from './garde.js';
@@ -24,6 +25,8 @@ export interface DemandeEssai {
   accepter?: boolean;
   lieu?: 'fenetre' | 'enceinte' | 'telephone';
   voix?: boolean;
+  /** Chemin d'une photo jointe à la phrase. */
+  photo?: string;
   delaiMs?: number;
 }
 
@@ -161,6 +164,7 @@ export async function jouerTour(deps: PorteDeps, demande: DemandeEssai, conversa
       text: demande.texte ?? '',
       source: demande.voix ? 'voice' : 'text',
       place: lieu,
+      ...(demande.photo ? { attachments: [{ name: basename(demande.photo), mime: 'image/*', dataBase64: await readFile(demande.photo, 'base64') }] } : {}),
     });
   } catch (error) {
     tour.erreur = error instanceof Error ? error.message : String(error);

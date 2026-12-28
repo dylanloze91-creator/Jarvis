@@ -46,6 +46,8 @@ export function reglagesEssai(settings: Settings, racine: string): Settings {
     siteBlockToken: '',
     // Décochée, pas absente : sans réglage, l'atelier 3D joint l'imprimante à son adresse par défaut.
     printer: { enabled: false },
+    // Allumés : le testeur doit pouvoir essayer une photo sans toucher aux réglages de la Live.
+    yeux: { enabled: true },
     voice: { ...settings.voice, enabled: false, wakeLearning: false },
     localLearning: { ...settings.localLearning, enabled: false, autoTrain: false },
     developer: {

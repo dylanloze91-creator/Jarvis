@@ -206,6 +206,10 @@ export function installPreviewBridge(): void {
       routerScore: async () => null,
       gpuSplitStatus: async () => ({ wanted: false, state: 'coupe' as const, detail: 'Un seul serveur de modèles, comme avant.' }),
     },
+    yeux: {
+      actif: async () => false,
+      photo: async () => ({ ok: false as const, error: 'Aperçu sans photo.' }),
+    },
     images: {
       open: async () => ({ ok: true as const }),
       directCatalog: async () => ({

@@ -80,6 +80,9 @@ export const phonePairRequestSchema = z.object({
   name: z.string().trim().min(1).max(40).optional(),
 });
 
+/** Une photo montrée à Jarvis, en base64 : la page l'a réduite à 1600 px, donc bien moins de 6 Mo. */
+export const PHONE_PHOTO_MAX_BASE64 = 8 * 1024 * 1024;
+
 export const phoneChatRequestSchema = z.object({
   text: z.string().trim().min(1).max(PHONE_MAX_TEXT),
   conversationId: z
@@ -88,6 +91,7 @@ export const phoneChatRequestSchema = z.object({
     .nullable()
     .optional(),
   source: z.enum(['text', 'voice']).optional(),
+  photo: z.string().min(1).max(PHONE_PHOTO_MAX_BASE64).optional(),
 });
 
 export const phoneConfirmRequestSchema = z.object({

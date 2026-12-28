@@ -447,6 +447,11 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * Les yeux de Jarvis : une photo jointe avec une question est regardée par un modèle local. Absent ou
+   * coupé : les photos jointes suivent le chemin d'avant. Pas de défaut Zod.
+   */
+  yeux: z.object({ enabled: z.boolean().optional() }).optional(),
+  /**
    * Module images (Forge + SDXL, en local). Absent ou `enabled: false` : aucun outil
    * d'image, aucune équipe « images », chat inchangé. Pas de défaut Zod : un ancien
    * `settings.json` relu ne gagne pas de clé et les réglages figés ne bougent pas.

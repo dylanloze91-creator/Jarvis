@@ -109,6 +109,8 @@ import {
   sealPrivateMessages,
   hidePrivateAnswers,
   withoutPrivateTurns,
+  withoutPhotoTurns,
+  PRIVATE_ANSWER_ELSEWHERE,
   TEAM_MEMORY_PROMPT,
   type SafetyNetHop,
   musicChoiceIsDoubtful,
@@ -233,6 +235,8 @@ import {
   isDirectImageMessage,
   looksLikeImageIntent,
   isImageToolName,
+  MODELE_VISION_PROVISOIRE,
+  type PhotoDiscussion,
   type ImageProject,
   ANNONCE_PIECE_3D,
   NOTE_TETE_OUTILS_3D,
@@ -259,6 +263,8 @@ import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
+import type { Yeux } from './yeux/yeux.js';
+import type { Parler } from './yeux/regarder.js';
 import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn } from './planTurn.js';
 import { IpcChannel } from '../shared/ipc.js';
 import { canOfferTeamValidation, validationPathForHow } from './orchestra/teamValidation.js';
@@ -338,6 +344,8 @@ interface SessionDeps {
   registry: ProviderRegistry;
   /** Mode direct de Jarvis Imager (`/image`, demandes repérées par règles) : sans lui, pas de chemin direct. */
   images?: ImagesService;
+  /** Les yeux : une photo jointe avec une question. Absents ou coupés : le chemin d'avant. */
+  yeux?: Yeux;
   /** Ouvre l'image produite dans la visionneuse (`shell.openPath`, côté main). */
   openImagePath?: (path: string) => Promise<string | void>;
   /** Le message de l'utilisateur en cours (mot pour mot, photos), pour l'outil `generer_image`. */
@@ -746,6 +754,14 @@ export class ChatSession {
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
+    // Les yeux : une photo jointe avec une question est regardée, en mémoire seulement ; une demande
+    // d'image (« fais-en un sticker ») reste à Imager.
+    const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
+    if (montree) {
+      await this.yeuxTurn(emit, settings, conversation, input, montree, controller, superseded, device);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
     // Photos jointes : enregistrées sur le disque avant le tour ; seul leur chemin ira au modèle.
     const attachments = await this.saveAttachments(input);
     this.deps.noteUserTurn?.({ text: how.instead ?? input.text, attachments });
@@ -840,9 +856,11 @@ export class ChatSession {
     const messages: ChatMessage[] = [...conversation.messages, userMessage];
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
     // Les réponses de l'atelier 3D sont masquées : un modèle qui les lisait les imitait.
+    // Discussion confiée à un service en ligne : ce qui a été lu sur une photo n'y part pas.
+    const enLigne = !this.localVoice(settings);
     const forModel = (): ChatMessage[] =>
       withAttachmentNotes(
-        stripDirectTurns([...masquerAtelier(messages)]).map((message) =>
+        stripDirectTurns([...masquerAtelier(enLigne ? withoutPhotoTurns(messages) : messages)]).map((message) =>
           // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ». La note
           // d'une photo jointe vient après, sinon elle partait avec les mots remplacés.
           message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
@@ -850,17 +868,7 @@ export class ChatSession {
       );
     let modelMessages = forModel();
 
-    // La phrase est enregistrée tout de suite : rien n'est perdu si le tour est coupé, et les autres
-    // appareils la voient arriver. Le tour y ajoutera ses messages, sans toucher au reste.
-    void this.deps.store
-      .update(conversation.id, (current) => {
-        const base = current ?? withoutPast(conversation);
-        return withMessages(base, mergeTurn(base.messages, [{ ...userMessage, pending: true }]));
-      })
-      .then(() => discussion?.note(conversation.id, 'message', device))
-      .catch((error: unknown) => console.error('[jarvis] phrase non enregistrée tout de suite :', error));
-
-    emit({ type: 'started', conversationId: conversation.id, message: userMessage });
+    this.said(emit, conversation, userMessage, device);
     if (!step && activeOrchestra(settings)) {
       looking = new Looking(emit, {
         text: input.text,
@@ -1767,13 +1775,25 @@ export class ChatSession {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
     );
-    const deadline = AbortSignal.any([signal, AbortSignal.timeout(BRAIN_DEADLINE_MS)]);
+    return this.askModel(provider, system, text, { temperature: 0, maxTokens }, signal);
+  }
+
+  /** Une question sans outil ni historique. Vide : pas de réponse (erreur, délai, arrêt). */
+  private async askModel(
+    provider: LLMProvider,
+    system: string,
+    text: string,
+    { temperature, maxTokens }: { temperature: number; maxTokens: number },
+    signal?: AbortSignal,
+  ): Promise<string> {
+    const timeout = AbortSignal.timeout(BRAIN_DEADLINE_MS);
+    const deadline = signal ? AbortSignal.any([signal, timeout]) : timeout;
     let reply = '';
     try {
       for await (const event of provider.streamChat({
         system,
         messages: [createMessage('user', text)],
-        temperature: 0,
+        temperature,
         maxTokens,
         signal: deadline,
       })) {
@@ -2150,6 +2170,86 @@ export class ChatSession {
       team: 'pc',
       done: { name: CANCEL_POWER_TOOL, arguments: {}, summary, ok: outcome.status === 'ok', content: outcome.content, durationMs: Date.now() - started },
     };
+  }
+
+  /**
+   * La phrase est enregistrée tout de suite : rien n'est perdu si le tour est coupé, et les autres
+   * appareils la voient arriver. Le tour y ajoutera ses messages, sans toucher au reste.
+   */
+  private said(emit: (event: ChatEvent) => void, conversation: Conversation, message: ChatMessage, device: ChatDevice | undefined): void {
+    void this.deps.store
+      .update(conversation.id, (current) => {
+        const base = current ?? withoutPast(conversation);
+        return withMessages(base, mergeTurn(base.messages, [{ ...message, pending: true }]));
+      })
+      .then(() => (this.deps.discussion?.on() ? this.deps.discussion.note(conversation.id, 'message', device) : undefined))
+      .catch((error: unknown) => console.error('[jarvis] phrase non enregistrée tout de suite :', error));
+    emit({ type: 'started', conversationId: conversation.id, message });
+  }
+
+  /**
+   * Un tour des yeux : la photo est regardée par le modèle de vision local, puis le modèle qui parle
+   * écrit la réponse. Aucune équipe, aucun outil : une photo n'est jamais une raison d'agir.
+   */
+  private async yeuxTurn(
+    emit: (event: ChatEvent) => void,
+    settings: Settings,
+    conversation: Conversation,
+    input: SendChatInput,
+    photo: PhotoDiscussion,
+    controller: AbortController,
+    superseded: () => boolean,
+    device: ChatDevice | undefined,
+  ): Promise<void> {
+    const messages = [...conversation.messages, createMessage('user', input.text, { yeux: photo, ...(device ? { from: device } : {}) })];
+    this.said(emit, conversation, messages.at(-1)!, device);
+    emit({ type: 'route', team: 'yeux', label: 'Les yeux', model: MODELE_VISION_PROVISOIRE, how: 'direct' });
+    const callId = randomId();
+    emit({ type: 'tool_start', callId, toolName: 'regarder', summary: 'Je regarde la photo…' });
+    let reply = 'Je n’ai plus cette photo. Renvoie-la.';
+    let secret = false;
+    let ok = false;
+    try {
+      const parler = this.localVoice(settings);
+      const seen = await this.deps.yeux?.regarder(photo.photoId, {
+        question: input.text,
+        oral: input.source === 'voice' || withoutScreen(input.place),
+        ...(parler ? { parler } : {}),
+        avancement: (message) => emit({ type: 'tool_progress', callId, message }),
+        signal: controller.signal,
+      });
+      if (seen) {
+        reply = seen.texte;
+        secret = seen.prive;
+        ok = true;
+        if ((input.attachments?.length ?? 0) > 1) reply += '\n\nJe n’ai regardé que la première photo : envoie les autres une par une.';
+      }
+    } catch (error) {
+      reply = `Je n’ai pas pu regarder la photo : ${error instanceof Error ? error.message : String(error)}.`;
+    }
+    const stopped = controller.signal.aborted;
+    emit({ type: 'tool_result', callId, toolName: 'regarder', status: ok || stopped ? 'ok' : 'error', content: stopped ? 'Arrêté.' : ok ? 'Photo regardée.' : reply });
+    this.release(controller);
+    if (!stopped) messages.push(createMessage('assistant', reply, secret ? { private: true } : {}));
+    if (superseded()) {
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
+    }
+    // Un secret lu sur la photo se lit sur le PC seulement, comme toute réponse privée.
+    if (!stopped) emit({ type: 'delta', text: secret && input.place && input.place.kind !== 'fenetre' ? PRIVATE_ANSWER_ELSEWHERE : reply, whole: true });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
+    emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+  }
+
+  /** Le modèle local qui parle, hors d'une équipe. `null` : la discussion est confiée à un service en ligne, une photo n'y part pas. */
+  private localVoice(settings: Settings): Parler | null {
+    const orchestra = activeOrchestra(settings);
+    if (!orchestra && settings.provider !== 'ollama') return null;
+    const { provider } = this.deps.registry.createOrFallback(
+      orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),
+    );
+    return (system, text, { temperature, maxTokens }, signal) =>
+      this.askModel(provider, system, text, { temperature, maxTokens }, signal);
   }
 
   /**

@@ -4,6 +4,8 @@ import {
   PHONE_PAIRING_MAX_ATTEMPTS,
   PHONE_PAIRING_TTL_MS,
   phoneChatRequestSchema,
+  PHONE_PHOTO_MAX_BASE64,
+  typeDesOctets,
   phoneConfirmRequestSchema,
   phonePairRequestSchema,
   phonePushRequestSchema,
@@ -147,6 +149,8 @@ export interface PhoneServerDeps {
    * Absent : `/api/siri` et `/api/raccourci` répondent 404 et la page ne propose rien.
    */
   siri?: Pick<PhoneSiriDeps, 'chatFor' | 'conversations' | 'deadlineMs' | 'sharedDiscussion'>;
+  /** Vrai si les yeux sont allumés. Absent ou faux : pas de bouton photo, et une photo envoyée est refusée. */
+  yeux?: () => boolean;
   /** Silence au bout duquel le flux d'une réponse envoie une ligne « ping » (essais). Absent : 10 s. */
   keepAliveMs?: number;
   log?: (line: string) => void;
@@ -268,7 +272,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+async function readJson(req: IncomingMessage, max = MAX_BODY): Promise<unknown> {
   const type = String(req.headers['content-type'] ?? '');
   // JSON obligatoire : une page d'un autre site ne peut pas l'envoyer sans autorisation préalable (CORS).
   if (!/^application\/json\b/i.test(type)) throw new HttpError(415, 'Format attendu : JSON.');
@@ -277,7 +281,7 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   for await (const chunk of req) {
     const buffer = chunk as Buffer;
     size += buffer.length;
-    if (size > MAX_BODY) throw new HttpError(413, 'Message trop long.');
+    if (size > max) throw new HttpError(413, 'Message trop long.');
     chunks.push(buffer);
   }
   try {
@@ -464,7 +468,7 @@ export class PhoneServer {
 
     if (path === '/api/me' && method === 'GET') {
       const voice = await this.deps.phoneVoice();
-      return sendJson(res, 200, { device: device.name, version: this.deps.version(), voice });
+      return sendJson(res, 200, { device: device.name, version: this.deps.version(), voice, ...(this.deps.yeux?.() ? { yeux: true } : {}) });
     }
     if (path === '/api/conversation' && method === 'GET') {
       const id = url.searchParams.get('id') ?? '';
@@ -482,6 +486,7 @@ export class PhoneServer {
           const from = {
             ...(message.from && message.from.kind !== 'telephone' ? { from: deviceLabel(message.from) } : {}),
             ...(message.plan ? { plan: message.plan } : {}),
+            ...(message.yeux ? { photo: true } : {}),
           };
           if (!share || message.role !== 'assistant') return { role: message.role, content: message.content, ...from };
           // Relecture : jamais un chemin du PC. Un fichier encore offert à ce téléphone revient avec
@@ -521,8 +526,12 @@ export class PhoneServer {
       return sendJson(res, 200, { turn: turn ? { ...turn, elapsedMs: (turn.endedAt ?? this.now()) - turn.startedAt } : null });
     }
     if (path === '/api/chat' && method === 'POST') {
-      const parsed = phoneChatRequestSchema.safeParse(await readJson(req));
+      const parsed = phoneChatRequestSchema.safeParse(await readJson(req, PHONE_PHOTO_MAX_BASE64 + MAX_BODY));
       if (!parsed.success) throw new HttpError(400, 'Message vide ou trop long.');
+      if (parsed.data.photo) {
+        if (!this.deps.yeux?.()) throw new HttpError(409, 'Les yeux de Jarvis sont coupés : sur le PC, Réglages → « Les yeux ».');
+        if (!typeDesOctets(Buffer.from(parsed.data.photo.slice(0, 32), 'base64'))) throw new HttpError(400, 'Photo illisible : JPEG ou PNG seulement.');
+      }
       return this.chat(parsed.data, device, res);
     }
     if (path === '/api/confirm' && method === 'POST') {
@@ -778,7 +787,7 @@ export class PhoneServer {
   }
 
   private async chat(
-    input: { text: string; conversationId?: string | null | undefined; source?: 'text' | 'voice' | undefined },
+    input: { text: string; conversationId?: string | null | undefined; source?: 'text' | 'voice' | undefined; photo?: string | undefined },
     device: PhoneDevice,
     res: ServerResponse,
   ): Promise<void> {
@@ -929,6 +938,7 @@ export class PhoneServer {
         text: input.text,
         source: input.source ?? 'text',
         place: { kind: 'telephone' },
+        ...(input.photo ? { attachments: [{ name: 'photo-telephone.jpg', mime: 'image/jpeg', dataBase64: input.photo }] } : {}),
       });
     } catch (error) {
       sender.send('', { type: 'error', message: error instanceof Error ? error.message : String(error) });

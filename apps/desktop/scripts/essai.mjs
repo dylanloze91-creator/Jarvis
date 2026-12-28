@@ -6,6 +6,7 @@
  *   … --nouvelle "phrase"          repart d'une discussion neuve
  *   … --accepter "phrase"          répond oui aux cartes (jamais aux gestes interdits à un essai)
  *   … --lieu enceinte|telephone    comme si la phrase venait de là ; --voix : comme si elle était dite
+ *   … --photo carte.jpg "c'est quoi ?"   joint une photo à la phrase
  *   … --delai 300                  secondes laissées à la réponse
  *   … --fichier conv.json [--sortie resultats.json]   des discussions entières
  *   … --json                       tout le détail au lieu du résumé
@@ -31,7 +32,7 @@ const racine = resolve(
     join(process.platform === 'win32' ? 'C:\\dev\\jarvis-data\\jarvis-essai' : join(homedir(), 'jarvis-essai'), 'code'),
 );
 
-const AVEC_VALEUR = new Set(['fichier', 'sortie', 'lieu', 'delai']);
+const AVEC_VALEUR = new Set(['fichier', 'sortie', 'lieu', 'delai', 'photo']);
 const SIMPLES = new Set(['nouvelle', 'accepter', 'voix', 'json', 'etat', 'fin', 'lancer', 'reprendre-reglages']);
 
 export function lireArguments(argv) {
@@ -201,8 +202,9 @@ async function principal() {
   if (options['reprendre-reglages']) await arreter();
   if (!texte && !options.fichier && !options.lancer && !options['reprendre-reglages']) throw new Error('Il faut une phrase (ou --fichier, --etat, --fin).');
   const discussions = options.fichier ? lireDiscussions(JSON.parse(readFileSync(options.fichier, 'utf8'))) : [];
+  if (options.photo && !existsSync(options.photo)) throw new Error(`Photo introuvable : ${options.photo}`);
   await lancer(options['reprendre-reglages']);
-  const commun = { type: 'dire', accepter: options.accepter, voix: options.voix, lieu: options.lieu, ...(options.delai ? { delaiMs: Number(options.delai) * 1000 } : {}) };
+  const commun = { type: 'dire', ...(options.photo ? { photo: resolve(options.photo) } : {}), accepter: options.accepter, voix: options.voix, lieu: options.lieu, ...(options.delai ? { delaiMs: Number(options.delai) * 1000 } : {}) };
 
   if (discussions.length) {
     const resultats = [];

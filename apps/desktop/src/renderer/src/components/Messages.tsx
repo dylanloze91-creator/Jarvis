@@ -9,6 +9,7 @@ import { PlanSteps } from '@/components/PlanSteps';
 import { SourcesLine } from '@/components/SourcesLine';
 import { toolLabel } from '@/lib/toolLabels';
 import { AtelierDiscussion } from './atelier/AtelierDiscussion';
+import { YeuxPhoto } from './yeux/YeuxPhoto';
 import { cn } from '@/lib/utils';
 
 export function Messages({
@@ -72,6 +73,7 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
     const row = (
       <div className="message-row user-row">
         <div className="user-bubble">
+          {item.yeux ? <YeuxPhoto photo={item.yeux} /> : null}
           {item.attachments?.length ? (
             <div className="mb-1.5 flex flex-wrap gap-1.5">
               {item.attachments.map((attachment) => (

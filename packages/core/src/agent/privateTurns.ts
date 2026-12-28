@@ -32,10 +32,19 @@ export const PRIVATE_ANSWER_ELSEWHERE = '(Réponse privée, à lire sur le PC.)'
 
 /** Sans les échanges où quelque chose de privé a été lu : la demande, l'outil et la réponse. */
 export function withoutPrivateTurns(messages: readonly ChatMessage[]): ChatMessage[] {
+  return turnsOf(messages).filter((turn) => !turn.some((message) => message.private)).flat();
+}
+
+/** Sans les échanges où une photo a été regardée : ils ne partent jamais vers un service en ligne. */
+export function withoutPhotoTurns(messages: readonly ChatMessage[]): ChatMessage[] {
+  return turnsOf(messages).filter((turn) => !turn.some((message) => message.yeux)).flat();
+}
+
+function turnsOf(messages: readonly ChatMessage[]): ChatMessage[][] {
   const turns: ChatMessage[][] = [];
   for (const message of messages) {
     if (message.role === 'user' || !turns.length) turns.push([]);
     turns.at(-1)!.push(message);
   }
-  return turns.filter((turn) => !turn.some((message) => message.private)).flat();
+  return turns;
 }

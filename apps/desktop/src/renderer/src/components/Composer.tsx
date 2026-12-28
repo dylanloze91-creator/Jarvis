@@ -2,6 +2,9 @@ import { ArrowUp, ImagePlus, Square, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { setComposerDraftTarget } from '@/lib/composerDraft';
+import { prendreFichiers } from '@/lib/fichiersChoisis';
+import { photoPourLesYeux, QUESTION_PAR_DEFAUT } from '@jarvis/core';
+import { reduirePourLesYeux } from '@/components/yeux/reduire';
 import type { ChatAttachmentInput } from '../../../shared/ipc';
 
 /** Photo choisie, pas encore envoyée : octets en base64 pour le processus principal, aperçu pour l'écran. */
@@ -29,6 +32,8 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  /** Les yeux sont allumés : une photo avec une question est regardée. */
+  const [yeux, setYeux] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -68,13 +73,13 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
 
   const submit = (): void => {
     if (busy || !canSend) return;
-    const text = value.trim() || (attachments.length ? 'Voici une photo.' : '');
-    onSend(
-      text,
-      attachments.map(({ name, mime, dataBase64 }) => ({ name, mime, dataBase64 })),
-    );
+    const text = value.trim() || (attachments.length ? (yeux ? QUESTION_PAR_DEFAUT : 'Voici une photo.') : '');
+    const photos = attachments.map(({ name, mime, dataBase64 }) => ({ name, mime, dataBase64 }));
     setValue('');
     setAttachments([]);
+    // Pour Imager, la photo part telle quelle.
+    if (yeux && photos.length && photoPourLesYeux(text)) void Promise.all(photos.map(reduirePourLesYeux)).then((prets) => onSend(text, prets));
+    else onSend(text, photos);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
@@ -85,7 +90,9 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   };
 
   const addFiles = async (files: FileList | File[]): Promise<void> => {
+    // Copiée avant toute attente : la liste du navigateur se vide avec le champ.
     const list = Array.from(files);
+    setYeux(await window.jarvis.yeux.actif().catch(() => false));
     const next: PendingAttachment[] = [];
     for (const file of list) {
       if (attachments.length + next.length >= MAX_ATTACHMENTS) {
@@ -115,8 +122,8 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   };
 
   const onPick = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.files?.length) void addFiles(event.target.files);
-    event.target.value = '';
+    const files = prendreFichiers(event.target);
+    if (files.length) void addFiles(files);
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>): void => {
@@ -165,7 +172,7 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={attachments.length ? 'Que faire avec cette photo ? (ex. « fais-en un sticker »)' : 'Demande quelque chose à Jarvis…'}
+          placeholder={attachments.length ? yeux ? 'Ta question sur cette photo (ou « fais-en un sticker »)' : 'Que faire avec cette photo ? (ex. « fais-en un sticker »)' : 'Demande quelque chose à Jarvis…'}
         />
         <div className="composer-meta">
           <span>{notice ?? 'Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne · glisse une photo ici'}</span>
@@ -177,7 +184,7 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
           size="icon"
           onClick={() => fileInput.current?.click()}
           disabled={busy || attachments.length >= MAX_ATTACHMENTS}
-          title="Joindre une photo (Jarvis s’en servira comme point de départ d’une image)"
+          title="Joindre une photo"
         >
           <ImagePlus className="size-4" />
         </Button>

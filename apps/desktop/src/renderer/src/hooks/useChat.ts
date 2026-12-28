@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { deviceLabel, hiddenStep, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type ChatPlan, type Conversation } from '@jarvis/core';
+import { deviceLabel, hiddenStep, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type ChatPlan, type Conversation, type PhotoDiscussion } from '@jarvis/core';
 import type { ChatAttachmentInput, ChatEvent } from '../../../shared/ipc';
 
 export type ChatItem =
@@ -8,6 +8,8 @@ export type ChatItem =
       id: string;
       text: string;
       attachments?: ChatAttachment[];
+      /** La photo montrée aux yeux de Jarvis avec cette question. */
+      yeux?: PhotoDiscussion;
       /** Venue d'un autre appareil : « Salon », « Téléphone ». */
       from?: string;
       /** Demande en plusieurs étapes : où en est chacune. */
@@ -117,6 +119,7 @@ export function useChat(options: UseChatOptions = {}) {
               id: event.message.id,
               text: event.message.content,
               ...(event.message.attachments?.length ? { attachments: event.message.attachments } : {}),
+              ...(event.message.yeux ? { yeux: event.message.yeux } : {}),
               ...(event.message.plan ? { plan: event.message.plan } : {}),
             },
           ]);
@@ -357,6 +360,7 @@ export function toItems(messages: ChatMessage[]): ChatItem[] {
         id: message.id,
         text: message.content,
         ...(message.attachments?.length ? { attachments: message.attachments } : {}),
+        ...(message.yeux ? { yeux: message.yeux } : {}),
         ...(message.from && message.from.kind !== 'fenetre' ? { from: deviceLabel(message.from) } : {}),
         ...(message.plan ? { plan: message.plan } : {}),
       });
