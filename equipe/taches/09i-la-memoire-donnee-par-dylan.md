@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 05c
 ---
@@ -22,3 +22,5 @@ Essais avec un fichier **inventé**. **Réussi si** : sur 20 questions, les 10 q
 
 ## Journal
 
+
+- 28/12, senior. **Commencée**, branche `claude/equipe-09i-souvenirs`.
