@@ -19,6 +19,7 @@ Un dossier de Windows propre à l'utilisateur, `%LOCALAPPDATA%\Jarvis-VX`. Pas d
 | `attend-jarvis`, `attend-vx` | celui qui attend Qwen 4 | depuis quand il attend |
 | `vx-etat.json` | VX | projet, étape, avancement, demande en cours, dernier export ; renouvelé toutes les 20 secondes, effacé à la fermeture |
 | `vx-montage.json` | le montage automatique (`Monter.bat`), un programme à part | la même chose ; il reste après la fin, pour dire « fini » ou « raté » pendant 12 heures |
+| `jeu.json` | Jarvis | un jeu tourne : numéro de processus de Jarvis et jusqu'à quand, jamais le nom du jeu ; renouvelé toutes les 20 secondes pour une minute, effacé à la fin de la partie |
 | `demandes\<id>.json` | Jarvis | une demande de montage, telle que l'utilisateur l'a dite ; VX la prend en la renommant `<id>.prise` |
 | `reponses\<id>.json` | VX | ce que VX a fait ou pourquoi il ne l'a pas fait |
 
@@ -47,6 +48,13 @@ Ce tour ne remplace pas la réservation `gpu.json` de l'équipe, qui sert aux es
 - **Une autre phrase pendant l'attente** : la demande reste chez VX. Sa réponse est donnée au prochain « où en est mon montage ? ».
 - Une demande ne vaut que dix minutes : VX rouvert le lendemain ne fait rien de vieux.
 - Depuis le PC seulement. Le téléphone et les enceintes peuvent demander où en est le montage, pas le changer.
+
+## 3. Un jeu passe avant tout
+
+- Jarvis écrit `jeu.json` pendant une partie, même si le partage avec VX est décoché : les essais de l'équipe le lisent aussi (`scripts/jeu-en-cours.mjs`).
+- Trop vieux, illisible, ou écrit par un Jarvis fermé : il ne compte pas.
+- VX, case « Travailler avec Jarvis » cochée, ne charge alors aucun modèle : il attend la fin de la partie et le dit. Rien n'est perdu, et le bouton d'arrêt marche.
+- « Réponds quand même », dit à Jarvis, ne vaut que pour Jarvis.
 
 ## Ce qui reste privé
 
