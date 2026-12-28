@@ -58,7 +58,7 @@ const UNITES: readonly Unite[] = [
   { grandeur: 'charge', base: 'mAh', formes: { mah: 1, ah: 1000 } },
   { grandeur: 'energie', base: 'Wh', formes: { wh: 1, kwh: 1000 } },
   { grandeur: 'frequence', base: 'Hz', formes: { hz: 1, khz: 1e3, mhz: 1e6 } },
-  { grandeur: 'temperature', base: '°C', formes: { '°c': 1, 'degres c': 1, 'degres celsius': 1, 'degre celsius': 1, celsius: 1, '°': 1, degre: 1, degres: 1 } },
+  { grandeur: 'temperature', base: '°C', formes: { '°c': 1, 'degres c': 1, 'degres celsius': 1, 'degre celsius': 1, celsius: 1 } },
   { grandeur: 'pression', base: 'bar', formes: { bar: 1, bars: 1, psi: 0.0689476, kpa: 0.01 } },
   { grandeur: 'prix', base: '€', formes: { '€': 1, eur: 1, euro: 1, euros: 1 } },
   { grandeur: 'masse', base: 'g', formes: { g: 1, gramme: 1, grammes: 1, kg: 1000, kilo: 1000, kilos: 1000 } },
@@ -180,7 +180,10 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
   const t = plie.replace(/(\d),(\d)/g, '$1.$2');
   /** « de 4,8 à 7,2 V », « 230-250 °C », « 3,3/5 V » : le premier nombre a l'unité du second. */
   const debutDePlage = (fin: number): number | null => {
-    const m = /(?<![a-z0-9.,-])(\d+(?:\.\d+)?)\s?(?:a|-|–|—|~|to|\/)\s?$/.exec(t.slice(Math.max(0, fin - 24), fin)) ?? /\b(?:entre|between) (\d+(?:\.\d+)?) (?:et|and) $/.exec(t.slice(Math.max(0, fin - 32), fin));
+    const avant = t.slice(Math.max(0, fin - 48), fin);
+    // « fusible 12 - 20 A », « GPIO 4 à 3,3 V » : un numéro, pas le début d'une plage.
+    if (/\b(?:fusibles?|relais|broches?|pins?|gpio|circuit|page|repere|numero|n°|no\.?|ligne|fuse|f)\s*\d+\s?(?:a|-|–|—|~|to|\/)\s?$/.test(avant)) return null;
+    const m = /(?<![a-z0-9.,-])(\d+(?:\.\d+)?)\s?(?:a|-|–|—|~|to|\/)\s?$/.exec(avant) ?? /\b(?:entre|between) (\d+(?:\.\d+)?) (?:et|and) $/.exec(avant);
     return m ? Number(m[1]) : null;
   };
   const out: ValeurSavoir[] = [];
@@ -211,7 +214,7 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
     ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}) });
     const debut = debutDePlage(m.index);
-    if (debut !== null) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
+    if (debut !== null && debut < brut) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
     prises.push([m.index, m.index + m[0].length]);
   }
   // « 4k7 », « 10k » : des ohms, seulement quand le texte parle d'une résistance.

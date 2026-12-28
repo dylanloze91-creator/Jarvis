@@ -116,12 +116,16 @@ describe('ce que le code refuse', () => {
     ['un numéro de broche pris pour une tension', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441 : alimentation 3,3 V, broche 5.', 'Il lui faut 5 volts.'],
     ['le voisin du modèle demandé', 'Quelle tension pour un capteur EX44 ?', 'Le capteur EX441 accepte 24 V.', 'Il accepte 24 V.'],
     ['une variante du modèle demandé', 'Quelle tension sur la broche d’un EX32 ?', 'EX32-S3 : la broche VIN accepte 5 V.', 'La broche accepte 5 V.'],
+    ['un numéro de fusible pris pour des ampères', 'Quel fusible pour l’allume-cigare de ma Zorglub ?', 'Fusible 12 - 20 A : allume-cigare.', 'C’est un fusible de 12 A.'],
+    ['un numéro de broche au début d’une fausse plage', 'Quelle tension sur une broche GPIO ?', 'La broche GPIO 4 à 3,3 V maximum.', 'La broche accepte 4 V.'],
+    ['un angle pris pour une température', 'Quelle température pour le plateau avec du PLA ?', 'Le plateau du PLA pivote de 60° pour le nettoyage.', 'Le plateau se règle à 60 °C.'],
   ])('refuse %s', (_quoi, question, preuve, reponse) => expect(libre(question, preuve, reponse)).not.toBe('ok'));
 
   it.each([
     ['Quelle résistance de pull-up pour un capteur ?', 'La résistance de pull-up du capteur est de 4,7 kΩ.', 'Il faut 4,7 kilo-ohms.'],
     ['Quelle résistance de pull-up pour un capteur ?', 'Une résistance de pull-up de 4k7 suffit au capteur.', 'Il faut 4,7 kΩ.'],
     ['Quelle température pour le filament PETG ?', 'Buse pour le PETG : 230-250 °C.', 'De 230 à 250 degrés.'],
+    ['Quelle température pour le filament PETG ?', 'Le PETG s’imprime à 240 degrés.', 'Il faut 240 °C.'],
     ['Quelle section de câble pour un allume-cigare ?', 'Câble de l’allume-cigare : 2,5 mm².', 'Il faut 2,5 millimètres carrés.'],
     ['À quoi sert un condensateur de découplage ?', 'Le condensateur de découplage filtre les parasites.', 'Il filtre les parasites.'],
   ])('accepte la même valeur dite autrement : %s', (question, preuve, reponse) => expect(libre(question, preuve, reponse)).toBe('ok'));

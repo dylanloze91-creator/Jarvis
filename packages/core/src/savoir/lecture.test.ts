@@ -34,6 +34,12 @@ describe('les références, en mots entiers', () => {
     ['Quel fusible pour la clim de mon Exemplar 208 ?', 'Exemplar 308, page 208 du manuel', false],
     ['Quel fusible pour la clim de mon Exemplar 208 de 2015 ?', 'Fusibles de l’Exemplar 208', true],
     ['Quel fusible pour la clim de ma Zorglub 4 ?', 'Fusibles de la Zorglub IV', true],
+    ['Quel fusible pour la clim de mon Exemplar 208 ?', 'La 208 d’Exemplar, fusible F12', true],
+    ['Quel fusible pour la clim de ma Zorglub 7 ?', 'Zorglub mk7 fuse box', true],
+    ['Quelle tension pour un EX32 ?', 'Fiche du EX32-S3', false],
+    ['Quelle tension pour un EX328 ?', 'Fiche du EX328P', true],
+    ['Quelle tension pour un EX32F103 ?', 'Fiche du EX32F103C8T6', true],
+    ['Quel fusible pour un transformateur 230V ?', 'Transformateur 230 volts', true],
     ['Quel est le brochage d’un régulateur 7805 ?', 'Fiche du LM7805', true],
   ])('%s / %s', (question, page, attendu) => expect(pageNommeLesReferences(page, analyserQuestion(question))).toBe(attendu));
 });

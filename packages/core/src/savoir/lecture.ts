@@ -97,9 +97,15 @@ export function pageDuDomaine(texte: string, domaine: DomaineSavoir | null): boo
 const ROMAINS = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
 const echapper = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** « Exemplar 208 », « 208 d'Exemplar », « Exemplar mk7 », « Exemplar IV » ; ni « Exemplar 308, page 208 ». */
+function motifMarque(marque: string, numero: string): RegExp {
+  const romain = ROMAINS[Number(numero)];
+  return new RegExp(`(?<![a-z0-9])${marque}(?:[^\\d,.;\\n]{0,10}${numero}(?!\\d)${romain ? `|\\s+${romain}(?![a-z0-9])` : ''})|(?<![0-9])${numero}\\s+(?:de |d['’])?${marque}(?![a-z0-9])`);
+}
+
 /**
  * Les références précises de la question (« MG996R », « INMP441 », « 7805 », « Exemplar 208 »), chacune comme un
- * motif en mots entiers : « ESP32 » n'est pas « ESP32-S3 », « page 208 » n'est pas « Exemplar 208 ».
+ * motif en mots entiers, suffixe de boîtier admis (« ATmega328P », « STM32F103C8T6 ») : « ESP32 » n'est pas « ESP32-S3 », « page 208 » n'est pas « Exemplar 208 ».
  */
 function motifsDesReferences(question: QuestionSavoir): RegExp[] {
   return question.mots.flatMap((mot, index) => {
@@ -107,12 +113,14 @@ function motifsDesReferences(question: QuestionSavoir): RegExp[] {
     if (/^(?:19|20)\d\d$/.test(m) || m === '3d') return [];
     if (/^\d+$/.test(m)) {
       const marque = question.mots[index - 1];
-      if (marque && /^\p{Lu}[\p{L}-]+$/u.test(marque)) return [new RegExp(`(?<![a-z0-9])${echapper(sansAccents(marque))}[\\s-]*(?:${m}${ROMAINS[Number(m)] ? `|${ROMAINS[Number(m)]}` : ''})(?![a-z0-9])`)];
+      if (marque && /^\p{Lu}[\p{L}-]+$/u.test(marque)) return [motifMarque(echapper(sansAccents(marque)), m)];
       return m.length >= 3 ? [new RegExp(`(?<![0-9])${m}(?![0-9])`)] : [];
     }
     const serre = m.replace(/[\s_-]+/g, '');
+    // « 230V », « 400W » : une mesure, pas une référence.
+    if (/^\d+(?:v|w|a|kw|mw|ma|mah|ah|mm|cm|m|kg|g|nm|hz|khz|mhz|bars?)$/.test(serre)) return [];
     if (!/^(?:[a-z]+\d+[a-z0-9]*|\d{3,}[a-z0-9]*)$/.test(serre)) return [];
-    return [new RegExp(`(?<![a-z0-9])${[...serre].map(echapper).join('[\\s_-]*')}(?![a-z0-9]|-[a-z]{0,2}\\d)`)];
+    return [new RegExp(`(?<![a-z0-9])${[...serre].map(echapper).join('[\\s_-]*')}(?:[a-z]{1,3}|[a-z]\\d[a-z]\\d{0,2})?(?![a-z0-9]|-[a-z]{0,2}\\d)`)];
   });
 }
 

@@ -67,6 +67,12 @@ const POUR: readonly string[] = [
   'Donne-moi le brochage de l’ESP32',
   'Ça consomme combien, un Raspberry Pi 5 ?',
   'Mon imprimante 3D se bouche, pourquoi ?',
+  'Comment brancher des LED en série ?',
+  'Comment utiliser le port série de l’Arduino ?',
+  'Comment configurer le Wi-Fi d’un ESP8266 ?',
+  'Comment changer le film FEP de mon imprimante 3D ?',
+  'Depuis que j’ai mis un nouveau fusible, pourquoi il saute encore ?',
+  'Comment changer la pile de la clé de ma voiture ?',
 ];
 
 /** Tout le reste (inventé) : jamais au savoir. */
@@ -261,4 +267,9 @@ describe('sujetDangereux', () => {
     expect(sujetDangereux('Quel fusible pour l’autoradio ?')).toBeNull();
     expect(sujetDangereux('À quoi sert une résistance de pull-up ?')).toBeNull();
   });
+});
+
+describe('le 230 V', () => {
+  it.each(['Comment brancher une prise ?', 'Comment changer un interrupteur ?', 'Comment démonter un condensateur de micro-ondes ?'])('averti : %s', (phrase) => expect(sujetDangereux(phrase)?.sujet).toBe('230 V'));
+  it.each(['Comment changer un interrupteur de feu stop de ma voiture ?', 'Comment brancher un interrupteur sur un Arduino ?', 'Comment brancher la prise de diagnostic de la voiture ?'])('basse tension : %s', (phrase) => expect(sujetDangereux(phrase)?.sujet).not.toBe('230 V'));
 });

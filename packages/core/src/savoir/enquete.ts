@@ -101,6 +101,15 @@ const nombres = (texte: string): string[] => [...texte.replace(/(\d)[ \u00a0\u20
 /** « MG996R », « ESP32-S3 », « F23 » : des lettres et des chiffres collés. */
 const references = (texte: string): string[] => [...sansAccents(texte).matchAll(/(?<![a-z0-9])(?:[a-z]+-?\d[a-z0-9-]*|\d+[a-z]+\d[a-z0-9-]*)(?![a-z0-9])/g)].map((m) => m[0].replace(/-/g, ''));
 
+/** « 230 degrés », « 60° » : des °C quand une température est demandée, sauf si la phrase parle d'un angle. */
+function enCelsius(texte: string, analyse: QuestionSavoir): string {
+  if (!analyse.sorte?.grandeurs.temperature) return texte;
+  return texte
+    .split('\n')
+    .map((ligne) => (/pivot|tourn|angle|rotation|inclin|orient|rotat|\/\s?\d+\s?°/i.test(ligne) ? ligne : ligne.replace(/(\d)\s?(?:°|degr[ée]s?)(?!\s?(?:[CF](?![\p{L}])|celsius|fahrenheit))/giu, '$1 °C')))
+    .join('\n');
+}
+
 export type Controle = { ok: true; reponse: string; preuves: Preuve[] } | { ok: false; trouve: boolean; refus: string[] };
 
 /** La réponse du modèle tient-elle ? Des règles seules. */
@@ -132,8 +141,8 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
 
   const ecrit = [...preuves.map((one) => one.extrait), question].join('\n');
   // La numérotation d'une liste n'est pas un fait.
-  const dit = reponse.replace(/^\s*\d{1,2}[.)]\s/gm, '');
-  const lues = valeursDansTexte(preuves.map((one) => one.extrait).join('\n'));
+  const dit = enCelsius(reponse.replace(/^\s*\d{1,2}[.)]\s/gm, ''), analyse);
+  const lues = valeursDansTexte(enCelsius(preuves.map((one) => one.extrait).join('\n'), analyse));
   // « 4k7 » se dit « 4,7 kΩ ».
   const connus = new Set([...nombres(ecrit), ...lues.flatMap((v) => nombres(v.affichage))]);
   const inventes = [...new Set(nombres(dit))].filter((n) => !connus.has(n));
@@ -179,9 +188,9 @@ async function contreLire(question: string, reponse: string, preuves: readonly P
 /** Calculée par des règles, d'après les sites qui portent les preuves ; jamais demandée au modèle. */
 export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: readonly Preuve[], dangereux: boolean): { mot: Confiance; raison: string } {
   const sorte = analyse.sorte;
-  const valeur = sorte && attendUneValeur(sorte) ? valeursDansTexte(reponse).find((v) => conformite(v, sorte) === 'ok') : undefined;
+  const valeur = sorte && attendUneValeur(sorte) ? valeursDansTexte(enCelsius(reponse, analyse)).find((v) => conformite(v, sorte) === 'ok') : undefined;
   // Pour une valeur, ne comptent que les pages qui la donnent.
-  const utiles = valeur ? preuves.filter((one) => valeursDansTexte(one.extrait).some((v) => memeValeur(v, valeur))) : preuves;
+  const utiles = valeur ? preuves.filter((one) => valeursDansTexte(enCelsius(one.extrait, analyse)).some((v) => memeValeur(v, valeur))) : preuves;
   const sites = (niveau: NiveauSource): number => new Set(utiles.filter((one) => rangNiveau(one.page.niveau) <= rangNiveau(niveau)).map((one) => siteSavoir(one.page.url))).size;
   if (sites('officiel') > 0) return valeur ? { mot: 'Sûr', raison: 'c’est écrit sur le site du fabricant' } : { mot: 'Probable', raison: 'd’après le site du fabricant' };
   if (valeur && !dangereux && sites('specialise') >= 2) return { mot: 'Sûr', raison: 'deux sites spécialisés disent la même chose' };
