@@ -23,18 +23,21 @@ const only = (body: string): RegExp => new RegExp(`^(?:${body})$`, 'u');
 const NOW = '(?:maintenant|la|de suite|tout de suite|enfin)';
 const FOR = '(?:(?:pour )?(?:un moment|un instant|un peu|deux minutes|cinq minutes|dix minutes|une heure|deux heures|\\d+ (?:minutes?|heures?)|la (?:journee|matinee|soiree)|l apres midi))';
 const PLACE =
-  '(?:au (?:travail|boulot|bureau|garage|magasin|supermarche|sport|resto|restaurant|cinema|marche|local)|a (?:la (?:boulangerie|poste|pharmacie|salle|banque|gym|mairie)|l (?:atelier|ecole|hopital)|une? (?:rdv|rendez vous))|en ville|en rendez vous|bosser|travailler|manger|courir|marcher|me balader|me promener|dehors|de (?:chez moi|la maison)|chez (?!(?:moi|nous)\\b)[a-z]+(?: [a-z]+)?|faire (?:les|des|mes|quelques|un|une|du) (?:courses?|achats?|magasins?|tour|sport|balade|pose|chantier|livraison))';
+  '(?:au (?:travail|boulot|bureau|garage|magasin|supermarche|sport|resto|restaurant|cinema|marche|local)|a (?:la (?:boulangerie|poste|pharmacie|salle|banque|gym|mairie)|l (?:atelier|ecole|hopital)|une? (?:rdv|rendez vous))|en ville|en (?:rendez vous|rdv)(?: (?:client|pro|medical))?|bosser|travailler|manger(?: (?:un (?:truc|bout|morceau)|quelque chose|dehors|en ville|au resto|au restaurant))?|courir|marcher|me balader|me promener|dehors|de (?:chez moi|la maison)|chez (?!(?:moi|nous)\\b)[a-z]+(?: [a-z]+)?|faire (?:les|des|mes|quelques|un|une|du) (?:courses?|achats?|magasins?|tour|sport|balade|pose|chantier|livraison))';
 const BYE = '(?:a plus(?: tard)?|a tout a l heure|a toute?|a ce soir|a demain|a tantot|salut|bisous?|ciao|bye|bonne (?:journee|soiree|nuit)|au revoir)';
-const SO = '(?:(?:bon|bah|ben|allez|aller|voila|ca y est|c est bon|ok|salut) )*';
+const SO = '(?:(?:bon|bah|ben|allez|aller|voila|ca y est|c est bon|ok|salut|coucou|hello|bonjour|bonsoir|hey|re) )*';
+/** « Je vais… » : seulement là où l'on est forcément sorti (« je vais au lit », « je vais au garage » : non). */
+const GOES =
+  '(?:au (?:travail|boulot|magasin|supermarche|resto|restaurant|cinema|marche)|a (?:la (?:boulangerie|poste|pharmacie|banque|gym|mairie)|l (?:ecole|hopital)|un (?:rdv|rendez vous))|en ville|en (?:rendez vous|rdv)(?: (?:client|pro|medical))?|bosser|faire (?:les|des|mes|quelques) courses)';
 const AFTER = `(?: (?:${NOW}|${FOR}|${PLACE}|${BYE}))*`;
 
 const LEAVES = only(
-  `${SO}(?:je (?:sors|sort|pars|part|file|decolle|bouge|me sauve|me casse|m en vais|m absente)|j y vais|je quitte la maison|je suis (?:dehors|parti|partie|sorti|sortie))${AFTER}`,
+  `${SO}(?:je (?:sors|sort|pars|part|file|decolle|bouge|me sauve|me casse|m en vais|m absente)|j y vais|je quitte la maison|je suis (?:dehors|parti|partie|sorti|sortie)|je vais ${GOES}|je (?:ne )?suis (?:plus|pas) (?:a la maison|chez moi))${AFTER}`,
 );
 /** « J'y vais », « je file » tout seuls peuvent vouloir dire autre chose : il faut un lieu ou un au revoir. */
 const VAGUE = only(`${SO}(?:j y vais|je bouge|je file|je decolle)(?: ${NOW})*`);
 const RETURNS = only(
-  `${SO}(?:je suis (?:bien )?(?:rentre|rentree|de retour|revenu|revenue|rentrer|a la maison|chez moi)|me (?:re )?(?:voila|revoila)(?: (?:rentre|rentree|de retour|a la maison))?|c est moi je suis rentree?)(?: (?:maintenant|la|enfin|a la maison|chez moi|du (?:travail|boulot|magasin|garage|sport)|des courses|a l instant|de (?:la )?(?:ville|pose|chantier)))*`,
+  `${SO}(?:je suis (?:bien )?(?:rentre|rentree|de retour|revenu|revenue|rentrer|a la maison|chez moi)|me (?:re )?(?:voila|revoila)(?: (?:rentre|rentree|de retour|a la maison))?|c est moi je suis rentree?|je rentre a l instant)(?: (?:maintenant|la|enfin|a la maison|chez moi|du (?:travail|boulot|magasin|garage|sport)|des courses|a l instant|de (?:la )?(?:ville|pose|chantier)))*`,
 );
 const MODE = '(?:(?:passe|mets toi|met toi|repasse|bascule|active|mets|met)(?: toi)?(?: en| le)? )?(?:en )?(?:le )?mode';
 const AWAY_MODE = only(`${MODE} (?:exterieur|dehors|absent|absence|sortie)(?: maintenant)?`);
@@ -43,12 +46,12 @@ const WHICH_MODE = only(
   '(?:tu es|t es|on est|je suis|tu es passe) (?:en|dans) quel mode|(?:tu es|t es|je suis|on est) en mode (?:maison|exterieur|dehors)(?: ou (?:en mode )?(?:maison|exterieur|dehors))?|(?:c est )?quel mode(?: (?:est actif|maintenant|en ce moment))?|(?:tu crois que |pour toi )?je suis (?:a la maison|dehors) ou (?:a la maison|dehors)',
 );
 
-const WHEN = '(?: (?:jarvis|aujourd hui|ce matin|ce soir|cet apres midi|pour moi|chez toi|de ton cote|depuis (?:ce matin|hier|tout a l heure)|pendant (?:mon absence|que j etais pas la|que je n etais pas la)))*';
+const WHEN = '(?: (?:jarvis|aujourd hui|ce matin|ce soir|cet apres midi|pour moi|chez toi|de ton cote|depuis (?:ce matin|hier|tout a l heure)|(?:pendant|en|durant) mon absence|pendant (?:que j etais pas la|que je n etais pas la)))*';
 const NEW = only(
-  `(?:alors |et |bon |bonjour |salut )*(?:quoi (?:de |2 )?(?:neuf|nouveau)|(?:il y a |y a |t as |tu as )?(?:quoi de neuf|du nouveau|du neuf|des nouvelles)|qu est ce (?:qui|qu il) (?:m attend|y a de neuf)|(?:il y a )?quoi (?:qui )?m attend|(?:qu est ce que )?j ai (?:rate|loupe|manque) (?:quelque chose|un truc|quoi|des choses)|(?:il |qu est ce qu il )?s est passe (?:quelque chose|quoi|un truc)(?= pendant)|fais (?:moi )?le point(?: de la journee)?)${WHEN}`,
+  `(?:alors |et |bon |bonjour |bonsoir |salut |coucou |hello )*(?:quoi (?:de |2 )?(?:neuf|nouveau)|(?:il y a |y a |t as |tu as )?(?:quoi de neuf|du nouveau|du neuf|des nouvelles)|qu est ce (?:qui|qu il) (?:m attend|y a de neuf)|(?:il y a )?quoi (?:qui )?m attend|(?:qu est ce que )?j ai (?:rate|loupe|manque) (?:quelque chose|un truc|quoi|des choses)|qu est ce que j ai (?:rate|loupe|manque)|(?:il |qu est ce qu il )?s est passe (?:quelque chose|quoi|un truc)(?= pendant)|fais (?:moi )?le point(?: de la journee)?)${WHEN}`,
 );
 
-const PRINTS = '(?:(?:de |d |des |les |l |mes |toutes les |la fin des |la fin de l |quand (?:une |l |les |mes )?)*(?:impressions?(?: 3d)?|imprimante(?: 3d)?|pieces?(?: imprimees?)?)(?: (?:est|sont|a|soit|soient))?(?: (?:finies?|terminees?|fini|termine|finit|finissent))?)';
+const PRINTS = '(?:(?:de |d |des |les |l |mes |toutes les |la fin des |la fin de l |quand (?:une |l |les |mes |mon |ma |cette )?|mon |ma |cette )*(?:impressions?(?: 3d)?|imprimante(?: 3d)?|pieces?(?: imprimees?)?)(?: (?:est|sont|a|soit|soient))?(?: (?:finies?|terminees?|fini|termine|finit|finissent))?)';
 const WORK = '(?:(?:de |d |des |les |le |tes |la fin des |la fin du |la fin de )*(?:longs? travaux|long travail|travail de qwen(?: 4| quatre)?|qwen(?: 4| quatre)?|reponses? de qwen(?: 4| quatre)?)|quand (?:qwen(?: 4| quatre)?|tu|t) (?:a|as) (?:fini|termine)(?: (?:un|de) (?:long travail|travailler))?)';
 const TASKS = '(?:(?:de |d |des |les |mes |ma |la |ce )*(?:taches?(?: qui trainent)?|choses a faire|liste(?: de choses a faire)?|qui traine|trucs qui trainent))';
 const REMINDERS = '(?:(?:des |les |mes |de )*(?:rappels?|reveils?|minuteurs?))';
@@ -56,7 +59,7 @@ const THAT = '(?:(?:avec |de )?(?:ca|cela|tout ca|ces (?:annonces?|nouvelles?|tr
 const AGAIN = '(?: (?:maintenant|stp|a chaque fois|tout le temps|a voix haute|tout seul))*';
 
 const STOP_VERB =
-  '(?:(?:arrete|arreter|arretes|cesse|cesser|evite|eviter) (?:un peu )?(?:de |d )?(?:(?:toujours |tout le temps )?(?:me |m )?(?:annoncer|annonce|prevenir(?: pour)?|parler (?:de |d )?|dire|signaler|deranger (?:avec |pour ))|avec )|(?:ne )?(?:me |m )(?:annonces?|previens|parles?|deranges?|signales?|dis) (?:plus|pas) (?:de |d |pour |avec )?|(?:plus|pas) (?:d |de )?(?:annonces?|notifications?|nouvelles?) (?:pour |sur |de |d |quand )?|(?:tais toi|la ferme|lache moi|fous moi la paix|oublie moi|fiche moi la paix) (?:avec |sur )|(?:coupe|desactive) (?:les )?annonces? (?:de |d |des |pour |sur |quand )?)';
+  '(?:(?:arrete|arreter|arretes|cesse|cesser|evite|eviter) (?:un peu )?(?:de |d )?(?:(?:toujours |tout le temps )?(?:me |m )?(?:annoncer|annonce|prevenir(?: pour)?|parler (?:de |d )?|dire|signaler|deranger (?:avec |pour ))|avec )|(?:ne )?(?:me |m )(?:annonces?|previens|parles?|deranges?|signales?|dis) (?:plus|pas) (?:de |d |pour |avec )?|(?:plus|pas) (?:d |de )?(?:annonces?|notifications?|nouvelles?) (?:pour |sur |de |d |quand )?|(?:tais toi|la ferme|lache moi|fous moi la paix|oublie moi|fiche moi la paix) (?:avec |sur )|(?:coupe|desactive|stop|stoppe|arrete|enleve) (?:(?:toutes )?les |tes |ces )?annonces? (?:de |d |des |pour |sur |quand )?)';
 const START_VERB =
   '(?:(?:recommence|recommencer|remets toi|continue) a (?:me |m )?(?:annoncer|prevenir (?:pour )?|dire|signaler|parler (?:de |d )?)|(?:annonce|previens|dis(?= moi quand )|signale|avertis) moi (?:de nouveau |a nouveau |encore |toujours |aussi )?(?:pour )?|(?:tu (?:me |m ))(?:annonces?|previens|dis(?= quand )|signales?) (?:de nouveau |encore )?|(?:reactive|active|remets) (?:les )?annonces? (?:de |d |des |pour |sur |quand )?|(?:me |m )(?:annoncer|prevenir|dire(?= quand )) (?:pour )?)';
 
@@ -87,15 +90,17 @@ function announcements(said: string): InitiativeOrder | null {
 export function readInitiative(text: string): InitiativeOrder | null {
   if (!text.trim() || text.trimStart().startsWith('/')) return null;
   const phrase = toPhrase(text);
-  const said = trimRequest(phrase).text;
+  // « Jsuis rentré », « chuis dehors » : écrit comme on parle.
+  const said = trimRequest(phrase).text.replace(/\b(?:jsuis|j suis|chuis|chui|jsui)\b/, 'je suis');
   if (!said || said.split(' ').length > 16) return null;
   if (AWAY_MODE.test(said)) return { kind: 'mode', away: true };
   if (HOME_MODE.test(said)) return { kind: 'mode', away: false };
   if (WHICH_MODE.test(said)) return { kind: 'quel-mode' };
   // Une question (« je sors ? ») n'annonce pas un départ.
   if (!/\?\s*$/.test(text)) {
-    if (LEAVES.test(said) && !VAGUE.test(said)) return { kind: 'mode', away: true };
-    if (RETURNS.test(said)) return { kind: 'mode', away: false };
+    if (LEAVES.test(said) && (!VAGUE.test(said) || /^(?:bon|allez|aller) (?:jarvis )?j y vais$/.test(phrase.plain))) return { kind: 'mode', away: true };
+    // « Rentré ! » : avec son accent, sinon « rentre » est un ordre.
+    if (RETURNS.test(said) || (/^rentree?$/.test(said) && /rentrée?/iu.test(text.normalize('NFC')))) return { kind: 'mode', away: false };
   }
   if (NEW.test(said)) return { kind: 'neuf' };
   // « Dis-moi quand… » : le « dis-moi » du début est ici le verbe, pas une politesse.

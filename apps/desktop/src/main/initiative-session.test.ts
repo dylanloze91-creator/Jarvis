@@ -109,6 +109,26 @@ describe('dit par lui', () => {
     expect(jarvis.service.away()).toBe(false);
   });
 
+  it('les tournures de tous les jours (06b) : ni modèle, ni outil, donc rien d’écrit dans une liste', async () => {
+    const jarvis = await start();
+    const plain = async (text: string) => {
+      const turn = await jarvis.say(text);
+      expect([turn.who, turn.calls], text).toEqual([[], []]);
+      return turn.reply;
+    };
+    for (const text of ['je sors manger un truc', 'je suis plus à la maison', 'je vais bosser']) {
+      await plain(text);
+      expect(jarvis.service.away(), text).toBe(true);
+      await plain('coucou je suis rentré');
+      expect(jarvis.service.away()).toBe(false);
+    }
+    await plain('stop les annonces d’impression');
+    expect(jarvis.settings.printer?.announce).toBe(false);
+    await plain('préviens-moi quand mon impression est terminée');
+    expect(jarvis.settings.printer?.announce).toBe(true);
+    await plain('qu’est-ce que j’ai raté ?');
+  });
+
   it('avec un ordre dans la même phrase : les deux sont faits', async () => {
     const jarvis = await start();
     const turn = await jarvis.say('ouvre Word et je sors');
