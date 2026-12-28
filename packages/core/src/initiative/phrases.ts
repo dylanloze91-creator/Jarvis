@@ -56,6 +56,7 @@ const NEW = only(
 const PRINTS = '(?:(?:de |d |des |les |l |mes |toutes les |la fin des |la fin de l |quand (?:une |l |les |mes |mon |ma |cette )?|mon |ma |cette )*(?:impressions?(?: 3d)?|imprimante(?: 3d)?|pieces?(?: imprimees?)?)(?: (?:est|sont|a|soit|soient))?(?: (?:finies?|terminees?|fini|termine|finit|finissent))?)';
 const WORK = '(?:(?:de |d |des |les |le |tes |la fin des |la fin du |la fin de )*(?:longs? travaux|long travail|travail de qwen(?: 4| quatre)?|qwen(?: 4| quatre)?|reponses? de qwen(?: 4| quatre)?)|quand (?:qwen(?: 4| quatre)?|tu|t) (?:a|as) (?:fini|termine)(?: (?:un|de) (?:long travail|travailler))?)';
 const TASKS = '(?:(?:de |d |des |les |mes |ma |la |ce )*(?:taches?(?: qui trainent)?|choses a faire|liste(?: de choses a faire)?|qui traine|trucs qui trainent))';
+const STOCKS = '(?:(?:de |d |des |les |mes |la |le |du |quand )*(?:bourse|actions?|valeurs?(?: que je suis)?|cryptos?|points? (?:de la )?(?:bourse|semaine)|alertes? (?:de |d )?(?:bourse|actions?|cryptos?))(?: (?:bougent|bouge))?)';
 const REMINDERS = '(?:(?:des |les |mes |de )*(?:rappels?|reveils?|minuteurs?))';
 const THAT = '(?:(?:avec |de )?(?:ca|cela|tout ca|ces (?:annonces?|nouvelles?|trucs?)|ce genre de (?:chose|choses|truc|trucs|nouvelle|nouvelles|annonce|annonces)))';
 const AGAIN = '(?: (?:maintenant|stp|a chaque fois|tout le temps|a voix haute|tout seul))*';
@@ -70,6 +71,7 @@ function sortSaid(rest: string): NewsSort | 'rappels' | 'ca' | null {
   if (only(PRINTS + AGAIN).test(rest)) return 'impression';
   if (only(WORK + AGAIN).test(rest)) return 'travail';
   if (only(TASKS + AGAIN).test(rest)) return 'taches';
+  if (only(STOCKS + AGAIN).test(rest)) return 'bourse';
   if (only(REMINDERS + AGAIN).test(rest)) return 'rappels';
   return only(THAT + AGAIN).test(rest) ? 'ca' : null;
 }

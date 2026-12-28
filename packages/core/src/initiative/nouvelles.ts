@@ -7,6 +7,7 @@
  */
 import type { PrintEvent } from '../imprimante/suivi.js';
 import { printEventSentence } from '../imprimante/suivi.js';
+import { alertSentence, type Followed } from '../bourse/index.js';
 import { sayMoment } from '../pensebete/temps.js';
 import { isNight, morningAfter, NEWS_GROUP_MS, NEWS_PER_HOUR, type InitiativeLevel, type InitiativeState, type News, type NewsSort, type Night } from './etat.js';
 
@@ -53,10 +54,21 @@ export function workNews(work: FinishedWork): News | null {
   };
 }
 
+/** Une valeur suivie a beaucoup bougé dans la journée. `id` : une fois par valeur et par jour. */
+export function alertNews(value: Followed, alert: { id: string; percent: number }, asOf: string, now: number): News {
+  return { id: alert.id, sort: 'bourse', at: now, expiresAt: now + NEWS_TTL_MS, what: { about: 'alerte', name: value.name, percent: alert.percent, asOf } };
+}
+
+export function reportNews(day: string, headline: string, report: string, now: number): News {
+  return { id: `point-bourse:${day}`, sort: 'bourse', at: now, expiresAt: now + 2 * NEWS_TTL_MS, what: { about: 'point-bourse', headline, report: report.slice(0, 8_000) } };
+}
+
 /** La phrase entière, pour la maison. Dite plus tard, elle garde la bonne heure. */
 export function newsSentence(news: News, now: Date): string {
   const { what } = news;
   if (what.about === 'impression') return printEventSentence({ kind: what.event, filename: what.name, seconds: what.seconds });
+  if (what.about === 'alerte') return alertSentence({ name: what.name }, what.percent, what.asOf, now);
+  if (what.about === 'point-bourse') return what.headline;
   const asked = `ce que tu m’as demandé ${sayMoment(new Date(what.askedAt), now)}`;
   if (what.failed) return `${what.model ? `${what.model} s’est` : 'Je me suis'} arrêté avant la fin de ${asked}.`;
   return `${what.model ? `${what.model} a` : 'J’ai'} fini ${asked} : la réponse est dans la discussion.`;
@@ -68,6 +80,8 @@ export function neutralSentence(news: News): string {
   if (what.about === 'impression') {
     return what.event === 'finie' ? 'L’impression est finie.' : what.event === 'ratee' ? 'L’impression s’est arrêtée sur une erreur.' : 'L’impression est en pause.';
   }
+  if (what.about === 'alerte') return 'Une des valeurs que tu suis a beaucoup bougé.';
+  if (what.about === 'point-bourse') return 'Ton point de la semaine est prêt.';
   return what.failed ? 'Le long travail s’est arrêté avant la fin.' : 'C’est prêt : la réponse est dans la discussion.';
 }
 
@@ -80,6 +94,8 @@ export const NEXT_PRINT_REQUEST = 'Le plateau est vide, lance la suivante.';
 
 export interface GroupedNews {
   text: string;
+  /** Pour la fenêtre : le point de la semaine y est écrit en entier. */
+  written: string;
   neutral: string;
   /** Une question attend un « oui » : la pièce suivante de la file. */
   asks: boolean;
@@ -96,6 +112,7 @@ export function groupNews(news: readonly News[], now: Date): GroupedNews {
   const neutral = [...new Set(told.map(neutralSentence))];
   return {
     text: [...told.map((one) => newsSentence(one, now)), ...more].join(' '),
+    written: [...told.map((one) => (one.what.about === 'point-bourse' ? `${one.what.report}\n` : newsSentence(one, now))), ...more].join(' ').trim(),
     neutral: neutral.join(' '),
     asks: next !== undefined,
   };

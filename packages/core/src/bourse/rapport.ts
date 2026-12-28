@@ -1,0 +1,156 @@
+/**
+ * Le point de la semaine, écrit par du code : aucun modèle, aucun conseil, aucune prévision. Une raison est
+ * le titre d'un article, mot pour mot, avec son lien ; sans titre qui parle de cette valeur et de ce
+ * mouvement, Jarvis dit qu'il n'a pas trouvé.
+ */
+import { sayClock, sayDay } from '../pensebete/temps.js';
+import { dayBefore, isOld, weekMove, type Followed, type PriceHistory, type WeekMove } from './calcul.js';
+
+export interface Article {
+  title: string;
+  url: string;
+  source?: string;
+  /** Date de parution, ISO 8601. */
+  publishedAt?: string;
+}
+
+const UP = /\b(?:bondi\w*|grimpe\w*|s'envole\w*|envolee|hausse|monte\w*|gagne\w*|progresse\w*|rebondi\w*|flambe\w*|record|decolle\w*|avance)\b/;
+const DOWN = /\b(?:chute\w*|baisse\w*|recule\w*|recul|plonge\w*|perd\w*|degringole\w*|s'effondre\w*|effondrement|devisse\w*|repli|cede|trebuche\w*|decroche\w*|glisse\w*)\b/;
+
+function fold(text: string): string {
+  return text
+    .replace(/[’`]/g, "'")
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '');
+}
+
+/** Les mots d'un nom de société qui ne la désignent pas. */
+const FILLER = new Set(['sa', 'se', 'nv', 'inc', 'corp', 'corporation', 'company', 'co', 'plc', 'ag', 'group', 'groupe', 'the', 'societe', 'europeenne', 'holding', 'ltd']);
+
+/** Le mot qui désigne la valeur dans un titre : « Airbus » pour « Airbus SE ». */
+export function keyWord(name: string): string {
+  const words = fold(name).split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
+  return words.find((word) => word.length > 1 && !FILLER.has(word)) ?? words[0] ?? '';
+}
+
+/** Un titre de la semaine qui nomme la valeur et dit le même mouvement qu'elle. */
+export function pickReason(name: string, percent: number, articles: readonly Article[], now: number): Article | null {
+  const key = keyWord(name);
+  if (!key || Math.abs(percent) < 0.05) return null;
+  const word = new RegExp(`(?<![\\p{L}\\p{N}])${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
+  return (
+    articles.find((one) => {
+      const title = fold(one.title);
+      const at = one.publishedAt ? Date.parse(one.publishedAt) : NaN;
+      if (!/^https?:\/\//.test(one.url) || !(at <= now && at >= now - 8 * 86_400_000)) return false;
+      const [same, other] = percent > 0 ? [UP, DOWN] : [DOWN, UP];
+      return word.test(title) && same.test(title) && !other.test(title);
+    }) ?? null
+  );
+}
+
+export interface ReportRow {
+  value: Followed;
+  /** `null` : la source n'a pas répondu, ou ne la connaît plus. */
+  history: PriceHistory | null;
+  reason: Article | null;
+}
+
+/** Un titre, huit valeurs, une ligne pour le reste : dix lignes. */
+const SHOWN = 8;
+
+export function sayPercent(percent: number): string {
+  const amount = Math.abs(percent).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return amount === '0,0' ? 'stable' : `${percent > 0 ? 'en hausse' : 'en baisse'} de ${amount} %`;
+}
+
+export function sayPrice(price: number, currency: string): string {
+  const digits = price < 1 ? 4 : 2;
+  const amount = price.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const sign = { EUR: '€', USD: '$', GBP: '£' }[currency] ?? currency;
+  return `${amount} ${sign}`;
+}
+
+function sayValue(value: Followed, history: PriceHistory): string {
+  return value.points ? sayPrice(history.price, 'points') : sayPrice(history.price, history.currency);
+}
+
+/** « Combien vaut le bitcoin ? » */
+export function quoteLine(value: Followed, history: PriceHistory, now: Date): string {
+  const at = new Date(history.asOf);
+  const move = history.dayPercent === null ? '' : `, ${sayPercent(history.dayPercent)} depuis la veille`;
+  return `${value.name} : ${sayValue(value, history)}${move} (cours ${isOld(history, value.kind, now.getTime()) ? 'ancien, ' : ''}${ofDay(at, now)} à ${sayClock(at)}).`;
+}
+
+const dayDate = (day: string): Date => new Date(`${day}T12:00:00`);
+
+/** « d’aujourd'hui », « d’hier », « du 18 décembre ». */
+function ofDay(at: Date, now: Date): string {
+  const day = sayDay(at, now);
+  return day.startsWith('le ') ? `du ${day.slice(3)}` : /^[aeiouh]/.test(day) ? `d’${day}` : `de ${day}`;
+}
+
+function move(row: ReportRow): WeekMove | null {
+  return row.history ? weekMove(row.history) : null;
+}
+
+function line(row: ReportRow, now: Date): string {
+  const { history, value, reason } = row;
+  if (!history) return `${value.name} : je n’ai pas pu lire son cours.`;
+  const at = new Date(history.asOf);
+  const old = isOld(history, value.kind, now.getTime());
+  const price = `${sayValue(value, history)}, ${old ? 'dernier cours connu, ' : 'cours '}${ofDay(at, now)} à ${sayClock(at)}`;
+  const week = move(row);
+  if (!week) return `${value.name} : ${price}. Je n’ai pas le cours d’il y a une semaine.`;
+  const usual = week.since >= dayBefore(history.day, 9);
+  const since = usual ? '' : ` depuis ${sayDay(dayDate(week.since), now)}`;
+  const why =
+    sayPercent(week.percent) === 'stable'
+      ? ''
+      : reason
+        ? ` Dans la presse : « ${reason.title.replace(/\s+/g, ' ').trim().slice(0, 160)} » ([${reason.source?.trim() || new URL(reason.url).hostname}](${reason.url})).`
+        : ' Je n’ai pas trouvé pourquoi.';
+  return `${value.name} : ${sayPercent(week.percent)}${since} (${price}).${why}`;
+}
+
+export function byMove(rows: readonly ReportRow[]): ReportRow[] {
+  const size = (row: ReportRow): number => Math.abs(move(row)?.percent ?? -1);
+  return [...rows].sort((a, b) => (move(b) ? 1 : 0) - (move(a) ? 1 : 0) || size(b) - size(a));
+}
+
+export const NOTHING_FOLLOWED = 'Tu ne suis aucune valeur. Dis par exemple « suis Airbus » ou « suis le bitcoin ».';
+
+/** Une phrase, pour la voix : la plus forte variation. `null` : aucun cours lu. */
+export function reportHeadline(rows: readonly ReportRow[]): string | null {
+  const [first] = byMove(rows);
+  const week = first ? move(first) : null;
+  return first && week ? `Ton point de la semaine est prêt : ${first.value.name}, ${sayPercent(week.percent)}. Dis « point bourse » pour tout entendre.` : null;
+}
+
+export function weekReport(rows: readonly ReportRow[], now: Date): string {
+  if (!rows.length) return NOTHING_FOLLOWED;
+  const ordered = byMove(rows);
+  const left = ordered.length - SHOWN;
+  return [
+    'Le point de la semaine :',
+    ...ordered.slice(0, SHOWN).map((row) => `- ${line(row, now)}`),
+    ...(left > 0 ? [left === 1 ? '- Et une autre valeur, qui a moins bougé.' : `- Et ${left} autres valeurs, qui ont moins bougé.`] : []),
+  ].join('\n');
+}
+
+export const ALERT_ACTION = 5;
+export const ALERT_CRYPTO = 10;
+
+/** L'alerte, avec l'heure du cours : dite plus tard, elle reste vraie. */
+export function alertSentence(value: Pick<Followed, 'name'>, percent: number, asOf: string, now: Date): string {
+  const at = new Date(asOf);
+  return `${value.name} a beaucoup bougé : ${sayPercent(percent)} dans la journée (cours ${ofDay(at, now)} à ${sayClock(at)}).`;
+}
+
+/** L'alerte du jour : une fois par valeur et par jour, sur un cours du jour seulement. */
+export function dayAlert(value: Followed, history: PriceHistory, limits: { action: number; crypto: number }, now: number): { id: string; percent: number } | null {
+  const { dayPercent } = history;
+  if (dayPercent === null || !Number.isFinite(dayPercent) || now - Date.parse(history.asOf) > 6 * 3_600_000) return null;
+  return Math.abs(dayPercent) >= limits[value.kind] ? { id: `bourse:${value.symbol}:${history.day}`, percent: dayPercent } : null;
+}

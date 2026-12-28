@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { House, Loader2, Smartphone } from 'lucide-react';
-import { INITIATIVE_LEVELS, NIGHT_END_DEFAULT, NIGHT_START_DEFAULT, type InitiativeLevel, type Settings } from '@jarvis/core';
+import { ALERT_ACTION, ALERT_CRYPTO, INITIATIVE_LEVELS, NIGHT_END_DEFAULT, NIGHT_START_DEFAULT, type InitiativeLevel, type Settings } from '@jarvis/core';
 import { SecretInput } from '@/components/SecretInput';
 import { Button } from '@/components/ui/button';
 import { Field, Select, Toggle } from '@/components/ui/field';
@@ -25,6 +25,8 @@ export function InitiativeSettingsSection({
   orchestraEnabled,
   onChange,
   onPrinterChange,
+  bourse,
+  onBourseChange,
   onAddressTaken,
 }: {
   value: Settings['initiative'];
@@ -32,6 +34,8 @@ export function InitiativeSettingsSection({
   orchestraEnabled: boolean;
   onChange: (next: Initiative) => void;
   onPrinterChange: (next: NonNullable<Settings['printer']>) => void;
+  bourse: Settings['bourse'];
+  onBourseChange: (next: NonNullable<Settings['bourse']>) => void;
   /** Le programme principal vient d'enregistrer l'adresse : le brouillon la reprend. */
   onAddressTaken: () => void;
 }) {
@@ -131,6 +135,35 @@ export function InitiativeSettingsSection({
         />
       </div>
 
+      <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-highlight="initiative-bourse">
+        <Toggle
+          label="Le point bourse du dimanche"
+          hint="Tes actions et tes cryptos : dis « suis Airbus » ou « suis le bitcoin ». Des faits et leurs sources, jamais de conseil."
+          checked={bourse?.report !== false}
+          onChange={(report) => onBourseChange({ ...bourse, report })}
+        />
+        {bourse?.report !== false ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Le dimanche à partir de</span>
+            <HourSelect label="Heure du point bourse" hours={REPORT_HOURS} value={bourse?.reportHour ?? 19} onChange={(reportHour) => onBourseChange({ ...bourse, reportHour })} />
+          </div>
+        ) : null}
+        <Toggle
+          label="Quand une valeur bouge beaucoup"
+          hint="Une seule fois par valeur et par jour, jamais la nuit."
+          checked={bourse?.alerts !== false}
+          onChange={(alerts) => onBourseChange({ ...bourse, alerts })}
+        />
+        {bourse?.alerts !== false ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span>Une action de</span>
+            <PercentSelect label="Seuil pour une action" value={bourse?.alertAction ?? ALERT_ACTION} onChange={(alertAction) => onBourseChange({ ...bourse, alertAction })} />
+            <span>une crypto de</span>
+            <PercentSelect label="Seuil pour une crypto" value={bourse?.alertCrypto ?? ALERT_CRYPTO} onChange={(alertCrypto) => onBourseChange({ ...bourse, alertCrypto })} />
+          </div>
+        ) : null}
+      </div>
+
       <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-highlight="initiative-ntfy">
         <Field
           label="Adresse ntfy"
@@ -184,10 +217,25 @@ export function ModeRow({ away, busy, onSwitch }: { away: boolean; busy: boolean
   );
 }
 
-function HourSelect({ label, value, onChange }: { label: string; value: number; onChange: (hour: number) => void }) {
+const REPORT_HOURS = HOURS.slice(8, 22);
+const PERCENTS = [2, 3, 5, 8, 10, 15, 20, 30];
+
+function PercentSelect({ label, value, onChange }: { label: string; value: number; onChange: (percent: number) => void }) {
   return (
     <Select className="w-20" aria-label={label} value={value} onChange={(event) => onChange(Number(event.target.value))}>
-      {HOURS.map((hour) => (
+      {[...new Set([...PERCENTS, value])].sort((a, b) => a - b).map((percent) => (
+        <option key={percent} value={percent}>
+          {percent} %
+        </option>
+      ))}
+    </Select>
+  );
+}
+
+function HourSelect({ label, value, onChange, hours = HOURS }: { label: string; value: number; onChange: (hour: number) => void; hours?: readonly number[] }) {
+  return (
+    <Select className="w-20" aria-label={label} value={value} onChange={(event) => onChange(Number(event.target.value))}>
+      {hours.map((hour) => (
         <option key={hour} value={hour}>
           {hour} h
         </option>

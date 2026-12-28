@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { parseSettings, type ChatDevice, type DayFacts, type NtfyMessage, type PhoneNotification, type PrintEvent, type Settings } from '@jarvis/core';
+import { parseSettings, reportNews, type ChatDevice, type DayFacts, type NtfyMessage, type PhoneNotification, type PrintEvent, type Settings } from '@jarvis/core';
 import { InitiativeService, type FinishedTurn, type NewsLine } from './service.js';
 
 /**
@@ -83,6 +83,35 @@ function setup(options: { settings?: Record<string, unknown>; file?: string; now
   };
   return { world, service, spoken, lines, pushed, ntfys, file, until, armed: () => timer !== null, start: () => service.start() };
 }
+
+describe('la bourse', () => {
+  const point = () => reportNews('2026-12-27', 'Ton point de la semaine est prêt : Exemplia.', 'Le point entier : Exemplia, 110 €', at(14));
+
+  it('la voix dit une phrase, la fenêtre écrit le point entier', async () => {
+    const jarvis = setup();
+    await jarvis.start();
+    await jarvis.service.told(point());
+    await jarvis.until(at(15));
+    expect(jarvis.spoken).toEqual(['Ton point de la semaine est prêt : Exemplia.']);
+    expect(jarvis.lines).toMatchObject([{ title: 'Bourse', text: 'Le point entier : Exemplia, 110 €', aloud: 'Ton point de la semaine est prêt : Exemplia.' }]);
+  });
+
+  it('dehors, ntfy ne reçoit aucun nom ; « arrête de m’annoncer la bourse » coupe tout', async () => {
+    const jarvis = setup();
+    jarvis.world.ntfy = true;
+    await jarvis.start();
+    await jarvis.service.setMode(true);
+    await jarvis.service.told(point());
+    await jarvis.until(at(15));
+    expect(jarvis.ntfys).toHaveLength(1);
+    expect(JSON.stringify(jarvis.ntfys)).not.toContain('Exemplia');
+    expect(await jarvis.service.answer('arrête de m’annoncer la bourse', undefined)).toContain('je n’annonce plus');
+    expect(jarvis.world.settings.bourse).toEqual({ report: false, alerts: false });
+    await jarvis.service.told({ ...point(), id: 'autre' });
+    await jarvis.until(at(17));
+    expect(jarvis.ntfys).toHaveLength(1);
+  });
+});
 
 describe('dire une nouvelle', () => {
   it('à la maison : l’enceinte la dit, la fenêtre l’écrit sans la redire, une seule fois', async () => {

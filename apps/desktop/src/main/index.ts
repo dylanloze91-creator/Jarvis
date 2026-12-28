@@ -22,6 +22,8 @@ import {
 import {
   modelServerRole,
   activeOrchestra,
+  KEYLESS_NEWS_ORDER,
+  searchWithFallback,
   clearedRecap,
   orchestraProviderConfig,
   applyPhoneSettingChange,
@@ -117,6 +119,7 @@ import { PenseBeteService } from './pensebete/service.js';
 import { nextPrintWaits, sayInHisRoom, waitingForHim } from './initiative/brancher.js';
 import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
 import { homeOnly, phoneReminder } from './initiative/rappels.js';
+import { BourseService } from './bourse/service.js';
 import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
@@ -318,7 +321,7 @@ const localLearning = new LocalLearningController(
       }
     },
     search: async (query) => {
-      const { searchWithFallback, webProviderOrder } = await import('@jarvis/core');
+      const { webProviderOrder } = await import('@jarvis/core');
       const config = { provider: settings.searchProvider, apiKey: settings.searchApiKey };
       const order = webProviderOrder(searchRegistry, config);
       const response = await searchWithFallback(searchRegistry, order, config, { query, limit: 3 });
@@ -791,6 +794,7 @@ const initiativePort: InitiativePort = {
   after: (turn) => initiative.after(turn),
   workDone: (work) => initiative.workDone(work),
 };
+const boursePort = { answer: (text: string, device?: string, signal?: AbortSignal) => bourse.answer(text, device, signal) };
 
 const session = new ChatSession({
   registry,
@@ -833,6 +837,7 @@ const session = new ChatSession({
   selfMemory,
   recipes,
   initiative: initiativePort,
+  bourse: boursePort,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -882,6 +887,7 @@ function newPhoneSession(): ChatSession {
     selfMemory,
     recipes,
     initiative: initiativePort,
+    bourse: boursePort,
   });
 }
 const phoneSession = newPhoneSession();
@@ -1146,6 +1152,7 @@ const speakers = new SpeakerService({
       selfMemory,
       recipes,
       initiative: initiativePort,
+      bourse: boursePort,
     });
     return {
       send: async (sender, input) => {
@@ -1260,9 +1267,9 @@ const initiative: InitiativeService = new InitiativeService({
   window: (line) => {
     const contents = overlay?.browserWindow.webContents;
     if (!contents || contents.isDestroyed()) return;
-    const payload: PenseBeteAnnouncePayload = { id: line.id, kind: 'rappel', title: line.title, text: line.text, missed: false, repeat: 0, news: line.mute ? 'muette' : 'dite', ...(line.asks ? { asks: true as const } : {}) };
+    const payload: PenseBeteAnnouncePayload = { id: line.id, kind: 'rappel', title: line.title, text: line.text, ...(line.aloud ? { aloud: line.aloud } : {}), missed: false, repeat: 0, news: line.mute ? 'muette' : 'dite', ...(line.asks ? { asks: true as const } : {}) };
     contents.send(IpcChannel.pensebeteAnnounce, payload);
-    if (!line.mute && app.isReady() && Notification.isSupported()) new Notification({ title: line.title, body: line.text.slice(0, 240), silent: true }).show();
+    if (!line.mute && app.isReady() && Notification.isSupported()) new Notification({ title: line.title, body: (line.aloud ?? line.text).slice(0, 240), silent: true }).show();
   },
   windowSeen: () => overlay?.browserWindow.isVisible() === true && !overlay.browserWindow.isMinimized(),
   speaker: async (text) => sayInHisRoom(createSpeakersPort(speakerStore, () => speakers.server), (id) => speakers.heardAt(id), text, Date.now()),
@@ -1272,6 +1279,20 @@ const initiative: InitiativeService = new InitiativeService({
   changed: () => {
     const contents = overlay?.browserWindow.webContents;
     if (contents && !contents.isDestroyed()) contents.send(IpcChannel.initiativeChanged);
+  },
+  log: (line) => console.info(line),
+});
+
+/** Carte 09g — les valeurs suivies : la liste dans `userData/bourse/suivi.json`, les annonces par `initiative`. */
+const bourse: BourseService = new BourseService({
+  file: () => join(app.getPath('userData'), 'bourse', 'suivi.json'),
+  settings: () => settings,
+  on: () => activeOrchestra(settings) !== null,
+  tells: () => initiative.on(),
+  news: (news) => initiative.told(news),
+  articles: async (query, signal) => {
+    const found = await searchWithFallback(searchRegistry, [...KEYLESS_NEWS_ORDER], { provider: 'google-news' }, { query, limit: 12, freshness: 'week', signal });
+    return found.results.map((one) => ({ title: one.title, url: one.url, source: one.publisher ?? one.source, publishedAt: one.publishedAt }));
   },
   log: (line) => console.info(line),
 });
@@ -1508,6 +1529,7 @@ async function bootstrap(): Promise<void> {
   // alors ce qui a été manqué pendant que le PC était éteint), et se recale à la sortie de veille.
   void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
   void initiative.start(PENSEBETE_FIRST_TICK_MS);
+  bourse.start();
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
@@ -2404,6 +2426,7 @@ app.on('will-quit', (event) => {
   ]).finally(() => app.quit());
   printWatch.stop();
   initiative.stop();
+  bourse.stop();
   pensebete.stop();
   void phone.stop();
   void speakers.stop();

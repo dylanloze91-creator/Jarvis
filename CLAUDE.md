@@ -473,6 +473,13 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - seul le modèle qui parle, en entier sur la petite carte, répond pendant une partie (`gameHolds`) ; tout nouvel appel à un modèle demande d'abord `gameWatch.holds()` (discussion : `game.holds`) ;
 - une mission se met en pause comme pour une discussion (`ChatActivity.hold`), et ses délais ne courent pas (`pauseDeadlines`) ; une réponse en cours n'est jamais coupée.
 
+### Le point bourse (carte 09g, branche `claude/equipe-09g-bourse`, 28 décembre 2026)
+
+- aucun chiffre ne vient d'un modèle (`packages/core/src/bourse/`) ; une raison est le titre d'un article de la semaine, mot pour mot, avec son lien, qui nomme la valeur et dit le même mouvement ; sinon « je n'ai pas trouvé pourquoi » ;
+- jamais « achète », « vends » ni prévision ; aucun compte, aucun ordre ;
+- la liste reste dans `userData/bourse/suivi.json` : ni réglages, ni journal, ni ntfy (`neutralSentence`) ; un fichier illisible n'est jamais remplacé par une liste vide ;
+- « suis Marie » n'est à la bourse que si une société porte exactement ce nom ; le point du dimanche et les alertes passent par `InitiativeService.told`, donc coupés tant que « prendre les devants » l'est ; `parseSettings({})` ne gagne aucune clé.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

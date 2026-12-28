@@ -911,6 +911,8 @@ export interface PenseBeteAnnouncePayload {
   kind: ReminderKind;
   title: string;
   text: string;
+  /** Ce que la voix dit, quand la ligne écrite est plus longue. */
+  aloud?: string;
   missed: boolean;
   /** 0 : première annonce ; 1, 2… : répétition tant que personne ne répond. */
   repeat: number;

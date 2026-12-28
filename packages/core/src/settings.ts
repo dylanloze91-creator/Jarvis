@@ -536,6 +536,21 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * Le point de la semaine et les alertes sur les valeurs suivies (carte 09g). La liste n'est pas ici :
+   * `userData/bourse/suivi.json`. Dits par « prendre les devants » seulement. Pas de défaut Zod.
+   */
+  bourse: z
+    .object({
+      /** `false` : pas de point le dimanche ; « fais-moi le point bourse » marche toujours. */
+      report: z.boolean().optional(),
+      reportHour: z.number().int().min(8).max(21).optional(),
+      alerts: z.boolean().optional(),
+      /** En %, dans la journée. */
+      alertAction: z.number().min(1).max(50).optional(),
+      alertCrypto: z.number().min(1).max(50).optional(),
+    })
+    .optional(),
+  /**
    * « Prendre les devants » (outils manquants, lot 6) : ce que Jarvis dit sans qu'on le lui demande.
    * Chef d'orchestre seulement, et coupé tant que `enabled` n'est pas vrai : Jarvis est alors celui
    * d'avant. Niveau absent : normal, nuit de 22 h à 8 h. Pas de défaut Zod.

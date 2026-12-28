@@ -74,6 +74,8 @@ export interface NewsLine {
   id: string;
   title: string;
   text: string;
+  /** Ce qui se lit à voix haute, quand c'est plus court que ce qui s'écrit. */
+  aloud?: string;
   /** Déjà dite ailleurs (une enceinte, le téléphone) : écrite, pas dite. */
   mute: boolean;
   /** Elle attend un « oui » ou un « non ». */
@@ -137,7 +139,7 @@ export interface FinishedTurn extends AnsweredTurn {
   device?: ChatDevice;
 }
 
-const SORT_NAMES: Record<NewsSort, string> = { impression: 'la fin des impressions', travail: 'la fin des longs travaux', taches: 'ce qui traîne sur ta liste' };
+const SORT_NAMES: Record<NewsSort, string> = { impression: 'la fin des impressions', travail: 'la fin des longs travaux', taches: 'ce qui traîne sur ta liste', bourse: 'le point de la semaine et les alertes de bourse' };
 const WHERE = 'dans Réglages → Parler à Jarvis → Initiative';
 const NOWHERE_TO_WRITE = 'Aucun téléphone ne reçoit mes notifications : je garde les nouvelles pour ton retour, et tes rappels ne sonneront que sur le PC.';
 
@@ -215,6 +217,11 @@ export class InitiativeService {
     const there = kind === 'siri' || (kind === 'telephone' && !gone) || (kind === 'fenetre' && this.deps.windowSeen());
     if (there || !this.on() || !newsWanted(this.deps.settings(), 'travail')) return;
     await this.add(workNews(work));
+  }
+
+  /** Une nouvelle toute faite : une valeur suivie qui bouge, le point de la semaine (`bourse/service.ts`). */
+  async told(news: News): Promise<void> {
+    if (this.on() && newsWanted(this.deps.settings(), news.sort)) await this.add(news);
   }
 
   private async add(news: News | null): Promise<void> {
@@ -302,13 +309,15 @@ export class InitiativeService {
     const fresh = news.map((one) =>
       one.what.about === 'impression' ? { ...one, what: { ...one.what, next: next && one.what.event === 'finie' } } : one,
     );
-    const { text, neutral, asks } = groupNews(fresh, new Date(now));
+    const { text, written, neutral, asks } = groupNews(fresh, new Date(now));
     const id = `nouvelle-${now.toString(36)}`;
-    const title = fresh.some((one) => one.sort === 'impression') ? 'Imprimante' : 'Jarvis';
+    const title = fresh.some((one) => one.sort === 'impression') ? 'Imprimante' : fresh.every((one) => one.sort === 'bourse') ? 'Bourse' : 'Jarvis';
     const asked = asks ? `${text} ${NEXT_PRINT_QUESTION}` : text;
+    // Le point de la semaine s'écrit en entier dans la fenêtre ; à voix haute, sa première phrase.
+    const inWindow = asks ? `${written} ${NEXT_PRINT_QUESTION}` : written;
     if (!this.state?.mode.away) {
       const spoken = await this.deps.speaker(asks ? `${text} ${NEXT_PRINT_SPEAKER}` : text).catch(() => false);
-      this.deps.window({ id, title, text: asked, mute: spoken, asks });
+      this.deps.window({ id, title, text: inWindow, ...(inWindow === asked ? {} : { aloud: asked }), mute: spoken, asks });
       if (asks) this.ask(id, asked, now);
       return true;
     }
@@ -325,7 +334,7 @@ export class InitiativeService {
     }
     if (!sent) return false;
     if (phoneAsks) this.ask(id, asked, now);
-    this.deps.window({ id, title, text: phoneAsks ? asked : text, mute: true, asks: phoneAsks });
+    this.deps.window({ id, title, text: phoneAsks ? inWindow : written, mute: true, asks: phoneAsks });
     return true;
   }
 
@@ -408,7 +417,11 @@ export class InitiativeService {
     const settings = this.deps.settings();
     if (newsWanted(settings, which) === on) return on ? `C’est déjà le cas : je t’annonce ${SORT_NAMES[which]}.` : `C’est déjà coupé : je n’annonce pas ${SORT_NAMES[which]}.`;
     const patch: Partial<Settings> =
-      which === 'impression' ? { printer: { ...settings.printer, announce: on } } : { initiative: { ...settings.initiative, [which === 'travail' ? 'longWork' : 'tasks']: on } };
+      which === 'impression'
+        ? { printer: { ...settings.printer, announce: on } }
+        : which === 'bourse'
+          ? { bourse: { ...settings.bourse, report: on, alerts: on } }
+          : { initiative: { ...settings.initiative, [which === 'travail' ? 'longWork' : 'tasks']: on } };
     await this.deps.saveSettings(patch);
     if (newsWanted(this.deps.settings(), which) !== on) return `Le réglage n’a pas pu être enregistré. Change-le ${WHERE}.`;
     return on ? `D’accord, je t’annoncerai ${SORT_NAMES[which]}.` : `D’accord, je n’annonce plus ${SORT_NAMES[which]}. Ça se remet ${WHERE}.`;
