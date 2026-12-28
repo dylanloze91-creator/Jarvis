@@ -701,6 +701,7 @@ export * from './imprimante/index.js';
 export * from './maison/index.js';
 export { applianceReply, type ApplianceReply } from './agent/appareils.js';
 // Prendre les devants : les nouvelles, le point du retour, maison ou dehors (lot 6).
+export * from './bourse/index.js';
 export * from './initiative/index.js';
 // Un jeu tourne : il passe avant tout (carte 09f).
 export * from './jeu/jeu.js';

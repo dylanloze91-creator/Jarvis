@@ -285,6 +285,7 @@ import {
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
+import type { BourseService } from './bourse/service.js';
 import type { InitiativeService } from './initiative/service.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
@@ -472,6 +473,8 @@ interface SessionDeps {
    * d'orchestre : la session d'avant.
    */
   initiative?: InitiativePort;
+  /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
+  bourse?: Pick<BourseService, 'answer'>;
   /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
@@ -897,11 +900,16 @@ export class ChatSession {
       stopsPower || how.answered || how.instead || attachments.length || waited
         ? null
         : ((await this.deps.initiative?.answer(said, device).catch(() => null)) ?? null);
+    // Carte 09g — les valeurs suivies en bourse.
+    const aboutStocks =
+      stopsPower || aboutNews || pasted || how.answered || how.instead || attachments.length || waited
+        ? null
+        : ((await this.deps.bourse?.answer(said, device ? `${device.kind}:${conversation.id}` : conversation.id, controller.signal).catch(() => null)) ?? null);
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      nextStep || pasted || stopsPower || aboutNews || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      nextStep || pasted || stopsPower || aboutNews || aboutStocks || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -913,6 +921,7 @@ export class ChatSession {
       stopsPower ??
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??
+      (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
       (pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??

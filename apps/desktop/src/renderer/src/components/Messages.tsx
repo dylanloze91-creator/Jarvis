@@ -197,15 +197,10 @@ function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }
 }
 
 /** Lot 6 — une nouvelle de Jarvis (« L'impression est finie »). Une question se répond d'un clic, ou en parlant. */
-function NewsItem({ item, onSend, busy }: { item: Extract<ChatItem, { kind: 'reminder' }>; busy: boolean; onSend?: (text: string) => void }) {
+export function NewsItem({ item, onSend, busy }: { item: Extract<ChatItem, { kind: 'reminder' }>; busy: boolean; onSend?: (text: string) => void }) {
   const [answered, setAnswered] = useState<'non' | 'oui' | 'trop tard'>('non');
-  return (
-    <div className="tool-row">
-      <span className="tool-chip" title={`${item.text} Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.`}>
-        <Megaphone className="size-3.5 text-cyan-300" />
-        <span className="max-w-[440px] whitespace-normal">{item.text}</span>
-        <span className="tool-status">{item.title.toLowerCase()}</span>
-      </span>
+  const answers = (
+    <>
       {item.news === 'question' && onSend && answered === 'non'
         ? ['Oui', 'Non'].map((reply) => (
             <button
@@ -227,6 +222,30 @@ function NewsItem({ item, onSend, busy }: { item: Extract<ChatItem, { kind: 'rem
           ))
         : null}
       {answered === 'trop tard' ? <span className="tool-status">cette question n’attend plus de réponse</span> : null}
+    </>
+  );
+  // Plusieurs lignes (le point de la semaine) : comme une réponse, une ligne par valeur et des liens courts.
+  if (item.text.includes('\n')) {
+    return (
+      <div className="assistant-row" title="Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.">
+        <div className="assistant-avatar">
+          <Megaphone className="size-3.5" />
+        </div>
+        <div className="markdown assistant-copy min-w-0 [overflow-wrap:anywhere]">
+          <AssistantMarkdown text={item.text} />
+          <div className="tool-row">{answers}</div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="tool-row">
+      <span className="tool-chip" title={`${item.text} Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.`}>
+        <Megaphone className="size-3.5 text-cyan-300" />
+        <span className="max-w-[440px] whitespace-normal">{item.text}</span>
+        <span className="tool-status">{item.title.toLowerCase()}</span>
+      </span>
+      {answers}
     </div>
   );
 }

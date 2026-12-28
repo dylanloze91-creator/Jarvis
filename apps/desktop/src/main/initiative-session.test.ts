@@ -22,6 +22,7 @@ vi.mock('electron', () => ({
 }));
 
 const core = await import('@jarvis/core');
+const { readBourse } = core;
 const { ChatSession } = await import('./session.js');
 const { InitiativeService } = await import('./initiative/service.js');
 
@@ -98,6 +99,21 @@ describe('le point du jour', () => {
     expect(turn.of('news')).toEqual([]);
     expect(turn.who).toEqual(['chat']);
     expect(jarvis.service.away()).toBe(false);
+  });
+});
+
+describe('la bourse', () => {
+  const bourse = { answer: async (text: string) => (readBourse(text) ? 'C’est fait, je suis Exemplia.' : null) };
+
+  it('« suis Exemplia » : par règles, sans modèle ; le reste suit son chemin', async () => {
+    const jarvis = await start({ deps: { bourse } });
+    const turn = await jarvis.say('Suis Exemplia');
+    expect([turn.who, turn.reply]).toEqual([[], 'C’est fait, je suis Exemplia.']);
+    expect((await jarvis.say('explique-moi les marées')).who.length).toBeGreaterThan(0);
+  });
+
+  it('sans le service : la phrase va au modèle, comme avant', async () => {
+    expect((await (await start()).say('Suis Exemplia')).who.length).toBeGreaterThan(0);
   });
 });
 

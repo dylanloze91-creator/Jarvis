@@ -482,6 +482,13 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
 - le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
 
+### Le point bourse (carte 09g, branche `claude/equipe-09g-bourse`, 28 décembre 2026)
+
+- aucun chiffre ne vient d'un modèle (`packages/core/src/bourse/`) ; une raison est le titre d'un article de la semaine, mot pour mot, avec son lien, qui nomme la valeur et dit le même mouvement ; sinon « je n'ai pas trouvé pourquoi » ;
+- jamais « achète », « vends » ni prévision ; aucun compte, aucun ordre ;
+- la liste reste dans `userData/bourse/suivi.json` : ni réglages, ni journal, ni ntfy (`neutralSentence`) ; un fichier illisible n'est jamais remplacé par une liste vide ;
+- sans mot de bourse, seul un nom connu (`connues.ts`) compte : « suis Marie » n'envoie jamais un prénom à la source ; le point du dimanche et les alertes passent par `InitiativeService.told`, donc coupés tant que « prendre les devants » l'est ; `parseSettings({})` ne gagne aucune clé.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

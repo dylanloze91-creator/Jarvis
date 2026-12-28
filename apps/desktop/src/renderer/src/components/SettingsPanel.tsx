@@ -348,6 +348,8 @@ export function SettingsPanel({
             orchestraEnabled={orchestraEnabled}
             onChange={(initiative) => patch({ initiative })}
             onPrinterChange={(printer) => patch({ printer })}
+            bourse={draft.bourse}
+            onBourseChange={(bourse) => patch({ bourse })}
             onAddressTaken={() => {
               void window.jarvis.settings.get().then((payload) => {
                 const { ntfyAddress } = payload.settings.initiative ?? {};

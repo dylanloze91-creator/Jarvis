@@ -12,6 +12,7 @@ import {
   emptyInitiativeState,
   endOfDay,
   groupNews,
+  reportNews,
   initiativeOn,
   initiativeStateSchema,
   isNight,
@@ -220,6 +221,8 @@ describe('les phrases des nouvelles', () => {
     expect(grouped.asks).toBe(true);
     expect(grouped.text.endsWith('L’impression de « a » est finie après 1 h 40.')).toBe(true);
     expect(groupNews([done(now)], now).asks).toBe(false);
+    const weekly = reportNews('2026-12-27', 'Ton point est prêt.', 'Le point :\n- Exemplia : stable.', now.getTime());
+    expect(groupNews([weekly, done(now, 'a.gcode', true)], now).written).toMatch(/^Le point :\n- Exemplia : stable\.\n\n\S/);
   });
 
   it('plus de trois nouvelles : le reste en nombre', () => {

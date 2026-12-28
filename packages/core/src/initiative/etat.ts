@@ -13,7 +13,7 @@ import type { Settings } from '../settings.js';
 export const INITIATIVE_LEVELS = ['discret', 'normal', 'bavard'] as const;
 export type InitiativeLevel = (typeof INITIATIVE_LEVELS)[number];
 
-export const NEWS_SORTS = ['impression', 'travail', 'taches'] as const;
+export const NEWS_SORTS = ['impression', 'travail', 'taches', 'bourse'] as const;
 export type NewsSort = (typeof NEWS_SORTS)[number];
 
 const MINUTE = 60_000;
@@ -44,6 +44,7 @@ export function initiativeLevel(settings: Settings): InitiativeLevel {
 /** Cette sorte de nouvelle est-elle voulue ? Les impressions : le réglage de l'atelier 3D, coupé tant qu'il n'est pas demandé. */
 export function newsWanted(settings: Settings, sort: NewsSort): boolean {
   if (sort === 'impression') return settings.printer?.announce === true;
+  if (sort === 'bourse') return settings.bourse?.report !== false || settings.bourse?.alerts !== false;
   return sort === 'travail' ? settings.initiative?.longWork !== false : settings.initiative?.tasks !== false;
 }
 
@@ -108,6 +109,18 @@ const newsSchema = z.object({
       model: z.string().max(80).nullable(),
       askedAt: z.number(),
       failed: z.boolean(),
+    }),
+    z.object({
+      about: z.literal('alerte'),
+      name: z.string().max(120),
+      percent: z.number(),
+      asOf: z.string().max(40),
+    }),
+    z.object({
+      about: z.literal('point-bourse'),
+      headline: z.string().max(400),
+      /** Le point entier : écrit dans la fenêtre, jamais lu à voix haute ni envoyé par ntfy. */
+      report: z.string().max(8_000),
     }),
   ]),
 });

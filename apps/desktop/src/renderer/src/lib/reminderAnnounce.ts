@@ -44,8 +44,8 @@ export function createReminderAnnouncer(deps: ReminderAnnouncerDeps): ReminderAn
       if (announcement.repeat === 0) deps.notice(announcement);
       const say = (): void => {
         if (mine !== turn) return;
-        lastSpoken = announcement.text;
-        deps.speak(announcement.text);
+        lastSpoken = announcement.aloud ?? announcement.text;
+        deps.speak(lastSpoken);
       };
       // Une nouvelle, ou un rappel manqué pendant que le PC était éteint : la phrase, sans sonnerie.
       if (announcement.missed || announcement.news) {

@@ -185,7 +185,8 @@ export function speechTextForSpeaker(text: string, limit = SPEAKER_MAX_SPEECH_CH
  */
 export function windowSpeechText(text: string): string {
   const reply = stripSourcesFooter(text);
-  const prose = reply.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/\s*\n\s*\n\s*/g, '\n\n').trim();
+  // Un lien se lit par son nom, jamais son adresse.
+  const prose = reply.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/(?<!!)\[([^\]\n]+)\]\(https?:[^)\s]*\)/g, '$1').replace(/\s*\n\s*\n\s*/g, '\n\n').trim();
   return prose || reply;
 }
 
