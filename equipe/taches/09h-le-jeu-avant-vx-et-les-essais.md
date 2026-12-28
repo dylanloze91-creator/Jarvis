@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09f
 ---
@@ -19,3 +19,7 @@ Second morceau de la 09f. Jarvis rend déjà la carte graphique quand un jeu s'o
 (rempli par celui qui construit)
 
 ## Journal
+
+- 28/12, senior. **Commencée**, branche `claude/equipe-09h-jeu-fichier` (partie de `claude/equipe-10-savoir`).
+  - **Compris** : Jarvis écrit un petit fichier « un jeu tourne » avec l'heure, jamais le nom du jeu, et le rafraîchit. Trop vieux, il ne compte pas. VX le lit avant de charger un modèle, sur une branche à part. Un petit programme dit au testeur « jeu » ou « rien ».
+  - **Réussi si** : jeu ouvert, VX et un essai de l'équipe ne chargent rien ; jeu fermé, tout repart ; Jarvis fermé ou planté, rien ne reste bloqué.

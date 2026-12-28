@@ -50,3 +50,4 @@ Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. 
   - **Relecture** : deux passes, treize défauts, corrigés avec leurs essais. **Les dernières corrections (`7acf21fd`, `9aeaa0bb`) n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 084 bons, banc 756 bons (juste avant le dernier commit, qui ne fait qu'éviter de recompter un texte) ; bureau 2 073 bons. Aucun `__golden__` régénéré. Un essai existant, « au bout de dix échanges, il est lâché », est remplacé : il figeait le défaut.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, senior. Réunie avec la 09g, la 10b et la 10c sur `claude/equipe-10-savoir` (`9e304a19`), suite verte.
