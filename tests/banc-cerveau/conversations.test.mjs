@@ -63,6 +63,8 @@ describe('les conversations du 28 décembre, sans vrai modèle', () => {
   it('conv-05 : les pâtes deviennent du riz, et la liste est lue', async () => {
     const { tours } = await jouer('conv-05');
     expect(tours[2].reply).toMatch(/p[âa]tes[\s\S]*riz/u);
+    // Le retrait et l'ajout laissent chacun leur trace.
+    expect(outils(tours[2])).toEqual(['taches_supprimer', 'taches_ajouter']);
     expect(outils(tours[3])).toEqual(['taches_lire']);
     expect(tours[3].reply).toMatch(/café/u);
     expect(tours[3].reply).toMatch(/riz/u);

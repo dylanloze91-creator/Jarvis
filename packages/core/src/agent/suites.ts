@@ -399,7 +399,12 @@ function swapTask(change: Change, past: PastAction): Omit<FollowUp, 'by'> | null
   const added = Array.isArray(past.arguments.taches) ? past.arguments.taches.filter((item): item is string => typeof item === 'string') : [];
   const task = TASK.exec(change.plain)?.[1];
   if (!task || words(task) > 6 || leadingOrder(change.plain)) return null;
-  const wrong = added.length === 1 ? added[0]! : added.find((item) => item && change.not?.includes(foldRequest(item).replace(/^(?:du|de la|de l'|des|un|une|le|la|les) ?/u, '')));
+  // Seulement si la tâche est nommée (« pas des pâtes ») : « non, le reste c'est bon » ne retire rien.
+  const refused = ` ${(change.not ?? '').replace(/[^a-z0-9]+/gu, ' ')} `;
+  const wrong = added.find((item) => {
+    const name = foldRequest(item).replace(/^(?:du|de la|de l'|des|un|une|le|la|les|l') ?/u, '').replace(/[^a-z0-9]+/gu, ' ').trim();
+    return name.length > 0 && refused.includes(` ${name} `);
+  });
   if (!wrong) return null;
   const list = textOf(past.arguments.liste);
   const text = asOriginallySaid(change.said, task);

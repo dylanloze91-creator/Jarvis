@@ -122,3 +122,37 @@ describe('petites phrases, bonne équipe', () => {
     expect(earlierTalkNote('le dentiste c’est à quelle heure déjà ?', did('j’ai quoi demain dans l’agenda ?', 'google_calendar_list', {}, 'Demain : dentiste à 9 h 30, puis Paul à 14 h.'))).toContain('9 h 30');
   });
 });
+
+/** Phrases du relecteur, 28 décembre 2026 : ordinaires, elles ne doivent rien déclencher. */
+describe('faux positifs', () => {
+  const pasta = did('ajoute des pâtes à la liste de courses', 'taches_ajouter', { taches: ['des pâtes'], liste: 'courses' });
+  it.each(['non, le reste c’est bon', 'non, une autre fois', 'non, les deux', 'non, une seule', 'non, la semaine prochaine', 'non, la flemme', 'non, un instant', 'non, la liste de Noël', 'non pas ça, du riz'])('« %s » ne retire rien', (text) => {
+    expect(follow(text, pasta)?.dailyFirst).toBeUndefined();
+  });
+
+  const lakes = talked('raconte-moi les lacs', 'Le lac Baïkal est le plus profond du monde.');
+  it.each([
+    'ils disent quoi aux infos ?', 'ça donne quoi le match de Lyon ?', 'il a dit quoi Paul ?', 'il y a quoi sur le bureau ?', 'ça tourne comment sur Discord ?',
+    'et si on allumait le salon ?', 'et la télé, éteins-la', 'et le chauffage ?', 'et si tu cherchais ?', 'et si tu l’enregistrais dans un texte ?', 'pourquoi pas le noter ?', 'et si tu me le dessinais ?',
+  ])('« %s » suit le tri habituel', (text) => expect(talkFollowUp(text, lakes)).toBeNull());
+  it.each(['et le plus profond du monde ?', 'il est dans quel pays ?', 'pourquoi ?'])('« %s » continue la discussion', (text) => expect(talkFollowUp(text, lakes)).not.toBeNull());
+
+  const drawn = did('dessine-moi une petite maison au bord d’un lac', 'generer_image', { demande: 'une maison' }, 'Image générée');
+  it.each(['tu as mis une cheminée ?', 'il y a une erreur, non ?', 'pourquoi tu as mis des nuages ?', 'c’est un chalet ou une cabane ?', 'il y a des gens ?', 'on dirait une peinture, non ?'])('« %s » garde l’image', (text) => {
+    expect(JSON.stringify(talkHistory([...drawn, createMessage('user', text)], text))).toContain('generer_image');
+  });
+
+  it('« reviens à mon dessin » n’avale pas la suite', () => {
+    expect(splitRequest('reviens à mon dessin, ajoute un bateau puis ferme Discord')).toEqual({ steps: expect.arrayContaining([expect.stringContaining('bateau'), expect.stringContaining('Discord')]) });
+    expect(backToImage('reviens à mon dessin, fais-la moi voir')).toEqual({ change: '' });
+    for (const text of ['mets-le dans mes documents', 'fais-le imprimer', 'fais-la plus grande et envoie-la sur mon téléphone', 'mets-le en fond d’écran']) expect(backToImage(`reviens à mon dessin, ${text}`), text).toBeNull();
+  });
+
+  it('une hésitation du modèle n’est pas un nom, et le dernier choix compte', () => {
+    const talk = lastTalk([...talked('chêne ou pin ? je ne sais pas trop', 'Pas sûr non plus.'), ...talked('je prends le chêne', 'Table en chêne.')]);
+    expect(namedThing('Je ne sais pas', talk)).toBeNull();
+    expect(namedThing('pas sûr', talk)).toBeNull();
+    expect(namedThing('table en pin', talk)).toBeNull();
+    expect(namedThing('table en chêne', talk)).toBe('table en chêne');
+  });
+});

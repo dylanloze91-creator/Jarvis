@@ -305,8 +305,6 @@ interface TurnRoute {
   note?: string;
   /** Le cerveau a dit « suite » : la demande d'avant, complétée, remplace le texte du tour. */
   request?: string;
-  /** La discussion continue (`talkFollowUp`) : la Conversation répond, sans passer la main. */
-  talk?: boolean;
 }
 
 /** Les équipes qui venaient de répondre en parlant, sans outil. */
@@ -473,7 +471,18 @@ interface PenseBeteTurn {
   pending?: PenseBetePending;
   /** « Dis-m'en plus » : où la lecture s'arrête cette fois. */
   reading?: ReadingPlace | null;
-  done?: { name: string; arguments: Record<string, unknown>; summary: string; ok: boolean; content: string; durationMs: number };
+  done?: PenseBeteDone;
+  /** « Pas des pâtes, du riz » : le retrait, fait avant l'ajout. */
+  before?: PenseBeteDone;
+}
+
+interface PenseBeteDone {
+  name: string;
+  arguments: Record<string, unknown>;
+  summary: string;
+  ok: boolean;
+  content: string;
+  durationMs: number;
 }
 
 /**
@@ -1104,7 +1113,7 @@ export class ChatSession {
               ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
               ...facts,
             },
-            net: !listens && !(first && route.talk),
+            net: !listens,
           },
         );
         const turnTools = setup.tools;
@@ -2056,7 +2065,13 @@ export class ChatSession {
       const started = Date.now();
       // « Pas des pâtes, du riz » : l'une part, l'autre arrive, et les deux sont dits.
       const removed = more?.first ? await port.act(more.first) : null;
+      const before: PenseBeteDone | undefined =
+        removed && more?.first
+          ? { ...toolCallForAction(more.first), summary: summaryForAction(more.first), ok: removed.ok, content: removed.text, durationMs: Date.now() - started }
+          : undefined;
+      const addedAt = Date.now();
       const result = await port.act(decision.action);
+      const content = result.text;
       if (removed) {
         result.text = `${removed.text} ${result.text}`;
         if (result.spoken) result.spoken = `${removed.spoken ?? removed.text} ${result.spoken}`;
@@ -2068,10 +2083,11 @@ export class ChatSession {
         arguments: call.arguments,
         summary: summaryForAction(decision.action),
         ok: result.ok,
-        content: result.text,
-        durationMs: Date.now() - started,
+        content,
+        durationMs: Date.now() - addedAt,
       };
       return {
+        ...(before ? { before } : {}),
         reply: spoken ? (result.spoken ?? result.text) : result.text,
         done,
         ...(result.confirm ? { pending: { kind: 'confirm' as const, action: result.confirm, askedAt: now } } : {}),
@@ -2147,8 +2163,8 @@ export class ChatSession {
     const team = turn.team ?? 'quotidien';
     emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
     if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
-    const done = turn.done;
-    if (done) {
+    for (const done of [turn.before, turn.done]) {
+      if (!done) continue;
       const callId = randomId();
       const status = done.ok ? ('ok' as const) : ('error' as const);
       emit({ type: 'tool_start', callId, toolName: done.name, summary: done.summary });
@@ -2425,7 +2441,7 @@ export class ChatSession {
     if (toolRule) {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
     }
-    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}), ...(talk ? { talk: true } : {}) };
+    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */

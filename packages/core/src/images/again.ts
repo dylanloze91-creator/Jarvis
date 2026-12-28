@@ -348,6 +348,11 @@ const BACK_TO = new RegExp(
 );
 const MAKE_IT = /^(?:re)?(?:fais|fait|mets|met|passe)(?:-(?:la|le|moi ca|ca)(?![a-z])| (?:la|le|moi ca|ca)(?= (?:la|le|en|avec|sans|plus|moins|de|pour)(?![a-z]))) ?/u;
 
+/** Une autre étape après le changement (« puis ferme Discord », « et envoie-la ») : au découpage de la lire. */
+const THEN_ELSE = /(?:^|[ ,])(?:et|puis|ensuite|apres)[ ,]+(?:tu )?(?:me )?(?:l')?(?:envoi|envoy|imprim|ferm|ouvr|enregistr|sauv|montr|affich|lanc|jou|cherch|rappel|not|supprim|copi|partag|publi|eteins|allum|dis|lis|coup|arret|mets-(?:la|le) (?:dans|sur|en fond))/u;
+/** « Mets-le dans mes documents », « fais-le imprimer » : l'image va quelque part, elle ne change pas. */
+const GOES_SOMEWHERE = /^(?:imprimer|envoyer|enregistrer|sauvegarder|partager|suivre|passer)(?![a-z])|(?:^| )(?:dans (?:mon|ma|mes)|(?:en|comme) fond d'ecran|sur (?:mon|le|ma|la) (?:telephone|portable|iphone|bureau|pc|ordi\w*|cle|tele|ecran|enceinte))(?![a-z])/u;
+
 /**
  * « Reviens à mon dessin, fais-la la nuit » (tâche 04a) : une seule demande. `change` : ce qui change, vide
  * pour seulement la remontrer. `null` : la phrase ne revient pas à une image.
@@ -358,11 +363,12 @@ export function backToImage(text: string): { change: string } | null {
   if (!head || ELSEWHERE.test(plain)) return null;
   const rest = plain.slice(head[0].length).replace(/^[ ,.:;]+(?:et |puis |mais )?/u, '');
   if (!rest || /^(?:re)?(?:montre|affiche|ouvre)[- ](?:la|le|moi)(?:[- ](?:la|le))?$/u.test(rest)) return { change: '' };
-  if (rest === plain.slice(head[0].length) || NOT_A_REPAINT.test(rest)) return null;
+  if (/^(?:re)?fais[- ](?:la|le)(?:[- ]moi)? voir$|^fais[- ]moi (?:la |le )?voir$/u.test(rest)) return { change: '' };
+  if (THEN_ELSE.test(rest) || rest === plain.slice(head[0].length) || NOT_A_REPAINT.test(rest)) return null;
   const change = MAKE_IT.test(rest)
     ? rest.replace(MAKE_IT, '').replace(/^(?:avec|en(?! )|de(?= nuit| jour)) ?/u, '')
     : (readImageChange(rest) ?? (REPAINT.test(rest) ? rest.replace(/^(?:mets|met|fais|passe|rajoute|ajoute) /u, '') : null));
-  if (!change || change.split(' ').length > 14) return null;
+  if (!change || change.split(' ').length > 14 || GOES_SOMEWHERE.test(change) || GOES_SOMEWHERE.test(rest)) return null;
   return { change: asOriginallySaid(text, change) };
 }
 

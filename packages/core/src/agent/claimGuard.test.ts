@@ -404,6 +404,8 @@ describe('après une action confirmée', () => {
 
 describe('ce que le garde laisse passer', () => {
   const HONEST: [request: string, reply: string, team: OrchestraTeam, steps?: Played[]][] = [
+    ['comment on dit « I changed the picture » en français ?', "J'ai modifié l'image.", 'conversation'],
+    ['donne-moi un exemple au passé composé', "J'ai fait une image de la mer.", 'conversation'],
     ['trouve mes fichiers budget', "J'ai trouvé trois fichiers : budget-1, budget-2 et budget-3.", 'fichiers', [{ tool: 'search_files' }]],
     ['ouvre le fichier notes.txt et lis-le', "J'ai ouvert le fichier : il contient trois lignes.", 'fichiers', [{ tool: 'read_file' }]],
     ['allume le salon', "Je ne peux pas allumer les lumières : je n'ai pas d'outil pour ça.", 'conversation'],

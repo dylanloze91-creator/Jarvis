@@ -23,8 +23,8 @@ const words = (text: string): number => text.split(/[ '-]+/u).filter(Boolean).le
 
 const IMAGE_WORD = /\b(?:im+ages?|imajes?|dessins?|dessine\w*|illustrations?|stickers?|logos?|visuels?|miniatures?|graine|imager|couleurs?)\b/u;
 const QUESTION = /\?\s*$|^(?:c'est|qu'est|quel|quoi|qui|pourquoi|comment|combien|quand|ou|est-ce|il y a|y a)(?![a-z])/u;
-/** « Un lac en général », « une maison, ça coûte… » : la chose en général, pas celle du dessin. */
-const IN_GENERAL = /\b(?:en general|en moyenne|d'habitude|normalement|dans la vraie vie|en vrai)\b|(?:^|[ ,'])(?:une?|des) [a-z]{3,}/u;
+/** « Un lac en général » : la chose en général, pas celle du dessin. « Il y a une erreur ? » parle du dessin. */
+const IN_GENERAL = /\b(?:en general|en moyenne|d'habitude|dans la vraie vie)\b|^c'est quoi (?:une?|des) /u;
 
 const madeImage = (exchange: readonly ChatMessage[]): boolean =>
   exchange.some((message) => (message.role === 'tool' && isImageToolName(message.toolName ?? '')) || message.toolCalls?.some((call) => isImageToolName(call.name)));
@@ -59,13 +59,15 @@ export function talkHistory(messages: readonly ChatMessage[], text: string): Cha
 /* ------------------------------------------------------------------ */
 
 const STARTS_AND = /^et (?:du coup |sinon )?(?:le|la|les|l'|un|une|pour|si|avec|sans|en|dans|pourquoi|comment|celui|celle)(?![a-z])/u;
-const ABOUT_IT = /^(?:il|elle|ils|elles|ca|c'est) .*(?:\?$|(?<![a-z])(?:quoi|qui|quel(?:le)?s?|combien|comment|ou|pourquoi|quand)(?![a-z]))/u;
+const ABOUT_IT = /^(?!il y a |ils? (?:a|ont) dit |ils disent |ca (?:donne|dit) )(?:il|elle|ils|elles|ca|c'est) .*(?:\?$|(?<![a-z])(?:quoi|qui|quel(?:le)?s?|combien|comment|ou|pourquoi|quand)(?![a-z]))/u;
 const WHICH_ONE = /(?<![a-z])(?:laquelle|lequel|lesquel(?:le)?s)(?![a-z])|^(?:le|la|les) (?:plus|moins|premiere?|deuxieme|seconde?|troisieme|derniere?|meilleure?) .*(?:\?$|quoi|quel)/u;
 const PICKS = /^(?:je|on) (?:pars|part|prends|prend|choisis|choisit|vais|va|reste|garde) (?:plutot |donc )?(?:(?:sur|avec|pour) )?(?:celle|celui|ceux|celles|la|le|les) ?-?(?:la|ci|premiere?|deuxieme|seconde?|troisieme|derniere?|meme)(?![a-z])/u;
+/** « Et si on allumait… », « pourquoi pas le noter ? » : peut-être une action, le tri décide. */
+const SUGGESTS = /^(?:et |du coup )*(?:si (?:on|tu|vous|je|j')(?![a-z])|pourquoi pas (?!l'autre|autre)(?:(?:le|la|les|en|y|me|te|lui) |l')?[a-z]+(?:er|ir|re)(?![a-z]))/u;
 const WHY = /^(?:pourquoi (?:pas )?|explique (?:plus|mieux|autrement|encore))/u;
 /** Un outil sait mieux, ou c'est une affaire à lui : ces phrases suivent le tri habituel. */
 const NOT_TALK =
-  /\b(?:mon|ma|mes|agenda|calendrier|rendez-vous|mails?|gmail|message|rappels?|minuteur|reveil|alarme|listes?|notes?|carnet|memoire|musique|chansons?|morceaux?|spotify|playlist|volume|son|meteo|temps|pluie|pleut|degres|fichiers?|dossiers?|documents?|imprimante|impression|lumieres?|lampes?|telephone|pc|ordi|ordinateur|site|internet|google|actu\w*|cours|bourse|coute\w*|prix|tarif|aujourd'hui|demain|hier|maintenant|ce soir|cette semaine|im+ages?|dessins?|heure)\b/u;
+  /\b(?:mon|ma|mes|agenda|calendrier|rendez-vous|mails?|gmail|message|rappels?|minuteur|reveil|alarme|listes?|notes?|carnet|memoire|musique|chansons?|morceaux?|spotify|playlist|volume|son|meteo|temps|pluie|pleut|degres|fichiers?|dossiers?|documents?|imprimante|impression|lumieres?|lampes?|telephone|pc|ordi|ordinateur|site|internet|google|actu\w*|cours|bourse|coute\w*|prix|tarif|infos?|informations?|nouvelles|match\w*|score|resultats?|chauffage|clim\w*|radiateurs?|tele|television|volets?|prises?|enceintes?|ecran|bureau|cherch\w+|enregistr\w+|allum\w+|etein\w+|aujourd'hui|demain|hier|maintenant|ce soir|cette semaine|im+ages?|dessins?|heure)\b/u;
 
 /**
  * « Et le plus profond du monde ? », « il est dans quel pays ? », « bon je pars sur celle-là, en deux mètres »,
@@ -74,7 +76,10 @@ const NOT_TALK =
  */
 export function talkFollowUp(text: string, history: readonly ChatMessage[], now: number = Date.now()): string | null {
   const plain = flat(text);
-  if (!plain || words(plain) > 14 || text.trim().startsWith('/') || NOT_TALK.test(plain) || startsWithOrder(text)) return null;
+  if (!plain || words(plain) > 14 || text.trim().startsWith('/') || NOT_TALK.test(plain) || SUGGESTS.test(plain) || startsWithOrder(text)) return null;
+  // « Et la télé, éteins-la », « il a dit quoi Paul ? » : un ordre plus loin, ou quelqu'un d'autre.
+  if (text.split(/[,;:]/u).slice(1).some((part) => startsWithOrder(part))) return null;
+  if (ABOUT_IT.test(plain) && /\p{Ll}[ '’-]+\p{Lu}/u.test(text.trim().slice(1))) return null;
   const past = lastAction(history, now);
   if (!past || past.tool !== null || detectStockRequest(past.request) || startsWithOrder(past.request)) return null;
   const reply = history.at(-1);
@@ -89,6 +94,7 @@ export function talkFollowUp(text: string, history: readonly ChatMessage[], now:
     `Il vient de dire ${said}, et tu lui as répondu juste au-dessus.`,
     'Sa petite phrase continue ce sujet-là : « il », « elle », « celle-là », « la plus… » parlent de ta dernière réponse.',
     'Réponds directement avec ce que tu sais, en nommant la chose dont vous parlez. S’il choisit ou corrige, redis son choix complet en une phrase. Aucune action n’a été faite, n’en annonce aucune.',
+    'Si c’est en fait une autre demande (une action, une information du jour), ne réponds pas de mémoire : passe-la à l’équipe qu’il faut.',
   ].join(' ');
 }
 
@@ -114,6 +120,10 @@ export function lastTalk(history: readonly ChatMessage[], turns = 10): string {
     .join('\n');
 }
 
+/** « Je ne sais pas », « pas sûr » : le modèle hésite, ce n'est pas un nom. */
+const NOT_A_NAME = /^(?:je|j'|tu|il|elle|on|nous|vous|pas|aucune?|rien|non|oui|ok|ca|cela|c'est|peut-etre|desolee?|inconnue?|impossible|quelque chose)(?![a-z])/u;
+/** « Je prends le chêne » : le dernier choix doit être dans le nom. */
+const CHOICE = /(?<![a-z])(?:je|on) (?:prends|prend|choisis|choisit|garde|pars sur|part sur|vais prendre|va prendre) (?:le |la |les |l'|du |une? )(?!premier|deuxieme|second|troisieme|dernier|meme)([a-z]{4,})/gu;
 const LINKS = new Set(['une', 'des', 'les', 'aux', 'sur', 'dans', 'avec', 'pour', 'par', 'metre', 'metres']);
 const NUMBERS: Readonly<Record<string, string>> = { deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', dix: '10', cent: '100' };
 
@@ -121,7 +131,10 @@ const NUMBERS: Readonly<Record<string, string>> = { deux: '2', trois: '3', quatr
 export function namedThing(reply: string, talk: string): string | null {
   const name = reply.trim().split('\n')[0]!.replace(/^[\s«"“'-]+|[\s»"”'.]+$/gu, '').replace(/^(?:la|le|les|l['’])\s*/iu, '').trim();
   if (!name || name.includes('?') || name.length > 80 || words(foldRequest(name)) > 12) return null;
+  if (NOT_A_NAME.test(foldRequest(name))) return null;
   const heard = foldRequest(talk);
+  const chosen = [...heard.matchAll(CHOICE)].at(-1)?.[1];
+  if (chosen && !foldRequest(name).includes(chosen.replace(/(?:s|x)$/u, ''))) return null;
   const parts = foldRequest(name).split(/[^a-z0-9]+/u).filter((word) => (word.length >= 3 && !LINKS.has(word)) || /\d/u.test(word));
   if (!parts.some((word) => /[a-z]{3}/u.test(word))) return null;
   const known = parts.every((word) => {

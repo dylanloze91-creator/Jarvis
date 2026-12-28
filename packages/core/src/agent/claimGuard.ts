@@ -671,7 +671,7 @@ function matchClaim(rest: string, context: ClauseContext): ClaimKind | null {
   };
 
   // « J'ai refait l'image en ajoutant un lac », dit par la Conversation, qui ne dessine pas (tâche 04c).
-  if (text && untouched && MADE_IMAGE.test(rest) && ![...context.asked].some((word) => /^(?:image|dessin|fai|refai|fini|prêt)/u.test(word))) return 'action';
+  if (text && untouched && MADE_IMAGE.test(rest) && ![...context.asked].some((word) => /^(?:image|dessin|fai|refai|fini|prêt|tradui|exemple|phrase|conjugu|anglais|français|passé|écri|rédig|histoire|poème)/u.test(word))) return 'action';
   const past = PAST.exec(rest);
   if (past) {
     const verb = verbOf(past[1]!, 'pp');
