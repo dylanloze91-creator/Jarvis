@@ -199,12 +199,16 @@ export function useVoice({
   const syncVoiceConversation = useCallback(() => {
     setInVoiceConversation(conversationRef.current.showListening);
   }, []);
+  /** La dictée en cours ; abandonnée, elle ne rend plus rien, même si sa transcription a commencé. */
+  const captureRef = useRef(0);
   /** Transcription en cours : les trames suivantes ne relancent pas la fin de parole. */
   const closingRef = useRef(false);
   const hotTailRef = useRef(new FrameTail());
   const ttsGenerationRef = useRef(0);
   /** Ce que Jarvis dit en ce moment à voix haute. */
-  const playingRef = useRef<{ generation: number; text: string; apart: boolean } | null>(null);
+  const playingRef = useRef<{ generation: number; text: string; apart: boolean; sounding: boolean } | null>(null);
+  /** Il s'est réveillé lui-même en disant « Jarvis » : plus pendant cette réponse. */
+  const deafRef = useRef(-1);
   const heldRef = useRef<Held | null>(null);
   const echoRef = useRef<SelfEcho | null>(null);
   echoRef.current ??= new SelfEcho(roomRef.current);
@@ -349,6 +353,7 @@ export function useVoice({
     missedReplyRef.current = null;
     closingRef.current = false;
     clearMaxDurationTimer();
+    captureRef.current += 1;
     sttControllerRef.current?.abort();
     sttControllerRef.current = null;
     endOfSpeechRef.current = null;
@@ -382,11 +387,12 @@ export function useVoice({
       let said = text;
       if (held?.judging) {
         held.judging = false;
-        const heard = failed && !held.called ? ({ kind: 'resume', echo: false } as const) : classifyInterruption(text, held.text, wakeMatch(), held.after.commandStarted);
+        const heard = failed && !held.called ? ({ kind: 'resume', echo: false } as const) : classifyInterruption(text, held.text, wakeMatch(), held.after.commandStarted, echoRef.current?.audible ?? true);
         microphoneLog(`coupure : ${heard.kind === 'resume' ? (heard.echo ? 'sa propre voix' : 'rien pour lui') : heard.kind === 'wait' ? 'il attend' : heard.kind === 'stop' ? 'arrêt' : 'une phrase'}`);
         // « Jarvis » appelé, puis rien de lisible : il écoute.
         if (heard.kind === 'resume' && (!held.called || heard.echo || asksToGoOn(text, wakeMatch()))) {
-          if (heard.echo) echoRef.current?.itWasMe();
+          if (heard.echo && held.called) deafRef.current = ttsGenerationRef.current;
+          else if (heard.echo) echoRef.current?.itWasMe();
           resumePlayback();
           return;
         }
@@ -482,11 +488,17 @@ export function useVoice({
     // Le premier réveil charge Whisper pendant que l'utilisateur parle ; ensuite il reste prêt.
     if (provider.id === 'local-whisper') void getWhisperPipeline().catch(() => undefined);
 
+    const capture = (captureRef.current += 1);
     const controller = provider.start(
       {
-        onPartial: (text) => setLiveTranscript(text),
-        onFinal: (text) => finalizeTranscript(text),
+        onPartial: (text) => {
+          if (capture === captureRef.current) setLiveTranscript(text);
+        },
+        onFinal: (text) => {
+          if (capture === captureRef.current) finalizeTranscript(text);
+        },
         onError: (message) => {
+          if (capture !== captureRef.current) return;
           setVoiceError(message);
           finalizeTranscript('', true);
         },
@@ -530,11 +542,17 @@ export function useVoice({
       const provider = resolveStt();
       sttOwnsCaptureRef.current = provider.managesOwnCapture;
       if (provider.id === 'local-whisper') void getWhisperPipeline().catch(() => undefined);
+      const capture = (captureRef.current += 1);
       const controller = provider.start(
         {
-          onPartial: (text) => setLiveTranscript(text),
-          onFinal: (text) => finalizeTranscript(text),
+          onPartial: (text) => {
+            if (capture === captureRef.current) setLiveTranscript(text);
+          },
+          onFinal: (text) => {
+            if (capture === captureRef.current) finalizeTranscript(text);
+          },
           onError: (message) => {
+            if (capture !== captureRef.current) return;
             setVoiceError(message);
             finalizeTranscript('', true);
           },
@@ -573,13 +591,17 @@ export function useVoice({
     wakeWordControllerRef.current = engine.start({
       onDetected: () => {
         if (wakeLearningSession.enrolling) return;
-        if (playingRef.current && !heldRef.current && !newsRef.current) interrupt(true, frameRateRef.current);
-        else beginListening();
+        const playing = playingRef.current;
+        if (playing && !heldRef.current && !newsRef.current) {
+          // Son propre nom, dans les haut-parleurs : ce n'est pas un appel.
+          const himself = (echoRef.current?.audible ?? true) && wakeWordHeard(playing.text, wakeMatch());
+          if (!himself && deafRef.current !== ttsGenerationRef.current) interrupt(true, frameRateRef.current);
+        } else beginListening();
       },
       onScore: () => microphone.markWakeScore(),
       onError: (message) => setVoiceError(message),
     });
-  }, [beginListening, interrupt, resolveWakeWordEngine, setVoiceError]);
+  }, [beginListening, interrupt, resolveWakeWordEngine, setVoiceError, wakeMatch]);
 
   const handleFrame = useCallback(
     (frame: Float32Array, sampleRate: number) => {
@@ -612,7 +634,7 @@ export function useVoice({
       const news = newsRef.current && newsRef.current.generation === ttsGenerationRef.current;
       if (playingRef.current && !heldRef.current && !news && (stateRef.current === 'speaking' || conversationRef.current.phase === 'hot')) {
         hotTailRef.current.push(frame, sampleRate);
-        const over = echoRef.current?.push(frame, sampleRate) ?? false;
+        const over = echoRef.current?.push(frame, sampleRate, playingRef.current.sounding) ?? false;
         const voice = settingsRef.current?.voice;
         if (over && voice?.interrupt !== false && followUpWindowMs(voice) > 0) {
           interrupt(false, sampleRate);
@@ -686,6 +708,7 @@ export function useVoice({
 
   const stopEngines = useCallback(() => {
     clearMaxDurationTimer();
+    captureRef.current += 1;
     sttControllerRef.current?.abort();
     sttControllerRef.current = null;
     wakeWordControllerRef.current?.stop();
@@ -711,10 +734,18 @@ export function useVoice({
   }, [returnToStandby, stopPlayback]);
 
   const notForMe = useCallback(() => {
-    if (!heldRef.current || heldRef.current.judging) return endConversation();
+    const held = heldRef.current;
+    // Verdict d'une phrase d'avant : ce qui se dit maintenant se juge à part.
+    if (held?.judging) return;
+    const { phase } = conversationRef.current;
+    if (phase === 'follow-up' || phase === 'command') {
+      conversationRef.current.noReplyComing(audioMs());
+      return;
+    }
+    if (!held) return endConversation();
+    closeAfterRef.current = !held.apart;
     resumePlayback();
-    closeAfterRef.current = playingRef.current !== null;
-  }, [endConversation, resumePlayback]);
+  }, [audioMs, endConversation, resumePlayback]);
 
   // Le choix du micro est appliqué tout de suite, sans rouvrir le reste.
   useEffect(() => {
@@ -773,10 +804,32 @@ export function useVoice({
     // Dépendance volontairement limitée à la clé sérialisée ci-dessus.
   }, [wakeWordConfigKey]);
 
+  /** Laisse tomber ce qui est en train d'être capté. */
+  const dropCapture = useCallback(() => {
+    clearMaxDurationTimer();
+    captureRef.current += 1;
+    sttControllerRef.current?.abort();
+    sttControllerRef.current = null;
+    closingRef.current = false;
+    pendingWakeWordStripRef.current = null;
+    hotTailRef.current.clear();
+    setLiveTranscript('');
+  }, [clearMaxDurationTimer]);
+
   const stopSpeaking = useCallback(() => {
+    const held = heldRef.current;
     ttsGenerationRef.current += 1;
     stopPlayback();
     const session = conversationRef.current;
+    // « Couper » pendant qu'il juge ce qu'il a entendu : ce bout de son ne part nulle part.
+    if (held?.judging) {
+      dropCapture();
+      if (held.apart) return returnToStandby();
+      session.listenOn(audioMs());
+      armHot();
+      syncVoiceConversation();
+      return;
+    }
     if (session.showListening) {
       if (session.phase === 'hot') {
         session.replyFinished(audioMs());
@@ -785,7 +838,7 @@ export function useVoice({
       return;
     }
     if (stateRef.current === 'speaking') backToSleepOrIdle();
-  }, [audioMs, backToSleepOrIdle, setVoiceState, stopPlayback]);
+  }, [armHot, audioMs, backToSleepOrIdle, dropCapture, returnToStandby, setVoiceState, stopPlayback, syncVoiceConversation]);
 
   const playClip = useCallback((data: Uint8Array, mimeType: string, onEnd: () => void) => {
     const blob = wavBlobFromBytes(data, mimeType);
@@ -797,6 +850,7 @@ export function useVoice({
       onEnd();
     });
     // Coupé avant même le premier son : il commencera s'il reprend.
+    if (playingRef.current) playingRef.current.sounding = true;
     if (heldRef.current) return;
     void audio.play().catch(() => {
       if (heldRef.current) return;
@@ -810,12 +864,19 @@ export function useVoice({
       const current = settingsRef.current;
       if (!current?.voice.ttsEnabled || !text.trim()) return;
       stopSpeaking();
+      // Un rappel sonne pendant une discussion : elle se ferme, « Jarvis » la rouvrira.
+      if (conversationRef.current.showListening) {
+        dropCapture();
+        conversationRef.current.standby();
+        missedReplyRef.current = null;
+        syncVoiceConversation();
+      }
 
       const provider = resolveTts();
       setVoiceState('speaking');
       setSpeakingText(text);
       const generation = (ttsGenerationRef.current += 1);
-      playingRef.current = { generation, text, apart: true };
+      playingRef.current = { generation, text, apart: true, sounding: false };
       echoRef.current?.restart();
       const finished = (): void => {
         if (generation !== ttsGenerationRef.current) return;
@@ -831,6 +892,10 @@ export function useVoice({
       const controller = provider.speak(
         text,
         {
+          onStart: () => {
+            // OpenAI l'annonce avant d'avoir le son : là, c'est `playClip` qui le dit.
+            if (provider.managesOwnPlayback && generation === ttsGenerationRef.current && playingRef.current) playingRef.current.sounding = true;
+          },
           onAudio: (clip) => playClip(clip.data, clip.mimeType, finished),
           onEnd: () => {
             if (provider.managesOwnPlayback) finished();
@@ -844,7 +909,7 @@ export function useVoice({
       );
       ttsControllerRef.current = controller;
     },
-    [backToSleepOrIdle, playClip, resolveTts, setVoiceError, setVoiceState, stopSpeaking],
+    [backToSleepOrIdle, dropCapture, playClip, resolveTts, setVoiceError, setVoiceState, stopSpeaking, syncVoiceConversation],
   );
 
   const speakInConversation = useCallback(
@@ -856,7 +921,7 @@ export function useVoice({
       const generation = (ttsGenerationRef.current += 1);
       newsRef.current = then ? { generation, reply: null } : null;
       const provider = resolveTts();
-      playingRef.current = { generation, text, apart: false };
+      playingRef.current = { generation, text, apart: false, sounding: false };
       echoRef.current?.restart();
       setSpeakingText(text);
       if (stateRef.current !== 'listening') setVoiceState('listening');
@@ -882,6 +947,10 @@ export function useVoice({
       const controller = provider.speak(
         text,
         {
+          onStart: () => {
+            // OpenAI l'annonce avant d'avoir le son : là, c'est `playClip` qui le dit.
+            if (provider.managesOwnPlayback && generation === ttsGenerationRef.current && playingRef.current) playingRef.current.sounding = true;
+          },
           onAudio: (clip) => playClip(clip.data, clip.mimeType, finished),
           onEnd: () => {
             if (provider.managesOwnPlayback) finished();

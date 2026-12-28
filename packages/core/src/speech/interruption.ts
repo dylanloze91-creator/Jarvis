@@ -8,7 +8,7 @@
  */
 import { removeSpokenEcho } from '../speaker/bargeIn.js';
 import { classifySpokenTurn } from './conversationSession.js';
-import { wakeWordHeard } from './addressee.js';
+import { wakeWordAddress, wakeWordHeard } from './addressee.js';
 import { END_OF_SPEECH_RMS, type RoomNoise } from './endOfSpeech.js';
 import { normalizeForWakeWordMatch, type WakeWordTextMatchConfig } from './wakeWordTextMatch.js';
 
@@ -45,14 +45,22 @@ export class SelfEcho {
     this.overPeak = 0;
   }
 
-  /** Trame du micro pendant que Jarvis parle. Vrai : quelqu'un parle par-dessus. */
-  push(frame: Float32Array, sampleRate: number): boolean {
+  /** Sa voix s'entend dans le micro (haut-parleurs) : au casque, tout ce qui est capté vient de quelqu'un. */
+  get audible(): boolean {
+    return this.peak >= END_OF_SPEECH_RMS;
+  }
+
+  /**
+   * Trame du micro pendant que Jarvis parle. Vrai : quelqu'un parle par-dessus. `sounding` faux : sa voix se
+   * prépare encore, il n'y a rien à apprendre ni à oublier.
+   */
+  push(frame: Float32Array, sampleRate: number, sounding = true): boolean {
     const window = Math.max(1, Math.round(sampleRate * WINDOW_S));
     for (let start = 0; start < frame.length; start += window) {
       const end = Math.min(frame.length, start + window);
       let sum = 0;
       for (let index = start; index < end; index += 1) sum += frame[index]! * frame[index]!;
-      if (this.account(Math.sqrt(sum / (end - start)), ((end - start) / sampleRate) * 1000)) return true;
+      if (this.account(Math.sqrt(sum / (end - start)), ((end - start) / sampleRate) * 1000, sounding)) return true;
     }
     return false;
   }
@@ -64,9 +72,13 @@ export class SelfEcho {
     this.restart();
   }
 
-  private account(level: number, ms: number): boolean {
+  private account(level: number, ms: number, sounding: boolean): boolean {
     this.room.push(level, ms);
     const floor = Math.max(END_OF_SPEECH_RMS, 2 * this.room.level);
+    if (!sounding) {
+      this.overMs = level >= floor ? this.overMs + ms : Math.max(0, this.overMs - ms / 2);
+      return this.overMs >= INTERRUPT_AFTER_MS;
+    }
     if (!this.known) {
       if (level >= floor) this.heardMs += ms;
       else this.quietMs += ms;
@@ -115,16 +127,20 @@ export function asksToGoOn(text: string, wake: WakeWordTextMatchConfig): boolean
 
 /**
  * Ce qui a été entendu après une pause. `voiceAfter` : la voix a continué une fois Jarvis tu, donc ce
- * n'était pas lui, même si les mots se ressemblent (« demain à 8 heures ? »).
+ * n'était pas lui, même si les mots se ressemblent (« demain à 8 heures ? »). `audible` : `SelfEcho.audible`.
  */
 export function classifyInterruption(
   transcript: string,
   spoken: string,
   wake: WakeWordTextMatchConfig,
   voiceAfter: boolean,
+  audible = true,
 ): Interruption {
   const cleaned = removeSpokenEcho(transcript, [spoken], wake);
-  const text = !cleaned && voiceAfter ? transcript.trim() : cleaned;
+  const long = normalizeForWakeWordMatch(transcript).split(' ').length >= 3;
+  // « La mémoire morte, c'est quoi ? » commence par ses mots à lui : rien n'est coupé au milieu d'une phrase.
+  const ownStart = audible && cleaned !== '' && (/^\P{L}*\p{Lu}/u.test(cleaned) || wakeWordAddress(cleaned, wake) === 'address');
+  const text = (voiceAfter ? ownStart : audible || (cleaned === '' && long)) ? cleaned : transcript.trim();
   const plain = normalizeForWakeWordMatch(text);
   // Sans un mot de lisible, un « Jarvis » qu'il ne venait pas de dire n'est pas de lui.
   const saysHisName = wakeWordHeard(spoken, wake);
@@ -137,13 +153,15 @@ export function classifyInterruption(
     return alone && alone.kind === 'send' && normalizeForWakeWordMatch(alone.text) === 'oui' && (voiceAfter || !saysHisName) ? { kind: 'wait' } : { kind: 'resume', echo: !voiceAfter };
   }
   const said = normalizeForWakeWordMatch(decision.text);
-  const his = !voiceAfter && ownShare(said, spoken) === 1;
+  const his = !voiceAfter && audible && ownShare(said, spoken) === 1;
   if (STOP.test(said) && (!his || /stop|arrete|chut|tais/.test(said))) return { kind: 'stop' };
   if (WAIT.test(said) && !his) return { kind: 'wait' };
   if (GO_ON.test(said)) return { kind: 'resume', echo: false };
   // « … de la mémoire stop » : un ou deux mots de Jarvis, puis l'ordre.
   const last = /^((?:\S+ ){1,3})(stop|arrete|attends|chut)$/.exec(said);
   if (last && ownShare(last[1]!.trim(), spoken) === 1) return { kind: last[2] === 'attends' ? 'wait' : 'stop' };
-  if (!voiceAfter && ownShare(said, spoken) >= 0.6) return { kind: 'resume', echo: true };
+  // « Oui », dit avant la fin de « … oui ou non ? ».
+  const short = !long && (!audible || /^(?:oui|non|ok|d accord)(?: |$)/.test(said));
+  if (!voiceAfter && !short && ownShare(said, spoken) >= 0.6) return { kind: 'resume', echo: true };
   return { kind: 'speech', text: decision.text };
 }

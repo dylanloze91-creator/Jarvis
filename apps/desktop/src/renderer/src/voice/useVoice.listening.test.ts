@@ -50,12 +50,17 @@ vi.mock('./whisper/pipelineLoader', () => ({
 
 const RATE = 16_000;
 /** La voix de Jarvis : `talking` tant qu'elle sort des haut-parleurs. */
-const voice = { talking: false, paused: 0, resumed: 0, said: [] as string[], end: () => undefined as void };
+const voice = { talking: false, paused: 0, resumed: 0, said: [] as string[], end: () => undefined as void, slow: false, start: () => undefined as void };
 const tts = {
   managesOwnPlayback: true,
-  speak: (text: string, handlers: { onEnd?: () => void }) => {
+  speak: (text: string, handlers: { onStart?: () => void; onEnd?: () => void }) => {
     voice.said.push(text);
-    voice.talking = true;
+    const start = () => {
+      voice.talking = true;
+      handlers.onStart?.();
+    };
+    if (voice.slow) voice.start = start;
+    else start();
     let alive = true;
     voice.end = () => {
       voice.talking = false;
@@ -259,7 +264,7 @@ describe('l’écoute dans la fenêtre', () => {
       await room(2, { echo });
     };
     beforeEach(() => {
-      Object.assign(voice, { talking: false, paused: 0, resumed: 0, said: [] });
+      Object.assign(voice, { talking: false, paused: 0, resumed: 0, said: [], slow: false });
       states.length = 0;
     });
 
@@ -372,6 +377,73 @@ describe('l’écoute dans la fenêtre', () => {
       api.noteAssistantReply(REPLY);
       await room(3);
       expect(voice.said).toEqual([REPLY]);
+    });
+
+    it('« Couper » pendant la pause : rien n’est envoyé et le micro se referme', async () => {
+      for (const typed of [false, true]) {
+        sent.length = 0;
+        if (typed) api.speak(REPLY);
+        else await answer();
+        await room(2);
+        transcript = 'des mots de la pièce';
+        await room(0.5, { person: speech(0.5) });
+        api.stopSpeaking();
+        await room(12);
+        expect(sent).toEqual([]);
+        expect(states.at(-1)).toBe(false);
+      }
+    });
+
+    it('« Couper » pendant la transcription : le texte arrivé après ne part pas', async () => {
+      await answer();
+      transcript = null;
+      await room(2, { person: speech(0.5) });
+      api.stopSpeaking();
+      heard.at(-1)!.answer('des mots de la pièce');
+      await room(1);
+      expect(sent).toEqual([]);
+    });
+
+    it('un rappel sonne pendant la pause : il se dit, puis « Jarvis » marche de nouveau', async () => {
+      await answer();
+      await room(0.5, { person: speech(0.5) });
+      api.speak('Rappel : sortir le pain.');
+      await room(2);
+      voice.end();
+      await room(2);
+      expect(sent).toEqual([]);
+      transcript = 'Jarvis, mets du jazz';
+      wake();
+      await hear(speech(2), silence(2));
+      expect(sent).toEqual([['mets du jazz', undefined]]);
+    });
+
+    it('il dit son propre nom dans les haut-parleurs : il ne se coupe pas', async () => {
+      await answer(0.08);
+      api.noteAssistantReply('Je suis Jarvis, ton assistant.');
+      await room(1, { echo: 0.08 });
+      wake();
+      expect(voice.paused).toBe(0);
+    });
+
+    it('une réponse longue à préparer ne fait pas oublier son niveau', async () => {
+      await answer(0.08);
+      voice.slow = true;
+      api.noteAssistantReply(REPLY);
+      await room(6);
+      voice.start();
+      expect(await room(6, { echo: 0.08 })).toBeNull();
+    });
+
+    it('« pas pour moi » arrive pendant qu’on reparle : la seconde phrase part', async () => {
+      await answer();
+      transcript = 'On mange à quelle heure ce soir ?';
+      await room(4, { person: speech(2) });
+      transcript = 'Mets du jazz';
+      await room(1, { person: speech(1) });
+      api.notForMe();
+      await room(3);
+      expect(sent.map(([text]) => text)).toEqual(['On mange à quelle heure ce soir', 'Mets du jazz']);
     });
   });
 });

@@ -24,7 +24,7 @@ export async function playPiperWavBytes(
   mimeType: string,
   log: PiperWavLogFn = defaultPiperWavLog,
   cancelled: () => boolean = () => false,
-  hooks: { onAudio?: (audio: HTMLAudioElement) => void } = {},
+  hooks: { onAudio?: (audio: HTMLAudioElement) => void; paused?: () => boolean } = {},
 ): Promise<void> {
   if (cancelled()) return;
   if (data.byteLength < MIN_PIPER_WAV_BYTES) {
@@ -50,7 +50,10 @@ export async function playPiperWavBytes(
         },
         { once: true },
       );
-      void audio.play().catch(reject);
+      // Mis en pause avant le premier son : `play()` échoue, la reprise relance.
+      void audio.play().catch((error: unknown) => {
+        if (!((error as Error | null)?.name === 'AbortError' && hooks.paused?.())) reject(error);
+      });
     });
   } finally {
     audio.pause();

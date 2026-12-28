@@ -3,8 +3,8 @@ import { asksToGoOn, classifyInterruption } from './interruption.js';
 
 const WAKE = { word: 'jarvis', variants: [] };
 const SAID = 'La mémoire vive sert à garder ce que le processeur utilise en ce moment, c’est bon à savoir.';
-const judge = (heard: string, after = true, said = SAID) => {
-  const out = classifyInterruption(heard, said, WAKE, after);
+const judge = (heard: string, after = true, said = SAID, audible = true) => {
+  const out = classifyInterruption(heard, said, WAKE, after, audible);
   return out.kind === 'speech' ? out.text : out.kind;
 };
 
@@ -35,5 +35,12 @@ describe('ce qui a été dit pendant qu’il parlait', () => {
   ])('« %s » est une demande', (heard, text) => expect(judge(heard)).toBe(text));
   it('ses mots repris par quelqu’un, après lui : une demande', () => {
     expect(judge('Le processeur ?')).toBe('Le processeur');
+  });
+  it.each(['La mémoire morte c’est quoi', 'Le processeur, il chauffe', 'En ce moment, il fait quel temps'])('« %s » n’est pas amputée', (heard) => {
+    expect(judge(heard)).toBe(heard);
+  });
+  it('une réponse courte à sa question n’est pas son écho', () => {
+    expect(judge('Oui', false, 'Tu veux que je le fasse, oui ou non ?')).toBe('Oui');
+    expect(judge('Le premier', false, 'Le premier ou le second ?', false)).toBe('Le premier');
   });
 });

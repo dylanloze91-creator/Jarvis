@@ -183,6 +183,12 @@ export class ConversationSession {
     this.replyEndsAt = null;
   }
 
+  /** La phrase d'avant n'aura pas de réponse, mais quelqu'un parle encore. */
+  noReplyComing(atMs: number): void {
+    this.awaitingReply = false;
+    this.replyEndsAt = atMs;
+  }
+
   /** « Attends » : il se tait et écoute, le temps d'une suite habituelle. */
   listenOn(atMs: number): void {
     this.phase = 'hot';

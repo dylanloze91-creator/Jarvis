@@ -40,9 +40,13 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
   ): TextToSpeechController {
     let cancelled = false;
     this.held = null;
-    handlers.onStart?.();
+    let started = false;
+    const start = (): void => {
+      if (!started && !cancelled) handlers.onStart?.();
+      started = true;
+    };
 
-    void this.render(text, options.voice, handlers, () => cancelled).catch((error: unknown) => {
+    void this.render(text, options.voice, handlers, () => cancelled, start).catch((error: unknown) => {
       if (!cancelled) handlers.onError(error instanceof Error ? error.message : String(error));
     });
 
@@ -78,6 +82,7 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
     voice: string | undefined,
     handlers: TextToSpeechHandlers,
     cancelled: () => boolean,
+    start: () => void,
   ): Promise<void> {
     const status = await window.jarvis.voice.piperStatus();
     if (cancelled()) return;
@@ -90,18 +95,20 @@ export class LocalPiperTtsProvider implements TextToSpeechProvider {
     await playPiperPartsWithPrefetch(
       parts,
       (part) => window.jarvis.voice.piperSpeak({ text: part, voice, sentence: true }),
-      (data, mimeType) => this.play(data, mimeType, cancelled),
+      (data, mimeType) => this.play(data, mimeType, cancelled, start),
       cancelled,
     );
     if (!cancelled()) handlers.onEnd?.();
   }
 
-  private async play(data: Uint8Array, mimeType: string, cancelled: () => boolean): Promise<void> {
+  private async play(data: Uint8Array, mimeType: string, cancelled: () => boolean, start: () => void): Promise<void> {
     while (this.held && !cancelled()) await this.held.wait;
+    start();
     return playPiperWavBytes(data, mimeType, undefined, cancelled, {
       onAudio: (audio) => {
         this.activeAudio = audio;
       },
+      paused: () => this.held !== null,
     }).finally(() => {
       if (this.activeAudio) this.activeAudio = null;
     });
