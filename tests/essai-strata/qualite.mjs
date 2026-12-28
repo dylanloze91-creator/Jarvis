@@ -74,17 +74,23 @@ export async function mesurerQualite(serveur, modele, taille, passages, suivre =
   // Les outils sont toujours envoyés : sinon le moteur relirait tout le texte au changement de demande.
   const demanderA = (messages, texte) => demander(serveur, modele, [...messages, { role: 'user', content: texte }], { numCtx: taille, jetons: 160, outils: OUTILS });
   let parJeton;
+  let fixe;
   try {
-    const { messages } = discussionLongue(6_000, 1);
-    const { jetonsLus } = await demanderA(messages, 'Bien reçu ?');
-    if (!jetonsLus) throw new Error('Le moteur ne dit pas combien de jetons il a lus.');
-    parJeton = 6_000 / jetonsLus;
+    // Deux longueurs : la consigne et les outils pèsent toujours pareil, ils ne doivent pas compter dans la densité du texte.
+    const lus = [];
+    for (const longueur of [3_000, 12_000]) {
+      const { jetonsLus } = await demanderA(discussionLongue(longueur, 1).messages, 'Bien reçu ?');
+      if (!jetonsLus) throw new Error('Le moteur ne dit pas combien de jetons il a lus.');
+      lus.push(jetonsLus);
+    }
+    parJeton = lus[1] > lus[0] ? 9_000 / (lus[1] - lus[0]) : 12_000 / lus[1];
+    fixe = Math.max(0, lus[0] - 3_000 / parJeton);
   } catch (erreur) {
     return { taille, demarre: false, erreur: erreur.message, essais };
   }
   const vise = Math.round(taille * 0.75);
   for (let passage = 1; passage <= passages; passage += 1) {
-    const { messages, demandes } = discussionLongue(Math.round(vise * parJeton), 100 * taille + passage);
+    const { messages, demandes } = discussionLongue(Math.round((vise - fixe) * parJeton), 100 * taille + passage);
     for (const [rang, demande] of demandes.entries()) {
       try {
         const r = await demanderA(messages, demande.texte);
