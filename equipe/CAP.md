@@ -33,7 +33,7 @@ Mis à jour avec Dylan le 28 décembre au matin.
 
 1. **La Live 5.0.85** sur son PC (carte 09c) : le dialogue, Qwen 4 et son grand contexte, les yeux, le Holo desk.
 2. Finir Qwen 4 : l'essai Strata. Finir la liaison avec VX.
-3. La boîte à idées (09d, 09e), et la carte graphique libérée pour un jeu (09f).
+3. La boîte à idées (09d, 09e), la carte graphique libérée pour un jeu (09f), le point bourse de la semaine (09g).
 4. L'assistant qui sait, avec les « pourquoi ».
 5. La vraie conversation à la voix : pouvoir le couper.
 6. La surveillance qui agit, dès que l'imprimante remarche.
