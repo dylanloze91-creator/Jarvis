@@ -206,6 +206,7 @@ import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
 import { GameWatch } from './jeu/gameWatch.js';
+import { JeuEnCours } from './jeu/jeuEnCours.js';
 import { ModelIdleRelease, releaseBeforeQuit } from './modelIdleRelease.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
@@ -362,11 +363,14 @@ const ollamaSplit = new OllamaSplit({
   log: (line) => console.info(line),
 });
 
+/** Carte 09h — VX et les essais de l'équipe lisent « un jeu tourne » avant de charger un modèle. */
+const jeuEnCours = new JeuEnCours({ dossier: () => dossierVx() });
 /** Un jeu passe avant tout (carte 09f) : la carte graphique est à lui dès qu'il s'ouvre, jusqu'à la fin de la partie. */
 const gameWatch = new GameWatch({
   enabled: () => settings.jeu?.enabled !== false && settings.provider === 'ollama',
   folder: () => join(app.getPath('userData'), 'jeu'),
   onStart: () => {
+    jeuEnCours.commence();
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
@@ -374,6 +378,7 @@ const gameWatch = new GameWatch({
     void freeForGame();
   },
   onEnd: () => {
+    jeuEnCours.finie();
     gameWaitsForTurn = false;
     localLearning.afterGame();
     // Ce qui a été retenu pendant la partie se cherchera aussi par le sens.
@@ -2427,6 +2432,7 @@ app.on('will-quit', (event) => {
   // et la demande de déchargement.
   modelIdle.stop();
   gameWatch.quit();
+  jeuEnCours.quitter();
   // Les deux serveurs de modèles lancés par Jarvis (réglage « une carte par modèle ») s'arrêtent avec lui.
   void Promise.all([
     releaseBeforeQuit(() => modelIdle.releaseNow()),
