@@ -71,6 +71,9 @@ import {
   routerUserPrompt,
   solveArithmetic,
   exactCalc,
+  enqueter,
+  estQuestionSavoir,
+  type DepsEnquete,
   type CalculEnAttente,
   teamMissedNotice,
   teamAssignment,
@@ -470,6 +473,8 @@ interface SessionDeps {
   initiative?: InitiativePort;
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
+  /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
+  savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'>;
   /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
@@ -1074,6 +1079,7 @@ export class ChatSession {
           nextStep || follow || replayed || attachments.length ? null : lastAction(conversation.messages),
           follow?.order,
           (turn, elapsedMs) => emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...sayTurn(turn) }),
+          source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri',
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
@@ -2706,6 +2712,8 @@ export class ChatSession {
     ready?: DirectOrder,
     /** VX se sert de Qwen 4 pendant que la phrase attend d'être triée. */
     onWait?: (turn: string, elapsedMs: number) => void,
+    /** La réponse sera lue à voix haute. */
+    aloud = false,
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
@@ -2757,6 +2765,15 @@ export class ChatSession {
         order,
         ...(order.explain && heavy ? { heavy } : {}),
       };
+    }
+    if (!forced && !withPhoto && !pasted && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text)) {
+      if (this.gameHolds(settings, TETE_TEAM)) return this.heldRoute();
+      const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, aloud, signal, onWait).catch((error: unknown) => {
+        if (signal.aborted) return null;
+        throw error;
+      });
+      if (reply === null) return null;
+      return { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
     }
     let team: OrchestraTeam | null =
       forced && available.has(forced)
@@ -2891,6 +2908,38 @@ export class ChatSession {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
     }
     return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
+  }
+
+  /** Carte 10 — des pages lues par la tête, chaque affirmation retrouvée dedans. Un échec se dit, jamais de mémoire. */
+  private async verifiedSearch(
+    settings: Settings,
+    orchestra: OrchestraConfig,
+    internet: NonNullable<SessionDeps['savoir']>,
+    text: string,
+    aloud: boolean,
+    signal: AbortSignal,
+    onWait?: (turn: string, elapsedMs: number) => void,
+  ): Promise<string> {
+    const since = Date.now();
+    const { provider } = this.teamProvider(settings, orchestra, TETE_TEAM);
+    const found = await enqueter(
+      text,
+      {
+        ...internet,
+        avancement: (message) => onWait?.(message, Date.now() - since),
+        modele: async (system, request, abort) => {
+          let reply = '';
+          for await (const event of provider.streamChat({ system, messages: [createMessage('user', request)], temperature: 0, maxTokens: 1500, ...(abort ? { signal: abort } : {}) })) {
+            if (event.type === 'text') reply += event.delta;
+            if (event.type === 'error') throw new Error(event.message);
+          }
+          return reply;
+        },
+      },
+      { oral: aloud, signal },
+    );
+    debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
+    return found.texte;
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */

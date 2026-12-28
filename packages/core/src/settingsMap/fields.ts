@@ -50,6 +50,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   debugLogging: { category: 'brain', subcategory: 'model', highlight: 'debugLogging' },
   searchProvider: { category: 'brain', subcategory: 'search', highlight: 'searchProvider' },
   searchApiKey: { category: 'brain', subcategory: 'search', highlight: 'searchApiKey' },
+  'savoir.enabled': { category: 'brain', subcategory: 'search', highlight: 'savoir' },
   googleCseId: { category: 'brain', subcategory: 'search', highlight: 'googleCseId' },
   marketDataProvider: { category: 'brain', subcategory: 'market', highlight: 'marketDataProvider' },
   marketDataApiKey: { category: 'brain', subcategory: 'market', highlight: 'marketDataApiKey' },

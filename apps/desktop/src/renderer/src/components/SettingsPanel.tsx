@@ -617,6 +617,17 @@ export function SettingsPanel({
                 />
               </Field>
             ) : null}
+            <div data-settings-highlight="savoir">
+              <label className="flex items-start gap-2 text-xs text-slate-200">
+                <input type="checkbox" checked={draft.savoir?.enabled === true} onChange={(event) => patch({ savoir: { ...draft.savoir, enabled: event.target.checked } })} />
+                <span>
+                  Réponses vérifiées : voiture, électronique, robotique, machines.
+                  <span className="mt-1 block text-slate-400">
+                    Jarvis lit plusieurs pages avec Qwen 4 et ne dit que ce qu’il y a retrouvé, avec les liens. Plus lent.
+                  </span>
+                </span>
+              </label>
+            </div>
           </>,
         )}
         {accordion(

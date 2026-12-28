@@ -551,6 +551,12 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * L'assistant qui sait (carte 10) : une question sur la voiture, l'électronique, la robotique ou les machines
+   * est cherchée, et chaque affirmation retrouvée dans une page. Il faut la tête. Coupé tant que `enabled` n'est
+   * pas vrai. Pas de défaut Zod.
+   */
+  savoir: z.object({ enabled: z.boolean().optional() }).optional(),
+  /**
    * « Prendre les devants » (outils manquants, lot 6) : ce que Jarvis dit sans qu'on le lui demande.
    * Chef d'orchestre seulement, et coupé tant que `enabled` n'est pas vrai : Jarvis est alors celui
    * d'avant. Niveau absent : normal, nuit de 22 h à 8 h. Pas de défaut Zod.

@@ -111,7 +111,7 @@ import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
-import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier } from './atelier/atelierPC.js';
+import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier, rechercheCotesPC } from './atelier/atelierPC.js';
 import { creerHoloDiscussion } from './holo/holoDiscussion.js';
 import { HoloFenetre } from './holo/holoFenetre.js';
 import { HoloService } from './holo/holoService.js';
@@ -660,6 +660,9 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   numeroReserve: () => !muet && settings.holo !== undefined,
 });
 
+/** Internet pour la recherche vérifiée (carte 10) : les moteurs, la lecture des pages et des PDF de l'atelier. */
+const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
+
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const tourQwen4 = new TourQwen4({ dossier: () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX') });
 const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx?.enabled === true);
@@ -838,6 +841,7 @@ const session = new ChatSession({
   recipes,
   initiative: initiativePort,
   bourse: boursePort,
+  savoir: internetDuSavoir,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -888,6 +892,7 @@ function newPhoneSession(): ChatSession {
     recipes,
     initiative: initiativePort,
     bourse: boursePort,
+    savoir: internetDuSavoir,
   });
 }
 const phoneSession = newPhoneSession();
@@ -1153,6 +1158,7 @@ const speakers = new SpeakerService({
       recipes,
       initiative: initiativePort,
       bourse: boursePort,
+      savoir: internetDuSavoir,
     });
     return {
       send: async (sender, input) => {
