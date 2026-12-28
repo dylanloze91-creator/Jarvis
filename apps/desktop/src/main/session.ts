@@ -248,6 +248,8 @@ import {
   looksLikeImageIntent,
   isImageToolName,
   MODELE_VISION_PROVISOIRE,
+  readVx,
+  type VxOrder,
   WEBCAM_SEULEMENT_ICI,
   type DemandeWebcam,
   type VideoYeux,
@@ -279,6 +281,7 @@ import type { CurrentDiscussion } from './discussion/current.js';
 import type { InitiativeService } from './initiative/service.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
+import type { LiaisonVx } from './vx/liaison.js';
 import type { Yeux } from './yeux/yeux.js';
 import type { Parler } from './yeux/regarder.js';
 import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn } from './planTurn.js';
@@ -362,6 +365,8 @@ interface SessionDeps {
   images?: ImagesService;
   /** Les yeux : une photo jointe avec une question. Absents ou coupés : le chemin d'avant. */
   yeux?: Yeux;
+  /** VX, le logiciel de montage : « où en est mon montage ? », « dis à VX de… ». Absent ou coupé : le chemin d'avant. */
+  vx?: Pick<LiaisonVx, 'active' | 'question' | 'demander'>;
   /** Ouvre l'image produite dans la visionneuse (`shell.openPath`, côté main). */
   openImagePath?: (path: string) => Promise<string | void>;
   /** Le message de l'utilisateur en cours (mot pour mot, photos), pour l'outil `generer_image`. */
@@ -734,7 +739,8 @@ export class ChatSession {
     const controller = new AbortController();
     this.controller = controller;
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
-    const plan =
+    // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
+    const plan = this.vxOrder(input) ? null :
       (await this.newsReply(input).catch(() => null)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
@@ -793,6 +799,12 @@ export class ChatSession {
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
+    const vx = this.vxOrder(input);
+    if (vx) {
+      await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
     // Les yeux : une photo jointe avec une question est regardée, en mémoire seulement ; une demande
     // d'image (« fais-en un sticker ») reste à Imager.
     const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
@@ -1732,7 +1744,7 @@ export class ChatSession {
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const split = splitRequest(text, {
-      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece) !== null),
+      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (this.deps.vx?.active() === true && readVx(piece) !== null) || (initiative && readInitiative(piece) !== null),
       ...(initiative ? { aside: (piece: string) => readInitiative(piece)?.kind === 'mode' } : {}),
     });
     const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
@@ -2488,6 +2500,83 @@ export class ChatSession {
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
+  private vxOrder(input: SendChatInput): VxOrder | null {
+    return this.deps.vx?.active() && !input.attachments?.length && !input.video ? readVx(input.text) : null;
+  }
+
+  /**
+   * VX : son état, ou une demande passée à sa discussion. Aucun modèle, et Qwen 4 n'est jamais tenu ici :
+   * VX en a besoin pour répondre. Le nom du projet et l'état du montage ne vont ni au journal, ni à la
+   * mémoire, ni à un service en ligne : le tour est privé.
+   */
+  private async vxTurn(
+    sender: WebContents,
+    emit: (event: ChatEvent) => void,
+    conversation: Conversation,
+    input: SendChatInput,
+    order: VxOrder,
+    controller: AbortController,
+    superseded: () => boolean,
+    device: ChatDevice | undefined,
+    step?: StepOfTurn,
+  ): Promise<void> {
+    const onPc = !device || device.kind === 'fenetre';
+    const said = createMessage('user', input.text, {
+      private: true,
+      ...(device ? { from: device } : {}),
+      ...(step ? { step: { plan: step.plan, index: step.index, ...(step.answer ? { answer: true as const } : {}) } } : {}),
+    });
+    const messages = [...conversation.messages, said];
+    this.said(emit, conversation, said, device);
+    emit({ type: 'route', team: 'vx', label: 'VX', model: 'règle, sans modèle', how: 'direct' });
+    const vx = this.deps.vx!;
+    let reply: string;
+    if (order.kind !== 'demande') {
+      reply = await vx.question(order.kind, onPc);
+    } else if (!onPc) {
+      reply = 'Je ne change un montage que depuis le PC. D’ici, tu peux me demander où il en est.';
+    } else {
+      const callId = randomId();
+      const started = Date.now();
+      emit({ type: 'tool_start', callId, toolName: 'vx_demande', summary: 'Je transmets ta demande à VX…' });
+      const answer = await vx.demander(order.texte, {
+        signal: controller.signal,
+        remplace: superseded,
+        avancement: (message) => emit({ type: 'tool_progress', callId, message }),
+      });
+      reply = answer.texte;
+      const status = answer.ok ? ('ok' as const) : ('error' as const);
+      emit({ type: 'tool_result', callId, toolName: 'vx_demande', status, content: answer.ok ? 'VX a répondu.' : reply });
+      void this.deps.auditLog
+        .append(
+          buildAuditEntry({
+            callId,
+            name: 'vx_demande',
+            status,
+            content: '',
+            private: true,
+            arguments: {},
+            decision: 'auto',
+            durationMs: Date.now() - started,
+            outcome: answer.ok ? 'success' : 'recoverable',
+          }),
+        )
+        .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+      if (!step && !controller.signal.aborted) this.workDone(sender, conversation.id, device, { model: 'VX', askedAt: said.createdAt, failed: !answer.ok });
+    }
+    this.release(controller);
+    if (superseded()) {
+      if (order.kind === 'demande') messages.push(createMessage('assistant', reply, { private: true }));
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
+    }
+    // Ailleurs que sur le PC, la réponse n'a ni nom de projet ni détail : elle se montre.
+    messages.push(createMessage('assistant', reply, onPc ? { private: true } : {}));
+    emit({ type: 'delta', text: reply, whole: true });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
+    emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+  }
+
   /** Le modèle local qui parle, hors d'une équipe. `null` : la discussion est confiée à un service en ligne, une photo n'y part pas. */
   private localVoice(settings: Settings): Parler | null {
     const orchestra = activeOrchestra(settings);
@@ -2566,7 +2655,7 @@ export class ChatSession {
     const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
-    if (asksForMore(input.text) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
+    if (asksForMore(input.text) || this.vxOrder(input) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;

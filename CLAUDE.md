@@ -463,6 +463,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy ; le jeton de réponse vaut une question, une fois, dix minutes ;
 - aucun essai n'envoie de vraie notification : faux serveur local.
 
+### VX : où en est un montage, et lui transmettre une demande (branche `claude/equipe-09b-montage`, 28 décembre 2026)
+
+- `vx.enabled` absent = aucune phrase n'est lue, le chemin d'avant ; tout est par règles (`packages/core/src/vx/`, `apps/desktop/src/main/vx/liaison.ts`), avant tout modèle et sans jamais tenir Qwen 4 : VX en a besoin pour répondre ;
+- un avancement n'est dit que si VX l'a mesuré ; un état de plus d'une minute ou d'un programme fermé = « VX est fermé » ;
+- « c'est fait » seulement si VX l'a dit ; une demande retirée n'est jamais faite, une demande prise sans réponse se dit « je ne sais pas » ;
+- un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
+- le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
+- le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

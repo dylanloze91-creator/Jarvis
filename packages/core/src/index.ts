@@ -702,3 +702,5 @@ export * from './maison/index.js';
 export { applianceReply, type ApplianceReply } from './agent/appareils.js';
 // Prendre les devants : les nouvelles, le point du retour, maison ou dehors (lot 6).
 export * from './initiative/index.js';
+// VX, le logiciel de montage : où il en est, et ce qu'on lui demande.
+export * from './vx/index.js';

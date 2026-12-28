@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest';
+import { direReponseVx, lireEtatVx, lireReponseVx, ouEnEstVx, vxOuvert, type EtatVx } from './etat.js';
+import { readVx } from './phrases.js';
+
+describe('ce qui se dit sur VX', () => {
+  it.each(['VX est ouvert ?', 'Jarvis, est-ce que VX est ouvert ?', 'VX est-il lancé ?', 'vx tourne ?', 'V.X. est ouvert ?', 'est-ce que VX est fermé ?', 'VX est encore ouvert ?', 'VX est ouvert'])('ouvert ? « %s »', (phrase) => {
+    expect(readVx(phrase)).toEqual({ kind: 'ouvert' });
+  });
+
+  it.each([
+    'où en est mon montage ?',
+    'Jarvis, où en est mon montage ?',
+    'dis-moi où en est le montage',
+    'ou en est VX',
+    'où en est le montage dans VX ?',
+    'mon montage en est où ?',
+    'où il en est, mon montage ?',
+    'il en est où mon montage ?',
+    'est-ce que mon montage est fini ?',
+    'le montage est prêt ?',
+    'mon montage avance ?',
+    'ça avance le montage ?',
+    'VX a fini ?',
+    'VX en est où ?',
+    'où en est l’export de VX ?',
+    'qu’est-ce que fait VX en ce moment ?',
+    'demande à VX où il en est',
+    'demande à VX s’il a fini',
+    'où en est mon montage maintenant ?',
+    'tu peux me dire où en est mon montage ?',
+  ])('état : « %s »', (phrase) => {
+    expect(readVx(phrase)).toEqual({ kind: 'etat' });
+  });
+
+  it.each([
+    ['Dis à VX de raccourcir l’intro', 'raccourcir l’intro'],
+    ['Jarvis, dis à VX de raccourcir l’intro s’il te plaît', 'raccourcir l’intro'],
+    ['demande à VX d’enlever le plan 3', 'enlever le plan 3'],
+    ['dis à VX que la musique est trop forte', 'la musique est trop forte'],
+    ['dis à VX : coupe à 12 secondes', 'coupe à 12 secondes'],
+    ['tu peux dire à VX de mettre le titre en jaune ?', 'mettre le titre en jaune'],
+    ['Demande à V X d’écrire « Flanc holographique » au début', 'écrire « Flanc holographique » au début'],
+    ['dis à VX de raccourcir l’intro et de baisser la musique', 'raccourcir l’intro et de baisser la musique'],
+    ['dis à VX', ''],
+  ])('demande : « %s »', (phrase, texte) => {
+    expect(readVx(phrase)).toEqual({ kind: 'demande', texte });
+  });
+
+  it.each([
+    'raccourcis l’intro',
+    'le montage est fini',
+    'mon montage est fini, je sors',
+    'où en est mon montage photo ?',
+    'où en est l’impression ?',
+    'où en est l’export du tableau ?',
+    'ouvre VX',
+    'lance VX',
+    'ferme VX',
+    'c’est quoi VX ?',
+    'note que VX plante quand j’exporte',
+    'rappelle-moi de finir mon montage',
+    'dis à Paul de raccourcir l’intro',
+    'ne dis rien à VX',
+    'comment on fait un montage dans VX ?',
+    'mets de la musique de montage',
+    'VX est trop lent',
+    'VX est un bon logiciel ?',
+    'fais-moi un montage photo de mon chat',
+  ])('rien : « %s »', (phrase) => {
+    expect(readVx(phrase)).toBeNull();
+  });
+});
+
+const T = new Date('2026-10-05T14:30:00').getTime();
+const etat = (plus: Partial<EtatVx> = {}): EtatVx => ({ pid: 4, a: T, projet: 'Essai inventé', etape: null, avancement: null, demande: false, dureeS: null, plans: null, fin: null, ...plus });
+const ici = { maintenant: new Date(T), detail: true };
+const ailleurs = { maintenant: new Date(T), detail: false };
+
+describe('où en est VX', () => {
+  it('fermé, ouvert sans montage, ouvert', () => {
+    const ferme = { app: null, auto: null };
+    expect(ouEnEstVx(ferme, ici)).toBe('VX est fermé.');
+    expect(ouEnEstVx(ferme, { ...ici, jamaisVu: true })).toContain('n’est pas cochée');
+    expect(vxOuvert(ferme, ici)).toBe('Non, VX est fermé.');
+    expect(vxOuvert({ app: etat({ projet: null }), auto: null }, ici)).toBe('Oui, VX est ouvert, sans montage dedans.');
+    expect(vxOuvert({ app: etat(), auto: null }, ici)).toBe('Oui, VX est ouvert sur « Essai inventé ».');
+    expect(ouEnEstVx({ app: etat({ dureeS: 92, plans: 12 }), auto: null }, ici)).toBe('VX est ouvert sur « Essai inventé ». Rien n’est en cours. Le montage fait 1 minute 32, en 12 plans.');
+  });
+
+  it('l’avancement est dit seulement quand VX l’a mesuré', () => {
+    expect(ouEnEstVx({ app: etat({ etape: 'export, encodage', avancement: 0.452 }), auto: null }, ici)).toContain('En ce moment : export, encodage, 45 %.');
+    expect(ouEnEstVx({ app: etat({ etape: 'analyse des rushs, encore 3 tâches' }), auto: null }, ici)).not.toContain('%');
+  });
+
+  it('l’export fini ou raté garde son heure', () => {
+    expect(ouEnEstVx({ app: etat({ fin: { etat: 'fini', a: T - 18 * 60_000 } }), auto: null }, ici)).toContain('Dernier export fini à 14 h 12.');
+    expect(ouEnEstVx({ app: etat({ fin: { etat: 'rate', a: T } }), auto: null }, ici)).toContain('Le dernier export a raté, à 14 h 30.');
+  });
+
+  it('un montage automatique : en cours, fini, arrêté avant la fin, trop vieux', () => {
+    const auto = (plus: Partial<EtatVx>, tourne: boolean) => ({ app: null, auto: { etat: etat({ projet: null, ...plus }), tourne } });
+    expect(ouEnEstVx(auto({ etape: 'choix des passages' }, true), ici)).toBe('Un montage automatique est en cours : choix des passages. VX est fermé.');
+    expect(ouEnEstVx(auto({ fin: { etat: 'fini', a: T }, dureeS: 30 }, false), ici)).toBe('VX est fermé. Le dernier montage automatique est fini, à 14 h 30 : une vidéo de 30 secondes.');
+    expect(ouEnEstVx(auto({ etape: 'choix' }, false), ici)).toContain('arrêté avant la fin');
+    expect(ouEnEstVx(auto({ fin: { etat: 'fini', a: T - 20 * 3_600_000 } }, false), ici)).toBe('VX est fermé.');
+  });
+
+  it('ailleurs que dans la fenêtre du PC : ni nom de projet, ni étape d’un montage automatique', () => {
+    const vue = { app: etat({ etape: 'export, encodage', avancement: 0.5 }), auto: { etat: etat({ etape: 'je regarde secret.mov' }), tourne: true } };
+    for (const dit of [ouEnEstVx(vue, ailleurs), vxOuvert(vue, ailleurs)]) expect(dit).not.toMatch(/inventé|secret/);
+    expect(ouEnEstVx(vue, ailleurs)).toContain('50 %');
+  });
+});
+
+describe('les fichiers de VX', () => {
+  it('illisibles ou d’une autre version : ignorés ; un champ abîmé vaut « on ne sait pas »', () => {
+    for (const texte of ['', '{', 'null', '[]', '{"version":2,"pid":1,"a":"2026-10-05"}', '{"version":1,"pid":0,"a":"2026-10-05"}']) expect(lireEtatVx(texte)).toBeNull();
+    expect(lireEtatVx(JSON.stringify({ version: 1, pid: 3, a: '2026-10-05T10:00:00Z', projet: 4, avancement: 7, fin: { etat: 'x' } }))).toMatchObject({ projet: null, avancement: null, fin: null, demande: false });
+    for (const texte of ['', 'null', '{"version":1,"etat":"x","texte":""}', '{"version":2,"etat":"fait","texte":""}']) expect(lireReponseVx(texte)).toBeNull();
+  });
+
+  it('« c’est fait » seulement quand VX l’a dit', () => {
+    expect(direReponseVx({ etat: 'fait', texte: 'Intro raccourcie.' })).toBe('C’est fait dans VX : Intro raccourcie.');
+    for (const etat of ['question', 'reponse', 'echec', 'refus'] as const) expect(direReponseVx({ etat, texte: 'X.' })).not.toMatch(/c’est fait/i);
+  });
+});

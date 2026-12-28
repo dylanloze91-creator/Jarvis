@@ -35,9 +35,9 @@ export function withoutPrivateTurns(messages: readonly ChatMessage[]): ChatMessa
   return turnsOf(messages).filter((turn) => !turn.some((message) => message.private)).flat();
 }
 
-/** Sans les échanges où une photo a été regardée : ils ne partent jamais vers un service en ligne. */
+/** Sans les échanges où une photo a été regardée, ni ceux avec VX (demande privée) : ils ne partent jamais vers un service en ligne. */
 export function withoutPhotoTurns(messages: readonly ChatMessage[]): ChatMessage[] {
-  return turnsOf(messages).filter((turn) => !turn.some((message) => message.yeux)).flat();
+  return turnsOf(messages).filter((turn) => !turn.some((message) => message.yeux || (message.role === 'user' && message.private))).flat();
 }
 
 function turnsOf(messages: readonly ChatMessage[]): ChatMessage[][] {

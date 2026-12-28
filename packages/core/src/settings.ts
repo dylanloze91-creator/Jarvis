@@ -447,7 +447,7 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
-   * VX, le logiciel de montage (`docs/specs/jarvis-et-vx.md`) : chacun son tour sur Qwen 4. Absent ou coupé :
+   * VX, le logiciel de montage (`docs/specs/jarvis-et-vx.md`) : où il en est, ses demandes, chacun son tour sur Qwen 4. Absent ou coupé :
    * aucun fichier partagé, rien ne change. Pas de défaut Zod.
    */
   vx: z.object({ enabled: z.boolean().optional() }).optional(),
