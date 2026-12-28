@@ -133,6 +133,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'voice.apiKey': { category: 'parler', subcategory: 'voice-advanced', highlight: 'voice-apiKey' },
   'voice.followUpSeconds': { category: 'parler', subcategory: 'voice', highlight: 'followUpSeconds' },
   'voice.addresseeCheck': { category: 'parler', subcategory: 'voice', highlight: 'addresseeCheck' },
+  'voice.interrupt': { category: 'parler', subcategory: 'voice', highlight: 'interrupt' },
   'developer.enabled': { category: 'services', subcategory: 'developer-general', highlight: 'developer-enabled' },
   'developer.repoPath': { category: 'services', subcategory: 'developer-advanced', highlight: 'repoPath' },
   'developer.codeModel': { category: 'services', subcategory: 'developer-advanced', highlight: 'codeModel' },
