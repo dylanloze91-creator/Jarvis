@@ -37,4 +37,24 @@ Des clés, jamais la solution. Tests cachés, relecture, puis fusion comme pour 
 
 **Réussi si** : le tableau est rempli ; après trois nuits, au moins dix missions tentées, dont deux de niveau 3 ; et au moins cinq morceaux de vraies cartes écrits par Qwen 4 sont dans la version commune.
 
+## 4. Si ça coince : la priorité numéro un de l'équipe
+
+Dylan, 29 décembre : Qwen 4 doit **impérativement** pouvoir servir, à travers Jarvis, à améliorer Jarvis et les autres applications du PC. Si quelque chose l'en empêche, rien ne passe avant.
+
+- **Un problème de Jarvis** (la mission ne part pas, s'arrête à tort, perd du code, ne trouve pas les tests, choisit un autre modèle, refuse un fichier permis…) : note ce que tu as fait et ce qui est sorti, ouvre tout de suite une carte `03d`, `03e`… `pour: senior`, avec **« PRIORITÉ 1 »** en première ligne, et préviens-le. N'essaie pas de contourner plus d'une fois.
+- **Une mission ratée par Qwen 4** n'est pas un problème de Jarvis : elle suit les clés habituelles. Mais la même sorte de raté trois fois de suite en devient un.
+- Le senior finit son enregistrement en cours, puis prend cette carte avant toutes les autres. En attendant, l'apprenti continue avec les missions qui marchent.
+
+## 5. Utilisable par un humain
+
+La commande est faite pour toi. **Dylan, lui, doit pouvoir le faire depuis la fenêtre de Jarvis**, sans rien savoir du développement. Essaie-le comme lui, dans le Jarvis d'essai, avec le vrai Qwen 4 :
+
+1. en discussion, « améliore… » avec une petite amélioration de Jarvis, dite comme on parle ;
+2. la même chose sur **une autre application**, un petit projet inventé pour l'essai (VX et ses vrais projets : seulement en lecture, ou sur une copie) ;
+3. regarde comme quelqu'un qui n'est pas développeur : comprend-on ce qu'il fait, combien de temps il reste, ce qu'il demande, si c'est réussi, et comment essayer puis annuler ? Les messages sont-ils en français simple ?
+
+Note chaque endroit où une personne serait perdue ou bloquée. Ce qui bloque part au senior en PRIORITÉ 1, le reste en une seule carte ordinaire. Rien n'est appliqué à la vraie copie d'une application de Dylan sans son accord dans la fenêtre, comme aujourd'hui.
+
+**Réussi si** : les deux demandes vont jusqu'à un résultat qu'on peut essayer, sans ouvrir un terminal ni lire du code.
+
 ## Journal

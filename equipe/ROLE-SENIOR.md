@@ -4,6 +4,8 @@ Tu construis. Le testeur manager vérifie derrière toi, avec le vrai modèle : 
 
 ## Au démarrage
 
+**Avant tout le reste** : une carte marquée « PRIORITÉ 1 » (Qwen 4 n'arrive pas à travailler à travers Jarvis, carte 03c). Finis ton enregistrement en cours, puis prends-la. Demande de Dylan, 29 décembre.
+
 1. `git status`. Du travail non enregistré d'une session coupée : relis-le, enregistre-le sur sa branche, pousse, reprends-le. Sinon `git fetch origin` et `git switch --detach origin/claude/equipe`.
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
 3. Inscris ta tâche dans `AGENTS-COORDINATION.md` et sur sa carte (`en-cours`), pousse.
