@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 09
 ---
@@ -44,3 +44,11 @@ Suite de la 09, points 2 et 3 de `docs/specs/jarvis-et-vx.md`. À faire après l
   - **Trouvé** : le montage automatique (`Monter.bat`) est un programme à part de l'application : il écrit son propre état.
   - **Réussi si** : la réponse est juste VX ouvert, et dit « fermé » VX fermé ; une demande change le montage et s'annule d'un Ctrl+Z ; « c'est fait » seulement si VX l'a dit.
 - 28/12, senior. Finie. Relue deux fois : huit défauts, puis quatre de plus dans mes corrections, tous corrigés. Les plus sérieux : la demande arrivait amputée à VX, et la réponse à une question de Jarvis pouvait partir à VX. Les dernières corrections (`eaca145`) n'ont pas été relues, seulement essayées. Coupée par défaut.
+- 28/12, 14 h 45 (testeur) : **validée et fusionnée dans Jarvis** (`eaca145`, avec la 09f et la 5.0.85 ; trois conflits simples, les deux côtés gardés). Coupée par défaut. La branche de VX n'est pas fusionnée dans `dev` : c'est à Dylan de dire oui.
+  - **Essayé** : vrai Qwen 4, VX construit depuis un clone à moi (`5b57897`), projet et vidéos inventés, dossier partagé à part.
+  - **État** : fermé, ouvert sans montage, « analyse des rushs, encore 4 tâches », « préparation du montage », puis 12 secondes en 5 plans. Juste 7 fois sur 7, en moins d'une seconde.
+  - **Demandes** : 6 sur 7 faites. PC calme : 90 s à froid, puis 6 à 17 s. Les 3 vérifiées dans VX ont changé le montage, et Ctrl+Z l'a remis 3 fois sur 3. Une question à VX : bonne réponse.
+  - **La septième** : « VX ne l'a pas fait : Qwen 4 n'a pas répondu », au bout de 129 s. C'est bien dit, rien n'a changé. Ma suite de tests tournait en même temps ; Qwen 4 était ensuite chargé avec 32 768 jetons au lieu de 131 072. Refait PC calme : bon, et plus de rechargement entre VX et Jarvis.
+  - **VX fermé en pleine demande** : « Je ne sais pas si c'est fait ». Téléphone : changement refusé, état dit sans le nom du projet. Case décochée : l'ancien chemin.
+  - **Suite** : cœur et banc (756) sans raté, types et style bons. Bureau 2 067 bons et 3 ratés, tous dans `apprenti.test.ts`, pendant que Qwen 4 travaillait ; rejoué seul, 16 sur 16, 3 fois sur 3.
+  - **Pas essayé** : la voix, une enceinte, un vrai montage, `Monter.bat`, Spotify après une demande à VX. Petits restes : carte 09k.
