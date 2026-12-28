@@ -737,8 +737,34 @@ const stocks: SuiteFamily = {
   },
 };
 
+/** « Non pas celui-là, twitch.tv », « et twitch.tv aussi » après « bloque youtube.com » (tâche 04g). */
+const sites: SuiteFamily = {
+  id: 'sites',
+  tools: ['siteblock_add_domain', 'siteblock_remove_domain'],
+  read(change, past) {
+    const site = change.said.replace(/^(?:bloque|d[ée]bloque)[rsz]? /iu, '').replace(/ (?:aussi|également)[ .!]*$/iu, '').replace(/[\s.!?…]+$/u, '');
+    const other = /^(d[ée])?bloque/iu.exec(change.said);
+    const adds = past.tool === 'siteblock_add_domain';
+    if (change.how === 'nu' || change.question || (other && Boolean(other[1]) === adds)) return null;
+    if (/\s/u.test(site) || !/^[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}$/u.test(site) || isFileName(site)) return null;
+    const before = typeof past.arguments.domain === 'string' ? past.arguments.domain.trim() : '';
+    const wrong = change.how === 'non' && past.status === 'ok' && before && before.toLowerCase() !== site.toLowerCase();
+    return {
+      request: `${adds ? 'Bloque' : 'Débloque'} ${site}`,
+      team: 'concentration',
+      order: {
+        team: 'concentration',
+        tool: past.tool!,
+        arguments: { domain: site },
+        // Le premier site reste comme il est : le changer demande sa propre carte.
+        ...(wrong ? { note: adds ? `${before} reste bloqué : dis « débloque ${before} » si tu n’en veux plus.` : `${before} reste débloqué : dis « bloque ${before} » pour le remettre.` } : {}),
+      },
+    };
+  },
+};
+
 /** Les familles, dans l'ordre. En ajouter une : une ligne ici, et ses phrases dans `suites.test.ts`. */
-export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, lights, printing, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, search, stocks];
+export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, lights, printing, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, sites, search, stocks];
 
 /* ------------------------------------------------------------------ */
 /* La suite                                                            */

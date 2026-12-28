@@ -267,7 +267,7 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
   });
 
   it('cerveau → équipe code : modèle de code sur le processeur, sans outil à elle (le filet de sécurité seulement)', async () => {
-    const { requests, route } = await turn('Écris une fonction qui inverse une chaîne', 'code');
+    const { requests, route } = await turn('Corrige le bug dans mon projet de calculette', 'code');
     expect(route).toMatchObject({ team: 'code', model: 'qwen2.5-coder:7b' });
     const team = requests[1]!;
     expect(team).toMatchObject({
@@ -275,6 +275,11 @@ describe('chef d’orchestre dans le chat (5.0.60)', () => {
       tools: [core.CHANGE_TEAM_TOOL, core.ASK_PRECISION_TOOL],
       ollama: { numGpu: 0, keepAlive: '10m' },
     });
+  });
+
+  it('équipe code, du code à écrire : aucun outil, pas même le filet (tâche 04f)', async () => {
+    const { requests } = await turn('Écris une fonction qui inverse une chaîne', 'code');
+    expect(requests[1]).toMatchObject({ model: 'qwen2.5-coder:7b', tools: [], ollama: { numGpu: 0, keepAlive: '10m' } });
   });
 
   it('réponse illisible du cerveau : le chat d’avant (modèle, catalogue et prompt habituels)', async () => {

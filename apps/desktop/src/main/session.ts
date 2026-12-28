@@ -69,6 +69,7 @@ import {
   TETE_TEAM,
   teamPrompt,
   TEAM_SPECS,
+  asksFormula,
   ORCHESTRA_TEAMS,
   chatMissionsEnabled,
   CHAT_MISSION_DIRECT_INTRO,
@@ -125,6 +126,7 @@ import {
   PLAN_SYSTEM_PROMPT,
   answersOnly,
   callsTheHead,
+  headRequest,
   directOrder,
   extendPlan,
   hiddenStep,
@@ -839,9 +841,12 @@ export class ChatSession {
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
     // Les réponses de l'atelier 3D sont masquées : un modèle qui les lisait les imitait.
     const forModel = (): ChatMessage[] =>
-      withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
-        // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
-        message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+      withAttachmentNotes(
+        stripDirectTurns([...masquerAtelier(messages)]).map((message) =>
+          // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ». La note
+          // d'une photo jointe vient après, sinon elle partait avec les mots remplacés.
+          message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+        ),
       );
     let modelMessages = forModel();
 
@@ -1003,8 +1008,9 @@ export class ChatSession {
       ) {
         const teams = availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name));
         routeEvent.validation = {
-          phrase: input.text,
-          context: routerUserPrompt(input.text, messages.slice(0, -1)),
+          // « Demande à Qwen 4 de… » : l'exemple gardé est ce qui a été dit, sinon il enverrait à la tête une demande ordinaire.
+          phrase: headRequest(said) === input.text ? said : input.text,
+          context: routerUserPrompt(headRequest(said) === input.text ? said : input.text, messages.slice(0, -1)),
           proposedTeam: route.team,
           path: validationPathForHow(route.how),
           teams: teams.map((id) => ({ id, label: TEAM_SPECS[id].label })),
@@ -1076,7 +1082,7 @@ export class ChatSession {
         const team = hop.team;
         const first = hop.index === 0;
         const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
-        const missions = chatMissionsOn && team === 'code';
+        const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text, facts.before);
         const turn = await this.turnContext(settings, input.text, source, {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
@@ -2357,6 +2363,9 @@ export class ChatSession {
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
+    // « Demande à Qwen 4 de me préparer… » : il reçoit « Peux-tu me préparer… », sans personne à joindre.
+    const toHead = team === TETE_TEAM && !forced ? headRequest(text) : null;
+    if (toHead) request = toHead;
     let note: string | undefined = earlier ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.

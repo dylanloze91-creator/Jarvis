@@ -122,6 +122,7 @@ export * from './agent/claimGuard.js';
 export { DATA_RETRY_NOTE, unseenReply } from './agent/unseenData.js';
 export * from './agent/overwriteGuard.js';
 export * from './agent/safetyNet.js';
+export * from './agent/writtenCode.js';
 export * from './agent/textQuestion.js';
 export * from './agent/directOrders.js';
 export * from './agent/fileOrders.js';
