@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09c
 ---
@@ -18,4 +18,10 @@ Validé par Dylan le 28 décembre. Aujourd'hui, Jarvis ne libère ses modèles q
 (rempli par celui qui construit)
 
 ## Journal
-
+- 28/12, senior. Commencée, branche `claude/equipe-09f-jeu`.
+  - **Compris** : un jeu s'ouvre, Jarvis rend tout de suite la carte graphique et ne recharge rien dessus avant la fin. Il répond avec ce qui ne gêne pas, sinon il dit pourquoi.
+  - **Comment** : Windows prévient quand une autre fenêtre passe devant, et tient lui-même une liste des jeux qu'il reconnaît. Pas de surveillance en boucle.
+  - **Coût mesuré** : aucun travail du processeur en une minute, 66 Mo de mémoire.
+  - **Pendant la partie** : l'heure, les calculs, les listes, la musique et les ordres directs marchent. Le petit modèle répond s'il est seul sur la petite carte. Qwen 4, les images et les missions attendent. « Réponds quand même » passe outre.
+  - **Découpée** : ici Jarvis. VX et les essais de l'équipe lisent ensuite le même signal, sur une branche à part.
+  - **Réussi si** : modèles libérés dans les secondes qui suivent l'ouverture, rien rechargé sur la grande carte pendant la partie, retour à la normale après.
