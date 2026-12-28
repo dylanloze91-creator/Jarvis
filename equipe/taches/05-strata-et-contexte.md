@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: en-cours
 pour: testeur
 depend-de: 04
 ---
@@ -56,3 +56,4 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - mémoire libre, au plus bas : 19,3 Go (seuil 8 Go).
   - Pas mesuré : le petit modèle chargé en même temps sur la 2060, dans le vrai Jarvis. C'est demandé dans la 05a. Pas essayé au-dessus de 131 072, dernier palier de la carte.
   - Strata : attend le oui de Dylan.
+- 28/12, 10 h (testeur) : **Dylan a dit oui dans ma session** (« Oui pour télécharger Strata sur F »). Strata 0.2.44 (moteur 0.1.96), outil dézippé dans `F:\essai-strata`, somme de contrôle vérifiée. Son script d'installation a été lu, pas exécuté : ni PATH, ni registre, ni droits administrateur. Modèle IQ3_XXS (15,5 Go) et table n-gram Q8_0 (21,8 Go) : **37,3 Go**. Écart avec la mission : Strata n'accepte que la table Q8_0 pour cette version, pas la BF16 des auteurs. Moteur pour la 3080 : à prendre quand le modèle sera là.

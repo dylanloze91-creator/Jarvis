@@ -29,15 +29,17 @@ Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, v
 
 ## L'ordre décidé
 
-1. Qwen 4 bien branché et le dialogue : outils mesurés, essai Strata, 50 000 jetons de contexte au moins, plus si la qualité tient.
-2. Les yeux et le Holo desk dans la Live.
-3. La liaison avec VX.
-4. L'assistant qui sait.
-5. La surveillance qui agit, dès que l'imprimante remarche.
-6. La vraie conversation à la voix, et la carte graphique libérée quand un jeu démarre.
+Mis à jour avec Dylan le 28 décembre au matin.
+
+1. **La Live 5.0.85** sur son PC (carte 09c) : le dialogue, Qwen 4 et son grand contexte, les yeux, le Holo desk.
+2. Finir Qwen 4 : l'essai Strata. Finir la liaison avec VX.
+3. La boîte à idées (09d, 09e), et la carte graphique libérée pour un jeu (09f).
+4. L'assistant qui sait, avec les « pourquoi ».
+5. La vraie conversation à la voix : pouvoir le couper.
+6. La surveillance qui agit, dès que l'imprimante remarche.
 7. Ensuite : chef de projet, maison, Driver's Ink.
 
-Le 1 se fait surtout chez le testeur (mesures) et le 2 chez le senior (code) : ils avancent en même temps.
+**L'apprenti** monte d'un palier : de vrais petits bogues de Jarvis avec un test qui prouve la réparation, puis de petites fonctions sur plusieurs fichiers. Toujours une mission plus dure sur cinq, et ce qu'il réussit seul compté à part.
 
 ## Ce qui ne bouge pas
 

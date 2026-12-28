@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 08
 ---
@@ -45,3 +45,11 @@ Les deux se servent de Qwen 4 sur la même carte graphique. VX est un autre dép
   - **Trouvé** : VX prend déjà le Qwen 4 chargé par Jarvis. Il manque l'attente dite, et l'état du montage.
   - **Réussi si** : deux demandes en même temps, la seconde le dit, attend, puis répond ; un programme arrêté d'un coup ne bloque pas l'autre plus d'une minute ; « où en est mon montage ? » est juste ; une demande transmise s'annule avec Ctrl+Z.
 - 28/12, senior. Finie pour le point 1, partager Qwen 4 ; le point 2 est la carte 09b. Relue deux fois : onze défauts trouvés, dix corrigés, un laissé et dit dans les limites. Le plus sérieux : après dix minutes d'attente, Jarvis passait devant sans le dire. Les dernières corrections (`dd2d02a`, et `ad12ea8` dans VX) n'ont pas été relues.
+- 28/12, 9 h 35 (testeur) : **validée et fusionnée côté Jarvis**, coupée par défaut. Vrai Qwen 4, vrai code de Jarvis (Jarvis d'essai) contre vrai code de VX (son cerveau et son tour, lancés par un script à moi, sans projet ouvert). Un passage par cas :
+  - VX d'abord : Jarvis dit « VX se sert de Qwen 4 : j'attends mon tour » pendant toute l'attente (2 min 37), puis répond. Jarvis d'abord : VX le dit et passe 0,4 s après.
+  - Pendant que VX travaille : l'heure en 0,4 s, une blague en 20 s. Arrêt pendant l'attente : le fichier d'attente disparaît aussitôt, VX finit sans gêne.
+  - Jarvis tué en pleine réponse : VX a le tour en 0,5 s, **mais sa demande échoue** (« Le fournisseur d'IA est indisponible ») : le serveur de Qwen 4 est à Jarvis et s'arrête avec lui. Mon script ne donnait à VX que ce serveur ; dans VX, il doit passer sur le serveur habituel. Ce passage n'est pas essayé.
+  - Case décochée : réponse normale, aucun dossier créé.
+  - Alterner coûte cher : environ 1 min 20 de rechargement à chaque passage de VX à Jarvis (deux tailles de contexte). À régler avec la 05a.
+  - Suite : cœur 6 785, banc 720, bureau 1 946 bons et 1 raté (`phone/page`, pause fixe de 80 ms, PC chargé, aucun code de la 09 dedans) ; rejoué seul, 3 fois sur 3 bon.
+  - **Pas essayé** : les deux cases à cocher à l'écran, la fenêtre de VX, un vrai montage, la voix. La branche `jarvis/partage-qwen4` de VX attend l'accord de Dylan pour aller dans `dev`.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 03
 ---
@@ -51,3 +51,6 @@ Fusionne ce que `bases-quotidien` a de plus dans ta branche, puis termine le § 
   - **Aucune vraie notification** ne part pendant mes essais : faux serveur seulement.
   - **Réussi si** : une nouvelle n'est jamais dite deux fois, jamais la nuit, jamais pendant une discussion ; « je sors les poubelles » ne change rien ; sans réglage et sans chef d'orchestre, Jarvis est celui d'avant.
 - 28/12, senior. Finie. En reprenant le code du 25 décembre, j'ai trouvé trois défauts, corrigés : une nouvelle gardée faute de téléphone pouvait ne jamais être dite, « je la lance ? » ne parlait pas du plateau, et « ouvre Word et je sors » n'était pas compris. Relue deux fois : huit défauts, sept corrigés, un choix gardé (l'ordre des rappels, ci-dessus). La dernière reprise (`12fd434`, petite) n'a pas été relue.
+- 28/12, 10 h 15 (testeur) : **validée**, fusion dès que la suite des 06 et 09 réunies est verte. Suite : cœur 6 933, bureau 1 975, banc 756, aucun raté, types et style bons. Jarvis d'essai, petit modèle : « Au fait : sur ta liste… » une seule fois par jour (3 sur 3), « quoi de neuf ? », « je sors », « je suis rentré » (fenêtre et enceinte), retour deviné après 11 minutes, « je sors les poubelles » sans effet sur le mode (2 sur 2), sans chef d'orchestre rien ne change. Mes 21 phrases pièges : aucune erreur.
+  - Pas pu voir dans le Jarvis d'essai : l'interrupteur des impressions (l'imprimante y est verrouillée ; Jarvis dit bien « le réglage n'a pas pu être enregistré ») et la deuxième étape de « ouvre Word et je sors » (Word refusé, il s'arrête et le dit).
+  - Cinq tournures courantes non comprises : carte 06b.

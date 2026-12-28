@@ -1,0 +1,26 @@
+---
+statut: a-faire
+pour: testeur
+depend-de: 09c
+---
+
+# 09d — La boîte à idées, le cœur (missions de l'apprenti)
+
+Demandée par Dylan le 28 décembre. Ses idées arrivent sur un chantier ou en voiture, pas devant le PC : il dit « Jarvis, idée », parle comme il veut, et rien ne se perd.
+
+C'est une série de missions **pour Qwen 4**, niveau 2. À toi de les découper, une à la fois, tests cachés d'abord :
+
+1. garder une idée : texte **mot pour mot**, date, projet s'il est dit, état (neuve, gardée, écartée, passée à l'équipe) ;
+2. la relire : « montre-moi mes idées », par projet, par date, les neuves seulement ;
+3. changer son projet ou son état, l'écarter puis la reprendre : rien n'est effacé pour de bon.
+
+Reprends ce que fait déjà le carnet de notes (`pensebete/`) au lieu d'écrire à côté : code pur dans `packages/core`, écriture sûre côté bureau, hors de `settings.json`. Ses idées restent sur son PC, jamais dans le dépôt.
+
+S'il rate deux missions de suite, redescends d'un niveau. Le morceau raté passe au senior, noté raté.
+
+## Comment l'essayer
+
+(rempli par celui qui construit)
+
+## Journal
+
