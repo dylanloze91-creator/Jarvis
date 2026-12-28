@@ -40,6 +40,7 @@ Mis à jour avec Dylan le 28 décembre au matin.
 5. La vraie conversation à la voix : pouvoir le couper.
 6. La surveillance qui agit, dès que l'imprimante remarche.
 7. Ensuite : chef de projet, maison, Driver's Ink.
+8. Les nouvelles fonctions de la carte 11 (A à I), ajoutées le 28 décembre au soir. Une carte par fonction quand Dylan l'a choisie.
 
 **L'apprenti** monte d'un palier : de vrais petits bogues de Jarvis avec un test qui prouve la réparation, puis de petites fonctions sur plusieurs fichiers. Toujours une mission plus dure sur cinq, et ce qu'il réussit seul compté à part.
 
