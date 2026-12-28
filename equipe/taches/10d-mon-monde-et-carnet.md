@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 10c, 09i
 ---
@@ -20,8 +20,36 @@ depend-de: 10c, 09i
 
 ## Comment l'essayer
 
-(rempli à la fin)
+Branche `claude/equipe-10d-monde` (`49182ce8`). Elle contient la 09i corrigée. Il faut le chef d'orchestre, la tête et « Réponses vérifiées » (Réglages, recherche web). **Avec une voiture inventée ou courante, jamais celle de Dylan sur la carte.**
+
+Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
+
+| Faire | Attendu |
+|---|---|
+| Ajouter une voiture, enregistrer, puis « Quel fusible pour la clim de ma voiture ? » | La recherche porte sur cette voiture ; la réponse entre au carnet |
+| La même question, puis dite autrement (« c'est quel fusible pour la clim de la Clio ? ») | Réponse immédiate, « D'après ton carnet », avec ses sources |
+| « Où est le fusible de la clim ? » | Une nouvelle recherche |
+| « Ça a marché » juste après une réponse | « C'est noté » ; visible dans le carnet |
+| « C'était faux », puis « cherche à nouveau » | Une recherche ; la même réponse revient seulement avec un avertissement |
+| Deux voitures, puis la question ; répondre « la Golf » | Une seule question de Jarvis, puis la bonne recherche |
+| Deux voitures, la question, puis « rappelle-moi de laver la Clio samedi » | Un rappel, pas une recherche |
+| « Quelle pression pour les pneus de ma moto ? » | Jamais la voiture de la fiche |
+| Corriger une réponse dans le carnet, reposer la question | « corrigé par toi », sans sources |
+| Une plaque, un numéro de série, une année « 201 » | Refusés, avec la raison |
+| Couper « Réponses vérifiées » | Jarvis d'avant |
+
+**À mesurer avec le vrai modèle** : le nom complet de la voiture dans la question aide-t-il, ou fait-il refuser de bonnes réponses ? Les essais n'utilisent que des pages inventées.
+
+**Limites**
+- Au moindre écart entre deux questions, Jarvis cherche à nouveau : c'est voulu.
+- Un modèle de voiture dit en minuscules après sa marque, ou un verbe rare (« ma Renault toussote »), peut faire chercher sans la voiture.
+- Le retour se dit ou se tape ; il n'y a pas de bouton sous la réponse. Il ne vaut que pour la dernière réponse, sur le même appareil.
+- L'export du carnet passe par celui de « Ce que Jarvis sait de moi ».
 
 ## Journal
 
 - 28/12, senior. **Commencée**, branche `claude/equipe-10d-monde`. Le code est écrit, ses essais ciblés passent ; il manque la suite complète et la relecture.
+- 28/12, senior. **À vérifier.**
+  - **Relecture** : deux passes, huit défauts puis sept restes. Les plus graves : le carnet pouvait redonner la réponse d'un autre fusible, et la voiture de la fiche se collait à une moto. Corrigés, avec leurs essais. **Les dernières corrections n'ont pas été relues.**
+  - **Suite** : types et style sans erreur ; cœur 7 744, bureau 2 136, banc 756, aucun raté.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle, ni l'écran.

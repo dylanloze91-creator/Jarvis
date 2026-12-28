@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 09
 ---
@@ -12,7 +12,7 @@ Un outil de recherche plus efficace et plus facile à utiliser. Écrit sur `clau
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Morceau par morceau : cartes 10b (calculs), 10c (recherche vérifiée et « pourquoi ») et 10d (« Mon monde » et carnet). Le critère des 20 questions se mesure sur la 10c.
 
 ## Journal
 
@@ -25,3 +25,5 @@ Un outil de recherche plus efficace et plus facile à utiliser. Écrit sur `clau
   - **Réussi pour le morceau 1** : les essais d'origine passent sans être changés ; un calcul se répond sans modèle, une valeur manquante est demandée ; aucune autre phrase n'est prise.
 - 28/12, senior. Morceau 1 fini : carte 10b, à vérifier. Morceau 2 (recherche vérifiée) commencé.
 - 28/12, senior. Morceau 2 fini : carte 10c, à vérifier. Je passe d'abord à la 05c (défaut de la version installée), puis morceaux 3 et 4.
+- 28/12, senior. **À vérifier.** Morceau 3 fini : carte 10d. Morceau 4 : déjà dans la 10c. « Pourquoi ma… ne marche plus ? » demande deux à quatre causes écrites dans les pages, et l'essai simple qui permet de trancher. **Aucun vrai modèle ne l'a encore montré** : à mettre dans les 20 questions.
+  - **Pas fait** : « explique-moi » juste après une réponse, qui repartirait des mêmes pages. La lecture de tes documents, la veille et le renfort payant restent de côté.
