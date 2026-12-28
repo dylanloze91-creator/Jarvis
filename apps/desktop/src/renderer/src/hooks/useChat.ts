@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { deviceLabel, hiddenStep, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type ChatPlan, type Conversation, type PhotoDiscussion } from '@jarvis/core';
+import { deviceLabel, hiddenStep, type AtelierEtat, type ChatAttachment, type ChatMessage, type ChatMissionEnvelope, type ChatPlan, type Conversation, type PhotoDiscussion, type VideoJointe } from '@jarvis/core';
 import type { ChatAttachmentInput, ChatEvent } from '../../../shared/ipc';
 
 export type ChatItem =
@@ -248,7 +248,7 @@ export function useChat(options: UseChatOptions = {}) {
   }, []);
 
   const send = useCallback(
-    (text: string, source: 'voice' | 'text' = 'text', extra: { followUp?: boolean; attachments?: ChatAttachmentInput[] } = {}) => {
+    (text: string, source: 'voice' | 'text' = 'text', extra: { followUp?: boolean; attachments?: ChatAttachmentInput[]; video?: VideoJointe } = {}) => {
       const trimmed = text.trim();
       if (trimmed.length === 0 || (busy && source !== 'voice')) return;
       setBusy(true);
@@ -259,6 +259,7 @@ export function useChat(options: UseChatOptions = {}) {
           source,
           ...(extra.followUp ? { followUp: true } : {}),
           ...(extra.attachments?.length ? { attachments: extra.attachments } : {}),
+          ...(extra.video ? { video: extra.video } : {}),
         })
         .catch(() => {
           setItems((current) => [

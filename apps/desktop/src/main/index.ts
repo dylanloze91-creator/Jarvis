@@ -116,6 +116,7 @@ import { creerRegarder } from './yeux/regarder.js';
 import { creerWebcam } from './yeux/webcam.js';
 import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
 import { varierPhoto } from './yeux/varier.js';
+import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -635,14 +636,16 @@ const recipes = new RecipeBook({ userData: () => app.getPath('userData'), on: ()
 // Les yeux (coupés par défaut) : une photo jointe avec une question, regardée par un modèle local.
 // Une webcam cochée ne s'allume que pour une photo demandée ; la fenêtre cachée se ferme aussitôt.
 const webcam = creerWebcam(ouvrirFenetreWebcam);
+const ollamaDesYeux = (): string => (settings.provider === 'ollama' && settings.baseUrl) || ollamaDescriptor.defaultBaseUrl!;
 const yeux = creerYeux({
   getSettings: () => settings,
   webcam,
+  regarderVideo: creerRegarderVideo({ ollama: ollamaDesYeux, varier: varierPhoto, transcrire: (pcm) => transcribeSpeech(pcm) }),
   regarder: creerRegarder({
     varier: varierPhoto,
     getSettings: () => settings,
     searchRegistry,
-    ollama: () => (settings.provider === 'ollama' && settings.baseUrl) || ollamaDescriptor.defaultBaseUrl!,
+    ollama: ollamaDesYeux,
   }),
 });
 const session = new ChatSession({
@@ -918,6 +921,12 @@ async function warmSpeakerSide(): Promise<void> {
 // fenêtre, ni le téléphone, ni la cuisine), mêmes outils, même historique. Une carte de
 // confirmation y est refusée d'office (`server.ts`) : l'enceinte n'a pas d'écran.
 const speakerStore = SpeakerStore.inUserData(() => app.getPath('userData'));
+/** Une phrase en texte, sur ce PC : Whisper natif s'il est là, sinon celui de la fenêtre (enceintes, son d'une vidéo). */
+const transcribeSpeech = transcribeNativeFirst({
+  native: () => (speakerNativeWhisperOn(settings) ? nativeWhisper : null),
+  fallback: (pcm) => transcribeViaRenderer({ webContents: overlay?.browserWindow.webContents ?? null, pcm }),
+  log: (line) => console.info(line),
+});
 const speakers = new SpeakerService({
   store: speakerStore,
   keptAddresses: () => keptLanAddresses(),
@@ -985,11 +994,7 @@ const speakers = new SpeakerService({
       cancel: () => speakerSession.cancel(),
     };
   },
-  transcribe: transcribeNativeFirst({
-    native: () => (speakerNativeWhisperOn(settings) ? nativeWhisper : null),
-    fallback: (pcm) => transcribeViaRenderer({ webContents: overlay?.browserWindow.webContents ?? null, pcm }),
-    log: (line) => console.info(line),
-  }),
+  transcribe: transcribeSpeech,
   nativeWhisper: () => speakerNativeWhisperOn(settings),
   synthesizer: createSpeakerSynthesizer({
     getSettings: () => settings,

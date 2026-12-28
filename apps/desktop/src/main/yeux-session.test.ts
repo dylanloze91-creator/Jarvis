@@ -54,6 +54,7 @@ function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: strin
   const horloge = { t: 1_000_000 };
   const regards: { question: string; octets: Uint8Array; oral: boolean; parler: boolean; sansRecherche?: boolean }[] = [];
   const prises: string[] = [];
+  const films: number[] = [];
   const yeux = creerYeux({
     getSettings: () => settings,
     maintenant: () => horloge.t,
@@ -63,6 +64,10 @@ function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: strin
         prises.push(nom);
         return options.panne ? { raison: options.panne } : { octets: JPEG, type: 'image/jpeg' as const, prisA: horloge.t, camera: `Webcam « ${piece} »` };
       },
+    },
+    regarderVideo: async (entree) => {
+      films.push(entree.video.images.length);
+      return { texte: 'On soude une carte.', prive: false, instants: [], son: 'muet' };
     },
     regarder: async (entree) => {
       regards.push({ question: entree.question, octets: entree.photo.octets, oral: entree.oral, parler: Boolean(entree.parler), ...(entree.sansRecherche ? { sansRecherche: true } : {}) });
@@ -102,8 +107,39 @@ function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: strin
     id = (await store.list())[0]?.id ?? null;
     return id ? (await store.get(id))!.messages : [];
   };
-  return { dire, session, events, yeux, prises, settings, regards, auModele, historique, appris, enregistrees, horloge };
+  return { dire, session, events, yeux, prises, films, settings, regards, auModele, historique, appris, enregistrees, horloge };
 }
+
+describe('une vidéo jointe', () => {
+  const video = { nom: 'v.mp4', duree: 8, tronquee: false, images: [0, 5].map((t) => ({ t, jpegBase64: JPEG_B64 })) };
+
+  it('est regardée ; seule sa première image reste en mémoire', async () => {
+    const m = monter({ yeux: true });
+    const messages = await m.dire('résume', 0, { video });
+    expect(m.films).toEqual([2]);
+    expect(messages[0]).toMatchObject({ content: 'résume', yeux: { camera: 'Vidéo jointe' } });
+    expect(messages[1]!.content).toBe('On soude une carte.');
+    expect(JSON.stringify(messages)).not.toContain(JPEG_B64.slice(0, 40));
+    expect(m.yeux.lire(messages[0]!.yeux!.photoId)).toBeTruthy();
+    expect(readdirSync(userData)).toEqual([]);
+  });
+
+  it('phrase de webcam ou demande en deux temps : une vidéo jointe est regardée une fois, la webcam reste éteinte', async () => {
+    const m = monter({ yeux: true, webcams: [{ nom: 'C922', piece: 'bureau' }] });
+    await m.dire('regarde le bureau, qu’est-ce qui se passe ?', 0, { video });
+    await m.dire('mets la vidéo en résumé et dis-moi à quel moment la lumière s’allume', 0, { video });
+    expect(m.films).toEqual([2, 2]);
+    expect(m.prises).toEqual([]);
+  });
+
+  it('yeux coupés, ou vidéo abîmée : rien n’est regardé, et c’est dit', async () => {
+    const coupes = monter({});
+    expect((await coupes.dire('résume', 0, { video })).at(-1)!.content).toContain('allume « Les yeux »');
+    const m = monter({ yeux: true });
+    expect((await m.dire('résume', 0, { video: { ...video, images: [] } })).at(-1)!.content).toContain('aucune image');
+    expect([...coupes.films, ...m.films]).toEqual([]);
+  });
+});
 
 describe('« regarde le bureau »', () => {
   const webcams = [{ nom: 'C922', piece: 'bureau' }];
@@ -377,8 +413,13 @@ describe('le regard', () => {
       const { r, appels } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 500, error: coupure } : null) });
       expect(r.vision.texteLu).toContain('MAX98357A');
       expect(appels.filter((appel) => appel.chemin === '/api/chat')).toHaveLength(4);
-      await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: coupure }) })).rejects.toThrow('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite');
+      await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: coupure }) })).rejects.toThrow('je n’arrive pas à lire cette image, reprends-la de plus près et bien droite');
       await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: 'llama runner process has terminated' }) })).rejects.toThrow(/^Ollama n’a pas réussi à regarder l’image \(erreur 500\)$/u);
+    });
+
+    it('retrouvée une fois, puis relecture coupée : ce n’est pas dit comme un désaccord', async () => {
+      const { r } = await regarder({ question: 'C’est quoi cette carte ?', vision: couchee, relectures: [['ESP32-S3-N16R8']], repond: (corps) => (vue(corps)[2] === 1 || (vue(corps)[3] === 1 || vue(corps)[3] === 3) ? { status: 500, error: coupure } : null) });
+      expect(r.texte).toContain('je n’ai pas pu relire la photo pour vérifier');
     });
 
     it('la réponse était entière avant la coupure : elle compte, son secret aussi', async () => {

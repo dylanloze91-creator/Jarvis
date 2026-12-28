@@ -238,6 +238,7 @@ import {
   MODELE_VISION_PROVISOIRE,
   WEBCAM_SEULEMENT_ICI,
   type DemandeWebcam,
+  type VideoYeux,
   type PhotoDiscussion,
   type ImageProject,
   ANNONCE_PIECE_3D,
@@ -760,10 +761,16 @@ export class ChatSession {
     // d'image (« fais-en un sticker ») reste à Imager.
     const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
     // « Regarde le bureau » : la photo d'une webcam cochée, seulement depuis la fenêtre du PC.
-    const webcam = montree || input.attachments?.length ? null : (this.deps.yeux?.demandeWebcam(input.text) ?? null);
+    const webcam = montree || input.video || input.attachments?.length ? null : (this.deps.yeux?.demandeWebcam(input.text) ?? null);
     if (webcam) {
       const vu = input.place && input.place.kind !== 'fenetre' ? { dit: WEBCAM_SEULEMENT_ICI } : webcam;
       await this.yeuxTurn(emit, settings, conversation, input, vu, controller, superseded, device, step);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
+    if (input.video) {
+      const lue = this.deps.yeux?.recevoirVideo(input.video) ?? { dit: 'Les yeux sont coupés.' };
+      await this.yeuxTurn(emit, settings, conversation, input, lue, controller, superseded, device, step);
       void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
@@ -1591,7 +1598,7 @@ export class ChatSession {
   private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
     const settings = this.deps.getSettings();
     const orchestra = activeOrchestra(settings);
-    if (!orchestra || input.attachments?.length) return null;
+    if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
     const split = splitRequest(text, { known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) });
     const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
@@ -2206,13 +2213,14 @@ export class ChatSession {
     settings: Settings,
     conversation: Conversation,
     input: SendChatInput,
-    vu: PhotoDiscussion | DemandeWebcam,
+    vu: PhotoDiscussion | DemandeWebcam | { photo: PhotoDiscussion; video: VideoYeux },
     controller: AbortController,
     superseded: () => boolean,
     device: ChatDevice | undefined,
     step?: StepOfTurn,
   ): Promise<void> {
-    let photo = 'photoId' in vu ? vu : null;
+    const video = 'video' in vu ? vu.video : null;
+    let photo = 'photoId' in vu ? vu : 'photo' in vu ? vu.photo : null;
     const messages = [...conversation.messages, createMessage('user', input.text, {
       ...(photo ? { yeux: photo } : {}),
       ...(device ? { from: device } : {}),
@@ -2234,7 +2242,7 @@ export class ChatSession {
     }
     const webcam = 'webcam' in vu ? vu : null;
     const callId = randomId();
-    emit({ type: 'tool_start', callId, toolName: 'regarder', summary: webcam ? `Je prends une photo avec la webcam « ${webcam.webcam.piece} »…` : 'Je regarde la photo…' });
+    emit({ type: 'tool_start', callId, toolName: 'regarder', summary: webcam ? `Je prends une photo avec la webcam « ${webcam.webcam.piece} »…` : video ? 'Je regarde la vidéo…' : 'Je regarde la photo…' });
     let reply = 'Je n’ai plus cette photo. Renvoie-la.';
     let secret = false;
     let ok = false;
@@ -2246,14 +2254,16 @@ export class ChatSession {
         messages[messages.length - 1] = { ...messages.at(-1)!, yeux: photo };
       }
       const parler = this.localVoice(settings);
-      const seen = await this.deps.yeux?.regarder(photo!.photoId, {
+      const regard = {
         question: webcam ? webcam.question : input.text,
-        ...(webcam ? { sansRecherche: true } : {}),
         oral: input.source === 'voice' || withoutScreen(input.place),
         ...(parler ? { parler } : {}),
-        avancement: (message) => emit({ type: 'tool_progress', callId, message }),
+        avancement: (message: string) => emit({ type: 'tool_progress', callId, message }),
         signal: controller.signal,
-      });
+      };
+      const seen = video
+        ? await this.deps.yeux?.regarderVideo({ ...regard, video })
+        : await this.deps.yeux?.regarder(photo!.photoId, { ...regard, ...(webcam ? { sansRecherche: true } : {}) });
       if (seen) {
         reply = seen.texte;
         secret = seen.prive;
@@ -2262,10 +2272,10 @@ export class ChatSession {
       }
     } catch (error) {
       const raison = (error instanceof Error ? error.message : String(error)).replace(/[.\s]+$/u, '');
-      reply = photo ? `Je n’ai pas pu regarder la photo : ${raison}.` : `Je n’ai pas pu prendre la photo. ${raison}.`;
+      reply = photo ? `Je n’ai pas pu regarder la ${video ? 'vidéo' : 'photo'} : ${raison}.` : `Je n’ai pas pu prendre la photo. ${raison}.`;
     }
     const stopped = controller.signal.aborted;
-    emit({ type: 'tool_result', callId, toolName: 'regarder', status: ok || stopped ? 'ok' : 'error', content: stopped ? 'Arrêté.' : ok ? 'Photo regardée.' : reply });
+    emit({ type: 'tool_result', callId, toolName: 'regarder', status: ok || stopped ? 'ok' : 'error', content: stopped ? 'Arrêté.' : ok ? (video ? 'Vidéo regardée.' : 'Photo regardée.') : reply });
     this.release(controller);
     if (!stopped) messages.push(createMessage('assistant', reply, secret ? { private: true } : {}));
     if (superseded()) {

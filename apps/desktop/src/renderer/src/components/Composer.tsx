@@ -2,9 +2,10 @@ import { ArrowUp, ImagePlus, Square, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { setComposerDraftTarget } from '@/lib/composerDraft';
+import { photoPourLesYeux, QUESTION_PAR_DEFAUT, QUESTION_VIDEO_PAR_DEFAUT, type VideoJointe } from '@jarvis/core';
 import { prendreFichiers } from '@/lib/fichiersChoisis';
-import { photoPourLesYeux, QUESTION_PAR_DEFAUT } from '@jarvis/core';
 import { reduirePourLesYeux } from '@/components/yeux/reduire';
+import { estVideo, lireVideoPourLesYeux, type VideoLue } from '@/components/yeux/videoYeux';
 import type { ChatAttachmentInput } from '../../../shared/ipc';
 
 /** Photo choisie, pas encore envoyée : octets en base64 pour le processus principal, aperçu pour l'écran. */
@@ -18,7 +19,7 @@ interface ComposerProps {
   busy: boolean;
   /** Nouvelle d'attente du tour en cours (« Je charge Qwen 4… ») ; absente : « Jarvis réfléchit… ». */
   waiting?: string | null;
-  onSend: (text: string, attachments: ChatAttachmentInput[]) => void;
+  onSend: (text: string, attachments: ChatAttachmentInput[], video?: VideoJointe) => void;
   onCancel: () => void;
 }
 
@@ -34,6 +35,9 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   const [dragging, setDragging] = useState(false);
   /** Les yeux sont allumés : une photo avec une question est regardée. */
   const [yeux, setYeux] = useState(false);
+  /** Une vidéo jointe, déjà lue par la fenêtre ; `lecture` : elle est en train de l'être. */
+  const [video, setVideo] = useState<VideoLue | null>(null);
+  const [lecture, setLecture] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -69,10 +73,16 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const canSend = value.trim().length > 0 || attachments.length > 0;
+  const canSend = !lecture && (value.trim().length > 0 || attachments.length > 0 || video !== null);
 
   const submit = (): void => {
     if (busy || !canSend) return;
+    if (video) {
+      setValue('');
+      setVideo(null);
+      onSend(value.trim() || QUESTION_VIDEO_PAR_DEFAUT, [], video.video);
+      return;
+    }
     const text = value.trim() || (attachments.length ? (yeux ? QUESTION_PAR_DEFAUT : 'Voici une photo.') : '');
     const photos = attachments.map(({ name, mime, dataBase64 }) => ({ name, mime, dataBase64 }));
     setValue('');
@@ -89,10 +99,32 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
     }
   };
 
+  const joindreVideo = async (film: File, autres: boolean): Promise<void> => {
+    if (autres || video || lecture) return setNotice('Une vidéo se joint seule, une à la fois.');
+    setLecture(true);
+    try {
+      setVideo(await lireVideoPourLesYeux(film, setNotice));
+      setNotice(null);
+    } catch (error) {
+      setNotice(`Je n’ai pas pu lire « ${film.name} » : ${error instanceof Error ? error.message : String(error)}.`);
+    } finally {
+      setLecture(false);
+    }
+  };
+
   const addFiles = async (files: FileList | File[]): Promise<void> => {
     // Copiée avant toute attente : la liste du navigateur se vide avec le champ.
-    const list = Array.from(files);
-    setYeux(await window.jarvis.yeux.actif().catch(() => false));
+    let list = Array.from(files);
+    const allumes = await window.jarvis.yeux.actif().catch(() => false);
+    setYeux(allumes);
+    const film = list.find(estVideo);
+    if (film && allumes) return joindreVideo(film, list.length > 1 || attachments.length > 0);
+    if (film) {
+      // Yeux coupés : les photos du lot se joignent comme avant.
+      setNotice('Pour que je regarde une vidéo, allume « Les yeux » dans les réglages.');
+      list = list.filter((file) => !estVideo(file));
+    }
+    if (video || lecture) return setNotice('Une vidéo se joint seule, sans photo.');
     const next: PendingAttachment[] = [];
     for (const file of list) {
       if (attachments.length + next.length >= MAX_ATTACHMENTS) {
@@ -156,6 +188,15 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
           ))}
         </div>
       ) : null}
+      {video ? (
+        <div className="mb-2 flex w-fit items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] p-1 text-xs text-slate-200">
+          <img src={`data:image/jpeg;base64,${video.apercuBase64}`} alt="" className="size-9 rounded-md object-cover" />
+          <span className="max-w-[160px] truncate">{video.video.nom}</span>
+          <button type="button" className="rounded-md p-1 text-slate-400 hover:bg-white/10 hover:text-slate-100" onClick={() => setVideo(null)} title="Retirer cette vidéo">
+            <X className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
       <div
         className={`composer-box${dragging ? ' ring-1 ring-cyan-300/60' : ''}`}
         onDragOver={(event) => {
@@ -172,19 +213,19 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={attachments.length ? yeux ? 'Ta question sur cette photo (ou « fais-en un sticker »)' : 'Que faire avec cette photo ? (ex. « fais-en un sticker »)' : 'Demande quelque chose à Jarvis…'}
+          placeholder={video ? 'Ta question sur cette vidéo' : attachments.length ? yeux ? 'Ta question sur cette photo (ou « fais-en un sticker »)' : 'Que faire avec cette photo ? (ex. « fais-en un sticker »)' : 'Demande quelque chose à Jarvis…'}
         />
         <div className="composer-meta">
           <span>{notice ?? 'Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne · glisse une photo ici'}</span>
           {busy ? <span className="composer-thinking">{waiting ?? 'Jarvis réfléchit…'}</span> : null}
         </div>
-        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={onPick} />
+        <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/quicktime,video/x-matroska" multiple hidden onChange={onPick} />
         <Button
           variant="subtle"
           size="icon"
           onClick={() => fileInput.current?.click()}
-          disabled={busy || attachments.length >= MAX_ATTACHMENTS}
-          title="Joindre une photo"
+          disabled={busy || lecture || attachments.length >= MAX_ATTACHMENTS}
+          title="Joindre une photo ou une vidéo"
         >
           <ImagePlus className="size-4" />
         </Button>

@@ -448,8 +448,9 @@ export interface RechercheReference {
 
 /** La question touche-t-elle au branchement ou à l'alimentation ? Le rappel de sécurité est alors ajouté. */
 export function questionElectrique(texte: string): boolean {
+  // « À quel moment la lumière s'allume ? » regarde une scène, elle ne demande pas de brancher quoi que ce soit.
   return /\b(?:c[aâ]bl|branch|soud|tension|aliment|alim\b|volt|courant|court[- ]circuit|polarit|broche|pin|gnd|masse|sous tension|allum)/i.test(
-    texte,
+    texte.replace(/((?:quand|moment|lumi[eè]re|lampe)(?!\p{L})[^?]*?)s['’](?:est )?allum\p{L}*/giu, '$1'),
   );
 }
 

@@ -85,12 +85,12 @@ export class ErreurVision extends Error {
   }
 }
 /** Le dernier texte, laissé ouvert par la coupure : un mot de passe à moitié écrit reste un mot de passe. */
-const resteOuvert = (brut: string): string => {
+export const resteOuvert = (brut: string): string => {
   // Un guillemet écrit dans le texte (« 0.96\\" ») n'ouvre ni ne ferme rien.
   const net = brut.replace(/\\[\s\S]/gu, (echappe) => ' '.repeat(echappe.length));
   return net.split('"').length % 2 ? '' : brut.slice(net.lastIndexOf('"') + 1);
 };
-const enBoucle = (error: unknown): error is ErreurVision => error instanceof ErreurVision && error.boucle;
+export const enBoucle = (error: unknown): error is ErreurVision => error instanceof ErreurVision && error.boucle;
 
 /** Ollama a-t-il refusé parce que la photo et la consigne dépassent le contexte ? */
 export function photoTropGrande(error: unknown): boolean {
@@ -206,7 +206,7 @@ export async function demanderVision(fetchImpl: typeof fetch, ollama: string, vu
   if (/repeat limit|prediction aborted/iu.test(erreur)) {
     // Un champ entier avant la coupure, ou toute la réponse : ce n'est pas une panne.
     if (!lireReponseVision(recu).brute) return recu;
-    throw new ErreurVision('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite', technique, true, recu);
+    throw new ErreurVision('je n’arrive pas à lire cette image, reprends-la de plus près et bien droite', technique, true, recu);
   }
   throw new ErreurVision(`Ollama n’a pas réussi à regarder l’image${res.ok ? '' : ` (erreur ${res.status})`}`, technique);
 }
@@ -317,7 +317,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     let relectures: string[][] = [];
     /** Tout ce qui a été relu, dans tous les sens : un secret vu une seule fois suffit à ne rien chercher. */
     const toutRelu: string[] = [];
-    let relue = false;
+    /** Une relecture entière a contredit la première lecture. */
+    let contredite = false;
     let sures: string[] = [];
     let lues: string[] = [];
     try {
@@ -356,11 +357,11 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
             break;
           }
           coupee ||= lecture.coupee === true;
-          relue = true;
           const relu = lecture.texteLu;
           dansCeSens.push(relu);
           toutRelu.push(...relu);
           retrouvees = referencesRelues(retrouvees, relu);
+          contredite ||= !lecture.coupee && !retrouvees.length;
         }
         sures = retrouvees;
         // Du texte lu de travers n'est pas un texte de la photo : seul un sens qui redit la première lecture compte.
@@ -387,7 +388,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
       if (!sures.length && !demandees.length && pieceABrancher(question, [vision.description, vision.reponse])) {
         return {
-          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs, relue), question, recherches: [], modeleVision, oral: entree.oral, prive }),
+          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs, contredite), question, recherches: [], modeleVision, oral: entree.oral, prive }),
           vision: { description: '', texteLu: surs, reponse: '', doutes: ['référence illisible'], brute: vision.brute },
           recherches: [],
           modeleVision,
