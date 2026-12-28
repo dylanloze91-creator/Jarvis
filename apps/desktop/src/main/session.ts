@@ -101,6 +101,8 @@ import {
   sealPrivateMessages,
   hidePrivateAnswers,
   withoutPrivateTurns,
+  withoutPhotoTurns,
+  PRIVATE_ANSWER_ELSEWHERE,
   TEAM_MEMORY_PROMPT,
   type SafetyNetHop,
   musicChoiceIsDoubtful,
@@ -831,8 +833,10 @@ export class ChatSession {
     const messages: ChatMessage[] = [...conversation.messages, userMessage];
     /** Copie pour le modèle : sans les tours directs, les photos devenues des notes ; `messages` (affiché, enregistré) ne change pas. */
     // Les réponses de l'atelier 3D sont masquées : un modèle qui les lisait les imitait.
+    // Discussion confiée à un service en ligne : ce qui a été lu sur une photo n'y part pas.
+    const enLigne = !this.localVoice(settings);
     const forModel = (): ChatMessage[] =>
-      withAttachmentNotes(stripDirectTurns([...masquerAtelier(messages)])).map((message) =>
+      withAttachmentNotes(stripDirectTurns([...masquerAtelier(enLigne ? withoutPhotoTurns(messages) : messages)])).map((message) =>
         // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
         message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
       );
@@ -2177,7 +2181,8 @@ export class ChatSession {
       await this.keepTurn(conversation, messages, true).catch(() => undefined);
       return;
     }
-    if (!stopped) emit({ type: 'delta', text: reply, whole: true });
+    // Un secret lu sur la photo se lit sur le PC seulement, comme toute réponse privée.
+    if (!stopped) emit({ type: 'delta', text: secret && input.place && input.place.kind !== 'fenetre' ? PRIVATE_ANSWER_ELSEWHERE : reply, whole: true });
     const updated = await this.saveTurn(emit, conversation, messages, device);
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }

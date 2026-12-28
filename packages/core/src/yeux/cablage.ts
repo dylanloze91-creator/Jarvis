@@ -127,7 +127,7 @@ export function referenceEnceinte(configH: string): ReferenceCablage {
 /** Références connues (le rover viendra ensuite). Rend l'identifiant, ou null. */
 export function referenceDemandee(question: string): string | null {
   const t = sansAccents(question);
-  if (/\b(?:enceinte|inmp441|max98357a?|micro de l|ampli de l|ecran de l)/.test(t)) return 'enceinte';
+  if (/\b(?:enceinte|inmp441|max98357a?)/.test(t)) return 'enceinte';
   return null;
 }
 

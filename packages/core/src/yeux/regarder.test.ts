@@ -219,3 +219,19 @@ describe('texte lu privé : rien ne part sur Internet', () => {
     (texte) => expect(texteLuPrive([texte])).toBe(false),
   );
 });
+
+describe('les yeux ou Jarvis Imager ?', () => {
+  it.each(["c'est quoi ce module LoRa ?", "c'est le logo de quelle marque ?", 'est-ce que la carte est en version 2 ?', "lis ce qui est écrit", 'il manque quoi ?', "Qu'est-ce que tu vois sur cette photo ?", 'je peux le brancher en 5 V ?'])(
+    'regarde : « %s »',
+    (phrase) => expect(photoPourLesYeux(phrase)).toBe(true),
+  );
+  it.each(['enlève le fond', 'mets-lui un chapeau', 'colorise cette photo', 'anime-la', '/image un chat comme ça', 'fais-en un sticker', 'tu peux enlever le chien ?', 'est-ce que tu peux la transformer en dessin ?', 'dessine-la en manga'])(
+    'laisse à Imager : « %s »',
+    (phrase) => expect(photoPourLesYeux(phrase)).toBe(false),
+  );
+  it('garde les vraies références lues sur une photo', () => {
+    for (const reference of ['MAX98357A', 'ESP32-S3-WROOM-1', 'NE555', 'INMP441', 'STM32F103C8T6', 'nRF24L01', 'ATMEGA328P', 'TB6612FNG']) {
+      expect(referencesLues([reference], 2, true), reference).toEqual([reference]);
+    }
+  });
+});

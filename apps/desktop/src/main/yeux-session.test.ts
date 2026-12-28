@@ -35,6 +35,7 @@ type Regard = Awaited<ReturnType<ReturnType<typeof creerRegarder>>>;
 function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regard?: Partial<Regard> | Error; attendre?: Promise<void> } = {}) {
   const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.yeux === undefined ? {} : { yeux: { enabled: options.yeux } }) });
   const auModele: string[] = [];
+  const historique: string[][] = [];
   const registry = new core.ProviderRegistry();
   for (const descriptor of [core.ollamaDescriptor, core.openAIDescriptor]) {
     registry.register({ ...descriptor }, (config) => ({
@@ -44,6 +45,7 @@ function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regar
       requiresApiKey: false,
       async *streamChat(request) {
         auModele.push(request.messages.at(-1)?.content ?? '');
+        historique.push(request.messages.map((x) => x.content));
         yield { type: 'text' as const, delta: 'Réponse du modèle.' };
         yield { type: 'done' as const, finishReason: 'stop' as const };
       },
@@ -92,7 +94,7 @@ function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regar
     id = (await store.list())[0]?.id ?? null;
     return id ? (await store.get(id))!.messages : [];
   };
-  return { dire, session, events, yeux, regards, auModele, appris, enregistrees, horloge };
+  return { dire, session, events, yeux, regards, auModele, historique, appris, enregistrees, horloge };
 }
 
 describe('une photo jointe et une question', () => {
@@ -146,6 +148,7 @@ describe('une photo jointe et une question', () => {
     const m = monter({ yeux: true, regard: { prive: true, texte: 'La clé est 8F3A22.' } });
     const messages = await m.dire("c'est quoi la clé ?", 1);
     expect(messages.at(-1)).toMatchObject({ private: true, content: 'La clé est 8F3A22.' });
+    m.auModele.length = 0;
     await m.dire('merci');
     expect(m.appris.join('\n')).not.toContain('8F3A22');
   });
@@ -155,6 +158,8 @@ describe('une photo jointe et une question', () => {
     await m.dire("c'est quoi ?", 1);
     expect(m.regards[0]!.parler).toBe(false);
     expect(m.auModele).toEqual([]);
+    await m.dire('merci');
+    expect(m.historique.at(-1)).toEqual(['merci']);
   });
 
   it('arrêtée en route : ni réponse ni échec, et la discussion n’est pas bloquée', async () => {
@@ -168,6 +173,12 @@ describe('une photo jointe et une question', () => {
     expect(messages.map((x) => x.role)).toEqual(['user']);
     expect(m.events.map((e) => e.type)).not.toContain('error');
     expect((await m.dire('bonjour')).at(-1)!.content).toBe('Réponse du modèle.');
+  });
+
+  it('le même secret demandé depuis le téléphone : à lire sur le PC', async () => {
+    const m = monter({ yeux: true, regard: { prive: true, texte: 'La clé est 8F3A22.' } });
+    await m.dire("c'est quoi la clé ?", 1, { place: { kind: 'telephone' } });
+    expect(m.events.filter((e) => e.type === 'delta')).toEqual([{ type: 'delta', text: core.PRIVATE_ANSWER_ELSEWHERE, whole: true }]);
   });
 
   it('une photo est oubliée au bout de 30 minutes', async () => {
@@ -250,6 +261,11 @@ describe('le regard', () => {
     expect(cherche).toEqual([]);
     expect(r.prive).toBe(true);
     expect(r.texte).toContain('rien cherché sur Internet');
+  });
+
+  it('un mot de passe sans étiquette ne part pas en recherche', async () => {
+    const { cherche } = await regarder({ question: 'c’est quoi ?', vision: { ...LU, texte_lu: ['Soleil2024!', '8F3A22C19B', 'X7K9P2QM4T'] } });
+    expect(cherche).toEqual([]);
   });
 
   it('sans le modèle qui parle : réponse assemblée, rien d’inventé', async () => {

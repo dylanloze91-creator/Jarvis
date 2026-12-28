@@ -208,12 +208,12 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     const vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700));
 
     // Les références lues sur la photo ; celles de la question seulement si la photo n'en montre aucune.
-    const lues = referencesLues(vision.texteLu);
+    const lues = referencesLues(vision.texteLu, undefined, true);
     const references = lues.length ? lues : referencesLues([question]);
     const recherches: RechercheReference[] = [];
     const parler = entree.parler;
-    const prive = texteLuPrive(vision.texteLu);
-    if (references.length && prive) {
+    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse]);
+    if (prive) {
       vision.doutes.push('Je n’ai rien cherché sur Internet : la photo semble montrer une information privée.');
     } else if (parler) {
       const fin = maintenant() + RECHERCHE_DELAI_MS;

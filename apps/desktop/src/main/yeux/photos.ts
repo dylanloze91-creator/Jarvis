@@ -14,6 +14,8 @@ export class PhotosEnMemoire {
     this.nettoyer();
     const photoId = randomUUID();
     this.photos.set(photoId, photo);
+    // Effacée à l'heure, même si plus personne ne regarde de photo.
+    setTimeout(() => this.photos.delete(photoId), PHOTO_DUREE_MS).unref();
     while (this.photos.size > PHOTOS_MAX) this.photos.delete(this.photos.keys().next().value!);
     return { photoId, prisA: photo.prisA, camera: photo.camera };
   }

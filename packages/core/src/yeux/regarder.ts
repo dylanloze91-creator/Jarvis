@@ -57,14 +57,23 @@ function sansAccents(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
+const QUESTION_SUR_PHOTO =
+  /^(?:(?:dis|hey|ok|et|bon|alors|jarvis|dis-moi)[ ,]+)*(?:(?:c'est|ce sont|c'etait) (?:quoi|qui|quel|le|la|les|l'|un|une|bien|bon|normal|grave|a)|qu'est-ce|est-ce (?:que (?!tu (?:peux|pourrais|veux|sais))|qu')|quel|pourquoi|comment (?!(?:faire )?(?:un|une) )|combien|ou |qui |que |a quoi|y a|il y a|lis |decris|explique|regarde|identifie|reconnais|verifie)/;
+/** Un ordre de retouche : Jarvis Imager, comme avant. */
+const RETOUCHE =
+  /^(?:(?:ok|et|bon|alors|jarvis|stp|s'il te plait)[ ,]+)*(?:est-ce que )?(?:tu (?:peux|pourrais) |peux-tu |pourrais-tu )?(?:me |m'|la |le |l'|lui )*(?:enleve|enlever|retire|retirer|efface|effacer|supprime|supprimer|vire|ajoute|ajouter|rajoute|rajouter|mets|mettre|colorise|coloriser|colorie|anime|animer|remplace|remplacer|change|changer|modifie|modifier|ameliore|ameliorer|recadre|recadrer|floute|flouter|detoure|detourer|eclaircis|assombris|genere|generer|dessine|dessiner|fais-(?:la|le|moi|en))(?![a-z])/;
+
 /**
  * Une photo jointe avec ce texte est-elle pour les yeux ? Oui, sauf une demande d'image (« fais-en
  * un sticker », « transforme-la en dessin animé ») : celle-là reste à Jarvis Imager.
  */
 export function photoPourLesYeux(texte: string): boolean {
-  const t = sansAccents(texte);
-  if (looksLikeImageIntent(texte)) return false;
-  return !/\b(?:transforme|retouche|refais|redessine|stylise|convertis|agrandis|fais[- ]en|en style|en version|version (?:anime|manga|cartoon|dessin)|sticker|logo|miniature)\b/.test(t);
+  const t = sansAccents(texte).replace(/[’]/g, "'").trim();
+  if (t.startsWith('/')) return false;
+  // « C'est quoi ce module LoRa ? », « c'est le logo de quelle marque ? » : une question, jamais une image à faire.
+  if (QUESTION_SUR_PHOTO.test(t)) return true;
+  if (looksLikeImageIntent(texte) || RETOUCHE.test(t)) return false;
+  return !/\b(?:transformer?|retoucher?|refais|refaire|redessiner?|styliser?|convertir|convertis|agrandir|agrandis|fais[- ]en|en style|en version|version (?:anime|manga|cartoon|dessin)|sticker|logo|miniature)\b/.test(t);
 }
 
 /** Consigne du modèle de vision : décrire, recopier le texte, répondre, douter. JSON demandé. */
@@ -205,11 +214,21 @@ const VALEUR =
 const PAS_REFERENCE = new Set(['gnd', 'vcc', 'vin', 'vdd', 'vss', 'rst', 'reset', 'boot', 'usb', 'tx', 'rx', 'sda', 'scl', 'sck', 'ws', 'lrc', 'bclk', 'din', 'dout', 'en', 'io0', 'mosi', 'miso', 'cs', 'pwm', 'adc', 'led', 'pwr', 'usb-c', 'type-c', 'ce', 'rohs', 'fcc', 'made', 'china']);
 
 /**
+ * « Soleil2024! », « 8F3A22C19B », « X7K9P2QM4T » : un mot de passe ou une clé sans étiquette. Une pièce
+ * s'écrit en capitales, avec peu d'allers-retours entre lettres et chiffres (les STM32 font exception).
+ */
+function resembleAUnSecret(mot: string): boolean {
+  if (/[^A-Za-z0-9\-_./+#]/.test(mot) || /[a-z]{3}/.test(mot) || /^[0-9A-F]{8,}$/i.test(mot)) return true;
+  if (/^(?:stm|gd|at|esp)\d*/i.test(mot)) return mot.length > 24;
+  return mot.split(/[-_./+#]/).some((bout) => bout.length > 16 || (bout.match(/[a-z](?=\d)|\d(?=[a-z])/gi)?.length ?? 0) >= 5);
+}
+
+/**
  * Les références à chercher dans un texte lu : un mot avec au moins une lettre et un chiffre, de 4 à
  * 40 caractères (« MAX98357A », « ESP32-S3-WROOM-1 », « NE555 », « INMP441 »), qui n'est ni une
  * valeur ni une broche. Dans l'ordre de lecture, sans doublon.
  */
-export function referencesLues(textes: readonly string[], max = REFERENCES_MAX): string[] {
+export function referencesLues(textes: readonly string[], max = REFERENCES_MAX, photo = false): string[] {
   const vues = new Set<string>();
   const refs: string[] = [];
   for (const t of textes) {
@@ -217,7 +236,7 @@ export function referencesLues(textes: readonly string[], max = REFERENCES_MAX):
       const mot = brut.replace(/^[-_./+]+|[-_./+]+$/g, '');
       if (mot.length < 4 || mot.length > 40) continue;
       if (!/[a-z]/i.test(mot) || !/\d/.test(mot)) continue;
-      if (/\?/.test(mot)) continue;
+      if (/\?/.test(mot) || (photo && resembleAUnSecret(mot))) continue;
       if (VALEUR.test(mot) || PAS_REFERENCE.has(mot.toLowerCase())) continue;
       // Une broche (« GPIO12 », « IO8 », « D4 », « A0 »), pas une pièce.
       if (/^(?:gpio|io|d|a|p|pin|pa|pb|pc)\d{1,3}$/i.test(mot)) continue;
