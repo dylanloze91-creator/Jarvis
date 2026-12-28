@@ -60,7 +60,8 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
-  asksOutsideText,
+  refersToText,
+  planCurrentInfoTurn,
   asksToKeep,
   coveredBefore,
   readingMinutes,
@@ -1188,7 +1189,12 @@ export class ChatSession {
         const limit = modelNumCtx(assignment.model, assignment.place, this.ramBytes());
         // La tête a un long texte sous les yeux : la consigne et tout ce qui précède restent mot pour mot les
         // mêmes d'une phrase à l'autre, sinon Ollama relit le texte entier (jusqu'à 4 minutes) à chaque question.
-        const longText = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
+        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
+        // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
+        // comme d'habitude, et le texte ne part pas.
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
+        const longText = elsewhere ? null : inView;
+        const left = elsewhere ? new Set([...covered, inView]) : covered;
         const tail = longText
           ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
               .map((part) => part?.trim())
@@ -1204,7 +1210,7 @@ export class ChatSession {
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
-          context: longText ? { limit, covered: coveredBefore(modelMessages, covered, longText), tail } : { limit, covered },
+          context: longText ? { limit, covered: coveredBefore(modelMessages, covered, longText), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
           spotifyAskDevice: settings.spotifyAskDevice === true,
@@ -2556,7 +2562,7 @@ export class ChatSession {
       forced && available.has(forced)
         ? forced
         : expressTeam({
-            text,
+            text: isLongText(text) ? requestOfLongText(text) : text,
             history: messages,
             available,
             hasImageAttachment: withPhoto,
@@ -2574,11 +2580,10 @@ export class ChatSession {
         : null;
     if (earlier || talk) team = 'conversation';
     // « Et le troisième chapitre ? » : la tête a encore le long texte sous les yeux, le petit modèle ne l'a jamais eu.
-    if (
-      !forced && !withPhoto && (!team || team === 'conversation' || (team === 'web' && !asksOutsideText(text))) && available.has(TETE_TEAM) &&
-      !isLongText(text) && longTextFrom(messages) !== null && (await this.headHoldsLongText(settings, orchestra))
-    )
-      team = TETE_TEAM;
+    // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
+    const textInView =
+      !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) && longTextFrom(messages) !== null && (await this.headHoldsLongText(settings, orchestra));
+    if (textInView && (team === 'conversation' || ((!team || team === 'web') && refersToText(text)))) team = TETE_TEAM;
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
@@ -2643,6 +2648,10 @@ export class ChatSession {
           team = choice;
         }
         if (team) how = 'cerveau';
+      }
+      if (textInView && team === 'conversation') {
+        team = TETE_TEAM;
+        note = undefined;
       }
       // Le cerveau (ou le trieur) choisit la musique pour une phrase qui n'en parle pas : dans le
       // doute, Jarvis demande avant de jouer quoi que ce soit.

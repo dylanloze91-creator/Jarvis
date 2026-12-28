@@ -6,7 +6,7 @@ import { createMessage } from '../types.js';
 import type { ChatRequest } from '../providers/types.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksOutsideText, asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, requestOfLongText } from './contexteTete.js';
+import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -66,10 +66,15 @@ describe('le grand contexte de la tête', () => {
   });
 
   it('ce qui sort du long texte', () => {
-    for (const phrase of ['Cherche sur Internet', 'Quelle est la météo demain ?']) expect(asksOutsideText(phrase)).toBe(true);
-    for (const phrase of ['Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?']) expect(asksOutsideText(phrase)).toBe(false);
+    for (const phrase of [
+      'Cherche sur Internet', 'Quelle est la météo demain ?', 'Quel temps fait-il ?', 'Il est quelle heure ?', 'Il y a un match ce soir ?', 'Cherche le prix du dernier iPhone',
+      'Qui a gagné le match hier soir ?', 'Quels sont les horaires de la piscine ce week-end ?', 'Compare-moi deux alimentations de 1000 watts avant d’acheter', 'Éteins.', 'Baisse la luminosité',
+    ])
+      expect(refersToText(phrase), phrase).toBe(false);
+    for (const phrase of ['Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?', 'Il dit quoi sur la situation actuelle ?', 'Et la suite ?', 'Résume le début'])
+      expect(refersToText(phrase), phrase).toBe(true);
     for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :']) expect(asksToKeep(phrase)).toBe(true);
-    for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?']) expect(asksToKeep(phrase)).toBe(false);
+    for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?', 'Qu’est-ce qu’il faut retenir de ce texte ?', 'Que dois-je retenir ?', 'Dis-moi quoi retenir de ça']) expect(asksToKeep(phrase)).toBe(false);
   });
 
   it('reconnaît un manque de mémoire', () => {

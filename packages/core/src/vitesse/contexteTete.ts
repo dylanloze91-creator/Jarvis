@@ -43,14 +43,19 @@ export function requestOfLongText(text: string): string {
   return last.length <= REQUEST_CHARS ? `${first}\n${last}` : first;
 }
 
-/** La phrase demande elle-même d'aller voir ailleurs que dans le long texte. */
-export function asksOutsideText(text: string): boolean {
-  return /\b(?:internet|le web|google|en ligne|actualit[ée]s?|m[ée]t[ée]o|quel temps)\b/iu.test(text);
+const NOT_ABOUT = /\b(?:il (?:y a|fait|est|faut|faudrait|me|te)|est[- ]il|fait[- ]il|y a-t-il|faut[- ]il)\b/giu;
+const ELSEWHERE = /\b(?:internet|le web|le net|google|en ligne|actualit[ée]s?|m[ée]t[ée]o|cherche|trouve[- ]moi)(?![\p{L}])/iu;
+const ABOUT_TEXT =
+  /(?<![\p{L}])(?:il|elle|ils|elles|dont|dedans|texte|article|document|histoire|récit|chapitre|partie|passage|paragraphe|page|phrase|début|fin|suite|résumé|résume|auteur|auteure|autrice|personnages?)(?![\p{L}])/iu;
+
+/** « Quelle est la meilleure partie ? », « il dit quoi des prix actuels ? » : la phrase parle du long texte, pas du monde. */
+export function refersToText(text: string): boolean {
+  return !ELSEWHERE.test(text) && ABOUT_TEXT.test(text.replace(NOT_ABOUT, ' '));
 }
 
-/** « Retiens ceci : … », « garde ça en mémoire : … » : la mémoire, pas la tête. */
+/** « Retiens ceci : … », « garde ça en mémoire : … » : la mémoire, pas la tête. « Que faut-il en retenir ? » est une question. */
 export function asksToKeep(text: string): boolean {
-  return /^\W*(?:\S+\s+){0,4}(?:retiens|retenir|retiennes|souviens[- ]toi|m[ée]morise[rs]?|garde\s.{0,20}en m[ée]moire)(?![\p{L}])/iu.test(text);
+  return /^\W*(?:jarvis,?\s+)?(?:(?:peux[- ]tu|tu peux|il faut que tu|je veux que tu)\s+)?(?:(?:me|te|bien|le|la)\s+)*(?:retiens|retenir|retiennes|souviens[- ]toi|m[ée]morise[rs]?|garde[rs]?\s.{0,20}en m[ée]moire)(?![\p{L}])/iu.test(text);
 }
 
 /** Le premier long texte donné dans les derniers échanges ; `null` : aucun. */

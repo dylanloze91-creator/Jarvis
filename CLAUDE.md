@@ -449,7 +449,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 
 - Qwen 4 reçoit 131 072 jetons sur un PC de 64 Go, 8 192 sinon ; la taille ne dépend jamais de la demande (Ollama rechargerait le modèle) : tout appel passe par `modelNumCtx`, et VX suit la même règle ;
 - le petit modèle garde 8 192 ; sans `ramBytes`, tout est comme avant ; Ollama à court de mémoire = l'ancienne taille jusqu'au prochain lancement, jamais un texte coupé en silence ;
-- un très long texte collé va à la tête, et ses phrases ne sont jamais prises pour des ordres : seules sa première phrase et sa dernière ligne le sont ;
+- un très long texte collé va à la tête, et ses phrases ne sont jamais prises pour des ordres : seules sa première phrase et sa dernière ligne le sont ; aucun bout du texte ne part dans une recherche ; ensuite, les questions de doute et le tri passent avant elle (`refersToText`) ;
 - tant que la tête a un long texte sous les yeux, rien de ce qui change (heure, mémoire, résumé, notes) n'entre dans sa consigne : il va après la demande (`tail`), sinon Ollama relit tout le texte à chaque question.
 
 ## Sections détaillées

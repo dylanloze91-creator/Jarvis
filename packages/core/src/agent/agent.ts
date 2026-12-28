@@ -272,9 +272,10 @@ export class Agent {
       HARD_TOOL_ROUND_CAP,
     );
     const asked = lastUserMessage(conversation);
-    // Un très long texte confié à la tête : seuls son début et sa fin disent ce qui est demandé.
-    const overLongText = Boolean(this.options.context?.tail);
-    const lastUser = overLongText && isLongText(asked) ? requestOfLongText(asked) : asked;
+    // Équipes : d'un très long texte collé, seules la première phrase et la dernière ligne sont une demande.
+    const pasted = this.options.allowedTools !== undefined && isLongText(asked);
+    const overLongText = pasted || Boolean(this.options.context?.tail);
+    const lastUser = pasted ? requestOfLongText(asked) : asked;
     const turnFrom = Math.max(0, conversation.findLastIndex((message) => message.role === 'user'));
     // « Et à Lille ? » se lit avec la demande d'avant.
     const before = requestsBefore(conversation, lastUser);

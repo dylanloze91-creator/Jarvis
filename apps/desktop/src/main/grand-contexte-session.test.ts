@@ -286,8 +286,28 @@ describe('un très long texte', () => {
 
   it('« cherche sur Internet » et « retiens ceci » gardent leur chemin', async () => {
     const { say } = build({ qwen4: true, brain: 'memoire' });
-    expect((await say(`Retiens ceci : ${'Le journal de l’atelier raconte la journée. '.repeat(600)}`)).route?.team).toBe('memoire');
+    const kept = await say(`Retiens ceci : ${'Le journal de l’atelier raconte la journée. Compare les deux avant d’acheter. '.repeat(400)}`);
+    expect(kept.route?.team).toBe('memoire');
+    // Aucun bout du texte ne part sur Internet.
+    expect(kept.tools).toEqual([]);
     expect((await say('Cherche sur Internet le prix d’un vélo')).route?.team).toBe('web');
+  });
+
+  it('une demande sans rapport garde son chemin : question de doute, tri, recherche faite avant de répondre', async () => {
+    const start = async (brain: string) => {
+      const session = build({ qwen4: true, brain });
+      await session.say(`Résume ce texte :\n${ARTICLE}`);
+      return session;
+    };
+    expect((await (await start('conversation')).say('Éteins.')).requests).toEqual([]);
+    expect((await (await start('conversation')).say('On Verra de Nekfeu')).route).toMatchObject({ team: 'musique', model: 'sans modèle' });
+    expect((await (await start('pc')).say('Baisse la luminosité')).route?.team).toBe('pc');
+    expect((await (await start('conversation')).say('Raconte-moi une blague')).route?.team).toBe('tete');
+    const compared = await (await start('conversation')).say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    expect(compared.route?.team).toBe('tete');
+    expect(compared.tools).toContain('web_search_current');
+    expect(JSON.stringify(compared.toolCalls)).not.toContain('Rosalie');
+    expect(compared.requests.at(-1)!.messages.join()).not.toContain('Rosalie');
   });
 
   it('une demande claire en tête du texte garde son équipe', async () => {
