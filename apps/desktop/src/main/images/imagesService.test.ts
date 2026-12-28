@@ -359,6 +359,9 @@ describe('ImagesService', () => {
     const off = new ImagesService({ getSettings: () => parseSettings({ images: { enabled: false } }), fetchImpl: fakeFetch(world) });
     expect(off.isEnabled()).toBe(false);
     await expect(off.generate({ prompt: 'x', project: 'perso' })).rejects.toThrow(/coupé/);
+    const playing = new ImagesService({ getSettings: () => parseSettings({ images: { enabled: true } }), fetchImpl: fakeFetch(world), gameHolds: () => true });
+    await expect(playing.generate({ prompt: 'x', project: 'perso' })).rejects.toThrow(/Un jeu tourne/);
+    expect(world.calls).toEqual([]);
     const missingDir = join(root, 'pas-de-forge');
     const { svc } = service(world, {}, missingDir);
     rmSync(join(missingDir, 'lancer_forge.bat'));

@@ -276,6 +276,8 @@ import {
   type PenseBeteDecision,
   type PenseBetePending,
   type PenseBeteReply,
+  answersAnyway,
+  GAME_HOLD_REPLY,
 } from '@jarvis/core';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
@@ -407,6 +409,8 @@ interface SessionDeps {
   heavyWaiting?: () => string | null;
   /** Attend le tour de Qwen 4 et rend de quoi le rendre. Rejette au bout de dix minutes, avec sa phrase. */
   heavyTurn?: (signal: AbortSignal) => Promise<() => void>;
+  /** Un jeu tourne : ce modèle le gênerait-il ? `null` : le serveur de modèles habituel. Absent : jamais. */
+  game?: { on: () => boolean; holds: (role: ModelServerRole | null) => boolean; answerAnyway: () => void };
   /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number; lookingMs?: number };
   /**
@@ -734,6 +738,12 @@ export class ChatSession {
       }
     }
 
+    if (this.deps.game?.on() && answersAnyway(input.text)) {
+      this.deps.game.answerAnyway();
+      if (this.heldForGame) input = { ...input, text: this.heldForGame };
+    }
+    this.heldForGame = null;
+    this.askedNow = input.text;
     this.cancel();
     const controller = new AbortController();
     this.controller = controller;
@@ -1374,7 +1384,8 @@ export class ChatSession {
         },
       );
     } else {
-      const { provider } = this.deps.registry.createOrFallback(chatProviderConfig(settings));
+      const chat = this.deps.registry.createOrFallback(chatProviderConfig(settings)).provider;
+      const provider = this.deps.game?.holds(null) ? this.modelLeftToGame(chat) : chat;
       const turn = await this.turnContext(settings, input.text, source, undefined, endsWithQuestion(conversation.messages));
       const agent = new Agent(provider, this.deps.tools, {
         // La note d'origine vocale ne vit que dans ce prompt système, transmis
@@ -2002,6 +2013,7 @@ export class ChatSession {
 
   /** Une question courte au cerveau, dans le doute. Vide : pas de réponse, la demande suit le chemin habituel. */
   private async askShortly(settings: Settings, orchestra: OrchestraConfig, system: string, text: string, maxTokens: number, signal: AbortSignal): Promise<string> {
+    if (this.gameHolds(settings, null)) return '';
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())),
     );
@@ -2464,6 +2476,7 @@ export class ChatSession {
     let secret = false;
     let ok = false;
     try {
+      if (this.deps.game?.holds(null)) throw new Error('un jeu tourne, je lui laisse la carte graphique. Redemande-le-moi après ta partie');
       if (webcam) {
         const prise = (await this.deps.yeux?.prendre(webcam.webcam, controller.signal)) ?? { raison: 'Les yeux sont coupés.' };
         if ('raison' in prise) throw new Error(prise.raison);
@@ -2588,7 +2601,7 @@ export class ChatSession {
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
-    if (input.rulesOnlyAddressee) return true;
+    if (input.rulesOnlyAddressee || this.gameHolds(settings, null)) return true;
     const history = (current?.messages ?? []).filter((message) => !message.news);
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
@@ -2682,8 +2695,10 @@ export class ChatSession {
       if (reply) return { team: 'pc', label: TEAM_SPECS.pc.label, model: 'sans modèle', how: 'express', reply };
     }
     const teteReady = await this.teteReady(settings, orchestra);
-    const teams = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
-    const available = new Set(teams);
+    const possible = availableTeams(toolNames).filter((id) => id !== TETE_TEAM || teteReady);
+    const available = new Set(possible);
+    // Pendant un jeu, aucune équipe ne passe la demande à la tête en cours de route.
+    const teams = possible.filter((id) => id !== TETE_TEAM || !this.gameHolds(settings, id));
     const withPhoto = lastUserHasImageAttachment(messages);
     // « Allume le salon », « lance l'aspirateur », « chauffe le plateau » : ce que Jarvis ne peut pas faire
     // est dit franchement, sans modèle (lot 4).
@@ -2693,6 +2708,7 @@ export class ChatSession {
     const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
     const order = withPhoto || pasted ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
     if (order) {
+      if (order.explain && this.gameHolds(settings, order.team)) return this.heldRoute();
       const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);
       if (settings.debugLogging) debugLog(true, 'orchestre', `ordre direct → ${order.team} · ${order.tool}`);
       return {
@@ -2772,6 +2788,7 @@ export class ChatSession {
       };
     }
     if (!team) {
+      if (this.gameHolds(settings, null)) return this.heldRoute();
       const router = activeRouter(settings);
       if (router) {
         team = await this.askRouter(settings, router, teams, text, messages.slice(0, -1), signal, notice);
@@ -2837,6 +2854,7 @@ export class ChatSession {
       if (settings.debugLogging) debugLog(true, 'orchestre', 'le cerveau n’a pas choisi d’équipe : chemin habituel');
       return null;
     }
+    if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};
     if (settings.debugLogging) {
@@ -2863,11 +2881,12 @@ export class ChatSession {
       ...this.onServer(settings, team, orchestraProviderConfig(settings, assignment.model, assignment.place, brain, this.ramBytes())),
       ...(heavy && this.deps.heavyFetch ? { fetch: this.deps.heavyFetch } : {}),
     });
+    const held = this.gameHolds(settings, team);
     return {
-      provider,
+      provider: held ? this.modelLeftToGame(provider) : provider,
       model: assignment.model,
       place: assignment.place,
-      ...(heavy ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {}),
+      ...(heavy && !held ? { heavy: { label: heavyModelLabel(assignment.model), model: assignment.model } } : {}),
     };
   }
 
@@ -2900,6 +2919,41 @@ export class ChatSession {
 
   /** Les longs textes que la tête a lus jusqu'au bout depuis le lancement : elle a commencé à répondre. */
   private readonly textsRead = new Set<string>();
+
+  /** La demande laissée de côté pour un jeu : « réponds quand même » la reprend. */
+  private heldForGame: string | null = null;
+  private askedNow: string | null = null;
+
+  /** Cette équipe (`null` : le tri) chargerait un modèle sur la carte du jeu. */
+  private gameHolds(settings: Settings, team: OrchestraTeam | null): boolean {
+    return this.deps.game?.holds(modelServerRole(team, settings.orchestra)) === true;
+  }
+
+  /**
+   * Le modèle laissé au jeu : ce qui se fait sans lui (« pause », « mets du jazz ») marche comme d'habitude, et là où
+   * il serait appelé, Jarvis dit pourquoi il attend.
+   */
+  private modelLeftToGame(provider: LLMProvider): LLMProvider {
+    const wait = (): void => {
+      this.heldForGame = this.askedNow;
+    };
+    return {
+      id: provider.id,
+      label: provider.label,
+      model: provider.model,
+      requiresApiKey: provider.requiresApiKey,
+      async *streamChat() {
+        wait();
+        yield { type: 'text' as const, delta: GAME_HOLD_REPLY };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+      },
+    };
+  }
+
+  private heldRoute(): TurnRoute {
+    this.heldForGame = this.askedNow;
+    return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: GAME_HOLD_REPLY };
+  }
 
   private async teteReady(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
     if (!teteOn(settings.orchestra)) return false;

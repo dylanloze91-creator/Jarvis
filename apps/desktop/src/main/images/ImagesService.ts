@@ -62,6 +62,7 @@ import {
   type ImageRenderStyle,
   type PayloadOptions,
   type Settings,
+  GAME_WORK_REPLY,
 } from '@jarvis/core';
 import { imageDimensions } from './imageInfo.js';
 import { PromptRefiner, type RefineOutcome } from './PromptRefiner.js';
@@ -229,6 +230,8 @@ export interface ImagesServiceDeps {
    * Absent ou `null` : le serveur habituel seul, comme avant.
    */
   splitServers?: () => { parole: string; tete: string } | null;
+  /** Un jeu tourne : aucune image, et aucun modèle rechargé derrière. */
+  gameHolds?: () => boolean;
   now?: () => Date;
   log?: (line: string) => void;
   processDeps?: ForgeProcessDeps;
@@ -476,6 +479,7 @@ export class ImagesService {
    */
   async generate(request: ImageRequest, context: { onProgress?: (message: string) => void; signal?: AbortSignal } = {}): Promise<ImagesResult> {
     if (this.busy) throw new ForgeError('http', 'Une image est déjà en cours de génération : attends qu’elle finisse.');
+    this.yieldToGame();
     const work = this.generateNow(request, context);
     this.busy = work.catch(() => undefined);
     try {
@@ -770,6 +774,7 @@ export class ImagesService {
     } catch (error) {
       warnings.push(`Forge n’a pas pu être libéré : ${error instanceof Error ? error.message : String(error)}`);
     }
+    if (this.deps.gameHolds?.()) return null;
     const brain = pickBrainModel(settings, loadedBefore.map((model) => model.name));
     if (!brain) return null;
     const keepAlive = activeOrchestra(settings) ? BRAIN_KEEP_ALIVE : '5m';
@@ -822,6 +827,18 @@ export class ImagesService {
     return this.release(held.forge, held.client, held.how, held.images, held.ollama, held.settings, held.loadedBefore, []).then(() => undefined);
   }
 
+  private yieldToGame(): void {
+    if (this.deps.gameHolds?.()) throw new ForgeError('http', GAME_WORK_REPLY);
+  }
+
+  /** Un jeu s'ouvre : le Forge gardé entre deux images rend sa mémoire. Le panneau reste ouvert. */
+  async releaseForGame(): Promise<void> {
+    const held = this.held;
+    if (!held || this.busy) return;
+    this.held = null;
+    await this.release(held.forge, held.client, held.how, held.images, held.ollama, held.settings, held.loadedBefore, []);
+  }
+
   /** Vrai si le mode direct garde Forge chargé en ce moment (panneau ouvert et option active). */
   private holdsForge(images: ImagesSettings): boolean {
     return this.directPanelOpen && images.directHoldForge;
@@ -872,6 +889,7 @@ export class ImagesService {
    */
   async generateDirect(request: DirectGenerateInput, context: DirectContext = {}): Promise<DirectResult> {
     if (this.busy) throw new ForgeError('http', 'Une image est déjà en cours de génération : attends qu’elle finisse.');
+    this.yieldToGame();
     const work = this.generateDirectNow(request, context);
     this.busy = work.catch(() => undefined);
     try {
@@ -1020,7 +1038,7 @@ export class ImagesService {
         files.push({ png: pngPath, ...(txtPath ? { txt: txtPath } : {}), seed, preview: `data:image/png;base64,${imagesData[index]!}` });
       }
       if (!files.length) throw new ForgeError('bad_response', 'Forge n’a renvoyé aucune image.');
-      const hold = this.holdsForge(images);
+      const hold = this.holdsForge(images) && !this.deps.gameHolds?.();
       let brainReloaded: string | null = null;
       if (hold) {
         this.held = { forge, client, how, images, ollama, settings, loadedBefore: this.held?.loadedBefore.length ? this.held.loadedBefore : loadedBefore };

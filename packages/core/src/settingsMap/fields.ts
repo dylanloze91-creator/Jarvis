@@ -85,6 +85,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'initiative.ntfyAddress': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-ntfy' },
   'printer.phoneStart': { category: 'services', subcategory: 'printer', highlight: 'printer-phone-start' },
   'vx.enabled': { category: 'services', subcategory: 'vx', highlight: 'vx' },
+  'jeu.enabled': { category: 'services', subcategory: 'jeu', highlight: 'jeu' },
   'yeux.enabled': { category: 'services', subcategory: 'yeux', highlight: 'yeux' },
   'holo.enabled': { category: 'services', subcategory: 'holo', highlight: 'holo-enabled' },
   'holo.camFace': { category: 'services', subcategory: 'holo', highlight: 'holo-webcams' },

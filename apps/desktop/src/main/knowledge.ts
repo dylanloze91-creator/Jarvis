@@ -266,10 +266,30 @@ export class KnowledgeStore {
       built.push(chunk);
     }
     await this.mutate((index) => {
+      // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
+      const before = new Map(index.chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
+      for (const chunk of built) chunk.embedding ??= before.get(chunk.text);
       index.chunks = [...index.chunks.filter((item) => item.source !== source), ...built];
       capIndex(index);
     });
     return built.length;
+  }
+
+  /** Après une partie : les passages gardés sans vecteur le reçoivent, les plus récents d'abord. S'arrête au premier échec. */
+  async fillEmbeddings(settings: Settings, max = 200): Promise<number> {
+    const missing = (await this.load()).chunks.filter((item) => !item.embedding && !item.learning).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, max);
+    const found = new Map<string, number[]>();
+    for (const chunk of missing) {
+      const vector = await this.embed(chunk.text, settings).catch(() => null);
+      if (!vector) break;
+      found.set(chunk.id, vector);
+    }
+    if (found.size) {
+      await this.mutate((index) => {
+        for (const chunk of index.chunks) chunk.embedding ??= found.get(chunk.id);
+      });
+    }
+    return found.size;
   }
 
   async listLearning(): Promise<LearningRecord[]> {

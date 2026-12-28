@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -102,8 +102,8 @@ describe('un seul se sert de Qwen 4 à la fois', () => {
     const jarvis = tour('jarvis', { renouvelerMs: 5 });
     const rendre = await jarvis.prendre();
     const avant = await readFile(chemin(), 'utf8');
-    await new Promise((r) => setTimeout(r, 60));
-    expect(await readFile(chemin(), 'utf8')).not.toBe(avant);
+    // Renouvelé toutes les 5 ms ; un disque occupé peut faire rater quelques essais.
+    await jusqua(() => existsSync(chemin()) && ![avant, ''].includes(readFileSync(chemin(), 'utf8')));
     rendre();
     await new Promise((r) => setTimeout(r, 60));
     expect(existsSync(chemin())).toBe(false);

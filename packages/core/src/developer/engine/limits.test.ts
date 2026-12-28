@@ -12,7 +12,7 @@ import {
   steerFactory,
   templatePlan,
 } from './fallbacks.js';
-import { STEP_LIMITS, retryLimit, withDeadline } from './limits.js';
+import { STEP_LIMITS, retryLimit, withDeadline, pauseDeadlines } from './limits.js';
 import { SpecialistError, runSpecialist } from './specialist.js';
 import {
   TEMPLATE_GUIDES,
@@ -299,5 +299,23 @@ describe('gabarit « jeu dans le navigateur » (5.0.7)', () => {
     const node = createNodeProfile({ id: 'pong', name: 'Pong', scripts: { test: 'vitest run' } });
     expect(editSystemPrompt(plan, node)).toContain('dev_write_file');
     expect(editSystemPrompt(plan, JARVIS_PROJECT_PROFILE)).not.toContain('dev_write_file');
+  });
+});
+
+describe('un délai pendant une pause (discussion, jeu)', () => {
+  it('ne court pas, puis reprend où il en était', async () => {
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const running = withDeadline(undefined, 150);
+    const resume = pauseDeadlines();
+    const opened = withDeadline(undefined, 150);
+    await wait(300);
+    expect([running.expired(), opened.expired()]).toEqual([false, false]);
+    expect(running.signal.aborted).toBe(false);
+    resume();
+    resume();
+    await wait(300);
+    expect([running.expired(), opened.expired()]).toEqual([true, true]);
+    running.dispose();
+    opened.dispose();
   });
 });

@@ -14,7 +14,8 @@
  * pour les demandes de `demandes-memoire.json` seulement ; les autres séries se comparent toujours aux
  * mesures d'avant.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,9 +45,10 @@ export const clipboard = {}, desktopCapturer = {}, nativeImage = {}, screen = {}
 function dossierTemporaire() {
   const chemin = mkdtempSync(join(tmpdir(), 'jarvis-banc-'));
   // Une écriture finie en retard (Windows) ne doit pas arrêter tout le banc : le dossier reste alors dans Temp.
-  const fermer = () => {
+  // Sans bloquer : une écriture en cours doit pouvoir se terminer pendant les nouveaux essais.
+  const fermer = async () => {
     try {
-      rmSync(chemin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(chemin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     } catch (erreur) {
       if (!['ENOTEMPTY', 'EBUSY', 'EPERM'].includes(erreur.code)) throw erreur;
       console.warn(`dossier temporaire gardé : ${chemin}`);
@@ -88,7 +90,7 @@ async function assembler() {
     writeFileSync(fichier, assemble.outputFiles[0].text);
     return await import(/* @vite-ignore */ pathToFileURL(fichier).href);
   } finally {
-    dossier.fermer();
+    await dossier.fermer();
   }
 }
 
@@ -248,7 +250,7 @@ export async function jouerDiscussion(jarvis, options) {
     }
     return { tours, resume, ...(carnets ? { carnets: await carnets.lire() } : {}) };
   } finally {
-    dossier.fermer();
+    await dossier.fermer();
   }
 }
 

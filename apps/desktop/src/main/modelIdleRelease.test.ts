@@ -192,3 +192,15 @@ describe('Jarvis d’essai : les modèles des autres', () => {
     expect(ollama.appels).toContain('décharge qwen2.5:3b (0)');
   });
 });
+
+describe('un jeu s’ouvre', () => {
+  it('libère sans attendre dix minutes, même avec une mission en pause, et jamais au milieu d’une réponse', async () => {
+    let parle = true;
+    const { repos, appels } = monter(['qwen2.5:7b', 'qwen2.5vl:3b'], { busy: () => true });
+    expect(await repos.releaseForGame(() => parle)).toBe(false);
+    expect(appels).toEqual([]);
+    parle = false;
+    expect(await repos.releaseForGame(() => parle)).toBe(true);
+    expect(appels).toEqual(['liste', 'décharge qwen2.5:7b (0)']);
+  });
+});

@@ -452,6 +452,11 @@ export const settingsSchema = z.object({
    */
   vx: z.object({ enabled: z.boolean().optional() }).optional(),
   /**
+   * Un jeu passe avant tout (`main/jeu/gameWatch.ts`) : Jarvis lui rend la carte graphique dès qu'il s'ouvre.
+   * Absent : allumé (demandé par l'utilisateur le 28 décembre 2026) ; `false` : comme avant. Pas de défaut Zod.
+   */
+  jeu: z.object({ enabled: z.boolean().optional() }).optional(),
+  /**
    * Les yeux de Jarvis : une photo jointe avec une question est regardée par un modèle local. Absent ou
    * coupé : les photos jointes suivent le chemin d'avant. Pas de défaut Zod.
    */

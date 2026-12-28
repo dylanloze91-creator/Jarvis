@@ -54,16 +54,50 @@ export function limitText(limit: StepLimit): string {
 }
 
 /** Signal annulé par l'utilisateur OU à l'échéance ; `expired()` distingue les deux. */
+/** Les délais en cours. Pendant une pause (discussion, jeu), leur temps ne compte pas. */
+const clocks = new Set<{ stop(): void; go(): void }>();
+let pauses = 0;
+
+/** La mission attend : aucun délai ne court jusqu'à l'appel de la fonction rendue. */
+export function pauseDeadlines(): () => void {
+  pauses += 1;
+  if (pauses === 1) for (const clock of clocks) clock.stop();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    pauses -= 1;
+    if (pauses === 0) for (const clock of clocks) clock.go();
+  };
+}
+
 export function withDeadline(
   signal: AbortSignal | undefined,
   timeoutMs: number,
 ): { signal: AbortSignal; expired(): boolean; dispose(): void } {
   const controller = new AbortController();
   let expired = false;
-  const timer = setTimeout(() => {
-    expired = true;
-    controller.abort(new Error('délai dépassé'));
-  }, timeoutMs);
+  let left = timeoutMs;
+  let since = 0;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const clock = {
+    go: (): void => {
+      if (timer || expired) return;
+      since = Date.now();
+      timer = setTimeout(() => {
+        expired = true;
+        controller.abort(new Error('délai dépassé'));
+      }, left);
+    },
+    stop: (): void => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = null;
+      left = Math.max(0, left - (Date.now() - since));
+    },
+  };
+  clocks.add(clock);
+  if (pauses === 0) clock.go();
   const onAbort = (): void => controller.abort(signal?.reason);
   if (signal?.aborted) controller.abort(signal.reason);
   else signal?.addEventListener('abort', onAbort, { once: true });
@@ -71,7 +105,8 @@ export function withDeadline(
     signal: controller.signal,
     expired: () => expired && !signal?.aborted,
     dispose: () => {
-      clearTimeout(timer);
+      clock.stop();
+      clocks.delete(clock);
       signal?.removeEventListener('abort', onAbort);
     },
   };
