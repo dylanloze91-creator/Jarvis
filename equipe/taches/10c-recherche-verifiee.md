@@ -59,3 +59,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Suite sur l'ensemble** : types et style sans erreur ; cœur 7 570, bureau 2 109, banc 756, aucun raté. Pas relue par un autre agent.
 - 28/12 (testeur) : **Dylan a dit oui pour Tavily.** Je passe les 20 questions.
 - 28/12, 18 h 40 (testeur) : arrêté à la 2e question, Dylan se sert de son Jarvis. Rien de mesuré. À reprendre quand la carte est libre. La clé Tavily, seule et chiffrée, est dans le Jarvis d'essai : à enlever après les 20 questions. Réunie avec la branche commune à l'essai : un seul conflit, `CLAUDE.md`, les deux côtés gardés.
+- 28/12, 20 h 20 (testeur) : réunie avec 09i, 10d et 10a : aucun conflit ; types et style bons, cœur 7 777, bureau 2 160, banc 756, aucun raté. Restent les 20 questions. La carte graphique est laissée à Dylan, qui essaie sa version.

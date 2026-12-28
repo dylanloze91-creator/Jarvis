@@ -53,3 +53,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Relecture** : deux passes, huit défauts puis sept restes. Les plus graves : le carnet pouvait redonner la réponse d'un autre fusible, et la voiture de la fiche se collait à une moto. Corrigés, avec leurs essais. **Les dernières corrections n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 744, bureau 2 136, banc 756, aucun raté.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle, ni l'écran.
+- 28/12, 20 h 20 (testeur) : suite verte avec 09i, 10c et 10a réunies (cœur 7 777, bureau 2 160, banc 756). Aucun vrai modèle ni écran encore : après la 10c. La carte graphique est laissée à Dylan, qui essaie sa version.

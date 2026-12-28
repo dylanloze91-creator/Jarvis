@@ -85,3 +85,4 @@ Réglages → Moi → Ce que Jarvis sait de moi → « Ajouter depuis un fichier
   - **Suite** : types et style sans erreur ; cœur 7 666, bureau 2 128, banc 756, aucun raté.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle.
 - 28/12, 18 h 45 (testeur) : **vérification commencée, sans modèle** (Dylan se sert de la carte). Les six commits se posent seuls sur la branche commune, sans conflit. « J'habite où ? » et « Dans quelle ville j'habite ? » : « Lieu de vie : à Quimper » part maintenant au modèle (absent avant). Restent les vraies réponses, l'écran et la suite, dès que Dylan a fini.
+- 28/12, 20 h 20 (testeur) : **suite seule** sur la branche commune : types et style bons, cœur 7 460, bureau 2 120, banc 756, aucun raté. Restent les vraies réponses et l'écran. La carte graphique est laissée à Dylan, qui essaie sa version.

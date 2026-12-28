@@ -47,3 +47,4 @@ Essayer les deux voix : Windows et Piper.
   - **Relecture** : trois passes. Huit défauts, puis sept, puis trois, tous corrigés ; les derniers corrigés n'ont pas été relus. Réglé au passage : une toux pendant une réponse pouvait laisser le micro ouvert sans fin.
   - **Suite** : types et style sans erreur ; cœur 7 777, bureau 2 160, banc 756, aucun raté. Après la dernière ligne ajoutée (recherche des réglages), le cœur a été relancé en entier, le bureau en partie.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 20 h 20 (testeur) : suite verte avec 09i, 10c et 10d réunies (cœur 7 777, bureau 2 160, banc 756). Le code du micro n'est pas touché. L'essai se fait avec la vraie voix de Dylan, au casque puis sur haut-parleurs : je prépare un Jarvis d'essai quand il est prêt. La carte graphique est laissée à Dylan, qui essaie sa version.
