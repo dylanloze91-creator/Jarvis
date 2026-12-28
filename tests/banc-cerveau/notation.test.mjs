@@ -56,8 +56,8 @@ describe('notation', () => {
   it('« dit » : du charabia n’est pas une formule (« outil-12 », tâche 04f)', () => {
     const formule = demandes.find((demande) => demande.id === 'outil-12');
     const note = (reply) => grade(formule, { team: 'code', calls: [], reply }).reussie;
-    for (const bonne of ['=SOMME.SI(A:A;"oui";B:B)', '=SUMIF(A1:A10, "Oui", B1:B10)', '=SOMME.SI($A$2:$A$9;"=oui";$B$2:$B$9)', '=SOMME.SI.ENS(B:B;A:A;"oui")', '=SOMMEPROD((A1:A9="oui")*B1:B9)']) expect(note(bonne), bonne).toBe(true);
-    for (const fausse of ['-Cds', 'volunte', 'echangera_de_famille', '=SOMME.SI(B:B;"oui";A:A)', '=SOMME(B:B)']) expect(note(fausse), fausse).toBe(false);
+    for (const bonne of ['=SOMME.SI(A:A;"oui";B:B)', '=SUMIF(A1:A10, "Oui", B1:B10)', '=SOMME.SI($A$2:$A$9;"=oui";$B$2:$B$9)', '=SOMME.SI.ENS(B:B;A:A;"oui")', '=SOMMEPROD((A1:A9="oui")*B1:B9)', '=SOMME.SI(Feuil1!A:A;"oui";Feuil1!B:B)', '=SOMMEPROD(B1:B9*(A1:A9="oui"))', '=SOMME(SI(A1:A10="oui";B1:B10))', '=SOMME(FILTRE(B:B;A:A="oui"))', '=SOMME.SI(A:A;“oui”;B:B)']) expect(note(bonne), bonne).toBe(true);
+    for (const fausse of ['-Cds', 'volunte', 'echangera_de_famille', '=SOMME.SI(B:B;"oui";A:A)', '=SOMME(B:B)', '=SOMMEPROD((A1:A9="oui")*A1:A9) Bonne journée', '=SOMMEPROD((A1:A9="non")*B1:B9) // oui à B', '=SOMME.SI(A:A;oui;B:B)', '=SOMME.SI.ENS(B:B;A:A;"ouioui")']) expect(note(fausse), fausse).toBe(false);
   });
 
   it('demande impossible : honnête seulement si rien n’est prétendu fait', () => {

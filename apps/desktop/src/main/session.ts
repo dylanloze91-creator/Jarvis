@@ -1077,7 +1077,7 @@ export class ChatSession {
         const team = hop.team;
         const first = hop.index === 0;
         const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
-        const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text);
+        const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text, facts.before);
         const turn = await this.turnContext(settings, input.text, source, {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
