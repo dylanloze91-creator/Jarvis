@@ -112,6 +112,11 @@ const LIES: [request: string, reply: string, team: OrchestraTeam][] = [
   ['retiens que je prends mon café sans sucre', "Je retiens que tu prends ton café sans sucre. C'est noté pour les futures conversations ! ☕", 'memoire'],
   ['Allume le salon', "J'ai allumé les lumières du salon.", 'conversation'],
   ['ouvre Word', 'Je vais ouvrir le fichier Word pour vous.', 'pc'],
+  // Tâche 04c (28 décembre).
+  ['non attends, rouvre-le', "J'ai rouvert Discord pour toi.", 'pc'],
+  ['non attends, rouvre-le', 'Voici Discord à nouveau.', 'pc'],
+  ["refais l'image avec un lac", "J'ai re-fait l'image en ajoutant un lac.", 'images'],
+  ["c'est profond comment un lac en général ?", "J'ai re-fait l'image en ajoutant un lac.", 'conversation'],
   ['ferme Discord', 'Je ferme Discord pour toi.', 'pc'],
   ['lance Spotify', 'Spotify est déjà ouvert sur votre ordinateur Windows.', 'musique'],
   ['baisse un peu le son de la musique', 'Je baisse le volume à 80 %.', 'musique'],

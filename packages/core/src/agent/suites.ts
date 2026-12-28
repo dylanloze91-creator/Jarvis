@@ -124,6 +124,8 @@ export interface Change {
   /** Les mêmes mots, tels qu'ils ont été dits. */
   said: string;
   question: boolean;
+  /** « Pas des pâtes, du riz » : ce qui est refusé (« des pates »). */
+  not?: string;
 }
 
 const NEUTRAL = /^(?:ah|euh+|heu|bon|ben|bah|mais|oh|alors|jarvis|hey|ok|okay|dis|stp|s'il te plait|du coup|desole|pardon|oups|attends?|merci)(?=[ ,.!:…-])[ ,.!:…-]+/u;
@@ -167,6 +169,7 @@ export function readChange(text: string): Change | null {
     plain = tail;
   }
   if (how === 'nu' && NOT_X_BUT_Y.test(plain)) how = 'non';
+  const not = NOT_X_BUT_Y.test(plain) ? plain.slice(4).split(/,| mais | plutot /u)[0]!.trim() : undefined;
   plain = NOT_X_BUT_Y.exec(plain)?.[1]?.trim() ?? plain;
   if (how === 'non') plain = X_NOT_Y.exec(plain)?.[1]?.trim() ?? plain;
   if (ALSO.test(plain)) {
@@ -178,7 +181,7 @@ export function readChange(text: string): Change | null {
   plain = plain.replace(/^[ ,.:;!…-]+/u, '').trim();
   if (!plain || GIVES_UP.test(plain)) return null;
   if (how !== 'nu' && ASKS.test(plain)) return null;
-  return read(plain, text, how);
+  return { ...read(plain, text, how), ...(not ? { not } : {}) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -194,6 +197,8 @@ export interface FollowUp {
   note?: string;
   /** Bases du quotidien : l'action toute prête (corriger le minuteur qui vient d'être posé). */
   daily?: PenseBeteAction;
+  /** À faire juste avant `daily` : retirer la tâche corrigée. */
+  dailyFirst?: PenseBeteAction;
   /** L'outil et ses paramètres, repris du tour d'avant avec ce qui change : appelé sans modèle, avec sa carte. */
   order?: DirectOrder;
   /** Quelle ligne de `SUITE_FAMILIES` a répondu (journal, banc). */
@@ -384,10 +389,40 @@ const reminders: SuiteFamily = {
   },
 };
 
+/** « Y a quoi dessus maintenant ? », juste après un ajout : la liste (tâche 04b). */
+const WHATS_ON_IT = /^(?:(?:il )?y a quoi|qu'est-ce qu'il y a|j'ai quoi|on a quoi|qu'est-ce que j'ai|ca donne quoi|lis|relis|montre|affiche)[- ]?(?:la|moi la)?(?: (?:deja|encore))?(?: (?:dessus|dedans|sur la liste|dans la liste|sur ma liste|dans ma liste|la-dessus))?(?: (?:maintenant|du coup|en tout|pour l'instant|la))?$/u;
+const NAMES_LIST = / (?:dessus|dedans|liste|la-dessus)(?: |$)/u;
+
+/** « Ah non pas des pâtes, du riz » : le riz à la place des pâtes, et c'est dit (tâche 04b). */
+function swapTask(change: Change, past: PastAction): Omit<FollowUp, 'by'> | null {
+  if (change.how !== 'non' || change.question || past.status !== 'ok') return null;
+  const added = Array.isArray(past.arguments.taches) ? past.arguments.taches.filter((item): item is string => typeof item === 'string') : [];
+  const task = TASK.exec(change.plain)?.[1];
+  if (!task || words(task) > 6 || leadingOrder(change.plain)) return null;
+  const wrong = added.length === 1 ? added[0]! : added.find((item) => item && change.not?.includes(foldRequest(item).replace(/^(?:du|de la|de l'|des|un|une|le|la|les) ?/u, '')));
+  if (!wrong) return null;
+  const list = textOf(past.arguments.liste);
+  const text = asOriginallySaid(change.said, task);
+  if (foldRequest(text) === foldRequest(wrong)) return null;
+  return {
+    request: `Ajoute ${text} à ${list ? `la liste ${list}` : 'ma liste'}, à la place de ${wrong}`,
+    dailyFirst: { type: 'task-delete', query: wrong, ...(list ? { list } : {}) },
+    daily: { type: 'task-add', texts: [text], ...(list ? { list } : {}) },
+  };
+}
+
 const tasks: SuiteFamily = {
   id: 'taches',
-  tools: ['taches_ajouter'],
+  tools: ['taches_ajouter', 'taches_lire', 'taches_supprimer', 'taches_cocher', 'taches_reprendre'],
+  whole(plain, past) {
+    if (past.status !== 'ok' || !WHATS_ON_IT.test(plain) || !NAMES_LIST.test(` ${plain}`)) return null;
+    const list = textOf(past.arguments.liste);
+    return { request: `Lis ${list ? `la liste ${list}` : 'ma liste'}`, daily: { type: 'tasks-read', ...(list ? { list } : {}) } };
+  },
   read(change, past) {
+    if (past.tool !== 'taches_ajouter') return null;
+    const swapped = swapTask(change, past);
+    if (swapped) return swapped;
     // « Et du lait » : dans la même liste.
     const task = change.how === 'et' && !change.question ? TASK.exec(change.plain)?.[1] : undefined;
     if (!task || past.status !== 'ok' || words(task) > 6) return null;
@@ -442,9 +477,16 @@ const weather: SuiteFamily = {
 
 /** « Non, Excel » après « ouvre Word », « non, le troisième » après une page : le même verbe. */
 const VERB = /^(?:(?:tu peux |peux[- ]tu |est-ce que tu peux |j'aimerais que tu |je veux que tu )?(?:me |m')?)(ouvre|ouvrir|ouvres|lance|lancer|ferme|fermer|fermes|quitte|va sur|vas sur|affiche|montre)(?:[- ]moi)?(?![a-z])/u;
+const REOPENS = /^(?:rouvre[sz]?|rouvrir|relance[sz]?|reouvre|remets?|ouvre|redemarre)[- ](?:le|la|l'appli|l'application)(?: (?:quand meme|en fait|finalement))?$/u;
 const sameVerb: SuiteFamily = {
   id: 'programmes et pages',
   tools: ['open_application', 'close_application', 'page_ouvrir'],
+  whole(plain, past) {
+    // « Non attends, rouvre-le » (tâche 04c) : sans l'outil, le modèle disait « j'ai rouvert Discord ».
+    const name = textOf(past.arguments.name);
+    if (past.tool !== 'close_application' || past.status !== 'ok' || !name || !REOPENS.test(plain)) return null;
+    return { request: `Ouvre ${name}`, team: 'pc', order: directOrder(`Ouvre ${name}`) ?? { team: 'pc', tool: 'open_application', arguments: { name }, subject: name } };
+  },
   read(change, past) {
     if (change.how === 'nu' || words(change.plain) > 6 || change.question) return null;
     const closes = past.tool === 'close_application' || /^(?:ferme|quitte)/u.test(VERB.exec(foldRequest(past.request))?.[1] ?? '');
@@ -748,7 +790,7 @@ export function readFollowUp(text: string, context: FollowUpContext): FollowUp |
   if (past?.tool) {
     const plain = foldRequest(text)
       .replace(/[ .!?…]+$/u, '')
-      .replace(/^(?:(?:ok|okay|bon|euh+|jarvis|allez|et|puis|non|finalement|maintenant)[ ,]+)+(?=(?:[a-z]+[- ](?:les?|la|ca|tout)(?![a-z])|rallume))/u, '')
+      .replace(/^(?:(?:ok|okay|bon|euh+|ah|mais|jarvis|allez|et|puis|non|finalement|maintenant|attends?)[ ,]+)+(?=(?:[a-z]+[- ](?:les?|la|ca|tout)(?![a-z])|rallume|(?:il )?y a quoi|qu'est-ce qu))/u, '')
       .replace(TAIL, '');
     for (const family of SUITE_FAMILIES) {
       const found = family.tools.includes(past.tool) ? family.whole?.(plain, past) : null;

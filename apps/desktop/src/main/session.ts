@@ -75,7 +75,14 @@ import {
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
   applianceReply,
+  addsWhatWasSaid,
   earlierTalkNote,
+  HEAD_CALLED_NOTE,
+  lastTalk,
+  namedThing,
+  talkFollowUp,
+  talkHistory,
+  WHAT_IS_IT_PROMPT,
   looksLikeHealthIntent,
   musicDoubt,
   musicSoundOrder,
@@ -298,7 +305,12 @@ interface TurnRoute {
   note?: string;
   /** Le cerveau a dit « suite » : la demande d'avant, complétée, remplace le texte du tour. */
   request?: string;
+  /** La discussion continue (`talkFollowUp`) : la Conversation répond, sans passer la main. */
+  talk?: boolean;
 }
+
+/** Les équipes qui venaient de répondre en parlant, sans outil. */
+const TALKED_BEFORE = new Set(['conversation', 'web', 'memoire', 'tete']);
 
 /** Réponse fixe, au même format que les événements de l'agent. */
 async function* fixedReply(text: string): AsyncGenerator<AgentEvent> {
@@ -784,7 +796,7 @@ export class ChatSession {
       (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
-          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily)) ??
+          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily, { first: follow?.dailyFirst, settings, history: conversation.messages, signal: controller.signal })) ??
           this.letGo(settings, said, conversation, nextStep || follow !== null || replayed)));
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
@@ -1092,7 +1104,7 @@ export class ChatSession {
               ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
               ...facts,
             },
-            net: !listens,
+            net: !listens && !(first && route.talk),
           },
         );
         const turnTools = setup.tools;
@@ -1122,7 +1134,8 @@ export class ChatSession {
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
           ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
         });
-        let teamTurn = agent.run(modelMessages, {
+        // La Conversation ne relit pas les détails des images quand il parle d'autre chose (tâche 04a).
+        let teamTurn = agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
           signal: controller.signal,
           policies: settings.toolPolicies,
           debug: settings.debugLogging,
@@ -2017,6 +2030,7 @@ export class ChatSession {
     input: SendChatInput,
     askedElsewhere: boolean,
     ready?: PenseBeteAction,
+    more?: { first?: PenseBeteAction; settings: Settings; history: readonly ChatMessage[]; signal: AbortSignal },
   ): Promise<PenseBeteTurn | null> {
     const port = this.deps.pensebete;
     if (!port) return null;
@@ -2034,12 +2048,19 @@ export class ChatSession {
       // `ready` : l'action d'une suite (« non, 20 minutes »), déjà lue.
       const answered = pending && !ready ? resolvePending(pending, text, context) : null;
       if (answered) this.memory.settle(conversationId, 'dailyQuestions');
-      const decision: PenseBeteDecision = ready ? { kind: 'act', action: ready } : (answered ?? readPenseBete(text, context));
+      const read: PenseBeteDecision = ready ? { kind: 'act', action: ready } : (answered ?? readPenseBete(text, context));
+      const decision = more ? await this.nameWhatToAdd(read, text, more) : read;
       if (decision.kind === 'none') return null;
       if (decision.kind === 'say') return { reply: decision.text };
       if (decision.kind === 'ask') return { reply: decision.question, pending: decision.pending };
       const started = Date.now();
+      // « Pas des pâtes, du riz » : l'une part, l'autre arrive, et les deux sont dits.
+      const removed = more?.first ? await port.act(more.first) : null;
       const result = await port.act(decision.action);
+      if (removed) {
+        result.text = `${removed.text} ${result.text}`;
+        if (result.spoken) result.spoken = `${removed.spoken ?? removed.text} ${result.spoken}`;
+      }
       if (decision.soft && (result.nothing || !result.ok)) return null;
       const call = toolCallForAction(decision.action);
       const done = {
@@ -2059,6 +2080,17 @@ export class ChatSession {
       console.error('[jarvis] bases du quotidien :', error);
       return { reply: `Je n'ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}` };
     }
+  }
+
+  /** « Ajoute-la à ma liste » (tâche 04b) : le modèle nomme la chose, chaque mot est vérifié dans la discussion. */
+  private async nameWhatToAdd(decision: PenseBeteDecision, text: string, more: { settings: Settings; history: readonly ChatMessage[]; signal: AbortSignal }): Promise<PenseBeteDecision> {
+    const orchestra = activeOrchestra(more.settings);
+    if (!orchestra || decision.kind !== 'ask' || decision.pending.kind !== 'task-text' || !addsWhatWasSaid(text)) return decision;
+    const talk = lastTalk(more.history);
+    if (!talk) return decision;
+    const named = namedThing(await this.askShortly(more.settings, orchestra, WHAT_IS_IT_PROMPT, `${talk}\n\nL’ordre : « ${text.trim()} »`, 40, more.signal), talk);
+    const list = decision.pending.list;
+    return named ? { kind: 'act', action: { type: 'task-add', texts: [named], ...(list ? { list } : {}) } } : decision;
   }
 
   private async learn(text: string, conversationId: string, device: ChatDevice | null | undefined): Promise<boolean> {
@@ -2300,11 +2332,16 @@ export class ChatSession {
           });
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
-    if (earlier) team = 'conversation';
+    // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
+    const talk =
+      !forced && !earlier && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
+        ? talkFollowUp(text, messages.slice(0, -1))
+        : null;
+    if (earlier || talk) team = 'conversation';
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
-    let note: string | undefined = earlier ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
+    let note: string | undefined = earlier ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;
@@ -2388,7 +2425,7 @@ export class ChatSession {
     if (toolRule) {
       return { team, label: TEAM_SPECS[team].label, model: 'sans modèle', how, provider, teams, expressTool: toolRule };
     }
-    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
+    return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}), ...(talk ? { talk: true } : {}) };
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */
