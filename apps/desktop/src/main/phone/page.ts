@@ -2090,6 +2090,7 @@ export const PHONE_JS = String.raw`(function () {
             if (response.ok && data.view) {
               renderSettings(data.view);
               if (path === 'yeux.enabled') $('photo').hidden = value !== true;
+              if (path === 'initiative.enabled') loadMode();
               settingsStatus('Enregistré.', false);
               settingState(path, 'Enregistré.', false);
               return;

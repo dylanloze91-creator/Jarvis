@@ -65,9 +65,6 @@ extraResources:
       - '**/*'
       - '!cache/**'
       - '!bin/linux-x64/**'
-  # Holo desk (coupé par défaut) : les trois fichiers de MediaPipe pour suivre les mains.
-  - from: voice-assets/holo
-    to: holo
   # Programme de l'enceinte. Le dossier peut ne contenir que les textes :
   # la construction ne doit pas échouer pour autant. Les .bin, s'ils sont là, partent avec.
   - from: speaker-firmware

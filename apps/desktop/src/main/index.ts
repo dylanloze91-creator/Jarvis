@@ -608,7 +608,8 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   live: true,
   ramBytes: headContext.ramBytes,
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
-  numeroReserve: () => holoActif(settings, !muet),
+  // Même décoché depuis : il a pu laisser une version que la discussion ne connaît pas encore.
+  numeroReserve: () => !muet && settings.holo !== undefined,
 });
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
@@ -2115,7 +2116,7 @@ function registerIpc(): void {
     return { on, away, since };
   });
   ipcMain.handle(IpcChannel.initiativeClaim, (_event, id: unknown) => typeof id === 'string' && initiative.claim(id));
-  ipcMain.handle(IpcChannel.initiativeSetMode, (_event, away: unknown) => initiative.setMode(away === true));
+  ipcMain.handle(IpcChannel.initiativeSetMode, (_event, away: unknown) => (initiative.on() ? initiative.setMode(away === true) : 'Allume d’abord « Prendre les devants », puis « Enregistrer ».'));
   ipcMain.handle(IpcChannel.initiativeTestNtfy, async (_event, typed: unknown) => {
     const address = typed === SECRET_MARKER ? (settings.initiative?.ntfyAddress ?? '') : String(typed ?? '');
     if (!address.trim()) return { ok: false, text: 'Il n’y a pas encore d’adresse ntfy.' };

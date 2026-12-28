@@ -425,7 +425,7 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     section: SERVICES,
     group: 'Les yeux',
     label: 'Regarder les photos que j’envoie',
-    help: 'Un bouton 📷 apparaît à côté du message : la photo est regardée sur ton PC, jamais envoyée sur Internet ni enregistrée. N’allume aucune webcam.',
+    help: 'Un bouton 📷 apparaît à côté du message : la photo est regardée sur ton PC, jamais envoyée sur Internet ni enregistrée. Aucune webcam ne s’allume depuis le téléphone.',
     kind: 'toggle',
     fallback: false,
     createsBlock: true,
