@@ -78,6 +78,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'printer.announce': { category: 'services', subcategory: 'printer', highlight: 'printer-announce' },
   'printer.phoneStart': { category: 'services', subcategory: 'printer', highlight: 'printer-phone-start' },
   'yeux.enabled': { category: 'services', subcategory: 'yeux', highlight: 'yeux' },
+  'yeux.webcams': { category: 'services', subcategory: 'yeux', highlight: 'yeux' },
   'images.enabled': { category: 'services', subcategory: 'images', highlight: 'images' },
   'images.forgeDir': { category: 'services', subcategory: 'images', highlight: 'images' },
   'images.forgeUrl': { category: 'services', subcategory: 'images', highlight: 'images' },

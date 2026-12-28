@@ -113,6 +113,8 @@ import { createInstalledModels } from './ollamaInstalled.js';
 import { createLoadedModels } from './ollamaLoaded.js';
 import { OllamaSplit } from './ollamaSplit.js';
 import { creerRegarder } from './yeux/regarder.js';
+import { creerWebcam } from './yeux/webcam.js';
+import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
 import { varierPhoto } from './yeux/varier.js';
 import { creerYeux } from './yeux/yeux.js';
 import { patientFetch } from './developer/models/patientFetch.js';
@@ -631,8 +633,11 @@ const selfMemory: SelfMemory = new SelfMemory({
 const recipes = new RecipeBook({ userData: () => app.getPath('userData'), on: () => recipesOn(settings) });
 
 // Les yeux (coupés par défaut) : une photo jointe avec une question, regardée par un modèle local.
+// Une webcam cochée ne s'allume que pour une photo demandée ; la fenêtre cachée se ferme aussitôt.
+const webcam = creerWebcam(ouvrirFenetreWebcam);
 const yeux = creerYeux({
   getSettings: () => settings,
+  webcam,
   regarder: creerRegarder({
     varier: varierPhoto,
     getSettings: () => settings,
@@ -1439,6 +1444,7 @@ function registerIpc(): void {
     return erreur ? { ok: false, error: erreur } : { ok: true };
   });
   ipcMain.handle(IpcChannel.yeuxActif, () => yeux.actif());
+  ipcMain.handle(IpcChannel.yeuxWebcams, () => webcam.noms());
   ipcMain.handle(IpcChannel.yeuxPhoto, (_event, photoId: unknown) => {
     const photo = typeof photoId === 'string' ? yeux.lire(photoId) : null;
     return photo ? { ok: true, type: photo.type, data: photo.octets } : { ok: false, error: 'Photo effacée : elle n’est gardée que 30 minutes, en mémoire.' };

@@ -105,6 +105,8 @@ export interface EntreeRegarder {
   question: string;
   /** Réponse dite à voix haute : courte, sans liste ni sources. */
   oral: boolean;
+  /** Photo d'une webcam : rien de ce qui se lit dans la pièce n'est cherché sur Internet. */
+  sansRecherche?: boolean;
   /** Absent (discussion confiée à un service en ligne) : la réponse est assemblée sans modèle, rien ne sort du PC. */
   parler?: Parler;
   avancement?: (message: string) => void;
@@ -403,7 +405,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     }
     const recherches: RechercheReference[] = [];
     const parler = entree.parler;
-    if (!prive && parler) {
+    if (!prive && parler && !entree.sansRecherche) {
       const fin = maintenant() + RECHERCHE_DELAI_MS;
       const deps: DepsRechercheReference = {
         ...(options.recherche ?? rechercheParDefaut),

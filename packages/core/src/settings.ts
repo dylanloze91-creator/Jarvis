@@ -450,7 +450,13 @@ export const settingsSchema = z.object({
    * Les yeux de Jarvis : une photo jointe avec une question est regardée par un modèle local. Absent ou
    * coupé : les photos jointes suivent le chemin d'avant. Pas de défaut Zod.
    */
-  yeux: z.object({ enabled: z.boolean().optional() }).optional(),
+  yeux: z
+    .object({
+      enabled: z.boolean().optional(),
+      /** Les webcams permises, une par une, avec la pièce qu'elles montrent. Absent : aucune. */
+      webcams: z.array(z.object({ nom: z.string().min(1).max(120), piece: z.string().max(40) })).max(6).optional(),
+    })
+    .optional(),
   /**
    * Module images (Forge + SDXL, en local). Absent ou `enabled: false` : aucun outil
    * d'image, aucune équipe « images », chat inchangé. Pas de défaut Zod : un ancien

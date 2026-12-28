@@ -236,6 +236,8 @@ import {
   looksLikeImageIntent,
   isImageToolName,
   MODELE_VISION_PROVISOIRE,
+  WEBCAM_SEULEMENT_ICI,
+  type DemandeWebcam,
   type PhotoDiscussion,
   type ImageProject,
   ANNONCE_PIECE_3D,
@@ -757,6 +759,14 @@ export class ChatSession {
     // Les yeux : une photo jointe avec une question est regardée, en mémoire seulement ; une demande
     // d'image (« fais-en un sticker ») reste à Imager.
     const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
+    // « Regarde le bureau » : la photo d'une webcam cochée, seulement depuis la fenêtre du PC.
+    const webcam = montree || input.attachments?.length ? null : (this.deps.yeux?.demandeWebcam(input.text) ?? null);
+    if (webcam) {
+      const vu = input.place && input.place.kind !== 'fenetre' ? { dit: WEBCAM_SEULEMENT_ICI } : webcam;
+      await this.yeuxTurn(emit, settings, conversation, input, vu, controller, superseded, device, step);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
     if (montree) {
       await this.yeuxTurn(emit, settings, conversation, input, montree, controller, superseded, device);
       void discussion?.note(conversation.id, 'reponse', device);
@@ -2196,23 +2206,49 @@ export class ChatSession {
     settings: Settings,
     conversation: Conversation,
     input: SendChatInput,
-    photo: PhotoDiscussion,
+    vu: PhotoDiscussion | DemandeWebcam,
     controller: AbortController,
     superseded: () => boolean,
     device: ChatDevice | undefined,
+    step?: StepOfTurn,
   ): Promise<void> {
-    const messages = [...conversation.messages, createMessage('user', input.text, { yeux: photo, ...(device ? { from: device } : {}) })];
+    let photo = 'photoId' in vu ? vu : null;
+    const messages = [...conversation.messages, createMessage('user', input.text, {
+      ...(photo ? { yeux: photo } : {}),
+      ...(device ? { from: device } : {}),
+      ...(step ? { step: { plan: step.plan, index: step.index, ...(step.answer ? { answer: true as const } : {}) } } : {}),
+    })];
     this.said(emit, conversation, messages.at(-1)!, device);
     emit({ type: 'route', team: 'yeux', label: 'Les yeux', model: MODELE_VISION_PROVISOIRE, how: 'direct' });
+    if ('dit' in vu) {
+      this.release(controller);
+      messages.push(createMessage('assistant', vu.dit));
+      if (superseded()) {
+        await this.keepTurn(conversation, messages, true).catch(() => undefined);
+        return;
+      }
+      emit({ type: 'delta', text: vu.dit, whole: true });
+      const answered = await this.saveTurn(emit, conversation, messages, device);
+      emit({ type: 'done', conversationId: answered.id, messages: answered.messages });
+      return;
+    }
+    const webcam = 'webcam' in vu ? vu : null;
     const callId = randomId();
-    emit({ type: 'tool_start', callId, toolName: 'regarder', summary: 'Je regarde la photo…' });
+    emit({ type: 'tool_start', callId, toolName: 'regarder', summary: webcam ? `Je prends une photo avec la webcam « ${webcam.webcam.piece} »…` : 'Je regarde la photo…' });
     let reply = 'Je n’ai plus cette photo. Renvoie-la.';
     let secret = false;
     let ok = false;
     try {
+      if (webcam) {
+        const prise = (await this.deps.yeux?.prendre(webcam.webcam, controller.signal)) ?? { raison: 'Les yeux sont coupés.' };
+        if ('raison' in prise) throw new Error(prise.raison);
+        photo = prise;
+        messages[messages.length - 1] = { ...messages.at(-1)!, yeux: photo };
+      }
       const parler = this.localVoice(settings);
-      const seen = await this.deps.yeux?.regarder(photo.photoId, {
-        question: input.text,
+      const seen = await this.deps.yeux?.regarder(photo!.photoId, {
+        question: webcam ? webcam.question : input.text,
+        ...(webcam ? { sansRecherche: true } : {}),
         oral: input.source === 'voice' || withoutScreen(input.place),
         ...(parler ? { parler } : {}),
         avancement: (message) => emit({ type: 'tool_progress', callId, message }),
@@ -2225,7 +2261,8 @@ export class ChatSession {
         if ((input.attachments?.length ?? 0) > 1) reply += '\n\nJe n’ai regardé que la première photo : envoie les autres une par une.';
       }
     } catch (error) {
-      reply = `Je n’ai pas pu regarder la photo : ${error instanceof Error ? error.message : String(error)}.`;
+      const raison = (error instanceof Error ? error.message : String(error)).replace(/[.\s]+$/u, '');
+      reply = photo ? `Je n’ai pas pu regarder la photo : ${raison}.` : `Je n’ai pas pu prendre la photo. ${raison}.`;
     }
     const stopped = controller.signal.aborted;
     emit({ type: 'tool_result', callId, toolName: 'regarder', status: ok || stopped ? 'ok' : 'error', content: stopped ? 'Arrêté.' : ok ? 'Photo regardée.' : reply });

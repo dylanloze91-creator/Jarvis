@@ -209,6 +209,7 @@ export function installPreviewBridge(): void {
     yeux: {
       actif: async () => false,
       photo: async () => ({ ok: false as const, error: 'Aperçu sans photo.' }),
+      webcams: async () => ['Webcam d’essai'],
     },
     images: {
       open: async () => ({ ok: true as const }),
