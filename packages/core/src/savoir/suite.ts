@@ -31,7 +31,8 @@ const GAMME = /^(?:classe|serie|model|modele|type|phase|mark)$/;
 
 /** La question nomme un cousin : « Clio 2 » pour une Clio IV, « Classe C » pour une Classe A, « K2 » pour une K1. */
 function autreVersion(question: string, nom: string, details = ''): boolean {
-  const phrase = plat(question);
+  // « 1.5 » reste un seul mot : ce n'est pas la Clio 1.
+  const phrase = plat(question.replace(/(\d)[.,](\d)/g, '$1_$2'));
   const mots = plat(nom).split(' ');
   for (const [index, mot] of mots.entries()) {
     const code = /^([a-z]+)(\d+)([a-z]*)$/.exec(mot);
@@ -39,19 +40,23 @@ function autreVersion(question: string, nom: string, details = ''): boolean {
     if (!motsDuNom(mot).length) continue;
     const suffixe = mots[index + 1] ?? '';
     const lettre = /^[a-z]$/.test(suffixe) && !ROMAINS[suffixe];
-    const dit = new RegExp(`(?<![a-z0-9])${mot} (\\d{1,3}(?![.,\\d])|i{1,3}|iv|vi{0,3}|ix|x${lettre ? '|[a-z]' : ''})(?![a-z0-9])`).exec(phrase)?.[1];
+    const dit = new RegExp(`(?<![a-z0-9])${mot} ((?:1?\\d|20)(?![_\\d]| (?:ch|cv|kw|portes?|places?|litres?|ans?|km|volts?|v|bars?|vitesses?|cylindres?)(?![a-z]))|i{1,3}|iv|vi{0,3}|ix|x${lettre ? '|[a-z]' : ''})(?![a-z0-9])`).exec(phrase)?.[1];
     if (dit ? version(dit) !== version(suffixe) : GAMME.test(mot) && contientMot(phrase, mot)) return true;
   }
   const annee = /(?<!\d)(?:19[5-9]\d|20\d\d)(?!\d)/.exec(phrase)?.[0];
   if (annee && !contientMot(plat(details), annee)) return true;
-  const cylindree = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(question)?.[0].replace(',', '.');
+  // « 2,4 bars » n'est pas un moteur.
+  const cylindree = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?:${motsDuNom(nom).join('|') || '(?!)'}) )(\\d_\\d)(?! ?(?:bars?|v|volts?|mm|cm|kg)(?![a-z]))`).exec(phrase)?.[0].replace('_', '.');
   const sienne = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(details)?.[0].replace(',', '.');
   return cylindree !== undefined && sienne !== undefined && cylindree !== sienne;
 }
 
-/** Une moto, une remorque : pas la voiture de la fiche. */
+const UTILITAIRE = /(?<![a-z])(?:trafic|kangoo|master|express|berlingo|partner|expert|jumpy|jumper|boxer|transit|transporter|vito|citan|sprinter|ducato|scudo|talento|doblo|combo|vivaro|movano|nv200|nv300|proace|caddy|crafter|dokker)(?![a-z])/;
+/** « La voiture de ma femme », « du voisin » : pas la sienne. */
+const A_UN_AUTRE = /(?<!\p{L})(?:la|sa|une|leur) (?:voiture|bagnole|caisse|auto) (?:de (?:ma|mon|mes|sa|son|ses|notre|nos|leur) |du |des |d['’]une? |de \p{Lu})/u;
+/** Une moto, une remorque : pas la voiture de la fiche, sauf « la remorque de ma voiture ». */
 const AUTRE_VEHICULE = /(?<![a-z])(?:motos?|scooters?|mobylette|velos?|trottinettes?|quads?|tracteurs?|tondeuses?|remorques?|caravanes?|camping cars?|bateaux?|camions?|camionnettes?|fourgons?|utilitaires?)(?![a-z])/;
-const APRES_MARQUE = /^(?:$|de |du |des |qui |est |a |en |ne |n |pour |et |au |avec |quand |c |je |il |elle |s |sur |dans |sans )/;
+const APRES_MARQUE = /^(?:$|(?:fait|perd|tire|vibre|demarre|cale|chauffe|consomme|fume|grince|broute|siffle|claque|va|roule|doit|peut|refuse|affiche|reste|tourne|me|m|se|y|diesel|essence|hybride|electrique|automatique) |de |du |des |qui |est |a |en |ne |n |pour |et |au |avec |quand |c |je |il |elle |s |sur |dans |sans )/;
 
 export type DeQuoi = { element: ElementMonde | null } | { question: string; choix: ElementMonde[] };
 
@@ -69,8 +74,11 @@ export function deQuoi(question: string, fiche: FicheMonde): DeQuoi {
     const suite = marque && contientMot(phrase, marque) ? phrase.slice(phrase.search(new RegExp(`(?<![a-z0-9])${marque}(?![a-z0-9])`)) + marque.length).trimStart() : '';
     return !autreVersion(question, un.modele, `${un.annee ?? ''} ${un.motorisation ?? ''}`) && (nommee(un.modele) || APRES_MARQUE.test(`${suite}${suite ? ' ' : ''}`));
   });
-  if (connue.vehicules.length < toutes || AUTRE_VEHICULE.test(phrase)) connue.vehicules = connue.vehicules.filter((un) => nommee(un.modele));
-  const machineDite = /imprimante(?: 3d)? (?!3d)(\p{Lu}[\p{L}\d-]*|[\p{L}-]*\d[\p{L}\d-]*)/u.exec(question.replace(/3D/gu, '3d'))?.[1];
+  const laSienne = /(?<![a-z])(?:ma (?:voiture|bagnole|caisse|auto)|mon (?:vehicule|auto))(?![a-z])/.test(phrase);
+  const utilitaire = /(?<![a-z])(?:mon (?:utilitaire|camion|fourgon)|ma camionnette)(?![a-z])/.test(phrase);
+  if (!laSienne && utilitaire) connue.vehicules = connue.vehicules.filter((un) => nommee(un.modele) || UTILITAIRE.test(plat(un.modele)));
+  else if (connue.vehicules.length < toutes || (!laSienne && (AUTRE_VEHICULE.test(phrase) || A_UN_AUTRE.test(question)))) connue.vehicules = connue.vehicules.filter((un) => nommee(un.modele));
+  const machineDite = /imprimante(?: 3d)? (?!3d|(?:PLA|PETG|ABS|ASA|TPU|PCTG|PC|PA|Nylon|Wi-?Fi|USB|LED)(?![\p{L}\d]))(\p{Lu}[\p{L}\d-]*|[\p{L}-]*\d[\p{L}\d-]*)/u.exec(question.replace(/3D/gu, '3d'))?.[1];
   connue.machines = connue.machines.filter((une) => !autreVersion(question, une.nom) && (!machineDite || contientMot(plat(une.nom), plat(machineDite))));
   // Déjà précisé : le nom complet est écrit dans la question.
   const ecrits = elementsDeLaFiche(connue).filter((one) => one.contexte && plat(question).includes(plat(one.contexte)));
@@ -90,14 +98,14 @@ export function preciser(question: string, precision: string): string {
   return question.replace(/\s*([.?!]*)\s*$/, (_fin, point: string) => ` (${precision})${point ? ` ${point}` : ''}`);
 }
 
-const RIEN_DE_PLUS = new Set('la le celle celui de du ma mon c est pour sur oui euh ben alors plutot voiture jarvis merci stp'.split(' '));
+const RIEN_DE_PLUS = new Set('je parle s il te plait la le celle celui de du ma mon c est pour sur oui euh ben alors plutot voiture jarvis merci stp'.split(' '));
 
 /** La réponse à « La Clio ou la Golf ? », et rien d'autre : « rappelle-moi de laver la Clio » est un ordre. */
 export function choixDit(dit: string, choix: readonly ElementMonde[]): ElementMonde | null {
   const mots = plat(dit).split(' ').filter(Boolean);
   const reste = mots.filter((mot) => !RIEN_DE_PLUS.has(mot));
   if (!reste.length) return null;
-  const rang = reste.length === 1 && /^(?:la|le) /.test(mots.slice(-2).join(' ')) ? [/^(?:premiere?|1ere?|1er)$/, /^(?:deuxieme|seconde?|2e|2eme)$/, /^(?:troisieme|3e|3eme)$/].findIndex((un) => un.test(reste[0]!)) : -1;
+  const rang = reste.length === 1 && /^(?:la|le)$/.test(mots[mots.indexOf(reste[0]!) - 1] ?? '') ? [/^(?:premiere?|1ere?|1er)$/, /^(?:deuxieme|seconde?|2e|2eme)$/, /^(?:troisieme|3e|3eme)$/].findIndex((un) => un.test(reste[0]!)) : -1;
   if (rang >= 0) return choix[rang] ?? null;
   const possibles = choix.filter((un) => {
     const siens = plat(un.contexte).split(' ').map(version);
@@ -117,7 +125,7 @@ export function modeleDit(dit: string): string | null {
   const corps = phrase.replace(/^(?:(?:oui|euh|ben|alors|c est|elle est|j ai|il s agit d)\s+)*(?:(?:une?|la|le|ma|mon)\s+)?/, '');
   const dite = /^(?:(?:oui|euh|ben|alors)\s+)*(?:(?:c est |j ai |il s agit d )(?:une?|la|ma|mon)? ?|(?:une?|ma|mon) )/.test(phrase);
   const marque = MARQUES_VOITURE.some((one) => corps.startsWith(`${one} `) || corps === one);
-  const annee = /^[a-z]+\d*(?: [a-z0-9]+){0,4} (?:de )?(?:19[5-9]\d|20\d\d)$/.test(corps);
+  const annee = /^[a-z]+\d*(?: [a-z0-9]+){0,4} (?:de )?(?:19[5-9]\d|20\d\d)(?: (?:\d|dci|hdi|tdi|tce|tsi|puretech|essence|diesel|hybride|electrique).*)?$/.test(corps);
   // « Mets 2 œufs », « une alarme à 7 h » : ni une voiture, ni un numéro de modèle.
   const numero = dite && /^[a-z]{3,}(?: [a-z]+)? \d{1,4}(?! ?(?:h|heures?|min|minutes?|s|secondes?|euros?|pour cent|%|degres?)(?![a-z]))(?!\d)/.test(corps);
   if (!corps || !(marque || annee || numero) || PAS_UNE_VOITURE.test(corps)) return null;
@@ -150,7 +158,9 @@ export function sansElement(question: string, element: ElementMonde | null): str
   // Le nom entier d'abord ; seul, un « 5 » ou un « 100 » n'est pas le nom de la voiture.
   oter(plat(element.contexte));
   oter(plat(element.nom));
-  for (const mot of motsDuNom(element.contexte)) if (!/\d/.test(mot)) oter(mot);
+  // La marque et le modèle seulement : « essence », son moteur, compte dans « filtre à essence ».
+  const fin = element.contexte.indexOf(element.nom);
+  for (const mot of motsDuNom(element.contexte.slice(0, Math.max(fin, 0) + element.nom.length))) if (!/\d/.test(mot)) oter(mot);
   oter(element.rubrique === 'vehicules' ? VOITURE_DITE : MACHINE_DITE);
   return texte;
 }
@@ -165,8 +175,11 @@ export function cleQuestion(question: string, element: ElementMonde | null): str
   const marquee = question
     .replace(/(?<!\p{L})o[ùÙ](?!\p{L})/giu, ' emplacement ')
     .replace(/^(\s*(?:jarvis|dis[- ]moi|et|alors)?[\s,]*)ou(?= (?:est|sont|se|ce)(?!\p{L}))/iu, '$1 emplacement ')
+    .replace(/(?<=^|\s)[-−–]\s?(?=\d)/gu, ' moins ')
+    // « USB-A », « USB-C ».
+    .replace(/(?<=\p{L}-)(\p{L})(?![\p{L}'’-])/gu, '$1$1$1')
     // Une lettre seule qui désigne : « Classe A », « phase d », « borne B ».
-    .replace(/(?<=(?:classe|type|phase|borne|serie|série|norme|mod[èe]le|vitamine|cat[ée]gorie|groupe)\s)(\p{L})(?![\p{L}'’])/giu, '$1$1$1')
+    .replace(/(?<=(?:classe|type|usb|phase|borne|serie|série|norme|mod[èe]le|vitamine|cat[ée]gorie|groupe)\s)(\p{L})(?![\p{L}'’])/giu, '$1$1$1')
     .replace(/(?<=\S\s)(\p{Lu})(?![\p{L}'’])/gu, '$1$1$1');
   return sansElement(marquee, element)
     .split(' ')

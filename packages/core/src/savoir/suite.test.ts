@@ -82,6 +82,10 @@ describe('retour de relecture : jamais la réponse d’une autre question (véhi
     ['quel fusible pour la clim', 'ou est le fusible de la clim'],
     ['Quel couple de serrage pour les roues d’une Classe A ?', 'Quel couple de serrage pour les roues d’une Classe C ?'],
     ['quel couple pour les roues d’une classe a', 'quel couple pour les roues d’une classe c'],
+    ['Quelle tension sort un port USB-A ?', 'Quelle tension sort un port USB-C ?'],
+    ['quelle tension sort un port usb a', 'quelle tension sort un port usb c'],
+    ['Quelle résistance à 10 °C ?', 'Quelle résistance à -10 °C ?'],
+    ['Quelle pression des pneus avant ?', 'Quelle pression des pneus arrière ?'],
     ['Peut-on mettre 10 A à la place de 15 A ?', 'Peut-on mettre 15 A à la place de 10 A ?'],
   ])('%s ≠ %s', (une, autre) => {
     expect(cleQuestion(une, element)).not.toBe(cleQuestion(autre, element));
@@ -94,25 +98,29 @@ describe('retour de relecture : jamais la réponse d’une autre question (véhi
   it('un autre véhicule que le sien est cherché tel quel', () => {
     for (const question of [
       'Quelle pression pour les pneus de ma moto ?', 'Quelle pression pour les pneus d’une Renault Scénic ?', 'Quel fusible pour la clim d’une Clio 2 de 2003 ?',
-      'Quel fusible pour la clim de la Clio III ?', 'Quelle huile pour une Clio 1.2 TCe ?', 'Quelle pression pour les pneus de ma remorque ?', 'Quelle buse pour mon imprimante Ender 5 ?', 'Quelle buse pour la Creality K2 Max ?',
+      'Quel fusible pour la clim de la Clio III ?', 'Quelle huile pour une Clio 1.2 TCe ?', 'Quelle pression pour les pneus de ma remorque ?', 'Quelle buse pour mon imprimante Ender 5 ?', 'Quelle pression pour les pneus de la voiture de ma femme ?', 'Quel fusible pour la clim de la voiture du voisin ?', 'Quelle buse pour la Creality K2 Max ?',
     ]) expect(quoi(question), question).toBeNull();
     const classe = garage([{ marque: 'Mercedes', modele: 'Classe A' }]);
     expect(quoi('Quel couple pour les roues d’une Mercedes Classe C ?', classe)).toBeNull();
     expect(quoi('Quel couple pour les roues de ma Classe A ?', classe)).toBe('Mercedes Classe A');
   });
   it('le sien est reconnu', () => {
-    for (const question of ['Quel fusible pour la clim de ma voiture ?', 'Quel fusible pour la clim de ma Clio 4 ?', 'Quel fusible pour la clio iv de 2016 ?', 'Quelle huile pour ma Renault ?', 'Quelle huile pour la Renault de 2016 ?'])
+    for (const question of ['Quel fusible pour la clim de ma voiture ?', 'Quel fusible pour la clim de ma Clio 4 ?', 'Quel fusible pour la clio iv de 2016 ?', 'Quelle huile pour ma Renault ?', 'Quelle huile pour la Renault de 2016 ?', 'Quelle est la charge maximale de la remorque de ma voiture ?', 'Quelle charge pour un porte-vélo sur ma voiture ?', 'Quelle huile pour la vidange de ma Clio 1.5 dCi ?', 'Quelle pression pour les pneus de ma Clio 90 ch ?', 'Quelle pression pour les pneus de ma Clio 5 portes ?', 'Quelle pression de 2,4 bars pour les pneus de ma voiture ?', 'Ma Renault fait un bruit au démarrage, pourquoi ?'])
       expect(quoi(question), question).toBe('Renault Clio IV 2016 1.5 dCi');
     expect(quoi('Quelle buse pour mon imprimante ?')).toBe('Creality K1 Max');
     expect(quoi('Quelle buse pour mon imprimante 3D ?')).toBe('Creality K1 Max');
+    expect(quoi('Quelle température de buse sur mon imprimante 3D PLA ?')).toBe('Creality K1 Max');
+    expect(quoi('Quel fusible pour la clim de mon fourgon ?', garage([{ marque: 'Renault', modele: 'Trafic' }]))).toBe('Renault Trafic');
+    expect(quoi('Quel fusible pour la clim de mon fourgon ?')).toBeNull();
   });
 
   it('« La Clio ou la Golf ? » : un choix, jamais un ordre', () => {
     const choix = elementsDeLaFiche(garage([{ marque: 'Renault', modele: 'Clio IV' }, { marque: 'Volkswagen', modele: 'Golf 7' }]));
-    for (const [dit, nom] of [['la clio', 'Clio IV'], ['La Golf 7', 'Golf 7'], ['euh plutôt la volkswagen', 'Golf 7'], ['la deuxième', 'Golf 7'], ['pour la Clio 4', 'Clio IV'], ['la seconde', 'Golf 7']] as const) expect(choixDit(dit, choix)?.nom, dit).toBe(nom);
+    for (const [dit, nom] of [['la clio', 'Clio IV'], ['La Golf 7', 'Golf 7'], ['euh plutôt la volkswagen', 'Golf 7'], ['la deuxième', 'Golf 7'], ['pour la Clio 4', 'Clio IV'], ['la seconde', 'Golf 7'], ['la Clio s’il te plaît', 'Clio IV'], ['la première voiture', 'Clio IV'], ['la deuxième, merci', 'Golf 7'], ['je parle de la Clio', 'Clio IV']] as const) expect(choixDit(dit, choix)?.nom, dit).toBe(nom);
     for (const dit of ['rappelle-moi de laver la Clio samedi', 'ajoute des essuie-glaces pour la Golf à la liste de courses', 'rappelle-moi le 1er de payer le loyer', 'mets la première chanson', 'attends une seconde', 'une seconde', 'non pas la Clio', 'la Clio ou la Golf', 'oui', 'merci'])
       expect(choixDit(dit, choix), dit).toBeNull();
     for (const dit of ['une alarme à 7 heures', 'la musique de 2016', 'les films de 2016', 'une alarme 7', 'mon minuteur 2']) expect(modeleDit(dit), dit).toBeNull();
+    expect(modeleDit('Clio 2016 1.5 dCi')).toBe('Clio 2016 1.5 dCi');
     expect(modeleDit('Laguna 2 de 2003')).toBe('Laguna 2 de 2003');
   });
 
@@ -142,10 +150,19 @@ describe('ni plaque, ni numéro de série, ni année perdue', () => {
   const refuse = (vehicule: object) => controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', ...vehicule }] }).ok;
   it.each(['ab 123 cd', 'ab123cd', 'AB.123.CD', 'SN 01P00A123456789', '01P00A123456789', '123456789012'])('refusé : %s', (motorisation) => expect(refuse({ motorisation })).toBe(false));
   it.each(['1.5 dCi 90', '2.0 TDI 150 ch', 'V6 3.0', 'essence 110 cv', 'moteur de 120 kw', 'EP6CDT'])('accepté : %s', (motorisation) => expect(refuse({ motorisation })).toBe(true));
+  it('une référence de composant n’est pas un numéro de série', () => {
+    for (const nom of ['SN74HC595', 'SN65HVD230', 'STM32F103C8T6', 'ATmega328P-PU']) expect(controlerFiche({ materiel: [{ nom }] }).ok, nom).toBe(true);
+  });
   it('une année incomplète est refusée avec sa raison, une année vide passe', () => {
     expect(refuse({ annee: '201' })).toBe(false);
     expect(refuse({ annee: 1800 })).toBe(false);
     expect(refuse({ annee: '' })).toBe(true);
     expect(refuse({ annee: '2016' })).toBe(true);
   });
+});
+
+it('« filtre à essence » n’est pas « filtre », même pour un moteur essence', () => {
+  const lue = controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', motorisation: 'essence' }] }) as { fiche: FicheMonde };
+  const [une] = elementsDeLaFiche(lue.fiche);
+  expect(cleQuestion('Quel filtre à essence pour ma voiture ?', une!)).not.toBe(cleQuestion('Quel filtre pour ma voiture ?', une!));
 });
