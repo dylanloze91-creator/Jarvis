@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 04f
 ---
@@ -27,9 +27,9 @@ Branche `claude/equipe-04-reste`.
 | « donne-moi une formule pour mon Excel en anglais… » | reste en anglais |
 | une formule Google Sheets, une macro, du Python | pas touché |
 
-La consigne demande du français, et une règle traduit ce que le modèle écrit quand même en anglais. La réponse arrive donc d'un coup, pas mot à mot.
+Le modèle écrit en anglais, comme avant ; une règle seule traduit. La réponse arrive donc d'un coup, pas mot à mot.
 
-**Essayé**, sur `79fc667` : types et style sans erreur. Cœur : 6545 bons, 1 ignoré. Banc : 717 bons. Bureau : 1809 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`, défaut ancien déjà noté dans IDEES.md ; rejoué seul : 3 fois bon sur 3).
+**Essayé**, sur `a149023` : types et style sans erreur. Cœur : 6548 bons, 1 ignoré. Bureau : 1825 bons, 11 ignorés. Banc : 717 bons. Aucun raté.
 
 **Pas essayé** : le vrai modèle. Relue une fois, sept points repris avec leurs essais ; ces reprises n'ont pas été relues.
 
@@ -44,3 +44,4 @@ La consigne demande du français, et une règle traduit ce que le modèle écrit
   - 04e et 04h sont dans la même branche : elles attendent celle-ci pour entrer dans la version commune.
 - 28/12, 6 h 57 (testeur) : même recul sur « il me faudrait une formule qui compte les oui dans la colonne A » : 1 juste sur 3 (`=COMPTERCARRE(A:A;"oui")`, `=SOMME.SI(A:A;"oui";1)`), contre 3 sur 3 avant.
 - 28/12, senior. Reprise. Cause : ma consigne « écris en français » fait inventer des noms au modèle. Je la retire : il écrit en anglais, comme avant (10 sur 10), et la règle seule traduit.
+- 28/12, senior. Corrigée (`a149023`), la version commune est reprise dedans. Rien ne demande plus de français au modèle. Le vrai modèle n'a pas été rejoué : c'est la mesure à refaire. À regarder aussi : « et quand c'est non ? » juste après, car le modèle relit alors sa formule déjà traduite. Ce petit changement n'a pas été relu.
