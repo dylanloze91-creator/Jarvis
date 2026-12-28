@@ -107,6 +107,11 @@ export interface SortieRegarder {
 
 export type Regarder = (entree: EntreeRegarder) => Promise<SortieRegarder>;
 
+/** Quarts de tour, dans le sens des aiguilles d'une montre. */
+export type Quart = 0 | 1 | 3;
+/** Droite d'abord, puis tournée d'un côté et de l'autre : une photo de téléphone est souvent couchée. */
+const SENS: readonly Quart[] = [0, 1, 3];
+
 export interface OptionsRegarder {
   getSettings: () => Settings;
   searchRegistry: SearchProviderRegistry;
@@ -117,7 +122,7 @@ export interface OptionsRegarder {
   recherche?: Omit<DepsRechercheReference, 'modele'>;
   maintenant?: () => number;
   /** La même photo, un peu recadrée ou réduite, pour une relecture indépendante. */
-  varier?: (octets: Uint8Array, essai: number) => Uint8Array;
+  varier?: (octets: Uint8Array, essai: number, quart?: Quart) => Uint8Array;
   /** Dossiers où chercher la copie de Jarvis (câblage de l'enceinte). */
   racines?: () => string[];
 }
@@ -256,21 +261,33 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     }
 
     let vision: LectureVision;
-    const relectures: string[][] = [];
+    let relectures: string[][] = [];
+    /** Tout ce qui a été relu, dans tous les sens : un secret vu une seule fois suffit à ne rien chercher. */
+    const toutRelu: string[] = [];
     let sures: string[] = [];
     let lues: string[] = [];
     try {
       vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700, '2m'));
       lues = referencesLues(vision.texteLu.map(colle), 20);
-      sures = lues;
-      // Une référence n'est crue que si deux relectures à l'aveugle la retrouvent.
-      const citees = lues.length || referencesSansPreuve([vision.description, vision.reponse], []).length;
-      for (let i = 0; citees && i < RELECTURES && (i === 0 || sures.length); i += 1) {
-        avance('Je relis ce qui est écrit, pour être sûr…');
-        const octets = options.varier?.(entree.photo.octets, i) ?? entree.photo.octets;
-        const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 500, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
-        relectures.push(relu);
-        sures = referencesRelues(sures, relu);
+      // Une référence, lue ou seulement citée, n'est crue que si toutes les relectures à l'aveugle d'un même sens la retrouvent.
+      const citees = [...lues, ...referencesSansPreuve([vision.description, vision.reponse], lues)];
+      const premiere = vision.texteLu;
+      for (const quart of citees.length ? SENS : []) {
+        avance(quart ? 'Je relis en tournant la photo…' : 'Je relis ce qui est écrit, pour être sûr…');
+        const dansCeSens: string[][] = [];
+        let retrouvees = citees;
+        for (let i = 0; i < RELECTURES && retrouvees.length; i += 1) {
+          const octets = options.varier?.(entree.photo.octets, i, quart) ?? entree.photo.octets;
+          const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 500, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
+          dansCeSens.push(relu);
+          toutRelu.push(...relu);
+          retrouvees = referencesRelues(retrouvees, relu);
+        }
+        sures = retrouvees;
+        // Du texte lu de travers n'est pas un texte de la photo : seul un sens qui redit la première lecture compte.
+        if (quart === 0 || sures.length || textesSurs(premiere, dansCeSens).length > textesSurs(premiere, relectures).length) relectures = dansCeSens;
+        // Retrouvée une fois puis perdue : c'est un désaccord, on s'arrête là. Sans tourner la photo, inutile d'insister.
+        if (dansCeSens.length > 1 || !options.varier) break;
       }
     } finally {
       if (garde) await rendreVision(fetchImpl, options.ollama());
@@ -281,8 +298,10 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     // Un nom qui ressemble à un secret (« Livebox-4A2C ») est lu, mais ne part jamais en recherche.
     const cherchables = referencesLues(sures, undefined, true);
     const references = sures.length ? cherchables : demandees;
-    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...relectures.flat()]);
+    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...toutRelu]);
     const appuyees = [...sures, ...demandees];
+    // « C'est bien un BME280 ? » alors que la photo porte BMP280 : la référence demandée n'est pas lue non plus.
+    const nonLue = referencesSansPreuve(demandees, sures)[0];
     const douteuses = [...lues.filter((lue) => !sures.includes(lue)), ...referencesSansPreuve([vision.description, vision.reponse], [...appuyees, ...lues])];
     if (douteuses.length) {
       const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
@@ -346,7 +365,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         modeleVision,
         oral: entree.oral,
         prive,
-        ...(sures.length ? { lue: cherchables[0] ?? '' } : demandees[0] ? { dite: demandees[0] } : {}),
+        ...(sures.length ? { lue: cherchables[0] ?? '' } : {}),
+        ...(nonLue ? { dite: nonLue } : {}),
       }),
       vision,
       recherches,
