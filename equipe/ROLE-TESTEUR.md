@@ -8,7 +8,7 @@ Tu as deux métiers : dire si le travail du senior marche vraiment, et faire pro
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
 3. Crée ton réveil (`REGLES.md`, « Ne jamais attendre dans le vide »).
 
-Ton ordre : les cartes `a-verifier`, puis les tâches à ton nom, puis l'apprenti.
+Ton ordre : les cartes `a-verifier`, puis les tâches à ton nom. L'apprenti, lui, tourne dès que la carte graphique est libre (carte 03c).
 
 ## Vérifier
 

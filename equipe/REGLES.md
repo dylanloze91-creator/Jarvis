@@ -18,7 +18,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 - Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior ou testeur).
 - Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour au senior), ou `attend-dylan` (dire quoi, en une phrase).
-- Prends **la première tâche à ton nom** dont les dépendances sont prêtes. `a-corriger` passe avant tout. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
+- Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
 - N'invente pas de nouveau chantier. Une idée va dans `equipe/IDEES.md`, une ligne.
 - La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
