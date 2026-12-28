@@ -253,8 +253,6 @@ export class KnowledgeStore {
     if (!clipped) return 0;
     const chunks = splitText(clipped);
     const built: KnowledgeChunk[] = [];
-    // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
-    const before = new Map((await this.load()).chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
     for (const [i, part] of chunks.entries()) {
       const chunk: KnowledgeChunk = {
         id: hash(`${source}:${i}:${part}`),
@@ -264,10 +262,13 @@ export class KnowledgeStore {
         kind: 'conversation',
         updatedAt: Date.now(),
       };
-      chunk.embedding = (await this.embed(part, settings).catch(() => null)) ?? before.get(part);
+      chunk.embedding = (await this.embed(part, settings).catch(() => null)) ?? undefined;
       built.push(chunk);
     }
     await this.mutate((index) => {
+      // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
+      const before = new Map(index.chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
+      for (const chunk of built) chunk.embedding ??= before.get(chunk.text);
       index.chunks = [...index.chunks.filter((item) => item.source !== source), ...built];
       capIndex(index);
     });
