@@ -119,6 +119,7 @@ import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { patientFetch } from './developer/models/patientFetch.js';
+import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
 import { PhoneService } from './phone/service.js';
@@ -586,6 +587,10 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
 });
 
+/** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
+const tourQwen4 = new TourQwen4({ dossier: () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX') });
+const qwen4Fetch = fetchAvecTour(patientFetch, tourQwen4, () => settings.vx?.enabled === true);
+
 // La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
 const installedModels = createInstalledModels();
 // 22 décembre 2026 — Qwen 4 met plusieurs minutes à se charger à froid, et le `fetch` de Node coupe
@@ -672,7 +677,8 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
-  heavyFetch: patientFetch,
+  heavyFetch: qwen4Fetch,
+  heavyWaiting: () => tourQwen4.attente(),
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -716,7 +722,8 @@ function newPhoneSession(): ChatSession {
     },
     healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
-    heavyFetch: patientFetch,
+    heavyFetch: qwen4Fetch,
+    heavyWaiting: () => tourQwen4.attente(),
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
     exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -968,7 +975,8 @@ const speakers = new SpeakerService({
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
-      heavyFetch: patientFetch,
+      heavyFetch: qwen4Fetch,
+      heavyWaiting: () => tourQwen4.attente(),
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),

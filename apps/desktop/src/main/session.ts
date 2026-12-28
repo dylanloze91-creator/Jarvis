@@ -185,6 +185,7 @@ import {
   understandableUserPrompt,
   MUSIC_DOUBT_QUESTION,
   NOT_UNDERSTOOD_REPLY,
+  waitingDuration,
   waitingNews,
   isWaitingOverdue,
   heavyModelLabel,
@@ -384,6 +385,8 @@ interface SessionDeps {
   heavyFetch?: typeof fetch;
   /** Le modèle est-il chargé dans Ollama ? Sert aux nouvelles (« Je charge Qwen 4… »). Absent : on ne sait pas. */
   isModelLoaded?: (model: string) => Promise<boolean | null>;
+  /** « VX se sert de Qwen 4 : j'attends mon tour », ou `null`. Absent : jamais d'attente à dire. */
+  heavyWaiting?: () => string | null;
   /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number; lookingMs?: number };
   /**
@@ -1317,6 +1320,7 @@ export class ChatSession {
     let lastOutputAt = turnStartedAt;
     let lastNewsAt = 0;
     let runningTool: string | null = null;
+    let turnTold: string | null = null;
     let waitingStopped = false;
     let timedOut = false;
     const tellNews = async (): Promise<void> => {
@@ -1327,14 +1331,18 @@ export class ChatSession {
       // se tait de nouveau (la tête qui repart chercher, par exemple).
       const quietMs = heavy ? 0 : (clock?.quietMs ?? WAITING_QUIET_MS);
       const quietNeeded = lastOutputAt > turnStartedAt ? Math.max(quietMs, everyMs) : quietMs;
-      if (at - lastOutputAt < quietNeeded || at - lastNewsAt < everyMs) return;
+      // Un autre programme se sert du modèle : dit dès que ça commence, puis au rythme habituel.
+      const turn = heavy ? (this.deps.heavyWaiting?.() ?? null) : null;
+      const justBegan = turn !== null && turn !== turnTold;
+      turnTold = turn;
+      if (!justBegan && (at - lastOutputAt < quietNeeded || at - lastNewsAt < everyMs)) return;
       lastNewsAt = at;
       const loaded = heavy && this.deps.isModelLoaded ? await this.deps.isModelLoaded(heavy.model).catch(() => null) : null;
       if (waitingStopped || controller.signal.aborted) return;
       const elapsedMs = Date.now() - turnStartedAt;
       emit({
         type: 'waiting',
-        message: waitingNews({ elapsedMs, label: heavy?.label ?? null, loaded, tool: runningTool }),
+        message: turn ? `${turn}… (${waitingDuration(elapsedMs)})` : waitingNews({ elapsedMs, label: heavy?.label ?? null, loaded, tool: runningTool }),
         elapsedMs,
         ...(isWaitingOverdue(elapsedMs) ? { overdue: true } : {}),
       });

@@ -388,6 +388,18 @@ export function SettingsPanel({
           'Images en local (Forge + SDXL)',
           <ImagesSettingsSection value={draft.images} onChange={(images) => patch({ images })} />,
         )}
+        {accordion(
+          'vx',
+          'VX, le montage',
+          'Chacun son tour sur Qwen 4',
+          <label className="flex items-start gap-2 text-xs text-slate-200">
+            <input type="checkbox" checked={draft.vx?.enabled === true} onChange={(event) => patch({ vx: { ...draft.vx, enabled: event.target.checked } })} />
+            <span>
+              Partager Qwen 4 avec VX : quand l’un s’en sert, l’autre attend son tour et le dit.
+              <span className="mt-1 block text-slate-400">À cocher aussi dans les réglages de VX. Tout reste sur ce PC.</span>
+            </span>
+          </label>,
+        )}
         {accordion('yeux', 'Les yeux', 'Regarder une photo et répondre', <YeuxSettingsSection value={draft.yeux} onChange={(yeux) => patch({ yeux })} />)}
         {accordion(
           'printer',

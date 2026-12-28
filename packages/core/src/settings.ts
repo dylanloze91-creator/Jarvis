@@ -447,6 +447,11 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * VX, le logiciel de montage (`docs/specs/jarvis-et-vx.md`) : chacun son tour sur Qwen 4. Absent ou coupé :
+   * aucun fichier partagé, rien ne change. Pas de défaut Zod.
+   */
+  vx: z.object({ enabled: z.boolean().optional() }).optional(),
+  /**
    * Les yeux de Jarvis : une photo jointe avec une question est regardée par un modèle local. Absent ou
    * coupé : les photos jointes suivent le chemin d'avant. Pas de défaut Zod.
    */

@@ -60,6 +60,7 @@ interface BuildOptions {
   stream?: { chunks: number; everyMs: number };
   heavyFetch?: typeof fetch;
   isModelLoaded?: (model: string) => Promise<boolean | null>;
+  heavyWaiting?: () => string | null;
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
   /** Une carte graphique par modèle : adresse du serveur de chaque rôle (ou `null` : pas prêt). */
   ollamaUrlFor?: (role: 'parole' | 'tete') => string | null;
@@ -183,6 +184,7 @@ function build(options: BuildOptions = {}) {
     hasModel: async () => options.qwen4 === true,
     ...(options.heavyFetch ? { heavyFetch: options.heavyFetch } : {}),
     ...(options.isModelLoaded ? { isModelLoaded: options.isModelLoaded } : {}),
+    ...(options.heavyWaiting ? { heavyWaiting: options.heavyWaiting } : {}),
     ...(options.waitingClock ? { waitingClock: options.waitingClock } : {}),
     ...(options.ollamaUrlFor ? { ollamaUrlFor: options.ollamaUrlFor } : {}),
   });
@@ -407,6 +409,22 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     // Le transport sans délai va à la tête seulement, jamais au cerveau qui trie.
     const tete = turn.requests.find((request) => request.model === 'qwen4:35b-a3b');
     expect(tete?.transport).toBe(patient);
+  });
+
+  it('VX se sert de Qwen 4 : dit tout de suite, puis Jarvis répond', async () => {
+    let regards = 0;
+    const { say } = build({
+      qwen4: true,
+      slowMs: 400,
+      isModelLoaded: async () => true,
+      heavyWaiting: () => ((regards += 1) > 1 && regards < 5 ? 'VX se sert de Qwen 4 : j’attends mon tour' : null),
+      waitingClock: { everyMs: 200 },
+    });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    const news = turn.waiting.map((event) => event.message);
+    expect(news[0]).toMatch(/^Qwen 4 réfléchit…/);
+    expect(news[1]).toMatch(/^VX se sert de Qwen 4 : j’attends mon tour… \(\d+ s\)$/);
+    expect(turn.reply).toContain('Voici ma réponse.');
   });
 
   it('pendant que la réponse de Qwen 4 s’écrit, plus de « Qwen 4 réfléchit… » (essai réel du 23 décembre : il continuait)', async () => {
