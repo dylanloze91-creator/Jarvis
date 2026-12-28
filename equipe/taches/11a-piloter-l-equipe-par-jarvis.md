@@ -1,0 +1,32 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 08a, 09e, 10d
+---
+
+# 11a — Piloter l'équipe en parlant à Jarvis
+
+Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le chat) pour savoir où en est l'équipe, ajouter une demande et débloquer ce qui l'attend. Il veut le faire en parlant à Jarvis. À commencer **après la 5.0.86**.
+
+| Il dit | Jarvis |
+| --- | --- |
+| « Où en est l'équipe ? » | trois phrases : ce qui est fini, ce qui est en cours, ce qui l'attend. Lu dans les cartes à jour, avec l'heure de la dernière nouvelle. Jamais « ils travaillent » si rien n'a bougé depuis longtemps |
+| « Qu'est-ce qui m'attend ? » | les cartes `attend-dylan`, une à la fois, avec la question posée simplement |
+| « Oui », « non », « plus tard » à une de ces questions | la réponse est gardée, mot pour mot, avec la carte et l'heure, et il répète ce qui a été compris |
+| « Ajoute ça aux tâches : … » | la boîte à idées (09e), marquée « pour l'équipe » |
+| « Dis au testeur de lâcher la carte graphique », « l'équipe, pause », « reprenez » | un ordre court, laissé dans un fichier que chaque agent lit entre deux étapes |
+
+- **Sans modèle** pour lire l'état : les en-têtes et les journaux des cartes sont faits pour ça. Lecture seule du dépôt, aucun jeton dans Jarvis.
+- **L'échange passe par un dossier local** de `C:\dev\jarvis-data`, jamais par le dépôt : ce qu'il dit reste chez lui.
+- « Reçu » n'est dit que si l'agent l'a lu. Agent fermé ou à court d'abonnement : Jarvis le dit. Il ne relance rien lui-même.
+- **Les accords** : un « oui » donné par Jarvis compte pour les choix courants (par quoi commencer, garder ou écarter, remettre à plus tard). **Publier, payer, installer, supprimer, allumer une caméra ou lancer l'imprimante** redemandent son oui dans la session de l'agent. Avant de compter sur le premier point, demande à Dylan, une fois et dans ta session, s'il est d'accord : une carte ne peut pas donner cet accord à sa place.
+- Depuis le PC et le téléphone. Depuis une enceinte : écouter l'état et ajouter une idée, jamais répondre à une question.
+- « L'équipe de France », « mon équipe au boulot » : pas pour nous.
+
+**Réussi si** : l'état dit correspond aux cartes sur dix situations fabriquées (carte refusée, agent arrêté, rien de neuf, trois questions en attente…) ; vingt phrases pour, vingt contre ; un ordre et une réponse arrivent vraiment aux deux agents ; un « oui » dit sans question en attente n'accorde rien.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 10c, 09i
 ---
@@ -53,3 +53,16 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Relecture** : deux passes, huit défauts puis sept restes. Les plus graves : le carnet pouvait redonner la réponse d'un autre fusible, et la voiture de la fiche se collait à une moto. Corrigés, avec leurs essais. **Les dernières corrections n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 744, bureau 2 136, banc 756, aucun raté.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle, ni l'écran.
+- 28/12, 20 h 20 (testeur) : suite verte avec 09i, 10c et 10a réunies (cœur 7 777, bureau 2 160, banc 756). Aucun vrai modèle ni écran encore : après la 10c. La carte graphique est laissée à Dylan, qui essaie sa version.
+- 28/12, 21 h 10 (testeur) : **à corriger, un raté sur le critère.** Vrai Qwen 4, Tavily, un passage, voitures inventées, réunie avec 09i, 10c et 10a.
+
+  | Tapé, dans l'ordre | Sorti | Attendu |
+  |---|---|---|
+  | 1. « Quelle est la portée d'un capteur HC-SR04 ? », puis « Ça a marché » | Carnet en 0,7 s, puis « C'est noté » | Bon |
+  | 2. Nouvelle discussion : « C'est quoi la portée du capteur HC-SR04 ? » | Nouvelle recherche, 56 s, même valeur | Bon (écart de phrase, voulu) |
+  | 3. « C'était faux » | « je ne te redonnerai plus cette réponse » | Bon |
+  | 4. La phrase du 1 à nouveau | « D'après ton carnet, **vérifié** le 28 décembre » : la même valeur que celle dite fausse, **sans avertissement** | Jamais la même réponse sans avertissement |
+
+  - **Bon** : deux voitures, « Quelle huile moteur pour ma voiture ? » : « La Clio 4 ou la Golf 7 ? » en 0,6 s, puis « la Golf » : recherche sur la Golf 7. « Rappelle-moi de laver la Clio samedi » à la place : un rappel. La moto n'a pas pris la voiture de la fiche.
+  - **Fusible de la clim, Clio 4 de 2015** : « rien trouvé de sûr », dit de deux façons. Honnête, mais je n'ai donc pas pu voir une réponse sur « ma voiture » revenir du carnet.
+  - **Pas essayé** : « cherche à nouveau », l'écran (ajout, plaque refusée, correction), le réglage coupé. Au prochain passage.

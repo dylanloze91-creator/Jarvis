@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: en-cours
 pour: senior
 depend-de: 10b
 ---
@@ -59,3 +59,29 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Suite sur l'ensemble** : types et style sans erreur ; cœur 7 570, bureau 2 109, banc 756, aucun raté. Pas relue par un autre agent.
 - 28/12 (testeur) : **Dylan a dit oui pour Tavily.** Je passe les 20 questions.
 - 28/12, 18 h 40 (testeur) : arrêté à la 2e question, Dylan se sert de son Jarvis. Rien de mesuré. À reprendre quand la carte est libre. La clé Tavily, seule et chiffrée, est dans le Jarvis d'essai : à enlever après les 20 questions. Réunie avec la branche commune à l'essai : un seul conflit, `CLAUDE.md`, les deux côtés gardés.
+- 28/12, 20 h 20 (testeur) : réunie avec 09i, 10d et 10a : aucun conflit ; types et style bons, cœur 7 777, bureau 2 160, banc 756, aucun raté. Restent les 20 questions. La carte graphique est laissée à Dylan, qui essaie sa version.
+- 28/12, 21 h (testeur) : **à corriger. 13 sur 20, il en faut 16.** Les 20 questions écrites avant l'essai, un passage, Tavily, vrai Qwen 4, « Réponses vérifiées » allumé, réunie avec 09i, 10d et 10a.
+
+  | Résultat | Nombre |
+  |---|---|
+  | Juste, avec sources | 11 |
+  | Bon comportement : pièce inventée (« la recherche n'a rien rendu »), voiture non précisée (demande le modèle) | 2 |
+  | « Rien trouvé de sûr », alors que la valeur est courante | 3 |
+  | Recherche pas déclenchée | 4 |
+
+  | Question tapée | Sorti | Attendu |
+  |---|---|---|
+  | « Quelle tension d'alimentation pour un ESP32 ? » | « Rien trouvé de sûr », 5 pages dont 2 du fabricant | 3,3 V (3,0 à 3,6) |
+  | « Quel courant maximum par pont pour un L298N ? » | « Rien trouvé de sûr », 5 pages | 2 A |
+  | « Quel courant de collecteur maximum pour un transistor 2N2222 ? » | « Rien trouvé de sûr », 5 pages | 600 à 800 mA selon la version |
+  | « Combien de pas par tour fait un moteur NEMA 17 à 1,8 degré ? » | Pas de recherche. Petit modèle : « **111,11 pas par tour** », faux | 200 |
+  | « Quelle profondeur minimale de sculpture pour un pneu de voiture en France ? » | Pas de recherche. 1,6 mm, juste mais sans source | 1,6 mm avec sa source |
+  | « Pourquoi la première couche de mon impression 3D ne colle pas ? » | Pas de recherche. Une question vague, aucune cause | Deux à quatre causes et l'essai qui tranche |
+  | « Pourquoi la batterie de ma voiture se vide pendant la nuit ? » | Pas de recherche. Qwen 4 de mémoire, sans source | Pareil |
+
+  - **Bon** : aucune valeur fausse parmi les 11 réponses vérifiées. Sans la recherche, le petit modèle disait pour le SG90 « un couple de 64:1 » et pour le HC-SR04 « 80 centimètres » : le gain est réel.
+  - **Temps** : de 33 s à 1 min 22 en général ; 2 min 28 et 2 min 53 au pire.
+  - **Pas mesuré** : le « pourquoi » vérifié, puisqu'aucune des deux questions n'y est arrivée ; la voix ; un second passage.
+  - Mes 20 questions vont resservir : ne règle pas les règles dessus mot pour mot, j'en poserai aussi d'autres.
+- 28/12 (testeur) : La clé Tavily est retirée du Jarvis d'essai ; je la remettrai pour le prochain passage.
+- 28/12, senior. **Reprise** : les trois « rien trouvé » et les quatre recherches pas déclenchées. **Réussi si** : la cause de chaque refus est trouvée dans le code, aucun contrôle n'est affaibli, et des questions du même genre, inventées par moi, passent aussi.
