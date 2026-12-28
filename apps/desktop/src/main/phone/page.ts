@@ -2449,7 +2449,7 @@ export const PHONE_JS = String.raw`(function () {
       make(
         'p',
         'setting-help',
-        'Le ' + when + (item.device ? ', ' + item.device : '') + ' : « ' + item.said + ' »' +
+        'Le ' + when + (item.author ? ', écrit par Claude, ajouté depuis un fichier' : item.device ? ', ' + item.device : '') + ' : « ' + item.said + ' »' +
           (item.state === 'a-confirmer' ? ' Dit à une enceinte, quelqu’un d’autre a pu parler : Jarvis ne s’en sert pas encore.' : '')
       )
     );

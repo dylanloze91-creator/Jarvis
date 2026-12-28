@@ -4,6 +4,8 @@ export * from './collect.js';
 export * from './export.js';
 export * from './continuous.js';
 export * from './autoMemory.js';
+export * from './importFacts.js';
+export { STYLE_BUDGET } from './importRecall.js';
 export { holdsSecret, readTelling, type SaidFact, type SaidRest, type Telling } from './saidFacts.js';
 export * from './methods.js';
 export * from './skills.js';
