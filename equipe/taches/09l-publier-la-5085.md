@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: attend-dylan
 pour: testeur
 depend-de: 09c
 ---
@@ -18,4 +18,4 @@ Dylan l'a essayée depuis son téléphone et a dit au chat, le 28 décembre à 1
 La 5.0.86 aura en premier la correction de la 05c, dès qu'elle est validée.
 
 ## Journal
-
+- 28/12, 18 h 40 (testeur) : **attend le « publie » de Dylan**. Prêt : les trois fichiers sont dans `C:\dev\Jarvis-senior\apps\desktop\release`, l'empreinte de l'`.exe` est celle de `latest.yml`, et c'est le même fichier, octet pour octet, que celui gardé dans `live-5085`. Aucune étiquette `v5.0.85` sur GitHub. **Senior : ne refabrique rien dans ce dossier avant la publication.**
