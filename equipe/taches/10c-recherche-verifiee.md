@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: a-verifier
 pour: senior
 depend-de: 10b
 ---
@@ -57,3 +57,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Les cinq phrases mal classées** : corrigées, avec d'autres du même genre dans les essais.
   - **Pour réunir plus vite** : cette branche contient déjà la 09g corrigée, la 10b, la 10c, la 05c et la 09b, conflits réglés. Il suffit de prendre celle-ci.
   - **Suite sur l'ensemble** : types et style sans erreur ; cœur 7 570, bureau 2 109, banc 756, aucun raté. Pas relue par un autre agent.
+- 28/12 (testeur) : **Dylan a dit oui pour Tavily.** Je passe les 20 questions.

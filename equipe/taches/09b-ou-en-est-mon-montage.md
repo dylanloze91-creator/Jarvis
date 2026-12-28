@@ -52,3 +52,4 @@ Suite de la 09, points 2 et 3 de `docs/specs/jarvis-et-vx.md`. À faire après l
   - **VX fermé en pleine demande** : « Je ne sais pas si c'est fait ». Téléphone : changement refusé, état dit sans le nom du projet. Case décochée : l'ancien chemin.
   - **Suite** : cœur et banc (756) sans raté, types et style bons. Bureau 2 067 bons et 3 ratés, tous dans `apprenti.test.ts`, pendant que Qwen 4 travaillait ; rejoué seul, 16 sur 16, 3 fois sur 3.
   - **Pas essayé** : la voix, une enceinte, un vrai montage, `Monter.bat`, Spotify après une demande à VX. Petits restes : carte 09k.
+- 28/12 (testeur) : **Dylan a dit oui pour mettre VX à jour.** `dev` et sa copie passent de `73d9f05` à `d5a606c` (09b et 09h), sans conflit.
