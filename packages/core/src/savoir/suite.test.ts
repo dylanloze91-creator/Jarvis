@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { EntreeCarnet } from './carnet.js';
 import { controlerFiche, elementsDeLaFiche, type FicheMonde } from './monde.js';
-import { normaliserQuestion } from './carnet.js';
-import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, noterRetour, preciser, sansElement, suiteSavoir } from './suite.js';
+import { marquerRetour, normaliserQuestion } from './carnet.js';
+import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
 
 /** Véhicules, machines et réponses inventés. */
 const lue = controlerFiche({
@@ -45,22 +45,38 @@ describe('autour de la recherche vérifiée', () => {
     for (const dit of ['ça marche', 'ok merci', 'ça a marché pour l’impression ?', 'c’est faux de dire ça', 'cherche une vidéo', 'merci', 'est-ce que ça a marché']) expect(suiteSavoir(dit), dit).toBeNull();
   });
 
-  it('« c’était faux » vaut pour la même réponse gardée sous une autre tournure', () => {
+  it('une réponse dite fausse ne revient pas sous une autre tournure', () => {
     const note = (id: string, titre: string, reponse: string, plus: Partial<EntreeCarnet> = {}): EntreeCarnet => ({ id, titre, reponse, question: normaliserQuestion(titre), sources: [], niveau: 'site', confiance: 'probable', element: null, date: '2026-12-20T10:00:00.000Z', retour: null, date_compte: false, ...plus });
+    const book = (...entrees: EntreeCarnet[]) => ({ version: 1 as const, entrees });
     const A = 'Quelle est la portée d’un capteur EX-SR04 ?';
-    const B = 'C’est quoi la portée du capteur EX-SR04 ?';
+    const B = 'Le capteur EX-SR04, il voit jusqu’à quelle portée ?';
     const quand = new Date('2026-12-28T10:00:00.000Z');
-    const carnet = { version: 1 as const, entrees: [note('a', A, 'De 2 cm à 400 cm.', { retour: 'marche' }), note('b', B, 'De 2 cm à 4 m, avec une précision de 3 mm.'), note('c', A.replace('portée', 'tension'), '5 V.'), note('d', A.replace('04', '05'), 'De 2 cm à 400 cm.'), note('e', B, 'De 2 cm à 400 cm.', { retour: 'marche', corrigee: true })] };
-    const faux = noterRetour(carnet, 'b', 'faux');
-    expect(faux.entrees.map((one) => one.retour)).toEqual(['faux', 'faux', null, null, 'marche']);
-    const sans = { version: 1 as const, entrees: faux.entrees.filter((one) => one.id !== 'e') };
-    expect(direDuCarnet(sans, A, null, quand)).toBeNull();
-    // Trouvée à nouveau : reconnue, donc dite avec l'avertissement.
-    expect(dejaDiteFausse(sans, note('f', A, 'Sa portée va de 2 à 400 cm.'), null)).not.toBeNull();
-    expect(dejaDiteFausse(sans, note('f', A, 'De 3 cm à 6 m.'), null)).toBeNull();
-    // Un carnet d'avant ce correctif : la jumelle sans retour n'est pas redonnée non plus.
-    expect(direDuCarnet({ version: 1, entrees: [note('a', A, 'De 2 cm à 400 cm.'), note('b', B, 'De 2 cm à 4 m.', { retour: 'faux' })] }, A, null, quand)).toBeNull();
-    expect(noterRetour(sans, 'a', 'marche').entrees.slice(0, 2).map((one) => one.retour)).toEqual(['marche', null]);
+    // Le raté du testeur : A « ça a marché », puis la même valeur dite fausse à la question B.
+    const carnet = book(note('a', A, 'De 2 cm à 400 cm.', { retour: 'marche', retour_le: '2026-12-20T11:00:00.000Z' }), note('b', B, 'De 2 cm à 4 m, avec une précision de 3 mm.'));
+    expect(direDuCarnet(carnet, A, null, quand)?.entree.id).toBe('a');
+    const faux = marquerRetour(carnet, 'b', 'faux', new Date('2026-12-20T12:00:00.000Z'));
+    expect(faux.entrees.map((one) => one.retour)).toEqual(['marche', 'faux']);
+    expect(direDuCarnet(faux, A, null, quand)).toBeNull();
+    expect(dejaDiteFausse(faux, note('f', A, 'Sa portée va de 2 à 400 cm.'), null)?.id).toBe('b');
+    expect(dejaDiteFausse(faux, note('f', A, 'De 3 cm à 6 m.'), null)).toBeNull();
+    expect(dejaDiteFausse(faux, note('f', A.replace('04', '05'), 'De 2 à 400 cm.'), null)).toBeNull();
+    // Il la confirme ensuite : le dernier avis compte.
+    expect(direDuCarnet(marquerRetour(faux, 'a', 'marche', new Date('2026-12-20T13:00:00.000Z')), A, null, quand)?.entree.id).toBe('a');
+    // Un carnet d'avant, sans la date de l'avis : on se méfie. Une réponse corrigée de sa main reste.
+    expect(direDuCarnet(book(note('a', A, 'De 2 cm à 400 cm.', { retour: 'marche' }), note('b', B, 'De 2 cm à 4 m.', { retour: 'faux' })), A, null, quand)).toBeNull();
+    expect(direDuCarnet(book(note('a', A, 'De 2 cm à 400 cm.', { retour: 'marche', corrigee: true }), note('b', B, 'De 2 cm à 4 m.', { retour: 'faux' })), A, null, quand)).not.toBeNull();
+
+    const dite = (question: string, reponse: string, autre: string, trouvee: string, element: typeof zita | null = null) => {
+      const de = element ? { id: element.id, nom: element.nom } : null;
+      return dejaDiteFausse(book(note('a', question, reponse, { retour: 'faux', element: de })), note('b', autre, trouvee, { element: de }), element ?? null) !== null;
+    };
+    expect(dite('Quelle tension pour le servo EX996R ?', '5 V.', 'Le servo EX996R s’alimente en combien de volts ?', 'Il lui faut 5 V.')).toBe(true);
+    expect(dite('Quel couple de serrage pour les roues de ma Zita 4 ?', '110 N·m.', 'Quel couple de serrage pour les roues de ma voiture ?', '110 N·m.', zita)).toBe(true);
+    expect(dite('Pourquoi ma buse se bouche ?', 'Un filament humide bouche la buse.', 'Pourquoi la buse est bouchée ?', 'La buse se bouche à cause d’un filament humide.')).toBe(true);
+    expect(dite('Couple des roues de l’Exemplar Classe A ?', '130 N·m.', 'Couple des roues de l’Exemplar Classe C ?', '130 N·m.')).toBe(false);
+    // Une réponse plus courte ne lève pas l'avis donné sur l'autre.
+    const servo = book(note('a', 'Quelle est la tension du servo ?', '4,8 à 12 V.', { retour: 'faux', retour_le: '2026-12-20T11:00:00.000Z' }), note('b', 'Quelle est la tension minimale du servo ?', '4,8 V.'));
+    expect(direDuCarnet(marquerRetour(servo, 'b', 'marche'), 'Quelle est la tension du servo ?', null, quand)).toBeNull();
   });
 
   const entree = (titre: string, reponse: string, id: string): EntreeCarnet => ({

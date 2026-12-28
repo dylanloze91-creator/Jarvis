@@ -7,8 +7,7 @@ import {
   ficheVide,
   lireCarnetSavoir,
   lireFicheMonde,
-  elementsDeLaFiche,
-  noterRetour,
+  marquerRetour,
   supprimerEntree,
   type CarnetSavoir,
   type ControleFiche,
@@ -54,9 +53,8 @@ export class SavoirStore {
   }
 
   async act(action: CarnetAction): Promise<EntreeCarnet[]> {
-    const elements = action.kind === 'retour' ? elementsDeLaFiche(await this.fiche()) : [];
     const next = await this.change((carnet) =>
-      action.kind === 'retour' ? noterRetour(carnet, action.id, action.retour, elements.find((one) => one.id === carnet.entrees.find((entree) => entree.id === action.id)?.element?.id) ?? null) : action.kind === 'corriger' ? corrigerEntree(carnet, action.id, action.texte, new Date()) : supprimerEntree(carnet, action.id),
+      action.kind === 'retour' ? marquerRetour(carnet, action.id, action.retour) : action.kind === 'corriger' ? corrigerEntree(carnet, action.id, action.texte, new Date()) : supprimerEntree(carnet, action.id),
     );
     return next.entrees;
   }
