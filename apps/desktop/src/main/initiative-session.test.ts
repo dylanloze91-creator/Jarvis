@@ -134,6 +134,9 @@ describe('dit par lui', () => {
     const turn = await jarvis.say('ouvre Word et je sors');
     expect(turn.calls.map((call) => call.name)).toEqual(['open_application']);
     expect(jarvis.service.away()).toBe(true);
+    await jarvis.say('je suis rentré');
+    await jarvis.say('ouvre Word, je vais bosser');
+    expect(jarvis.service.away()).toBe(false);
   });
 
   it('« quoi de neuf ? » : ce qui attend, sans modèle ni redite', async () => {

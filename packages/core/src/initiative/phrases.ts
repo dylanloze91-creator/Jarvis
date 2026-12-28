@@ -28,7 +28,7 @@ const BYE = '(?:a plus(?: tard)?|a tout a l heure|a toute?|a ce soir|a demain|a 
 const SO = '(?:(?:bon|bah|ben|allez|aller|voila|ca y est|c est bon|ok|salut|coucou|hello|bonjour|bonsoir|hey|re) )*';
 /** « Je vais… » : seulement là où l'on est forcément sorti (« je vais au lit », « je vais au garage » : non). */
 const GOES =
-  '(?:au (?:travail|boulot|magasin|supermarche|resto|restaurant|cinema|marche)|a (?:la (?:boulangerie|poste|pharmacie|banque|gym|mairie)|l (?:ecole|hopital)|un (?:rdv|rendez vous))|en ville|en (?:rendez vous|rdv)(?: (?:client|pro|medical))?|bosser|faire (?:les|des|mes|quelques) courses)';
+  '(?:au (?:travail|boulot|magasin|supermarche|resto|restaurant|cinema|marche)|a (?:la (?:boulangerie|poste|pharmacie|banque|gym|mairie)|l (?:ecole|hopital)|un (?:rdv|rendez vous))|en ville|en (?:rendez vous|rdv)(?: (?:client|pro|medical))?|faire (?:les|des|mes|quelques) courses)';
 const AFTER = `(?: (?:${NOW}|${FOR}|${PLACE}|${BYE}))*`;
 
 const LEAVES = only(
@@ -36,6 +36,8 @@ const LEAVES = only(
 );
 /** « J'y vais », « je file » tout seuls peuvent vouloir dire autre chose : il faut un lieu ou un au revoir. */
 const VAGUE = only(`${SO}(?:j y vais|je bouge|je file|je decolle)(?: ${NOW})*`);
+/** « Je vais bosser » dit seul : il part. « Je vais bosser un peu », ou collé à un ordre : il s'y met, devant le PC. */
+const GOES_TO_WORK = only(`${SO}je vais bosser(?: (?:${BYE}))*`);
 const RETURNS = only(
   `${SO}(?:je suis (?:bien )?(?:rentre|rentree|de retour|revenu|revenue|rentrer|a la maison|chez moi)|me (?:re )?(?:voila|revoila)(?: (?:rentre|rentree|de retour|a la maison))?|c est moi je suis rentree?|je rentre a l instant)(?: (?:maintenant|la|enfin|a la maison|chez moi|du (?:travail|boulot|magasin|garage|sport)|des courses|a l instant|de (?:la )?(?:ville|pose|chantier)))*`,
 );
@@ -86,8 +88,11 @@ function announcements(said: string): InitiativeOrder | null {
   return null;
 }
 
-/** Une phrase courte et entière ; dans le doute, `null` : elle suit le chemin habituel. */
-export function readInitiative(text: string): InitiativeOrder | null {
+/**
+ * Une phrase courte et entière ; dans le doute, `null` : elle suit le chemin habituel. `beside` : dite à côté
+ * d'un ordre (« lance Spotify, je vais bosser », « ajoute du pain et rentrée »), où ces mots disent autre chose.
+ */
+export function readInitiative(text: string, beside = false): InitiativeOrder | null {
   if (!text.trim() || text.trimStart().startsWith('/')) return null;
   const phrase = toPhrase(text);
   // « Jsuis rentré », « chuis dehors » : écrit comme on parle.
@@ -98,9 +103,10 @@ export function readInitiative(text: string): InitiativeOrder | null {
   if (WHICH_MODE.test(said)) return { kind: 'quel-mode' };
   // Une question (« je sors ? ») n'annonce pas un départ.
   if (!/\?\s*$/.test(text)) {
-    if (LEAVES.test(said) && (!VAGUE.test(said) || /^(?:bon|allez|aller) (?:jarvis )?j y vais$/.test(phrase.plain))) return { kind: 'mode', away: true };
+    if (!beside && GOES_TO_WORK.test(said)) return { kind: 'mode', away: true };
+    if (LEAVES.test(said) && (!VAGUE.test(said) || /^(?:(?:ok|jarvis) )*(?:bon|allez|aller) (?:jarvis )?j y vais$/.test(phrase.plain))) return { kind: 'mode', away: true };
     // « Rentré ! » : avec son accent, sinon « rentre » est un ordre.
-    if (RETURNS.test(said) || (/^rentree?$/.test(said) && /rentrée?/iu.test(text.normalize('NFC')))) return { kind: 'mode', away: false };
+    if (RETURNS.test(said) || (!beside && /^rentree?$/.test(said) && /rentrée?/iu.test(text.normalize('NFC')))) return { kind: 'mode', away: false };
   }
   if (NEW.test(said)) return { kind: 'neuf' };
   // « Dis-moi quand… » : le « dis-moi » du début est ici le verbe, pas une politesse.

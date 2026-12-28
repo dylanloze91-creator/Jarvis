@@ -28,6 +28,8 @@ describe('maison ou dehors', () => {
     'je ne suis plus à la maison',
     'je pars en rendez-vous client',
     'chuis dehors',
+    'Jarvis bon j’y vais',
+    'je vais bosser, à ce soir',
   ])('« %s » : dehors', (text) => {
     expect(readInitiative(text)).toEqual({ kind: 'mode', away: true });
   });
@@ -83,6 +85,8 @@ describe('maison ou dehors', () => {
     'je vais au garage',
     'je vais manger',
     'je vais bosser sur le logo',
+    'je vais bosser un peu',
+    'bon je vais bosser un moment',
     'je vais au magasin ?',
     'je vais faire un site',
     'je rentre',
@@ -97,6 +101,15 @@ describe('maison ou dehors', () => {
     'coucou',
   ])('« %s » : ne change rien', (text) => {
     expect(readInitiative(text)?.kind).not.toBe('mode');
+  });
+
+  it('à côté d’un ordre, « je vais bosser » et « rentrée » ne changent pas le mode', () => {
+    const aside = (piece: string) => readInitiative(piece, true)?.kind === 'mode';
+    for (const text of ['lance Spotify, je vais bosser', 'mets un minuteur de 25 minutes, je vais bosser', 'ajoute du pain et rentrée']) {
+      const split = splitRequest(text, { aside, known: aside });
+      expect(split && 'steps' in split ? split.steps.some(aside) : false, text).toBe(false);
+    }
+    expect(splitRequest('ouvre Word, je sors', { aside, known: aside })).toEqual({ steps: ['ouvre Word', 'je sors'] });
   });
 
   it('« tu es en quel mode ? »', () => {
