@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09
 ---
@@ -16,3 +16,10 @@ Un outil de recherche plus efficace et plus facile à utiliser. Écrit sur `clau
 
 ## Journal
 
+- 28/12, senior. **Commencée**, sur `claude/equipe-10-savoir` (partie de la 09g). Ce que j'ai compris : presque tout est écrit sur `claude/dev`, jamais dans la 5.0.85. Je le reprends en quatre morceaux, chacun livrable seul :
+  1. calculs exacts sans modèle (loi d'Ohm, puissance, LED, pont diviseur, autonomie, couple, conversions) ;
+  2. recherche vérifiée : chaque valeur retrouvée dans la page, avec sa source ;
+  3. fiche « Mon monde » et carnet des réponses ;
+  4. les « pourquoi » : plusieurs causes possibles et comment trancher.
+  - Le renfort par Claude (payant) est laissé de côté.
+  - **Réussi pour le morceau 1** : les essais d'origine passent sans être changés ; un calcul se répond sans modèle, une valeur manquante est demandée ; aucune autre phrase n'est prise.
