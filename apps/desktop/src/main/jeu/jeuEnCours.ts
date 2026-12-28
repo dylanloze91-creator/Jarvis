@@ -4,7 +4,7 @@
  * jusqu'à quand il vaut, jamais le nom du jeu. Renouvelé pendant la partie, effacé à la fin ; trop vieux, ou écrit
  * par un programme fermé, il ne compte pas : un Jarvis arrêté d'un coup ne bloque personne plus d'une minute.
  */
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -46,7 +46,7 @@ export class JeuEnCours {
     clearInterval(this.minuterie);
     this.minuterie = null;
     try {
-      rmSync(this.chemin, { force: true });
+      if (this.estLeMien(readFileSync(this.chemin, 'utf8'))) rmSync(this.chemin, { force: true });
     } catch {
       // Il ne comptera plus dans une minute.
     }
@@ -83,9 +83,13 @@ export class JeuEnCours {
   }
 
   /** Seulement le sien : un autre Jarvis (celui d'essai) voit la même partie. */
+  private estLeMien(texte: string): boolean {
+    return (JSON.parse(texte) as { pid?: number }).pid === this.pid;
+  }
+
   private async effacer(): Promise<void> {
     try {
-      if ((JSON.parse(await readFile(this.chemin, 'utf8')) as { pid?: number }).pid === this.pid) await rm(this.chemin, { force: true });
+      if (this.estLeMien(await readFile(this.chemin, 'utf8'))) await rm(this.chemin, { force: true });
     } catch {
       // Déjà effacé, ou illisible : il ne comptera plus dans une minute.
     }

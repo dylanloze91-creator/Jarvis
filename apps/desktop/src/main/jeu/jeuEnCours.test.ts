@@ -1,10 +1,12 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FICHIER_JEU, JeuEnCours } from './jeuEnCours.js';
 // @ts-expect-error script sans types, lancé tel quel par le testeur.
-import { CODE_JEU, jeuEnCours, lancerSansJeu } from '../../../../../scripts/jeu-en-cours.mjs';
+import { CODE_JEU, jeuEnCours, lancerSansJeu as lancer } from '../../../../../scripts/jeu-en-cours.mjs';
 
 let dossier = '';
 beforeEach(() => (dossier = mkdtempSync(join(tmpdir(), 'jarvis-jeu-en-cours-'))));
@@ -43,6 +45,11 @@ describe('« un jeu tourne », dit aux autres programmes', () => {
     billet({ pid: 1 });
     jeu.finie();
     await jeu.pret();
+    const autre = new JeuEnCours({ dossier: () => dossier });
+    autre.commence();
+    await autre.pret();
+    billet({ pid: 1 });
+    autre.quitter();
     expect(existsSync(fichier())).toBe(true);
   });
 
@@ -61,6 +68,8 @@ describe('« un jeu tourne », dit aux autres programmes', () => {
 
 describe('un essai de l’équipe', () => {
   const options = { stdio: 'ignore' };
+  // Jamais les vrais serveurs du PC pendant un essai.
+  const lancerSansJeu = (commande: string, args: string[], plus: object) => lancer(commande, args, { serveurs: [], ...plus });
   it('rend le code de la commande sans jeu, et ne la lance pas pendant un jeu', async () => {
     expect(await lancerSansJeu(process.execPath, ['-e', 'process.exit(7)'], { dossier, options })).toBe(7);
     billet();
@@ -68,6 +77,36 @@ describe('un essai de l’équipe', () => {
     expect(await lancerSansJeu(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(trace)}, '')`], { dossier, options })).toBe(CODE_JEU);
     expect(existsSync(trace)).toBe(false);
   });
+
+  it('npm se lance aussi', async () => {
+    expect(await lancerSansJeu('npm', ['--version'], { dossier, options })).toBe(0);
+  }, 20_000);
+
+  it('arrêté par un jeu, il rend les modèles qu’il a fait charger, et eux seuls', async () => {
+    const decharges: string[] = [];
+    let charges = ['deja-la'];
+    const serveur = createServer((demande, reponse) => {
+      let corps = '';
+      demande.on('data', (bout) => (corps += bout));
+      demande.on('end', () => {
+        if (demande.url === '/api/generate') decharges.push((JSON.parse(corps) as { model: string }).model);
+        reponse.end(JSON.stringify({ models: charges.map((name) => ({ name })) }));
+      });
+    });
+    await new Promise<void>((pret) => serveur.listen(0, '127.0.0.1', pret));
+    try {
+      const serveurs = [`http://127.0.0.1:${(serveur.address() as AddressInfo).port}`];
+      const fin = lancerSansJeu(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { dossier, options, serveurs, toutesLesMs: 50 });
+      setTimeout(() => {
+        charges = ['deja-la', 'essai'];
+        billet();
+      }, 200);
+      expect(await fin).toBe(CODE_JEU);
+      expect(decharges).toEqual(['essai']);
+    } finally {
+      serveur.close();
+    }
+  }, 20_000);
 
   it('est arrêté dès qu’un jeu s’ouvre', async () => {
     const fin = lancerSansJeu(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { dossier, options, toutesLesMs: 50 });

@@ -7,8 +7,8 @@
  * « rien » veut dire que Jarvis ne signale aucun jeu : fermé, il ne peut rien signaler.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const CODE_JEU = 3;
@@ -32,11 +32,44 @@ export function jeuEnCours(dossier = process.env.LOCALAPPDATA ? join(process.env
   }
 }
 
+/** Le serveur habituel d'Ollama, puis les deux de Jarvis. */
+const SERVEURS = [11434, 11435, 11436].map((port) => `http://127.0.0.1:${port}`);
+
+/** Les modèles chargés en ce moment. Un serveur fermé n'en a aucun. */
+async function charges(serveurs) {
+  const lus = await Promise.all(
+    serveurs.map(async (serveur) => {
+      try {
+        const reponse = await (await fetch(`${serveur}/api/ps`, { signal: AbortSignal.timeout(3_000) })).json();
+        return (reponse.models ?? []).map(({ name }) => ({ serveur, name }));
+      } catch {
+        return [];
+      }
+    }),
+  );
+  return lus.flat();
+}
+
+/** Arrêter l'essai ne suffit pas : Ollama garderait ses modèles sur la carte. Ceux d'avant l'essai ne sont pas touchés. */
+async function rendreLaCarte(serveurs, avant) {
+  for (const { serveur, name } of await charges(serveurs)) {
+    if (avant.some((un) => un.serveur === serveur && un.name === name)) continue;
+    await fetch(`${serveur}/api/generate`, { method: 'POST', body: JSON.stringify({ model: name, keep_alive: 0 }), signal: AbortSignal.timeout(15_000) }).catch(() => undefined);
+  }
+}
+
+/** Sous Windows, `npm` et `npx` sont des fichiers de commandes : Node ne les lance pas, leur programme si. */
+function programme(commande, args) {
+  const cli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', `${commande}-cli.js`);
+  return process.platform === 'win32' && /^np[mx]$/.test(commande) && existsSync(cli) ? [process.execPath, [cli, ...args]] : [commande, args];
+}
+
 /** Lance la commande et la surveille. Rend son code, ou `CODE_JEU` si un jeu l'a empêchée ou arrêtée. */
-export function lancerSansJeu(commande, args, { dossier, toutesLesMs = 5_000, options = { stdio: 'inherit' } } = {}) {
-  if (jeuEnCours(dossier)) return Promise.resolve(CODE_JEU);
-  return new Promise((resolve) => {
-    const essai = spawn(commande, args, { windowsHide: true, ...options });
+export async function lancerSansJeu(commande, args, { dossier, serveurs = SERVEURS, toutesLesMs = 5_000, options = { stdio: 'inherit' } } = {}) {
+  if (jeuEnCours(dossier)) return CODE_JEU;
+  const avant = await charges(serveurs);
+  const code = await new Promise((resolve) => {
+    const essai = spawn(...programme(commande, args), { windowsHide: true, ...options });
     let arrete = false;
     const veille = setInterval(() => {
       if (arrete || !essai.pid || !jeuEnCours(dossier)) return;
@@ -55,6 +88,8 @@ export function lancerSansJeu(commande, args, { dossier, toutesLesMs = 5_000, op
     });
     essai.on('exit', (code) => fini(code ?? 1));
   });
+  if (code === CODE_JEU) await rendreLaCarte(serveurs, avant);
+  return code;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
