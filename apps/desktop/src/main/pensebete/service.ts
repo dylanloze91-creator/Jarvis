@@ -60,6 +60,7 @@ import {
   tidyNoteName,
   toPhrase,
   type Announcement,
+  type DayFacts,
   type PenseBeteAction,
   type PenseBeteReply,
   type PenseBeteSnapshot,
@@ -638,6 +639,15 @@ export class PenseBeteService {
   async context(): Promise<{ lists: string[]; notes: string[]; ringing: boolean }> {
     const [tasks, notes, ringing] = await Promise.all([this.loadTasks(), this.listNotes().catch(() => []), this.isRinging().catch(() => false)]);
     return { lists: liveLists(tasks).map((list) => list.name), notes: notes.map((note) => note.name), ringing };
+  }
+
+  /** Ce qui reste à faire et ce qui va sonner, avec leurs dates : le point du retour (lot 6). */
+  async ahead(): Promise<Pick<DayFacts, 'tasks' | 'reminders'>> {
+    const [tasks, reminders] = await Promise.all([this.loadTasks(), this.loadReminders()]);
+    return {
+      tasks: liveLists(tasks).flatMap((list) => list.items.filter((item) => stateOf(item) === 'open').map(({ id, text, createdAt }) => ({ id, text, createdAt }))),
+      reminders: reminders.reminders.filter((one) => one.state === 'attente').map(({ kind, text, dueAt }) => ({ kind, text, dueAt })),
+    };
   }
 
   /** Tout ce qu'un écran affiche. */

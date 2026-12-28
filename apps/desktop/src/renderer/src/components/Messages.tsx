@@ -1,4 +1,4 @@
-import { AlertTriangle, BellRing, Brain, Check, Compass, ImageIcon, ImagePlus, MicOff, ShieldOff, Wrench } from 'lucide-react';
+import { AlertTriangle, BellRing, Brain, Check, Compass, ImageIcon, ImagePlus, Megaphone, MicOff, ShieldOff, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -160,7 +160,7 @@ function Item({ item, onSend }: { item: ChatItem; onSend?: (text: string) => voi
     );
   }
 
-  if (item.kind === 'reminder') return <ReminderItem item={item} />;
+  if (item.kind === 'reminder') return item.news ? <NewsItem item={item} {...(onSend ? { onSend } : {})} /> : <ReminderItem item={item} />;
   if (item.kind === 'retained') return <RetainedNotice item={item} />;
 
   return <ToolItem item={item} />;
@@ -189,6 +189,35 @@ function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }
           Oublie ça
         </button>
       )}
+    </div>
+  );
+}
+
+/** Lot 6 — une nouvelle de Jarvis (« L'impression est finie »). Une question se répond d'un clic, ou en parlant. */
+function NewsItem({ item, onSend }: { item: Extract<ChatItem, { kind: 'reminder' }>; onSend?: (text: string) => void }) {
+  const [answered, setAnswered] = useState(false);
+  return (
+    <div className="tool-row">
+      <span className="tool-chip" title={`${item.text} Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.`}>
+        <Megaphone className="size-3.5 text-cyan-300" />
+        <span className="max-w-[440px] whitespace-normal">{item.text}</span>
+        <span className="tool-status">{item.title.toLowerCase()}</span>
+      </span>
+      {item.news === 'question' && onSend && !answered
+        ? ['Oui', 'Non'].map((reply) => (
+            <button
+              key={reply}
+              type="button"
+              className="tool-chip hover:bg-white/15"
+              onClick={() => {
+                setAnswered(true);
+                onSend(reply);
+              }}
+            >
+              {reply}
+            </button>
+          ))
+        : null}
     </div>
   );
 }

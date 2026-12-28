@@ -211,6 +211,13 @@ export const IpcChannel = {
   pensebeteOpenNotes: 'pensebete:open-notes',
   pensebeteChanged: 'pensebete:changed',
   pensebeteAnnounce: 'pensebete:announce',
+  /** Lot 6 — prendre les devants. */
+  initiativeGet: 'initiative:get',
+  initiativeSetMode: 'initiative:set-mode',
+  initiativeTestNtfy: 'initiative:test-ntfy',
+  initiativeUsePrinter: 'initiative:use-printer-address',
+  initiativeChanged: 'initiative:changed',
+  initiativeVoice: 'initiative:voice',
   /** Lot 4 — les lumières du bureau. */
   maisonLights: 'maison:lights',
   maisonBlink: 'maison:blink',
@@ -704,6 +711,8 @@ export type ChatEvent =
   | { type: 'error'; message: string }
   /** Lot 5a — une demande en plusieurs étapes : où en est chacune. `messageId` : le message de la demande. */
   | { type: 'plan'; messageId: string; plan: ChatPlan }
+  /** Lot 6 — ce que Jarvis ajoute de lui-même après sa réponse (le point du retour). Déjà enregistré, marqué `news`. */
+  | { type: 'news'; message: ChatMessage }
   /**
    * 22 décembre 2026 — une nouvelle pendant qu'un modèle lent travaille (« Je charge Qwen 4… »,
    * « Je cherche sur Internet… »). Ce n'est pas un message : rien n'est enregistré ni lu à voix
@@ -888,6 +897,13 @@ export interface PenseBeteNote {
   updatedAt: number;
 }
 
+/** Où Jarvis croit que l'utilisateur est. `on` : le chef d'orchestre est allumé. */
+export interface InitiativeStatus {
+  on: boolean;
+  away: boolean;
+  since: number;
+}
+
 /** Une annonce à faire dans la fenêtre : son, voix, ligne à l'écran. */
 export interface PenseBeteAnnouncePayload {
   id: string;
@@ -897,6 +913,10 @@ export interface PenseBeteAnnouncePayload {
   missed: boolean;
   /** 0 : première annonce ; 1, 2… : répétition tant que personne ne répond. */
   repeat: number;
+  /** Lot 6 — une nouvelle, pas un rappel : ni sonnerie ni « C'est vu ». `muette` : déjà dite ailleurs, écrite seulement. */
+  news?: 'dite' | 'muette';
+  /** Une nouvelle qui finit par une question : « Oui » et « Non » sous la ligne. */
+  asks?: true;
 }
 
 export interface JarvisApi {
@@ -1127,6 +1147,19 @@ export interface JarvisApi {
     /** Un rappel, un minuteur ou un réveil sonne (ou a été manqué pendant que le PC était éteint). */
     /** `null` : tout ce qui sonnait a reçu une réponse, se taire. */
     onAnnounce(listener: (announcement: PenseBeteAnnouncePayload | null) => void): () => void;
+  };
+  /** Lot 6 — prendre les devants : maison ou dehors, et les notifications ntfy. */
+  initiative: {
+    get(): Promise<InitiativeStatus>;
+    /** Rend la phrase de Jarvis. */
+    setMode(away: boolean): Promise<string>;
+    /** Une notification d'essai. `address` : l'adresse tapée, pas encore enregistrée. */
+    testNtfy(address: string): Promise<{ ok: boolean; text: string }>;
+    /** Reprend et enregistre l'adresse déjà utilisée pour l'imprimante. L'adresse ne revient pas ici. */
+    usePrinterAddress(): Promise<{ ok: boolean; text: string }>;
+    onChanged(listener: () => void): () => void;
+    /** La fenêtre écoute ou parle : une nouvelle attend. */
+    voice(busy: boolean): void;
   };
   /** Lot 4 — les lumières du bureau. */
   maison: {

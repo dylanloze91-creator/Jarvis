@@ -119,6 +119,11 @@ export class SpeakerService {
     return this.status();
   }
 
+  /** Quand cette enceinte a entendu une phrase pour la dernière fois ; `null` : pas depuis le démarrage. */
+  heardAt(id: string): number | null {
+    return this.lastTurn.get(id) ?? null;
+  }
+
   async status(): Promise<SpeakerStatus> {
     await this.deps.store.load();
     return {

@@ -77,6 +77,9 @@ import {
   normalizeDirectRequest,
   type ChatAttachment,
   HealthScreenWatch,
+  phoneMayStartPrint,
+  SECRET_MARKER,
+  type NtfyMessage,
 } from '@jarvis/core';
 import {
   IpcChannel,
@@ -92,6 +95,7 @@ import {
   type VoiceTranscribeInput,
   type ImagerDirectEvent,
   type ImagerDirectResult,
+  type PenseBeteAnnouncePayload,
 } from '../shared/ipc.js';
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, essai } from './essai/edition.js';
 import { REFUS_ESSAI, garderOutils } from './essai/garde.js';
@@ -108,12 +112,16 @@ import { creerHoloDiscussion } from './holo/holoDiscussion.js';
 import { HoloFenetre } from './holo/holoFenetre.js';
 import { HoloService } from './holo/holoService.js';
 import { PenseBeteService } from './pensebete/service.js';
+import { nextPrintWaits, sayInHisRoom, waitingForHim } from './initiative/brancher.js';
+import { readPrinterNtfyAddress, sendNtfy } from './initiative/ntfy.js';
+import { homeOnly, phoneReminder } from './initiative/rappels.js';
+import { InitiativeService, NEWS_AFTER_TALK_MS } from './initiative/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
 import type { PathsPort } from './tools/equipes/chemins.js';
 import { PersonalizationStore } from './personalization.js';
 import { KnowledgeStore } from './knowledge.js';
-import { ChatSession } from './session.js';
+import { ChatSession, type InitiativePort } from './session.js';
 import { createInstalledModels } from './ollamaInstalled.js';
 import { createLoadedModels } from './ollamaLoaded.js';
 import { OllamaSplit } from './ollamaSplit.js';
@@ -541,6 +549,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
   const cartes = ollamaSplit.sync().catch(() => undefined);
   printWatch.sync();
+  initiative.sync();
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
 }
 
@@ -551,6 +560,12 @@ function queueSettingsSave<T>(job: () => Promise<T>): Promise<T> {
   const run = settingsSaves.then(job);
   settingsSaves = run.catch(() => undefined);
   return run;
+}
+
+/** Un réglage changé ailleurs que dans la fenêtre : elle le reprend tout de suite (voix, panneau Réglages ouvert). */
+function tellSettingsChanged(): void {
+  const contents = overlay?.browserWindow.webContents;
+  if (contents && !contents.isDestroyed()) contents.send(IpcChannel.settingsChanged, { settings: settingsForWindow(), status: session.status() });
 }
 
 /**
@@ -712,6 +727,16 @@ const yeux = creerYeux({
     ollama: ollamaDesYeux,
   }),
 });
+
+/** Lot 6 — prendre les devants (`initiative`, plus bas) : les sessions sont créées avant lui. */
+const initiativePort: InitiativePort = {
+  on: () => initiative.on(),
+  reply: (text, device) => initiative.reply(text, device),
+  answer: (text, device) => initiative.answer(text, device),
+  after: (turn) => initiative.after(turn),
+  workDone: (work) => initiative.workDone(work),
+};
+
 const session = new ChatSession({
   registry,
   get tools() {
@@ -748,6 +773,7 @@ const session = new ChatSession({
   recaps,
   selfMemory,
   recipes,
+  initiative: initiativePort,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -792,6 +818,7 @@ function newPhoneSession(): ChatSession {
     recaps,
     selfMemory,
     recipes,
+    initiative: initiativePort,
   });
 }
 const phoneSession = newPhoneSession();
@@ -885,6 +912,15 @@ const phone = new PhoneService({
     act: (action) => selfMemory.act(action),
     latest: () => selfMemory.latest(),
   },
+  // Maison ou dehors, et la réponse à la question d'une notification.
+  initiative: {
+    on: () => initiative.on(),
+    view: () => initiative.view(),
+    setMode: (away, device) => initiative.setMode(away, device),
+    pending: (token) => initiative.pending(token),
+    answered: (token, yes) => initiative.answered(token, yes),
+    take: () => initiative.take(),
+  },
   // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
   settings: {
     view: () => phoneSettingsView(settingsForWindow()),
@@ -896,11 +932,7 @@ const phone = new PhoneService({
         if (!result.ok) return result;
         if (result.changed) {
           await saveSettingsPatch(result.patch);
-          // La fenêtre du PC reprend les réglages tout de suite (voix, panneau Réglages ouvert).
-          const contents = overlay?.browserWindow.webContents;
-          if (contents && !contents.isDestroyed()) {
-            contents.send(IpcChannel.settingsChanged, { settings: settingsForWindow(), status: session.status() });
-          }
+          tellSettingsChanged();
         }
         return { ok: true };
       }),
@@ -1044,6 +1076,7 @@ const speakers = new SpeakerService({
       recaps,
       selfMemory,
       recipes,
+      initiative: initiativePort,
     });
     return {
       send: async (sender, input) => {
@@ -1099,15 +1132,80 @@ const speakers = new SpeakerService({
   },
 });
 // Un rappel sonne aussi sur les enceintes (son et phrase, texte sur l'écran de celles qui en ont un).
+// Dehors (« je sors »), rien sur les enceintes.
 pensebete.addChannel(
-  speakerAnnounceChannel({
-    announce: (info) => speakers.server.announce(info),
-    quiet: () => speakers.server.quietAnnouncements(),
-    show: (target, info) => speakers.server.showOnSpeaker(target, info),
+  homeOnly(
+    speakerAnnounceChannel({
+      announce: (info) => speakers.server.announce(info),
+      quiet: () => speakers.server.quietAnnouncements(),
+      show: (target, info) => speakers.server.showOnSpeaker(target, info),
+    }),
+    () => initiative.away(),
+  ),
+);
+// Et arrive sur les téléphones reliés qui ont activé les notifications (une par rappel). Dehors, par ntfy si aucun ne l'a reçu.
+pensebete.addChannel(
+  phoneAnnounceChannel({
+    notify: phoneReminder({
+      push: (notification) => phonePush.notifyAll(notification),
+      ntfy: (text) => notifyByNtfy({ title: 'Jarvis', text }),
+      away: () => initiative.away(),
+    }),
   }),
 );
-// Et arrive sur les téléphones reliés qui ont activé les notifications (une par rappel).
-pensebete.addChannel(phoneAnnounceChannel({ notify: (notification) => phonePush.notifyAll(notification) }));
+
+/** `null` : pas d'adresse ntfy réglée. */
+async function notifyByNtfy(message: NtfyMessage): Promise<boolean | null> {
+  const address = settings.initiative?.ntfyAddress?.trim();
+  if (!address) return null;
+  const sent = await sendNtfy(address, message);
+  if (!sent.ok) console.info(`[initiative] ntfy : ${sent.error}`);
+  return sent.ok;
+}
+
+/** La fenêtre écoute (micro ouvert) ou parle. */
+let windowVoiceBusy = false;
+/** Un rappel vient de sonner : une nouvelle ne lui coupe pas la parole. */
+let lastRingAt = 0;
+pensebete.addChannel({ id: 'initiative', announce: () => void (lastRingAt = Date.now()) });
+
+/**
+ * Lot 6 — ce que Jarvis dit sans qu'on le lui demande : une seule porte, avec le chef d'orchestre
+ * seulement. Trace dans `userData/initiative/etat.json`.
+ */
+const initiative: InitiativeService = new InitiativeService({
+  file: () => join(app.getPath('userData'), 'initiative', 'etat.json'),
+  settings: () => settings,
+  saveSettings: async (patch) => {
+    await queueSettingsSave(() => saveSettingsPatch(patch));
+    tellSettingsChanged();
+  },
+  facts: async () => ({ ...(await pensebete.ahead()), waiting: waitingForHim(developerIpc?.current()?.state()) }),
+  busy: () => windowVoiceBusy || Date.now() - lastRingAt < NEWS_AFTER_TALK_MS || chatActivity.wantsPriority(NEWS_AFTER_TALK_MS),
+  nextPrint: () => nextPrintWaits(printerClient(settings.printer)),
+  phoneMayPrint: () => phoneStore.enabled && phoneMayStartPrint(settings.printer),
+  phoneOrigin: async () => {
+    const { running, tailscale, url } = await phone.status();
+    return running && tailscale.online && tailscale.served ? url : null;
+  },
+  window: (line) => {
+    const contents = overlay?.browserWindow.webContents;
+    if (!contents || contents.isDestroyed()) return;
+    const payload: PenseBeteAnnouncePayload = { id: line.id, kind: 'rappel', title: line.title, text: line.text, missed: false, repeat: 0, news: line.mute ? 'muette' : 'dite', ...(line.asks ? { asks: true as const } : {}) };
+    contents.send(IpcChannel.pensebeteAnnounce, payload);
+    if (!line.mute && app.isReady() && Notification.isSupported()) new Notification({ title: line.title, body: line.text.slice(0, 240), silent: true }).show();
+  },
+  windowSeen: () => overlay?.browserWindow.isVisible() === true && !overlay.browserWindow.isMinimized(),
+  speaker: async (text) => sayInHisRoom(createSpeakersPort(speakerStore, () => speakers.server), (id) => speakers.heardAt(id), text, Date.now()),
+  push: async (notification) => (await phonePush.notifyAll(notification)) > 0,
+  ntfy: notifyByNtfy,
+  phoneReachable: async () => Boolean(settings.initiative?.ntfyAddress?.trim()) || (await phonePush.reachesSomeone()),
+  changed: () => {
+    const contents = overlay?.browserWindow.webContents;
+    if (contents && !contents.isDestroyed()) contents.send(IpcChannel.initiativeChanged);
+  },
+  log: (line) => console.info(line),
+});
 
 /** Impressions finies, ratées, en pause : coupé tant que `printer.announce` n'est pas coché. */
 const printWatch = new PrintWatch({
@@ -1117,8 +1215,12 @@ const printWatch = new PrintWatch({
     if (!printer) throw new Error('imprimante non réglée');
     return printer.report();
   },
-  announce: (announcement) => pensebete.announce([announcement]),
+  // Avec le chef d'orchestre, l'initiative choisit quand et où le dire.
+  announce: (announcement) => {
+    if (!initiative.on()) pensebete.announce([announcement]);
+  },
 });
+printWatch.onEvent((event) => void initiative.print(event).catch((error: unknown) => console.error('[initiative]', error)));
 
 backupService = new BackupService({
   userData: () => app.getPath('userData'),
@@ -1335,8 +1437,15 @@ async function bootstrap(): Promise<void> {
   // Rappels, minuteurs, réveils : l'horloge repart quelques secondes après la fenêtre (elle annonce
   // alors ce qui a été manqué pendant que le PC était éteint), et se recale à la sortie de veille.
   void pensebete.start(PENSEBETE_FIRST_TICK_MS).catch((error: unknown) => console.error('[quotidien]', error));
-  powerMonitor.on('resume', () => void pensebete.resync());
-  powerMonitor.on('unlock-screen', () => void pensebete.resync());
+  void initiative.start(PENSEBETE_FIRST_TICK_MS);
+  powerMonitor.on('resume', () => {
+    void pensebete.resync();
+    initiative.sync();
+  });
+  powerMonitor.on('unlock-screen', () => {
+    void pensebete.resync();
+    initiative.sync();
+  });
   printWatch.sync();
   if (!essai) backupService?.start();
   // 5.0.64 : un raccourci déjà pris au démarrage (ou mal écrit) laissait Jarvis sans
@@ -1981,6 +2090,29 @@ function registerIpc(): void {
     }
   });
 
+  // Lot 6 — prendre les devants. Une adresse ntfy entre ici, elle n'en ressort jamais.
+  ipcMain.handle(IpcChannel.initiativeGet, async () => {
+    const { on, away, since } = await initiative.view();
+    return { on, away, since };
+  });
+  ipcMain.handle(IpcChannel.initiativeSetMode, (_event, away: unknown) => initiative.setMode(away === true));
+  ipcMain.handle(IpcChannel.initiativeTestNtfy, async (_event, typed: unknown) => {
+    const address = typed === SECRET_MARKER ? (settings.initiative?.ntfyAddress ?? '') : String(typed ?? '');
+    if (!address.trim()) return { ok: false, text: 'Il n’y a pas encore d’adresse ntfy.' };
+    const sent = await sendNtfy(address, { title: 'Jarvis', text: 'Les notifications de Jarvis arrivent bien ici.' });
+    return sent.ok ? { ok: true, text: 'Essai envoyé : regarde ton téléphone.' } : { ok: false, text: sent.error };
+  });
+  ipcMain.handle(IpcChannel.initiativeUsePrinter, async () => {
+    const found = await readPrinterNtfyAddress();
+    if (!found.ok) return { ok: false, text: found.error };
+    await queueSettingsSave(() => saveSettingsPatch({ initiative: { ...settings.initiative, ntfyAddress: found.address } }));
+    tellSettingsChanged();
+    return { ok: true, text: 'L’adresse de l’imprimante est enregistrée.' };
+  });
+  ipcMain.on(IpcChannel.initiativeVoice, (event, busy: unknown) => {
+    if (fromMainWindow(event)) windowVoiceBusy = busy === true;
+  });
+
   // Les lumières du bureau : cherchées sur le réseau à l'ouverture de la section des réglages.
   const lightId = (id: unknown): string => (typeof id === 'string' && id.length <= 200 ? id : '');
   ipcMain.handle(IpcChannel.maisonLights, async () => listLights(await houseLights.look(true)));
@@ -2199,6 +2331,7 @@ app.on('will-quit', (event) => {
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
   ]).finally(() => app.quit());
   printWatch.stop();
+  initiative.stop();
   pensebete.stop();
   void phone.stop();
   void speakers.stop();

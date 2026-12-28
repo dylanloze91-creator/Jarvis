@@ -29,6 +29,8 @@ export function createReminderAnnouncer(deps: ReminderAnnouncerDeps): ReminderAn
   let lastSpoken: string | null = null;
   return {
     handle(announcement) {
+      // Lot 6 : une nouvelle déjà dite par une enceinte ou partie sur le téléphone s'écrit, sans couper personne.
+      if (announcement?.news === 'muette') return deps.notice(announcement);
       turn += 1;
       const mine = turn;
       if (!announcement) {
@@ -45,8 +47,8 @@ export function createReminderAnnouncer(deps: ReminderAnnouncerDeps): ReminderAn
         lastSpoken = announcement.text;
         deps.speak(announcement.text);
       };
-      // Manqué pendant que le PC était éteint : pas de sonnerie (l'heure est passée), la phrase seulement.
-      if (announcement.missed) {
+      // Une nouvelle, ou un rappel manqué pendant que le PC était éteint : la phrase, sans sonnerie.
+      if (announcement.missed || announcement.news) {
         say();
         return;
       }

@@ -256,6 +256,8 @@ interface ChatOutcome {
   firstAt: number | null;
   /** Texte du dernier message assistant quand le chat n'a rien diffusé en deltas. */
   fromMessages: string;
+  /** Ce que Jarvis ajoute de lui-même (le point du retour) : dit après la réponse, jamais à sa place. */
+  news: string;
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
@@ -296,7 +298,7 @@ function lastAssistantText(messages: readonly ChatMessage[]): string {
   const lastUser = messages.map((message) => message.role).lastIndexOf('user');
   return messages
     .slice(lastUser + 1)
-    .filter((message) => message.role === 'assistant' && message.content.trim())
+    .filter((message) => message.role === 'assistant' && !message.news && message.content.trim())
     .map((message) => message.content.trim())
     .join('\n');
 }
@@ -1007,6 +1009,11 @@ export class SpeakerServer {
         if (outcome.missionProposal) stream.enqueue(SPEAKER_MISSION_PROPOSAL);
       }
       if (!stream.queued && outcome.error) stream.enqueue(SPEAKER_NO_REPLY);
+      if (outcome.news) {
+        // Le micro s'est déjà refermé sur « Le détail est sur le PC. » : une annonce à part.
+        if (parked) this.say([speaker.id], outcome.news);
+        else stream.enqueue(outcome.news);
+      }
       if (!stream.queued && !stream.started) {
         note(mark.path);
         return this.noReply(res, transcript);
@@ -1212,6 +1219,7 @@ export class SpeakerServer {
       conversationId: imageConversationId,
     }).then((outcome) => {
       const id = outcome.conversationId ?? job.conversationId;
+      if (outcome.news) this.say([speaker.id], outcome.news);
       if (id) {
         void this.titleConversation(id, speaker);
         this.deps.onShowOnPc?.(id);
@@ -1268,6 +1276,7 @@ export class SpeakerServer {
       path: 'cerveau',
       firstAt: null,
       fromMessages: '',
+      news: '',
     };
     let fromMessages = '';
     const chat = bound?.chat ?? state.chat ?? (state.chat = this.deps.chatFor(state.speaker));
@@ -1311,6 +1320,9 @@ export class SpeakerServer {
             break;
           case 'waiting':
             if (event.say) hooks?.onNews?.(event.say);
+            break;
+          case 'news':
+            outcome.news = event.message.content;
             break;
           case 'plan':
             // Une étape attend une réponse, ou « Je continue ? » : le micro reste ouvert.
