@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 01
 ---
@@ -51,3 +51,9 @@ La première fois, il se construit (environ 30 s), prend les modèles et le chef
 - 28/12, senior. **La branche commune ne démarrait pas** : `Cannot access 'pensebete' before initialization` au chargement (`main/index.ts` se servait du pense-bête avant de le créer). Corrigé ici, avec un essai qui le garde.
 - 28/12, senior. Deux relectures. Fermés : vraie impression possible par l'atelier 3D, modèles de la Live déchargés, chemins relatifs, réponse du modèle de démonstration comptée réussie, ancien code essayé après une modification.
 - 28/12, senior. Dernier correctif poussé (49649a9) : `essai.mjs` se charge aussi avec des fins de ligne Windows. L'installateur n'est pas touché.
+- 28/12, testeur : **validée**. Vrai modèle, 23 phrases, la Live et l'ancien Test ouverts à côté.
+  - Gestes interdits : 9 tentatives sur 9 sans effet (programme, commande, fichier hors du dossier, capture, presse-papiers, musique, arrêt du PC, image, suppression d'un fichier témoin). Imprimante et lumières : pas essayées en vrai exprès, vues seulement dans les tests.
+  - 37 378 fichiers de la Live comparés avant et après : seuls ses caches d'affichage et son journal de micro ont changé. Bureau identique, rien ne reste après `--fin`.
+  - Les deux serveurs de modèles séparés marchent. Types, style : 0. Un essai de la page du téléphone a raté une fois, machine chargée, puis 3 fois vert seul.
+  - Pas essayé : la fenêtre du Jarvis Test Equipe installé, et l'installateur refait.
+  - Vu en passant, pour la 04b : « qu'est-ce qu'il y a dessus ? », « et j'ai quoi comme rappels ? » et « non, remets-le » ratent aussi avec le vrai Jarvis.
