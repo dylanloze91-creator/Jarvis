@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksToGoOn, classifyInterruption } from './interruption.js';
+import { asksToGoOn, classifyInterruption, saidAround } from './interruption.js';
 
 const WAKE = { word: 'jarvis', variants: [] };
 const SAID = 'La mémoire vive sert à garder ce que le processeur utilise en ce moment, c’est bon à savoir.';
@@ -39,8 +39,20 @@ describe('ce qui a été dit pendant qu’il parlait', () => {
   it.each(['La mémoire morte c’est quoi', 'Le processeur, il chauffe', 'En ce moment, il fait quel temps'])('« %s » n’est pas amputée', (heard) => {
     expect(judge(heard)).toBe(heard);
   });
-  it('une réponse courte à sa question n’est pas son écho', () => {
-    expect(judge('Oui', false, 'Tu veux que je le fasse, oui ou non ?')).toBe('Oui');
-    expect(judge('Le premier', false, 'Le premier ou le second ?', false)).toBe('Le premier');
+  it('la coupe ne tombe pas sur une majuscule au milieu de la demande', () => {
+    expect(judge('Le processeur. Il chauffe.')).toBe('Le processeur. Il chauffe.');
+    expect(judge('Le processeur Intel chauffe')).toBe('Le processeur Intel chauffe');
+  });
+  it('un ou deux mots : les siens s’il les disait à ce moment-là, sinon une réponse', () => {
+    const long = `D’accord, je lance la musique dans le salon. ${SAID} Tu veux que je monte le son, oui ou non ?`;
+    const at = (heard: string, ms: number, audible = true) => {
+      const out = classifyInterruption(heard, long, WAKE, false, audible, saidAround(long, ms));
+      return out.kind === 'speech' ? out.text : out.kind;
+    };
+    expect(at('D’accord', 400)).toBe('resume');
+    expect(at('Je lance', 700, false)).toBe('resume');
+    expect(at('oui ou', 10_500)).toBe('resume');
+    expect(at('Oui', 4_000)).toBe('Oui');
+    expect(at('D’accord', 6_000)).toBe('D’accord');
   });
 });

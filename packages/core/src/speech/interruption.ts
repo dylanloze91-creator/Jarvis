@@ -100,6 +100,15 @@ export class SelfEcho {
   }
 }
 
+/** Ce qu'il disait autour de l'instant de la pause, à treize lettres par seconde environ. */
+export function saidAround(text: string, elapsedMs: number): string {
+  const at = Math.min(text.length, Math.round(elapsedMs * 0.013));
+  return text.slice(Math.max(0, at - 45), at + 25).replace(/^\S*\s/, (cut) => (at > 45 ? '' : cut));
+}
+
+/** Pauses pour rien dans une même réponse avant de ne plus écouter que « Jarvis ». */
+export const MAX_FALSE_PAUSES = 2;
+
 export type Interruption =
   /** Rien pour lui (son écho, une toux, « continue ») : il reprend sa phrase. */
   | { kind: 'resume'; echo: boolean }
@@ -127,7 +136,7 @@ export function asksToGoOn(text: string, wake: WakeWordTextMatchConfig): boolean
 
 /**
  * Ce qui a été entendu après une pause. `voiceAfter` : la voix a continué une fois Jarvis tu, donc ce
- * n'était pas lui, même si les mots se ressemblent (« demain à 8 heures ? »). `audible` : `SelfEcho.audible`.
+ * n'était pas lui, même si les mots se ressemblent (« demain à 8 heures ? »). `audible` : `SelfEcho.audible` ; `near` : `saidAround`.
  */
 export function classifyInterruption(
   transcript: string,
@@ -135,11 +144,14 @@ export function classifyInterruption(
   wake: WakeWordTextMatchConfig,
   voiceAfter: boolean,
   audible = true,
+  near = spoken,
 ): Interruption {
   const cleaned = removeSpokenEcho(transcript, [spoken], wake);
   const long = normalizeForWakeWordMatch(transcript).split(' ').length >= 3;
   // « La mémoire morte, c'est quoi ? » commence par ses mots à lui : rien n'est coupé au milieu d'une phrase.
-  const ownStart = audible && cleaned !== '' && (/^\P{L}*\p{Lu}/u.test(cleaned) || wakeWordAddress(cleaned, wake) === 'address');
+  const count = (value: string): number => normalizeForWakeWordMatch(value).split(' ').filter(Boolean).length;
+  const cut = count(transcript) - count(cleaned);
+  const ownStart = audible && cleaned !== '' && ((cut >= 3 && /^\P{L}*\p{Lu}/u.test(cleaned)) || wakeWordAddress(cleaned, wake) === 'address');
   const text = (voiceAfter ? ownStart : audible || (cleaned === '' && long)) ? cleaned : transcript.trim();
   const plain = normalizeForWakeWordMatch(text);
   // Sans un mot de lisible, un « Jarvis » qu'il ne venait pas de dire n'est pas de lui.
@@ -160,8 +172,7 @@ export function classifyInterruption(
   // « … de la mémoire stop » : un ou deux mots de Jarvis, puis l'ordre.
   const last = /^((?:\S+ ){1,3})(stop|arrete|attends|chut)$/.exec(said);
   if (last && ownShare(last[1]!.trim(), spoken) === 1) return { kind: last[2] === 'attends' ? 'wait' : 'stop' };
-  // « Oui », dit avant la fin de « … oui ou non ? ».
-  const short = !long && (!audible || /^(?:oui|non|ok|d accord)(?: |$)/.test(said));
-  if (!voiceAfter && !short && ownShare(said, spoken) >= 0.6) return { kind: 'resume', echo: true };
+  // Un ou deux mots : les siens s'il était en train de les dire. Dans le doute, il ne se répond jamais à lui-même.
+  if (!voiceAfter && (long ? ownShare(said, spoken) >= 0.6 : ownShare(said, near) === 1)) return { kind: 'resume', echo: true };
   return { kind: 'speech', text: decision.text };
 }

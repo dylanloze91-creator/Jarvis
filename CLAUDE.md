@@ -528,6 +528,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - le micro reste brut (0.4.16) : l'annulation d'écho n'est jamais allumée ; Jarvis apprend le niveau où il s'entend lui-même (`SelfEcho`, `packages/core/src/speech/interruption.ts`) ;
 - un son plus fort le met en **pause**, jamais à l'arrêt : seule la transcription décide (`classifyInterruption`) ; son écho, une toux ou une phrase pour quelqu'un d'autre et il reprend sa phrase ;
 - une réponse arrivée pendant une toux est dite quand même : le micro ne reste jamais ouvert sans fin à l'attendre ;
+- un ou deux mots qu'il était en train de dire sont son écho, jamais une réponse à sa propre question ; deux pauses pour rien au plus par réponse (`MAX_FALSE_PAUSES`) ;
+- une dictée abandonnée ne rend plus rien (`captureRef`) ; un rappel attend la fin de la phrase qu'on dicte, et la discussion continue après lui ;
 - `voice.interrupt` est facultatif : absent = allumé, `false` = seul « Jarvis » le coupe ; `parseSettings({})` ne gagne aucune clé ; « Enchaîner sans Jarvis » à 0 vaut la même chose ;
 - une voix de synthèse nouvelle qui lit elle-même donne `pause` et `resume` ; pendant « Je cherche. », le micro n'écoute toujours pas.
 

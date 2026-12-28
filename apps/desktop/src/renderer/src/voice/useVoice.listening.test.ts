@@ -408,9 +408,11 @@ describe('l’écoute dans la fenêtre', () => {
       await answer();
       await room(0.5, { person: speech(0.5) });
       api.speak('Rappel : sortir le pain.');
-      await room(2);
+      transcript = '';
+      await room(3);
+      expect(voice.said.at(-1)).toBe('Rappel : sortir le pain.');
       voice.end();
-      await room(2);
+      await room(10);
       expect(sent).toEqual([]);
       transcript = 'Jarvis, mets du jazz';
       wake();
@@ -444,6 +446,50 @@ describe('l’écoute dans la fenêtre', () => {
       api.notForMe();
       await room(3);
       expect(sent.map(([text]) => text)).toEqual(['On mange à quelle heure ce soir', 'Mets du jazz']);
+    });
+
+    it('un rappel ne jette pas la demande en cours, et la réponse le suit', async () => {
+      wake();
+      await hear(speech(2));
+      api.speak('Rappel : sortir le pain.');
+      await hear(speech(1), silence(2));
+      expect(sent).toEqual([['mets du jazz', undefined]]);
+      expect(voice.said).toEqual(['Rappel : sortir le pain.']);
+      api.noteAssistantReply(REPLY);
+      voice.end();
+      expect(voice.said.at(-1)).toBe(REPLY);
+      voice.end();
+      transcript = 'Oui';
+      await room(4, { person: speech(1) });
+      expect(sent.at(-1)).toEqual(['Oui', { followUp: true }]);
+    });
+
+    it('du casque aux haut-parleurs : deux pauses au plus, jamais de réponse à lui-même', async () => {
+      await answer();
+      for (const mots of ['La mémoire', '']) {
+        Object.assign(voice, { paused: 0, resumed: 0 });
+        transcript = mots;
+        api.noteAssistantReply(REPLY);
+        await room(20, { echo: 0.1 });
+        expect(voice.paused).toBeLessThanOrEqual(2);
+        expect(voice.talking).toBe(true);
+        voice.end();
+        await room(1);
+      }
+      expect(sent).toEqual([]);
+    });
+
+    it('« pas pour moi », puis une toux : il finit sa phrase', async () => {
+      await answer();
+      transcript = 'On mange à quelle heure ce soir ?';
+      await room(4, { person: speech(2) });
+      transcript = '';
+      await room(0.4, { person: speech(0.4) });
+      api.notForMe();
+      await room(3);
+      expect(voice.talking).toBe(true);
+      voice.end();
+      expect(states.at(-1)).toBe(false);
     });
   });
 });
