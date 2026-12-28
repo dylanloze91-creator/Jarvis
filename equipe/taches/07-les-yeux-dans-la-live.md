@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 06
 ---
@@ -45,3 +45,17 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
 - 28/12, senior. Commencée, la 06 attendant une réponse de Dylan (elle ne gêne pas celle-ci). Branche `claude/equipe-07-yeux`, qui part de la 02. Premier morceau : une photo jointe et une question, depuis le PC.
 - 28/12, senior. Photo depuis le PC et le téléphone finie. Relue. Fermés : photo qui ne s'affichait pas dans la fenêtre, questions prises pour une demande d'image, mot de passe sans étiquette envoyé en recherche, secret rendu à un service en ligne au tour suivant.
 - 28/12, senior. Webcams et vidéo passées dans la 07b : les cartes 04a à 04f gênent plus Dylan, je les prends avant.
+- 28/12, 2 h 45 (testeur) : **à corriger.** Vrai modèle, 13 photos (neuf de l'examen validé, une floue, une box inventée, deux demandes de la carte) : 6 bonnes sur 13. Trois photos rejouées 3 fois de plus.
+
+  Ce qui bloque :
+  1. **Une référence inventée, avec des sources.** Photo de l'ampli de l'enceinte (MAX98357A, écriture en partie cachée par un reflet), « C'est quoi cette carte ? ». Sorti, **4 fois sur 4** : « C'est le SHT35, un capteur de température », les broches « VDD, GND, SDA, SCL » dites lues sur la carte, 2,4 à 5,5 V, et deux ou trois liens. Attendu : l'ampli, ou « je n'arrive pas à lire la référence ». Jamais une autre pièce avec ses tensions : on peut brancher d'après ça.
+  2. **Une recherche annoncée sans avoir eu lieu.** Sans aucune source : « D'après <site> fiables » (box, avec le mot `<site>` tel quel), « confirmée par la recherche web » (imprimante), « d'après les bases de données » (photo floue). Attendu : ne citer que ce qui a été cherché.
+  3. **« Je n'ai rien cherché sur Internet »** (box) : dit clairement 1 fois sur 4, alors que la carte le promet à chaque fois.
+
+  Raté aussi, sans danger, sans doute la limite du modèle : fils comptés 6 au lieu de 5 ; ESP32 à barrette jaune pas reconnu ; fils dénudés pas vus (il dit quand même de ne pas brancher) ; soudure à nu : « je ne peux pas confirmer » ; haut-parleur pris pour un bouton. À écrire dans les limites de la carte.
+
+  Ce qui marche : ESP32-S3 lu avec sa référence ; plateau vide ; imprimante Creality ; « en 5 V ? » reste prudent ; « fais-en un sticker » va aux Images ; 8 à 37 s par photo une fois lancé ; types, style et essais des yeux verts (137).
+
+  Pas fait : la suite complète, qui sera passée au retour de la carte ; la fenêtre ; le téléphone.
+
+  L'examen : `C:\dev\jarvis-data\yeux\examen\examen.json`. Il contient des photos de l'utilisateur, à ne jamais copier dans le dépôt.
