@@ -146,6 +146,7 @@ describe('ce que le code refuse', () => {
     ['un nombre de même chiffre qu’une valeur convertie', 'Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '600 mA, pendant 600 secondes au plus.'],
     ['un grand nombre dont seule la fin est prouvée', 'Quel courant maximum pour un transistor EX2222 ?', 'Le EX2222 fournit 500 mA, 1 canal.', 'Le courant maximal est de 1 500 mA.'],
     ['le même avec une espace fine', 'Quelle puissance pour le laser 1 ?', 'Puissance du laser 1 : 200 W.', 'Sa puissance est de 1\u202f200 W.'],
+    ['… ou une autre', 'Quelle puissance pour le laser 1 ?', 'Puissance du laser 1 : 200 W.', 'Sa puissance est de 1\u2009200 W.'],
     ['une valeur presque égale', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441 : 12.5 V', 'Il lui faut 12,51 V.'],
     ['un angle pris pour une température', 'Quelle température pour le plateau avec du PLA ?', 'Le plateau du PLA pivote de 60° pour le nettoyage.', 'Le plateau se règle à 60 °C.'],
   ])('refuse %s', (_quoi, question, preuve, reponse) => expect(libre(question, preuve, reponse)).not.toBe('ok'));

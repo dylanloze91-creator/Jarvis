@@ -40,6 +40,8 @@ export interface EntreeCarnet {
   ia?: boolean;
   /** Corrigée à la main par l'utilisateur. */
   corrigee?: boolean;
+  /** Ce qu'elle disait avant sa correction : une réponse fausse, elle aussi. */
+  fausse?: string;
 }
 
 export interface CarnetSavoir {
@@ -174,7 +176,7 @@ export function corrigerEntree(carnet: CarnetSavoir, id: string, reponse: string
   if (!texte) return carnet;
   return {
     version: 1,
-    entrees: carnet.entrees.map((e) => (e.id === id ? { ...e, reponse: texte, retour: 'marche', retour_le: maintenant.toISOString(), corrigee: true, date: maintenant.toISOString(), ia: false } : e)),
+    entrees: carnet.entrees.map((e) => (e.id === id ? { ...e, ...(e.corrigee ? {} : { fausse: e.reponse }), reponse: texte, retour: 'marche', retour_le: maintenant.toISOString(), corrigee: true, date: maintenant.toISOString(), ia: false } : e)),
   };
 }
 
@@ -231,6 +233,7 @@ export function lireCarnetSavoir(text: string): CarnetSavoir {
       ...(texte(e.retour_le, 40) && !Number.isNaN(new Date(texte(e.retour_le, 40)).getTime()) ? { retour_le: texte(e.retour_le, 40) } : {}),
       ...(e.ia === true ? { ia: true } : {}),
       ...(e.corrigee === true ? { corrigee: true } : {}),
+      ...(texte(e.fausse, 1000) ? { fausse: texte(e.fausse, 1000) } : {}),
     });
   }
   return { version: 1, entrees };
