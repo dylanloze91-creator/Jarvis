@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: attend-dylan
 pour: senior
 depend-de: 10
 ---
@@ -18,3 +18,7 @@ depend-de: 10
 
 ## Journal
 
+
+- 28/12, senior. **Attend Dylan** : par quoi veux-tu commencer, chef de projet, la maison ou Driver's Ink ? Une phrase sur ce que tu en attends suffit pour écrire les cartes.
+  - Déjà fait ailleurs : la carte graphique libérée pour un jeu (09f, validée) et couper Jarvis en parlant (10a, à vérifier).
+  - La surveillance qui agit attend que l'imprimante remarche.
