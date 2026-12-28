@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: rien
 ---
@@ -41,3 +41,8 @@ Qwen 4 ne lit plus « demande à Qwen 4 de me préparer… » mais « Peux-tu me
   - Le banc compte ces trois réponses « réussies » : il ne voit pas le « je ne peux pas ».
 - 28/12, senior. Correction commencée.
 - 28/12, senior. Corrigée. Le banc n'envoyait pas la consigne « tu es Qwen 4 » que Jarvis envoie : l'essai de 4 h 20 ne la mesurait pas. Il l'envoie maintenant. La relecture a trouvé une photo jointe perdue avec cette phrase : corrigé, avec son essai.
+- 28/12, 5 h 35 (testeur) : essayée avec Qwen 4, 3 passages. « Je ne peux pas transmettre » : **parti, 3 sur 3**. Le code peut rester. Un point bloque encore :
+  - **Tapé** : « demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX ».
+  - **Sorti, 1 fois sur 3** : deux recherches (web, mémoire), puis pour toute réponse « Je dois d'abord comprendre ce qu'est une vidéo « VX » et quel est le contexte de ta demande. » Ni plan, ni question.
+  - **Attendu** : le plan, ou une question utile, comme les 2 autres fois.
+  - Vu aussi : une réponse où la même phrase d'annonce sort deux fois de suite. Et le banc note « raté » la bonne réponse du passage 2, parce que Jarvis a cherché dans la mémoire avant de demander.

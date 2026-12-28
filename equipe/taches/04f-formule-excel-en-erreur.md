@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -47,3 +47,4 @@ L'équipe Code n'a plus aucun outil quand la phrase demande clairement d'écrire
   - La Live a le même modèle pour l'équipe Code : elle a sans doute le même défaut.
 - 28/12, senior. Correction commencée.
 - 28/12, senior. Corrigée. Relue trois fois : la première règle allait trop loin (« ferme Excel », « le code wifi »), elle est refaite et resserrée. Un ancien essai (`orchestra-session.test.ts`) attendait les outils de secours pour « écris une fonction… » : il est coupé en deux, cette phrase n'en a plus, « corrige le bug dans mon projet » les garde.
+- 28/12, 5 h 35 (testeur) : **validée**, vrai modèle. `outil-12` : formule juste **10 fois sur 10** (2 sur 10 avant). Trois autres demandes à moi (moyenne, compter les oui, script Python), 3 passages : 9 sur 9. « Peux-tu me fermer Excel » ferme Excel 3 sur 3. Règle essayée sur 17 phrases : 16 bonnes ; « tu saurais me faire une formule google sheets qui additionne deux colonnes » garde les outils. À côté : les formules sortent presque toujours en anglais, carte 04i.
