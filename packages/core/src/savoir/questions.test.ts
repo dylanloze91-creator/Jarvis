@@ -85,6 +85,9 @@ const POUR: readonly string[] = [
   'Pourquoi mon impression 3D se décolle du plateau ?',
   'Pourquoi une pièce imprimée se fissure entre les couches ?',
   'Pourquoi mon alternateur siffle ?',
+  'Pourquoi ma dernière impression 3D s’est décollée du plateau ?',
+  'Pourquoi il reste des fils sur mes impressions 3D ?',
+  'Quelle tension reste-t-il aux bornes d’un condensateur débranché ?',
   'Pourquoi ma LiPo se décharge toute seule ?',
   'Pourquoi les buses se bouchent souvent ?',
   'Pourquoi le frein à main se bloque l’hiver ?',
@@ -107,6 +110,7 @@ const CONTRE: readonly string[] = [
   'Combien de tours a fait le robot ?',
   'Combien de kilomètres jusqu’à Lyon ?',
   'Pourquoi ma voiture est rouge ?',
+  'Pourquoi il reste du gâteau ?',
   'Pourquoi la salle se vide ?',
   'Quelle longueur doit faire ma lettre ?',
   // Horloge et calcul

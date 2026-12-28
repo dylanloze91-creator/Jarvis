@@ -67,20 +67,15 @@ describe('une question, des pages, une réponse prouvée', () => {
     expect(oui.etapes).toEqual(['essai 1, contrôle : la tête dit que rien ne répond']);
   });
 
-  it('une phrase de trop non prouvée est retirée, le reste repasse tous les contrôles', async () => {
-    const trop = { trouve: true, reponse: 'Son couple est de 9,4 kg·cm sous 4,8 V. Il pèse 55 g.', preuves: [{ page: 1, extrait: COUPLE }] };
-    const { deps, demandes } = web([trop]);
-    const enquete = await enqueter(SERVO, deps);
-    expect(enquete.reponse).toBe('Son couple est de 9,4 kg·cm sous 4,8 V.');
-    expect(demandes).toHaveLength(1);
-    // Une réserve ne part jamais seule : la réponse dirait autre chose.
-    for (const reserve of ['Mais seulement pendant 2 ms, sinon 3 kg·cm.', 'Sauf en continu, où il faut 7 kg·cm.', 'Uniquement avec un support EX220.']) {
-      const conditionnelle = { ...trop, reponse: `Son couple est de 9,4 kg·cm sous 4,8 V. ${reserve}` };
-      expect((await enqueter(SERVO, web([conditionnelle, conditionnelle]).deps)).issue, reserve).toBe('rien');
+  it('une phrase de trop non prouvée : tout est refusé, puis redemandé plus court ; rien n’est jamais retiré', async () => {
+    const bonne = { trouve: true, reponse: 'Son couple est de 9,4 kg·cm sous 4,8 V.', preuves: [{ page: 1, extrait: COUPLE }] };
+    for (const suite of ['Il pèse 55 g.', 'En continu, comptez 3 kg·cm.', 'Sauf en continu, où il faut 7 kg·cm.']) {
+      const trop = { ...bonne, reponse: `${bonne.reponse} ${suite}` };
+      const { deps, demandes } = web([trop, bonne]);
+      expect((await enqueter(SERVO, deps)).reponse, suite).toBe(bonne.reponse);
+      expect(demandes[1]).toContain('réponds plus court');
+      expect((await enqueter(SERVO, web([trop, trop]).deps)).issue, suite).toBe('rien');
     }
-    // Ce qui reste ne répond pas : refusé.
-    const vide = { ...trop, reponse: 'Son couple est de 15 kg·cm. Il est livré avec un capteur.' };
-    expect((await enqueter(SERVO, web([vide, vide]).deps)).issue).toBe('rien');
   });
 
   it('la contre-lecture refuse un contresens : redemandé, puis abandonné', async () => {
@@ -149,6 +144,8 @@ describe('ce que le code refuse', () => {
     ['une conversion fausse', 'Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '60 mA au maximum.'],
     ['des nombres sans unité dans un tableau', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441, version 1.0 2.0 3.3 V', 'Il lui faut 1 V.'],
     ['un nombre de même chiffre qu’une valeur convertie', 'Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '600 mA, pendant 600 secondes au plus.'],
+    ['un grand nombre dont seule la fin est prouvée', 'Quel courant maximum pour un transistor EX2222 ?', 'Le EX2222 fournit 500 mA, 1 canal.', 'Le courant maximal est de 1 500 mA.'],
+    ['le même avec une espace fine', 'Quelle puissance pour le laser 1 ?', 'Puissance du laser 1 : 200 W.', 'Sa puissance est de 1\u202f200 W.'],
     ['une valeur presque égale', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441 : 12.5 V', 'Il lui faut 12,51 V.'],
     ['un angle pris pour une température', 'Quelle température pour le plateau avec du PLA ?', 'Le plateau du PLA pivote de 60° pour le nettoyage.', 'Le plateau se règle à 60 °C.'],
   ])('refuse %s', (_quoi, question, preuve, reponse) => expect(libre(question, preuve, reponse)).not.toBe('ok'));

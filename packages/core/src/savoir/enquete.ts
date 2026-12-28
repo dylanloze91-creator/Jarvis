@@ -101,7 +101,8 @@ export function demandeEnquete(question: string, pages: readonly PageLue[], refu
   ].join('\n\n');
 }
 
-const nombres = (texte: string): string[] => [...texte.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1').matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => String(Number(m[0].replace(',', '.'))));
+const MILLIERS = /(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g;
+const nombres = (texte: string): string[] => [...texte.replace(MILLIERS, '$1').matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => String(Number(m[0].replace(',', '.'))));
 /** « MG996R », « ESP32-S3 », « F23 » : des lettres et des chiffres collés. */
 const references = (texte: string): string[] => [...sansAccents(texte).matchAll(/(?<![a-z0-9])(?:[a-z]+-?\d[a-z0-9-]*|\d+[a-z]+\d[a-z0-9-]*)(?![a-z0-9])/g)].map((m) => m[0].replace(/-/g, ''));
 
@@ -124,7 +125,8 @@ const porte = (liste: Valeurs, v: Valeurs[number]): boolean => liste.some((w) =>
 function manquesDeFaits(texte: string, question: string, analyse: QuestionSavoir, preuves: readonly Preuve[], lues: Valeurs): string[] {
   const manques: string[] = [];
   const ecrit = [...preuves.map((one) => one.extrait), question].join('\n');
-  const dit = sansNumeros(texte, analyse);
+  // « 1 500 mA » est un seul nombre : sans ça, « 500 mA » prouvé couvrirait la fin de « 1 500 mA ».
+  const dit = sansNumeros(texte, analyse).replace(MILLIERS, '$1');
   // « 4k7 » se dit « 4,7 kΩ ».
   const connus = new Set([...nombres(ecrit), ...lues.flatMap((v) => nombres(v.affichage))]);
   // « 600 mA » quand la page écrit « 0.6 A » : ce nombre-là, avec son unité, vaut exactement une valeur prouvée.
@@ -148,41 +150,6 @@ function manquesDeFaits(texte: string, question: string, analyse: QuestionSavoir
   const refsInventees = [...new Set(references(dit))].filter((one) => !refs.has(one) && !valeursDansTexte(one).length);
   if (refsInventees.length) manques.push(`référence absente des preuves : ${refsInventees.join(', ')}`);
   return manques;
-}
-
-const RESERVE = /(?<![a-z])(?:mais|sauf|sinon|si|s'il|sans|seulement|uniquement|exclusivement|attention|avec|pendant|jusqu'?a?|jamais|pas|condition|a partir|au-dela|en dessous|au-dessus|selon|suivant|depend|cependant|toutefois|par contre|en revanche|hors|excepte|lorsque|quand|tant que|limite|maximum|max|minimum|min|danger|risque|faut|doit|autre|autres|alors que|contre|ne|n')(?![a-z])/;
-
-/**
- * Une bonne réponse suivie d'une phrase de trop (« Son boîtier est un TO-18. ») : la phrase non prouvée part, et le
- * reste repasse **tous** les contrôles, contre-lecture comprise. Jamais une condition ou une réserve : sans elle, la
- * réponse dirait autre chose. `null` : rien à retirer.
- */
-function elaguer(brut: string, question: string, analyse: QuestionSavoir, pages: readonly PageLue[]): { brut: string; retirees: string[] } | null {
-  const lu = lireObjetJson(brut);
-  if (typeof lu?.reponse !== 'string' || !Array.isArray(lu.preuves)) return null;
-  const preuves = (lu.preuves as Array<{ page?: unknown; extrait?: unknown } | null>).flatMap((one) => {
-    const page = pages[Number(one?.page) - 1];
-    return page && typeof one?.extrait === 'string' && !verifierExtrait(page.texte, one.extrait, { min: 8, max: 400 }) && !parleDUnVoisin(one.extrait, analyse) ? [{ page, extrait: one.extrait }] : [];
-  });
-  const lues = valeursDansTexte(enCelsius(preuves.map((one) => one.extrait).join('\n'), analyse));
-  const retirees: string[] = [];
-  const garde = lu.reponse
-    .split('\n')
-    .map((ligne) => 
-      ligne
-        // Une vraie fin de phrase : pas « env. 30 V ».
-        .split(/(?<=[.!?])(?<!(?<!\p{L})(?:env|approx|max|min|ex|cf|r[ée]f|no|etc|p)\.)\s+(?=\p{Lu})/u)
-        .filter((phrase) => {
-          const prouvee = !manquesDeFaits(phrase, question, analyse, preuves, lues).length;
-          if (!prouvee) retirees.push(phrase);
-          return prouvee;
-        })
-        .join(' '),
-    )
-    .filter((ligne) => ligne.trim())
-    .join('\n');
-  if (!garde.trim() || !retirees.length || retirees.some((phrase) => RESERVE.test(sansAccents(phrase).replace(/’/g, "'")))) return null;
-  return { brut: JSON.stringify({ ...lu, reponse: garde }), retirees };
 }
 
 /** Les valeurs de la grandeur demandée, page par page (jamais le texte des pages) : montrées à la tête quand elle dit que rien ne répond. */
@@ -253,9 +220,9 @@ const CONSIGNE_CONTRE_LECTURE = [
 ].join('\n');
 
 /** Le sens ne se vérifie pas par des règles : la tête relit la réponse, avec les seules phrases citées. `null` : elle tient. */
-async function contreLire(question: string, reponse: string, preuves: readonly Preuve[], deps: DepsEnquete, signal?: AbortSignal, retirees: readonly string[] = []): Promise<string | null> {
+async function contreLire(question: string, reponse: string, preuves: readonly Preuve[], deps: DepsEnquete, signal?: AbortSignal): Promise<string | null> {
   const phrases = preuves.map((one) => `- (${one.page.titre}) ${one.extrait}`).join('\n');
-  const lu = lireObjetJson(await deps.modele(CONSIGNE_CONTRE_LECTURE, `Question : ${question}\n\nPhrases citées :\n${phrases}\n\nRéponse : ${reponse}${retirees.length ? `\n\nPhrases déjà retirées, car non prouvées : ${retirees.join(' ')}\nSi la réponse trompe sans elles, elle est mauvaise.` : ''}`, signal));
+  const lu = lireObjetJson(await deps.modele(CONSIGNE_CONTRE_LECTURE, `Question : ${question}\n\nPhrases citées :\n${phrases}\n\nRéponse : ${reponse}`, signal));
   if (lu?.bonne === true) return null;
   return typeof lu?.raison === 'string' && lu.raison.trim() ? lu.raison.trim().slice(0, 300) : 'les phrases citées ne la prouvent pas';
 }
@@ -311,19 +278,8 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
       // Un modèle arrêté rend souvent un texte coupé, sans erreur.
       signal?.throwIfAborted();
       controle = controlerReponse(brut, question, analyse, pages);
-      let retirees: string[] = [];
-      // Un sujet dangereux se redemande en entier.
-      const court = !controle.ok && controle.trouve && danger === null ? elaguer(brut, question, analyse, pages) : null;
-      if (court) {
-        etapes.push(`essai ${essai + 1}, phrase retirée : ${controle.ok ? '' : controle.refus.join(' ; ')}`);
-        const seconde = controlerReponse(court.brut, question, analyse, pages);
-        if (seconde.ok) {
-          controle = seconde;
-          retirees = court.retirees;
-        }
-      }
       if (!controle.ok) etapes.push(`essai ${essai + 1}, contrôle : ${controle.refus.join(' ; ') || 'la tête dit que rien ne répond'}`);
-      const rejet = controle.ok ? await contreLire(question, controle.reponse, controle.preuves, deps, signal, retirees) : null;
+      const rejet = controle.ok ? await contreLire(question, controle.reponse, controle.preuves, deps, signal) : null;
       signal?.throwIfAborted();
       if (rejet) {
         // Sans sa raison : le modèle y recopie parfois la question.

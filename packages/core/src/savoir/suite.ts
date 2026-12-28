@@ -244,7 +244,7 @@ export function pourLeCarnet(enquete: Enquete, question: string, element: Elemen
 /**
  * La même question dite autrement (« quelle tension pour un… », « il s'alimente en combien de volts ? ») : les mêmes
  * chiffres et repères, et la moitié des mots en commun. Bien plus large que `cleQuestion`, qui sert à **redonner** :
- * ici on se méfie, et se tromper coûte une recherche et un avertissement de trop, jamais une réponse perdue.
+ * ici on se méfie, et se tromper coûte une recherche et un avertissement de trop : la réponse est gardée quand même, et « ça a marché » lève l'avertissement.
  */
 function questionProche(une: string, autre: string, element: ElementMonde | null): boolean {
   // « Ma Clio 4 » et « ma voiture » : c'est l'élément qui les tient ensemble, pas son numéro.
@@ -271,16 +271,22 @@ function memeReponse(une: string, autre: string): boolean {
   return petite.length > 1 && inclus(petite, grande, (x, y) => x === y) >= petite.length * 0.6;
 }
 
+const memesValeurs = (une: string, autre: string): boolean => {
+  const [a, b] = [valeursDansTexte(une), valeursDansTexte(autre)];
+  return a.length === 0 && b.length === 0 ? memeReponse(une, autre) : inclus(a, b, memeValeur) === a.length && inclus(b, a, memeValeur) === b.length;
+};
+
 const jumelle = (une: EntreeCarnet, autre: EntreeCarnet, element: ElementMonde | null): boolean =>
   une.id !== autre.id && (une.element?.id ?? null) === (autre.element?.id ?? null) && questionProche(une.titre, autre.titre, element) && memeReponse(une.reponse, autre.reponse);
 
 /**
  * Est-ce la réponse qu'il a déjà dite fausse, à cette question ou à la même dite autrement ? S'il a confirmé la même
- * réponse **après**, c'est ce dernier avis qui compte.
+ * réponse **après**, avec exactement les mêmes valeurs, c'est ce dernier avis qui compte.
  */
 export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): EntreeCarnet | null {
   const avis = carnet.entrees.filter((autre) => autre.retour !== null && jumelle(entree, autre, element));
-  const confirmee = [...avis, entree].filter((un) => un.retour === 'marche').map((un) => un.retour_le ?? '').sort().at(-1) ?? '';
+  // Son propre « ça a marché », ou celui d'une réponse aux mêmes valeurs.
+  const confirmee = [entree, ...avis.filter((un) => memesValeurs(un.reponse, entree.reponse))].filter((un) => un.retour === 'marche').map((un) => un.retour_le ?? '').sort().at(-1) ?? '';
   return avis.find((autre) => autre.retour === 'faux' && (autre.retour_le ?? autre.date) >= confirmee) ?? null;
 }
 

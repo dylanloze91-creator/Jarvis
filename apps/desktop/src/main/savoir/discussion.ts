@@ -113,11 +113,12 @@ export class SavoirDiscussion {
     if (!entry) return found.texte;
     const book = await this.store.carnet();
     const wrong = dejaDiteFausse(book, entry, element);
-    if (wrong) return `Attention : c’est la réponse que tu m’as déjà dite fausse (à « ${wrong.titre} »), et je ne trouve rien d’autre.\n\n${found.texte}`;
+    const warning = wrong ? `Attention : c’est la réponse que tu m’as déjà dite fausse (à « ${wrong.titre} »), et je ne trouve rien d’autre. Si elle est bonne cette fois, dis « ça a marché ».\n\n` : '';
     // Une panne du disque n'enlève pas la réponse.
     const saved = await this.store.change((carnet) => garder(carnet, entry, element)).then(() => true, () => false);
-    if (!saved) return found.texte;
+    if (!saved) return warning + found.texte;
     this.kept.set(key, { question, at: Date.now(), entree: entry.id });
+    if (warning) return warning + found.texte;
     if (aloud || book.entrees.some((one) => one.retour)) return found.texte;
     // Une seule fois : tant qu'il ne s'en est jamais servi.
     const cut = found.texte.indexOf('\n\nSources (');
