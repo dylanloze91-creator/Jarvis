@@ -63,6 +63,8 @@ interface PageOptions {
   stored?: Record<string, string>;
   /** Attentes de la page raccourcies (les 3 s entre deux « où en es-tu ? » deviennent 20 ms). */
   fastTimers?: boolean;
+  /** Retient une réponse du PC, comme un réseau lent. */
+  hold?: (path: string) => Promise<void> | undefined;
 }
 
 /** Ouvre la page du téléphone (déjà relié) face à un vrai serveur. `withSettings: false` = un Jarvis sans la route. */
@@ -156,9 +158,11 @@ async function openPhonePage(initial: Settings, withSettings = true, options: Pa
   runInNewContext(PHONE_JS, {
     window,
     document,
-    fetch: (path: string, options: RequestInit) => {
-      state.requests.push(`${options.method} ${path}`);
-      return fetch(`http://127.0.0.1:${port}${path}`, options);
+    fetch: async (path: string, init: RequestInit) => {
+      state.requests.push(`${init.method} ${path}`);
+      const response = await fetch(`http://127.0.0.1:${port}${path}`, init);
+      await options.hold?.(path);
+      return response;
     },
     setTimeout: options.fastTimers ? (callback: () => void, ms: number) => setTimeout(callback, Math.min(ms, 20)) : setTimeout,
     clearTimeout,
@@ -393,6 +397,31 @@ describe('phone/page.ts — attente et reprise', () => {
     expect(page.storage.get('jarvis.phone.conversation')).toBe('c1');
   });
 
+  it.each(['/api/discussion', '/api/conversation'])('phrase envoyée avant la fin de la connexion (%s encore en route) : elle reste à l’écran', async (slow) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const old = withMessages(newConversation(), [createMessage('user', 'bonjour'), createMessage('assistant', 'Salut.')]);
+    const page = await openPhonePage(orchestraSettings(), true, {
+      stored: { 'jarvis.phone.conversation': old.id },
+      conversation: (id) => (id === old.id ? old : null),
+      hold: (path) => (path.startsWith(slow) ? held : undefined),
+      chat: async (sender, input) => {
+        sender.send('chat:event', { type: 'started', conversationId: old.id, message: createMessage('user', input.text) });
+        sender.send('chat:event', { type: 'delta', text: 'De rien.' });
+        sender.send('chat:event', { type: 'done', conversationId: old.id, messages: [] });
+      },
+    });
+    await waitFor(() => page.state.requests.some((line) => line.startsWith(`GET ${slow}`)), 'la requête lente');
+    page.say('merci');
+    await waitFor(() => page.bubbles().some((bubble) => bubble.text === 'De rien.'), 'la réponse');
+    release();
+    await pause(150);
+    expect(page.bubbles()).toEqual([
+      { kind: 'user', text: 'merci' },
+      { kind: 'assistant', text: 'De rien.' },
+    ]);
+  });
+
   it('page rechargée pendant que Qwen 4 travaille : la demande, la nouvelle, puis la réponse arrivée entre-temps', async () => {
     let finish: () => void = () => undefined;
     let saved: Conversation | null = null;
@@ -413,6 +442,8 @@ describe('phone/page.ts — attente et reprise', () => {
       },
     });
     await waitFor(() => page.byId('status').textContent.startsWith('Relié à Jarvis'), 'la connexion');
+    // Dernier appel de l'ouverture : sinon la page reprend la demande avant d'être « rechargée ».
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
     // Un premier téléphone a posé la question puis a perdu sa page (rechargée) : la demande court toujours sur le PC.
     const token = page.storage.get('jarvis.phone.token')!;
     const first = new AbortController();

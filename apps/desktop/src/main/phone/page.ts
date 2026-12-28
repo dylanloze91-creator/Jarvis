@@ -442,6 +442,10 @@ export const PHONE_JS = String.raw`(function () {
   var waitingBubble = null;
   var pendingBubble = null;
   var streamTurnId = '';
+  /* Change à chaque fois que la liste est rechargée ou qu'une demande s'y ajoute : une discussion arrivée
+     en retard n'efface pas ce qui a été écrit entre-temps. */
+  var screenChange = 0;
+  var loading = null;
   /* Discussion commune (25 décembre 2026) : voir « Discussion commune » plus bas. */
   var SYNC_MS = 5000;
   var syncTimer = null;
@@ -1544,6 +1548,7 @@ export const PHONE_JS = String.raw`(function () {
     clearHint();
     current = null;
     filesBox = null;
+    screenChange += 1;
     var asked = bubble('user', trimmed);
     if (shown) {
       /* L'image reste dans la bulle : son adresse n'est pas rendue. */
@@ -1619,6 +1624,7 @@ export const PHONE_JS = String.raw`(function () {
 
   function newConversation() {
     if (busy) stop();
+    screenChange += 1;
     conversationId = null;
     save(CONVERSATION_KEY, null);
     list.textContent = '';
@@ -1949,6 +1955,7 @@ export const PHONE_JS = String.raw`(function () {
           adoptConversation(turn);
           return (known ? Promise.resolve() : loadConversation()).then(function () {
             if (busy || following) return;
+            screenChange += 1;
             clearHint();
             /* La demande en cours n'est pas encore dans la discussion enregistrée. */
             bubble('user', turn.text);
@@ -1976,6 +1983,8 @@ export const PHONE_JS = String.raw`(function () {
   }
 
   function loadConversation() {
+    screenChange += 1;
+    var mine = screenChange;
     list.textContent = '';
     waitingBubble = null;
     pendingBubble = null;
@@ -1985,22 +1994,27 @@ export const PHONE_JS = String.raw`(function () {
       emptyHint();
       return Promise.resolve();
     }
-    return api('/api/conversation?id=' + encodeURIComponent(conversationId)).then(function (response) {
+    loading = api('/api/conversation?id=' + encodeURIComponent(conversationId)).then(function (response) {
       if (response.status === 401) {
         forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
         return;
       }
+      if (mine !== screenChange) return;
       if (!response.ok) {
         conversationId = null;
         save(CONVERSATION_KEY, null);
         emptyHint();
         return;
       }
-      return response.json().then(showConversation);
+      return response.json().then(function (data) {
+        if (mine === screenChange) showConversation(data);
+      });
     });
+    return loading;
   }
 
   function start() {
+    var seen = screenChange;
     setStatus('Connexion…', false);
     return api('/api/me')
       .then(function (response) {
@@ -2016,7 +2030,9 @@ export const PHONE_JS = String.raw`(function () {
           offerDaily();
           offerDevice();
           return joinDiscussion()
-            .then(loadConversation)
+            .then(function () {
+              return seen === screenChange ? loadConversation() : loading;
+            })
             .then(checkTurn)
             .then(function () {
               if (startView === 'rappels') {
