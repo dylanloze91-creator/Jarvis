@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -75,3 +75,9 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
   - **À rejouer** : tes 7 questions sur 224 000 caractères, tes 18 sur 62 000, les « Réfléchis bien » à la suite, « Résume ce texte : » avec la ligne d'Oriane, et Arrêter puis « Traduis en anglais ».
   - **Essais** : types et style sans erreur ; cœur 6 946 bons, banc 756. Bureau 2 004 bons, **4 ratés** (`phone/page` 2, `phone/yeux`, `sandbox`), fichiers que la 05a ne change pas ; rejoués seuls, bons 3 fois sur 3. Relue deux fois, six défauts corrigés ; la dernière version n'a pas été relue.
   - Pas traité : « raconte-moi une blague courte » va encore à la tête après un long texte.
+- 28/12, 11 h 50 (testeur) : **validée et fusionnée** (`758c351`). Vrai Qwen 4, Jarvis d'essai.
+  - **Réponse vide : corrigée.** 0 sur 52 demandes à la tête (long texte de 224 000, trois fois celui de 62 000, trois suites de « Réfléchis bien »). Mêmes suites avant : 7 vides sur 41 avec l'ancienne 05a, et 5 sur 13 sans la 05a du tout. Le défaut était donc déjà là avant.
+  - **Résumé : corrigé.** « Résume ce texte : » avec la ligne d'Oriane va à la tête 3 fois sur 3 et couvre les cent jours. Mes neuf autres fins de texte trompeuses : aucune prise pour un ordre ; aucun ordre de blocage qui marchait n'est perdu.
+  - **Arrêter** : arrêté à 40 s, la carte travaille encore (85 à 99 %) pendant au moins 24 s. « Traduis en anglais la première phrase du texte » donne la bonne traduction, mais **5 min 25** après : la lecture repart de zéro. C'est annoncé à l'écran ; pas bloquant.
+  - Suite : cœur 6 946, banc 756, bureau 2 008, aucun raté ; types et style bons.
+  - **Nouveau, carte 05b** : une question sur le long texte part parfois à l'équipe Mémoire, qui peut inventer.

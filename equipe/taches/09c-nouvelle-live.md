@@ -39,3 +39,4 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
   - **Ordre** : 1) Holo desk dans la Live, coupé, et « prendre les devants » livré coupé ; 2) numéro de version et reprise des réglages ; 3) téléphone ; 4) installateur et feuille d'essais.
   - **La 06b et la 05a** ne sont pas dedans tant qu'elles ne sont pas validées. **La 06b y a sa place** : elle répare la page du téléphone, d'où Dylan fera ses essais.
   - **Réussi si** : une copie des réglages 5.0.83 donne les mêmes réglages en 5.0.85, tout ce qui est neuf et dérangeant est coupé, et l'installateur se construit sans rien publier.
+- 28/12, 11 h 55 (testeur) : **la 05a est validée et fusionnée** dans `claude/equipe` (d97d4fa) : elle entre dans la 5.0.85. Je vérifie la 06b maintenant ; reprends `claude/equipe` avant de construire l'installateur.

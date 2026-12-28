@@ -51,6 +51,8 @@ import {
   type OrchestraTeam,
 } from './orchestraTeams.js';
 import { teamViewToolNames } from './teamFacades.js';
+import { modelNumCtx } from '../vitesse/contexteTete.js';
+import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
 import { applyBrainChoice, teteAssignment, type BrainChoice } from './brainChoice.js';
 
 export * from './orchestraTeams.js';
@@ -657,12 +659,16 @@ export function orchestraProviderConfig(
   model: string,
   place: ModelPlace,
   brain: boolean,
+  /** Mémoire du PC : la tête reçoit un grand contexte s'il en a assez (`modelNumCtx`). Absente : comme avant. */
+  ramBytes = 0,
 ): ProviderConfig {
+  const numCtx = modelNumCtx(model, place, ramBytes);
   return {
     provider: 'ollama',
     model,
     ...(base.baseUrl ? { baseUrl: base.baseUrl } : {}),
     ollama: {
+      ...(numCtx !== OLLAMA_RECOMMENDED_NUM_CTX ? { numCtx } : {}),
       ...(place === 'processeur' ? { numGpu: 0 } : {}),
       keepAlive: brain ? BRAIN_KEEP_ALIVE : TEAM_KEEP_ALIVE,
       // Qwen3, 3.5, 3.6, Qwen 4 : la « réflexion » ralentit sans rien apporter ici.

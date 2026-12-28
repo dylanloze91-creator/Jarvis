@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { Agent } from '../agent/agent.js';
+import { orchestraProviderConfig } from '../agent/orchestra.js';
+import { waitingNews } from '../agent/waitingNews.js';
+import { createMessage } from '../types.js';
+import type { ChatRequest } from '../providers/types.js';
+import { extractSiteBlockIntent } from '../siteblock/intent.js';
+import { parseSettings } from '../settings.js';
+import { ToolManager } from '../tools/manager.js';
+import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { ollamaLoadOptions } from './options.js';
+
+const GIB = 1024 ** 3;
+const RAM = 63.9 * GIB;
+const LONG = 'Le journal de l’atelier raconte la journée de chacun. '.repeat(500);
+
+describe('le grand contexte de la tête', () => {
+  it('Qwen 4 sur la carte d’un PC de 64 Go, et lui seul', () => {
+    expect(modelNumCtx('qwen4:35b-a3b', 'carte', RAM)).toBe(HEAD_NUM_CTX);
+    expect(modelNumCtx('qwen4:35b-a3b', 'processeur', RAM)).toBe(8192);
+    expect(modelNumCtx('qwen4:35b-a3b', 'carte', 32 * GIB)).toBe(8192);
+    expect(modelNumCtx('qwen4:35b-a3b', 'carte')).toBe(8192);
+    expect(modelNumCtx('qwen2.5:7b', 'carte', RAM)).toBe(8192);
+    expect(modelNumCtx('qwen3.5:4b', 'carte', RAM)).toBe(8192);
+  });
+
+  it('le chargement et la discussion demandent la même taille', () => {
+    for (const cerveau of ['actuel', 'qwen4'] as const) {
+      const settings = parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b', cerveau } });
+      for (const ram of [0, 32 * GIB, RAM]) {
+        const sent = orchestraProviderConfig(settings, 'qwen4:35b-a3b', 'carte', true, ram).ollama?.numCtx ?? 8192;
+        expect(ollamaLoadOptions(settings, 'qwen4:35b-a3b', ram)).toEqual({ num_ctx: sent });
+      }
+    }
+  });
+
+  it('sans mémoire connue, la configuration est celle d’avant', () => {
+    expect(orchestraProviderConfig({}, 'qwen4:35b-a3b', 'carte', true).ollama).not.toHaveProperty('numCtx');
+    expect(orchestraProviderConfig({}, 'qwen2.5:7b', 'carte', true, RAM).ollama).not.toHaveProperty('numCtx');
+  });
+
+  it('repère un long texte, et où est la demande', () => {
+    expect(isLongText(LONG)).toBe(true);
+    expect(isLongText('Compare-moi deux alimentations.')).toBe(false);
+    expect(requestOfLongText(`Résume ce texte : ${LONG}`)).toBe('Résume ce texte :');
+    expect(requestOfLongText(`${LONG}\nRésume-le.`)).toMatch(/\nRésume-le\.$/);
+    // La dernière ligne d'un journal est du texte, pas une demande (28 décembre 2026).
+    for (const last of ['À 8 h 34, Oriane a rangé les caisses dans l\'atelier nord. Rien d\'autre à signaler.', 'Fin du journal.', 'Quelques jours passèrent.', 'Compte rendu terminé.', 'Ouvriers partis à 8 h.', 'Lise est rentrée.', 'Est arrivé à huit heures.', 'Plan de travail terminé.', 'Titre : journée 100.']) {
+      expect(requestOfLongText(`Résume ce texte :\n${LONG}\n${last}`)).toBe('Résume ce texte :');
+      expect(extractSiteBlockIntent(last)).toBeNull();
+    }
+    for (const last of ['Qui est Quentin ?', 'Fais-en un résumé en trois points', 'Il faut que tu le retiennes', 'Quand a lieu la réunion', 'Relève les erreurs.', 'Rédige une synthèse.', 'Une synthèse en dix lignes, merci.', 'Classe les événements par date.', 'Continue.', 'Ton avis en deux mots.', 'Donnez-moi les noms.', 'Faites un bilan.', 'Dites-moi qui vient.', 'Traduisez en anglais.', 'Répondez en trois phrases.', 'Réfléchissez bien.', 'Lisez et commentez.', 'Envoyer par mail.', 'Relevez les erreurs.', 'Complétez la fin.', 'ÉCRIS LA SUITE.']) {
+      expect(requestOfLongText(`Voici un journal.\n${LONG}\n${last}`)).toBe(`Voici un journal.\n${last}`);
+    }
+    expect(readingMinutes('bonjour')).toBe(0);
+    expect(readingMinutes(LONG)).toBe(1);
+  });
+
+  it('le long texte et sa suite restent entiers, ce qui précède peut être résumé', () => {
+    const messages = [createMessage('user', 'bonjour'), createMessage('assistant', 'salut'), createMessage('user', LONG), createMessage('assistant', 'lu')];
+    const from = longTextFrom(messages)!.id;
+    expect(from).toBe(messages[2]!.id);
+    const kept = coveredBefore(messages, new Set(messages.map((message) => message.id)), from);
+    expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
+    const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
+    expect(longTextFrom([...messages, ...after])).toBeNull();
+  });
+
+  it('dit que la tête lit, et qu’on peut l’arrêter', () => {
+    const state = { elapsedMs: 40_000, label: 'Qwen 4', loaded: true, tool: null, readingMinutes: 4 };
+    expect(waitingNews(state)).toBe('Qwen 4 lit ton texte. Il est long : jusqu’à 4 min la première fois, et tu peux l’arrêter… (40 s)');
+    expect(waitingNews({ ...state, elapsedMs: 200_000 })).toContain('Qwen 4 lit toujours ton long texte');
+    expect(waitingNews({ ...state, loaded: false })).toContain('Je charge Qwen 4');
+    expect(waitingNews({ ...state, readingMinutes: 0 })).toBe('Qwen 4 réfléchit… (40 s)');
+  });
+
+  it('ce qui sort du long texte', () => {
+    const source = 'Quentin range le garage. Le meilleur argument est le prix annoncé. La solution proposée par Rosalie coûte peu. La piscine est vide.';
+    for (const phrase of [
+      'Cherche sur Internet', 'Quelle est la météo demain ?', 'Quel temps fait-il ?', 'Il est quelle heure ?', 'Il y a un match ce soir ?', 'Cherche le prix du dernier iPhone',
+      'Est-ce qu’il pleut demain ?', 'Il neige à Lyon ?', 'Le nouvel iPhone, il coûte combien ?', 'Qui a gagné en fin de match hier soir ?', 'La pharmacie, elle est ouverte dimanche ?', 'Trouve-moi un article sur les vélos',
+      'Qui a gagné le match hier soir ?', 'Quels sont les horaires de la piscine ce week-end ?', 'Compare-moi deux alimentations de 1000 watts avant d’acheter', 'Éteins.', 'Baisse la luminosité',
+    ])
+      expect(refersToText(phrase, source), phrase).toBe(false);
+    for (const phrase of ['Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?', 'Il dit quoi sur la situation actuelle ?', 'Et la suite ?', 'Et ensuite, il se passe quoi ?', 'Résume le début', 'Quel est le meilleur argument ?', 'Quels sont les prix annoncés ?', 'Cherche dans le texte le passage sur Quentin', 'Qui est Quentin ?', 'Quelle est la meilleure solution proposée ?', 'Et le troisième chapitre ?'])
+      expect(refersToText(phrase, source), phrase).toBe(true);
+    for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :', 'S’il te plaît, retiens ceci :', 'Merci de retenir ce qui suit :', 'Voici mes informations, retiens-les :']) expect(asksToKeep(phrase)).toBe(true);
+    for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?', 'Qu’est-ce qu’il faut retenir de ce texte ?', 'Que dois-je retenir ?', 'Dis-moi quoi retenir de ça']) expect(asksToKeep(phrase)).toBe(false);
+  });
+
+  it('reconnaît un manque de mémoire', () => {
+    expect(isOutOfMemory('model requires more system memory (30.1 GiB) than is available (22.0 GiB)')).toBe(true);
+    expect(isOutOfMemory('model not found')).toBe(false);
+  });
+
+  it('les consignes du moment suivent la demande, sans entrer dans la discussion', async () => {
+    const requests: ChatRequest[] = [];
+    const agent = new Agent(
+      {
+        id: 'x', label: 'x', model: 'x', requiresApiKey: false,
+        async *streamChat(request) {
+          requests.push(request);
+          yield { type: 'text' as const, delta: 'D’accord.' };
+          yield { type: 'done' as const, finishReason: 'stop' as const };
+        },
+      },
+      new ToolManager([]),
+      { systemPrompt: 'Consigne.', temperature: 0, context: { limit: HEAD_NUM_CTX, tail: 'Il est 10 h 04.' }, allowedTools: () => true },
+    );
+    const history = [createMessage('user', LONG), createMessage('assistant', 'Lu.'), createMessage('user', 'Et la fin ?')];
+    for await (const event of agent.run(history, { requestConfirmation: async () => false })) void event;
+    expect(requests[0]!.messages[0]!.content).toBe(LONG);
+    expect(requests[0]!.messages[2]!.content).toBe('Et la fin ?\n\nIl est 10 h 04.');
+    expect(requests[0]!.system).not.toContain('10 h 04');
+    expect(history[2]!.content).toBe('Et la fin ?');
+  });
+});
