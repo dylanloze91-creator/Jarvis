@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 06
 ---
@@ -38,11 +38,11 @@ Branche `claude/equipe-07-yeux` (elle contient la 02). Réserver la carte graphi
 
 Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre une photo. Sur le téléphone, un bouton 📷 apparaît alors à côté du micro. L'essai a les yeux déjà allumés.
 
-**Essayé**, sur `0e60e87` : types et style sans erreur. Cœur : 6427 bons, 1 ignoré. Banc : 706 bons. Bureau : 1843 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`) ; rejoué seul : 4 fois bon sur 4. La 07 change cette page, j'ai donc regardé : l'ordre d'envoi est celui d'avant. Un message envoyé pendant que la page charge encore son historique peut voir sa bulle effacée. Dans le vrai Electron : la photo tournée dans les deux sens, et le champ du trombone, qui perdait bien la photo et la garde maintenant.
+**Essayé**, sur `1d0164d` (version commune fusionnée dedans) : types et style sans erreur. Cœur : 6644 bons, 1 ignoré. Bureau : 1868 bons, 11 ignorés, aucun raté. Banc : 712 bons et 4 ratés, tous « délai de 5 s dépassé » pendant la suite ; rejoué seul : 716 bons sur 716, 3 fois sur 3. Dans le vrai Electron, sur la version d'avant : la photo tournée dans les deux sens et le champ du trombone.
 
 **Pas essayé** : le vrai modèle de vision (la qualité des réponses est donc à juger), la fenêtre à l'écran, un vrai iPhone (la page est essayée avec un faux navigateur).
 
-**Limites** : fils mal comptés, ESP32 à barrette jaune pas reconnu, fils dénudés pas vus, haut-parleur pris pour un bouton : le petit modèle voit mal ces détails. Une photo où un texte ressemble à une référence prend jusqu'à quatre lectures de plus. Si les trois lectures se trompent de la même façon, l'erreur passe encore : Jarvis écrit alors la référence qu'il a lue, à comparer avec la pièce. Une pièce mal reconnue sans référence est dite « supposition ». Les règles qui retirent une phrase peuvent en retirer une bonne. une seule photo à la fois. Elle reste 30 minutes en mémoire, puis la bulle dit qu'elle est effacée ; « et là, à gauche ? » sans renvoyer la photo n'est pas compris. Un secret lu sur la photo (clé Wi-Fi) ne part pas sur Internet et se lit sur le PC seulement, mais la réponse reste dans la discussion enregistrée.
+**Limites** : fils mal comptés, ESP32 à barrette jaune pas reconnu, fils dénudés pas vus, haut-parleur pris pour un bouton : le petit modèle voit mal ces détails. Une photo où un texte ressemble à une référence prend jusqu'à six lectures de plus. Si les trois lectures se trompent de la même façon, l'erreur passe encore : Jarvis écrit alors la référence qu'il a lue, à comparer avec la pièce. Une pièce mal reconnue sans référence est dite « supposition ». Les règles qui retirent une phrase peuvent en retirer une bonne. une seule photo à la fois. Elle reste 30 minutes en mémoire, puis la bulle dit qu'elle est effacée ; « et là, à gauche ? » sans renvoyer la photo n'est pas compris. Un secret lu sur la photo (clé Wi-Fi) ne part pas sur Internet et se lit sur le PC seulement, mais la réponse reste dans la discussion enregistrée.
 
 ## Journal
 
@@ -96,3 +96,8 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   - **Réglé** : le trombone joint une photo (1 sur 1) et une vidéo seule (1 sur 1). Une seconde vidéo au trombone n'a pas donné de résultat dans mon délai : pas concluant.
   - Les autres ratés sont ceux d'avant : le petit modèle voit mal (nombre de fils, soudure à nu, haut-parleur).
 - 28/12, senior. Correction poussée (`13684e8`), suite complète et relecture en cours. Cause : photo relue tournée, le modèle répète le même mot sans fin et Ollama le coupe ; l'erreur jetait toute la réponse. Une relecture coupée est maintenant mise de côté, les autres sens sont essayés, et aucune panne n'est plus dite en anglais.
+- 28/12, senior. **Corrigée**, à revérifier avec le vrai modèle : la photo `esp32-s3-reference` d'abord.
+  - Une relecture coupée par Ollama ne fait plus perdre la réponse. Ce qui était écrit avant la coupure est gardé, et les autres sens sont essayés.
+  - Si la première lecture est coupée sans rien d'entier, un seul autre essai, puis une phrase en français. Plus de message technique d'Ollama.
+  - Relue une fois : six défauts repris (un mot de passe vu dans une lecture coupée n'empêchait pas la recherche ; « BME 280 » avec une espace gardait le « oui »). Ces reprises n'ont pas été relues.
+  - **Pas prouvé** : la coupure est fabriquée dans les essais. Si le modèle tourne en rond dans tous les sens, Jarvis dira seulement ce qu'il a vu, sans la référence.
