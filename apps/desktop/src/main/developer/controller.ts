@@ -142,6 +142,8 @@ export interface ControllerDeps {
   ) => Promise<void>;
   /** Disque du journal de mission. Les tests injectent un rename ou un rm qui ne revient pas. */
   journalIo?: JournalIo;
+  /** Personne devant l'écran (apprenti) : les missions redemandent tout ce que le plan ne couvre pas. */
+  unattended?: boolean;
 }
 
 export const DEVELOPER_DISABLED_NOTICE =
@@ -413,6 +415,7 @@ export class DeveloperController {
         log: (line) => this.appendLog(line),
         modelRuns: () => this.models.loadedModelRuns(),
         recordModelRun: (record) => this.models.recordModelRun(record),
+        ...(deps.unattended ? { unattended: true } : {}),
         onMissionChatLine: (line) => {
           this.enqueueDeveloperChatLine(line, this.missionChatTarget ?? undefined);
         },
@@ -672,6 +675,8 @@ export class DeveloperController {
     request: string,
     skipQuestions: boolean,
     projectId?: string,
+    /** Contexte donné au Codeur en plus de la demande (essai suivant de l'apprenti). */
+    discussionContext?: string,
   ): Promise<DeveloperState> {
     const needsJarvis = kind !== 'new-project' && (projectId ?? 'jarvis') === 'jarvis';
     const refused = this.guard(needsJarvis);
@@ -684,7 +689,7 @@ export class DeveloperController {
     } else {
       this.missionChatTarget = null;
     }
-    return this.missions.start(kind, request, skipQuestions, projectId);
+    return this.missions.start(kind, request, skipQuestions, projectId, undefined, discussionContext ? { discussionContext } : undefined);
   }
 
   async answerMission(answers: string[]): Promise<DeveloperState> {
