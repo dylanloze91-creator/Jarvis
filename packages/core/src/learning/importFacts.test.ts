@@ -349,15 +349,26 @@ describe('retour d’essai du 28 décembre (personne inventée)', () => {
     const say = (value: string, free?: true) => aboutUser({ content: `Goûts : ${value}`, retained: { subject: 'Goûts', value, said: value, self: 'Rose', ...(free ? { free } : {}) } });
     expect(say('Rose')).toBe('Goûts : Rose');
     expect(say('Rose Martin adore la Rose des vents et les robes Rose Smith', true)).toBe('Goûts : L’utilisateur adore la Rose des vents et les robes Rose Smith');
+    expect(say('La ville de Rose est Quimper', true)).toBe('Goûts : La ville de l’utilisateur est Quimper');
+    const sick = aboutUser({ content: '', retained: { subject: 'Allergie d’Ysée', value: 'noix', said: '', self: 'Ysée' } });
+    expect(sick).toBe('Allergie de l’utilisateur : noix');
     expect(say('le chien de Rose est vieux', true)).toBe('Goûts : le chien de l’utilisateur est vieux');
   });
 
-  it.each(['Comment travailler mes abdos ?', 'Je travaille mon anglais, une astuce ?', 'Je vis mal cette rupture', 'On vit une époque étrange, tu me dis quoi ?'])('ni travail ni lieu pour : %s', (query) => {
+  it.each(['Comment travailler mes abdos ?', 'Je travaille mon anglais, une astuce ?', 'Je travaillerai mon anglais demain', 'Nous travaillons sur un exposé', 'Je vis mal cette rupture', 'On vit une époque étrange, tu me dis quoi ?'])('ni travail ni lieu pour : %s', (query) => {
     expect(read('- Travail : à la mairie\n- Elle habite à Quimper.\n').sent(query)).toBe('');
   });
 
   it('« retiens qu’il habite à Brest » parle de quelqu’un d’autre', () => {
     expect(read(YSEE, [{ id: 't', text: 'Retiens qu’il habite à Brest' }]).preview.lines.find((one) => one.text.includes('Quimper'))!.status).toBe('nouveau');
+  });
+
+  it('« retiens qu’elle aime le poisson » n’est pas contraire à son goût à lui', () => {
+    expect(read('- Il n’aime pas le poisson.\n', [{ id: 't', text: 'Retiens qu’elle aime le poisson' }]).preview.lines[0]!.status).not.toBe('contraire');
+  });
+
+  it('« la maison d’Ysée » n’en fait pas quelqu’un d’autre', () => {
+    expect(read('- La maison d’Ysée est grande.\n- Ysée aime le thé.\n- La jeune Ysée court.\n- Elle lit.\n', [], []).preview.maybe).toBe('Ysée');
   });
 
   it('dans le doute, aucun prénom', () => {

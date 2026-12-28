@@ -44,7 +44,7 @@ const DOMAINS: readonly { line: RegExp; ask: RegExp }[] = [
   },
   {
     line: /travail|metier|profession|entreprise|collegue|(?<![a-z])(?:emploi|clients?|horaires?|boulot|job|poste)(?![a-z])/u,
-    ask: /travail(?!l)|(?:je|on|nous) travaill\w+(?! (?:le|la|les|mon|ma|mes|l'|sur))|metier|collegue|entretien d'embauche|(?<![a-z])(?:boulot|job|clients?|patron|cv|reunion|carriere|horaires?)(?![a-z])/u,
+    ask: /travail(?!l)|(?:je|on|nous) travaill\w+(?![a-z])(?! (?:le|la|les|mon|ma|mes|sur) | l')|metier|collegue|entretien d'embauche|(?<![a-z])(?:boulot|job|clients?|patron|cv|reunion|carriere|horaires?)(?![a-z])/u,
   },
   {
     line: /materiel|ordinateur|processeur|carte graphique|imprimante|informatique|(?<![a-z])(?:pc|ecrans?|telephone|iphone|android|ram)(?![a-z])/u,
