@@ -301,18 +301,24 @@ describe('un très long texte', () => {
     }
   });
 
-  it('après une longue pause : le désigner le fait relire ; sinon, le petit modèle sait qu’il ne l’a plus', async () => {
+  it('après une longue pause : le désigner le fait relire ; une phrase vague dit qu’il n’est plus là, sans modèle', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
     try {
       const { say } = build({ qwen4: true });
       await say(`Résume ce texte :\n${ARTICLE}`);
       vi.setSystemTime(Date.now() + 45 * 60_000);
-      const vague = await say('et ensuite');
-      expect(vague.route?.team).not.toBe('tete');
-      expect(vague.requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
+      for (const phrase of ['et ensuite', 'et les autres ?', 'c’était quand ?', 'elle a fait quoi, elle ?', 'et à la fin ?', 'Pourquoi ?', 'Et comment ça s’est terminé ?', 'qui l’a trouvé ?', 'il est devenu quoi ?', 'et lui, il en a dit quoi ?']) {
+        const vague = await say(phrase);
+        expect([vague.reply, vague.requests], phrase).toEqual([core.LOST_TEXT_ASK, []]);
+      }
+      const other = await say('Quel est le plus haut sommet du monde ?');
+      expect(other.reply).not.toBe(core.LOST_TEXT_ASK);
+      expect((await say('et ensuite')).reply, 'on a parlé d’autre chose').not.toBe(core.LOST_TEXT_ASK);
       const back = await say('relis le texte et dis-moi la fin');
       expect(back.route?.team).toBe('tete');
       expect(back.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
+      expect(back.requests.at(-1)!.lastUser).toContain(core.TEXT_HERE_NOTE);
+      expect(back.requests.at(-1)!.tools.filter((name) => core.isSafetyNetTool(name))).toEqual([]);
       expect((await say('et ensuite')).route?.team).toBe('tete');
     } finally {
       vi.useRealTimers();
@@ -323,10 +329,12 @@ describe('un très long texte', () => {
     const { say } = build({ qwen4: true });
     await say(`Résume ce texte :\n${ARTICLE}`);
     const drop = await say('Oublie ce texte');
-    expect(drop.reply).not.toContain('sous les yeux');
+    expect([drop.reply, drop.requests, drop.tools]).toEqual([core.DROPPED_TEXT_REPLY, [], []]);
+    expect((await say('Raconte une blague courte')).requests.at(-1)!.messages.join()).not.toContain('Rosalie');
     const small = build({ qwen4: true, ramBytes: 16 * 1024 ** 3 });
     await small.say(`Résume ce texte :\n${ARTICLE}`);
-    expect((await small.say('et ensuite')).requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
+    expect((await small.say('et ensuite')).reply).toBe(core.LOST_TEXT_REPLY);
+    expect((await small.say('Quel est le plus haut sommet du monde ?')).requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
   });
 
   it('un texte trop long pour être gardé : c’est dit, aucun modèle n’invente', async () => {
@@ -334,6 +342,17 @@ describe('un très long texte', () => {
     await say(`Résume ce texte :\n${ARTICLE.repeat(Math.ceil(700_000 / ARTICLE.length))}`);
     const turn = await say('Qui est Quentin ?');
     expect([turn.reply, turn.requests]).toEqual([core.LOST_TEXT_REPLY, []]);
+    expect((await say('et ensuite ?')).reply).toBe(core.LOST_TEXT_REPLY);
+    expect((await say('merci')).reply).toBe('Avec plaisir.');
+  });
+
+  it('une petite note collée : l’oublier n’efface rien', async () => {
+    for (const phrase of ['Oublie ce texte', 'laisse tomber ce texte', 'Oublie cette note', 'oublie cette note que je t’ai collée stp']) {
+      const { say } = build({ brain: 'memoire' });
+      await say('Résume cette note :\nLe portail grince.\nIl faut de la graisse.');
+      const turn = await say(phrase);
+      expect([turn.reply, turn.tools], phrase).toEqual([core.DROPPED_TEXT_REPLY, []]);
+    }
   });
 
   it('« cherche sur Internet » et « retiens ceci » gardent leur chemin', async () => {
@@ -357,7 +376,8 @@ describe('un très long texte', () => {
     // Le tri se trompe sur une question qui parle du texte : elle revient à la tête.
     expect((await (await start('memoire')).say('Qui est Quentin ?')).route?.team).toBe('tete');
     expect((await (await start('web')).say('Est-ce qu’il pleut demain ?')).route?.team).not.toBe('tete');
-    expect((await (await start('conversation')).say('Raconte-moi une blague')).route?.team).toBe('tete');
+    expect((await (await start('conversation')).say('Raconte-moi une blague')).route?.team).toBe('conversation');
+    expect((await (await start('conversation')).say('Raconte-moi ce que fait Rosalie')).route?.team).toBe('tete');
     const compared = await (await start('conversation')).say('Réfléchis bien, compare-moi deux aspirateurs robots avant l’hiver');
     expect(compared.route?.team).toBe('tete');
     expect(compared.tools).toContain('web_search_current');

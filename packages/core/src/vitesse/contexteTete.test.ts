@@ -8,7 +8,7 @@ import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
 import { messagesTokens } from '../history/budget.js';
-import { asksToKeep, comesBackToText, coveredBefore, droppedAfterText, lostText, textsInView, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { asksToKeep, comesBackToText, coveredBefore, droppedAfterText, dropsGivenText, isPlainChat, isThanks, lostText, textsInView, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -89,7 +89,7 @@ describe('le grand contexte de la tête', () => {
   it('ce qui est perdu se sait : désigné, ou peut-être', () => {
     const text = said(STORY, 0);
     expect(lostText([text, said('et ensuite', 1)], text.id)).toBeNull();
-    expect(lostText([text, said('et ensuite', 90)], null)).toBe('ailleurs');
+    expect(lostText([text, said('et ensuite', 90)], null)).toBe('vague');
     expect(lostText([said('bonjour', 0), said('et ensuite', 90)], null)).toBeNull();
     const huge = said(`${LONG.repeat(Math.ceil(700_000 / LONG.length))}\nEt la voisine Camille est là.`, 0);
     const asks = [huge, said('c’est qui camille', 1)];
@@ -194,5 +194,27 @@ describe('le grand contexte de la tête', () => {
     expect(requests[0]!.messages[2]!.content).toBe('Et la fin ?\n\nIl est 10 h 04.');
     expect(requests[0]!.system).not.toContain('10 h 04');
     expect(history[2]!.content).toBe('Et la fin ?');
+  });
+});
+
+describe('laisser tomber un texte, ou bavarder à côté', () => {
+  const said = (content: string) => createMessage('user', content);
+  const note = [said('Résume cette note :\nLe portail grince.')];
+
+  it('« oublie ce texte » vise ce qui a été collé, rien d’autre', () => {
+    for (const phrase of ['Oublie ce texte', 'Oublie ce texte s’il te plaît', 'Laisse tomber l’article', 'tu peux oublier ce long texte', 'Oublie cette note', 'efface ce texte', 'supprime ce texte', 'Oublie ce que je t’ai collé', 'Oublie ce que je viens de t’envoyer'])
+      expect(dropsGivenText(phrase, note), phrase).toBe(true);
+    for (const phrase of ['Oublie tout', 'Vide ta mémoire', 'Oublie mon dentiste', 'Oublie le rapport de mardi', 'Supprime la note des courses', 'Oublie que j’aime le thé', 'Efface le document budget.xlsx'])
+      expect(dropsGivenText(phrase, note), phrase).toBe(false);
+    // Rien de collé : la note est peut-être celle du carnet, le document un fichier.
+    expect(dropsGivenText('Oublie cette note', [said('Note que le portail grince')])).toBe(false);
+    expect(dropsGivenText('Efface ce document', [said('bonjour')])).toBe(false);
+  });
+
+  it('une blague, un bonjour, un merci', () => {
+    for (const phrase of ['Raconte une blague courte', 'raconte-moi une blague', 'Tu connais une devinette ?', 'Bonjour Jarvis', 'Ça va ?', 'Dis-moi une autre blague sur les chats']) expect(isPlainChat(phrase), phrase).toBe(true);
+    for (const phrase of ['Raconte la fin', 'Raconte l’histoire', 'Bonjour, qui est Quentin ?', 'Il raconte une blague à qui ?']) expect(isPlainChat(phrase), phrase).toBe(false);
+    for (const phrase of ['merci', 'Merci beaucoup Jarvis', 'ok merci !']) expect(isThanks(phrase), phrase).toBe(true);
+    for (const phrase of ['merci de me résumer la fin', 'Merci, et Quentin ?']) expect(isThanks(phrase), phrase).toBe(false);
   });
 });

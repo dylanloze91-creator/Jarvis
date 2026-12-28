@@ -131,6 +131,13 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+/** Toute la mémoire, dit en toutes lettres : « efface le code du wifi de ta mémoire » ne vise qu'une chose. */
+const EMPTIES_MEMORY = new RegExp(
+  "(?<!\\p{L})(?:vide|efface|supprime|nettoie|purge|réinitialise|détruis|remet|oublie|vid|effac|supprim|purg|réinitialis|remettr)(?:s|z|r|er|ez|e)?(?:[- ]moi)? (?:(?:complètement|entièrement|totalement|vraiment|bien|maintenant|carrément) )*" +
+    "(?:(?:toute |tous |l['’]intégralité de )?(?:ta|ma|la|sa|tes|mes|les|ses|ton|mon|l['’]) ?(?:m[ée]moire|souvenirs|index)(?! (?:du|sur|vive|d['’]|de (?!jarvis)))|tout(?: ce que tu (?:sais|as (?:retenu|appris|gardé|noté|en mémoire)).*| de ta m[ée]moire| ce qu['’]il y a dans ta m[ée]moire)?\\s*(?:$|[.!?,]))",
+  'iu',
+);
+
 export class TeamToolView extends ToolManager {
   private readonly base: ToolManager;
   private readonly facades: readonly ToolFacade[];
@@ -351,12 +358,23 @@ export class TeamToolView extends ToolManager {
     return null;
   }
 
+  /** « Oublie ce texte » n'est pas « vide ta mémoire » : une carte acceptée sans la lire effacerait tout. */
+  private asksToEmptyMemory(): boolean {
+    const { request, turn } = this.options;
+    if (request === undefined || EMPTIES_MEMORY.test(request)) return true;
+    // « Oui » à « Tu veux que je vide toute ma mémoire ? ».
+    return /^\W*(?:oui|ouais|ok|d['’]accord|vas[- ]y|confirme|je confirme)(?![\p{L}])/iu.test(request) && [turn?.lastReply ?? '', ...(turn?.before ?? []).slice(-1)].some((said) => EMPTIES_MEMORY.test(said));
+  }
+
   override async execute(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents = {}): Promise<ToolCallOutcome> {
     const call = this.named(asked);
     const usable = this.usableNames();
     const facade = this.activeFacades(usable).find((candidate) => candidate.name === call.name);
     if (!facade) return this.perform(call, context, events);
-    const resolved = facade.resolve(asRecord(call.arguments), (name) => usable.has(name));
+    let resolved = facade.resolve(asRecord(call.arguments), (name) => usable.has(name));
+    if ('name' in resolved && resolved.name === 'clear_jarvis_memory' && !this.asksToEmptyMemory()) {
+      resolved = { error: 'L’utilisateur n’a pas demandé de vider toute la mémoire : rien n’a été effacé. Demande-lui ce qu’il veut oublier au juste.' };
+    }
     if ('error' in resolved) {
       // Rien n'est exécuté et aucune carte n'est montrée : le modèle reçoit la phrase et se corrige.
       const key = sameCallKey(call);

@@ -155,6 +155,55 @@ function pointsAtText(text: string, source: ChatMessage): boolean {
 /** « Oublie ce texte », « on passe à autre chose ». */
 const LETS_GO = /^\W*(?:jarvis\W+)?(?:tu peux )?(?:oublie[rsz]?|laisse[rsz]? tomber) (?:le|la|l['’]|ce|cet|cette) ?(?:long )?(?:texte|journal|document|article|récit|rapport|histoire)|(?<![\p{L}])(?:on passe|passons|on change|changeons) (?:à autre chose|de sujet)(?![\p{L}])/iu;
 
+const POLITE = "(?:jarvis|s['’]il te pla[iî]t|stp|merci|maintenant|du coup|en fait|bon|ok|allez|c['’]est bon|d['’]accord)";
+const GIVEN_THING = "(?:long |petit )?(?:texte|journal|document|article|récit|rapport|histoire|mail|message|lettre|extrait|paragraphe)";
+/** Toute la phrase, rien d'autre : « oublie le rapport de mardi » peut parler d'un vrai fichier. */
+const DROPS = new RegExp(
+  `^\\W*(?:${POLITE}\\W+)*(?:(?:tu peux|peux[- ]tu|il faut|je veux que tu) )?(?:oublie[rsz]?|laisse[rsz]? tomber|laisse[rsz]? de côté|ne tiens plus compte de|efface[rsz]?|supprime[rsz]?|enlève|retire[rsz]?) (?:ce (?<colle>que je (?:t['’]ai|viens de (?:te |t['’]))(?: |(?<=['’]))?(?:collée?|envoyée?|donnée?|coller|envoyer|donner))|(?:(?:le|ce|cet|cette|la|mon|ma) |l['’])(?<quoi>${GIVEN_THING}|(?:petite )?note)(?: (?:que je (?:t['’]ai|viens de (?:te |t['’]))(?: |(?<=['’]))?(?:collée?|envoyée?|donnée?|coller|envoyer|donner)|là|de tout à l['’]heure))?)(?:\\W+${POLITE})*\\W*$`,
+  'iu',
+);
+
+/**
+ * « Oublie ce texte », « laisse tomber cette note » : ce qui a été collé dans la discussion, jamais la mémoire de Jarvis.
+ * Le petit modèle proposait d'effacer toute la mémoire (28 décembre 2026). Une note peut être celle du carnet : il faut
+ * alors qu'une note ait été collée. `earlier` : les messages d'avant.
+ */
+export function dropsGivenText(text: string, earlier: readonly ChatMessage[]): boolean {
+  const found = DROPS.exec(text)?.groups;
+  const what = found?.quoi ?? found?.colle;
+  if (!what) return false;
+  const given = earlier.filter((message) => message.role === 'user' && (message.content.length > 200 || message.content.trim().includes('\n')));
+  if (/note/iu.test(what)) return given.some((message) => /(?<![\p{L}])note(?![\p{L}])/iu.test(requestOfLongText(message.content)));
+  // « Efface ce document » sans rien de collé vise peut-être un fichier.
+  return given.length > 0 || /oublie|laisse/iu.test(text) && !found?.colle;
+}
+
+export const DROPPED_TEXT_REPLY = 'D’accord, je laisse ça de côté. Je n’ai rien effacé d’autre : ma mémoire et tes fichiers n’ont pas bougé.';
+
+/** « Raconte une blague », « merci » : aucun rapport avec un texte, même sous les yeux. */
+const CHAT = /^\W*(?:(?:jarvis|et|bon|sinon|allez|tiens)\W+)*(?:(?:tu peux |peux[- ]tu |tu pourrais |pourrais[- ]tu )?(?:me |m['’]en )?(?:raconte[rsz]?|dis|dire|fais|faire|donne[rsz]?|sors|trouve|connais|tu connais|tu as)(?:[- ]moi|[- ]nous)? (?:encore )?(?:une?|des|ta|la|(?:une? )?autre)? ?(?:meilleure |petite |bonne |autre |courte )?(?:blagues?|devinettes?|charades?|histoires? drôles?)(?: (?:courte|drôle|nulle|sur .{2,40}|pour .{2,40}|s['’]il te pla[iî]t|stp))*|bonjour|bonsoir|salut|coucou|bonne (?:nuit|soirée|journée)|au revoir|à (?:demain|plus|bientôt)|(?:comment )?(?:ça|tu) vas?(?: bien)?)(?:\W+(?:jarvis|merci|stp))*\W*$/iu;
+export const isPlainChat = (text: string): boolean => CHAT.test(text);
+const THANKS = /^\W*(?:(?:ok|super|parfait|génial|très bien|c['’]est bon|d['’]accord|non)\W+)*(?:merci|je te remercie)(?: (?:bien|beaucoup|à toi|jarvis|c['’]est (?:bon|parfait|gentil|tout)|pour (?:tout|ça|ta réponse|ton aide)))*(?:\W+jarvis)?\W*$/iu;
+export const isThanks = (text: string): boolean => THANKS.test(text);
+
+/** Les longs textes donnés dans la discussion : le petit modèle n'en verrait qu'un morceau, il vaut mieux qu'il n'en voie rien. */
+export const givenTextIds = (messages: readonly ChatMessage[]): string[] => messages.filter(isGiven).map((message) => message.id);
+
+/** Des mots qui ne disent pas de quoi on parle : seuls, la question ne tient que par ce qui précède. */
+const BARE = new Set(
+  'et mais alors donc bon ben oui non ok la le les l un une des du de d a à au aux en y il elle ils elles lui leur eux on ce c ça cela ceci celui celle ceux celles qui que qu quoi quand où ou comment pourquoi combien quel quelle quels quelles est était étaient sont ont avait a-t-il fait font faisait ensuite après avant puis autre autres fin début suite dernier dernière premier première personne personnes gens chose choses même déjà encore vraiment exactement finalement là se s son sa ses n ne pas plus rien tout tous toute toutes si sinon aussi dit dis dire disait parle parlait raconte passe passé passait passer finit finir fini finissait termine terminé terminer arrive arrivé arrivait arriver devient devenu devenir trouvé trouve perdu parti part revenu revient mort morte sait savait veut voulait va allait pris prend donné donne explique précise continue développe appelle appelait jarvis moi me m dans par pour avec sans sur chez t donc histoire'.split(' '),
+);
+/** Quelque chose qui renvoie à ce qui précède, ou une question toute nue. */
+const POINTS_BACK = /(?<![\p{L}])(?:ils?|elles?|lui|leur|eux|ça|cela|celui|celles?|ceux|c['’](?:est|était)|autres?|ensuite|après|avant|fin|début|suite|dernière?|première?)(?![\p{L}])|(?<![\p{L}])l['’](?:a|ont|avait)(?![\p{L}])|^\W*(?:(?:et|mais|alors)\W+)?(?:pourquoi|comment|qui|où|quand|combien|continue|développe|explique|précise)(?:[- ]moi)?(?: ça)?\W*$/iu;
+const ABOUT_JARVIS = /(?<![\p{L}])(?:tu|toi|te|je|j['’]|mon|ma|mes|ça va|quelle heure|quel jour|c['’]est (?:bon|tout|parfait|noté|gentil|cool))(?![\p{L}])/iu;
+/** « Et sa sœur ? », « et le chien ? », « et Camille ? ». */
+const AND_THAT = /^\W*(?:et|mais) (?:(?:le|la|les|l['’]|son|sa|ses|leurs?|ce|cet|cette|ces) ?[\p{L}-]+(?: [\p{L}-]+)?|\p{Lu}[\p{L}-]+)\s*\?*\W*$/u;
+const STARTS_ASKING = /^\W*(?:(?:et|mais)(?: (?:alors|puis|donc|après))?|qui|que|quoi|où|quand|comment|combien|pourquoi)(?![\p{L}])/iu;
+const leansOnBefore = (text: string): boolean =>
+  (AND_THAT.test(text) && !WHEN.test(text) && !ONLINE.test(text) && !ABOUT_JARVIS.test(text)) || onlyBareWords(text);
+const onlyBareWords = (text: string): boolean =>
+  text.length <= 90 && (POINTS_BACK.test(text) || STARTS_ASKING.test(text)) && !/pourquoi pas/iu.test(text) && !ABOUT_JARVIS.test(text.replace(ONLY_ASKING, ' ')) && (text.toLowerCase().match(/[\p{L}]+(?:-[\p{L}]+)*|\d+/gu) ?? []).every((word) => word.split('-').every((part) => BARE.has(part) || part === 't'));
+
 /** Compter les jetons d'un long texte prend plusieurs millisecondes, et chaque phrase le demande : une fois par message suffit. */
 const tokensOf = new WeakMap<ChatMessage, number>();
 function sizeOf(message: ChatMessage): number {
@@ -202,8 +251,16 @@ export function comesBackToText(messages: readonly ChatMessage[], id: string): b
   return message !== undefined && stateOf(message, messages) === 'rappelé';
 }
 
-/** Un long texte de la discussion que la tête n'a plus : `désigné` si la dernière phrase parle de lui, `ailleurs` sinon ; `null` : rien de perdu. */
-export function lostText(messages: readonly ChatMessage[], from: string | null): 'désigné' | 'ailleurs' | null {
+/** La dernière chose dite avant : une question sur un de ces textes, ou une autre phrase vague restée sans réponse. */
+function lastTalkWasText(before: readonly ChatMessage[], lost: readonly ChatMessage[]): boolean {
+  const at = before.findLastIndex((message) => message.role === 'user' && !leansOnBefore(message.content) && !isThanks(message.content));
+  const said = before[at];
+  if (!said) return false;
+  return lost.includes(said) || lost.some((text) => before.indexOf(text) < at && refersToText(said.content, text.content) && memoryChoiceIsForText(said.content, text.content));
+}
+
+/** Un long texte de la discussion que la tête n'a plus : `désigné` si la dernière phrase parle de lui, `vague` si elle peut n'être que sa suite, `ailleurs` sinon ; `null` : rien de perdu. */
+export function lostText(messages: readonly ChatMessage[], from: string | null): 'désigné' | 'vague' | 'ailleurs' | null {
   const last = messages.at(-1);
   if (!last || last.role !== 'user' || LETS_GO.test(last.content)) return null;
   const start = from === null ? messages.length - 1 : messages.findIndex((message) => message.id === from);
@@ -211,12 +268,22 @@ export function lostText(messages: readonly ChatMessage[], from: string | null):
   if (!lost.length) return null;
   const held = messages.slice(start).filter((message) => message !== last && isGiven(message));
   const asks = QUESTION_WORD.test(last.content) || ASKS_SOMETHING.test(last.content);
-  return asks && lost.some((message) => pointsAtText(last.content, message) && memoryChoiceIsForText(last.content, message.content)) && !held.some((message) => pointsAtText(last.content, message)) ? 'désigné' : 'ailleurs';
+  const pointed = asks && lost.some((message) => pointsAtText(last.content, message) && memoryChoiceIsForText(last.content, message.content)) && !held.some((message) => pointsAtText(last.content, message));
+  if (pointed) return 'désigné';
+  // « Et ensuite ? » après une pause : la suite de ce dont on parlait, donc du texte s'il n'y a eu que lui.
+  return !held.length && leansOnBefore(last.content) && lastTalkWasText(messages.slice(0, -1), lost) ? 'vague' : 'ailleurs';
 }
 
 /** Pour le petit modèle, qui n'a pas le long texte donné plus haut. */
 export const LOST_TEXT_NOTE =
   'L’utilisateur a donné plus haut un long texte que tu n’as plus sous les yeux. Si sa phrase peut porter sur ce texte (un personnage, un fait, la suite), n’invente rien et ne te fie pas aux réponses d’avant : réponds seulement « Je n’ai plus ton long texte sous les yeux. Dis-moi “relis le texte”, avec ta question. ». Si elle parle d’autre chose, réponds normalement, sans parler du texte.';
+
+/** La même chose, dite sans modèle, quand la tête peut encore le relire. */
+export const LOST_TEXT_ASK = 'Je n’ai plus ton long texte sous les yeux, et je préfère ne pas inventer. Dis « relis le texte », avec ta question, et je le relis.';
+
+/** Pour la tête, qui a le texte : elle passait la main à l'équipe Fichiers, qui inventait la suite. */
+export const TEXT_HERE_NOTE =
+  'Le long texte donné plus haut par l’utilisateur est dans cette discussion, en entier. « Relis le texte » parle de lui, jamais d’un fichier : réponds toi-même, à partir de lui. Ce qu’il ne dit pas, dis qu’il ne le dit pas. Si la demande n’a aucun rapport avec lui, réponds normalement, sans en parler.';
 
 export const LOST_TEXT_REPLY =
   'Je n’ai plus ce long texte en entier sous les yeux, et je préfère ne pas te répondre de mémoire. Colle-moi seulement la partie qui t’intéresse, avec ta question.';
