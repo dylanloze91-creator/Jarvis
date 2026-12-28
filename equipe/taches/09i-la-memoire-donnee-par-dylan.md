@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 05c
 ---
@@ -18,7 +18,7 @@ Essais avec un fichier **inventé**. **Réussi si** : sur 20 questions, les 10 q
 
 ## Comment l'essayer
 
-Branche `claude/equipe-09i-souvenirs` (`85762e45`), partie de la 09h. **Avec un fichier inventé, jamais celui de Dylan.** Exemple : une personne imaginaire, des titres `## Santé`, `## Voitures`, `## Comment lui parler`, une puce par fait.
+Branche `claude/equipe-09i-souvenirs` (`2b4ab2c7`), partie de la 09h. **Avec un fichier inventé, jamais celui de Dylan.** Exemple : une personne imaginaire, des titres `## Santé`, `## Voitures`, `## Comment lui parler`, une puce par fait.
 
 Réglages → Moi → Ce que Jarvis sait de moi → « Ajouter depuis un fichier » → Choisir.
 
@@ -32,6 +32,11 @@ Réglages → Moi → Ce que Jarvis sait de moi → « Ajouter depuis un fichier
 | « Propose-moi une recette pour ce soir » | Tient compte de l'allergie, ne parle pas de la voiture |
 | « Quelle huile je mets dans ma voiture ? » | Parle de la bonne voiture |
 | « Quelle est la capitale du Pérou ? » | N'en parle pas |
+| « J'habite où ? », « ou jhabite » | La ville du fichier, sans modèle |
+| « On regarde quoi ce soir ? », puis « … à la télé ce soir ? » | Une idée selon ses goûts ; puis une recherche |
+| « J'ai quoi comme voiture ? » | « Ta » ou « votre », sans la date de la note |
+| Un fichier « Armelle est allergique… », prénom absent des réglages | « Armelle, c'est toi ? » en haut de la liste. Oui : c'est son allergie à lui. Sans réponse : quelqu'un d'autre |
+| Décocher une ligne, puis « Oui, c'est moi » | Elle reste décochée |
 
 **À mesurer avec le vrai modèle** : le critère des 20 questions. Je n'ai mesuré que ce qui est **envoyé** au modèle. Sur mes essais, la bonne fiche part et rien ne part pour les questions sans rapport. Sur une deuxième personne inventée, 11 questions utiles et 12 sans rapport : 20 sur 23 du premier coup, 23 sur 23 après correction.
 
@@ -72,3 +77,10 @@ Réglages → Moi → Ce que Jarvis sait de moi → « Ajouter depuis un fichier
   - Suite : types et style bons, cœur 7 405, bureau 2 114, banc 756, aucun raté.
 
   **Pour essayer** : `essai.mjs` coupe toujours l'apprentissage (`essai/reglages.ts`), donc aucun souvenir n'y sert. Il faut une copie ordinaire avec son propre dossier de données.
+- 28/12, senior. **Reprise, à vérifier.** Les trois ratés du tableau, le « ma » et le prénom, le contraire à « Retiens que… » : corrigés, avec leurs essais.
+  - **Le prénom n'est jamais deviné.** Mon premier essai le faisait, et l'allergie de « sa fille Lise » devenait la sienne. Jarvis le demande donc à l'écran.
+  - « On regarde quoi ce soir ? » ne change que dans les équipes ; sans chef d'orchestre, comme avant.
+  - **Relecture** : deux passes, neuf puis sept défauts, corrigés avec leurs essais. **Les dernières corrections n'ont pas été relues.**
+  - **Limites** : « ta » au lieu de « ma » est une consigne au modèle, pas une garantie. Sans aucun souvenir sur la ville, le petit modèle peut encore en inventer une. « C'est toi ? » peut être demandé pour un autre prénom du fichier : il suffit de ne pas répondre.
+  - **Suite** : types et style sans erreur ; cœur 7 666, bureau 2 128, banc 756, aucun raté.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle.
