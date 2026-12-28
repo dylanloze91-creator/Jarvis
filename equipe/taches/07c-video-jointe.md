@@ -36,7 +36,7 @@ Dans la fenêtre de Jarvis Test, les yeux allumés dans les réglages : le tromb
 
 **Pas essayé** : le vrai modèle de vision, Whisper sur une vraie voix, une vidéo d'iPhone (MOV, HEVC : la fenêtre ne saura peut-être pas la lire, et elle le dira), l'écran à l'œil.
 
-**Limites** : 20 images au plus, dans les trois premières minutes ; entre deux images, il n'a rien vu. Depuis le PC seulement, pas le téléphone. « Et après ? » sans renvoyer la vidéo ne marche pas : seule la première image reste en mémoire, 30 minutes. Une référence que les relectures ne retrouvent pas est retirée sans le dire. Une relecture qui tombe en panne fait échouer toute la vidéo. Whisper peut inventer un « Merci. » sur de la musique.
+**Limites** : 20 images au plus, dans les trois premières minutes ; entre deux images, il n'a rien vu. Depuis le PC seulement, pas le téléphone. « Et après ? » sans renvoyer la vidéo ne marche pas : seule la première image reste en mémoire, 30 minutes. Une référence que les relectures ne retrouvent pas est retirée sans le dire. Une panne d'Ollama fait échouer toute la vidéo ; une seule image illisible, non. Whisper peut inventer un « Merci. » sur de la musique.
 
 ## Journal
 
@@ -51,3 +51,9 @@ Dans la fenêtre de Jarvis Test, les yeux allumés dans les réglages : le tromb
   - Pas essayé : une vidéo d'iPhone, une vidéo longue, une vraie scène filmée.
 - 28/12, senior. La 07 corrigée est reprise dans cette branche (`adbbcfc`), le trombone aussi pour une vidéo. Le rappel « avant de mettre sous tension » ne vient plus pour « à quel moment la lumière s'allume ? ». Types, style et essais des yeux bons ; la suite complète tourne, son résultat viendra ici.
 - 28/12, senior. Suite complète sur `adbbcfc`, qui contient la 07 et la 07b : types et style sans erreur. Cœur : 6485 bons, 1 ignoré. Banc : 706 bons. Bureau : 1869 bons, 11 ignorés, **3 ratés** (`mission/history.test.ts`, `phone/page.test.ts`, `youtube/transcribeAudio.test.ts`), tous sur des délais ; rejoués seuls : 3 fois bons sur 3. `phone/page.test.ts` rate souvent sous charge : un message envoyé pendant que la page charge l'historique perd sa bulle à l'écran, défaut ancien.
+- 28/12, senior. Nouvelle correction de la 07 reprise dedans (`26ad9fb`), et la même pour la vidéo :
+  - une image où le modèle tourne en rond est sautée et c'est dit ; avant, toute la vidéo était perdue ;
+  - une clé vue seulement en relisant rend la réponse privée ;
+  - une description coupée par la longueur ne montre plus de JSON.
+  - Relue une fois : rien de grave, quatre petits points repris (pas relus ensuite).
+  - Suite complète sur `26ad9fb` : types et style sans erreur. Cœur : 6702 bons, 1 ignoré. Bureau : 1899 bons, 11 ignorés. Banc : 716 bons. **Aucun raté.** Vrai modèle pas essayé.
