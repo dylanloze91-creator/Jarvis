@@ -179,7 +179,7 @@ const subjectWords = (subject: string): string[] => [...new Set((foldRequest(sub
 const keyOf = (subject: string): string => subjectWords(subject).sort().join(' ') || '(nom)';
 const within = (part: readonly string[], whole: readonly string[]): boolean => part.length > 0 && part.every((word) => whole.includes(word));
 const NEGATIVE = /(?<![a-z])(?:ne|n'|pas|plus|jamais|aucune?|sans|arrete)(?![a-z])/u;
-const negative = (text: string): boolean => NEGATIVE.test(foldRequest(text));
+export const negative = (text: string): boolean => NEGATIVE.test(foldRequest(text));
 
 /**
  * À quelle question cette fiche répond : deux réponses différentes à la même question, la plus récente

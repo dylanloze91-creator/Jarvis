@@ -17,6 +17,7 @@ import {
   type DatasetFiles,
   type DatasetSource,
 } from './dataset.js';
+import { writtenByClaude } from './importFacts.js';
 import type { LearningRecord } from './continuous.js';
 import type { LocalLearningExample } from './types.js';
 
@@ -112,7 +113,7 @@ export async function loadDatasetTree(root: string): Promise<DatasetLoad> {
     }
     if (path.endsWith('knowledge-index.json') && parsed && typeof parsed === 'object' && Array.isArray((parsed as { chunks?: unknown[] }).chunks)) {
       for (const chunk of (parsed as { chunks: { learning?: LearningRecord }[] }).chunks) {
-        if (chunk.learning?.id && chunk.learning.type) sources.push(datasetSourceFromRecord(chunk.learning));
+        if (chunk.learning?.id && chunk.learning.type && !writtenByClaude(chunk.learning)) sources.push(datasetSourceFromRecord(chunk.learning));
       }
       continue;
     }
