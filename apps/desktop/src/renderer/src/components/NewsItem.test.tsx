@@ -13,6 +13,13 @@ describe('une nouvelle, dans la discussion', () => {
     expect(html.replace(/<[^>]+>/g, '')).not.toMatch(/https:|\[|\]/);
   });
 
+  it('une question à la suite du point garde ses boutons, dans son propre paragraphe', () => {
+    const item = { id: 'n', kind: 'reminder' as const, reminderId: 'r', title: 'Bourse', text: 'Le point :\n- Exemplia : stable.\n\nJe lance la suivante ?', missed: false, news: 'question' as const };
+    const html = renderToStaticMarkup(<NewsItem busy={false} item={item} onSend={() => undefined} />);
+    expect(html).toContain('<p>Je lance la suivante ?</p>');
+    expect(html.match(/<button/g)).toHaveLength(2);
+  });
+
   it('une phrase courte garde sa pastille', () => {
     expect(news('L’impression est finie.')).toContain('tool-chip');
   });

@@ -153,6 +153,25 @@ describe('le point de la semaine', () => {
     ['LVMH', 'LVMH : Hermès recule encore'],
     ['Airbus', 'Le CAC 40 recule, Airbus résiste'],
     ['Airbus', 'Baisse de Boeing, une chance pour Airbus'],
+    ['LVMH', 'LVMH ne recule pas malgré la tempête'],
+    ['Nvidia', 'La chute de Nvidia n’aura pas lieu'],
+    ['Airbus', 'Airbus évite la chute'],
+    ['Airbus', 'Airbus résiste à la baisse'],
+    ['Airbus', 'Airbus limite son repli'],
+    ['Airbus', 'Airbus perd un contrat face à Boeing'],
+    ['Airbus', 'Airbus recule son calendrier pour un avion'],
+    ['Airbus', 'Airbus : les livraisons en baisse en novembre'],
+    ['Renault', 'Renault baisse ses prix'],
+    ['TotalEnergies', 'TotalEnergies annonce une baisse des prix à la pompe'],
+    ['Bitcoin', 'Bitcoin : les frais de transaction en baisse'],
+    ['Airbus', 'Airbus perd 3 % de ses clients'],
+    ['Airbus', 'Airbus : l’euro recule face au dollar'],
+    ['Airbus', 'Airbus : son rival américain chute en bourse'],
+    ['Airbus', 'Airbus pourrait chuter en bourse, selon un analyste'],
+    ['Airbus', 'L’action Airbus va-t-elle reculer ?'],
+    ['Bitcoin', 'Le bitcoin peut-il encore chuter ?'],
+    ['Airbus', 'Airbus : après la chute de la semaine dernière, le titre se reprend'],
+    ['Airbus', 'L’action Airbus recule de 20 % en un an'],
   ])('%s : « %s » parle d’autre chose', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).toBeNull());
 
   it.each([
@@ -166,6 +185,11 @@ describe('le point de la semaine', () => {
     ['Airbus', 'Baisse de l’action Airbus après un retard'],
     ['Airbus', 'Airbus s’effondre à Paris'],
     ['Bitcoin', 'Le bitcoin chute sous un seuil'],
+    ['Airbus', 'Airbus (AIR) : le titre en net repli'],
+    ['Airbus', 'Airbus perd 3,2 % à Paris'],
+    ['Airbus', 'Airbus en baisse de 3 % après un retard'],
+    ['Nvidia', 'La chute de Nvidia en bourse inquiète'],
+    ['Airbus', 'Le CAC 40 hésite, Airbus recule de 3 %'],
   ])('%s : « %s » parle bien d’elle', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).not.toBeNull());
 
   it('« suis le cours de maths » n’est pas sûr : rien ne part chez la source', () => {

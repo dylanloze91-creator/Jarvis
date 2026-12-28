@@ -15,8 +15,17 @@ export interface Article {
   publishedAt?: string;
 }
 
-const UP = /\b(?:bondi\w*|grimpe\w*|s'envole\w*|envolee|hausse|monte\w*|gagne\w*|progresse\w*|rebondi\w*|flambe\w*|record|decolle\w*|avance)\b/;
-const DOWN = /\b(?:chute\w*|baisse\w*|recule\w*|recul|plonge\w*|perd\w*|degringole\w*|s'effondre\w*|effondrement|devisse\w*|repli|cede|trebuche\w*|decroche\w*|glisse\w*)\b/;
+/** Un mouvement qui se suffit : « recule ». Un montant est exigé pour les autres : « gagne 3 % », jamais « gagne un contrat ». */
+const UP = "bondit|bondissent|grimpe|grimpent|s'envole|s'envolent|progresse|progressent|rebondit|rebondissent|flambe|flambent|decolle|decollent|monte|montent";
+const UP_BY = 'gagne|gagnent|prend|prennent|avance|avancent';
+const UP_NOUN = 'hausse|envolee|progression|rebond';
+const DOWN = "chute|chutent|baisse|baissent|recule|reculent|plonge|plongent|degringole|degringolent|s'effondre|s'effondrent|devisse|devissent|trebuche|trebuchent|decroche|decrochent|glisse|glissent";
+const DOWN_BY = 'perd|perdent|cede|cedent|lache|lachent';
+const DOWN_NOUN = 'baisse|chute|recul|repli|effondrement';
+
+/** Négation, supposition, question, durée qui n'est pas la semaine : le titre ne dit pas que ça vient d'arriver. */
+const UNSURE =
+  /\?|\b(?:ne|n'\w+|pas|jamais|aucune?|sans|non|evite\w*|resiste\w*|limite\w*|efface\w*|malgre|peut|peuvent|pourra\w*|devra\w*|va|vont|vers|si|risque\w*|attendue?s?|prevue?s?|prevoi\w*|possible|probable|\w+(?:rait|raient)|annee|mois|trimestre|semestre|depuis|en (?:un|une|deux|trois|cinq|dix|\d+) (?:ans?|jours?)|(?:semaine|mois|an) derniere?|20\d\d)\b/;
 
 function fold(text: string): string {
   return text
@@ -54,34 +63,34 @@ function saysName(name: string, title: string): boolean {
   });
 }
 
-/** Mots à majuscule en tête de titre qui ne sont pas une autre société : « L'action Airbus », « Pourquoi LVMH ». */
-const NOT_A_COMPANY = new Set('l le la les d de du des un une en a au action actions titre titres cours valeur groupe pourquoi comment quand bourse luxe crypto cryptos'.split(' '));
-const MOVE_OF = /^(?:hausse|baisse|chute|recul|repli|envolee|effondrement|record)$/;
+const PERCENT = String.raw`(?:de |pres de |plus de |environ )*\d[\d,. ]*(?:%|pour cent|points?|euros?|dollars?|€|\$)(?! (?:de|des|du|d'))`;
+const ON_MARKET = String.raw`(?:en|a la) bourse|a (?:paris|wall street|new york|francfort|londres)\b|sur les marches|au cac`;
+const STOCK = String.raw`(?:l'action|les actions|action|le titre|les titres|titre|le cours|cours)`;
 
 /**
- * Le mouvement est-il celui de cette valeur ? Dans « L'action Exemplia gagne 1 % et devance Rivalia », c'est celui
- * d'Exemplia. Aucune autre société avant le nom ni entre lui et le verbe ; sinon « hausse d'Exemplia », ou
- * « Exemplia : le titre recule ». Dans le doute, non : une raison manquée se dit, une fausse trompe.
+ * Le mouvement est-il celui du cours de cette valeur ? Quelques tournures seulement, et rien d'autre : « L'action X
+ * recule… », « X chute en bourse », « X : le titre recule », « X en baisse de 3 % », « baisse de l'action X ».
+ * Un titre dit autrement est laissé : une raison manquée se dit, une fausse trompe.
  */
-function movesItself(name: string, title: string, moves: RegExp): boolean {
-  const wanted = plainWords(name);
-  const parts = title.replace(/[’`]/g, "'").split(/\s*[:;|,]\s+|\s+[:–—-]\s+|[.?!]\s+/u);
-  const clauses = parts.map((part) =>
-    [...part.matchAll(/(s')?([\p{L}\p{N}&]+)/giu)].map(([, itself, word]) => {
-      const plain = fold(word!);
-      return { plain, moves: moves.test(`${itself ? "s'" : ''}${plain}`), company: /^\p{Lu}/u.test(word!) && !NOT_A_COMPANY.has(plain) };
-    }),
-  );
-  return clauses.some((clause, index) => {
-    const at = clause.findIndex((_, start) => wanted.every((word, offset) => clause[start + offset]?.plain === word));
-    if (at < 0) return false;
-    const end = at + wanted.length;
-    const verb = clause.findIndex((word, place) => word.moves && (place < at || place >= end));
-    if (verb >= end) return ![...clause.slice(0, at), ...clause.slice(end, verb)].some((word) => word.company);
-    const next = clauses[index + 1] ?? [];
-    if (verb < 0) return end === clause.length && at === clause.findIndex((word) => !NOT_A_COMPANY.has(word.plain)) && next.some((word) => word.moves) && !next.slice(0, next.findIndex((word) => word.moves)).some((word) => word.company);
-    return MOVE_OF.test(clause[verb]!.plain) && clause.slice(verb + 1, at).every((word) => NOT_A_COMPANY.has(word.plain));
-  });
+function movesItself(name: string, title: string, up: boolean): boolean {
+  const said = fold(title).replace(/\s+/g, ' ').trim();
+  if (UNSURE.test(said)) return false;
+  const [verb, by, noun] = up ? [UP, UP_BY, UP_NOUN] : [DOWN, DOWN_BY, DOWN_NOUN];
+  const who = String.raw`(?:l'|le |la )?${plainWords(name).join("[ '.-]+")}(?: \([^)]*\))?`;
+  const adverb = String.raw`(?: (?:encore|fortement|nettement|lourdement|legerement|vivement))?`;
+  const inMove = String.raw`en (?:nette |forte |legere |net |fort |leger )?(?:${noun})`;
+  const start = String.raw`(?:^|[:;|,.!–—] ?)(?:pourquoi )?`;
+  // Ce qui suit le verbe : rien, un montant, la bourse ou une circonstance. Un complément change le sens.
+  const after = String.raw`${adverb}(?= ?$| ?[,.;:!|–—]| (?:${PERCENT}|${ON_MARKET})| (?:apres|sous|ce|lundi|mardi|mercredi|jeudi|vendredi|aujourd'hui)\b)`;
+  const alone = String.raw`(?:(?:${verb}|(?:est )?${inMove})${after}|(?:${by}) ${PERCENT})`;
+  const stock = String.raw`(?:(?:est )?${inMove}|(?:${verb})(?! (?:son|sa|ses|le|la|les|un|une|des)\b)|(?:${by}) ${PERCENT})(?![\p{L}\p{N}])`;
+  return [
+    `${start}${STOCK} (?:de |d')?${who} ${stock}`,
+    `${start}${who} ?[:,–—-] ?${STOCK} ${stock}`,
+    `${start}${who}(?: ?[:–—-])? ${alone}`,
+    `${start}(?:la |le |l'|forte |nette |net )*(?:${noun}) (?:de l'action|des actions|du titre|du cours)(?: de| d')? ?${who}(?![\\p{L}\\p{N}])`,
+    `${start}(?:la |le |l'|forte |nette |net )*(?:${noun}) (?:de |d'|du )${who} (?:${ON_MARKET})`,
+  ].some((form) => new RegExp(form, 'u').test(said));
 }
 
 /** Un titre de la semaine qui nomme la valeur et dit le même mouvement qu'elle. */
@@ -89,11 +98,10 @@ export function pickReason(name: string, percent: number, articles: readonly Art
   if (Math.abs(percent) < 0.05) return null;
   return (
     articles.find((one) => {
-      const title = fold(one.title);
       const at = one.publishedAt ? Date.parse(one.publishedAt) : NaN;
       if (!/^https?:\/\//.test(one.url) || !(at <= now && at >= now - 8 * 86_400_000)) return false;
-      const [same, other] = percent > 0 ? [UP, DOWN] : [DOWN, UP];
-      return namesIt(name, one.title) && same.test(title) && !other.test(title) && pressNames(name).some((said) => movesItself(said, one.title, same));
+      const moves = (up: boolean): boolean => pressNames(name).some((said) => movesItself(said, one.title, up));
+      return namesIt(name, one.title) && moves(percent > 0) && !moves(percent < 0);
     }) ?? null
   );
 }
