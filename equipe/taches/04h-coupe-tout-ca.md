@@ -30,3 +30,4 @@ La règle ne vaut que si la dernière action était de la musique. Le vérifier 
 
 - 28/12, senior. Commencée. Cause : aucune règle ne lit « coupe tout ça », le petit modèle devine.
 - 28/12, senior. Finie. La relecture a trouvé que « arrête ça » coupait la musique pendant une sonnerie : corrigé, avec son essai.
+- 28/12, 6 h 55 (testeur) : vrai modèle, `conv-01`, 6 passages : « allez coupe tout ça » arrête la musique **6 fois sur 6**. Bonne. Pas essayé : la sonnerie d'un minuteur. Attend la 04i (même branche) pour être fusionnée. À côté, 1 fois sur 6 : « ok. remets la musique d'avant, le blues » relance Take Five et dit ne pas pouvoir mettre du blues.

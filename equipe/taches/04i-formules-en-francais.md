@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 04f
 ---
@@ -36,3 +36,9 @@ La consigne demande du français, et une règle traduit ce que le modèle écrit
 ## Journal
 
 - 28/12, senior. Commencée et finie. Une fonction rare absente de la liste reste en anglais.
+- 28/12, 6 h 55 (testeur) : **recul**, vrai modèle, `outil-12`, 10 passages : **5 formules justes sur 10**, contre 10 sur 10 (en anglais) avant cette tâche.
+  - **Tapé** : « donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui ».
+  - **Sorti, 5 fois** : des fonctions qui n'existent pas, `=DÉSINTE(MÉDIANE(B:B;A:A="oui"))`, `=DÉSINTEGRER(SI(…))`, `=DONNE(SI(…);"somme")` (deux fois), `=SUMME.SI(A:A;"Oui";B:B)`.
+  - **Attendu** : `=SOMME.SI(A:A;"oui";B:B)`, au moins 9 fois.
+  - La règle qui traduit, essayée seule sur 9 formules écrites en anglais : 9 justes.
+  - 04e et 04h sont dans la même branche : elles attendent celle-ci pour entrer dans la version commune.
