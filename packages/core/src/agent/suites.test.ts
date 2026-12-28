@@ -100,6 +100,18 @@ describe('les familles', () => {
     expect(follow(text, history)?.request).toBe(request);
   });
 
+  it.each(['allez coupe tout ça', 'Coupe tout.', 'bon allez, arrête tout ça', 'coupe-la', 'arrête ça s’il te plaît', 'vas-y coupe tout ça'])('« %s » juste après de la musique : elle s’arrête (tâche 04h)', (text) => {
+    expect(follow(text, exchange('la suivante', 'spotify_next', {}))).toMatchObject({ request: 'Coupe la musique', team: 'musique' });
+    expect(follow(text, exchange('c’est qui qui chante ?', 'spotify_current_track', {}))?.request).toBe('Coupe la musique');
+  });
+
+  it('« coupe tout ça » : jamais la musique après autre chose, ni quand la phrase nomme autre chose (tâche 04h)', () => {
+    for (const past of [exchange('allume le bureau', 'lumieres_regler', { action: 'allumer' }), exchange('ouvre Word', 'open_application', { name: 'Word' }), exchange('coupe la musique', 'spotify_pause', {})])
+      expect(follow('allez coupe tout ça', past)?.request).not.toBe('Coupe la musique');
+    for (const text of ['coupe le wifi', 'coupe la lumière', 'arrête le PC', 'coupe tout ce qui est rouge', 'coupe la vidéo en deux', 'arrête l’impression'])
+      expect(follow(text, exchange('mets du jazz', 'spotify_play', { query: 'jazz' }))?.request, text).not.toBe('Coupe la musique');
+  });
+
   it('« encore » après « un peu moins fort » : le volume, pas la musique (mesure du 25 décembre 2026, sui-30)', () => {
     const played = exchange('Mets du jazz', 'spotify_play', { query: 'jazz' });
     expect(follow('encore', [...played, ...exchange('un peu moins fort', 'spotify_set_volume', { percent: 50 })])?.request).toBe('Mets le volume de la musique à 40 %');

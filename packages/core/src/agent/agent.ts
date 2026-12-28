@@ -47,6 +47,7 @@ import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
 import type { CurrentInfoPlan } from './currentInfo.js';
 import { directOrderReply, type DirectOrder } from './directOrders.js';
+import { missingQuestion, RepeatFilter } from './teamReply.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
 import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weatherFollowUp, weatherRequest } from './webIntents.js';
 import type { HomeLocation } from '../settings.js';
@@ -137,6 +138,8 @@ export interface AgentOptions {
    * Le texte n’est remplacé que si l’appelant renvoie une réponse.
    */
   learningFinalize?: (reply: string) => string;
+  /** Retouche la réponse finale par une règle (formules en français) : elle part alors en une fois. */
+  finishReply?: (reply: string) => string;
   /**
    * Lieu « Chez moi » (Réglages → Recherche). Absent : questions locales ou météo
    * sans ville → « Pour quel endroit ? ».
@@ -353,6 +356,10 @@ export class Agent {
     // Après un ordre déjà fait, aucun autre outil n'est appelé d'office : le modèle répond.
     let wroteUnknownTool = false;
     let saidBefore = '';
+    /** Ce qui a été dit avant le dernier outil. */
+    let announced = '';
+    /** La réponse part en une fois, quand une règle doit la relire. */
+    const held = Boolean(this.options.learningReview ?? this.options.finishReply);
     for (let round = directOrder ? 1 : 0; round <= maxRounds; round += 1) {
       const forcedYoutube =
         round === 0 && youtubeTurn ? this.forcedYoutubeTranscript(conversation) : null;
@@ -512,6 +519,8 @@ export class Agent {
 
       // « Je regarde. » déjà dit avant l'appel inventé : la seconde réponse vient à la suite.
       let text = saidBefore;
+      // Équipes : une annonce déjà faite avant un outil n'est pas redite après.
+      const repeat = allowed !== undefined && !saidBefore && announced.length >= 20 ? new RepeatFilter(announced) : null;
       saidBefore = '';
       const calls: ToolCall[] = [];
       let failed = false;
@@ -539,8 +548,9 @@ export class Agent {
 
         for await (const event of stream) {
           if (event.type === 'text') {
-            text += event.delta;
-            if (!this.options.learningReview) yield { type: 'assistant_delta', delta: event.delta };
+            const delta = repeat ? repeat.push(event.delta) : event.delta;
+            text += delta;
+            if (delta && !held) yield { type: 'assistant_delta', delta };
           } else if (event.type === 'tool_call') {
             // Un appel sans outil proposé n'est pas exécuté : la réponse est ce que le modèle a écrit.
             if (!lastRound || offeredTools.some((tool) => tool.name === event.call.name)) calls.push(event.call);
@@ -559,7 +569,7 @@ export class Agent {
           wroteUnknownTool = true;
           if (text.trim()) {
             saidBefore = `${text.trimEnd()}\n\n`;
-            if (!this.options.learningReview) yield { type: 'assistant_delta', delta: saidBefore.slice(text.trimEnd().length) };
+            if (!held) yield { type: 'assistant_delta', delta: saidBefore.slice(text.trimEnd().length) };
           }
           continue;
         }
@@ -567,6 +577,11 @@ export class Agent {
         return;
       }
 
+      const late = failed ? '' : (repeat?.end(calls.length === 0) ?? '');
+      if (late) {
+        text += late;
+        if (!held) yield { type: 'assistant_delta', delta: late };
+      }
       if (failed) return;
       // Rien d'écrit même sans outil : l'arrêt est dit, comme avant.
       if (lastRound && !text.trim() && !currentSearch) break;
@@ -584,6 +599,18 @@ export class Agent {
           yield { type: 'assistant_delta', delta: footer };
         }
       }
+
+      if (calls.length === 0 && allowed !== undefined) {
+        // « Je dois d'abord comprendre… » et plus rien : la question qui manque est posée.
+        const question = missingQuestion(text);
+        if (question) {
+          const added = `${/\s$/u.test(text) ? '' : ' '}${question}`;
+          text += added;
+          if (!held) yield { type: 'assistant_delta', delta: added };
+        }
+        text = this.options.finishReply?.(text) ?? text;
+      }
+      if (calls.length > 0 && text.trim()) announced = text.trim();
 
       const assistantMessage = createMessage(
         'assistant',
@@ -609,13 +636,13 @@ export class Agent {
           text = finalized;
           assistantMessage.content = finalized;
         }
-        if (this.options.learningReview && text) yield { type: 'assistant_delta', delta: text };
+        if (held && text) yield { type: 'assistant_delta', delta: text };
         yield { type: 'assistant_message', message: assistantMessage };
         yield { type: 'done' };
         return;
       }
 
-      if (this.options.learningReview && text) yield { type: 'assistant_delta', delta: text };
+      if (held && text) yield { type: 'assistant_delta', delta: text };
       yield { type: 'assistant_message', message: assistantMessage };
 
       const outcomes: ToolCallOutcome[] = [];

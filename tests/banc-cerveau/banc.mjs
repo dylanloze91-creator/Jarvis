@@ -444,6 +444,7 @@ async function runTurn(demande) {
       systemPrompt: consigne,
       temperature: settings.temperature,
       allowedTools: montage.allowed,
+      ...(montage.finishReply ? { finishReply: montage.finishReply } : {}),
       directOrder: aFaire,
       homeLocation: settings.homeLocation ?? null,
     });

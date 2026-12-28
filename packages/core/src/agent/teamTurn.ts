@@ -23,6 +23,7 @@ import { directOrder, type DirectOrder, type DirectOrderFacts } from './directOr
 import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop, type TeamRule } from './safetyNet.js';
+import { FRENCH_FORMULA_NOTE, frenchFormulas, wantsFrenchFormulas } from './excelFrancais.js';
 import { asksWrittenCode } from './writtenCode.js';
 import { teamToolView, teamViewToolNames } from './teamFacades.js';
 import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
@@ -168,6 +169,8 @@ export interface TeamTurnSetup {
   safetyNet: boolean;
   /** À ajouter à la consigne de l'équipe : la fiche de travail, la consigne du filet, le reproche d'une relance. */
   safetyNetNote: string;
+  /** Retouche de la réponse finale, à passer à l'agent (`finishReply`) : les formules en français. */
+  finishReply?: (reply: string) => string;
 }
 
 /**
@@ -190,6 +193,7 @@ export function teamTurnSetup(
   const team = hop.team;
   // Une formule ou du code à écrire : avec un outil sous les yeux, le modèle de code écrit du charabia (04f).
   const writes = team === 'code' && extra.length === 0 && asksWrittenCode(options.request ?? '', options.turn?.before);
+  const french = writes && wantsFrenchFormulas(options.request ?? '', options.turn?.before);
   const net = hop.last || writes || options.net === false ? [] : createSafetyNetTools({ team, teams });
   const tools = teamToolView(base, team, options).compose(...extra, ...net);
   const extraNames = new Set(extra.map((tool) => tool.name));
@@ -208,6 +212,7 @@ export function teamTurnSetup(
       .map((schema) => schema.name)
       .filter(allowed),
     safetyNet: net.length > 0,
-    safetyNetNote: [hop.last ? '' : discussionWork(options.turn?.history ?? [], team), net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
+    safetyNetNote: [hop.last ? '' : discussionWork(options.turn?.history ?? [], team), net.length > 0 ? SAFETY_NET_NOTE : '', french ? FRENCH_FORMULA_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
+    ...(french ? { finishReply: frenchFormulas } : {}),
   };
 }

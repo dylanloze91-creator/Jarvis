@@ -15,6 +15,7 @@ import { ToolManager, defineTool } from '../tools/manager.js';
 import { ProviderError, type ChatRequest, type ChatStreamEvent, type LLMProvider } from '../providers/types.js';
 import { createMessage } from '../types.js';
 import { expressTeam } from './orchestra.js';
+import { teamTurnSetup } from './teamTurn.js';
 import {
   clearSpotifyDeviceAsks,
   peekSpotifyDeviceAsk,
@@ -860,6 +861,45 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
       expect(requests).toHaveLength(2);
       expect(requests[1]!.tools).toEqual([]);
       expect(requests[1]!.messages.at(-1)!.content).toBe(NO_SUCH_TOOL_NOTE);
+    });
+    it('formules en français : la réponse part en une fois, traduite (tâche 04i)', async () => {
+      const provider: LLMProvider = {
+        id: 'ollama', label: 'Ollama', model: 'm', requiresApiKey: false,
+        // eslint-disable-next-line @typescript-eslint/require-await
+        async *streamChat() {
+          for (const delta of ['Voici : =SUM', 'IF(A:A,"oui",', 'B:B)']) yield { type: 'text' as const, delta };
+          yield { type: 'done' as const, finishReason: 'stop' as const };
+        },
+      };
+      const base = new ToolManager().registerAll([systemInfo]);
+      const request = 'donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui';
+      const setup = teamTurnSetup(base, { team: 'code', index: 0, last: false }, ['code', 'conversation'], [], { request });
+      expect(setup.safetyNetNote).toContain('SOMME.SI');
+      const seen = await collect(new Agent(provider, setup.tools, { systemPrompt: 'S', allowedTools: setup.allowed, finishReply: setup.finishReply! }), request);
+      expect(seen.flatMap((event) => (event.type === 'assistant_delta' ? [event.delta] : []))).toEqual(['Voici : =SOMME.SI(A:A;"oui";B:B)']);
+      expect(seen.at(-2)).toMatchObject({ type: 'assistant_message', message: { content: 'Voici : =SOMME.SI(A:A;"oui";B:B)' } });
+      expect(teamTurnSetup(base, { team: 'code', index: 0, last: false }, ['code'], [], { request: 'écris une fonction Python' }).finishReply).toBeUndefined();
+    });
+    it('équipe : l’annonce n’est pas redite après l’outil, et ce qui manque est demandé (tâche 04e)', async () => {
+      const rounds = [
+        [{ type: 'text', delta: 'Je prépare ton plan de tournage. ' }, { type: 'tool_call', call: { id: '1', name: 'chercher_essai', arguments: {} } }],
+        [{ type: 'text', delta: 'Je prépare ton plan ' }, { type: 'text', delta: 'de tournage. Je dois d’abord comprendre le contexte.' }],
+      ];
+      const run = async (team: boolean) => {
+        const left = [...rounds];
+        const provider: LLMProvider = {
+          id: 'ollama', label: 'Ollama', model: 'm', requiresApiKey: false,
+          // eslint-disable-next-line @typescript-eslint/require-await
+          async *streamChat() {
+            yield* left.shift() as never[];
+            yield { type: 'done' as const, finishReason: 'stop' as const };
+          },
+        };
+        const seen = await collect(new Agent(provider, new ToolManager().registerAll([tool('chercher_essai')]), { systemPrompt: 'S', ...(team ? { allowedTools: () => true } : {}) }), 'prépare-moi un plan de tournage');
+        return seen.flatMap((event) => (event.type === 'assistant_delta' ? [event.delta] : [])).join('');
+      };
+      expect(await run(true)).toBe('Je prépare ton plan de tournage. Je dois d’abord comprendre le contexte. Tu peux me le dire en une phrase ?');
+      expect(await run(false)).toBe('Je prépare ton plan de tournage. Je prépare ton plan de tournage. Je dois d’abord comprendre le contexte.');
     });
     it('une phrase déjà dite reste dans le message ; passer la main reste possible', async () => {
       const { requests, seen } = await run([formula], true, 'Je regarde.', ['changer_de_famille']);

@@ -1141,6 +1141,7 @@ export class ChatSession {
           temperature: settings.temperature,
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
+          ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
           context: { limit: OLLAMA_RECOMMENDED_NUM_CTX, covered: coveredByRecap(stored.messages, stored.recap) },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
