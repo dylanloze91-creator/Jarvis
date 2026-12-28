@@ -874,7 +874,8 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
       const base = new ToolManager().registerAll([systemInfo]);
       const request = 'donne-moi une formule Excel qui additionne la colonne B quand la colonne A vaut oui';
       const setup = teamTurnSetup(base, { team: 'code', index: 0, last: false }, ['code', 'conversation'], [], { request });
-      expect(setup.safetyNetNote).toContain('SOMME.SI');
+      // Demander du français au modèle lui fait inventer des fonctions : aucune consigne, la règle traduit.
+      expect(setup.safetyNetNote).toBe('');
       const seen = await collect(new Agent(provider, setup.tools, { systemPrompt: 'S', allowedTools: setup.allowed, finishReply: setup.finishReply! }), request);
       expect(seen.flatMap((event) => (event.type === 'assistant_delta' ? [event.delta] : []))).toEqual(['Voici : =SOMME.SI(A:A;"oui";B:B)']);
       expect(seen.at(-2)).toMatchObject({ type: 'assistant_message', message: { content: 'Voici : =SOMME.SI(A:A;"oui";B:B)' } });

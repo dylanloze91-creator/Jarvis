@@ -23,7 +23,7 @@ import { directOrder, type DirectOrder, type DirectOrderFacts } from './directOr
 import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop, type TeamRule } from './safetyNet.js';
-import { FRENCH_FORMULA_NOTE, frenchFormulas, wantsFrenchFormulas } from './excelFrancais.js';
+import { frenchFormulas, wantsFrenchFormulas } from './excelFrancais.js';
 import { asksWrittenCode } from './writtenCode.js';
 import { teamToolView, teamViewToolNames } from './teamFacades.js';
 import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
@@ -212,7 +212,7 @@ export function teamTurnSetup(
       .map((schema) => schema.name)
       .filter(allowed),
     safetyNet: net.length > 0,
-    safetyNetNote: [hop.last ? '' : discussionWork(options.turn?.history ?? [], team), net.length > 0 ? SAFETY_NET_NOTE : '', french ? FRENCH_FORMULA_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
+    safetyNetNote: [hop.last ? '' : discussionWork(options.turn?.history ?? [], team), net.length > 0 ? SAFETY_NET_NOTE : '', hop.retry ? (hop.retryNote ?? CLAIM_RETRY_NOTE) : ''].filter(Boolean).join('\n\n'),
     ...(french ? { finishReply: frenchFormulas } : {}),
   };
 }

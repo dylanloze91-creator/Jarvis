@@ -2,6 +2,9 @@
  * Les formules de tableur en français (tâche 04i). Mesuré le 28 décembre 2026 : le modèle de code écrit
  * `=SUMIF(A:A,"oui",B:B)` 13 fois sur 13, qu'un Excel en français ne reconnaît pas. Une règle traduit ce
  * qu'il a écrit : noms de fonctions, points-virgules, virgule décimale. Pur.
+ *
+ * Aucune consigne ne lui demande du français : avec elle, il inventait des noms (`=DÉSINTE(…)`), 5 formules
+ * justes sur 10 au lieu de 10. Il écrit en anglais, la règle traduit.
  */
 const FRENCH: Readonly<Record<string, string>> = {
   SUM: 'SOMME', SUMIF: 'SOMME.SI', SUMIFS: 'SOMME.SI.ENS', SUMPRODUCT: 'SOMMEPROD', PRODUCT: 'PRODUIT', SUBTOTAL: 'SOUS.TOTAL',
@@ -137,6 +140,3 @@ export function wantsFrenchFormulas(request: string, before: readonly string[] =
   // « Et quand c'est non ? » suit la demande d'avant, langue comprise.
   return /(?<!\p{L})(?:excel|formules?|tableurs?|classeurs?|recherche[vhx])(?!\p{L})/iu.test(request) || (last !== '' && wantsFrenchFormulas(last));
 }
-
-export const FRENCH_FORMULA_NOTE =
-  'L’Excel de l’utilisateur est en français : écris la formule avec les noms français (SOMME.SI, NB.SI, MOYENNE, SI, RECHERCHEV…) et des points-virgules, dans un bloc de code. Une seule version, en français.';
