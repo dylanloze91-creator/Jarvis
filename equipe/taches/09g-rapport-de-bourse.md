@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 09f
 ---
@@ -20,7 +20,26 @@ Le calcul des variations et la mise en forme du rapport font de bonnes missions 
 
 ## Comment l'essayer
 
-(rempli par celui qui construit)
+Branche `claude/equipe-09g-bourse` (`a85f48d`), partie de la 09f. Jarvis d'essai avec le chef d'orchestre ; Internet, aucun modèle nécessaire. Valeurs d’essai au choix, **jamais la vraie liste de Dylan sur une carte**.
+
+| Dire | Attendu |
+|---|---|
+| « Suis Airbus, LVMH et le bitcoin » | Les trois, avec leur symbole |
+| « Suis l'action Dassault », puis « la deuxième » | « Laquelle : Dassault Systèmes ou Dassault Aviation ? », puis Dassault Aviation |
+| « Qu'est-ce que je suis ? », « Ne suis plus LVMH » | La liste, puis LVMH retirée ; pareil après un redémarrage |
+| « Fais-moi le point bourse » | Dix lignes au plus, la plus forte variation d'abord, date et heure du cours, raison avec lien ou « Je n'ai pas trouvé pourquoi » |
+| Le même point à la voix | Aucune adresse Internet lue |
+| « Combien vaut le bitcoin ? » | Le cours en euros et son heure |
+| « Suis Marie », « surveille le four », « ajoute Orange à ma liste » | Rien à voir avec la bourse |
+| « Prendre les devants » allumé, heure du point réglée sur l'heure passée, un dimanche | Le point arrive une minute après le démarrage, une seule fois |
+| Seuil d'alerte au plus bas (2 %) | Une alerte par valeur et par jour ; rien la nuit |
+| « Arrête de m'annoncer les alertes bourse » | Les alertes se coupent, pas le point du dimanche |
+
+**Essayé avec les vrais cours** : 10 valeurs (actions de Paris et de New York, cryptos, CAC 40). Les chiffres sont égaux à ceux recalculés à part depuis la source, à quelques secondes de cotation près. Point complet en une seconde environ.
+
+**Pas essayé** : à la voix, dans la vraie fenêtre, un vrai dimanche soir, une vraie alerte, la fenêtre des réglages.
+
+**Limites** : sans le mot « action » ou « bourse », seules environ 90 valeurs connues et 12 cryptos sont comprises. La raison est le titre d'un article qui nomme la valeur et dit le même mouvement : il accompagne la variation, il ne la prouve pas. Source non officielle (Yahoo Finance), déjà celle de Jarvis : si elle change, Jarvis dit qu'il n'arrive pas à lire les cours.
 
 ## Journal
 - 28/12, senior. Commencée, branche `claude/equipe-09g-bourse` (partie de la 09f).
@@ -29,3 +48,7 @@ Le calcul des variations et la mise en forme du rapport font de bonnes missions 
   - **La raison** : le titre d'un article de la semaine, mot pour mot, avec son lien. Il doit nommer la valeur et dire le même mouvement. Sinon « je n'ai pas trouvé pourquoi ».
   - **Aucun modèle** : phrases, calculs et rapport sont lus et écrits par du code.
   - **Réussi si** : sur 10 valeurs d'essai, tous les chiffres sont égaux à ceux de la source, et aucune raison sans lien.
+- 28/12, senior. **À vérifier** (`a85f48d`).
+  - **Suite complète** : types et style sans erreur ; cœur 7 085 bons, bureau 2 062 bons, banc 756 bons, aucun raté. Lancée avec quatre essais à la fois : une première passe avait été arrêtée parce que le PC manquait de mémoire. Aucun `__golden__` régénéré.
+  - **Relecture** : deux passes, dix-sept défauts trouvés, tous corrigés avec leurs essais sauf « comment va la bourse ? », qui suit son chemin d'avant. **Le dernier commit (`a85f48d`, sept corrections) n'a pas été relu**, ni réessayé avec la vraie source.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
