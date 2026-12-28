@@ -10,7 +10,7 @@
 import type { ModelServerRole } from '../agent/gpuSplit.js';
 
 /** Dossiers où ces boutiques rangent leurs jeux, et rien que leurs jeux. */
-const GAME_FOLDERS = [/\\steamapps\\common\\/i, /\\xboxgames\\/i, /\\epic games\\(?!launcher\\|epic ?online ?services\\)/i, /\\riot games\\(?!riot client\\)/i, /\\ubisoft game launcher\\games\\/i, /\\gog galaxy\\games\\/i];
+const GAME_FOLDERS = [/\\steamapps\\common\\/i, /\\xboxgames\\/i, /\\epic games\\(?!launcher\\|epic ?online ?services\\|ue_\d|directxredist)/i, /\\riot games\\(?!riot client\\)/i, /\\ubisoft game launcher\\games\\/i, /\\gog galaxy\\games\\/i];
 /** Vendus avec les jeux, ce ne sont pas des jeux : rien à libérer pour eux. */
 const NOT_GAMES = /\\(?:wallpaper_engine|steamvr|blender|obs studio|soundpad|krita|aseprite|godot[^\\]*|rpg maker[^\\]*|sharex|vtube studio|voicemod|fps monitor|lossless scaling|borderless[^\\]*|displayfusion|3dmark[^\\]*|directxtex[^\\]*)\\/i;
 /** Lanceurs et outils posés à côté d'un jeu : une boutique ouverte n'est pas une partie. */
@@ -25,13 +25,19 @@ export function isGame(path: string, known: ReadonlySet<string>): boolean {
   return known.has(file) || GAME_FOLDERS.some((folder) => folder.test(file));
 }
 
-export type ForegroundLine = { kind: 'known'; path: string } | { kind: 'front'; pid: number; path: string };
+export type ForegroundLine = { kind: 'known'; path: string } | { kind: 'front'; pid: number; path: string } | { kind: 'gone'; pid: number };
 
-/** Une ligne écrite par l'écoute : `J<tab>chemin` (un jeu connu de Windows) ou `F<tab>numéro<tab>chemin` (au premier plan). */
+/** Windows lui-même dit que c'est un jeu : même réduit pendant des heures, c'en est un. */
+export function knownGame(path: string, known: ReadonlySet<string>): boolean {
+  return known.has(clean(path)) && isGame(path, known);
+}
+
+/** Une ligne écrite par l'écoute : `J<tab>chemin` (un jeu connu de Windows) `F<tab>numéro<tab>chemin` (au premier plan) ou `X<tab>numéro` (fermé). */
 export function readForegroundLine(line: string): ForegroundLine | null {
   const [kind, first = '', path = ''] = line.replace(/\r$/, '').split('\t');
   if (kind === 'J' && first) return { kind: 'known', path: clean(first) };
   const pid = Number(first);
+  if (kind === 'X' && Number.isInteger(pid) && pid > 0) return { kind: 'gone', pid };
   return kind === 'F' && Number.isInteger(pid) && pid > 0 && path ? { kind: 'front', pid, path: clean(path) } : null;
 }
 

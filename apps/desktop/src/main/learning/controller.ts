@@ -33,6 +33,7 @@ export class LocalLearningController {
   private running = false;
   private line: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private waitsForGame = false;
   private periodic: ReturnType<typeof setInterval> | null = null;
   private broadcast: ((status: LocalLearningRuntimeStatus) => void) | null = null;
 
@@ -52,6 +53,8 @@ export class LocalLearningController {
       readEval?: () => Promise<{ previous: number | null; next: number | null } | null>;
       /** Succès réels déjà enregistrés par modelRunMemory. Absent : les taux restent vides. */
       readRuns?: () => Promise<Array<{ success: boolean }>>;
+      /** Un jeu tourne : l'entraînement attend la fin de la partie. */
+      gameHolds?: () => boolean;
       measureResources?: () => Promise<{ ramBytes: number | null; vramBytes: number | null }>;
     },
   ) {}
@@ -92,9 +95,24 @@ export class LocalLearningController {
     }, 45_000);
   }
 
+  /** La partie est finie : l'entraînement laissé de côté repart. */
+  afterGame(): void {
+    if (!this.waitsForGame) return;
+    this.waitsForGame = false;
+    this.line = null;
+    this.emit();
+    this.scheduleTrain();
+  }
+
   async trainNow(): Promise<void> {
     const settings = this.getSettings();
     if (!settings.localLearning?.enabled || this.running) return;
+    if (this.extra?.gameHolds?.()) {
+      this.waitsForGame = true;
+      this.line = 'Apprentissage local : j’attends la fin de ta partie.';
+      this.emit();
+      return;
+    }
 
     const examples = await this.store.list();
     const selected = selectTrainRows(examples);

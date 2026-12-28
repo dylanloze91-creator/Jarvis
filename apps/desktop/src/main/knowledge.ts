@@ -253,6 +253,8 @@ export class KnowledgeStore {
     if (!clipped) return 0;
     const chunks = splitText(clipped);
     const built: KnowledgeChunk[] = [];
+    // Modèle indisponible (jeu en cours, Ollama arrêté) : le vecteur déjà calculé pour ce passage est gardé.
+    const before = new Map((await this.load()).chunks.filter((item) => item.source === source && item.embedding).map((item) => [item.text, item.embedding]));
     for (const [i, part] of chunks.entries()) {
       const chunk: KnowledgeChunk = {
         id: hash(`${source}:${i}:${part}`),
@@ -262,7 +264,7 @@ export class KnowledgeStore {
         kind: 'conversation',
         updatedAt: Date.now(),
       };
-      chunk.embedding = (await this.embed(part, settings).catch(() => null)) ?? undefined;
+      chunk.embedding = (await this.embed(part, settings).catch(() => null)) ?? before.get(part);
       built.push(chunk);
     }
     await this.mutate((index) => {
@@ -270,6 +272,23 @@ export class KnowledgeStore {
       capIndex(index);
     });
     return built.length;
+  }
+
+  /** Après une partie : les passages gardés sans vecteur depuis `since` le reçoivent. S'arrête au premier échec. */
+  async fillEmbeddings(settings: Settings, since: number, max = 200): Promise<number> {
+    const missing = (await this.load()).chunks.filter((item) => !item.embedding && item.updatedAt >= since).slice(0, max);
+    const found = new Map<string, number[]>();
+    for (const chunk of missing) {
+      const vector = await this.embed(chunk.text, settings).catch(() => null);
+      if (!vector) break;
+      found.set(chunk.id, vector);
+    }
+    if (found.size) {
+      await this.mutate((index) => {
+        for (const chunk of index.chunks) chunk.embedding ??= found.get(chunk.id);
+      });
+    }
+    return found.size;
   }
 
   async listLearning(): Promise<LearningRecord[]> {

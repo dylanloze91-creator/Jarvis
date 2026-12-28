@@ -1038,7 +1038,7 @@ export class ImagesService {
         files.push({ png: pngPath, ...(txtPath ? { txt: txtPath } : {}), seed, preview: `data:image/png;base64,${imagesData[index]!}` });
       }
       if (!files.length) throw new ForgeError('bad_response', 'Forge n’a renvoyé aucune image.');
-      const hold = this.holdsForge(images);
+      const hold = this.holdsForge(images) && !this.deps.gameHolds?.();
       let brainReloaded: string | null = null;
       if (hold) {
         this.held = { forge, client, how, images, ollama, settings, loadedBefore: this.held?.loadedBefore.length ? this.held.loadedBefore : loadedBefore };

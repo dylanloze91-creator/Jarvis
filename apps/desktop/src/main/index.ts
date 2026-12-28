@@ -300,6 +300,7 @@ const localLearning = new LocalLearningController(
   },
   () => app.getPath('userData'),
   {
+    gameHolds: () => gameWatch.holds(),
     listLearning: () => knowledge.listLearning(),
     applyLearning: (record) => knowledge.applyLearning(record),
     setLearningStatus: (id, status) => knowledge.setLearningStatus(id, status),
@@ -358,10 +359,12 @@ const ollamaSplit = new OllamaSplit({
 });
 
 /** Un jeu passe avant tout (carte 09f) : la carte graphique est à lui dès qu'il s'ouvre, jusqu'à la fin de la partie. */
+let gameSince = 0;
 const gameWatch = new GameWatch({
   enabled: () => settings.jeu?.enabled !== false && settings.provider === 'ollama',
   folder: () => join(app.getPath('userData'), 'jeu'),
   onStart: () => {
+    gameSince = Date.now();
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
@@ -370,6 +373,9 @@ const gameWatch = new GameWatch({
   },
   onEnd: () => {
     gameWaitsForTurn = false;
+    localLearning.afterGame();
+    // Ce qui a été retenu pendant la partie se cherchera aussi par le sens.
+    void knowledge.fillEmbeddings(settings, gameSince).catch(() => undefined);
     chatActivity.hold(false);
     recaps.resume();
     selfMemory.resume();
@@ -379,7 +385,7 @@ const gameWatch = new GameWatch({
 /** Le jeu s'est ouvert au milieu d'une réponse : la carte lui est rendue dès qu'elle est finie. */
 let gameWaitsForTurn = false;
 async function freeForGame(): Promise<void> {
-  gameWaitsForTurn = !(await modelIdle.releaseForGame(() => chatActivity.busy || localLearning.status().running));
+  gameWaitsForTurn = !(await modelIdle.releaseForGame(() => chatActivity.busy));
 }
 const gamePort = {
   on: () => gameWatch.holds(),
@@ -527,6 +533,7 @@ function buildTools() {
         getWebContents: () => overlay?.browserWindow.webContents ?? null,
         onProgress,
         signal,
+        gameHolds: () => gameWatch.holds(),
       }),
   });
   return essai ? garderOutils(catalogue, essai.racine) : catalogue;

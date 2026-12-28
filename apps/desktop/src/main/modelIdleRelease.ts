@@ -92,6 +92,7 @@ export class ModelIdleRelease {
   /** Un jeu s'ouvre : libère tout de suite, même si une mission attend en pause. Rend `false` si un tour est encore en cours. */
   async releaseForGame(talking: () => boolean): Promise<boolean> {
     if (talking()) return false;
+    this.released = false;
     await this.check(true, talking);
     return true;
   }

@@ -2,19 +2,22 @@
  * Un jeu passe avant tout (carte 09f) : Jarvis lui rend la carte graphique dès qu'il s'ouvre, et ne recharge rien
  * dessus avant la fin de la partie. Le jeu et les programmes des autres ne sont jamais touchés.
  *
- * L'écoute ne coûte rien tant que rien ne bouge. Pendant une partie seulement, Jarvis regarde toutes les cinq
- * secondes si le jeu existe encore (un simple appel, sans lancer de programme).
+ * L'écoute ne coûte rien tant que rien ne bouge. Windows dit aussi quand le jeu se ferme : Jarvis ne demande que le
+ * droit d'attendre sa fin.
  */
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
-import { isGame, readForegroundLine } from '@jarvis/core';
-import { programmeVivant } from '../vx/tourQwen4.js';
+import { isGame, knownGame, readForegroundLine } from '@jarvis/core';
 import { FOREGROUND_SCRIPT } from './foregroundScript.js';
 
-export const GAME_ALIVE_MS = 5_000;
+export const GAME_CHECK_MS = 5_000;
+/** Un programme d'un dossier de jeux que Windows ne connaît pas (un utilitaire vendu avec les jeux ?), laissé derrière si longtemps, n'est plus une partie. */
+export const FORGOTTEN_MS = 30 * 60_000;
+/** Une écoute qui a tenu ce temps marchait : ses chutes d'avant ne comptent plus. */
+const STEADY_MS = 10 * 60_000;
 /** Un lanceur se ferme, le vrai jeu s'ouvre : la partie n'est finie qu'après ce silence. */
 export const GAME_OVER_MS = 15_000;
 const RESTART_MS = 60_000;
@@ -35,9 +38,9 @@ export interface GameWatchDeps {
   onStart: () => void;
   onEnd: () => void;
   listen?: () => Promise<ForegroundListener>;
-  alive?: (pid: number) => boolean;
   log?: (line: string) => void;
-  aliveMs?: number;
+  checkMs?: number;
+  forgottenMs?: number;
   overMs?: number;
   restartMs?: number;
 }
@@ -48,9 +51,12 @@ export class GameWatch {
   private wanted = false;
   private restarts = 0;
   private restartTimer: NodeJS.Timeout | null = null;
-  private aliveTimer: NodeJS.Timeout | null = null;
+  private openedAt = 0;
+  private checkTimer: NodeJS.Timeout | null = null;
   private readonly known = new Set<string>();
-  private readonly games = new Set<number>();
+  /** Les programmes du jeu : reconnus par Windows, ou seulement par leur dossier. */
+  private readonly games = new Map<number, { sure: boolean; seenAt: number }>();
+  private front = 0;
   private goneSince: number | null = null;
   private anyway = false;
 
@@ -58,7 +64,7 @@ export class GameWatch {
 
   /** Une partie est en cours. */
   playing(): boolean {
-    return this.aliveTimer !== null;
+    return this.checkTimer !== null;
   }
 
   /** Une partie est en cours, et l'utilisateur n'a pas dit « réponds quand même ». */
@@ -104,9 +110,12 @@ export class GameWatch {
         return;
       }
       this.listener = listener;
+      this.openedAt = Date.now();
+      for (const pid of this.games.keys()) this.follow(pid);
       const gone = (): void => {
         if (this.listener !== listener) return;
         this.listener = null;
+        if (Date.now() - this.openedAt >= STEADY_MS) this.restarts = 0;
         this.retry();
       };
       listener.on('exit', gone);
@@ -125,6 +134,7 @@ export class GameWatch {
     if (!this.wanted || this.restartTimer) return;
     if (this.restarts >= MAX_RESTARTS) {
       this.deps.log?.('[jeu] je ne peux pas savoir quand un jeu démarre : mes modèles sont libérés après dix minutes sans usage, comme avant.');
+      this.over();
       return;
     }
     this.restarts += 1;
@@ -139,32 +149,47 @@ export class GameWatch {
     const line = readForegroundLine(text);
     if (!line) return;
     if (line.kind === 'known') this.known.add(line.path);
-    else if (isGame(line.path, this.known)) this.seen(line.pid);
+    else if (line.kind === 'gone') this.games.delete(line.pid);
+    else {
+      const left = this.games.get(this.front);
+      if (left) left.seenAt = Date.now();
+      this.front = line.pid;
+      if (isGame(line.path, this.known)) this.seen(line.pid, knownGame(line.path, this.known));
+    }
   }
 
-  private seen(pid: number): void {
-    this.games.add(pid);
+  private follow(pid: number): void {
+    try {
+      this.listener?.stdin?.write(`${pid}\n`);
+    } catch {
+      // L'écoute vient de tomber : elle reprendra ce programme en repartant.
+    }
+  }
+
+  private seen(pid: number, sure: boolean): void {
+    if (!this.games.has(pid)) this.follow(pid);
+    this.games.set(pid, { sure, seenAt: Date.now() });
     this.goneSince = null;
-    if (this.aliveTimer) return;
-    this.aliveTimer = setInterval(() => this.check(), this.deps.aliveMs ?? GAME_ALIVE_MS);
-    this.aliveTimer.unref?.();
+    if (this.checkTimer) return;
+    this.checkTimer = setInterval(() => this.check(), this.deps.checkMs ?? GAME_CHECK_MS);
+    this.checkTimer.unref?.();
     // Jamais le nom du jeu dans un journal.
     this.deps.log?.('[jeu] un jeu s’ouvre : je lui laisse la carte graphique.');
     this.deps.onStart();
   }
 
   private check(): void {
-    const alive = this.deps.alive ?? programmeVivant;
-    for (const pid of this.games) if (!alive(pid)) this.games.delete(pid);
+    const forgotten = Date.now() - (this.deps.forgottenMs ?? FORGOTTEN_MS);
+    for (const [pid, game] of this.games) if (!game.sure && pid !== this.front && game.seenAt < forgotten) this.games.delete(pid);
     if (this.games.size) return;
     this.goneSince ??= Date.now();
     if (Date.now() - this.goneSince >= (this.deps.overMs ?? GAME_OVER_MS)) this.over();
   }
 
   private over(): void {
-    if (!this.aliveTimer) return;
-    clearInterval(this.aliveTimer);
-    this.aliveTimer = null;
+    if (!this.checkTimer) return;
+    clearInterval(this.checkTimer);
+    this.checkTimer = null;
     this.games.clear();
     this.goneSince = null;
     this.anyway = false;

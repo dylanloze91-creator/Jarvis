@@ -21,6 +21,7 @@ import {
   type ToolManager,
   type LearningRecord,
   type ModelRunRecord,
+  pauseDeadlines,
 } from '@jarvis/core';
 import type { ManualPassageView } from '@jarvis/core';
 import type { CodeTaskState, DevStepStatus, DeveloperState } from '../../../shared/developerIpc.js';
@@ -300,10 +301,12 @@ export class TaskRunBase {
     const previous = this.state.status;
     this.state.status = 'paused';
     step(id, 'running', game ? 'carte graphique laissée au jeu' : 'modèle de code libéré pour le chat');
-    await this.deps.ollama().unload(this.state.model);
+    const resume = pauseDeadlines();
     try {
+      await this.deps.ollama().unload(this.state.model);
       await this.deps.chat.whenIdle(this.deps.graceMs ?? 3_000, signal);
     } finally {
+      resume();
       pause.endedAt = Date.now();
       this.state.status = previous === 'paused' ? 'running' : previous;
     }

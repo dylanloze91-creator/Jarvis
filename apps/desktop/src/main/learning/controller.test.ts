@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -97,5 +97,22 @@ describe('LocalLearningController', () => {
     await controller.runWatchSearch();
     expect(applyLearning).not.toHaveBeenCalled();
     expect(controller.status().line).toMatch(/repli sans clé/);
+  });
+});
+
+describe('un jeu tourne', () => {
+  it('l’entraînement attend la fin de la partie', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jarvis-jeu-'));
+    vi.useFakeTimers();
+    let playing = true;
+    const { controller } = harness(dir, parseSettings({ provider: 'ollama', localLearning: { enabled: true } }), { gameHolds: () => playing });
+    await controller.trainNow();
+    expect(controller.status()).toMatchObject({ running: false, line: 'Apprentissage local : j’attends la fin de ta partie.' });
+    playing = false;
+    controller.afterGame();
+    expect(controller.status().line).toBeNull();
+    expect(vi.getTimerCount()).toBe(1);
+    vi.useRealTimers();
+    await rm(dir, { recursive: true, force: true });
   });
 });

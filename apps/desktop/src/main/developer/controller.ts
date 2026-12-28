@@ -38,6 +38,7 @@ import {
   type ToolCallOutcome,
   type ToolManager,
   type LearningRecord,
+  pauseDeadlines,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -595,8 +596,13 @@ export class DeveloperController {
   private async yieldToChat(model: string, signal: AbortSignal): Promise<void> {
     const chat = this.deps.chat;
     if (!chat?.mustWait) return;
-    await this.ollama().unload(model);
-    await chat.whenIdle(this.deps.chatGraceMs ?? 3_000, signal);
+    const resume = pauseDeadlines();
+    try {
+      await this.ollama().unload(model);
+      await chat.whenIdle(this.deps.chatGraceMs ?? 3_000, signal);
+    } finally {
+      resume();
+    }
   }
 
   /** Question sur le code de la copie de travail : lecture seule, citations relues dans les fichiers. */

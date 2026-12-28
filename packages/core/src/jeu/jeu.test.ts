@@ -15,7 +15,7 @@ describe('reconnaître un jeu', () => {
   it('ni les logiciels, ni les boutiques, ni Jarvis', () => {
     for (const path of [
       'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Windows\\explorer.exe', 'C:\\Program Files (x86)\\Steam\\steam.exe', 'C:\\Users\\moi\\Jarvis\\Jarvis.exe',
-      'C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe', 'E:\\Riot Games\\Riot Client\\RiotClientServices.exe',
+      'C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe', 'C:\\Program Files\\Epic Games\\UE_5.4\\Engine\\Binaries\\Win64\\UnrealEditor.exe', 'E:\\Riot Games\\Riot Client\\RiotClientServices.exe',
       'E:\\SteamLibrary\\steamapps\\common\\wallpaper_engine\\wallpaper64.exe', 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Blender\\blender.exe',
       'E:\\SteamLibrary\\steamapps\\common\\Exemple\\UnityCrashHandler64.exe', 'D:\\Jeux\\Course\\notice.pdf', '',
     ])
@@ -25,7 +25,8 @@ describe('reconnaître un jeu', () => {
   it('lit les lignes de l’écoute, et ignore le reste', () => {
     expect(readForegroundLine('J\tD:\\Jeux\\Été\\Course.exe\r')).toEqual({ kind: 'known', path: 'd:\\jeux\\été\\course.exe' });
     expect(readForegroundLine('F\t1234\tC:\\Windows\\explorer.exe')).toEqual({ kind: 'front', pid: 1234, path: 'c:\\windows\\explorer.exe' });
-    for (const line of ['', 'F\t0\tC:\\a.exe', 'F\tabc\tC:\\a.exe', 'F\t12', 'J', 'autre chose']) expect(readForegroundLine(line), line).toBeNull();
+    expect(readForegroundLine('X\t1234')).toEqual({ kind: 'gone', pid: 1234 });
+    for (const line of ['', 'X\t', 'X\tabc', 'F\t0\tC:\\a.exe', 'F\tabc\tC:\\a.exe', 'F\t12', 'J', 'autre chose']) expect(readForegroundLine(line), line).toBeNull();
   });
 });
 

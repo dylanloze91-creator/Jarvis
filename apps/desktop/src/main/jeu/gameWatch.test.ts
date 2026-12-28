@@ -22,7 +22,6 @@ let watch: GameWatch | null = null;
 afterEach(() => watch?.stop());
 
 function build(extra: Partial<GameWatchDeps> = {}) {
-  const alive = new Set<number>();
   const calls: string[] = [];
   const log: string[] = [];
   const listeners: FakeListener[] = [];
@@ -37,24 +36,23 @@ function build(extra: Partial<GameWatchDeps> = {}) {
       listeners.push(listener);
       return listener;
     },
-    alive: (pid) => alive.has(pid),
     log: (line) => log.push(line),
-    aliveMs: 5,
+    checkMs: 5,
     overMs: 40,
     restartMs: 5,
     ...extra,
   });
   const front = async (pid: number, path: string) => {
-    alive.add(pid);
     listeners.at(-1)!.stdout.write(`F\t${pid}\t${path}\r\n`);
     await tick();
   };
-  return { watch, alive, calls, log, listeners, front, turn: (on: boolean) => ((enabled = on), watch!.sync()) };
+  const gone = (pid: number) => listeners.at(-1)!.stdout.write(`X\t${pid}\r\n`);
+  return { watch, gone, calls, log, listeners, front, turn: (on: boolean) => ((enabled = on), watch!.sync()) };
 }
 
 describe('un jeu passe avant tout', () => {
   it('ouvert, puis fermé ; changer de fenêtre n’arrête pas la partie', async () => {
-    const { watch: w, alive, calls, log, listeners, front } = build();
+    const { watch: w, gone, calls, log, listeners, front } = build();
     w.sync();
     await tick();
     listeners[0]!.stdout.write(`J\t${GAME}\r\n`);
@@ -66,7 +64,7 @@ describe('un jeu passe avant tout', () => {
     await tick(60);
     expect(w.holds()).toBe(true);
     expect(calls).toEqual(['ouvert']);
-    alive.delete(20);
+    gone(20);
     await tick(120);
     expect(w.playing()).toBe(false);
     expect(calls).toEqual(['ouvert', 'fini']);
@@ -74,11 +72,11 @@ describe('un jeu passe avant tout', () => {
   });
 
   it('un lanceur se ferme, le jeu s’ouvre : une seule partie', async () => {
-    const { watch: w, alive, calls, front } = build({ overMs: 400 });
+    const { watch: w, gone, calls, front } = build({ overMs: 400 });
     w.sync();
     await tick();
     await front(1, 'E:\\SteamLibrary\\steamapps\\common\\Exemple\\lanceur.exe');
-    alive.delete(1);
+    gone(1);
     await tick(30);
     await front(2, 'E:\\SteamLibrary\\steamapps\\common\\Exemple\\exemple.exe');
     await tick(30);
@@ -87,16 +85,47 @@ describe('un jeu passe avant tout', () => {
   });
 
   it('« réponds quand même » vaut pour cette partie seulement', async () => {
-    const { watch: w, alive, front } = build();
+    const { watch: w, gone, front } = build();
     w.sync();
     await tick();
     await front(1, 'C:\\XboxGames\\Exemple\\Content\\exemple.exe');
     w.answerAnyway();
     expect([w.playing(), w.holds()]).toEqual([true, false]);
-    alive.delete(1);
+    gone(1);
     await tick(120);
     await front(2, 'C:\\XboxGames\\Exemple\\Content\\exemple.exe');
     expect(w.holds()).toBe(true);
+  });
+
+  it('un utilitaire rangé avec les jeux, laissé derrière : la partie finit ; un jeu connu de Windows, réduit : non', async () => {
+    const { watch: w, listeners, front } = build({ forgottenMs: 30 });
+    w.sync();
+    await tick();
+    await front(1, 'E:\\SteamLibrary\\steamapps\\common\\Utilitaire\\outil.exe');
+    await tick(60);
+    expect(w.playing()).toBe(true);
+    await front(2, 'C:\\Windows\\explorer.exe');
+    await tick(150);
+    expect(w.playing()).toBe(false);
+    listeners[0]!.stdout.write(`J\t${GAME}\r\n`);
+    await front(3, GAME);
+    await front(2, 'C:\\Windows\\explorer.exe');
+    await tick(150);
+    expect(w.playing()).toBe(true);
+  });
+
+  it('l’écoute tombe pendant la partie : la nouvelle suit le même jeu', async () => {
+    const { watch: w, gone, listeners, front } = build();
+    w.sync();
+    await tick();
+    await front(7, 'C:\\XboxGames\\Exemple\\Content\\exemple.exe');
+    listeners[0]!.emit('exit');
+    await tick(30);
+    expect(w.playing()).toBe(true);
+    expect(String(listeners[1]!.stdin.read())).toBe('7\n');
+    gone(7);
+    await tick(120);
+    expect(w.playing()).toBe(false);
   });
 
   it('coupé : rien n’est lancé ; décoché pendant une partie : tout revient', async () => {

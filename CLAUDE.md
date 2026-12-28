@@ -467,10 +467,10 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
 - `settings.jeu` absent = allumé, sans défaut Zod ; Ollama seulement ; décoché = aucune écoute ;
-- l'écoute (`main/jeu/`) est un script PowerShell **constant** réveillé par Windows, jamais une liste des programmes relue en boucle ; aucun nom de jeu n'est écrit ni journalisé ; le jeu et les programmes des autres ne sont jamais touchés ;
+- l'écoute (`main/jeu/`) est un script PowerShell **constant** réveillé par Windows, jamais une liste des programmes relue en boucle ; aucun nom de jeu n'est écrit ni journalisé ; le jeu et les programmes des autres ne sont jamais touchés (le seul droit demandé est d'attendre leur fin) ;
 - la règle agit là où un modèle serait appelé (`modelLeftToGame`), jamais sur l'équipe entière : « pause » et « mets du jazz » marchent pendant une partie ;
-- seul le modèle qui parle, en entier sur la petite carte, répond pendant une partie (`gameHolds`) ; tout nouvel appel à un modèle passe par `game.holds` ;
-- une mission se met en pause comme pour une discussion (`ChatActivity.hold`), une réponse en cours n'est jamais coupée.
+- seul le modèle qui parle, en entier sur la petite carte, répond pendant une partie (`gameHolds`) ; tout nouvel appel à un modèle demande d'abord `gameWatch.holds()` (discussion : `game.holds`) ;
+- une mission se met en pause comme pour une discussion (`ChatActivity.hold`), et ses délais ne courent pas (`pauseDeadlines`) ; une réponse en cours n'est jamais coupée.
 
 ## Sections détaillées
 

@@ -1,8 +1,8 @@
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from '@jarvis/core';
+import { defaultSettings, parseSettings } from '@jarvis/core';
 import { KnowledgeStore, assertIndexableFolder, extractPdfText, isBlockedFolder } from './knowledge.js';
 
 describe('KnowledgeStore', () => {
@@ -223,5 +223,33 @@ describe('KnowledgeStore', () => {
     const pdf = Buffer.from('BT (Marge nette 12 pour cent) Tj ET', 'latin1');
     expect(extractPdfText(pdf)).toMatch(/Marge nette/);
     expect(extractPdfText(Buffer.from([0, 1, 2, 3]))).toBe('');
+  });
+});
+
+describe('sans modèle pour les vecteurs (un jeu tourne)', () => {
+  it('une discussion déjà apprise garde les siens, et la suite les reçoit après la partie', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'jarvis-jeu-'));
+    let playing = false;
+    const store = new KnowledgeStore({
+      getUserDataPath: () => dir,
+      fetchImpl: async () => {
+        if (playing) throw new Error('un jeu tourne');
+        return Response.json({ embeddings: [Array.from({ length: 16 }, () => 0.5)] });
+      },
+    });
+    const settings = parseSettings({ provider: 'ollama' });
+    const embedded = async () => (await store.stats()).embedded;
+    await store.indexConversation('d1', 'Rosalie range le garage.', settings);
+    expect(await embedded()).toBe(1);
+    playing = true;
+    await store.indexConversation('d1', 'Rosalie range le garage.', settings);
+    expect(await embedded()).toBe(1);
+    await store.indexConversation('d2', 'Quentin répare la porte.', settings);
+    expect(await embedded()).toBe(1);
+    expect(await store.fillEmbeddings(settings, 0)).toBe(0);
+    playing = false;
+    expect(await store.fillEmbeddings(settings, 0)).toBe(1);
+    expect(await embedded()).toBe(2);
+    await rm(dir, { recursive: true, force: true });
   });
 });

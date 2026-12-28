@@ -1,9 +1,11 @@
 /**
  * L'écoute du premier plan (carte 09f) : un seul PowerShell, au script constant, que Windows réveille quand une autre
  * fenêtre passe devant (`SetWinEventHook`). Mesuré : aucun travail du processeur en une minute, 66 Mo de mémoire.
- * Rien de l'extérieur n'entre dans le script. Il s'arrête avec Jarvis (fin de son entrée).
+ * Rien de l'extérieur n'entre dans le script : il ne lit que des numéros de programme à suivre. Il s'arrête avec
+ * Jarvis (fin de son entrée).
  *
- * `J<tab>chemin` : un jeu que Windows connaît ; `F<tab>numéro<tab>chemin` : le programme au premier plan.
+ * `J<tab>chemin` : un jeu que Windows connaît ; `F<tab>numéro<tab>chemin` : le programme au premier plan ;
+ * `X<tab>numéro` : ce programme est fermé.
  */
 export const FOREGROUND_SCRIPT = String.raw`$ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
@@ -15,7 +17,9 @@ public static class PremierPlan {
   [DllImport("user32.dll")] static extern int GetMessage(out MSG m, IntPtr h, uint a, uint b);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
-  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, uint p);
+  [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+  [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint c);
+  [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint a, bool i, uint p);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, uint f, StringBuilder s, ref int n);
   static uint dernier; static int connus = -1;
@@ -32,6 +36,23 @@ public static class PremierPlan {
     } catch (Exception) { }
   }
   static Rappel garde;
+  // Pas le droit d'attendre ce programme : on regarde s'il existe encore.
+  static bool Existe(uint pid) {
+    IntPtr p = OpenProcess(0x1000, false, pid);
+    if (p == IntPtr.Zero) return Marshal.GetLastWin32Error() == 5;
+    uint code; bool lu = GetExitCodeProcess(p, out code); CloseHandle(p);
+    return !lu || code == 259;
+  }
+  // Le seul droit demandé : attendre la fin du programme.
+  static void Suivre(uint pid) {
+    var t = new Thread(() => {
+      IntPtr p = OpenProcess(0x100000, false, pid);
+      if (p != IntPtr.Zero) { WaitForSingleObject(p, 0xFFFFFFFF); CloseHandle(p); }
+      else if (Marshal.GetLastWin32Error() == 5) while (Existe(pid)) Thread.Sleep(5000);
+      Console.Out.WriteLine("X\t" + pid); Console.Out.Flush();
+    });
+    t.IsBackground = true; t.Start();
+  }
   static void Dire(IntPtr h) {
     uint pid; GetWindowThreadProcessId(h, out pid);
     if (pid == 0 || pid == dernier) return;
@@ -43,7 +64,7 @@ public static class PremierPlan {
     dernier = pid; Connus(); Console.Out.WriteLine("F\t" + pid + "\t" + s); Console.Out.Flush();
   }
   public static void Ecouter() {
-    var fin = new Thread(() => { while (Console.In.Read() >= 0) { } Environment.Exit(0); }); fin.IsBackground = true; fin.Start();
+    var fin = new Thread(() => { string l; uint pid; while ((l = Console.In.ReadLine()) != null) if (UInt32.TryParse(l, out pid) && pid > 0) Suivre(pid); Environment.Exit(0); }); fin.IsBackground = true; fin.Start();
     garde = (h, e, w, o, c, t, ms) => Dire(w);
     SetWinEventHook(3, 3, IntPtr.Zero, garde, 0, 0, 0);
     Dire(GetForegroundWindow());
