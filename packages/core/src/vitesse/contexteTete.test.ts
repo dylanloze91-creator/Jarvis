@@ -217,4 +217,33 @@ describe('laisser tomber un texte, ou bavarder à côté', () => {
     for (const phrase of ['merci', 'Merci beaucoup Jarvis', 'ok merci !']) expect(isThanks(phrase), phrase).toBe(true);
     for (const phrase of ['merci de me résumer la fin', 'Merci, et Quentin ?']) expect(isThanks(phrase), phrase).toBe(false);
   });
+  const long = () => said('Résume ce journal :\n' + 'Camille a trouvé une vieille clé dans le grenier, le chien aboyait. '.repeat(500));
+  it('ce qui est lâché l’est vraiment : la tête ne le lit plus, même s’il est désigné ensuite', () => {
+    for (const phrase of ['efface ce texte', 'laisse de côté ce texte', 'ok oublie ce texte', 'oublie ce texte s il te plait', 'oublie le texte que je t ai colle', 'oublie ce journal', 'ne tiens plus compte de ce texte']) {
+      const text = long();
+      expect(dropsGivenText(phrase, [text]), phrase).toBe(true);
+      expect(longTextFrom([text, said(phrase), said('relis le texte et dis-moi la fin')]), phrase).toBeNull();
+    }
+    // La petite note collée après, pas le long texte.
+    const text = long();
+    expect(longTextFrom([text, ...note, said('oublie cette note'), said('et ensuite ?')])).toBe(text);
+  });
+
+  it('une vraie demande de retouche ou de suppression passe', () => {
+    const asked = [said('Écris une lettre à mon propriétaire pour lui dire que le chauffe-eau fuit depuis lundi, que j’ai appelé deux fois et que je voudrais une réponse avant la fin de la semaine, avec un ton poli mais ferme, sans formule trop longue à la fin.')];
+    for (const phrase of ['supprime le mail', 'supprime ce message', 'enlève ce paragraphe', 'oublie ce paragraphe', 'retire le paragraphe', 'efface le texte', 'efface ce texte']) expect(dropsGivenText(phrase, asked), phrase).toBe(false);
+  });
+
+  it('après une pause : la suite du texte, ou le PC', () => {
+    const at = (role: 'user' | 'assistant', content: string, minutes: number) => ({ ...createMessage(role, content), createdAt: minutes * 60_000 });
+    const text = { ...long(), createdAt: 0 };
+    const state = (phrase: string) => lostText([text, at('assistant', 'Voici.', 1), at('user', phrase, 60)], null);
+    for (const phrase of ['et apres', 'et ca', 'c etait quoi', 'developpe', 'la derniere', 'et sa sœur ?', 'et le chien ?', 'et Camille ?', 'qui l’a trouvée ?', 'elle s’appelle comment ?', 'et alors ?']) expect(state(phrase), phrase).toBe('vague');
+    for (const phrase of ['et la musique ?', 'et l’heure ?', 'et la date ?', 'et les lumières ?', 'et le son ?', 'et la bourse ?', 'et l’imprimante ?', 'et le PC ?', 'et Spotify ?', 'et demain ?', 'ça va ?', 'ok', 'non merci', 'pourquoi pas', 'il pleut ?']) expect(state(phrase), phrase).toBe('ailleurs');
+  });
+
+  it('dicté sans accent, et « non merci »', () => {
+    for (const phrase of ['ca va', 'a demain', 'raconte une blague drole']) expect(isPlainChat(phrase), phrase).toBe(true);
+    expect(isThanks('non merci')).toBe(false);
+  });
 });

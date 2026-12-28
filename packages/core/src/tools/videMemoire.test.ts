@@ -21,7 +21,7 @@ async function wiped(request: string, lastReply = ''): Promise<boolean> {
 
 describe('vider toute la mémoire', () => {
   it('seulement si la phrase le demande', async () => {
-    for (const phrase of ['Vide complètement ta mémoire', 'Vide entièrement ta mémoire.', 'efface toute ta mémoire', 'Peux-tu vider ta mémoire ?', 'Remets ta mémoire à zéro', 'Oublie tout', 'Oublie tout ce que tu sais sur moi', 'supprime tous tes souvenirs', 'Efface la mémoire de Jarvis'])
+    for (const phrase of ['Vide complètement ta mémoire', 'Vide entièrement ta mémoire.', 'efface toute ta mémoire', 'Peux-tu vider ta mémoire ?', 'Remets ta mémoire à zéro', 'Oublie tout', 'reinitialise ta memoire', 'efface ta memoire', 'Oublie tout ce que tu sais sur moi', 'supprime tous tes souvenirs', 'Efface la mémoire de Jarvis'])
       expect(await wiped(phrase), phrase).toBe(true);
     expect(await wiped('oui', 'Tu veux que je vide toute ma mémoire ?')).toBe(true);
     expect(await wiped('oui', 'Tu veux que j’efface le code du wifi de ma mémoire ?')).toBe(false);

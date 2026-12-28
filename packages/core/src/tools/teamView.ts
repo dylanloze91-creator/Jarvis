@@ -1,4 +1,5 @@
 import { unaskedCall, type Declined } from '../agent/askedFor.js';
+import { plainWords } from '../vitesse/contexteTete.js';
 import { misnamedChange } from '../agent/safetyNet.js';
 import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
@@ -132,11 +133,9 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 /** Toute la mémoire, dit en toutes lettres : « efface le code du wifi de ta mémoire » ne vise qu'une chose. */
-const EMPTIES_MEMORY = new RegExp(
-  "(?<!\\p{L})(?:vide|efface|supprime|nettoie|purge|réinitialise|détruis|remet|oublie|vid|effac|supprim|purg|réinitialis|remettr)(?:s|z|r|er|ez|e)?(?:[- ]moi)? (?:(?:complètement|entièrement|totalement|vraiment|bien|maintenant|carrément) )*" +
-    "(?:(?:toute |tous |l['’]intégralité de )?(?:ta|ma|la|sa|tes|mes|les|ses|ton|mon|l['’]) ?(?:m[ée]moire|souvenirs|index)(?! (?:du|sur|vive|d['’]|de (?!jarvis)))|tout(?: ce que tu (?:sais|as (?:retenu|appris|gardé|noté|en mémoire)).*| de ta m[ée]moire| ce qu['’]il y a dans ta m[ée]moire)?\\s*(?:$|[.!?,]))",
-  'iu',
-);
+const EMPTIES_MEMORY =
+  /(?<![a-z])(?:vide|efface|supprime|nettoie|purge|reinitialise|detruis|remet|oublie|vid|effac|supprim|purg|reinitialis|remettr)(?:s|z|r|er|ez|e)?(?: moi)? (?:(?:completement|entierement|totalement|vraiment|bien|maintenant|carrement) )*(?:(?:toute |tous |l integralite de )?(?:ta|ma|la|sa|tes|mes|les|ses|ton|mon|l) (?:memoire|souvenirs|index)(?! (?:du|sur|vive|d |de (?!jarvis)))|tout(?: ce que tu (?:sais|as (?:retenu|appris|garde|note|en memoire)).*| de ta memoire| ce qu il y a dans ta memoire)?\s*(?:$|[.!?,]))/u;
+const emptiesMemory = (text: string): boolean => EMPTIES_MEMORY.test(plainWords(text));
 
 export class TeamToolView extends ToolManager {
   private readonly base: ToolManager;
@@ -361,9 +360,9 @@ export class TeamToolView extends ToolManager {
   /** « Oublie ce texte » n'est pas « vide ta mémoire » : une carte acceptée sans la lire effacerait tout. */
   private asksToEmptyMemory(): boolean {
     const { request, turn } = this.options;
-    if (request === undefined || EMPTIES_MEMORY.test(request)) return true;
+    if (request === undefined || emptiesMemory(request)) return true;
     // « Oui » à « Tu veux que je vide toute ma mémoire ? ».
-    return /^\W*(?:oui|ouais|ok|d['’]accord|vas[- ]y|confirme|je confirme)(?![\p{L}])/iu.test(request) && [turn?.lastReply ?? '', ...(turn?.before ?? []).slice(-1)].some((said) => EMPTIES_MEMORY.test(said));
+    return /^\W*(?:oui|ouais|ok|d['’]accord|vas[- ]y|confirme|je confirme)(?![\p{L}])/iu.test(request) && [turn?.lastReply ?? '', ...(turn?.before ?? []).slice(-1)].some((said) => emptiesMemory(said));
   }
 
   override async execute(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents = {}): Promise<ToolCallOutcome> {

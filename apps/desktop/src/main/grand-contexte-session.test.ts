@@ -317,7 +317,7 @@ describe('un très long texte', () => {
       const back = await say('relis le texte et dis-moi la fin');
       expect(back.route?.team).toBe('tete');
       expect(back.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
-      expect(back.requests.at(-1)!.lastUser).toContain(core.TEXT_HERE_NOTE);
+      expect(back.requests.at(-1)!.lastUser).toContain('« Relis le texte » parle de lui');
       expect(back.requests.at(-1)!.tools.filter((name) => core.isSafetyNetTool(name))).toEqual([]);
       expect((await say('et ensuite')).route?.team).toBe('tete');
     } finally {
@@ -352,6 +352,8 @@ describe('un très long texte', () => {
       await say('Résume cette note :\nLe portail grince.\nIl faut de la graisse.');
       const turn = await say(phrase);
       expect([turn.reply, turn.tools], phrase).toEqual([core.DROPPED_TEXT_REPLY, []]);
+      // Aucun modèle ne la relit ensuite.
+      expect((await say('Raconte-moi quelque chose sur les phares')).requests.at(-1)!.messages.join(), phrase).not.toContain('portail');
     }
   });
 

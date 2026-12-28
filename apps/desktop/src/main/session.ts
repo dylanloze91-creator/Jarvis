@@ -67,7 +67,8 @@ import {
   LOST_TEXT_NOTE,
   LOST_TEXT_REPLY,
   LOST_TEXT_ASK,
-  TEXT_HERE_NOTE,
+  textHereNote,
+  droppedTexts,
   DROPPED_TEXT_REPLY,
   dropsGivenText,
   givenTextIds,
@@ -1272,7 +1273,7 @@ export class ChatSession {
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const clockNote = clockLinePrompt(new Date());
-        const covered = coveredByRecap(stored.messages, stored.recap);
+        const covered = new Set([...coveredByRecap(stored.messages, stored.recap), ...droppedTexts(messages)]);
         const assignment = teamAssignment(orchestra, team);
         const limit = modelNumCtx(assignment.model, assignment.place, this.ramBytes());
         // La tête a un long texte sous les yeux : la consigne et tout ce qui précède restent mot pour mot les
@@ -1292,7 +1293,7 @@ export class ChatSession {
         // Une blague ou un bonjour, au petit modèle : le morceau de texte qui tiendrait chez lui l'égare.
         const left = elsewhere ? new Set([...covered, inView.id]) : team === 'conversation' && isPlainChat(input.text) ? new Set([...covered, ...givenTextIds(messages)]) : covered;
         const tail = longText
-          ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[TEXT_HERE_NOTE, turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
+          ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[textHereNote(longText), turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
               .map((part) => part?.trim())
               .filter(Boolean)
               .join('\n\n')}`
@@ -2808,7 +2809,7 @@ export class ChatSession {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
     const fixed = (reply: string): TurnRoute => ({ team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply });
-    if (!pasted && !forced && dropsGivenText(text, messages.slice(0, -1))) return fixed(DROPPED_TEXT_REPLY);
+    if (!pasted && !forced && !lastUserHasImageAttachment(messages) && dropsGivenText(text, messages.slice(0, -1))) return fixed(DROPPED_TEXT_REPLY);
     // « Merci » après un long texte : le petit modèle répondait n'importe quoi.
     if (!pasted && !forced && isThanks(text) && givenTextIds(messages).length > 0) return fixed('Avec plaisir.');
     const calc = pasted ? null : solveArithmetic(text);
