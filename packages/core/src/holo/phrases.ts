@@ -33,7 +33,7 @@ export function lireOrdreHolo(texte: string): OrdreHolo | null {
   return null;
 }
 
-/** Le Holo desk n'existe que dans le Jarvis d'essai (`existe`), et seulement s'il est activé. */
+/** `existe` : un Jarvis avec sa fenêtre (pas l'essai sans fenêtre). Coupé tant qu'il n'est pas activé. */
 export function holoActif(settings: Pick<Settings, 'holo'>, existe: boolean): boolean {
   return existe && settings.holo?.enabled === true;
 }

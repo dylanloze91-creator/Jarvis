@@ -55,7 +55,7 @@ async function start(options: TalkOptions & { facts?: Partial<DayFacts>; next?: 
   });
   const jarvis = await talk(core, ChatSession, {
     ...options,
-    settings: { printer: { enabled: true, announce: true }, ...options.settings },
+    settings: { printer: { enabled: true, announce: true }, initiative: { enabled: true }, ...options.settings },
     deps: {
       initiative: service,
       knowledge: { indexConversation: async (_id: string, text: string) => (indexed.push(text), 0) } as never,
@@ -83,6 +83,13 @@ describe('le point du jour', () => {
     expect(second.of('news')).toEqual([]);
     expect(JSON.stringify([jarvis.requests.map((request) => [request.system, request.messages]), jarvis.indexed, jarvis.recorded])).not.toContain(TASK);
     expect(jarvis.indexed.length).toBeGreaterThan(0);
+  });
+
+  it('« prendre les devants » coupé, comme à l’installation : rien n’est ajouté, et « je sors » ne change rien', async () => {
+    const jarvis = await start({ facts, settings: { initiative: undefined } });
+    expect((await jarvis.say('explique-moi les marées')).of('news')).toEqual([]);
+    await jarvis.say('je sors');
+    expect(jarvis.service.away()).toBe(false);
   });
 
   it('sans chef d’orchestre : rien n’est ajouté, et « je sors » va au modèle comme avant', async () => {

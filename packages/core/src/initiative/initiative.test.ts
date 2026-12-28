@@ -57,10 +57,12 @@ describe('réglages', () => {
     expect(newsWanted(defaultSettings, 'taches')).toBe(true);
   });
 
-  it('sans chef d’orchestre, rien', () => {
+  it('coupé tant qu’il n’est pas allumé ; sans chef d’orchestre, rien', () => {
     expect(initiativeOn(defaultSettings)).toBe(false);
-    const settings = { ...defaultSettings, provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' } } as Settings;
+    const settings = { ...defaultSettings, provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' }, initiative: { enabled: true } } as Settings;
     expect(initiativeOn(settings)).toBe(true);
+    expect(initiativeOn({ ...settings, initiative: undefined })).toBe(false);
+    expect(initiativeOn({ ...settings, initiative: { level: 'bavard' } })).toBe(false);
     expect(initiativeOn({ ...settings, orchestra: { ...settings.orchestra!, enabled: false } })).toBe(false);
   });
 

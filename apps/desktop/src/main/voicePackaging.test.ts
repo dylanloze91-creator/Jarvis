@@ -50,9 +50,9 @@ describe('empaquetage de la voix', () => {
     expect(readFileSync(join(desktopRoot, 'electron-builder.yml'), 'utf8')).not.toMatch(/picovoice|porcupine/i);
   });
 
-  it('extraResources copie voice-assets/{ort,whisper,openwakeword,vosk} à côté de app.asar', () => {
+  it('extraResources copie voice-assets/{ort,whisper,openwakeword,vosk,holo} à côté de app.asar', () => {
     const yml = readFileSync(join(desktopRoot, 'electron-builder.yml'), 'utf8').replace(/\r\n/g, '\n');
-    for (const host of ['ort', 'whisper', 'openwakeword', 'vosk']) {
+    for (const host of ['ort', 'whisper', 'openwakeword', 'vosk', 'holo']) {
       expect(yml).toContain(`  - from: voice-assets/${host}\n    to: ${host}\n`);
     }
     expect(yml).toContain("  - '!**/*.onnx'\n");

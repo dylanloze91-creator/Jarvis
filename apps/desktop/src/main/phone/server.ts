@@ -561,7 +561,7 @@ export class PhoneServer {
       const parsed = phoneChatRequestSchema.safeParse(await readJson(req, PHONE_PHOTO_MAX_BASE64 + MAX_BODY));
       if (!parsed.success) throw new HttpError(400, 'Message vide ou trop long.');
       if (parsed.data.photo) {
-        if (!this.deps.yeux?.()) throw new HttpError(409, 'Les yeux de Jarvis sont coupés : sur le PC, Réglages → « Les yeux ».');
+        if (!this.deps.yeux?.()) throw new HttpError(409, 'Les yeux de Jarvis sont coupés : allume-les dans les réglages, « Les yeux ».');
         if (!typeDesOctets(Buffer.from(parsed.data.photo.slice(0, 32), 'base64'))) throw new HttpError(400, 'Photo illisible : JPEG ou PNG seulement.');
       }
       return this.chat(parsed.data, device, res);

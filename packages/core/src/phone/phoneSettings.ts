@@ -106,6 +106,10 @@ function needsOrchestra(settings: Settings): string | null {
   return orchestraSetUp(settings) && settings.orchestra?.enabled === true ? null : 'Active d’abord le chef d’orchestre.';
 }
 
+function needsInitiative(settings: Settings): string | null {
+  return needsOrchestra(settings) ?? (settings.initiative?.enabled === true ? null : 'Allume d’abord « Prendre les devants ».');
+}
+
 function needsPersona(settings: Settings): string | null {
   return settings.persona?.enabled === true ? null : 'Active d’abord le caractère de Jarvis.';
 }
@@ -237,6 +241,17 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
   },
 
   {
+    path: 'initiative.enabled',
+    section: PARLER,
+    group: 'Initiative',
+    label: 'Prendre les devants',
+    help: 'Jarvis parle de lui-même : ce qui t’attend au premier message de la journée, la fin d’un long travail. Allume aussi « je sors » et « je suis rentré ».',
+    kind: 'toggle',
+    fallback: false,
+    createsBlock: true,
+    available: needsOrchestra,
+  },
+  {
     path: 'initiative.level',
     section: PARLER,
     group: 'Initiative',
@@ -250,7 +265,7 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     ],
     fallback: 'normal',
     createsBlock: true,
-    available: needsOrchestra,
+    available: needsInitiative,
   },
   {
     path: 'initiative.nightStart',
@@ -265,7 +280,7 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     integer: true,
     fallback: NIGHT_START_DEFAULT,
     createsBlock: true,
-    available: needsOrchestra,
+    available: needsInitiative,
   },
   {
     path: 'initiative.nightEnd',
@@ -279,7 +294,7 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     integer: true,
     fallback: NIGHT_END_DEFAULT,
     createsBlock: true,
-    available: needsOrchestra,
+    available: needsInitiative,
   },
   {
     path: 'initiative.longWork',
@@ -290,7 +305,7 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     kind: 'toggle',
     fallback: true,
     createsBlock: true,
-    available: needsOrchestra,
+    available: needsInitiative,
   },
   {
     path: 'initiative.tasks',
@@ -300,7 +315,7 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     kind: 'toggle',
     fallback: true,
     createsBlock: true,
-    available: needsOrchestra,
+    available: needsInitiative,
   },
 
   // ----- Ce que Jarvis sait faire -----
@@ -404,6 +419,16 @@ export const PHONE_SETTING_FIELDS: readonly PhoneSettingField[] = [
     help: 'Les phrases des enceintes sont transcrites par le programme principal (environ 2 s au lieu de 4,7 s). Coupé : la fenêtre les transcrit, comme avant.',
     kind: 'toggle',
     fallback: true,
+  },
+  {
+    path: 'yeux.enabled',
+    section: SERVICES,
+    group: 'Les yeux',
+    label: 'Regarder les photos que j’envoie',
+    help: 'Un bouton 📷 apparaît à côté du message : la photo est regardée sur ton PC, jamais envoyée sur Internet ni enregistrée. N’allume aucune webcam.',
+    kind: 'toggle',
+    fallback: false,
+    createsBlock: true,
   },
   {
     path: 'images.enabled',

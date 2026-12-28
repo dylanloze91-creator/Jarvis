@@ -32,9 +32,9 @@ export const BAVARD_SILENCE_MS = 4 * HOUR;
 /** Une journée de Jarvis commence à 4 h : une phrase dite à minuit et demi est encore d'hier. */
 const DAY_STARTS_AT = 4;
 
-/** Seulement avec le chef d'orchestre : sans lui, le chat d'avant. */
+/** Coupé par défaut, et seulement avec le chef d'orchestre : sinon, le chat d'avant. */
 export function initiativeOn(settings: Settings): boolean {
-  return activeOrchestra(settings) !== null;
+  return settings.initiative?.enabled === true && activeOrchestra(settings) !== null;
 }
 
 export function initiativeLevel(settings: Settings): InitiativeLevel {
