@@ -687,6 +687,7 @@ export * from './backup/index.js';
 export * from './vault/index.js';
 export * from './privacy/index.js';
 export * from './vitesse/options.js';
+export * from './vitesse/contexteTete.js';
 export * from './atelier/index.js';
 export * from './holo/index.js';
 // Bases du quotidien : listes de choses à faire, rappels, minuteurs, réveils, carnet de notes.

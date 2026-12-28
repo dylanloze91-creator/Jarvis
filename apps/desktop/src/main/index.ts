@@ -131,7 +131,7 @@ import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
 import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
-import { patientFetch } from './developer/models/patientFetch.js';
+import { HeadContext } from './headContext.js';
 import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
@@ -263,6 +263,8 @@ const discussionMemory = new DiscussionMemory();
 const personalization = new PersonalizationStore();
 const knowledge = new KnowledgeStore({ getUserDataPath: () => app.getPath('userData') });
 const auditLog = new FileAuditLogStore();
+/** Taille du contexte de la tête (Qwen 4) sur ce PC, la même pour toutes les demandes. */
+const headContext = new HeadContext();
 const surOutil = essai ? ecouterJournal(auditLog) : null;
 const voice = new VoiceBridge(() => settings);
 const piper = new PiperService();
@@ -353,7 +355,7 @@ const images = new ImagesService({
   splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
   // Rechargement après une image et reformulation : mêmes options que le chat.
-  ollamaOptions: (model: string) => ollamaLoadOptions(settings, model),
+  ollamaOptions: (model: string) => ollamaLoadOptions(settings, model, headContext.ramBytes()),
 });
 // Le mode direct d'Imager ne passe pas par les outils, et il décharge tous les modèles avant de chercher
 // Forge : dans un essai, il s'arrête avant (les modèles de la Live restent chargés).
@@ -604,13 +606,14 @@ pensebete.addChannel(
 /** Atelier 3D dans la discussion (5.0.81) : pièces dessinées par règles, OpenSCAD et OrcaSlicer s'ils sont installés. */
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
+  ramBytes: headContext.ramBytes,
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
   ...(essai && !muet ? { numeroReserve: true } : {}),
 });
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const tourQwen4 = new TourQwen4({ dossier: () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX') });
-const qwen4Fetch = fetchAvecTour(patientFetch, tourQwen4, () => settings.vx?.enabled === true);
+const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx?.enabled === true);
 
 /**
  * Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans l'image de la webcam,
@@ -687,7 +690,7 @@ function talkingModel(): IdleModel | null {
   if (!orchestra) return null;
   const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
   return {
-    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true), fetch: settings.orchestra?.cerveau === 'qwen4' ? qwen4Fetch : patientFetch }).provider,
+    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: settings.orchestra?.cerveau === 'qwen4' ? qwen4Fetch : headContext.fetch }).provider,
     loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
   };
 }
@@ -768,6 +771,7 @@ const session = new ChatSession({
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
   heavyFetch: qwen4Fetch,
+  ramBytes: headContext.ramBytes,
   heavyWaiting: () => tourQwen4.attente(),
   heavyTurn: (signal) => tourQwen4.prendre(signal),
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -815,6 +819,7 @@ function newPhoneSession(): ChatSession {
     healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
     heavyFetch: qwen4Fetch,
+    ramBytes: headContext.ramBytes,
     heavyWaiting: () => tourQwen4.attente(),
     heavyTurn: (signal) => tourQwen4.prendre(signal),
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -1012,7 +1017,7 @@ async function warmSpeakerSide(): Promise<void> {
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) {
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
-    await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model));
+    await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
   if (speakerWarmupEnabled(settings) || speakerUsesPiper(settings)) {
     await piper.warm(settings.voice.ttsVoice || undefined);
@@ -1076,6 +1081,7 @@ const speakers = new SpeakerService({
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
       heavyFetch: qwen4Fetch,
+      ramBytes: headContext.ramBytes,
       heavyWaiting: () => tourQwen4.attente(),
       heavyTurn: (signal) => tourQwen4.prendre(signal),
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),

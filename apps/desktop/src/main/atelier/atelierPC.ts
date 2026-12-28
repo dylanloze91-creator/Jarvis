@@ -12,6 +12,7 @@ import {
   extractReadableText,
   fetchPublicText,
   MoonrakerClient,
+  ollamaLoadOptions,
   phoneMayStartPrint,
   resolveLocalSummaryModel,
   searchWithFallback,
@@ -70,7 +71,7 @@ export function adresseImprimante(printer: Settings['printer'], live: boolean): 
   return checkRoverBaseUrl(adresse).ok ? adresse : null;
 }
 
-export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: SearchProviderRegistry): DepsChercherCotes {
+export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: SearchProviderRegistry, ramBytes: () => number = () => 0): DepsChercherCotes {
   return {
     chercher: async (query) => {
       const settings = getSettings();
@@ -113,7 +114,7 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
             { role: 'system', content: systeme },
             { role: 'user', content: demande },
           ],
-          options: { temperature: 0, num_predict: 800, num_ctx: 8192 },
+          options: { temperature: 0, num_predict: 800, num_ctx: ollamaLoadOptions(settings, model, ramBytes()).num_ctx },
         }),
         ...(signal ? { signal } : {}),
       });
@@ -206,9 +207,9 @@ export function creerAtelierPC(
    * `ADRESSE_IMPRIMANTE_PAR_DEFAUT` tant que rien n'est réglé (décochée dans les réglages : rien
    * n'est envoyé), et l'atelier est le seul à lui parler.
    */
-  options: { live?: boolean; ouvrirDossier?: (chemin: string) => void; numeroReserve?: boolean } = {},
+  options: { live?: boolean; ouvrirDossier?: (chemin: string) => void; numeroReserve?: boolean; ramBytes?: () => number } = {},
 ): (input: AtelierEntree) => Promise<AtelierSortie | null> {
-  const recherche = searchRegistry ? rechercheCotesPC(getSettings, searchRegistry) : undefined;
+  const recherche = searchRegistry ? rechercheCotesPC(getSettings, searchRegistry, options.ramBytes) : undefined;
   const fabrication = fabricationPC(racine, racineOrca);
   return (input) =>
     tourAtelier(input, {

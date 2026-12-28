@@ -56,6 +56,15 @@ import {
   coveredByRecap,
   recapPrompt,
   OLLAMA_RECOMMENDED_NUM_CTX,
+  modelNumCtx,
+  isLongText,
+  requestOfLongText,
+  longTextFrom,
+  refersToText,
+  planCurrentInfoTurn,
+  asksToKeep,
+  coveredBefore,
+  readingMinutes,
   modelServerRole,
   parseRouterReply,
   routerSystemPrompt,
@@ -66,6 +75,9 @@ import {
   teteOn,
   teteIsHandoff,
   TETE_HANDOFF_NOTICE,
+  headTurn,
+  isHandoffNotice,
+  withoutHandoffNotices,
   TETE_TEAM,
   teamPrompt,
   TEAM_SPECS,
@@ -386,6 +398,8 @@ interface SessionDeps {
    * reste du chat (qui le garde dans tous les cas).
    */
   heavyFetch?: typeof fetch;
+  /** Mémoire du PC, en octets : elle décide du contexte de la tête (`modelNumCtx`). Absent : 8 192, comme avant. */
+  ramBytes?: () => number;
   /** Le modèle est-il chargé dans Ollama ? Sert aux nouvelles (« Je charge Qwen 4… »). Absent : on ne sait pas. */
   isModelLoaded?: (model: string) => Promise<boolean | null>;
   /** « VX se sert de Qwen 4 : j'attends mon tour », ou `null`. Absent : jamais d'attente à dire. */
@@ -607,6 +621,9 @@ export class ChatSession {
     afterQuestion = false,
   ): Promise<{
     systemPrompt: string;
+    /** Les deux morceaux de `systemPrompt` : ce qui ne change pas, et ce que la mémoire ajoute à cette phrase. */
+    base: string;
+    memory: string;
     learningReview?: (reply: string) => string | null;
     learningFinalize?: (reply: string) => string;
   }> {
@@ -622,7 +639,7 @@ export class ChatSession {
           .join(' ')
       : withKnowledgePrompt(withSiteBlockPrompt(personal));
     const learningOn = settings.localLearning?.enabled !== false;
-    if (!learningOn) return { systemPrompt: base };
+    if (!learningOn) return { systemPrompt: base, base, memory: '' };
     const kind = classifyUtterance(text);
     const knowledge = this.deps.knowledge;
     // `learn: false` : une seconde équipe reprend la même phrase (filet de sécurité), déjà notée.
@@ -655,6 +672,8 @@ export class ChatSession {
     };
     return {
       systemPrompt: memory ? `${base}\n\n${memory}` : base,
+      base,
+      memory,
       ...(trusted.length
         ? { learningReview: (reply: string) => learningReminder(reply, trusted), learningFinalize: finalize }
         : {}),
@@ -750,6 +769,8 @@ export class ChatSession {
     const { step } = how;
     /** Une étape d'après n'est jamais la correction de celle d'avant. */
     const nextStep = step !== undefined && step.index > 0 && !step.answer;
+    /** Un très long texte confié à la tête : ses phrases ne sont pas des ordres, aucune règle ne les lit. */
+    const pasted = how.team === TETE_TEAM && isLongText(received.text);
     /** « Je regarde. » si la réponse se fait attendre (équipes du chef d'orchestre ; un plan a sa propre annonce). */
     let looking: Looking | null = null;
     const emit = (event: ChatEvent): void => {
@@ -769,7 +790,7 @@ export class ChatSession {
     const conversation: Conversation = {
       ...stored,
       // Une demande en plusieurs étapes se lit comme autant d'échanges.
-      messages: withoutPlans(visibleFrom(device, settledMessages(stored.messages))),
+      messages: withoutHandoffNotices(withoutPlans(visibleFrom(device, settledMessages(stored.messages)))),
     };
     conversationId = conversation.id;
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
@@ -831,7 +852,7 @@ export class ChatSession {
         ? (asked.team as OrchestraTeam)
         : undefined;
     // Une unité écrite comme la dictée l'entend, avec son chiffre (« 1000 ouates ») : corrigée sans rien demander.
-    const quantity = replayed || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
+    const quantity = replayed || pasted || attachments.length ? null : misheardQuantity(input.text, conversation.messages);
     if (quantity?.corrected) input = { ...input, text: quantity.corrected };
     // Mode direct de Jarvis Imager : `/image …` ou une demande repérée par règles part à Imager sans
     // aucun modèle de langage ; le tour est marqué `direct` et jamais renvoyé au modèle ensuite.
@@ -853,7 +874,7 @@ export class ChatSession {
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      nextStep || stopsPower || aboutNews || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      nextStep || pasted || stopsPower || aboutNews || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -865,7 +886,7 @@ export class ChatSession {
       stopsPower ??
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??
-      (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
+      (pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
           (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily, { first: follow?.dailyFirst, settings, history: conversation.messages, signal: controller.signal })) ??
@@ -873,21 +894,22 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      step || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
     // « Mets-la dans la file » juste après une chanson : la file de Spotify, sauf si une pièce 3D est là.
     const music =
+      !pasted &&
       musicLibraryRequest(input.text) !== null &&
       musicJustPlayed(conversation.messages) &&
       dernierAtelier(conversation.messages)?.etape !== 'piece';
     const pieceVersTete =
-      attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
-    const atelier = pieceVersTete || precisionTeam || music || continues ? undefined : this.deps.atelier;
+      pasted || attachments.length || daily || precisionTeam || music || continues ? false : await this.pieceVersTete(settings, input.text, conversation);
+    const atelier = pieceVersTete || pasted || precisionTeam || music || continues ? undefined : this.deps.atelier;
     const pourLAtelier = Boolean(atelier) && pourAtelier(input.text, conversation.messages);
     const direct =
-      attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
+      pasted || attachments.length || pourLAtelier || pieceVersTete || daily || precisionTeam || continues
         ? null
         : await this.directImageRequest(input.text, conversation.messages);
     const userMessage = createMessage('user', said, {
@@ -939,7 +961,7 @@ export class ChatSession {
     // Dans le doute, Jarvis demande au lieu d'agir (règles seules, aucun modèle) : un chiffre ou une
     // unité mal transcrits, ou rien à comprendre. Le doute sur la musique (un titre dit sans verbe)
     // vient plus bas, après les règles sûres : il ne passe devant aucune d'elles.
-    const clarifiable = !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
+    const clarifiable = !pasted && !attachments.length && !pourLAtelier && !pieceVersTete && !replayed;
     const question = clarifiable ? (quantity?.clarification ?? null) : null;
     if (question) this.memory.ask(conversation.id, question.pending, device);
     const clarifyText =
@@ -992,7 +1014,7 @@ export class ChatSession {
       });
     }
     const atelierText = atelierReply?.texte ?? null;
-    const healthIntent = !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
+    const healthIntent = !pasted && !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
     const orchestra = activeOrchestra(settings);
     // « VX se sert de Qwen 4 » : dit une seule fois à voix haute par demande, écrit à chaque attente.
     let turnSaid = false;
@@ -1085,6 +1107,10 @@ export class ChatSession {
     /** Les outils du tour tels que l'équipe les voit (résumé d'une bulle d'outil regroupé). */
     let shownTools: ToolManager = this.deps.tools;
     /** Filet de sécurité : la demande passe à un modèle lent (la tête) en cours de tour. */
+    /** Le long texte envoyé à la tête pour ce tour. */
+    let textInSight: string | null = null;
+    /** Minutes de lecture d'un long texte à dire pendant l'attente. */
+    let readMinutes = readingMinutes(input.text);
     let becomeHeavy: ((slow: { label: string; model: string }) => void) | null = null;
     if (clarifyText) {
       run = fixedReply(clarifyText);
@@ -1132,6 +1158,8 @@ export class ChatSession {
       run = fixedReply(route.reply);
     } else if (orchestra && route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
       const startTeam = route.team;
+      /** Ce qui est demandé : d'un long texte collé, seulement la première phrase et la dernière ligne. */
+      const asks = (): string => (pasted ? requestOfLongText(input.text) : input.text);
       const startProvider = route.provider;
       const teamsNow = route.teams ?? [];
       const afterQuestion = endsWithQuestion(conversation.messages);
@@ -1144,7 +1172,7 @@ export class ChatSession {
         const first = hop.index === 0;
         const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
         const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text, facts.before);
-        const turn = await this.turnContext(settings, input.text, source, {
+        const turn = await this.turnContext(settings, asks(), source, {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
           knowledge: team === 'memoire',
@@ -1172,7 +1200,7 @@ export class ChatSession {
           teamsNow,
           missions && chatMissionHub ? [createProposerMissionTool(chatMissionHub)] : [],
           {
-            request: input.text,
+            request: asks(),
             // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
             turn: {
               place: input.place?.kind ?? 'fenetre',
@@ -1191,19 +1219,46 @@ export class ChatSession {
         const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
         const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
         // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
-        const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
+        const blocExemples = this.deps.exemplesStyle?.(asks(), team, nomsOutils) ?? '';
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
+        const clockNote = clockLinePrompt(new Date());
+        const covered = coveredByRecap(stored.messages, stored.recap);
+        const assignment = teamAssignment(orchestra, team);
+        const limit = modelNumCtx(assignment.model, assignment.place, this.ramBytes());
+        // La tête a un long texte sous les yeux : la consigne et tout ce qui précède restent mot pour mot les
+        // mêmes d'une phrase à l'autre, sinon Ollama relit le texte entier (jusqu'à 4 minutes) à chaque question.
+        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
+        // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
+        // comme d'habitude, et le texte ne part pas.
+        // Lecture arrêtée, ou Jarvis relancé : la tête relit le texte, et l'attente est dite.
+        const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
+        if (unread && !elsewhere) {
+          readMinutes = readingMinutes(inView.content);
+          lastNewsAt = 0;
+        }
+        const longText = elsewhere ? null : inView;
+        textInSight = longText?.id ?? null;
+        const left = elsewhere ? new Set([...covered, inView.id]) : covered;
+        const tail = longText
+          ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
+              .map((part) => part?.trim())
+              .filter(Boolean)
+              .join('\n\n')}`
+          : '';
         const agent = new Agent(provider, turnTools, {
           // Atelier 3D : les équipes savent qu'il existe (elles ne dessinent rien elles-mêmes).
-          systemPrompt: `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockLinePrompt(new Date()))}${missionPrompt}${noteAtelier}${spokenNote}${net}${exemples}${note ? `\n\n${note}` : ''}`,
+          systemPrompt: longText
+            ? `${turn.base}\n\n${teamPrompt(team)}${noteAtelier}`
+            : `${turn.systemPrompt}${recap ? `\n\n${recap}` : ''}\n\n${teamPrompt(team, character, clockNote)}${missionPrompt}${noteAtelier}${spokenNote}${net}${exemples}${note ? `\n\n${note}` : ''}`,
           temperature: settings.temperature,
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
-          context: { limit: OLLAMA_RECOMMENDED_NUM_CTX, covered: coveredByRecap(stored.messages, stored.recap) },
+          context: longText ? { limit, covered: coveredBefore(modelMessages, covered, longText.id), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
           spotifyAskDevice: settings.spotifyAskDevice === true,
@@ -1212,13 +1267,14 @@ export class ChatSession {
           ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
         });
         // La Conversation ne relit pas les détails des images quand il parle d'autre chose (tâche 04a).
-        let teamTurn = agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
+        const runTeam = (): AsyncGenerator<AgentEvent> => agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
           signal: controller.signal,
           policies: settings.toolPolicies,
           debug: settings.debugLogging,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
         });
+        let teamTurn = team === TETE_TEAM ? headTurn(runTeam, controller.signal) : runTeam();
         if (first && route.expressTool && !hop.retry) {
           teamTurn = expressToolRun(
             route.expressTool,
@@ -1265,7 +1321,7 @@ export class ChatSession {
           // Seulement si elle a vraiment agi (un outil réussi), ou si c'est une équipe sans outil.
           onKept: ({ from, to, acted }) => {
             if (replayed || attachments.length || !(acted || TEAM_SPECS[to].tools.length === 0)) return;
-            void Promise.resolve(this.deps.familyChanges?.record({ phrase: input.text, team: to, from })).catch(
+            void Promise.resolve(this.deps.familyChanges?.record({ phrase: asks(), team: to, from })).catch(
               (error: unknown) => console.error('[jarvis] changement de famille non noté :', error),
             );
           },
@@ -1289,7 +1345,7 @@ export class ChatSession {
           // « Le modèle ne peut pas prétendre » (§ 8) : ce qu'une équipe annonce est comparé à ce que ses
           // outils ont vraiment réussi, avant l'écran et avant la voix.
           guard: {
-            request: input.text,
+            request: asks(),
             recent: recentTools(messages.slice(0, -1)),
             before: facts.before ?? [],
             known: [facts.lastReply, ...facts.read],
@@ -1303,11 +1359,11 @@ export class ChatSession {
               learned ||
               (settings.localLearning?.enabled !== false &&
                 Boolean(this.deps.knowledge.applyLearning) &&
-                classifyUtterance(input.text) !== 'one-off'),
+                classifyUtterance(asks()) !== 'one-off'),
             ...(telling && (telling.plain || telling.facts.length + telling.rest.length > 0) ? { told: { only: listens } } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
-          rule: ruleForTurn(input.text, {
+          rule: ruleForTurn(asks(), {
             history: messages,
             teams: teamsNow,
             toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
@@ -1354,6 +1410,7 @@ export class ChatSession {
     let lastOutputAt = turnStartedAt;
     let lastNewsAt = 0;
     let runningTool: string | null = null;
+    let toolSeen = false;
     let turnTold: string | null = null;
     let waitingStopped = false;
     let timedOut = false;
@@ -1384,7 +1441,7 @@ export class ChatSession {
       const elapsedMs = Date.now() - turnStartedAt;
       emit({
         type: 'waiting',
-        message: turn ? `${turn}… (${waitingDuration(elapsedMs)})` : waitingNews({ elapsedMs, label: heavy?.label ?? null, loaded, tool: runningTool }),
+        message: turn ? `${turn}… (${waitingDuration(elapsedMs)})` : waitingNews({ elapsedMs, label: heavy?.label ?? null, loaded, tool: runningTool, ...(lastOutputAt === turnStartedAt && !toolSeen ? { readingMinutes: readMinutes } : {}) }),
         elapsedMs,
         ...(isWaitingOverdue(elapsedMs) ? { overdue: true } : {}),
         ...(turn ? sayTurn(turn) : {}),
@@ -1423,11 +1480,12 @@ export class ChatSession {
       for await (const event of run) {
         switch (event.type) {
           case 'assistant_delta': {
-            if (event.delta.trim()) visibleReply = true;
             // L'annonce « Je passe la main à Qwen 4 » n'est pas encore la réponse : les nouvelles continuent.
             const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
             const notice = handoffNotice !== null && event.delta.startsWith(handoffNotice);
             if (!notice) {
+              if (event.delta.trim()) visibleReply = true;
+              if (textInSight) this.textsRead.add(textInSight);
               lastOutputAt = Date.now();
               told += event.delta;
             }
@@ -1446,13 +1504,15 @@ export class ChatSession {
               !event.message.content.trim();
             if (!proposerOnly) {
               messages.push(event.message);
-              if (event.message.content.trim()) visibleReply = true;
+              if (event.message.content.trim() && !isHandoffNotice(event.message.content)) visibleReply = true;
             }
             break;
           }
           case 'tool_start':
             if (chatMissionsOn && event.call.name === PROPOSER_MISSION_TOOL_NAME) break;
             runningTool = event.call.name;
+            toolSeen = true;
+            if (textInSight) this.textsRead.add(textInSight);
             emit({
               type: 'tool_start',
               callId: event.call.id,
@@ -1609,7 +1669,7 @@ export class ChatSession {
     if (!step) this.learnFrom(updated, settings);
     // Le plafond de temps coupe le tour lui aussi : c'est une fin, pas un arrêt demandé.
     if (heavy && !step && (timedOut || !controller.signal.aborted)) {
-      const answeredIt = messages.slice(conversation.messages.length).some((message) => message.role === 'assistant' && message.content.trim());
+      const answeredIt = messages.slice(conversation.messages.length).some((message) => message.role === 'assistant' && message.content.trim() && !isHandoffNotice(message.content));
       this.workDone(sender, conversation.id, device, { model: heavy.label, askedAt: userMessage.createdAt, failed: timedOut || !answeredIt });
     }
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
@@ -1639,7 +1699,7 @@ export class ChatSession {
 
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
-    const open = withoutPrivateTurns(settledMessages(updated.messages));
+    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,
@@ -1658,11 +1718,34 @@ export class ChatSession {
    * tour ordinaire. Le découpage est fait par règles ; dans le doute seulement, le cerveau l'écrit, et une
    * réponse illisible laisse le chemin habituel.
    */
+  /** La tête a-t-elle un grand contexte sur ce PC, et est-elle prête ? */
+  private async headHoldsLongText(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
+    const { model, place } = teamAssignment(orchestra, TETE_TEAM);
+    return modelNumCtx(model, place, this.ramBytes()) > OLLAMA_RECOMMENDED_NUM_CTX && (await this.teteReady(settings, orchestra));
+  }
+
+  /**
+   * Un très long texte collé dans la discussion va à la tête, seule à pouvoir le lire en entier. Sauf si le
+   * début ou la fin demande clairement autre chose (« mets ça dans une note : … ») : le chemin habituel.
+   */
+  private async longTextForHead(settings: Settings, orchestra: OrchestraConfig, input: SendChatInput): Promise<boolean> {
+    const id = input.conversationId ?? '';
+    if (this.memory.questions.has(id) || this.memory.dailyQuestions.has(id)) return false;
+    if (!(await this.headHoldsLongText(settings, orchestra))) return false;
+    const toolNames = this.deps.tools.teamSchemas().map((tool) => tool.name);
+    const available = new Set(availableTeams(toolNames));
+    const request = requestOfLongText(input.text);
+    if (asksToKeep(request)) return false;
+    const team = expressTeam({ text: request, history: [], available, hasImageAttachment: false });
+    return !team || team === 'conversation' || team === TETE_TEAM;
+  }
+
   private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
     const settings = this.deps.getSettings();
     const orchestra = activeOrchestra(settings);
     if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
+    if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const split = splitRequest(text, {
       known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece) !== null),
@@ -1919,7 +2002,7 @@ export class ChatSession {
   /** Une question courte au cerveau, dans le doute. Vide : pas de réponse, la demande suit le chemin habituel. */
   private async askShortly(settings: Settings, orchestra: OrchestraConfig, system: string, text: string, maxTokens: number, signal: AbortSignal): Promise<string> {
     const { provider } = this.deps.registry.createOrFallback(
-      this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
+      this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())),
     );
     return this.askModel(provider, system, text, { temperature: 0, maxTokens }, signal);
   }
@@ -2426,7 +2509,7 @@ export class ChatSession {
     const orchestra = activeOrchestra(settings);
     if (!orchestra && settings.provider !== 'ollama') return null;
     const { provider } = this.deps.registry.createOrFallback(
-      orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),
+      orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())) : chatProviderConfig(settings),
     );
     return (system, text, { temperature, maxTokens }, signal) =>
       this.askModel(provider, system, text, { temperature, maxTokens }, signal);
@@ -2508,7 +2591,7 @@ export class ChatSession {
     const history = (current?.messages ?? []).filter((message) => !message.news);
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
-      orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),
+      orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())) : chatProviderConfig(settings),
     );
     const deadline = new AbortController();
     const timer = setTimeout(() => deadline.abort(), ADDRESSEE_DEADLINE_MS);
@@ -2575,13 +2658,15 @@ export class ChatSession {
     /** VX se sert de Qwen 4 pendant que la phrase attend d'être triée. */
     onWait?: (turn: string, elapsedMs: number) => void,
   ): Promise<TurnRoute | null> {
-    const calc = solveArithmetic(text);
+    // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
+    const pasted = forced === TETE_TEAM && isLongText(text);
+    const calc = pasted ? null : solveArithmetic(text);
     if (calc) {
       return { team: 'calcul', label: 'Calcul', model: 'sans modèle', how: 'calcul', reply: `${calc.reply}.` };
     }
-    const clock = clockReply(text, new Date());
+    const clock = pasted ? null : clockReply(text, new Date());
     if (clock) return { team: 'horloge', label: 'Horloge', model: 'sans modèle', how: 'express', reply: clock };
-    const stock = detectStockRequest(text);
+    const stock = pasted ? null : detectStockRequest(text);
     if (stock) {
       const reply = await this.stockQuoteReply(stock.names, stock.prefer, signal);
       return { team: 'bourse', label: 'Bourse', model: 'express', how: 'express', reply };
@@ -2590,7 +2675,7 @@ export class ChatSession {
     const toolNames = this.deps.tools.teamSchemas().map((tool) => tool.name);
     // 5.0.79 : une demande simple d'affichage sur une enceinte est lue par règles et l'outil est
     // appelé ici, sans modèle (il répondait parfois « affiché » sans appeler l'outil).
-    const screen = toolNames.includes(SPEAKER_SCREEN_TOOL) ? parseSpeakerScreenRequest(text) : null;
+    const screen = !pasted && toolNames.includes(SPEAKER_SCREEN_TOOL) ? parseSpeakerScreenRequest(text) : null;
     if (screen) {
       const reply = await this.speakerScreenReply(screen, signal);
       if (reply) return { team: 'pc', label: TEAM_SPECS.pc.label, model: 'sans modèle', how: 'express', reply };
@@ -2605,7 +2690,7 @@ export class ChatSession {
     if (cannot) return { team: cannot.team, label: TEAM_SPECS[cannot.team].label, model: 'sans modèle', how: 'express', reply: cannot.reply };
     // « Ouvre la calculatrice », « like cette chanson » : tout est dit, l'outil est appelé sans modèle.
     const redo = ready && available.has(ready.team) && teamViewToolNames(toolNames).includes(ready.tool) ? ready : null;
-    const order = withPhoto ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
+    const order = withPhoto || pasted ? null : redo ?? orderForTurn(text, { history: messages, teams, toolNames, place: saidFrom, forced, projectFolder: settings.developer.repoPath });
     if (order) {
       const { provider, model, heavy } = this.teamProvider(settings, orchestra, order.team);
       if (settings.debugLogging) debugLog(true, 'orchestre', `ordre direct → ${order.team} · ${order.tool}`);
@@ -2625,7 +2710,7 @@ export class ChatSession {
       forced && available.has(forced)
         ? forced
         : expressTeam({
-            text,
+            text: isLongText(text) ? requestOfLongText(text) : text,
             history: messages,
             available,
             hasImageAttachment: withPhoto,
@@ -2642,6 +2727,11 @@ export class ChatSession {
         ? talkFollowUp(text, messages.slice(0, -1))
         : null;
     if (earlier || talk) team = 'conversation';
+    // « Et le troisième chapitre ? » : la tête a encore le long texte sous les yeux, le petit modèle ne l'a jamais eu.
+    // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
+    const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
+    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
+    if (textInView && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
@@ -2716,6 +2806,11 @@ export class ChatSession {
         }
         if (team) how = 'cerveau';
       }
+      // Le tri n'a pas vu le texte : une question sur lui peut lui sembler être pour la mémoire, les fichiers ou le web.
+      if (textInView && (team === 'conversation' || ((team === 'web' || team === 'memoire' || team === 'fichiers') && refersToText(text, textInView)))) {
+        team = TETE_TEAM;
+        note = undefined;
+      }
       // Le cerveau (ou le trieur) choisit la musique pour une phrase qui n'en parle pas : dans le
       // doute, Jarvis demande avant de jouer quoi que ce soit.
       if (team === 'musique' && musicChoiceIsDoubtful(text)) {
@@ -2756,7 +2851,7 @@ export class ChatSession {
     // n'a pas le délai de 300 s du `fetch` de Node (chargement de plus de 5 minutes le 22 décembre).
     const heavy = team === TETE_TEAM || settings.orchestra?.cerveau === 'qwen4';
     const { provider } = this.deps.registry.createOrFallback({
-      ...this.onServer(settings, team, orchestraProviderConfig(settings, assignment.model, assignment.place, brain)),
+      ...this.onServer(settings, team, orchestraProviderConfig(settings, assignment.model, assignment.place, brain, this.ramBytes())),
       ...(heavy && this.deps.heavyFetch ? { fetch: this.deps.heavyFetch } : {}),
     });
     return {
@@ -2793,6 +2888,9 @@ export class ChatSession {
     if (!pour) return false;
     return this.teteReady(settings, orchestra);
   }
+
+  /** Les longs textes que la tête a lus jusqu'au bout depuis le lancement : elle a commencé à répondre. */
+  private readonly textsRead = new Set<string>();
 
   private async teteReady(settings: Settings, orchestra: OrchestraConfig): Promise<boolean> {
     if (!teteOn(settings.orchestra)) return false;
@@ -2860,7 +2958,7 @@ export class ChatSession {
     notice?: string,
   ): Promise<OrchestraTeam | null> {
     const { provider } = this.deps.registry.createOrFallback(
-      this.onServer(settings, null, orchestraProviderConfig(settings, router.model, router.place, true)),
+      this.onServer(settings, null, orchestraProviderConfig(settings, router.model, router.place, true, this.ramBytes())),
     );
     const deadline = new AbortController();
     const timer = setTimeout(() => deadline.abort(), BRAIN_DEADLINE_MS);
@@ -2898,7 +2996,7 @@ export class ChatSession {
     maybeFollows = false,
   ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | null> {
     const { provider } = this.deps.registry.createOrFallback(
-      this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
+      this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())),
     );
     // Premier chargement du cerveau compris (environ 20 s sur la RTX 2060).
     const deadline = new AbortController();
@@ -2964,6 +3062,10 @@ export class ChatSession {
    * sa carte, le cerveau qui trie et les équipes sur l'autre). Serveurs de Jarvis absents ou pas
    * prêts : la configuration ne change pas (serveur habituel).
    */
+  private ramBytes(): number {
+    return this.deps.ramBytes?.() ?? 0;
+  }
+
   private onServer(settings: Settings, team: string | null, config: ProviderConfig): ProviderConfig {
     const url = this.deps.ollamaUrlFor?.(modelServerRole(team, settings.orchestra));
     return url ? { ...config, baseUrl: url } : config;

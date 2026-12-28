@@ -1,4 +1,5 @@
 import {
+  HEAD_NUM_CTX,
   OLLAMA_RECOMMENDED_NUM_CTX,
   OLLAMA_RTX2060_6GB_RECOMMENDATIONS,
   OLLAMA_TOOL_CATALOG_FOOTPRINT,
@@ -148,7 +149,8 @@ export function OllamaSettingsSection({
         Jarvis demande toujours une fenêtre de contexte de {OLLAMA_RECOMMENDED_NUM_CTX} tokens à
         Ollama, quel que soit son réglage par défaut : ses {OLLAMA_TOOL_CATALOG_FOOTPRINT.toolCount}{' '}
         outils représentent déjà environ {OLLAMA_TOOL_CATALOG_FOOTPRINT.estimatedTokensHigh} tokens
-        à eux seuls à chaque tour. Rien à configurer côté serveur.
+        à eux seuls à chaque tour. Qwen 4 (la tête) en reçoit {HEAD_NUM_CTX} sur un PC de 64 Go de mémoire ou plus,
+        pour lire de très longs textes. Rien à configurer côté serveur.
       </p>
     </div>
   );

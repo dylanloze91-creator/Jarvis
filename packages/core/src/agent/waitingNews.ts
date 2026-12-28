@@ -31,6 +31,8 @@ export interface WaitingState {
   loaded: boolean | null;
   /** Outil en cours (`web_search_current`, `fetch_page`…), ou `null`. */
   tool: string | null;
+  /** Un long texte est lu avant le premier mot : minutes que cela peut prendre. Absent ou 0 : non. */
+  readingMinutes?: number;
 }
 
 /** « 45 s », « 1 min 05 », « 4 min ». */
@@ -54,18 +56,22 @@ export function isWaitingOverdue(elapsedMs: number): boolean {
 export function waitingNews(state: WaitingState): string {
   const since = waitingDuration(state.elapsedMs);
   const who = state.label ?? 'Jarvis';
+  const reads = state.label !== null && state.loaded !== false && !state.tool && (state.readingMinutes ?? 0) > 0;
   if (isWaitingOverdue(state.elapsedMs)) {
     const doing =
       state.tool && isWebTool(state.tool)
         ? `${who} cherche toujours sur Internet`
         : state.label && state.loaded === false
           ? `${state.label} est toujours en train de se charger`
-          : `${who} travaille toujours`;
+          : reads
+            ? `${who} lit toujours ton long texte`
+            : `${who} travaille toujours`;
     return `Ça fait plus de 3 minutes (${since}) : ${doing}. La réponse s’affichera ici dès qu’elle arrive.`;
   }
   if (state.tool && isWebTool(state.tool)) return `Je cherche sur Internet… (${since})`;
   if (state.tool) return `Je travaille… (${since})`;
   if (state.label && state.loaded === false) return `Je charge ${state.label}… (${since})`;
+  if (reads) return `${who} lit ton texte. Il est long : jusqu’à ${state.readingMinutes} min la première fois, et tu peux l’arrêter… (${since})`;
   if (state.label && state.loaded === true) return `${state.label} réfléchit… (${since})`;
   if (state.label) return `${state.label} travaille… (${since})`;
   return `Je travaille toujours dessus… (${since})`;
