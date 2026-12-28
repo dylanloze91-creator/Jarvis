@@ -1,0 +1,43 @@
+/**
+ * Donner une mission de code à l'apprenti (un modèle local), sans fenêtre.
+ *
+ *   node apps/desktop/scripts/apprenti.mjs --projet C:/dev/mon-projet --modele <nom Ollama> "la demande"
+ *   node apps/desktop/scripts/apprenti.mjs --suite <mission>                      essai suivant : la sortie des tests seule
+ *   node apps/desktop/scripts/apprenti.mjs --suite <mission> --tests sortie.txt   avec la sortie de tes propres tests
+ *   node apps/desktop/scripts/apprenti.mjs --suite <mission> --cle "une question" avec une clé, jamais du code
+ *   node apps/desktop/scripts/apprenti.mjs --abandon <mission> --raison "…"
+ *   node apps/desktop/scripts/apprenti.mjs --etat <mission>
+ *
+ * Aussi : --niveau 1..4, --genre modify|fix, --depart <commit>, --auteur claude|dylan, --duree <minutes>
+ * (45), --traces <dossier>, --ollama <adresse locale>.
+ *
+ * Le projet n'est que lu : l'apprenti travaille dans un clone, sous C:\dev\jarvis-data\apprenti.
+ * Sortie : 0 réussie, 1 pas réussie, 2 la mission n'a pas pu se faire.
+ */
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const bureau = join(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const outil = (paquet, chemin) => join(dirname(require.resolve(`${paquet}/package.json`)), chemin);
+
+// `@jarvis/core` se lit construit : une version périmée essaierait l'ancien code.
+const coeur = spawnSync(process.execPath, [outil('typescript', 'bin/tsc'), '-p', 'tsconfig.json'], {
+  cwd: join(bureau, '../../packages/core'),
+  encoding: 'utf8',
+  windowsHide: true,
+});
+if (coeur.status !== 0) {
+  console.error(`Le cœur de Jarvis ne se construit pas :\n${coeur.stdout ?? ''}${coeur.stderr ?? ''}`);
+  process.exit(2);
+}
+// Les chemins donnés sont ceux du dossier d'où part la commande.
+const arguments_ = process.argv.slice(2);
+const fini = spawnSync(
+  process.execPath,
+  [outil('vite-node', 'vite-node.mjs'), '--root', bureau, '--script', join(bureau, 'src/main/developer/apprenti/commande.ts'), ...arguments_],
+  { stdio: 'inherit', windowsHide: true },
+);
+process.exit(fini.status ?? 2);
