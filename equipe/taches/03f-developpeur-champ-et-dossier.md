@@ -23,3 +23,5 @@ depend-de: 03e
 
 ## Journal
 - 29/12, 0 h 51 (testeur) : ouverte.
+- 29/12, 0 h 57 (testeur) : conséquence de l'oubli du dossier : après un redémarrage, « Envoyer les réponses » d'une mission en attente ne fait rien, avec seulement la phrase jaune en haut. La mission est bloquée tant que le dossier n'est pas vérifié à nouveau.
+- 29/12, 1 h (testeur) : même avec le dossier écrit à la main dans les réglages, une mission lancée depuis la discussion après un redémarrage est refusée tant qu'on n'est pas repassé par « Vérifier ce dossier ».
