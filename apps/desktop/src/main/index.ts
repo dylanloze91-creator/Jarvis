@@ -93,7 +93,7 @@ import {
 } from '../shared/ipc.js';
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, essai } from './essai/edition.js';
 import { REFUS_ESSAI, garderOutils } from './essai/garde.js';
-import { MesModeles, ecouterJournal, modelesDejaCharges, reglagesDeDepart } from './essai/depart.js';
+import { ecouterJournal, reglagesDeDepart } from './essai/depart.js';
 import { reglagesEssai } from './essai/reglages.js';
 import { PorteEssai } from './essai/porte.js';
 import { FileAuditLogStore } from './audit-store.js';
@@ -849,12 +849,12 @@ function gpuInUse(): boolean {
  * Modèles libérés après usage : dix minutes sans tour de discussion ni réveil d'enceinte, et les
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
  */
-const mesModeles = essai ? new MesModeles(() => modelesDejaCharges(settings.baseUrl)) : null;
 const modelIdle = new ModelIdleRelease({
   getSettings: () => settings,
   // Un essai qui se sert des serveurs de la Live n'y décharge rien.
   extraBaseUrls: () => (ollamaSplit.borrowed() ? [] : Object.values(ollamaSplit.servers() ?? {})),
-  ...(mesModeles ? { spare: (model: string) => mesModeles.aUnAutre(model) } : {}),
+  // Un essai ne décharge rien : la Live se sert peut-être du même modèle. Ollama le libère seul au repos.
+  ...(essai ? { spare: () => true } : {}),
   busy: gpuInUse,
   log: (line) => console.log(`[jarvis] ${line}`),
 });
@@ -1291,11 +1291,7 @@ async function ouvrirEssaiSansFenetre(racine: string): Promise<void> {
       cancel: () => session.cancel(),
     },
     surOutil: surOutil!,
-    avantTour: async () => {
-      await ollamaSplit.sync();
-      await mesModeles?.avantTour();
-    },
-    apresTour: async () => mesModeles?.apresTour(),
+    avantTour: () => ollamaSplit.sync(),
     demonstration: () => settings.provider === 'mock' || session.status().usingFallback,
     nouvelleDiscussion: async () => {
       if (discussion.on()) await discussion.startNew();

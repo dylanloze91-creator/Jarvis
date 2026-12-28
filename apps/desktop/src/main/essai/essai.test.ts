@@ -9,7 +9,7 @@ import { z } from 'zod';
 import type { ChatEvent, SendChatInput } from '../../shared/ipc.js';
 import { adresseImprimante } from '../atelier/atelierPC.js';
 import { printerClient } from '../imprimante/port.js';
-import { MesModeles, modelesDejaCharges, ecouterJournal, reglagesDeDepart } from './depart.js';
+import { ecouterJournal, reglagesDeDepart } from './depart.js';
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, dossierDe, essai, lireEssai } from './edition.js';
 import { REFUS_ESSAI, garderOutils, permisEnEssai } from './garde.js';
 import { FICHIER_PORTE, PorteEssai, jouerTour, type PorteDeps } from './porte.js';
@@ -270,28 +270,5 @@ describe('porte', () => {
     } finally {
       porte.fermer();
     }
-  });
-});
-
-describe('modèles des autres', () => {
-  it('ne compte pour siens que ceux apparus pendant un de ses tours', async () => {
-    let charges = ['live'];
-    const miens = new MesModeles(async () => new Set(charges));
-    expect(miens.aUnAutre('live')).toBe(true);
-    await miens.avantTour();
-    charges = ['live', 'essai'];
-    await miens.apresTour();
-    expect([miens.aUnAutre('live'), miens.aUnAutre('essai')]).toEqual([true, false]);
-    charges = ['live'];
-    await miens.avantTour();
-    charges = ['live', 'essai'];
-    await miens.avantTour();
-    expect(miens.aUnAutre('essai')).toBe(true);
-  });
-
-  it('note ceux qui étaient déjà chargés ; serveur éteint : aucun', async () => {
-    const lit = vi.fn(async () => new Response(JSON.stringify({ models: [{ name: 'a' }, {}] })));
-    expect(await modelesDejaCharges('', lit as unknown as typeof fetch)).toEqual(new Set(['a']));
-    expect(await modelesDejaCharges('', (async () => { throw new Error('éteint'); }) as unknown as typeof fetch)).toEqual(new Set());
   });
 });

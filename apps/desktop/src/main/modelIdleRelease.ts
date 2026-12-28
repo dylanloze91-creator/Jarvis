@@ -27,7 +27,7 @@ export interface ModelIdleReleaseDeps {
    * Leurs modèles sont libérés comme ceux du serveur habituel. Absent : le serveur habituel seul.
    */
   extraBaseUrls?: () => string[];
-  /** Jarvis d'essai : modèle qu'il n'a pas chargé lui-même (la Live s'en sert peut-être), jamais déchargé d'ici. */
+  /** Jarvis d'essai : modèle jamais déchargé d'ici, la Live s'en sert peut-être. */
   spare?: (model: string) => boolean;
   fetch?: typeof fetch;
   now?: () => number;

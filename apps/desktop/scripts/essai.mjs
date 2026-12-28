@@ -102,7 +102,8 @@ const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 function plusRecent(dossier) {
   let max = 0;
   for (const entree of readdirSync(dossier, { withFileTypes: true, recursive: true })) {
-    if (!entree.isFile() || /\.test\.tsx?$/.test(entree.name)) continue;
+    // Un dossier compte aussi : sa date change quand un fichier en disparaît.
+    if (/\.test\.tsx?$/.test(entree.name)) continue;
     max = Math.max(max, statSync(join(entree.parentPath, entree.name)).mtimeMs);
   }
   return max;

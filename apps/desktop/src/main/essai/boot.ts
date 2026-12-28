@@ -18,6 +18,7 @@ if (essai?.sansFenetre) {
 
 if (essai) {
   const places = {
+    home: 'perso',
     userData: 'donnees',
     sessionData: 'donnees',
     logs: join('donnees', 'logs'),
