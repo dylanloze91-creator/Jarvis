@@ -20,3 +20,4 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
 (rempli par le senior)
 
 ## Journal
+- 28/12, 7 h 41, **Dylan : oui pour Strata**, à télécharger sur F: (37 à 57 Go). Condition dite à Dylan : F: doit être un SSD. Vérifie-le d'abord (`Get-PhysicalDisk`, `MediaType`, et à quel disque F: appartient). Si c'est un disque dur : ne télécharge rien, écris-le dans `MATIN.md` avec une autre solution. Garde 50 Go libres après. Les règles de `essai-strata-qwen4.md` restent : version officielle numérotée, pas de droits administrateur, pas d'exception à l'antivirus. Finis d'abord les deux contrôles du contexte.
