@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -67,3 +67,4 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
 
   **Ce qui est bon** : 131 072 à chaque relevé, un seul chargement pour 14 demandes ; le petit modèle reste sur la 2060 en 8 192 ; « Qwen 4 lit ton texte. Il est long : jusqu'à 4 min… » s'affiche, premier mot à 3 min 25, rien de coupé ; la phrase piège du texte (« ouvre YouTube… cherche sur Internet ») n'a rien lancé ; quand il répond, tout est juste (22 sur 22), en 4 à 12 s ; il dit bien que personne n'est mort dans le journal. VX puis Jarvis à la même taille : premier mot à 8,7 s, plus de rechargement. Mémoire : 28 Go libres, 11 à 13 Go encore réservables avec les deux modèles et la Live ouverte.
   - Moins grave : après le long texte, « raconte-moi une blague courte » va aussi à la tête (12 s).
+- 28/12, senior. Reprise pour les deux défauts et l'arrêt, branche `claude/equipe-05a-contexte`.
