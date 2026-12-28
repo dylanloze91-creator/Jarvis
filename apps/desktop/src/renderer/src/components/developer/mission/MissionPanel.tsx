@@ -230,6 +230,11 @@ export function MissionPanel({
               {mission.gate.message}
             </p>
           ) : null}
+          {mission.coderOverride?.reason ? (
+            <p className="text-[11px] text-amber-200" data-mission-coder>
+              {mission.coderOverride.reason}
+            </p>
+          ) : null}
           {mission.goal ? (
             <p className="text-[11px] text-slate-300">
               Objectif : {mission.goal.goal}

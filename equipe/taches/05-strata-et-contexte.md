@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: attend-dylan
 pour: testeur
 depend-de: 04
 ---
@@ -49,3 +49,10 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - Tous les codes retrouvés partout ; aucun palier n'échoue. Les 5 ratés sont des outils mal appelés, surtout aux petits paliers.
   - **Réserve** : la discussion remplissait 60 % de la place, pas les trois quarts demandés. Défaut de mon outil, corrigé. La colonne « Coupé : OUI » du tableau brut vient de là : le moteur note « truncated = 0 ».
   - **Reste à faire** avant d'écrire la `05a` : refaire 131 072 rempli aux trois quarts (environ 98 000 jetons), et une fois avec le petit modèle chargé sur l'autre carte.
+- 28/12, 7 h 32 (testeur) : **taille choisie : 131 072.** Remplie aux trois quarts cette fois (99 600 jetons lus, rien de tronqué), 3 passages, `…-qualite-A-ollama-plein.json` :
+  - justes : **27 sur 27** (référence de 8 192 : 25 sur 27), tous les codes retrouvés ;
+  - vitesse : 17,5 jetons/s, soit 73 % de la référence (seuil 70 %) ;
+  - message suivant, le pire : 3,7 s (seuil 30 s) ; premier long texte : **3 min 46** ;
+  - mémoire libre, au plus bas : 19,3 Go (seuil 8 Go).
+  - Pas mesuré : le petit modèle chargé en même temps sur la 2060, dans le vrai Jarvis. C'est demandé dans la 05a. Pas essayé au-dessus de 131 072, dernier palier de la carte.
+  - Strata : attend le oui de Dylan.

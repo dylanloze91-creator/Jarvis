@@ -710,6 +710,18 @@ const music: SuiteFamily = {
   },
 };
 
+/**
+ * « Allez coupe tout ça », juste après de la musique : elle s'arrête, sans modèle (tâche 04h ; le petit modèle
+ * répondait une fois sur trois qu'il ne pouvait pas). Après autre chose, ou déjà en pause, la phrase n'est pas prise.
+ */
+const musicOff: SuiteFamily = {
+  id: 'musique coupée',
+  tools: ['spotify_play', 'spotify_resume', 'spotify_next', 'spotify_previous', 'spotify_set_volume', 'spotify_shuffle', 'spotify_current_track', 'titre_aimer'],
+  read: () => null,
+  whole: (plain) =>
+    /^(?:(?:allez|vas[- ]y|tu peux|bon|ok|c'est bon)[ ,]+)*(?:coupe[rz]?|arrete[rz]?|stoppe?[rz]?)[- ](?:moi )?(?:tout(?: (?:ca|cela))?|ca|la|le)(?: maintenant| la)?$/u.test(plain) ? { request: 'Coupe la musique', team: 'musique' } : null,
+};
+
 /** Une phrase sans son point d'interrogation ni sa politesse, prête à être prolongée. */
 const bare = (text: string): string => text.replace(/[\s.!?…]+$/u, '').replace(/,?\s*(?:s['’]il te pla[iî]t|stp|svp|merci)$/iu, '').trim();
 
@@ -764,7 +776,7 @@ const sites: SuiteFamily = {
 };
 
 /** Les familles, dans l'ordre. En ajouter une : une ligne ici, et ses phrases dans `suites.test.ts`. */
-export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, lights, printing, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, sites, search, stocks];
+export const SUITE_FAMILIES: readonly SuiteFamily[] = [volume, lights, printing, reminders, tasks, images, weather, sameVerb, newFolders, writtenFiles, sentFiles, renamedFiles, announcements, contacts, copiedText, foundFiles, music, musicOff, sites, search, stocks];
 
 /* ------------------------------------------------------------------ */
 /* La suite                                                            */

@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -32,3 +32,5 @@ Il doit répondre « Tache prete : Jarvis - equipe, tous les jours a 22:00 ». P
 - `planifier.ps1` : **pas lancé** (création de la tâche refusée par Claude Code). Vérifié seulement : syntaxe correcte, horaire calculé 22 h puis chaque heure pendant 8 h.
 - Pas essayé : la vraie tâche Windows et sa prochaine exécution.
 - Veille : le PC est en « Performances élevées », mise en veille et veille prolongée sur « jamais ». Rien à changer.
+- 28/12, 8 h 01, **Dylan dit avoir lancé `planifier.ps1` hier soir.** Au testeur de le confirmer, en lecture seule : `Get-ScheduledTask -TaskName 'Jarvis - equipe'` et `Get-ScheduledTaskInfo` (prochaine exécution à 22 h). Si la tâche n'existe pas, le dire dans `MATIN.md`. Ce soir après 22 h, lire le journal du lanceur : les deux agents doivent y être « deja en route », ou relancés.
+- 28/12, 8 h 07 (testeur) : **la tâche existe**, lecture seule : « Prête », prochaine exécution le 28/12 à 22 h, sans droits administrateur, elle lance bien la copie de `lancer.ps1` hors du dépôt. Elle n'a **jamais tourné** encore. Reste à lire `journal.txt` ce soir après 22 h ; je garde la carte « à vérifier » jusque-là.

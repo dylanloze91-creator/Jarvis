@@ -22,6 +22,8 @@ export class FakeOllama {
     ['qwen2.5:3b', 1.93e9],
     ['nomic-embed-text:latest', 0.27e9],
   ]);
+  /** Taille et famille annoncées, pour les essais qui en dépendent. */
+  readonly details = new Map<string, { parameter_size?: string; family?: string }>();
   readonly behaviour = new Map<string, Behaviour>();
   /** Modèle scripté (tests de bout en bout des tâches) : une réponse par tour, selon la conversation. */
   readonly scripts = new Map<string, (body: ChatBody) => Reply>();
@@ -61,7 +63,7 @@ export class FakeOllama {
         models: [...this.installed].map(([name, size]) => ({
           name,
           size,
-          details: { parameter_size: '3B', quantization_level: 'Q4_K_M' },
+          details: { parameter_size: '3B', quantization_level: 'Q4_K_M', ...this.details.get(name) },
           capabilities: name.includes('embed') ? ['embedding'] : ['completion', 'tools'],
         })),
       });

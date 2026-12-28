@@ -14,6 +14,11 @@ export function AtelierDiscussion({ etat, onSend }: { etat: EtatPiece; onSend?: 
   const [fichiers, setFichiers] = useState<Record<string, Uint8Array | null>>({});
   const [erreur, setErreur] = useState<string | null>(null);
   const api = window.jarvis.atelier;
+  const holo = window.jarvis.holo;
+  const [holoActif, setHoloActif] = useState(false);
+  useEffect(() => {
+    void holo?.disponible().then((d) => setHoloActif(d.actif));
+  }, [holo]);
 
   useEffect(() => {
     if (!api) return;
@@ -56,6 +61,14 @@ export function AtelierDiscussion({ etat, onSend }: { etat: EtatPiece; onSend?: 
         onChoisirVersion={setChoisie}
         {...(onSend ? { onImprimer: (numero: number) => onSend(`Imprime la version ${numero}`), onImprimerPiece: (titre: string) => onSend(`Imprime ${titre.startsWith('retenue') || titre.startsWith('façade') ? 'la' : 'le'} ${titre}`) } : {})}
         {...(api ? { onOuvrirDossier: () => void api.ouvrirDossier(etat.dossier) } : {})}
+        {...(holo && holoActif
+          ? {
+              onHolo: (numero: number) =>
+                void holo.ouvrir({ ...etat, versionChoisie: numero }).then((r) => {
+                  if (!r.ok) setErreur(r.raison);
+                }),
+            }
+          : {})}
         message={api ? erreur : 'Aperçu : les fichiers de la pièce ne se lisent que dans Jarvis.'}
         plateau={etat.plateau}
       />

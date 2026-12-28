@@ -84,6 +84,12 @@ describe('les conversations du 28 décembre, sans vrai modèle', () => {
     expect(tours[1].calls).toMatchObject([{ name: 'spotify_play', arguments: { query: 'blues' } }]);
   });
 
+  it('conv-01 : « allez coupe tout ça » arrête la musique, sans modèle (tâche 04h)', async () => {
+    const { tours } = await jouer({ id: 'coupe', tours: [{ texte: 'mets un peu de blues' }, { texte: 'allez coupe tout ça' }] });
+    expect(tours[1].calls).toMatchObject([{ name: 'spotify_pause' }]);
+    expect(tours[1].requetes ?? []).toEqual([]);
+  });
+
   it('conv-09 : le programme fermé se rouvre, le premier aussi', async () => {
     const { tours } = await jouer('conv-09', {}, { 'ferme le premier': ['close_application', { name: 'chrome.exe' }], 'et discord aussi': ['close_application', { name: 'Discord' }], 'bloque youtube.com': ['siteblock_add_domain', { domain: 'youtube.com' }] });
     expect(tours[3].calls).toMatchObject([{ name: 'open_application' }]);

@@ -42,6 +42,8 @@ import {
   ollamaDescriptor,
   ollamaLoadOptions,
   parseSettings,
+  holoActif,
+  webcamsInterdites,
   NOTES_FOLDER_NAME,
   pensebeteActionSchema,
   retainedActionSchema,
@@ -101,7 +103,10 @@ import { SpotifyBridge } from './media/SpotifyBridge.js';
 import { SiteBlockBridge } from './siteblock/SiteBlockBridge.js';
 import { RoverClient } from './rover/RoverClient.js';
 import { ImagesService } from './images/ImagesService.js';
-import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, lireFichierAtelier } from './atelier/atelierPC.js';
+import { ATELIER_RACINE, creerAtelierPC, dossierAtelier, fabricationPC, lireFichierAtelier } from './atelier/atelierPC.js';
+import { creerHoloDiscussion } from './holo/holoDiscussion.js';
+import { HoloFenetre } from './holo/holoFenetre.js';
+import { HoloService } from './holo/holoService.js';
 import { PenseBeteService } from './pensebete/service.js';
 import { windowAnnounceChannel } from './pensebete/channels.js';
 import { createGoogleRuntime } from './google/runtime.js';
@@ -585,11 +590,70 @@ pensebete.addChannel(
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
+  ...(essai && !muet ? { numeroReserve: true } : {}),
 });
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
 const tourQwen4 = new TourQwen4({ dossier: () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX') });
 const qwen4Fetch = fetchAvecTour(patientFetch, tourQwen4, () => settings.vx?.enabled === true);
+
+/**
+ * Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans l'image de la webcam,
+ * dans une fenêtre à part, dont la session n'accorde que la vidéo. Seulement dans un Jarvis d'essai avec ses
+ * fenêtres, et coupé tant que `settings.holo.enabled` n'est pas vrai. Live : `null`, l'atelier d'avant.
+ */
+const holoService =
+  essai && !muet
+    ? new HoloService({
+        fabrication: { ...fabricationPC(), numeroReserve: true },
+        fichierReglage: () => join(app.getPath('userData'), 'holo.json'),
+        reglage: () => settings.holo,
+        interdites: () => webcamsInterdites(settings.yeux?.webcams),
+        garderWebcams: async (choix) => {
+          settings = parseSettings({ ...settings, holo: { ...settings.holo, ...choix } }, settings);
+          await writeSettings(settings);
+        },
+      })
+    : null;
+const holoFenetre = holoService
+  ? new HoloFenetre({
+      service: holoService,
+      racineFichiers: () => join(currentVoiceAssetsRoot(), 'holo'),
+      preload: join(__dirname, '../preload/holo.js'),
+      charger: (fenetre) => loadRenderer(fenetre, 'holo.html'),
+      titre: `Holo desk — ${ESSAI_NOM}`,
+      actif: () => holoActif(settings, true),
+      journal: (message) => console.log(message),
+    })
+  : null;
+/** L'atelier vu par les discussions : avec le Holo desk devant lui quand il existe. */
+const atelierDiscussion =
+  holoService && holoFenetre
+    ? creerHoloDiscussion(
+        {
+          actif: () => holoActif(settings, true),
+          ouvert: () => holoFenetre.ouvert(),
+          ouvrir: (etat) => {
+            holoService.prendre(etat);
+            holoFenetre.ouvrir();
+          },
+          fermer: () => holoFenetre.fermer(),
+          annuler: async () => {
+            const reponse = await holoService.annuler();
+            holoFenetre.envoyer({ type: 'reponse', reponse });
+            return reponse;
+          },
+          remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          etatModifie: (dossier) => holoService.etatModifie(dossier),
+          recent: () => holoFenetre.recent(),
+          discussionAJour: (etat) => {
+            holoService.discussionAJour(etat);
+            if (etat?.etape === 'piece') holoFenetre.envoyer({ type: 'piece' });
+          },
+        },
+        atelierReply,
+      )
+    : atelierReply;
 
 // La tête (Qwen 4) n'est proposée au cerveau que si son modèle est installé.
 const installedModels = createInstalledModels();
@@ -684,7 +748,7 @@ const session = new ChatSession({
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
   familyChanges,
-  atelier: atelierReply,
+  atelier: atelierDiscussion,
   pensebete,
   discussion,
   memory: discussionMemory,
@@ -730,7 +794,7 @@ function newPhoneSession(): ChatSession {
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
     exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
     familyChanges,
-    atelier: atelierReply,
+    atelier: atelierDiscussion,
     pensebete,
     discussion,
     memory: discussionMemory,
@@ -984,7 +1048,7 @@ const speakers = new SpeakerService({
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
       familyChanges,
-      atelier: atelierReply,
+      atelier: atelierDiscussion,
       pensebete,
       discussion,
       memory: discussionMemory,
@@ -1383,6 +1447,12 @@ function createTray(): void {
 
 function registerIpc(): void {
   localLearning.registerIpc(ipcMain);
+  // Holo desk : dans la Live, indisponible, rien ne s'ouvre.
+  if (holoFenetre) holoFenetre.brancher(ipcMain, () => overlay?.browserWindow.webContents ?? null);
+  else {
+    ipcMain.handle(IpcChannel.holoDisponible, () => ({ existe: false, actif: false }));
+    ipcMain.handle(IpcChannel.holoOuvrir, () => ({ ok: false, raison: 'Le Holo desk n’existe pas ici.' }));
+  }
   ipcMain.handle(IpcChannel.localLearningSnapshot, () => localLearning.snapshot());
   ipcMain.handle(IpcChannel.localLearningTrain, () => localLearning.trainNow().then(() => localLearning.status()));
   ipcMain.handle(IpcChannel.localLearningRollback, () => localLearning.rollback());
@@ -1560,7 +1630,12 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.settingsGet, () => ({ settings: settingsForWindow(), status: session.status() }));
   ipcMain.handle(IpcChannel.settingsSet, async (_event, patch: Partial<Settings>) => {
-    await queueSettingsSave(() => saveSettingsPatch(patch));
+    // Les webcams du Holo desk se choisissent dans sa fenêtre : la page des réglages ne les efface pas.
+    const { camFace, camGauche } = settings.holo ?? {};
+    const holo = patch.holo ? { ...patch.holo, ...(camFace !== undefined ? { camFace } : {}), ...(camGauche !== undefined ? { camGauche } : {}) } : undefined;
+    await queueSettingsSave(() => saveSettingsPatch(holo ? { ...patch, holo } : patch));
+    // Décoché : la fenêtre se ferme, donc la caméra s'éteint.
+    if (!holoActif(settings, true)) holoFenetre?.fermer();
     return { settings: settingsForWindow(), status: session.status() };
   });
 
@@ -2124,6 +2199,7 @@ app.on('will-quit', (event) => {
   modelsReleasedForQuit = true;
   event.preventDefault();
   globalShortcut.unregisterAll();
+  holoFenetre?.fermer();
   // Jarvis fermé : ses modèles ne restent pas chargés derrière lui. La demande est attendue (borné à
   // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
   // et la demande de déchargement.

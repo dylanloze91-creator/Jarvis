@@ -71,6 +71,17 @@ export function modelFitsSixGbRelaxed(name: string, parameterSize?: string | nul
   return modelFitsSixGb(name, parameterSize, { relaxed: true });
 }
 
+/**
+ * Modèle à experts d'après sa famille Ollama : ses experts restent en mémoire vive, il tourne sur une petite
+ * carte même si son nom ne porte pas « a3b » (`qwen4-code` est le même modèle que `qwen4:35b-a3b`).
+ */
+export function isMixtureFamily(family?: string | null): boolean {
+  return /(?:moe|^qwen4exp)$/i.test(family?.trim() ?? '');
+}
+
+/** Au-delà, même un modèle à experts ne tient pas dans la mémoire vive de ce genre de PC (64 Go). */
+const MIXTURE_MAX_PARAMS_B = 80;
+
 function isCoderName(name: string): boolean {
   return /coder/i.test(name);
 }
@@ -114,6 +125,8 @@ export function chooseCreationCoder(input: {
   chatModel?: string;
   installed: ReadonlySet<string>;
   parameterSize?: (name: string) => string | null | undefined;
+  /** Famille Ollama d'un modèle : reconnaît un modèle à experts dont le nom ne le dit pas. */
+  family?: (name: string) => string | null | undefined;
   /** `selected` vient de « Modèle par rôle » (choix explicite de l'utilisateur) : règle 6 Go assouplie. */
   userChosen?: boolean;
 }): CreationCoderChoice {
@@ -121,7 +134,10 @@ export function chooseCreationCoder(input: {
   const chat = input.chatModel?.trim() ?? '';
   const sizeOf = input.parameterSize;
   const isChat = Boolean(chat) && selected === chat;
-  const fits = Boolean(selected) && modelFitsSixGb(selected, sizeOf?.(selected)) && !isChat;
+  const fits =
+    Boolean(selected) &&
+    !isChat &&
+    (modelFitsSixGb(selected, sizeOf?.(selected)) || (isMixtureFamily(input.family?.(selected)) && (modelParamsB(selected, sizeOf?.(selected)) ?? 0) <= MIXTURE_MAX_PARAMS_B));
   if (fits) return { model: selected, pull: null, reason: '' };
   if (input.userChosen && selected && !isChat && modelFitsSixGbRelaxed(selected, sizeOf?.(selected))) {
     return {
@@ -130,6 +146,11 @@ export function chooseCreationCoder(input: {
       reason: `Codeur : « ${selected} » choisi dans Modèle par rôle, gardé bien qu’il dépasse un peu 6 Go (une partie des couches tourne sur le processeur).`,
     };
   }
+  // Le choix de l'utilisateur ne tient pas : la phrase le nomme, il doit savoir qui écrit à la place.
+  const replaced = (by: string): string =>
+    input.userChosen && selected && !isChat
+      ? `Codeur : tu as choisi « ${selected} », trop gros pour la carte graphique. C’est « ${by} » qui écrit le code.`
+      : `Codeur : « ${by} » tient dans 6 Go, « ${selected || 'aucun'} » non.`;
   const moe = input.installed.has(PREFERRED_SIX_GB_CODER) ? PREFERRED_SIX_GB_CODER : null;
   if (moe && moe !== chat) {
     return {
@@ -137,7 +158,7 @@ export function chooseCreationCoder(input: {
       pull: null,
       reason: isChat
         ? `Codeur : « ${moe} » à la place du modèle de discussion « ${selected} ».`
-        : `Codeur : « ${moe} » tient dans 6 Go, « ${selected || 'aucun'} » non.`,
+        : replaced(moe),
     };
   }
   const better = pickFittingCoderModel(input.installed, { chatModel: chat, parameterSize: sizeOf });
@@ -145,7 +166,7 @@ export function chooseCreationCoder(input: {
     return {
       model: better,
       pull: null,
-      reason: `Codeur : « ${better} » tient dans 6 Go, « ${selected || 'aucun'} » non.`,
+      reason: replaced(better),
     };
   }
   return {

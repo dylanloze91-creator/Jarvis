@@ -15,6 +15,8 @@ export interface AtelierEcranProps {
   /** Un ensemble (boîtier à écran) : imprimer une pièce, par son nom (« façade »), avec la carte. */
   onImprimerPiece?: (titre: string) => void;
   onOuvrirDossier?: (numero: number) => void;
+  /** Ouvrir cette version dans le Holo desk (Jarvis Test, s'il est activé). */
+  onHolo?: (numero: number) => void;
   /** Message d'état : « OpenSCAD rend la pièce… », « Tranchage en cours… ». */
   message?: string | null;
   /** Plateau dessiné (mm) : le même que la limite de l'atelier. */
@@ -22,7 +24,7 @@ export interface AtelierEcranProps {
 }
 
 /** L'écran « Atelier » : la pièce en 3D, ses mesures, ses versions, et l'impression (avec carte). */
-export function AtelierEcran({ nomPiece, versions, versionChoisie, onChoisirVersion, onImprimer, onImprimerPiece, onOuvrirDossier, message, plateau }: AtelierEcranProps) {
+export function AtelierEcran({ nomPiece, versions, versionChoisie, onChoisirVersion, onImprimer, onImprimerPiece, onOuvrirDossier, onHolo, message, plateau }: AtelierEcranProps) {
   const version = versions.find((v) => v.numero === versionChoisie) ?? versions[versions.length - 1];
   const etat = useMemo(() => etatVersion(version), [version]);
   const bloque = raisonPasImprimable(version, etat);
@@ -165,6 +167,11 @@ export function AtelierEcran({ nomPiece, versions, versionChoisie, onChoisirVers
           {onOuvrirDossier && version ? (
             <button type="button" className="rounded-md border border-white/15 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-100 hover:border-cyan-300/50 disabled:cursor-not-allowed disabled:opacity-40 text-center" onClick={() => onOuvrirDossier(version.numero)}>
               Ouvrir le dossier de la pièce
+            </button>
+          ) : null}
+          {onHolo && version ? (
+            <button type="button" className="rounded-md border border-white/15 bg-slate-900/70 px-2.5 py-1.5 text-xs text-slate-100 hover:border-cyan-300/50 text-center" onClick={() => onHolo(version.numero)} title="La pièce dans l’image de ta webcam : attrape-la et étire-la avec les mains">
+              Ouvrir dans le Holo desk
             </button>
           ) : null}
           <p className="text-[11px] text-slate-400">Pour changer la pièce, dis-le simplement : « plus haute », « trou plus gros », « parois de 3 mm ».</p>

@@ -1,0 +1,95 @@
+/**
+ * Holo desk — le lien avec la discussion, sans toucher à la session ni à l'atelier.
+ *
+ * Il enveloppe la réponse de l'atelier (la dépendance `atelier` de la session) :
+ *  - « ouvre le Holo desk », « ferme le Holo desk », et, Holo desk ouvert, « annule » et
+ *    « remets la pièce en place » sont lus par règles, avant l'atelier et avant tout modèle ;
+ *  - une version ajoutée par le Holo desk est montrée à l'atelier comme sa dernière pièce : « imprime-la »
+ *    vise bien la pièce redessinée, par le chemin habituel (voix ou bouton, puis la carte).
+ * Aucun chemin d'ici ne lance une impression.
+ */
+import {
+  HOLO_COUPE,
+  HOLO_ENCEINTE,
+  HOLO_FERME,
+  HOLO_OUVERT,
+  HOLO_PAS_OUVERT,
+  dernierAtelier,
+  lireOrdreHolo,
+  type AtelierEtat,
+  type ChatMessage,
+} from '@jarvis/core';
+import type { EtatPiece, ReponseHolo } from './holoService.js';
+
+export interface EntreeAtelier {
+  text: string;
+  messages: readonly ChatMessage[];
+  place: 'fenetre' | 'telephone' | 'enceinte';
+  confirm: (summary: string) => Promise<boolean>;
+  progress: (message: string) => void;
+}
+export type ReponseAtelier = { texte: string; etat?: AtelierEtat } | null;
+export type Atelier = (input: EntreeAtelier) => Promise<ReponseAtelier>;
+
+export interface HoloPourDiscussion {
+  /** Activé dans les réglages (l'édition est déjà vérifiée par l'appelant). */
+  actif(): boolean;
+  ouvert(): boolean;
+  /** Ouvre la fenêtre avec la pièce de la discussion (`null` : la pièce déjà là, ou la boîte d'essai). */
+  ouvrir(etat: EtatPiece | null): void;
+  fermer(): void;
+  annuler(): Promise<ReponseHolo>;
+  remettre(): void;
+  /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
+  etatModifie(dossier: string | null): EtatPiece | null;
+  /** Fenêtre ouverte, ou fermée depuis peu : « imprime-la » peut viser sa pièce sans la nommer. */
+  recent(): boolean;
+  discussionAJour(etat: AtelierEtat | undefined): void;
+}
+
+/** Montre à l'atelier la pièce telle que le Holo desk l'a laissée (même dossier, version plus récente ou choisie). */
+export function avecPieceHolo(messages: readonly ChatMessage[], holo: EtatPiece | null): readonly ChatMessage[] {
+  if (!holo) return messages;
+  const vu = dernierAtelier(messages);
+  // Une autre pièce est à l'écran de la discussion : celle du Holo desk ne la remplace pas.
+  if (vu && vu.etape === 'piece' && vu.dossier !== holo.dossier) return messages;
+  if (vu && vu.etape !== 'piece') return messages;
+  const note = { id: 'holo-desk', role: 'assistant', content: '', atelier: holo } as unknown as ChatMessage;
+  return [...messages, note];
+}
+
+export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier): Atelier {
+  return async (input) => {
+    const ordre = lireOrdreHolo(input.text);
+    if (ordre === 'ouvrir' || ordre === 'fermer') {
+      // Fermer coupe la caméra : toujours possible, d'où que ça vienne et même réglage coupé.
+      if (ordre === 'fermer' && holo.ouvert()) {
+        holo.fermer();
+        return { texte: HOLO_FERME };
+      }
+      if (!holo.actif()) return { texte: HOLO_COUPE };
+      if (ordre === 'fermer') return { texte: HOLO_PAS_OUVERT };
+      // La fenêtre s'ouvre sur l'écran du PC : jamais depuis une enceinte ou le téléphone.
+      if (input.place !== 'fenetre') return { texte: HOLO_ENCEINTE };
+      const vu = dernierAtelier(input.messages);
+      holo.ouvrir(vu && vu.etape === 'piece' ? vu : null);
+      return { texte: HOLO_OUVERT };
+    }
+    if ((ordre === 'annuler' || ordre === 'remettre') && input.place === 'fenetre' && holo.actif() && holo.ouvert()) {
+      if (ordre === 'remettre') {
+        holo.remettre();
+        return { texte: 'La pièce est revenue à sa place.' };
+      }
+      const r = await holo.annuler();
+      return { texte: r.ok ? r.message : r.raison };
+    }
+    // Une discussion qui a déjà cette pièce à l'écran voit sa dernière version. Une discussion sans pièce ne la
+    // voit que sur le PC, fenêtre ouverte ou à peine fermée : jamais le lendemain, ni depuis le téléphone.
+    const vu = dernierAtelier(input.messages);
+    const dossier = vu?.etape === 'piece' ? vu.dossier : null;
+    const piece = holo.actif() && (dossier !== null || (input.place === 'fenetre' && holo.recent())) ? holo.etatModifie(dossier) : null;
+    const reponse = await atelier({ ...input, messages: avecPieceHolo(input.messages, piece) });
+    if (reponse?.etat) holo.discussionAJour(reponse.etat);
+    return reponse;
+  };
+}

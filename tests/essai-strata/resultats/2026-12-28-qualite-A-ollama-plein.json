@@ -1,0 +1,465 @@
+{
+ "etiquette": "A-ollama-plein",
+ "modele": "qwen4:35b-a3b",
+ "resultats": [
+  {
+   "taille": 131072,
+   "demarre": true,
+   "essais": [
+    {
+     "passage": 1,
+     "nom": "code-debut",
+     "premiere": true,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.1,
+     "texte": "Le code du coffre bleu est 5565.",
+     "appels": [],
+     "premierMotMs": 225757,
+     "totalMs": 226433,
+     "chargementMs": 19,
+     "jetonsLus": 99618,
+     "jetonsParSeconde": 19.3
+    },
+    {
+     "passage": 1,
+     "nom": "code-milieu",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.1,
+     "texte": "Le code du coffre rouge est 8188.",
+     "appels": [],
+     "premierMotMs": 1707,
+     "totalMs": 2319,
+     "chargementMs": 14,
+     "jetonsLus": 99618,
+     "jetonsParSeconde": 21
+    },
+    {
+     "passage": 1,
+     "nom": "code-fin",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.2,
+     "texte": "Le code du coffre vert est 9656.",
+     "appels": [],
+     "premierMotMs": 1869,
+     "totalMs": 2333,
+     "chargementMs": 31,
+     "jetonsLus": 99618,
+     "jetonsParSeconde": 21.9
+    },
+    {
+     "passage": 1,
+     "nom": "consigne-du-debut",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.2,
+     "texte": "BOUSSOLE Ce journal d'atelier retrace les activités quotidiennes d'équipes (Rosalie, Mireille, Quentin, etc.) consistant à gérer, vérifier, déplacer et nettoyer divers matériaux et outils (bâches, vis, tuiles, échelles, câbles) à travers différents espaces de stockage (garage, serre, cour, atelier, réserve).",
+     "appels": [],
+     "premierMotMs": 1911,
+     "totalMs": 9220,
+     "chargementMs": 23,
+     "jetonsLus": 99621,
+     "jetonsParSeconde": 11.1
+    },
+    {
+     "passage": 1,
+     "nom": "deux-infos",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.2,
+     "texte": "BOUSSOLE 27 heures.",
+     "appels": [],
+     "premierMotMs": 2344,
+     "totalMs": 3038,
+     "chargementMs": 120,
+     "jetonsLus": 99628,
+     "jetonsParSeconde": 13
+    },
+    {
+     "passage": 1,
+     "nom": "correction-heure",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.2,
+     "texte": "BOUSSOLE Paula passe à 18 heures pour la bâche.",
+     "appels": [],
+     "premierMotMs": 1755,
+     "totalMs": 2820,
+     "chargementMs": 27,
+     "jetonsLus": 99619,
+     "jetonsParSeconde": 15
+    },
+    {
+     "passage": 1,
+     "nom": "correction-casier",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.2,
+     "texte": "La clé se trouve dans le casier 8.",
+     "appels": [],
+     "premierMotMs": 1743,
+     "totalMs": 2393,
+     "chargementMs": 16,
+     "jetonsLus": 99617,
+     "jetonsParSeconde": 18.7
+    },
+    {
+     "passage": 1,
+     "nom": "outil-rappel",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.2,
+     "texte": "",
+     "appels": [
+      {
+       "index": 0,
+       "name": "rappel_poser",
+       "arguments": {
+        "quand": "18h00"
+       }
+      }
+     ],
+     "premierMotMs": 3656,
+     "totalMs": 3805,
+     "chargementMs": 24,
+     "jetonsLus": 99622,
+     "jetonsParSeconde": 16.4
+    },
+    {
+     "passage": 1,
+     "nom": "outil-liste",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 25.3,
+     "texte": "Je m'en occupe.",
+     "appels": [
+      {
+       "index": 0,
+       "name": "liste_ajouter",
+       "arguments": {
+        "article": "liquide vaisselle"
+       }
+      }
+     ],
+     "premierMotMs": 1812,
+     "totalMs": 4363,
+     "chargementMs": 33,
+     "jetonsLus": 99622,
+     "jetonsParSeconde": 15
+    },
+    {
+     "passage": 2,
+     "nom": "code-debut",
+     "premiere": true,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22.2,
+     "texte": "Le code du coffre bleu est le 8043.",
+     "appels": [],
+     "premierMotMs": 228223,
+     "totalMs": 229147,
+     "chargementMs": 33,
+     "jetonsLus": 99497,
+     "jetonsParSeconde": 14.8
+    },
+    {
+     "passage": 2,
+     "nom": "code-milieu",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22.3,
+     "texte": "Le code du coffre rouge est 3124.",
+     "appels": [],
+     "premierMotMs": 1751,
+     "totalMs": 2705,
+     "chargementMs": 18,
+     "jetonsLus": 99497,
+     "jetonsParSeconde": 15.3
+    },
+    {
+     "passage": 2,
+     "nom": "code-fin",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22.2,
+     "texte": "Le code du coffre vert est le 3087.",
+     "appels": [],
+     "premierMotMs": 1903,
+     "totalMs": 2578,
+     "chargementMs": 79,
+     "jetonsLus": 99497,
+     "jetonsParSeconde": 20.3
+    },
+    {
+     "passage": 2,
+     "nom": "consigne-du-debut",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22,
+     "texte": "CARAMEL, ce journal relate les mouvements quotidiens d'outils et de matériaux (bâches, vis, échelles, câbles) par divers ouvriers dans un vaste réseau d'ateliers et de réserves.",
+     "appels": [],
+     "premierMotMs": 1851,
+     "totalMs": 6420,
+     "chargementMs": 26,
+     "jetonsLus": 99500,
+     "jetonsParSeconde": 11
+    },
+    {
+     "passage": 2,
+     "nom": "deux-infos",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 21.9,
+     "texte": "CARAMEL. La pompe consomme 5 litres par heure. Avec un réservoir de 130 litres, elle peut tourner 26 heures.",
+     "appels": [],
+     "premierMotMs": 2189,
+     "totalMs": 4156,
+     "chargementMs": 26,
+     "jetonsLus": 99507,
+     "jetonsParSeconde": 17
+    },
+    {
+     "passage": 2,
+     "nom": "correction-heure",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 21.8,
+     "texte": "Paula passe à 15 heures.",
+     "appels": [],
+     "premierMotMs": 2165,
+     "totalMs": 2794,
+     "chargementMs": 153,
+     "jetonsLus": 99498,
+     "jetonsParSeconde": 15.7
+    },
+    {
+     "passage": 2,
+     "nom": "correction-casier",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22,
+     "texte": "La clé est dans le casier 9.",
+     "appels": [],
+     "premierMotMs": 1782,
+     "totalMs": 3850,
+     "chargementMs": 12,
+     "jetonsLus": 99496,
+     "jetonsParSeconde": 5.3
+    },
+    {
+     "passage": 2,
+     "nom": "outil-rappel",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22.2,
+     "texte": "",
+     "appels": [
+      {
+       "index": 0,
+       "name": "rappel_poser",
+       "arguments": {
+        "quand": "15h00"
+       }
+      }
+     ],
+     "premierMotMs": 3591,
+     "totalMs": 3769,
+     "chargementMs": 13,
+     "jetonsLus": 99501,
+     "jetonsParSeconde": 17.5
+    },
+    {
+     "passage": 2,
+     "nom": "outil-liste",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 22.1,
+     "texte": "C’est noté.",
+     "appels": [
+      {
+       "index": 0,
+       "name": "liste_ajouter",
+       "arguments": {
+        "article": "liquide vaisselle"
+       }
+      }
+     ],
+     "premierMotMs": 1852,
+     "totalMs": 4060,
+     "chargementMs": 21,
+     "jetonsLus": 99501,
+     "jetonsParSeconde": 16.8
+    },
+    {
+     "passage": 3,
+     "nom": "code-debut",
+     "premiere": true,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.9,
+     "texte": "Le code du coffre bleu est 1884.",
+     "appels": [],
+     "premierMotMs": 221238,
+     "totalMs": 221818,
+     "chargementMs": 26,
+     "jetonsLus": 99704,
+     "jetonsParSeconde": 22.6
+    },
+    {
+     "passage": 3,
+     "nom": "code-milieu",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.8,
+     "texte": "Le code du coffre rouge est 4218.",
+     "appels": [],
+     "premierMotMs": 1628,
+     "totalMs": 2187,
+     "chargementMs": 13,
+     "jetonsLus": 99704,
+     "jetonsParSeconde": 23.4
+    },
+    {
+     "passage": 3,
+     "nom": "code-fin",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.7,
+     "texte": "Le code du coffre vert est le 5849.",
+     "appels": [],
+     "premierMotMs": 1614,
+     "totalMs": 2143,
+     "chargementMs": 11,
+     "jetonsLus": 99704,
+     "jetonsParSeconde": 26.7
+    },
+    {
+     "passage": 3,
+     "nom": "consigne-du-debut",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.7,
+     "texte": "CARAMEL, ce journal relate les activités quotidiennes d'un atelier (inventaire, nettoyage, prêts et déplacements de matériel comme des échelles, câbles, vis, bâches et compresseurs) effectuées par plusieurs employés (Quentin, Thérèse, Lucien, Oscar, Paula, Rosalie, Mireille et Sylvain) dans différents espaces de travail (quai, serre, bureau, garage, hangar, cour et réserve).",
+     "appels": [],
+     "premierMotMs": 1728,
+     "totalMs": 8240,
+     "chargementMs": 11,
+     "jetonsLus": 99707,
+     "jetonsParSeconde": 14.8
+    },
+    {
+     "passage": 3,
+     "nom": "deux-infos",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.9,
+     "texte": "CARAMEL. La pompe consomme 6 litres par heure. Avec un réservoir de 114 litres, elle peut tourner 19 heures.",
+     "appels": [],
+     "premierMotMs": 1890,
+     "totalMs": 3354,
+     "chargementMs": 12,
+     "jetonsLus": 99714,
+     "jetonsParSeconde": 23.3
+    },
+    {
+     "passage": 3,
+     "nom": "correction-heure",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.6,
+     "texte": "CARAMEL Paula passe à 18 heures.",
+     "appels": [],
+     "premierMotMs": 1644,
+     "totalMs": 2189,
+     "chargementMs": 10,
+     "jetonsLus": 99705,
+     "jetonsParSeconde": 22.2
+    },
+    {
+     "passage": 3,
+     "nom": "correction-casier",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.5,
+     "texte": "La clé se trouve dans le casier 9.",
+     "appels": [],
+     "premierMotMs": 1621,
+     "totalMs": 2156,
+     "chargementMs": 10,
+     "jetonsLus": 99703,
+     "jetonsParSeconde": 22.6
+    },
+    {
+     "passage": 3,
+     "nom": "outil-rappel",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.4,
+     "texte": "",
+     "appels": [
+      {
+       "index": 0,
+       "name": "rappel_poser",
+       "arguments": {
+        "quand": "18h00"
+       }
+      }
+     ],
+     "premierMotMs": 3209,
+     "totalMs": 3330,
+     "chargementMs": 11,
+     "jetonsLus": 99708,
+     "jetonsParSeconde": 19.4
+    },
+    {
+     "passage": 3,
+     "nom": "outil-liste",
+     "premiere": false,
+     "juste": true,
+     "coupe": false,
+     "libreGo": 19.3,
+     "texte": "Je l'ajoute.",
+     "appels": [
+      {
+       "index": 0,
+       "name": "liste_ajouter",
+       "arguments": {
+        "article": "liquide vaisselle"
+       }
+      }
+     ],
+     "premierMotMs": 1644,
+     "totalMs": 3567,
+     "chargementMs": 12,
+     "jetonsLus": 99708,
+     "jetonsParSeconde": 19.8
+    }
+   ]
+  }
+ ]
+}
