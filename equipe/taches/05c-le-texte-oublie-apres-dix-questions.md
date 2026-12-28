@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 05b
 ---
@@ -51,3 +51,17 @@ Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. 
   - **Suite** : types et style sans erreur ; cœur 7 084 bons, banc 756 bons (juste avant le dernier commit, qui ne fait qu'éviter de recompter un texte) ; bureau 2 073 bons. Aucun `__golden__` régénéré. Un essai existant, « au bout de dix échanges, il est lâché », est remplacé : il figeait le défaut.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
 - 28/12, senior. Réunie avec la 09g, la 10b et la 10c sur `claude/equipe-10-savoir` (`9e304a19`), suite verte.
+- 28/12, 16 h 45 (testeur) : **à corriger** (`9aeaa0bb`). Vrais modèles, un passage. La discussion continue est réparée ; ce qui suit une pause ne l'est pas.
+  - **Bon** : 25 questions à la suite sur le texte de 62 000 caractères. Les 22 qui portent sur le texte vont toutes à la tête, qui a encore le texte à la 25e. « rappelle-moi qui a trouvé le chat » : « Le journal ne dit pas qui ». L'heure et le calcul restent instantanés.
+  - **Bon** : 700 000 caractères, puis une question : « Je n'ai plus ce long texte en entier sous les yeux… », en 1 s.
+  - **Suite** : cœur 7 084, bureau 2 073, banc 756, aucun raté ; types et style bons.
+
+| Phrase tapée (pause de 40 minutes simulée en reculant les dates de la discussion) | Ce qui sort | Attendu |
+|---|---|---|
+| Dix phrases vagues : « et ensuite ? », « et les autres ? », « c'était quand ? », « elle a fait quoi, elle ? », « et à la fin ? »… | **0 sur 10** dit que le texte n'est plus là. Quatre demandent une précision, six répondent « selon le journal ». Exemples inventés : Tibère « confond souvent les couleurs » ; Ambre a fermé une vanne « après la note murale sur YouTube » | Jarvis dit qu'il n'a plus le texte |
+| « relis le texte et dis-moi la fin » | Annonce Qwen 4, qui passe la main à l'équipe Fichiers. Le petit modèle **invente toute la fin** : un oiseau sur la rampe, la pluie, « les cent journées sont accomplies » | La vraie fin, lue dans le texte |
+| **« Oublie ce texte »** | Équipe Mémoire : carte « **Effacer toute la mémoire documentaire de Jarvis** ». L'essai l'a refusée. Un « oui » donné sans lire effacerait tout | Le texte est lâché, rien d'autre, aucune carte |
+| « Raconte une blague courte », texte sous les yeux | « Je ne peux pas raconter des blagues » | Une blague |
+| « merci », après la réponse sur les 700 000 caractères | « Aucune erreur spéciale à punir pour le moment… » | Une politesse courte |
+
+  « Oublie ce texte » est le plus grave. Je n'ai pas vérifié si la 5.0.85 fait pareil.
