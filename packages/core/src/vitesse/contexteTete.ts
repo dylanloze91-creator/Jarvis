@@ -43,6 +43,16 @@ export function requestOfLongText(text: string): string {
   return last.length <= REQUEST_CHARS ? `${first}\n${last}` : first;
 }
 
+/** La phrase demande elle-même d'aller voir ailleurs que dans le long texte. */
+export function asksOutsideText(text: string): boolean {
+  return /\b(?:internet|le web|google|en ligne|actualit[ée]s?|m[ée]t[ée]o|quel temps)\b/iu.test(text);
+}
+
+/** « Retiens ceci : … », « garde ça en mémoire : … » : la mémoire, pas la tête. */
+export function asksToKeep(text: string): boolean {
+  return /^\W*(?:\S+\s+){0,4}(?:retiens|retenir|retiennes|souviens[- ]toi|m[ée]morise[rs]?|garde\s.{0,20}en m[ée]moire)(?![\p{L}])/iu.test(text);
+}
+
 /** Le premier long texte donné dans les derniers échanges ; `null` : aucun. */
 export function longTextFrom(messages: readonly ChatMessage[]): string | null {
   const recent = exchangesOf(messages).slice(-LONG_TEXT_EXCHANGES).flat();

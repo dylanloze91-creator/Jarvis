@@ -60,6 +60,8 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
+  asksOutsideText,
+  asksToKeep,
   coveredBefore,
   readingMinutes,
   modelServerRole,
@@ -1114,6 +1116,8 @@ export class ChatSession {
       run = fixedReply(route.reply);
     } else if (orchestra && route?.provider && route.team !== 'calcul' && route.team !== 'horloge' && route.team !== 'bourse' && route.team !== 'incompris') {
       const startTeam = route.team;
+      /** Ce qui est demandé : d'un long texte collé, seulement la première phrase et la dernière ligne. */
+      const asks = (): string => (pasted ? requestOfLongText(input.text) : input.text);
       const startProvider = route.provider;
       const teamsNow = route.teams ?? [];
       const afterQuestion = endsWithQuestion(conversation.messages);
@@ -1126,7 +1130,7 @@ export class ChatSession {
         const first = hop.index === 0;
         const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
         const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text, facts.before);
-        const turn = await this.turnContext(settings, input.text, source, {
+        const turn = await this.turnContext(settings, asks(), source, {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
           knowledge: team === 'memoire',
@@ -1154,7 +1158,7 @@ export class ChatSession {
           teamsNow,
           missions && chatMissionHub ? [createProposerMissionTool(chatMissionHub)] : [],
           {
-            request: input.text,
+            request: asks(),
             // Pour les outils réservés aux équipes : d'où vient la phrase, et les échanges d'avant.
             turn: {
               place: input.place?.kind ?? 'fenetre',
@@ -1173,7 +1177,7 @@ export class ChatSession {
         const teteDessine = team === TETE_TEAM && nomsOutils.some((name) => name.startsWith('cao_'));
         const noteAtelier = teteDessine ? `\n\n${NOTE_TETE_OUTILS_3D}` : this.deps.atelier ? `\n\n${ATELIER_NOTE_EQUIPES}` : '';
         // Mode « exemples » : des phrases proches du recueil, limitées aux outils de l'équipe.
-        const blocExemples = this.deps.exemplesStyle?.(input.text, team, nomsOutils) ?? '';
+        const blocExemples = this.deps.exemplesStyle?.(asks(), team, nomsOutils) ?? '';
         const exemples = blocExemples ? `\n\n${blocExemples}` : '';
         const note = first ? route.note : hopNote(hop, startTeam);
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
@@ -1262,7 +1266,7 @@ export class ChatSession {
           // Seulement si elle a vraiment agi (un outil réussi), ou si c'est une équipe sans outil.
           onKept: ({ from, to, acted }) => {
             if (replayed || attachments.length || !(acted || TEAM_SPECS[to].tools.length === 0)) return;
-            void Promise.resolve(this.deps.familyChanges?.record({ phrase: input.text, team: to, from })).catch(
+            void Promise.resolve(this.deps.familyChanges?.record({ phrase: asks(), team: to, from })).catch(
               (error: unknown) => console.error('[jarvis] changement de famille non noté :', error),
             );
           },
@@ -1286,7 +1290,7 @@ export class ChatSession {
           // « Le modèle ne peut pas prétendre » (§ 8) : ce qu'une équipe annonce est comparé à ce que ses
           // outils ont vraiment réussi, avant l'écran et avant la voix.
           guard: {
-            request: input.text,
+            request: asks(),
             recent: recentTools(messages.slice(0, -1)),
             before: facts.before ?? [],
             known: [facts.lastReply, ...facts.read],
@@ -1300,11 +1304,11 @@ export class ChatSession {
               learned ||
               (settings.localLearning?.enabled !== false &&
                 Boolean(this.deps.knowledge.applyLearning) &&
-                classifyUtterance(input.text) !== 'one-off'),
+                classifyUtterance(asks()) !== 'one-off'),
             ...(telling && (telling.plain || telling.facts.length + telling.rest.length > 0) ? { told: { only: listens } } : {}),
           },
           // Une équipe veut passer la demande : si une règle connaît la bonne, le modèle ne choisit pas.
-          rule: ruleForTurn(input.text, {
+          rule: ruleForTurn(asks(), {
             history: messages,
             teams: teamsNow,
             toolNames: this.deps.tools.teamSchemas().map((tool) => tool.name),
@@ -1648,7 +1652,9 @@ export class ChatSession {
     if (!(await this.headHoldsLongText(settings, orchestra))) return false;
     const toolNames = this.deps.tools.teamSchemas().map((tool) => tool.name);
     const available = new Set(availableTeams(toolNames));
-    const team = expressTeam({ text: requestOfLongText(input.text), history: [], available, hasImageAttachment: false });
+    const request = requestOfLongText(input.text);
+    if (asksToKeep(request)) return false;
+    const team = expressTeam({ text: request, history: [], available, hasImageAttachment: false });
     return !team || team === 'conversation' || team === TETE_TEAM;
   }
 
@@ -2569,8 +2575,8 @@ export class ChatSession {
     if (earlier || talk) team = 'conversation';
     // « Et le troisième chapitre ? » : la tête a encore le long texte sous les yeux, le petit modèle ne l'a jamais eu.
     if (
-      !forced && !withPhoto && (!team || team === 'conversation') && available.has(TETE_TEAM) && previousTeam === TETE_TEAM &&
-      longTextFrom(messages.slice(0, -1)) !== null && (await this.headHoldsLongText(settings, orchestra))
+      !forced && !withPhoto && (!team || team === 'conversation' || (team === 'web' && !asksOutsideText(text))) && available.has(TETE_TEAM) &&
+      !isLongText(text) && longTextFrom(messages) !== null && (await this.headHoldsLongText(settings, orchestra))
     )
       team = TETE_TEAM;
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';

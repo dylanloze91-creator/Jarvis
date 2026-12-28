@@ -7,8 +7,8 @@ import { totalmem } from 'node:os';
 import { HEAD_NUM_CTX, OLLAMA_RECOMMENDED_NUM_CTX, isOutOfMemory } from '@jarvis/core';
 import { patientFetch } from './developer/models/patientFetch.js';
 
-/** Au-delà, la demande ne tiendrait pas dans la petite taille : l'erreur est dite, rien n'est coupé en silence. */
-const RETRY_MAX_CHARS = 20_000;
+/** Au-delà, la discussion ne tiendrait pas dans la petite taille : l'erreur est dite, rien n'est coupé en silence. */
+const RETRY_MAX_CHARS = 10_000;
 
 export class HeadContext {
   private short = false;
@@ -31,10 +31,16 @@ export class HeadContext {
     if (isOutOfMemory(raw)) {
       this.short = true;
       this.log(`[tête] pas assez de mémoire pour un contexte de ${HEAD_NUM_CTX} : retour à ${OLLAMA_RECOMMENDED_NUM_CTX}.`);
-      if (body.length <= RETRY_MAX_CHARS) return this.send(input, { ...init, body: smaller(body) });
+      if (spokenChars(body) <= RETRY_MAX_CHARS) return this.send(input, { ...init, body: smaller(body) });
     }
     return new Response(raw, { status: response.status, statusText: response.statusText });
   };
+}
+
+/** Longueur de la discussion, sans la consigne ni les outils. */
+function spokenChars(body: string): number {
+  const { messages = [] } = JSON.parse(body) as { messages?: Array<{ role?: string; content?: string }> };
+  return messages.reduce((total, message) => total + (message.role === 'system' ? 0 : (message.content?.length ?? 0)), 0);
 }
 
 function smaller(body: string): string {

@@ -34,6 +34,7 @@ const RAM = 63.9 * 1024 ** 3;
 const PARAGRAPH =
   'Mets du jazz, disait Rosalie, puis ouvre la porte et rappelle-moi demain. Quel est le cours de Nvidia aujourd’hui ? ' +
   'Imprime une boîte de 10 cm, génère une image de chat, compare-moi deux alimentations de 1000 ouates et éteins le PC. ' +
+  'Compare les deux avant d’acheter : quel est le meilleur modèle en ce moment ? Et la météo de demain ? ' +
   'Il est quelle heure ? Ajoute du lait à la liste, envoie un mail à Quentin. https://www.youtube.com/watch?v=dQw4w9WgXcQ\n';
 const ARTICLE = PARAGRAPH.repeat(150);
 
@@ -246,7 +247,7 @@ describe('un très long texte', () => {
     const first = await say(`Résume ce texte :\n${ARTICLE}`);
     const systems = [first.requests[0]!.system];
     const tools = [first.requests[0]!.tools];
-    for (const question of ['Et Rosalie, elle fait quoi ?', 'Explique-moi la fin du texte', 'Qui est Quentin ?', 'Donne-moi un titre', 'Et un autre ?']) {
+    for (const question of ['Et Rosalie, elle fait quoi ?', 'Explique-moi la fin du texte', 'Qui est Quentin ?', 'Donne-moi un titre', 'Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?', 'Il dit quoi sur la situation actuelle ?', 'Et un autre ?']) {
       const next = await say(question);
       expect(next.route).toMatchObject({ team: 'tete' });
       const request = next.requests.at(-1)!;
@@ -261,6 +262,32 @@ describe('un très long texte', () => {
     expect(new Set(tools.map((names) => names.join())).size).toBe(1);
     const users = (await saved()).filter((message) => message.role === 'user').map((message) => message.content);
     expect(users.at(-1)).toBe('Et un autre ?');
+  });
+
+  it('un tour sans rapport au milieu ne lui fait pas perdre le texte', async () => {
+    const { say } = build({ qwen4: true });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    expect((await say('Il est quelle heure ?')).route?.team).toBe('horloge');
+    const next = await say('Et la suite, elle raconte quoi ?');
+    expect(next.route?.team).toBe('tete');
+    expect(next.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
+  });
+
+  it('au bout de dix échanges, il est lâché d’un coup : jamais la tête sans le texte', async () => {
+    const { say } = build({ qwen4: true });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    for (let index = 2; index <= 12; index += 1) {
+      const turn = await say('Et ensuite, il se passe quoi ?');
+      const request = turn.requests.at(-1)!;
+      if (index <= 10) expect(request.messages[0]).toContain(ARTICLE.trim());
+      expect(turn.route?.team === 'tete').toBe(index <= 10);
+    }
+  });
+
+  it('« cherche sur Internet » et « retiens ceci » gardent leur chemin', async () => {
+    const { say } = build({ qwen4: true, brain: 'memoire' });
+    expect((await say(`Retiens ceci : ${'Le journal de l’atelier raconte la journée. '.repeat(600)}`)).route?.team).toBe('memoire');
+    expect((await say('Cherche sur Internet le prix d’un vélo')).route?.team).toBe('web');
   });
 
   it('une demande claire en tête du texte garde son équipe', async () => {

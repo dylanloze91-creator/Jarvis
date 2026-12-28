@@ -6,7 +6,7 @@ import { createMessage } from '../types.js';
 import type { ChatRequest } from '../providers/types.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, requestOfLongText } from './contexteTete.js';
+import { asksOutsideText, asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -63,6 +63,13 @@ describe('le grand contexte de la tête', () => {
     expect(waitingNews({ ...state, elapsedMs: 200_000 })).toContain('Qwen 4 lit toujours ton long texte');
     expect(waitingNews({ ...state, loaded: false })).toContain('Je charge Qwen 4');
     expect(waitingNews({ ...state, readingMinutes: 0 })).toBe('Qwen 4 réfléchit… (40 s)');
+  });
+
+  it('ce qui sort du long texte', () => {
+    for (const phrase of ['Cherche sur Internet', 'Quelle est la météo demain ?']) expect(asksOutsideText(phrase)).toBe(true);
+    for (const phrase of ['Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?']) expect(asksOutsideText(phrase)).toBe(false);
+    for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :']) expect(asksToKeep(phrase)).toBe(true);
+    for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?']) expect(asksToKeep(phrase)).toBe(false);
   });
 
   it('reconnaît un manque de mémoire', () => {

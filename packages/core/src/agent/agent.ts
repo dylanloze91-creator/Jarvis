@@ -273,7 +273,8 @@ export class Agent {
     );
     const asked = lastUserMessage(conversation);
     // Un très long texte confié à la tête : seuls son début et sa fin disent ce qui est demandé.
-    const lastUser = this.options.context?.tail && isLongText(asked) ? requestOfLongText(asked) : asked;
+    const overLongText = Boolean(this.options.context?.tail);
+    const lastUser = overLongText && isLongText(asked) ? requestOfLongText(asked) : asked;
     const turnFrom = Math.max(0, conversation.findLastIndex((message) => message.role === 'user'));
     // « Et à Lille ? » se lit avec la demande d'avant.
     const before = requestsBefore(conversation, lastUser);
@@ -306,13 +307,15 @@ export class Agent {
       (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null) || (teamHas(CONTACT_TOOL) && contactAsked(lastUser) !== null) || (teamHas(ATTACHMENT_READ_TOOL) && attachmentRequest(lastUser) !== null);
     const currentInfoTurn =
       // Une phrase qui parle d'un rappel ou d'une note n'est pas une question d'actualité (« demain », « aujourd'hui »).
-      youtubeTurn || musicPhrase || googleTurn || roverTurn || ownTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
+      // Sous les yeux d'un long texte, « quelle est la meilleure partie ? » parle du texte : aucune recherche
+      // d'office (elle enverrait des bouts du texte sur Internet), la tête cherche elle-même s'il le faut.
+      overLongText || youtubeTurn || musicPhrase || googleTurn || roverTurn || ownTool || (pensebeteAvailable && looksLikePenseBeteIntent(lastUser))
         ? null
         : this.resolveCurrentInfoTurn(conversation, lastUser, now);
     const locationAsk = currentInfoTurn === 'ask';
     const currentPlan = currentInfoTurn && currentInfoTurn !== 'ask' ? currentInfoTurn : null;
     const webTurn =
-      !youtubeTurn && !roverTurn && !ownTool && currentPlan === null && looksLikeWebResearchIntent(lastUser);
+      !overLongText && !youtubeTurn && !roverTurn && !ownTool && currentPlan === null && looksLikeWebResearchIntent(lastUser);
     const allowed = this.options.allowedTools;
     let toolSchemas = (
       allowed
@@ -333,7 +336,7 @@ export class Agent {
     const googleOffered = toolSchemas.some((tool) => isGoogleToolName(tool.name));
     const roverOffered = toolSchemas.some((tool) => isRoverToolName(tool.name));
     const imagesOffered = !allowed && toolSchemas.some((tool) => isImageToolName(tool.name));
-    const composed = composeSystemPrompt(this.options.systemPrompt, musicTurn, webTurn, youtubeTurn);
+    const composed = composeSystemPrompt(this.options.systemPrompt, musicTurn && !overLongText, webTurn, youtubeTurn && !overLongText);
     let system = googleOffered ? `${composed} ${googleTurnPrompt()}` : composed;
     if (roverOffered) system = `${system} ${roverTurnPrompt()}`;
     if (imagesOffered) system = `${system} ${imagesTurnPrompt()}`;

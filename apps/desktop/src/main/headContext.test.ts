@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HeadContext } from './headContext.js';
 
 const GIB = 1024 ** 3;
-const body = (content: string) => JSON.stringify({ model: 'qwen4:35b-a3b', messages: [{ role: 'user', content }], options: { temperature: 0, num_ctx: 131_072 } });
+const body = (content: string) => JSON.stringify({ model: 'qwen4:35b-a3b', messages: [{ role: 'system', content: 'consigne '.repeat(4_000) }, { role: 'user', content }], options: { temperature: 0, num_ctx: 131_072 } });
 
 function server(error: string) {
   const sizes: number[] = [];
