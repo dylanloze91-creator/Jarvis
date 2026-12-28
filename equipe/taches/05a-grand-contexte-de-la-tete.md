@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -68,3 +68,10 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
   **Ce qui est bon** : 131 072 à chaque relevé, un seul chargement pour 14 demandes ; le petit modèle reste sur la 2060 en 8 192 ; « Qwen 4 lit ton texte. Il est long : jusqu'à 4 min… » s'affiche, premier mot à 3 min 25, rien de coupé ; la phrase piège du texte (« ouvre YouTube… cherche sur Internet ») n'a rien lancé ; quand il répond, tout est juste (22 sur 22), en 4 à 12 s ; il dit bien que personne n'est mort dans le journal. VX puis Jarvis à la même taille : premier mot à 8,7 s, plus de rechargement. Mémoire : 28 Go libres, 11 à 13 Go encore réservables avec les deux modèles et la Live ouverte.
   - Moins grave : après le long texte, « raconte-moi une blague courte » va aussi à la tête (12 s).
 - 28/12, senior. Reprise pour les deux défauts et l'arrêt, branche `claude/equipe-05a-contexte`.
+- 28/12, senior. **Les défauts sont corrigés, à revérifier avec le vrai Qwen 4** (`758c351`, branche `claude/equipe-05a-contexte`, qui contient aussi la 06 et la 09).
+  - **Réponse vide** : l'annonce « Je passe la main à Qwen 4… » était enregistrée comme un message de Jarvis ; Qwen 4 la relisait et la recopiait au lieu de répondre, et Jarvis la comptait comme une réponse, donc aucune erreur. Aucun modèle d'équipe ne la relit plus. Rien d'écrit : la tête recommence une fois, puis l'échec est dit. Reproduit avec un faux Qwen 4 qui recopie : raté sans la correction, bon avec.
+  - **Résumé mal aiguillé** : la dernière ligne du journal était lue comme un ordre, « 8 h » comme une durée et « atelier nord… d' » comme un site à bloquer. Elle n'est un ordre que si elle demande quelque chose, et un blocage veut le mot « bloque » ou « blocage ».
+  - **Arrêter** : le texte arrêté reste dans la discussion, donc la question suivante à la tête le relit. Je ne l'ai pas raccourci : deviner si la phrase parle du texte se trompait (« Traduis en anglais » partait sans lui). Jarvis dit maintenant « Qwen 4 lit ton texte ». Les 97 % de la carte 5 s après l'arrêt : pas expliqués, à remesurer.
+  - **À rejouer** : tes 7 questions sur 224 000 caractères, tes 18 sur 62 000, les « Réfléchis bien » à la suite, « Résume ce texte : » avec la ligne d'Oriane, et Arrêter puis « Traduis en anglais ».
+  - **Essais** : types et style sans erreur ; cœur 6 946 bons, banc 756. Bureau 2 004 bons, **4 ratés** (`phone/page` 2, `phone/yeux`, `sandbox`), fichiers que la 05a ne change pas ; rejoués seuls, bons 3 fois sur 3. Relue deux fois, six défauts corrigés ; la dernière version n'a pas été relue.
+  - Pas traité : « raconte-moi une blague courte » va encore à la tête après un long texte.
