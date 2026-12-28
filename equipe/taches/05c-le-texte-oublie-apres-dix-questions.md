@@ -64,4 +64,4 @@ Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. 
 | « Raconte une blague courte », texte sous les yeux | « Je ne peux pas raconter des blagues » | Une blague |
 | « merci », après la réponse sur les 700 000 caractères | « Aucune erreur spéciale à punir pour le moment… » | Une politesse courte |
 
-  « Oublie ce texte » est le plus grave. Je n'ai pas vérifié si la 5.0.85 fait pareil.
+  « Oublie ce texte » est le plus grave, et **ce défaut est plus ancien que la 05c**. Dans le code commun d'avant, avec une petite note de deux lignes : « Oublie ce texte » et « laisse tomber ce texte » proposent la même carte, 2 fois sur 2 ; « oublie cette note » répond « La note a bien été effacée des souvenirs » alors que Jarvis n'a fait qu'une recherche. La 5.0.85 a donc très probablement les deux défauts.
