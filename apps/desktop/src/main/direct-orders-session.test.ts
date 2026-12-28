@@ -32,11 +32,11 @@ afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
 type Fake = (input: Record<string, unknown>) => ToolResult;
 
-function setup(options: { orchestra?: boolean; policies?: Record<string, string>; tools?: Record<string, Fake>; says?: string } = {}) {
+function setup(options: { orchestra?: boolean; qwen4?: boolean; policies?: Record<string, string>; tools?: Record<string, Fake>; says?: string } = {}) {
   const settings = core.parseSettings({
     provider: 'ollama',
     model: 'qwen2.5:3b',
-    ...(options.orchestra === false ? {} : { orchestra: { enabled: true, brain: 'qwen2.5:7b' } }),
+    ...(options.orchestra === false ? {} : { orchestra: { enabled: true, brain: 'qwen2.5:7b', ...(options.qwen4 ? { cerveau: 'qwen4' } : {}) } }),
     ...(options.policies ? { toolPolicies: { ...core.defaultCategoryPolicies, ...options.policies } } : {}),
   });
   const requests: { system: string; tools: string[]; lastUser: string; last: string }[] = [];
@@ -86,6 +86,7 @@ function setup(options: { orchestra?: boolean; policies?: Record<string, string>
   register('close_application', 'apps', z.object({ name: z.string() }));
   register('take_screenshot', 'capture', z.object({}));
   register('run_command', 'shell', z.object({ command: z.string(), args: z.array(z.string()).optional() }), true);
+  if (options.qwen4) register('web_search', 'apps', z.object({ query: z.string() }));
   const audit = new core.InMemoryAuditLogStore();
   const store = new core.InMemoryConversationStore();
   let accept = true;
@@ -99,6 +100,7 @@ function setup(options: { orchestra?: boolean; policies?: Record<string, string>
     personalization: { get: async () => core.emptyPersonalization() } as never,
     knowledge: { indexConversation: async () => 0 } as never,
     localLearning: { recordTurn: async () => undefined } as never,
+    saveAttachment: async ({ name, mime }) => ({ id: 'photo', kind: 'image', name, mime, path: `C:\\Essais\\${name}` }) as never,
   });
   let conversationId: string | null = null;
   const say = async (text: string, how: Partial<SendChatInput> = {}) => {
@@ -200,9 +202,18 @@ describe('ordre évident : fait par les règles, dans la vraie session', () => {
     expect(jarvis.ran).toEqual([]);
   });
 
+  it('« demande à Qwen 4 de… » avec une photo : la demande récrite garde la note de la photo (tâche 04e)', async () => {
+    const jarvis = setup({ qwen4: true });
+    const turn = await jarvis.say('demande à Qwen 4 de me décrire cette photo', { attachments: [{ name: 'a.png', mime: 'image/png', dataBase64: 'AA==' }] });
+    expect(turn.routes[0]?.team).toBe('tete');
+    expect(turn.requests.at(-1)?.lastUser).toMatch(/^Peux-tu me décrire cette photo \?\n\n.*photo/isu);
+    expect((await jarvis.saved()).find((message) => message.role === 'user')?.content).toBe('demande à Qwen 4 de me décrire cette photo');
+  });
+
   it('avec une photo jointe, ce n’est plus un ordre à part', async () => {
     const jarvis = setup();
     const turn = await jarvis.say('Ouvre la calculatrice', { attachments: [{ name: 'a.png', mime: 'image/png', dataBase64: 'AA==' }] });
+    expect(turn.requests.length).toBeGreaterThan(0);
     expect(turn.routes.map((route) => route.how)).not.toContain('ordre');
     expect(jarvis.ran).toEqual([]);
   });
