@@ -18,13 +18,13 @@ const GENERAL =
   /(?<![a-z])(?:qui a (?:invente|decouvert|ecrit|peint|gagne|cree)|c'est quoi (?:une?|le|la|les|l')|qu'est-ce qu'(?:une?|est) |que veut dire|definition|(?:histoire|origine) d|en quelle annee|capitale d|premiere? .* de l'histoire|traduis|convertis|combien font)/u;
 
 /** Un ordre simple n'a besoin d'aucun souvenir : « ajoute du lait à ma liste de courses ». */
-const ORDER = /^(?:ajoute|mets|met|enleve|retire|rappelle|lance|ouvre|ferme|allume|eteins|coupe|monte|baisse|arrete|annule)(?![a-z])/u;
+const ORDER = /^(?:ajoute|mets|met|enleve|retire|rappelle(?!(?:-| )moi (?:a quoi|ce |quel|comment|ou |qui |mon |ma |mes ))|lance|ouvre|ferme|allume|eteins|coupe|monte|baisse|arrete|annule)(?![a-z])/u;
 
 /** Un domaine : ce qui range une ligne, et ce qui le demande. */
 const DOMAINS: readonly { line: RegExp; ask: RegExp }[] = [
   {
     line: /cuisin|repas|nourriture|aliment|allergi|intoleran|regime|vegeta|vegan|gluten|lactose|(?<![a-z])(?:mange|boit|plats?|cafe|boissons?|desserts?|epice)/u,
-    ask: /recette|cuisin|repas|(?<![a-z])(?:manger?|mange|diner|dejeuner|petit-dejeuner|gouter|dessert|menu|restaurant|resto|courses|plats?|apero|barbecue|gateau)(?![a-z])/u,
+    ask: /recette|cuisin|allergi|intoleran|regime|repas|(?<![a-z])(?:manger?|mange|diner|dejeuner|petit-dejeuner|gouter|dessert|menu|restaurant|resto|courses|plats?|apero|barbecue|gateau)(?![a-z])/u,
   },
   {
     line: /voiture|vehicule|automobile|(?<![a-z])(?:auto|moto|scooter|permis|roule|conduit)(?![a-z])/u,
@@ -52,7 +52,7 @@ const DOMAINS: readonly { line: RegExp; ask: RegExp }[] = [
   },
   {
     line: /sante|sport|musculation|blessure|asthme|diabet|(?<![a-z])(?:court|natation|velo|dos|genou|sommeil|dort)(?![a-z])/u,
-    ask: /sport|musculation|entrainement|exercice|(?<![a-z])(?:courir|footing|nager|velo|mal (?:au|a la|aux)|dormir|en forme|maigrir|muscler)(?![a-z])/u,
+    ask: /sport|musculation|allergi|sante|entrainement|exercice|(?<![a-z])(?:courir|footing|nager|velo|mal (?:au|a la|aux)|dormir|en forme|maigrir|muscler)(?![a-z])/u,
   },
   {
     line: /loisir|passion|musique|lecture|gouts?(?![a-z])|(?<![a-z])(?:films?|series?|livres?|jeux|voyages?|photo)(?![a-z])/u,
@@ -71,7 +71,7 @@ const COMMON = new Set(
   'temps semaine jour jours mois annee ans heure heures soir matin aime aimer adore prefere utilise utiliser utilisateur besoin chose choses gens monde petit petite grand grande nouveau nouvelle ancien vieux souvent toujours jamais depuis prendre mettre aller venir savoir penser trouver chercher explique propose conseille aide raconte montre question reponse phrase texte premier premiere deux trois quatre cinq possede environ actuellement'.split(' '),
 );
 const words = (text: string): Set<string> =>
-  new Set((foldRequest(text).match(/[a-z\d]+/gu) ?? []).filter((word) => (word.length > 3 || /^\d{2,}$/u.test(word)) && !COMMON.has(word)).map((word) => (word.length > 4 ? word.replace(/(?:s|x)$/u, '') : word)));
+  new Set((foldRequest(text).match(/[a-z\d]+/gu) ?? []).filter((word) => (word.length > 3 || /^\d{2,}$/u.test(word)) && !COMMON.has(word)).map((word) => (word.length > 4 ? word.replace(/(?:s|x)$/u, '').slice(0, 7) : word)));
 
 /** De 0 (sans rapport) à 0,95. `small` : les petits mots, déjà retirés de `query` par l'appelant. */
 export function importedScore(request: string, query: readonly string[], { theme = '', subject, value }: { theme?: string; subject: string; value: string }): number {
