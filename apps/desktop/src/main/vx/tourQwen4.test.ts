@@ -9,7 +9,7 @@ let dossier: string;
 beforeEach(async () => {
   dossier = await mkdtemp(join(tmpdir(), 'jarvis-vx-'));
 });
-afterEach(() => rm(dossier, { recursive: true, force: true }));
+afterEach(() => rm(dossier, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
 const chemin = () => join(dossier, FICHIER_TOUR);
 const tour = (qui: 'jarvis' | 'vx', plus: Partial<TourDeps> = {}) => new TourQwen4({ dossier: () => dossier, qui, essaiMs: 10, vivant: () => true, ...plus });
@@ -32,6 +32,30 @@ describe('un seul se sert de Qwen 4 à la fois', () => {
     (await attente)();
     expect(jarvis.attente()).toBeNull();
     await jusqua(() => !existsSync(chemin()));
+  });
+
+  it('celui qui enchaîne les demandes laisse passer celui qui attend', async () => {
+    const ordre: string[] = [];
+    let fini = false;
+    const jarvis = tour('jarvis');
+    const occupe = (async () => {
+      while (!fini) {
+        const rendre = await jarvis.prendre();
+        ordre.push('jarvis');
+        await new Promise((r) => setTimeout(r, 30));
+        rendre();
+      }
+    })();
+    await jusqua(() => ordre.length > 0);
+    const vx = tour('vx', { essaiMs: 100 });
+    for (let n = 0; n < 3; n += 1) {
+      (await vx.prendre())();
+      ordre.push('vx');
+    }
+    fini = true;
+    await occupe;
+    // Au plus quelques réponses de Jarvis entre deux passages, le temps que VX dise qu'il attend.
+    expect(ordre.length).toBeLessThan(25);
   });
 
   it('un tour oublié est repris : programme fermé, heure passée, fichier illisible', async () => {

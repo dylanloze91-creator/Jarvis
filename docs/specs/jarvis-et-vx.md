@@ -16,6 +16,7 @@ Un dossier de Windows propre à l'utilisateur, `%LOCALAPPDATA%\Jarvis-VX`. Pas d
 | Fichier | Écrit par | Contenu |
 | --- | --- | --- |
 | `qwen4.json` | celui qui se sert de Qwen 4 | qui, son numéro de processus, pour quoi (un mot), jusqu'à quand |
+| `attend-jarvis`, `attend-vx` | celui qui attend Qwen 4 | depuis quand il attend |
 | `vx-etat.json` | VX | ouvert ou non, projet, étape, avancement, demande en cours |
 | `demandes\<id>.json` | Jarvis | une demande de montage, telle que l'utilisateur l'a dite |
 | `reponses\<id>.json` | VX | ce que VX a fait ou pourquoi il ne l'a pas fait |
@@ -26,6 +27,7 @@ Chaque fichier porte `"version": 1`. Il est écrit à côté puis renommé, pour
 
 - **Prendre son tour** : créer `qwen4.json`, en refusant s'il existe déjà. Celui qui l'a le renouvelle toutes les 20 secondes pour une minute, et l'efface à la fin de **chaque réponse**, pas à la fin du montage : l'autre peut passer entre deux.
 - **Attendre** : Jarvis dit « VX se sert de Qwen 4, j'attends mon tour ». VX affiche la même chose pour Jarvis. Le bouton d'arrêt marche pendant l'attente.
+- **Chacun passe** : le premier qui a commencé à attendre est servi, même si l'autre a déjà sa demande suivante. Sans nouvelles de lui pendant 3 secondes, on ne l'attend plus.
 - **Fichier oublié** : si le programme n'existe plus, ou si l'heure est passée, le tour est libre.
 - **Dix minutes au plus** : ensuite, on le dit et on arrête la demande. On ne passe jamais devant.
 - **En cas de panne du dossier** : chacun travaille comme aujourd'hui. Ce partage évite d'attendre sans savoir, il ne protège rien de vital.

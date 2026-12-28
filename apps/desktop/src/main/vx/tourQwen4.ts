@@ -7,7 +7,7 @@
  * partage évite d'attendre sans savoir, il ne protège rien de vital.
  */
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ProviderError } from '@jarvis/core';
 
@@ -17,6 +17,8 @@ export const TOUR_VALABLE_MS = 60_000;
 export const TOUR_RENOUVELE_MS = 20_000;
 /** On attend au plus ce temps, puis on le dit. On ne passe jamais devant. */
 export const TOUR_ATTENTE_MAX_MS = 10 * 60_000;
+/** Celui qui attend écrit depuis quand dans `attend-<qui>` : le premier arrivé passe. Sans nouvelles pendant ce temps, on ne l'attend plus. */
+export const TOUR_CEDE_MS = 3_000;
 /** Une réponse oubliée ne garde pas le tour pour toujours. */
 export const TOUR_MAX_MS = 25 * 60_000;
 
@@ -62,6 +64,7 @@ function lireBillet(texte: string): Billet | null {
 export class TourQwen4 {
   private tenu: { id: string; compte: number; minuterie: NodeJS.Timeout } | null = null;
   private renouvelle = false;
+  private efface: Promise<void> = Promise.resolve();
   private attendent = 0;
   private devant: string | null = null;
 
@@ -79,7 +82,7 @@ export class TourQwen4 {
     try {
       for (;;) {
         signal?.throwIfAborted();
-        const rendre = await this.essayer();
+        const rendre = await this.essayer(debut);
         if (rendre) return rendre;
         if (!attend) {
           attend = true;
@@ -88,11 +91,36 @@ export class TourQwen4 {
         if (Date.now() - debut >= (this.deps.attenteMaxMs ?? TOUR_ATTENTE_MAX_MS)) {
           throw new ProviderError(`${this.devant ?? 'Un autre programme'} se sert encore de Qwen 4 : j’ai attendu dix minutes, j’arrête. Redemande-le-moi quand il aura fini.`);
         }
+        await writeFile(this.fichierAttente(this.qui), String(debut)).catch(() => undefined);
         await new Promise((r) => setTimeout(r, this.deps.essaiMs ?? 500));
       }
     } finally {
-      if (attend) this.attendent -= 1;
+      if (attend) {
+        this.attendent -= 1;
+        if (this.attendent === 0) await rm(this.fichierAttente(this.qui), { force: true }).catch(() => undefined);
+      }
     }
+  }
+
+  private get qui(): 'jarvis' | 'vx' {
+    return this.deps.qui ?? 'jarvis';
+  }
+
+  private fichierAttente(qui: string): string {
+    return join(this.deps.dossier(), `attend-${qui}`);
+  }
+
+  /** L'autre attendait avant cette demande : à lui, même si le tour est libre à l'instant. */
+  private async autreDabord(depuis: number): Promise<boolean> {
+    const autre = this.qui === 'jarvis' ? 'vx' : 'jarvis';
+    try {
+      const [vu, texte] = await Promise.all([stat(this.fichierAttente(autre)), readFile(this.fichierAttente(autre), 'utf8')]);
+      if (Date.now() - vu.mtimeMs > TOUR_CEDE_MS || !/^\d+$/.test(texte) || Number(texte) >= depuis) return false;
+    } catch {
+      return false; // Personne n'attend.
+    }
+    this.devant = autre === 'vx' ? 'VX' : 'Un autre Jarvis';
+    return true;
   }
 
   private get chemin(): string {
@@ -100,12 +128,16 @@ export class TourQwen4 {
   }
 
   private billet(id: string): string {
-    const billet: Billet = { version: 1, id, qui: this.deps.qui ?? 'jarvis', pid: this.deps.pid ?? process.pid, jusqua: new Date(Date.now() + TOUR_VALABLE_MS).toISOString() };
+    const billet: Billet = { version: 1, id, qui: this.qui, pid: this.deps.pid ?? process.pid, jusqua: new Date(Date.now() + TOUR_VALABLE_MS).toISOString() };
     return JSON.stringify(billet);
   }
 
   /** `null` : le tour est à un autre. */
-  private async essayer(): Promise<(() => void) | null> {
+  private async essayer(depuis: number): Promise<(() => void) | null> {
+    if (this.tenu) return this.partager();
+    // Mon propre tour, tout juste rendu, n'est pas celui d'un autre.
+    await this.efface;
+    if (await this.autreDabord(depuis)) return null;
     if (this.tenu) return this.partager();
     const id = randomUUID();
     try {
@@ -138,7 +170,7 @@ export class TourQwen4 {
       if (tenu.compte > 0) return;
       clearInterval(tenu.minuterie);
       if (this.tenu === tenu) this.tenu = null;
-      void this.effacer(tenu.id);
+      this.efface = this.effacer(tenu.id);
     };
   }
 

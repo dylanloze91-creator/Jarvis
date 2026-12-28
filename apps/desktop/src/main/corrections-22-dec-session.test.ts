@@ -427,6 +427,22 @@ describe('des nouvelles pendant que Qwen 4 travaille', () => {
     expect(turn.reply).toContain('Voici ma réponse.');
   });
 
+  it('attendre VX ne compte pas dans le temps laissé à Qwen 4, et sa phrase ne reste pas', async () => {
+    const until = Date.now() + 500;
+    const { say } = build({
+      qwen4: true,
+      slowMs: 700,
+      isModelLoaded: async () => true,
+      heavyWaiting: () => (Date.now() < until ? 'VX se sert de Qwen 4 : j’attends mon tour' : null),
+      waitingClock: { everyMs: 400, deadlineMs: 600 },
+    });
+    const turn = await say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    expect(turn.reply).toContain('Voici ma réponse.');
+    const news = turn.waiting.map((event) => event.message);
+    expect(news[0]).toMatch(/^VX se sert de Qwen 4/);
+    expect(news.at(-1)).toMatch(/^Qwen 4 réfléchit…/);
+  });
+
   it('pendant que la réponse de Qwen 4 s’écrit, plus de « Qwen 4 réfléchit… » (essai réel du 23 décembre : il continuait)', async () => {
     const { say } = build({
       qwen4: true,
