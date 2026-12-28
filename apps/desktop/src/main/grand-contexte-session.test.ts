@@ -249,7 +249,7 @@ describe('un très long texte', () => {
     const tools = [first.requests[0]!.tools];
     for (const question of ['Et Rosalie, elle fait quoi ?', 'Explique-moi la fin du texte', 'Qui est Quentin ?', 'Donne-moi un titre', 'Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?', 'Il dit quoi sur la situation actuelle ?', 'Et un autre ?']) {
       const next = await say(question);
-      expect(next.route).toMatchObject({ team: 'tete' });
+      expect(next.route, question).toMatchObject({ team: 'tete' });
       const request = next.requests.at(-1)!;
       expect(request.numCtx).toBe(131_072);
       expect(request.messages[0]).toBe(`Résume ce texte :\n${ARTICLE}`);
@@ -302,8 +302,11 @@ describe('un très long texte', () => {
     expect((await (await start('conversation')).say('Éteins.')).requests).toEqual([]);
     expect((await (await start('conversation')).say('On Verra de Nekfeu')).route).toMatchObject({ team: 'musique', model: 'sans modèle' });
     expect((await (await start('pc')).say('Baisse la luminosité')).route?.team).toBe('pc');
+    // Le tri se trompe sur une question qui parle du texte : elle revient à la tête.
+    expect((await (await start('memoire')).say('Qui est Quentin ?')).route?.team).toBe('tete');
+    expect((await (await start('web')).say('Est-ce qu’il pleut demain ?')).route?.team).not.toBe('tete');
     expect((await (await start('conversation')).say('Raconte-moi une blague')).route?.team).toBe('tete');
-    const compared = await (await start('conversation')).say('Réfléchis bien, compare-moi deux alimentations de 1000 watts');
+    const compared = await (await start('conversation')).say('Réfléchis bien, compare-moi deux aspirateurs robots avant l’hiver');
     expect(compared.route?.team).toBe('tete');
     expect(compared.tools).toContain('web_search_current');
     expect(JSON.stringify(compared.toolCalls)).not.toContain('Rosalie');

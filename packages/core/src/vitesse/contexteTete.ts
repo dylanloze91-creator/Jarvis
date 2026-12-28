@@ -43,25 +43,40 @@ export function requestOfLongText(text: string): string {
   return last.length <= REQUEST_CHARS ? `${first}\n${last}` : first;
 }
 
-const NOT_ABOUT = /\b(?:il (?:y a|fait|est|faut|faudrait|me|te)|est[- ]il|fait[- ]il|y a-t-il|faut[- ]il)\b/giu;
-const ELSEWHERE = /\b(?:internet|le web|le net|google|en ligne|actualit[ée]s?|m[ée]t[ée]o|cherche|trouve[- ]moi)(?![\p{L}])/iu;
-const ABOUT_TEXT =
-  /(?<![\p{L}])(?:il|elle|ils|elles|dont|dedans|texte|article|document|histoire|récit|chapitre|partie|passage|paragraphe|page|phrase|début|fin|suite|résumé|résume|auteur|auteure|autrice|personnages?)(?![\p{L}])/iu;
+const ONLINE = /\b(?:internet|le web|le net|google|en ligne|actualit[ée]s?|m[ée]t[ée]o)(?![\p{L}])/iu;
+/** « le troisième chapitre », « la meilleure partie », « il dit quoi de… », « dont il parle ». */
+const NAMES_TEXT =
+  /(?<![\p{L}])(?:(?:le|la|du|au|ce|cet|cette|un|une|son|sa) (?:[\p{L}]+ )?|l['’])(?:texte|article|document|histoire|récit|chapitre|partie|passage|paragraphe|page|phrase|début|fin|suite|résumé|auteur|auteure|autrice|personnage)(?![\p{L}])|(?<![\p{L}])(?:ils?|elles?) (?:en )?(?:dit|disent|parle(?:nt)?|raconte(?:nt)?|explique(?:nt)?|propose|conclut|pense)(?![\p{L}])/iu;
+const LOOKS_FOR = /\b(?:cherche|trouve)[\p{L}-]*(?: moi)? (?:une?|des) /iu;
+/** Un jour ou un moment : la question porte sur le monde. */
+const WHEN = /(?<![\p{L}])(?:demain|hier|aujourd['’]hui|maintenant|en ce moment|ce soir|ce matin|cet après-midi|ce week-end|cette semaine|dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)(?![\p{L}])/iu;
+const EMPTY_WORDS = new Set('quel quelle quels quelles sont dans avec pour cette comment combien pourquoi est-ce moi dont mais plus moins bien cherche trouve donne explique compare meilleur meilleure meilleurs meilleures fait faire dire peux veux quoi passe ensuite après elle elles'.split(' '));
 
-/** « Quelle est la meilleure partie ? », « il dit quoi des prix actuels ? » : la phrase parle du long texte, pas du monde. */
-export function refersToText(text: string): boolean {
-  return !ELSEWHERE.test(text) && ABOUT_TEXT.test(text.replace(NOT_ABOUT, ' '));
+/**
+ * La phrase parle-t-elle du long texte (`source`), ou du monde ? Elle le nomme (« le troisième chapitre »), ou ses
+ * mots y sont (« qui est Quentin ? »). Un nom propre absent du texte (« iPhone ») ou un moment : c'est le monde.
+ */
+export function refersToText(text: string, source: string): boolean {
+  if (ONLINE.test(text) || LOOKS_FOR.test(text)) return false;
+  const known = source.toLowerCase();
+  const words = text.match(/[\p{L}\d]+/gu) ?? [];
+  const has = (word: string): boolean => known.includes(word.toLowerCase().replace(/s$/u, ''));
+  if (words.some((word, index) => index > 0 && /\p{Lu}/u.test(word) && word.length > 2 && !has(word))) return false;
+  if (NAMES_TEXT.test(text)) return true;
+  if (WHEN.test(text)) return false;
+  const full = words.filter((word) => word.length >= 4 && !EMPTY_WORDS.has(word.toLowerCase()));
+  return full.filter(has).length * 2 >= full.length;
 }
 
 /** « Retiens ceci : … », « garde ça en mémoire : … » : la mémoire, pas la tête. « Que faut-il en retenir ? » est une question. */
 export function asksToKeep(text: string): boolean {
-  return /^\W*(?:jarvis,?\s+)?(?:(?:peux[- ]tu|tu peux|il faut que tu|je veux que tu)\s+)?(?:(?:me|te|bien|le|la)\s+)*(?:retiens|retenir|retiennes|souviens[- ]toi|m[ée]morise[rs]?|garde[rs]?\s.{0,20}en m[ée]moire)(?![\p{L}])/iu.test(text);
+  return /^\W*(?:jarvis,?\s+)?(?:s['’]il te pla[iî]t,?\s+)?(?:(?:peux[- ]tu|tu peux|il faut que tu|je veux que tu|merci de)\s+)?(?:(?:me|te|bien|le|la|les)\s+)*(?:retiens|retenir|retiennes|souviens[- ]toi|m[ée]morise[rs]?|garde[rs]?\s.{0,20}en m[ée]moire)(?![\p{L}])|(?<![\p{L}])(?:retiens|m[ée]morise)[- ](?:le|la|les|ceci|[çc]a|tout)(?![\p{L}])/iu.test(text);
 }
 
 /** Le premier long texte donné dans les derniers échanges ; `null` : aucun. */
-export function longTextFrom(messages: readonly ChatMessage[]): string | null {
+export function longTextFrom(messages: readonly ChatMessage[]): ChatMessage | null {
   const recent = exchangesOf(messages).slice(-LONG_TEXT_EXCHANGES).flat();
-  return recent.find((message) => message.role === 'user' && isLongText(message.content))?.id ?? null;
+  return recent.find((message) => message.role === 'user' && isLongText(message.content)) ?? null;
 }
 
 /** Ce que le résumé remplace, sans le long texte ni ce qui le suit : la tête les garde mot pour mot. */

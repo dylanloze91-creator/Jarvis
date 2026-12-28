@@ -49,7 +49,7 @@ describe('le grand contexte de la tête', () => {
 
   it('le long texte et sa suite restent entiers, ce qui précède peut être résumé', () => {
     const messages = [createMessage('user', 'bonjour'), createMessage('assistant', 'salut'), createMessage('user', LONG), createMessage('assistant', 'lu')];
-    const from = longTextFrom(messages)!;
+    const from = longTextFrom(messages)!.id;
     expect(from).toBe(messages[2]!.id);
     const kept = coveredBefore(messages, new Set(messages.map((message) => message.id)), from);
     expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
@@ -66,14 +66,16 @@ describe('le grand contexte de la tête', () => {
   });
 
   it('ce qui sort du long texte', () => {
+    const source = 'Quentin range le garage. Le meilleur argument est le prix annoncé. La solution proposée par Rosalie coûte peu. La piscine est vide.';
     for (const phrase of [
       'Cherche sur Internet', 'Quelle est la météo demain ?', 'Quel temps fait-il ?', 'Il est quelle heure ?', 'Il y a un match ce soir ?', 'Cherche le prix du dernier iPhone',
+      'Est-ce qu’il pleut demain ?', 'Il neige à Lyon ?', 'Le nouvel iPhone, il coûte combien ?', 'Qui a gagné en fin de match hier soir ?', 'La pharmacie, elle est ouverte dimanche ?', 'Trouve-moi un article sur les vélos',
       'Qui a gagné le match hier soir ?', 'Quels sont les horaires de la piscine ce week-end ?', 'Compare-moi deux alimentations de 1000 watts avant d’acheter', 'Éteins.', 'Baisse la luminosité',
     ])
-      expect(refersToText(phrase), phrase).toBe(false);
-    for (const phrase of ['Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?', 'Il dit quoi sur la situation actuelle ?', 'Et la suite ?', 'Résume le début'])
-      expect(refersToText(phrase), phrase).toBe(true);
-    for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :']) expect(asksToKeep(phrase)).toBe(true);
+      expect(refersToText(phrase, source), phrase).toBe(false);
+    for (const phrase of ['Quelle est la meilleure partie ?', 'Quel est le prix dont il parle ?', 'Il dit quoi sur la situation actuelle ?', 'Et la suite ?', 'Et ensuite, il se passe quoi ?', 'Résume le début', 'Quel est le meilleur argument ?', 'Quels sont les prix annoncés ?', 'Cherche dans le texte le passage sur Quentin', 'Qui est Quentin ?', 'Quelle est la meilleure solution proposée ?', 'Et le troisième chapitre ?'])
+      expect(refersToText(phrase, source), phrase).toBe(true);
+    for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :', 'S’il te plaît, retiens ceci :', 'Merci de retenir ce qui suit :', 'Voici mes informations, retiens-les :']) expect(asksToKeep(phrase)).toBe(true);
     for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?', 'Qu’est-ce qu’il faut retenir de ce texte ?', 'Que dois-je retenir ?', 'Dis-moi quoi retenir de ça']) expect(asksToKeep(phrase)).toBe(false);
   });
 
