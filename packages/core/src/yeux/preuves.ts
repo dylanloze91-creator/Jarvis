@@ -22,23 +22,36 @@ export function consigneRelecture(): string {
 
 export const DEMANDE_RELECTURE = 'Recopie le texte écrit sur cette image.';
 
-/** La même référence, à une lettre de fin près (« MAX98357 » et « MAX98357A »). */
-function memeReference(a: string, b: string): boolean {
-  const [court, long] = [compacte(a), compacte(b)].sort((x, y) => x.length - y.length) as [string, string];
-  return court.length >= 4 && long.includes(court) && (long.length - court.length <= 2 || court.length >= 6);
+/** `long` est `court` suivi de lettres seulement (« MAX98357 » et « MAX98357A »), jamais d'un chiffre de plus. */
+const suiviDeLettres = (long: string, court: string): boolean => court.length >= 4 && long.startsWith(court) && /^[a-z]{0,2}$/.test(long.slice(court.length));
+
+const contient = (texte: string, reference: string): boolean => {
+  for (let i = texte.indexOf(reference); i >= 0; i = texte.indexOf(reference, i + 1)) if (!/\d/.test(texte[i + reference.length] ?? '')) return true;
+  return false;
+};
+
+/** Ce que cette relecture retrouve de chaque référence : la partie commune, jamais la fin que rien ne confirme. */
+export function referencesRelues(references: readonly string[], relecture: readonly string[]): string[] {
+  const nets = relecture.filter((texte) => !texte.includes('?'));
+  const lues = referencesLues(nets, 40);
+  const tout = nets.map(compacte).join('');
+  return references.flatMap((reference) => {
+    const cle = compacte(reference);
+    if (contient(tout, cle)) return [reference];
+    const commune = lues.find((lue) => suiviDeLettres(cle, compacte(lue)));
+    return commune ? [commune] : [];
+  });
 }
 
-/** Les références que cette relecture retrouve aussi. */
-export function referencesRelues(references: readonly string[], relecture: readonly string[]): string[] {
-  const lues = referencesLues(relecture, 40);
-  // « ESP32 - S3 » relu en morceaux compte aussi.
-  const tout = relecture.filter((texte) => !texte.includes('?')).map(compacte);
-  return references.filter((reference) => lues.some((lue) => memeReference(lue, reference)) || tout.some((texte) => texte.includes(compacte(reference))));
-}
+/** « SHT 35 », « BME 280 » : une référence écrite avec une espace. */
+const ESPACEE = /(?<![\p{L}\d])(?!(?:GPIO|PIN|USB|DC|AC|IP|IO|VCC|VIN|GND|LED|HDMI|PLA|PETG|ABS|EN|ISO|REV|VER|TYPE|WIFI|NO|N)\s)([A-Z]{2,6})\s(\d{2,6}[A-Z]{0,3})(?![\p{L}\d])/gu;
+const colle = (texte: string): string => texte.replace(ESPACEE, '$1$2');
 
 /** Les références citées dans ces textes et que rien n'appuie. */
-export const referencesSansPreuve = (textes: readonly string[], sures: readonly string[]): string[] =>
-  referencesLues(textes, 20).filter((citee) => !sures.some((sure) => compacte(sure).includes(compacte(citee)) || memeReference(sure, citee)));
+export const referencesSansPreuve = (textes: readonly string[], sures: readonly string[]): string[] => {
+  const appuis = sures.map((sure) => compacte(sure));
+  return referencesLues(textes.map(colle), 20).filter((citee) => !appuis.some((sure) => contient(sure, compacte(citee)) || suiviDeLettres(compacte(citee), sure)));
+};
 
 /** Retire les phrases qui citent une référence sans preuve. */
 export const sansReferenceInventee = (texte: string, sures: readonly string[]): string => filtrerPhrases(texte, (phrase) => referencesSansPreuve([phrase], sures).length === 0);
@@ -47,6 +60,8 @@ const ELECTRONIQUE = /(?<!\p{L})(?:carte (?:électronique|mère|de développemen
 const DEMANDE_IDENTITE = /(?<!\p{L})(?:c['’]est|ce sont|qu['’]est|quel(?:le)?s?|quoi|identifie|reconnais|référence|modèle|nom|sert|utilité|vois)(?!\p{L})/iu;
 
 /** Une pièce électronique dont on demande ce que c'est ou comment la brancher : là, une erreur peut griller quelque chose. */
+export const AUCUNE_REFERENCE = 'Je n’ai lu aucune référence sur cette pièce : ce que c’est reste une supposition.';
+
 export const pieceABrancher = (question: string, vu: readonly string[]): boolean =>
   ELECTRONIQUE.test([question, ...vu].join(' ')) && (DEMANDE_IDENTITE.test(question) || questionElectrique(question));
 
@@ -66,39 +81,78 @@ export function reponseReferenceIllisible(surs: readonly string[]): string {
 export const textesSurs = (lus: readonly string[], relectures: readonly (readonly string[])[]): string[] =>
   relectures.length ? lus.filter((texte) => compacte(texte).length >= 2 && relectures.every((relecture) => relecture.some((relu) => compacte(relu) === compacte(texte)))) : [];
 
-const SOURCE = "(?:sites?|sources?|recherches?|internet|web|bases?|fiches?|documentations?|datasheets?|fabricants?|constructeurs?|données)";
 const ARTICLE = "(?:(?:les?|la|des|du|mes|ma|une?|plusieurs|ces|cette|différente?s)\\s+|l['’])?";
-const SITE_VIDE = /(?:d['’]après|selon)\s+<[^>\n]{1,30}>[^,.;:!?\n]*[,:]?\s*/giu;
-const SELON = new RegExp(`(?:d['’]après|selon)\\s+${ARTICLE}${SOURCE}(?!\\p{L})[^,.;:!?\\n]*[,:]?\\s*`, 'giu');
-const SELON_SITE = /(?:d['’]après|selon)\s+(?:le site (?:de |d['’])?)?((?:[a-z0-9-]+\.)+[a-z]{2,6})(?![\p{L}\d])[^,.;:!?\n]*[,:]?\s*/giu;
-const CONFIRME = new RegExp(`,\\s*(?:ce qui est |et )?(?:confirmée?s?|vérifiée?s?|validée?s?|trouvée?s?)\\s+(?:par|sur|avec|dans)\\s+${ARTICLE}${SOURCE}(?!\\p{L})[^,.;:!?\\n]*`, 'giu');
+const SOURCE = "(?:sites?|sources?|recherches?|internet|web|google|wikip[ée]dia|bases? de données|fiches?|documentations?|datasheets?|fabricants?|constructeurs?)";
+const FIN = '(?![\\p{L}])';
+/** « D'après … », jusqu'à la virgule quand il y en a une. */
+const SELON = new RegExp(`(?:d['’]après|selon)\\s+(?:<[^>\\n]{1,30}>|${ARTICLE}${SOURCE}${FIN}|(?:le site (?:de |d['’])?)?(?:[a-z0-9-]+\\.)+[a-z]{2,6}(?![\\p{L}\\d]))[^,;:!?\\n]*`, 'iu');
+const CONFIRME = new RegExp(`,\\s*(?:ce qui est |et )?(?:confirmée?s?|vérifiée?s?|validée?s?|trouvée?s?)\\s+(?:par|sur|avec|dans|en)\\s+(?:${ARTICLE}${SOURCE}|ligne)${FIN}[^,.;:!?\\n]*`, 'giu');
 const PRETEND = new RegExp(
-  `(?:(?:confirm|vérifi|valid)\\p{L}+\\s+(?:par|sur|avec|dans)\\s+${ARTICLE}${SOURCE}|(?<!\\p{L})(?:sur|dans) (?:internet|le web)|recherche (?:web|internet|en ligne)|(?:la|ma|une) recherche (?:confirme|indique|montre|dit)|j['’]ai (?:cherché|vérifié|consulté)|bases? de données|sites? (?:fiables?|web|officiels?))(?!\\p{L})`,
+  `(?:(?:confirmée?s?|vérifiée?s?|validée?s?|trouvée?s?)\\s+(?:par|sur|avec|dans)\\s+${ARTICLE}${SOURCE}|(?!(?:vérifi|recherch|consult|trouv|cherch)e[rz]?\\s)(?:vérif|recherch|confirm|consult|trouv|cherch)\\p{L}*\\s+(?:sur|dans|en)\\s+(?:internet|le web|ligne)|recherche (?:web|internet)|(?:la|ma|une|sa|cette)\\s+(?:recherche|fiche(?: technique)?|documentation|datasheet)\\s+(?:\\p{L}+\\s+)?(?:confirm|indiqu|montr|di[ts]|précis|donn|annonc)\\p{L}*|j['’]ai (?:cherché|vérifié|consulté)|sites? (?:fiables?|officiels?))${FIN}`,
   'iu',
 );
-const NIE = /(?<!\p{L})(?:n['’]|ne |pas|rien|aucune?|sans)/iu;
+/** Juste avant : « je n'ai rien… », « je n'ai pas… », « vérifie dans… ». */
+const NIE = /(?:(?<!\p{L})(?:pas|rien|aucune?|jamais|sans|sinon|vérifie|regarde|consulte|faut|faudrait|faudra)(?!\p{L})[^.;:!?]{0,30}|(?<!\p{L})(?:que|seulement) )$/iu;
+const nieAvant = (phrase: string, debut: number): boolean => NIE.test(phrase.slice(0, debut));
 
-const majuscule = (texte: string): string => texte.replace(/(^\s*(?:[-*•]\s*)?|[.!?]\s+)(\p{Ll})/gu, (_tout, avant: string, lettre: string) => avant + lettre.toUpperCase());
+const majuscule = (texte: string): string => texte.replace(/^(\s*(?:[-*•]\s*)?)(\p{Ll})/u, (_tout, avant: string, lettre: string) => avant + lettre.toUpperCase());
 
 /** Retire ce qui prétend venir d'une recherche qui n'a pas eu lieu. `sources` : les adresses vraiment gardées. */
 export function sansSourceInventee(texte: string, sources: readonly string[]): string {
   const sites = sources.map((source) => siteDe(source).toLowerCase());
-  const connu = (site: string): boolean => sites.some((vrai) => vrai === site.toLowerCase().replace(/^www\./, '') || vrai.endsWith(`.${site.toLowerCase()}`));
-  const propre = texte
-    .split('\n')
-    .map((ligne) => {
-      let suite = ligne.replace(SITE_VIDE, '').replace(SELON_SITE, (tout, site: string) => (connu(site) ? tout : ''));
-      if (!sites.length) suite = suite.replace(SELON, '').replace(CONFIRME, '');
-      return suite === ligne ? ligne : majuscule(suite.replace(/\s+([.,])/gu, '$1'));
-    })
-    .join('\n');
-  return sites.length ? propre : filtrerPhrases(propre, (phrase) => !PRETEND.test(phrase) || NIE.test(phrase));
+  const fausse = (dit: string): boolean => {
+    if (dit.includes('<')) return true;
+    if (!sites.length) return true;
+    const site = /((?:[a-z0-9-]+\.)+[a-z]{2,6})(?![\p{L}\d])/iu.exec(dit)?.[1]?.toLowerCase().replace(/^www\./, '');
+    return site ? !sites.some((vrai) => vrai === site || vrai.endsWith(`.${site}`)) : /google|wikip/iu.test(dit);
+  };
+  return filtrerPhrases(texte, (phrase) => {
+    let reste = sites.length ? phrase : phrase.replace(CONFIRME, '');
+    const selon = SELON.exec(reste);
+    if (selon && fausse(selon[0]) && !nieAvant(reste, selon.index)) {
+      const apres = reste.slice(selon.index + selon[0].length);
+      const avant = reste.slice(0, selon.index).replace(/[\s,]+$/u, '');
+      // « D'après X, … » garde la suite ; « …, d'après X. » garde le début ; sans coupure nette, la phrase part.
+      if (/^\s*[,:]/.test(apres) && !/\p{L}{3}/u.test(avant)) reste = majuscule(`${avant}${avant ? ' ' : ''}${apres.replace(/^\s*[,:]\s*/, '')}`);
+      else if (/\p{L}{3}/u.test(avant)) reste = `${avant}${/^\s*,/.test(apres) ? apres : '.'}`;
+      else return false;
+    }
+    if (!sites.length) {
+      const pretend = PRETEND.exec(reste);
+      if (pretend && !nieAvant(reste, pretend.index)) return false;
+    }
+    return reste === phrase ? true : reste;
+  });
 }
 
-const MESURE = /(\d+(?:[.,]\d+)?)(?:\s*(?:à|-|–|et|ou)\s*(\d+(?:[.,]\d+)?))?\s*(?:v|volts?|ma|a|ampères?|milliampères?|w|watts?)(?![\p{L}\d])/giu;
+const UNITE = '(?:[vV](?:\\s?(?:dc|DC|ac|AC))?|[vV]olts?|mA|A|[aA]mpères?|milliampères?|W|[wW]atts?)(?![\\p{L}\\d])';
+const MESURE = new RegExp(`(\\d+(?:[.,]\\d+)?)(?:\\s*([vV]))?(?:\\s*(?:à|-|–|et|ou|to|jusqu['’]à)\\s*(\\d+(?:[.,]\\d+)?))?\\s*(${UNITE})`, 'gu');
 
-/** Retire les phrases qui donnent une tension, un courant ou une puissance que rien n'appuie. */
-export function sansMesureInventee(texte: string, appuis: readonly string[]): string {
-  const connus = new Set(nombres(appuis.join(' ; ').replace(/(\d)v(\d)/giu, '$1.$2')));
-  return filtrerPhrases(texte, (phrase) => [...phrase.matchAll(MESURE)].every((mesure) => nombres([mesure[1], mesure[2]].filter(Boolean).join(' ')).every((nombre) => connus.has(nombre))));
+/** « 3V3 », « 2,5 à 5,5 V », « 12 Vdc » → « 3.3v », « 2.5v », « 5.5v », « 12v ». */
+function mesures(texte: string): string[] {
+  return [...texte.replace(/(?<![\p{L}\d])(\d+)[vV](\d+)(?![\p{L}\d])/gu, '$1.$2 V').matchAll(MESURE)].flatMap((mesure) => {
+    const unite = /^m/.test(mesure[4]!) ? 'ma' : mesure[4]![0]!.toLowerCase();
+    return nombres([mesure[1], mesure[3]].filter(Boolean).join(' ')).map((nombre) => `${nombre}${unite}`);
+  });
+}
+
+/** Une phrase qui doute ou qui refuse peut reprendre la tension demandée ; une phrase qui affirme, non. */
+const DOUTE = /(?<!\p{L})(?:ne|n['’]\p{L}+|pas|sûre?|vérifie[rz]?|mesure[rz]?|avant|aucune?|impossible)(?!\p{L})/iu;
+
+/** Retire les phrases qui affirment une tension, un courant ou une puissance que rien n'appuie. */
+export function sansMesureInventee(texte: string, appuis: readonly string[], question = ''): string {
+  const connues = new Set(appuis.flatMap(mesures));
+  const demandees = new Set(mesures(question));
+  return filtrerPhrases(texte, (phrase) => mesures(phrase).every((mesure) => connues.has(mesure) || (demandees.has(mesure) && DOUTE.test(phrase))));
+}
+
+const BROCHE = /(?<![\p{L}\d])(?:GND|VCC|VDD|VSS|VIN|SDA|SCL|SCK|MOSI|MISO|BCLK|LRCK?|DIN|DOUT|GPIO ?\d+)(?![\p{L}\d])/gu;
+const ROLE = /(?<!\p{L})(?:aliment\p{L}*|masse|horloge|données|sortie|entrée|branch\p{L}*|reli\p{L}*|connect\p{L}*)(?!\p{L})/iu;
+
+/** Retire les phrases qui citent une broche jamais lue, ou qui donnent un rôle sans fait vérifié. */
+export function sansBrocheInventee(texte: string, lus: readonly string[], faits: readonly string[]): string {
+  const broches = (source: string): string[] => (source.match(BROCHE) ?? []).map(compacte);
+  const vues = new Set([...lus, ...faits].flatMap(broches));
+  const expliquees = new Set(faits.flatMap(broches));
+  return filtrerPhrases(texte, (phrase) => broches(phrase).every((broche) => vues.has(broche) && (expliquees.has(broche) || !ROLE.test(phrase) || /vérifie/iu.test(phrase))));
 }

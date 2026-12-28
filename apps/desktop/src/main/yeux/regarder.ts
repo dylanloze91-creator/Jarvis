@@ -14,6 +14,7 @@ import {
   assessHtml,
   chercherReference,
   comparerCablage,
+  AUCUNE_REFERENCE,
   consigneCablage,
   consigneRelecture,
   consigneReponseYeux,
@@ -41,6 +42,7 @@ import {
   reponseCablage,
   reponseReferenceIllisible,
   reponseYeuxSansModele,
+  sansBrocheInventee,
   sansMesureInventee,
   sansReferenceInventee,
   searchWithFallback,
@@ -256,11 +258,11 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       lues = referencesLues(vision.texteLu, undefined, true);
       sures = lues;
       // Une référence n'est crue que si deux relectures à l'aveugle la retrouvent.
-      const citees = lues.length || referencesSansPreuve([vision.description, vision.reponse], [question]).length;
-      for (let i = 0; citees && i < RELECTURES && (i === 0 || sures.length) && !texteLuPrive(vision.texteLu); i += 1) {
+      const citees = lues.length || referencesSansPreuve([vision.description, vision.reponse], []).length;
+      for (let i = 0; citees && i < RELECTURES && (i === 0 || sures.length); i += 1) {
         avance('Je relis ce qui est écrit, pour être sûr…');
         const octets = options.varier?.(entree.photo.octets, i) ?? entree.photo.octets;
-        const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 300, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
+        const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 500, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
         relectures.push(relu);
         sures = referencesRelues(sures, relu);
       }
@@ -274,11 +276,11 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...relectures.flat()]);
     const appuyees = [...sures, ...demandees];
     const douteuses = [...lues.filter((lue) => !sures.includes(lue)), ...referencesSansPreuve([vision.description, vision.reponse], [...appuyees, ...lues])];
-    if (douteuses.length && !prive) {
-      const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], appuyees).length);
+    if (douteuses.length) {
+      const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
       if (!references.length && pieceABrancher(question, [vision.description, vision.reponse])) {
         return {
-          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs), question, recherches: [], modeleVision, oral: entree.oral }),
+          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs), question, recherches: [], modeleVision, oral: entree.oral, prive }),
           vision: { description: '', texteLu: surs, reponse: '', doutes: ['référence illisible'], brute: vision.brute },
           recherches: [],
           modeleVision,
@@ -290,7 +292,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         ...vision,
         description: sansReferenceInventee(vision.description, appuyees),
         reponse: sansReferenceInventee(vision.reponse, appuyees),
-        texteLu: vision.texteLu.filter((texte) => !referencesSansPreuve([texte], appuyees).length),
+        texteLu: vision.texteLu.filter((texte) => !referencesSansPreuve([texte], sures).length),
         doutes: [...vision.doutes.filter((doute) => !referencesSansPreuve([doute], appuyees).length), 'Je n’ai pas réussi à lire la référence de façon sûre.'],
       };
     }
@@ -319,21 +321,23 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         ).catch(() => '')
       : '';
     if (entree.signal?.aborted) throw new Error('Arrêté.');
-    const faits = recherches.flatMap((r) => r.faits);
-    // Ni référence ni tension que rien n'appuie, quoi qu'ait écrit le modèle.
-    const appuis = [question, ...vision.texteLu, ...faits.map((f) => f.fait)];
-    const tenue = sansMesureInventee(sansReferenceInventee(ecrite, [...appuyees, ...vision.texteLu, ...faits.map((f) => f.fait)]), appuis);
-    const assemblee = reponseYeuxSansModele({ vision: { ...vision, reponse: sansMesureInventee(vision.reponse, appuis), description: sansMesureInventee(vision.description, appuis) }, recherches });
+    const faits = recherches.flatMap((r) => r.faits.map((f) => f.fait));
+    const appuis = [...vision.texteLu, ...faits];
+    // Ni référence, ni tension, ni broche que rien n'appuie, quoi qu'ait écrit le modèle.
+    const tenir = (dit: string): string => sansBrocheInventee(sansMesureInventee(sansReferenceInventee(dit, [...appuyees, ...appuis]), appuis, question), vision.texteLu, faits);
+    const tenue = tenir(ecrite);
+    const assemblee = reponseYeuxSansModele({ vision: { ...vision, reponse: tenir(vision.reponse), description: tenir(vision.description), doutes: vision.doutes.map(tenir).filter(Boolean) }, recherches });
+    const devinee = !references.length && pieceABrancher(question, [vision.description, vision.reponse]);
     const texte = tenue || assemblee;
     return {
       texte: finirReponseYeux({
-        texte: [note, texte].filter(Boolean).join('\n\n'),
+        texte: [note, texte, devinee ? AUCUNE_REFERENCE : ''].filter(Boolean).join('\n\n'),
         question,
         recherches,
         modeleVision,
         oral: entree.oral,
         prive,
-        ...(sures[0] ? { lue: sures[0] } : {}),
+        ...(sures[0] ? { lue: sures[0] } : demandees[0] ? { dite: demandees[0] } : {}),
       }),
       vision,
       recherches,

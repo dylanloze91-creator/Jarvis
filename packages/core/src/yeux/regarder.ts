@@ -183,10 +183,11 @@ export function lireReponseVision(brut: string): LectureVision {
   const o = premierObjet(brut);
   if (!o && /^\s*(?:```(?:json)?\s*)?\{/.test(brut)) {
     const description = champCoupe(brut, 'description').slice(0, 2000);
-    if (description) {
+    const texteLu = nettoyerTexteLu(listeCoupee(brut, 'texte_lu'));
+    if (description || texteLu.length) {
       return {
         description,
-        texteLu: nettoyerTexteLu(listeCoupee(brut, 'texte_lu')),
+        texteLu,
         reponse: champCoupe(brut, 'reponse').slice(0, 2000),
         doutes: [...listeCoupee(brut, 'doutes'), 'La réponse des yeux est arrivée coupée.'].slice(0, 30),
         brute: false,
@@ -210,7 +211,7 @@ export function lireReponseVision(brut: string): LectureVision {
 
 /** Une valeur ou une unité, pas une référence (« 100uF », « 3V3 », « 5V », « 10K », « 12:30 »). */
 const VALEUR =
-  /^(?:\d+(?:[.,]\d+)?\s*(?:v|mv|kv|a|ma|ua|µa|f|uf|µf|nf|pf|mf|k|m|r|ohms?|Ω|kΩ|mΩ|hz|khz|mhz|ghz|w|mw|kw|mah|ah|mm|cm|m|g|kg|s|ms|%|°c?|db|bit|bits|go|mo|ko|gb|mb|kb|v\d+)|\d+v\d+|\d+[rkm]\d+|\d{1,2}[:h]\d{2}|\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})$/i;
+  /^(?:\d+(?:[.,]\d+)?\s*(?:v|mv|kv|a|ma|ua|µa|f|uf|µf|nf|pf|mf|k|m|r|ohms?|Ω|kΩ|mΩ|hz|khz|mhz|ghz|w|mw|kw|mah|ah|mm|cm|m|g|kg|s|ms|%|°c?|db|bit|bits|go|mo|ko|gb|mb|kb|v\d+)|\d+v\d+|\d{3,4}[pi]|[\d.,]+[-/~][\d.,]+\s*(?:v|hz|a|w|mm|cm)(?:ac|dc)?|\d+\s*v(?:ac|dc)|802\.\d+[a-z/]*|ip\d{2}|usb\d(?:[.,]\d)?|\d+[rkm]\d+|\d{1,2}[:h]\d{2}|\d{1,4}[/.-]\d{1,2}[/.-]\d{1,4})$/i;
 /** Mots écrits sur les cartes qui ne sont pas des références. */
 const PAS_REFERENCE = new Set(['gnd', 'vcc', 'vin', 'vdd', 'vss', 'rst', 'reset', 'boot', 'usb', 'tx', 'rx', 'sda', 'scl', 'sck', 'ws', 'lrc', 'bclk', 'din', 'dout', 'en', 'io0', 'mosi', 'miso', 'cs', 'pwm', 'adc', 'led', 'pwr', 'usb-c', 'type-c', 'ce', 'rohs', 'fcc', 'made', 'china']);
 
@@ -441,6 +442,8 @@ export interface RechercheReference {
   pages: string[];
   faits: FaitVerifie[];
   avertissements: string[];
+  /** Faux : aucune recherche n'a abouti (pas de réseau, temps écoulé). */
+  cherchee?: boolean;
 }
 
 /** La question touche-t-elle au branchement ou à l'alimentation ? Le rappel de sécurité est alors ajouté. */
@@ -461,14 +464,22 @@ const CONSEIL_D_AGIR =
   /\b(?:tu peux|vous pouvez|tu pourras|vous pourrez|tu pourrais|vous pourriez|il est possible de|on peut|n'h[eé]site[sz]? pas [aà])\s+(?:donc |maintenant |alors |tout à fait |sans (?:probl[eè]me|risque|crainte) )*(?:lancer|relancer|d[eé]marrer|imprimer|mettre sous tension|le mettre sous tension|la mettre sous tension|commander|acheter)\b/i;
 const CONSIGNE_RECOPIEE = /^(?:[-*•]\s*)?r[oô]le [aà] v[eé]rifier dans la fiche\s*[.:!]?$/i;
 
-/** Ne garde que les phrases acceptées ; lignes et ponctuation gardées, une ligne sans point est une seule phrase. */
-export function filtrerPhrases(texte: string, garder: (phrase: string) => boolean): string {
+/** Ne garde que les phrases acceptées, ou ce que `garder` met à leur place ; lignes et ponctuation gardées, une ligne sans point est une seule phrase. */
+export function filtrerPhrases(texte: string, garder: (phrase: string) => boolean | string): string {
   return texte
     .split('\n')
     .map((ligne) => {
       const phrases = ligne.match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$))?|[.!?]+/g) ?? [ligne];
-      const gardees = phrases.filter((phrase) => garder(phrase.trim()));
-      return gardees.length === phrases.length ? ligne : gardees.join('').trim();
+      let change = false;
+      const gardees = phrases.map((phrase) => {
+        const avis = /[\p{L}\p{N}]/u.test(phrase) ? garder(phrase.trim()) : true;
+        if (avis === true) return phrase;
+        change = true;
+        return avis ? `${/^\s*/.exec(phrase)![0]}${avis}` : '';
+      });
+      if (!change) return ligne;
+      const reste = gardees.join('').trim();
+      return /[\p{L}\p{N}]/u.test(reste) ? reste : '';
     })
     .join('\n')
     .replace(/\n{3,}/g, '\n\n')
@@ -538,6 +549,10 @@ export function demandeReponseYeux(input: { question: string; vision: LectureVis
     v.doutes.length ? `Doutes des yeux : ${v.doutes.join(' ; ')}` : '',
   ];
   for (const r of input.recherches) {
+    if (r.cherchee === false) {
+      parties.push(`Recherche web pour « ${r.reference} » : impossible, rien n'a été cherché.`);
+      continue;
+    }
     if (!r.faits.length) {
       parties.push(`Recherche web pour « ${r.reference} » : rien de vérifié (${r.pages.length} page(s) lue(s)).`);
       continue;
@@ -586,16 +601,21 @@ export function finirReponseYeux(input: {
   prive?: boolean;
   /** Référence lue sur la photo, à comparer avec la pièce. */
   lue?: string;
+  /** Référence écrite dans la question et pas lue sur la photo. */
+  dite?: string;
 }): string {
   const sources = sourcesYeux(input.recherches);
   const propre = sansConseilDAgir(sansSourceInventee(input.texte, sources));
   const morceaux = [propre.texte || "Je n'ai rien vu de clair sur cette photo."];
   if (input.prive) morceaux.push(RIEN_CHERCHE);
   else {
-    const vaines = input.recherches.filter((r) => !r.faits.length).map((r) => `« ${r.reference} »`);
+    const manquees = input.recherches.filter((r) => r.cherchee === false).map((r) => `« ${r.reference} »`);
+    if (manquees.length) morceaux.push(`Je n’ai pas réussi à chercher ${manquees.join(' et ')} sur Internet.`);
+    const vaines = input.recherches.filter((r) => !r.faits.length && r.cherchee !== false).map((r) => `« ${r.reference} »`);
     if (vaines.length) morceaux.push(`J’ai cherché ${vaines.join(' et ')} sur Internet, sans rien trouver de sûr.`);
   }
   if (input.lue && sources.length) morceaux.push(`J’ai lu « ${input.lue} » : vérifie que c’est bien écrit sur ta pièce avant de t’y fier.`);
+  if (input.dite) morceaux.push(`Je n’ai pas lu « ${input.dite} » sur la photo : ce que je dis de cette référence ne vaut que si c’est bien elle.`);
   if (propre.conseilRetire) morceaux.push(RAPPEL_DECISION);
   if (questionElectrique(input.question) && !input.texte.includes(RAPPEL_SECURITE)) morceaux.push(RAPPEL_SECURITE);
   if (input.oral) return morceaux.join(' ');
@@ -630,6 +650,7 @@ export async function chercherReference(
   const { reference } = input;
   const pages: string[] = [];
   const avertissements: string[] = [];
+  let cherchee = false;
   let faits: FaitVerifie[] = [];
   const vues = new Set<string>();
   const sitesLus = new Set<string>();
@@ -640,6 +661,7 @@ export async function chercherReference(
     let urls: string[];
     try {
       urls = (await deps.chercher(requete, signal)).slice(0, 5);
+      cherchee = true;
     } catch {
       avertissements.push(`La recherche « ${requete} » n'a pas abouti.`);
       continue;
@@ -668,5 +690,5 @@ export async function chercherReference(
     }
   }
   if (maintenant() >= input.fin) avertissements.push('Recherche arrêtée au bout du temps prévu.');
-  return { reference, pages, faits, avertissements };
+  return { reference, pages, faits, avertissements, cherchee };
 }

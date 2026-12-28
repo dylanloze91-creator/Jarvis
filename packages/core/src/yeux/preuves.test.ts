@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { consigneReponseYeux, finirReponseYeux, RIEN_CHERCHE } from './regarder.js';
-import { pieceABrancher, referencesRelues, referencesSansPreuve, reponseReferenceIllisible, sansMesureInventee, sansReferenceInventee, sansSourceInventee, textesSurs } from './preuves.js';
+import { consigneReponseYeux, finirReponseYeux, lireReponseVision, referencesLues, RIEN_CHERCHE } from './regarder.js';
+import { pieceABrancher, referencesRelues, referencesSansPreuve, sansBrocheInventee, reponseReferenceIllisible, sansMesureInventee, sansReferenceInventee, sansSourceInventee, textesSurs } from './preuves.js';
 
 describe('une référence se prouve', () => {
   it('retrouvée par la relecture, même en morceaux ou à une lettre près', () => {
-    expect(referencesRelues(['MAX98357A'], ['MAX98357'])).toEqual(['MAX98357A']);
+    expect(referencesRelues(['MAX98357A'], ['MAX98357'])).toEqual(['MAX98357']);
+    for (const [dite, relue] of [['STM32F103C8T6', 'STM32F1'], ['ESP32-S3', 'ESP32'], ['MAX98357A', 'MAX983'], ['SHT3', 'SHT35']]) expect(referencesRelues([dite!], [relue!])).toEqual([]);
     expect(referencesRelues(['ESP32-S3-WROOM-1'], ['ESP32-S3', 'WROOM-1'])).toEqual(['ESP32-S3-WROOM-1']);
     expect(referencesRelues(['SHT35'], ['MAX9???7A', 'GND'])).toEqual([]);
     expect(referencesRelues(['SHT35'], [])).toEqual([]);
@@ -14,6 +15,21 @@ describe('une référence se prouve', () => {
     expect(referencesSansPreuve(["C'est le SHT35."], ['MAX98357A'])).toEqual(['SHT35']);
     expect(sansReferenceInventee('Une carte violette. C’est le SHT35, un capteur.', [])).toBe('Une carte violette.');
     expect(sansReferenceInventee('C’est le MAX98357A.', ['MAX98357A'])).toBe('C’est le MAX98357A.');
+  });
+
+  it('« SHT 35 » avec une espace compte aussi ; une valeur ordinaire n’est pas une référence', () => {
+    expect(referencesSansPreuve(['C’est le SHT 35.'], [])).toEqual(['SHT35']);
+    expect(referencesSansPreuve(['GPIO 12, 1080p, 100-240V, 50/60Hz, 802.11ac, IP44, 12VDC'], [])).toEqual([]);
+    expect(referencesLues(['MAX98357A', '1080p'])).toEqual(['MAX98357A']);
+  });
+
+  it('une relecture coupée garde ce qui est entier', () => expect(lireReponseVision('{"texte_lu": ["MAX98357A", "GN').texteLu).toEqual(['MAX98357A']));
+
+  it('une broche jamais lue, ou un rôle sans fait, est retiré', () => {
+    expect(sansBrocheInventee('Une carte. Elle a VDD et SDA.', ['GND'], [])).toBe('Une carte.');
+    expect(sansBrocheInventee('Je lis GND.', ['GND'], [])).toBe('Je lis GND.');
+    expect(sansBrocheInventee('GND va à la masse.', ['GND'], [])).toBe('');
+    expect(sansBrocheInventee('GND va à la masse.', ['GND'], ['GND est la masse'])).toBe('GND va à la masse.');
   });
 
   it('pièce à brancher, ou simple objet', () => {
@@ -32,10 +48,15 @@ describe('une source se prouve', () => {
     ['D’après <site> fiables, c’est une box.', 'C’est une box.'],
     ["C'est une Creality, confirmée par la recherche web.", "C'est une Creality."],
     ["D'après les bases de données, c'est un micro.", "C'est un micro."],
+    ["La fiche technique indique qu'il supporte 12 V. Une carte.", 'Une carte.'],
+    ["D'après Google, c'est un ampli.", "C'est un ampli."],
+    ["Après vérification en ligne, c'est bien lui. Une box.", 'Une box.'],
+    ['La recherche confirme que ça passe. Une box.', 'Une box.'],
+    ["C'est un ampli, d'après la documentation.", "C'est un ampli."],
     ["Selon analog.com, c'est un ampli.", "C'est un ampli."],
   ])('%s', (dit, attendu) => expect(sansSourceInventee(dit, [])).toBe(attendu));
 
-  it.each(['Je n’ai rien cherché sur Internet.', 'D’après la photo, c’est une box.', "D'après ce que je vois, le plateau est vide."])('gardé : %s', (dit) => expect(sansSourceInventee(dit, [])).toBe(dit));
+  it.each(['Je n’ai rien cherché sur Internet.', 'Sur la photo, je vois un site web ouvert sur un écran.', 'Je vois le schéma d’une base de données.', 'D’après les données lisibles sur la photo je vois une alimentation 12 V.', 'Ne le branche que selon la fiche technique.', 'Vérifie dans la fiche technique du fabricant.', 'Cherche sur Internet le nom de la box.', 'D’après la photo, c’est une box.', "D'après ce que je vois, le plateau est vide."])('gardé : %s', (dit) => expect(sansSourceInventee(dit, [])).toBe(dit));
 
   it('une vraie source reste, une autre part', () => {
     const vraies = ['https://www.analog.com/max'];
@@ -51,6 +72,10 @@ describe('une source se prouve', () => {
   it('une tension sans appui est retirée', () => {
     expect(sansMesureInventee('Un ampli. Il marche de 2,4 à 5,5 V.', ['MAX98357A'])).toBe('Un ampli.');
     expect(sansMesureInventee('Il marche de 2,5 à 5,5 V.', ['Alimentation de 2.5V à 5.5V'])).toBe('Il marche de 2,5 à 5,5 V.');
+    for (const dit of ['Alimente-le en 3V3.', 'Il prend 12 Vdc.', '9 à 36 VDC.', 'Il marche en 5 V.', 'Il prend 35 V.']) expect(sansMesureInventee(dit, ['D5', 'SHT35'])).toBe('');
+    for (const dit of ['La Raspberry Pi 4 a quatre ports USB.', 'Le connecteur J2 a trois broches.', 'Elle mesure 12 cm.']) expect(sansMesureInventee(dit, [])).toBe(dit);
+    expect(sansMesureInventee('Oui, il supporte 12 V sans souci.', [], 'Il accepte 12 V ?')).toBe('');
+    expect(sansMesureInventee('Je ne sais pas s’il accepte 12 V.', [], 'Il accepte 12 V ?')).toBe('Je ne sais pas s’il accepte 12 V.');
   });
 
   it('photo privée : « rien cherché » est toujours dit, à l’oral aussi', () => {

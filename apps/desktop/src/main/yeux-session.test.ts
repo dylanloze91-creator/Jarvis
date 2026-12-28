@@ -194,7 +194,7 @@ describe('le regard', () => {
   const LU = { description: 'Une petite carte violette.', texte_lu: ['MAX98357A', 'VIN'], reponse: 'Un ampli audio.', doutes: ['photo un peu floue'] };
   const photo = { octets: JPEG, type: 'image/jpeg' as const, prisA: 0, camera: 'Photo jointe' };
 
-  async function regarder(entree: { question: string; vision?: object; relectures?: string[][]; ecrit?: string; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string } | null; parler?: boolean; racines?: string[] }) {
+  async function regarder(entree: { question: string; vision?: object; relectures?: string[][]; horsLigne?: boolean; ecrit?: string; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string } | null; parler?: boolean; racines?: string[] }) {
     const appels: { chemin: string; corps: Record<string, unknown> }[] = [];
     const cherche: string[] = [];
     const server = createServer((req, res) => {
@@ -220,10 +220,15 @@ describe('le regard', () => {
       const regard = creerRegarder({
         getSettings: () => core.parseSettings({}),
         searchRegistry: core.createDefaultSearchRegistry(),
+        varier: (_octets, essai) => new Uint8Array([0xff, 0xd8, essai]),
         ollama: () => `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
         racines: () => entree.racines ?? [],
         recherche: {
-          chercher: async (q) => (cherche.push(q), ['https://www.analog.com/max98357a', 'https://exemple.fr/autre']),
+          chercher: async (q) => {
+            if (entree.horsLigne) throw new Error('hors ligne');
+            cherche.push(q);
+            return ['https://www.analog.com/max98357a', 'https://exemple.fr/autre'];
+          },
           lire: async (u) => (u.includes('analog') ? PAGE : 'Une page sur autre chose.'),
         },
       });
@@ -269,6 +274,35 @@ describe('le regard', () => {
     expect(r.texte).not.toMatch(/SHT35|5,5|https?:/u);
     expect(JSON.stringify(r.vision)).not.toContain('SHT35');
     expect(appels.at(-1)).toMatchObject({ chemin: '/api/generate', corps: { keep_alive: 0 } });
+  });
+
+  const carte = { description: 'Une carte électronique violette.', texte_lu: ['SHT35', 'GND'], reponse: 'C’est le SHT35, de 2,4 à 5,5 V.', doutes: [] };
+
+  it('chaque relecture porte sur une image différente ; un second désaccord suffit à douter', async () => {
+    const { r, appels, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: carte, relectures: [['SHT35', 'GND'], ['MAX98', 'GND']] });
+    const images = appels.slice(0, 3).map((a) => (a.corps.messages as { images?: string[] }[])[1]!.images![0]);
+    expect(new Set(images).size).toBe(3);
+    expect(cherche).toEqual([]);
+    expect(r.texte).toContain('pas à lire sa référence');
+  });
+
+  it('un mot privé sur la photo ne coupe pas la vérification', async () => {
+    const { r, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: { ...carte, texte_lu: ['SHT35', 'Serial'] }, relectures: [['Serial']] });
+    expect(cherche).toEqual([]);
+    expect(r.texte).not.toContain('SHT35');
+    expect(r.texte).toContain('rien cherché sur Internet');
+  });
+
+  it('référence écrite dans la question, pas lue : cherchée, mais dite non lue', async () => {
+    const { r } = await regarder({ question: 'C’est bien un MAX98357A ?', vision: { ...carte, texte_lu: [], reponse: 'Oui.' } });
+    expect(r.texte).toContain('Je n’ai pas lu « MAX98357A » sur la photo');
+    expect(r.vision.texteLu).toEqual([]);
+  });
+
+  it('recherche en échec : jamais « j’ai cherché »', async () => {
+    const { r } = await regarder({ question: 'c’est quoi ?', horsLigne: true });
+    expect(r.texte).toContain('Je n’ai pas réussi à chercher « MAX98357A »');
+    expect(r.texte).not.toContain('J’ai cherché');
   });
 
   it('recherche prétendue, sans aucune source : retirée de la réponse', async () => {
