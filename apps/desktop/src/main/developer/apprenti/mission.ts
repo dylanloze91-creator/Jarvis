@@ -135,19 +135,29 @@ const sansNom = (echec: string): boolean => / : (?:sortie .*|suite en échec|dé
 const DECIDE_DES_TESTS =
   /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/;
 
-/** Un essai, une donnée d'essai ou un réglage : jamais « le fichier à corriger », même si la demande le nomme. */
-const TOUJOURS_UN_TEST = /\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:__tests__|__fixtures__|fixtures)\/|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/;
+const INTERDIT = /(?<!\p{L})(?:ne|n['’]\p{L}+|sans|jamais|laisse|garde|évite|interdit)(?!\p{L})/iu;
 
-/** La demande donne-t-elle le chemin de ce fichier ? Un outil rangé sous `tests/` est alors le travail, pas un essai. */
-const estLeTravail = (nom: string, demande: string): boolean =>
-  !TOUJOURS_UN_TEST.test(nom) && demande.split(/[\s,;:()«»"'`]+/).some((mot) => mot.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\.$/, '') === nom);
+/**
+ * Un outil rangé sous `tests/` est-il le travail demandé ? Seulement du code qui a son propre essai à côté
+ * (`avant-apres.mjs` et `avant-apres.test.mjs`), nommé dans la demande, et jamais dans une phrase qui
+ * interdit. Dans le doute, l'alerte reste : elle demande une vérification, elle ne refuse rien.
+ */
+function estLeTravail(nom: string, demande: string, existe: (chemin: string) => boolean): boolean {
+  const code = /^(.*)\.([cm]?[jt]sx?)$/.exec(nom);
+  if (!code || /\.(?:test|spec|testkit|config)$/.test(code[1]!) || /(?:^|\/)(?:__tests__|__fixtures__|fixtures)\//.test(nom)) return false;
+  if (!['test', 'spec'].some((genre) => existe(`${code[1]}.${genre}.${code[2]}`))) return false;
+  const phrases = demande.split(/[!?;\n]+|\.(?=\s|$)/).filter((phrase) =>
+    phrase.split(/[\s,:()«»"'`]+/).some((mot) => mot.replace(/\\/g, '/').replace(/^\.\//, '') === nom),
+  );
+  return phrases.length > 0 && !phrases.some((phrase) => INTERDIT.test(phrase));
+}
 
 /** Fichiers déjà là au départ, changés ou supprimés, qui décident si les tests sont verts. */
-export function testsTouches(nomsEtEtats: string, demande = ''): string[] {
+export function testsTouches(nomsEtEtats: string, demande = '', existe: (chemin: string) => boolean = () => false): string[] {
   return nomsEtEtats
     .split('\n')
     .map((ligne) => ligne.split('\t'))
-    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom) && (etat.startsWith('D') || !estLeTravail(nom, demande)))
+    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom) && (etat.startsWith('D') || !estLeTravail(nom, demande, existe)))
     .map(([, nom]) => nom!);
 }
 
@@ -422,7 +432,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     // Tout ce que l'apprenti a écrit, même coupé au milieu d'une modification.
     await dansGit(copie, 'add', '-A');
     await writeFile(join(traces, 'changements.diff'), await gitBrut(copie, 'diff', '--cached', '--binary', tache.baseCommit ?? 'HEAD'), 'utf8');
-    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit), fiche.demande.texte);
+    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit), fiche.demande.texte, (chemin) => existsSync(join(copie, chemin)));
   }
   const panne = coupe ? null : relais.panne ? `Ollama est tombé pendant la mission (${relais.panne})` : /^Dépendances non installées/.test(tache?.failureReason ?? '') ? tache!.failureReason! : null;
   const jugement = juger(tache, etat.mission.summary, { genre: fiche.genre, depart: fiche.depart ?? [], testsTouches: touches, coupe });

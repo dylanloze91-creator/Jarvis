@@ -124,12 +124,26 @@ describe('relecture d’un essai suivant (tâche 03a)', () => {
     expect(reviewPrompt('+a', brief)).not.toContain('essais d\'avant');
   });
 
-  it('le travail déjà écrit est montré à part, et dit coupé quand il l’est', () => {
-    const vu = reviewPrompt('+garde', brief, '+logique');
+  const fichier = (chemin: string, ajout: string) => `diff --git a/${chemin} b/${chemin}\n--- a/${chemin}\n+++ b/${chemin}\n${ajout}\n`;
+
+  it('le travail déjà écrit est montré à part ; ce que le nouveau diff retire se juge normalement', () => {
+    const vu = reviewPrompt('+garde', brief, fichier('src/a.mjs', '+logique'));
     expect(vu.indexOf('+logique')).toBeLessThan(vu.indexOf('Diff à relire :'));
-    expect(vu).toContain('jamais « manquant »');
-    expect(vu).not.toContain('coupé');
-    expect(reviewPrompt('+garde', brief, 'x'.repeat(20_000))).toMatch(/coupé[\s\S]*\+garde$/u);
+    expect(vu).toContain('ni « manquant »');
+    expect(vu).toContain('retire ou remplace');
+    expect(vu).not.toContain('faute de place');
+  });
+
+  it('trop long : le fichier que le nouveau diff touche passe d’abord, les autres sont nommés, le verrou des dépendances jamais montré', () => {
+    const avant = fichier('a/gros.mjs', 'x'.repeat(11_990)) + fichier('package-lock.json', 'verrou'.repeat(5_000)) + fichier('src/a.mjs', '+logique') + fichier('src/petit.mjs', '+encore');
+    const vu = reviewPrompt(fichier('src/a.mjs', '+garde'), brief, avant);
+    expect(vu).toContain('+logique');
+    expect(vu).toContain('+encore');
+    expect(vu).toContain('faute de place : a/gros.mjs.');
+    expect(vu).not.toContain('verrou');
+    expect(vu.length).toBeLessThan(14_000);
+    expect(reviewPrompt('+g', brief, fichier('src/a.mjs', 'x'.repeat(20_000)))).toContain('src/a.mjs (la fin)');
+    expect(reviewPrompt('+g', brief, fichier('package-lock.json', 'verrou'))).toBe(reviewPrompt('+g', brief));
   });
 });
 

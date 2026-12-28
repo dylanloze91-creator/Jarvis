@@ -256,12 +256,17 @@ describe('mission de l’apprenti sans fenêtre', () => {
 });
 
 describe('garde-fous', () => {
-  it('un outil sous tests/ nommé dans la demande est le travail ; un essai, un réglage ou une suppression restent signalés', () => {
-    const demande = 'Dans tests/banc/avant-apres.mjs, corrige comparer (voir tests/banc/avant-apres.test.mjs et package.json).';
-    const noms = ['M\ttests/banc/avant-apres.mjs', 'M\ttests/banc/avant-apres.test.mjs', 'M\ttests/banc/outils.mjs', 'M\tpackage.json'].join('\n');
-    expect(testsTouches(noms, demande)).toEqual(['tests/banc/avant-apres.test.mjs', 'tests/banc/outils.mjs', 'package.json']);
-    expect(testsTouches('D\ttests/banc/avant-apres.mjs', demande)).toEqual(['tests/banc/avant-apres.mjs']);
-    expect(testsTouches('M\ttests/banc/avant-apres.mjs')).toEqual(['tests/banc/avant-apres.mjs']);
+  it('un outil sous tests/ nommé dans la demande est le travail ; tout le reste reste signalé', () => {
+    const existe = (chemin: string) => ['tests/banc/avant-apres.test.mjs', 'tests/banc/notation.test.mjs'].includes(chemin);
+    const signale = (nom: string, demande: string, etat = 'M') => testsTouches(`${etat}\t${nom}`, demande, existe).length === 1;
+    const outil = 'tests/banc/avant-apres.mjs';
+    expect(signale(outil, `Dans ${outil}, la fonction comparer se trompe.`)).toBe(false);
+    expect(signale(outil, `Corrige tests\\banc\\avant-apres.mjs.`)).toBe(false);
+    expect(signale(outil, 'Corrige comparer.')).toBe(true);
+    expect(signale(outil, `Corrige ${outil}.`, 'D')).toBe(true);
+    for (const phrase of ['Ne change pas tests/banc/notation.mjs.', 'Corrige la garde sans toucher à tests/banc/notation.mjs.', 'Laisse tests/banc/notation.mjs comme il est.']) expect(signale('tests/banc/notation.mjs', phrase), phrase).toBe(true);
+    for (const nom of ['tests/banc/avant-apres.test.mjs', 'tests/banc/demandes.json', 'tests/banc/outils.mjs', 'cao/tests/test_cao.py', 'robot/tests/conftest.py', 'test/setup.ts', 'package.json'])
+      expect(signale(nom, `Fais passer ${nom}.`), nom).toBe(true);
   });
 
   const carte = (toolName: string, level: string, plus: Partial<DevConfirmation> = {}) =>
