@@ -319,6 +319,16 @@ describe('un très long texte', () => {
     }
   });
 
+  it('« oublie ce texte » n’est pas une question sur lui ; un PC sans grand contexte prévient aussi', async () => {
+    const { say } = build({ qwen4: true });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    const drop = await say('Oublie ce texte');
+    expect(drop.reply).not.toContain('sous les yeux');
+    const small = build({ qwen4: true, ramBytes: 16 * 1024 ** 3 });
+    await small.say(`Résume ce texte :\n${ARTICLE}`);
+    expect((await small.say('et ensuite')).requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
+  });
+
   it('un texte trop long pour être gardé : c’est dit, aucun modèle n’invente', async () => {
     const { say } = build({ qwen4: true });
     await say(`Résume ce texte :\n${ARTICLE.repeat(Math.ceil(700_000 / ARTICLE.length))}`);

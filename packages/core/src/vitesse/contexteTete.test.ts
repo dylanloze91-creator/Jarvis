@@ -75,8 +75,8 @@ describe('le grand contexte de la tête', () => {
     const talk = [text, ...Array.from({ length: 40 }, (_, n) => said('et sa sœur elle vient quand', n + 1))];
     expect(longTextFrom(talk)).toBe(text);
     const back = (phrase: string) => [...talk, said('il est quelle heure', 100), said(phrase, 101)];
-    for (const phrase of ['Raconte une blague', 'oui', 'à la fin baisse le son', 'c’est quoi la fin du film', 'résume la page wikipédia']) expect(longTextFrom(back(phrase)), phrase).toBeNull();
-    for (const phrase of ['relis le texte', 'c’est qui camille', 'Quelle est la fin du texte ?', 'qui a trouvé le chat']) {
+    for (const phrase of ['Raconte une blague', 'oui', 'à la fin baisse le son', 'c’est quoi la fin du film', 'résume la page wikipédia', 'envoie le rapport à Paul', 'ouvre le document word', 'c’est quoi la fin du document de mon assurance']) expect(longTextFrom(back(phrase)), phrase).toBeNull();
+    for (const phrase of ['relis le texte', 'c’est qui camille', 'Quelle est la fin du texte ?', 'qui a trouvé le chat', 'relis-le', 'reprends ce que je t’ai collé']) {
       expect(longTextFrom(back(phrase)), phrase).toBe(text);
       expect(comesBackToText(back(phrase), text.id)).toBe(true);
       // Ensuite il est de nouveau là, sans relecture.
@@ -95,6 +95,11 @@ describe('le grand contexte de la tête', () => {
     const asks = [huge, said('c’est qui camille', 1)];
     expect([longTextFrom(asks), longTextFrom([huge])]).toEqual([null, huge]);
     expect(lostText(asks, null)).toBe('désigné');
+    for (const phrase of ['bonjour Camille', 'retiens que Camille est allergique aux noix', 'mets de la musique douce']) expect(lostText([huge, said(phrase, 1)], null), phrase).toBe('ailleurs');
+    // Lâché parce qu'on le demande : rien à dire.
+    expect(lostText([text, said('oublie ce texte', 1)], null)).toBeNull();
+    const report = said(`Résume ce rapport :\n${LONG}`, 0);
+    expect(longTextFrom([report, said('c’est quoi la fin du rapport', 90)])).toBe(report);
   });
 
   it('deux longs textes : ensemble s’ils tiennent, sinon le dernier, et une question sur le premier se dit', () => {

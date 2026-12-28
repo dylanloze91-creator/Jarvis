@@ -612,6 +612,9 @@ type KnownTurn =
   | { kind: 'dit'; conversation: Conversation; reply: PenseBeteTurn }
   | { kind: 'rendu'; conversation: Conversation; text: string };
 
+/** Les équipes à prévenir qu'un long texte de la discussion n'est plus sous leurs yeux. */
+const LOST_TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'memoire', TETE_TEAM, 'web', 'fichiers']);
+
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
   private controller: AbortController | null = null;
@@ -1263,11 +1266,11 @@ export class ChatSession {
         const limit = modelNumCtx(assignment.model, assignment.place, this.ramBytes());
         // La tête a un long texte sous les yeux : la consigne et tout ce qui précède restent mot pour mot les
         // mêmes d'une phrase à l'autre, sinon Ollama relit le texte entier (jusqu'à 4 minutes) à chaque question.
-        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
+        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? (modelMessages.find((message) => message.id === longTextFrom(messages)?.id) ?? null) : null;
         // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
         // comme d'habitude, et le texte ne part pas.
         // Lecture arrêtée, ou Jarvis relancé : la tête relit le texte, et l'attente est dite.
-        const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
+        const unread = inView !== null && !pasted && (!this.textsRead.has(inView.id) || comesBackToText(messages, inView.id));
         const elsewhere = inView !== null && !pasted && !refersToText(input.text, textsInView(modelMessages, inView.id)) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
         if (unread && !elsewhere) {
           readMinutes = readingMinutes(inView.content);
@@ -2857,10 +2860,8 @@ export class ChatSession {
     // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
     const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
     const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? textsInView(messages, longText.id) : null;
-    // Parlé d'autre chose depuis longtemps : elle le relit, et l'attente est dite.
-    if (textInView && comesBackToText(messages, longText!.id)) this.textsRead.delete(longText!.id);
     // Un long texte qu'elle n'a plus, et la phrase parle de lui : le dire, jamais répondre sans lui.
-    const lost = forced || withPhoto || isLongText(text) ? null : lostText(messages, longText?.id ?? null);
+    const lost = forced || withPhoto || isLongText(text) ? null : lostText(messages, textInView ? longText!.id : null);
     if (lost === 'désigné' && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM)) {
       return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: LOST_TEXT_REPLY };
     }
@@ -2980,7 +2981,7 @@ export class ChatSession {
       return null;
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
-    if (lost && !textInView && (team === 'conversation' || team === 'memoire')) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
+    if (lost && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};
     if (settings.debugLogging) {

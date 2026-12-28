@@ -131,19 +131,25 @@ function wordsIn(source: ChatMessage): { all: Set<string>; names: Set<string> } 
   return found;
 }
 
-/** « Relis le texte », « résume mon long texte », « cet article ». */
-const THE_TEXT = /(?<![\p{L}])(?:(?:le|ce|mon|du|au) (?:long )?(?:texte|journal|récit|document|rapport)|(?:l['’]|cet |mon )article|cette histoire)(?![\p{L}])(?! (?:télévisé|de \d+ ?h))/iu;
+/** « Relis le texte », « la fin de l'article », « relis-le », « ce que je t'ai collé ». */
+const THE_TEXT =
+  /(?<![\p{L}])(?:(?:le|ce|mon|du|au) (?:long )?(?:texte|journal|récit)|(?:l['’]|cet |mon )article)(?![\p{L}])(?! (?:télévisé|de \d+ ?h))|(?<![\p{L}])relis(?:[- ]l[ea]|[- ]moi [cç]a|[- ][cç]a)?\W*$|(?<![\p{L}])(?:ce|que) (?:que )?je t['’]ai (?:collé|envoyé|donné)(?![\p{L}])/iu;
+/** Mots trop courants pour désigner un texte, sauf s'il a été donné sous ce nom (« Résume ce rapport : … »). */
+const NAMED_AS = /(?<![\p{L}])(?:rapport|document|histoire)(?![\p{L}])/iu;
 
 /** La phrase désigne ce texte sans doute possible : elle le nomme, ou porte un de ses noms propres (dicté sans majuscule), ou plusieurs de ses mots. */
 function pointsAtText(text: string, source: ChatMessage): boolean {
   if (ONLINE.test(text) || LOOKS_FOR.test(text)) return false;
-  if (IN_TEXT.test(text) || THE_TEXT.test(text)) return true;
+  if (THE_TEXT.test(text)) return true;
+  const name = NAMED_AS.exec(text)?.[0].toLowerCase();
+  if (name && !ABOUT_USER.test(text.replace(ONLY_ASKING, ' ')) && requestOfLongText(source.content).toLowerCase().includes(name)) return true;
   if (WHEN.test(text)) return false;
   const { all, names } = wordsIn(source);
   const words = (text.match(/[\p{L}\d]+/gu) ?? []).map((word) => word.toLowerCase());
   if (words.some((word) => names.has(word))) return true;
   const full = words.filter((word) => word.length >= 4 && !EMPTY_WORDS.has(word));
-  return full.length >= 2 && full.every((word) => all.has(word));
+  // Presque toute phrase courante a ses mots dans un très gros document.
+  return full.length >= (source.content.length > 150_000 ? 4 : 2) && full.every((word) => all.has(word));
 }
 
 /** « Oublie ce texte », « on passe à autre chose ». */
@@ -188,12 +194,13 @@ export function comesBackToText(messages: readonly ChatMessage[], id: string): b
 /** Un long texte de la discussion que la tête n'a plus : `désigné` si la dernière phrase parle de lui, `ailleurs` sinon ; `null` : rien de perdu. */
 export function lostText(messages: readonly ChatMessage[], from: string | null): 'désigné' | 'ailleurs' | null {
   const last = messages.at(-1);
-  if (!last || last.role !== 'user') return null;
+  if (!last || last.role !== 'user' || LETS_GO.test(last.content)) return null;
   const start = from === null ? messages.length - 1 : messages.findIndex((message) => message.id === from);
   const lost = messages.slice(0, start).filter((message) => message !== last && isGiven(message));
   if (!lost.length) return null;
   const held = messages.slice(start).filter((message) => message !== last && isGiven(message));
-  return lost.some((message) => pointsAtText(last.content, message)) && !held.some((message) => pointsAtText(last.content, message)) ? 'désigné' : 'ailleurs';
+  const asks = QUESTION_WORD.test(last.content) || ASKS_SOMETHING.test(last.content);
+  return asks && lost.some((message) => pointsAtText(last.content, message) && memoryChoiceIsForText(last.content, message.content)) && !held.some((message) => pointsAtText(last.content, message)) ? 'désigné' : 'ailleurs';
 }
 
 /** Pour le petit modèle, qui n'a pas le long texte donné plus haut. */
@@ -201,7 +208,7 @@ export const LOST_TEXT_NOTE =
   'L’utilisateur a donné plus haut un long texte que tu n’as plus sous les yeux. Si sa phrase peut porter sur ce texte (un personnage, un fait, la suite), n’invente rien et ne te fie pas aux réponses d’avant : réponds seulement « Je n’ai plus ton long texte sous les yeux. Dis-moi “relis le texte”, avec ta question. ». Si elle parle d’autre chose, réponds normalement, sans parler du texte.';
 
 export const LOST_TEXT_REPLY =
-  'Ce texte est trop long pour que je le garde en entier sous les yeux, et je préfère ne pas te répondre de mémoire. Colle-moi seulement la partie qui t’intéresse, avec ta question.';
+  'Je n’ai plus ce long texte en entier sous les yeux, et je préfère ne pas te répondre de mémoire. Colle-moi seulement la partie qui t’intéresse, avec ta question.';
 
 /**
  * Ce qui ne part pas quand la discussion autour d'un long texte devient trop grande : les échanges qui le suivent,
