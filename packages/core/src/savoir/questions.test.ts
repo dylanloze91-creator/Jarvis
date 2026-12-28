@@ -15,6 +15,11 @@ import {
 
 /** Questions de savoir (inventées) : elles vont au savoir. */
 const POUR: readonly string[] = [
+  'Combien d’ampères supporte un fil de 1,5 mm² ?',
+  'Quelle est la portée d’un HC-SR04 ?',
+  'Quel jeu aux soupapes pour un moteur de tondeuse Honda GCV160 ?',
+  'Quelle est la température de buse pour du PETG ?',
+  'Quel est le couple de serrage des roues ?',
   'Quel fusible pour la clim de ma voiture ?',
   'Pourquoi mes essuie-glaces ne marchent plus ?',
   'Où se trouve le relais de la pompe à essence ?',
@@ -77,6 +82,10 @@ const POUR: readonly string[] = [
 
 /** Tout le reste (inventé) : jamais au savoir. */
 const CONTRE: readonly string[] = [
+  'Quelle est la température de l’imprimante ?',
+  'Quelle est la température du plateau de mon imprimante 3D ?',
+  'Quel est le couple le plus célèbre du cinéma ?',
+  'Quelle est la portée de cette décision ?',
   // Horloge et calcul
   'Quelle heure est-il ?',
   'On est quel jour ?',

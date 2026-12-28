@@ -60,6 +60,13 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
+  lostText,
+  textsInView,
+  comesBackToText,
+  droppedAfterText,
+  LOST_TEXT_NOTE,
+  LOST_TEXT_REPLY,
+  memoryChoiceIsForText,
   refersToText,
   planCurrentInfoTurn,
   asksToKeep,
@@ -256,6 +263,9 @@ import {
   looksLikeImageIntent,
   isImageToolName,
   MODELE_VISION_PROVISOIRE,
+  readVx,
+  splitVx,
+  type VxOrder,
   WEBCAM_SEULEMENT_ICI,
   type DemandeWebcam,
   type VideoYeux,
@@ -290,6 +300,7 @@ import type { BourseService } from './bourse/service.js';
 import type { InitiativeService } from './initiative/service.js';
 import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
+import type { LiaisonVx } from './vx/liaison.js';
 import type { Yeux } from './yeux/yeux.js';
 import type { Parler } from './yeux/regarder.js';
 import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn } from './planTurn.js';
@@ -373,6 +384,8 @@ interface SessionDeps {
   images?: ImagesService;
   /** Les yeux : une photo jointe avec une question. Absents ou coupés : le chemin d'avant. */
   yeux?: Yeux;
+  /** VX, le logiciel de montage : « où en est mon montage ? », « dis à VX de… ». Absent ou coupé : le chemin d'avant. */
+  vx?: Pick<LiaisonVx, 'active' | 'question' | 'demander'>;
   /** Ouvre l'image produite dans la visionneuse (`shell.openPath`, côté main). */
   openImagePath?: (path: string) => Promise<string | void>;
   /** Le message de l'utilisateur en cours (mot pour mot, photos), pour l'outil `generer_image`. */
@@ -614,6 +627,9 @@ type KnownTurn =
   | { kind: 'dit'; conversation: Conversation; reply: PenseBeteTurn }
   | { kind: 'rendu'; conversation: Conversation; text: string };
 
+/** Les équipes à prévenir qu'un long texte de la discussion n'est plus sous leurs yeux. */
+const LOST_TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'memoire', TETE_TEAM, 'web', 'fichiers']);
+
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
   private controller: AbortController | null = null;
@@ -821,6 +837,16 @@ export class ChatSession {
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
+    // La réponse à une question que VX a posée pendant un plan (« de deux secondes ») est pour VX.
+    const askedByVx = this.vxAsked.get(conversation.id);
+    this.vxAsked.delete(conversation.id);
+    const answersVx = step?.answer === true && this.deps.vx?.active() === true && askedByVx?.plan === step.plan && askedByVx.index === step.index;
+    const vx = this.vxOrder(input) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
+    if (vx) {
+      await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
     // Les yeux : une photo jointe avec une question est regardée, en mémoire seulement ; une demande
     // d'image (« fais-en un sticker ») reste à Imager.
     const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
@@ -1272,12 +1298,12 @@ export class ChatSession {
         const limit = modelNumCtx(assignment.model, assignment.place, this.ramBytes());
         // La tête a un long texte sous les yeux : la consigne et tout ce qui précède restent mot pour mot les
         // mêmes d'une phrase à l'autre, sinon Ollama relit le texte entier (jusqu'à 4 minutes) à chaque question.
-        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
+        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? (modelMessages.find((message) => message.id === longTextFrom(messages)?.id) ?? null) : null;
         // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
         // comme d'habitude, et le texte ne part pas.
         // Lecture arrêtée, ou Jarvis relancé : la tête relit le texte, et l'attente est dite.
-        const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
-        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
+        const unread = inView !== null && !pasted && (!this.textsRead.has(inView.id) || comesBackToText(messages, inView.id));
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text, textsInView(modelMessages, inView.id)) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
         if (unread && !elsewhere) {
           readMinutes = readingMinutes(inView.content);
           lastNewsAt = 0;
@@ -1300,7 +1326,7 @@ export class ChatSession {
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
-          context: longText ? { limit, covered: coveredBefore(modelMessages, covered, longText.id), tail } : { limit, covered: left },
+          context: longText ? { limit, covered: new Set([...coveredBefore(modelMessages, covered, longText.id), ...droppedAfterText(modelMessages, longText.id)]), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
           spotifyAskDevice: settings.spotifyAskDevice === true,
@@ -1790,11 +1816,19 @@ export class ChatSession {
     const text = input.text;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
-    const split = splitRequest(text, {
-      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null),
+    const vx = this.vxOrder(input);
+    const ours = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null);
+    // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
+    // « … puis baisse le son » : pendant un montage, c'est le son de la vidéo.
+    const oursOrVx = (piece: string): boolean => (ours(piece) && directOrder(piece)?.tool !== 'pc_volume') || readVx(piece) !== null;
+    const cut = vx?.kind === 'demande' ? splitVx(text, oursOrVx) : null;
+    const after = cut && splitRequest(cut[1], { known: oursOrVx });
+    const vxSteps = cut && [cut[0], ...(after && 'steps' in after ? after.steps : [cut[1]])];
+    const split = vx ? vxSteps && { steps: vxSteps } : splitRequest(text, {
+      known: (piece) => ours(piece) || (this.deps.vx?.active() === true && readVx(piece) !== null),
       ...(initiative ? { aside: (piece: string) => readInitiative(piece, true)?.kind === 'mode' } : {}),
     });
-    const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
+    const recipe = vx ? null : await this.readRecipe(settings, orchestra, input, split !== null, signal);
     if (recipe) return recipe;
     if (!split && !this.memory.hasPlans) return null;
     const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
@@ -1803,7 +1837,9 @@ export class ChatSession {
     const elsewhere = this.memory.askedElsewhere(id, chatDevice(input.place));
     const paused = this.memory.pausedPlan(id);
     if (paused) {
-      const resumed = this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
+      // Une phrase pour VX ne répond qu'à une question de VX, jamais à « sur la Devialet ou sur le PC ? ».
+      const elsewhereVx = vx !== null && (vx.kind !== 'demande' || this.vxAsked.get(id)?.plan !== paused.run.plan.id);
+      const resumed = elsewhereVx ? null : this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
       if (resumed) return { kind: resumed, conversation, paused };
       // Il parle d'autre chose : ce qui restait du plan n'est pas fait, et ses cases le disent.
       if (!elsewhere) {
@@ -2111,6 +2147,8 @@ export class ChatSession {
       });
     const said = createMessage('user', input.text, {
       ...(start.kind === 'neuf' ? { plan: structuredClone(plan) } : { planTalk: plan.id }),
+      // Une étape parle de VX : la demande entière reste hors de la mémoire, comme l'étape.
+      ...(this.deps.vx?.active() && plan.steps.some((one) => readVx(one.text)) ? { private: true as const } : {}),
       ...(device ? { from: device } : {}),
     });
     const messageId = start.kind === 'neuf' ? said.id : start.paused.messageId;
@@ -2549,6 +2587,90 @@ export class ChatSession {
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
+  /** La dernière question de VX pendant un plan, par discussion : son étape, et elle seule, attend la réponse. */
+  private readonly vxAsked = new Map<string, { plan: string; index: number }>();
+
+  private vxOrder(input: SendChatInput): VxOrder | null {
+    return this.deps.vx?.active() && !input.attachments?.length && !input.video ? readVx(input.text) : null;
+  }
+
+  /**
+   * VX : son état, ou une demande passée à sa discussion. Aucun modèle, et Qwen 4 n'est jamais tenu ici :
+   * VX en a besoin pour répondre. Le nom du projet et l'état du montage ne vont ni au journal, ni à la
+   * mémoire, ni à un service en ligne : le tour est privé.
+   */
+  private async vxTurn(
+    sender: WebContents,
+    emit: (event: ChatEvent) => void,
+    conversation: Conversation,
+    input: SendChatInput,
+    order: VxOrder,
+    controller: AbortController,
+    superseded: () => boolean,
+    device: ChatDevice | undefined,
+    step?: StepOfTurn,
+  ): Promise<void> {
+    const onPc = !device || device.kind === 'fenetre';
+    const said = createMessage('user', input.text, {
+      private: true,
+      ...(device ? { from: device } : {}),
+      ...(step ? { step: { plan: step.plan, index: step.index, ...(step.answer ? { answer: true as const } : {}) } } : {}),
+    });
+    const messages = [...conversation.messages, said];
+    this.said(emit, conversation, said, device);
+    emit({ type: 'route', team: 'vx', label: 'VX', model: 'règle, sans modèle', how: 'direct' });
+    const vx = this.deps.vx!;
+    let reply: string;
+    if (order.kind !== 'demande') {
+      reply = await vx.question(order.kind, onPc);
+    } else if (!onPc) {
+      reply = 'Je ne change un montage que depuis le PC. D’ici, tu peux me demander où il en est.';
+    } else {
+      const callId = randomId();
+      const started = Date.now();
+      emit({ type: 'tool_start', callId, toolName: 'vx_demande', summary: 'Je transmets ta demande à VX…' });
+      const answer = await vx.demander(order.texte, {
+        signal: controller.signal,
+        remplace: superseded,
+        avancement: (message) => emit({ type: 'tool_progress', callId, message }),
+      });
+      reply = answer.texte;
+      const asks = answer.etat === 'question';
+      // Dans un plan, « VX répond : … » à un ordre n'est pas un ordre fait : la suite ne part pas.
+      const ok = answer.etat === 'fait' || asks || (answer.etat === 'reponse' && (!step || order.question === true));
+      if (asks && step) this.vxAsked.set(conversation.id, { plan: step.plan, index: step.index });
+      const status = ok ? ('ok' as const) : ('error' as const);
+      emit({ type: 'tool_result', callId, toolName: 'vx_demande', status, content: ok ? (asks ? 'VX pose une question.' : 'VX a répondu.') : reply, ...(asks ? { asks: true as const } : {}) });
+      void this.deps.auditLog
+        .append(
+          buildAuditEntry({
+            callId,
+            name: 'vx_demande',
+            status,
+            content: '',
+            private: true,
+            arguments: {},
+            decision: 'auto',
+            durationMs: Date.now() - started,
+            outcome: ok ? 'success' : 'recoverable',
+          }),
+        )
+        .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+      if (!step && !controller.signal.aborted) this.workDone(sender, conversation.id, device, { model: 'VX', askedAt: said.createdAt, failed: answer.etat === 'question' || answer.etat === 'rate' });
+    }
+    this.release(controller);
+    if (superseded()) {
+      if (order.kind === 'demande') messages.push(createMessage('assistant', reply, { private: true }));
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
+    }
+    // Ailleurs que sur le PC, la réponse n'a ni nom de projet ni détail : elle se montre.
+    messages.push(createMessage('assistant', reply, onPc ? { private: true } : {}));
+    emit({ type: 'delta', text: reply, whole: true });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
+    emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+  }
+
   /** Le modèle local qui parle, hors d'une équipe. `null` : la discussion est confiée à un service en ligne, une photo n'y part pas. */
   private localVoice(settings: Settings): Parler | null {
     const orchestra = activeOrchestra(settings);
@@ -2627,13 +2749,13 @@ export class ChatSession {
     const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
-    if (asksForMore(input.text) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
+    if (asksForMore(input.text) || this.vxOrder(input) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee || this.gameHolds(settings, null)) return true;
-    const history = (current?.messages ?? []).filter((message) => !message.news);
+    const history = (current?.messages ?? []).filter((message) => !message.news && !message.private);
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
       orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())) : chatProviderConfig(settings),
@@ -2779,8 +2901,19 @@ export class ChatSession {
             contacts: toolNames.includes(CONTACT_TOOL),
             fromSpeaker: saidFrom === 'enceinte',
           });
+    // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
+    const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
+    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? textsInView(messages, longText.id) : null;
+    // Un long texte qu'elle n'a plus, et la phrase parle de lui : le dire, jamais répondre sans lui.
+    const lost = forced || withPhoto || isLongText(text) ? null : lostText(messages, textInView ? longText!.id : null);
+    if (lost === 'désigné' && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM)) {
+      return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: LOST_TEXT_REPLY };
+    }
+    // « Qu'as-tu retenu sur moi ? » : la Mémoire, même si ces mots se trouvent aussi dans le long texte.
+    const kept = textInView !== null && team === 'memoire' && !memoryChoiceIsForText(text, textInView);
     // Une règle qui sait à qui va la phrase (imprimante, PC, listes…) passe avant ; une pièce jointe se lit, elle ne se cherche pas.
-    const knows = !forced && !pasted && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
+    // Un long texte sous les yeux de la tête, et la question parle de lui : c'est lui qui répond, pas Internet.
+    const knows = !forced && !pasted && !(textInView && refersToText(text, textInView)) && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
     if (knows && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text)) {
       if (this.gameHolds(settings, TETE_TEAM)) return this.heldRoute();
       const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, aloud, signal, onWait).catch((error: unknown) => {
@@ -2792,17 +2925,15 @@ export class ChatSession {
       return reply === null ? null : { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
     }
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
-    const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
+    const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
     const talk =
       !forced && !earlier && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
         ? talkFollowUp(text, messages.slice(0, -1))
         : null;
     if (earlier || talk) team = 'conversation';
-    // « Et le troisième chapitre ? » : la tête a encore le long texte sous les yeux, le petit modèle ne l'a jamais eu.
+    // « Et le troisième chapitre ? » : pour la tête, qui a le long texte.
     // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
-    const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
-    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
     if (textInView && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
@@ -2880,7 +3011,12 @@ export class ChatSession {
         if (team) how = 'cerveau';
       }
       // Le tri n'a pas vu le texte : une question sur lui peut lui sembler être pour la mémoire, les fichiers ou le web.
-      if (textInView && (team === 'conversation' || ((team === 'web' || team === 'memoire' || team === 'fichiers') && refersToText(text, textInView)))) {
+      const aboutText =
+        textInView !== null &&
+        (team === 'conversation' ||
+          (team === 'memoire' && !request && memoryChoiceIsForText(text, textInView)) ||
+          ((team === 'web' || team === 'fichiers') && refersToText(text, textInView)));
+      if (aboutText) {
         team = TETE_TEAM;
         note = undefined;
       }
@@ -2902,6 +3038,7 @@ export class ChatSession {
       return null;
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
+    if (lost && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};
     if (settings.debugLogging) {

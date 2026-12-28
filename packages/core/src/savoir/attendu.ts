@@ -95,7 +95,7 @@ const DEMANDES: readonly [RegExp, Grandeur[]][] = [
   [/\bpuissance\b|\bwatts?\b/, ['puissance']],
   [/\btemperature\b/, ['temperature']],
   [/\bpression\b/, ['pression']],
-  [/\bdiametre\b|\bquelle (?:est la )?(?:taille|dimension)\b/, ['longueur']],
+  [/\bportee\b(?! utile)|\bjeu (?:aux |des |de )?soupapes?\b|\bdiametre\b|\bquelle (?:est la )?(?:taille|dimension)\b/, ['longueur']],
   [/\bfrequence\b/, ['frequence']],
   [/\bcapacite\b/, ['charge', 'capacite']],
   [/\bquel(?:le)? (?:est le |est la )?disjoncteur\b/, ['courant']],
@@ -134,6 +134,7 @@ function bornes(g: Grandeur, t: string, domaine: DomaineSavoir | null): readonly
       return [-60, 2500];
     case 'longueur':
       if (/\bbuses?\b/.test(t)) return [0.1, 2];
+      if (/\bsoupapes?\b/.test(t)) return [0.01, 3];
       return [0.01, 1e6];
     case 'section':
       return [0.05, 400];

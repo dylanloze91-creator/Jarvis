@@ -98,6 +98,17 @@ describe('la recherche vérifiée', () => {
     expect([out.who, out.reply]).toEqual([[], core.GAME_HOLD_REPLY]);
   });
 
+  it('un long texte sous les yeux de la tête : il répond de ce dont il parle, la recherche du reste', async () => {
+    const texte = `Le journal de l’atelier. Le servomoteur EX996R a cassé mardi. ${'Camille range les outils et note ce qui manque sur le banc. '.repeat(400)}`;
+    const jarvis = await start([{ say: 'Résumé.' }, { say: 'Mardi.' }, reponse('Il donne 11 kg·cm sous 6 V.'), BONNE], { deps: { ramBytes: () => 64 * 1024 ** 3 } });
+    await jarvis.say(`Résume ce texte :\n${texte}`);
+    const dedans = await jarvis.say('Pourquoi le servomoteur EX996R ne marche plus dans le journal ?');
+    expect([dedans.of('route').at(-1)?.team, jarvis.lues]).toEqual(['tete', []]);
+    // « AX12 » n’est pas dans le texte.
+    const dehors = await jarvis.say('Quel couple pour un servomoteur AX12 ?');
+    expect(dehors.of('route').at(-1)).toMatchObject({ label: 'Recherche vérifiée' });
+  });
+
   it('un arrêt pendant la lecture n’affirme rien', async () => {
     let lache = (): void => undefined;
     const jarvis = await start([{ wait: new Promise<void>((resolve) => (lache = resolve)), say: '{"trouve":fal' }]);

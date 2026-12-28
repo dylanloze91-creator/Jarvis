@@ -452,6 +452,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - un très long texte collé va à la tête, et ses phrases ne sont jamais prises pour des ordres : seules sa première phrase et sa dernière ligne le sont ; aucun bout du texte ne part dans une recherche ; ensuite, les questions de doute et le tri passent avant elle (`refersToText`) ;
 - tant que la tête a un long texte sous les yeux, rien de ce qui change (heure, mémoire, résumé, notes) n'entre dans sa consigne : il va après la demande (`tail`), sinon Ollama relit tout le texte à chaque question.
 - l'annonce « Je passe la main à Qwen 4… » n'est jamais relue par un modèle ni comptée comme une réponse (`withoutHandoffNotices`, `headTurn`) : rien d'écrit = une seconde fois, puis un échec dit ; la dernière ligne d'un texte collé n'est un ordre que si elle demande quelque chose ;
+- le texte reste sous les yeux de la tête tant que la discussion continue sans pause de plus de trente minutes (jamais un compte de phrases ni de mots) ; après une pause, une phrase qui le désigne le fait relire et l'attente est dite, sinon le petit modèle reçoit `LOST_TEXT_NOTE` ; trop de suite : les échanges du milieu partent, par dix, jamais le texte ; un texte trop long pour être gardé : c'est dit (`LOST_TEXT_REPLY`), jamais une réponse sans lui.
 
 ### Prendre les devants : nouvelles, maison ou dehors, ntfy (lot 6, branche `claude/equipe-06-devants`, 28 décembre 2026)
 
@@ -493,6 +494,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
 - la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
 - « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché.
+
+### VX : où en est un montage, et lui transmettre une demande (branche `claude/equipe-09b-montage`, 28 décembre 2026)
+
+- `vx.enabled` absent = aucune phrase n'est lue, le chemin d'avant ; tout est par règles (`packages/core/src/vx/`, `apps/desktop/src/main/vx/liaison.ts`), avant tout modèle et sans jamais tenir Qwen 4 : VX en a besoin pour répondre ;
+- un avancement n'est dit que si VX l'a mesuré ; un état de plus d'une minute ou d'un programme fermé = « VX est fermé » ;
+- « c'est fait » seulement si VX l'a dit ; une demande retirée n'est jamais faite, une demande prise sans réponse se dit « je ne sais pas » ;
+- un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
+- le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
+- le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
 
 ## Sections détaillées
 

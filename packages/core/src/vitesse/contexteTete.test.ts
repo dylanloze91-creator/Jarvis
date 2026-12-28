@@ -7,7 +7,8 @@ import type { ChatRequest } from '../providers/types.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { messagesTokens } from '../history/budget.js';
+import { asksToKeep, comesBackToText, coveredBefore, droppedAfterText, lostText, textsInView, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -62,8 +63,69 @@ describe('le grand contexte de la tête', () => {
     expect(from).toBe(messages[2]!.id);
     const kept = coveredBefore(messages, new Set(messages.map((message) => message.id)), from);
     expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
-    const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
-    expect(longTextFrom([...messages, ...after])).toBeNull();
+  });
+
+  const NOW = 1_800_000_000_000;
+  const MIN = 60_000;
+  const said = (text: string, minute: number) => ({ ...createMessage('user', text), createdAt: NOW + minute * MIN });
+  const STORY = `${LONG}\nEt la voisine Camille a trouvé le chat dans le grenier.`;
+
+  it('tant que la discussion continue, il reste en vue, même sans un mot de lui ; après une pause, il faut le désigner', () => {
+    const text = said(STORY, 0);
+    const talk = [text, ...Array.from({ length: 40 }, (_, n) => said('et sa sœur elle vient quand', n + 1))];
+    expect(longTextFrom(talk)).toBe(text);
+    const back = (phrase: string) => [...talk, said('il est quelle heure', 100), said(phrase, 101)];
+    for (const phrase of ['Raconte une blague', 'oui', 'à la fin baisse le son', 'c’est quoi la fin du film', 'résume la page wikipédia', 'envoie le rapport à Paul', 'ouvre le document word', 'c’est quoi la fin du document de mon assurance']) expect(longTextFrom(back(phrase)), phrase).toBeNull();
+    for (const phrase of ['relis le texte', 'c’est qui camille', 'Quelle est la fin du texte ?', 'qui a trouvé le chat', 'relis-le', 'reprends ce que je t’ai collé']) {
+      expect(longTextFrom(back(phrase)), phrase).toBe(text);
+      expect(comesBackToText(back(phrase), text.id)).toBe(true);
+      // Ensuite il est de nouveau là, sans relecture.
+      const next = [...back(phrase), said('et ensuite', 103)];
+      expect([longTextFrom(next), comesBackToText(next, text.id)]).toEqual([text, false]);
+    }
+    expect(longTextFrom([text, said('Oublie ce texte', 1), said('Raconte une blague', 2)])).toBeNull();
+  });
+
+  it('ce qui est perdu se sait : désigné, ou peut-être', () => {
+    const text = said(STORY, 0);
+    expect(lostText([text, said('et ensuite', 1)], text.id)).toBeNull();
+    expect(lostText([text, said('et ensuite', 90)], null)).toBe('ailleurs');
+    expect(lostText([said('bonjour', 0), said('et ensuite', 90)], null)).toBeNull();
+    const huge = said(`${LONG.repeat(Math.ceil(700_000 / LONG.length))}\nEt la voisine Camille est là.`, 0);
+    const asks = [huge, said('c’est qui camille', 1)];
+    expect([longTextFrom(asks), longTextFrom([huge])]).toEqual([null, huge]);
+    expect(lostText(asks, null)).toBe('désigné');
+    for (const phrase of ['bonjour Camille', 'retiens que Camille est allergique aux noix', 'mets de la musique douce']) expect(lostText([huge, said(phrase, 1)], null), phrase).toBe('ailleurs');
+    // Lâché parce qu'on le demande : rien à dire.
+    expect(lostText([text, said('oublie ce texte', 1)], null)).toBeNull();
+    const report = said(`Résume ce rapport :\n${LONG}`, 0);
+    expect(longTextFrom([report, said('c’est quoi la fin du rapport', 90)])).toBe(report);
+  });
+
+  it('deux longs textes : ensemble s’ils tiennent, sinon le dernier, et une question sur le premier se dit', () => {
+    const half = LONG.repeat(Math.ceil(300_000 / LONG.length));
+    const first = said(`${half}\nEt la voisine Camille est là.`, 0);
+    const second = said(`${half}\nEt le marin Bérenger dort.`, 5);
+    const asks = (phrase: string) => [first, second, said(phrase, 6)];
+    expect(longTextFrom(asks('que fait bérenger'))).toBe(second);
+    expect(lostText(asks('que fait bérenger'), second.id)).toBe('ailleurs');
+    expect(lostText(asks('que fait camille'), second.id)).toBe('désigné');
+    const small = [said(STORY, 0), said(LONG, 1), said('et ensuite', 2)];
+    expect(longTextFrom(small)).toBe(small[0]);
+    expect(textsInView(small, small[0]!.id)).toBe(`${STORY}\n${LONG}`);
+  });
+
+  it('une discussion trop grande : les échanges du milieu partent, par dix, jamais un long texte ni les derniers échanges', () => {
+    const messages = [createMessage('user', LONG), createMessage('assistant', 'lu'), ...Array.from({ length: 30 }, (_, n) => [createMessage('user', n === 4 ? STORY : `question ${n}`), createMessage('assistant', 'réponse')]).flat()];
+    const from = messages[0]!.id;
+    expect(droppedAfterText(messages, from).size).toBe(0);
+    const room = messagesTokens(messages) - 5;
+    const dropped = droppedAfterText(messages, from, room);
+    expect(dropped.size).toBe(20);
+    expect(droppedAfterText([...messages, createMessage('user', 'oui')], from, room)).toEqual(dropped);
+    const all = droppedAfterText(messages, from, 1);
+    const kept = messages.filter((message) => !all.has(message.id)).map((message) => message.content);
+    expect(kept).toEqual([LONG, 'lu', STORY, 'réponse', 'question 27', 'réponse', 'question 28', 'réponse', 'question 29', 'réponse']);
   });
 
   it('dit que la tête lit, et qu’on peut l’arrêter', () => {
@@ -86,6 +148,25 @@ describe('le grand contexte de la tête', () => {
       expect(refersToText(phrase, source), phrase).toBe(true);
     for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :', 'S’il te plaît, retiens ceci :', 'Merci de retenir ce qui suit :', 'Voici mes informations, retiens-les :']) expect(asksToKeep(phrase)).toBe(true);
     for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?', 'Qu’est-ce qu’il faut retenir de ce texte ?', 'Que dois-je retenir ?', 'Dis-moi quoi retenir de ça']) expect(asksToKeep(phrase)).toBe(false);
+  });
+
+  it('la Mémoire choisie à tort : la question sur le texte, pas celle sur l’utilisateur', () => {
+    const source = 'Journal. Tibère a versé l’huile rouge dans le bidon bleu. Rosalie appelle le chien. Personne n’est blessé. Il sait que la clé est perdue.';
+    for (const phrase of [
+      'Quelle erreur Tibère a-t-il faite ?', 'Combien de personnes sont mortes dans le journal ?', 'Combien de personnes sont mortes ?', 'Tibère a fait quoi ?', 'quelle erreur a faite tibere',
+      'Dis-moi quelle erreur Tibère a commise', 'Je veux savoir qui a perdu la clé', 'J’ai pas compris l’erreur de Tibère, explique', 'Dans mon journal, qui se trompe ?', 'À mon avis c’est grave, qui est responsable ?',
+      'Jarvis, quelle erreur Tibère a-t-il faite ?', 'Dis, Jarvis, il y a combien de morts ?', 'Qui sont les blessés ?', 'Pourquoi Rosalie est fâchée ?', 'Quel jour a eu lieu la panne ?', 'Rappelle-moi ce que Tibère a renversé', 'Qu’est-ce que tu sais de Tibère ?',
+      'Oui mais qui a menti ?',
+      'J’ai oublié qui a perdu la clé', 'Je ne sais pas qui a perdu la clé, tu peux me le dire ?', 'J’ai pas trop compris la panne, elle vient d’où ?', 'Je me trompe ou Tibère a tout renversé ?', 'Qu’est-ce que je dois retenir ?', 'Quelle leçon j’en tire ?',
+      'Corrige-t-il son erreur ?', 'Note-t-on des blessés ?', 'Supprime-t-il le fichier ?', 'Qu’est-ce que tu as noté comme erreur dans ce texte ?', 'Tu as appris quoi en le lisant ?', 'En mémoire de qui est la plaque ?', 'C’est long. Quelle est la pire panne ?', 'Il y a eu combien de pannes en un mois ?', 'Qui est venu jeudi ?', 'Au moins deux blessés, non ? Lesquels ?',
+    ])
+      for (const typed of [phrase, phrase.replaceAll('’', "'")]) expect(memoryChoiceIsForText(typed, source), typed).toBe(true);
+    for (const phrase of [
+      'Qu’est-ce que tu sais sur moi ?', 'Dis-moi ce que tu sais de moi', 'Tu sais quoi sur moi ?', 'Retiens que Tibère est mon voisin', 'Retiens-le', 'Comment s’appelle mon chien ?', 'Quelle est ma couleur préférée ?', 'Où j’habite ?', 'Comment je m’appelle ?',
+      'Tu te souviens de la clé ?', 'Tu peux noter que la clé est perdue ?', 'Sache que le chien s’appelle Filou', 'Tu m’avais dit quoi sur la clé ?', 'Qu’est-ce que tu m’avais noté ?', 'qu’est-ce que tu retiens', 'Vous vous souvenez de la clé ?',
+      'Qu’est-ce que nous avons prévu jeudi ?', 'Qu’est-ce que tu sais à propos de nous ?', 'c’est quand l’anniversaire de julien', 'quel est le numéro de julien', 'où habite julien', 'Quel est le code du wifi ?', 'Rappelle-moi le nom du dentiste', 'Tu peux oublier ça ?', 'Qu’est-ce que tu as retenu ?', 'Cherche dans ta mémoire la clé', 'Oublie la clé', 'On avait choisi quelle couleur ?', 'C’est quand l’anniversaire de Camille ?', 'Qu’est-ce que tu sais ?', 'Le code du portail est 4512', 'Quel est le prénom de notre comptable ?',
+    ])
+      for (const typed of [phrase, phrase.replaceAll('’', "'")]) expect(memoryChoiceIsForText(typed, source), typed).toBe(false);
   });
 
   it('reconnaît un manque de mémoire', () => {

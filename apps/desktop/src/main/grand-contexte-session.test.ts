@@ -291,15 +291,49 @@ describe('un très long texte', () => {
     expect(next.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
   });
 
-  it('au bout de dix échanges, il est lâché d’un coup : jamais la tête sans le texte', async () => {
+  it('à la vingt-cinquième question, même sans un mot de lui, la tête a toujours le texte', async () => {
     const { say } = build({ qwen4: true });
     await say(`Résume ce texte :\n${ARTICLE}`);
-    for (let index = 2; index <= 12; index += 1) {
-      const turn = await say('Et ensuite, il se passe quoi ?');
-      const request = turn.requests.at(-1)!;
-      if (index <= 10) expect(request.messages[0]).toContain(ARTICLE.trim());
-      expect(turn.route?.team === 'tete').toBe(index <= 10);
+    for (let index = 2; index <= 25; index += 1) {
+      const turn = await say(index % 2 ? 'et sa sœur elle en pense quoi' : 'Pourquoi ?');
+      expect(turn.route?.team, `question ${index}`).toBe('tete');
+      expect(turn.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
     }
+  });
+
+  it('après une longue pause : le désigner le fait relire ; sinon, le petit modèle sait qu’il ne l’a plus', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    try {
+      const { say } = build({ qwen4: true });
+      await say(`Résume ce texte :\n${ARTICLE}`);
+      vi.setSystemTime(Date.now() + 45 * 60_000);
+      const vague = await say('et ensuite');
+      expect(vague.route?.team).not.toBe('tete');
+      expect(vague.requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
+      const back = await say('relis le texte et dis-moi la fin');
+      expect(back.route?.team).toBe('tete');
+      expect(back.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
+      expect((await say('et ensuite')).route?.team).toBe('tete');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('« oublie ce texte » n’est pas une question sur lui ; un PC sans grand contexte prévient aussi', async () => {
+    const { say } = build({ qwen4: true });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    const drop = await say('Oublie ce texte');
+    expect(drop.reply).not.toContain('sous les yeux');
+    const small = build({ qwen4: true, ramBytes: 16 * 1024 ** 3 });
+    await small.say(`Résume ce texte :\n${ARTICLE}`);
+    expect((await small.say('et ensuite')).requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
+  });
+
+  it('un texte trop long pour être gardé : c’est dit, aucun modèle n’invente', async () => {
+    const { say } = build({ qwen4: true });
+    await say(`Résume ce texte :\n${ARTICLE.repeat(Math.ceil(700_000 / ARTICLE.length))}`);
+    const turn = await say('Qui est Quentin ?');
+    expect([turn.reply, turn.requests]).toEqual([core.LOST_TEXT_REPLY, []]);
   });
 
   it('« cherche sur Internet » et « retiens ceci » gardent leur chemin', async () => {
@@ -329,6 +363,25 @@ describe('un très long texte', () => {
     expect(compared.tools).toContain('web_search_current');
     expect(JSON.stringify(compared.toolCalls)).not.toContain('Rosalie');
     expect(compared.requests.at(-1)!.messages.join()).not.toContain('Rosalie');
+  });
+
+  it('le tri choisit la Mémoire à tort : vingt fois sur vingt, la question sur le texte va à la tête', async () => {
+    const { say } = build({ qwen4: true, brain: 'memoire' });
+    for (let round = 0; round < 4; round += 1) {
+      await say(`Résume ce texte :\n${ARTICLE}`);
+      for (const question of ['Quelle erreur Rosalie a-t-elle faite ?', 'Combien de personnes sont mortes dans le journal ?', 'Qui sont les blessés ?', 'Dis-moi pourquoi Quentin est fâché', 'Oui mais qui est responsable ?']) {
+        const turn = await say(question);
+        expect(turn.route, question).toMatchObject({ team: 'tete' });
+        expect(turn.requests.at(-1)!.messages.join(), question).toContain(ARTICLE.trim());
+      }
+    }
+  });
+
+  it('ce qui est vraiment pour la Mémoire y reste, même avec un texte sous les yeux', async () => {
+    const { say } = build({ qwen4: true, brain: 'memoire' });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    for (const phrase of ['Qu’est-ce que tu sais sur moi ?', 'Retiens que mon dentiste est le docteur Morel', 'Quelle est ma couleur préférée ?', 'Quel jour est née Camille ?', 'Qu’est-ce que tu as retenu sur mon imprimante ?'])
+      expect((await say(phrase)).route?.team, phrase).toBe('memoire');
   });
 
   it('une demande claire en tête du texte garde son équipe', async () => {

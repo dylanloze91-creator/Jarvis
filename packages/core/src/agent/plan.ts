@@ -12,6 +12,7 @@
  * Pur, sans modèle. « Du pain et du lait », « Simon et Garfunkel », « le dossier Devis et factures » :
  * une seule demande.
  */
+import { readVx } from '../vx/phrases.js';
 import type { ChatMessage, ChatPlan, PlanStep, PlanStepState } from '../types.js';
 import { isReadOnlyTool } from './claimGuard.js';
 import { programOrderDoneBy } from './directOrders.js';
@@ -349,7 +350,13 @@ const ASKS_ONLY =
 /** Chercher de tête n'est pas chercher : il faut un outil. */
 const MUST_LOOK = /^(?:cherche|recherche|trouve|retrouve|verifie)(?![a-z])/u;
 
-const asksOnly = (step: string): boolean => ASKS_ONLY.test(foldRequest(step).replace(LEAD_IN, '').replace(ASKS_TO, ''));
+const asksOnly = (step: string): boolean => ASKS_ONLY.test(foldRequest(step).replace(LEAD_IN, '').replace(ASKS_TO, '')) || asksVx(step);
+
+/** « Mon montage est fini ? », « demande à VX s'il y a une musique » : la réponse doit se dire. */
+function asksVx(step: string): boolean {
+  const order = readVx(step);
+  return order !== null && (order.kind !== 'demande' || order.question === true);
+}
 
 /** Rien à faire sur le PC : chaque étape demande une réponse (la tête sait toutes les tenir). */
 export function answersOnly(steps: readonly string[]): boolean {
