@@ -215,6 +215,11 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}) });
     const debut = debutDePlage(m.index);
     if (debut !== null && debut < brut) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
+    // Une ligne de fiche technique, « min typ max unité » : « 2.3 3.3 3.6 V ». Trois nombres à virgule, croissants.
+    const ligne = /(?<![a-z0-9.,-])(\d+\.\d+) (\d+\.\d+) $/.exec(t.slice(Math.max(0, m.index - 24), m.index));
+    if (ligne && m[1]!.includes('.') && Number(ligne[1]) <= Number(ligne[2]) && Number(ligne[2]) <= brut) {
+      for (const n of [Number(ligne[1]), Number(ligne[2])]) ajouter({ ...mesure(n * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(n)} ${etiquette(forme[1], forme[2])}` } : {}) });
+    }
     prises.push([m.index, m.index + m[0].length]);
   }
   // « 4k7 », « 10k » : des ohms, seulement quand le texte parle d'une résistance.

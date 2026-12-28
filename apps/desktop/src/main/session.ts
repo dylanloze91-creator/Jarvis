@@ -498,6 +498,8 @@ interface SessionDeps {
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'>;
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
+  /** Journal de débogage de la recherche vérifiée (`userData/logs/savoir.log`), seulement si le réglage est allumé. */
+  savoirLog?: (line: string) => void;
   savoirNotes?: Pick<SavoirDiscussion, 'names' | 'follow' | 'before' | 'after'>;
   /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
@@ -3135,6 +3137,8 @@ export class ChatSession {
       { oral: aloud, signal, ...(about ? { pourChercher: about.pourChercher } : {}) },
     );
     debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
+    // Sans la question : la raison de chaque refus, pour savoir quoi corriger.
+    if (settings.debugLogging) for (const step of [`${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms`, ...found.etapes]) this.deps.savoirLog?.(step);
     if (found.refus.includes(GAME_HOLD_REPLY)) return GAME_HOLD_REPLY;
     return (await this.deps.savoirNotes?.after(key, text, about?.element ?? null, found, aloud)) ?? found.texte;
   }

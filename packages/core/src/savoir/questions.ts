@@ -46,7 +46,7 @@ const MOTS_DOMAINE: Record<DomaineSavoir, RegExp> = {
   robotique:
     /\b(?:robots?|rover|servos?|servomoteurs?|moteurs? pas a pas|pas a pas|stepper|nema ?\d+|moteurs? (?:cc|dc|brushless|a courant continu)|motoreducteurs?|reducteurs?|encodeurs?|drivers? (?:de )?moteur|l298n?|drv8825|a4988|tmc\d+|tb6612|charge utile|charge portee|bras (?:robot|articule)|chenilles?|roues? (?:motrices?|codeuses?)|couple|lidar|odometrie|pid\b)\b/,
   machines:
-    /\b(?:imprimantes? 3d|imprimantes?|buses?|filaments?|pla\b|petg|abs\b|tpu|plateau|extrudeur|hotend|klipper|marlin|octoprint|slicer|trancheur|traceurs?|plotter|decoupe(?:use)?s?|cricut|silhouette cameo|lasers?|graveuses?|gravure|cnc|fraiseuses?|presse a chaud|sublimation|dtf\b|brodeuses?|plastifieuse|massicot|compresseur|perceuse|scie|ponceuse|machines?)\b/,
+    /\b(?:imprimantes? 3d|imprimantes?|impressions? (?:en )?3 ?d|(?:pieces?|objets?) imprimee?s?|buses?|filaments?|pla\b|petg|abs\b|tpu|plateau|extrudeur|hotend|klipper|marlin|octoprint|slicer|trancheur|traceurs?|plotter|decoupe(?:use)?s?|cricut|silhouette cameo|lasers?|graveuses?|gravure|cnc|fraiseuses?|presse a chaud|sublimation|dtf\b|brodeuses?|plastifieuse|massicot|compresseur|perceuse|scie|ponceuse|machines?)\b/,
 };
 
 /** Le sujet d'une question, ou `null` (hors des sujets visés). Le plus précis d'abord. */
@@ -72,11 +72,13 @@ const FORMES: readonly RegExp[] = [
   /\bcomment (?:ca |ça )?(?:marche|fonctionne)\b/,
   /\bcomment (?:on |je |faire pour |fait-on pour )?(?:branche[rs]?|cable[rs]?|teste[rs]?|verifie[rs]?|change[rs]?|remplace[rs]?|mesure[rs]?|regle[rs]?|calibre[rs]?|choisi[rst]?|alimente[rs]?|connecte[rs]?|soude[rs]?|demonte[rs]?|nettoie|nettoyer|purge[rs]?|debranche[rs]?|installe[rs]?|monte[rs]?|pose[rs]?|charge[rs]?|recharge[rs]?|utilise[rs]?|configure[rs]?|programme[rs]?|flashe[rs]?|imprime[rs]?|savoir si)\b/,
   /\bpourquoi\b.*\b(?:ne|n')\s?\S+(?: \S+)? (?:plus|pas)\b/,
-  /\bpourquoi\b.*\b(?:chauffe|grille|saute|clignote|siffle|vibre|fume|cale|broute|fuit|bave|se decolle|se bouche|s'eteint|redemarre|reboote|plante)\b/,
-  /\bquel(?:le)?s? (?:est |sont |serait )?(?:(?:le|la|les|l') ?)?(?:fusible|relais|tension|couple|courant|intensite|section|resistance|puissance|broche|pin|brochage|diametre|pression|temperature|capacite|calibre|type|reference|vitesse|frequence|consommation|autonomie|buse|filament|huile|ampoule|pile|batterie|cable|fil|moteur|driver|capteur|alimentation|difference|prix|voltage|amperage|charge|taille|dimension|protocole|debit|portee|jeu (?:aux |des |de )?soupapes?|disjoncteur|lame|condensateur|transistor|regulateur|servo|connecteur|outil|materiau|logiciel|firmware|plateau|carte|composant|ecran|micro|ampli)/,
+  /\bpourquoi\b.*\b(?:chauffe(?:nt)?|grille(?:nt)?|saute(?:nt)?|clignote(?:nt)?|siffle(?:nt)?|vibre(?:nt)?|fume|cale|broute|fuit|bave|patine|grince(?:nt)?|claque(?:nt)?|couine(?:nt)?|grogne|ronfle|tremble|bourre|se (?:decolle(?:nt)?|bouche(?:nt)?|vide(?:nt)?|decharge(?:nt)?|deforme(?:nt)?|bloque(?:nt)?|coupe(?:nt)?|coince(?:nt)?|deregle(?:nt)?|desserre(?:nt)?|delamine(?:nt)?|fissure(?:nt)?|gondole(?:nt)?)|s'(?:eteint|eteignent|use(?:nt)?|encrasse(?:nt)?|allume(?:nt)? tout(?:es)? seule?s?)|redemarre|reboote|plante|fait (?:un |du )bruit)\b/,
+  /\bquel(?:le)?s? (?:est |sont |serait )?(?:(?:le|la|les|l') ?)?(?:fusible|relais|tension|couple|courant|intensite|section|resistance|puissance|broche|pin|brochage|diametre|pression|temperature|capacite|calibre|type|reference|vitesse|frequence|consommation|autonomie|buse|filament|huile|ampoule|pile|batterie|cable|fil|moteur|driver|capteur|alimentation|difference|prix|voltage|amperage|charge|taille|dimension|protocole|debit|portee|jeu (?:aux |des |de )?soupapes?|disjoncteur|lame|condensateur|transistor|regulateur|servo|connecteur|outil|materiau|logiciel|firmware|plateau|carte|composant|ecran|micro|ampli|profondeur|epaisseur|hauteur|largeur|longueur|ecartement|espacement|usure|angle|rapport|resolution|precision|contenance|quantite|viscosite|indice|norme|duree de vie|rendement|impedance|nombre de (?:pas|dents|tours|broches|poles))(?![a-z])/,
   /\ba quoi (?:ca |ça )?sert\b|\b(?:ca|ça) sert a quoi\b/,
   /\bc'est quoi\b|\bqu'est[- ]ce qu(?:e |')(?:c'est|un|une|le|la|l)\b/,
   /\bcombien (?:(?:ca |ça )?coute(?:nt)?|vaut|valent|(?:ca |ça )?consomme|de (?:volts?|amperes?|watts?|ohms?|temps|couple|broches?)|d'(?:amperes?|ohms?))\b|\b(?:quel est le |a quel )prix\b|\bprix d(?:e |'|u |es )/,
+  // « Combien de pas par tour », « combien de litres d'huile » : une donnée technique, comptée.
+  /\bcombien (?:de |d')(?:pas|dents|poles|cylindres|cellules|bars?|litres?|millimetres|grammes|tours|kilometres|milliamperes|kilowatts|couches|spires|bits)\b/,
   /\best[- ]ce que (?:ca |ça )existe\b|\b(?:ca |ça )existe\b|\bexiste-t-il\b|\best[- ]ce qu'il existe\b|\by a-t-il\b|\bil existe\b.*\?/,
   /\b(?:quelle (?:est la )?)?difference entre\b/,
   /\bou (?:est|se trouve|se situe|sont|se trouvent|poser|placer|mettre|brancher|trouver)\b/,
@@ -192,13 +194,18 @@ function motifExpression(pliee: string): RegExp {
 export function motsDeLaQuestion(texte: string, aRetirer: readonly string[] = []): string[] {
   const retirer = new Set(aRetirer.flatMap((x) => sansAccents(x).split(/[^a-z0-9]+/)).filter(Boolean));
   const out: string[] = [];
+  // Ici « pas » n'est pas une négation.
+  if (/\bcombien de pas\b|\bnombre de pas\b/i.test(texte)) {
+    out.push('nombre de pas');
+    texte = texte.replace(/\b(?:combien|nombre) de pas\b/i, ' ');
+  }
   for (const [pliee, ecrite] of EXPRESSIONS) {
     const motif = motifExpression(pliee);
     if (!motif.test(texte)) continue;
     texte = texte.replace(motif, ' ');
     out.push(ecrite);
   }
-  for (const brut of texte.replace(/[’`]/g, "'").split(/[^\p{L}\p{N}.+-]+/u)) {
+  for (const brut of texte.replace(/[’`]/g, "'").replace(/(?<=\d),(?=\d)/g, '.').split(/[^\p{L}\p{N}.+-]+/u)) {
     const mot = brut.replace(/^[.+-]+|[.+-]+$/g, '');
     const plie = sansAccents(mot);
     // Un sigle écrit en capitales (« V3 SE ») est un repère de modèle, même s'il ressemble à un petit mot.
@@ -277,7 +284,9 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   if (looksLikeHealthIntent(brut) || looksLikeSpeakerScreenIntent(brut)) return false;
   if (extractYoutubeUrl(brut) !== null) return false;
   if (pourAtelier(brut, [])) return false;
-  if (EXPRESS_RULES.some((regle) => expressRuleMatches(regle, brut))) return false;
+  // « Pourquoi … se vide pendant la nuit ? » : la nuit fait partie de la question, ce n'est pas un travail à faire cette nuit.
+  const sansNuit = /^(?:jarvis )?pourquoi\b/.test(t) ? brut.replace(/\s*pendant la nuit/giu, '') : brut;
+  if (EXPRESS_RULES.some((regle) => expressRuleMatches(regle, sansNuit))) return false;
   // L'actualité reste à la recherche d'actualité, sauf un prix ou une nouveauté d'un sujet visé.
   if (detectCurrentInfoIntent(brut, now) !== null && !(PRIX.test(t) || NOUVEAUTE.test(t))) return false;
   return true;

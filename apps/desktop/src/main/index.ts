@@ -674,6 +674,8 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
 /** « Mon monde » et le carnet de réponses (carte 10, morceau 3). */
 const savoirStore = new SavoirStore(() => app.getPath('userData'));
 const savoirNotes = new SavoirDiscussion(savoirStore);
+const savoirJournal = new VoiceCaptureLog(() => join(app.getPath('userData'), 'logs', 'savoir.log'), 256_000, () => undefined);
+const savoirLog = (line: string): void => savoirJournal.append(line);
 /** Internet pour la recherche vérifiée (carte 10) : les moteurs, la lecture des pages et des PDF de l'atelier. */
 const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
 
@@ -861,6 +863,7 @@ const session = new ChatSession({
   bourse: boursePort,
   savoir: internetDuSavoir,
   savoirNotes,
+  savoirLog,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -914,6 +917,7 @@ function newPhoneSession(): ChatSession {
     bourse: boursePort,
     savoir: internetDuSavoir,
     savoirNotes,
+    savoirLog,
   });
 }
 const phoneSession = newPhoneSession();
@@ -1182,6 +1186,7 @@ const speakers = new SpeakerService({
       bourse: boursePort,
       savoir: internetDuSavoir,
       savoirNotes,
+      savoirLog,
     });
     return {
       send: async (sender, input) => {
