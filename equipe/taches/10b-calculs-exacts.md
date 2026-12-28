@@ -36,3 +36,8 @@ Branche `claude/equipe-10-savoir` (`a7e2dd1`), partie de la 09g. Jarvis d'essai 
   - **Suite complète** : types et style sans erreur ; cœur 7 247 bons, bureau 2 066 bons, banc 756 bons, aucun raté. Aucun `__golden__` régénéré ; les essais d'origine de `calculs.ts` passent sans être changés.
   - **Relecture** : une passe, neuf défauts, tous corrigés avec leurs essais, dont quatre qui donnaient un résultat faux. **Ces corrections (`a7e2dd1`) n'ont pas été relues.**
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 15 h 10 (testeur) : **vérifiée, bonne** (`a7e2dd1`). Pas encore fusionnée : elle contient la 09g, qui est à corriger. Elle entrera avec elle, sans nouvel essai des calculs si ce code ne change pas.
+  - Vrai Jarvis d'essai, 15 calculs dont les résultats étaient connus d'avance : **15 justes**. Les deux questions pour la LED, puis 500 Ω et 560 Ω. « 3 LED » : dit qu'il calcule pour un seul composant.
+  - « Quelle autonomie… », puis « quelle heure est-il ? », puis « 300 mA » : l'ancien calcul n'est pas repris par les règles. Liste et minuteur : comme avant.
+  - Suite réunie : aucun raté (chiffres sur la 09g).
+  - Reste : « 0,5 A en milliampères » n'est pas pris par les règles ; le modèle de code répond, juste.

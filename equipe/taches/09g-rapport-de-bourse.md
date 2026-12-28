@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 09f
 ---
@@ -52,3 +52,15 @@ Branche `claude/equipe-09g-bourse` (`a85f48d`), partie de la 09f. Jarvis d'essai
   - **Suite complète** : types et style sans erreur ; cœur 7 085 bons, bureau 2 062 bons, banc 756 bons, aucun raté. Lancée avec quatre essais à la fois : une première passe avait été arrêtée parce que le PC manquait de mémoire. Aucun `__golden__` régénéré.
   - **Relecture** : deux passes, dix-sept défauts trouvés, tous corrigés avec leurs essais sauf « comment va la bourse ? », qui suit son chemin d'avant. **Le dernier commit (`a85f48d`, sept corrections) n'a pas été relu**, ni réessayé avec la vraie source.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 15 h 10 (testeur) : **à corriger**. Réunie avec la 09b et la 10b. Le fond est bon ; c'est l'affichage du point automatique qui ne va pas.
+
+| Ce que j'ai fait | Ce qui sort | Attendu |
+|---|---|---|
+| « Prendre les devants » allumé, 3 valeurs suivies, Jarvis ouvert dans sa fenêtre : le point du dimanche, en retard, arrive tout seul (1 fois sur 1) | Un seul bloc : les lignes se suivent sans retour (« … 14 h 49). Je n'ai pas trouvé pourquoi. - STMicroelectronics : … »), les liens s'écrivent en entier avec crochets et parenthèses, et l'adresse sort du cadre à droite | Une ligne par valeur, un lien court à cliquer, rien qui déborde |
+| « Fais-moi le point bourse », suivi d'une semaine où LVMH monte de 1,2 % | LVMH : « Dans la presse : "L'action **Hermès** gagne 1 % et devance LVMH et Kering, Dior en retrait" » (2 fois sur 2) | Pas ce titre : le mouvement qu'il donne est celui d'Hermès |
+
+  - **Bon** : suivre, choisir entre deux Dassault, liste gardée après un redémarrage, retirer, « Zorblaxx » dit introuvable, « Suis Marie » et « ajoute Orange à ma liste » jamais pris. Les 4 chiffres de semaine égaux aux miens, calculés à part, à quelques minutes de cotation près.
+  - **Point du dimanche** : une seule fois, pas répété après un redémarrage. **Alertes**, seuils à 1 % : les deux bonnes valeurs retenues, la troisième non, pas de doublon après redémarrage ; elles attendaient encore leur tour d'être dites après deux minutes.
+  - **Suite** (09b, 09g et 10b réunies) : cœur 7 318, bureau 2 094, banc 756, aucun raté ; types et style bons. Un conflit simple dans `CLAUDE.md` avec la 09b.
+  - **Pour essayer** : le Jarvis d'essai sans fenêtre ne lance ni le point ni les alertes. Il faut une fenêtre.
+  - **Vu à côté, pas de cette carte** : « est-ce que je devrais acheter Airbus ? » va au petit modèle, qui conseille d'« attendre […] avant d'engager une nouvelle position ».
