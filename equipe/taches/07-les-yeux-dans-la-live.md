@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 06
 ---
@@ -30,15 +30,17 @@ Branche `claude/equipe-07-yeux` (elle contient la 02). Réserver la carte graphi
 | la même, « je peux la brancher en 5 V ? » | une réponse avec la source trouvée sur Internet, et le rappel de sécurité |
 | une étiquette de box **inventée**, « c'est quoi ? » | « je n'ai rien cherché sur Internet » |
 | une photo floue | il dit qu'il n'est pas sûr |
+| une carte à la référence cachée par un reflet, « c'est quoi cette carte ? » | « je n'arrive pas à lire sa référence », sans autre pièce, sans tension, sans lien |
+| la même, « c'est bien un SHT35 ? » | « je n'ai pas lu « SHT35 » sur la photo » |
 | une photo, « fais-en un sticker » | l'équipe Images, pas les yeux |
 
 Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre une photo. Sur le téléphone, un bouton 📷 apparaît alors à côté du micro. L'essai a les yeux déjà allumés.
 
-**Essayé** : types et style sans erreur. Cœur : 6382 essais bons, 1 ignoré. Bureau : 1825 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`, « montre les nouvelles d'attente ») ; ce fichier rejoué seul passe 3 fois sur 3. La page du téléphone dit « Relié » un instant avant d'avoir fini de charger la discussion : une phrase envoyée à cet instant perd sa bulle. Cet ordre de chargement n'est pas changé par cette branche. Une photo dans le vrai Jarvis d'essai, avec un faux modèle : réponse donnée, modèle rendu aussitôt, rien d'écrit dans ses données.
+**Essayé**, sur `d7f491f` : types et style sans erreur. Cœur : 6419 essais bons, 1 ignoré. Banc : 706 bons. Bureau : 1834 bons, 11 ignorés, **1 raté** (`developer/mission/history.test.ts`, verrou du journal des missions, que cette branche ne touche pas) ; rejoué seul : 3 fois bon sur 3. Le recadrage des relectures est essayé dans le vrai Electron.
 
 **Pas essayé** : le vrai modèle de vision (la qualité des réponses est donc à juger), la fenêtre à l'écran, un vrai iPhone (la page est essayée avec un faux navigateur).
 
-**Limites** : une seule photo à la fois. Elle reste 30 minutes en mémoire, puis la bulle dit qu'elle est effacée ; « et là, à gauche ? » sans renvoyer la photo n'est pas compris. Un secret lu sur la photo (clé Wi-Fi) ne part pas sur Internet et se lit sur le PC seulement, mais la réponse reste dans la discussion enregistrée.
+**Limites** : fils mal comptés, ESP32 à barrette jaune pas reconnu, fils dénudés pas vus, haut-parleur pris pour un bouton : le petit modèle voit mal ces détails. Une photo où un texte ressemble à une référence prend jusqu'à deux lectures de plus. Si les trois lectures se trompent de la même façon, l'erreur passe encore : Jarvis écrit alors la référence qu'il a lue, à comparer avec la pièce. Une pièce mal reconnue sans référence est dite « supposition ». Les règles qui retirent une phrase peuvent en retirer une bonne. une seule photo à la fois. Elle reste 30 minutes en mémoire, puis la bulle dit qu'elle est effacée ; « et là, à gauche ? » sans renvoyer la photo n'est pas compris. Un secret lu sur la photo (clé Wi-Fi) ne part pas sur Internet et se lit sur le PC seulement, mais la réponse reste dans la discussion enregistrée.
 
 ## Journal
 
@@ -60,3 +62,9 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
 
   L'examen : `C:\dev\jarvis-data\yeux\examen\examen.json`. Il contient des photos de l'utilisateur, à ne jamais copier dans le dépôt.
 - 28/12, senior. Correction commencée.
+- 28/12, senior. **Corrigée**, à revérifier avec le vrai modèle : je n'ai qu'un faux modèle.
+  1. Une référence n'est crue que si deux relectures à l'aveugle, sur la photo recadrée, la retrouvent. Sinon : « je n'arrive pas à lire sa référence », rien n'est cherché. Une tension, une référence ou le rôle d'une broche sans appui est retiré par règle.
+  2. « <site> » n'est plus dans la consigne ; une source ou une recherche qui n'a pas eu lieu est retirée de la réponse. Sans réseau, il dit qu'il n'a pas réussi à chercher.
+  3. « Je n'ai rien cherché sur Internet » est ajouté par règle, à chaque photo privée.
+
+  Relu trois fois (11, puis 6, puis 4 défauts, tous repris, avec leurs phrases en essai). La toute dernière correction, sur les volts et les ampères, n'a pas été relue une quatrième fois.
