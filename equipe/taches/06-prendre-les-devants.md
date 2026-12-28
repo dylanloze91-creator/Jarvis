@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 03
 ---
@@ -12,7 +12,33 @@ Fusionne ce que `bases-quotidien` a de plus dans ta branche, puis termine le § 
 
 ## Comment l'essayer
 
-(rempli par le senior)
+**Avant** : construire et ouvrir Jarvis Test depuis `claude/equipe-06-devants`, chef d'orchestre allumé. Réglages → Parler à Jarvis → **Initiative**.
+**Ne clique pas** sur « Reprendre l'adresse de l'imprimante » ni sur « Envoyer un essai » : une vraie notification partirait chez Dylan.
+
+| À faire | Attendu |
+|---|---|
+| Ajoute une chose à ta liste, ferme Jarvis Test, rouvre-le le lendemain (ou efface `initiative/etat.json` de Jarvis Test), demande « explique-moi les marées » | La réponse d'abord, puis une bulle à part : « Au fait : sur ta liste… » |
+| Pose une autre question | Rien de plus : une fois par jour |
+| « quoi de neuf ? » | Ce qui attend, tout de suite |
+| « je sors » | « C'est noté, tu es dehors… » et le mode change dans les réglages |
+| « je suis rentré » | « Bon retour ! » et le mode maison |
+| « ouvre Word et je sors » | Deux étapes. Word est refusé dans Jarvis Test : c'est normal |
+| « je sors les poubelles » | Aucun changement de mode |
+| « arrête de m'annoncer les impressions », puis « préviens-moi quand l'impression est finie » | L'interrupteur « Mes impressions 3D » suit |
+| Coupe le chef d'orchestre, dis « je sors » | Réponse ordinaire, aucun mode |
+
+**Essayé** sur `12fd434` : types et style sans erreur ; cœur 6933 bons, bureau 1975, banc 756, **aucun raté**. Des essais couvrent l'horloge (nuit, regroupement, redémarrage, deux Jarvis), le téléphone avec sa vraie page et la vraie session. Les notifications sont parties vers un faux serveur local seulement.
+
+**Pas essayé** : les vraies fenêtres, la voix, une vraie enceinte, l'iPhone, une vraie notification ntfy, une vraie fin d'impression.
+
+**Bon à savoir** :
+- Jarvis ne se met jamais « dehors » tout seul : il faut dire « je sors » ou toucher le bouton du téléphone. Il rentre dès que quelqu'un lui parle au PC ou à une enceinte, plus de dix minutes après le départ.
+- Les annonces d'impression restent coupées tant que Dylan ne les demande pas : la veille de Jarvis Test prévient déjà, il aurait deux messages.
+- Dehors, une nouvelle part par ntfy si l'adresse est réglée. Un rappel part d'abord par la page du téléphone, dont le message est chiffré et complet ; par ntfy seulement si aucun téléphone ne l'a reçu, et sans son texte. C'est l'inverse de la consigne pour les rappels, exprès.
+- Le réglage « Me prévenir pour mes impressions » apparaît aussi au téléphone, même sans chef d'orchestre.
+- La fin d'un montage VX n'est pas annoncée : c'est la carte 09b.
+
+**À faire avec Dylan, plus tard** : reprendre l'adresse de l'imprimante, envoyer un essai, toucher « Oui » sur l'iPhone, dire « je sors » pour de vrai, écouter l'annonce sur la bonne enceinte.
 
 ## Journal
 
@@ -24,3 +50,4 @@ Fusionne ce que `bases-quotidien` a de plus dans ta branche, puis termine le § 
   - **Déjà écrit** le 25 décembre : le cœur et ses essais, l'écran des réglages, le début du branchement. **Reste** : tout relire, finir le branchement, les essais du bureau, le banc.
   - **Aucune vraie notification** ne part pendant mes essais : faux serveur seulement.
   - **Réussi si** : une nouvelle n'est jamais dite deux fois, jamais la nuit, jamais pendant une discussion ; « je sors les poubelles » ne change rien ; sans réglage et sans chef d'orchestre, Jarvis est celui d'avant.
+- 28/12, senior. Finie. En reprenant le code du 25 décembre, j'ai trouvé trois défauts, corrigés : une nouvelle gardée faute de téléphone pouvait ne jamais être dite, « je la lance ? » ne parlait pas du plateau, et « ouvre Word et je sors » n'était pas compris. Relue deux fois : huit défauts, sept corrigés, un choix gardé (l'ordre des rappels, ci-dessus). La dernière reprise (`12fd434`, petite) n'a pas été relue.

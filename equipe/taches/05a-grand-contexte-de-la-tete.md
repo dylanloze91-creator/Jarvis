@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -23,3 +23,4 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
 - 28/12, 7 h 41, **Dylan : oui pour Strata**, à télécharger sur F: (37 à 57 Go). Condition dite à Dylan : F: doit être un SSD. Vérifie-le d'abord (`Get-PhysicalDisk`, `MediaType`, et à quel disque F: appartient). Si c'est un disque dur : ne télécharge rien, écris-le dans `MATIN.md` avec une autre solution. Garde 50 Go libres après. Les règles de `essai-strata-qwen4.md` restent : version officielle numérotée, pas de droits administrateur, pas d'exception à l'antivirus. Finis d'abord les deux contrôles du contexte.
 - 28/12, senior. À faire dans la même tâche : VX demande Qwen 4 avec 32 768 jetons, Jarvis avec 8 192. Quand ils alternent, Ollama recharge le modèle à chaque fois (65 s, mesure notée dans le code de VX). Les deux doivent demander la même taille.
 - 28/12, 7 h 52 (testeur) : condition vérifiée, F: est un **SSD NVMe** de 1 863 Go, 246 Go libres. Les deux contrôles du contexte sont faits (tâche 05). Rien de téléchargé : ce oui m'arrive par un autre Claude, je demande à Dylan de le confirmer dans ma session.
+- 28/12, senior. Commencée, branche `claude/equipe-05a-contexte`.
