@@ -4,6 +4,8 @@ Tenu par Claude (le chat) avec Dylan. À lire avant chaque tâche : un outil se 
 
 **En une phrase** : parler à Jarvis comme à une personne. Il comprend ce qu'on veut vraiment, même mal dit, agit avec ses outils, voit ses erreurs, les répare, et revient avec quelque chose qui marche. Tout se passe sur le PC.
 
+**Toute l'IA s'appelle Jarvis** : une seule discussion et une seule mémoire partout. VX, l'atelier et le Holo desk sont des applications dont il se sert ; Qwen n'est que le modèle du moment.
+
 Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, vérifications). Le modèle se change. Un petit modèle parle et trie ; Qwen 4 est la « tête » pour le travail lourd, dans Jarvis et dans VX. Claude reste pour les gros chantiers.
 
 ## Ce qui bloque aujourd'hui
@@ -33,7 +35,7 @@ Mis à jour avec Dylan le 28 décembre au matin.
 
 1. **La Live 5.0.85** sur son PC (carte 09c) : le dialogue, Qwen 4 et son grand contexte, les yeux, le Holo desk.
 2. Finir Qwen 4 : l'essai Strata. Finir la liaison avec VX.
-3. La boîte à idées (09d, 09e), la carte graphique libérée pour un jeu (09f), le point bourse de la semaine (09g).
+3. La boîte à idées (09d, 09e), la carte graphique libérée pour un jeu (09f), le point bourse de la semaine (09g). Puis la mémoire donnée par Dylan (09i) et VX comme application de Jarvis (09j).
 4. L'assistant qui sait, avec les « pourquoi ».
 5. La vraie conversation à la voix : pouvoir le couper.
 6. La surveillance qui agit, dès que l'imprimante remarche.
