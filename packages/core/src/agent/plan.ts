@@ -137,6 +137,31 @@ function dictated(text: string): (at: number) => boolean {
 export interface SplitOptions {
   /** Ce morceau, seul, est-il une demande que les règles reconnaissent ? Lève le doute. */
   known?: (piece: string) => boolean;
+  /**
+   * Un morceau qui n'a pas l'air d'un ordre et qui en est un (« je sors ») : dit avant ou après une vraie
+   * demande, il devient sa propre étape. Absent : rien ne change.
+   */
+  aside?: (piece: string) => boolean;
+}
+
+/** « Éteins la lumière et ferme Word, je sors » : la demande, découpée comme d'habitude, et l'autre à part. */
+function asideSteps(said: string, options: SplitOptions, inside: (at: number) => boolean): string[] | null {
+  if (!options.aside) return null;
+  for (const link of said.matchAll(LINK)) {
+    if (link.index === 0 || inside(link.index) || (!link[1] && !/[,;.]/u.test(link[0]) && !/[!?]\s*$/u.test(said.slice(0, link.index)))) continue;
+    const before = clean(said.slice(0, link.index));
+    const after = clean(said.slice(link.index + link[0].length));
+    const last = options.aside(after);
+    if (!last && !options.aside(before)) continue;
+    const order = last ? before : after;
+    const plain = foldRequest(order);
+    // « Dis à Camille que je mange, je sors » : peut-être la suite du message.
+    if (!startsWithOrder(order) || (last && (DICTATES.test(plain) || / (?:message|mail|sms|texto)s? /u.test(plain)) && DICTATED_THAT.test(plain))) return null;
+    const split = splitRequest(order, { known: options.known });
+    const steps = split && 'steps' in split ? split.steps : [order];
+    return last ? [...steps, after] : [before, ...steps];
+  }
+  return null;
 }
 
 /**
@@ -155,6 +180,8 @@ export function splitRequest(text: string, options: SplitOptions = {}): { steps:
   const that = ASKS_THAT.exec(whole);
   const to = that ? null : ASKS_TO.exec(whole);
   const inside = dictated(said);
+  const apart = asideSteps(said, options, inside);
+  if (apart) return { steps: apart };
   const cuts: Cut[] = [];
   let from = 0;
   let maybe = false;
@@ -583,10 +610,12 @@ export async function runPlan(
  * Ce que les modèles et les règles lisent d'une discussion qui contient des plans : chaque étape est un
  * échange ordinaire ; la demande entière et la réponse finale, qui les répètent, sont retirées. Un petit
  * modèle qui lisait « Je me suis arrêté à l'étape 2 » l'imitait. Ce qui n'a pas été fait reste écrit.
+ * Ce que Jarvis ajoute de lui-même (`news`) n'est pas non plus une réponse à imiter.
  */
-export function withoutPlans(messages: readonly ChatMessage[]): ChatMessage[] {
+export function withoutPlans(all: readonly ChatMessage[]): ChatMessage[] {
+  const messages = all.filter((message) => !message.news);
   const plans = new Map(messages.flatMap((message) => (message.plan ? [[message.plan.id, message.plan] as const] : [])));
-  if (!plans.size) return messages.some((message) => message.planTalk) ? messages.filter((message) => !message.planTalk) : [...messages];
+  if (!plans.size) return messages.filter((message) => !message.planTalk);
   const kept = messages.filter((message) => !message.plan && !message.planTalk);
   for (const plan of plans.values()) {
     const left = plan.state === 'arrete' ? plan.steps.filter((step) => step.state === 'attente') : [];

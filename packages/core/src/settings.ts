@@ -530,6 +530,26 @@ export const settingsSchema = z.object({
       modelsDir: z.string().max(500).optional(),
     })
     .optional(),
+  /**
+   * « Prendre les devants » (outils manquants, lot 6) : ce que Jarvis dit sans qu'on le lui demande.
+   * Chef d'orchestre seulement. Absent : niveau normal, nuit de 22 h à 8 h. Pas de défaut Zod.
+   * Les annonces de l'imprimante sont `printer.announce`, coupées par défaut. Maison ou dehors n'est
+   * pas un réglage : `userData/initiative/etat.json`.
+   */
+  initiative: z
+    .object({
+      level: z.enum(['discret', 'normal', 'bavard']).optional(),
+      /** La nuit, rien n'est dit ni notifié (heures pleines). Un rappel posé par l'utilisateur sonne. */
+      nightStart: z.number().int().min(0).max(23).optional(),
+      nightEnd: z.number().int().min(0).max(23).optional(),
+      /** `false` : la fin d'un long travail n'est pas annoncée. */
+      longWork: z.boolean().optional(),
+      /** `false` : les choses à faire ne sont pas citées au retour. */
+      tasks: z.boolean().optional(),
+      /** `https://<serveur>/<sujet>`. Un secret : le coffre le retire du fichier de réglages. */
+      ntfyAddress: z.string().max(300).optional(),
+    })
+    .optional(),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
