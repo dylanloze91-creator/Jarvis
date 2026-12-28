@@ -124,6 +124,7 @@ import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { HeadContext } from './headContext.js';
+import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
 import { PhoneService } from './phone/service.js';
@@ -595,6 +596,10 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   ...(essai && !muet ? { numeroReserve: true } : {}),
 });
 
+/** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
+const tourQwen4 = new TourQwen4({ dossier: () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX') });
+const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx?.enabled === true);
+
 /**
  * Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans l'image de la webcam,
  * dans une fenêtre à part, dont la session n'accorde que la vidéo. Seulement dans un Jarvis d'essai avec ses
@@ -670,7 +675,7 @@ function talkingModel(): IdleModel | null {
   if (!orchestra) return null;
   const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
   return {
-    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: headContext.fetch }).provider,
+    provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: settings.orchestra?.cerveau === 'qwen4' ? qwen4Fetch : headContext.fetch }).provider,
     loaded: async () => (await loadedModels.isLoaded(baseUrl, orchestra.brain)) === true,
   };
 }
@@ -739,8 +744,10 @@ const session = new ChatSession({
   saveAttachment: (input) => images.saveReference(input),
   healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
-  heavyFetch: headContext.fetch,
+  heavyFetch: qwen4Fetch,
   ramBytes: headContext.ramBytes,
+  heavyWaiting: () => tourQwen4.attente(),
+  heavyTurn: (signal) => tourQwen4.prendre(signal),
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -784,8 +791,10 @@ function newPhoneSession(): ChatSession {
     },
     healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
-    heavyFetch: headContext.fetch,
+    heavyFetch: qwen4Fetch,
     ramBytes: headContext.ramBytes,
+    heavyWaiting: () => tourQwen4.attente(),
+    heavyTurn: (signal) => tourQwen4.prendre(signal),
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
     exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -1037,8 +1046,10 @@ const speakers = new SpeakerService({
       },
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
-      heavyFetch: headContext.fetch,
+      heavyFetch: qwen4Fetch,
       ramBytes: headContext.ramBytes,
+      heavyWaiting: () => tourQwen4.attente(),
+      heavyTurn: (signal) => tourQwen4.prendre(signal),
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
