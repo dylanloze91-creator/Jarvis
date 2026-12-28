@@ -71,6 +71,8 @@ import {
   routerSystemPrompt,
   routerUserPrompt,
   solveArithmetic,
+  exactCalc,
+  type CalculEnAttente,
   teamMissedNotice,
   teamAssignment,
   teteOn,
@@ -287,7 +289,7 @@ import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import type { BourseService } from './bourse/service.js';
 import type { InitiativeService } from './initiative/service.js';
-import { DiscussionMemory } from './discussion/memory.js';
+import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
 import type { LiaisonVx } from './vx/liaison.js';
 import type { Yeux } from './yeux/yeux.js';
@@ -522,10 +524,15 @@ export type InitiativePort = Pick<InitiativeService, 'on' | 'asking' | 'reply' |
 export type SharedDiscussion = Pick<CurrentDiscussion, 'on' | 'peek' | 'current' | 'isFresh' | 'note'>;
 
 /** Un tour pris par les bases du quotidien : la réponse, et l'action faite s'il y en a une. */
+/** Le temps de lire une fiche technique. */
+const CALC_WAIT_MS = 5 * 60_000;
+
 interface PenseBeteTurn {
   reply: string;
   /** L'équipe affichée ; absente : Quotidien. */
   team?: OrchestraTeam;
+  /** Le nom affiché, s'il n'est pas celui de l'équipe. */
+  label?: string;
   pending?: PenseBetePending;
   /** « Dis-m'en plus » : où la lecture s'arrête cette fois. */
   reading?: ReadingPlace | null;
@@ -904,12 +911,21 @@ export class ChatSession {
     const aboutStocks =
       stopsPower || aboutNews || pasted || how.answered || how.instead || attachments.length || waited
         ? null
-        : ((await this.deps.bourse?.answer(said, device ? `${device.kind}:${conversation.id}` : conversation.id, controller.signal).catch(() => null)) ?? null);
+        : ((await this.deps.bourse?.answer(said, `${deviceKey(device)}:${conversation.id}`, controller.signal).catch(() => null)) ?? null);
+    // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
+    // Toute phrase, même prise ailleurs, efface la valeur attendue.
+    const calcKey = `${deviceKey(device)}:${conversation.id}`;
+    const calcKept = this.calcs.get(calcKey);
+    this.calcs.delete(calcKey);
+    const calc =
+      stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
+        ? null
+        : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      nextStep || pasted || stopsPower || aboutNews || aboutStocks || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -922,6 +938,7 @@ export class ChatSession {
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
+      (calc ? { reply: calc, team: 'conversation' as const, label: 'Calcul exact' } : null) ??
       (pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
@@ -2665,7 +2682,7 @@ export class ChatSession {
     device: ChatDevice | undefined,
   ): Promise<void> {
     const team = turn.team ?? 'quotidien';
-    emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
+    emit({ type: 'route', team, label: turn.label ?? TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
     if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
     for (const done of [turn.before, turn.done]) {
       if (!done) continue;
@@ -2768,6 +2785,16 @@ export class ChatSession {
       saved.push(await this.deps.saveAttachment({ name: item.name, mime: item.mime, data }));
     }
     return saved;
+  }
+
+  /** Le calcul en attente d'une valeur, par appareil et par discussion ; toute autre phrase l'oublie. */
+  private readonly calcs = new Map<string, { waiting: CalculEnAttente; until: number }>();
+
+  private exactCalc(key: string, kept: { waiting: CalculEnAttente; until: number } | undefined, said: string, aloud: boolean): string | null {
+    const calc = exactCalc(said, kept && kept.until > Date.now() ? kept.waiting : null);
+    if (!calc) return null;
+    if (calc.waiting) this.calcs.set(key, { waiting: calc.waiting, until: Date.now() + CALC_WAIT_MS });
+    return aloud ? calc.spoken : calc.text;
   }
 
   /**

@@ -489,6 +489,12 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la liste reste dans `userData/bourse/suivi.json` : ni réglages, ni journal, ni ntfy (`neutralSentence`) ; un fichier illisible n'est jamais remplacé par une liste vide ;
 - sans mot de bourse, seul un nom connu (`connues.ts`) compte : « suis Marie » n'envoie jamais un prénom à la source ; le point du dimanche et les alertes passent par `InitiativeService.told`, donc coupés tant que « prendre les devants » l'est ; `parseSettings({})` ne gagne aucune clé.
 
+### L'assistant qui sait, morceau 1 : calculs exacts (carte 10, branche `claude/equipe-10-savoir`, 28 décembre 2026)
+
+- `packages/core/src/savoir/` repris de `claude/dev` ; `calculs.ts` et ses essais sont ceux d'origine : une tournure nouvelle va dans `calculExact.ts`, une unité du quotidien dans `unites.ts` ;
+- la phrase entière doit être un calcul : au moindre mot inconnu, elle suit son chemin ; une valeur qui manque est demandée, jamais devinée ;
+- seulement avec le chef d'orchestre ; à la voix, le résultat d'abord, sans la formule.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :
