@@ -1,0 +1,33 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 03e
+---
+
+# 03g — Dans l'onglet Développeur, une demande de code ne lance rien
+
+**PRIORITÉ 1** (carte 03c). Le même texte marche dans la discussion ordinaire et pas dans l'onglet fait pour ça.
+
+La demande : dix lignes, « Je veux une boîte à idées dans Jarvis… Mets-le dans un nouveau fichier packages/core/src/idees/idees.ts, avec ses essais à côté… » (texte entier : `C:\dev\jarvis-data\apprenti\demande-09d-1.txt`). Projet « Jarvis » choisi à gauche.
+
+| Où, comment | Ce qui est sorti | Attendu |
+| --- | --- | --- |
+| Développeur, la demande telle quelle | « Je lis le projet pour te répondre », puis la réponse entière : **« vinfos »** | Une mission proposée, comme dans la discussion |
+| Développeur, avec « Lance une mission pour coder ça : » devant | « Cet ordre s'écrit dans le projet ouvert, pas dans la copie de Jarvis. » Puis plus rien, aucun bouton | Une mission, ou une phrase qui dit quoi faire |
+| Discussion ordinaire, la demande telle quelle | Une carte de mission avec Qwen 4 | C'est bien ça |
+
+Un essai de chaque. Images : `03g-vinfos.png` et `03g-pas-dans-la-copie.png`, même dossier.
+
+Aussi, sur la carte de mission de la discussion :
+- une seule fonction est jugée « programme entier (tout un jeu ou une application à écrire), 36 demandes distinctes », avec un avertissement qui décourage ;
+- « Projet visé » propose « Jarvis (dépôt principal) » et « jarvis » : le second vient de « Importer » avec le même dossier, accepté sans dire qu'il est déjà là ;
+- le suivi montre des mots de développeur en anglais : « REASONER — … (pending) », « DEBUGGER — … (running) ».
+
+**Réussi si** : cinq demandes de code écrites simplement, dans l'onglet Développeur, donnent cinq missions proposées ; une vraie question sur le code reste une question ; aucun message sans suite possible.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal
+- 29/12, 1 h 20 (testeur) : ouverte.

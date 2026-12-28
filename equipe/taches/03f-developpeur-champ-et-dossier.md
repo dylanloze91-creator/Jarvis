@@ -1,0 +1,25 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 03e
+---
+
+# 03f — Développeur : on ne voit pas où écrire, et le dossier validé est oublié
+
+**PRIORITÉ 1** (carte 03c). Deux problèmes à l'ouverture de l'onglet Développeur, même version que la 03e. Images : `C:\dev\jarvis-data\apprenti\03f-champ-invisible.png`.
+
+| Ce que j'ai fait | Ce que j'ai vu | Ce qu'un humain attendait |
+| --- | --- | --- |
+| Ouvrir Développeur, tableau de bord, fenêtre 1360 × 860 | La liste des 23 modèles et les raccourcis prennent presque tout. Le champ « Décris ce que tu veux… » et « Envoyer » sont **hors de l'écran**. Il faut deviner de replier les deux blocs du haut | Voir tout de suite où écrire, sans rien replier |
+| Même chose en petite fenêtre | Pareil : aucun champ visible | Pareil |
+| Réglages du panneau : taper ma copie, « Vérifier ce dossier » | Tout est vert. Mais `repoPath` reste vide dans les réglages, et après fermeture la phrase jaune revient : « Choisis et vérifie d'abord la copie de travail ». 2 fois sur 2 | Un dossier vérifié est gardé |
+| Lire cette phrase jaune | Elle envoie vers « Réglages → Développeur », qui n'existe pas sous ce nom dans les Réglages | Un bouton qui mène au bon endroit |
+
+**Réussi si** : à l'ouverture, dans les deux tailles de fenêtre, le champ de demande est visible sans rien toucher ; le dossier choisi tient après un redémarrage.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal
+- 29/12, 1 h 20 (testeur) : ouverte.
