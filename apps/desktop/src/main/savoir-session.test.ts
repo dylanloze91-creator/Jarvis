@@ -19,6 +19,8 @@ vi.mock('electron', () => ({
 
 const core = await import('@jarvis/core');
 const { ChatSession } = await import('./session.js');
+const { SavoirStore } = await import('./savoir/store.js');
+const { SavoirDiscussion } = await import('./savoir/discussion.js');
 
 const QUESTION = 'Quel couple pour un servomoteur EX996R ?';
 const LIGNE = 'Le servomoteur EX996R fournit un couple de 11 kg·cm sous 6 V.';
@@ -117,5 +119,96 @@ describe('la recherche vérifiée', () => {
     jarvis.session.cancel();
     lache();
     expect((await tour).reply).toBe('');
+  });
+});
+
+describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)', () => {
+  const FUSIBLE = 'Fusible F23, 15 A : climatisation de la Exemplar Zita 2016.';
+  const trouve = (texte: string, extrait = FUSIBLE): Step => ({ say: JSON.stringify({ trouve: true, reponse: texte, preuves: [{ page: 1, extrait }] }) });
+  const ZITA = { marque: 'Exemplar', modele: 'Zita', annee: 2016, motorisation: '1.5 dXi' };
+  const OLGA = { marque: 'Exemplar', modele: 'Olga', annee: 2011 };
+  const CLIM = 'Quel fusible pour la clim de ma voiture ?';
+  let n = 0;
+
+  async function garage(steps: Step[], vehicules: object[], options: TalkOptions = {}) {
+    const dossier = join(root, `garage-${(n += 1)}`);
+    const store = new SavoirStore(() => dossier);
+    expect((await store.setFiche({ vehicules })).ok).toBe(true);
+    const cherche: string[] = [];
+    const jarvis = await start(steps, {
+      ...options,
+      deps: {
+        savoirNotes: new SavoirDiscussion(store),
+        savoir: {
+          chercher: async (requete) => (cherche.push(requete), ['https://garage.test/fusibles']),
+          lire: async () => `Boîte à fusibles de la voiture Exemplar Zita 2016 (page inventée)\n${FUSIBLE}\nFusible F9, 20 A : essuie-glaces. Tableau de bord, moteur.`,
+        },
+        ...options.deps,
+      },
+    });
+    return { ...jarvis, store, cherche };
+  }
+
+  it('« ma voiture » : la bonne est cherchée ; la même question revient du carnet, sans modèle ni recherche', async () => {
+    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE], [ZITA]);
+    const premiere = await jarvis.say(CLIM);
+    expect(premiere.reply).toContain('F23');
+    expect(premiere.reply).toContain('dis-moi « ça a marché »');
+    expect(premiere.reply.indexOf('ça a marché')).toBeLessThan(premiere.reply.indexOf('Sources ('));
+    expect(jarvis.cherche.every((requete) => requete.includes('Exemplar Zita 2016'))).toBe(true);
+    const lues = jarvis.cherche.length;
+    for (const phrase of [CLIM, 'C’est quel fusible pour la clim de la Zita ?']) {
+      const encore = await jarvis.say(phrase);
+      expect([encore.who, jarvis.cherche.length], phrase).toEqual([[], lues]);
+      expect(encore.reply, phrase).toMatch(/^D’après ton carnet.*F23/s);
+      expect(encore.reply, phrase).toContain('https://garage.test/fusibles');
+    }
+    expect((await jarvis.store.carnet()).entrees).toHaveLength(1);
+  });
+
+  it('« ça a marché », « c’était faux », « cherche à nouveau »', async () => {
+    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE, trouve('Le fusible F23, 15 A.'), BONNE], [ZITA]);
+    await jarvis.say(CLIM);
+    expect((await jarvis.say('Super, ça a marché')).reply).toContain('noté dans ton carnet');
+    expect((await jarvis.store.carnet()).entrees[0]!.retour).toBe('marche');
+    expect((await jarvis.say(CLIM)).reply).toContain('vérifié le');
+    expect((await jarvis.say('en fait c’était faux')).reply).toContain('ne te redonnerai plus');
+    const encore = await jarvis.say('cherche à nouveau');
+    expect(encore.who).toEqual(['chat', 'chat']);
+    expect(encore.reply).toContain('déjà dite fausse');
+    expect((await jarvis.store.carnet()).entrees.map((one) => one.retour)).toEqual(['faux']);
+  });
+
+  it('deux voitures : une seule question, et la réponse suffit', async () => {
+    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE], [ZITA, OLGA]);
+    expect((await jarvis.say(CLIM)).reply).toBe('La Zita ou la Olga ?');
+    expect(jarvis.cherche).toEqual([]);
+    const suite = await jarvis.say('la zita');
+    expect(suite.reply).toContain('F23');
+    expect((await jarvis.store.carnet()).entrees[0]!.element?.nom).toBe('Zita');
+  });
+
+  it('rien dans la fiche : le modèle est demandé, et « une Exemplar Zita de 2016 » reprend la question', async () => {
+    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE], []);
+    expect((await jarvis.say(CLIM)).reply).toContain('« Mon monde »');
+    expect((await jarvis.say('c’est une Exemplar Zita de 2016')).reply).toContain('F23');
+    expect(jarvis.cherche[0]).toContain('Zita');
+  });
+
+  it('une autre phrase efface l’attente : « ça a marché » ne vise plus rien', async () => {
+    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE], [ZITA]);
+    await jarvis.say(CLIM);
+    await jarvis.say('Il est quelle heure ?');
+    await jarvis.say('ça a marché');
+    expect((await jarvis.store.carnet()).entrees[0]!.retour).toBeNull();
+  });
+
+  it('rien de trouvé n’entre pas au carnet ; réglage coupé : ni fiche ni carnet', async () => {
+    const vide = await garage([{ say: '{"trouve":false}' }], [ZITA]);
+    await vide.say(CLIM);
+    expect((await vide.store.carnet()).entrees).toEqual([]);
+    const coupe = await garage([], [ZITA], { settings: { savoir: undefined } });
+    await coupe.say(CLIM);
+    expect(coupe.cherche).toEqual([]);
   });
 });

@@ -53,6 +53,7 @@ import { HealthSettingsSection } from '@/components/HealthSettingsSection';
 import { KnowSettingsSection } from '@/components/KnowSettingsSection';
 import { SecretInput } from '@/components/SecretInput';
 import { absorbSavedSettings, settingsPatch, type SettingsDraft } from '@/lib/settingsPatch';
+import { SavoirNotes } from './SavoirNotes';
 import type { RuntimeStatus } from '../../../shared/ipc';
 
 /** Catégorie rouverte à la prochaine visite des réglages (session en cours). */
@@ -627,6 +628,7 @@ export function SettingsPanel({
                   </span>
                 </span>
               </label>
+              {draft.savoir?.enabled === true ? <SavoirNotes /> : null}
             </div>
           </>,
         )}

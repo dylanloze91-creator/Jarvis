@@ -10,7 +10,7 @@ import { formatCurrentDateTime } from '../search/dates.js';
 import { attendUneValeur, conformite, formeDeReponse } from './attendu.js';
 import { pageDuDomaine, pageNommeLesReferences, pageUtile, parleDUnVoisin, passagesSavoir } from './lecture.js';
 import { analyserQuestion, requetesSavoir, sujetDangereux, type QuestionSavoir, type SujetDangereux } from './questions.js';
-import { niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type NiveauSource } from './sources.js';
+import { niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type NiveauSource, type SourceSavoir } from './sources.js';
 import { memeValeur, valeursDansTexte } from './valeurs.js';
 import { aEcritureEtrangere, estLangueEtrangere, estNonReponse, lireObjetJson, sansAccents, verifierExtrait } from './verification.js';
 
@@ -46,6 +46,8 @@ export interface Enquete {
   /** À écrire et à dire ; le bloc des sources est retiré de la voix. */
   texte: string;
   confiance?: Confiance;
+  /** La réponse seule, telle qu'elle est prouvée. */
+  reponse?: string;
   pages: PageLue[];
   preuves: Preuve[];
   /** Pourquoi une réponse du modèle a été refusée. */
@@ -199,17 +201,17 @@ export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: r
   return { mot: 'Pas sûr', raison: 'une seule source, peu connue' };
 }
 
-function blocSources(pages: readonly PageLue[], quand: Date): string {
+export function blocSources(pages: readonly SourceSavoir[], quand: Date): string {
   const uniques = [...new Map(pages.map((page) => [page.url, page])).values()];
   return uniques.length
     ? `\n\nSources (recherche web du ${formatCurrentDateTime(quand)}) :\n${uniques.map((page, index) => `- [${index + 1}] ${page.titre} — ${NOM_NIVEAU[page.niveau]} (${siteSavoir(page.url)}) — ${page.url}`).join('\n')}`
     : '';
 }
 
-export async function enqueter(question: string, deps: DepsEnquete, options: { oral?: boolean; signal?: AbortSignal } = {}): Promise<Enquete> {
+export async function enqueter(question: string, deps: DepsEnquete, options: { oral?: boolean; signal?: AbortSignal; /** La question sans le détail qui écarterait de bonnes pages (le moteur de la voiture). */ pourChercher?: string } = {}): Promise<Enquete> {
   const { signal } = options;
   const quand = deps.maintenant?.() ?? new Date();
-  const analyse = analyserQuestion(question);
+  const analyse = analyserQuestion(options.pourChercher ?? question);
   const danger = sujetDangereux(question);
   const finir = (issue: Enquete['issue'], corps: string, plus: Partial<Enquete> = {}): Enquete => ({
     issue,
@@ -244,7 +246,7 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
     }
     if (controle.ok) {
       const { mot, raison } = confianceDe(controle.reponse, analyse, controle.preuves, danger !== null);
-      return finir('trouve', `${controle.reponse}\n\n**${mot}** : ${raison}.`, { confiance: mot, pages, preuves: controle.preuves, refus });
+      return finir('trouve', `${controle.reponse}\n\n**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
     }
     refus = controle.refus;
     if (!controle.trouve) break;

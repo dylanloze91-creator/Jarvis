@@ -75,6 +75,7 @@ import {
   type SearchProviderDescriptor,
   type OrchestraTeam,
   sharedDiscussionOn,
+  elementsDeLaFiche,
   type Settings,
   validateRepo,
   normalizeDirectRequest,
@@ -175,6 +176,8 @@ import { DiscussionMemory } from './discussion/memory.js';
 import { RecapKeeper } from './discussion/recap.js';
 import { SelfMemory } from './discussion/selfMemory.js';
 import { SouvenirImport } from './discussion/souvenirImport.js';
+import { SavoirDiscussion } from './savoir/discussion.js';
+import { readCarnetAction, SavoirStore } from './savoir/store.js';
 import { RecipeBook } from './recettes/book.js';
 import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
@@ -668,6 +671,9 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   numeroReserve: () => !muet && settings.holo !== undefined,
 });
 
+/** « Mon monde » et le carnet de réponses (carte 10, morceau 3). */
+const savoirStore = new SavoirStore(() => app.getPath('userData'));
+const savoirNotes = new SavoirDiscussion(savoirStore);
 /** Internet pour la recherche vérifiée (carte 10) : les moteurs, la lecture des pages et des PDF de l'atelier. */
 const internetDuSavoir = rechercheCotesPC(() => settings, searchRegistry);
 
@@ -854,6 +860,7 @@ const session = new ChatSession({
   initiative: initiativePort,
   bourse: boursePort,
   savoir: internetDuSavoir,
+  savoirNotes,
 });
 discussion.onChange((change) => {
   const contents = overlay?.browserWindow.webContents;
@@ -906,6 +913,7 @@ function newPhoneSession(): ChatSession {
     initiative: initiativePort,
     bourse: boursePort,
     savoir: internetDuSavoir,
+    savoirNotes,
   });
 }
 const phoneSession = newPhoneSession();
@@ -1173,6 +1181,7 @@ const speakers = new SpeakerService({
       initiative: initiativePort,
       bourse: boursePort,
       savoir: internetDuSavoir,
+      savoirNotes,
     });
     return {
       send: async (sender, input) => {
@@ -1348,6 +1357,16 @@ backupService = new BackupService({
 });
 
 const privacy = new PrivacyService({
+  savoir: {
+    monde: {
+      lines: async () => (await savoirStore.fiche().then(elementsDeLaFiche)).map((one) => ({ id: one.id, text: one.contexte })),
+      clear: () => savoirStore.wipe('mon-monde'),
+    },
+    carnet: {
+      lines: async () => (await savoirStore.carnet()).entrees.map((one) => ({ id: one.id, text: `${one.titre} → ${one.reponse}` })),
+      clear: () => savoirStore.wipe('carnet'),
+    },
+  },
   userData: () => app.getPath('userData'),
   getSettings: () => settings,
   personalization,
@@ -1933,6 +1952,12 @@ function registerIpc(): void {
       return Object.entries(user).flatMap(([key, value]) => (/^(?:pr[ée]nom|nom|name|firstname)$/iu.test(key.trim()) ? [value.trim()] : []));
     },
     used: () => settings.localLearning?.enabled !== false,
+  });
+  ipcMain.handle(IpcChannel.savoirGet, async () => ({ fiche: await savoirStore.fiche(), carnet: (await savoirStore.carnet()).entrees }));
+  ipcMain.handle(IpcChannel.savoirFiche, (_event, fiche: unknown) => savoirStore.setFiche(fiche));
+  ipcMain.handle(IpcChannel.savoirAct, async (_event, data: unknown) => {
+    const action = readCarnetAction(data);
+    return action ? savoirStore.act(action) : (await savoirStore.carnet()).entrees;
   });
   ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
   ipcMain.handle(IpcChannel.knowImportApply, (_event, ids: unknown) =>

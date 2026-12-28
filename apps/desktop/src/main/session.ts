@@ -301,6 +301,7 @@ import {
   answersAnyway,
   GAME_HOLD_REPLY,
 } from '@jarvis/core';
+import type { SavoirDiscussion, Search } from './savoir/discussion.js';
 import { describeDirectResult, type ImagesService } from './images/ImagesService.js';
 import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
@@ -496,6 +497,8 @@ interface SessionDeps {
   bourse?: Pick<BourseService, 'answer'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
   savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'>;
+  /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
+  savoirNotes?: Pick<SavoirDiscussion, 'names' | 'follow' | 'before' | 'after'>;
   /**
    * Une veille, un arrêt ou un redémarrage du PC est annoncé et pas encore parti : « annule » l'arrête
    * alors sans modèle (outils manquants, lot 3a). Absent : rien ne change.
@@ -937,17 +940,23 @@ export class ChatSession {
     // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
     // Toute phrase, même prise ailleurs, efface la valeur attendue.
     const calcKey = `${deviceKey(device)}:${conversation.id}`;
+    // « La Clio », « ça a marché », « cherche à nouveau », juste après une réponse trouvée.
+    const found =
+      activeOrchestra(settings) && settings.savoir?.enabled === true
+        ? ((await this.deps.savoirNotes?.follow(calcKey, stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || waited ? '' : said).catch(() => null)) ?? null)
+        : null;
+    if (found && 'text' in found) input = { ...input, text: found.text };
     const calcKept = this.calcs.get(calcKey);
     this.calcs.delete(calcKey);
     const calc =
-      stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
+      found || stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
         ? null
         : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
     let follow =
-      nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
+      found || nextStep || pasted || stopsPower || aboutNews || aboutStocks || calc || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
     // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
@@ -960,8 +969,9 @@ export class ChatSession {
       how.answered ??
       (aboutNews ? { reply: aboutNews } : null) ??
       (aboutStocks ? { reply: aboutStocks, team: 'web' as const } : null) ??
+      (found && 'reply' in found ? { reply: found.reply, team: 'web' as const, label: 'Carnet' } : null) ??
       (calc ? { reply: calc, team: 'conversation' as const, label: 'Calcul exact' } : null) ??
-      (pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
+      (found || pasted || attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
           (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily, { first: follow?.dailyFirst, settings, history: conversation.messages, signal: controller.signal })) ??
@@ -969,7 +979,7 @@ export class ChatSession {
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
     const telling =
-      step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
+      found || step || pasted || attachments.length || (daily && daily.team === 'memoire') || follow || answer || (asked && !askedElsewhere) || !activeOrchestra(settings) ? null : readTelling(said);
     const learned = telling?.facts.length ? await this.learn(said, conversation.id, device) : false;
     /** Il raconte, il ne demande rien : une phrase de l'équipe Conversation, sans tri ni outil. */
     const tellsOnly = telling?.plain === true && !how.team && onlyTells(said);
@@ -1114,6 +1124,7 @@ export class ChatSession {
           follow?.order,
           (turn, elapsedMs) => emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...sayTurn(turn) }),
           source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri',
+          calcKey,
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
@@ -2849,6 +2860,8 @@ export class ChatSession {
     onWait?: (turn: string, elapsedMs: number) => void,
     /** La réponse sera lue à voix haute. */
     aloud = false,
+    /** L'appareil et la discussion, pour la phrase d'après une recherche. */
+    savoirKey = '',
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
@@ -2936,9 +2949,11 @@ export class ChatSession {
     // Une règle qui sait à qui va la phrase (imprimante, PC, listes…) passe avant ; une pièce jointe se lit, elle ne se cherche pas.
     // Un long texte sous les yeux de la tête, et la question parle de lui : c'est lui qui répond, pas Internet.
     const knows = !forced && !pasted && !(textInView && refersToText(text, textInView)) && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
-    if (knows && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text)) {
+    if (knows && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text, { nomsDeLaFiche: (await this.deps.savoirNotes?.names()) ?? [] })) {
+      const about = (await this.deps.savoirNotes?.before(savoirKey, text)) ?? null;
+      if (about && 'reply' in about) return { team: 'web', label: about.label, model: 'sans modèle', how: 'express', reply: about.reply };
       if (this.gameHolds(settings, TETE_TEAM)) return this.heldRoute();
-      const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, aloud, signal, onWait).catch((error: unknown) => {
+      const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, about, savoirKey, aloud, signal, onWait).catch((error: unknown) => {
         if (signal.aborted) return null;
         throw error;
       });
@@ -3078,6 +3093,8 @@ export class ChatSession {
     orchestra: OrchestraConfig,
     internet: NonNullable<SessionDeps['savoir']>,
     text: string,
+    about: Search | null,
+    key: string,
     aloud: boolean,
     signal: AbortSignal,
     onWait?: (turn: string, elapsedMs: number) => void,
@@ -3085,7 +3102,7 @@ export class ChatSession {
     const since = Date.now();
     const { provider } = this.teamProvider(settings, orchestra, TETE_TEAM);
     const found = await enqueter(
-      text,
+      about?.question ?? text,
       {
         ...internet,
         avancement: (message) => onWait?.(message, Date.now() - since),
@@ -3099,10 +3116,11 @@ export class ChatSession {
           return reply;
         },
       },
-      { oral: aloud, signal },
+      { oral: aloud, signal, ...(about ? { pourChercher: about.pourChercher } : {}) },
     );
     debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
-    return found.refus.includes(GAME_HOLD_REPLY) ? GAME_HOLD_REPLY : found.texte;
+    if (found.refus.includes(GAME_HOLD_REPLY)) return GAME_HOLD_REPLY;
+    return (await this.deps.savoirNotes?.after(key, text, about?.element ?? null, found, aloud)) ?? found.texte;
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */

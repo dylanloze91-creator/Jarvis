@@ -110,3 +110,12 @@ export function niveauSource(url: string): NiveauSource {
 export function siteSavoir(url: string): string {
   return hote(url);
 }
+
+/** Une page qui a servi de preuve, gardée au carnet. */
+export interface SourceSavoir {
+  url: string;
+  titre: string;
+  niveau: NiveauSource;
+}
+
+export type Confiance = 'sur' | 'probable' | 'pas-sur';
