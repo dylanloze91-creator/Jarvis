@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
   InMemoryAuditLogStore,
@@ -256,6 +256,16 @@ export async function creerMission(
   return mission;
 }
 
+/** Sous Windows, `git worktree remove` oublie la copie mais laisse souvent `node_modules` : le reste est effacé ici. */
+export async function jeterCopie(dossier: string, copie: string): Promise<void> {
+  const dedans = relative(resolve(dossier), resolve(copie));
+  if (!dedans || dedans.startsWith('..') || isAbsolute(dedans)) throw new Error('copie hors du dossier de la mission');
+  await dansGit(chemins(dossier).projet, 'worktree', 'remove', '--force', copie).catch(() => undefined);
+  // Un lien vers un autre dossier est retiré, jamais suivi.
+  await rm(copie, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  await dansGit(chemins(dossier).projet, 'worktree', 'prune');
+}
+
 function suiteDeLEssai(sortie: string, cle: string | null, precedent: Essai): string {
   return [
     precedent.garde
@@ -411,7 +421,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   if (tache?.worktreePath) {
     if (garde) await dansGit(ou.projet, 'merge', '-q', '--ff-only', tache.branch);
     // La copie isolée de cet essai (et ses dépendances) ne sert plus : tout est dans le clone et les traces.
-    await dansGit(ou.projet, 'worktree', 'remove', '--force', tache.worktreePath).catch(() => dire(`Copie isolée laissée dans ${tache.worktreePath}.`));
+    await jeterCopie(dossier, tache.worktreePath).catch((erreur: unknown) => dire(`Copie isolée laissée dans ${tache.worktreePath} : ${String(erreur)}`));
   }
   const derniere = tache?.runs.at(-1);
   const rouges = derniere?.results.filter((r) => cleEchec(r).length) ?? [];

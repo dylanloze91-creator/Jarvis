@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EDIT_MARKER, FIX_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
 import type { DevConfirmation } from '../../../shared/developerIpc.js';
 import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
-import { abandonner, accepterCarte, creerMission, faireEssai, juger, lireFiche, refusCle, testsTouches } from './mission.js';
+import { abandonner, accepterCarte, creerMission, faireEssai, jeterCopie, juger, lireFiche, refusCle, testsTouches } from './mission.js';
 
 const base = mkdtempSync(join(tmpdir(), 'jarvis-apprenti-'));
 const projet = join(base, 'calcul');
@@ -111,6 +111,9 @@ describe('mission de l’apprenti sans fenêtre', () => {
     expect(lire(traces, 'changements.diff')).toContain('n * 2');
     expect(JSON.parse(lire(traces, 'cartes.json'))).toEqual(expect.arrayContaining([expect.objectContaining({ outil: 'dev_write_file', raison: expect.stringContaining('hors du plan'), acceptee: true })]));
     await expect(faireEssai(l)).rejects.toThrow('déjà réussie');
+    expect(readdirSync(join(l.dossier, 'projet-taches'))).toEqual([]);
+    await expect(jeterCopie(l.dossier, projet)).rejects.toThrow('hors du dossier');
+    expect(existsSync(join(projet, 'package.json'))).toBe(true);
   }, 180_000);
 
   it('ratée, encore ratée avec la sortie seule, puis corrigée avec une clé', async () => {
