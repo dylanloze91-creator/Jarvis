@@ -7,22 +7,34 @@
  * Rien n'est cherché sur Internet, rien n'est écrit sur le disque.
  */
 import {
+  colle,
   consigneImageCle,
+  consigneRelecture,
   consigneReponseVideo,
+  DEMANDE_RELECTURE,
   demandeImageCle,
   demandeReponseVideo,
+  donneUneMesure,
   finirReponseVideo,
+  type InstantVu,
+  isWhisperHallucination,
   lireReponseVision,
   MODELE_VISION_PROVISOIRE,
   morceauxAudio,
+  type PassageEntendu,
   QUESTION_VIDEO_PAR_DEFAUT,
+  questionElectrique,
+  referencesLues,
+  referencesRelues,
+  referencesSansPreuve,
+  RELECTURES,
   reponseVideoSansModele,
+  sansBrocheInventee,
   sansMesureInventee,
   sansReferenceInventee,
   sansSourceInventee,
+  TENSION_INCONNUE,
   texteLuPrive,
-  type InstantVu,
-  type PassageEntendu,
   type VideoYeux,
 } from '@jarvis/core';
 import { demanderVision, rendreVision, VISION_DELAI_MS, type EntreeRegarder } from './regarder.js';
@@ -30,6 +42,8 @@ import { demanderVision, rendreVision, VISION_DELAI_MS, type EntreeRegarder } fr
 /** Une image clé, après la première (qui attend aussi le chargement du modèle). */
 export const IMAGE_CLE_DELAI_MS = 60_000;
 const IMAGE_NUM_CTX = 2048;
+/** Relectures de références pour toute la vidéo. */
+const RELECTURES_VIDEO_MAX = 8;
 
 export type EntreeRegarderVideo = Omit<EntreeRegarder, 'photo' | 'sansRecherche'> & { video: VideoYeux };
 
@@ -46,6 +60,8 @@ export interface OptionsRegarderVideo {
   ollama: () => string;
   fetchImpl?: typeof fetch;
   /** Whisper, sur ce PC. Absent : la vidéo est regardée sans le son, et c'est dit. */
+  /** La même image, un peu recadrée, pour une relecture indépendante. */
+  varier?: (octets: Uint8Array, essai: number) => Uint8Array;
   transcrire?: (pcm: Float32Array) => Promise<string>;
 }
 
@@ -61,6 +77,8 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
     };
 
     const instants: InstantVu[] = [];
+    const sures: string[] = [];
+    let relectures = 0;
     try {
       for (const [i, image] of video.images.entries()) {
         continuer();
@@ -74,16 +92,33 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
             demande: demandeImageCle(image.t, question),
             numPredict: 160,
             numCtx: IMAGE_NUM_CTX,
-            garder: i < video.images.length - 1 ? '2m' : 0,
+            garder: '2m',
             delaiMs: i === 0 ? VISION_DELAI_MS : IMAGE_CLE_DELAI_MS,
           },
           signal,
         );
         const lu = lireReponseVision(brut);
-        instants.push({ t: image.t, description: lu.description, texteLu: lu.texteLu.slice(0, 6) });
+        instants.push({ t: image.t, description: lu.description, texteLu: lu.texteLu });
+      }
+      // Une référence n'est crue que si deux relectures à l'aveugle de son image, recadrée, la retrouvent.
+      const vues = new Set<string>();
+      for (const [i, vu] of instants.entries()) {
+        const nouvelles = referencesLues(vu.texteLu.map(colle), 20).filter((reference) => !vues.has(reference));
+        if (!nouvelles.length || relectures >= RELECTURES_VIDEO_MAX) continue;
+        nouvelles.forEach((reference) => vues.add(reference));
+        let tenues = nouvelles;
+        for (let essai = 0; essai < RELECTURES && tenues.length; essai += 1) {
+          continuer();
+          avance('Je relis ce qui est écrit, pour être sûr…');
+          relectures += 1;
+          const octets = options.varier?.(video.images[i]!.octets, essai) ?? video.images[i]!.octets;
+          const vue = { octets, consigne: consigneRelecture(), demande: DEMANDE_RELECTURE, numPredict: 300, numCtx: IMAGE_NUM_CTX, garder: '2m' as const, delaiMs: IMAGE_CLE_DELAI_MS };
+          tenues = referencesRelues(tenues, lireReponseVision(await demanderVision(fetchImpl, options.ollama(), vue, signal)).texteLu);
+        }
+        sures.push(...tenues);
       }
     } finally {
-      if (instants.length < video.images.length) await rendreVision(fetchImpl, options.ollama());
+      await rendreVision(fetchImpl, options.ollama());
     }
 
     let paroles: PassageEntendu[] | null = null;
@@ -96,7 +131,8 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
           continuer();
           avance(`J’écoute le son : morceau ${i + 1} sur ${morceaux.length}…`);
           const texte = (await options.transcrire(morceau.pcm)).trim();
-          if (texte) entendu.push({ t: morceau.t, texte });
+          // Sur du bruit ou de la musique, Whisper invente « Merci. » ou « Sous-titres… ».
+          if (texte && !isWhisperHallucination(texte)) entendu.push({ t: morceau.t, texte });
         }
         paroles = entendu;
         son = 'transcrit';
@@ -106,23 +142,29 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
     }
 
     continuer();
+    const lus = instants.flatMap((vu) => vu.texteLu);
+    const dits = (paroles ?? []).map((passage) => passage.texte);
+    const prive = texteLuPrive([...instants.map((vu) => vu.description), ...lus, ...dits]);
+    // Comme pour une photo : ni référence, ni tension, ni broche, ni source que rien n'appuie.
+    const appuyees = [...sures, ...referencesLues([question, ...dits].map(colle), 20)];
+    const net = (texte: string): boolean => !referencesSansPreuve([texte], sures).length;
+    const appuis = [...lus.filter(net), ...dits];
+    const tenir = (dit: string): string =>
+      sansSourceInventee(sansBrocheInventee(sansMesureInventee(sansReferenceInventee(dit, appuyees), appuis, question), appuis, []), []);
+    const montres = instants.map((vu) => ({ ...vu, description: tenir(vu.description), texteLu: vu.texteLu.filter(net).slice(0, 6) }));
+
     avance('J’écris la réponse…');
     const ecrite = parler
-      ? await parler(consigneReponseVideo(oral), demandeReponseVideo({ question, video, instants, paroles, son }), { temperature: 0.3, maxTokens: oral ? 200 : 700 }, signal).catch(() => '')
+      ? await parler(consigneReponseVideo(oral), demandeReponseVideo({ question, video, instants: montres, paroles, son }), { temperature: 0.3, maxTokens: oral ? 200 : 700 }, signal).catch(() => '')
       : '';
     continuer();
-    // Comme pour une photo : ni référence, ni tension, ni source que rien n'appuie. Un texte compte s'il se lit sur deux images.
-    const lus = instants.flatMap((vu) => [...new Set(vu.texteLu)]);
-    const surs = [...new Set(lus.filter((texte, i) => lus.indexOf(texte) !== i))];
-    const appuis = [...surs, ...(paroles ?? []).map((passage) => passage.texte)];
-    const tenir = (dit: string): string => sansSourceInventee(sansMesureInventee(sansReferenceInventee(dit, [question, ...appuis]), appuis, question), []);
-    const texte =
-      tenir(ecrite) ||
-      reponseVideoSansModele({ instants: instants.map((vu) => ({ ...vu, description: tenir(vu.description), texteLu: vu.texteLu.filter((lu) => surs.includes(lu)) })), paroles });
+    const tenue = tenir(ecrite) || reponseVideoSansModele({ instants: montres, paroles });
+    const retiree = questionElectrique(question) && !donneUneMesure(tenue) && sansMesureInventee(ecrite, appuis, question) !== ecrite.trim();
+    const texte = retiree ? `${tenue}\n\n${TENSION_INCONNUE}` : tenue;
     return {
-      texte: finirReponseVideo({ texte, video, images: instants.length, son, modeleVision: modele, oral }),
-      prive: texteLuPrive([...instants.flatMap((vu) => [vu.description, ...vu.texteLu]), ...(paroles ?? []).map((passage) => passage.texte), texte]),
-      instants,
+      texte: finirReponseVideo({ texte, question, video, images: instants.length, son, modeleVision: modele, oral }),
+      prive: prive || texteLuPrive([texte]),
+      instants: montres,
       son,
     };
   };

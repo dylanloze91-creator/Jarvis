@@ -98,8 +98,7 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
     }
   };
 
-  const joindreVideo = async (film: File, allumes: boolean, autres: boolean): Promise<void> => {
-    if (!allumes) return setNotice('Pour que je regarde une vidéo, allume « Les yeux » dans les réglages.');
+  const joindreVideo = async (film: File, autres: boolean): Promise<void> => {
     if (autres || video || lecture) return setNotice('Une vidéo se joint seule, une à la fois.');
     setLecture(true);
     try {
@@ -115,9 +114,14 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   const addFiles = async (files: FileList | File[]): Promise<void> => {
     const allumes = await window.jarvis.yeux.actif().catch(() => false);
     setYeux(allumes);
-    const list = Array.from(files);
+    let list = Array.from(files);
     const film = list.find(estVideo);
-    if (film) return joindreVideo(film, allumes, list.length > 1 || attachments.length > 0);
+    if (film && allumes) return joindreVideo(film, list.length > 1 || attachments.length > 0);
+    if (film) {
+      // Yeux coupés : les photos du lot se joignent comme avant.
+      setNotice('Pour que je regarde une vidéo, allume « Les yeux » dans les réglages.');
+      list = list.filter((file) => !estVideo(file));
+    }
     if (video || lecture) return setNotice('Une vidéo se joint seule, sans photo.');
     const next: PendingAttachment[] = [];
     for (const file of list) {

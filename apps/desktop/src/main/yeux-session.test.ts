@@ -120,7 +120,16 @@ describe('une vidéo jointe', () => {
     expect(messages[0]).toMatchObject({ content: 'résume', yeux: { camera: 'Vidéo jointe' } });
     expect(messages[1]!.content).toBe('On soude une carte.');
     expect(JSON.stringify(messages)).not.toContain(JPEG_B64.slice(0, 40));
+    expect(m.yeux.lire(messages[0]!.yeux!.photoId)).toBeTruthy();
     expect(readdirSync(userData)).toEqual([]);
+  });
+
+  it('phrase de webcam ou demande en deux temps : une vidéo jointe est regardée une fois, la webcam reste éteinte', async () => {
+    const m = monter({ yeux: true, webcams: [{ nom: 'C922', piece: 'bureau' }] });
+    await m.dire('regarde le bureau, qu’est-ce qui se passe ?', 0, { video });
+    await m.dire('mets la vidéo en résumé et dis-moi à quel moment la lumière s’allume', 0, { video });
+    expect(m.films).toEqual([2, 2]);
+    expect(m.prises).toEqual([]);
   });
 
   it('yeux coupés, ou vidéo abîmée : rien n’est regardé, et c’est dit', async () => {

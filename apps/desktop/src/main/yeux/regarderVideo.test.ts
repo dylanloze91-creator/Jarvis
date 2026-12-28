@@ -1,34 +1,41 @@
 import { describe, expect, it } from 'vitest';
-import { VIDEO_AUDIO_TAUX, type VideoYeux } from '@jarvis/core';
+import { RAPPEL_DECISION, RAPPEL_SECURITE, TENSION_INCONNUE, VIDEO_AUDIO_TAUX, type VideoYeux } from '@jarvis/core';
 import { creerRegarderVideo } from './regarderVideo.js';
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
 const video = (audio: Float32Array | null = null): VideoYeux => ({ nom: 'v.mp4', duree: 10, tronquee: false, images: [0, 5, 9].map((t) => ({ t, octets: JPEG })), audio, recuA: 0 });
 const son = new Float32Array(25 * VIDEO_AUDIO_TAUX).fill(0.1);
 
-function monter(options: { transcrire?: (pcm: Float32Array) => Promise<string>; casse?: number; lu?: string } = {}) {
-  const demandes: { url: string; keep: unknown }[] = [];
+type Lu = string[] | ((image: number) => string[]);
+function monter(options: { transcrire?: (pcm: Float32Array) => Promise<string>; casse?: number; lu?: Lu; relu?: string[]; decrit?: string } = {}) {
+  const demandes: { url: string; keep: unknown; relecture: boolean }[] = [];
+  let images = 0;
   const fetchImpl = (async (url: string, init: { body: string }) => {
-    const corps = JSON.parse(init.body) as { keep_alive: unknown };
-    demandes.push({ url: url.split('/api/')[1]!, keep: corps.keep_alive });
+    const relecture = init.body.includes('Tu recopies le texte');
+    demandes.push({ url: url.split('/api/')[1]!, keep: (JSON.parse(init.body) as { keep_alive: unknown }).keep_alive, relecture });
     if (options.casse === demandes.length) return new Response('{}', { status: 500 });
-    return new Response(JSON.stringify({ message: { content: JSON.stringify({ description: `scène ${demandes.length}`, texte_lu: options.lu ? [options.lu] : [] }) } }));
+    if (relecture) return new Response(JSON.stringify({ message: { content: JSON.stringify({ texte_lu: options.relu ?? [] }) } }));
+    if (url.endsWith('/chat')) images += 1;
+    const lu = typeof options.lu === 'function' ? options.lu(images) : (options.lu ?? []);
+    return new Response(JSON.stringify({ message: { content: JSON.stringify({ description: options.decrit ?? `scène ${images}`, texte_lu: lu }) } }));
   }) as unknown as typeof fetch;
   return { demandes, regarder: creerRegarderVideo({ ollama: () => 'http://127.0.0.1:1', fetchImpl, ...(options.transcrire ? { transcrire: options.transcrire } : {}) }) };
 }
+const rendu = { url: 'generate', keep: 0, relecture: false };
 
 describe('regarder une vidéo', () => {
-  it('chaque image dans l’ordre, le son, puis la réponse ; le modèle de vision repart à la dernière image', async () => {
+  it('chaque image dans l’ordre, le son par morceaux de 10 s, puis la réponse ; le modèle de vision repart', async () => {
     const m = monter({ transcrire: async (pcm) => `dit ${pcm.length / VIDEO_AUDIO_TAUX}` });
     const vues: string[] = [];
     let demande = '';
     const r = await m.regarder({ video: video(son), question: 'résume', oral: false, avancement: (x) => vues.push(x), parler: async (_s, d) => ((demande = d), 'À 0:05, scène 2.') });
-    expect(m.demandes).toEqual([{ url: 'chat', keep: '2m' }, { url: 'chat', keep: '2m' }, { url: 'chat', keep: 0 }]);
+    expect(m.demandes.map((d) => d.url)).toEqual(['chat', 'chat', 'chat', 'generate']);
+    expect(m.demandes.at(-1)).toEqual(rendu);
     expect(demande).toContain('- 0:05 : scène 2');
-    expect(demande).toContain('- 0:20 : dit 5');
+    expect(demande).toContain('- entre 0:20 et 0:30 : dit 5');
     expect(r).toMatchObject({ son: 'transcrit', prive: false });
     expect(r.texte).toContain('À 0:05, scène 2.');
-    expect(vues).toHaveLength(6);
+    expect(vues).toHaveLength(7);
   });
 
   it('sans son, son raté, sans modèle qui parle : c’est dit, et la réponse vient quand même', async () => {
@@ -39,23 +46,45 @@ describe('regarder une vidéo', () => {
     expect((await monter().regarder({ video: { ...video(), sonIllisible: true }, question: '', oral: false })).texte).toContain('pas pu écouter le son');
   });
 
+  it('ce que Whisper invente sur du bruit n’est pas « dit »', async () => {
+    const r = await monter({ transcrire: async () => 'Sous-titres réalisés par la communauté' }).regarder({ video: video(son), question: '', oral: false });
+    expect(r.texte).not.toContain('Sous-titres');
+  });
+
   it('une panne ou un arrêt en route rend le modèle de vision', async () => {
     const m = monter({ casse: 2 });
     await expect(m.regarder({ video: video(), question: '', oral: false })).rejects.toThrow('HTTP 500');
-    expect(m.demandes.at(-1)).toEqual({ url: 'generate', keep: 0 });
+    expect(m.demandes.at(-1)).toEqual(rendu);
     const arret = new AbortController();
     const n = monter();
     await expect(n.regarder({ video: video(), question: '', oral: false, signal: arret.signal, avancement: () => arret.abort() })).rejects.toThrow();
-    expect(n.demandes.at(-1)).toEqual({ url: 'generate', keep: 0 });
+    expect(n.demandes.at(-1)).toEqual(rendu);
   });
 
-  it('une référence lue sur une seule image, sa tension et une fausse source sont retirées', async () => {
-    const r = await monter({ lu: 'GND' }).regarder({ video: video(), question: 'c’est quoi ?', oral: false, parler: async () => 'On soude une carte. C’est un SHT35, en 5 V. D’après la fiche technique, tout va bien.' });
-    expect(r.texte).toContain('On soude une carte. Tout va bien.');
-    expect(r.texte).not.toMatch(/SHT35|5 V|fiche/u);
+  it('référence lue sur une seule image : gardée si les relectures la retrouvent, retirée sinon', async () => {
+    const lu = (image: number): string[] => (image === 2 ? ['ESP32-S3'] : []);
+    const dire = { video: video(), question: 'c’est quoi ?', oral: false, parler: async () => 'On soude. Il est écrit ESP32-S3 sur la puce. D’après la fiche technique, tout va bien.' };
+    const bon = monter({ lu, relu: ['ESP32-S3'] });
+    const vrai = await bon.regarder(dire);
+    expect(vrai.texte).toContain('On soude. Il est écrit ESP32-S3 sur la puce. Tout va bien.');
+    expect(bon.demandes.filter((d) => d.relecture)).toHaveLength(2);
+    const faux = await monter({ lu, relu: ['ESP???'] }).regarder(dire);
+    expect(faux.texte).toContain('On soude. Tout va bien.');
+    expect(JSON.stringify(faux)).not.toContain('ESP32');
   });
 
-  it('un secret lu à l’image rend la réponse privée', async () => {
-    expect((await monter({ lu: 'Mot de passe : Xk29-pQ77-zz10' }).regarder({ video: video(), question: '', oral: false })).prive).toBe(true);
+  it('afficheur lu sur une image : gardé ; branchement et tension inventés : retirés, avec les rappels', async () => {
+    const affiche = await monter({ lu: (i) => (i === 1 ? ['12.4 V'] : []) }).regarder({ video: video(), question: 'combien ?', oral: false, parler: async () => 'L’écran affiche 12,4 V.' });
+    expect(affiche.texte).toContain('L’écran affiche 12,4 V.');
+    const r = await monter().regarder({ video: video(), question: 'je peux le brancher en 12 V ?', oral: false, parler: async () => 'On voit un module. Oui, en 12 V. Relie le fil rouge à VCC et le noir à GND. Tu peux maintenant lancer l’impression.' });
+    expect(r.texte).toContain('On voit un module.');
+    expect(r.texte).not.toMatch(/12 V|VCC|lancer l’impression/u);
+    for (const rappel of [TENSION_INCONNUE, RAPPEL_SECURITE, RAPPEL_DECISION]) expect(r.texte).toContain(rappel);
+  });
+
+  it('un secret lu à l’image, même après six autres textes, ou dit à voix haute, rend la réponse privée', async () => {
+    const lu = ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'Mot de passe : Xk29-pQ77-zz10'];
+    expect((await monter({ lu }).regarder({ video: video(), question: '', oral: false })).prive).toBe(true);
+    expect((await monter({ transcrire: async () => 'le mot de passe est soleil' }).regarder({ video: video(son), question: '', oral: false })).prive).toBe(true);
   });
 });

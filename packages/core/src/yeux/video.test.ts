@@ -1,3 +1,4 @@
+import { RAPPEL_DECISION, RAPPEL_SECURITE } from './regarder.js';
 import { describe, expect, it } from 'vitest';
 import {
   choisirImagesCles,
@@ -94,11 +95,13 @@ describe('vidéo reçue', () => {
     const r = lireVideoJointe({ nom: 'v', duree: 400, tronquee: false, images: [{ t: 0, jpegBase64: JPEG }] }, decoder, 0);
     expect(r.ok && r.video.tronquee).toBe(true);
   });
-  it('son en morceaux de 20 s avec leur instant', () => {
+  it('son en morceaux de 10 s avec leur instant', () => {
     const m = morceauxAudio(new Float32Array(45 * VIDEO_AUDIO_TAUX));
     expect(m.map((x) => [x.t, x.pcm.length / VIDEO_AUDIO_TAUX])).toEqual([
-      [0, 20],
-      [20, 20],
+      [0, 10],
+      [10, 10],
+      [20, 10],
+      [30, 10],
       [40, 5],
     ]);
     expect(pcm16VersFlottants(new Uint8Array([0, 0x80])).at(0)).toBe(-1);
@@ -113,7 +116,7 @@ describe('réponse sur une vidéo', () => {
   it('la demande donne les moments, ce qui se voit et ce qui se dit', () => {
     const d = demandeReponseVideo({ question: 'résume', video: { nom: 'v.mp4', duree: 200, tronquee: true }, instants, paroles: [{ t: 40, texte: 'Voilà la soudure.' }] });
     expect(d).toContain('- 0:42 : Une soudure brillante. [texte lu : ESP32]');
-    expect(d).toContain('- 0:40 : Voilà la soudure.');
+    expect(d).toContain('- entre 0:40 et 0:50 : Voilà la soudure.');
     expect(d).toContain('seules les 3 premières minutes');
     expect(demandeReponseVideo({ question: 'q', video: { nom: 'v', duree: 5, tronquee: false }, instants, paroles: null })).toContain('pas de son');
   });
@@ -121,6 +124,7 @@ describe('réponse sur une vidéo', () => {
     expect(reponseVideoSansModele({ instants, paroles: null })).toContain('- 0:42 : Une soudure brillante.');
   });
   it('dit la coupure, le son raté, et ce qui a regardé', () => {
+    expect(finirReponseVideo({ texte: 'On soude. Tu peux maintenant lancer l’impression.', question: 'je peux brancher ?', video: { tronquee: false }, images: 1, son: 'muet', modeleVision: 'g', oral: true })).toBe(`On soude. ${RAPPEL_DECISION} ${RAPPEL_SECURITE}`);
     const f = finirReponseVideo({ texte: 'On soude.', video: { tronquee: true }, images: 12, son: 'echec', modeleVision: 'gemma3:4b', oral: false });
     expect(f).toMatch(/^J'ai regardé les 3 premières minutes\./);
     expect(f).toContain("Je n'ai pas pu écouter le son");

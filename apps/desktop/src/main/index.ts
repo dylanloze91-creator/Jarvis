@@ -640,7 +640,7 @@ const ollamaDesYeux = (): string => (settings.provider === 'ollama' && settings.
 const yeux = creerYeux({
   getSettings: () => settings,
   webcam,
-  regarderVideo: creerRegarderVideo({ ollama: ollamaDesYeux, transcrire: (pcm) => transcribeSpeech(pcm) }),
+  regarderVideo: creerRegarderVideo({ ollama: ollamaDesYeux, varier: varierPhoto, transcrire: (pcm) => transcribeSpeech(pcm) }),
   regarder: creerRegarder({
     varier: varierPhoto,
     getSettings: () => settings,

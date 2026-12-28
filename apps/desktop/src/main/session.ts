@@ -738,7 +738,7 @@ export class ChatSession {
     // d'image (« fais-en un sticker ») reste à Imager.
     const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
     // « Regarde le bureau » : la photo d'une webcam cochée, seulement depuis la fenêtre du PC.
-    const webcam = montree || input.attachments?.length ? null : (this.deps.yeux?.demandeWebcam(input.text) ?? null);
+    const webcam = montree || input.video || input.attachments?.length ? null : (this.deps.yeux?.demandeWebcam(input.text) ?? null);
     if (webcam) {
       const vu = input.place && input.place.kind !== 'fenetre' ? { dit: WEBCAM_SEULEMENT_ICI } : webcam;
       await this.yeuxTurn(emit, settings, conversation, input, vu, controller, superseded, device, step);
@@ -1570,7 +1570,7 @@ export class ChatSession {
   private async readPlan(input: SendChatInput, signal: AbortSignal): Promise<PlanStart | KnownTurn | null> {
     const settings = this.deps.getSettings();
     const orchestra = activeOrchestra(settings);
-    if (!orchestra || input.attachments?.length) return null;
+    if (!orchestra || input.attachments?.length || input.video) return null;
     const text = input.text;
     const split = splitRequest(text, { known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) });
     const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);

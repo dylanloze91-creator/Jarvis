@@ -7,6 +7,8 @@
  * le modèle de vision ; le modèle du chat assemble, dans l'ordre, avec les moments (« à 0:42 »).
  * Rien n'est écrit sur le disque : tout reste en mémoire, comme les photos.
  */
+import { questionElectrique, RAPPEL_DECISION, RAPPEL_SECURITE, sansConseilDAgir } from './regarder.js';
+
 
 /** Trois minutes regardées au plus ; au-delà, « je regarde les 3 premières minutes ». */
 export const VIDEO_DUREE_MAX_S = 180;
@@ -22,8 +24,8 @@ export const SEUIL_CHANGEMENT = 0.12;
 export const IMAGE_CLE_TAILLE_MAX = 1024 * 1024;
 /** Son : PCM 16 bits mono 16 kHz, 3 minutes au plus. */
 export const VIDEO_AUDIO_TAUX = 16_000;
-/** Whisper reçoit le son par morceaux de cette durée (il travaille sur 30 s au plus). */
-export const MORCEAU_AUDIO_S = 20;
+/** Whisper reçoit le son par morceaux : la dictée est réglée pour une douzaine de secondes, au-delà la fin des phrases se perd. */
+export const MORCEAU_AUDIO_S = 10;
 
 /** Un échantillon : instant (s) et petite image en gris (mêmes dimensions pour tous). */
 export interface EchantillonVideo {
@@ -220,20 +222,24 @@ export function demandeReponseVideo(input: {
   ];
   if (input.paroles === null) lignes.push(input.son === 'echec' ? 'Son : il y en a un, mais il n’a pas pu être écouté.' : 'Son : pas de son.');
   else if (!input.paroles.length) lignes.push('Son : rien de dit.');
-  else lignes.push('Ce qui est dit :', ...input.paroles.map((p) => `- ${formatInstant(p.t)} : ${p.texte}`));
+  else lignes.push('Ce qui est dit :', ...input.paroles.map(passage));
   return lignes.join('\n');
 }
 
+/** Whisper ne donne pas l'instant exact : seulement le morceau de son où la phrase est dite. */
+const passage = (p: PassageEntendu): string => `- entre ${formatInstant(p.t)} et ${formatInstant(p.t + MORCEAU_AUDIO_S)} : ${p.texte}`;
+
 /** Sans modèle du chat : les images clés et les paroles, telles quelles. */
 export function reponseVideoSansModele(input: { instants: readonly InstantVu[]; paroles: readonly PassageEntendu[] | null }): string {
-  const lignes = ['Voici ce que les yeux ont vu, image par image :', ...input.instants.map((i) => `- ${formatInstant(i.t)} : ${i.description || '(rien de clair)'}`)];
-  if (input.paroles?.length) lignes.push('', 'Ce qui est dit :', ...input.paroles.map((p) => `- ${formatInstant(p.t)} : ${p.texte}`));
+  const lignes = ['Voici ce que les yeux ont vu, image par image :', ...input.instants.map((i) => `- ${formatInstant(i.t)} : ${i.description || '(rien de clair)'}${i.texteLu.length ? ` Texte lu : ${i.texteLu.join(' ; ')}.` : ''}`)];
+  if (input.paroles?.length) lignes.push('', 'Ce qui est dit :', ...input.paroles.map(passage));
   return lignes.join('\n');
 }
 
 /** Ajoute ce qui doit toujours être dit : vidéo coupée, combien d'images, d'où vient le son. */
 export function finirReponseVideo(input: {
   texte: string;
+  question?: string;
   video: Pick<VideoYeux, 'tronquee'>;
   images: number;
   son: 'transcrit' | 'muet' | 'echec';
@@ -242,7 +248,10 @@ export function finirReponseVideo(input: {
 }): string {
   const morceaux: string[] = [];
   if (input.video.tronquee) morceaux.push(`J'ai regardé les ${VIDEO_DUREE_MAX_S / 60} premières minutes.`);
-  morceaux.push(input.texte.trim());
+  const propre = sansConseilDAgir(input.texte);
+  morceaux.push(propre.texte || 'Je n’ai rien vu de clair sur cette vidéo.');
+  if (propre.conseilRetire) morceaux.push(RAPPEL_DECISION);
+  if (questionElectrique(input.question ?? '')) morceaux.push(RAPPEL_SECURITE);
   if (input.son === 'echec') morceaux.push("Je n'ai pas pu écouter le son : je ne parle que de l'image.");
   if (input.oral) return morceaux.join(' ');
   const son = input.son === 'transcrit' ? ' ; son transcrit par Whisper' : input.son === 'muet' ? ' ; pas de son' : '';
