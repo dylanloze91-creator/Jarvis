@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09b
 ---
@@ -19,3 +19,7 @@ Trouvé en vérifiant la 09b, case VX cochée. Rien de grave : à faire après l
 À regarder aussi, côté VX : quand la mémoire manque, il passe Qwen 4 à 32 768 jetons. S'il y reste ensuite, chaque passage entre VX et Jarvis recharge le modèle. Vu une fois, PC chargé ; durée pas mesurée.
 
 ## Journal
+
+- 28/12, senior. **Commencée**, sur `claude/equipe-09k-vx-restes` (Jarvis) et `jarvis/petits-restes` (VX). Ce que j'ai compris : les cinq lignes du tableau, par règles, sans modèle.
+  - « La vidéo » seule ne parle de VX que juste après une question sur VX, dans la même discussion.
+  - **Réussi si** : chaque phrase du tableau donne l'attendu ; « où en est la vidéo ? » sans VX avant garde son chemin ; un plan n'est jamais dit « raccourci » quand il a disparu.

@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 10
 ---
@@ -14,10 +14,36 @@ Validé par Dylan le 28 décembre, après l'assistant qui sait. But : une vraie 
 
 ## Comment l'essayer
 
-(rempli par celui qui construit)
+Branche `claude/equipe-10a-couper-jarvis` (`eebe2d68`), qui contient la 10d. Écoute permanente allumée. **À faire deux fois : au casque, puis sur haut-parleurs.**
+
+| Faire | Attendu |
+|---|---|
+| « Jarvis, explique-moi la mémoire vive », puis « stop » pendant la réponse | Il se tait aussitôt |
+| Pareil, puis « non, parle-moi plutôt du processeur » | Il se tait, puis répond à la nouvelle demande |
+| « Attends », puis « continue » | Silence, puis il reprend sa phrase |
+| Tousser pendant qu'il parle | Une petite pause, puis il reprend |
+| Parler à quelqu'un d'autre pendant qu'il parle | Il finit sa phrase, puis se remet en veille |
+| Question **tapée**, puis parler pendant la réponse | Il se tait et écoute |
+| Haut-parleurs, réponse longue, sans rien dire | Au plus deux pauses au début de la première réponse, puis plus aucune |
+| Un minuteur sonne pendant que tu dictes | La demande part ; le minuteur est dit juste après |
+| Ne rien dire après la réponse | Veille après le délai réglé (8 s) |
+| Réglages → Voix, décocher « Couper Jarvis en parlant » | Seul « Jarvis » le coupe |
+
+Essayer les deux voix : Windows et Piper.
+
+**Limites**
+- Sur haut-parleurs forts, il faut parler nettement plus fort que lui. Sinon : « Jarvis » ou le bouton.
+- Une réponse où il dit « Jarvis » ne se coupe pas avec ce mot sur haut-parleurs.
+- Répéter pile les mots qu'il est en train de dire : il croit s'entendre.
+- Pendant « Je cherche. », il n'écoute toujours pas.
+- **L'enceinte n'est pas faite** : la carte doit être reprogrammée (`docs/specs/enceinte-couper-la-parole.md`), avec l'accord de Dylan.
 
 ## Journal
 - 28/12, senior. **Commencée**, sur `claude/equipe-10a-couper-jarvis`. Le PC seulement ; l'enceinte attend, il faut la reprogrammer.
   - **Aujourd'hui** : dans une discussion, tout bruit coupe déjà la voix, même celle de Jarvis dans les haut-parleurs. Une toux la coupe pour de bon, et le micro peut rester ouvert. Après une question tapée, Jarvis n'entend rien tant qu'il parle.
   - **Choix : l'annulation d'écho n'est pas allumée, le micro de la 0.4.16 ne change pas.** Jarvis apprend à quel niveau il s'entend lui-même. Un son nettement plus fort : il se met en pause et écoute. C'était quelqu'un : il répond. C'était lui, une toux ou une autre conversation : il reprend sa phrase.
   - **Réussi si** : « stop » ou une nouvelle demande dite pendant qu'il parle l'arrête en moins d'une demi-seconde ; sur haut-parleurs il ne se coupe pas tout seul plus d'une fois ; une toux ne fait pas perdre la réponse ; le micro se referme après le délai réglé.
+- 28/12, senior. **À vérifier** (le PC). Les niveaux sont réglés sur des sons fabriqués : l'essai avec un vrai micro décide.
+  - **Relecture** : trois passes. Huit défauts, puis sept, puis trois, tous corrigés ; les derniers corrigés n'ont pas été relus. Réglé au passage : une toux pendant une réponse pouvait laisser le micro ouvert sans fin.
+  - **Suite** : types et style sans erreur ; cœur 7 777, bureau 2 160, banc 756, aucun raté. Après la dernière ligne ajoutée (recherche des réglages), le cœur a été relancé en entier, le bureau en partie.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
