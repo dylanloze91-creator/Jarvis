@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type Key
 import { Button } from '@/components/ui/button';
 import { setComposerDraftTarget } from '@/lib/composerDraft';
 import { photoPourLesYeux, QUESTION_PAR_DEFAUT, QUESTION_VIDEO_PAR_DEFAUT, type VideoJointe } from '@jarvis/core';
+import { prendreFichiers } from '@/lib/fichiersChoisis';
 import { reduirePourLesYeux } from '@/components/yeux/reduire';
 import { estVideo, lireVideoPourLesYeux, type VideoLue } from '@/components/yeux/videoYeux';
 import type { ChatAttachmentInput } from '../../../shared/ipc';
@@ -112,9 +113,10 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   };
 
   const addFiles = async (files: FileList | File[]): Promise<void> => {
+    // Copiée avant toute attente : la liste du navigateur se vide avec le champ.
+    let list = Array.from(files);
     const allumes = await window.jarvis.yeux.actif().catch(() => false);
     setYeux(allumes);
-    let list = Array.from(files);
     const film = list.find(estVideo);
     if (film && allumes) return joindreVideo(film, list.length > 1 || attachments.length > 0);
     if (film) {
@@ -152,8 +154,8 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   };
 
   const onPick = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.files?.length) void addFiles(event.target.files);
-    event.target.value = '';
+    const files = prendreFichiers(event.target);
+    if (files.length) void addFiles(files);
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>): void => {
