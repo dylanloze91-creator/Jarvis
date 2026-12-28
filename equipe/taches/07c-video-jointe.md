@@ -49,3 +49,4 @@ Dans la fenêtre de Jarvis Test, les yeux allumés dans les réglages : le tromb
   - une carte filmée, « je peux la brancher en 12 V ? » : aucune tension inventée, rappel de sécurité (10 s).
   - Petit défaut : « à quel moment la lumière s'allume ? » ajoute « Avant de mettre sous tension, vérifie au multimètre… sur une photo », hors sujet pour une vidéo de lampe.
   - Pas essayé : une vidéo d'iPhone, une vidéo longue, une vraie scène filmée.
+- 28/12, senior. La 07 corrigée est reprise dans cette branche (`adbbcfc`), le trombone aussi pour une vidéo. Le rappel « avant de mettre sous tension » ne vient plus pour « à quel moment la lumière s'allume ? ». Types, style et essais des yeux bons ; la suite complète tourne, son résultat viendra ici.

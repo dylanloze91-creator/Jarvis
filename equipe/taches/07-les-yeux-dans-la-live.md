@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 06
 ---
@@ -31,16 +31,18 @@ Branche `claude/equipe-07-yeux` (elle contient la 02). Réserver la carte graphi
 | une étiquette de box **inventée**, « c'est quoi ? » | « je n'ai rien cherché sur Internet » |
 | une photo floue | il dit qu'il n'est pas sûr |
 | une carte à la référence cachée par un reflet, « c'est quoi cette carte ? » | « je n'arrive pas à lire sa référence », sans autre pièce, sans tension, sans lien |
-| la même, « c'est bien un SHT35 ? » | « je n'ai pas lu « SHT35 » sur la photo » |
+| la même, « c'est bien un SHT35 ? » | « je n'ai pas lu « SHT35 » sur la photo », et jamais « oui » |
+| `esp32-s3-reference` (photo couchée), les trois phrases du testeur | « ESP32-S3-N16R8 » |
+| le trombone, une photo, yeux allumés puis coupés | la photo apparaît au-dessus du champ |
 | une photo, « fais-en un sticker » | l'équipe Images, pas les yeux |
 
 Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre une photo. Sur le téléphone, un bouton 📷 apparaît alors à côté du micro. L'essai a les yeux déjà allumés.
 
-**Essayé**, sur `d7f491f` : types et style sans erreur. Cœur : 6419 essais bons, 1 ignoré. Banc : 706 bons. Bureau : 1834 bons, 11 ignorés, **1 raté** (`developer/mission/history.test.ts`, verrou du journal des missions, que cette branche ne touche pas) ; rejoué seul : 3 fois bon sur 3. Le recadrage des relectures est essayé dans le vrai Electron.
+**Essayé**, sur `0e60e87` : types et style sans erreur. Cœur : 6427 bons, 1 ignoré. Banc : 706 bons. Bureau : 1843 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`) ; rejoué seul : 4 fois bon sur 4. La 07 change cette page, j'ai donc regardé : l'ordre d'envoi est celui d'avant. Un message envoyé pendant que la page charge encore son historique peut voir sa bulle effacée. Dans le vrai Electron : la photo tournée dans les deux sens, et le champ du trombone, qui perdait bien la photo et la garde maintenant.
 
 **Pas essayé** : le vrai modèle de vision (la qualité des réponses est donc à juger), la fenêtre à l'écran, un vrai iPhone (la page est essayée avec un faux navigateur).
 
-**Limites** : fils mal comptés, ESP32 à barrette jaune pas reconnu, fils dénudés pas vus, haut-parleur pris pour un bouton : le petit modèle voit mal ces détails. Une photo où un texte ressemble à une référence prend jusqu'à deux lectures de plus. Si les trois lectures se trompent de la même façon, l'erreur passe encore : Jarvis écrit alors la référence qu'il a lue, à comparer avec la pièce. Une pièce mal reconnue sans référence est dite « supposition ». Les règles qui retirent une phrase peuvent en retirer une bonne. une seule photo à la fois. Elle reste 30 minutes en mémoire, puis la bulle dit qu'elle est effacée ; « et là, à gauche ? » sans renvoyer la photo n'est pas compris. Un secret lu sur la photo (clé Wi-Fi) ne part pas sur Internet et se lit sur le PC seulement, mais la réponse reste dans la discussion enregistrée.
+**Limites** : fils mal comptés, ESP32 à barrette jaune pas reconnu, fils dénudés pas vus, haut-parleur pris pour un bouton : le petit modèle voit mal ces détails. Une photo où un texte ressemble à une référence prend jusqu'à quatre lectures de plus. Si les trois lectures se trompent de la même façon, l'erreur passe encore : Jarvis écrit alors la référence qu'il a lue, à comparer avec la pièce. Une pièce mal reconnue sans référence est dite « supposition ». Les règles qui retirent une phrase peuvent en retirer une bonne. une seule photo à la fois. Elle reste 30 minutes en mémoire, puis la bulle dit qu'elle est effacée ; « et là, à gauche ? » sans renvoyer la photo n'est pas compris. Un secret lu sur la photo (clé Wi-Fi) ne part pas sur Internet et se lit sur le PC seulement, mais la réponse reste dans la discussion enregistrée.
 
 ## Journal
 
@@ -82,3 +84,9 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   - Le même fichier par glisser-déposer se joint bien (4 sur 4).
   - Arrivé avec la 07 (`Composer.tsx`, `addFiles` et `onPick`) : dans `claude/equipe`, la liste des fichiers est lue tout de suite ; dans la 07, elle l'est après une attente, quand `onPick` a déjà vidé le champ. Cela touche donc aussi les photos pour les Images, **même yeux coupés**.
 - 28/12, senior. Correction commencée.
+- 28/12, senior. **Corrigée**, à revérifier avec le vrai modèle.
+  1. Référence lisible pas crue : les relectures se faisaient photo couchée. Si la photo droite ne donne rien, elle est relue tournée d'un côté, puis de l'autre. Il faut toujours deux relectures d'accord, dans le même sens.
+  2. « Oui, c'est bien un SHT35 » : quand la référence demandée n'est pas lue, le « oui » et l'affirmation sont retirés, et la réponse commence par « Je n'ai pas lu… ».
+  3. Trombone : la liste des fichiers est copiée avant toute attente.
+
+  Relue une fois : trois défauts, repris avec leurs essais (un mot de passe vu dans une relecture écartée ne bloquait plus la recherche ; « oui » gardé quand la photo porte une autre référence ; tournures comme « dis-moi, c'est bien… »). Ces trois reprises n'ont pas été relues.

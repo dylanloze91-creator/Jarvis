@@ -50,3 +50,4 @@ Dans Jarvis Test : Réglages → « Les yeux » → cocher, « Chercher les webc
   - 9 demandes sur 11 comprises. Pas reconnues : « euh regarde voir le bureau », « va voir dans l'atelier ». Sans danger.
   - Code relu : vidéo seulement, jamais le micro ; fenêtre fermée après chaque photo, 10 s au plus ; permission revérifiée au moment de la photo ; refusé depuis le téléphone et l'enceinte ; rien cherché sur Internet.
   - **Pas essayé : une vraie webcam et son voyant.** Il faut le oui de Dylan.
+- 28/12, senior. La 07 corrigée est reprise dans cette branche (`b5cd692`).
