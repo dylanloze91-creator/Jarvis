@@ -133,6 +133,8 @@ export interface FakePageOptions {
   windowExtras?: Record<string, unknown>;
   /** Ajouts aux noms globaux du script (`SpeechSynthesisUtterance`…). */
   globals?: Record<string, unknown>;
+  /** Remplace `document.createElement` (images, canvas…). */
+  createElement?: (tag: string) => FakeElement;
   /** Le `#…` de l'adresse à l'ouverture. */
   hash?: string;
   /** Attentes de la page raccourcies à 20 ms. */
@@ -180,7 +182,7 @@ export function runPhonePage(options: FakePageOptions): FakePage {
   const document = {
     visibilityState: 'visible',
     getElementById: (id: string) => (id === 'empty-hint' ? (byId('messages').children.find((element) => element.id === id) ?? null) : byId(id)),
-    createElement: (tag: string) => new FakeElement(tag),
+    createElement: options.createElement ?? ((tag: string) => new FakeElement(tag)),
     createTextNode: (text: string) => {
       const node = new FakeElement('#text');
       node.textContent = text;

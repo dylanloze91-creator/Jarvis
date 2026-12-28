@@ -202,8 +202,8 @@ async function principal() {
   if (options['reprendre-reglages']) await arreter();
   if (!texte && !options.fichier && !options.lancer && !options['reprendre-reglages']) throw new Error('Il faut une phrase (ou --fichier, --etat, --fin).');
   const discussions = options.fichier ? lireDiscussions(JSON.parse(readFileSync(options.fichier, 'utf8'))) : [];
-  await lancer(options['reprendre-reglages']);
   if (options.photo && !existsSync(options.photo)) throw new Error(`Photo introuvable : ${options.photo}`);
+  await lancer(options['reprendre-reglages']);
   const commun = { type: 'dire', ...(options.photo ? { photo: resolve(options.photo) } : {}), accepter: options.accepter, voix: options.voix, lieu: options.lieu, ...(options.delai ? { delaiMs: Number(options.delai) * 1000 } : {}) };
 
   if (discussions.length) {

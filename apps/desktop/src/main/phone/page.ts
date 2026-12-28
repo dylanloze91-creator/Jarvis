@@ -74,7 +74,14 @@ export const PHONE_HTML = String.raw`<!doctype html>
     <button id="retained-forget" type="button" class="ghost">Oublie ça</button>
   </div>
   <p id="tip" class="tip" hidden>Astuce : le micro du clavier permet de dicter.</p>
+  <div id="photo-row" class="photo-row" hidden>
+    <img id="photo-preview" alt="Photo à montrer à Jarvis">
+    <span id="photo-text">Pose ta question sur cette photo.</span>
+    <button id="photo-remove" type="button" class="ghost">Retirer</button>
+  </div>
   <form id="composer" class="composer" autocomplete="off">
+    <button id="photo" type="button" class="icon mic" aria-label="Montrer une photo" hidden>📷</button>
+    <input id="photo-file" type="file" accept="image/*" hidden>
     <button id="mic" type="button" class="icon mic" aria-label="Parler">🎤</button>
     <textarea id="input" rows="1" placeholder="Demande à Jarvis…" enterkeyhint="send"></textarea>
     <button id="send" type="submit" class="send" aria-label="Envoyer">➤</button>
@@ -273,6 +280,10 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 .card.answered .card-actions { display: none; }
 .tip { margin: 0; padding: 0 16px 4px; color: var(--muted); font-size: 12px; text-align: center; }
 .composer { display: flex; align-items: flex-end; gap: 6px; padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--line); background: rgba(5, 8, 13, 0.96); }
+.photo-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.photo-row img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; }
+.photo-row span { flex: 1; }
+.msg img.shown { display: block; width: 100%; max-width: 220px; border-radius: 10px; margin-bottom: 6px; }
 .composer textarea { flex: 1; resize: none; max-height: 140px; font: inherit; font-size: 16px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 10px 14px; outline: none; }
 .composer textarea:focus { border-color: rgba(56, 217, 245, 0.5); }
 .send { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 18px; }
@@ -458,6 +469,9 @@ export const PHONE_JS = String.raw`(function () {
       list.scrollTop = list.scrollHeight;
     });
   }
+
+  /* La photo choisie, pas encore envoyée. */
+  var photo = null;
 
   function bubble(kind, text) {
     var element = document.createElement('div');
@@ -1436,8 +1450,72 @@ export const PHONE_JS = String.raw`(function () {
     return pump();
   }
 
+  /* ---------- Montrer une photo ---------- */
+  /* Réduite ici à 1600 px, gardée dans la page jusqu'à l'envoi, jamais enregistrée sur le téléphone. */
+  function shrinkPhoto(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = document.createElement('img');
+      img.onload = function () {
+        var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        var draw = canvas.getContext('2d');
+        draw.fillStyle = '#fff';
+        draw.fillRect(0, 0, canvas.width, canvas.height);
+        draw.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(
+          function (blob) {
+            if (blob) resolve(blob);
+            else reject(new Error('photo illisible'));
+          },
+          'image/jpeg',
+          0.88,
+        );
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('photo illisible'));
+      };
+      img.src = url;
+    });
+  }
+
+  function toBase64(blob) {
+    return blob.arrayBuffer().then(function (buffer) {
+      var bytes = new Uint8Array(buffer);
+      var parts = '';
+      for (var i = 0; i < bytes.length; i += 8192) parts += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      return window.btoa(parts);
+    });
+  }
+
+  function dropPhoto() {
+    if (photo) URL.revokeObjectURL(photo.url);
+    photo = null;
+    $('photo-row').hidden = true;
+  }
+
+  function choosePhoto(file) {
+    shrinkPhoto(file)
+      .then(function (blob) {
+        return toBase64(blob).then(function (data) {
+          dropPhoto();
+          photo = { data: data, url: URL.createObjectURL(blob) };
+          $('photo-preview').src = photo.url;
+          $('photo-row').hidden = false;
+        });
+      })
+      .catch(function () {
+        bubble('error', 'Photo illisible : essaie avec une autre.');
+      });
+  }
+
   function send(text, source) {
-    var trimmed = (text || '').trim();
+    var shown = photo;
+    var trimmed = (text || '').trim() || (shown ? 'Qu’est-ce que tu vois sur cette photo ?' : '');
     if (!trimmed) return;
     unlockSpeech();
     news = null;
@@ -1448,14 +1526,26 @@ export const PHONE_JS = String.raw`(function () {
     clearHint();
     current = null;
     filesBox = null;
-    bubble('user', trimmed);
+    var asked = bubble('user', trimmed);
+    if (shown) {
+      /* L'image reste dans la bulle : son adresse n'est pas rendue. */
+      photo = null;
+      $('photo-row').hidden = true;
+      var image = document.createElement('img');
+      image.className = 'shown';
+      image.alt = 'Photo montrée à Jarvis';
+      image.src = shown.url;
+      asked.insertBefore(image, asked.firstChild);
+    }
     var mine = typeof AbortController === 'function' ? new AbortController() : null;
     controller = mine;
     streamTurnId = '';
     setBusy(true);
     startWatchdog(mine);
     var ask = function () {
-      return api('/api/chat', { text: trimmed, conversationId: conversationId, source: source || 'text' }, mine ? mine.signal : undefined);
+      var body = { text: trimmed, conversationId: conversationId, source: source || 'text' };
+      if (shown) body.photo = shown.data;
+      return api('/api/chat', body, mine ? mine.signal : undefined);
     };
     /* « Nouvelle » vient d'être touché : la page blanche est prise pour tous avant d'envoyer la phrase. */
     (renewal ? renewal.then(ask) : ask())
@@ -1602,7 +1692,7 @@ export const PHONE_JS = String.raw`(function () {
 
   function showConversation(data) {
     (data.messages || []).forEach(function (message) {
-      var line = bubble(message.role === 'user' ? 'user' : 'assistant', message.content);
+      var line = bubble(message.role === 'user' ? 'user' : 'assistant', (message.photo ? '📷 ' : '') + message.content);
       /* Dite sur un autre appareil : « PC », « Siri », « Salon ». */
       if (message.from) {
         var from = document.createElement('span');
@@ -1820,6 +1910,7 @@ export const PHONE_JS = String.raw`(function () {
         }
         return response.json().then(function (data) {
           piperVoice = data.voice === 'piper';
+          $('photo').hidden = !data.yeux;
           setStatus('Relié à Jarvis ' + (data.version || ''), false);
           offerSettings();
           offerDaily();
@@ -3189,7 +3280,7 @@ export const PHONE_JS = String.raw`(function () {
   });
   $('composer').addEventListener('submit', function (event) {
     event.preventDefault();
-    if (busy && !input.value.trim()) {
+    if (busy && !input.value.trim() && !photo) {
       stop();
       return;
     }
@@ -3206,6 +3297,15 @@ export const PHONE_JS = String.raw`(function () {
     }
   });
   $('new').addEventListener('click', newConversation);
+  $('photo').addEventListener('click', function () {
+    $('photo-file').click();
+  });
+  $('photo-file').addEventListener('change', function () {
+    var files = $('photo-file').files;
+    if (files && files[0]) choosePhoto(files[0]);
+    $('photo-file').value = '';
+  });
+  $('photo-remove').addEventListener('click', dropPhoto);
   $('open-settings').addEventListener('click', openSettings);
   $('open-daily').addEventListener('click', openDaily);
   $('close-daily').addEventListener('click', function () {
