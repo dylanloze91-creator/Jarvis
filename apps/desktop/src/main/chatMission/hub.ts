@@ -1,5 +1,7 @@
 import {
   assessMission,
+  chosenCodeModel,
+  CODE_MODEL_PLACE,
   chatMissionsEnabled,
   isJarvisSupportedLanguage,
   missionKindFromProposerType,
@@ -80,7 +82,7 @@ export class ChatMissionHub {
     const settings = this.deps.getSettings();
     const dev = settings.developer;
     const kind = missionKindFromProposerType(input.type);
-    const codeModel = dev.codeModel?.trim() || null;
+    const codeModel = chosenCodeModel(dev) || null;
     const models = this.deps.ollamaModels?.() ?? [];
     const capability = codeModel
       ? modelCapability(
@@ -90,7 +92,7 @@ export class ChatMissionHub {
         )
       : {
           level: 0 as const,
-          model: 'aucun modèle Codeur',
+          model: 'aucun modèle qui code',
           source: 'inconnue' as const,
           coder: null,
           paramsB: null,
@@ -174,7 +176,7 @@ export class ChatMissionHub {
     if (proposal.codeModelMissing) {
       return {
         ok: false,
-        notice: 'Aucun modèle Codeur configuré : choisis-en un dans Réglages → Développeur → Modèle de code.',
+        notice: `Aucun modèle n’est choisi pour coder : choisis-le (${CODE_MODEL_PLACE}), puis redemande la mission.`,
       };
     }
     const dev = this.deps.developer();

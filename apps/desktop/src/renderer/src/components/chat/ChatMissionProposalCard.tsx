@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  CODE_MODEL_PLACE,
   DIFFICULTY_LABELS,
   JARVIS_PROJECT_ID,
   MISSION_LABELS,
@@ -71,9 +72,9 @@ export function ChatMissionProposalCard({
         <p className="text-[12px] text-amber-200">{data.languageNotice}</p>
       ) : null}
       <p className="text-[11px] text-slate-400">
-        Modèle Codeur :{' '}
+        Modèle qui code :{' '}
         {data.codeModelMissing ? (
-          <span className="text-amber-200">non configuré (Réglages → Modèle de code)</span>
+          <span className="text-amber-200">aucun. Choisis-le ({CODE_MODEL_PLACE}), puis redemande la mission.</span>
         ) : (
           data.codeModel
         )}

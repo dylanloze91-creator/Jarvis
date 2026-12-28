@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import {
+  CODE_MODEL_PLACE,
   JARVIS_PROJECT_PROFILE,
   classifyCommand,
   randomId,
@@ -187,7 +188,7 @@ export class CodeTaskWorkflow {
           });
     if (!routed)
       return this.host.notice(
-        'Aucun modèle Ollama utilisable pour le codeur. Installe un modèle de complétion ou choisis un modèle de code.',
+        `Aucun modèle d’Ollama ne peut coder. Installe-en un, puis choisis-le (${CODE_MODEL_PLACE}).`,
       );
     if (routed.logLine) this.host.log(`[modèles] ${routed.logLine}`);
     const model = routed.model;

@@ -1,3 +1,4 @@
+import { CODE_MODEL_PLACE } from '../codeModels.js';
 import { fallbackFactory } from './fallbacks.js';
 import type { RealBenchResult } from './realBench.js';
 import type { MissionKind } from './router.js';
@@ -317,7 +318,7 @@ export function assessMission(
     return {
       ...base,
       ok: false,
-      message: `Mission non lancée : ${capability.model} n’a réussi aucune tâche de code au banc réel (${capability.detail}). Choisis un autre modèle pour le rôle Codeur (onglet Modèle de code).`,
+      message: `Mission non lancée : ${capability.model} n’a réussi aucune tâche de code au banc réel (${capability.detail}). Choisis un autre modèle (${CODE_MODEL_PLACE}).`,
       suggestion: null,
     };
   }

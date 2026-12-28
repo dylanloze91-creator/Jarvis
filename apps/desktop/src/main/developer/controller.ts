@@ -8,6 +8,7 @@ import {
   createCodeAIProvider,
   classifyCommand,
   missionRequestFromProjectChat,
+  CODE_MODEL_PLACE,
   codeModelsOffered,
   briefWithoutTrademark,
   announcedFolderPath,
@@ -617,12 +618,12 @@ export class DeveloperController {
     const model = this.deps.getSettings().developer.codeModel;
     if (!model) {
       this.notice =
-        'Choisis d’abord un modèle de code (onglet « Modèle de code », étape 6) : aucun n’est choisi d’avance.';
+        `Choisis d’abord le modèle qui code (${CODE_MODEL_PLACE}).`;
       return this.emit();
     }
     const status = await this.ollama().status();
     if (!status.models.some((m) => m.name === model)) {
-      this.notice = `Le modèle de code « ${model} » n’est pas installé dans Ollama.`;
+      this.notice = `« ${model} », choisi pour coder, n’est pas dans Ollama. Choisis-en un autre (${CODE_MODEL_PLACE}).`;
       return this.emit();
     }
     const root = this.repoPath;
@@ -1620,7 +1621,7 @@ export class DeveloperController {
     const alternate = alternateModel.trim();
     const primary = this.deps.getSettings().developer.codeModel;
     if (!primary) {
-      this.notice = 'Choisis d’abord un modèle de code.';
+      this.notice = `Choisis d’abord le modèle qui code (${CODE_MODEL_PLACE}).`;
       return this.emit();
     }
     if (alternate === primary) {

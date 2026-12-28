@@ -6,6 +6,7 @@ export * from './commandSafety.js';
 export * from './graphicsEngineAccess.js';
 export { parseNDJSON } from '../providers/ndjson.js';
 export * from './codeModels.js';
+export * from './codeModelChoice.js';
 export { summarizeOllamaModelForDeveloper } from './ollamaModelDevSummary.js';
 export * from './ollamaServer.js';
 export * from './hardware.js';

@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  chosenCodeModel,
   MISSION_LABELS,
   summarizeOllamaModelForDeveloper,
   type OllamaModelInfo,
@@ -28,6 +29,7 @@ import { DeveloperCollapsible } from './DeveloperCollapsible';
 import { DeveloperConfirmationDock } from './DeveloperConfirmationDock';
 import { DeveloperTabSettingsSheet } from './DeveloperTabSettingsSheet';
 import { DeveloperInlineMissionPrompts } from './DeveloperInlineMissionPrompts';
+import { CodeModelPicker } from './model/CodeModelPicker';
 import { MissionGateCard } from './mission/MissionGateCard';
 import { ProjectChatPanel } from './project/ProjectChatPanel';
 
@@ -122,7 +124,7 @@ export function DeveloperSimpleView({
     );
   }, [projects, selectedId]);
   const project = projects.find((p) => p.id === activeId) ?? null;
-  const codeModel = settings?.developer.codeModel ?? '';
+  const codeModel = settings ? chosenCodeModel(settings.developer) : '';
   const chatModel = settings?.developer.chatModel ?? '';
 
   const activeProject = projects.find((p) => p.id === activeId) ?? null;
@@ -169,6 +171,13 @@ export function DeveloperSimpleView({
       onSaved(payload);
     },
     [onSaved, settings],
+  );
+
+  const saveDeveloper = useCallback(
+    (developer: Settings['developer']): void => {
+      void window.jarvis.settings.set({ developer }).then(onSaved);
+    },
+    [onSaved],
   );
 
   const modelsPanelBody =
@@ -228,6 +237,14 @@ export function DeveloperSimpleView({
 
   const embeddedToolsStrip = embedded ? (
     <div className="no-drag flex shrink-0 flex-col gap-2 border-b border-white/[0.06] px-3 py-2">
+      {settings && state ? (
+        <CodeModelPicker
+          developer={settings.developer}
+          model={state.model}
+          onSave={saveDeveloper}
+          onRefresh={() => act((api) => api.refreshOllamaModels())}
+        />
+      ) : null}
       <DeveloperCollapsible
         title="Modèle du chat — le codeur de mission ne change pas"
         open={modelsOpen}
@@ -421,6 +438,9 @@ export function DeveloperSimpleView({
               ? (state.mission.summary?.trim() || state.mission.request).slice(0, 160)
               : state.mission.request.slice(0, 120)}
           </span>
+          {state.codeTask && state.mission.taskId === state.codeTask.id ? (
+            <span data-dev-mission-coder> · code écrit par {state.codeTask.model}</span>
+          ) : null}
         </p>
       ) : null}
       <div className="developer-cursor-body no-drag relative min-h-0 flex-1 overflow-hidden">
