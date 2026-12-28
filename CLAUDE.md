@@ -489,7 +489,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 ### L'assistant qui sait, morceau 2 : la recherche vérifiée (carte 10, branche `claude/equipe-10-savoir`, 28 décembre 2026)
 
 - `settings.savoir` est facultatif et coupé tant que `enabled` n'est pas vrai ; `parseSettings({})` ne gagne aucune clé ; il faut le chef d'orchestre et la tête, sinon le chemin d'avant ;
-- `packages/core/src/savoir/enquete.ts` : cinq pages au plus, lues ensemble par la tête en un seul appel, relancé une fois si le code refuse ; jamais de réponse de mémoire ;
+- `packages/core/src/savoir/enquete.ts` : cinq pages au plus, lues ensemble par la tête en un seul appel, puis une contre-lecture de la réponse face aux seules phrases citées ; relancé une fois après un refus ; jamais de réponse de mémoire ;
 - le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
 - la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
 - « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché.

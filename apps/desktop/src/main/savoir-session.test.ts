@@ -23,6 +23,7 @@ const { ChatSession } = await import('./session.js');
 const QUESTION = 'Quel couple pour un servomoteur EX996R ?';
 const LIGNE = 'Le servomoteur EX996R fournit un couple de 11 kg·cm sous 6 V.';
 const URL_PAGE = 'https://boutique.test/ex996r';
+const BONNE: Step = { say: '{"bonne":true}' };
 const reponse = (texte: string): Step => ({ say: JSON.stringify({ trouve: true, reponse: texte, preuves: [{ page: 1, extrait: LIGNE }] }) });
 
 async function start(steps: Step[], options: TalkOptions & { enabled?: boolean } = {}) {
@@ -43,10 +44,10 @@ async function start(steps: Step[], options: TalkOptions & { enabled?: boolean }
 }
 
 describe('la recherche vérifiée', () => {
-  it('une seule lecture par la tête, la réponse prouvée et ses sources', async () => {
-    const jarvis = await start([reponse('Il donne 11 kg·cm sous 6 V.')]);
+  it('une lecture par la tête, une contre-lecture, la réponse prouvée et ses sources', async () => {
+    const jarvis = await start([reponse('Il donne 11 kg·cm sous 6 V.'), BONNE]);
     const out = await jarvis.say(QUESTION);
-    expect(out.who).toEqual(['chat']);
+    expect(out.who).toEqual(['chat', 'chat']);
     expect(out.reply).toContain('11 kg·cm');
     expect(out.reply).toContain(URL_PAGE);
     expect(out.of('route').at(-1)).toMatchObject({ team: 'web', label: 'Recherche vérifiée' });
@@ -61,7 +62,7 @@ describe('la recherche vérifiée', () => {
   });
 
   it('à la voix, la consigne demande une réponse courte', async () => {
-    const jarvis = await start([reponse('Il donne 11 kg·cm sous 6 V.')]);
+    const jarvis = await start([reponse('Il donne 11 kg·cm sous 6 V.'), BONNE]);
     expect((await jarvis.say(QUESTION, { source: 'voice' })).requests[0]!.system).toContain('voix haute');
   });
 
@@ -83,6 +84,18 @@ describe('la recherche vérifiée', () => {
     const jarvis = await start([], { deps: { game: { on: () => true, holds: () => true, answerAnyway: () => undefined } as never } });
     const out = await jarvis.say(QUESTION);
     expect([out.who, jarvis.lues]).toEqual([[], []]);
+  });
+
+  it('un jeu lancé pendant la recherche : la tête n’est plus appelée', async () => {
+    let joue = false;
+    const jarvis = await start([], {
+      deps: {
+        game: { on: () => joue, holds: () => joue, answerAnyway: () => undefined } as never,
+        savoir: { chercher: async () => ((joue = true), [URL_PAGE]), lire: async () => `Servomoteur EX996R (page inventée)\n${LIGNE}` },
+      },
+    });
+    const out = await jarvis.say(QUESTION);
+    expect([out.who, out.reply]).toEqual([[], core.GAME_HOLD_REPLY]);
   });
 
   it('un arrêt pendant la lecture n’affirme rien', async () => {

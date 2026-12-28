@@ -64,6 +64,9 @@ const POUR: readonly string[] = [
   'Comment charger une batterie LiPo ?',
   'Quel disjoncteur pour une prise en 230 V ?',
   'Quelle lame pour un traceur de découpe ?',
+  'Donne-moi le brochage de l’ESP32',
+  'Ça consomme combien, un Raspberry Pi 5 ?',
+  'Mon imprimante 3D se bouche, pourquoi ?',
 ];
 
 /** Tout le reste (inventé) : jamais au savoir. */
@@ -123,6 +126,14 @@ const CONTRE: readonly string[] = [
   'Comment marche la photosynthèse ?',
   'Merci, c’est bon',
   'Qu’est-ce que tu en penses ?',
+  // La vie de tous les jours
+  'Où est-ce que j’ai mis la facture de la voiture ?',
+  'Où est ma voiture garée ?',
+  'Est-ce que je peux te dicter une note sur la voiture ?',
+  'Pourquoi mon imprimante ne marche plus sur le wifi du bureau ?',
+  'Est-ce que ça existe une chanson qui parle de voiture ?',
+  'La scie, c’est quoi comme film ?',
+  'La machine à café ne marche plus, ajoute-la à la liste ?',
   // Création d’application
   'Fais-moi une appli qui suit mes commandes',
   // Jarvis lui-même

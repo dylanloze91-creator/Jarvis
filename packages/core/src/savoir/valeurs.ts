@@ -51,14 +51,14 @@ const UNITES: readonly Unite[] = [
   { grandeur: 'courant', base: 'A', formes: { a: 1, amp: 1, amps: 1, ampere: 1, amperes: 1, ma: 1e-3, milliampere: 1e-3, milliamperes: 1e-3, 'µa': 1e-6, ua: 1e-6 } },
   { grandeur: 'tension', base: 'V', formes: { v: 1, volt: 1, volts: 1, vdc: 1, vac: 1, mv: 1e-3, millivolt: 1e-3, millivolts: 1e-3, kv: 1e3 } },
   { grandeur: 'puissance', base: 'W', formes: { w: 1, watt: 1, watts: 1, mw: 1e-3, kw: 1e3 } },
-  { grandeur: 'resistance', base: 'Ω', formes: { 'ω': 1, ohm: 1, ohms: 1, 'kω': 1e3, kohm: 1e3, kohms: 1e3, 'mω': 1e6, mohm: 1e6, megohm: 1e6 } },
-  { grandeur: 'section', base: 'mm²', formes: { 'mm²': 1, mm2: 1, 'mm^2': 1, 'mm carre': 1, 'mm carres': 1 } },
+  { grandeur: 'resistance', base: 'Ω', formes: { 'ω': 1, ohm: 1, ohms: 1, 'kω': 1e3, kohm: 1e3, kohms: 1e3, 'k ohm': 1e3, 'k ohms': 1e3, 'k-ohm': 1e3, 'k-ohms': 1e3, 'kilo-ohm': 1e3, 'kilo-ohms': 1e3, 'kilo ohm': 1e3, 'kilo ohms': 1e3, kiloohm: 1e3, kiloohms: 1e3, kilohm: 1e3, kilohms: 1e3, 'mω': 1e6, mohm: 1e6, megohm: 1e6 } },
+  { grandeur: 'section', base: 'mm²', formes: { 'mm²': 1, mm2: 1, 'mm^2': 1, 'mm carre': 1, 'mm carres': 1, 'millimetre carre': 1, 'millimetres carres': 1 } },
   { grandeur: 'longueur', base: 'mm', formes: { mm: 1, millimetre: 1, millimetres: 1, cm: 10, centimetre: 10, centimetres: 10, m: 1000, metre: 1000, metres: 1000 } },
-  { grandeur: 'couple', base: 'N·m', formes: { 'n·m': 1, 'n.m': 1, nm: 1, 'n m': 1, 'newton metre': 1, 'newton-metre': 1, 'newton-metres': 1, 'kg·cm': 0.0980665, 'kg.cm': 0.0980665, kgcm: 0.0980665, 'kg-cm': 0.0980665, 'kgf.cm': 0.0980665, 'kgf·cm': 0.0980665, 'n·cm': 0.01, 'n.cm': 0.01, ncm: 0.01 } },
+  { grandeur: 'couple', base: 'N·m', formes: { 'n·m': 1, 'n.m': 1, nm: 1, 'n m': 1, 'newton metre': 1, 'newton-metre': 1, 'newton-metres': 1, 'kg·cm': 0.0980665, 'kg.cm': 0.0980665, kgcm: 0.0980665, 'kg/cm': 0.0980665, 'kg cm': 0.0980665, 'kgf/cm': 0.0980665, 'kg-cm': 0.0980665, 'kgf.cm': 0.0980665, 'kgf·cm': 0.0980665, 'n·cm': 0.01, 'n.cm': 0.01, ncm: 0.01 } },
   { grandeur: 'charge', base: 'mAh', formes: { mah: 1, ah: 1000 } },
   { grandeur: 'energie', base: 'Wh', formes: { wh: 1, kwh: 1000 } },
   { grandeur: 'frequence', base: 'Hz', formes: { hz: 1, khz: 1e3, mhz: 1e6 } },
-  { grandeur: 'temperature', base: '°C', formes: { '°c': 1, 'degres c': 1, 'degres celsius': 1, 'degre celsius': 1, celsius: 1 } },
+  { grandeur: 'temperature', base: '°C', formes: { '°c': 1, 'degres c': 1, 'degres celsius': 1, 'degre celsius': 1, celsius: 1, '°': 1, degre: 1, degres: 1 } },
   { grandeur: 'pression', base: 'bar', formes: { bar: 1, bars: 1, psi: 0.0689476, kpa: 0.01 } },
   { grandeur: 'prix', base: '€', formes: { '€': 1, eur: 1, euro: 1, euros: 1 } },
   { grandeur: 'masse', base: 'g', formes: { g: 1, gramme: 1, grammes: 1, kg: 1000, kilo: 1000, kilos: 1000 } },
@@ -178,6 +178,11 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
   const { plie, original } = plier(texte);
   // `plier` garde « ω », « µ », « ° », « ² » et « € » ; la virgule décimale devient un point.
   const t = plie.replace(/(\d),(\d)/g, '$1.$2');
+  /** « de 4,8 à 7,2 V », « 230-250 °C », « 3,3/5 V » : le premier nombre a l'unité du second. */
+  const debutDePlage = (fin: number): number | null => {
+    const m = /(?<![a-z0-9.,-])(\d+(?:\.\d+)?)\s?(?:a|-|–|—|~|to|\/)\s?$/.exec(t.slice(Math.max(0, fin - 24), fin)) ?? /\b(?:entre|between) (\d+(?:\.\d+)?) (?:et|and) $/.exec(t.slice(Math.max(0, fin - 32), fin));
+    return m ? Number(m[1]) : null;
+  };
   const out: ValeurSavoir[] = [];
   const vus = new Set<string>();
   const ajouter = (v: ValeurSavoir): void => {
@@ -205,7 +210,16 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
     ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}) });
+    const debut = debutDePlage(m.index);
+    if (debut !== null) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
     prises.push([m.index, m.index + m[0].length]);
+  }
+  // « 4k7 », « 10k » : des ohms, seulement quand le texte parle d'une résistance.
+  if (/\b(?:resist|ohm|pull-?(?:up|down))|ω/.test(t)) {
+    for (const m of t.matchAll(/(?<![a-z0-9.])(\d+(?:\.\d+)?)k(\d?)(?![a-z0-9])/g)) {
+      const brut = Number(m[2] ? `${m[1]}.${m[2]}` : m[1]);
+      if (libre(m.index, m[0].length)) ajouter({ ...mesure(brut * 1e3, 'resistance'), affichage: `${direNombre(brut)} kΩ` });
+    }
   }
   for (const m of t.matchAll(PRIX_DEVANT)) ajouter(mesure(Number(m[1]), 'prix'));
   for (const m of t.matchAll(/(?<![a-z0-9])([fr])\s?(\d{1,3})(?![a-z0-9.,])/g)) {

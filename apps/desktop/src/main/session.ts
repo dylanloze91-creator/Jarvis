@@ -2766,15 +2766,6 @@ export class ChatSession {
         ...(order.explain && heavy ? { heavy } : {}),
       };
     }
-    if (!forced && !withPhoto && !pasted && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text)) {
-      if (this.gameHolds(settings, TETE_TEAM)) return this.heldRoute();
-      const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, aloud, signal, onWait).catch((error: unknown) => {
-        if (signal.aborted) return null;
-        throw error;
-      });
-      if (reply === null) return null;
-      return { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
-    }
     let team: OrchestraTeam | null =
       forced && available.has(forced)
         ? forced
@@ -2788,6 +2779,18 @@ export class ChatSession {
             contacts: toolNames.includes(CONTACT_TOOL),
             fromSpeaker: saidFrom === 'enceinte',
           });
+    // Une règle qui sait à qui va la phrase (imprimante, PC, listes…) passe avant ; une pièce jointe se lit, elle ne se cherche pas.
+    const knows = !forced && !pasted && (!team || team === 'web' || team === 'conversation' || team === TETE_TEAM) && !messages.at(-1)?.attachments?.length;
+    if (knows && this.deps.savoir && settings.savoir?.enabled === true && available.has(TETE_TEAM) && estQuestionSavoir(text)) {
+      if (this.gameHolds(settings, TETE_TEAM)) return this.heldRoute();
+      const reply = await this.verifiedSearch(settings, orchestra, this.deps.savoir, text, aloud, signal, onWait).catch((error: unknown) => {
+        if (signal.aborted) return null;
+        throw error;
+      });
+      // Une partie commencée pendant la recherche.
+      if (reply === GAME_HOLD_REPLY) return this.heldRoute();
+      return reply === null ? null : { team: 'web', label: 'Recherche vérifiée', model: this.teamProvider(settings, orchestra, TETE_TEAM).model, how: 'express', reply };
+    }
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
@@ -2928,6 +2931,7 @@ export class ChatSession {
         ...internet,
         avancement: (message) => onWait?.(message, Date.now() - since),
         modele: async (system, request, abort) => {
+          if (this.gameHolds(settings, TETE_TEAM)) throw new Error(GAME_HOLD_REPLY);
           let reply = '';
           for await (const event of provider.streamChat({ system, messages: [createMessage('user', request)], temperature: 0, maxTokens: 1500, ...(abort ? { signal: abort } : {}) })) {
             if (event.type === 'text') reply += event.delta;
@@ -2939,7 +2943,7 @@ export class ChatSession {
       { oral: aloud, signal },
     );
     debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
-    return found.texte;
+    return found.refus.includes(GAME_HOLD_REPLY) ? GAME_HOLD_REPLY : found.texte;
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */

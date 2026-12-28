@@ -9,12 +9,13 @@ const FICHE = 'Servomoteur EX996R\nLe servomoteur EX996R fournit un couple de 9,
 const PAGES: Record<string, string> = { 'https://www.pololu.com/ex996r': FICHE, 'https://boutique.test/ex996r': `Boutique d’essai\n${FICHE}` };
 const COUPLE = 'Le servomoteur EX996R fournit un couple de 9,4 kg·cm sous 4,8 V, et 11 kg·cm sous 6 V.';
 
-function web(reponses: unknown[], pages: Record<string, string> = PAGES) {
+function web(reponses: unknown[], pages: Record<string, string> = PAGES, verdicts: unknown[] = []) {
   const demandes: string[] = [];
   const deps: DepsEnquete = {
     chercher: async () => Object.keys(pages),
     lire: async (url) => pages[url] ?? null,
-    modele: async (_systeme, demande) => {
+    modele: async (systeme, demande) => {
+      if (systeme.startsWith('Tu contrôles')) return JSON.stringify(verdicts.shift() ?? { bonne: true });
       demandes.push(demande);
       const suivante = reponses.shift();
       if (suivante instanceof Error) throw suivante;
@@ -54,6 +55,18 @@ describe('une question, des pages, une réponse prouvée', () => {
     expect(enquete.texte).toContain('boutique.test');
   });
 
+  it('la contre-lecture refuse un contresens : redemandé, puis abandonné', async () => {
+    const contresens = { trouve: true, reponse: 'Son couple est de 11 kg·cm sous 4,8 V.', preuves: [{ page: 1, extrait: COUPLE }] };
+    const non = { bonne: false, raison: '11 kg·cm vaut pour 6 V' };
+    const { deps, demandes } = web([contresens, contresens], PAGES, [non, non]);
+    expect((await enqueter(SERVO, deps)).issue).toBe('rien');
+    expect(demandes[1]).toContain('11 kg·cm vaut pour 6 V');
+  });
+
+  it('la raison d’une panne est gardée', async () => {
+    expect((await enqueter(SERVO, web([new Error('Ollama est arrêté.')]).deps)).texte).toContain('Ollama est arrêté.');
+  });
+
   it('aucune page, ou un modèle en panne : dit, jamais une réponse de mémoire', async () => {
     expect((await enqueter(SERVO, web([], {}).deps)).issue).toBe('pas-de-page');
     expect((await enqueter(SERVO, web([new Error('Ollama arrêté')]).deps)).issue).toBe('pas-lu');
@@ -91,6 +104,28 @@ describe('ce que le code refuse', () => {
     ['une autre grandeur que celle demandée', 'Il marche sous 6 V.', COUPLE, 'ne donne pas un couple'],
   ])('%s', (_quoi, reponse, extrait, raison) => expect(controle(reponse, extrait)).toContain(raison));
 
+  // Trouvé en relecture : ces réponses passaient, ou étaient refusées à tort.
+  const libre = (question: string, preuve: string, reponse: string, titre = 'Page inventée') => {
+    const page: PageLue = { url: 'https://a.test', titre, niveau: 'site', texte: preuve };
+    const lu = controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait: preuve }] }), question, analyserQuestion(question), [page]);
+    return lu.ok ? 'ok' : lu.refus.join(' ; ');
+  };
+
+  it.each([
+    ['une tension venue de la question', 'Est-ce que je peux alimenter un EX32 en 12 V ?', 'La carte EX32 s’alimente par le port USB.', 'Oui, alimente-le en 12 V.'],
+    ['un numéro de broche pris pour une tension', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441 : alimentation 3,3 V, broche 5.', 'Il lui faut 5 volts.'],
+    ['le voisin du modèle demandé', 'Quelle tension pour un capteur EX44 ?', 'Le capteur EX441 accepte 24 V.', 'Il accepte 24 V.'],
+    ['une variante du modèle demandé', 'Quelle tension sur la broche d’un EX32 ?', 'EX32-S3 : la broche VIN accepte 5 V.', 'La broche accepte 5 V.'],
+  ])('refuse %s', (_quoi, question, preuve, reponse) => expect(libre(question, preuve, reponse)).not.toBe('ok'));
+
+  it.each([
+    ['Quelle résistance de pull-up pour un capteur ?', 'La résistance de pull-up du capteur est de 4,7 kΩ.', 'Il faut 4,7 kilo-ohms.'],
+    ['Quelle résistance de pull-up pour un capteur ?', 'Une résistance de pull-up de 4k7 suffit au capteur.', 'Il faut 4,7 kΩ.'],
+    ['Quelle température pour le filament PETG ?', 'Buse pour le PETG : 230-250 °C.', 'De 230 à 250 degrés.'],
+    ['Quelle section de câble pour un allume-cigare ?', 'Câble de l’allume-cigare : 2,5 mm².', 'Il faut 2,5 millimètres carrés.'],
+    ['À quoi sert un condensateur de découplage ?', 'Le condensateur de découplage filtre les parasites.', 'Il filtre les parasites.'],
+  ])('accepte la même valeur dite autrement : %s', (question, preuve, reponse) => expect(libre(question, preuve, reponse)).toBe('ok'));
+
   it('une réponse illisible, sans preuve, ou une preuve d’une page qui n’existe pas', () => {
     const analyse = analyserQuestion(SERVO);
     for (const brut of ['bla', '{"trouve":true,"reponse":"11 kg·cm","preuves":[]}', `{"trouve":true,"reponse":"11 kg·cm","preuves":[{"page":7,"extrait":"${COUPLE}"}]}`]) expect(controlerReponse(brut, SERVO, analyse, pages).ok, brut).toBe(false);
@@ -107,6 +142,7 @@ describe('« pourquoi » : plusieurs causes, et comment trancher', () => {
     const enquete = await enqueter(question, {
       ...deps,
       modele: async (systeme) => {
+        if (systeme.startsWith('Tu contrôles')) return '{"bonne":true}';
         consigne = systeme;
         return JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait: 'Une buse se bouche quand la température est trop basse : montez de 10 °C pour vérifier.' }, { page: 1, extrait: 'Un filament humide bouche aussi la buse : écoutez s’il crépite.' }] });
       },

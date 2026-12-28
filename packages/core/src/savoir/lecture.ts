@@ -15,12 +15,18 @@ function racinesDe(mots: readonly string[]): string[] {
   return [...new Set(mots.map(racine).filter((r) => r.length >= 2))];
 }
 
+/** Un long paragraphe, phrase par phrase : rien n'est perdu, et seules les phrases utiles sont gardées. */
+function morceaux(ligne: string): string[] {
+  if (ligne.length <= 500) return [ligne];
+  return ligne.split(/(?<=[.!?;])\s+/).flatMap((phrase) => phrase.match(/.{1,480}(?:\s|$)|.{1,480}/g) ?? []).map((phrase) => phrase.trim());
+}
+
 /**
  * Le texte utile d'une page pour cette question : les lignes qui portent ses mots (ou une valeur de
  * la grandeur attendue), avec la ligne d'avant et les deux d'après, et le début de la page.
  */
 export function passagesSavoir(texte: string, question: QuestionSavoir, max = 6000): string {
-  const lignes = texte.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const lignes = texte.split(/\r?\n/).flatMap((l) => morceaux(l.replace(/\s+/g, ' ').trim())).filter(Boolean);
   const racines = racinesDe(question.mots);
   const garder = new Set<number>();
   for (let j = 0; j < Math.min(3, lignes.length); j += 1) garder.add(j);
@@ -36,7 +42,7 @@ export function passagesSavoir(texte: string, question: QuestionSavoir, max = 60
   if (garder.size <= 3) notes.forEach((n, i) => n >= 1 && garder.add(i));
   let out = '';
   for (const i of [...garder].sort((a, b) => a - b)) {
-    const l = lignes[i]!.slice(0, 500);
+    const l = lignes[i]!;
     if (out.length + l.length + 1 > max) break;
     out += `${l}\n`;
   }
@@ -86,14 +92,41 @@ export function pageDuDomaine(texte: string, domaine: DomaineSavoir | null): boo
   return false;
 }
 
+const ROMAINS = ['', 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+const echapper = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
- * La page nomme-t-elle les références précises de la question (« MG996R », « INMP441 », « 7805 ») ?
- * Une valeur lue sur la fiche d'un autre composant est vraie, et ne répond pas.
+ * Les références précises de la question (« MG996R », « INMP441 », « 7805 », « Exemplar 208 »), chacune comme un
+ * motif en mots entiers : « ESP32 » n'est pas « ESP32-S3 », « page 208 » n'est pas « Exemplar 208 ».
+ */
+function motifsDesReferences(question: QuestionSavoir): RegExp[] {
+  return question.mots.flatMap((mot, index) => {
+    const m = sansAccents(mot);
+    if (/^(?:19|20)\d\d$/.test(m) || m === '3d') return [];
+    if (/^\d+$/.test(m)) {
+      const marque = question.mots[index - 1];
+      if (marque && /^\p{Lu}[\p{L}-]+$/u.test(marque)) return [new RegExp(`(?<![a-z0-9])${echapper(sansAccents(marque))}[\\s-]*(?:${m}${ROMAINS[Number(m)] ? `|${ROMAINS[Number(m)]}` : ''})(?![a-z0-9])`)];
+      return m.length >= 3 ? [new RegExp(`(?<![0-9])${m}(?![0-9])`)] : [];
+    }
+    const serre = m.replace(/[\s_-]+/g, '');
+    if (!/^(?:[a-z]+\d+[a-z0-9]*|\d{3,}[a-z0-9]*)$/.test(serre)) return [];
+    return [new RegExp(`(?<![a-z0-9])${[...serre].map(echapper).join('[\\s_-]*')}(?![a-z0-9]|-[a-z]{0,2}\\d)`)];
+  });
+}
+
+/**
+ * La page nomme-t-elle toutes ces références ? Une valeur lue sur la fiche d'un autre composant est vraie, et ne
+ * répond pas.
  */
 export function pageNommeLesReferences(texte: string, question: QuestionSavoir): boolean {
-  const serre = (s: string): string => sansAccents(s).replace(/[\s_-]+/g, '');
-  const references = question.mots.map(serre).filter((m) => /^(?:[a-z]+\d+[a-z0-9]*|\d{3,}[a-z0-9]*)$/.test(m) && m !== '3d');
-  if (references.length === 0) return true;
-  const page = serre(texte);
-  return references.every((r) => page.includes(r));
+  const page = sansAccents(texte);
+  return motifsDesReferences(question).every((motif) => motif.test(page));
+}
+
+/** La phrase citée parle d'un voisin (« EX995 », « ESP32-S3 ») sans nommer celui de la question (« EX996R », « ESP32 »). */
+export function parleDUnVoisin(extrait: string, question: QuestionSavoir): boolean {
+  const e = sansAccents(extrait);
+  const familles = question.mots.flatMap((mot) => /^([a-z]{2,})-?\d/.exec(sansAccents(mot))?.[1] ?? []);
+  if (!familles.some((famille) => new RegExp(`(?<![a-z0-9])${famille}[\\s_-]?\\d`).test(e))) return false;
+  return !motifsDesReferences(question).some((motif) => motif.test(e));
 }

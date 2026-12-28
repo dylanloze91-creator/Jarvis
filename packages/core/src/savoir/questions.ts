@@ -82,7 +82,13 @@ const FORMES: readonly RegExp[] = [
   /\bou (?:est|se trouve|se situe|sont|se trouvent|poser|placer|mettre|brancher|trouver)\b/,
   /\best[- ]ce (?:que je peux|qu'on peut|que c'est normal|normal|que c'est grave|grave|que ca craint|dangereux|que c'est dangereux)\b|\b(?:peut-on|puis-je|on peut|je peux)\b.*\?/,
   /\b(?:ne (?:marche|fonctionne|demarre|s'allume|charge|chauffe|tourne|repond) (?:plus|pas))\b/,
+  /\bbrochage\b|\bpinout\b|\b(?:consomme|coute|pese)(?:nt)? combien\b/,
+  /\b(?:chauffe|grille|saute|clignote|siffle|vibre|fume|cale|se decolle|se bouche|s'eteint|redemarre|plante)\b.*\bpourquoi\b/,
 ];
+
+/** La vie de tous les jours : où est rangée une chose à soi, une note, une liste, le Wi-Fi, un film, la cuisine. */
+const PAS_DU_SAVOIR =
+  /\bj'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\b(?:facture|carte grise|papiers|cles?) (?:de |du )|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bwi-?fi\b|\b(?:chansons?|films?|series?|livres?|romans?|recettes?)\b|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b/;
 
 /** Ordres : une phrase qui commence par l'un d'eux n'est pas une question de savoir. */
 const ORDRE_EN_TETE =
@@ -256,7 +262,7 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   if (!FORMES.some((f) => f.test(t))) return false;
   const sujet = domaineSavoir(brut) !== null || nommeLaFiche(t, contexte.nomsDeLaFiche ?? []);
   if (!sujet) return false;
-  if (AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
+  if (PAS_DU_SAVOIR.test(t) || AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
 
   // Ce que d'autres règles de Jarvis prennent déjà : elles gardent la main.
   const now = contexte.now ?? new Date();
@@ -395,7 +401,7 @@ export interface SujetDangereux {
 const DANGERS: readonly { sujet: string; motif: RegExp; avertissement: string }[] = [
   { sujet: 'airbag', motif: /\bairbags?\b|\bpretensionneurs?\b|\bcoussins? gonflables?\b/, avertissement: 'Attention : un airbag peut se déclencher et blesser. Batterie débranchée et temps d’attente du constructeur, ou un professionnel.' },
   { sujet: 'haute tension', motif: /\bhaute tension\b|\bbatterie de traction\b|\b(?:voiture|vehicule|moteur)s? (?:hybride|electrique)s?\b|\bhybride\b|\bcables? orange\b|\b(?:400|800) ?v\b/, avertissement: 'Attention : la haute tension d’une voiture hybride ou électrique peut tuer. C’est un travail d’atelier habilité.' },
-  { sujet: '230 V', motif: /\b(?:230|220|240) ?v(?:olts?)?\b|\bsecteur\b|\btableau electrique\b|\bdisjoncteurs?\b|\bprises? (?:murales?|de courant|electriques?)\b|\bdifferentiel\b|\bcompteur electrique\b/, avertissement: 'Attention : le 230 V peut tuer. Courant coupé au disjoncteur et vérifié avant de toucher, ou un électricien.' },
+  { sujet: '230 V', motif: /\b(?:230|220|240) ?v(?:olts?)?\b|\bsecteur\b|\btableau electrique\b|\bdisjoncteurs?\b|\bprises?\b(?! (?:obd|jack|usb|rj|12|accessoire|allume|d'air|en main))|\binterrupteurs?\b|\bmicro-?ondes?\b|\bdifferentiel\b|\bcompteur electrique\b/, avertissement: 'Attention : le 230 V peut tuer. Courant coupé au disjoncteur et vérifié avant de toucher, ou un électricien.' },
   { sujet: 'batterie au lithium', motif: /\blithium\b|\blipo\b|\bli-?ion\b|\b18650\b|\b21700\b|\blifepo4?\b/, avertissement: 'Attention : une batterie au lithium mal chargée, percée ou en court-circuit peut prendre feu.' },
   { sujet: 'freins', motif: /\bfreins?\b|\bfreinage\b|\bplaquettes?\b|\betriers?\b|\bliquide de frein\b|\bmaitre-?cylindre\b|\babs\b/, avertissement: 'Attention : les freins engagent ta sécurité. Dans le doute, fais vérifier le travail par un professionnel.' },
   { sujet: 'carburant', motif: /\bcarburant\b|\bessence\b|\bgazole\b|\bdiesel\b|\bsans plomb\b|\breservoir\b|\bpompe a (?:essence|carburant)\b|\bdurites? (?:d'essence|de carburant)\b|\brampe d'injection\b/, avertissement: 'Attention : le carburant s’enflamme facilement. Moteur froid, pas d’étincelle, endroit aéré.' },
