@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 07
 ---
@@ -65,3 +65,4 @@ La deuxième webcam, pour la profondeur, sera pour une autre fois.
   - « ferme le Holo desk », ou décocher pendant qu'elle est ouverte : la fenêtre disparaît, caméra coupée.
   - Code relu : fenêtre, service, discussion. Pas essayé : de vraies mains, deux webcams, une webcam « chambre », le téléphone, l'installateur.
   - Reste avant de fusionner : la suite complète.
+- 28/12, 8 h 05 (testeur) : **validée et fusionnée**, Jarvis d'essai seulement, coupé par défaut. Suite complète : cœur 6 785 bons, bureau 1 931, banc 720, aucun raté ; types et style bons. Les gestes avec de vraies mains restent à essayer : la séance de Dylan, ci-dessus.
