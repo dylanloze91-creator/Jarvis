@@ -45,7 +45,8 @@ const states = (montage: string) => ({
   /** « Il reste combien de temps pour l'export ? » Jamais « il reste combien de temps ? » seul : ça peut être l'imprimante. */
   left: only(
     [
-      `(?:(?:il |y |il y )?(?:en )?reste|il faut|faut|y a|il y a)(?: t il| encore)* combien${TIME}(?: encore)? (?:(?:pour|avant)${TO_END} )?${montage}`,
+      `(?:il |y |il y )?(?:en )?reste(?: t il| encore)* combien${TIME}(?: encore)? (?:(?:pour|avant|a|sur|dans|avec|de)${TO_END} )?${montage}`,
+      `(?:il faut|faut|y a|il y a)(?: t il| encore)* combien${TIME}(?: encore)? (?:pour|avant)${TO_END} ${montage}`,
       `(?:dans )?combien${TIME} (?:est ce qu |t )?(?:il |ca )?(?:en )?(?:reste|manque)(?: t il| encore)* (?:(?:pour|avant|a|sur|de)${TO_END} )?${montage}`,
       `combien${TIME}(?: (?:il )?(?:faut|faudra)(?: t il)?)?(?: encore)? (?:pour|avant)${TO_END} ${montage}`,
       `(?:il |on )?(?:y )?en a (?:encore )?pour combien${TIME} (?:pour|avec|avant)${TO_END} ${montage}`,
@@ -81,10 +82,10 @@ const EDIT_ORDER = `${CLEAR_ORDER}|rallonge|allonge|coupe|recoupe|decoupe|enleve
 const CALLS_VX = new RegExp(`^(?:dis |ok |hey )?${VX}(?: :)? (?=(${EDIT_ORDER})(?: |$))`, 'u');
 const CLEAR = new RegExp(`^(?:${CLEAR_ORDER})$`, 'u');
 /** « VX mets trois plombes à exporter », « VX fais quoi » : la dictée écrit « mets » pour « met ». */
-const TELLS = /^(?:mets|fais|rends|reprends) (?:quoi|longtemps|du temps|un temps|\S+ (?:plombes|heures|minutes|secondes|temps))(?: |$)/u;
+const TELLS = /^(?:mets|fais|rends|reprends) (?:quoi$|longtemps(?: |$)|(?:du|un|\S+) (?:\S+ )?(?:plombes?|heures?|minutes?|secondes?|temps) (?:a|pour) \S*(?:er|ir|re)(?: |$))/u;
 
 /** Une question pour l'horloge ou la météo, et rien d'autre : « puis l'heure en bas », « puis la météo » sont à écrire dans la vidéo. */
-const ASKS_CLOCK = /^(?:(?:(?:dis|donne) moi )?(?:quelle heure (?:est il|il est)|il est quelle heure|quel jour (?:on est|sommes nous|est on)|on est quel jour|quel temps (?:fait il|il fait|il fera|fera t il)|il fait quel temps|quelle est la meteo)|(?:dis|donne) moi (?:l heure(?: qu il est)?|la meteo))(?: (?:maintenant|aujourd hui|demain|dehors|s il te plait|stp))*$/u;
+const ASKS_CLOCK = /^(?:(?:(?:dis|donne) moi )?(?:quelle heure (?:est il|il est)|il est quelle heure|quel jour (?:on est|sommes nous|est on)|on est quel jour|quel temps (?:fait il|il fait|il fera|fera t il)|il fait quel temps|quelle est la meteo)|(?:dis|donne) moi (?:l heure(?: qu il est)?|la meteo))(?: (?:maintenant|aujourd hui|(?:de |pour )?demain|dehors|s il te plait|stp|jarvis|merci))*$|^(?:quel temps (?:fait il|il fait|il fera|fera t il)|quelle est la meteo)(?: demain)? a (?!l |la |le )[^ ]+(?: demain)?$/u;
 
 const ASKS_VX = /^(?:s il|s ils|s elle|si|ce que|ce qu|quel|quelle|quels|quelles|combien|ou|pourquoi|comment|quand|est ce que)(?: |$)/u;
 

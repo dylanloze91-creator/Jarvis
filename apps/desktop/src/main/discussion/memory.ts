@@ -30,8 +30,8 @@ const READING_TTL_MS = 10 * 60_000;
 export class DiscussionMemory {
   /** Dernière équipe d'un tour d'orchestre, pour une correction (« non », « passe par »). */
   readonly lastTeam = new Map<string, string>();
-  /** Fin du dernier tour, quand il parlait de VX : « et la vidéo ? » en est la suite, d'où qu'elle vienne. */
-  readonly vxTalk = new Map<string, number>();
+  /** Heure du dernier tour, quand il parlait de VX : « et la vidéo ? » en est la suite, d'où qu'elle vienne. */
+  readonly vxTalk = new Map<string, { at: number }>();
   /** Discussions où la dernière pièce a été dessinée par les outils 3D (`cao_*`). */
   readonly pieces3d = new Set<string>();
   /** Question posée dans le doute, ou par une équipe (« Tu veux dire 1000 watts ? »). Posée par `ask`. */
