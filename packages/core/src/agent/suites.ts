@@ -746,7 +746,7 @@ const sites: SuiteFamily = {
     const other = /^(d[ée])?bloque/iu.exec(change.said);
     const adds = past.tool === 'siteblock_add_domain';
     if (change.how === 'nu' || change.question || (other && Boolean(other[1]) === adds)) return null;
-    if (/\s/u.test(site) || !/^[\p{L}\d-]+(?:\.[\p{L}\d-]+)+$/u.test(site)) return null;
+    if (/\s/u.test(site) || !/^[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.\p{L}{2,}$/u.test(site) || isFileName(site)) return null;
     const before = typeof past.arguments.domain === 'string' ? past.arguments.domain.trim() : '';
     const wrong = change.how === 'non' && past.status === 'ok' && before && before.toLowerCase() !== site.toLowerCase();
     return {

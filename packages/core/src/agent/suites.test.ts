@@ -424,7 +424,7 @@ describe('un autre site (tâche 04g)', () => {
   it('après un déblocage, c’est un déblocage', () => {
     expect(follow('non, twitch.tv', exchange('débloque youtube.com', 'siteblock_remove_domain', { domain: 'youtube.com' }))?.order).toMatchObject({ tool: 'siteblock_remove_domain' });
   });
-  it.each(['non, débloque twitch.tv', 'non, celui de mon frère', 'c’est quoi twitch.tv ?', 'non, twitch'])('pas par cette règle : « %s »', (phrase) => {
+  it.each(['non, débloque twitch.tv', 'non, celui de mon frère', 'c’est quoi twitch.tv ?', 'non, twitch', 'non, j’ai dit 2.5', 'non, c’est rapport.pdf'])('pas par cette règle : « %s »', (phrase) => {
     expect(follow(phrase, bloque)?.by).not.toBe('sites');
   });
 });

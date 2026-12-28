@@ -308,6 +308,6 @@ describe('parlé de tous les jours (tâche 04g)', () => {
     ['Jarvis, mets un peu de rock', 'rock'],
     ['mets Un peu plus près des étoiles', 'Un peu plus près des étoiles'],
   ])('« %s » lance « %s »', (phrase, query) => expect(extractSpotifyPlayQuery(phrase)).toBe(query));
-  it.each(['propose-moi du jazz', 'trouve-moi un peu de jazz', 'euh ouvre Steam s’il te plaît', 'euh mets un minuteur de dix minutes stp', 'euh mets la lumière à cinquante s’te plaît', 'euh mets le son à 30 stp', 'euh mets du lait sur la liste de courses stp', 'bon mets une alarme à 7h stp', 'bon alors on mange quoi'])('ne lance rien : « %s »', (phrase) =>
+  it.each(['propose-moi du jazz', 'trouve-moi un peu de jazz', 'euh ouvre Steam s’il te plaît', 'euh mets un minuteur de dix minutes stp', 'euh mets la lumière à cinquante s’te plaît', 'euh mets le son à 30 stp', 'euh mets du lait sur la liste de courses stp', 'bon mets une alarme à 7h stp', 'bon alors on mange quoi', 'bah écoute non laisse tomber', 'bon écoute je sais pas', 'bon écoute éteins la lumière', 'euh mets du chauffage s’te plaît', 'euh mets un peu de vert stp', 'euh lance du café stp'])('ne lance rien : « %s »', (phrase) =>
     expect(extractSpotifyPlayQuery(phrase)).toBeNull());
 });

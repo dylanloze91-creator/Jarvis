@@ -322,11 +322,16 @@ const POLITE_END = /[\s,]+(?:s(?:['’]il)?\s?(?:['’]?\s?te|vous) pla[iî]t|s[
 const A_LITTLE = /^((?:jarvis[\s,:]+)?mets)(?:[- ]moi)?\s+un (?:petit )?peu (?:de |d['’])(?:la |l['’])?(?=\S)/iu;
 
 /**
- * Une fois nettoyée, la phrase ne part en musique que si elle en a la forme : « mets du jazz », « joue … ».
- * « Euh mets la lumière à cinquante s'te plaît » n'est jamais un morceau.
+ * Une fois nettoyée, la phrase ne part en musique que si le genre est dit (« mets du jazz »), ou après
+ * « joue ». Ni « euh mets la lumière à cinquante s'te plaît », ni « bah écoute, laisse tomber », ni « euh mets
+ * du chauffage » : ceux-là gardent leur chemin d'avant.
  */
-const PLAINLY_MUSIC =
-  /^(?:jarvis[\s,:]+)?(?:(?:joue|[ée]coute)(?:[- ]moi)?\s+\D+|(?:mets|passe|lance)(?:[- ]moi)?\s+(?:du|de la|de l['’])\s?(?!.*(?<!\p{L})(?:sur|dans|[àa]|au|liste|pause|veille)(?!\p{L}))\D{2,40})$/iu;
+const GENRE =
+  '(?:musique|jazz|blues|rock|rap|hip[- ]?hop|pop|m[ée]tal|hard rock|punk|classique|[ée]lectro|techno|house|disco|funk|soul|r ?(?:&|n|and) ?b|reggae|reggaeton|dub|salsa|bossa(?: nova)?|country|folk|gospel|lo-?fi|ambient|k-?pop|zouk|ra[iï]|vari[ée]t[ée](?: fran[çc]aise)?|chansons? fran[çc]aises?|piano|swing|trap|drill|grunge|ska)';
+const PLAINLY_MUSIC = new RegExp(
+  String.raw`^(?:jarvis[\s,:]+)?(?:joue(?:[- ]moi)?\s+\D{2,60}|(?:mets|passe|lance)(?:[- ]moi)?\s+(?:du|de la|de l['’])\s?(?:(?:bon|vieux)\s+)?${GENRE}(?:\s+(?:calme|douce?|fran[çc]aise?|am[ée]ricaine?|classique|tranquille|manouche))?)$`,
+  'iu',
+);
 
 function plainRequest(prompt: string): string {
   const said = prompt.trim();
