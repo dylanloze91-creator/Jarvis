@@ -95,6 +95,29 @@ describe('VX dans la discussion', () => {
     expect(journal).not.toMatch(/ntro/);
   });
 
+  it('« où en est la vidéo ? » : VX juste après une question sur VX, sinon le chemin habituel', async () => {
+    const m = monter();
+    await m.dire('où en est la vidéo ?');
+    expect(m.questions).toEqual([]);
+    expect(m.auModele).toHaveLength(1);
+    await m.dire('VX est ouvert ?');
+    await m.dire('où en est la vidéo ?');
+    await m.dire('il reste combien de temps pour l’export ?');
+    expect(m.questions.map(([quoi]) => quoi)).toEqual(['ouvert', 'etat', 'etat']);
+    expect(m.auModele).toHaveLength(1);
+    expect((await m.dire('il reste combien de temps pour l’export ?')).at(-1)!.content).toContain('ne le mesure pas');
+    await m.dire('raconte-moi une blague');
+    await m.dire('où en est la vidéo ?');
+    expect(m.auModele).toHaveLength(3);
+  });
+
+  it('« … puis quelle heure est-il ? » : VX reçoit l’intro, Jarvis donne l’heure', async () => {
+    const m = monter({ orchestre: true });
+    const messages = await m.dire('dis à VX de raccourcir l’intro puis quelle heure est-il ?');
+    console.log(JSON.stringify([messages, m.auModele.map((x) => x.at(-1))]));
+    expect(m.demandes).toEqual(['raccourcir l’intro']);
+  });
+
   it('un refus est dit, jamais « fait »', async () => {
     const m = monter({ rend: [{ etat: 'rate', texte: 'VX est fermé. Je ne lui ai rien transmis.' }] });
     expect((await m.dire('dis à VX de raccourcir l’intro')).at(-1)!.content).toContain('VX est fermé');
