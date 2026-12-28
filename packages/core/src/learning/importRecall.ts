@@ -56,7 +56,7 @@ const DOMAINS: readonly { line: RegExp; ask: RegExp }[] = [
   },
   {
     line: /loisir|passion|musique|lecture|gouts?(?![a-z])|(?<![a-z])(?:films?|series?|livres?|jeux|voyages?|photo)(?![a-z])/u,
-    ask: /(?<![a-z])(?:films?|series?|livres?|regarder|lire|musique|jeux|cadeaux?|week-?end|sorties?|voyages?|m'ennuie|m'occuper)(?![a-z])/u,
+    ask: /(?<![a-z])(?:films?|series?|livres?|regarder?|lire|musique|jeux|cadeaux?|week-?end|sorties?|voyages?|m'ennuie|m'occuper)(?![a-z])/u,
   },
   {
     line: /video|montage|youtube|chaine|abonnes|(?<![a-z])(?:projets?|scripts?)(?![a-z])/u,
