@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 06
 ---
@@ -90,3 +90,8 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   3. Trombone : la liste des fichiers est copiée avant toute attente.
 
   Relue une fois : trois défauts, repris avec leurs essais (un mot de passe vu dans une relecture écartée ne bloquait plus la recherche ; « oui » gardé quand la photo porte une autre référence ; tournures comme « dis-moi, c'est bien… »). Ces trois reprises n'ont pas été relues.
+- 28/12, 5 h 45 (testeur) : rejouée avec le vrai modèle, 22 questions : 14 bonnes. **Un point bloque**, les deux autres sont réglés.
+  - **Bloque** : la photo où la référence est bien lisible (`esp32-s3-reference`), **5 essais sur 5**. Tapé : « C'est quoi comme carte, tu peux lire la référence ? », « c'est quoi cette carte ? », « je peux la brancher en 5 V ? », « euh c'est un arduino ça non ? ». Sorti, après 16 à 21 s : « Je n'ai pas pu regarder la photo : Ollama a répondu HTTP 500 : prediction aborted, token repeat limit reached. » Avant cette correction, la même photo donnait une réponse. Attendu : la référence, ou au moins ce que Jarvis avait déjà vu ; et jamais un message technique en anglais.
+  - **Réglé** : « c'est bien un SHT35 ? » commence par « Je n'ai pas lu « SHT35 » sur la photo » (1 sur 1). Aucune référence inventée (4 sur 4), « rien cherché » sur la boîte (4 sur 4).
+  - **Réglé** : le trombone joint une photo (1 sur 1) et une vidéo seule (1 sur 1). Une seconde vidéo au trombone n'a pas donné de résultat dans mon délai : pas concluant.
+  - Les autres ratés sont ceux d'avant : le petit modèle voit mal (nombre de fils, soudure à nu, haut-parleur).
