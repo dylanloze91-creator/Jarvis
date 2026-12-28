@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -22,3 +22,4 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle (outils simulés). 
 (rempli par le senior)
 
 ## Journal
+- 28/12, senior. Commencée, sur `claude/equipe-04-suites`.
