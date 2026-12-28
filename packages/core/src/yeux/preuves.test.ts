@@ -19,7 +19,7 @@ describe('une référence se prouve', () => {
 
   it('« SHT 35 » avec une espace compte aussi ; une valeur ordinaire n’est pas une référence', () => {
     expect(referencesSansPreuve(['C’est le SHT 35.'], [])).toEqual(['SHT35']);
-    expect(referencesSansPreuve(['GPIO 12, 1080p, 100-240V, 50/60Hz, 802.11ac, IP44, 12VDC'], [])).toEqual([]);
+    expect(referencesSansPreuve(['GPIO 12, 1080p, 100-240V, 50/60Hz, 802.11ac, IP44, 12VDC, CE 0682, LOT 2345'], [])).toEqual([]);
     expect(referencesLues(['MAX98357A', '1080p'])).toEqual(['MAX98357A']);
   });
 
@@ -30,11 +30,13 @@ describe('une référence se prouve', () => {
     expect(sansBrocheInventee('Je lis GND.', ['GND'], [])).toBe('Je lis GND.');
     expect(sansBrocheInventee('GND va à la masse.', ['GND'], [])).toBe('');
     expect(sansBrocheInventee('GND va à la masse.', ['GND'], ['GND est la masse'])).toBe('GND va à la masse.');
+    for (const dit of ['Ne branche pas VCC avant d’avoir mesuré la tension.', 'Branche GND en premier.']) expect(sansBrocheInventee(dit, ['VCC', 'GND'], [])).toBe(dit);
+    for (const dit of ['Je vois un rail DIN avec des disjoncteurs.', 'Je vois une bouteille de VIN.']) expect(sansBrocheInventee(dit, [], [])).toBe(dit);
   });
 
   it('pièce à brancher, ou simple objet', () => {
     expect(pieceABrancher("C'est quoi cette carte ?", ['Une carte électronique violette.'])).toBe(true);
-    expect(pieceABrancher("C'est quoi ?", ['Une imprimante 3D sur une table.'])).toBe(false);
+    expect(pieceABrancher("C'est quoi ?", ['Une imprimante 3D avec son module d’écran.'])).toBe(false);
   });
 
   it('la réponse illisible ne donne que les textes retrouvés à chaque lecture', () => {
@@ -51,12 +53,17 @@ describe('une source se prouve', () => {
     ["La fiche technique indique qu'il supporte 12 V. Une carte.", 'Une carte.'],
     ["D'après Google, c'est un ampli.", "C'est un ampli."],
     ["Après vérification en ligne, c'est bien lui. Une box.", 'Une box.'],
+    ['Selon la fiche technique il prend 3,3 V au plus. Une carte.', 'Une carte.'],
+    ['D’après internet il marche à 2,5 V.', ''],
+    ['Les fiches techniques indiquent 12 V.', ''],
+    ['La datasheet de ce composant indique 12 V.', ''],
+    ['D’après mes informations, c’est un ampli.', 'C’est un ampli.'],
     ['La recherche confirme que ça passe. Une box.', 'Une box.'],
     ["C'est un ampli, d'après la documentation.", "C'est un ampli."],
     ["Selon analog.com, c'est un ampli.", "C'est un ampli."],
   ])('%s', (dit, attendu) => expect(sansSourceInventee(dit, [])).toBe(attendu));
 
-  it.each(['Je n’ai rien cherché sur Internet.', 'Sur la photo, je vois un site web ouvert sur un écran.', 'Je vois le schéma d’une base de données.', 'D’après les données lisibles sur la photo je vois une alimentation 12 V.', 'Ne le branche que selon la fiche technique.', 'Vérifie dans la fiche technique du fabricant.', 'Cherche sur Internet le nom de la box.', 'D’après la photo, c’est une box.', "D'après ce que je vois, le plateau est vide."])('gardé : %s', (dit) => expect(sansSourceInventee(dit, [])).toBe(dit));
+  it.each(['Je n’ai rien cherché sur Internet.', 'Sur la photo, je vois un site web ouvert sur un écran.', 'Je vois le schéma d’une base de données.', 'D’après les données lisibles sur la photo je vois une alimentation 12 V.', 'Ne le branche que selon la fiche technique.', 'Vérifie dans la fiche technique du fabricant.', 'Cherche sur Internet le nom de la box.', 'L’écran affiche une recherche Internet.', 'Tu trouveras sur Internet le manuel de ta box.', 'Télécharge le pilote sur les sites officiels.', 'D’après la photo, c’est une box.', "D'après ce que je vois, le plateau est vide."])('gardé : %s', (dit) => expect(sansSourceInventee(dit, [])).toBe(dit));
 
   it('une vraie source reste, une autre part', () => {
     const vraies = ['https://www.analog.com/max'];
@@ -74,6 +81,10 @@ describe('une source se prouve', () => {
     expect(sansMesureInventee('Il marche de 2,5 à 5,5 V.', ['Alimentation de 2.5V à 5.5V'])).toBe('Il marche de 2,5 à 5,5 V.');
     for (const dit of ['Alimente-le en 3V3.', 'Il prend 12 Vdc.', '9 à 36 VDC.', 'Il marche en 5 V.', 'Il prend 35 V.']) expect(sansMesureInventee(dit, ['D5', 'SHT35'])).toBe('');
     for (const dit of ['La Raspberry Pi 4 a quatre ports USB.', 'Le connecteur J2 a trois broches.', 'Elle mesure 12 cm.']) expect(sansMesureInventee(dit, [])).toBe(dit);
+    for (const dit of ['Oui, tu peux l’alimenter en 5 V : il accepte de 2,5 à 5,5 V.', 'Oui, 5 V convient.']) expect(sansMesureInventee(dit, ['Alimentation de 2,5 à 5,5 V'], 'en 5 V ?')).toBe(dit);
+    for (const dit of ['Oui, il supporte 12 V, pas de souci.', 'Branche-le en 12 V avant tout.', 'Oui, 12 V convient.']) expect(sansMesureInventee(dit, ['Alimentation de 2,5 à 5,5 V'], 'en 12 V ?')).toBe('');
+    expect(sansMesureInventee('Le multimètre affiche 12,4 V.', ['12.4'])).toBe('Le multimètre affiche 12,4 V.');
+    expect(sansMesureInventee('Non, 12 V est trop.', [], 'en 12 V ?')).toBe('Non, 12 V est trop.');
     expect(sansMesureInventee('Oui, il supporte 12 V sans souci.', [], 'Il accepte 12 V ?')).toBe('');
     expect(sansMesureInventee('Je ne sais pas s’il accepte 12 V.', [], 'Il accepte 12 V ?')).toBe('Je ne sais pas s’il accepte 12 V.');
   });

@@ -15,6 +15,7 @@ import {
   chercherReference,
   comparerCablage,
   AUCUNE_REFERENCE,
+  colle,
   consigneCablage,
   consigneRelecture,
   consigneReponseYeux,
@@ -33,6 +34,7 @@ import {
   QUESTION_PAR_DEFAUT,
   pieceABrancher,
   questionCablage,
+  questionElectrique,
   RELECTURES,
   referenceDemandee,
   referenceEnceinte,
@@ -48,6 +50,7 @@ import {
   searchWithFallback,
   sujetElectronique,
   texteLuPrive,
+  TENSION_INCONNUE,
   textesSurs,
   webProviderOrder,
   type ComparaisonCablage,
@@ -255,7 +258,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     let lues: string[] = [];
     try {
       vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700, '2m'));
-      lues = referencesLues(vision.texteLu, undefined, true);
+      lues = referencesLues(vision.texteLu.map(colle), 20);
       sures = lues;
       // Une référence n'est crue que si deux relectures à l'aveugle la retrouvent.
       const citees = lues.length || referencesSansPreuve([vision.description, vision.reponse], []).length;
@@ -272,13 +275,15 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
 
     // Les références sûres de la photo ; celles de la question seulement s'il n'y en a aucune.
     const demandees = referencesLues([question]);
-    const references = sures.length ? sures : demandees;
+    // Un nom qui ressemble à un secret (« Livebox-4A2C ») est lu, mais ne part jamais en recherche.
+    const cherchables = referencesLues(sures, undefined, true);
+    const references = sures.length ? cherchables : demandees;
     const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...relectures.flat()]);
     const appuyees = [...sures, ...demandees];
     const douteuses = [...lues.filter((lue) => !sures.includes(lue)), ...referencesSansPreuve([vision.description, vision.reponse], [...appuyees, ...lues])];
     if (douteuses.length) {
       const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
-      if (!references.length && pieceABrancher(question, [vision.description, vision.reponse])) {
+      if (!sures.length && !demandees.length && pieceABrancher(question, [vision.description, vision.reponse])) {
         return {
           texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs), question, recherches: [], modeleVision, oral: entree.oral, prive }),
           vision: { description: '', texteLu: surs, reponse: '', doutes: ['référence illisible'], brute: vision.brute },
@@ -293,7 +298,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         description: sansReferenceInventee(vision.description, appuyees),
         reponse: sansReferenceInventee(vision.reponse, appuyees),
         texteLu: vision.texteLu.filter((texte) => !referencesSansPreuve([texte], sures).length),
-        doutes: [...vision.doutes.filter((doute) => !referencesSansPreuve([doute], appuyees).length), 'Je n’ai pas réussi à lire la référence de façon sûre.'],
+        doutes: [...vision.doutes.filter((doute) => !referencesSansPreuve([doute], appuyees).length), sures.length ? 'Une partie du texte n’est pas lisible de façon sûre.' : 'Je n’ai pas réussi à lire la référence de façon sûre.'],
       };
     }
     const recherches: RechercheReference[] = [];
@@ -327,17 +332,18 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     const tenir = (dit: string): string => sansBrocheInventee(sansMesureInventee(sansReferenceInventee(dit, [...appuyees, ...appuis]), appuis, question), vision.texteLu, faits);
     const tenue = tenir(ecrite);
     const assemblee = reponseYeuxSansModele({ vision: { ...vision, reponse: tenir(vision.reponse), description: tenir(vision.description), doutes: vision.doutes.map(tenir).filter(Boolean) }, recherches });
-    const devinee = !references.length && pieceABrancher(question, [vision.description, vision.reponse]);
+    const retiree = questionElectrique(question) && [ecrite, vision.reponse].some((dit) => sansMesureInventee(dit, appuis, question) !== dit.trim() && sansMesureInventee(dit, appuis, question) !== dit);
+    const devinee = !sures.length && !demandees.length && pieceABrancher(question, [vision.description, vision.reponse]);
     const texte = tenue || assemblee;
     return {
       texte: finirReponseYeux({
-        texte: [note, texte, devinee ? AUCUNE_REFERENCE : ''].filter(Boolean).join('\n\n'),
+        texte: [note, texte, devinee ? AUCUNE_REFERENCE : '', retiree ? TENSION_INCONNUE : ''].filter(Boolean).join('\n\n'),
         question,
         recherches,
         modeleVision,
         oral: entree.oral,
         prive,
-        ...(sures[0] ? { lue: sures[0] } : demandees[0] ? { dite: demandees[0] } : {}),
+        ...(sures.length ? { lue: cherchables[0] ?? '' } : demandees[0] ? { dite: demandees[0] } : {}),
       }),
       vision,
       recherches,

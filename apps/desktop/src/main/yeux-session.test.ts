@@ -293,10 +293,25 @@ describe('le regard', () => {
     expect(r.texte).toContain('rien cherché sur Internet');
   });
 
+  it('« BME 280 » lu à chaque fois, ou un nom d’appareil : jamais déclaré illisible', async () => {
+    const espace = await regarder({ question: 'C’est quoi cette carte ?', vision: { ...carte, description: 'Un module BME280.', texte_lu: ['BME 280'], reponse: 'Un BME280.' } });
+    expect(espace.r.texte).not.toContain('pas à lire sa référence');
+    expect(espace.cherche[0]).toContain('BME280');
+    const box = await regarder({ question: 'c’est quoi ?', vision: { ...carte, description: 'Une Livebox-4A2C et son connecteur.', texte_lu: ['Livebox-4A2C'], reponse: 'Une box.' } });
+    expect(box.r.texte).not.toContain('pas à lire sa référence');
+    expect(box.cherche).toEqual([]);
+  });
+
   it('référence écrite dans la question, pas lue : cherchée, mais dite non lue', async () => {
     const { r } = await regarder({ question: 'C’est bien un MAX98357A ?', vision: { ...carte, texte_lu: [], reponse: 'Oui.' } });
     expect(r.texte).toContain('Je n’ai pas lu « MAX98357A » sur la photo');
     expect(r.vision.texteLu).toEqual([]);
+  });
+
+  it('tension affirmée sans aucun fait : retirée, et le manque est dit', async () => {
+    const { r } = await regarder({ question: 'je peux le brancher en 12 V ?', horsLigne: true, ecrit: 'Oui, il supporte 12 V.' });
+    expect(r.texte).not.toContain('12 V');
+    expect(r.texte).toContain(core.TENSION_INCONNUE);
   });
 
   it('recherche en échec : jamais « j’ai cherché »', async () => {
