@@ -37,7 +37,7 @@ import {
   texteLuPrive,
   type VideoYeux,
 } from '@jarvis/core';
-import { demanderVision, rendreVision, VISION_DELAI_MS, type EntreeRegarder } from './regarder.js';
+import { demanderVision, enBoucle, rendreVision, resteOuvert, VISION_DELAI_MS, type EntreeRegarder } from './regarder.js';
 
 /** Une image clé, après la première (qui attend aussi le chargement du modèle). */
 export const IMAGE_CLE_DELAI_MS = 60_000;
@@ -77,13 +77,18 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
     };
 
     const instants: InstantVu[] = [];
+    /** L'image de chaque instant : une image que le modèle n'a pas su lire est sautée. */
+    const regardees: Uint8Array[] = [];
+    let sautees = 0;
+    /** Un mot de passe à moitié lu avant une coupure : la réponse reste privée. */
+    const restes: string[] = [];
     const sures: string[] = [];
     let relectures = 0;
     try {
       for (const [i, image] of video.images.entries()) {
         continuer();
         avance(`Je regarde la vidéo : image ${i + 1} sur ${video.images.length}…`);
-        const brut = await demanderVision(
+        const reponse = await demanderVision(
           fetchImpl,
           options.ollama(),
           {
@@ -96,8 +101,17 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
             delaiMs: i === 0 ? VISION_DELAI_MS : IMAGE_CLE_DELAI_MS,
           },
           signal,
-        );
-        const lu = lireReponseVision(brut);
+        ).catch((error: unknown) => {
+          // Le modèle tourne en rond sur cette image : les autres restent à voir. Si aucune ne passe, c'est dit.
+          if (signal?.aborted || !enBoucle(error) || (i === video.images.length - 1 && !instants.length)) throw error;
+          restes.push(resteOuvert(error.recu));
+          sautees += 1;
+          return null;
+        });
+        if (reponse === null) continue;
+        const lu = lireReponseVision(reponse);
+        if (lu.coupee) restes.push(resteOuvert(reponse));
+        regardees.push(image.octets);
         instants.push({ t: image.t, description: lu.description, texteLu: lu.texteLu });
       }
       // Une référence n'est crue que si deux relectures à l'aveugle de son image, recadrée, la retrouvent.
@@ -111,9 +125,14 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
           continuer();
           avance('Je relis ce qui est écrit, pour être sûr…');
           relectures += 1;
-          const octets = options.varier?.(video.images[i]!.octets, essai) ?? video.images[i]!.octets;
+          const octets = options.varier?.(regardees[i]!, essai) ?? regardees[i]!;
           const vue = { octets, consigne: consigneRelecture(), demande: DEMANDE_RELECTURE, numPredict: 300, numCtx: IMAGE_NUM_CTX, garder: '2m' as const, delaiMs: IMAGE_CLE_DELAI_MS };
-          tenues = referencesRelues(tenues, lireReponseVision(await demanderVision(fetchImpl, options.ollama(), vue, signal)).texteLu);
+          const relu = await demanderVision(fetchImpl, options.ollama(), vue, signal).catch((error: unknown) => {
+            if (signal?.aborted || !enBoucle(error)) throw error;
+            return error.recu;
+          });
+          restes.push(resteOuvert(relu));
+          tenues = referencesRelues(tenues, lireReponseVision(relu).texteLu);
         }
         sures.push(...tenues);
       }
@@ -144,7 +163,7 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
     continuer();
     const lus = instants.flatMap((vu) => vu.texteLu);
     const dits = (paroles ?? []).map((passage) => passage.texte);
-    const prive = texteLuPrive([...instants.map((vu) => vu.description), ...lus, ...dits]);
+    const prive = texteLuPrive([...instants.map((vu) => vu.description), ...lus, ...dits, ...restes]);
     // Comme pour une photo : ni référence, ni tension, ni broche, ni source que rien n'appuie.
     const appuyees = [...sures, ...referencesLues([question, ...dits].map(colle), 20)];
     const net = (texte: string): boolean => !referencesSansPreuve([texte], sures).length;
@@ -160,7 +179,8 @@ export function creerRegarderVideo(options: OptionsRegarderVideo): RegarderVideo
     continuer();
     const tenue = tenir(ecrite) || reponseVideoSansModele({ instants: montres, paroles });
     const retiree = questionElectrique(question) && !donneUneMesure(tenue) && sansMesureInventee(ecrite, appuis, question) !== ecrite.trim();
-    const texte = retiree ? `${tenue}\n\n${TENSION_INCONNUE}` : tenue;
+    const manque = sautees ? `Je n’ai pas réussi à lire ${sautees === 1 ? 'une image' : `${sautees} images`} de la vidéo.` : '';
+    const texte = [tenue, retiree ? TENSION_INCONNUE : '', manque].filter(Boolean).join('\n\n');
     return {
       texte: finirReponseVideo({ texte, question, video, images: instants.length, son, modeleVision: modele, oral }),
       prive: prive || texteLuPrive([texte]),

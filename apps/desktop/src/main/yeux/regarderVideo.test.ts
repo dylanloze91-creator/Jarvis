@@ -7,12 +7,13 @@ const video = (audio: Float32Array | null = null): VideoYeux => ({ nom: 'v.mp4',
 const son = new Float32Array(25 * VIDEO_AUDIO_TAUX).fill(0.1);
 
 type Lu = string[] | ((image: number) => string[]);
-function monter(options: { transcrire?: (pcm: Float32Array) => Promise<string>; casse?: number; lu?: Lu; relu?: string[]; decrit?: string } = {}) {
+function monter(options: { transcrire?: (pcm: Float32Array) => Promise<string>; casse?: number; lu?: Lu; relu?: string[]; decrit?: string; coupe?: { a: number[]; avant?: string } } = {}) {
   const demandes: { url: string; keep: unknown; relecture: boolean }[] = [];
   let images = 0;
   const fetchImpl = (async (url: string, init: { body: string }) => {
     const relecture = init.body.includes('Tu recopies le texte');
     demandes.push({ url: url.split('/api/')[1]!, keep: (JSON.parse(init.body) as { keep_alive: unknown }).keep_alive, relecture });
+    if (options.coupe?.a.includes(demandes.length)) return new Response(`${JSON.stringify({ message: { content: options.coupe.avant ?? '' } })}\n${JSON.stringify({ error: 'prediction aborted, token repeat limit reached' })}\n`);
     if (options.casse === demandes.length) return new Response('{}', { status: 500 });
     if (relecture) return new Response(JSON.stringify({ message: { content: JSON.stringify({ texte_lu: options.relu ?? [] }) } }));
     if (url.endsWith('/chat')) images += 1;
@@ -53,12 +54,28 @@ describe('regarder une vidéo', () => {
 
   it('une panne ou un arrêt en route rend le modèle de vision', async () => {
     const m = monter({ casse: 2 });
-    await expect(m.regarder({ video: video(), question: '', oral: false })).rejects.toThrow('HTTP 500');
+    await expect(m.regarder({ video: video(), question: '', oral: false })).rejects.toThrow('Ollama n’a pas réussi à regarder l’image (erreur 500)');
     expect(m.demandes.at(-1)).toEqual(rendu);
     const arret = new AbortController();
     const n = monter();
     await expect(n.regarder({ video: video(), question: '', oral: false, signal: arret.signal, avancement: () => arret.abort() })).rejects.toThrow();
     expect(n.demandes.at(-1)).toEqual(rendu);
+  });
+
+  it('une image où le modèle tourne en rond est sautée et c’est dit ; la bonne image est relue ensuite', async () => {
+    const m = monter({ coupe: { a: [1] }, lu: ['ESP32-S3'], relu: ['ESP32-S3'] });
+    const r = await m.regarder({ video: video(), question: 'résume', oral: false });
+    expect(r.instants.map((vu) => vu.t)).toEqual([5, 9]);
+    expect(r.texte).toContain('Je n’ai pas réussi à lire une image de la vidéo.');
+    expect(r.texte).not.toMatch(/aborted|HTTP/u);
+    expect(r.prive).toBe(false);
+    const relecture = await monter({ coupe: { a: [4] }, lu: ['ESP32-S3'], relu: ['ESP32-S3'] }).regarder({ video: video(), question: 'résume', oral: false });
+    expect(JSON.stringify(relecture)).not.toContain('ESP32');
+    const secret = await monter({ coupe: { a: [2], avant: '{"description": "Étiquette, mot de passe : Soleil2024!' } }).regarder({ video: video(), question: 'résume', oral: false });
+    expect(secret.prive).toBe(true);
+    const rien = monter({ coupe: { a: [1, 2, 3] } });
+    await expect(rien.regarder({ video: video(), question: '', oral: false })).rejects.toThrow('je n’arrive pas à lire cette');
+    expect(rien.demandes.at(-1)).toEqual(rendu);
   });
 
   it('référence lue sur une seule image : gardée si les relectures la retrouvent, retirée sinon', async () => {

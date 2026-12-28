@@ -413,7 +413,7 @@ describe('le regard', () => {
       const { r, appels } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 500, error: coupure } : null) });
       expect(r.vision.texteLu).toContain('MAX98357A');
       expect(appels.filter((appel) => appel.chemin === '/api/chat')).toHaveLength(4);
-      await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: coupure }) })).rejects.toThrow('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite');
+      await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: coupure }) })).rejects.toThrow('je n’arrive pas à lire cette image, reprends-la de plus près et bien droite');
       await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: 'llama runner process has terminated' }) })).rejects.toThrow(/^Ollama n’a pas réussi à regarder l’image \(erreur 500\)$/u);
     });
 

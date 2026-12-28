@@ -85,12 +85,12 @@ export class ErreurVision extends Error {
   }
 }
 /** Le dernier texte, laissé ouvert par la coupure : un mot de passe à moitié écrit reste un mot de passe. */
-const resteOuvert = (brut: string): string => {
+export const resteOuvert = (brut: string): string => {
   // Un guillemet écrit dans le texte (« 0.96\\" ») n'ouvre ni ne ferme rien.
   const net = brut.replace(/\\[\s\S]/gu, (echappe) => ' '.repeat(echappe.length));
   return net.split('"').length % 2 ? '' : brut.slice(net.lastIndexOf('"') + 1);
 };
-const enBoucle = (error: unknown): error is ErreurVision => error instanceof ErreurVision && error.boucle;
+export const enBoucle = (error: unknown): error is ErreurVision => error instanceof ErreurVision && error.boucle;
 
 /** Ollama a-t-il refusé parce que la photo et la consigne dépassent le contexte ? */
 export function photoTropGrande(error: unknown): boolean {
@@ -206,7 +206,7 @@ export async function demanderVision(fetchImpl: typeof fetch, ollama: string, vu
   if (/repeat limit|prediction aborted/iu.test(erreur)) {
     // Un champ entier avant la coupure, ou toute la réponse : ce n'est pas une panne.
     if (!lireReponseVision(recu).brute) return recu;
-    throw new ErreurVision('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite', technique, true, recu);
+    throw new ErreurVision('je n’arrive pas à lire cette image, reprends-la de plus près et bien droite', technique, true, recu);
   }
   throw new ErreurVision(`Ollama n’a pas réussi à regarder l’image${res.ok ? '' : ` (erreur ${res.status})`}`, technique);
 }
