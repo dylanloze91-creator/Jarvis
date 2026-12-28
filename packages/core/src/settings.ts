@@ -458,6 +458,20 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * Le Holo desk (Jarvis d'essai seulement, `docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la
+   * main dans l'image de la webcam. Absent ou coupé : rien ne change. Pas de défaut Zod.
+   */
+  holo: z
+    .object({
+      enabled: z.boolean().optional(),
+      /** Nom des deux webcams. Absent : la webcam par défaut, seule. */
+      camFace: z.string().max(120).optional(),
+      camGauche: z.string().max(120).optional(),
+      /** Cotes au dixième de millimètre (absent) ou au millimètre. */
+      arrondi: z.enum(['dixieme', 'mm']).optional(),
+    })
+    .optional(),
+  /**
    * Module images (Forge + SDXL, en local). Absent ou `enabled: false` : aucun outil
    * d'image, aucune équipe « images », chat inchangé. Pas de défaut Zod : un ancien
    * `settings.json` relu ne gagne pas de clé et les réglages figés ne bougent pas.

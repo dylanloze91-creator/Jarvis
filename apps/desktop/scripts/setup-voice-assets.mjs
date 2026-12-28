@@ -124,3 +124,5 @@ console.log(
   `[voix] voice-assets prêt : onnxruntime-web ${ort.version}, ${WHISPER_MODEL_REPO} q8, openWakeWord, Vosk ${VOSK_MODEL_NAME}.`,
 );
 await import('./setup-piper.mjs');
+// Holo desk (Jarvis d'essai) : fichiers de MediaPipe, copiés et vérifiés, rien de téléchargé. Un échec ne bloque pas.
+await import('./setup-holo.mjs');

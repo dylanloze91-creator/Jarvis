@@ -19,6 +19,7 @@ import {
   ImagePlus,
   ListTodo,
   type LucideIcon,
+  Hand,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { activePersona, formatSeconds, looksLikeQuestionnaireIntent, personaGreeting, userFirstName, type Conversation, type Settings } from '@jarvis/core';
@@ -259,6 +260,12 @@ export function Dashboard({
     setView(next);
   };
 
+  // Holo desk (Jarvis d'essai) : entrée cachée tant qu'il n'est pas activé. Il s'ouvre dans sa fenêtre.
+  const [holoActif, setHoloActif] = useState(false);
+  useEffect(() => {
+    void window.jarvis.holo?.disponible().then((etat) => setHoloActif(etat.actif), () => setHoloActif(false));
+  }, [view]);
+
   useEffect(() => {
     void window.jarvis.questionnaire.get().then((state) => {
       setPreferredServices(state.preferredServices);
@@ -339,6 +346,7 @@ export function Dashboard({
               onClick={() => navigate(view === 'imager' ? 'chat' : 'imager')}
             />
           ) : null}
+          {holoActif ? <SideButton label="Holo desk" icon={Hand} active={false} onClick={() => void window.jarvis.holo?.ouvrir(null)} /> : null}
           <SideButton label="Réglages" icon={SettingsIcon} active={view === 'settings'} onClick={() => navigate(view === 'settings' ? 'chat' : 'settings')} />
           <SideButton
             label="Comment tout brancher"

@@ -3,6 +3,7 @@
  * les appelle aujourd'hui, le chef de projet ou une autre équipe demain. Chacune rend un
  * `ResultatEtape` honnête, annonce son avancement, et reprend ce qui est déjà fait.
  */
+import { reserverNumero } from './numeros.js';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -117,7 +118,7 @@ function cotesDesComposants(valeurs: Valeurs, mesures: MesuresComposants, cotes:
  */
 export async function fabriquerVersion(
   entree: EntreeVersion,
-  deps: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier'>,
+  deps: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier' | 'numeroReserve'>,
   avancement: (a: Avancement) => void = () => undefined,
 ): Promise<ResultatEtape<VersionProduite>> {
   const g = typeof entree.gabarit === 'string' ? gabaritNomme(entree.gabarit) : entree.gabarit;
@@ -147,13 +148,14 @@ export async function fabriquerVersion(
   const dossier = entree.base?.dossier ?? (await dossierLibre(deps.racine, (n) => nomDossierPiece(g, deps.jour(), n)));
   const chemin = join(deps.racine, dossier);
   await mkdir(chemin, { recursive: true });
-  const numero = entree.base ? Math.max(...entree.base.versions.map((v) => v.numero)) + 1 : 1;
-  const scad = join(chemin, `v${numero}.scad`);
-  const stl = join(chemin, `v${numero}.stl`);
-  const repris: string[] = [];
+  const suivant = entree.base ? Math.max(...entree.base.versions.map((v) => v.numero)) + 1 : 1;
 
   // Reprise : un rendu identique déjà fait (relance après une coupure, ou retour aux mêmes valeurs).
   const meme = await dejaRendue(chemin, piece.scad);
+  const numero = entree.base && deps.numeroReserve ? await reserverNumero(chemin, suivant) : suivant;
+  const scad = join(chemin, `v${numero}.scad`);
+  const stl = join(chemin, `v${numero}.stl`);
+  const repris: string[] = [];
   await writeFile(scad, piece.scad, 'utf8');
   if (meme !== null) {
     if (meme !== numero) await copyFile(join(chemin, `v${meme}.stl`), stl);

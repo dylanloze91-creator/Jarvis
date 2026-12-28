@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Holo desk : rien ne vient d'Internet. Les scripts sont ceux de Jarvis et le chargeur de
+      MediaPipe servi depuis le disque (jarvis-oww://holo/). `wasm-unsafe-eval` : WebAssembly
+      seulement ; jamais `unsafe-eval`. `ws://localhost` ne sert qu'au rechargement en développement.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' jarvis-oww:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' mediastream: blob:; connect-src 'self' jarvis-oww: ws://localhost:* ws://127.0.0.1:*"
+    />
+    <title>Holo desk</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; background: #05080f; color: #e6f1ff; font: 14px/1.4 'Segoe UI', system-ui, sans-serif; overflow: hidden; user-select: none; }
+      #scene { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+      #cadre { position: relative; aspect-ratio: 16 / 9; max-width: 100%; max-height: 100%; height: 100%; overflow: hidden; background: #000; }
+      #cadre video, #cadre canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #video { object-fit: fill; transform: scaleX(-1); }
+      #videoCote { display: none; }
+      .panneau { position: absolute; background: rgba(5, 12, 24, 0.78); border: 1px solid rgba(120, 220, 255, 0.25); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(6px); }
+      #cotes { left: 16px; top: 16px; min-width: 230px; }
+      #cotes h1 { margin: 0 0 2px; font-size: 15px; font-weight: 600; color: #9fe8ff; }
+      #cotes .sous { color: #8aa0b8; font-size: 12px; margin-bottom: 6px; }
+      #cotes .cote { display: flex; justify-content: space-between; gap: 18px; font-size: 20px; font-variant-numeric: tabular-nums; padding: 1px 0; }
+      #cotes .cote span:first-child { color: #9fb3c8; font-size: 14px; align-self: center; }
+      #cotes .cote.actif span:last-child { color: #ffd45c; }
+      #cotes .cote.refus span:last-child { color: #ff6b6b; font-weight: 700; }
+      #alerte { color: #ff8a8a; font-size: 13px; margin-top: 6px; max-width: 300px; }
+      #alerte:empty { display: none; }
+      #temoin { right: 16px; top: 16px; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      #temoin i { width: 10px; height: 10px; border-radius: 50%; background: #5b6b7d; }
+      #temoin.allume i { background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; }
+      #message { left: 50%; bottom: 62px; transform: translateX(-50%); max-width: 80%; text-align: center; font-size: 16px; }
+      #message.erreur { border-color: rgba(255, 110, 110, 0.6); color: #ffc9c9; }
+      #message:empty { display: none; }
+      #barre { left: 16px; right: 16px; bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; }
+      #barre .etat { flex: 1; color: #8aa0b8; font-size: 12px; min-width: 200px; }
+      button, select { font: inherit; color: #e6f1ff; background: rgba(20, 36, 58, 0.9); border: 1px solid rgba(120, 220, 255, 0.3); border-radius: 8px; padding: 6px 10px; }
+      button:hover:not(:disabled) { border-color: rgba(120, 220, 255, 0.8); }
+      button:disabled { opacity: 0.4; }
+      #reglages { right: 16px; top: 60px; width: 330px; display: none; }
+      #reglages.ouvert { display: block; }
+      #reglages label { display: block; margin: 8px 0 3px; color: #9fb3c8; font-size: 12px; }
+      #reglages select { width: 100%; }
+      #reglages p { margin: 8px 0 0; font-size: 12px; color: #8aa0b8; }
+      #etalonnage { left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; font-size: 20px; max-width: 520px; display: none; }
+      #etalonnage.ouvert { display: block; }
+      #etalonnage small { display: block; margin-top: 8px; color: #8aa0b8; font-size: 13px; }
+      #revenir { position: absolute; left: 0; bottom: 0; height: 4px; background: #9fe8ff; width: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="scene">
+      <div id="cadre">
+        <video id="video" autoplay playsinline muted></video>
+        <video id="videoCote" autoplay playsinline muted></video>
+        <canvas id="piece" aria-label="La pièce en 3D"></canvas>
+        <canvas id="mains" aria-label="Tes mains"></canvas>
+        <div id="revenir"></div>
+      </div>
+    </div>
+    <div id="cotes" class="panneau" role="status">
+      <h1 id="nom">Holo desk</h1>
+      <div class="sous" id="sous"></div>
+      <div class="cote" id="cote0"><span>Longueur</span><span>—</span></div>
+      <div class="cote" id="cote1"><span>Largeur</span><span>—</span></div>
+      <div class="cote" id="cote2"><span>Hauteur</span><span>—</span></div>
+      <div id="alerte"></div>
+    </div>
+    <div id="temoin" class="panneau" title="Aucune image n’est gardée : ni photo, ni vidéo, ni points des mains."><i></i><span id="temoinTexte">Caméra éteinte</span></div>
+    <div id="reglages" class="panneau">
+      <label for="camFace">Webcam en face de toi</label>
+      <select id="camFace"></select>
+      <label for="camGauche">Webcam à ta gauche (pour la profondeur)</label>
+      <select id="camGauche"></select>
+      <p id="profondeurEtat"></p>
+      <p><button id="regler" type="button">Régler la profondeur</button> <button id="oublier" type="button">Oublier le réglage</button></p>
+      <p>Jamais de caméra dans une chambre. Rien n’est enregistré, sauf le réglage de profondeur (trois nombres).</p>
+    </div>
+    <div id="etalonnage" class="panneau"><span id="etalonnageTexte"></span><small id="etalonnageSous"></small></div>
+    <div id="message" class="panneau" role="status" aria-live="polite"></div>
+    <div id="barre" class="panneau">
+      <span class="etat" id="etat">Démarrage…</span>
+      <button id="annuler" type="button" title="Revenir à la version d’avant">Version d’avant</button>
+      <button id="remettre" type="button" title="Remettre la pièce au milieu, à sa taille">Remettre en place</button>
+      <button id="importer" type="button">Ouvrir un STL…</button>
+      <button id="ouvrirReglages" type="button">Webcams</button>
+      <button id="fermer" type="button" title="Échap">Fermer</button>
+    </div>
+    <script type="module" src="/src/holo/main.ts"></script>
+  </body>
+</html>

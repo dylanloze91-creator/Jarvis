@@ -101,6 +101,8 @@ export interface AtelierDeps {
   imprimante(): ImprimanteAtelier | null;
   /** Jour local `AAAA-MM-JJ`. */
   jour(): string;
+  /** Le Holo desk existe : le numéro d'une version est pris sur le disque. Absent : comme avant. */
+  numeroReserve?: boolean;
   /**
    * Mesures de composants données par l'utilisateur. Absent : `composants-mesures.json` dans le
    * dossier de l'atelier (`C:\dev\jarvis-data\atelier\composants-mesures.json`).
