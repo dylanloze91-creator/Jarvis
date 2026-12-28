@@ -60,6 +60,7 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
+  memoryChoiceIsForText,
   refersToText,
   planCurrentInfoTurn,
   asksToKeep,
@@ -2719,18 +2720,21 @@ export class ChatSession {
             contacts: toolNames.includes(CONTACT_TOOL),
             fromSpeaker: saidFrom === 'enceinte',
           });
+    // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
+    const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
+    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
+    // « Qu'as-tu retenu sur moi ? » : la Mémoire, même si ces mots se trouvent aussi dans le long texte.
+    const kept = textInView !== null && team === 'memoire' && !memoryChoiceIsForText(text, textInView);
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
-    const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
+    const earlier = !forced && !kept && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
     // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
     const talk =
       !forced && !earlier && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
         ? talkFollowUp(text, messages.slice(0, -1))
         : null;
     if (earlier || talk) team = 'conversation';
-    // « Et le troisième chapitre ? » : la tête a encore le long texte sous les yeux, le petit modèle ne l'a jamais eu.
+    // « Et le troisième chapitre ? » : pour la tête, qui a le long texte.
     // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
-    const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
-    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
     if (textInView && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
@@ -2807,7 +2811,12 @@ export class ChatSession {
         if (team) how = 'cerveau';
       }
       // Le tri n'a pas vu le texte : une question sur lui peut lui sembler être pour la mémoire, les fichiers ou le web.
-      if (textInView && (team === 'conversation' || ((team === 'web' || team === 'memoire' || team === 'fichiers') && refersToText(text, textInView)))) {
+      const aboutText =
+        textInView !== null &&
+        (team === 'conversation' ||
+          (team === 'memoire' && !request && memoryChoiceIsForText(text, textInView)) ||
+          ((team === 'web' || team === 'fichiers') && refersToText(text, textInView)));
+      if (aboutText) {
         team = TETE_TEAM;
         note = undefined;
       }

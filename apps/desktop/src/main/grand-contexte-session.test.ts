@@ -320,6 +320,25 @@ describe('un très long texte', () => {
     expect(compared.requests.at(-1)!.messages.join()).not.toContain('Rosalie');
   });
 
+  it('le tri choisit la Mémoire à tort : vingt fois sur vingt, la question sur le texte va à la tête', async () => {
+    const { say } = build({ qwen4: true, brain: 'memoire' });
+    for (let round = 0; round < 4; round += 1) {
+      await say(`Résume ce texte :\n${ARTICLE}`);
+      for (const question of ['Quelle erreur Rosalie a-t-elle faite ?', 'Combien de personnes sont mortes dans le journal ?', 'Qui sont les blessés ?', 'Dis-moi pourquoi Quentin est fâché', 'Oui mais qui est responsable ?']) {
+        const turn = await say(question);
+        expect(turn.route, question).toMatchObject({ team: 'tete' });
+        expect(turn.requests.at(-1)!.messages.join(), question).toContain(ARTICLE.trim());
+      }
+    }
+  });
+
+  it('ce qui est vraiment pour la Mémoire y reste, même avec un texte sous les yeux', async () => {
+    const { say } = build({ qwen4: true, brain: 'memoire' });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    for (const phrase of ['Qu’est-ce que tu sais sur moi ?', 'Retiens que mon dentiste est le docteur Morel', 'Quelle est ma couleur préférée ?', 'Quel jour est née Camille ?', 'Qu’est-ce que tu as retenu sur mon imprimante ?'])
+      expect((await say(phrase)).route?.team, phrase).toBe('memoire');
+  });
+
   it('une demande claire en tête du texte garde son équipe', async () => {
     const { say } = build({ qwen4: true });
     const turn = await say(`Cherche sur Internet qui a écrit ce texte :\n${'Le journal de l’atelier raconte la journée. '.repeat(600)}`);

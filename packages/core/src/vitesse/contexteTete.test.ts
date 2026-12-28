@@ -7,7 +7,7 @@ import type { ChatRequest } from '../providers/types.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -86,6 +86,22 @@ describe('le grand contexte de la tête', () => {
       expect(refersToText(phrase, source), phrase).toBe(true);
     for (const phrase of ['Retiens ceci :', 'Peux-tu retenir ce texte :', 'Garde ça en mémoire :', 'S’il te plaît, retiens ceci :', 'Merci de retenir ce qui suit :', 'Voici mes informations, retiens-les :']) expect(asksToKeep(phrase)).toBe(true);
     for (const phrase of ['Résume ce texte :', 'Que faut-il en penser ?', 'Qu’est-ce qu’il faut retenir de ce texte ?', 'Que dois-je retenir ?', 'Dis-moi quoi retenir de ça']) expect(asksToKeep(phrase)).toBe(false);
+  });
+
+  it('la Mémoire choisie à tort : la question sur le texte, pas celle sur l’utilisateur', () => {
+    const source = 'Journal. Tibère a versé l’huile rouge dans le bidon bleu. Rosalie appelle le chien. Personne n’est blessé. Il sait que la clé est perdue.';
+    for (const phrase of [
+      'Quelle erreur Tibère a-t-il faite ?', 'Combien de personnes sont mortes dans le journal ?', 'Combien de personnes sont mortes ?', 'Tibère a fait quoi ?', 'quelle erreur a faite tibere',
+      'Dis-moi quelle erreur Tibère a commise', 'Je veux savoir qui a perdu la clé', 'J’ai pas compris l’erreur de Tibère, explique', 'Dans mon journal, qui se trompe ?', 'À mon avis c’est grave, qui est responsable ?',
+      'Jarvis, quelle erreur Tibère a-t-il faite ?', 'Dis, Jarvis, il y a combien de morts ?', 'Qui sont les blessés ?', 'Pourquoi Rosalie est fâchée ?', 'Quel jour a eu lieu la panne ?', 'Rappelle-moi ce que Tibère a renversé', 'Qu’est-ce que tu sais de Tibère ?',
+      'Oui mais qui a menti ?', 'C’est long. Quelle est la pire panne ?', 'Il y a eu combien de pannes en un mois ?', 'Qui est venu jeudi ?', 'Au moins deux blessés, non ? Lesquels ?',
+    ])
+      expect(memoryChoiceIsForText(phrase, source), phrase).toBe(true);
+    for (const phrase of [
+      'Qu’est-ce que tu sais sur moi ?', 'Dis-moi ce que tu sais de moi', 'Tu sais quoi sur moi ?', 'Retiens que Tibère est mon voisin', 'Retiens-le', 'Comment s’appelle mon chien ?', 'Quelle est ma couleur préférée ?', 'Où j’habite ?', 'Comment je m’appelle ?',
+      'Tu te souviens de la clé ?', 'Qu’est-ce que tu as retenu ?', 'Cherche dans ta mémoire la clé', 'Oublie la clé', 'On avait choisi quelle couleur ?', 'C’est quand l’anniversaire de Camille ?', 'Qu’est-ce que tu sais ?', 'Le code du portail est 4512', 'Quel est le prénom de notre comptable ?',
+    ])
+      expect(memoryChoiceIsForText(phrase, source), phrase).toBe(false);
   });
 
   it('reconnaît un manque de mémoire', () => {
