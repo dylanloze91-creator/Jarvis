@@ -3,6 +3,7 @@
  * le titre d'un article, mot pour mot, avec son lien ; sans titre qui parle de cette valeur et de ce
  * mouvement, Jarvis dit qu'il n'a pas trouvé.
  */
+import { pressNames } from './connues.js';
 import { sayClock, sayDay } from '../pensebete/temps.js';
 import { dayBefore, isOld, weekMove, type Followed, type PriceHistory, type WeekMove } from './calcul.js';
 
@@ -27,11 +28,19 @@ function fold(text: string): string {
 
 const plainWords = (text: string): string[] => fold(text).split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
 
+/** Aussi un mot, un prénom ou un sport : « Léonard de Vinci », « visa étudiant », « Ferrari » en course. */
+const OTHER_MEANING = /^(?:orange|vinci|visa|total|apple|meta|carrefour|legrand|coca|amazon|oracle|nike|mercedes|mercedes-benz|ferrari|herm[eè]s|sap|alphabet|spie|safran|intel|dax|adobe)$/i;
+const MARKET_WORD = /\b(?:actions?|titres?|bourse|cac|wall street|nasdaq|dow jones|investisseurs?|analystes?|actionnaires?|resultats?|chiffre d'affaires|benefices?|dividendes?|trimestr\w+|previsions?|objectifs? de cours|valorisation|capitalisation)\b/;
+
 /**
  * Le nom entier, dans l'ordre, avec une majuscule : ni « Air France » pour « Air Liquide », ni « vigilance
  * orange » pour Orange, ni « Bitcoin Cash » pour le bitcoin.
  */
 function namesIt(name: string, title: string): boolean {
+  return pressNames(name).some((one) => (!OTHER_MEANING.test(one) || MARKET_WORD.test(fold(title))) && saysName(one, title));
+}
+
+function saysName(name: string, title: string): boolean {
   const wanted = plainWords(name);
   const cased = title.replace(/[’`]/g, "'").split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
   const words = cased.map((word) => fold(word));
@@ -41,7 +50,7 @@ function namesIt(name: string, title: string): boolean {
     const next = words[at + wanted.length] ?? '';
     if (/^(?:bitcoin|ethereum)$/.test(wanted.join(' '))) return !/^(?:cash|classic|gold)$/.test(next);
     // Une autre société dont le nom continue : « Orange Bank », « Total Direct ».
-    return /^[\p{Lu}\p{N}]/u.test(cased[at]!) && !/^(?:bank|money|cyberdefense|belgium|polska|france)$/.test(next);
+    return cased.slice(at, at + wanted.length).some((word) => /^[\p{Lu}\p{N}]/u.test(word)) && !/^(?:bank|money|cyberdefense|belgium|polska|france)$/.test(next);
   });
 }
 

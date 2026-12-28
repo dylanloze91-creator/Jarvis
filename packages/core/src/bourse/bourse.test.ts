@@ -56,7 +56,7 @@ describe('phrases de la bourse', () => {
 
   it.each([
     'Je suis fatigué', 'suis-moi', 'Suis la recette', 'suis mon colis', 'suis ce lien', 'Qu’est-ce que je suis bête', 'fais le point', 'fais-moi le point de la journée',
-    'ajoute Orange à ma liste', 'suis-je à la maison ?', 'surveille Spotify', 'comment va Camille', 'où en est mon impression',
+    'surveille le cours de l’opération', 'ajoute Orange à ma liste', 'suis-je à la maison ?', 'surveille Spotify', 'comment va Camille', 'où en est mon impression',
     'arrête', 'arrête de parler', 'ajoute du lait à ma liste', 'combien vaut ma maison', 'cours de guitare', 'surveille le four', 'surveille la cuisson et dis-moi quand c’est prêt', '',
   ])('« %s » n’est pas pour la bourse', (said) => expect(readBourse(said)).toBeNull());
 });
@@ -142,7 +142,23 @@ describe('le point de la semaine', () => {
     ['Société Générale', 'Assemblée générale : Renault en baisse'],
     ['Bitcoin', 'Bitcoin Cash chute de 10 %'],
     ['Orange', 'Vigilance orange : les températures en baisse'],
+    ['Orange', 'Orange mécanique : la cote en baisse'],
+    ['Vinci', 'Léonard de Vinci : fréquentation en baisse au Louvre'],
+    ['Visa', 'Visa étudiant : les demandes en baisse'],
+    ['Dassault Aviation', 'Dassault chute en bourse'],
   ])('%s : « %s » parle d’autre chose', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).toBeNull());
+
+  it.each([
+    ['Alphabet', 'Google chute à Wall Street'],
+    ['Schneider Electric', 'Schneider recule après ses résultats'],
+    ['Air France-KLM', 'Air France chute en bourse'],
+    ["L'Oréal", 'Luxe : l’Oréal en baisse'],
+    ['Vinci', 'Vinci : le titre recule'],
+  ])('%s : « %s » parle bien d’elle', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).not.toBeNull());
+
+  it('« suis le cours de maths » n’est pas sûr : rien ne part chez la source', () => {
+    expect(readBourse('suis le cours de maths')).toMatchObject({ sure: false });
+  });
 
   it('la voix lit le nom du journal, jamais l’adresse', () => {
     const said = windowSpeechText('Dans la presse : « A » ([Journal Exemple](https://exemple.fr/a)).');

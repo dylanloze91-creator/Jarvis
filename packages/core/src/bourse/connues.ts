@@ -122,6 +122,12 @@ export function valueKey(name: string): string {
     .trim();
 }
 
+/** Les noms d'une même société dans la presse (« Google » pour Alphabet), sauf ceux que deux sociétés partagent. */
+export function pressNames(name: string): string[] {
+  const also = KNOWN.find((one) => one[1] === name)?.[2] ?? [];
+  return [name, ...also.filter((other) => KNOWN.filter((one) => one[2]?.includes(other)).length === 1)];
+}
+
 export function knownValues(said: string): Followed[] {
   const key = valueKey(said);
   return KNOWN.filter(([symbol, name, also]) => valueKey(name) === key || also?.includes(key) || (symbol.length > 2 && symbol.toLowerCase() === said.trim().toLowerCase())).map(([symbol, name]) => ({

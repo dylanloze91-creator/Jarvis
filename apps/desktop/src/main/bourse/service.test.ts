@@ -83,9 +83,40 @@ describe('la liste', () => {
     const { service } = build();
     const said = await service.answer('Suis Airbus, Zzz et le bitcoin');
     expect(said).toContain('je suis Airbus');
-    expect(said).toContain('Pour Zzz, je n’ai pas trouvé');
+    expect(said).toContain('Je n’ai pas traité « Zzz »');
     expect(await service.answer('Quelles valeurs je suis ?')).toBe('Tu suis Airbus et Bitcoin.');
     expect(await service.answer('ne suis plus Airbus et le bitcoin')).toMatch(/plus Airbus.*plus Bitcoin/);
+  });
+
+  it('deux noms hors de la liste connue, quand la phrase parle de bourse', async () => {
+    const { service } = build({ find: async (name) => (/ et /.test(name) ? { kind: 'rien' } : { kind: 'trouve', exact: true, value: { symbol: `${name}.PA`, name, kind: 'action' } }) });
+    await service.answer('Ajoute Kalray et Nanobiotix à mes actions');
+    expect(await service.answer('Quelles valeurs je suis ?')).toBe('Tu suis Kalray et Nanobiotix.');
+  });
+
+  it('une autre demande jointe, ou un prénom : dit, et jamais envoyé à la source', async () => {
+    const asked: string[] = [];
+    const { service } = build({ find: async (name) => (asked.push(name), { kind: 'trouve', exact: true, value: VALUES.airbus! }) });
+    expect(await service.answer('suis Airbus et dis-moi l’heure')).toMatch(/je suis Airbus.*redis-le à part/);
+    await service.answer('suis Airbus et Marie');
+    expect(asked).toEqual(['Airbus', 'Airbus']);
+  });
+
+  it('« Laquelle ? » accepte le symbole ou le mot qui les distingue', async () => {
+    const two: Followed[] = [{ symbol: 'DSY.PA', name: 'Dassault Systèmes', kind: 'action' }, { symbol: 'AM.PA', name: 'Dassault Aviation', kind: 'action' }];
+    for (const said of ['AM.PA', 'Aviation', 'la deuxième']) {
+      const { service } = build({ find: async () => ({ kind: 'choix', values: two }) });
+      await service.answer('suis Dassault', said);
+      expect(await service.answer(said, said), said).toContain('je suis Dassault Aviation');
+      await service.answer('ne suis plus Dassault Aviation');
+    }
+  });
+
+  it('un mot du nom ne retire rien', async () => {
+    const { service } = build({ find: async () => ({ kind: 'trouve', exact: true, value: { symbol: 'AF.PA', name: 'Air France-KLM', kind: 'action' } }) });
+    await service.answer('suis Air France');
+    expect(await service.answer('arrête de suivre France')).toContain('mais Air France-KLM');
+    expect(await service.answer('arrête de suivre Air France')).toContain('je ne suis plus Air France-KLM');
   });
 
   it('« prendre les devants » coupé : la première fois, Jarvis dit ce qui ne viendra pas', async () => {

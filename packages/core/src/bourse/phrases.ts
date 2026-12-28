@@ -2,6 +2,7 @@
  * « Suis Airbus », « ne suis plus le bitcoin », « qu'est-ce que je suis ? », « fais-moi le point bourse » :
  * lu par règles, sans modèle.
  */
+import { knownValues } from './connues.js';
 import { knownCrypto, type Crypto } from './cryptos.js';
 
 export type BourseOrder =
@@ -30,7 +31,7 @@ const POINT = new RegExp(
 );
 const PRICE = /^(?:(?:c'est quoi|quel est|donne(?:-moi)?|dis-moi) )?(?:le )?(?:cours|prix|valeur) (?:actuel )?(?:de la crypto |de la |de l'|de |du |d')(.+?)$|^(?:(?:ca )?(?:vaut|coute) combien|combien (?:vaut|coute)|(?:c'est |il est )?a combien(?: est)?|ca vaut combien|ou en est|comment va) (.+?)$|^(.+?) (?:est a combien|vaut combien|il est a combien|ca vaut combien)$/;
 const WHEN = / (?:aujourd'hui|maintenant|en ce moment|actuellement|en euros?|la)$/;
-const CLUE = /\b(?:en bourse|bourse|l'action|l'entreprise|la crypto|la cryptomonnaie|(?:le |au )?cours (?:de |du |d')|l'indice|euronext|nasdaq|cac ?40|dow jones|dax|s&p)/;
+const CLUE = /\b(?:en bourse|bourse|l'action|l'entreprise|la crypto|la cryptomonnaie|l'indice|euronext|nasdaq|cac ?40|dow jones|dax|s&p)/;
 const STRIP = /^(?:(?:le |au )?cours (?:de l'action |de la crypto |de l'entreprise |de la |de l'|de |du |d')|l'action (?:de |d')?|les actions (?:de |d')?|l'entreprise |la crypto(?:monnaie)? |(?:l'indice |les? (?=cac|nasdaq|dow|dax|s&p)))/;
 /** Bien plus souvent autre chose qu'une valeur, même avec une majuscule. */
 const NOT_A_VALUE = /^(?:je|tu|il|elle|on|moi|nous|le|la|les|l'|un|une|des|du|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cet|cette|ces|ca|cela|tout|bien|toujours|desole|pret|en|sur|dans|a|au|aux|chez|pas|plus|d'accord|content|fatigue|malade|rentre|la-bas|ici)(?: |$|')/;
@@ -57,7 +58,8 @@ function named(raw: string, plain: string, sentence: string): { name: string; su
   const parts = bare.split(/ et |, */);
   if (parts.length > 10 || !/\p{L}/u.test(bare) || parts.some((part) => part.length < 2 || part.length > 40 || part.split(' ').length > 4)) return null;
   if (NOT_A_VALUE.test(bare)) return null;
-  return { name, sure };
+  // « Le cours de maths » : il faut un nom connu.
+  return { name, sure: sure || (/\bcours (?:de |du |d')/.test(sentence) && knownValues(name).length > 0) };
 }
 
 export function readBourse(text: string): BourseOrder | null {

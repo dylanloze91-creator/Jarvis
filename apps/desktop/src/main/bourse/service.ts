@@ -186,13 +186,19 @@ export class BourseService {
   private async followAll(name: string, sure: boolean, device: string, options: { signal?: AbortSignal }): Promise<string | null> {
     const parts = splitNames(name);
     if (parts.length > 1) {
-      const found = await Promise.all(parts.map(async (part) => ({ part, found: await this.resolve(part, false, options) })));
-      // « Procter et Gamble » : aucune partie connue, c'est un seul nom.
+      // « Procter et Gamble » : un seul nom, si la source le connaît tel quel.
+      const joined = sure && !parts.some((part) => knownCrypto(part) || knownValues(part).length) ? await this.resolve(name, true, options) : null;
+      if (joined === 'panne') return SOURCE_DOWN;
+      if (joined?.kind === 'trouve' && joined.exact) return this.follow(joined.value);
+      // « … et dis-moi l'heure » n'est pas un nom : rien ne part chez la source.
+      const found = await Promise.all(parts.map(async (part) => ({ part, found: await this.resolve(part, sure && !REQUEST.test(part), options) })));
       if (found.some((one) => one.found)) {
         const said: string[] = [];
         for (const one of found) {
-          const again = one.found ?? (await this.resolve(one.part, true, options));
-          said.push(again !== 'panne' && again?.kind === 'trouve' && again.exact ? await this.follow(again.value) : `Pour ${one.part}, je n’ai pas trouvé une valeur sûre : redis « suis l’action ${one.part} ».`);
+          if (one.found === 'panne') said.push(`Pour ${one.part}, je n’arrive pas à joindre la source des cours.`);
+          else if (one.found?.kind === 'trouve' && one.found.exact) said.push(await this.follow(one.found.value));
+          else if (one.found) said.push(`Pour ${one.part}, je n’ai pas trouvé une valeur sûre : redis « suis l’action ${one.part} ».`);
+          else said.push(`Je n’ai pas traité « ${one.part} » : redis-le à part${REQUEST.test(one.part) ? '' : `, ou « suis l’action ${one.part} » si c’en est une`}.`);
         }
         return said.join(' ');
       }
@@ -221,7 +227,11 @@ export class BourseService {
     if (asked.values.length === 1 && /^(?:oui|ouais|ok|c'est ca|exactement|voila)(?:[ ,].*)?$/.test(said)) return asked.values[0]!;
     const place = ORDINALS.findIndex((one) => one.test(said));
     if (place >= 0) return asked.values[/derniere?$/.test(said) ? asked.values.length - 1 : place] ?? null;
-    return asked.values.find((value) => companyKey(value.name) === said || value.symbol.toLowerCase() === said) ?? null;
+    const symbol = text.replace(/[.!?\s]+$/, '').trim().toLowerCase();
+    const exact = asked.values.find((value) => companyKey(value.name) === said || value.symbol.toLowerCase() === symbol);
+    // « Aviation » : un mot qu'une seule des deux porte.
+    const partial = asked.values.filter((value) => said.length > 2 && ` ${companyKey(value.name)} `.includes(` ${said} `));
+    return exact ?? (partial.length === 1 ? partial[0]! : null);
   }
 
   private async follow(value: Followed): Promise<string> {
@@ -253,6 +263,8 @@ export class BourseService {
     const match = (value: Followed): boolean => value.symbol === crypto?.symbol || known.some((one) => one.symbol === value.symbol) || value.symbol.toLowerCase() === name.toLowerCase() || companyKey(value.name) === key;
     const close = values.filter((value) => match(value));
     const found = close.length ? close : values.filter((value) => ` ${companyKey(value.name)} `.includes(` ${key} `));
+    // Un mot du nom ne suffit pas pour retirer : « France » n'est pas Air France, ni « bitcoin » Bitcoin Cash.
+    if (!close.length && found.length === 1 && (crypto || !companyKey(found[0]!.name).startsWith(`${key} `))) return `Tu ne suis pas ${name}, mais ${found[0]!.name}. Pour l’enlever, dis « ne suis plus ${found[0]!.name} ».`;
     if (!found.length) return sure || known.length ? `Tu ne suivais pas ${name}.` : null;
     if (found.length > 1) return `Laquelle : ${found.map((value) => value.name).join(' ou ')} ? Redis-le avec son nom entier.`;
     try {
@@ -328,6 +340,9 @@ export class BourseService {
     }
   }
 }
+
+/** Une autre demande jointe à la phrase, pas un nom. */
+const REQUEST = /^(?:dis|donne|mets|fais|lance|ouvre|ferme|montre|cherche|envoie|rappelle|ajoute|enleve|enlève|coupe|baisse|monte|allume|eteins|éteins|joue|explique|arrete|arrête|quelle?|combien|comment)(?:$|[ -])/i;
 
 /** « Airbus, LVMH et le bitcoin » : trois noms. */
 function splitNames(name: string): string[] {
