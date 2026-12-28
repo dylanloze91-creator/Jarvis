@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 09c
 ---
@@ -47,3 +47,11 @@ Branche `claude/equipe-09f-jeu` (`c1e6bea`), 5.0.85 comprise. Il faut les vrais 
   - **Banc** : un raté répété de `memoire.test.mjs` venait d'une lecture ajoutée par cette tâche et d'un ménage bloquant dans le banc. Les deux sont corrigés, 6 passages bons sur 6.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
   - La suite pour VX et les essais de l'équipe est la carte 09h.
+- 28/12, 14 h 20 (testeur) : **validée et fusionnée** (`c1e6bea`). Vrais modèles, faux jeu : une petite fenêtre à moi rangée dans un dossier `steamapps\common`.
+  - **Jeu ouvert au repos** : Qwen 4 parti en moins de 2 s, grande carte de 9 038 à 605 Mo. Rien n'y est revenu pendant la partie.
+  - **Jeu ouvert en pleine réponse** : la réponse se termine (1 min 49 après l'ouverture), puis la carte est rendue aussitôt.
+  - **Pendant la partie** : heure, calcul et liste répondent sans modèle. Petit modèle seul sur la petite carte : il répond. Question longue, « Dessine un chat », lien YouTube : « Un jeu tourne… » en moins de 0,3 s, rien chargé. « Réponds quand même » reprend bien la demande, 2 fois sur 2.
+  - **Jeu fermé** : tout revient, 2 fois sur 2. 25 chemins et phrases pièges sur 25.
+  - **Suite** : cœur 7 010, bureau 2 044, banc 756, aucun raté ; types et style bons.
+  - **Pas essayé** : un vrai jeu, un jeu protégé contre la triche, **une mission mise en pause puis reprise**, la musique, la case des réglages à l'écran, le déchargement avec une carte par modèle (le réglage de Dylan ; essayé avec un seul serveur). Le réglage coupé a été essayé seulement dans l'essai qui ne décharge jamais : il ne prouve rien.
+  - **Pour les prochains essais** : `essai.mjs` se sert des serveurs de la Live (11435 et 11436) quand elle est ouverte, et n'y décharge rien. Un modèle chargé là pendant un essai vient donc de l'essai.
