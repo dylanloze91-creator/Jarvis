@@ -114,7 +114,7 @@ const PAS_UNE_VOITURE =
 export function modeleDit(dit: string): string | null {
   const phrase = plat(dit);
   if (phrase.length > 60 || /\?/.test(dit)) return null;
-  const corps = phrase.replace(/^(?:(?:oui|euh|ben|alors|c est|elle est|j ai|il s agit d)\s+)*(?:une?|la|le|ma|mon)?\s*/, '');
+  const corps = phrase.replace(/^(?:(?:oui|euh|ben|alors|c est|elle est|j ai|il s agit d)\s+)*(?:(?:une?|la|le|ma|mon)\s+)?/, '');
   const dite = /^(?:(?:oui|euh|ben|alors)\s+)*(?:(?:c est |j ai |il s agit d )(?:une?|la|ma|mon)? ?|(?:une?|ma|mon) )/.test(phrase);
   const marque = MARQUES_VOITURE.some((one) => corps.startsWith(`${one} `) || corps === one);
   const annee = /^[a-z]+\d*(?: [a-z0-9]+){0,4} (?:de )?(?:19[5-9]\d|20\d\d)$/.test(corps);

@@ -113,6 +113,7 @@ describe('retour de relecture : jamais la réponse d’une autre question (véhi
     for (const dit of ['rappelle-moi de laver la Clio samedi', 'ajoute des essuie-glaces pour la Golf à la liste de courses', 'rappelle-moi le 1er de payer le loyer', 'mets la première chanson', 'attends une seconde', 'une seconde', 'non pas la Clio', 'la Clio ou la Golf', 'oui', 'merci'])
       expect(choixDit(dit, choix), dit).toBeNull();
     for (const dit of ['une alarme à 7 heures', 'la musique de 2016', 'les films de 2016', 'une alarme 7', 'mon minuteur 2']) expect(modeleDit(dit), dit).toBeNull();
+    expect(modeleDit('Laguna 2 de 2003')).toBe('Laguna 2 de 2003');
   });
 
   const note = (id: string, titre: string, extra: Partial<EntreeCarnet> = {}): EntreeCarnet => ({
