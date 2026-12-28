@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 05b
 ---
@@ -22,3 +22,8 @@ Trouvé en vérifiant la 05b, vrais modèles, texte inventé de 62 000 caractèr
 La 5.0.85 installée chez Dylan a ce défaut.
 
 ## Journal
+
+- 28/12, senior. **Commencée**, sur `claude/equipe-05c-long-texte`.
+  - Cause : un plafond fixe. Le texte reste sous les yeux de Qwen 4 pendant dix échanges, puis il est lâché sans un mot.
+  - Ce que je fais : le compte repart à chaque question qui parle du texte ; une question qui le nomme plus tard le fait relire, et Jarvis dit que ça prend du temps ; s'il ne tient plus, Jarvis le dit et ne répond pas à la place du texte.
+  - Réussi si : la 20e question a encore le texte ; jamais une réponse sur le texte sans le texte.

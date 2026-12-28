@@ -24,3 +24,4 @@ Un outil de recherche plus efficace et plus facile à utiliser. Écrit sur `clau
   - Le renfort par Claude (payant) est laissé de côté.
   - **Réussi pour le morceau 1** : les essais d'origine passent sans être changés ; un calcul se répond sans modèle, une valeur manquante est demandée ; aucune autre phrase n'est prise.
 - 28/12, senior. Morceau 1 fini : carte 10b, à vérifier. Morceau 2 (recherche vérifiée) commencé.
+- 28/12, senior. Morceau 2 fini : carte 10c, à vérifier. Je passe d'abord à la 05c (défaut de la version installée), puis morceaux 3 et 4.
