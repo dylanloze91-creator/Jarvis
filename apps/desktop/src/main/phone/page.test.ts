@@ -361,6 +361,36 @@ describe('phone/page.ts — onglet Réglages', () => {
  * montre les nouvelles d'attente, et retrouve la suite d'une demande quand le flux tombe ou que la
  * page est rechargée.
  */
+describe('phone/page.ts — nouveautés de la 5.0.85', () => {
+  it('« Regarder les photos que j’envoie » : le bouton 📷 suit tout de suite', async () => {
+    const page = await openPhonePage(orchestraSettings());
+    page.byId('photo').hidden = true;
+    await waitFor(() => !page.byId('open-settings').hidden, 'le bouton des réglages');
+    page.byId('open-settings').dispatch('click');
+    await waitFor(() => page.row('yeux.enabled') !== undefined, 'la vue');
+    for (const on of [true, false]) {
+      const box = page.control('yeux.enabled');
+      box.checked = on;
+      box.dispatch('change');
+      await waitFor(() => page.byId('photo').hidden === !on, on ? 'le bouton photo' : 'plus de bouton photo');
+      expect(page.state.settings.yeux).toEqual({ enabled: on });
+    }
+  });
+
+  it('« Prendre les devants » : le bouton maison ou dehors est redemandé tout de suite', async () => {
+    const page = await openPhonePage(orchestraSettings());
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    page.byId('open-settings').dispatch('click');
+    await waitFor(() => page.row('initiative.enabled') !== undefined, 'la vue');
+    const before = page.state.requests.filter((line) => line === 'GET /api/mode').length;
+    const box = page.control('initiative.enabled');
+    box.checked = true;
+    box.dispatch('change');
+    await waitFor(() => page.state.requests.filter((line) => line === 'GET /api/mode').length > before, 'le mode');
+    expect(page.state.settings.initiative).toEqual({ enabled: true });
+  });
+});
+
 describe('phone/page.ts — attente et reprise', () => {
   const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
   const HEAVY = 'Réfléchis bien, compare-moi deux alimentations de 1000 watts';

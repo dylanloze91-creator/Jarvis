@@ -58,11 +58,12 @@ exports.default = async function afterPack(context) {
 };
 
 /**
- * Holo desk : installateur du Jarvis d'essai seulement (`essai-builder.cjs`). Les fichiers de MediaPipe
- * (`voice-assets/holo`) sont copiés dans `resources/holo`, empreinte recontrôlée. La Live ne les reçoit pas.
+ * Holo desk (coupé par défaut) : les fichiers de MediaPipe (`voice-assets/holo`) sont copiés dans
+ * `resources/holo`, empreinte recontrôlée. Un installateur sans eux ne sort pas, Live comprise (5.0.85).
  */
 async function copyHoloResources(context) {
-  if (context.packager?.config?.extraMetadata?.jarvisEssai !== true) return;
+  // Appel d'un essai automatique, sans vrai paquet.
+  if (!context.packager) return;
   const crypto = require('crypto');
   const { HOLO_FICHIERS } = await import('@jarvis/core');
   const source = path.join(__dirname, '..', 'voice-assets', 'holo');

@@ -43,7 +43,7 @@ export function InitiativeSettingsSection({
     const read = (): void => void window.jarvis.initiative.get().then(setStatus).catch(() => undefined);
     read();
     return window.jarvis.initiative.onChanged(read);
-  }, [orchestraEnabled]);
+  }, [orchestraEnabled, value?.enabled]);
 
   const run = useCallback((work: () => Promise<{ ok: boolean; text: string }>) => {
     setBusy(true);
@@ -70,6 +70,14 @@ export function InitiativeSettingsSection({
       {!orchestraEnabled ? (
         <p className="text-amber-200">Il faut d’abord allumer le chef d’orchestre (Réglages → Le cerveau de Jarvis).</p>
       ) : null}
+      <div data-settings-highlight="initiative-enabled">
+        <Toggle
+          label="Prendre les devants"
+          hint="Coupé : Jarvis ne parle que si tu lui parles, et « je sors » ou « je suis rentré » ne changent rien."
+          checked={initiative.enabled === true}
+          onChange={(enabled) => patch({ enabled })}
+        />
+      </div>
       {status?.on ? <ModeRow away={status.away} busy={busy} onSwitch={() => run(async () => ({ ok: true, text: await window.jarvis.initiative.setMode(!status.away) }))} /> : null}
 
       <div data-settings-highlight="initiative-level">

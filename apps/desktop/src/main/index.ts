@@ -655,7 +655,8 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
   ramBytes: headContext.ramBytes,
   jeu: () => gameWatch.holds(),
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
-  ...(essai && !muet ? { numeroReserve: true } : {}),
+  // Même décoché depuis : il a pu laisser une version que la discussion ne connaît pas encore.
+  numeroReserve: () => !muet && settings.holo !== undefined,
 });
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
@@ -664,11 +665,11 @@ const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx
 
 /**
  * Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la main dans l'image de la webcam,
- * dans une fenêtre à part, dont la session n'accorde que la vidéo. Seulement dans un Jarvis d'essai avec ses
- * fenêtres, et coupé tant que `settings.holo.enabled` n'est pas vrai. Live : `null`, l'atelier d'avant.
+ * dans une fenêtre à part, dont la session n'accorde que la vidéo. Coupé tant que `settings.holo.enabled`
+ * n'est pas vrai : l'atelier est alors celui d'avant. Essai sans fenêtre : `null`.
  */
 const holoService =
-  essai && !muet
+  !muet
     ? new HoloService({
         fabrication: { ...fabricationPC(), numeroReserve: true },
         fichierReglage: () => join(app.getPath('userData'), 'holo.json'),
@@ -686,7 +687,7 @@ const holoFenetre = holoService
       racineFichiers: () => join(currentVoiceAssetsRoot(), 'holo'),
       preload: join(__dirname, '../preload/holo.js'),
       charger: (fenetre) => loadRenderer(fenetre, 'holo.html'),
-      titre: `Holo desk — ${ESSAI_NOM}`,
+      titre: `Holo desk — ${essai ? ESSAI_NOM : 'Jarvis'}`,
       actif: () => holoActif(settings, true),
       journal: (message) => console.log(message),
     })
@@ -1616,7 +1617,7 @@ function createTray(): void {
 
 function registerIpc(): void {
   localLearning.registerIpc(ipcMain);
-  // Holo desk : dans la Live, indisponible, rien ne s'ouvre.
+  // Holo desk : indisponible dans un essai sans fenêtre, rien ne s'ouvre.
   if (holoFenetre) holoFenetre.brancher(ipcMain, () => overlay?.browserWindow.webContents ?? null);
   else {
     ipcMain.handle(IpcChannel.holoDisponible, () => ({ existe: false, actif: false }));
@@ -2167,7 +2168,7 @@ function registerIpc(): void {
     return { on, away, since };
   });
   ipcMain.handle(IpcChannel.initiativeClaim, (_event, id: unknown) => typeof id === 'string' && initiative.claim(id));
-  ipcMain.handle(IpcChannel.initiativeSetMode, (_event, away: unknown) => initiative.setMode(away === true));
+  ipcMain.handle(IpcChannel.initiativeSetMode, (_event, away: unknown) => (initiative.on() ? initiative.setMode(away === true) : 'Allume d’abord « Prendre les devants », puis « Enregistrer ».'));
   ipcMain.handle(IpcChannel.initiativeTestNtfy, async (_event, typed: unknown) => {
     const address = typed === SECRET_MARKER ? (settings.initiative?.ntfyAddress ?? '') : String(typed ?? '');
     if (!address.trim()) return { ok: false, text: 'Il n’y a pas encore d’adresse ntfy.' };

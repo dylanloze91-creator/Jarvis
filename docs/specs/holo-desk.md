@@ -90,7 +90,7 @@ L'agent fait tout dans cette mission, dans cet ordre, et **pousse à chaque éta
 
 ## 7. Réglages et ce qui ne change pas
 
-- Le réglage `holo` est facultatif, **sans défaut Zod**, et ne fonctionne que dans l'édition Test. `parseSettings({})` ne gagne aucune clé.
+- Le réglage `holo` est facultatif, **sans défaut Zod**, et coupé au départ (dans la Live depuis la 5.0.85). `parseSettings({})` ne gagne aucune clé.
 - On l'ouvre par « Jarvis, ouvre le Holo desk », par un bouton dans l'atelier, ou par le tableau de bord. On le ferme par Échap, « ferme le Holo desk », ou la croix. **La caméra se coupe dès que la fenêtre se ferme.**
 - **Rien d'enregistré** : ni image, ni vidéo, ni points des mains, sauf le réglage de la profondeur.
 - Le chat, l'atelier, les yeux et la Live ne changent pas. Les fichiers `__golden__` ne sont pas régénérés.
@@ -102,7 +102,7 @@ L'agent fait tout dans cette mission, dans cet ordre, et **pousse à chaque éta
 - **Redessiner** : une boîte agrandie garde ses parois et ses trous (comparer les valeurs passées à `fabriquer`) ; une version est ajoutée ; « annule » redonne la précédente ; un STL importé est agrandi avec son avertissement.
 - **Profondeur** : le réglage à quatre positions donne la bonne correspondance (valeurs inventées) ; une seule webcam marche en mode moins précis.
 - **Sécurité** : la session de la fenêtre principale refuse toujours la caméra ; la fenêtre Holo n'autorise que la vidéo ; aucun fichier de MediaPipe n'est chargé depuis Internet (pas de CDN) ; la caméra est coupée à la fermeture ; aucun geste ne lance une impression.
-- **Réglages** : `parseSettings({})` ne gagne rien ; l'édition Live n'a pas le Holo desk.
+- **Réglages** : `parseSettings({})` ne gagne rien ; coupé au départ, dans la Live comme dans le Jarvis d'essai.
 
 ## 9. Livrables
 

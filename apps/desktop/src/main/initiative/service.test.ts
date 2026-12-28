@@ -33,7 +33,7 @@ function setup(options: { settings?: Record<string, unknown>; file?: string; now
     ntfy: null as boolean | null,
     reachable: true,
     facts: { tasks: [], reminders: [], waiting: [] } as DayFacts,
-    settings: parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' }, printer: { enabled: true, announce: true }, ...options.settings }) as Settings,
+    settings: parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b' }, printer: { enabled: true, announce: true }, initiative: { enabled: true }, ...options.settings }) as Settings,
   };
   const spoken: string[] = [];
   const lines: NewsLine[] = [];

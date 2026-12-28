@@ -248,7 +248,7 @@ export function SettingsPanel({
   const orchestraEnabled = draft.provider === 'ollama' && draft.orchestra?.enabled === true;
   const brainActive = category === 'brain';
 
-  // Le Holo desk : Jarvis d'essai seulement (dans la Live, la section n'existe pas).
+  // Le Holo desk : la section n'existe pas dans un essai sans fenêtre.
   const [holoExiste, setHoloExiste] = useState(false);
   useEffect(() => {
     void window.jarvis.holo?.disponible().then((etat) => setHoloExiste(etat.existe), () => setHoloExiste(false));

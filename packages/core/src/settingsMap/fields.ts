@@ -76,6 +76,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'printer.baseUrl': { category: 'services', subcategory: 'printer', highlight: 'printer-url' },
   'printer.apiKey': { category: 'services', subcategory: 'printer', highlight: 'printer-key' },
   'printer.announce': { category: 'services', subcategory: 'printer', highlight: 'printer-announce' },
+  'initiative.enabled': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-enabled' },
   'initiative.level': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-level' },
   'initiative.nightStart': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-night' },
   'initiative.nightEnd': { category: 'parler', subcategory: 'initiative', highlight: 'initiative-night' },

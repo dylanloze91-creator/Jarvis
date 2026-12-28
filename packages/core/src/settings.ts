@@ -468,7 +468,7 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
-   * Le Holo desk (Jarvis d'essai seulement, `docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la
+   * Le Holo desk (`docs/specs/holo-desk.md`) : la pièce de l'atelier manipulée à la
    * main dans l'image de la webcam. Absent ou coupé : rien ne change. Pas de défaut Zod.
    */
   holo: z
@@ -537,12 +537,14 @@ export const settingsSchema = z.object({
     .optional(),
   /**
    * « Prendre les devants » (outils manquants, lot 6) : ce que Jarvis dit sans qu'on le lui demande.
-   * Chef d'orchestre seulement. Absent : niveau normal, nuit de 22 h à 8 h. Pas de défaut Zod.
+   * Chef d'orchestre seulement, et coupé tant que `enabled` n'est pas vrai : Jarvis est alors celui
+   * d'avant. Niveau absent : normal, nuit de 22 h à 8 h. Pas de défaut Zod.
    * Les annonces de l'imprimante sont `printer.announce`, coupées par défaut. Maison ou dehors n'est
    * pas un réglage : `userData/initiative/etat.json`.
    */
   initiative: z
     .object({
+      enabled: z.boolean().optional(),
       level: z.enum(['discret', 'normal', 'bavard']).optional(),
       /** La nuit, rien n'est dit ni notifié (heures pleines). Un rappel posé par l'utilisateur sonne. */
       nightStart: z.number().int().min(0).max(23).optional(),

@@ -479,7 +479,7 @@ describe('Holo desk — phrases et réglages', () => {
     }
   });
 
-  it('réglage absent par défaut ; la Live n’a pas le Holo desk', () => {
+  it('réglage absent par défaut ; sans fenêtre, pas de Holo desk', () => {
     expect('holo' in parseSettings({})).toBe(false);
     expect(parseSettings({ holo: { enabled: true, arrondi: 'mm' } }).holo).toEqual({ enabled: true, arrondi: 'mm' });
     const actif = parseSettings({ holo: { enabled: true } });

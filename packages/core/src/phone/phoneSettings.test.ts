@@ -28,6 +28,7 @@ function fullSettings(extra: Record<string, unknown> = {}): Settings {
     orchestra: { enabled: true, brain: 'qwen2.5:7b', teams: { musique: { model: 'qwen2.5:3b', place: 'processeur' } } },
     persona: { enabled: true },
     images: { enabled: true },
+    initiative: { enabled: true },
     printer: {},
     ...extra,
   });
@@ -76,6 +77,13 @@ describe('liste blanche des réglages du téléphone', () => {
         }
       }
     }
+  });
+
+  it('les yeux s’allument depuis le téléphone, jamais une webcam ni le Holo desk', () => {
+    const before = parseSettings({ yeux: { webcams: [{ nom: 'Cam', piece: 'bureau' }] } });
+    const on = applyPhoneSettingChange(before, 'yeux.enabled', true);
+    expect(on.ok && on.next.yeux).toEqual({ enabled: true, webcams: [{ nom: 'Cam', piece: 'bureau' }] });
+    for (const path of ['yeux.webcams', 'holo.enabled', 'holo.camFace', 'vx.enabled']) expect(applyPhoneSettingChange(before, path, true).ok, path).toBe(false);
   });
 
   it('range chaque champ dans sa catégorie du PC, jamais dans « Sécurité »', () => {
@@ -215,6 +223,9 @@ describe('vue des réglages pour le téléphone', () => {
     expect(viewValue(defaults, 'spotifyDeviceName')).toBe('');
     expect(viewValue(defaults, 'printer.enabled')).toBe(true);
     expect(viewValue(defaults, 'images.enabled')).toBe(false);
+    expect(viewValue(defaults, 'yeux.enabled')).toBe(false);
+    expect(viewValue(fullSettings({ initiative: undefined }), 'initiative.enabled')).toBe(false);
+    expect(viewValue(fullSettings({ initiative: undefined }), 'initiative.level')).toBeUndefined();
     expect(viewValue(defaults, 'persona.enabled')).toBe(false);
     expect(viewValue(defaults, 'temperature')).toBe(0.4);
     expect(viewValue(defaults, 'stayVisibleOnBlur')).toBe(true);
