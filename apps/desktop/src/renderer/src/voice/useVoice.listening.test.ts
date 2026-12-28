@@ -491,5 +491,34 @@ describe('l’écoute dans la fenêtre', () => {
       voice.end();
       expect(states.at(-1)).toBe(false);
     });
+
+    it('un rappel pendant une dictée qui ne donne rien est dit quand même, une seule fois', async () => {
+      transcript = '';
+      wake();
+      await hear(silence(1));
+      api.speak('Rappel : sortir le pain.');
+      api.speak('Rappel : sortir le pain.');
+      api.speak('Rappel annulé.');
+      api.forgetLater('Rappel annulé.');
+      await hear(silence(4));
+      expect(voice.said).toEqual(['Rappel : sortir le pain.']);
+    });
+
+    it('un rappel coupé laisse la réponse qui attendait ; « pas pour moi » le laisse finir', async () => {
+      wake();
+      await hear(speech(2), silence(2));
+      api.speak('Rappel : sortir le pain.');
+      api.noteAssistantReply(REPLY);
+      api.stopSpeaking();
+      expect(voice.said).toEqual(['Rappel : sortir le pain.', REPLY]);
+      voice.end();
+      transcript = 'On mange à quelle heure ce soir ?';
+      await room(4, { person: speech(2) });
+      api.speak('Rappel : fermer le portail.');
+      api.notForMe();
+      expect(voice.talking).toBe(true);
+      voice.end();
+      expect(states.at(-1)).toBe(false);
+    });
   });
 });

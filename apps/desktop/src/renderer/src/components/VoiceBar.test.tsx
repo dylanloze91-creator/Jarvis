@@ -32,6 +32,7 @@ function voice(overrides: Partial<UseVoiceResult>): UseVoiceResult {
     noteAssistantReply: () => undefined,
     sayWhileWorking: () => undefined,
     inVoiceConversation: false,
+    forgetLater: () => undefined,
     notForMe: () => undefined,
     endConversation: () => undefined,
     listMicrophones: async () => [],

@@ -13,6 +13,8 @@ export interface ReminderAnnouncerDeps {
   /** Dit la phrase avec la voix réglée (ne fait rien si la voix est coupée). */
   speak(text: string): void;
   stopSpeaking(): void;
+  /** Oublie une phrase qui attendait encore la fin d'une dictée. */
+  forget?(text: string): void;
   /** Ce que la voix dit en ce moment, ou `null`. */
   speakingText(): string | null;
   /** Écrit la ligne dans la discussion. */
@@ -37,6 +39,7 @@ export function createReminderAnnouncer(deps: ReminderAnnouncerDeps): ReminderAn
         deps.stopChime();
         // On ne coupe que l'annonce : une réponse de Jarvis en cours n'est pas touchée.
         if (lastSpoken !== null && deps.speakingText() === lastSpoken) deps.stopSpeaking();
+        if (lastSpoken !== null) deps.forget?.(lastSpoken);
         lastSpoken = null;
         return;
       }

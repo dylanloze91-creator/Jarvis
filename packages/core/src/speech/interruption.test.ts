@@ -52,6 +52,7 @@ describe('ce qui a été dit pendant qu’il parlait', () => {
     expect(at('D’accord', 400)).toBe('resume');
     expect(at('Je lance', 700, false)).toBe('resume');
     expect(at('oui ou', 10_500)).toBe('resume');
+    expect(at('Salon', 9_000)).toBe('resume');
     expect(at('Oui', 4_000)).toBe('Oui');
     expect(at('D’accord', 6_000)).toBe('D’accord');
   });

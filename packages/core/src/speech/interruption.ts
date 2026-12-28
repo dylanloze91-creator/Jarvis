@@ -119,6 +119,8 @@ export type Interruption =
 
 const STOP = /^(?:stop|(?:non )?(?:arrete(?: toi| de parler)?|stop)(?: stop)?|chut|silence|ca suffit|tais toi|c est bon|(?:ok |oui )?(?:merci )?c est bon(?: merci)?|(?:ok )?merci)$/;
 const WAIT = /^(?:non |euh |oh )?(?:attends?|une? (?:seconde|minute|instant)|deux secondes|pause)(?: (?:attends?|une? (?:seconde|minute|instant|peu)|deux secondes|stp|s il te plait))?$/;
+/** Une réponse courante : la sienne sauf s'il disait ce mot à cet instant. */
+const ANSWER = /^(?:oui|non|ok|d accord|si|voila|exactement)(?: |$)/;
 const GO_ON = /^(?:(?:oui |ok |non )?(?:vas y |allez )?(?:continue|reprends)|vas y)(?: (?:vas y|stp|s il te plait))?$/;
 
 /** Part des mots entendus que Jarvis venait de dire. */
@@ -173,6 +175,6 @@ export function classifyInterruption(
   const last = /^((?:\S+ ){1,3})(stop|arrete|attends|chut)$/.exec(said);
   if (last && ownShare(last[1]!.trim(), spoken) === 1) return { kind: last[2] === 'attends' ? 'wait' : 'stop' };
   // Un ou deux mots : les siens s'il était en train de les dire. Dans le doute, il ne se répond jamais à lui-même.
-  if (!voiceAfter && (long ? ownShare(said, spoken) >= 0.6 : ownShare(said, near) === 1)) return { kind: 'resume', echo: true };
+  if (!voiceAfter && (long ? ownShare(said, spoken) >= 0.6 : ownShare(said, near) === 1 || (!ANSWER.test(said) && ownShare(said, spoken) === 1))) return { kind: 'resume', echo: true };
   return { kind: 'speech', text: decision.text };
 }

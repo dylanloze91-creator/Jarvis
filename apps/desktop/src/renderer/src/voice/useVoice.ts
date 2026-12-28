@@ -93,6 +93,8 @@ export interface UseVoiceResult {
   sayWhileWorking: (text: string) => void;
   /** Vrai tant que l'utilisateur n'a pas fermé la session vocale (après « Jarvis »). */
   inVoiceConversation: boolean;
+  /** Un rappel annulé avant d'être dit. */
+  forgetLater: (text: string) => void;
   /** La phrase était pour quelqu'un d'autre : il finit ce qu'il disait, puis la discussion se ferme. */
   notForMe: () => void;
   /** Ferme la session d'écoute et revient en veille (mot de réveil à nouveau requis). */
@@ -228,7 +230,7 @@ export function useVoice({
   /** Fermer la discussion à la fin de la phrase en cours. */
   const closeAfterRef = useRef(false);
   /** Une phrase d'attente se dit (« Je cherche. ») ; la réponse arrivée entre-temps la suit. */
-  const newsRef = useRef<{ generation: number; reply: string | null } | null>(null);
+  const newsRef = useRef<{ generation: number; reply: string | null; reminder?: boolean } | null>(null);
 
   useEffect(() => microphone.subscribe(setMic), []);
 
@@ -639,6 +641,14 @@ export function useVoice({
       }
       if (listening) window.jarvis.voice.sendLevel(smoothed);
 
+      // Avant la veille : une dictée abandonnée ne perd pas le rappel.
+      const { phase } = conversationRef.current;
+      if (laterRef.current !== null && phase !== 'command' && phase !== 'follow-up') {
+        const later = laterRef.current;
+        laterRef.current = null;
+        speakRef.current(later);
+      }
+
       if (stateRef.current === 'sleeping') {
         roomRef.current.push(rms, (frame.length / sampleRate) * 1000);
         if (!wakeWordOwnsCaptureRef.current)
@@ -647,13 +657,6 @@ export function useVoice({
           wakeLearningSession.pushIdleAudio(frame, sampleRate);
         }
         return;
-      }
-
-      const { phase } = conversationRef.current;
-      if (laterRef.current !== null && phase !== 'command' && phase !== 'follow-up') {
-        const later = laterRef.current;
-        laterRef.current = null;
-        speakRef.current(later);
       }
 
       // Jarvis parle : « Jarvis », ou une voix plus forte que la sienne, le met en pause.
@@ -760,6 +763,10 @@ export function useVoice({
     returnToStandby();
   }, [returnToStandby, stopPlayback]);
 
+  const forgetLater = useCallback((text: string) => {
+    laterRef.current = laterRef.current?.split('\n').filter((line) => line !== text).join('\n') || null;
+  }, []);
+
   const notForMe = useCallback(() => {
     const held = heldRef.current;
     // Verdict d'une phrase d'avant : ce qui se dit maintenant se juge à part.
@@ -770,7 +777,12 @@ export function useVoice({
       if (held) held.spare = true;
       return;
     }
-    if (!held) return endConversation();
+    if (!held) {
+      if (!playingRef.current || playingRef.current.apart) return endConversation();
+      // Un rappel se dit : il va au bout, puis la discussion se ferme.
+      closeAfterRef.current = true;
+      return;
+    }
     closeAfterRef.current = !held.apart;
     resumePlayback();
   }, [audioMs, endConversation, resumePlayback]);
@@ -789,6 +801,10 @@ export function useVoice({
     if (!settings.voice.enabled) {
       stopEngines();
       setVoiceState('idle');
+      // Plus de micro : le rappel qui attendait la fin d'une phrase se dit maintenant.
+      const later = laterRef.current;
+      laterRef.current = null;
+      if (later !== null) speakRef.current(later);
       return;
     }
     void microphone.setPreferredDevice(settings.voice.microphoneId);
@@ -846,8 +862,15 @@ export function useVoice({
 
   const stopSpeaking = useCallback(() => {
     const held = heldRef.current;
+    // Un rappel coupé ne fait pas taire la réponse qui attendait derrière lui.
+    const news = newsRef.current?.generation === ttsGenerationRef.current && newsRef.current.reminder ? newsRef.current : null;
     ttsGenerationRef.current += 1;
     stopPlayback();
+    if (news) {
+      newsRef.current = null;
+      if (news.reply) speakInConversationRef.current(news.reply);
+      return;
+    }
     const session = conversationRef.current;
     // « Couper » pendant qu'il juge ce qu'il a entendu : ce bout de son ne part nulle part.
     if (held?.judging) {
@@ -894,12 +917,15 @@ export function useVoice({
       // Un rappel pendant une discussion : jamais par-dessus une phrase, et la discussion continue après.
       const session = conversationRef.current;
       if (session.phase === 'command' || session.phase === 'follow-up') {
-        laterRef.current = laterRef.current ? `${laterRef.current}\n${text}` : text;
+        if (!laterRef.current?.split('\n').includes(text)) laterRef.current = laterRef.current ? `${laterRef.current}\n${text}` : text;
         return;
       }
       if (session.phase === 'hot') {
         const news = newsRef.current?.generation === ttsGenerationRef.current ? newsRef.current : null;
-        if (session.awaitingReply && (news || !playingRef.current)) sayThenReplyRef.current(text, news?.reply ?? null);
+        if (session.awaitingReply && (news || !playingRef.current)) {
+          sayThenReplyRef.current(text, news?.reply ?? null);
+          if (newsRef.current) newsRef.current.reminder = true;
+        }
         else speakInConversationRef.current(text);
         return;
       }
@@ -969,11 +995,12 @@ export function useVoice({
         playingRef.current = null;
         setSpeakingText(null);
         const session = conversationRef.current;
-        if (then) return then();
         if (closeAfterRef.current) {
           closeAfterRef.current = false;
+          newsRef.current = null;
           return returnToStandby();
         }
+        if (then) return then();
         if (session.phase !== 'hot') return;
         session.replyFinished(audioMs());
       };
@@ -1091,6 +1118,7 @@ export function useVoice({
     noteAssistantReply,
     sayWhileWorking,
     inVoiceConversation,
+    forgetLater,
     notForMe,
     endConversation,
     listMicrophones,

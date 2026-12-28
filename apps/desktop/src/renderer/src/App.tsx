@@ -127,6 +127,7 @@ export default function App() {
       stopChime: stopReminderChime,
       speak: (text) => voiceRef.current?.speak(text),
       stopSpeaking: () => voiceRef.current?.stopSpeaking(),
+      forget: (text) => voiceRef.current?.forgetLater(text),
       speakingText: () => voiceRef.current?.speakingText ?? null,
       notice: (announcement) =>
         chatNotice.current({
