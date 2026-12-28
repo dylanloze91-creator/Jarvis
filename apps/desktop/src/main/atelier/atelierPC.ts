@@ -207,14 +207,14 @@ export function creerAtelierPC(
    * `ADRESSE_IMPRIMANTE_PAR_DEFAUT` tant que rien n'est réglé (décochée dans les réglages : rien
    * n'est envoyé), et l'atelier est le seul à lui parler.
    */
-  options: { live?: boolean; ouvrirDossier?: (chemin: string) => void; numeroReserve?: boolean; ramBytes?: () => number } = {},
+  options: { live?: boolean; ouvrirDossier?: (chemin: string) => void; numeroReserve?: () => boolean; ramBytes?: () => number } = {},
 ): (input: AtelierEntree) => Promise<AtelierSortie | null> {
   const recherche = searchRegistry ? rechercheCotesPC(getSettings, searchRegistry, options.ramBytes) : undefined;
   const fabrication = fabricationPC(racine, racineOrca);
   return (input) =>
     tourAtelier(input, {
       ...fabrication,
-      ...(options.numeroReserve ? { numeroReserve: true } : {}),
+      ...(options.numeroReserve?.() ? { numeroReserve: true } : {}),
       ...(recherche ? { chercherCotes: recherche } : {}),
       telephonePeutLancer: () => phoneMayStartPrint(getSettings().printer),
       ...(options.live ? { sansAutreImprimante: true } : {}),

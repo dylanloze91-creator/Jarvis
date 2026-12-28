@@ -1,8 +1,8 @@
-# Jarvis 5.0.84 — contexte pour un autre développeur
+# Jarvis 5.0.85 — contexte pour un autre développeur
 
 État réel de cet arbre, version courte. **Le détail de chaque version est dans `docs/historique/CLAUDE-complet-2026-12-28.md`** (300 000 caractères : ne le lis jamais en entier, cherche le titre de la section puis lis ce morceau). Avant de toucher à un domaine, lis sa section là-bas ; les règles « à ne pas casser » sont toutes gardées ici.
 
-- **Version** : `apps/desktop/package.json` → `"version": "5.0.84"`, jamais de suffixe `-beta`. Publiée : 5.0.83. La 5.0.84 attend le « publie » de l'utilisateur.
+- **Version** : `apps/desktop/package.json` → `"version": "5.0.85"`, jamais de suffixe `-beta`. Publiée : 5.0.83. La 5.0.84 n'a été qu'installée sur le PC, jamais publiée : son contenu est dans la 5.0.85, qui attend le « publie » de l'utilisateur.
 - **Équipe** : si tu es lancé comme développeur senior ou testeur manager, ta fiche est dans `equipe/`.
 
 ## Qu’est-ce que c’est
@@ -437,12 +437,12 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 
 ### Holo desk, repris du 4 décembre 2026 (branche `claude/equipe-08-holo`, 28 décembre 2026)
 
-- Jarvis d'essai avec ses fenêtres seulement (`essai && !muet`), coupé par défaut ; `settings.holo` est facultatif, `parseSettings({})` ne gagne aucune clé ; dans la Live, rien ne s'ouvre et l'atelier est celui d'avant ;
+- depuis la 5.0.85, dans la Live aussi (tout Jarvis avec sa fenêtre, `!muet`), coupé par défaut ; `settings.holo` est facultatif, `parseSettings({})` ne gagne aucune clé ; coupé, rien ne s'ouvre et l'atelier est celui d'avant ; il ne s'allume pas depuis le téléphone ;
 - un geste ne lance jamais une impression ; la fenêtre du Holo desk ne peut demander ni impression, ni outil, ni discussion ;
 - sa fenêtre et sa session sont à part : la vidéo seulement, jamais le micro ; celle de Jarvis refuse toujours la caméra ; fermer détruit la fenêtre, donc coupe la caméra ; aucune image ni point des mains gardé ;
 - jamais une autre webcam que celle choisie, jamais une au hasard s'il y en a plusieurs, jamais une que « Les yeux » notent dans une chambre (`choisirWebcams`) ; décocher le Holo desk ferme sa fenêtre ;
 - une ancienne version rouverte n'écrase jamais une version plus récente (`numeroReserve`, `etapes.ts`) ; une discussion sans pièce ne vise celle du Holo desk que sur le PC, fenêtre ouverte ou fermée depuis moins de dix minutes ;
-- MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur de la Live ne reçoit pas ces fichiers ;
+- MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur emporte `voice-assets/holo` (`resources/holo`) ;
 - `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte.
 
 ### Le grand contexte de la tête (branche `claude/equipe-05a-contexte`, 28 décembre 2026)
@@ -455,6 +455,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 
 ### Prendre les devants : nouvelles, maison ou dehors, ntfy (lot 6, branche `claude/equipe-06-devants`, 28 décembre 2026)
 
+- coupé tant que `initiative.enabled` n'est pas vrai (5.0.85) : Jarvis est alors celui d'avant ;
 - Jarvis ne parle de lui-même que par `InitiativeService` (`apps/desktop/src/main/initiative/`) ; la décision est dans le cœur (`packages/core/src/initiative/`), sans modèle, avec des phrases écrites d'avance ;
 - sans chef d'orchestre, la session, les boutons du téléphone et les annonces d’impression sont ceux d’avant ; `settings.initiative` est facultatif, `parseSettings({})` ne gagne aucune clé ; les annonces d'impression restent coupées par défaut ;
 - une nouvelle est notée dite **avant** d'être dite (`userData/initiative/etat.json`) : elle peut manquer, jamais se répéter ; la nuit et pendant une discussion, elle attend ; un rappel ou un réveil posé par l'utilisateur sonne toujours ;

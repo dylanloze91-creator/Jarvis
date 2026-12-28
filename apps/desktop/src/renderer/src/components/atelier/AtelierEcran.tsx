@@ -15,7 +15,7 @@ export interface AtelierEcranProps {
   /** Un ensemble (boîtier à écran) : imprimer une pièce, par son nom (« façade »), avec la carte. */
   onImprimerPiece?: (titre: string) => void;
   onOuvrirDossier?: (numero: number) => void;
-  /** Ouvrir cette version dans le Holo desk (Jarvis Test, s'il est activé). */
+  /** Ouvrir cette version dans le Holo desk (s'il est activé). */
   onHolo?: (numero: number) => void;
   /** Message d'état : « OpenSCAD rend la pièce… », « Tranchage en cours… ». */
   message?: string | null;

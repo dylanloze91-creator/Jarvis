@@ -1,7 +1,7 @@
 import type { Settings } from '@jarvis/core';
 
 /**
- * Réglages → Ce que Jarvis sait faire → « Holo desk » (Jarvis Test seulement).
+ * Réglages → Ce que Jarvis sait faire → « Holo desk ».
  * Absent du fichier ou décoché : rien ne change, aucune fenêtre, aucune caméra.
  */
 export function HoloSettingsSection({ value, onChange }: { value: Settings['holo']; onChange: (next: Settings['holo']) => void }) {

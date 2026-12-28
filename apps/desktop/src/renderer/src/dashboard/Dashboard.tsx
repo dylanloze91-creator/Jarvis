@@ -260,7 +260,7 @@ export function Dashboard({
     setView(next);
   };
 
-  // Holo desk (Jarvis d'essai) : entrée cachée tant qu'il n'est pas activé. Il s'ouvre dans sa fenêtre.
+  // Holo desk : entrée cachée tant qu'il n'est pas activé. Il s'ouvre dans sa fenêtre.
   const [holoActif, setHoloActif] = useState(false);
   useEffect(() => {
     void window.jarvis.holo?.disponible().then((etat) => setHoloActif(etat.actif), () => setHoloActif(false));
