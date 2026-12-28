@@ -75,3 +75,84 @@ Chaque morceau se livre seul. Un réglage `vx.enabled`, coupé par défaut, l'al
 - un programme arrêté d'un coup ne bloque pas l'autre plus d'une minute ;
 - « où en est mon montage ? » est juste VX ouvert, et dit « fermé » VX fermé ;
 - une demande transmise change le montage et s'annule d'un Ctrl+Z.
+
+# Suite : Jarvis tient la discussion, VX est une de ses applications
+
+Page de la tâche 09j, 28 décembre 2026. **Proposition, rien n'est codé.** Décision de départ de l'utilisateur : toute l'IA s'appelle Jarvis ; VX garde sa fenêtre, sa timeline et son aperçu.
+
+## Ce qui existe dans VX
+
+- Sa propre discussion. Elle garde six échanges, propres au montage ouvert, et ne sait rien de ce qui a été dit à Jarvis. Elle écrit elle-même les consignes de Qwen 4.
+- Quatorze outils : couper, supprimer, déplacer, zoomer, vitesse, transition, sous-titres, texte, changer un texte, regarder le montage, lister et regarder les rushs, monter un premier jet, annuler, rétablir. Chacun change le montage tout de suite, et l'aperçu suit.
+- Un repère par demande : « supprime de 4 à 6 et coupe à 10 » se lit dans le montage tel qu'il était au début de la phrase.
+- Un historique de toutes les versions, et un bouton qui annule une demande entière.
+
+Les outils et le repère sont bons et restent dans VX. Ce qui change, c'est qui comprend la phrase.
+
+## Le défaut à corriger d'abord
+
+Essayé le 28 décembre avec un faux modèle : **« Annuler » perd les retouches faites à la main.**
+
+| Ce qui se passe | Aujourd'hui | Voulu |
+| --- | --- | --- |
+| Une retouche pendant que la demande tourne, puis « annuler » | La demande **et la retouche** sont défaites | Seule la demande est défaite |
+| Une retouche après la demande, puis « reviens comme avant » | La **retouche** est défaite, la demande reste | La demande est défaite, la retouche reste |
+
+La cause : l'historique est une seule file, sans dire qui a fait quoi. À faire : chaque version porte son auteur (la main, ou la demande numéro tant). Annuler une demande retire ses changements à elle et rejoue les retouches par-dessus. Si une retouche porte sur un plan que l'annulation fait disparaître, VX n'annule rien et le dit, avec le plan en question. Ctrl+Z garde son sens habituel : le dernier geste.
+
+## Les petits fichiers ne suffisent pas
+
+Ils sont bien pour l'état du montage, le tour de Qwen 4 et une demande isolée. Pour une vraie conversation, non : VX regarde le dossier une fois par seconde, une demande peut appeler dix outils, « regarder » rend des images, et l'aperçu doit suivre chaque geste.
+
+**Le lien direct : un canal nommé de Windows** (`\\.\pipe\…`), ouvert par VX. Pas de port, pas de réseau, aucune bibliothèque à ajouter. VX écrit dans le dossier partagé une clé tirée au hasard à chaque lancement ; sans elle, VX ne répond pas. Un serveur sur `127.0.0.1` ferait la même chose, mais n'importe quelle page web ouverte pourrait essayer de lui parler.
+
+Les fichiers restent pour l'état, le tour de Qwen 4 et le jeu.
+
+## Qui fait quoi
+
+| VX | Jarvis |
+| --- | --- |
+| Fenêtre, timeline, aperçu, rendu, historique | Discussion, mémoire, choix du modèle, tour de Qwen 4 |
+| Donne ses outils avec leur mode d'emploi, et l'état du montage | Comprend la phrase et choisit l'outil |
+| Exécute, puis rend **ce qui a vraiment changé** : plans avant et après, durée, plan disparu | Lit ce résultat avant de dire « fait » |
+| Affiche la discussion de Jarvis dans son panneau | Répond aussi au reste : l'heure, une recherche, un rappel |
+
+- **VX donne lui-même la liste de ses outils.** Un outil ajouté dans VX arrive chez Jarvis sans le modifier. Il passe par le Tool Manager de Jarvis, comme les autres. Aucun ne peut effacer un rush : ils ne touchent que le montage, qui s'annule.
+- **Une demande** : ouvrir (VX fige le repère), appeler des outils, fermer. Tout ce qui est entre les deux s'annule d'un coup. Lien coupé au milieu : VX garde ce qui est fait, le dit, et cela s'annule d'un coup.
+- **Une retouche pendant une demande** : l'outil suivant reçoit « le montage a changé à la main : … ». Si le plan visé n'est plus là, il refuse au lieu de deviner.
+- **Entre deux demandes**, Jarvis reçoit la liste des retouches en quelques mots. Il ne les défait jamais sans qu'on le demande.
+- **« Fait »** ne se dit qu'avec le résultat de VX. « Raccourcis d'une seconde un plan d'une seconde » donne « ce plan a disparu, je le remets ? ».
+
+## Une seule discussion
+
+- Le panneau de VX montre la discussion de Jarvis, celle de la fenêtre et du téléphone. Une phrase écrite dans VX arrive avec le projet ouvert, l'endroit de la lecture et le plan choisi : c'est ce qui permet « zoome ici ».
+- Jarvis se sert de ce qu'il sait déjà (« j'aime les coupes sèches »).
+- Le nom du projet et les détails du montage restent privés comme aujourd'hui : ni journal, ni mémoire, ni service en ligne. Une préférence n'entre dans la mémoire que dite comme telle (« retiens que… »).
+- Changer le montage reste possible depuis le PC seulement.
+
+## Jarvis fermé
+
+Le montage à la main marche toujours, en entier. Le panneau dit « Jarvis est fermé : la discussion revient dès qu'il est ouvert », avec un bouton pour l'ouvrir. Il dit aussi quand Jarvis attend Qwen 4, ou qu'un jeu tourne. Tant que l'étape 4 n'est pas validée, l'ancienne discussion de VX prend le relais.
+
+## Les étapes
+
+Chacune se livre seule et se coupe par une case. VX sur une branche à part.
+
+1. **Annuler sans perdre une retouche.** Dans VX seulement, utile même sans Jarvis. Avec la vérification après chaque outil (le plan disparu).
+2. **Le lien direct**, pour ce qui existe déjà : la demande transmise, sa réponse, et l'avancement en direct. Lien absent : les fichiers, comme aujourd'hui.
+3. **La même discussion des deux côtés.** Le panneau de VX montre celle de Jarvis. Les demandes de montage passent encore par la compréhension de VX, qui marche ; le reste va à Jarvis.
+4. **Jarvis comprend les demandes de montage**, avec les outils de VX. Les mêmes demandes sont posées aux deux, sur des montages inventés ; Jarvis ne prend la place que s'il fait au moins aussi bien.
+5. **Retirer l'ancienne discussion de VX**, après deux semaines sans problème.
+
+## Réussi si
+
+- dix demandes à la suite mêlées à trois retouches à la main donnent le bon montage, et aucune retouche n'est perdue ;
+- « non, reviens comme avant » défait la dernière demande, et elle seule ;
+- l'aperçu bouge moins d'une seconde après chaque outil ;
+- VX sans Jarvis monte à la main exactement comme avant ;
+- une phrase dite dans VX se retrouve dans la fenêtre de Jarvis, et inversement.
+
+## Ce qui n'est pas encore su
+
+- La vitesse : Jarvis donne à Qwen 4 un contexte et des consignes différents de VX. À mesurer à l'étape 4.
+- Rejouer les retouches après une annulation est la partie la plus difficile. Elle est en premier pour cette raison.
