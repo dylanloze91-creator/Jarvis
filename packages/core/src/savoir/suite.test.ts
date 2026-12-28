@@ -76,7 +76,9 @@ describe('autour de la recherche vérifiée', () => {
     expect(dite('Couple des roues de l’Exemplar Classe A ?', '130 N·m.', 'Couple des roues de l’Exemplar Classe C ?', '130 N·m.')).toBe(false);
     // Une réponse plus courte ne lève pas l'avis donné sur l'autre.
     const servo = book(note('a', 'Quelle est la tension du servo ?', '4,8 à 12 V.', { retour: 'faux', retour_le: '2026-12-20T11:00:00.000Z' }), note('b', 'Quelle est la tension minimale du servo ?', '4,8 V.'));
-    expect(direDuCarnet(marquerRetour(servo, 'b', 'marche'), 'Quelle est la tension du servo ?', null, quand)).toBeNull();
+    const partiel = marquerRetour(servo, 'b', 'marche');
+    expect(direDuCarnet(partiel, 'Quelle est la tension du servo ?', null, quand)).toBeNull();
+    expect(dejaDiteFausse(partiel, note('d', 'C’est quoi la tension du servo ?', 'De 4,8 à 12 V.'), null)?.id).toBe('a');
   });
 
   const entree = (titre: string, reponse: string, id: string): EntreeCarnet => ({

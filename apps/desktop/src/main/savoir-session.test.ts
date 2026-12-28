@@ -167,7 +167,7 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
   });
 
   it('« ça a marché », « c’était faux », « cherche à nouveau »', async () => {
-    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE, trouve('Le fusible F23, 15 A.'), BONNE], [ZITA]);
+    const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE, trouve('Le fusible F23, 15 A.'), BONNE, trouve('Le fusible F23, 15 A.'), BONNE], [ZITA]);
     await jarvis.say(CLIM);
     expect((await jarvis.say('Super, ça a marché')).reply).toContain('noté dans ton carnet');
     expect((await jarvis.store.carnet()).entrees[0]!.retour).toBe('marche');
@@ -176,7 +176,15 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
     const encore = await jarvis.say('cherche à nouveau');
     expect(encore.who).toEqual(['chat', 'chat']);
     expect(encore.reply).toContain('déjà dite fausse');
-    expect((await jarvis.store.carnet()).entrees.map((one) => one.retour)).toEqual(['faux']);
+    expect((await jarvis.store.carnet()).entrees.map((one) => one.retour)).toEqual(['faux', null]);
+    // Gardée, mais jamais redonnée du carnet : cherchée à nouveau, avec l'avertissement…
+    const dite = await jarvis.say(CLIM);
+    expect([dite.who, dite.reply.includes('déjà dite fausse')]).toEqual([['chat', 'chat'], true]);
+    // … jusqu'à ce qu'il la confirme.
+    await jarvis.say('ça a marché');
+    const sure = await jarvis.say(CLIM);
+    expect([sure.who, sure.reply.includes('déjà dite fausse')]).toEqual([[], false]);
+    expect(sure.reply).toMatch(/^D’après ton carnet/);
   });
 
   it('deux voitures : une seule question, et la réponse suffit', async () => {

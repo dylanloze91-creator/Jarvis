@@ -513,7 +513,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 
 - `settings.savoir` est facultatif et coupé tant que `enabled` n'est pas vrai ; `parseSettings({})` ne gagne aucune clé ; il faut le chef d'orchestre et la tête, sinon le chemin d'avant ;
 - `packages/core/src/savoir/enquete.ts` : cinq pages au plus, lues ensemble par la tête en un seul appel, puis une contre-lecture de la réponse face aux seules phrases citées ; relancé une fois après un refus ; jamais de réponse de mémoire ;
-- le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
+- le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ; une autre écriture (« 600 mA » pour « 0.6 A ») n'est admise que si elle vaut exactement la valeur prouvée ; une réponse n'est jamais raccourcie par le code : retirer une réserve en changerait le sens ;
 - la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
 - « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché.
 
@@ -521,7 +521,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 
 - `userData/savoir/mon-monde.json` et `carnet.json`, jamais dans `settings.json` ; coupé avec `settings.savoir` ou sans chef d'orchestre : le chemin d'avant ;
 - la fiche refuse une plaque, un VIN ou un numéro de série ; seuls une voiture ou une machine nommées par la question partent dans une recherche, jamais un projet ;
-- le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire ;
+- le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire, même à une question tournée autrement (`dejaDiteFausse`) ; le dernier avis compte (`retour_le`), et « faux » ne se recopie jamais sur une autre entrée ;
 - « ça a marché » et « c'était faux » ne valent que juste après une réponse trouvée, sur le même appareil ; « ça marche » tout court n'est pas un retour.
 
 ## Sections détaillées

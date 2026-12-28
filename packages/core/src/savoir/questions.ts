@@ -72,7 +72,7 @@ const FORMES: readonly RegExp[] = [
   /\bcomment (?:ca |ça )?(?:marche|fonctionne)\b/,
   /\bcomment (?:on |je |faire pour |fait-on pour )?(?:branche[rs]?|cable[rs]?|teste[rs]?|verifie[rs]?|change[rs]?|remplace[rs]?|mesure[rs]?|regle[rs]?|calibre[rs]?|choisi[rst]?|alimente[rs]?|connecte[rs]?|soude[rs]?|demonte[rs]?|nettoie|nettoyer|purge[rs]?|debranche[rs]?|installe[rs]?|monte[rs]?|pose[rs]?|charge[rs]?|recharge[rs]?|utilise[rs]?|configure[rs]?|programme[rs]?|flashe[rs]?|imprime[rs]?|savoir si)\b/,
   /\bpourquoi\b.*\b(?:ne|n')\s?\S+(?: \S+)? (?:plus|pas)\b/,
-  /\bpourquoi\b.*\b(?:chauffe(?:nt)?|grille(?:nt)?|saute(?:nt)?|clignote(?:nt)?|siffle(?:nt)?|vibre(?:nt)?|fume|cale|broute|fuit|bave|patine|grince(?:nt)?|claque(?:nt)?|couine(?:nt)?|grogne|ronfle|tremble|bourre|se (?:decolle(?:nt)?|bouche(?:nt)?|vide(?:nt)?|decharge(?:nt)?|deforme(?:nt)?|bloque(?:nt)?|coupe(?:nt)?|coince(?:nt)?|deregle(?:nt)?|desserre(?:nt)?|delamine(?:nt)?|fissure(?:nt)?|gondole(?:nt)?)|s'(?:eteint|eteignent|use(?:nt)?|encrasse(?:nt)?|allume(?:nt)? tout(?:es)? seule?s?)|redemarre|reboote|plante|fait (?:un |du )bruit)\b/,
+  /\bpourquoi\b.*\b(?:chauffe(?:nt)?|grille(?:nt)?|saute(?:nt)?|clignote(?:nt)?|siffle(?:nt)?|vibre(?:nt)?|fume|cale|broute|fuit|bave|patine|grince(?:nt)?|claque(?:nt)?|couine(?:nt)?|grogne|ronfle|tremble|bourre|se (?:decolle(?:nt)?|bouche(?:nt)?|vide(?:nt)?|decharge(?:nt)?|deforme(?:nt)?|bloque(?:nt)?|coupe(?:nt)?|coince(?:nt)?|deregle(?:nt)?|desserre(?:nt)?|delamine(?:nt)?|fissure(?:nt)?|gondole(?:nt)?)|s'(?:eteint|eteignent|use(?:nt)?|encrasse(?:nt)?|allume(?:nt)? tout(?:es)? seule?s?)|s'(?:est|sont) (?:decolle|bouche|casse|fissure|deforme|bloque|use|coupe|arrete|eteint|vide|decharge|deregle|desserre)\w*|il reste|redemarre|reboote|plante|fait (?:un |du )bruit)\b/,
   /\bquel(?:le)?s? (?:est |sont |serait )?(?:(?:le|la|les|l') ?)?(?:fusible|relais|tension|couple|courant|intensite|section|resistance|puissance|broche|pin|brochage|diametre|pression|temperature|capacite|calibre|type|reference|vitesse|frequence|consommation|autonomie|buse|filament|huile|ampoule|pile|batterie|cable|fil|moteur|driver|capteur|alimentation|difference|prix|voltage|amperage|charge|taille|dimension|protocole|debit|portee|jeu (?:aux |des |de )?soupapes?|disjoncteur|lame|condensateur|transistor|regulateur|servo|connecteur|outil|materiau|logiciel|firmware|plateau|carte|composant|ecran|micro|ampli|profondeur|epaisseur|hauteur|largeur|longueur|ecartement|espacement|usure|angle|rapport|resolution|precision|contenance|quantite|viscosite|indice|norme|duree de vie|rendement|impedance|nombre de (?:pas|dents|tours|broches|poles))(?![a-z])/,
   /\ba quoi (?:ca |ça )?sert\b|\b(?:ca|ça) sert a quoi\b/,
   /\bc'est quoi\b|\bqu'est[- ]ce qu(?:e |')(?:c'est|un|une|le|la|l)\b/,
@@ -90,7 +90,11 @@ const FORMES: readonly RegExp[] = [
 
 /** La vie de tous les jours : où est rangée une chose à soi, une note, une liste, le Wi-Fi, un film, la cuisine. */
 const PAS_DU_SAVOIR =
-  /\bil (?:me |nous |m'en |en )?reste\b|\breste-t-(?:il|elle)\b|\b(?:qu'on|que tu|que j'?|que je|que nous|qu'il|tu|on) (?:a|as|ai|avons|viens|vient|vas|allons) (?:de |d')?(?:fai|imprim|dessin|fabri|cree)\w*|\bderni(?:er|ere)s? (?:mission|impression|piece|essai|trajet|rapport)\b|\bcombien de \w+ (?:a|as|ai|avons) (?:fait|parcouru)\b|\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
+  /\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
+
+/** Ce qu'on vient de faire ensemble, ou ce qu'il reste ici : aucune page ne le sait. Une panne (« pourquoi ») se cherche quand même. */
+const CHEZ_LUI =
+  /\bcombien (?:de |d')?.*\breste\b|\b(?:qu'on|que tu|que j'?|que nous|tu|on) (?:a|as|ai|avons|viens|vient) (?:de |d')?(?:fai|imprim|dessin|fabri|cree)\w*|\bderni(?:er|ere)s? (?:mission|impression|piece|essai|trajet|rapport)\b|\bcombien de \w+ (?:a|as|ai|avons) (?:fait|parcouru)\b/;
 
 /** Ordres : une phrase qui commence par l'un d'eux n'est pas une question de savoir. */
 const ORDRE_EN_TETE =
@@ -269,6 +273,7 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   if (!FORMES.some((f) => f.test(t))) return false;
   const sujet = domaineSavoir(brut) !== null || nommeLaFiche(t, contexte.nomsDeLaFiche ?? []);
   if (!sujet) return false;
+  if (!/\bpourquoi\b/.test(t) && CHEZ_LUI.test(t)) return false;
   if (PAS_DU_SAVOIR.test(t) || AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
 
   // Ce que d'autres règles de Jarvis prennent déjà : elles gardent la main.

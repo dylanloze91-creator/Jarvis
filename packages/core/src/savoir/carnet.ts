@@ -174,7 +174,7 @@ export function corrigerEntree(carnet: CarnetSavoir, id: string, reponse: string
   if (!texte) return carnet;
   return {
     version: 1,
-    entrees: carnet.entrees.map((e) => (e.id === id ? { ...e, reponse: texte, retour: 'marche', corrigee: true, date: maintenant.toISOString(), ia: false } : e)),
+    entrees: carnet.entrees.map((e) => (e.id === id ? { ...e, reponse: texte, retour: 'marche', retour_le: maintenant.toISOString(), corrigee: true, date: maintenant.toISOString(), ia: false } : e)),
   };
 }
 
