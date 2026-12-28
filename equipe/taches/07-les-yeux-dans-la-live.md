@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 06
 ---
@@ -59,3 +59,4 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   Pas fait : la suite complète, qui sera passée au retour de la carte ; la fenêtre ; le téléphone.
 
   L'examen : `C:\dev\jarvis-data\yeux\examen\examen.json`. Il contient des photos de l'utilisateur, à ne jamais copier dans le dépôt.
+- 28/12, senior. Correction commencée.
