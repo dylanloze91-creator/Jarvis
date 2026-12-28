@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { memoryRetrievalEnabled, skillLibraryEnabled, type DeveloperSettings } from '@jarvis/core';
 import {
   Download,
@@ -95,9 +95,12 @@ export function DeveloperSettingsSection({
   useEffect(() => {
     if (state && !path) setPath(state.repoPath || state.suggestedPath);
   }, [state, path]);
+  const savedPath = useRef('');
   useEffect(() => {
-    if (state?.repo?.ok && state.repoPath && state.repoPath !== developer.repoPath)
-      onSave({ ...developer, repoPath: state.repoPath });
+    // Une fois par dossier : un réglage que Jarvis refuse de garder ne relance pas l'enregistrement sans fin.
+    if (!state?.repo?.ok || !state.repoPath || state.repoPath === developer.repoPath || savedPath.current === state.repoPath) return;
+    savedPath.current = state.repoPath;
+    onSave({ ...developer, repoPath: state.repoPath });
   }, [state?.repo?.ok, state?.repoPath, developer, onSave]);
 
   // La liste des modèles n'est lue qu'à la demande : sans elle, il n'y a rien à choisir.

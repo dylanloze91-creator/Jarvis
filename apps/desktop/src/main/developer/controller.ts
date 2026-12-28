@@ -10,6 +10,9 @@ import {
   missionRequestFromProjectChat,
   chosenCodeModel,
   CODE_MODEL_PLACE,
+  changeMissionKind,
+  isCodeChangeRequest,
+  REPO_PLACE,
   codeModelsOffered,
   briefWithoutTrademark,
   announcedFolderPath,
@@ -150,8 +153,10 @@ export interface ControllerDeps {
 }
 
 export const DEVELOPER_DISABLED_NOTICE =
-  'Le mode Développeur est coupé : active-le dans Réglages → Développeur.';
+  'Le mode Développeur est coupé : active-le dans Réglages → Services → « Jarvis développeur ».';
 const MAX_LOG_LINES = 40;
+/** Longueur d'une demande de mission (même limite que `MissionWorkflow.start`). */
+const MISSION_REQUEST_MAX = 2_000;
 
 function directRunIntent(phase: TaskPhase, status: TaskPhaseStatus, detail?: string): string {
   if (status === 'failed') return 'Un problème est survenu ; je m’arrête.';
@@ -175,6 +180,8 @@ export class DeveloperController {
   private readonly run: Runner;
   private readonly manager: ToolManager;
   private repoPath = '';
+  /** Mission proposée après une demande dans la discussion de Jarvis ; un clic (ou « vas-y ») la lance. */
+  private missionOffer: DeveloperState['missionOffer'] = null;
   private repoFacts: RepoFacts | null = null;
   private repo: DeveloperState['repo'] = null;
   private environment: EnvironmentProbe | null = null;
@@ -530,6 +537,7 @@ export class DeveloperController {
       ...this.missions.view(),
       ...this.projects.view(),
       projectChat: this.projectChat,
+      missionOffer: this.missionOffer,
       focusProjectId: this.focusProjectId,
       developerBulletin: this.developerBulletin,
     };
@@ -689,8 +697,11 @@ export class DeveloperController {
     earlierDiff?: string,
   ): Promise<DeveloperState> {
     const needsJarvis = kind !== 'new-project' && (projectId ?? 'jarvis') === 'jarvis';
+    // Après un redémarrage, la copie enregistrée est revérifiée ici : l'onglet n'a pas besoin d'être ouvert.
+    if (needsJarvis && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = this.guard(needsJarvis);
     if (refused) return refused;
+    this.missionOffer = null;
     if (kind === 'new-project') {
       this.missionChatTarget =
         projectId && projectId !== JARVIS_PROJECT_ID && projectId !== 'jarvis' && projectId !== NEW_PROJECT_SCOPE
@@ -851,6 +862,25 @@ export class DeveloperController {
     return talking;
   }
 
+  /**
+   * Discussion de Jarvis (tâche 03g) : la demande devient une mission à lancer d'un clic, rien ne part
+   * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
+   */
+  private offerJarvisMission(text: string, messages: ProjectChatView['messages'], change: boolean): string {
+    const again = isCarryOutOrder(text) || isRetryOrder(text);
+    const request = again
+      ? [...messages].reverse().find((m) => m.role === 'user' && m.content.trim() !== text && isCodeChangeRequest(m.content))?.content.trim()
+      : text;
+    if (!request) return 'Dis-moi en une phrase ce que je dois changer dans Jarvis, et je te propose la mission.';
+    if (request.length > MISSION_REQUEST_MAX)
+      return `Ta demande fait ${request.length} caractères, une mission en accepte ${MISSION_REQUEST_MAX}. Raccourcis-la, ou coupe-la en deux, puis renvoie-la.`;
+    const kind = change || again ? changeMissionKind(request) : 'new-project';
+    this.missionOffer = { projectId: JARVIS_PROJECT_ID, kind, request };
+    return kind === 'new-project'
+      ? 'Un jeu ou une appli se fait dans un projet à part, pas dans Jarvis. Je peux le créer : clique sur « Lancer la mission ».'
+      : 'C’est une demande de code : clique sur « Lancer la mission » pour que je m’en occupe. Tes fichiers ne changent pas sans ton accord.';
+  }
+
   private mergeChatEffects(
     persisted: ProjectChatPersisted,
     effects: ProjectChatSideEffects,
@@ -933,10 +963,15 @@ export class DeveloperController {
     text: string,
     withScreenshot = false,
   ): Promise<DeveloperState> {
+    if (projectId === JARVIS_PROJECT_ID && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = this.guard(projectId === 'jarvis');
     if (refused) return refused;
     const id = projectId.trim();
     const userText = text.trim();
+    const offered = this.missionOffer;
+    this.missionOffer = null;
+    if (offered?.projectId === id && (isCarryOutOrder(userText) || /^(?:oui|ok|lance|d['’]accord)(?:[- ](?:la|la mission|vas[- ]y))?\s*[.!]?$/iu.test(userText)))
+      return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
     if (userText.length < 2) {
       this.notice = 'Écris au moins quelques mots.';
       return this.emit();
@@ -1015,10 +1050,13 @@ export class DeveloperController {
           },
           withScreenshot,
         );
+    if (resolved.id === JARVIS_PROJECT_ID && (orderRoute === 'offer-mission' || orderRoute === 'jarvis-not-target')) {
+      const line = this.offerJarvisMission(userText, pendingMessages, orderRoute === 'offer-mission');
+      await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
+      return this.emit();
+    }
     const ack =
-      orderRoute === 'jarvis-not-target'
-        ? 'Cet ordre s’écrit dans le projet ouvert, pas dans la copie de Jarvis.'
-        : isRetryOrder(userText)
+      isRetryOrder(userText)
           ? 'Je relance le Codeur sur ce projet.'
           : orderRoute === 'direct'
             ? 'Je modifie ce projet.'
@@ -1032,10 +1070,6 @@ export class DeveloperController {
     let thread = pendingMessages;
     if (ack) {
       thread = await this.noteInProjectChat(ackId, ackName, chatPersisted, pendingMessages, ack);
-      if (orderRoute === 'jarvis-not-target') {
-        this.notice = ack;
-        return this.emit();
-      }
     }
     if (orderRoute === 'new-folder' || orderRoute === 'supervise-open') {
       return this.runProjectChatNewProjectMission(
@@ -1717,7 +1751,7 @@ export class DeveloperController {
       return this.emit();
     }
     if (needsRepo && !this.repo?.ok) {
-      this.notice = 'Choisis et vérifie d’abord la copie de travail (Réglages → Développeur).';
+      this.notice = `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`;
       return this.emit();
     }
     this.notice = null;

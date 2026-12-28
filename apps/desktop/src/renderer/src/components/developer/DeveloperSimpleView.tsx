@@ -13,6 +13,7 @@ import {
 import {
   chosenCodeModel,
   MISSION_LABELS,
+  REPO_PLACE,
   summarizeOllamaModelForDeveloper,
   type OllamaModelInfo,
   type Settings,
@@ -111,7 +112,7 @@ export function DeveloperSimpleView({
   const [newProjectBrief, setNewProjectBrief] = useState('');
   // Fermée d'abord : avec vingt modèles, elle cachait la discussion et les projets.
   const [modelsOpen, setModelsOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(true);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const projects = useMemo(() => state?.projects ?? [], [state?.projects]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -411,7 +412,14 @@ export function DeveloperSimpleView({
       </div>
       {embeddedToolsStrip}
       {state.notice ? (
-        <p className="no-drag px-3 py-1.5 text-xs text-amber-200" data-dev-notice>{state.notice}</p>
+        <p className="no-drag px-3 py-1.5 text-xs text-amber-200" data-dev-notice>
+          {state.notice}
+          {state.notice.includes(REPO_PLACE) && settings && status ? (
+            <Button type="button" size="sm" variant="subtle" className="ml-2 h-6 text-[11px]" onClick={() => setSettingsOpen(true)}>
+              Choisir la copie de travail
+            </Button>
+          ) : null}
+        </p>
       ) : null}
       {error ? <p className="no-drag px-4 text-xs text-rose-200">{error}</p> : null}
       {state.mission?.gate && !state.mission.gate.ok ? (

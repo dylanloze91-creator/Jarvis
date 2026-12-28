@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import {
+  REPO_PLACE,
   CODE_MODEL_PLACE,
   JARVIS_PROJECT_PROFILE,
   classifyCommand,
@@ -200,7 +201,7 @@ export class CodeTaskWorkflow {
     const root = project ? project.root : await this.host.repoRoot();
     if (!root)
       return this.host.notice(
-        'Choisis et vérifie d’abord la copie de travail (Réglages → Développeur).',
+        `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`,
       );
     if (!project) this.repoRootValue = root;
     const tasksRoot = project ? defaultWorktreeRoot(project.root) : this.worktreeRoot();
@@ -401,7 +402,7 @@ export class CodeTaskWorkflow {
 
   async listSandboxes(): Promise<DeveloperState> {
     const root = await this.host.repoRoot();
-    if (!root) return this.host.notice('Choisis et vérifie d’abord la copie de travail.');
+    if (!root) return this.host.notice(`Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`);
     this.repoRootValue = root;
     this.sandboxes = (await listSandboxes(this.deps.run, root, this.worktreeRoot())).map((s) => ({
       ...s,
@@ -413,7 +414,7 @@ export class CodeTaskWorkflow {
   /** Jette les anciennes copies isolées choisies : une confirmation par copie, puis `git worktree prune`. */
   async cleanSandboxes(paths: string[]): Promise<DeveloperState> {
     const root = await this.host.repoRoot();
-    if (!root) return this.host.notice('Choisis et vérifie d’abord la copie de travail.');
+    if (!root) return this.host.notice(`Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`);
     this.repoRootValue = root;
     this.toolRepo = this.jarvisRepo();
     const known = await listSandboxes(this.deps.run, root, this.worktreeRoot());

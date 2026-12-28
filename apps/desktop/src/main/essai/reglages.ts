@@ -1,5 +1,7 @@
+import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { parseSettings, type Settings } from '@jarvis/core';
+import { candidateRepoPaths, parseSettings, type Settings } from '@jarvis/core';
+import { samePath } from '../developer/task/sandbox.js';
 
 /**
  * Ce qu'un essai reprend de la Live au premier lancement : de quoi répondre comme elle (modèles, chef
@@ -23,10 +25,18 @@ const REPRIS = [
   'machine',
 ] as const satisfies readonly (keyof Settings)[];
 
+/** Les places habituelles de la copie de la Live (`C:\\dev\\Jarvis`) : un essai n'y travaille jamais. */
+function copieDeLaLive(dossier: string): boolean {
+  const choisi = dossier.trim();
+  return choisi !== '' && candidateRepoPaths({ platform: process.platform, home: homedir() }).some((place) => samePath(place, choisi));
+}
+
 export function reglagesDepuisLive(live: unknown): Settings {
   const source = (live && typeof live === 'object' ? live : {}) as Record<string, unknown>;
   const repris: Record<string, unknown> = {};
   for (const cle of REPRIS) if (source[cle] !== undefined) repris[cle] = source[cle];
+  // Le dossier de la Live n'est pas repris : l'essai a le sien, choisi dans sa fenêtre.
+  if (repris.developer && typeof repris.developer === 'object') repris.developer = { ...repris.developer, repoPath: '' };
   return parseSettings(repris);
 }
 
@@ -52,7 +62,8 @@ export function reglagesEssai(settings: Settings, racine: string): Settings {
     localLearning: { ...settings.localLearning, enabled: false, autoTrain: false },
     developer: {
       ...settings.developer,
-      repoPath: '',
+      // Tâche 03f : un dossier choisi dans l'essai est gardé, sauf la copie habituelle de la Live.
+      repoPath: copieDeLaLive(settings.developer.repoPath) ? '' : settings.developer.repoPath,
       worktreeRoot: join(racine, 'taches'),
       projectsRoot: join(racine, 'projets'),
       periodicWebResearch: false,

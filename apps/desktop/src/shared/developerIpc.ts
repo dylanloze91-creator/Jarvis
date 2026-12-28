@@ -395,6 +395,8 @@ export interface DeveloperState {
   projects: ProjectView[] | null;
   /** Discussion projet ouverte (onglet Projet). */
   projectChat: ProjectChatView | null;
+  /** Mission proposée dans la discussion d'un projet (tâche 03g) : un clic la lance. */
+  missionOffer?: { projectId: string; kind: MissionKind; request: string } | null;
   /** Dossier des nouveaux projets (décision D2). */
   projectsRoot: string;
   /** SDK .NET trouvé (0.5.4) et commande d'installation à lancer soi-même ; null : pas encore cherché. */

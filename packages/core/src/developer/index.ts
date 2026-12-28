@@ -33,6 +33,7 @@ export * from './engine/ask.js';
 export * from './engine/projectChat.js';
 export * from './engine/projectChatDirect.js';
 export * from './engine/projectChatMissionRoute.js';
+export * from './engine/codeChangeRequest.js';
 export * from './voiceAssistantRoute.js';
 export * from './engine/realBench.js';
 export * from './engine/specialistSchemas.js';

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { DeveloperApi, DeveloperState, ProjectView } from '../../../../../shared/developerIpc';
 import { DiffView } from '../task/DiffView';
 import { TestResults } from '../task/TestResults';
+import { MissionOfferCard } from '../mission/MissionOfferCard';
 import { SupervisorAgentList } from '../mission/SupervisorAgentList';
 
 type Act = (action: (api: DeveloperApi) => Promise<DeveloperState | void>) => void;
@@ -173,6 +174,9 @@ export function ProjectChatPanel({
           ))}
           <div ref={bottom} />
         </div>
+        {state.missionOffer?.projectId === project.id && !state.busy ? (
+          <MissionOfferCard offer={state.missionOffer} codeModel={codeModel} act={act} />
+        ) : null}
         {hideComposer ? null : (
         <div className="developer-cursor-composer no-drag shrink-0">
           <textarea

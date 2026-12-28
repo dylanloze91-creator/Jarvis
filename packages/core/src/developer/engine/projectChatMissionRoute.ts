@@ -1,3 +1,4 @@
+import { isCodeChangeRequest, isSeparateProduct } from './codeChangeRequest.js';
 import { suggestMissionKind } from './router.js';
 import { isProjectChatDirectRequest } from './projectChatDirect.js';
 import { briefWithoutTrademark } from './newProjectMethod.js';
@@ -95,6 +96,8 @@ export type ProjectChatOrderRoute =
   | 'supervise-open'
   | 'direct'
   | 'discuss'
+  /** Copie de Jarvis : la demande devient une mission proposée (tâche 03g). */
+  | 'offer-mission'
   | 'jarvis-not-target';
 
 /** Dossier neuf : seulement les mots « nouveau projet » (et une compétence). */
@@ -215,8 +218,12 @@ export function routeProjectChatOrder(
   if (explicitNewProjectFromChat(text)) return 'new-folder';
   if (isCarryOutOrder(text)) return project.jarvis ? 'jarvis-not-target' : 'supervise-open';
   if (isRetryOrder(text)) return project.jarvis ? 'jarvis-not-target' : 'direct';
+  if (project.jarvis) {
+    if (isSeparateProduct(text)) return 'jarvis-not-target';
+    return !withScreenshot && isCodeChangeRequest(text) ? 'offer-mission' : 'discuss';
+  }
   if (isCreateOrBuildOrder(text, project.template)) {
-    return project.jarvis ? 'jarvis-not-target' : 'supervise-open';
+    return 'supervise-open';
   }
   if (
     !withScreenshot &&
@@ -225,6 +232,6 @@ export function routeProjectChatOrder(
   ) {
     return 'direct';
   }
-  if (isProjectChatDirectRequest(text) && !withScreenshot && !project.jarvis) return 'direct';
+  if (isProjectChatDirectRequest(text) && !withScreenshot) return 'direct';
   return 'discuss';
 }

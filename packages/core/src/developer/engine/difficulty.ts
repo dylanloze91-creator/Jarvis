@@ -147,6 +147,12 @@ function splitItems(request: string, template: ProjectTemplateId | null): string
 /** Champs ajoutés par Jarvis à une mission née d'une proposition : ils ne sont pas des demandes. */
 const PROPOSAL_FIELDS = /\s(?:Preuves|Gain attendu|Risque|Tests de preuve)\s*:/;
 
+/** Fichiers de code cités, sans leurs essais. */
+function namedFiles(text: string): number {
+  const cited = text.match(/[\w./\\-]+\.(?:tsx?|jsx?|mjs|cjs|cs|css|html)(?!\w)/giu) ?? [];
+  return new Set(cited.map((file) => file.toLowerCase()).filter((file) => !/\.test\./u.test(file))).size;
+}
+
 export function estimateDifficulty(kind: MissionKind, request: string): DifficultyEstimate {
   const text = clean(request).split(PROPOSAL_FIELDS)[0]!;
   const creates = kind === 'new-project' || kind === 'skill';
@@ -193,6 +199,11 @@ export function estimateDifficulty(kind: MissionKind, request: string): Difficul
   if (heavy.length) {
     level = Math.min(3, level + (heavy.length >= 2 ? 2 : 1)) as DifficultyLevel;
     reasons.push(`fonctions lourdes : ${heavy.join(', ')}`);
+  }
+  const files = creates || REWRITE.test(text) || WHOLE.test(text) ? 0 : namedFiles(text);
+  if (files === 1 || files === 2) {
+    // Tâche 03g : les précisions sur un fichier nommé ne font pas « un programme entier ».
+    return { level: 2, template, items: [], reasons: [files === 1 ? 'du code à écrire dans un seul fichier nommé' : 'du code à écrire dans deux fichiers nommés'] };
   }
   const items = splitItems(text, template);
   if (items.length >= 5) {

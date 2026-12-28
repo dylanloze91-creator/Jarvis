@@ -1,6 +1,17 @@
 import { useState } from 'react';
-import type { ChatMissionTrackPayload } from '@jarvis/core';
+import { ROLE_LABELS, type ChatMissionTrackPayload } from '@jarvis/core';
 import { cn } from '@/lib/utils';
+
+type Step = ChatMissionTrackPayload['steps'][number];
+const ACTOR_FR: Record<Step['actor'], string> = { ...ROLE_LABELS, USER: 'Toi', JARVIS: 'Jarvis' };
+const STATUS_FR: Record<Step['status'], string> = {
+  pending: 'à venir',
+  running: 'en cours',
+  waiting: 'attend ta réponse',
+  done: 'fait',
+  failed: 'raté',
+  skipped: 'pas utile',
+};
 
 export function ChatMissionTrackCard({
   data,
@@ -26,8 +37,8 @@ export function ChatMissionTrackCard({
         <ul className="mt-2 space-y-1 text-[11px] text-slate-300">
           {data.steps.map((step) => (
             <li key={step.id} className={cn(step.status === 'running' && 'text-cyan-200')}>
-              {step.actor} — {step.label}
-              {step.detail ? ` : ${step.detail}` : ''} ({step.status})
+              {ACTOR_FR[step.actor]} — {step.label}
+              {step.detail ? ` : ${step.detail}` : ''} ({STATUS_FR[step.status]})
             </li>
           ))}
         </ul>

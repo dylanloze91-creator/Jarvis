@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  REPO_PLACE,
   appendModelRun,
   BENCH_TASKS,
   REAL_BENCH_TASKS,
@@ -476,7 +477,7 @@ export class CodeModelWorkflow {
     const root = await this.host.repoRoot();
     if (!root)
       return this.host.notice(
-        'Choisis et vérifie d’abord la copie de travail (Réglages → Développeur).',
+        `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`,
       );
     const nodePath = await this.host.nodePath();
     const tscPath = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
