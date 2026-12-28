@@ -117,6 +117,32 @@ describe('la bourse', () => {
   });
 });
 
+describe('les calculs exacts', () => {
+  it('une valeur manque : demandée, puis le calcul se finit, sans aucun modèle', async () => {
+    const jarvis = await start();
+    const first = await jarvis.say('quelle résistance pour une led rouge en 12 volts ?');
+    expect([first.who, first.reply.endsWith('?')]).toEqual([[], true]);
+    await jarvis.say('2 volts');
+    const last = await jarvis.say('20 milliampères');
+    expect(last.who).toEqual([]);
+    expect(last.reply).toContain('500 Ω');
+    expect(last.of('route').at(-1)).toMatchObject({ label: 'Calcul exact' });
+  });
+
+  it('à la voix, le résultat d’abord ; une valeur oubliée par une autre phrase n’est plus attendue', async () => {
+    const jarvis = await start();
+    expect((await jarvis.say('combien de watts font 230 volts et 10 ampères', { source: 'voice' })).reply).toBe('2,3 kilowatts.');
+    await jarvis.say('quelle autonomie avec une batterie de 2200 mAh ?');
+    expect((await jarvis.say('explique-moi les marées')).who.length).toBeGreaterThan(0);
+    expect((await jarvis.say('300 mA')).reply).not.toContain('Autonomie');
+  });
+
+  it('sans chef d’orchestre : la phrase va au modèle, comme avant', async () => {
+    const jarvis = await start({ orchestra: false });
+    expect((await jarvis.say('convertis 3 pouces en millimètres')).who).toEqual(['chat']);
+  });
+});
+
 describe('dit par lui', () => {
   it('« je sors » et « je suis rentré » : par règles, sans modèle ; « je sors les poubelles » ne change rien', async () => {
     const jarvis = await start();
