@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -20,15 +20,15 @@ Qwen 4 sait que c'est lui qu'on appelle. C'est réussi quand il fait le plan.
 
 ## Comment l'essayer
 
-Branche `claude/equipe-04-suites` (04a à 04f ensemble).
+Branche `claude/equipe-04-suites`.
 
 `node tests/banc-cerveau/banc.mjs --cerveau qwen4 --demandes demandes-lourdes.json --seulement lourd-02 --passages 3 --etiquette essai`
 
-Quand la phrase le demande par son nom, une consigne lui dit que c'est lui, et qu'il doit le faire lui-même.
+Qwen 4 ne lit plus « demande à Qwen 4 de me préparer… » mais « Peux-tu me préparer… ». Attendu : le plan, ou une question utile. Le banc compte « je ne peux pas transmettre » comme un raté.
 
-**Essayé** : types et style sans erreur. Cœur : 6381 essais bons, 1 ignoré. Banc : 713 bons. Bureau : 1806 bons, 11 ignorés, **1 raté** (`phone/pensebete.test.ts`, délai de 5 s dépassé pendant que toute la suite tournait) ; ce fichier rejoué seul passe 3 fois sur 3, et cette branche n'y touche pas.
+**Essayé**, sur `a3bf6ca` : types et style sans erreur. Bureau : 1809 bons, 11 ignorés. Banc : 716 bons. Cœur : 6505 bons, 1 ignoré, **1 raté** (`learning/experienceFamilies.test.ts`, délai de 5 s dépassé pendant la suite ; rejoué seul : 3 fois bon sur 3, branche sans rapport).
 
-**Pas essayé** : le vrai modèle. Les discussions sont rejouées dans la vraie session avec un faux modèle (`npx vitest run --root tests/banc-cerveau conversations.test.mjs`) : elles prouvent l'équipe et l'outil choisis, pas la qualité des réponses.
+**Pas essayé** : le vrai modèle. La dernière correction après relecture n'a pas été relue une fois de plus.
 
 ## Journal
 
@@ -40,3 +40,4 @@ Quand la phrase le demande par son nom, une consigne lui dit que c'est lui, et q
   - **Attendu** : le plan, ou une seule question utile, sans dire qu'il ne peut pas.
   - Le banc compte ces trois réponses « réussies » : il ne voit pas le « je ne peux pas ».
 - 28/12, senior. Correction commencée.
+- 28/12, senior. Corrigée. Le banc n'envoyait pas la consigne « tu es Qwen 4 » que Jarvis envoie : l'essai de 4 h 20 ne la mesurait pas. Il l'envoie maintenant. La relecture a trouvé une photo jointe perdue avec cette phrase : corrigé, avec son essai.

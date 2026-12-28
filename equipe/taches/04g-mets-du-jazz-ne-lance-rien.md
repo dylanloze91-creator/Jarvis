@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -19,7 +19,23 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle (outils simulés). 
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-04-suites`.
+
+`node tests/banc-cerveau/banc.mjs --cerveau 7b --demandes demandes-conversations.json --seulement conv-01,conv-09 --passages 6 --etiquette essai`
+
+| Phrase | Attendu |
+| --- | --- |
+| « euh mets un peu de jazz s'te plaît » | la musique part, sans modèle |
+| « non, plutôt du blues en fait » | le blues part |
+| « bloque youtube.com », puis « non pas celui-là, twitch.tv » | une carte pour bloquer Twitch, puis « youtube.com reste bloqué : dis « débloque youtube.com »… » |
+| « euh mets la lumière à cinquante s'te plaît », « bah écoute laisse tomber » | jamais de musique |
+
+**Limite** : avec un « euh » ou un « s'te plaît », la musique ne part toute seule que pour un genre connu ou après « joue ». YouTube n'est pas débloqué tout seul : Jarvis le dit.
+
+**Essayé**, sur `a3bf6ca` : types et style sans erreur. Bureau : 1809 bons, 11 ignorés. Banc : 716 bons. Cœur : 6505 bons, 1 ignoré, **1 raté** (`learning/experienceFamilies.test.ts`, délai de 5 s dépassé pendant la suite ; rejoué seul : 3 fois bon sur 3, branche sans rapport).
+
+**Pas essayé** : le vrai modèle. La dernière correction après relecture n'a pas été relue une fois de plus.
 
 ## Journal
 - 28/12, senior. Commencée, sur `claude/equipe-04-suites`.
+- 28/12, senior. Finie. Cause : le « euh » et le « s'te plaît » empêchaient la règle de lancer la musique. Relue deux fois, défauts corrigés.
