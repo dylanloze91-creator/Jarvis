@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -19,12 +19,23 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle. Souvent la répons
 
 **Réussi si** : au moins 9 demandes sur 10 à la bonne équipe sur les dix conversations, à chaque passage (28 décembre : 89 %, puis 91 %).
 
+## Ce que j'ai compris
+
+Les petites phrases vont à la bonne équipe. C'est réussi à 9 sur 10.
+
 ## Comment l'essayer
 
-`node tests/banc-cerveau/banc.mjs --cerveau 7b --demandes demandes-conversations.json --passages 3 --etiquette essai`, puis `node tests/banc-cerveau/conversations.mjs <résultat> --rates`. Le modèle ne tourne que chez le testeur : sans modèle, joue la même discussion avec un faux modèle.
+Branche `claude/equipe-04-suites` (04a à 04f ensemble).
 
-(rempli par le senior)
+`node tests/banc-cerveau/banc.mjs --cerveau 7b --demandes demandes-conversations.json --passages 3 --etiquette essai`, puis `node tests/banc-cerveau/conversations.mjs <résultat> --rates`.
+
+Changé pour les six phrases du tableau. Une petite phrase qui continue une réponse va à la Conversation, qui peut encore passer la main. À surveiller : « et le chauffage ? » ou « ça donne quoi le match ? » après une discussion ne doivent pas être répondus de mémoire.
+
+**Essayé** : types et style sans erreur. Cœur : 6381 essais bons, 1 ignoré. Banc : 713 bons. Bureau : 1806 bons, 11 ignorés, **1 raté** (`phone/pensebete.test.ts`, délai de 5 s dépassé pendant que toute la suite tournait) ; ce fichier rejoué seul passe 3 fois sur 3, et cette branche n'y touche pas.
+
+**Pas essayé** : le vrai modèle. Les discussions sont rejouées dans la vraie session avec un faux modèle (`npx vitest run --root tests/banc-cerveau conversations.test.mjs`) : elles prouvent l'équipe et l'outil choisis, pas la qualité des réponses.
 
 ## Journal
 
 - 28/12, senior. Pris avec 04a à 04e, sur une seule branche : `claude/equipe-04-suites`. Ces cartes touchent les mêmes fichiers.
+- 28/12, senior. Finie. Relue deux fois : les défauts trouvés sont corrigés, avec leurs phrases en essai. La dernière correction n'a pas été relue une troisième fois.

@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 07
 ---
@@ -15,8 +15,14 @@ Le code d'avant est sur `claude/fin-des-chantiers` (`main/yeux/webcam.ts`, `rega
 
 **Réussi si** : la photo d'une webcam répond comme une photo jointe, rien n'est écrit sur le disque, et rien ne s'ouvre tant que c'est coupé.
 
+## Ce que j'ai compris
+
+Dire « regarde le bureau » et avoir une réponse sur ce que la webcam montre, sans que la caméra ne serve à autre chose. C'est réussi quand seule une webcam cochée peut s'allumer, le temps d'une photo, et que rien n'est écrit sur le disque.
+
 ## Comment l'essayer
 
 (rempli par le senior)
 
 ## Journal
+
+- 28/12, senior. Commencée, branche `claude/equipe-07b-webcams`, qui part de la 07. Je livre d'abord les webcams ; la vidéo passe dans la 07c.

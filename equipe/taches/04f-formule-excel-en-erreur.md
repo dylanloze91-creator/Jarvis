@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -16,8 +16,21 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle. À faire après 04
 
 **Réussi si** : 10 passages sur 10 sans erreur, et le banc compte une erreur comme un raté.
 
+## Ce que j'ai compris
+
+La formule Excel est donnée, même quand le modèle invente un outil. C'est réussi quand aucune réponse ne finit en erreur.
+
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-04-suites` (04a à 04f ensemble).
+
+`node tests/banc-cerveau/banc.mjs --cerveau 7b --seulement outil-12 --passages 10 --etiquette essai`
+
+Si une équipe écrit l'appel d'un outil qui n'existe pas, elle répond une seconde fois, sans outil (elle peut seulement passer la main à une autre équipe). Une seule fois ; ensuite l'erreur est dite. Le banc compte maintenant une erreur comme un raté : ses anciennes notes peuvent baisser un peu.
+
+**Essayé** : types et style sans erreur. Cœur : 6381 essais bons, 1 ignoré. Banc : 713 bons. Bureau : 1806 bons, 11 ignorés, **1 raté** (`phone/pensebete.test.ts`, délai de 5 s dépassé pendant que toute la suite tournait) ; ce fichier rejoué seul passe 3 fois sur 3, et cette branche n'y touche pas.
+
+**Pas essayé** : le vrai modèle. Les discussions sont rejouées dans la vraie session avec un faux modèle (`npx vitest run --root tests/banc-cerveau conversations.test.mjs`) : elles prouvent l'équipe et l'outil choisis, pas la qualité des réponses.
 
 ## Journal
+- 28/12, senior. Faite avec les cinq autres, sur `claude/equipe-04-suites`. Relue ; la dernière correction n'a pas été relue une seconde fois.
