@@ -31,6 +31,7 @@ describe('la webcam du PC', () => {
   it.each([
     [() => Promise.reject(new Error('NotAllowedError: Permission denied')), /Windows refuse/],
     [() => Promise.reject(new Error('NotFoundError')), /pas branchée/],
+    [() => Promise.reject(new Error('Doublon')), /même nom/],
     [() => Promise.reject(new Error('NotReadableError: Could not start video source')), /autre application/],
     [() => new Promise(() => undefined), /ne répond pas/],
     [async () => Buffer.from('<html>').toString('base64'), /pas donné d’image/],

@@ -20,17 +20,12 @@ export interface FenetreCapture {
 export interface SourceWebcam {
   /** La photo, ou une phrase qui dit pourquoi il n'y en a pas. */
   photo(webcam: WebcamYeux, signal?: AbortSignal): Promise<PhotoYeux | { raison: string }>;
-  /** Les noms des webcams branchées, sans en allumer aucune. */
+  /** Les noms des webcams branchées, sans en allumer aucune. Un nom en double y est deux fois. */
   noms(): Promise<string[]>;
 }
 
-/** Les webcams branchées, chacune avec un nom unique (« C922 », « C922 (2) »). */
-const LISTE = `const vues = {};
-  const webcams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput').map((d, i) => {
-    const nom = (d.label || 'Webcam ' + (i + 1)).slice(0, 100);
-    vues[nom] = (vues[nom] || 0) + 1;
-    return { id: d.deviceId, nom: vues[nom] > 1 ? nom + ' (' + vues[nom] + ')' : nom };
-  });`;
+/** Les webcams branchées. Deux webcams du même nom ne se distinguent pas : aucune des deux ne sert. */
+const LISTE = `const webcams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput').map((d) => ({ id: d.deviceId, nom: (d.label || 'Webcam sans nom').slice(0, 100) }));`;
 
 export const SCRIPT_NOMS = `(async () => {
   ${LISTE}
@@ -41,9 +36,12 @@ export const SCRIPT_NOMS = `(async () => {
 export function scriptPhoto(nom: string): string {
   return `(async () => {
   ${LISTE}
-  const choisie = webcams.find((w) => w.nom === ${JSON.stringify(nom)});
-  if (!choisie) throw new Error('NotFoundError');
-  const flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: choisie.id }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  const memeNom = webcams.filter((w) => w.nom === ${JSON.stringify(nom)});
+  if (!memeNom.length) throw new Error('NotFoundError');
+  if (memeNom.length > 1) throw new Error('Doublon');
+  const choisie = memeNom[0];
+  // Le nom de l'erreur se perdrait en sortant de la page.
+  const flux = await navigator.mediaDevices.getUserMedia({ audio: false, video: { deviceId: { exact: choisie.id }, width: { ideal: 1280 }, height: { ideal: 720 } } }).catch((e) => { throw new Error(e && e.name ? e.name : 'inconnue'); });
   try {
     const video = document.createElement('video');
     video.muted = true;
@@ -67,6 +65,7 @@ function raisonDe(erreur: unknown): string {
   const texte = erreur instanceof Error ? `${erreur.name} ${erreur.message}` : String(erreur);
   if (/NotAllowed|Permission/i.test(texte)) return 'Windows refuse la webcam à Jarvis (Paramètres → Confidentialité → Caméra).';
   if (/NotFound|Overconstrained/i.test(texte)) return 'Cette webcam n’est pas branchée.';
+  if (/Doublon/.test(texte)) return 'Deux webcams branchées portent le même nom : je ne sais pas laquelle est la bonne, je n’en ouvre aucune.';
   if (/NotReadable|TrackStart|in use|AbortError/i.test(texte)) return 'La webcam est déjà prise par une autre application.';
   if (/délai/i.test(texte)) return 'La webcam ne répond pas (plus de 10 secondes).';
   if (/arrêt/i.test(texte)) return 'Arrêté.';

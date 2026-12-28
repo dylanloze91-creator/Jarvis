@@ -740,7 +740,7 @@ export class ChatSession {
     const webcam = montree || input.attachments?.length ? null : (this.deps.yeux?.demandeWebcam(input.text) ?? null);
     if (webcam) {
       const vu = input.place && input.place.kind !== 'fenetre' ? { dit: WEBCAM_SEULEMENT_ICI } : webcam;
-      await this.yeuxTurn(emit, settings, conversation, input, vu, controller, superseded, device);
+      await this.yeuxTurn(emit, settings, conversation, input, vu, controller, superseded, device, step);
       void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
@@ -2156,9 +2156,14 @@ export class ChatSession {
     controller: AbortController,
     superseded: () => boolean,
     device: ChatDevice | undefined,
+    step?: StepOfTurn,
   ): Promise<void> {
     let photo = 'photoId' in vu ? vu : null;
-    const messages = [...conversation.messages, createMessage('user', input.text, { ...(photo ? { yeux: photo } : {}), ...(device ? { from: device } : {}) })];
+    const messages = [...conversation.messages, createMessage('user', input.text, {
+      ...(photo ? { yeux: photo } : {}),
+      ...(device ? { from: device } : {}),
+      ...(step ? { step: { plan: step.plan, index: step.index, ...(step.answer ? { answer: true as const } : {}) } } : {}),
+    })];
     this.said(emit, conversation, messages.at(-1)!, device);
     emit({ type: 'route', team: 'yeux', label: 'Les yeux', model: MODELE_VISION_PROVISOIRE, how: 'direct' });
     if ('dit' in vu) {

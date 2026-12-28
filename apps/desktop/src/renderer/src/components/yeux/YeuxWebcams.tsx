@@ -18,6 +18,7 @@ export function YeuxWebcams({ value, onChange }: { value: readonly WebcamYeux[];
       </button>
       {vues?.length === 0 ? <p className="text-slate-400">Aucune webcam trouvée.</p> : null}
       {noms.map((nom) => {
+        const enDouble = (vues ?? []).filter((vue) => vue === nom).length > 1;
         const choisie = value.find((webcam) => webcam.nom === nom);
         return (
           <div key={nom} className="flex flex-col gap-1">
@@ -25,12 +26,13 @@ export function YeuxWebcams({ value, onChange }: { value: readonly WebcamYeux[];
               <input
                 type="checkbox"
                 checked={Boolean(choisie)}
-                disabled={!choisie && value.length >= WEBCAMS_MAX}
+                disabled={!choisie && (enDouble || value.length >= WEBCAMS_MAX)}
                 onChange={(event) => cocher(nom, event.target.checked)}
               />
               {nom}
               {vues && !vues.includes(nom) ? <span className="text-slate-500">(débranchée)</span> : null}
             </label>
+            {enDouble ? <p className="ml-5 text-amber-300">Deux webcams portent ce nom : je ne sais pas les distinguer, je n’en ouvre aucune.</p> : null}
             {choisie ? (
               <input
                 type="text"
