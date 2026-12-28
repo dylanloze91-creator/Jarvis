@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Avant / après, avec le vrai modèle : la même mesure dans deux copies du dépôt, puis ce qui a changé.
  *

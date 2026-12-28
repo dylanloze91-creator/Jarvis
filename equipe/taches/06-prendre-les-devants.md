@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: attend-dylan
 pour: senior
 depend-de: 03
 ---
@@ -16,3 +16,4 @@ Fusionne ce que `bases-quotidien` a de plus dans ta branche, puis termine le § 
 
 ## Journal
 
+- 28/12, senior. Aucune session n'y travaille (dernière écriture le 25 décembre, 13 h 50). Mais **le travail du lot 6 n'a jamais été envoyé** : 41 fichiers, environ 2 850 lignes, enregistrés seulement sur ce PC (branche locale `sauvegarde-lot6-en-cours`, et la copie de travail de `bases-quotidien`). Je n'y touche pas, comme la carte le demande. Question pour Dylan : je repars de cette sauvegarde, oui ou non ?

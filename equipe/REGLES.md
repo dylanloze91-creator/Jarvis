@@ -51,6 +51,16 @@ Si Claude Code bloque une action, ne cherche pas un autre chemin pour la faire q
 - Au démarrage, crée un réveil **dans ta session** (outil `CronCreate`, récurrent, `17 * * * *`) : « Reprends equipe/REGLES.md : récupère les cartes et fais la prochaine tâche à ton nom. Rien à faire : réponds en une ligne. » Il te relance si tu t'es arrêté ou si le quota est revenu. Un seul réveil : vérifie avec `CronList`. Il expire au bout de 30 jours, recrée-le avant.
 - Plus rien à ton nom : une ligne dans `equipe/MATIN.md`, et tu t'arrêtes là. N'invente pas du travail.
 
+## Prévenir Dylan sur son téléphone
+
+Demande de Dylan (28 décembre). Outil `PushNotification` de Claude Code, une phrase simple qui dit quoi faire.
+
+- **Tout de suite** : une chose bloque toute l'équipe et lui seul peut la débloquer ; un risque pour ses données, son argent ou son PC.
+- **Entre 7 h et 22 h seulement** : le résumé du matin est prêt ; une réponse par oui ou non débloque une tâche.
+- **Jamais** : une tâche commencée ou finie, un test raté, un détail. Dans le doute, `MATIN.md`. Deux notifications par nuit au plus pour toute l'équipe.
+- Le dépôt étant public, ce qui est privé ne va que dans la notification ou la session, pas dans une carte.
+- Si l'outil manque ou dit que rien n'est parti, écris-le en tête de `MATIN.md` avec le réglage à changer (`/config`, « Push when Claude decides »). Après une notification, continue une autre tâche : n'attends pas la réponse.
+
 ## Quota
 
 Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rien de payant.

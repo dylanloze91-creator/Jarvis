@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 02
 ---
@@ -22,3 +22,4 @@ Le testeur doit pouvoir lancer une vraie mission de Jarvis Développeur depuis u
 
 ## Journal
 
+- 28/12, senior. Commencée. Branche `claude/equipe-03-poste-apprenti`, qui part de la 02.
