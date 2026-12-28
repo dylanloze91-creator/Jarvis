@@ -39,6 +39,8 @@ describe('du code à écrire, sans outil (tâche 04f)', () => {
     'écris une formule Excel et enregistre la dans un fichier', 'quel est le code wifi ?', 'donne-moi le code du portail', 'c’est quoi le code de la porte',
     'quel est le programme de ma journée', 'c’est quoi le programme de ce soir', 'en fonction de la météo je fais quoi ?', 'c’est quoi la formule 1 ?',
     'mets la formule dans mon fichier budget', 'cherche le code du portail dans mes notes', 'quel temps fait-il ?', 'envoie le code à Julie',
+    'crée un script dans Documents', 'écris un script python dans un nouveau fichier', 'écris un script python et crée un fichier avec',
+    'écris une formule excel et copie ça', 'écris une formule Excel et crée le classeur',
     'fais la commande git status', 'peux-tu faire la commande git pull', 'montre-moi la commande git que j’ai tapée', 'explique la formule Excel et ferme Excel',
     'écris un script, puis tu le lances', 'explique-moi le script backup.sh', 'montre-moi le script que tu viens de créer', 'trouve-moi le script de la réunion',
     'quelle est la formule du PC ?', 'c’est quoi la formule chimique de l’eau', 'donne-moi la formule la moins chère pour mon forfait', 'explique-moi la fonction du foie',

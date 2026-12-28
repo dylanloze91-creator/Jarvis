@@ -428,7 +428,7 @@ async function runTurn(demande) {
   // « Demande à Qwen 4 de… », « réfléchis bien » : la même consigne et la même phrase que dans la session (tâche 04e).
   const tete = !forced && team === core.TETE_TEAM;
   if (tete && core.callsTheHead(text)) teamNote = [teamNote, core.HEAD_CALLED_NOTE].filter(Boolean).join('\n\n');
-  const demandeTete = tete ? core.headRequest(text) : null;
+  const demandeTete = tete && row.how === 'express' ? core.headRequest(text) : null;
   const calls = [];
   const tools = simulatedTools(core, calls, { pannes: demande.pannes, texte: demande.texte });
   const modelOf = (name) => {

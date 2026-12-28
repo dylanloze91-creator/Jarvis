@@ -165,9 +165,10 @@ export function headRequest(text: string): string | null {
   const rest = said.length > 600 ? undefined : TO_THE_HEAD.exec(said)?.[1]?.trim();
   if (!rest) return null;
   const bare = rest.replace(/[\s.!?]+$/u, '');
-  const todo = /^(?:de |d')((?:ne pas |me |m'|nous |lui |te |t'|le |la |les |l'|y |en )*[\p{L}-]+(?:er|ir|re|oir)(?!\p{L}).*)$/iu.exec(bare)?.[1];
+  const todo = /^(?:de |d')(?!(?:quatre|autres?|notre|votre)(?!\p{L}))((?:ne pas |me |m'|nous |lui |te |t'|le |la |les |l'|y |en )*[\p{L}-]+(?:er|ir|re|oir)(?!\p{L}).*)$/iu.exec(bare)?.[1];
   if (todo) return `Peux-tu ${todo.replace(/^t(?:e |')/iu, (it) => (it.endsWith(' ') ? 'me ' : "m'"))} ?`;
-  if (/^(?:une?|des|du|deux|trois|quelques|la|le|les|l')(?: |(?<='))/iu.test(bare)) return `Donne-moi ${bare}`;
+  // « Dis à Qwen 4 la réunion est à 15 h » annonce quelque chose, ne demande rien.
+  if (/demande/iu.test(said.slice(0, said.length - rest.length)) && /^(?:une?|des|du|deux|trois|quelques|la|le|les|l')(?: |(?<='))/iu.test(bare)) return `Donne-moi ${bare}`;
   if (/^(?:ce qu|quel|pourquoi|comment|combien|o[ùu] )/iu.test(bare)) return `Dis-moi ${bare}`;
   return null;
 }

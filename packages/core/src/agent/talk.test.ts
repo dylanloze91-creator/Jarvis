@@ -185,6 +185,6 @@ describe('« demande à Qwen 4 de… » (tâche 04e)', () => {
     ['demande à Qwen 4 un plan de tournage', 'Donne-moi un plan de tournage'],
     ['demande à Qwen 4 pourquoi ma pièce se décolle', 'Dis-moi pourquoi ma pièce se décolle'],
   ])('« %s »', (phrase, lue) => expect(headRequest(phrase)).toBe(lue));
-  it.each(['réfléchis bien et conçois-moi un support', 'c’est quoi Qwen 4 ?', 'demande à Paul de venir', 'demande à Qwen 4', 'fais une image de Qwen 4', 'demande à Qwen 4 s’il va bien'])('laissée telle quelle : « %s »', (phrase) =>
+  it.each(['réfléchis bien et conçois-moi un support', 'c’est quoi Qwen 4 ?', 'demande à Paul de venir', 'demande à Qwen 4', 'fais une image de Qwen 4', 'demande à Qwen 4 s’il va bien', 'dis à Qwen 4 la réunion est à 15h', 'demande à Qwen 4 de quatre à six idées de repas'])('laissée telle quelle : « %s »', (phrase) =>
     expect(headRequest(phrase)).toBeNull());
 });

@@ -45,9 +45,12 @@ const FORMULA_THEN_GESTURE = gestureThen('coupe');
 /** Un fichier ou un endroit précis du PC. */
 const NAMED_PLACE = /(?<![\p{L}\d])(?:(?:mon|ma|mes) (?:fichiers?|dossiers?|projets?|scripts?|codes?|programmes?)|(?:sur|dans) (?:le |mon |mes )(?:bureau|pc|disque|documents|t[ée]l[ée]chargements|dossier|projet)|[\w-]+\.(?:xlsx?|csv|py|[cm]?[jt]sx?|ps1|html?|sh|bat|cmd|ipynb|txt|docx?|pdf))(?![\p{L}\d])/iu;
 
+/** « Dans un nouveau fichier », « et crée le classeur », « et copie ça » : le texte seul ne suffit pas. */
+const WANTS_FILE = u(`(?<!\\p{L})(?:(?:dans|sur) (?:documents|t[ée]l[ée]chargements|images|(?:une? |le )?(?:nouveau |nouvelle )?(?:fichier|dossier|cl[ée] usb))|cr[ée]e[rsz]? (?:une? |le |la )(?:nouveau )?(?:fichier|dossier|classeur|document)|copie[rsz]? (?:[çc]a|cela|tout))${END}`);
+
 const clean = (text: string): string => text.normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-const onlyText = (said: string): boolean => !THEN_ON_IT.test(said) && !THEN_GESTURE.test(said) && !NAMED_PLACE.test(said);
-const formula = (said: string): boolean => ASKS_FORMULA.test(said) && SHEET.test(said) && !THEN_ON_IT.test(said) && !FORMULA_THEN_GESTURE.test(said);
+const onlyText = (said: string): boolean => !THEN_ON_IT.test(said) && !THEN_GESTURE.test(said) && !NAMED_PLACE.test(said) && !WANTS_FILE.test(said);
+const formula = (said: string): boolean => ASKS_FORMULA.test(said) && SHEET.test(said) && !THEN_ON_IT.test(said) && !FORMULA_THEN_GESTURE.test(said) && !WANTS_FILE.test(said);
 const explanation = (said: string): boolean => (ASKS_EXPLANATION.test(said) || ASKS_HOW.test(said)) && onlyText(said);
 const script = (said: string): boolean => ASKS_CODE.test(said) && onlyText(said);
 

@@ -329,7 +329,7 @@ const A_LITTLE = /^((?:jarvis[\s,:]+)?mets)(?:[- ]moi)?\s+un (?:petit )?peu (?:d
 const GENRE =
   '(?:musique|jazz|blues|rock|rap|hip[- ]?hop|pop|m[ée]tal|hard rock|punk|classique|[ée]lectro|techno|house|disco|funk|soul|r ?(?:&|n|and) ?b|reggae|reggaeton|dub|salsa|bossa(?: nova)?|country|folk|gospel|lo-?fi|ambient|k-?pop|zouk|ra[iï]|vari[ée]t[ée](?: fran[çc]aise)?|chansons? fran[çc]aises?|piano|swing|trap|drill|grunge|ska)';
 const PLAINLY_MUSIC = new RegExp(
-  String.raw`^(?:jarvis[\s,:]+)?(?:joue(?:[- ]moi)?\s+\D{2,60}|(?:mets|passe|lance)(?:[- ]moi)?\s+(?:du|de la|de l['’])\s?(?:(?:bon|vieux)\s+)?${GENRE}(?:\s+(?:calme|douce?|fran[çc]aise?|am[ée]ricaine?|classique|tranquille|manouche))?)$`,
+  String.raw`^(?:jarvis[\s,:]+)?(?:joue(?:[- ]moi)?\s+(?!(?:aux?|[àa]|pas|plus|avec|contre|un r[ôo]le|(?:le|un|mon|ce) jeu|une partie|fran[cç]ais|perso|collectif)(?!\p{L}))\D{2,60}|(?:mets|passe|lance)(?:[- ]moi)?\s+(?:du|de la|de l['’])\s?(?:(?:bon|vieux)\s+)?${GENRE}(?:\s+(?:calme|douce?|fran[çc]aise?|am[ée]ricaine?|classique|tranquille|manouche))?)$`,
   'iu',
 );
 
