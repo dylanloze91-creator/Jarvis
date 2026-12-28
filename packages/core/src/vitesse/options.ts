@@ -13,6 +13,7 @@ import { ORCHESTRA_TEAMS, teamAssignment, type ModelPlace } from '../agent/orche
 import { chatOllamaOptions } from '../machine/profile.js';
 import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
 import type { Settings } from '../settings.js';
+import { modelNumCtx } from './contexteTete.js';
 
 export interface OllamaLoadOptions {
   num_ctx: number;
@@ -34,14 +35,14 @@ function placeOf(settings: Settings, model: string): ModelPlace | null {
 }
 
 /**
- * Options que la session enverrait pour ce modèle : `num_ctx` 8 192 et `num_gpu` 0 sur le
+ * Options que la session enverrait pour ce modèle : `num_ctx` 8 192 (la tête : `modelNumCtx`) et `num_gpu` 0 sur le
  * processeur avec le chef d'orchestre (`orchestraProviderConfig`), sinon celles du chat
  * (`chatOllamaOptions`, profil de la machine).
  */
-export function ollamaLoadOptions(settings: Settings, model: string): OllamaLoadOptions {
+export function ollamaLoadOptions(settings: Settings, model: string, ramBytes = 0): OllamaLoadOptions {
   const place = placeOf(settings, model);
   if (place) {
-    return { num_ctx: OLLAMA_RECOMMENDED_NUM_CTX, ...(place === 'processeur' ? { num_gpu: 0 } : {}) };
+    return { num_ctx: modelNumCtx(model, place, ramBytes), ...(place === 'processeur' ? { num_gpu: 0 } : {}) };
   }
   const chat = settings.provider === 'ollama' ? chatOllamaOptions(settings) : undefined;
   return {

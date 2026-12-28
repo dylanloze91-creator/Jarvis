@@ -1,0 +1,293 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { ChatEvent } from '../shared/ipc.js';
+
+/**
+ * Un très long texte et sa suite, dans une vraie session (modèles et outils simulés, aucun réseau) : la tête
+ * le lit en entier, toujours avec la même taille de contexte, et la consigne ne bouge pas d'une phrase à l'autre.
+ */
+const userData = mkdtempSync(join(tmpdir(), 'jarvis-grand-contexte-'));
+
+vi.mock('electron', () => ({
+  app: { getPath: () => userData, getVersion: () => '5.0.84', isPackaged: false },
+  shell: { openExternal: async () => undefined },
+  desktopCapturer: {},
+  screen: {},
+  clipboard: {},
+  nativeImage: {},
+}));
+
+const core = await import('@jarvis/core');
+const { createToolManager } = await import('./tools/index.js');
+const { ChatSession } = await import('./session.js');
+const { SpotifyBridge } = await import('./media/SpotifyBridge.js');
+const { SiteBlockBridge } = await import('./siteblock/SiteBlockBridge.js');
+const { PersonalizationStore } = await import('./personalization.js');
+const { KnowledgeStore } = await import('./knowledge.js');
+
+afterAll(() => rmSync(userData, { recursive: true, force: true }));
+
+const RAM = 63.9 * 1024 ** 3;
+/** Un article plein de mots que les règles prendraient pour des ordres. */
+const PARAGRAPH =
+  'Mets du jazz, disait Rosalie, puis ouvre la porte et rappelle-moi demain. Quel est le cours de Nvidia aujourd’hui ? ' +
+  'Imprime une boîte de 10 cm, génère une image de chat, compare-moi deux alimentations de 1000 ouates et éteins le PC. ' +
+  'Il est quelle heure ? Ajoute du lait à la liste, envoie un mail à Quentin. https://www.youtube.com/watch?v=dQw4w9WgXcQ\n';
+const ARTICLE = PARAGRAPH.repeat(150);
+
+interface Captured {
+  model: string;
+  system: string;
+  tools: string[];
+  lastUser: string;
+  transport: unknown;
+  numCtx: number;
+  messages: string[];
+  /** Serveur de modèles visé par la demande. */
+  baseUrl: string | undefined;
+}
+
+interface BuildOptions {
+  orchestra?: unknown;
+  /** Réponse du cerveau qui trie. */
+  brain?: string;
+  /** Réponse du cerveau à la seconde question (« demande » ou « charabia » ?). Absent : « charabia ». */
+  understandable?: string | 'erreur';
+  /** Mémoire du PC. */
+  ramBytes?: number;
+  /** Qwen 4 installé ? */
+  qwen4?: boolean;
+  /** Attente avant le premier mot du modèle d'équipe (ms). */
+  slowMs?: number;
+  /** Le modèle d'équipe ne répond jamais (jusqu'à l'arrêt). */
+  never?: boolean;
+  /** Le modèle d'équipe écrit sa réponse en plusieurs morceaux, un tous les `everyMs`. */
+  stream?: { chunks: number; everyMs: number };
+  heavyFetch?: typeof fetch;
+  isModelLoaded?: (model: string) => Promise<boolean | null>;
+  waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
+  /** Une carte graphique par modèle : adresse du serveur de chaque rôle (ou `null` : pas prêt). */
+  ollamaUrlFor?: (role: 'parole' | 'tete') => string | null;
+}
+
+function build(options: BuildOptions = {}) {
+  const settings = core.parseSettings({
+    provider: 'ollama',
+    model: 'qwen2.5:3b',
+    ...(options.orchestra === null ? {} : { orchestra: options.orchestra ?? { enabled: true, brain: 'qwen2.5:7b' } }),
+  });
+  const getSettings = () => settings;
+  const requests: Captured[] = [];
+  const toolCalls: Array<{ name: string; arguments: unknown }> = [];
+  const registry = new core.ProviderRegistry().register({ ...core.ollamaDescriptor }, (config) => ({
+    id: 'ollama',
+    label: 'Ollama',
+    model: config.model,
+    requiresApiKey: false,
+    async *streamChat(request) {
+      const system = request.system ?? '';
+      requests.push({
+        model: config.model,
+        system,
+        tools: (request.tools ?? []).map((tool) => tool.name),
+        lastUser: [...request.messages].reverse().find((message) => message.role === 'user')?.content ?? '',
+        transport: config.fetch,
+        numCtx: config.ollama?.numCtx ?? 8192,
+        messages: request.messages.map((message) => message.content),
+        baseUrl: config.baseUrl,
+      });
+      if (system.includes('chef d’orchestre')) {
+        yield { type: 'text' as const, delta: options.brain ?? 'conversation' };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
+      }
+      if (system.includes('des mots sans suite qui ne veulent rien dire')) {
+        if (options.understandable === 'erreur') throw new Error('Ollama ne répond plus');
+        yield { type: 'text' as const, delta: options.understandable ?? 'charabia' };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
+      }
+      if (options.never) {
+        await new Promise<void>((resolve) => {
+          if (request.signal?.aborted) resolve();
+          request.signal?.addEventListener('abort', () => resolve(), { once: true });
+        });
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
+      }
+      if (options.slowMs) await new Promise((resolve) => setTimeout(resolve, options.slowMs));
+      if (options.stream) {
+        for (let index = 0; index < options.stream.chunks; index += 1) {
+          yield { type: 'text' as const, delta: `morceau ${index + 1}. ` };
+          await new Promise((resolve) => setTimeout(resolve, options.stream?.everyMs));
+        }
+      }
+      yield { type: 'text' as const, delta: 'Voici ma réponse.' };
+      yield { type: 'done' as const, finishReason: 'stop' as const };
+    },
+  }));
+  const tools = createToolManager({
+    getSettings,
+    searchRegistry: core.createDefaultSearchRegistry(),
+    marketDataRegistry: core.createDefaultMarketDataRegistry(),
+    spotify: new SpotifyBridge(getSettings),
+    siteBlock: new SiteBlockBridge(getSettings),
+    personalization: new PersonalizationStore(),
+    knowledge: new KnowledgeStore({ getUserDataPath: () => userData }),
+  });
+  // Aucun réseau ni Spotify dans les essais : les outils appelés avant le modèle sont simulés ici.
+  const realExecute = tools.execute.bind(tools);
+  tools.execute = async (call, context) => {
+    toolCalls.push({ name: call.name, arguments: call.arguments });
+    const fake = (content: string, data?: unknown) =>
+      ({
+        callId: call.id,
+        name: call.name,
+        status: 'ok',
+        content,
+        arguments: call.arguments,
+        decision: 'auto',
+        durationMs: 1,
+        ...(data ? { data } : {}),
+      }) as Awaited<ReturnType<typeof realExecute>>;
+    if (call.name === 'web_search_current') {
+      return fake('Résultats de la recherche (simulés).', {
+        searchedAt: '2026-12-22T18:49:00.000Z',
+        question: 'q',
+        query: 'q',
+        newsQuery: 'q',
+        attempts: [],
+        providersUsed: ['duckduckgo'],
+        sources: [
+          {
+            index: 1,
+            title: 'Comparatif des alimentations 1000 W',
+            url: 'https://exemple.test/comparatif',
+            snippet: 'Corsair RM1000x contre be quiet! Straight Power 12.',
+            domain: 'exemple.test',
+            providerId: 'duckduckgo',
+            providerLabel: 'DuckDuckGo',
+            kind: 'web',
+          },
+        ],
+      });
+    }
+    if (call.name === 'web_research') return fake('Pages lues et comparées (simulé).');
+    if (call.name === 'spotify_play') return fake('Lecture lancée (simulée).');
+    return realExecute(call, context);
+  };
+  const store = new core.InMemoryConversationStore();
+  const session = new ChatSession({
+    registry,
+    tools,
+    store,
+    auditLog: new core.InMemoryAuditLogStore(),
+    getSettings,
+    voice: { hasApiKey: () => false } as never,
+    personalization: { get: async () => core.emptyPersonalization() } as never,
+    knowledge: { indexConversation: async () => 0 } as never,
+    localLearning: { recordTurn: async () => undefined } as never,
+    ramBytes: () => options.ramBytes ?? RAM,
+    hasModel: async () => options.qwen4 === true,
+    ...(options.heavyFetch ? { heavyFetch: options.heavyFetch } : {}),
+    ...(options.isModelLoaded ? { isModelLoaded: options.isModelLoaded } : {}),
+    ...(options.waitingClock ? { waitingClock: options.waitingClock } : {}),
+    ...(options.ollamaUrlFor ? { ollamaUrlFor: options.ollamaUrlFor } : {}),
+  });
+  let conversationId: string | null = null;
+  const say = async (text: string) => {
+    const events: ChatEvent[] = [];
+    const sender = {
+      isDestroyed: () => false,
+      send: (_channel: string, event: ChatEvent) => events.push(event),
+    } as unknown as Electron.WebContents;
+    const before = requests.length;
+    const toolsBefore = toolCalls.length;
+    await session.send(sender, { conversationId, text });
+    const started = events.find((event): event is Extract<ChatEvent, { type: 'started' }> => event.type === 'started');
+    conversationId = started?.conversationId ?? conversationId;
+    return {
+      events,
+      reply: events
+        .filter((event): event is Extract<ChatEvent, { type: 'delta' }> => event.type === 'delta')
+        .map((event) => event.text)
+        .join(''),
+      route: events.find((event): event is Extract<ChatEvent, { type: 'route' }> => event.type === 'route'),
+      requests: requests.slice(before),
+      tools: toolCalls.slice(toolsBefore).map((call) => call.name),
+      toolCalls: toolCalls.slice(toolsBefore),
+      waiting: events.filter((event): event is Extract<ChatEvent, { type: 'waiting' }> => event.type === 'waiting'),
+      errors: events.filter((event): event is Extract<ChatEvent, { type: 'error' }> => event.type === 'error'),
+    };
+  };
+  const saved = async () => (conversationId ? ((await store.get(conversationId))?.messages ?? []) : []);
+  return { say, saved, requests, toolCalls };
+}
+
+describe('un très long texte', () => {
+  it('va entier à la tête, sans qu’aucune phrase du texte ne soit prise pour un ordre', async () => {
+    const { say } = build({ qwen4: true });
+    const text = `Résume ce texte en trois lignes :\n${ARTICLE}\nVoilà, c’est tout le texte.`;
+    const started = Date.now();
+    const turn = await say(text);
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(turn.errors).toEqual([]);
+    expect(turn.route).toMatchObject({ team: 'tete', model: 'qwen4:35b-a3b' });
+    expect(turn.tools).toEqual([]);
+    expect(turn.requests.map((request) => request.model)).toEqual(['qwen4:35b-a3b']);
+    expect(turn.requests[0]!.numCtx).toBe(131_072);
+    expect(turn.requests[0]!.lastUser.startsWith(text)).toBe(true);
+  });
+
+  it('les questions d’après restent chez elle : même taille, même consigne, texte toujours là', async () => {
+    const { say, saved } = build({ qwen4: true });
+    const first = await say(`Résume ce texte :\n${ARTICLE}`);
+    const systems = [first.requests[0]!.system];
+    const tools = [first.requests[0]!.tools];
+    for (const question of ['Et Rosalie, elle fait quoi ?', 'Explique-moi la fin du texte', 'Qui est Quentin ?', 'Donne-moi un titre', 'Et un autre ?']) {
+      const next = await say(question);
+      expect(next.route).toMatchObject({ team: 'tete' });
+      const request = next.requests.at(-1)!;
+      expect(request.numCtx).toBe(131_072);
+      expect(request.messages[0]).toBe(`Résume ce texte :\n${ARTICLE}`);
+      expect(request.lastUser.startsWith(question)).toBe(true);
+      expect(request.lastUser).toContain('Date et heure du PC');
+      systems.push(request.system);
+      tools.push(request.tools);
+    }
+    expect(new Set(systems).size).toBe(1);
+    expect(new Set(tools.map((names) => names.join())).size).toBe(1);
+    const users = (await saved()).filter((message) => message.role === 'user').map((message) => message.content);
+    expect(users.at(-1)).toBe('Et un autre ?');
+  });
+
+  it('une demande claire en tête du texte garde son équipe', async () => {
+    const { say } = build({ qwen4: true });
+    const turn = await say(`Cherche sur Internet qui a écrit ce texte :\n${'Le journal de l’atelier raconte la journée. '.repeat(600)}`);
+    expect(turn.route?.team).toBe('web');
+  });
+
+  it('sur un PC sans assez de mémoire, rien ne change', async () => {
+    const { say } = build({ qwen4: true, ramBytes: 32 * 1024 ** 3 });
+    const turn = await say('Réfléchis bien et fais-moi un plan de rangement du garage');
+    expect(turn.route).toMatchObject({ team: 'tete' });
+    expect(turn.requests.at(-1)!.numCtx).toBe(8192);
+  });
+
+  it('le petit modèle garde sa taille à côté de la tête', async () => {
+    const { say, requests } = build({ qwen4: true });
+    await say('Raconte-moi quelque chose sur les phares');
+    await say('Réfléchis bien et fais-moi un plan de rangement du garage');
+    await say('Merci, parle-moi maintenant des marées');
+    for (const request of requests) expect(request.numCtx).toBe(request.model.startsWith('qwen4') ? 131_072 : 8192);
+    expect(new Set(requests.map((request) => request.model))).toEqual(new Set(['qwen2.5:7b', 'qwen4:35b-a3b']));
+  });
+
+  it('dit qu’elle lit un long texte, et qu’on peut l’arrêter', async () => {
+    const { say } = build({ qwen4: true, slowMs: 150, isModelLoaded: async () => true, waitingClock: { everyMs: 30 } });
+    const turn = await say(`Résume ce texte :\n${ARTICLE}`);
+    expect(turn.waiting[0]?.message).toMatch(/^Qwen 4 lit ton texte\. Il est long : jusqu’à \d+ min la première fois, et tu peux l’arrêter/);
+  });
+});

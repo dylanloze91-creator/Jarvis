@@ -445,6 +445,13 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur de la Live ne reçoit pas ces fichiers ;
 - `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte.
 
+### Le grand contexte de la tête (branche `claude/equipe-05a-contexte`, 28 décembre 2026)
+
+- Qwen 4 reçoit 131 072 jetons sur un PC de 64 Go, 8 192 sinon ; la taille ne dépend jamais de la demande (Ollama rechargerait le modèle) : tout appel passe par `modelNumCtx`, et VX suit la même règle ;
+- le petit modèle garde 8 192 ; sans `ramBytes`, tout est comme avant ; Ollama à court de mémoire = l'ancienne taille jusqu'au prochain lancement, jamais un texte coupé en silence ;
+- un très long texte collé va à la tête, et ses phrases ne sont jamais prises pour des ordres : seules sa première phrase et sa dernière ligne le sont ;
+- tant que la tête a un long texte sous les yeux, rien de ce qui change (heure, mémoire, résumé, notes) n'entre dans sa consigne : il va après la demande (`tail`), sinon Ollama relit tout le texte à chaque question.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

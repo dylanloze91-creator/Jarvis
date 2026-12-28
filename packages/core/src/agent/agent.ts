@@ -53,6 +53,7 @@ import { OPEN_PAGE_TOOL, WEATHER_TOOL, asksToOpenPage, looksLikeOpenPage, weathe
 import type { HomeLocation } from '../settings.js';
 import { PRINTER_STATE_TOOL } from '../imprimante/demande.js';
 import { SPEAKER_SCREEN_TOOL } from '../speaker/screen.js';
+import { isLongText, requestOfLongText } from '../vitesse/contexteTete.js';
 import { fitToContext } from '../history/budget.js';
 import {
   CURRENT_INFO_TURN_PROMPT,
@@ -167,7 +168,15 @@ export interface AgentOptions {
    * Équipes du chef d'orchestre (lot 5a) : taille du contexte du modèle, et ce que le résumé de la
    * discussion couvre. Ce qui part tient toujours dedans. Absent : toute la discussion part, comme avant.
    */
-  context?: { limit: number; covered?: ReadonlySet<string> };
+  context?: {
+    limit: number;
+    covered?: ReadonlySet<string>;
+    /**
+     * Consignes qui changent à chaque phrase (heure, mémoire, résumé), mises après la demande et non dans
+     * la consigne : un long texte déjà lu par le modèle n'est alors pas relu. Jamais dans la discussion.
+     */
+    tail?: string;
+  };
 }
 
 export const DEFAULT_SYSTEM_PROMPT = [
@@ -262,7 +271,9 @@ export class Agent {
       this.options.maxToolRounds ?? HARD_TOOL_ROUND_CAP,
       HARD_TOOL_ROUND_CAP,
     );
-    const lastUser = lastUserMessage(conversation);
+    const asked = lastUserMessage(conversation);
+    // Un très long texte confié à la tête : seuls son début et sa fin disent ce qui est demandé.
+    const lastUser = this.options.context?.tail && isLongText(asked) ? requestOfLongText(asked) : asked;
     const turnFrom = Math.max(0, conversation.findLastIndex((message) => message.role === 'user'));
     // « Et à Lille ? » se lit avec la demande d'avant.
     const before = requestsBefore(conversation, lastUser);
@@ -532,8 +543,9 @@ export class Agent {
 
       try {
         const { context: window } = this.options;
+        const sent = window?.tail ? told.map((message, index) => (index === turnFrom ? { ...message, content: `${message.content}\n\n${window.tail}` } : message)) : told;
         const stream = this.provider.streamChat({
-          messages: window ? fitToContext(told, { ...window, system: reviewSystem ?? system, tools: offeredTools, turnFrom }) : [...told],
+          messages: window ? fitToContext(sent, { ...window, system: reviewSystem ?? system, tools: offeredTools, turnFrom }) : [...told],
           system: reviewSystem ?? system,
           tools: offeredTools,
           // Réponse tirée des sources : presque déterministe, pour ne pas glisser vers la mémoire.

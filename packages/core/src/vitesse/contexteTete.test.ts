@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { Agent } from '../agent/agent.js';
+import { orchestraProviderConfig } from '../agent/orchestra.js';
+import { waitingNews } from '../agent/waitingNews.js';
+import { createMessage } from '../types.js';
+import type { ChatRequest } from '../providers/types.js';
+import { parseSettings } from '../settings.js';
+import { ToolManager } from '../tools/manager.js';
+import { coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, requestOfLongText } from './contexteTete.js';
+import { ollamaLoadOptions } from './options.js';
+
+const GIB = 1024 ** 3;
+const RAM = 63.9 * GIB;
+const LONG = 'Le journal de l’atelier raconte la journée de chacun. '.repeat(500);
+
+describe('le grand contexte de la tête', () => {
+  it('Qwen 4 sur la carte d’un PC de 64 Go, et lui seul', () => {
+    expect(modelNumCtx('qwen4:35b-a3b', 'carte', RAM)).toBe(HEAD_NUM_CTX);
+    expect(modelNumCtx('qwen4:35b-a3b', 'processeur', RAM)).toBe(8192);
+    expect(modelNumCtx('qwen4:35b-a3b', 'carte', 32 * GIB)).toBe(8192);
+    expect(modelNumCtx('qwen4:35b-a3b', 'carte')).toBe(8192);
+    expect(modelNumCtx('qwen2.5:7b', 'carte', RAM)).toBe(8192);
+    expect(modelNumCtx('qwen3.5:4b', 'carte', RAM)).toBe(8192);
+  });
+
+  it('le chargement et la discussion demandent la même taille', () => {
+    for (const cerveau of ['actuel', 'qwen4'] as const) {
+      const settings = parseSettings({ provider: 'ollama', orchestra: { enabled: true, brain: 'qwen2.5:7b', cerveau } });
+      for (const ram of [0, 32 * GIB, RAM]) {
+        const sent = orchestraProviderConfig(settings, 'qwen4:35b-a3b', 'carte', true, ram).ollama?.numCtx ?? 8192;
+        expect(ollamaLoadOptions(settings, 'qwen4:35b-a3b', ram)).toEqual({ num_ctx: sent });
+      }
+    }
+  });
+
+  it('sans mémoire connue, la configuration est celle d’avant', () => {
+    expect(orchestraProviderConfig({}, 'qwen4:35b-a3b', 'carte', true).ollama).not.toHaveProperty('numCtx');
+    expect(orchestraProviderConfig({}, 'qwen2.5:7b', 'carte', true, RAM).ollama).not.toHaveProperty('numCtx');
+  });
+
+  it('repère un long texte, et où est la demande', () => {
+    expect(isLongText(LONG)).toBe(true);
+    expect(isLongText('Compare-moi deux alimentations.')).toBe(false);
+    expect(requestOfLongText(`Résume ce texte : ${LONG}`)).toBe('Résume ce texte :');
+    expect(requestOfLongText(`${LONG}\nRésume-le.`)).toMatch(/\nRésume-le\.$/);
+    expect(readingMinutes('bonjour')).toBe(0);
+    expect(readingMinutes(LONG)).toBe(1);
+  });
+
+  it('le long texte et sa suite restent entiers, ce qui précède peut être résumé', () => {
+    const messages = [createMessage('user', 'bonjour'), createMessage('assistant', 'salut'), createMessage('user', LONG), createMessage('assistant', 'lu')];
+    const from = longTextFrom(messages)!;
+    expect(from).toBe(messages[2]!.id);
+    const kept = coveredBefore(messages, new Set(messages.map((message) => message.id)), from);
+    expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
+    const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
+    expect(longTextFrom([...messages, ...after])).toBeNull();
+  });
+
+  it('dit que la tête lit, et qu’on peut l’arrêter', () => {
+    const state = { elapsedMs: 40_000, label: 'Qwen 4', loaded: true, tool: null, readingMinutes: 4 };
+    expect(waitingNews(state)).toBe('Qwen 4 lit ton texte. Il est long : jusqu’à 4 min la première fois, et tu peux l’arrêter… (40 s)');
+    expect(waitingNews({ ...state, elapsedMs: 200_000 })).toContain('Qwen 4 lit toujours ton long texte');
+    expect(waitingNews({ ...state, loaded: false })).toContain('Je charge Qwen 4');
+    expect(waitingNews({ ...state, readingMinutes: 0 })).toBe('Qwen 4 réfléchit… (40 s)');
+  });
+
+  it('reconnaît un manque de mémoire', () => {
+    expect(isOutOfMemory('model requires more system memory (30.1 GiB) than is available (22.0 GiB)')).toBe(true);
+    expect(isOutOfMemory('model not found')).toBe(false);
+  });
+
+  it('les consignes du moment suivent la demande, sans entrer dans la discussion', async () => {
+    const requests: ChatRequest[] = [];
+    const agent = new Agent(
+      {
+        id: 'x', label: 'x', model: 'x', requiresApiKey: false,
+        async *streamChat(request) {
+          requests.push(request);
+          yield { type: 'text' as const, delta: 'D’accord.' };
+          yield { type: 'done' as const, finishReason: 'stop' as const };
+        },
+      },
+      new ToolManager([]),
+      { systemPrompt: 'Consigne.', temperature: 0, context: { limit: HEAD_NUM_CTX, tail: 'Il est 10 h 04.' }, allowedTools: () => true },
+    );
+    const history = [createMessage('user', LONG), createMessage('assistant', 'Lu.'), createMessage('user', 'Et la fin ?')];
+    for await (const event of agent.run(history, { requestConfirmation: async () => false })) void event;
+    expect(requests[0]!.messages[0]!.content).toBe(LONG);
+    expect(requests[0]!.messages[2]!.content).toBe('Et la fin ?\n\nIl est 10 h 04.');
+    expect(requests[0]!.system).not.toContain('10 h 04');
+    expect(history[2]!.content).toBe('Et la fin ?');
+  });
+});
