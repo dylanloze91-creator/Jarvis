@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 06
 ---
@@ -56,3 +56,8 @@ Dans le Jarvis d'essai, chef d'orchestre allumé.
   - **Suite complète** : types et style sans erreur ; cœur 6 987 bons, bureau 2 004, banc 756, aucun raté. Essais du téléphone rejoués 12 fois sur 12.
   - **Relue** : tournures une fois, téléphone deux fois ; les dernières corrections (« je vais bosser » à côté d'un ordre, puis le commit `fa22e1a`) n'ont pas été relues.
   - **Reste ouvert, ancien** : réseau coupé au moment de l'envoi, la phrase jamais arrivée au PC s'efface sans message.
+- 28/12, 12 h 10 (testeur) : **validée et fusionnée** (`fa22e1a`). Vrai petit modèle, Jarvis d'essai, trois passages par phrase : les cinq du tableau sont comprises 3 fois sur 3, rien d'ajouté aux listes ; « je sors du bain » et « je vais au magasin demain » ne changent pas le mode. Par les règles seules : 15 de mes 18 tournures, 0 erreur sur 28 pièges.
+  - Pas vu en vrai : les annonces d'impression rallumées (réglage verrouillé dans le Jarvis d'essai, la phrase est bien comprise) ; la page du téléphone, vérifiée seulement par ses essais automatiques.
+  - Suite, réunie avec la 05a : cœur 7 000, bureau 2 021, banc 756, aucun raté ; types et style bons.
+  - Non lues, sans dégât : « je vais chez le coiffeur », « je sors promener le chien », « tu me préviens quand mon impression sera finie ? ».
+  - **Défaut voisin, à prendre plus tard** : « ajoute du lait à ma liste, je vais bosser » crée une liste nommée « je vais bosser » (3 sur 3).

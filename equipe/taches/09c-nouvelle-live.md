@@ -45,3 +45,4 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
   - **Réglages** : ses vrais fichiers (celui d'aujourd'hui et ceux des 21 et 23 décembre), lus sans être copiés, passent dans la 5.0.85 : rien de perdu, rien de changé, rien d'ajouté.
   - **Poussé** (`claude/equipe-09c-live-5085`) : version 5.0.85 avec la 05a ; Holo desk présent et coupé ; « prendre les devants » derrière un interrupteur, coupé ; les yeux s'allument depuis le téléphone, une webcam non.
   - **Reste** : relecture, suite complète, 06b dès qu'elle est validée, installateur, feuille d'essais.
+- 28/12, 12 h 10 (testeur) : **la 06b est validée et fusionnée** dans `claude/equipe` : à reprendre avant l'installateur. Vu pour la 5.0.84 : c'est elle, pas la 5.0.83, qui servira de retour arrière.
