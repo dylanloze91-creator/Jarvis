@@ -448,7 +448,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 ### Prendre les devants : nouvelles, maison ou dehors, ntfy (lot 6, branche `claude/equipe-06-devants`, 28 décembre 2026)
 
 - Jarvis ne parle de lui-même que par `InitiativeService` (`apps/desktop/src/main/initiative/`) ; la décision est dans le cœur (`packages/core/src/initiative/`), sans modèle, avec des phrases écrites d'avance ;
-- sans chef d'orchestre, la session, la page du téléphone et les annonces d'impression sont celles d'avant ; `settings.initiative` est facultatif, `parseSettings({})` ne gagne aucune clé ; les annonces d'impression restent coupées par défaut ;
+- sans chef d'orchestre, la session, les boutons du téléphone et les annonces d’impression sont ceux d’avant ; `settings.initiative` est facultatif, `parseSettings({})` ne gagne aucune clé ; les annonces d'impression restent coupées par défaut ;
 - une nouvelle est notée dite **avant** d'être dite (`userData/initiative/etat.json`) : elle peut manquer, jamais se répéter ; la nuit et pendant une discussion, elle attend ; un rappel ou un réveil posé par l'utilisateur sonne toujours ;
 - ce que Jarvis ajoute (`news: true`) n'est jamais lu par un modèle, la mémoire ni l'apprentissage ;
 - « je sors » se lit sur la phrase entière (« je sors les poubelles » ne change rien) ; Jarvis ne passe jamais « dehors » tout seul ; dehors, rien sur les enceintes et une seule notification ;

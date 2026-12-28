@@ -259,6 +259,15 @@ describe('la question de la pièce suivante', () => {
     expect((await asked()).service.reply('oui', SPEAKER)).toBeNull();
   });
 
+  it('un bouton de la question passe avant une autre question du téléphone ; trop tard, il ne vaut rien', async () => {
+    const jarvis = await asked();
+    expect(jarvis.service.reply('oui', PHONE, true)).toBeNull();
+    expect(jarvis.service.claim('une-autre')).toBe(false);
+    expect(jarvis.service.claim(jarvis.lines[0]!.id)).toBe(true);
+    expect(jarvis.service.reply('oui', PHONE, true)).toHaveProperty('request');
+    expect(jarvis.service.claim()).toBe(false);
+  });
+
   it('dans la notification : un jeton, une réponse, et la page ne prend ce « oui » qu’une fois', async () => {
     const jarvis = await asked(true);
     const token = jarvis.ntfys[0]!.answer!.token;
@@ -302,6 +311,24 @@ describe('un long travail', () => {
       expect(jarvis.lines, JSON.stringify({ seen, gone, device })).toHaveLength(times);
     }
   });
+});
+
+it('un long travail attend toujours si l’utilisateur parle dans une autre discussion', async () => {
+  for (const [conversationId, times] of [['autre', 1], ['c1', 0]] as const) {
+    const jarvis = setup({ now: at(23) });
+    await jarvis.start();
+    await jarvis.service.workDone({ conversationId: 'c1', model: 'Qwen 4', askedAt: at(22, 50), endedAt: at(23), failed: false, gone: false, device: SPEAKER });
+    await jarvis.service.after(said('quelle heure est-il', { conversationId, asks: true }));
+    await jarvis.until(at(8, 1, 24));
+    expect(jarvis.lines, conversationId).toHaveLength(times);
+  }
+});
+
+it('deux premiers messages finis en même temps : le point se fait une fois', async () => {
+  const jarvis = setup({ now: at(9) });
+  jarvis.world.facts = { tasks: [{ id: 't1', text: 'acheter du ruban', createdAt: at(8) }], reminders: [], waiting: [] };
+  const both = await Promise.all([jarvis.service.after(said('bonjour')), jarvis.service.after(said('bonjour', { device: SPEAKER, speaker: true }))]);
+  expect(both.filter(Boolean)).toHaveLength(1);
 });
 
 describe('ce qui se règle en parlant, et le point du jour', () => {

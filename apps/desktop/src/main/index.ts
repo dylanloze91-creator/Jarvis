@@ -731,7 +731,8 @@ const yeux = creerYeux({
 /** Lot 6 — prendre les devants (`initiative`, plus bas) : les sessions sont créées avant lui. */
 const initiativePort: InitiativePort = {
   on: () => initiative.on(),
-  reply: (text, device) => initiative.reply(text, device),
+  asking: (device) => initiative.asking(device),
+  reply: (text, device, asksHere) => initiative.reply(text, device, asksHere),
   answer: (text, device) => initiative.answer(text, device),
   after: (turn) => initiative.after(turn),
   workDone: (work) => initiative.workDone(work),
@@ -920,6 +921,7 @@ const phone = new PhoneService({
     pending: (token) => initiative.pending(token),
     answered: (token, yes) => initiative.answered(token, yes),
     take: () => initiative.take(),
+    claim: () => initiative.claim(),
   },
   // Onglet « Réglages » du téléphone : la liste blanche du cœur (`phoneSettings.ts`), jamais une clé.
   settings: {
@@ -2095,6 +2097,7 @@ function registerIpc(): void {
     const { on, away, since } = await initiative.view();
     return { on, away, since };
   });
+  ipcMain.handle(IpcChannel.initiativeClaim, (_event, id: unknown) => typeof id === 'string' && initiative.claim(id));
   ipcMain.handle(IpcChannel.initiativeSetMode, (_event, away: unknown) => initiative.setMode(away === true));
   ipcMain.handle(IpcChannel.initiativeTestNtfy, async (_event, typed: unknown) => {
     const address = typed === SECRET_MARKER ? (settings.initiative?.ntfyAddress ?? '') : String(typed ?? '');

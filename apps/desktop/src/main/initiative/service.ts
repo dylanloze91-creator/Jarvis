@@ -120,13 +120,18 @@ export interface InitiativeView {
 }
 
 interface OpenQuestion {
+  /** La nouvelle qui la pose (`NewsLine.id`). */
+  id: string;
   text: string;
   request: string;
   expiresAt: number;
   ready: boolean;
+  /** Il a touché un bouton de cette question : le « oui » qui arrive est pour elle, sans doute possible. */
+  claimed?: true;
 }
 
 export interface FinishedTurn extends AnsweredTurn {
+  conversationId?: string;
   device?: ChatDevice;
 }
 
@@ -302,7 +307,7 @@ export class InitiativeService {
     if (!this.state?.mode.away) {
       const spoken = await this.deps.speaker(asks ? `${text} ${NEXT_PRINT_SPEAKER}` : text).catch(() => false);
       this.deps.window({ id, title, text: asked, mute: spoken, asks });
-      if (asks) this.ask(asked, now);
+      if (asks) this.ask(id, asked, now);
       return true;
     }
     const phoneAsks = asks && this.deps.phoneMayPrint();
@@ -317,13 +322,13 @@ export class InitiativeService {
       sent = await this.deps.push({ title, body: phoneAsks ? asked : text, tag: id, ttlSeconds: PUSH_KEEP_SECONDS, url: '/#nouvelles' }).catch(() => false);
     }
     if (!sent) return false;
-    if (phoneAsks) this.ask(asked, now);
+    if (phoneAsks) this.ask(id, asked, now);
     this.deps.window({ id, title, text: phoneAsks ? asked : text, mute: true, asks: phoneAsks });
     return true;
   }
 
-  private ask(text: string, now: number): void {
-    this.question = { text, request: NEXT_PRINT_REQUEST, expiresAt: now + ANSWER_TTL_MS, ready: false };
+  private ask(id: string, text: string, now: number): void {
+    this.question = { id, text, request: NEXT_PRINT_REQUEST, expiresAt: now + ANSWER_TTL_MS, ready: false };
     this.deps.changed?.();
   }
 
@@ -338,16 +343,30 @@ export class InitiativeService {
 
   /**
    * Le message répond-il à la question d'une nouvelle ? Une seule question, dix minutes ; toute autre
-   * phrase l'efface. Une enceinte ou Siri n'ont jamais posé la question : leur « oui » répond à autre chose.
+   * phrase l'efface (`null` : une photo). `asksHere` : Jarvis a aussi une question sur cet appareil, qui
+   * passe avant, sauf si l'utilisateur a touché un bouton de la nouvelle.
    */
-  reply(text: string, device: ChatDevice | undefined): { request: string } | { text: string } | null {
-    if (device?.kind === 'enceinte' || device?.kind === 'siri') return null;
-    const asked = this.on() ? this.openQuestion() : null;
+  reply(text: string | null, device: ChatDevice | undefined, asksHere = false): { request: string } | { text: string } | null {
+    const asked = this.asking(device) ? this.openQuestion() : null;
     if (!asked) return null;
-    const answer = readYesNo(text);
+    const answer = text === null ? null : readYesNo(text);
+    if (answer !== null && asksHere && !asked.claimed) return null;
     this.close();
     if (answer === null) return null;
     return answer ? { request: asked.request } : { text: 'D’accord, la file attend.' };
+  }
+
+  /** Une question attend, et cet appareil peut y répondre : une enceinte ou Siri ne l'ont jamais posée. */
+  asking(device: ChatDevice | undefined): boolean {
+    return device?.kind !== 'enceinte' && device?.kind !== 'siri' && this.on() && this.openQuestion() !== null;
+  }
+
+  /** Un bouton « Oui » ou « Non » est touché. `false` : la question n'attend plus, il ne faut rien envoyer. */
+  claim(id?: string): boolean {
+    const asked = this.on() ? this.openQuestion() : null;
+    if (!asked || (id !== undefined && asked.id !== id)) return false;
+    asked.claimed = true;
+    return true;
   }
 
   private close(): void {
@@ -472,13 +491,14 @@ export class InitiativeService {
         next = { ...next, mode: { away: false, since: now } };
         said.push('Te revoilà : je repasse en mode maison.');
       }
-      if (facts) {
+      // Relu ici : un autre tour, fini en même temps, a pu faire le point.
+      if (facts && returnDue(next, { now: at, level: initiativeLevel(settings), text: turn.text })) {
         const line = returnLine(facts, livingNews(next, this.moment(now)), next, at);
         if (line) said.push(line.text);
         next = markReturn(line ? markTold(next, line.news, now, { aloud: false }) : next, at, line);
       }
-      // Il lit la discussion : la réponse qui l'attendait n'est plus une nouvelle.
-      if (kind === 'fenetre' || kind === 'telephone') next = dropNews(next, (one) => one.sort === 'travail');
+      // Il lit cette discussion : la réponse qui l'y attendait n'est plus une nouvelle.
+      if (turn.conversationId && (kind === 'fenetre' || kind === 'telephone')) next = dropNews(next, (one) => one.id.startsWith(`travail:${turn.conversationId}:`));
       // Le point attend encore une demande qui lui laisse la place : le silence n'est pas fini.
       return due && !speaks ? next : { ...next, heardAt: now };
     });
@@ -517,6 +537,7 @@ export class InitiativeService {
     const asked = this.openQuestion();
     if (!asked?.ready) return false;
     asked.ready = false;
+    asked.claimed = true;
     return true;
   }
 

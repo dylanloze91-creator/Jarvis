@@ -183,6 +183,7 @@ describe('« je sors » avec un ordre dans la même phrase', () => {
     'je sors, à ce soir',
     'dis à Camille que je mange, je sors',
     'écris à Camille : je mange, je sors',
+    'envoie un message à Camille disant que j’arrive, je pars',
     'il fait beau, je sors',
   ])('« %s » : rien de plus qu’avant', (text) => {
     expect(splitRequest(text, { aside })).toEqual(splitRequest(text));

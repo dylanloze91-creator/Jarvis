@@ -633,6 +633,7 @@ function previewInitiative(): JarvisApi['initiative'] {
   let told: (() => void) | null = null;
   return {
     get: async () => ({ on: true, away, since: Date.now() }),
+    claim: async () => true,
     setMode: async (next) => {
       away = next;
       told?.();

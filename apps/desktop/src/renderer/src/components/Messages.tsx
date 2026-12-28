@@ -195,7 +195,7 @@ function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }
 
 /** Lot 6 — une nouvelle de Jarvis (« L'impression est finie »). Une question se répond d'un clic, ou en parlant. */
 function NewsItem({ item, onSend }: { item: Extract<ChatItem, { kind: 'reminder' }>; onSend?: (text: string) => void }) {
-  const [answered, setAnswered] = useState(false);
+  const [answered, setAnswered] = useState<'non' | 'oui' | 'trop tard'>('non');
   return (
     <div className="tool-row">
       <span className="tool-chip" title={`${item.text} Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.`}>
@@ -203,21 +203,26 @@ function NewsItem({ item, onSend }: { item: Extract<ChatItem, { kind: 'reminder'
         <span className="max-w-[440px] whitespace-normal">{item.text}</span>
         <span className="tool-status">{item.title.toLowerCase()}</span>
       </span>
-      {item.news === 'question' && onSend && !answered
+      {item.news === 'question' && onSend && answered === 'non'
         ? ['Oui', 'Non'].map((reply) => (
             <button
               key={reply}
               type="button"
               className="tool-chip hover:bg-white/15"
               onClick={() => {
-                setAnswered(true);
-                onSend(reply);
+                setAnswered('oui');
+                // La question a pu tomber : un « Oui » tout seul répondrait à autre chose.
+                void window.jarvis.initiative
+                  .claim(item.reminderId)
+                  .catch(() => false)
+                  .then((open) => (open ? onSend(reply) : setAnswered('trop tard')));
               }}
             >
               {reply}
             </button>
           ))
         : null}
+      {answered === 'trop tard' ? <span className="tool-status">cette question n’attend plus de réponse</span> : null}
     </div>
   );
 }

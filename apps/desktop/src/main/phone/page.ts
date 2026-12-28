@@ -1775,6 +1775,20 @@ export const PHONE_JS = String.raw`(function () {
     send(reply, 'text');
   }
 
+  /* Un bouton touché : la question a pu tomber entre-temps, « Oui » tout seul répondrait à autre chose. */
+  function tapQuestion(reply) {
+    askMode({ claim: true })
+      .then(function (data) {
+        if (data && data.ok) return answerQuestion(reply);
+        if (mode) mode.question = null;
+        renderMode();
+        bubble('note', 'Cette question n’attend plus de réponse.').className = 'msg note waiting';
+      })
+      .catch(function () {
+        bubble('error', 'PC injoignable : ta réponse n’est pas partie.');
+      });
+  }
+
   function switchMode() {
     if (!mode) return;
     askMode({ away: !mode.away })
@@ -2938,7 +2952,7 @@ export const PHONE_JS = String.raw`(function () {
   var pushServer = false;
   var pushLocal = null;
   var OTHER_WAY =
-    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Il y a aussi l’appli ntfy : son adresse se règle sur le PC, dans Réglages → Parler à Jarvis → Initiative.';
+    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Il y a aussi l’appli ntfy, si le chef d’orchestre est allumé : son adresse se règle sur le PC, dans Réglages → Parler à Jarvis → Initiative.';
 
   function deviceStatus(text, bad) {
     var status = $('device-status');
@@ -3412,10 +3426,10 @@ export const PHONE_JS = String.raw`(function () {
   $('retained-forget').addEventListener('click', forgetRetained);
   $('mode').addEventListener('click', switchMode);
   $('question-yes').addEventListener('click', function () {
-    answerQuestion('Oui');
+    tapQuestion('Oui');
   });
   $('question-no').addEventListener('click', function () {
-    answerQuestion('Non');
+    tapQuestion('Non');
   });
   $('open-device').addEventListener('click', function () {
     openDevice('settings');

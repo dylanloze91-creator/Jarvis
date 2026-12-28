@@ -37,6 +37,7 @@ async function setup(kind: 'allumé' | 'éteint' | 'absent' = 'allumé') {
       world.question = yes ? { ...world.question, ready: true } : null;
       return true;
     },
+    claim: () => world.question !== null,
     take: () => {
       if (!world.question?.ready) return false;
       world.question = null;
@@ -156,5 +157,15 @@ describe('maison ou dehors', () => {
     page.byId('question-no').dispatch('click');
     await waitFor(() => made.sent.length > 0, 'le non');
     expect(made.sent[0]!.text).toBe('Non');
+
+    // Tombée entre-temps : rien n'est envoyé.
+    const late = await setup();
+    late.world.question = { text: QUESTION, ready: false };
+    const other = runPhonePage({ port: late.port, token: late.token });
+    await waitFor(() => !other.byId('question-banner').hidden, 'la question');
+    late.world.question = null;
+    other.byId('question-yes').dispatch('click');
+    await waitFor(() => other.byId('messages').textContent.includes('n’attend plus'), 'trop tard');
+    expect(late.sent).toEqual([]);
   });
 });

@@ -156,7 +156,7 @@ function asideSteps(said: string, options: SplitOptions, inside: (at: number) =>
     const order = last ? before : after;
     const plain = foldRequest(order);
     // « Dis à Camille que je mange, je sors » : peut-être la suite du message.
-    if (!startsWithOrder(order) || (last && DICTATES.test(plain) && DICTATED_THAT.test(plain))) return null;
+    if (!startsWithOrder(order) || (last && (DICTATES.test(plain) || / (?:message|mail|sms|texto)s? /u.test(plain)) && DICTATED_THAT.test(plain))) return null;
     const split = splitRequest(order, { known: options.known });
     const steps = split && 'steps' in split ? split.steps : [order];
     return last ? [...steps, after] : [before, ...steps];

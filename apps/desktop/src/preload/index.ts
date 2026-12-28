@@ -256,6 +256,7 @@ const api: JarvisApi = {
   },
   initiative: {
     get: () => ipcRenderer.invoke(IpcChannel.initiativeGet),
+    claim: (id: string) => ipcRenderer.invoke(IpcChannel.initiativeClaim, id),
     setMode: (away: boolean) => ipcRenderer.invoke(IpcChannel.initiativeSetMode, away),
     testNtfy: (address: string) => ipcRenderer.invoke(IpcChannel.initiativeTestNtfy, address),
     usePrinterAddress: () => ipcRenderer.invoke(IpcChannel.initiativeUsePrinter),

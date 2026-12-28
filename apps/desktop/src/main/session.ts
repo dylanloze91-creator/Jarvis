@@ -483,7 +483,7 @@ export interface RecipePort {
 }
 
 /** Ce que la session attend des initiatives de Jarvis (`initiative/service.ts`). */
-export type InitiativePort = Pick<InitiativeService, 'on' | 'reply' | 'answer' | 'after' | 'workDone'>;
+export type InitiativePort = Pick<InitiativeService, 'on' | 'asking' | 'reply' | 'answer' | 'after' | 'workDone'>;
 
 /** Ce que la session attend de la discussion en cours (`discussion/current.ts`). */
 export type SharedDiscussion = Pick<CurrentDiscussion, 'on' | 'peek' | 'current' | 'isFresh' | 'note'>;
@@ -1682,10 +1682,28 @@ export class ChatSession {
    * Le « oui » vaut la demande entière, qui suit son chemin avec sa carte.
    */
   private async newsReply(input: SendChatInput): Promise<KnownTurn | null> {
-    if (input.attachments?.length) return null;
-    const said = this.deps.initiative?.reply(input.text, chatDevice(input.place));
-    if (!said) return null;
+    const port = this.deps.initiative;
+    const device = chatDevice(input.place);
+    if (!port?.asking(device)) return null;
+    // Une photo, une vidéo : il parle d'autre chose, la question tombe.
+    if (input.attachments?.length || input.video) {
+      port.reply(null, device);
+      return null;
+    }
+    // « Ok », « c'est bon » pendant qu'un minuteur sonne : pour le minuteur. La question attend toujours.
+    const daily = await this.deps.pensebete?.context().catch(() => null);
+    if (daily?.ringing) {
+      const read = readPenseBete(input.text, { now: new Date(), lists: daily.lists, notes: daily.notes, ringing: true });
+      if (read.kind === 'act' && read.action.type === 'reminder-ack') return null;
+    }
     const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+    // Au téléphone, sans toucher les boutons de la nouvelle : son « oui » répond d'abord à ce que Jarvis y demandait.
+    const last = conversation.messages.findLast((message) => message.role === 'assistant' && !message.news && message.content.trim());
+    const asksHere =
+      device?.kind === 'telephone' &&
+      (this.memory.questions.has(conversation.id) || this.memory.dailyQuestions.has(conversation.id) || this.memory.pausedPlan(conversation.id) !== null || /\?\s*$/.test(last?.content ?? ''));
+    const said = port.reply(input.text, device, asksHere);
+    if (!said) return null;
     // Une question plus ancienne n'attend plus : ce « oui » n'est pas pour elle.
     this.memory.settle(conversation.id, 'questions');
     this.memory.settle(conversation.id, 'dailyQuestions');
@@ -1699,6 +1717,7 @@ export class ChatSession {
     if (!port?.on() || !said || said.step) return null;
     try {
       const text = await port.after({
+        conversationId,
         text: said.content,
         reply: turn.findLast((message) => message.role === 'assistant' && message.content.trim())?.content ?? '',
         team,
@@ -2136,7 +2155,7 @@ export class ChatSession {
     // La pièce 3D à l'écran a ses propres suites (« plus haut », « non, 80 de large »).
     if (this.deps.atelier && pourAtelier(text, conversation.messages)) return null;
     return readFollowUp(text, {
-      history: conversation.messages,
+      history: conversation.messages.filter((message) => !message.news),
       lastTeam: this.memory.lastTeam.get(conversation.id) ?? null,
       available: new Set(availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name))),
     });
@@ -2452,7 +2471,7 @@ export class ChatSession {
     if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee) return true;
-    const history = current?.messages ?? [];
+    const history = (current?.messages ?? []).filter((message) => !message.news);
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
       orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)) : chatProviderConfig(settings),

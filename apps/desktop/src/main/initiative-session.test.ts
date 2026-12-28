@@ -126,8 +126,8 @@ describe('dit par lui', () => {
 });
 
 describe('« oui » à la question d’une nouvelle', () => {
-  const asked = async () => {
-    const jarvis = await start({ next: true });
+  const asked = async (options: TalkOptions = {}) => {
+    const jarvis = await start({ next: true, ...options });
     await jarvis.service.start();
     await jarvis.service.print({ kind: 'finie', filename: 'boite.gcode', seconds: 60 } as never);
     await vi.waitFor(() => expect(jarvis.lines).toHaveLength(1));
@@ -142,6 +142,35 @@ describe('« oui » à la question d’une nouvelle', () => {
     expect(messages).toContain('Le plateau est vide, lance la suivante.');
     const no = await (await asked()).say('non');
     expect([no.who, no.reply]).toEqual([[], 'D’accord, la file attend.']);
+  });
+
+  it('« ok » pendant qu’un minuteur sonne arrête le minuteur, et la question attend', async () => {
+    const acts: string[] = [];
+    let ringing = true;
+    const jarvis = await asked({
+      deps: {
+        pensebete: {
+          context: async () => ({ lists: [], notes: [], ringing }),
+          hush: async () => undefined,
+          act: async (action: { type: string }) => (acts.push(action.type), (ringing = false), { ok: true, text: 'C’est arrêté.' }),
+        } as never,
+      },
+    });
+    expect((await jarvis.say('ok')).reply).toBe('C’est arrêté.');
+    expect(acts).toEqual(['reminder-ack']);
+    expect(jarvis.service.asking(undefined)).toBe(true);
+    await jarvis.say('ok');
+    expect(JSON.stringify((await jarvis.saved()).messages)).toContain('lance la suivante');
+  });
+
+  it('au téléphone, la question que Jarvis y a posée passe avant', async () => {
+    const jarvis = await asked();
+    const conversation = core.withMessages(core.newConversation(), [core.createMessage('user', 'salut'), core.createMessage('assistant', 'Tu veux de la musique ?')]);
+    await jarvis.store.save(conversation);
+    jarvis.use(conversation.id);
+    await jarvis.say('oui', { place: { kind: 'telephone' } as never });
+    expect(JSON.stringify((await jarvis.saved()).messages)).not.toContain('lance la suivante');
+    expect(jarvis.service.asking(undefined)).toBe(true);
   });
 
   it('un « oui » dit à une enceinte ne vaut rien', async () => {

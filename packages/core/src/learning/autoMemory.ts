@@ -87,7 +87,7 @@ export function memoryWork(conversation: Pick<Conversation, 'messages' | 'rememb
 /** Une réponse à une question de Jarvis (« je l'appelle comment ? ») n'est pas une confidence. */
 function answersJarvis(messages: Conversation['messages'], id: string): boolean {
   const at = messages.findIndex((message) => message.id === id);
-  const before = messages.slice(0, Math.max(at, 0)).findLast((message) => message.role !== 'tool');
+  const before = messages.slice(0, Math.max(at, 0)).findLast((message) => message.role !== 'tool' && !message.news);
   return before?.role === 'assistant' && /\?\s*$/u.test(before.content);
 }
 

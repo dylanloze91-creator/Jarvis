@@ -214,6 +214,7 @@ export const IpcChannel = {
   /** Lot 6 — prendre les devants. */
   initiativeGet: 'initiative:get',
   initiativeSetMode: 'initiative:set-mode',
+  initiativeClaim: 'initiative:claim',
   initiativeTestNtfy: 'initiative:test-ntfy',
   initiativeUsePrinter: 'initiative:use-printer-address',
   initiativeChanged: 'initiative:changed',
@@ -1151,6 +1152,8 @@ export interface JarvisApi {
   /** Lot 6 — prendre les devants : maison ou dehors, et les notifications ntfy. */
   initiative: {
     get(): Promise<InitiativeStatus>;
+    /** Un bouton « Oui » ou « Non » est touché. `false` : cette question n'attend plus. */
+    claim(id: string): Promise<boolean>;
     /** Rend la phrase de Jarvis. */
     setMode(away: boolean): Promise<string>;
     /** Une notification d'essai. `address` : l'adresse tapée, pas encore enregistrée. */

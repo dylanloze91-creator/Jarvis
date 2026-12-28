@@ -106,7 +106,7 @@ export interface PhoneMemoryBridge {
   latest: () => Promise<{ id: string; content: string }[]>;
 }
 
-export type PhoneInitiativeBridge = Pick<InitiativeService, 'on' | 'view' | 'setMode' | 'pending' | 'answered' | 'take'>;
+export type PhoneInitiativeBridge = Pick<InitiativeService, 'on' | 'view' | 'setMode' | 'pending' | 'answered' | 'take' | 'claim'>;
 
 export interface PhoneServerDeps {
   store: Pick<PhoneStore, 'verify' | 'addDevice' | 'shortcutOf' | 'createShortcut' | 'removeShortcut' | 'verifyShortcut'>;
@@ -650,8 +650,9 @@ export class PhoneServer {
       const { initiative } = this.deps;
       if (method === 'GET') return sendJson(res, 200, await initiative.view());
       if (method !== 'POST') throw new HttpError(405, 'Méthode refusée.');
-      const body = (await readJson(req)) as { away?: unknown; take?: unknown } | null;
+      const body = (await readJson(req)) as { away?: unknown; take?: unknown; claim?: unknown } | null;
       if (body?.take === true) return sendJson(res, 200, { ok: initiative.take() });
+      if (body?.claim === true) return sendJson(res, 200, { ok: initiative.claim() });
       if (typeof body?.away !== 'boolean') throw new HttpError(400, 'Demande incomplète.');
       const text = await initiative.setMode(body.away, { kind: 'telephone' });
       return sendJson(res, 200, { ok: true, text, ...(await initiative.view()) });
