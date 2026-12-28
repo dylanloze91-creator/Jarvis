@@ -1,4 +1,5 @@
 import { MODELE_VISION_PROVISOIRE, type Settings } from '@jarvis/core';
+import { YeuxWebcams } from './YeuxWebcams';
 
 /** Réglages → Ce que Jarvis sait faire → Les yeux. */
 export function YeuxSettingsSection({ value, onChange }: { value: Settings['yeux']; onChange: (next: Settings['yeux']) => void }) {
@@ -16,6 +17,7 @@ export function YeuxSettingsSection({ value, onChange }: { value: Settings['yeux
       <p className="leading-snug text-slate-400">
         Il faut le modèle <span className="select-text">{MODELE_VISION_PROVISOIRE}</span> dans Ollama (3,3 Go).
       </p>
+      {value?.enabled ? <YeuxWebcams value={value.webcams ?? []} onChange={(webcams) => onChange({ ...value, webcams })} /> : null}
     </div>
   );
 }

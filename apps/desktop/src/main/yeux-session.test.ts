@@ -32,8 +32,8 @@ afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
 type Regard = Awaited<ReturnType<ReturnType<typeof creerRegarder>>>;
 
-function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regard?: Partial<Regard> | Error; attendre?: Promise<void> } = {}) {
-  const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.yeux === undefined ? {} : { yeux: { enabled: options.yeux } }) });
+function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: string }[]; panne?: string; provider?: 'ollama' | 'openai'; regard?: Partial<Regard> | Error; attendre?: Promise<void> } = {}) {
+  const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.yeux === undefined ? {} : { yeux: { enabled: options.yeux, ...(options.webcams ? { webcams: options.webcams } : {}) } }) });
   const auModele: string[] = [];
   const historique: string[][] = [];
   const registry = new core.ProviderRegistry();
@@ -52,12 +52,20 @@ function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regar
     }));
   }
   const horloge = { t: 1_000_000 };
-  const regards: { question: string; octets: Uint8Array; oral: boolean; parler: boolean }[] = [];
+  const regards: { question: string; octets: Uint8Array; oral: boolean; parler: boolean; sansRecherche?: boolean }[] = [];
+  const prises: string[] = [];
   const yeux = creerYeux({
     getSettings: () => settings,
     maintenant: () => horloge.t,
+    webcam: {
+      noms: async () => [],
+      photo: async ({ nom, piece }) => {
+        prises.push(nom);
+        return options.panne ? { raison: options.panne } : { octets: JPEG, type: 'image/jpeg' as const, prisA: horloge.t, camera: `Webcam « ${piece} »` };
+      },
+    },
     regarder: async (entree) => {
-      regards.push({ question: entree.question, octets: entree.photo.octets, oral: entree.oral, parler: Boolean(entree.parler) });
+      regards.push({ question: entree.question, octets: entree.photo.octets, oral: entree.oral, parler: Boolean(entree.parler), ...(entree.sansRecherche ? { sansRecherche: true } : {}) });
       entree.avancement?.('Je cherche « MAX98357A datasheet »…');
       await options.attendre;
       if (options.regard instanceof Error) throw options.regard;
@@ -94,8 +102,50 @@ function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regar
     id = (await store.list())[0]?.id ?? null;
     return id ? (await store.get(id))!.messages : [];
   };
-  return { dire, session, events, yeux, regards, auModele, historique, appris, enregistrees, horloge };
+  return { dire, session, events, yeux, prises, settings, regards, auModele, historique, appris, enregistrees, horloge };
 }
+
+describe('« regarde le bureau »', () => {
+  const webcams = [{ nom: 'C922', piece: 'bureau' }];
+
+  it('une photo de la webcam cochée, regardée comme une photo jointe, sans recherche ni disque', async () => {
+    const m = monter({ yeux: true, webcams });
+    const messages = await m.dire('regarde le bureau et dis-moi si la lampe est allumée');
+    expect(m.prises).toEqual(['C922']);
+    expect(m.regards).toEqual([{ question: 'regarde le bureau et dis-moi si la lampe est allumée', octets: JPEG, oral: false, parler: true, sansRecherche: true }]);
+    expect(messages[0]).toMatchObject({ role: 'user', yeux: { camera: 'Webcam « bureau »' } });
+    expect(messages[1]).toMatchObject({ role: 'assistant', content: 'Un ampli MAX98357A.' });
+    expect(readdirSync(userData)).toEqual([]);
+    expect(m.auModele).toEqual([]);
+  });
+
+  it('coupé, aucune webcam cochée ou une chambre : rien ne s’ouvre, le chemin d’avant', async () => {
+    for (const options of [{}, { yeux: false, webcams }, { yeux: true }, { yeux: true, webcams: [{ nom: 'C922', piece: 'chambre' }] }]) {
+      const m = monter(options);
+      await m.dire(options.webcams?.[0]?.piece === 'chambre' ? 'regarde la chambre' : 'regarde le bureau');
+      expect(m.prises).toEqual([]);
+      expect(m.regards).toEqual([]);
+      expect(m.auModele).toHaveLength(1);
+    }
+  });
+
+  it('depuis le téléphone ou une enceinte : refusé et dit', async () => {
+    for (const kind of ['telephone', 'enceinte'] as const) {
+      const m = monter({ yeux: true, webcams });
+      const messages = await m.dire('regarde le bureau', 0, { place: { kind, name: 'X', id: 'x' }, device: { kind, name: 'X', id: 'x' } });
+      expect(m.prises).toEqual([]);
+      expect(messages.at(-1)!.content).toBe(core.WEBCAM_SEULEMENT_ICI);
+    }
+  });
+
+  it('une panne est dite ; une webcam décochée n’est plus jamais ouverte', async () => {
+    const m = monter({ yeux: true, webcams, panne: 'Cette webcam n’est pas branchée.' });
+    expect((await m.dire('regarde le bureau')).at(-1)!.content).toBe('Je n’ai pas pu prendre la photo. Cette webcam n’est pas branchée.');
+    m.settings.yeux = { enabled: true, webcams: [] };
+    expect(await m.yeux.prendre(webcams[0]!)).toEqual({ raison: expect.stringContaining('plus permise') });
+    expect(m.prises).toHaveLength(1);
+  });
+});
 
 describe('une photo jointe et une question', () => {
   it('va aux yeux, sans équipe ni outil, et reste en mémoire', async () => {

@@ -110,6 +110,7 @@ export const IpcChannel = {
   /** Les yeux : allumés ou non, et une photo gardée en mémoire, par sa référence. */
   yeuxActif: 'yeux:actif',
   yeuxPhoto: 'yeux:photo',
+  yeuxWebcams: 'yeux:webcams',
   imagesDirectCatalog: 'images:direct-catalog',
   imagesDirectGenerate: 'images:direct-generate',
   imagesDirectCancel: 'images:direct-cancel',
@@ -929,6 +930,8 @@ export interface JarvisApi {
   yeux: {
     actif(): Promise<boolean>;
     photo(photoId: string): Promise<{ ok: true; type: string; data: Uint8Array } | { ok: false; error: string }>;
+    /** Les noms des webcams branchées, pour les réglages. Aucune ne s'allume. */
+    webcams(): Promise<string[]>;
   };
   images: {
     /** Ouvre dans la visionneuse une image ou un fichier du dossier des images de Jarvis (rien d'autre). */
