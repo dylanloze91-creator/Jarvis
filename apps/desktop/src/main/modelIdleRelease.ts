@@ -89,10 +89,17 @@ export class ModelIdleRelease {
     return this.check(true);
   }
 
+  /** Un jeu s'ouvre : libère tout de suite, même si une mission attend en pause. Rend `false` si un tour est encore en cours. */
+  async releaseForGame(talking: () => boolean): Promise<boolean> {
+    if (talking()) return false;
+    await this.check(true, talking);
+    return true;
+  }
+
   /** Un contrôle : rend les modèles libérés (vide si rien à faire). Ne lève jamais. */
-  async check(now = false): Promise<string[]> {
+  async check(now = false, busy = this.deps.busy): Promise<string[]> {
     if (this.running || this.released) return [];
-    if (now ? this.deps.busy() : !this.idle()) return [];
+    if (now ? busy() : !this.idle()) return [];
     this.running = true;
     try {
       const settings = this.deps.getSettings();
@@ -117,7 +124,7 @@ export class ModelIdleRelease {
         for (const model of modelsToRelease(settings, loaded)) {
           if (this.deps.spare?.(model)) continue;
           // Un tour a pu commencer pendant la lecture de la liste : on ne décharge plus rien.
-          if (now ? this.deps.busy() : !this.idle()) return freed;
+          if (now ? busy() : !this.idle()) return freed;
           const answer = await doFetch(`${base}/api/generate`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },

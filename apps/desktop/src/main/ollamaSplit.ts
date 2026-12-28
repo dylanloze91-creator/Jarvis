@@ -89,6 +89,8 @@ export class OllamaSplit {
   private detail = '';
   /** Partage en place (identifiants des deux cartes), pour voir qu'un changement de cerveau le déplace. */
   private planKey = '';
+  /** Le modèle qui parle tient seul sur la petite carte : il ne gêne pas un jeu. */
+  private talkOnSmall = false;
   private stopping = false;
   /** Les serveurs utilisés sont ceux de la Live (`shareLive`). */
   private shared = false;
@@ -108,6 +110,11 @@ export class OllamaSplit {
   /** Adresse du serveur de ce rôle, seulement quand les deux serveurs sont prêts. */
   urlFor(role: ModelServerRole): string | null {
     return this.state === 'pret' ? this.url(role) : null;
+  }
+
+  /** Vrai si le modèle qui parle est, en entier, sur la petite carte. */
+  talkOnSmallCard(): boolean {
+    return this.state === 'pret' && this.talkOnSmall;
   }
 
   /** Les deux serveurs de Jarvis quand ils sont prêts (décharger avant une image, libérer au repos). */
@@ -159,6 +166,8 @@ export class OllamaSplit {
         this.shared = true;
         this.state = 'pret';
         this.detail = 'Les deux serveurs de modèles de la Live sont utilisés.';
+        const live = await this.wantedPlan(this.url('parole'));
+        this.talkOnSmall = !('error' in live) && live.plan.brainOnSmall;
         return;
       }
       if (this.shared) await this.shutdown('coupe', '');
@@ -276,6 +285,7 @@ export class OllamaSplit {
     }
     this.state = 'pret';
     this.planKey = keyOf(plan);
+    this.talkOnSmall = plan.brainOnSmall;
     this.detail = describeGpuSplit(plan);
     this.log(`deux serveurs de modèles prêts. ${this.detail}`);
   }

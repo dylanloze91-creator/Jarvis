@@ -291,14 +291,15 @@ export class TaskRunBase {
     addStep: AddStepFn,
     step: StepFn,
   ): Promise<void> {
-    if (!this.deps.chat.busy) return;
+    if (!this.deps.chat.mustWait) return;
+    const game = this.deps.chat.forGame;
     const pause = { startedAt: Date.now(), endedAt: null as number | null };
     this.state.pauses.push(pause);
     const id = `pause-${this.state.pauses.length}`;
-    addStep(id, 'Pause : la discussion a la priorité', 'report');
+    addStep(id, game ? 'Pause : un jeu tourne' : 'Pause : la discussion a la priorité', 'report');
     const previous = this.state.status;
     this.state.status = 'paused';
-    step(id, 'running', 'modèle de code libéré pour le chat');
+    step(id, 'running', game ? 'carte graphique laissée au jeu' : 'modèle de code libéré pour le chat');
     await this.deps.ollama().unload(this.state.model);
     try {
       await this.deps.chat.whenIdle(this.deps.graceMs ?? 3_000, signal);

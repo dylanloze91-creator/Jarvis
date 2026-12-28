@@ -415,6 +415,20 @@ export function SettingsPanel({
           <ImagesSettingsSection value={draft.images} onChange={(images) => patch({ images })} />,
         )}
         {accordion(
+          'jeu',
+          'Quand tu joues',
+          'La carte graphique est pour le jeu',
+          <label className="flex items-start gap-2 text-xs text-slate-200">
+            <input type="checkbox" checked={draft.jeu?.enabled !== false} onChange={(event) => patch({ jeu: { ...draft.jeu, enabled: event.target.checked } })} />
+            <span>
+              Libérer la carte graphique dès qu’un jeu s’ouvre, jusqu’à la fin de la partie.
+              <span className="mt-1 block text-slate-400">
+                Images, missions et Qwen 4 attendent. « Réponds quand même » passe outre. Jarvis ne garde pas le nom de tes jeux.
+              </span>
+            </span>
+          </label>,
+        )}
+        {accordion(
           'vx',
           'VX, le montage',
           'Chacun son tour sur Qwen 4',

@@ -594,7 +594,7 @@ export class DeveloperController {
   /** Décision 5 : la discussion garde la priorité, le modèle de code est libéré pendant son tour. */
   private async yieldToChat(model: string, signal: AbortSignal): Promise<void> {
     const chat = this.deps.chat;
-    if (!chat?.busy) return;
+    if (!chat?.mustWait) return;
     await this.ollama().unload(model);
     await chat.whenIdle(this.deps.chatGraceMs ?? 3_000, signal);
   }

@@ -80,6 +80,8 @@ import {
   phoneMayStartPrint,
   SECRET_MARKER,
   type NtfyMessage,
+  gameHolds,
+  type ModelServerRole,
 } from '@jarvis/core';
 import {
   IpcChannel,
@@ -199,6 +201,7 @@ import { VoiceBridge } from './voice.js';
 import { PiperService, phoneVoiceMode } from './piper/service.js';
 import { SpeakerChronoFile } from './speaker/chronoFile.js';
 import { warmOllamaModels } from './speaker/warmupRun.js';
+import { GameWatch } from './jeu/gameWatch.js';
 import { ModelIdleRelease, releaseBeforeQuit } from './modelIdleRelease.js';
 import { presentWindow } from './startup.js';
 import { allowPermissionCheck, allowPermissionRequest, isAppDocumentUrl, originForLog } from './mediaPermissions.js';
@@ -261,7 +264,11 @@ const discussion = new CurrentDiscussion({
 /** Questions en attente et dernière équipe de chaque discussion, communes aux sessions des appareils. */
 const discussionMemory = new DiscussionMemory();
 const personalization = new PersonalizationStore();
-const knowledge = new KnowledgeStore({ getUserDataPath: () => app.getPath('userData') });
+const knowledge = new KnowledgeStore({
+  getUserDataPath: () => app.getPath('userData'),
+  // Pendant un jeu, la mémoire cherche par les mots : aucun petit modèle n'est chargé pour elle.
+  fetchImpl: (input, init) => (gameWatch.holds() ? Promise.reject(new Error('un jeu tourne')) : fetch(input, init)),
+});
 const auditLog = new FileAuditLogStore();
 /** Taille du contexte de la tête (Qwen 4) sur ce PC, la même pour toutes les demandes. */
 const headContext = new HeadContext();
@@ -350,7 +357,38 @@ const ollamaSplit = new OllamaSplit({
   log: (line) => console.info(line),
 });
 
+/** Un jeu passe avant tout (carte 09f) : la carte graphique est à lui dès qu'il s'ouvre, jusqu'à la fin de la partie. */
+const gameWatch = new GameWatch({
+  enabled: () => settings.jeu?.enabled !== false && settings.provider === 'ollama',
+  folder: () => join(app.getPath('userData'), 'jeu'),
+  onStart: () => {
+    chatActivity.hold(true);
+    recaps.cancel();
+    selfMemory.cancel();
+    void images.releaseForGame().catch(() => undefined);
+    void freeForGame();
+  },
+  onEnd: () => {
+    gameWaitsForTurn = false;
+    chatActivity.hold(false);
+    recaps.resume();
+    selfMemory.resume();
+  },
+  log: (line) => console.log(line),
+});
+/** Le jeu s'est ouvert au milieu d'une réponse : la carte lui est rendue dès qu'elle est finie. */
+let gameWaitsForTurn = false;
+async function freeForGame(): Promise<void> {
+  gameWaitsForTurn = !(await modelIdle.releaseForGame(() => chatActivity.busy || localLearning.status().running));
+}
+const gamePort = {
+  on: () => gameWatch.holds(),
+  holds: (role: ModelServerRole | null) => gameWatch.holds() && (role === null || gameHolds(role, ollamaSplit.talkOnSmallCard())),
+  answerAnyway: () => gameWatch.answerAnyway(),
+};
+
 const images = new ImagesService({
+  gameHolds: () => gameWatch.holds(),
   getSettings: () => settings,
   splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
@@ -536,6 +574,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   if (vault.encryptionAvailable()) await vault.save(edited.secrets);
   const hotkeyChanged = next.hotkey !== settings.hotkey;
   settings = next;
+  gameWatch.sync();
   await writeSettings(cadrer(edited.disk));
 
   overlay?.setHideOnBlur(!settings.stayVisibleOnBlur && !isDev);
@@ -607,6 +646,7 @@ pensebete.addChannel(
 const atelierReply = creerAtelierPC(() => settings, undefined, undefined, searchRegistry, {
   live: true,
   ramBytes: headContext.ramBytes,
+  jeu: () => gameWatch.holds(),
   ouvrirDossier: (chemin) => void shell.openPath(chemin),
   ...(essai && !muet ? { numeroReserve: true } : {}),
 });
@@ -687,7 +727,7 @@ const familyChanges = FamilyChangesStore.inUserData(() => app.getPath('userData'
 /** Le cerveau qui parle, pour un travail fait après la réponse ; `null` sans chef d'orchestre. */
 function talkingModel(): IdleModel | null {
   const orchestra = activeOrchestra(settings);
-  if (!orchestra) return null;
+  if (!orchestra || gameWatch.holds()) return null;
   const baseUrl = ollamaSplit.urlFor(modelServerRole(null, settings.orchestra)) ?? settings.baseUrl;
   return {
     provider: registry.createOrFallback({ ...orchestraProviderConfig({ ...settings, baseUrl }, orchestra.brain, 'carte', true, headContext.ramBytes()), fetch: settings.orchestra?.cerveau === 'qwen4' ? qwen4Fetch : headContext.fetch }).provider,
@@ -774,6 +814,7 @@ const session = new ChatSession({
   ramBytes: headContext.ramBytes,
   heavyWaiting: () => tourQwen4.attente(),
   heavyTurn: (signal) => tourQwen4.prendre(signal),
+  game: gamePort,
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
   ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -822,6 +863,7 @@ function newPhoneSession(): ChatSession {
     ramBytes: headContext.ramBytes,
     heavyWaiting: () => tourQwen4.attente(),
     heavyTurn: (signal) => tourQwen4.prendre(signal),
+    game: gamePort,
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
     ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
     exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -996,6 +1038,7 @@ const modelIdle = new ModelIdleRelease({
 });
 chatActivity.onActivity = () => {
   modelIdle.noteUse();
+  if (gameWaitsForTurn && !chatActivity.busy) void freeForGame();
   for (const work of [recaps, selfMemory]) {
     if (chatActivity.busy) work.cancel();
     else work.resume();
@@ -1015,7 +1058,7 @@ async function warmSpeakerSide(): Promise<void> {
     (settings.provider === 'ollama' && settings.baseUrl.trim()
       ? settings.baseUrl.trim()
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
-  if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) {
+  if ((speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) && !gameWatch.holds()) {
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
     await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
@@ -1084,6 +1127,7 @@ const speakers = new SpeakerService({
       ramBytes: headContext.ramBytes,
       heavyWaiting: () => tourQwen4.attente(),
       heavyTurn: (signal) => tourQwen4.prendre(signal),
+      game: gamePort,
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
       ollamaUrlFor: (role) => ollamaSplit.urlFor(role),
   exemplesStyle: (demande, equipe, outils) => (exemplesOn(settings.orchestra) ? exemplesStyle(demande, equipe, outils) : ''),
@@ -1371,6 +1415,7 @@ async function bootstrap(): Promise<void> {
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
   void ollamaSplit.sync().catch(() => undefined);
+  gameWatch.sync();
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
     void spotify.status();
@@ -2345,6 +2390,7 @@ app.on('will-quit', (event) => {
   // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
   // et la demande de déchargement.
   modelIdle.stop();
+  gameWatch.stop();
   // Les deux serveurs de modèles lancés par Jarvis (réglage « une carte par modèle ») s'arrêtent avec lui.
   void Promise.all([
     releaseBeforeQuit(() => modelIdle.releaseNow()),

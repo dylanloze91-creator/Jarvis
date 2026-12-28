@@ -73,6 +73,8 @@ interface BuildOptions {
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number };
   /** Une carte graphique par modèle : adresse du serveur de chaque rôle (ou `null` : pas prêt). */
   ollamaUrlFor?: (role: 'parole' | 'tete') => string | null;
+  /** Un jeu tourne. `petite` : le modèle qui parle est sur la petite carte. */
+  game?: { playing: boolean; petite: boolean };
 }
 
 function build(options: BuildOptions = {}) {
@@ -203,6 +205,15 @@ function build(options: BuildOptions = {}) {
     ...(options.isModelLoaded ? { isModelLoaded: options.isModelLoaded } : {}),
     ...(options.waitingClock ? { waitingClock: options.waitingClock } : {}),
     ...(options.ollamaUrlFor ? { ollamaUrlFor: options.ollamaUrlFor } : {}),
+    ...(options.game
+      ? {
+          game: {
+            on: () => options.game!.playing,
+            holds: (role: 'parole' | 'tete' | null) => options.game!.playing && (role === null || core.gameHolds(role, options.game!.petite)),
+            answerAnyway: () => (options.game!.playing = false),
+          },
+        }
+      : {}),
   });
   let conversationId: string | null = null;
   const say = async (text: string) => {
@@ -392,5 +403,41 @@ describe('un très long texte', () => {
     expect(said(back)).toContain('lit ton texte');
     // Lu, cette fois : plus d'annonce.
     expect(said(await say('Qui est Quentin ?'))).not.toContain('lit ton texte');
+  });
+});
+
+describe('un jeu tourne', () => {
+  it('un seul serveur : aucun modèle appelé, Jarvis dit pourquoi, et ce qui se fait sans modèle marche', async () => {
+    const { say, requests } = build({ game: { playing: true, petite: false } });
+    for (const text of ['Raconte-moi quelque chose sur les phares', 'Réfléchis bien et fais-moi un plan de rangement', 'Que penses-tu de la couleur bleue ?']) expect((await say(text)).reply, text).toBe(core.GAME_HOLD_REPLY);
+    expect((await say('Il est quelle heure ?')).route?.team).toBe('horloge');
+    expect((await say('Combien font 12 fois 12 ?')).reply).toContain('144');
+    expect((await say('Mets du jazz')).tools).toContain('spotify_play');
+    expect((await say('Pause')).tools).toContain('spotify_pause');
+    expect((await say('Il fait quel temps demain ?')).reply).toContain('Pour quel endroit');
+    expect(requests).toEqual([]);
+  });
+
+  it('le petit modèle seul sur la petite carte répond ; la tête attend', async () => {
+    const { say, requests } = build({ qwen4: true, game: { playing: true, petite: true } });
+    expect((await say('Raconte-moi quelque chose sur les phares')).reply).toBe('Voici ma réponse.');
+    expect((await say('Réfléchis bien et fais-moi un plan de rangement du garage')).reply).toBe(core.GAME_HOLD_REPLY);
+    expect((await say(`Résume ce texte :\n${ARTICLE}`)).reply).toBe(core.GAME_HOLD_REPLY);
+    expect(requests.some((request) => request.model.startsWith('qwen4'))).toBe(false);
+  });
+
+  it('« réponds quand même » reprend la demande laissée de côté', async () => {
+    const { say } = build({ qwen4: true, game: { playing: true, petite: true } });
+    const asked = 'Réfléchis bien et fais-moi un plan de rangement du garage';
+    expect((await say(asked)).reply).toBe(core.GAME_HOLD_REPLY);
+    const turn = await say('Réponds quand même');
+    expect(turn.route).toMatchObject({ team: 'tete' });
+    expect(turn.requests.at(-1)!.lastUser).toContain('plan de rangement du garage');
+  });
+
+  it('sans chef d’orchestre non plus, aucun modèle n’est appelé', async () => {
+    const { say, requests } = build({ orchestra: null, game: { playing: true, petite: false } });
+    expect((await say('Raconte-moi quelque chose sur les phares')).reply).toBe(core.GAME_HOLD_REPLY);
+    expect(requests).toEqual([]);
   });
 });

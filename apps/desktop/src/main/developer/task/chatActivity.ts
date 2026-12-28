@@ -6,6 +6,7 @@
  */
 export class ChatActivity {
   private active = 0;
+  private held = false;
   private lastEnd = 0;
   private readonly waiters = new Set<() => void>();
   /** Appelé au début et à la fin de chaque tour (modèles libérés après usage). Rien d'autre ne change. */
@@ -17,6 +18,20 @@ export class ChatActivity {
     return this.active > 0;
   }
 
+  /** Un jeu tourne : le travail de fond attend aussi, sans qu'un tour de chat soit en cours. */
+  get mustWait(): boolean {
+    return this.busy || this.held;
+  }
+
+  get forGame(): boolean {
+    return this.held;
+  }
+
+  hold(held: boolean): void {
+    this.held = held;
+    if (!this.mustWait) for (const wake of [...this.waiters]) wake();
+  }
+
   begin(): void {
     this.active += 1;
     this.onActivity?.();
@@ -26,7 +41,7 @@ export class ChatActivity {
     this.active = Math.max(0, this.active - 1);
     this.lastEnd = this.now();
     this.onActivity?.();
-    if (this.active === 0) for (const wake of [...this.waiters]) wake();
+    if (!this.mustWait) for (const wake of [...this.waiters]) wake();
   }
 
   /** Vrai si un tour est en cours ou vient de finir (fenêtre de suite vocale). */
@@ -38,7 +53,7 @@ export class ChatActivity {
   async whenIdle(graceMs: number, signal?: AbortSignal): Promise<void> {
     for (;;) {
       if (signal?.aborted) throw new Error('Annulé.');
-      if (!this.busy) {
+      if (!this.mustWait) {
         const wait = graceMs - (this.now() - this.lastEnd);
         if (this.lastEnd === 0 || wait <= 0) return;
         await this.sleep(wait, signal);
