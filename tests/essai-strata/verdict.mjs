@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Le verdict de l'essai, avec les seuils écrits AVANT les mesures (docs/specs/essai-strata-qwen4.md, étape 4).
  *

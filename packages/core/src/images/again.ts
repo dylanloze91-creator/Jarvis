@@ -7,6 +7,7 @@
  */
 import { foldRequest, HOW_TO, order } from '../agent/teamIntents.js';
 import { resolveRenderStyle } from './imagerRules.js';
+import { asOriginallySaid } from '../pensebete/phrase.js';
 import { toEnglishIfNeeded } from './localEnglish.js';
 import { FORMAT_SIZES, IMAGE_FORMATS, isImageProject, nearestNativeFormat, type ImageFormat, type ImageProject } from './presets.js';
 import type { ChatMessage } from '../types.js';
@@ -340,6 +341,50 @@ export function imageJustMade(history: readonly ChatMessage[], said: string): bo
   return false;
 }
 const IMAGE_MADE = new Set(['generer_image', IMAGE_REMAKE_TOOL, IMAGE_SHOW_TOOL]);
+
+const BACK_TO = new RegExp(
+  `^(?:(?:ok|okay|bon|allez|alors|et|maintenant|voila|stp|jarvis)[ ,.!]+)*(?:(?:pour )?(?:reviens|revient|revenons|on revient|revenir|je reviens|retourne|retournons|reprends|reprenons|on reprend) (?:a |au |sur )?(?:mon |ma |le |la |l'|ce |cette |notre )?${IMAGE})(?: (?:de tout a l'heure|d'avant))?`,
+  'u',
+);
+const MAKE_IT = /^(?:re)?(?:fais|fait|mets|met|passe)(?:-(?:la|le|moi ca|ca)(?![a-z])| (?:la|le|moi ca|ca)(?= (?:la|le|en|avec|sans|plus|moins|de|pour)(?![a-z]))) ?/u;
+
+/** Une autre étape après le changement (« puis ferme Discord », « et envoie-la ») : au découpage de la lire. */
+const THEN_ELSE = /(?:^|[ ,])(?:et|puis|ensuite|apres)[ ,]+(?:tu )?(?:me )?(?:l')?(?:envoies?|imprimes?|fermes?|ouvres?|enregistres?|sauvegardes?|montres?|affiches?|lances?|joues?|cherches?|rappelles?|notes?|supprimes?|copies?|partages?|publies?|eteins|allumes?|dis|lis|coupes?|arretes?|mets-(?:la|le) (?:dans|sur|en fond))(?![a-z])/u;
+/** « Mets-le dans mes documents », « fais-le imprimer » : l'image va quelque part, elle ne change pas. */
+const GOES_SOMEWHERE = /^(?:imprimer|envoyer|enregistrer|sauvegarder|partager|suivre|passer)(?![a-z])|^(?:dans (?:mon |ma |mes |le |les )?(?:documents?|dossiers?|images?|fichiers?|telechargements?|photos?|drive|galerie|bureau)|(?:en|comme) fond d'ecran|sur (?:mon|le|ma|la) (?:telephone|portable|iphone|bureau|pc|ordi\w*|cle|tele|ecran|enceinte))(?![a-z])/u;
+
+/**
+ * « Reviens à mon dessin, fais-la la nuit » (tâche 04a) : une seule demande. `change` : ce qui change, vide
+ * pour seulement la remontrer. `null` : la phrase ne revient pas à une image.
+ */
+export function backToImage(text: string): { change: string } | null {
+  const plain = foldRequest(text).replace(/[ .!?…]+$/u, '');
+  const head = BACK_TO.exec(plain);
+  if (!head || ELSEWHERE.test(plain)) return null;
+  const rest = plain.slice(head[0].length).replace(/^[ ,.:;]+(?:et |puis |mais )?/u, '');
+  if (!rest || /^(?:re)?(?:montre|affiche|ouvre)[- ](?:la|le|moi)(?:[- ](?:la|le))?$/u.test(rest)) return { change: '' };
+  if (/^(?:re)?fais[- ](?:la|le)(?:[- ]moi)? voir$|^fais[- ]moi (?:la |le )?voir$/u.test(rest)) return { change: '' };
+  if (THEN_ELSE.test(rest) || rest === plain.slice(head[0].length) || NOT_A_REPAINT.test(rest)) return null;
+  const change = MAKE_IT.test(rest)
+    ? rest.replace(MAKE_IT, '').replace(/^(?:avec|en(?! )|de(?= nuit| jour)) ?/u, '')
+    : (readImageChange(rest) ?? (REPAINT.test(rest) || /^r?ajoute (?:mon|ma|mes) /u.test(rest) ? rest.replace(/^(?:mets|met|fais|passe|rajoute|ajoute) /u, '') : null));
+  if (!change || change.split(' ').length > 14 || (MAKE_IT.test(rest) && GOES_SOMEWHERE.test(change))) return null;
+  return { change: asOriginallySaid(text, change) };
+}
+
+const COUNTS: Readonly<Record<string, number>> = { deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, dix: 10 };
+const LAST_FEW = new RegExp(
+  `^(?:(?:ok|okay|bon|voila|super|merci|et|alors|maintenant|jarvis)[ ,.!]+)*(?:re)?(?:montre|montrer|affiche|afficher|fais voir)(?:[- ]moi)? (?:mes |les |tes )(?:(\\d{1,2}|deux|trois|quatre|cinq|six|dix) )?dernieres(?: (${IMAGE}))?(?: (?:stp|s'il te plait|merci))?$`,
+  'u',
+);
+
+/** « Montre-moi les deux dernières », juste après une image (ou « les deux dernières images ») : combien. */
+export function lastFewImages(text: string, afterImage: boolean): number | null {
+  const found = LAST_FEW.exec(foldRequest(text).replace(/[ .!?…]+$/u, ''));
+  if (!found || (!found[2] && !afterImage)) return null;
+  const count = found[1] ? (COUNTS[found[1]] ?? Number(found[1])) : 5;
+  return count >= 2 && count <= 10 ? count : null;
+}
 
 const PLAIN_LAST = new RegExp(
   `${order("montre|montrer|remontre|remontrer|aff?iche|aff?icher|reaffiche|ouvre|ouvrir|ouf|rouvre|fais voir")}(?:[- ](?:moi|nous))? (?:la |l'|ma |mon |le )?derniere? ${IMAGE}(?: (?:que tu (?:as|m'as) (?:faite?|generee?|dessinee?|creee?)|que tu viens de (?:faire|generer|dessiner|creer)))?(?: (?:a|sur) (?:l'|mon |le |l)?(?:ecran|pc|ordi|ordinateur))?(?: ?(?:s'il te plait|stp|svp|merci|maintenant|tout de suite))*[ .!?]*$`,

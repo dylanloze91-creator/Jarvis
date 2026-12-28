@@ -97,6 +97,7 @@ const RESUME_ASKED = any(RESUME);
 const CANCEL_ASKED = any(CANCEL);
 const FILES_ASKED = any(FILES);
 const PHOTO_ASKED = any(PHOTO);
+const PIECE_THEN_PHOTO = whole(`(?:(?:ok|et|bon) )*(?:${IT}|la piece (?:en cours|qui s imprime)) (?:tu peux )?${SHOW}${TO_ME} (?:en )?(?:une |la )?(?:photo|foto|image)`);
 /** « il reste combien de temps ? » sans dire de quoi : pas à cette règle. */
 const NAMES_IT = new RegExp(`(?:^| )(?:${IT}|buse|plateau|lit chauffant|${PART}|imprime)(?: |$)`, 'u');
 
@@ -128,6 +129,8 @@ export function printerFocus(request: string): PrinterFocus {
 
 /** Une question sur l'imprimante, entière : son état, ses fichiers, une photo. */
 function reading(plain: string): PrinterAsk | null {
+  // « Et la pièce en cours, montre-moi une photo » (tâche 04d).
+  if (PIECE_THEN_PHOTO.test(plain)) return { tool: PRINTER_PHOTO_TOOL, arguments: {} };
   if (!NAMES_IT.test(plain)) return null;
   // La photo d'abord : « montre-moi où en est l'impression » veut une image.
   if (PHOTO_ASKED.test(plain)) return { tool: PRINTER_PHOTO_TOOL, arguments: / (?:telephone|telefone|tel|iphone|portable|mobile)$/u.test(plain) ? { ou: 'telephone' } : {} };
