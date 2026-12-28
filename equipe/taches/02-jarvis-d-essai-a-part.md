@@ -50,3 +50,4 @@ La première fois, il se construit (environ 30 s), prend les modèles et le chef
 - 28/12, senior. Commencée sans attendre la 01 : il n'y manque que l'accord de Dylan pour la tâche Windows, et rien ici n'en dépend.
 - 28/12, senior. **La branche commune ne démarrait pas** : `Cannot access 'pensebete' before initialization` au chargement (`main/index.ts` se servait du pense-bête avant de le créer). Corrigé ici, avec un essai qui le garde.
 - 28/12, senior. Deux relectures. Fermés : vraie impression possible par l'atelier 3D, modèles de la Live déchargés, chemins relatifs, réponse du modèle de démonstration comptée réussie, ancien code essayé après une modification.
+- 28/12, senior. Dernier correctif poussé (49649a9) : `essai.mjs` se charge aussi avec des fins de ligne Windows. L'installateur n'est pas touché.
