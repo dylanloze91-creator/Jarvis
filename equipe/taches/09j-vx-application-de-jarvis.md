@@ -41,3 +41,4 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
   10. Changer un montage reste possible depuis le PC seulement.
 
   **Question pour Dylan : es-tu d'accord avec cette page, pour que je commence par réparer « Annuler » dans VX, sur une branche à part ?**
+- 28/12, 18 h 19, **Dylan : la réparation d'« Annuler » plus tard**, ce n'est pas urgent pour lui (noté par Claude, le chat). La 09j attend donc : ne la commence pas, continue la suite (09i, 05c, 10, 09e, 10a). Le reste de la page n'est ni accepté ni refusé. Une condition de Claude, dite à Dylan : cette réparation reste la première étape, **avant** que Jarvis tienne la discussion dans VX (étapes 3 et 4), car les demandes et les retouches s'y mélangeront tout le temps.
