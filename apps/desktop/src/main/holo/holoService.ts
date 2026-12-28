@@ -85,7 +85,7 @@ export class HoloService {
   private importee: Importee | null = null;
   /** Vrai dès que le Holo desk a ajouté ou choisi une version : la discussion doit le savoir. */
   private modifie = false;
-  /** Le numéro de la pièce à l'écran : il change avec elle, pas avec ses versions. */
+  /** Le numéro de la pièce à l'écran : il change avec elle, ou quand la discussion en change la version. */
   private cle = 1;
   /** Les pièces changées ici puis quittées (autre pièce, STL ouvert) : la discussion doit encore les connaître. */
   private readonly quittees = new Map<string, EtatPiece>();
@@ -127,7 +127,7 @@ export class HoloService {
     if (etat?.etape === 'piece') {
       if (this.etat?.dossier !== etat.dossier) this.quitter();
       this.quittees.delete(etat.dossier);
-      if (this.importee || this.etat?.dossier !== etat.dossier) this.cle += 1;
+      if (this.importee || this.etat?.dossier !== etat.dossier || this.etat.versionChoisie !== etat.versionChoisie) this.cle += 1;
       this.etat = etat;
       this.importee = null;
       this.modifie = false;
@@ -324,14 +324,13 @@ export class HoloService {
     );
     const etat = resultat.produit?.etat;
     if (!etat) return { ok: false, raison: resultat.raison ?? 'L’atelier n’a pas pu redessiner la pièce.' };
-    if (cle !== this.cle && this.etat?.dossier !== etat.dossier) {
-      // Une autre pièce est arrivée pendant le dessin : elle reste à l'écran, et cette version n'est pas oubliée.
-      this.quittees.set(etat.dossier, etat);
+    if (cle !== this.cle) {
+      // La discussion a changé la pièce, ou en a montré une autre, pendant le dessin : c'est elle qui compte.
+      // La version faite reste sur le disque ; pour une autre pièce, elle n'est pas oubliée.
+      if (this.etat?.dossier !== etat.dossier) this.quittees.set(etat.dossier, etat);
       return { ok: false, raison: AUTRE_PIECE };
     }
-    // La discussion a pu ajouter une version à la même pièce pendant le dessin : aucune des deux n'est oubliée.
-    const autres = (this.etat?.dossier === etat.dossier ? this.etat.versions : []).filter((x) => !etat.versions.some((y) => y.numero === x.numero));
-    this.etat = autres.length ? { ...etat, versions: [...etat.versions, ...autres].sort((x, y) => x.numero - y.numero) } : etat;
+    this.etat = etat;
     this.modifie = true;
     const notes = [...plan.notes, ...resultat.avertissements, ...(resultat.ok ? [] : [resultat.raison ?? 'Un contrôle de la pièce a raté.'])];
     return { ok: true, piece: await this.piece(), message: `Version ${etat.versionChoisie} : ${direCotes(this.courante(etat).taille)}.`, notes };

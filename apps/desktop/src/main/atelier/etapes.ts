@@ -3,6 +3,7 @@
  * les appelle aujourd'hui, le chef de projet ou une autre équipe demain. Chacune rend un
  * `ResultatEtape` honnête, annonce son avancement, et reprend ce qui est déjà fait.
  */
+import { reserverNumero } from './numeros.js';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -78,22 +79,6 @@ async function dossierLibre(racine: string, base: (n: number) => string): Promis
 }
 
 /** Une version déjà rendue avec exactement le même .scad, dans le dossier de la pièce. */
-/**
- * Le premier numéro libre sur le disque, pris tout de suite (création exclusive) : la discussion et le Holo desk
- * peuvent ajouter une version à la même pièce sans jamais écraser celle de l'autre.
- */
-async function reserverNumero(chemin: string, depuis: number): Promise<number> {
-  const pris = (await readdir(chemin)).map((nom) => Number(/^v(\d{1,6})[.-]/.exec(nom)?.[1] ?? 0));
-  for (let numero = Math.max(depuis, ...pris.map((n) => n + 1)); ; numero += 1) {
-    try {
-      await writeFile(join(chemin, `v${numero}.scad`), '', { flag: 'wx' });
-      return numero;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-    }
-  }
-}
-
 async function dejaRendue(chemin: string, scad: string): Promise<number | null> {
   if (!existsSync(chemin)) return null;
   for (const nom of await readdir(chemin)) {

@@ -13,6 +13,7 @@
  * Un boîtier dont un contrôle échoue n'est jamais montré comme bon : la version n'est pas proposée,
  * et la raison est dite.
  */
+import { reserverNumero } from './numeros.js';
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -131,7 +132,7 @@ export async function fabriquerBoitierEcran(
   valeurs: Valeurs,
   tailleGabarit: [number, number, number],
   entree: EntreeVersion,
-  deps: Pick<AtelierDeps, 'racine' | 'programmes' | 'jour'>,
+  deps: Pick<AtelierDeps, 'racine' | 'programmes' | 'jour' | 'numeroReserve'>,
   volume: VolumeImpression,
   openscad: string,
   avancement: (a: Avancement) => void,
@@ -154,7 +155,8 @@ export async function fabriquerBoitierEcran(
   const dossier = entree.base?.dossier ?? (await dossierLibre(deps.racine, (n) => nomDossierPiece(g, deps.jour(), n)));
   const chemin = join(deps.racine, dossier);
   await mkdir(chemin, { recursive: true });
-  const numero = entree.base ? Math.max(...entree.base.versions.map((v) => v.numero)) + 1 : 1;
+  const suivant = entree.base ? Math.max(...entree.base.versions.map((v) => v.numero)) + 1 : 1;
+  const numero = entree.base && deps.numeroReserve ? await reserverNumero(chemin, suivant) : suivant;
   const scadMonte = join(chemin, `v${numero}.scad`);
   await writeFile(scadMonte, b.scadAssemblage(), 'utf8');
   const repris: string[] = [];

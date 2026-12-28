@@ -165,6 +165,20 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     expect(s.etatModifie(a.dossier)).toBeTruthy();
   });
 
+  it('la discussion change la même pièce pendant le dessin : sa version reste à l’écran, et c’est dit', async () => {
+    const s = service();
+    await s.redessiner([80, 50, 40]);
+    const v1 = s.etatModifie()!;
+    const cle = (await s.piece()).cle;
+    const dessin = s.redessiner([90, 50, 40], cle);
+    const discussion = await fabriquerVersion({ gabarit: 'boite', valeurs: { ...v1.versions[0]!.valeurs, hauteur: 60 }, base: v1 }, fabrication());
+    s.discussionAJour(discussion.produit!.etat);
+    const r = await dessin;
+    if (!r.ok) expect(r.raison).toContain('a changé');
+    expect(await s.piece()).toMatchObject({ tailleMm: [80, 50, 60] });
+    expect((await s.redessiner([90, 50, 40], cle)).ok).toBe(false);
+  });
+
   it('la discussion et le Holo desk ajoutent une version en même temps : deux numéros, rien d’écrasé', async () => {
     const s = service();
     await s.redessiner([80, 50, 40]);

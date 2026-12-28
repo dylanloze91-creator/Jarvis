@@ -143,7 +143,7 @@ const dessins = new SuiteDessins<ReponseHolo>({
   },
   montrer: (reponse, avant, { cle }) => {
     // Une autre pièce est venue entre-temps : elle reste à l'écran.
-    if (piece?.cle !== cle) return;
+    if (piece?.cle !== cle) return dire('La pièce a changé entre-temps : ce geste n’est pas appliqué.', { erreur: true });
     if (avant?.ok && avant.piece.cle === cle) poserPiece(avant.piece, true);
     recevoir(reponse, true);
   },
