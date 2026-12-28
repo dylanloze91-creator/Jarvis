@@ -397,29 +397,70 @@ describe('phone/page.ts — attente et reprise', () => {
     expect(page.storage.get('jarvis.phone.conversation')).toBe('c1');
   });
 
-  it.each(['/api/discussion', '/api/conversation'])('phrase envoyée avant la fin de la connexion (%s encore en route) : elle reste à l’écran', async (slow) => {
+  /** Une page ouverte sur un réseau lent (`slow` ne répond qu'à `release`), avec une discussion déjà commencée. */
+  async function slowPage(slow: string, fail = false) {
     let release: () => void = () => undefined;
     const held = new Promise<void>((resolve) => (release = resolve));
-    const old = withMessages(newConversation(), [createMessage('user', 'bonjour'), createMessage('assistant', 'Salut.')]);
+    let talk = withMessages(newConversation(), [createMessage('user', 'bonjour'), createMessage('assistant', 'Salut.')]);
+    const sent: Array<string | null | undefined> = [];
     const page = await openPhonePage(orchestraSettings(), true, {
-      stored: { 'jarvis.phone.conversation': old.id },
-      conversation: (id) => (id === old.id ? old : null),
+      stored: { 'jarvis.phone.conversation': talk.id },
+      conversation: (id) => (id === talk.id ? talk : null),
       hold: (path) => (path.startsWith(slow) ? held : undefined),
       chat: async (sender, input) => {
-        sender.send('chat:event', { type: 'started', conversationId: old.id, message: createMessage('user', input.text) });
+        sent.push(input.conversationId);
+        const asked = createMessage('user', input.text);
+        sender.send('chat:event', { type: 'started', conversationId: talk.id, message: asked });
+        if (fail) return void sender.send('chat:event', { type: 'error', message: 'Raté.' });
         sender.send('chat:event', { type: 'delta', text: 'De rien.' });
-        sender.send('chat:event', { type: 'done', conversationId: old.id, messages: [] });
+        talk = withMessages(talk, [...talk.messages, asked, createMessage('assistant', 'De rien.')]);
+        sender.send('chat:event', { type: 'done', conversationId: talk.id, messages: talk.messages });
       },
     });
     await waitFor(() => page.state.requests.some((line) => line.startsWith(`GET ${slow}`)), 'la requête lente');
+    return { page, release: () => release(), sent };
+  }
+  const texts = (page: Awaited<ReturnType<typeof openPhonePage>>) => page.bubbles().map((bubble) => bubble.text);
+
+  it.each(['/api/me', '/api/discussion', '/api/conversation'])('phrase envoyée avant la fin de la connexion (%s lent) : elle reste, et la discussion d’avant revient', async (slow) => {
+    const { page, release } = await slowPage(slow);
     page.say('merci');
-    await waitFor(() => page.bubbles().some((bubble) => bubble.text === 'De rien.'), 'la réponse');
+    await waitFor(() => texts(page).includes('De rien.'), 'la réponse');
     release();
-    await pause(150);
-    expect(page.bubbles()).toEqual([
-      { kind: 'user', text: 'merci' },
-      { kind: 'assistant', text: 'De rien.' },
-    ]);
+    await waitFor(() => texts(page).length === 4, 'toute la discussion');
+    await pause(100);
+    expect(texts(page)).toEqual(['bonjour', 'Salut.', 'merci', 'De rien.']);
+  });
+
+  it('même chose quand la demande échoue : l’erreur reste à l’écran', async () => {
+    const { page, release } = await slowPage('/api/conversation', true);
+    page.say('merci');
+    await waitFor(() => texts(page).includes('Raté.'), 'l’erreur');
+    release();
+    await pause(100);
+    expect(texts(page)).toEqual(['merci', 'Raté.']);
+  });
+
+  it('« Nouvelle » pendant la connexion : l’ancienne discussion ne revient pas', async () => {
+    const { page, release, sent } = await slowPage('/api/discussion');
+    page.byId('new').dispatch('click');
+    release();
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    expect(page.bubbles().map((bubble) => bubble.kind)).toEqual(['hint']);
+    page.say('autre chose');
+    await waitFor(() => sent.length === 1, 'la demande');
+    expect(sent[0] ?? null).toBeNull();
+  });
+
+  it('deux retours sur la page qui se chevauchent : la discussion une seule fois', async () => {
+    const { page, release } = await slowPage('/api/conversation');
+    page.reopen();
+    page.reopen();
+    await pause(50);
+    release();
+    await waitFor(() => texts(page).length >= 2, 'la discussion');
+    await pause(100);
+    expect(texts(page)).toEqual(['bonjour', 'Salut.']);
   });
 
   it('page rechargée pendant que Qwen 4 travaille : la demande, la nouvelle, puis la réponse arrivée entre-temps', async () => {

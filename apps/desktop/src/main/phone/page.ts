@@ -442,10 +442,17 @@ export const PHONE_JS = String.raw`(function () {
   var waitingBubble = null;
   var pendingBubble = null;
   var streamTurnId = '';
-  /* Change à chaque fois que la liste est rechargée ou qu'une demande s'y ajoute : une discussion arrivée
-     en retard n'efface pas ce qui a été écrit entre-temps. */
+  /* Change dès que la liste est refaite ou qu'une demande s'y ajoute : une discussion arrivée en retard
+     n'efface pas ce qui a été écrit entre-temps. */
   var screenChange = 0;
-  var loading = null;
+  /* Change dès que l'utilisateur parle ou choisit une discussion : l'ouverture n'en remet pas une autre. */
+  var talkChange = 0;
+  var loadPending = 0;
+  /* L'ancienne discussion n'a pas pu s'afficher (demande envoyée avant) : relue à la fin du tour. */
+  var historyHidden = false;
+  /* Ce que la relecture ne rendrait pas (erreur, carte) : alors elle attend un tour de plus. */
+  var keepScreen = false;
+  var discussionKnown = false;
   /* Discussion commune (25 décembre 2026) : voir « Discussion commune » plus bas. */
   var SYNC_MS = 5000;
   var syncTimer = null;
@@ -1376,6 +1383,7 @@ export const PHONE_JS = String.raw`(function () {
         if (tools[event.callId]) tools[event.callId].textContent = 'Outil ' + event.toolName + ' : ' + statusLabel(event.status);
         break;
       case 'mission_proposal':
+        keepScreen = true;
         current = null;
         missionProposalCard(event);
         break;
@@ -1389,6 +1397,7 @@ export const PHONE_JS = String.raw`(function () {
         confirmationCard(event);
         break;
       case 'atelier':
+        keepScreen = true;
         current = null;
         atelierCard(event);
         break;
@@ -1399,6 +1408,7 @@ export const PHONE_JS = String.raw`(function () {
         scrollDown();
         break;
       case 'error':
+        keepScreen = true;
         current = null;
         clearWaiting();
         bubble('error', event.message);
@@ -1549,6 +1559,9 @@ export const PHONE_JS = String.raw`(function () {
     current = null;
     filesBox = null;
     screenChange += 1;
+    talkChange += 1;
+    if (loadPending) historyHidden = true;
+    keepScreen = false;
     var asked = bubble('user', trimmed);
     if (shown) {
       /* L'image reste dans la bulle : son adresse n'est pas rendue. */
@@ -1578,6 +1591,7 @@ export const PHONE_JS = String.raw`(function () {
           return;
         }
         if (!response.ok) {
+          keepScreen = true;
           return response.json().then(
             function (data) {
               bubble('error', data.error || 'Jarvis n’a pas pu répondre.');
@@ -1601,7 +1615,11 @@ export const PHONE_JS = String.raw`(function () {
           controller = null;
           stopWatchdog();
           setBusy(false);
+          if (historyHidden && !keepScreen) return loadConversation(true);
         }
+      })
+      .catch(function () {
+        /* Relecture ratée : la page se remettra à jour au retour dessus. */
       });
   }
 
@@ -1625,6 +1643,9 @@ export const PHONE_JS = String.raw`(function () {
   function newConversation() {
     if (busy) stop();
     screenChange += 1;
+    talkChange += 1;
+    loadPending = 0;
+    historyHidden = false;
     conversationId = null;
     save(CONVERSATION_KEY, null);
     list.textContent = '';
@@ -1632,7 +1653,8 @@ export const PHONE_JS = String.raw`(function () {
     pendingBubble = null;
     shownMark = '';
     emptyHint();
-    if (!sharedDiscussion) return;
+    /* Pendant la connexion, on ne sait pas encore si la discussion est commune : le PC le sait. */
+    if (discussionKnown && !sharedDiscussion) return;
     var mine = api('/api/discussion', {})
       .then(function (response) {
         return response.ok ? response.json() : null;
@@ -1664,6 +1686,7 @@ export const PHONE_JS = String.raw`(function () {
         return response.ok ? response.json() : null;
       })
       .then(function (data) {
+        discussionKnown = true;
         sharedDiscussion = !!(data && data.shared);
         showRetained((data && data.retained) || []);
         if (sharedDiscussion && !syncTimer) syncTimer = setInterval(syncDiscussion, SYNC_MS);
@@ -1676,8 +1699,9 @@ export const PHONE_JS = String.raw`(function () {
 
   /* À l'ouverture : la discussion en cours, même commencée ailleurs. */
   function joinDiscussion() {
+    var seen = talkChange;
     return askDiscussion().then(function (data) {
-      if (!data || !data.id) return;
+      if (!data || !data.id || seen !== talkChange) return;
       seenChange = changeOf(data);
       conversationId = data.id;
       save(CONVERSATION_KEY, conversationId);
@@ -1690,6 +1714,7 @@ export const PHONE_JS = String.raw`(function () {
 
   function syncDiscussion() {
     if (!sharedDiscussion || !idle()) return Promise.resolve();
+    var seen = screenChange;
     return askDiscussion().then(function (data) {
       if (!data || !data.id || !idle() || changeOf(data) === seenChange) return;
       var change = changeOf(data);
@@ -1699,11 +1724,14 @@ export const PHONE_JS = String.raw`(function () {
           return response.ok ? response.json() : null;
         })
         .then(function (talk) {
-          if (!talk || !idle()) return;
+          if (!talk || !idle() || seen !== screenChange) return;
           seenChange = change;
           if (talk.mark === shownMark && conversationId === data.id) return;
           conversationId = data.id;
           save(CONVERSATION_KEY, conversationId);
+          screenChange += 1;
+          loadPending = 0;
+          historyHidden = false;
           list.textContent = '';
           waitingBubble = null;
           pendingBubble = null;
@@ -1982,10 +2010,13 @@ export const PHONE_JS = String.raw`(function () {
       });
   }
 
-  function loadConversation() {
+  /* keep : ce qui est à l'écran y reste jusqu'à l'arrivée de la discussion. */
+  function loadConversation(keep) {
     screenChange += 1;
     var mine = screenChange;
-    list.textContent = '';
+    loadPending = 0;
+    historyHidden = false;
+    if (!keep) list.textContent = '';
     waitingBubble = null;
     pendingBubble = null;
     current = null;
@@ -1994,12 +2025,14 @@ export const PHONE_JS = String.raw`(function () {
       emptyHint();
       return Promise.resolve();
     }
-    loading = api('/api/conversation?id=' + encodeURIComponent(conversationId)).then(function (response) {
+    loadPending = mine;
+    return api('/api/conversation?id=' + encodeURIComponent(conversationId)).then(function (response) {
       if (response.status === 401) {
         forgetDevice('Ce téléphone n’est plus relié. Demande un nouveau code sur le PC.');
         return;
       }
       if (mine !== screenChange) return;
+      if (!response.ok && keep) return;
       if (!response.ok) {
         conversationId = null;
         save(CONVERSATION_KEY, null);
@@ -2007,14 +2040,20 @@ export const PHONE_JS = String.raw`(function () {
         return;
       }
       return response.json().then(function (data) {
-        if (mine === screenChange) showConversation(data);
+        if (mine !== screenChange) return;
+        if (keep) list.textContent = '';
+        showConversation(data);
       });
+    }).then(settled, function (error) {
+      settled();
+      throw error;
     });
-    return loading;
+    function settled() {
+      if (loadPending === mine) loadPending = 0;
+    }
   }
 
   function start() {
-    var seen = screenChange;
     setStatus('Connexion…', false);
     return api('/api/me')
       .then(function (response) {
@@ -2031,7 +2070,9 @@ export const PHONE_JS = String.raw`(function () {
           offerDevice();
           return joinDiscussion()
             .then(function () {
-              return seen === screenChange ? loadConversation() : loading;
+              if (!busy && !following) return loadConversation();
+              /* Une demande est déjà partie : la discussion se relit quand elle est finie. */
+              historyHidden = true;
             })
             .then(checkTurn)
             .then(function () {
@@ -3349,6 +3390,7 @@ export const PHONE_JS = String.raw`(function () {
       deviceStatus('Jarvis répond encore dans la discussion : réessaie à la fin.', true);
       return;
     }
+    talkChange += 1;
     conversationId = siriData.conversationId;
     save(CONVERSATION_KEY, conversationId);
     if (siriData.pending === 'ready') {
