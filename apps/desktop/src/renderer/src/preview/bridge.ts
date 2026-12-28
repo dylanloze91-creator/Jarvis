@@ -545,6 +545,7 @@ export function installPreviewBridge(): void {
         { id: 'regle', text: 'Phrases courtes' },
       ],
       importOpen: async () => ({ ok: false as const, error: 'Indisponible dans l’aperçu.' }),
+    importMe: async () => ({ ok: false as const, error: 'Indisponible dans l’aperçu.' }),
     importApply: async () => ({ ok: false, text: 'Indisponible dans l’aperçu.' }),
     exportAll: async () => ({ ok: true }),
       erase: async () => [],

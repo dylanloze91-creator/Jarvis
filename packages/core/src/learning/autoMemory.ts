@@ -372,7 +372,7 @@ const ASKED: readonly { what: RetainedQuestion['what']; form: RegExp }[] = [
 ];
 
 const MYSELF: readonly { what: RetainedQuestion['what']; form: RegExp }[] = [
-  { what: 'lieu', form: /^(?:ou|dans quelle ville|c'est ou|a quel endroit) (?:est-ce que? ?)?(?:que )?(?:j'habite|je vis|je reside)$|^(?:j'habite|je vis) (?:ou|dans quelle ville|a quel endroit)$/u },
+  { what: 'lieu', form: /^(?:ou|dans quell?e? ville|c'?(?:est)? ?ou|a quel endroit) (?:est-ce qu(?:e |'))?(?:que )?(?:j' ?habite|jhabite|je vis|je reside)$|^(?:j' ?habite|jhabite|je vis) (?:ou|dans quell?e? ville|a quel endroit)$/u },
   { what: 'age', form: /^quel age (?:est-ce que )?j'ai$|^j'ai quel age$/u },
 ];
 

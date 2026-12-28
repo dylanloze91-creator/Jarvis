@@ -1935,6 +1935,7 @@ function registerIpc(): void {
     used: () => settings.localLearning?.enabled !== false,
   });
   ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
+  ipcMain.handle(IpcChannel.knowImportMe, () => souvenirs.itsMe());
   ipcMain.handle(IpcChannel.knowImportApply, (_event, ids: unknown) =>
     souvenirs.apply(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string').slice(0, 5_000) : []),
   );

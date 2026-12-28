@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyRetained, correctRetained, readRetainedQuestion, retainedAnswer, retainedRecord } from './autoMemory.js';
-import { formatLearningContext, RETAINED_HEADER, selectPromptRecords, STYLE_HEADER, type LearningRecord } from './continuous.js';
+import { aboutUser, formatLearningContext, RETAINED_HEADER, selectPromptRecords, STYLE_HEADER, type LearningRecord } from './continuous.js';
 import { applyImport, importReply, previewImport, type ToldMemory } from './importFacts.js';
 import { STYLE_BUDGET } from './importRecall.js';
 
@@ -293,15 +293,15 @@ describe('s’en servir quand ça change la réponse', () => {
 });
 
 describe('retour d’essai du 28 décembre (personne inventée)', () => {
-  const read = (file: string, told: ToldMemory[] = []) => {
-    const preview = previewImport(file, { records: [], told });
+  const read = (file: string, told: ToldMemory[] = [], names = ['Ysée']) => {
+    const preview = previewImport(file, { records: [], told, names });
     let id = 0;
     const { records } = applyImport([], preview, new Set(preview.lines.filter((line) => line.ticked).map((line) => line.id)), { now: Date.UTC(2026, 11, 28), newId: () => `r${(id += 1)}`, told });
     return { preview, records, sent: (query: string) => formatLearningContext(selectPromptRecords(records, query)) };
   };
   const YSEE = '# Souvenirs\n## Santé\n- Ysée est allergique aux arachides.\n## Lieux\n- Elle habite à Quimper.\n## Voitures\n- Elle a une Lancia Fulvia de 1968.\n## Famille\n- Son frère Tom a 12 ans.\n';
 
-  it.each(['J’habite où ?', 'Dans quelle ville j’habite ?', 'Où est-ce que j’habite ?', 'Dis-moi où j’habite', 'Je vis où déjà ?'])('%s', (question) => {
+  it.each(['J’habite où ?', 'Dans quelle ville j’habite ?', 'Où est-ce que j’habite ?', 'Dis-moi où j’habite', 'Je vis où déjà ?', 'ou jhabite', 'c ou que jhabite', 'dans quel ville jhabite'])('%s', (question) => {
     const { records, sent } = read(YSEE);
     expect(retainedAnswer(records, readRetainedQuestion(question)!)).toBe('À Quimper.');
     expect(sent(question)).toContain('à Quimper');
@@ -331,9 +331,38 @@ describe('retour d’essai du 28 décembre (personne inventée)', () => {
     expect(food).toContain('jamais « ma voiture »');
   });
 
+  it('un prénom inconnu des réglages est demandé, jamais deviné', () => {
+    const { preview, sent } = read(YSEE, [], ['Armand']);
+    expect([preview.self, preview.maybe]).toEqual([undefined, 'Ysée']);
+    expect(sent('Propose-moi une recette pour ce soir')).toContain('Ysée est allergique');
+  });
+
+  it('un fait d’un proche reste le sien', () => {
+    for (const file of ['- Sa fille : Lise\n- Lise est allergique aux noix.\n- Lise aime la danse.\n', '- Il a une fille, Lise.\n- Lise est allergique aux noix.\n', '- Il vit avec Lise.\n- Lise est allergique aux noix.\n']) {
+      const { preview, sent } = read(file);
+      expect([preview.self, preview.maybe], file).toEqual([undefined, undefined]);
+      expect(sent('Propose-moi une recette pour ce soir'), file).toContain('Lise est allergique');
+    }
+  });
+
+  it('le prénom reste là où il est la réponse, ou le nom d’autre chose', () => {
+    const say = (value: string, free?: true) => aboutUser({ content: `Goûts : ${value}`, retained: { subject: 'Goûts', value, said: value, self: 'Rose', ...(free ? { free } : {}) } });
+    expect(say('Rose')).toBe('Goûts : Rose');
+    expect(say('Rose Martin adore la Rose des vents et les robes Rose Smith', true)).toBe('Goûts : L’utilisateur adore la Rose des vents et les robes Rose Smith');
+    expect(say('le chien de Rose est vieux', true)).toBe('Goûts : le chien de l’utilisateur est vieux');
+  });
+
+  it.each(['Comment travailler mes abdos ?', 'Je travaille mon anglais, une astuce ?', 'Je vis mal cette rupture', 'On vit une époque étrange, tu me dis quoi ?'])('ni travail ni lieu pour : %s', (query) => {
+    expect(read('- Travail : à la mairie\n- Elle habite à Quimper.\n').sent(query)).toBe('');
+  });
+
+  it('« retiens qu’il habite à Brest » parle de quelqu’un d’autre', () => {
+    expect(read(YSEE, [{ id: 't', text: 'Retiens qu’il habite à Brest' }]).preview.lines.find((one) => one.text.includes('Quimper'))!.status).toBe('nouveau');
+  });
+
   it('dans le doute, aucun prénom', () => {
     for (const file of ['- Octave est son garagiste.\n- Il a une moto.\n', '- Excel est un outil qu’il utilise.\n- Il aime lire.\n', '- Sa sœur s’appelle Lise.\n- Lise habite à Metz.\n- Il aime lire.\n', '## Animaux\n- Rex a 8 ans.\n- Rex aime courir.\n', '- Lise aime lire.\n- Tom aime lire.\n'])
-      expect(previewImport(file, { records: [] }).self, file).toBeUndefined();
+      expect(previewImport(file, { records: [] }), file).not.toHaveProperty('maybe');
   });
 
   it.each(['Retiens que j’habite à Brest', 'j’habite à Brest', 'L’utilisateur habite à Brest.', 'Vous habitez à Brest'])('contraire à « %s »', (text) => {

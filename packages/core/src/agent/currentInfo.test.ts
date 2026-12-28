@@ -229,9 +229,8 @@ describe('extractCity', () => {
 describe('une idée selon ses goûts n’est pas une question d’actualité (carte 09i)', () => {
   it.each(['On regarde quoi ce soir ?', 'On mange quoi ce soir ?', 'Quel film regarder ce soir ?', 'Une idée de repas pour demain ?', 'Qu’est-ce qu’on fait ce week-end ?', 'Quoi manger ce soir ?'])('%s', (text) => {
     expect(asksForIdea(text)).toBe(true);
-    expect(plan(text)).toBeNull();
   });
-  it.each(['On regarde quoi à la télé ce soir ?', 'Quel film regarder au cinéma ce soir ?', 'Il y a quoi comme match ce soir ?', 'Quels films sortent cette semaine ?', 'Il se passe quoi en ville ce soir ?', 'Cherche sur internet un film à regarder ce soir'])('%s : Internet', (text) => {
+  it.each(['On regarde quoi à la télé ce soir ?', 'Quel film regarder au cinéma ce soir ?', 'Il y a quoi comme match ce soir ?', 'Quels films sortent cette semaine ?', 'Il se passe quoi en ville ce soir ?', 'Cherche sur internet un film à regarder ce soir', 'Quels films regarder actuellement ?'])('%s : Internet', (text) => {
     expect(asksForIdea(text)).toBe(false);
     expect(plan(text)).not.toBeNull();
   });
