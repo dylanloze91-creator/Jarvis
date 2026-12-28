@@ -830,7 +830,7 @@ export const PHONE_JS = String.raw`(function () {
     hint.className = 'muted';
     hint.textContent = 'Lance ou modifie la mission sur le PC (projet et bouton Lancer).';
     card.appendChild(hint);
-    messagesEl.appendChild(card);
+    list.appendChild(card);
     scrollDown();
   }
 
@@ -1369,6 +1369,7 @@ export const PHONE_JS = String.raw`(function () {
         scrollDown();
         break;
       case 'route':
+        if (event.validation) keepScreen = true;
         current = null;
         routeRow(event);
         break;
@@ -1630,9 +1631,36 @@ export const PHONE_JS = String.raw`(function () {
     if (following) endFollow();
     clearWaiting();
     setBusy(false);
-    api('/api/cancel', {}).catch(function () {
-      /* rien */
-    });
+    api('/api/cancel', {})
+      .then(function () {
+        reloadWhenStopped(10);
+      })
+      .catch(function () {
+        /* rien */
+      });
+  }
+
+  /* Après « Arrêter » : la phrase arrêtée n'est dans la discussion qu'une fois le tour fini sur le PC. */
+  function reloadWhenStopped(tries) {
+    function wanted() {
+      return historyHidden && !keepScreen && !busy && !following;
+    }
+    if (!wanted() || tries <= 0) return;
+    setTimeout(function () {
+      if (!wanted()) return;
+      api('/api/turn')
+        .then(function (response) {
+          return response.ok ? response.json() : null;
+        })
+        .then(function (data) {
+          if (!data || !wanted()) return;
+          if (data.turn && data.turn.active) return reloadWhenStopped(tries - 1);
+          return loadConversation(true);
+        })
+        .catch(function () {
+          /* PC injoignable : la page se remettra à jour au retour dessus. */
+        });
+    }, 1000);
   }
 
   function autosize() {
@@ -1981,7 +2009,7 @@ export const PHONE_JS = String.raw`(function () {
         if (turn.active) {
           var known = !turn.conversationId || turn.conversationId === conversationId;
           adoptConversation(turn);
-          return (known ? Promise.resolve() : loadConversation()).then(function () {
+          return (known && !loadPending ? Promise.resolve() : loadConversation()).then(function () {
             if (busy || following) return;
             screenChange += 1;
             clearHint();
@@ -2054,6 +2082,7 @@ export const PHONE_JS = String.raw`(function () {
   }
 
   function start() {
+    var before = talkChange;
     setStatus('Connexion…', false);
     return api('/api/me')
       .then(function (response) {
@@ -2070,8 +2099,9 @@ export const PHONE_JS = String.raw`(function () {
           offerDevice();
           return joinDiscussion()
             .then(function () {
-              if (!busy && !following) return loadConversation();
-              /* Une demande est déjà partie : la discussion se relit quand elle est finie. */
+              /* Une demande est déjà partie : la discussion se relit quand elle est finie, et une erreur reste. */
+              var spoke = before !== talkChange;
+              if (!busy && !following && !(spoke && keepScreen)) return loadConversation(spoke);
               historyHidden = true;
             })
             .then(checkTurn)

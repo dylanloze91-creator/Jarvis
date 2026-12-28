@@ -63,6 +63,8 @@ interface PageOptions {
   stored?: Record<string, string>;
   /** Attentes de la page raccourcies (les 3 s entre deux « où en es-tu ? » deviennent 20 ms). */
   fastTimers?: boolean;
+  /** « Arrêter » touché sur la page. */
+  cancel?: () => void;
   /** Retient une réponse du PC, comme un réseau lent. */
   hold?: (path: string) => Promise<void> | undefined;
 }
@@ -80,7 +82,7 @@ async function openPhonePage(initial: Settings, withSettings = true, options: Pa
         await options.chat?.(sender, input);
       },
       respondConfirmation: () => undefined,
-      cancel: () => undefined,
+      cancel: () => options.cancel?.(),
     },
     validateTeam: async () => ({ ok: true }),
     conversation: async (id) => options.conversation?.(id) ?? null,
@@ -432,13 +434,57 @@ describe('phone/page.ts — attente et reprise', () => {
     expect(texts(page)).toEqual(['bonjour', 'Salut.', 'merci', 'De rien.']);
   });
 
-  it('même chose quand la demande échoue : l’erreur reste à l’écran', async () => {
-    const { page, release } = await slowPage('/api/conversation', true);
+  it.each(['/api/me', '/api/discussion', '/api/conversation'])('même chose quand la demande échoue (%s lent) : l’erreur reste à l’écran', async (slow) => {
+    const { page, release } = await slowPage(slow, true);
     page.say('merci');
     await waitFor(() => texts(page).includes('Raté.'), 'l’erreur');
     release();
     await pause(100);
     expect(texts(page)).toEqual(['merci', 'Raté.']);
+  });
+
+  it('« Arrêter » après une phrase envoyée pendant la connexion : la discussion d’avant revient', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let end: () => void = () => undefined;
+    let talk = withMessages(newConversation(), [createMessage('user', 'bonjour'), createMessage('assistant', 'Salut.')]);
+    const page = await openPhonePage(orchestraSettings(), true, {
+      fastTimers: true,
+      // Le PC met un instant à arrêter la demande.
+      cancel: () => void setTimeout(() => end(), 60),
+      stored: { 'jarvis.phone.conversation': talk.id },
+      conversation: (id) => (id === talk.id ? talk : null),
+      hold: (path) => (path === '/api/me' ? held : undefined),
+      chat: async (sender, input) => {
+        const asked = createMessage('user', input.text);
+        talk = withMessages(talk, [...talk.messages, asked]);
+        sender.send('chat:event', { type: 'started', conversationId: talk.id, message: asked });
+        await new Promise<void>((resolve) => (end = resolve));
+      },
+    });
+    page.say('merci');
+    release();
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    expect(texts(page)).toEqual(['merci']);
+    page.byId('input').value = '';
+    page.byId('composer').dispatch('submit');
+    await waitFor(() => texts(page).length === 3, 'la discussion');
+    expect(texts(page)).toEqual(['bonjour', 'Salut.', 'merci']);
+  });
+
+  it('une mission proposée montre sa carte, sans couper la réponse', async () => {
+    const page = await openPhonePage(orchestraSettings(), true, {
+      chat: async (sender, input) => {
+        sender.send('chat:event', { type: 'started', conversationId: 'c1', message: createMessage('user', input.text) });
+        sender.send('chat:event', { type: 'mission_proposal', message: createMessage('assistant', 'Mission'), voiceHint: '' });
+        sender.send('chat:event', { type: 'delta', text: 'Je te la propose.' });
+        sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+      },
+    });
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    page.say('crée une petite application de notes');
+    await waitFor(() => texts(page).includes('Je te la propose.'), 'la réponse');
+    expect(page.byId('messages').textContent).toContain('Mission proposée');
   });
 
   it('« Nouvelle » pendant la connexion : l’ancienne discussion ne revient pas', async () => {
