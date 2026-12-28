@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 09f
 ---
@@ -20,7 +20,7 @@ Le calcul des variations et la mise en forme du rapport font de bonnes missions 
 
 ## Comment l'essayer
 
-Branche `claude/equipe-09g-bourse` (`a85f48d`), partie de la 09f. Jarvis d'essai avec le chef d'orchestre ; Internet, aucun modèle nécessaire. Valeurs d’essai au choix, **jamais la vraie liste de Dylan sur une carte**.
+Branche `claude/equipe-09g-bourse` (`22ad7300`), partie de la 09f. Jarvis d'essai avec le chef d'orchestre ; Internet, aucun modèle nécessaire. Valeurs d’essai au choix, **jamais la vraie liste de Dylan sur une carte**.
 
 | Dire | Attendu |
 |---|---|
@@ -65,3 +65,10 @@ Branche `claude/equipe-09g-bourse` (`a85f48d`), partie de la 09f. Jarvis d'essai
   - **Pour essayer** : le Jarvis d'essai sans fenêtre ne lance ni le point ni les alertes. Il faut une fenêtre.
   - **Vu à côté, pas de cette carte** : « est-ce que je devrais acheter Airbus ? » va au petit modèle, qui conseille d'« attendre […] avant d'engager une nouvelle position ».
 - 28/12, senior. Je corrige les deux points.
+- 28/12, senior. **À vérifier** (`22ad7300`), les deux points corrigés.
+  - **L'affichage** : le point s'écrit comme une réponse, une ligne par valeur, des liens courts. Une question qui suit le point garde ses boutons Oui et Non, dans son propre paragraphe. Les nouvelles d'une ligne ne changent pas.
+  - **La raison** : Jarvis n'accepte plus que quelques tournures sûres (« L'action X recule… », « X chute en bourse », « X en baisse de 3 % »). Une négation, une supposition, une question ou le mouvement d'une autre société : pas de raison. Essayé sur 132 vrais titres de la semaine, 12 valeurs : aucune fausse raison, 3 bonnes. **Conséquence** : « je n'ai pas trouvé pourquoi » sortira plus souvent.
+  - **Relecture** : une passe, six défauts, corrigés ; restent refusés les titres en anglais et « Coup dur pour X, qui chute en Bourse ». Le dernier commit n'a pas été relu.
+  - **Suite** : types et style sans erreur ; cœur 7 120, bureau 2 065, banc 756, aucun raté. Aucun `__golden__` régénéré.
+  - **Pas vu à l'écran** : l'affichage est contrôlé par des essais, pas dans une vraie fenêtre. À revoir au même endroit, avec le point du dimanche.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
