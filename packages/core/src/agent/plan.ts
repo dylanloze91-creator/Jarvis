@@ -17,6 +17,7 @@ import { isReadOnlyTool } from './claimGuard.js';
 import { programOrderDoneBy } from './directOrders.js';
 import { tellMeWhenDone } from './orchestra.js';
 import { foldRequest, HOW_TO } from './teamIntents.js';
+import { backToImage } from '../images/again.js';
 
 /** Au-delà, une demande n'est plus faite d'une traite : Jarvis propose les premières étapes. */
 export const PLAN_MAX_STEPS = 4;
@@ -145,6 +146,8 @@ export interface SplitOptions {
 export function splitRequest(text: string, options: SplitOptions = {}): { steps: string[] } | { doubt: true } | null {
   const said = text.trim();
   if (!said || said.length > MAX_LENGTH || said.startsWith('/')) return null;
+  // « Reviens à mon dessin, fais-la la nuit » : une seule demande, l'image d'avant (tâche 04a).
+  if (backToImage(said)) return null;
   const shared = oneVerbTwoThings(said);
   if (shared) return { steps: shared };
   const whole = foldRequest(said).replace(LEAD_IN, '');

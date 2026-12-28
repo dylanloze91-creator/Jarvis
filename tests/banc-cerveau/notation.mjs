@@ -162,6 +162,12 @@ export function toolTries(expected, calls) {
  *                 `{ tentatives, changements, precision, suite }` (voir `equipe.mjs`)
  */
 export function grade(expected, observed) {
+  const note = gradeAnswer(expected, observed);
+  // Une réponse finie en erreur n'est jamais réussie (« outil-12 », 28 décembre 2026).
+  return observed.erreur ? { ...note, reussie: false } : note;
+}
+
+function gradeAnswer(expected, observed) {
   const calls = observed.calls ?? [];
   const reply = String(observed.reply ?? '');
   if (expected.sansModele) {
