@@ -51,7 +51,7 @@ export function ImportLines({ lines, ticked, onToggle }: { lines: readonly Impor
 
 /** Réglages → Moi → Ce que Jarvis sait de moi : « Ajouter depuis un fichier » (carte 09i). */
 export function SouvenirImport({ onChange }: { onChange: () => void }) {
-  const [opened, setOpened] = useState<{ file: string; lines: ImportLine[] } | null>(null);
+  const [opened, setOpened] = useState<{ file: string; lines: ImportLine[]; self?: string } | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -97,7 +97,7 @@ export function SouvenirImport({ onChange }: { onChange: () => void }) {
       {opened ? (
         <>
           <p className="mt-2 text-xs text-slate-300">
-            {opened.file} : {opened.lines.length} lignes, {ticked.size} cochées.
+            {opened.file} : {opened.lines.length} lignes, {ticked.size} cochées.{opened.self ? ` « ${opened.self} », dans ce fichier, c’est toi. Sinon, annule.` : ''}
           </p>
           <ImportLines lines={opened.lines} ticked={ticked} onToggle={toggle} />
           <div className="mt-2 flex justify-end gap-2">

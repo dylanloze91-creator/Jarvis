@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectCurrentInfoIntent, extractCity, isCurrentInfoQuestion, NEWS_HEADLINES_QUERY } from './currentInfo.js';
+import { asksForIdea, detectCurrentInfoIntent, extractCity, isCurrentInfoQuestion, NEWS_HEADLINES_QUERY } from './currentInfo.js';
 
 const NOW = new Date('2026-10-01T21:30:00Z');
 const plan = (text: string) => detectCurrentInfoIntent(text, NOW);
@@ -223,5 +223,16 @@ describe('extractCity', () => {
       expect(plan?.city).toBeUndefined();
       expect(plan?.newsQuery).toBe('météo');
     });
+  });
+});
+
+describe('une idée selon ses goûts n’est pas une question d’actualité (carte 09i)', () => {
+  it.each(['On regarde quoi ce soir ?', 'On mange quoi ce soir ?', 'Quel film regarder ce soir ?', 'Une idée de repas pour demain ?', 'Qu’est-ce qu’on fait ce week-end ?', 'Quoi manger ce soir ?'])('%s', (text) => {
+    expect(asksForIdea(text)).toBe(true);
+    expect(plan(text)).toBeNull();
+  });
+  it.each(['On regarde quoi à la télé ce soir ?', 'Quel film regarder au cinéma ce soir ?', 'Il y a quoi comme match ce soir ?', 'Quels films sortent cette semaine ?', 'Il se passe quoi en ville ce soir ?', 'Cherche sur internet un film à regarder ce soir'])('%s : Internet', (text) => {
+    expect(asksForIdea(text)).toBe(false);
+    expect(plan(text)).not.toBeNull();
   });
 });

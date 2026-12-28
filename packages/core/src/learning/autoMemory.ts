@@ -357,7 +357,7 @@ export function retainedLike(records: readonly LearningRecord[], fact: SaidFact)
 const AROUND = /^(?:(?:et|au fait|dis(?:[- ]moi)?|rappelle[- ]moi|tu (?:te souviens|te rappelles|sais)|euh+)[ ,]+)+|[ ,]+(?:deja|stp|s'il te plait|au juste|exactement)(?=[ ?.!]*$)|[ ?.!]+$/gu;
 export interface RetainedQuestion {
   what: 'nom' | 'age' | 'lieu' | 'travail';
-  /** « ma fille », « l'anniversaire de ma femme ». */
+  /** « ma fille », « l'anniversaire de ma femme » ; vide : lui-même. */
   about: string;
 }
 
@@ -371,6 +371,11 @@ const ASKED: readonly { what: RetainedQuestion['what']; form: RegExp }[] = [
   { what: 'travail', form: new RegExp(`^(?:ou|chez qui) (?:est-ce qu')?${HE}(?:travaille|bosse) ${X}$|^${X.replace('<x>', '<y>')} ${HE}(?:travaille|bosse) (?:ou|chez qui)$`, 'u') },
 ];
 
+const MYSELF: readonly { what: RetainedQuestion['what']; form: RegExp }[] = [
+  { what: 'lieu', form: /^(?:ou|dans quelle ville|c'est ou|a quel endroit) (?:est-ce que? ?)?(?:que )?(?:j'habite|je vis|je reside)$|^(?:j'habite|je vis) (?:ou|dans quelle ville|a quel endroit)$/u },
+  { what: 'age', form: /^quel age (?:est-ce que )?j'ai$|^j'ai quel age$/u },
+];
+
 /** « Comment s'appelle ma fille ? », « quel âge a mon fils ? » : une question à laquelle une fiche répond. */
 export function readRetainedQuestion(text: string): RetainedQuestion | null {
   const plain = foldRequest(text).replace(AROUND, '');
@@ -380,6 +385,7 @@ export function readRetainedQuestion(text: string): RetainedQuestion | null {
     const about = groups?.x ?? groups?.y ?? groups?.z;
     if (about) return { what, about };
   }
+  for (const { what, form } of MYSELF) if (form.test(plain)) return { what, about: '' };
   return null;
 }
 

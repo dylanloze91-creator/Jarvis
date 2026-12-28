@@ -39,12 +39,12 @@ const DOMAINS: readonly { line: RegExp; ask: RegExp }[] = [
     ask: /anima|veterinaire|croquette|(?<![a-z])(?:chiens?|chiots?|chats?|chatte|lapins?|poules?|chevaux|cheval|laisse|vacances)(?![a-z])/u,
   },
   {
-    line: /logement|appartement|jardin|terrasse|(?<![a-z])(?:maison|habite|vit a|studio|garage|balcon)(?![a-z])/u,
-    ask: /appartement|jardin|terrasse|logement|travaux|chez (?:moi|nous)|(?<![a-z])(?:maison|salon|chambre|balcon|meubles?|peindre|isoler|chauffage|potager)(?![a-z])/u,
+    line: /logement|appartement|jardin|terrasse|lieu de (?:vie|residence)|domicile|(?<![a-z])(?:maison|habite|vit (?:a|en|au|dans|pres)|reside|ville|studio|garage|balcon)(?![a-z])/u,
+    ask: /appartement|jardin|terrasse|logement|travaux|demenag|chez (?:moi|nous)|(?:j'|je |on |nous )(?:habit|vis(?![a-z])|vit(?![a-z])|resid)|(?:ma|notre|quelle|la) ville|mon (?:adresse|quartier)|(?<![a-z])(?:maison|salon|chambre|balcon|meubles?|peindre|isoler|chauffage|potager)(?![a-z])/u,
   },
   {
     line: /travail|metier|profession|entreprise|collegue|(?<![a-z])(?:emploi|clients?|horaires?|boulot|job|poste)(?![a-z])/u,
-    ask: /travail(?!l)|metier|collegue|entretien d'embauche|(?<![a-z])(?:boulot|job|clients?|patron|cv|reunion|carriere|horaires?)(?![a-z])/u,
+    ask: /travail(?!ler (?:le|la|les|mon|ma|mes) )|metier|collegue|entretien d'embauche|(?<![a-z])(?:boulot|job|clients?|patron|cv|reunion|carriere|horaires?)(?![a-z])/u,
   },
   {
     line: /materiel|ordinateur|processeur|carte graphique|imprimante|informatique|(?<![a-z])(?:pc|ecrans?|telephone|iphone|android|ram)(?![a-z])/u,
