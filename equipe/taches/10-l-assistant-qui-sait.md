@@ -23,3 +23,4 @@ Un outil de recherche plus efficace et plus facile à utiliser. Écrit sur `clau
   4. les « pourquoi » : plusieurs causes possibles et comment trancher.
   - Le renfort par Claude (payant) est laissé de côté.
   - **Réussi pour le morceau 1** : les essais d'origine passent sans être changés ; un calcul se répond sans modèle, une valeur manquante est demandée ; aucune autre phrase n'est prise.
+- 28/12, senior. Morceau 1 fini : carte 10b, à vérifier. Morceau 2 (recherche vérifiée) commencé.
