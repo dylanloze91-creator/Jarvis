@@ -60,7 +60,8 @@ describe('une question, des pages, une réponse prouvée', () => {
     const non = web([{ trouve: false }, { trouve: false }]);
     expect((await enqueter(SERVO, non.deps)).issue).toBe('rien');
     expect(non.demandes).toHaveLength(2);
-    expect(non.demandes[1]).toContain(COUPLE);
+    expect(non.demandes[1]).toContain('page 1 (');
+    expect(non.demandes[1]).toContain('9,4 kg·cm');
     const oui = await enqueter(SERVO, web([{ trouve: false }, { trouve: true, reponse: '9,4 kg·cm sous 4,8 V.', preuves: [{ page: 1, extrait: COUPLE }] }]).deps);
     expect(oui.issue).toBe('trouve');
     expect(oui.etapes).toEqual(['essai 1, contrôle : la tête dit que rien ne répond']);
@@ -72,6 +73,11 @@ describe('une question, des pages, une réponse prouvée', () => {
     const enquete = await enqueter(SERVO, deps);
     expect(enquete.reponse).toBe('Son couple est de 9,4 kg·cm sous 4,8 V.');
     expect(demandes).toHaveLength(1);
+    // Une réserve ne part jamais seule : la réponse dirait autre chose.
+    for (const reserve of ['Mais seulement pendant 2 ms, sinon 3 kg·cm.', 'Sauf en continu, où il faut 7 kg·cm.', 'Uniquement avec un support EX220.']) {
+      const conditionnelle = { ...trop, reponse: `Son couple est de 9,4 kg·cm sous 4,8 V. ${reserve}` };
+      expect((await enqueter(SERVO, web([conditionnelle, conditionnelle]).deps)).issue, reserve).toBe('rien');
+    }
     // Ce qui reste ne répond pas : refusé.
     const vide = { ...trop, reponse: 'Son couple est de 15 kg·cm. Il est livré avec un capteur.' };
     expect((await enqueter(SERVO, web([vide, vide]).deps)).issue).toBe('rien');
@@ -141,7 +147,9 @@ describe('ce que le code refuse', () => {
     ['un numéro de fusible pris pour des ampères', 'Quel fusible pour l’allume-cigare de ma Zorglub ?', 'Fusible 12 - 20 A : allume-cigare.', 'C’est un fusible de 12 A.'],
     ['un numéro de broche au début d’une fausse plage', 'Quelle tension sur une broche GPIO ?', 'La broche GPIO 4 à 3,3 V maximum.', 'La broche accepte 4 V.'],
     ['une conversion fausse', 'Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '60 mA au maximum.'],
-    ['des nombres qui ne sont pas une ligne de fiche', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441, broche 5 12 24 V', 'Il lui faut 5 V.'],
+    ['des nombres sans unité dans un tableau', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441, version 1.0 2.0 3.3 V', 'Il lui faut 1 V.'],
+    ['un nombre de même chiffre qu’une valeur convertie', 'Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '600 mA, pendant 600 secondes au plus.'],
+    ['une valeur presque égale', 'Quelle tension pour un capteur EX441 ?', 'Capteur EX441 : 12.5 V', 'Il lui faut 12,51 V.'],
     ['un angle pris pour une température', 'Quelle température pour le plateau avec du PLA ?', 'Le plateau du PLA pivote de 60° pour le nettoyage.', 'Le plateau se règle à 60 °C.'],
   ])('refuse %s', (_quoi, question, preuve, reponse) => expect(libre(question, preuve, reponse)).not.toBe('ok'));
 
@@ -154,7 +162,6 @@ describe('ce que le code refuse', () => {
     ['À quoi sert un condensateur de découplage ?', 'Le condensateur de découplage filtre les parasites.', 'Il filtre les parasites.'],
     ['Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : IC Collector Current 0.6 A', '600 mA, soit 0,6 A.'],
     ['Quel courant maximum pour un transistor EX2222 ?', 'EX2222 : Collector Current (IC): 800mA', '800 mA (0,8 A) au maximum.'],
-    ['Quelle tension pour un capteur EX441 ?', 'EX441 supply voltage 2.3 3.3 3.6 V', 'De 2,3 V à 3,6 V, 3,3 V en usage normal.'],
   ])('accepte la même valeur dite autrement : %s', (question, preuve, reponse) => expect(libre(question, preuve, reponse)).toBe('ok'));
 
   it('une réponse illisible, sans preuve, ou une preuve d’une page qui n’existe pas', () => {

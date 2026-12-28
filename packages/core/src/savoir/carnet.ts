@@ -32,6 +32,8 @@ export interface EntreeCarnet {
   /** Date ISO de la réponse (ou de sa dernière correction). */
   date: string;
   retour: RetourCarnet | null;
+  /** Quand il l'a dit (date ISO) : entre deux avis contraires, le dernier compte. Absent des carnets d'avant la 5.0.86. */
+  retour_le?: string;
   /** Prix ou nouveauté : la date compte. */
   date_compte: boolean;
   /** Réponse écrite par Claude (renfort) : jamais dans un jeu d'entraînement. */
@@ -152,8 +154,15 @@ export function ajouterAuCarnet(carnet: CarnetSavoir, entree: EntreeCarnet): Car
 }
 
 /** « Ça a marché » ou « C'était faux » (ou aucun retour). */
-export function marquerRetour(carnet: CarnetSavoir, id: string, retour: RetourCarnet | null): CarnetSavoir {
-  return { version: 1, entrees: carnet.entrees.map((e) => (e.id === id ? { ...e, retour } : e)) };
+export function marquerRetour(carnet: CarnetSavoir, id: string, retour: RetourCarnet | null, maintenant = new Date()): CarnetSavoir {
+  return {
+    version: 1,
+    entrees: carnet.entrees.map((e) => {
+      if (e.id !== id) return e;
+      const { retour_le: _avant, ...reste } = e;
+      return { ...reste, retour, ...(retour ? { retour_le: maintenant.toISOString() } : {}) };
+    }),
+  };
 }
 
 /**
@@ -219,6 +228,7 @@ export function lireCarnetSavoir(text: string): CarnetSavoir {
       date,
       retour: e.retour === 'marche' || e.retour === 'faux' ? e.retour : null,
       date_compte: e.date_compte === true,
+      ...(texte(e.retour_le, 40) && !Number.isNaN(new Date(texte(e.retour_le, 40)).getTime()) ? { retour_le: texte(e.retour_le, 40) } : {}),
       ...(e.ia === true ? { ia: true } : {}),
       ...(e.corrigee === true ? { corrigee: true } : {}),
     });
