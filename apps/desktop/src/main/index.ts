@@ -359,12 +359,10 @@ const ollamaSplit = new OllamaSplit({
 });
 
 /** Un jeu passe avant tout (carte 09f) : la carte graphique est à lui dès qu'il s'ouvre, jusqu'à la fin de la partie. */
-let gameSince = 0;
 const gameWatch = new GameWatch({
   enabled: () => settings.jeu?.enabled !== false && settings.provider === 'ollama',
   folder: () => join(app.getPath('userData'), 'jeu'),
   onStart: () => {
-    gameSince = Date.now();
     chatActivity.hold(true);
     recaps.cancel();
     selfMemory.cancel();
@@ -375,7 +373,7 @@ const gameWatch = new GameWatch({
     gameWaitsForTurn = false;
     localLearning.afterGame();
     // Ce qui a été retenu pendant la partie se cherchera aussi par le sens.
-    void knowledge.fillEmbeddings(settings, gameSince).catch(() => undefined);
+    void knowledge.fillEmbeddings(settings).catch(() => undefined);
     chatActivity.hold(false);
     recaps.resume();
     selfMemory.resume();
@@ -2398,7 +2396,7 @@ app.on('will-quit', (event) => {
   // quelques secondes), puis Jarvis quitte : avant, le processus s'arrêtait entre la liste des modèles
   // et la demande de déchargement.
   modelIdle.stop();
-  gameWatch.stop();
+  gameWatch.quit();
   // Les deux serveurs de modèles lancés par Jarvis (réglage « une carte par modèle ») s'arrêtent avec lui.
   void Promise.all([
     releaseBeforeQuit(() => modelIdle.releaseNow()),

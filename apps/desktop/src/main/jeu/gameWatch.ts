@@ -84,7 +84,14 @@ export class GameWatch {
     else this.stop();
   }
 
+  /** Le réglage est coupé : la partie ne compte plus. */
   stop(): void {
+    this.quit();
+    this.over();
+  }
+
+  /** Jarvis se ferme : rien ne repart, le jeu tourne peut-être encore. */
+  quit(): void {
     this.wanted = false;
     if (this.restartTimer) clearTimeout(this.restartTimer);
     this.restartTimer = null;
@@ -96,7 +103,6 @@ export class GameWatch {
     } catch {
       // déjà parti
     }
-    this.over();
   }
 
   private async open(): Promise<void> {

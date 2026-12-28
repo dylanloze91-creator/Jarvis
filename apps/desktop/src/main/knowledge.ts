@@ -275,9 +275,9 @@ export class KnowledgeStore {
     return built.length;
   }
 
-  /** Après une partie : les passages gardés sans vecteur depuis `since` le reçoivent. S'arrête au premier échec. */
-  async fillEmbeddings(settings: Settings, since: number, max = 200): Promise<number> {
-    const missing = (await this.load()).chunks.filter((item) => !item.embedding && item.updatedAt >= since).slice(0, max);
+  /** Après une partie : les passages gardés sans vecteur le reçoivent, les plus récents d'abord. S'arrête au premier échec. */
+  async fillEmbeddings(settings: Settings, max = 200): Promise<number> {
+    const missing = (await this.load()).chunks.filter((item) => !item.embedding && !item.learning).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, max);
     const found = new Map<string, number[]>();
     for (const chunk of missing) {
       const vector = await this.embed(chunk.text, settings).catch(() => null);

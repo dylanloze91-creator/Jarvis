@@ -104,15 +104,20 @@ export class LocalLearningController {
     this.scheduleTrain();
   }
 
+  /** Un jeu tourne : l'entraînement attend la fin de la partie (`afterGame`). */
+  private leftToGame(): boolean {
+    if (!this.extra?.gameHolds?.()) return false;
+    this.running = false;
+    this.waitsForGame = true;
+    this.line = 'Apprentissage local : j’attends la fin de ta partie.';
+    this.emit();
+    return true;
+  }
+
   async trainNow(): Promise<void> {
     const settings = this.getSettings();
     if (!settings.localLearning?.enabled || this.running) return;
-    if (this.extra?.gameHolds?.()) {
-      this.waitsForGame = true;
-      this.line = 'Apprentissage local : j’attends la fin de ta partie.';
-      this.emit();
-      return;
-    }
+    if (this.leftToGame()) return;
 
     const examples = await this.store.list();
     const selected = selectTrainRows(examples);
@@ -135,6 +140,7 @@ export class LocalLearningController {
       return;
     }
 
+    if (this.leftToGame()) return;
     const plan = planLocalLearningTrain(settings.model);
     this.running = true;
     this.line = `Apprentissage local en cours (${plan.trainBaseModel})…`;
@@ -163,6 +169,8 @@ export class LocalLearningController {
       });
     }
 
+    // La préparation a pu durer des minutes : un jeu s'est peut-être ouvert.
+    if (this.leftToGame()) return;
     const api = createOllamaApi(settings.baseUrl || 'http://127.0.0.1:11434');
     const running = await api.running();
     for (const model of running) {

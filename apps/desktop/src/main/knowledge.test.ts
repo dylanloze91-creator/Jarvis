@@ -246,9 +246,9 @@ describe('sans modèle pour les vecteurs (un jeu tourne)', () => {
     expect(await embedded()).toBe(1);
     await store.indexConversation('d2', 'Quentin répare la porte.', settings);
     expect(await embedded()).toBe(1);
-    expect(await store.fillEmbeddings(settings, 0)).toBe(0);
+    expect(await store.fillEmbeddings(settings)).toBe(0);
     playing = false;
-    expect(await store.fillEmbeddings(settings, 0)).toBe(1);
+    expect(await store.fillEmbeddings(settings)).toBe(1);
     expect(await embedded()).toBe(2);
     await rm(dir, { recursive: true, force: true });
   });

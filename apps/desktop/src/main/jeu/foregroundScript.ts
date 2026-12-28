@@ -47,8 +47,10 @@ public static class PremierPlan {
   static void Suivre(uint pid) {
     var t = new Thread(() => {
       IntPtr p = OpenProcess(0x100000, false, pid);
-      if (p != IntPtr.Zero) { WaitForSingleObject(p, 0xFFFFFFFF); CloseHandle(p); }
-      else if (Marshal.GetLastWin32Error() == 5) while (Existe(pid)) Thread.Sleep(5000);
+      bool fini = false;
+      if (p != IntPtr.Zero) { fini = WaitForSingleObject(p, 0xFFFFFFFF) == 0; CloseHandle(p); }
+      // Attente refusée (jeu protégé) : ce n'est pas une fin.
+      if (!fini) while (Existe(pid)) Thread.Sleep(5000);
       Console.Out.WriteLine("X\t" + pid); Console.Out.Flush();
     });
     t.IsBackground = true; t.Start();

@@ -128,6 +128,18 @@ describe('un jeu passe avant tout', () => {
     expect(w.playing()).toBe(false);
   });
 
+  it('Jarvis se ferme pendant la partie : rien ne repart', async () => {
+    const { watch: w, calls, front } = build();
+    w.sync();
+    await tick();
+    await front(7, 'C:\\XboxGames\\Exemple\\Content\\exemple.exe');
+    const before = calls.length;
+    w.quit();
+    await tick(120);
+    expect(calls).toHaveLength(before);
+    expect(w.playing()).toBe(true);
+  });
+
   it('coupé : rien n’est lancé ; décoché pendant une partie : tout revient', async () => {
     const { watch: w, calls, listeners, front, turn } = build();
     turn(false);
