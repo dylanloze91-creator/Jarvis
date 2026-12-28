@@ -1,0 +1,62 @@
+# Jarvis et VX se parlent
+
+Page de départ de la tâche 09, 28 décembre 2026. VX est le logiciel de montage de Dylan. Les deux programmes tournent sur le même PC et se servent du même modèle, Qwen 4, sur la même carte graphique.
+
+## Ce qui existe déjà
+
+VX cherche d'abord le Qwen 4 que Jarvis a chargé, et ne prend le serveur habituel d'Ollama que s'il ne le trouve pas. Il n'y a donc en général qu'un seul Qwen 4 en mémoire. Ce qui manque :
+
+- quand les deux demandent en même temps, Ollama les fait passer l'un après l'autre sans rien dire : on voit seulement un programme lent ;
+- Jarvis ne sait pas si VX est ouvert, ni où en est un montage.
+
+## Le chemin choisi : des petits fichiers dans un dossier du PC
+
+Un dossier de Windows propre à l'utilisateur, `%LOCALAPPDATA%\Jarvis-VX`. Pas de port, pas de réseau, pas de mot de passe à gérer, et chacun marche sans l'autre. Un serveur local dans chaque programme a été écarté : plus de code, un port ouvert, et rien de plus pour l'utilisateur.
+
+| Fichier | Écrit par | Contenu |
+| --- | --- | --- |
+| `qwen4.json` | celui qui se sert de Qwen 4 | qui, son numéro de processus, pour quoi (un mot), jusqu'à quand |
+| `vx-etat.json` | VX | ouvert ou non, projet, étape, avancement, demande en cours |
+| `demandes\<id>.json` | Jarvis | une demande de montage, telle que l'utilisateur l'a dite |
+| `reponses\<id>.json` | VX | ce que VX a fait ou pourquoi il ne l'a pas fait |
+
+Chaque fichier porte `"version": 1`. Il est écrit à côté puis renommé, pour n'être jamais lu à moitié. Un fichier illisible ou d'une autre version est ignoré.
+
+## 1. Partager Qwen 4
+
+- **Prendre son tour** : créer `qwen4.json`, en refusant s'il existe déjà. Celui qui l'a le renouvelle toutes les 20 secondes pour une minute, et l'efface à la fin de **chaque réponse**, pas à la fin du montage : l'autre peut passer entre deux.
+- **Attendre** : Jarvis dit « VX se sert de Qwen 4, j'attends mon tour ». VX affiche la même chose pour Jarvis. Le bouton d'arrêt marche pendant l'attente.
+- **Fichier oublié** : si le programme n'existe plus, ou si l'heure est passée, le tour est libre.
+- **Dix minutes au plus** : ensuite, on le dit et on arrête la demande. On ne passe jamais devant.
+- **En cas de panne du dossier** : chacun travaille comme aujourd'hui. Ce partage évite d'attendre sans savoir, il ne protège rien de vital.
+- Le petit modèle qui parle n'est pas concerné : Jarvis répond toujours aux demandes simples pendant un montage.
+
+Ce tour ne remplace pas la réservation `gpu.json` de l'équipe, qui sert aux essais.
+
+## 2. Se parler
+
+- **« VX est ouvert ? », « où en est mon montage ? »** : Jarvis lit `vx-etat.json` par règles, sans modèle. Un fichier de plus d'une minute, ou d'un programme fermé, veut dire « VX est fermé ». Il ne devine jamais un avancement.
+- **« Dis à VX de raccourcir l'intro »** : Jarvis dépose la phrase. VX la passe à sa discussion, exactement comme si elle y était tapée, sur le montage ouvert. Elle s'annule donc avec Ctrl+Z. Jarvis rapporte la réponse de VX, et ne dit « fait » que si VX l'a dit.
+- **Pas de blocage croisé** : Jarvis dépose la demande par règles, sans tenir Qwen 4. Sinon VX attendrait Jarvis, qui attendrait VX.
+- **Refus dits** : VX fermé, aucun montage ouvert, une demande déjà en cours, pas de réponse au bout de dix minutes (la demande est alors retirée si VX ne l'a pas prise).
+- Une demande ne vaut que dix minutes : VX rouvert le lendemain ne fait rien de vieux.
+- Depuis le PC seulement. Le téléphone et les enceintes peuvent demander où en est le montage, pas le changer.
+
+## Ce qui reste privé
+
+Le nom du projet et l'état du montage restent dans ce dossier du PC. Rien n'en est écrit dans ce dépôt, dans un journal ou dans la mémoire de Jarvis. Les essais inventent leurs noms.
+
+## Dans quel ordre
+
+1. Le tour de Qwen 4, côté Jarvis puis côté VX (branche à part, `jarvis/partage-qwen4`).
+2. L'état de VX, et la question « où en est mon montage ? ».
+3. La demande transmise.
+
+Chaque morceau se livre seul. Un réglage `vx.enabled`, coupé par défaut, l'allume dans Jarvis ; dans VX, une case dans ses réglages.
+
+## Réussi si
+
+- deux demandes en même temps : la seconde le dit, attend, puis répond ; aucune des deux n'est perdue ;
+- un programme arrêté d'un coup ne bloque pas l'autre plus d'une minute ;
+- « où en est mon montage ? » est juste VX ouvert, et dit « fermé » VX fermé ;
+- une demande transmise change le montage et s'annule d'un Ctrl+Z.
