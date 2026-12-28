@@ -516,6 +516,13 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
 - « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché.
 
+### L'assistant qui sait, morceau 3 : « Mon monde » et le carnet (carte 10d, branche `claude/equipe-10d-monde`, 28 décembre 2026)
+
+- `userData/savoir/mon-monde.json` et `carnet.json`, jamais dans `settings.json` ; coupé avec `settings.savoir` ou sans chef d'orchestre : le chemin d'avant ;
+- la fiche refuse une plaque, un VIN ou un numéro de série ; seuls une voiture ou une machine nommées par la question partent dans une recherche, jamais un projet ;
+- le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire ;
+- « ça a marché » et « c'était faux » ne valent que juste après une réponse trouvée, sur le même appareil ; « ça marche » tout court n'est pas un retour.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :
