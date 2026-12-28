@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -19,3 +19,5 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle (outils simulés). 
 (rempli par le senior)
 
 ## Journal
+
+- 28/12, senior. Commencée. Cause : aucune règle ne lit « coupe tout ça », le petit modèle devine.
