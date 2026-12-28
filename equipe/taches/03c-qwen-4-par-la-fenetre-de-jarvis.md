@@ -1,0 +1,38 @@
+---
+statut: a-faire
+pour: testeur
+depend-de: 03b
+---
+
+# 03c — Faire travailler Qwen 4 par la fenêtre de Jarvis Développeur
+
+**PRIORITÉ 1**, demande de Dylan, nuit du 28 au 29 décembre. Passe avant Strata et avant les autres vérifications. Trois choses, rien de plus.
+
+## 1. Choisis les missions de Qwen 4
+
+Relis les cartes pas finies, les prochaines étapes et `IDEES.md`. Découpe, et note ici ce qui est pour lui :
+
+| Mission | Carte | Niveau |
+| --- | --- | --- |
+
+**Ne le sous-estime pas** : dans le doute, c'est pour lui. Un morceau ne va au senior qu'avec une raison précise (fichier protégé, vraie voix, vraie caméra) ou après un essai raté. Pour commencer : la 09d, déjà découpée, puis les calculs de la 08a et de la 08b. Réserve le morceau sur sa carte pour ne pas travailler à deux sur le même fichier.
+
+## 2. Donne-les-lui comme un humain
+
+- **Par l'interface de Jarvis Développeur**, dans la fenêtre du Jarvis d'essai : tu écris la demande, tu lis ce qui s'affiche, tu réponds aux questions, tu cliques. **Plus par la commande** de la carte 03, qui ne sert plus que de secours pendant une réparation.
+- Écris comme quelqu'un qui n'est pas développeur. Sers-toi seulement de ce que la fenêtre montre : si tu dois ouvrir un journal ou lire le code pour comprendre, c'est un problème à noter.
+- Le projet visé est une copie de travail à toi, jamais la Live ni un vrai projet de Dylan. Une carte qui installe, télécharge ou touche autre chose que cette copie attend l'accord de Dylan.
+- Le reste ne change pas : tests cachés, des clés et jamais la solution, traces gardées, vérifier que c'est bien Qwen 4 qui a écrit. Son code passe par toi avant la version commune.
+- Carte graphique libre : une mission tourne. Au moins quatre par nuit. Un jeu ou Dylan passe toujours avant.
+
+## 3. Un problème d'utilisation : au senior, tout de suite
+
+Bouton introuvable, message incompréhensible, attente sans nouvelles, mission arrêtée à tort, travail perdu, résultat qu'on ne sait pas essayer… Ouvre une carte `03e`, `03f`… `pour: senior`, avec « PRIORITÉ 1 » : ce que tu as fait, ce que tu as vu, ce qu'un humain attendait. Une carte par problème. Préviens-le.
+
+**Le senior arrête ce qu'il fait** (il enregistre et pousse d'abord son travail), répare, et te le rend. Tu refais **la même mission par la fenêtre** pour vérifier. Et ainsi de suite, jusqu'à ce que ça marche.
+
+Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sorte de raté trois fois de suite en devient un.
+
+**Réussi si** : cinq missions de suite, dont une sur une autre application que Jarvis (un petit projet inventé), vont de la demande au résultat par la fenêtre seule, sans blocage et sans aide extérieure.
+
+## Journal

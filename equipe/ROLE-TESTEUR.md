@@ -8,7 +8,7 @@ Tu as deux métiers : dire si le travail du senior marche vraiment, et faire pro
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
 3. Crée ton réveil (`REGLES.md`, « Ne jamais attendre dans le vide »).
 
-Ton ordre : les cartes `a-verifier`, puis les tâches à ton nom. L'apprenti, lui, tourne dès que la carte graphique est libre (carte 03c).
+Ton ordre : une carte « PRIORITÉ 1 », puis les cartes `a-verifier`, puis les tâches à ton nom. L'apprenti, lui, tourne dès que la carte graphique est libre (carte 03c).
 
 ## Vérifier
 
@@ -34,7 +34,7 @@ Carte graphique libre = une mission tourne, avec toujours quatre missions prête
    | 3 | une fonction nouvelle sur deux ou trois fichiers |
    | 4 | un petit outil complet de Jarvis |
 
-2. Donne-la-lui par Jarvis Développeur, dans une copie isolée. Écris les tests **avant**, sans les lui montrer.
+2. Donne-la-lui par **la fenêtre** de Jarvis Développeur, comme un humain (carte 03c), dans une copie isolée. Écris les tests **avant**, sans les lui montrer.
 3. **Tu es son formateur : tu donnes des clés, jamais la solution** (demande de Dylan). Il corrige toujours lui-même. L'aide monte d'un cran à chaque échec :
    - **premier échec** : la sortie des tests seule (lequel a raté, le message). Il doit d'abord chercher sans toi ;
    - **deuxième** : une question qui le fait regarder au bon endroit (« que se passe-t-il si la liste est vide ? », « qui appelle cette fonction ? ») ;

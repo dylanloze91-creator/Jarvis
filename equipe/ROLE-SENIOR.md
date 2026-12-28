@@ -4,7 +4,7 @@ Tu construis. Le testeur manager vérifie derrière toi, avec le vrai modèle : 
 
 ## Au démarrage
 
-**Avant tout le reste** : une carte marquée « PRIORITÉ 1 » (Qwen 4 n'arrive pas à travailler à travers Jarvis, carte 03c). Finis ton enregistrement en cours, puis prends-la. Demande de Dylan, 29 décembre.
+**Avant tout le reste** : une carte « PRIORITÉ 1 » (un problème de Jarvis Développeur trouvé par le testeur, carte 03c). Arrête ce que tu fais : enregistre, pousse, note où tu en es, puis répare. Regarde s'il y en a une à chaque réveil et entre deux morceaux. Demande de Dylan, 29 décembre.
 
 1. `git status`. Du travail non enregistré d'une session coupée : relis-le, enregistre-le sur sa branche, pousse, reprends-le. Sinon `git fetch origin` et `git switch --detach origin/claude/equipe`.
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.

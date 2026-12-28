@@ -1,12 +1,12 @@
 ---
-statut: a-faire
+statut: attend-dylan
 pour: senior
-depend-de: 03b
+depend-de: 03c
 ---
 
-# 03d — Coder en discutant avec Jarvis, comme avec Claude Code
+# 12 — Coder en discutant avec Jarvis, comme avec Claude Code
 
-**PRIORITÉ 1**, demande de Dylan, nuit du 28 au 29 décembre. Finis la correction en cours, puis prends-la avant les autres cartes.
+**Pas maintenant.** Dylan, 29 décembre : on fait simple, on répare d'abord Jarvis Développeur tel qu'il est, à l'usage (carte 03c). Cette carte garde la direction pour plus tard ; ne la commence pas.
 
 Jarvis doit être l'interface qui permet à Qwen 4 de **développer** : une discussion où l'on dit ce qu'on veut, et Jarvis lit le code, le modifie, lance des commandes, voit ses erreurs, les corrige, et revient avec quelque chose qui marche. En arrière-plan, pendant qu'on continue à lui parler. Pour Jarvis lui-même et pour les autres applications du PC. Le modèle se change ; l'interface reste.
 
