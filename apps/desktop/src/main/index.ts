@@ -112,6 +112,8 @@ import { ChatSession } from './session.js';
 import { createInstalledModels } from './ollamaInstalled.js';
 import { createLoadedModels } from './ollamaLoaded.js';
 import { OllamaSplit } from './ollamaSplit.js';
+import { creerRegarder } from './yeux/regarder.js';
+import { creerYeux } from './yeux/yeux.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
@@ -627,6 +629,15 @@ const selfMemory: SelfMemory = new SelfMemory({
 /** Lot 5b — les recettes gardées par l'utilisateur, communes à tous les appareils. */
 const recipes = new RecipeBook({ userData: () => app.getPath('userData'), on: () => recipesOn(settings) });
 
+// Les yeux (coupés par défaut) : une photo jointe avec une question, regardée par un modèle local.
+const yeux = creerYeux({
+  getSettings: () => settings,
+  regarder: creerRegarder({
+    getSettings: () => settings,
+    searchRegistry,
+    ollama: () => (settings.provider === 'ollama' && settings.baseUrl) || ollamaDescriptor.defaultBaseUrl!,
+  }),
+});
 const session = new ChatSession({
   registry,
   get tools() {
@@ -642,6 +653,7 @@ const session = new ChatSession({
   localLearning,
   getChatMissionHub: () => chatMissionHub,
   images,
+  yeux,
   openImagePath: (path) => shell.openPath(path),
   noteUserTurn: (turn) => {
     currentTurn.value = turn;
@@ -1421,6 +1433,11 @@ function registerIpc(): void {
     if (!chemin) return { ok: false, error: 'Dossier refusé.' };
     const erreur = await shell.openPath(chemin);
     return erreur ? { ok: false, error: erreur } : { ok: true };
+  });
+  ipcMain.handle(IpcChannel.yeuxActif, () => yeux.actif());
+  ipcMain.handle(IpcChannel.yeuxPhoto, (_event, photoId: unknown) => {
+    const photo = typeof photoId === 'string' ? yeux.lire(photoId) : null;
+    return photo ? { ok: true, type: photo.type, data: photo.octets } : { ok: false, error: 'Photo effacée : elle n’est gardée que 30 minutes, en mémoire.' };
   });
   ipcMain.handle(IpcChannel.imagesOpen, async (_event, path: unknown) => {
     if (typeof path !== 'string' || path.length > 600) return { ok: false, error: 'Chemin invalide.' };

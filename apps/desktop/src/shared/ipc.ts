@@ -107,6 +107,9 @@ export const IpcChannel = {
   settingsRoverStatus: 'settings:rover-status',
   settingsImagesStatus: 'settings:images-status',
   imagesOpen: 'images:open',
+  /** Les yeux : allumés ou non, et une photo gardée en mémoire, par sa référence. */
+  yeuxActif: 'yeux:actif',
+  yeuxPhoto: 'yeux:photo',
   imagesDirectCatalog: 'images:direct-catalog',
   imagesDirectGenerate: 'images:direct-generate',
   imagesDirectCancel: 'images:direct-cancel',
@@ -921,6 +924,11 @@ export interface JarvisApi {
     routerScore(): Promise<{ line: string; advice: string } | null>;
     /** « Une carte graphique par modèle » : où en sont les deux serveurs de modèles de Jarvis. */
     gpuSplitStatus(): Promise<{ wanted: boolean; state: 'coupe' | 'demarrage' | 'pret' | 'indisponible'; detail: string }>;
+  };
+  /** Les yeux : une photo montrée à Jarvis, gardée en mémoire dans le PC. */
+  yeux: {
+    actif(): Promise<boolean>;
+    photo(photoId: string): Promise<{ ok: true; type: string; data: Uint8Array } | { ok: false; error: string }>;
   };
   images: {
     /** Ouvre dans la visionneuse une image ou un fichier du dossier des images de Jarvis (rien d'autre). */

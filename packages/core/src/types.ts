@@ -70,6 +70,14 @@ export interface ChatAttachment {
   kind: 'image';
 }
 
+/** Une photo montrée à Jarvis, rattachée à un message : la référence seule, l'image reste en mémoire dans le PC. */
+export interface PhotoDiscussion {
+  photoId: string;
+  prisA: number;
+  /** D'où elle vient : « Photo jointe », une webcam, l'iPhone. */
+  camera: string;
+}
+
 export interface ChatMessage {
   id: string;
   role: MessageRole;
@@ -78,6 +86,8 @@ export interface ChatMessage {
   images?: string[];
   /** Photos jointes par l'utilisateur (module images). */
   attachments?: ChatAttachment[];
+  /** Les yeux de Jarvis : la photo de cette question. */
+  yeux?: PhotoDiscussion;
   /** Présent sur les messages `assistant` qui demandent l'exécution d'outils. */
   toolCalls?: ToolCall[];
   /** Présent sur les messages `tool`, référence l'appel auquel ils répondent. */

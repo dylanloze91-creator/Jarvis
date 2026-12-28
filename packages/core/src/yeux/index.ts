@@ -1,0 +1,3 @@
+export * from './photo.js';
+export * from './regarder.js';
+export * from './cablage.js';

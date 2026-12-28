@@ -102,6 +102,7 @@ const TOOL_LABELS: Record<string, string> = {
   rover_emergency_stop: 'Robot : arrêt d’urgence',
   rover_release_emergency: 'Robot : fin de l’arrêt d’urgence',
   generer_image: 'Génération d’image',
+  regarder: 'Les yeux',
   images_dernieres: 'Dernières images',
   image_montrer: 'Affichage d’une image',
   image_refaire: 'Image refaite',

@@ -1,0 +1,281 @@
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { ChatEvent } from '../shared/ipc.js';
+
+/** Les yeux : une photo et une question, dans la vraie session de chat, puis le regard avec un faux Ollama. */
+const userData = mkdtempSync(join(tmpdir(), 'jarvis-yeux-'));
+
+vi.mock('electron', () => ({
+  app: { getPath: () => userData, getVersion: () => '5.0.0', isPackaged: false },
+  shell: { openExternal: async () => undefined },
+  desktopCapturer: {},
+  screen: {},
+  clipboard: {},
+  nativeImage: {},
+}));
+
+const core = await import('@jarvis/core');
+const { ChatSession } = await import('./session.js');
+const { creerYeux } = await import('./yeux/yeux.js');
+const { creerRegarder, photoTropGrande } = await import('./yeux/regarder.js');
+
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array<number>(500).fill(7), 0xff, 0xd9]);
+const JPEG_B64 = Buffer.from(JPEG).toString('base64');
+const VISION = core.MODELE_VISION_PROVISOIRE;
+
+afterAll(() => rmSync(userData, { recursive: true, force: true }));
+
+type Regard = Awaited<ReturnType<ReturnType<typeof creerRegarder>>>;
+
+function monter(options: { yeux?: boolean; provider?: 'ollama' | 'openai'; regard?: Partial<Regard> | Error; attendre?: Promise<void> } = {}) {
+  const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.yeux === undefined ? {} : { yeux: { enabled: options.yeux } }) });
+  const auModele: string[] = [];
+  const registry = new core.ProviderRegistry();
+  for (const descriptor of [core.ollamaDescriptor, core.openAIDescriptor]) {
+    registry.register({ ...descriptor }, (config) => ({
+      id: descriptor.id,
+      label: descriptor.label,
+      model: config.model,
+      requiresApiKey: false,
+      async *streamChat(request) {
+        auModele.push(request.messages.at(-1)?.content ?? '');
+        yield { type: 'text' as const, delta: 'Réponse du modèle.' };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+      },
+    }));
+  }
+  const horloge = { t: 1_000_000 };
+  const regards: { question: string; octets: Uint8Array; oral: boolean; parler: boolean }[] = [];
+  const yeux = creerYeux({
+    getSettings: () => settings,
+    maintenant: () => horloge.t,
+    regarder: async (entree) => {
+      regards.push({ question: entree.question, octets: entree.photo.octets, oral: entree.oral, parler: Boolean(entree.parler) });
+      entree.avancement?.('Je cherche « MAX98357A datasheet »…');
+      await options.attendre;
+      if (options.regard instanceof Error) throw options.regard;
+      return { texte: 'Un ampli MAX98357A.', vision: { description: '', texteLu: [], reponse: '', doutes: [], brute: false }, recherches: [], modeleVision: VISION, parLeChat: true, prive: false, ...options.regard };
+    },
+  });
+  const events: ChatEvent[] = [];
+  const appris: string[] = [];
+  const enregistrees: string[] = [];
+  const store = new core.InMemoryConversationStore();
+  const session = new ChatSession({
+    registry,
+    tools: new core.ToolManager(),
+    store,
+    auditLog: new core.InMemoryAuditLogStore(),
+    getSettings: () => settings,
+    voice: { hasApiKey: () => false } as never,
+    personalization: { get: async () => core.emptyPersonalization() } as never,
+    knowledge: { indexConversation: async (_id: string, texte: string) => (appris.push(texte), 0) } as never,
+    localLearning: { recordTurn: async () => undefined } as never,
+    saveAttachment: async ({ name, mime }) => (enregistrees.push(name), { name, mime, path: `C:/images/${name}`, kind: 'image' as const }),
+    yeux,
+  });
+  const sender = { isDestroyed: () => false, send: (_canal: string, event: ChatEvent) => events.push(event) } as unknown as Electron.WebContents;
+  let id: string | null = null;
+  const dire = async (text: string, photos = 0, extra: object = {}) => {
+    events.length = 0;
+    await session.send(sender, {
+      conversationId: id,
+      text,
+      ...(photos ? { attachments: Array.from({ length: photos }, (_, i) => ({ name: `carte${i}.jpg`, mime: 'image/jpeg', dataBase64: JPEG_B64 })) } : {}),
+      ...extra,
+    });
+    id = (await store.list())[0]?.id ?? null;
+    return id ? (await store.get(id))!.messages : [];
+  };
+  return { dire, session, events, yeux, regards, auModele, appris, enregistrees, horloge };
+}
+
+describe('une photo jointe et une question', () => {
+  it('va aux yeux, sans équipe ni outil, et reste en mémoire', async () => {
+    const m = monter({ yeux: true });
+    const messages = await m.dire("c'est quoi ce composant ?", 1);
+    expect(m.regards).toEqual([{ question: "c'est quoi ce composant ?", octets: JPEG, oral: false, parler: true }]);
+    expect(messages.map((x) => [x.role, x.content])).toEqual([
+      ['user', "c'est quoi ce composant ?"],
+      ['assistant', 'Un ampli MAX98357A.'],
+    ]);
+    expect(messages[0]).toMatchObject({ yeux: { camera: 'Photo jointe' } });
+    expect(messages[0]!.pending).toBeUndefined();
+    expect(m.yeux.lire(messages[0]!.yeux!.photoId)?.octets).toEqual(JPEG);
+    // Rien sur le disque, rien en base64 dans l'historique, rien au modèle de la discussion.
+    expect(m.enregistrees).toEqual([]);
+    expect(readdirSync(userData)).toEqual([]);
+    expect(JSON.stringify(messages)).not.toContain(JPEG_B64.slice(0, 40));
+    expect(m.auModele).toEqual([]);
+    expect(m.events.map((e) => e.type)).toEqual(['started', 'route', 'tool_start', 'tool_progress', 'tool_result', 'delta', 'done']);
+    // La suite de la discussion est un tour ordinaire.
+    await m.dire('merci');
+    expect(m.auModele).toHaveLength(1);
+  });
+
+  it('« fais-en un sticker » reste à Imager ; yeux coupés ou jamais réglés : le chemin d’avant', async () => {
+    for (const [yeux, phrase] of [[true, 'fais-en un sticker'], [false, "c'est quoi ?"], [undefined, "c'est quoi ?"]] as const) {
+      const m = monter(yeux === undefined ? {} : { yeux });
+      await m.dire(phrase, 1);
+      expect(m.regards, phrase).toEqual([]);
+      expect(m.enregistrees, phrase).toEqual(['carte0.jpg']);
+    }
+    expect(core.parseSettings({})).not.toHaveProperty('yeux');
+  });
+
+  it('plusieurs photos : la première est regardée, et c’est dit', async () => {
+    const m = monter({ yeux: true });
+    const messages = await m.dire("c'est quoi ?", 2);
+    expect(m.regards).toHaveLength(1);
+    expect(messages.at(-1)!.content).toContain('Je n’ai regardé que la première photo');
+  });
+
+  it('une panne est dite telle quelle, jamais une réponse inventée', async () => {
+    const m = monter({ yeux: true, regard: new Error('Ollama est arrêté') });
+    const messages = await m.dire("c'est quoi ?", 1);
+    expect(messages.at(-1)!.content).toBe('Je n’ai pas pu regarder la photo : Ollama est arrêté.');
+    expect(m.events).toContainEqual(expect.objectContaining({ type: 'tool_result', status: 'error' }));
+  });
+
+  it('une photo qui montre un secret : la réponse est marquée privée et n’entre pas dans la mémoire', async () => {
+    const m = monter({ yeux: true, regard: { prive: true, texte: 'La clé est 8F3A22.' } });
+    const messages = await m.dire("c'est quoi la clé ?", 1);
+    expect(messages.at(-1)).toMatchObject({ private: true, content: 'La clé est 8F3A22.' });
+    await m.dire('merci');
+    expect(m.appris.join('\n')).not.toContain('8F3A22');
+  });
+
+  it('discussion confiée à un service en ligne : rien de la photo ne lui est donné', async () => {
+    const m = monter({ yeux: true, provider: 'openai' });
+    await m.dire("c'est quoi ?", 1);
+    expect(m.regards[0]!.parler).toBe(false);
+    expect(m.auModele).toEqual([]);
+  });
+
+  it('arrêtée en route : ni réponse ni échec, et la discussion n’est pas bloquée', async () => {
+    let finir = (): void => undefined;
+    const m = monter({ yeux: true, attendre: new Promise<void>((ok) => (finir = ok)) });
+    const tour = m.dire("c'est quoi ?", 1);
+    await vi.waitFor(() => expect(m.regards).toHaveLength(1));
+    m.session.cancel();
+    finir();
+    const messages = await tour;
+    expect(messages.map((x) => x.role)).toEqual(['user']);
+    expect(m.events.map((e) => e.type)).not.toContain('error');
+    expect((await m.dire('bonjour')).at(-1)!.content).toBe('Réponse du modèle.');
+  });
+
+  it('une photo est oubliée au bout de 30 minutes', async () => {
+    const m = monter({ yeux: true });
+    const [question] = await m.dire("c'est quoi ?", 1);
+    m.horloge.t += 31 * 60_000;
+    expect(m.yeux.lire(question!.yeux!.photoId)).toBeNull();
+  });
+});
+
+describe('le regard', () => {
+  const PAGE = ['MAX98357A Class D Amplifier', 'The MAX98357A is a digital input Class D power amplifier.', 'It operates from a 2.5V to 5.5V supply.'].join('\n');
+  const LU = { description: 'Une petite carte violette.', texte_lu: ['MAX98357A', 'VIN'], reponse: 'Un ampli audio.', doutes: ['photo un peu floue'] };
+  const photo = { octets: JPEG, type: 'image/jpeg' as const, prisA: 0, camera: 'Photo jointe' };
+
+  async function regarder(entree: { question: string; vision?: object; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string } | null; parler?: boolean; racines?: string[] }) {
+    const appels: { chemin: string; corps: Record<string, unknown> }[] = [];
+    const cherche: string[] = [];
+    const server = createServer((req, res) => {
+      let data = '';
+      req.on('data', (c: Buffer) => (data += c.toString()));
+      req.on('end', () => {
+        const corps = JSON.parse(data || '{}') as Record<string, unknown>;
+        appels.push({ chemin: req.url ?? '', corps });
+        const refus = entree.repond?.(corps as never);
+        if (refus) {
+          res.statusCode = refus.status;
+          return res.end(JSON.stringify({ error: refus.error }));
+        }
+        res.end(JSON.stringify({ message: { content: JSON.stringify(entree.vision ?? LU) } }));
+      });
+    });
+    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
+    const etapes: string[] = [];
+    try {
+      const regard = creerRegarder({
+        getSettings: () => core.parseSettings({}),
+        searchRegistry: core.createDefaultSearchRegistry(),
+        ollama: () => `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
+        racines: () => entree.racines ?? [],
+        recherche: {
+          chercher: async (q) => (cherche.push(q), ['https://www.analog.com/max98357a', 'https://exemple.fr/autre']),
+          lire: async (u) => (u.includes('analog') ? PAGE : 'Une page sur autre chose.'),
+        },
+      });
+      const r = await regard({
+        photo,
+        question: entree.question,
+        oral: false,
+        avancement: (m) => etapes.push(m),
+        ...(entree.parler === false
+          ? {}
+          : {
+              parler: async (systeme: string, demande: string) =>
+                systeme.includes('"faits"')
+                  ? JSON.stringify({ faits: [{ fait: "S'alimente de 2,5 à 5,5 V", extrait: 'It operates from a 2.5V to 5.5V supply.' }, { fait: 'Donne 10 W', extrait: 'It operates from a 2.5V' }] })
+                  : `Réponse écrite (${demande.includes("d'après analog.com") ? 'avec la source' : 'sans source'}).`,
+            }),
+      });
+      return { r, appels, cherche, etapes };
+    } finally {
+      await new Promise<void>((ok) => server.close(() => ok()));
+    }
+  }
+
+  it('photo au modèle de vision seul, aucun modèle déchargé, seuls les faits retrouvés dans la page sont gardés', async () => {
+    const { r, appels, cherche } = await regarder({ question: 'je peux le brancher en 5 V ?' });
+    expect(appels.map((a) => a.chemin)).toEqual(['/api/chat']);
+    expect(appels[0]!.corps).toMatchObject({ model: VISION, keep_alive: 0 });
+    expect((appels[0]!.corps.messages as { images?: string[] }[])[1]!.images).toEqual([JPEG_B64]);
+    expect(cherche.every((q) => q.startsWith('MAX98357A'))).toBe(true);
+    expect(r.recherches[0]!.faits.map((f) => f.fait)).toEqual(["S'alimente de 2,5 à 5,5 V"]);
+    expect(r.texte).toContain('Réponse écrite (avec la source).');
+    expect(r.texte).toContain(core.RAPPEL_SECURITE);
+    expect(r.texte).toContain('https://www.analog.com/max98357a');
+  });
+
+  it('étiquette de box : rien ne part sur Internet, et c’est dit', async () => {
+    const { r, cherche } = await regarder({ question: 'c’est quoi ?', vision: { ...LU, texte_lu: ['Livebox-4A2C', 'Clé WiFi : 8F3A22C19B'] }, parler: false });
+    expect(cherche).toEqual([]);
+    expect(r.prive).toBe(true);
+    expect(r.texte).toContain('rien cherché sur Internet');
+  });
+
+  it('sans le modèle qui parle : réponse assemblée, rien d’inventé', async () => {
+    const { r } = await regarder({ question: 'c’est quoi ?', parler: false });
+    expect(r.parLeChat).toBe(false);
+    expect(r.texte).toContain('Un ampli audio.');
+    expect(r.texte).toContain('photo un peu floue');
+  });
+
+  it('câblage de l’enceinte : comparé à la vraie référence, sans recherche', async () => {
+    const { r, cherche } = await regarder({
+      question: "mon câblage du micro de l'enceinte est bon ?",
+      racines: [fileURLToPath(new URL('../../../../', import.meta.url))],
+      vision: { description: 'Une ESP32-S3 et un micro INMP441.', fils: [{ couleur: 'vert', module: 'INMP441', broche: 'WS', carte: 'GPIO7', sur: true }], doutes: [] },
+    });
+    expect(cherche).toEqual([]);
+    expect(r.cablage!.comparaison.liaisons.find((l) => l.liaison.broche === 'WS')!.etat).toBe('different');
+    expect(r.texte).toContain(core.RAPPEL_CABLAGE);
+  });
+
+  it('photo trop grande : un seul nouvel essai avec un contexte double ; modèle absent : dit clairement', async () => {
+    const trop = { status: 400, error: 'request (4248 tokens) exceeds the available context size (4096 tokens), try increasing it' };
+    const { appels, r } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (corps.options.num_ctx <= 4096 ? trop : null) });
+    expect(appels.map((a) => (a.corps.options as { num_ctx: number }).num_ctx)).toEqual([4096, 8192]);
+    expect(r.vision.texteLu).toContain('MAX98357A');
+    expect(photoTropGrande(new Error('Ollama a répondu HTTP 500 : panne'))).toBe(false);
+    await expect(regarder({ question: 'x', repond: () => ({ status: 404, error: 'model not found' }) })).rejects.toThrow('n’est pas installé');
+  });
+});

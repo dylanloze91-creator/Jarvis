@@ -27,6 +27,7 @@ import { GoogleSettingsSection } from '@/components/GoogleSettings';
 import { SiteBlockSettingsSection } from '@/components/SiteBlockSettings';
 import { RoverSettingsSection } from '@/components/RoverSettings';
 import { ImagesSettingsSection } from '@/components/ImagesSettings';
+import { YeuxSettingsSection } from '@/components/yeux/YeuxSettings';
 import { PhoneSettingsSection } from '@/components/PhoneSettings';
 import { SpeakerSettingsSection } from '@/components/SpeakerSettings';
 import { PersonalizationSettingsSection } from '@/components/PersonalizationSettings';
@@ -387,6 +388,7 @@ export function SettingsPanel({
           'Images en local (Forge + SDXL)',
           <ImagesSettingsSection value={draft.images} onChange={(images) => patch({ images })} />,
         )}
+        {accordion('yeux', 'Les yeux', 'Regarder une photo et répondre', <YeuxSettingsSection value={draft.yeux} onChange={(yeux) => patch({ yeux })} />)}
         {accordion(
           'printer',
           'Atelier 3D',
