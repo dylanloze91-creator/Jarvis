@@ -23,4 +23,4 @@ S'il rate deux missions de suite, redescends d'un niveau. Le morceau raté passe
 (rempli par celui qui construit)
 
 ## Journal
-
+- 28/12, 12 h 25 (testeur) : préparée pendant une mesure, pas commencée (elle attend la 09c et la carte graphique). Découpage : 1) garder une idée, calcul pur ; 2) relire par projet, date, état ; 3) changer, écarter, reprendre ; 4) l'écriture sûre sur le disque. Demande et 7 tests cachés de la première écrits.
