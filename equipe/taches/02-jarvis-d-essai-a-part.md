@@ -57,3 +57,4 @@ La première fois, il se construit (environ 30 s), prend les modèles et le chef
   - Les deux serveurs de modèles séparés marchent. Types, style : 0. Un essai de la page du téléphone a raté une fois, machine chargée, puis 3 fois vert seul.
   - Pas essayé : la fenêtre du Jarvis Test Equipe installé, et l'installateur refait.
   - Vu en passant, pour la 04b : « qu'est-ce qu'il y a dessus ? », « et j'ai quoi comme rappels ? » et « non, remets-le » ratent aussi avec le vrai Jarvis.
+  - Après la fusion : types, style 0 ; cœur 6 292 verts ; bureau 1 806 verts, 1 raté. Le raté (`mission/history.test.ts`, un délai) est sans rapport avec la tâche : 3 fois vert seul, rouge quand la machine est chargée.
