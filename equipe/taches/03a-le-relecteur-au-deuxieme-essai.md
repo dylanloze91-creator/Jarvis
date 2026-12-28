@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -16,8 +16,14 @@ Moins gênant : « l'apprenti a changé ce qui décide des tests » cite aussi `
 
 **Réussi si** : un faux modèle rejoue ce cas et la relecture ne bloque plus. Je le refais ensuite avec le vrai Qwen 4.
 
+## Ce que j'ai compris
+
+Au deuxième essai, le relecteur ne reçoit que les nouveaux changements, sans savoir que le reste est déjà dans le projet. Il faut lui montrer aussi le travail des essais gardés. C'est réussi quand un relecteur qui bloque faute de voir le calcul ne bloque plus au deuxième essai, sans rien changer au premier essai ni aux missions de la fenêtre. Un outil rangé sous `tests/` et nommé dans la demande ne compte plus comme un essai modifié.
+
 ## Comment l'essayer
 
 (rempli par le senior)
 
 ## Journal
+
+- 28/12, senior. Commencée, branche `claude/equipe-03a-relecteur`, qui part de `claude/equipe`.

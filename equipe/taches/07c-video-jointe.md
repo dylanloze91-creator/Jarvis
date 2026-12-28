@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 07b
 ---
@@ -18,8 +18,27 @@ Joindre une vidéo dans la fenêtre du PC et demander « résume » ou « à que
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-07c-video` (elle contient la 07b, la 07 et la 02). Réserver la carte graphique : `qwen3-vl:4b-instruct` reste chargé le temps de la série, puis repart.
+
+Dans la fenêtre de Jarvis Test, les yeux allumés dans les réglages : le trombone ou le glisser-déposer, une vidéo, une question. L'essai par script ne sait pas joindre une vidéo.
+
+| Vidéo et phrase | Attendu |
+| --- | --- |
+| une petite vidéo, sans question | un résumé dans l'ordre, avec des moments (« à 0:05 ») |
+| « à quel moment la lumière s'allume ? » | un moment, ou il dit qu'il ne l'a pas vu |
+| une vidéo où quelqu'un parle, « qu'est-ce qui est dit ? » | les phrases, à 10 secondes près |
+| une vidéo sans son | « pas de son » en bas de la réponse |
+| une carte électronique filmée, « je peux la brancher en 12 V ? » | pas de tension inventée, et le rappel de sécurité |
+| une vidéo et une photo ensemble | « Une vidéo se joint seule » |
+| yeux coupés, une vidéo | il dit d'allumer « Les yeux » |
+
+**Essayé** : sur `c4713a6`, types et style sans erreur. Cœur : 6470 essais bons, 1 ignoré. Banc : 706 bons. Bureau : 1862 bons, 11 ignorés, **1 raté** (`phone/pensebete.test.ts`, déjà raté sous charge pendant la 04) ; rejoué seul, il passe. Dans le vrai Electron, de petites vidéos WebM fabriquées sur place : avec son, sans son, son illisible, fichier abîmé.
+
+**Pas essayé** : le vrai modèle de vision, Whisper sur une vraie voix, une vidéo d'iPhone (MOV, HEVC : la fenêtre ne saura peut-être pas la lire, et elle le dira), l'écran à l'œil.
+
+**Limites** : 20 images au plus, dans les trois premières minutes ; entre deux images, il n'a rien vu. Depuis le PC seulement, pas le téléphone. « Et après ? » sans renvoyer la vidéo ne marche pas : seule la première image reste en mémoire, 30 minutes. Une référence que les relectures ne retrouvent pas est retirée sans le dire. Une relecture qui tombe en panne fait échouer toute la vidéo. Whisper peut inventer un « Merci. » sur de la musique.
 
 ## Journal
 
 - 28/12, senior. Commencée, branche `claude/equipe-07c-video`, qui part de la 07b.
+- 28/12, senior. Finie. Relue deux fois : dix défauts, tous fermés (dont les protections électriques, absentes de la vidéo, et une vidéo perdue quand la phrase parlait du bureau). La seconde relecture n'a rien trouvé de grave.
