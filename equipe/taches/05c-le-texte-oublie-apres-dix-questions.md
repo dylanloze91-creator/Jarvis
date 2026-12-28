@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 05b
 ---
@@ -76,3 +76,11 @@ Branche `claude/equipe-05c-long-texte` (`ebc5e2d7`), partie de `claude/equipe`. 
   - Au passage précédent, `shared-discussion-session.test.ts` a été signalé en échec une fois, sans essai raté affiché ; il passe seul et dans la suite relancée.
   - Pas encore réunie avec 09h, 09i et la carte 10, qui portent l'ancienne 05c.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 18 h 45 (testeur) : **validée et fusionnée** (`ebc5e2d7`). Vrais modèles, un passage.
+  - Les 22 questions sur le texte, sur 25 posées à la suite : Qwen 4 l'a encore à la dernière. « Raconte une blague » : le petit modèle en dit une.
+  - Pause de 40 minutes simulée, dix phrases vagues : 10 sur 10 disent que le texte n'est plus là (0 sur 10 avant). « Et la musique ? » va bien à la musique.
+  - « relis le texte et dis-moi la fin » : la vraie fin, par Qwen 4, en 22 s.
+  - « Oublie ce texte » : lâché, aucune carte, sur le long texte comme sur une petite note ; « laisse tomber ce texte » aussi. La question suivante n'a rien inventé.
+  - 700 000 caractères, puis une question : il dit qu'il n'a plus le texte. « merci » : « Avec plaisir. »
+  - **Suite** : types et style bons, cœur 7 364, bureau 2 109, banc 756, aucun raté.
+  - **Reste, pas bloquant** : « oublie cette note » n'efface plus rien à tort et ne dit plus « effacée », mais répond « Je n'ai pas d'accès aux listes ou notes de votre PC », ce qui est faux.
