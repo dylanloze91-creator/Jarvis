@@ -59,6 +59,10 @@ const api: JarvisApi = {
     routerScore: () => ipcRenderer.invoke(IpcChannel.orchestraRouterScore),
     gpuSplitStatus: () => ipcRenderer.invoke(IpcChannel.orchestraGpuSplitStatus),
   },
+  holo: {
+    disponible: () => ipcRenderer.invoke(IpcChannel.holoDisponible),
+    ouvrir: (etat: unknown) => ipcRenderer.invoke(IpcChannel.holoOuvrir, etat),
+  },
   yeux: {
     actif: () => ipcRenderer.invoke(IpcChannel.yeuxActif),
     photo: (photoId: string) => ipcRenderer.invoke(IpcChannel.yeuxPhoto, photoId),

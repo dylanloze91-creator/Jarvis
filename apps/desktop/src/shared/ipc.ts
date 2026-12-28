@@ -73,11 +73,15 @@ export interface ListeningIndicatorState {
   active: boolean;
 }
 
+import { HoloCanal } from './holoCanaux';
+
 export const IpcChannel = {
   chatSend: 'chat:send',
   /** Atelier 3D : fichier d'une pièce (STL de l'écran 3D), et son dossier. */
   atelierFichier: 'atelier:fichier',
   atelierOuvrirDossier: 'atelier:ouvrir-dossier',
+  /** Holo desk (Jarvis d'essai) : voir `holoCanaux.ts`. */
+  ...HoloCanal,
   chatCancel: 'chat:cancel',
   chatEvent: 'chat:event',
   confirmRespond: 'chat:confirm-respond',
@@ -927,6 +931,14 @@ export interface JarvisApi {
     routerScore(): Promise<{ line: string; advice: string } | null>;
     /** « Une carte graphique par modèle » : où en sont les deux serveurs de modèles de Jarvis. */
     gpuSplitStatus(): Promise<{ wanted: boolean; state: 'coupe' | 'demarrage' | 'pret' | 'indisponible'; detail: string }>;
+  };
+  /**
+   * Holo desk (Jarvis d'essai). Ouvre la fenêtre à part avec la pièce affichée (`null` : la dernière, ou la boîte
+   * d'essai). `existe` : ce Jarvis l'a ; `actif` : et il est activé. Absent de l'aperçu hors Electron.
+   */
+  holo?: {
+    disponible(): Promise<{ existe: boolean; actif: boolean }>;
+    ouvrir(etat: AtelierEtat | null): Promise<{ ok: true } | { ok: false; raison: string }>;
   };
   /** Les yeux : une photo montrée à Jarvis, gardée en mémoire dans le PC. */
   yeux: {

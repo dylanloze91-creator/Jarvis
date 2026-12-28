@@ -435,6 +435,14 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `dev_package_docs` ne lit que des `.md`, `README.txt` et `.d.ts` dans `node_modules` ; les autres outils n'y entrent toujours pas ;
 - `conclude` n'est jamais mis sur une boucle qui écrit des fichiers ; le chat sans chef d'orchestre garde son comportement.
 
+### Holo desk, repris du 4 décembre 2026 (branche `claude/equipe-08-holo`, 28 décembre 2026)
+
+- Jarvis d'essai avec ses fenêtres seulement (`essai && !muet`), coupé par défaut ; `settings.holo` est facultatif, `parseSettings({})` ne gagne aucune clé ; dans la Live, rien ne s'ouvre et l'atelier est celui d'avant ;
+- un geste ne lance jamais une impression ; la fenêtre du Holo desk ne peut demander ni impression, ni outil, ni discussion ;
+- sa fenêtre et sa session sont à part : la vidéo seulement, jamais le micro ; celle de Jarvis refuse toujours la caméra ; fermer détruit la fenêtre, donc coupe la caméra ; aucune image ni point des mains gardé ;
+- MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur de la Live ne reçoit pas ces fichiers ;
+- `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

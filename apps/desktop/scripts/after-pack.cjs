@@ -54,7 +54,28 @@ exports.default = async function afterPack(context) {
 
   await assertVoiceExtraResources(context);
   await assertPiperWindowsExtraResources(context);
+  await copyHoloResources(context);
 };
+
+/**
+ * Holo desk : installateur du Jarvis d'essai seulement (`essai-builder.cjs`). Les fichiers de MediaPipe
+ * (`voice-assets/holo`) sont copiés dans `resources/holo`, empreinte recontrôlée. La Live ne les reçoit pas.
+ */
+async function copyHoloResources(context) {
+  if (context.packager.config.extraMetadata?.jarvisEssai !== true) return;
+  const crypto = require('crypto');
+  const { HOLO_FICHIERS } = await import('@jarvis/core');
+  const source = path.join(__dirname, '..', 'voice-assets', 'holo');
+  const cible = path.join(context.appOutDir, 'resources', 'holo');
+  fs.mkdirSync(cible, { recursive: true });
+  for (const fichier of HOLO_FICHIERS) {
+    const de = path.join(source, fichier.nom);
+    if (!fs.existsSync(de)) throw new Error(`Holo desk : ${fichier.nom} manquant (voir scripts/setup-holo.mjs)`);
+    const empreinte = crypto.createHash('sha256').update(fs.readFileSync(de)).digest('hex');
+    if (empreinte !== fichier.sha256) throw new Error(`Holo desk : ${fichier.nom} n'a pas l'empreinte attendue`);
+    fs.copyFileSync(de, path.join(cible, fichier.nom));
+  }
+}
 
 async function assertPiperWindowsExtraResources(context) {
   if (context.electronPlatformName !== 'win') return;

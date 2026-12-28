@@ -1,0 +1,359 @@
+/**
+ * Holo desk — le service du PC : quelle pièce est dans la fenêtre, la faire redessiner par
+ * l'atelier quand on la lâche, revenir à la version d'avant, garder le réglage de profondeur.
+ *
+ * Sans Electron : tout ce qui touche au disque ou à OpenSCAD est donné (`HoloDeps`).
+ *
+ * - Une pièce de l'atelier est redessinée par `fabriquerVersion` (la même étape que la discussion) :
+ *   une version s'ajoute dans le dossier de la pièce, parois et trous à leur taille.
+ * - Sans pièce : une boîte d'essai, qui devient une vraie pièce de l'atelier au premier changement.
+ * - Un STL importé est seulement mis à l'échelle, avec l'avertissement.
+ * Ce service n'a aucun moyen d'imprimer : ni imprimante, ni trancheur.
+ */
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  AVERTISSEMENT_IMPORTE,
+  direCotes,
+  ecrireStlBinaire,
+  etirerPositions,
+  fabriquer,
+  gabarit as gabaritNomme,
+  limitesCotes,
+  lireReglage,
+  lireStl,
+  maillageBoiteCreuse,
+  redessiner,
+  TROP_GRAND,
+  type ArrondiHolo,
+  type AtelierEtat,
+  type Maillage,
+  type ReglageProfondeur,
+  type Valeurs,
+  type Vec3,
+} from '@jarvis/core';
+import { fabriquerVersion } from '../atelier/etapes.js';
+import { nomSimple, type AtelierDeps } from '../atelier/tourAtelier.js';
+import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
+import type { PieceHolo, ReglagesHolo, ReponseHolo } from '../../shared/holo.js';
+
+export type EtatPiece = Extract<AtelierEtat, { etape: 'piece' }>;
+
+export type { PieceHolo, ReponseHolo, ReglagesHolo };
+
+export interface HoloDeps {
+  fabrication: Pick<AtelierDeps, 'racine' | 'programmes' | 'volume' | 'jour' | 'controlerBoitier'>;
+  /** Fichier du réglage de profondeur (`userData/holo.json`). */
+  fichierReglage: () => string;
+  reglage: () => { arrondi?: ArrondiHolo; camFace?: string; camGauche?: string } | undefined;
+  /** Enregistre le choix des webcams dans les réglages de Jarvis. */
+  garderWebcams: (choix: { camFace: string; camGauche: string }) => Promise<void>;
+}
+
+export const HOLO_STL_MAX_OCTETS = 40_000_000;
+const VALEURS_ESSAI: Valeurs = { longueur: 80, largeur: 50, hauteur: 30 };
+
+/** Un état « pièce » venu de la fenêtre ou de la discussion : contrôlé avant de servir. */
+export function etatPieceValide(brut: unknown): EtatPiece | null {
+  if (!brut || typeof brut !== 'object') return null;
+  const e = brut as Partial<EtatPiece>;
+  if (e.etape !== 'piece' || typeof e.dossier !== 'string' || !nomSimple(e.dossier)) return null;
+  if (typeof e.gabarit !== 'string' || typeof e.nom !== 'string' || !Array.isArray(e.versions) || e.versions.length === 0 || e.versions.length > 500) return null;
+  for (const v of e.versions) {
+    if (!v || typeof v !== 'object' || !Number.isInteger(v.numero) || v.numero < 1) return null;
+    if (v.stl !== null && (typeof v.stl !== 'string' || !nomSimple(v.stl))) return null;
+    if (!v.valeurs || typeof v.valeurs !== 'object' || !Array.isArray(v.taille) || v.taille.length !== 3 || !v.taille.every((n) => Number.isFinite(n))) return null;
+  }
+  if (!e.versions.some((v) => v.numero === e.versionChoisie)) return null;
+  return e as EtatPiece;
+}
+
+interface Importee {
+  nom: string;
+  /** Les états successifs (le dernier est affiché). */
+  pile: Float32Array[];
+  dossier: string | null;
+}
+
+export class HoloService {
+  private etat: EtatPiece | null = null;
+  private importee: Importee | null = null;
+  /** Vrai dès que le Holo desk a ajouté ou choisi une version : la discussion doit le savoir. */
+  private modifie = false;
+  private file: Promise<unknown> = Promise.resolve();
+  private profondeur: ReglageProfondeur | null | undefined;
+
+  constructor(private readonly deps: HoloDeps) {}
+
+  /** La pièce à montrer à l'ouverture : celle de la discussion, sinon celle déjà là, sinon la boîte d'essai. */
+  prendre(brut: unknown): void {
+    const etat = etatPieceValide(brut);
+    if (!etat) return;
+    // La même pièce, déjà avancée par le Holo desk : on garde la plus récente.
+    if (this.etat && this.etat.dossier === etat.dossier && this.derniere(this.etat) >= this.derniere(etat) && this.modifie) return;
+    this.etat = etat;
+    this.importee = null;
+    this.modifie = false;
+  }
+
+  /** L'état à faire connaître à la discussion de l'atelier, s'il a changé ici. */
+  etatModifie(): EtatPiece | null {
+    return this.modifie ? this.etat : null;
+  }
+
+  /** La discussion a repris la main sur cette pièce (elle a rendu un état) : le sien fait foi. */
+  discussionAJour(etat: AtelierEtat | undefined): void {
+    if (etat?.etape === 'piece') {
+      this.etat = etat;
+      this.importee = null;
+      this.modifie = false;
+    }
+  }
+
+  async piece(): Promise<PieceHolo> {
+    const volume = await this.volume();
+    if (this.importee) {
+      const positions = this.importee.pile[this.importee.pile.length - 1]!;
+      const stl = ecrireStlBinaire(positions);
+      const m = lireStl(stl);
+      return {
+        nom: this.importee.nom,
+        genre: 'importee',
+        version: null,
+        peutAnnuler: this.importee.pile.length > 1,
+        tailleMm: tailleDe(m),
+        minimum: null,
+        maximum: null,
+        volume,
+        avertissement: AVERTISSEMENT_IMPORTE,
+        stl,
+      };
+    }
+    if (this.etat) {
+      const v = this.courante(this.etat);
+      const g = gabaritNomme(v.gabarit ?? this.etat.gabarit);
+      if (v.stl) {
+        const stl = await this.lire(this.etat.dossier, v.stl);
+        if (stl) {
+          const limites = g ? limitesSures(g, v.valeurs) : null;
+          return {
+            nom: this.etat.nom,
+            genre: 'atelier',
+            version: v.numero,
+            peutAnnuler: this.etat.versions.some((x) => x.numero < v.numero && x.stl),
+            tailleMm: g ? tailleSure(g, v.valeurs, v.taille) : v.taille,
+            minimum: limites?.minimum ?? null,
+            maximum: limites?.maximum ?? null,
+            volume,
+            avertissement: g ? null : 'Je ne connais pas le modèle de cette pièce : je ne peux pas la redessiner.',
+            stl,
+          };
+        }
+      }
+      // Fichier disparu : on repart de la boîte d'essai, sans toucher à la pièce.
+      this.etat = null;
+      this.modifie = false;
+    }
+    const boite = gabaritNomme('boite')!;
+    const piece = fabriquer(boite, VALEURS_ESSAI, volumeDe(volume));
+    const valeurs = piece.ok ? piece.valeurs : VALEURS_ESSAI;
+    const n = (id: string, defaut: number) => (typeof valeurs[id] === 'number' ? (valeurs[id] as number) : defaut);
+    const limites = limitesSures(boite, valeurs);
+    return {
+      nom: 'Boîte d’essai',
+      genre: 'essai',
+      version: null,
+      peutAnnuler: false,
+      tailleMm: [n('longueur', 80), n('largeur', 50), n('hauteur', 30)],
+      minimum: limites?.minimum ?? null,
+      maximum: limites?.maximum ?? null,
+      volume,
+      avertissement: null,
+      stl: ecrireStlBinaire(maillageBoiteCreuse(n('longueur', 80), n('largeur', 50), n('hauteur', 30), n('paroi', 2), n('fond', 2))),
+    };
+  }
+
+  /** La pièce lâchée avec de nouvelles cotes (mm) : l'atelier la redessine. Une demande à la fois. */
+  redessiner(demande: unknown): Promise<ReponseHolo> {
+    return this.enFile(() => this.faireRedessiner(demande));
+  }
+
+  /** « annule », ou le geste « revenir » sur une pièce déjà en place : la version d'avant. */
+  annuler(): Promise<ReponseHolo> {
+    return this.enFile(async () => {
+      if (this.importee) {
+        if (this.importee.pile.length < 2) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
+        this.importee.pile.pop();
+        return { ok: true, piece: await this.piece(), message: 'Revenu à la taille d’avant.', notes: [] };
+      }
+      if (!this.etat) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
+      const choisie = this.etat.versionChoisie;
+      const avant = this.etat.versions.filter((v) => v.numero < choisie && v.stl).sort((a, b) => b.numero - a.numero)[0];
+      if (!avant) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
+      this.etat = { ...this.etat, versionChoisie: avant.numero };
+      this.modifie = true;
+      return { ok: true, piece: await this.piece(), message: `Revenu à la version ${avant.numero} (${direCotes(avant.taille)}).`, notes: [] };
+    });
+  }
+
+  /** Un fichier STL ouvert depuis le Holo desk : seulement mis à l'échelle ensuite. */
+  importer(octets: Uint8Array, nom: string): Promise<ReponseHolo> {
+    return this.enFile(async () => {
+      if (octets.byteLength > HOLO_STL_MAX_OCTETS) return { ok: false, raison: 'Ce fichier STL est trop gros (plus de 40 Mo).' };
+      let m: Maillage;
+      try {
+        m = lireStl(octets);
+      } catch (error) {
+        return { ok: false, raison: `Fichier STL illisible : ${error instanceof Error ? error.message : String(error)}` };
+      }
+      if (m.triangles === 0) return { ok: false, raison: 'Ce fichier STL est vide.' };
+      this.importee = { nom: nom.replace(/\.stl$/i, '').slice(0, 60) || 'Pièce importée', pile: [m.positions], dossier: null };
+      this.etat = null;
+      this.modifie = false;
+      return { ok: true, piece: await this.piece(), message: AVERTISSEMENT_IMPORTE, notes: [] };
+    });
+  }
+
+  async reglages(): Promise<ReglagesHolo> {
+    if (this.profondeur === undefined) {
+      const lu = await readStateFile(this.deps.fichierReglage(), jsonParser((d) => d as { profondeur?: unknown })).catch(() => null);
+      this.profondeur = lu && (lu.status === 'ok' || lu.status === 'restored') ? lireReglage(lu.value.profondeur) : null;
+    }
+    const r = this.deps.reglage();
+    return { arrondi: r?.arrondi === 'mm' ? 'mm' : 'dixieme', camFace: r?.camFace ?? '', camGauche: r?.camGauche ?? '', profondeur: this.profondeur };
+  }
+
+  /** Garde le réglage de profondeur (trois nombres et une date). C'est la seule chose enregistrée. */
+  async garderProfondeur(brut: unknown): Promise<boolean> {
+    const reglage = brut === null ? null : lireReglage(brut);
+    if (brut !== null && !reglage) return false;
+    this.profondeur = reglage;
+    await writeStateFile(this.deps.fichierReglage(), JSON.stringify({ profondeur: reglage }, null, 2), { parse: jsonParser() });
+    return true;
+  }
+
+  async garderWebcams(brut: unknown): Promise<boolean> {
+    const c = brut as { camFace?: unknown; camGauche?: unknown } | null;
+    if (!c || typeof c.camFace !== 'string' || typeof c.camGauche !== 'string' || c.camFace.length > 120 || c.camGauche.length > 120) return false;
+    await this.deps.garderWebcams({ camFace: c.camFace, camGauche: c.camGauche });
+    return true;
+  }
+
+  // ── intérieur ──────────────────────────────────────────────────────────────────────────────
+
+  private enFile<T>(travail: () => Promise<T>): Promise<T> {
+    const suite = this.file.then(travail, travail);
+    this.file = suite.catch(() => undefined);
+    return suite;
+  }
+
+  private derniere(etat: EtatPiece): number {
+    return Math.max(...etat.versions.map((v) => v.numero));
+  }
+
+  private courante(etat: EtatPiece): EtatPiece['versions'][number] {
+    return etat.versions.find((v) => v.numero === etat.versionChoisie) ?? etat.versions[etat.versions.length - 1]!;
+  }
+
+  private async volume(): Promise<Vec3> {
+    const v = await this.deps.fabrication.volume();
+    return [v.x, v.y, v.z];
+  }
+
+  private async lire(dossier: string, fichier: string): Promise<Uint8Array | null> {
+    if (!nomSimple(dossier) || !nomSimple(fichier)) return null;
+    try {
+      return new Uint8Array(await readFile(join(this.deps.fabrication.racine, dossier, fichier)));
+    } catch {
+      return null;
+    }
+  }
+
+  private async faireRedessiner(brut: unknown): Promise<ReponseHolo> {
+    if (!Array.isArray(brut) || brut.length !== 3 || !brut.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 100_000)) {
+      return { ok: false, raison: 'Cotes illisibles.' };
+    }
+    const demande = brut as Vec3;
+    const volume = await this.volume();
+    if (this.importee) return this.agrandirImportee(demande, volume);
+
+    const v = this.etat ? this.courante(this.etat) : null;
+    const g = gabaritNomme(this.etat ? (v!.gabarit ?? this.etat.gabarit) : 'boite');
+    if (!g) return { ok: false, raison: 'Je ne connais pas le modèle de cette pièce : je ne peux pas la redessiner.' };
+    const valeurs = v ? v.valeurs : VALEURS_ESSAI;
+    const plan = redessiner(g, valeurs, demande, volumeDe(volume));
+    if (!plan.ok) return { ok: false, raison: plan.raison };
+    const resultat = await fabriquerVersion(
+      { gabarit: g.id, valeurs: plan.valeurs, ...(this.etat ? { base: this.etat } : {}), changement: plan.changement },
+      this.deps.fabrication,
+    );
+    const etat = resultat.produit?.etat;
+    if (!etat) return { ok: false, raison: resultat.raison ?? 'L’atelier n’a pas pu redessiner la pièce.' };
+    this.etat = etat;
+    this.modifie = true;
+    const notes = [...plan.notes, ...resultat.avertissements, ...(resultat.ok ? [] : [resultat.raison ?? 'Un contrôle de la pièce a raté.'])];
+    return { ok: true, piece: await this.piece(), message: `Version ${etat.versionChoisie} : ${direCotes(this.courante(etat).taille)}.`, notes };
+  }
+
+  private async agrandirImportee(demande: Vec3, volume: Vec3): Promise<ReponseHolo> {
+    const importee = this.importee!;
+    const positions = importee.pile[importee.pile.length - 1]!;
+    const taille = tailleDe(lireStl(ecrireStlBinaire(positions)));
+    for (const axe of [0, 1, 2] as const) {
+      if (demande[axe] > volume[axe]) return { ok: false, raison: `${direCotes(demande)} : ${TROP_GRAND} (${volume.join(' × ')} mm).` };
+    }
+    const echelle: Vec3 = [demande[0] / Math.max(1e-6, taille[0]), demande[1] / Math.max(1e-6, taille[1]), demande[2] / Math.max(1e-6, taille[2])];
+    const etire = etirerPositions(positions, echelle);
+    importee.pile.push(etire);
+    if (importee.pile.length > 20) importee.pile.splice(1, 1);
+    // Le fichier agrandi est gardé dans le dossier de l'atelier, à part des pièces dessinées.
+    const notes: string[] = [];
+    try {
+      const racine = this.deps.fabrication.racine;
+      if (!importee.dossier) {
+        const pris = new Set(existsSync(racine) ? await readdir(racine) : []);
+        for (let n = 1; ; n += 1) {
+          const nom = `${this.deps.fabrication.jour()}-stl-importe-${n}`;
+          if (!pris.has(nom)) {
+            importee.dossier = nom;
+            break;
+          }
+        }
+      }
+      const chemin = join(racine, importee.dossier!);
+      await mkdir(chemin, { recursive: true });
+      const fichier = join(chemin, `v${importee.pile.length - 1}.stl`);
+      await writeFile(fichier, ecrireStlBinaire(etire));
+      notes.push(`Fichier gardé : ${fichier}`);
+    } catch {
+      notes.push('Je n’ai pas pu garder le fichier agrandi sur le disque.');
+    }
+    return { ok: true, piece: await this.piece(), message: `Pièce agrandie : ${direCotes(demande)}. ${AVERTISSEMENT_IMPORTE}`, notes };
+  }
+}
+
+function tailleDe(m: Maillage): Vec3 {
+  return [m.max[0] - m.min[0], m.max[1] - m.min[1], m.max[2] - m.min[2]];
+}
+
+function volumeDe(v: Vec3): { x: number; y: number; z: number } {
+  return { x: v[0], y: v[1], z: v[2] };
+}
+
+function tailleSure(g: NonNullable<ReturnType<typeof gabaritNomme>>, valeurs: Valeurs, defaut: Vec3): Vec3 {
+  try {
+    const t = g.taille(valeurs);
+    return t.every((n) => Number.isFinite(n) && n > 0) ? t : defaut;
+  } catch {
+    return defaut;
+  }
+}
+
+function limitesSures(g: NonNullable<ReturnType<typeof gabaritNomme>>, valeurs: Valeurs): { minimum: Vec3; maximum: Vec3 } | null {
+  try {
+    return limitesCotes(g, valeurs);
+  } catch {
+    return null;
+  }
+}

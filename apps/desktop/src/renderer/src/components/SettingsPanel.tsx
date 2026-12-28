@@ -28,6 +28,7 @@ import { SiteBlockSettingsSection } from '@/components/SiteBlockSettings';
 import { RoverSettingsSection } from '@/components/RoverSettings';
 import { ImagesSettingsSection } from '@/components/ImagesSettings';
 import { YeuxSettingsSection } from '@/components/yeux/YeuxSettings';
+import { HoloSettingsSection } from '@/components/HoloSettingsSection';
 import { PhoneSettingsSection } from '@/components/PhoneSettings';
 import { SpeakerSettingsSection } from '@/components/SpeakerSettings';
 import { PersonalizationSettingsSection } from '@/components/PersonalizationSettings';
@@ -246,6 +247,12 @@ export function SettingsPanel({
   const orchestraEnabled = draft.provider === 'ollama' && draft.orchestra?.enabled === true;
   const brainActive = category === 'brain';
 
+  // Le Holo desk : Jarvis d'essai seulement (dans la Live, la section n'existe pas).
+  const [holoExiste, setHoloExiste] = useState(false);
+  useEffect(() => {
+    void window.jarvis.holo?.disponible().then((etat) => setHoloExiste(etat.existe), () => setHoloExiste(false));
+  }, []);
+
   const accordion = (id: string, title: string, hint: string | undefined, body: ReactNode) => (
     <SettingsAccordion
       id={id}
@@ -389,6 +396,9 @@ export function SettingsPanel({
           <ImagesSettingsSection value={draft.images} onChange={(images) => patch({ images })} />,
         )}
         {accordion('yeux', 'Les yeux', 'Regarder une photo et répondre', <YeuxSettingsSection value={draft.yeux} onChange={(yeux) => patch({ yeux })} />)}
+        {holoExiste
+          ? accordion('holo', 'Holo desk', 'La pièce de l’atelier manipulée à la main, dans la webcam', <HoloSettingsSection value={draft.holo} onChange={(holo) => patch({ holo })} />)
+          : null}
         {accordion(
           'printer',
           'Atelier 3D',

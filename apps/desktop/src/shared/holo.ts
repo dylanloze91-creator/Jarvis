@@ -1,0 +1,49 @@
+/**
+ * Holo desk — ce qui passe entre le PC et la fenêtre du Holo desk (types seulement).
+ * La fenêtre ne reçoit que le dessin de la pièce et ses cotes.
+ */
+import type { ArrondiHolo, ReglageProfondeur, Vec3 } from '@jarvis/core';
+
+export interface PieceHolo {
+  nom: string;
+  /** `atelier` : née d'un gabarit ; `essai` : la boîte d'essai ; `importee` : un STL ouvert. */
+  genre: 'atelier' | 'essai' | 'importee';
+  /** « Version 3 », ou `null`. */
+  version: number | null;
+  /** Vrai s'il y a une version d'avant à laquelle revenir. */
+  peutAnnuler: boolean;
+  tailleMm: Vec3;
+  /** Plus petite et plus grande taille possibles, côté par côté (`null` : pas de limite propre). */
+  minimum: Vec3 | null;
+  maximum: Vec3 | null;
+  /** Limite de l'imprimante, en mm. */
+  volume: Vec3;
+  avertissement: string | null;
+  /** Le fichier STL (octets). */
+  stl: Uint8Array;
+}
+
+export type ReponseHolo = { ok: true; piece: PieceHolo; message: string; notes: string[] } | { ok: false; raison: string };
+
+export interface ReglagesHolo {
+  arrondi: ArrondiHolo;
+  camFace: string;
+  camGauche: string;
+  profondeur: ReglageProfondeur | null;
+}
+
+export type EvenementFenetreHolo = { type: 'piece' } | { type: 'remettre' } | { type: 'reponse'; reponse: ReponseHolo };
+
+/** Ce que la page du Holo desk peut demander au PC (`window.jarvisHolo`). */
+export interface PontHolo {
+  piece(): Promise<PieceHolo | null>;
+  reglages(): Promise<ReglagesHolo | null>;
+  redessiner(cotesMm: Vec3): Promise<ReponseHolo>;
+  annuler(): Promise<ReponseHolo>;
+  /** Ouvre le choix d'un fichier STL ; `null` si annulé. */
+  importer(): Promise<ReponseHolo | null>;
+  garderProfondeur(reglage: ReglageProfondeur | null): Promise<boolean>;
+  garderWebcams(choix: { camFace: string; camGauche: string }): Promise<boolean>;
+  fermer(): void;
+  surEvenement(ecouteur: (evenement: EvenementFenetreHolo) => void): () => void;
+}
