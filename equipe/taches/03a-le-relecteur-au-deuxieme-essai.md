@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -41,3 +41,8 @@ Branche `claude/equipe-03a-relecteur`. Avec le vrai Qwen 4, carte graphique rés
 
 - 28/12, senior. Commencée, branche `claude/equipe-03a-relecteur`, qui part de `claude/equipe`.
 - 28/12, senior. Finie. Relue une fois : trois défauts corrigés (l'alerte sautait pour de vrais fichiers de tests, travail d'avant coupé sans le dire, code supprimé jugé présent). La correction n'a pas été relue une seconde fois.
+- 28/12, 5 h (testeur) : **validée et fusionnée.** J'ai rejoué avec le vrai Qwen 4 la relecture qui bloquait, à partir des traces de l'essai 2 (même demande, mêmes changements) :
+  - avec la correction : 0 blocage sur 3 ; avant : 2 relectures bloquées sur 2 (quatre réponses) ;
+  - contrôle, un essai 2 qui supprime vraiment le calcul : refusé 2 fois sur 2, pour la bonne raison.
+  - Pas refait : une mission entière à deux essais. L'alerte « a changé ce qui décide des tests » n'est vue que par les essais automatiques.
+  - À savoir : le relecteur dit « ok » alors que ce code compare un écart à un rapport (2 tests cachés sur 7 ratés). Il ne remplace pas des tests.
