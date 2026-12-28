@@ -317,6 +317,21 @@ describe('le regard', () => {
     expect(r.texte).toContain('La carte est violette.');
   });
 
+  it('un secret vu dans une seule relecture, même écartée : rien n’est cherché', async () => {
+    const droite = await regarder({ question: 'Tu peux lire la référence ?', vision: couchee, relectures: [['Clé WPA : 8F3A22C19B'], ['ESP32-S3-N16R8', 'CE SRRC']] });
+    expect(droite.r.prive).toBe(true);
+    expect(droite.cherche).toEqual([]);
+    const tournee = await regarder({ question: 'c’est bien un BME280 ?', vision: { ...couchee, texte_lu: ['CE SRRC'] }, relectures: [['CE SRRC'], ['Mot de passe : Soleil2024!'], ['CE SRRC']] });
+    expect(tournee.r.prive).toBe(true);
+    expect(tournee.cherche).toEqual([]);
+  });
+
+  it('la photo porte une autre référence que celle demandée : jamais « oui »', async () => {
+    const { r } = await regarder({ question: 'c’est bien un BME280 ?', vision: { ...carte, texte_lu: ['BMP280'], description: 'Un BMP280.', reponse: 'Oui.' }, ecrit: 'Oui, c’est bien un BME280.' });
+    expect(r.texte).toContain('Je n’ai pas lu « BME280 » sur la photo : j’y lis « BMP280 ».');
+    expect(r.texte).not.toMatch(/oui|c’est bien un BME280/iu);
+  });
+
   it('un mot privé sur la photo ne coupe pas la vérification', async () => {
     const { r, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: { ...carte, texte_lu: ['SHT35', 'Serial'] }, relectures: [['Serial']] });
     expect(cherche).toEqual([]);

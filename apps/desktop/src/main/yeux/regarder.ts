@@ -260,6 +260,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
 
     let vision: LectureVision;
     let relectures: string[][] = [];
+    /** Tout ce qui a été relu, dans tous les sens : un secret vu une seule fois suffit à ne rien chercher. */
+    const toutRelu: string[] = [];
     let sures: string[] = [];
     let lues: string[] = [];
     try {
@@ -276,6 +278,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
           const octets = options.varier?.(entree.photo.octets, i, quart) ?? entree.photo.octets;
           const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 500, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
           dansCeSens.push(relu);
+          toutRelu.push(...relu);
           retrouvees = referencesRelues(retrouvees, relu);
         }
         sures = retrouvees;
@@ -293,8 +296,10 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     // Un nom qui ressemble à un secret (« Livebox-4A2C ») est lu, mais ne part jamais en recherche.
     const cherchables = referencesLues(sures, undefined, true);
     const references = sures.length ? cherchables : demandees;
-    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...relectures.flat()]);
+    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...toutRelu]);
     const appuyees = [...sures, ...demandees];
+    // « C'est bien un BME280 ? » alors que la photo porte BMP280 : la référence demandée n'est pas lue non plus.
+    const nonLue = referencesSansPreuve(demandees, sures)[0];
     const douteuses = [...lues.filter((lue) => !sures.includes(lue)), ...referencesSansPreuve([vision.description, vision.reponse], [...appuyees, ...lues])];
     if (douteuses.length) {
       const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
@@ -358,7 +363,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         modeleVision,
         oral: entree.oral,
         prive,
-        ...(sures.length ? { lue: cherchables[0] ?? '' } : demandees[0] ? { dite: demandees[0] } : {}),
+        ...(sures.length ? { lue: cherchables[0] ?? '' } : {}),
+        ...(nonLue ? { dite: nonLue } : {}),
       }),
       vision,
       recherches,

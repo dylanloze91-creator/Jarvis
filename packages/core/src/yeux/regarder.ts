@@ -587,18 +587,25 @@ export function reponseYeuxSansModele(input: { vision: LectureVision; recherches
   return lignes.join('\n') || "Je n'ai rien vu de clair sur cette photo.";
 }
 
-const OUI = /^\s*(?:oui|exact(?:ement)?|tout à fait|effectivement|en effet|absolument|c['’]est (?:bien|exact|ça))(?![\p{L}])/iu;
-const DEMANDE_SI = /^(?:[\p{L}]+[ ,]+){0,3}(?:c['’]est|est-ce|il s['’]agit)[^?]*(?:bien|un|une|le|la)(?![\p{L}])/iu;
+const OUI = /^\s*(?:[-*•]\s*)?(?:oui|ouais|yes|bien sûr|exact(?:ement)?|tout à fait|effectivement|en effet|absolument|affirmatif|certainement|sans (?:aucun )?doute|je (?:te )?(?:le )?confirme|c['’]est (?:bien|exact|ça|correct))(?![\p{L}])/iu;
+const DEMANDE_SI = /(?<!\p{L})(?:c['’]est|est[- ]ce(?! que? )|est[- ](?:il|elle)|s['’]agit|on dirait|ça serait|ce serait|reconnais)(?!\p{L})/iu;
+const AFFIRME = /(?<!\p{L})(?:c['’]est|ce sont|il s['’]agit|est (?:bien )?(?:une?|le|la)|voici|je vois)(?!\p{L})/iu;
+const DOUTE = /(?<!\p{L})(?:pas|peut-être|si|ressemble\p{L}*|semble\p{L}*|sans doute|probable\p{L}*|pourrait|serait|suppos\p{L}*|incertain\p{L}*|vérifie|n['’]est)(?!\p{L})/iu;
 
 /**
- * « Oui, c'est bien un SHT35, mais je ne peux pas le confirmer » : à la voix, on retient le « oui ». La
- * phrase s'en va quand la référence de la question n'a pas été lue sur la photo.
+ * « Oui, c'est bien un SHT35, mais je ne peux pas le confirmer » : à la voix, on retient le « oui ». Quand la
+ * référence de la question n'a pas été lue sur la photo, le « oui » du début s'en va, et toute phrase qui
+ * affirme que c'est elle. Une phrase qui doute (« ça ressemble à… ») reste.
  */
 export function sansOuiNonLu(texte: string, question: string, dite: string): string {
-  if (!OUI.test(texte) || !DEMANDE_SI.test(question.trim())) return texte;
-  const [premiere = ''] = /^[\s\S]*?(?:[.!?…](?=\s|$)|\n|$)/u.exec(texte) ?? [];
-  const nomme = compacte(premiere).includes(compacte(dite)) || premiere.trim().split(/\s+/u).length <= 4;
-  return nomme ? texte.slice(premiere.length).trim() : texte;
+  if (!DEMANDE_SI.test(question)) return texte;
+  let premiere = true;
+  return filtrerPhrases(texte, (phrase) => {
+    if (!phrase.trim()) return true;
+    if (premiere && OUI.test(phrase)) return false;
+    premiere = false;
+    return !(compacte(phrase).includes(compacte(dite)) && AFFIRME.test(phrase) && !DOUTE.test(phrase));
+  }).trim();
 }
 
 /**
@@ -620,7 +627,7 @@ export function finirReponseYeux(input: {
 }): string {
   const sources = sourcesYeux(input.recherches);
   const nonLue = input.dite
-    ? `Je n’ai pas lu « ${input.dite} » sur la photo : ce que je dis de cette référence ne vaut que si c’est bien elle.`
+    ? `Je n’ai pas lu « ${input.dite} » sur la photo${input.lue ? ` : j’y lis « ${input.lue} »` : ' : ce que je dis de cette référence ne vaut que si c’est bien elle'}.`
     : '';
   const propre = sansConseilDAgir(sansSourceInventee(input.dite ? sansOuiNonLu(input.texte, input.question, input.dite) : input.texte, sources));
   // Dit en premier : c'est la réponse à « c'est bien un … ? ».
