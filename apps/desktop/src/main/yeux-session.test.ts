@@ -210,7 +210,8 @@ describe('le regard', () => {
         }
         const vu = (entree.vision ?? LU) as { texte_lu?: string[] };
         const relecture = JSON.stringify(corps).includes('Tu recopies le texte');
-        const rang = appels.filter((appel) => JSON.stringify(appel.corps).includes('Tu recopies le texte')).length - 1;
+        // Au-delà des relectures données, la dernière se répète.
+        const rang = Math.min(appels.filter((appel) => JSON.stringify(appel.corps).includes('Tu recopies le texte')).length, entree.relectures?.length ?? 1) - 1;
         res.end(JSON.stringify({ message: { content: JSON.stringify(relecture ? { texte_lu: entree.relectures?.[rang] ?? vu.texte_lu ?? [] } : vu) } }));
       });
     });
@@ -220,7 +221,7 @@ describe('le regard', () => {
       const regard = creerRegarder({
         getSettings: () => core.parseSettings({}),
         searchRegistry: core.createDefaultSearchRegistry(),
-        varier: (_octets, essai) => new Uint8Array([0xff, 0xd8, essai]),
+        varier: (_octets, essai, quart) => new Uint8Array([0xff, 0xd8, essai, quart ?? 0]),
         ollama: () => `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
         racines: () => entree.racines ?? [],
         recherche: {
@@ -284,6 +285,36 @@ describe('le regard', () => {
     expect(new Set(images).size).toBe(3);
     expect(cherche).toEqual([]);
     expect(r.texte).toContain('pas à lire sa référence');
+  });
+
+  const couchee = { description: 'Une carte noire, une ESP32-S3-N16R8.', texte_lu: ['ESP32-S3-N16R8', 'CE SRRC'], reponse: 'C’est une ESP32-S3-N16R8.', doutes: [] };
+  const sens = (appel: { corps: Record<string, unknown> }): number => Buffer.from((appel.corps.messages as { images: string[] }[])[1]!.images[0]!, 'base64')[3]!;
+
+  it('photo couchée : la référence est retrouvée en tournant, deux fois dans le même sens', async () => {
+    const { r, appels, cherche } = await regarder({ question: 'Tu peux lire la référence ?', vision: couchee, relectures: [['CE SRRC'], [], ['ESP32-S3-N16R8', 'CE SRRC'], ['ESP32-S3-N16R8']], ecrit: 'C’est une ESP32-S3-N16R8.' });
+    expect(appels.slice(1, 5).map(sens)).toEqual([0, 1, 3, 3]);
+    expect(r.texte).toContain('ESP32-S3-N16R8');
+    expect(r.texte).not.toContain('pas à lire sa référence');
+    expect(cherche[0]).toContain('ESP32-S3-N16R8');
+  });
+
+  it('citée dans la réponse sans être dans le texte lu : crue seulement si elle est relue', async () => {
+    const citee = { ...couchee, texte_lu: ['CE SRRC'] };
+    expect((await regarder({ question: 'C’est quoi cette carte ?', vision: citee, relectures: [['ESP32-S3-N16R8']], ecrit: 'C’est une ESP32-S3-N16R8.' })).r.texte).not.toContain('pas à lire sa référence');
+    expect((await regarder({ question: 'C’est quoi cette carte ?', vision: citee, relectures: [['CE SRRC']] })).r.texte).toContain('pas à lire sa référence');
+  });
+
+  it('retrouvée une seule fois en tournant : le doute reste', async () => {
+    const { cherche, r } = await regarder({ question: 'C’est quoi cette carte ?', vision: carte, relectures: [['GND'], ['SHT35'], ['GND']] });
+    expect(cherche).toEqual([]);
+    expect(r.texte).toContain('pas à lire sa référence');
+  });
+
+  it('« c’est bien un SHT35 ? » : jamais « oui » si ce n’est pas lu, et c’est dit en premier', async () => {
+    const { r } = await regarder({ question: 'c’est bien un SHT35 ?', vision: { ...carte, texte_lu: ['GND'], description: 'Une carte.', reponse: 'Oui.' }, ecrit: 'Oui, c’est bien un SHT35, mais je ne peux pas le confirmer. La carte est violette.' });
+    expect(r.texte.startsWith('Je n’ai pas lu « SHT35 » sur la photo')).toBe(true);
+    expect(r.texte).not.toMatch(/oui/iu);
+    expect(r.texte).toContain('La carte est violette.');
   });
 
   it('un mot privé sur la photo ne coupe pas la vérification', async () => {

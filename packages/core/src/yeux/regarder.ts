@@ -587,6 +587,20 @@ export function reponseYeuxSansModele(input: { vision: LectureVision; recherches
   return lignes.join('\n') || "Je n'ai rien vu de clair sur cette photo.";
 }
 
+const OUI = /^\s*(?:oui|exact(?:ement)?|tout à fait|effectivement|en effet|absolument|c['’]est (?:bien|exact|ça))(?![\p{L}])/iu;
+const DEMANDE_SI = /^(?:[\p{L}]+[ ,]+){0,3}(?:c['’]est|est-ce|il s['’]agit)[^?]*(?:bien|un|une|le|la)(?![\p{L}])/iu;
+
+/**
+ * « Oui, c'est bien un SHT35, mais je ne peux pas le confirmer » : à la voix, on retient le « oui ». La
+ * phrase s'en va quand la référence de la question n'a pas été lue sur la photo.
+ */
+export function sansOuiNonLu(texte: string, question: string, dite: string): string {
+  if (!OUI.test(texte) || !DEMANDE_SI.test(question.trim())) return texte;
+  const [premiere = ''] = /^[\s\S]*?(?:[.!?…](?=\s|$)|\n|$)/u.exec(texte) ?? [];
+  const nomme = compacte(premiere).includes(compacte(dite)) || premiere.trim().split(/\s+/u).length <= 4;
+  return nomme ? texte.slice(premiere.length).trim() : texte;
+}
+
 /**
  * Assemble la réponse finale : texte du modèle (ou réponse sans modèle), puis les sources web, la
  * mention du modèle de vision, et le rappel de sécurité pour une question électrique.
@@ -605,8 +619,12 @@ export function finirReponseYeux(input: {
   dite?: string;
 }): string {
   const sources = sourcesYeux(input.recherches);
-  const propre = sansConseilDAgir(sansSourceInventee(input.texte, sources));
-  const morceaux = [propre.texte || "Je n'ai rien vu de clair sur cette photo."];
+  const nonLue = input.dite
+    ? `Je n’ai pas lu « ${input.dite} » sur la photo : ce que je dis de cette référence ne vaut que si c’est bien elle.`
+    : '';
+  const propre = sansConseilDAgir(sansSourceInventee(input.dite ? sansOuiNonLu(input.texte, input.question, input.dite) : input.texte, sources));
+  // Dit en premier : c'est la réponse à « c'est bien un … ? ».
+  const morceaux = [nonLue, propre.texte || (nonLue ? '' : "Je n'ai rien vu de clair sur cette photo.")].filter(Boolean);
   if (input.prive) morceaux.push(RIEN_CHERCHE);
   else {
     const manquees = input.recherches.filter((r) => r.cherchee === false).map((r) => `« ${r.reference} »`);
@@ -615,7 +633,6 @@ export function finirReponseYeux(input: {
     if (vaines.length) morceaux.push(`J’ai cherché ${vaines.join(' et ')} sur Internet, sans rien trouver de sûr.`);
   }
   if (input.lue && sources.length) morceaux.push(`J’ai lu « ${input.lue} » : vérifie que c’est bien écrit sur ta pièce avant de t’y fier.`);
-  if (input.dite) morceaux.push(`Je n’ai pas lu « ${input.dite} » sur la photo : ce que je dis de cette référence ne vaut que si c’est bien elle.`);
   if (propre.conseilRetire) morceaux.push(RAPPEL_DECISION);
   if (questionElectrique(input.question) && !input.texte.includes(RAPPEL_SECURITE)) morceaux.push(RAPPEL_SECURITE);
   if (input.oral) return morceaux.join(' ');

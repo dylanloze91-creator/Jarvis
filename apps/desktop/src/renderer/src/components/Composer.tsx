@@ -2,6 +2,7 @@ import { ArrowUp, ImagePlus, Square, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { setComposerDraftTarget } from '@/lib/composerDraft';
+import { prendreFichiers } from '@/lib/fichiersChoisis';
 import { photoPourLesYeux, QUESTION_PAR_DEFAUT } from '@jarvis/core';
 import { reduirePourLesYeux } from '@/components/yeux/reduire';
 import type { ChatAttachmentInput } from '../../../shared/ipc';
@@ -89,8 +90,9 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   };
 
   const addFiles = async (files: FileList | File[]): Promise<void> => {
-    setYeux(await window.jarvis.yeux.actif().catch(() => false));
+    // Copiée avant toute attente : la liste du navigateur se vide avec le champ.
     const list = Array.from(files);
+    setYeux(await window.jarvis.yeux.actif().catch(() => false));
     const next: PendingAttachment[] = [];
     for (const file of list) {
       if (attachments.length + next.length >= MAX_ATTACHMENTS) {
@@ -120,8 +122,8 @@ export function Composer({ busy, waiting, onSend, onCancel }: ComposerProps) {
   };
 
   const onPick = (event: ChangeEvent<HTMLInputElement>): void => {
-    if (event.target.files?.length) void addFiles(event.target.files);
-    event.target.value = '';
+    const files = prendreFichiers(event.target);
+    if (files.length) void addFiles(files);
   };
 
   const onDrop = (event: DragEvent<HTMLDivElement>): void => {
