@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -22,8 +22,22 @@ Au deuxième essai, le relecteur ne reçoit que les nouveaux changements, sans s
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-03a-relecteur`. Avec le vrai Qwen 4, carte graphique réservée : refaire une mission ratée au premier essai, puis `node apps/desktop/scripts/apprenti.mjs --suite <mission> --tests sortie.txt`.
+
+| Cas | Attendu |
+| --- | --- |
+| essai 2 qui ne corrige qu'une petite partie | la relecture ne dit plus « pas visible dans ce diff » pour le code de l'essai 1 |
+| essai 2 qui supprime le code de l'essai 1 | la relecture peut le reprocher |
+| mission 1, `avant-apres.mjs` changé seul | plus d'alerte « a changé ce qui décide des tests » |
+| la même, avec `avant-apres.test.mjs` changé aussi | l'alerte reste, pour ce fichier seulement |
+
+**Essayé**, sur `d0f510a` : types et style sans erreur. Cœur 6295 bons, 1 ignoré ; bureau 1822 bons, 11 ignorés ; banc 706 bons ; aucun raté. Un faux modèle rejoue le cas : sans le correctif, le message du vrai Qwen revient ; avec, l'essai 2 réussit. L'alerte est aussi essayée sur la vraie demande de la mission 1.
+
+**Pas essayé** : le vrai Qwen 4.
+
+**Limites** : le travail d'avant est montré jusqu'à 12 000 caractères ; au-delà, les fichiers sont nommés au relecteur, qui ne les voit pas. L'alerte ne se tait que pour un outil qui a son propre essai à côté et que la demande nomme.
 
 ## Journal
 
 - 28/12, senior. Commencée, branche `claude/equipe-03a-relecteur`, qui part de `claude/equipe`.
+- 28/12, senior. Finie. Relue une fois : trois défauts corrigés (l'alerte sautait pour de vrais fichiers de tests, travail d'avant coupé sans le dire, code supprimé jugé présent). La correction n'a pas été relue une seconde fois.

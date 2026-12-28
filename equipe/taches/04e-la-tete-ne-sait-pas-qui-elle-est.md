@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -39,3 +39,4 @@ Quand la phrase le demande par son nom, une consigne lui dit que c'est lui, et q
   - **Sorti** : « Je n'ai pas d'équipe Qwen 4 à laquelle transmettre cette demande », « Je ne peux pas transmettre cette demande à une autre équipe », « Je ne peux pas transmettre de demande […] à un autre modèle d'IA ». Puis trois à cinq questions.
   - **Attendu** : le plan, ou une seule question utile, sans dire qu'il ne peut pas.
   - Le banc compte ces trois réponses « réussies » : il ne voit pas le « je ne peux pas ».
+- 28/12, senior. Correction commencée.

@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -41,3 +41,4 @@ Si une équipe écrit l'appel d'un outil qui n'existe pas, elle répond une seco
   - **Mesuré** en rejouant la vraie demande envoyée à `jarvis-coder` : avec les 2 outils de l'équipe, 9 bonnes réponses sur 23 (température 0, 0,3 et 1) ; la même sans outils, **20 sur 20**. Sur la carte comme sur le processeur.
   - Le banc note encore « réussi » un charabia : `outil-12` n'attend aucun texte précis.
   - La Live a le même modèle pour l'équipe Code : elle a sans doute le même défaut.
+- 28/12, senior. Correction commencée.

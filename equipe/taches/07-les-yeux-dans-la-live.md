@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 06
 ---
@@ -81,3 +81,4 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   - **Fait** : fenêtre d'essai, champ de fichier du trombone, une photo puis une vidéo. **Sorti** : rien de joint, aucun message, 0 sur 2. **Attendu** : la photo apparaît au-dessus du champ.
   - Le même fichier par glisser-déposer se joint bien (4 sur 4).
   - Arrivé avec la 07 (`Composer.tsx`, `addFiles` et `onPick`) : dans `claude/equipe`, la liste des fichiers est lue tout de suite ; dans la 07, elle l'est après une attente, quand `onPick` a déjà vidé le champ. Cela touche donc aussi les photos pour les Images, **même yeux coupés**.
+- 28/12, senior. Correction commencée.
