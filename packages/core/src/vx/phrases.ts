@@ -26,6 +26,9 @@ const OPEN = only(
     `(?:est ce que )?(?:tu as|t as|as tu|j ai|on a) (?:(?:encore|deja|bien|toujours) )?${VX} (?:d |en )?(?:ouvert|lance|demarre|allume|marche|route)${NOW}`,
 );
 
+const TIME = '(?: de temps| de minutes)?';
+const TO_END = '(?: la fin (?:de|du)| finir| terminer| que)?';
+
 const states = (montage: string) => ({
   state: only(
     [
@@ -41,8 +44,16 @@ const states = (montage: string) => ({
   ),
   /** « Il reste combien de temps pour l'export ? » Jamais « il reste combien de temps ? » seul : ça peut être l'imprimante. */
   left: only(
-    `(?:(?:dis moi|me dire) )?(?:(?:il |y |il y )?(?:en )?(?:reste|a) (?:t il |encore )*(?:combien(?: de temps| de minutes)?|encore combien(?: de temps)?|pour combien de temps)|(?:dans )?combien(?: de temps| de minutes)?(?: (?:est ce qu il |il |t il |ca |y )?(?:reste|faut|prend|manque))?(?: t il| encore)*) (?:(?:pour|a|avant|de|dans|avec|sur)(?: la fin de| finir| terminer)? )?${montage}(?: (?:a|est)? ?(?:fini|finir|termine|terminer|pret|se termine|finit))?${NOW}|` +
-      `(?:${montage} (?:il |elle )?(?:en a (?:encore )?pour combien(?: de temps)?|finit (?:dans combien de temps|quand)|(?:est|sera) (?:fini|finie|prete?|termine|terminee) (?:quand|dans combien de temps)))${NOW}`,
+    [
+      `(?:(?:il |y |il y )?(?:en )?reste|il faut|faut|y a|il y a)(?: t il| encore)* combien${TIME}(?: encore)? (?:(?:pour|avant)${TO_END} )?${montage}`,
+      `(?:dans )?combien${TIME} (?:est ce qu |t )?(?:il |ca )?(?:en )?(?:reste|manque)(?: t il| encore)* (?:(?:pour|avant|a|sur|de)${TO_END} )?${montage}`,
+      `combien${TIME}(?: (?:il )?(?:faut|faudra)(?: t il)?)?(?: encore)? (?:pour|avant)${TO_END} ${montage}`,
+      `(?:il |on )?(?:y )?en a (?:encore )?pour combien${TIME} (?:pour|avec|avant)${TO_END} ${montage}`,
+      `(?:dans |encore )combien${TIME}(?: est ce que)? ${montage} (?:(?:il |elle )?(?:est|a|sera) (?:finie?|terminee?|prete?)|se termine|finit)`,
+      `${montage} (?:il |elle )?(?:en a (?:encore )?pour combien${TIME}|(?:finit|se termine|(?:est|sera) (?:finie?|prete?|terminee?)) (?:quand|dans combien${TIME}))`,
+    ]
+      .map((one) => `(?:(?:dis moi|me dire) )?(?:${one})${NOW}`)
+      .join('|'),
   ),
   /** Une affirmation sans « ? » (« le montage est fini ») raconte, elle ne demande rien. */
   done: only(
@@ -50,9 +61,9 @@ const states = (montage: string) => ({
   ),
 });
 const PLAIN_STATES = states(MONTAGE);
-/** Juste après avoir parlé de VX, « la vidéo », « ça » et « il » parlent du montage. */
-const AFTER_VX = states(`(?:${MONTAGE}|(?:la|ma|cette) video|le (?:film|rendu|reel|clip)|ca|c|il|elle)`);
-const SHORT_AFTER_VX = only(`(?:et )?(?:il |ca |elle )?(?:en est|est) (?:ou|a combien)${NOW}|(?:et )?(?:ca|il) avance(?: bien)?${NOW}|(?:et )?maintenant|toujours pas (?:fini|pret)`);
+/** Juste après avoir parlé de VX, « la vidéo » est le montage ; « ça » et « il », seulement dans les tournures d'un avancement. */
+const AFTER_VX = states(`(?:${MONTAGE}|(?:la|ma|cette) video|le (?:film|rendu|reel|clip))`);
+const SHORT_AFTER_VX = only(`(?:et )?(?:(?:il |ca |elle )?en est (?:ou|a combien)|(?:ca|il|elle) avance(?: bien)?|(?:c|il|elle|ca y) est(?: (?:deja|bientot|enfin|bien))*(?: (?:finie?|terminee?|prete?|exportee?))|toujours pas (?:finie?|prete?)|maintenant)${NOW}`);
 
 /** Le « dis » du début est parfois déjà retiré avec la politesse : « à VX de… ». */
 const TO_VX = new RegExp(
@@ -69,9 +80,11 @@ const CLEAR_ORDER = 'raccourcis|ralentis|mets|remets|ecris|fais|refais|rends|rep
 const EDIT_ORDER = `${CLEAR_ORDER}|rallonge|allonge|coupe|recoupe|decoupe|enleve|retire|supprime|vire|ajoute|rajoute|change|deplace|monte|baisse|augmente|diminue|accelere|remplace|garde|annule|exporte|inverse|recadre|zoome|dezoome|colle|corrige|recommence|laisse|decale|echange|cache|affiche|retablis`;
 const CALLS_VX = new RegExp(`^(?:dis |ok |hey )?${VX}(?: :)? (?=(${EDIT_ORDER})(?: |$))`, 'u');
 const CLEAR = new RegExp(`^(?:${CLEAR_ORDER})$`, 'u');
+/** « VX mets trois plombes à exporter », « VX fais quoi » : la dictée écrit « mets » pour « met ». */
+const TELLS = /^(?:mets|fais|rends|reprends) (?:quoi|longtemps|du temps|un temps|\S+ (?:plombes|heures|minutes|secondes|temps))(?: |$)/u;
 
-/** Une question pour l'horloge ou la météo, jamais pour un montage. */
-const ASKS_CLOCK = /^(?:(?:dis|donne) moi )?(?:quelle heure (?:est il|il est)|il est quelle heure|l heure(?: qu il est)?|(?:on est )?quel jour (?:on est|sommes nous|est on)|on est quel jour|quel temps (?:fait il|il fait|il fera)|il fait quel temps|quelle est la meteo|la meteo)(?: |$)/u;
+/** Une question pour l'horloge ou la météo, et rien d'autre : « puis l'heure en bas », « puis la météo » sont à écrire dans la vidéo. */
+const ASKS_CLOCK = /^(?:(?:(?:dis|donne) moi )?(?:quelle heure (?:est il|il est)|il est quelle heure|quel jour (?:on est|sommes nous|est on)|on est quel jour|quel temps (?:fait il|il fait|il fera|fera t il)|il fait quel temps|quelle est la meteo)|(?:dis|donne) moi (?:l heure(?: qu il est)?|la meteo))(?: (?:maintenant|aujourd hui|demain|dehors|s il te plait|stp))*$/u;
 
 const ASKS_VX = /^(?:s il|s ils|s elle|si|ce que|ce qu|quel|quelle|quels|quelles|combien|ou|pourquoi|comment|quand|est ce que)(?: |$)/u;
 
@@ -138,7 +151,7 @@ export function readVx(text: string, justAsked = false): VxOrder | null {
   if (called) {
     // « VX coupe la vidéo » raconte ; « VX, coupe la vidéo » demande.
     const before = phrase.original.slice(0, phrase.map[offset + called[0].length] ?? 0);
-    if (/[,;:!]\s*$/u.test(before) || (CLEAR.test(called[1]!) && !/\?\s*$/.test(text)))
+    if (/[,;:!]\s*$/u.test(before) || (CLEAR.test(called[1]!) && !TELLS.test(said.slice(called[0].length)) && !/\?\s*$/.test(text)))
       return { kind: 'demande', texte: requestAfter(phrase, offset + called[0].trimEnd().length, false) };
   }
   for (const one of justAsked ? [PLAIN_STATES, AFTER_VX] : [PLAIN_STATES]) {
