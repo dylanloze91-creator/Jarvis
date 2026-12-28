@@ -183,24 +183,84 @@ export function tableau(resultats) {
   return lignes.join('\n');
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const lire = (nom, defaut) => {
-    const place = process.argv.indexOf(`--${nom}`);
-    return place > 0 ? process.argv[place + 1] : defaut;
+export function lireOptions(argv) {
+  const options = {
+    serveur: 'http://127.0.0.1:11434',
+    modele: 'qwen4:35b-a3b',
+    etiquette: 'essai',
+    tailles: [8192, 32768, 51200],
+    passages: 3,
+    sortie: null,
   };
-  const serveur = boucleLocale(lire('serveur', 'http://127.0.0.1:11434'));
-  const modele = lire('modele', 'qwen4:35b-a3b');
-  const etiquette = lire('etiquette', 'essai').replace(/[^\w.-]+/g, '_');
+
+  const connues = ['serveur', 'modele', 'etiquette', 'tailles', 'passages', 'sortie'];
+  let aide = false;
+
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--aide') {
+      aide = true;
+      continue;
+    }
+    if (!arg.startsWith('--')) throw new Error(`Option inconnue : ${arg}`);
+    const nom = arg.slice(2);
+    if (!connues.includes(nom)) throw new Error(`Option inconnue : --${nom}`);
+    const valeur = argv[i + 1];
+    if (valeur === undefined || valeur.startsWith('--')) throw new Error(`Valeur manquante pour --${nom}`);
+    i++;
+
+    if (nom === 'tailles') {
+      const parties = valeur.split(',');
+      const nombres = [];
+      for (const partie of parties) {
+        const n = Number(partie);
+        if (!Number.isInteger(n) || n <= 0) throw new Error(`Taille invalide pour --tailles : ${partie}`);
+        nombres.push(n);
+      }
+      options.tailles = nombres;
+    } else if (nom === 'passages') {
+      const n = Number(valeur);
+      if (!Number.isInteger(n) || n <= 0) throw new Error(`Nombre de passages invalide pour --passages : ${valeur}`);
+      options.passages = n;
+    } else {
+      options[nom] = valeur;
+    }
+  }
+
+  if (aide) {
+    return { ...options, aide: true };
+  }
+
+  return options;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const options = lireOptions(process.argv.slice(2));
+  if (options.aide) {
+    console.log(`Usage : node contexte.mjs [options]
+
+Options :
+  --serveur <url>      URL du serveur Ollama (défaut : http://127.0.0.1:11434)
+  --modele <nom>        Nom du modèle (défaut : qwen4:35b-a3b)
+  --etiquette <nom>     Étiquette pour les résultats (défaut : essai)
+  --tailles <list>      Liste de tailles de contexte, séparées par des virgules (défaut : 8192,32768,51200)
+  --passages <n>        Nombre de passages par taille (défaut : 3)
+  --sortie <fichier>    Fichier de sortie JSON (défaut : resultats/<date>-contexte-<etiquette>.json)
+  --aide                Afficher cette aide et quitter`);
+    process.exit(0);
+  }
+  const serveur = boucleLocale(options.serveur);
+  const etiquette = options.etiquette.replace(/[^\w.-]+/g, '_');
   const resultats = [];
-  for (const taille of lire('tailles', '8192,32768,51200').split(',').map(Number)) {
+  for (const taille of options.tailles) {
     console.log(`Contexte ${taille}…`);
-    const mesure = await mesurerTaille(serveur, modele, taille, Number(lire('passages', '3')));
+    const mesure = await mesurerTaille(serveur, options.modele, taille, options.passages);
     if (mesure.erreur) console.log(`  ne démarre pas : ${mesure.erreur}`);
     for (const passage of mesure.passages) if (passage.erreur) console.log(`  passage ${passage.passage} raté : ${passage.erreur}`);
     resultats.push(mesure);
   }
-  const sortie = lire('sortie', join(dirname(fileURLToPath(import.meta.url)), 'resultats', `${new Date().toISOString().slice(0, 10)}-contexte-${etiquette}.json`));
+  const sortie = options.sortie || join(dirname(fileURLToPath(import.meta.url)), 'resultats', `${new Date().toISOString().slice(0, 10)}-contexte-${etiquette}.json`);
   mkdirSync(dirname(sortie), { recursive: true });
-  writeFileSync(sortie, `${JSON.stringify({ etiquette, modele, resultats }, null, 1)}\n`);
+  writeFileSync(sortie, `${JSON.stringify({ etiquette, modele: options.modele, resultats }, null, 1)}\n`);
   console.log(`\n${tableau(resultats)}\n\nRésultat : ${sortie}`);
 }

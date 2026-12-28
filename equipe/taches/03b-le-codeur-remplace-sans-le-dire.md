@@ -23,3 +23,4 @@ Vu par le testeur le 28 décembre, dans les traces de l'apprenti. **À faire ava
 ## Journal
 
 - 28/12, senior. Commencée, juste après la correction de la 07.
+- 28/12, 5 h 30 (testeur) : avec `--modele qwen4:35b-a3b`, le nom passe : 51 réponses sur 51 par Qwen 4. À voir en même temps : une mission qui ne fait qu'**ajouter** des essais dans un fichier existant finit « à vérifier : a changé ce qui décide des tests ».

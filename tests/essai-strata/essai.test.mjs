@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { boucleLocale, creerAdaptateur } from './adaptateur.mjs';
-import { mesurerTaille, tableau, texteAvecCodes } from './contexte.mjs';
+import { mesurerTaille, tableau, texteAvecCodes, lireOptions } from './contexte.mjs';
 import { discussionLongue, tableauQualite } from './qualite.mjs';
 import { conclusion, juger, lireBanc } from './verdict.mjs';
 import { OllamaProvider, createMessage } from '../../packages/core/dist/index.js';
@@ -142,6 +142,58 @@ describe('qualité à grand contexte', () => {
     const vu = tableauQualite([{ taille: 8192, demarre: true, essais: [essai('a', true, 9_000, true), essai('b', false, 1_000), essai('c', true, 3_000)] }, { taille: 9, demarre: false, essais: [] }]);
     expect(vu).toContain('| 8192 | 2/3 | b ×1 | 9,0 s | 3,0 s | 12 jetons/s | 20 Go | non |');
     expect(vu).toContain('| 9 | ne démarre pas |');
+  });
+});
+
+describe('lireOptions', () => {
+  it('retourne les valeurs par défaut quand aucun argument n’est fourni', () => {
+    const options = lireOptions([]);
+    expect(options).toEqual({
+      serveur: 'http://127.0.0.1:11434',
+      modele: 'qwen4:35b-a3b',
+      etiquette: 'essai',
+      tailles: [8192, 32768, 51200],
+      passages: 3,
+      sortie: null,
+    });
+  });
+
+  it('parse correctement les arguments fournis', () => {
+    const options = lireOptions(['--serveur', 'http://localhost:1234', '--modele', 'mon-modele', '--etiquette', 'test', '--tailles', '1024,2048', '--passages', '5', '--sortie', '/tmp/out.json']);
+    expect(options).toEqual({
+      serveur: 'http://localhost:1234',
+      modele: 'mon-modele',
+      etiquette: 'test',
+      tailles: [1024, 2048],
+      passages: 5,
+      sortie: '/tmp/out.json',
+    });
+  });
+
+  it('lève une erreur en français pour une option inconnue', () => {
+    expect(() => lireOptions(['--inconnu', 'valeur'])).toThrow(/Option inconnue/);
+  });
+
+  it('lève une erreur en français pour une valeur manquante', () => {
+    expect(() => lireOptions(['--serveur'])).toThrow(/Valeur manquante/);
+  });
+
+  it('lève une erreur en français pour une taille invalide', () => {
+    expect(() => lireOptions(['--tailles', 'abc'])).toThrow(/Taille invalide/);
+    expect(() => lireOptions(['--tailles', '-1'])).toThrow(/Taille invalide/);
+    expect(() => lireOptions(['--tailles', '0'])).toThrow(/Taille invalide/);
+  });
+
+  it('lève une erreur en français pour un nombre de passages invalide', () => {
+    expect(() => lireOptions(['--passages', 'abc'])).toThrow(/Nombre de passages invalide/);
+    expect(() => lireOptions(['--passages', '-1'])).toThrow(/Nombre de passages invalide/);
+    expect(() => lireOptions(['--passages', '0'])).toThrow(/Nombre de passages invalide/);
+  });
+
+  it('retourne un indicateur d’aide quand --aide est fourni', () => {
+    const options = lireOptions(['--aide']);
+    expect(options.aide).toBe(true);
+    expect(options.serveur).toBe('http://127.0.0.1:11434');
   });
 });
 
