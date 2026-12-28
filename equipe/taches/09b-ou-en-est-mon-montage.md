@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09
 ---
@@ -17,3 +17,4 @@ Suite de la 09, points 2 et 3 de `docs/specs/jarvis-et-vx.md`. À faire après l
 
 ## Journal
 - 28/12, senior. Carte tirée de la 09, pour livrer le partage de Qwen 4 sans attendre.
+- 28/12, senior. Commencée, branche `claude/equipe-09b-montage`, partie de la 09.

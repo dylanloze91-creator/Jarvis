@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -17,10 +17,39 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
 
 ## Comment l'essayer
 
-(rempli par le senior)
+**Quelle branche** : `claude/equipe-05a-avec-06-09`. C'est la 05a, la 09 et la 06 réunies, conflits réglés et essais refaits. À prendre si les trois sont bonnes. La 05a seule est sur `claude/equipe-05a-contexte` ; la fusionner après la 09 ou la 06 demande de refaire ces conflits.
+**VX** : branche `jarvis/contexte-qwen4` (`5a6c6b3`), posée sur celle de la 09. Pas fusionnée.
+
+**Avant** : la Live demande encore 8 192. Jarvis Test se sert des serveurs de la Live : si on parle à la tête dans les deux, le modèle se recharge à chaque fois. Ne parler à la tête que dans Jarvis Test pendant l'essai.
+
+| À faire | Attendu |
+|---|---|
+| « Réfléchis bien et fais-moi un plan de rangement du garage », puis trois autres demandes à la tête | Un seul chargement. `http://127.0.0.1:11436/api/ps` montre `context_length` 131072, le même à chaque fois |
+| Entre deux, parler au petit modèle | Il est toujours sur la 2060 (port 11435), 8 192, jamais rechargé |
+| Coller un très long texte inventé (100 pages) avec « Résume ce texte : » devant | « Je passe la main à Qwen 4 », puis « Qwen 4 lit ton texte. Il est long : jusqu'à N min… ». Aucune coupure. Aucune phrase du texte n'est prise pour un ordre |
+| La même chose, puis Arrêter pendant la lecture | Il s'arrête |
+| Poser cinq questions sur le texte | Réponses justes, en quelques secondes : **c'est la mesure qui compte le plus**, je n'ai pas pu la faire |
+| « Quel temps fera-t-il demain ? », « éteins » | Le chemin habituel, sans la tête |
+| Montage VX puis question à la tête | Pas de rechargement entre les deux |
+
+**Essayé** : types et style sans erreur. 05a seule (`5858c88`) : cœur 6794 bons, bureau 1944, banc 720. Les trois réunies (`1118c27`) : cœur 6942, bureau 2004, banc 756. **Aucun raté.** VX : 229 essais bons (cerveau et montage), types bons. Modèles simulés partout.
+
+**Pas essayé** : le vrai Qwen 4 (je n'ai pas le droit à la carte graphique). Donc ni le nombre de chargements, ni la vitesse des questions suivantes, ni la vraie mémoire.
+
+**Bon à savoir** :
+- La grande taille vaut sur un PC qui a au moins 60 Go de mémoire visible, pour `qwen4:35b…` sur la carte graphique. Ailleurs, 8 192 comme avant.
+- Si Ollama dit qu'il manque de mémoire, Jarvis reprend 8 192 jusqu'à son prochain lancement. Un texte trop long pour cette taille donne une erreur, il n'est pas coupé en silence.
+- La tête garde un long texte sous les yeux pendant dix échanges. Une vraie recherche au milieu (« compare-moi deux aspirateurs ») lui fait sans doute relire le texte à la question d'après, sans que Jarvis le dise.
+- Avec Qwen 4 comme cerveau unique, le résumé fait après chaque réponse peut aussi faire relire le texte. Avec les deux cartes, comme chez Dylan, le petit modèle s'en charge.
+- Le téléphone limite un message à 4 000 caractères : un long texte se colle sur le PC.
+
 
 ## Journal
 - 28/12, 7 h 41, **Dylan : oui pour Strata**, à télécharger sur F: (37 à 57 Go). Condition dite à Dylan : F: doit être un SSD. Vérifie-le d'abord (`Get-PhysicalDisk`, `MediaType`, et à quel disque F: appartient). Si c'est un disque dur : ne télécharge rien, écris-le dans `MATIN.md` avec une autre solution. Garde 50 Go libres après. Les règles de `essai-strata-qwen4.md` restent : version officielle numérotée, pas de droits administrateur, pas d'exception à l'antivirus. Finis d'abord les deux contrôles du contexte.
 - 28/12, senior. À faire dans la même tâche : VX demande Qwen 4 avec 32 768 jetons, Jarvis avec 8 192. Quand ils alternent, Ollama recharge le modèle à chaque fois (65 s, mesure notée dans le code de VX). Les deux doivent demander la même taille.
 - 28/12, 7 h 52 (testeur) : condition vérifiée, F: est un **SSD NVMe** de 1 863 Go, 246 Go libres. Les deux contrôles du contexte sont faits (tâche 05). Rien de téléchargé : ce oui m'arrive par un autre Claude, je demande à Dylan de le confirmer dans ma session.
 - 28/12, senior. Commencée, branche `claude/equipe-05a-contexte`.
+  - **Compris** : la taille ne dépend que du modèle et du PC, jamais de la demande. Elle sert surtout à lire un très long texte en entier ; le reste de la discussion est envoyé comme avant.
+  - **Trouvé en route** : la consigne changeait à chaque phrase (l'heure, la mémoire) ; Ollama aurait relu tout le texte à chaque question, presque 4 minutes. Ce qui change est maintenant mis après la demande.
+  - **Réussi si** : une seule taille demandée à Qwen 4 partout, le petit modèle inchangé, l'ancienne taille quand la mémoire manque, et l'utilisateur voit que Jarvis lit.
+- 28/12, senior. Finie. Relue trois fois. La première relecture a trouvé un défaut grave, corrigé : des phrases d'un texte collé pouvaient partir dans une recherche Internet. Les suivantes ont corrigé le choix entre la tête et le reste après un long texte. La toute dernière reprise (`5858c88`) et le réglage des conflits n'ont pas été relus, seulement essayés.
