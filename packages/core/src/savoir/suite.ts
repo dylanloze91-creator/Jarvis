@@ -2,9 +2,9 @@
  * Ce qui entoure une recherche vérifiée (carte 10, morceau 3) : de quelle voiture ou machine de la fiche on
  * parle, la réponse déjà au carnet, et ce que l'utilisateur en dit ensuite. Des règles seules, sans modèle.
  */
-import { ajouterAuCarnet, consulterCarnet, normaliserQuestion, type CarnetSavoir, type EntreeCarnet } from './carnet.js';
+import { ajouterAuCarnet, CARNET_VALIDITE_PRIX_JOURS, consulterCarnet, direDate, normaliserQuestion, SYNONYMES, type CarnetSavoir, type EntreeCarnet } from './carnet.js';
 import { blocSources, type Enquete } from './enquete.js';
-import { choisirElement, elementsDeLaFiche, MARQUES_VOITURE, type ElementMonde, type FicheMonde } from './monde.js';
+import { choisirElement, contientMot, elementsDeLaFiche, MARQUES_VOITURE, motsDuNom, type ElementMonde, type FicheMonde } from './monde.js';
 import { analyserQuestion, sujetDangereux } from './questions.js';
 import type { Confiance, SourceSavoir } from './sources.js';
 import { memeValeur, valeursDansTexte } from './valeurs.js';
@@ -24,14 +24,54 @@ export const nomsDeLaFiche = (fiche: FicheMonde): string[] => [
   ...fiche.machines.map((machine) => machine.nom),
 ];
 
+const ROMAINS: Readonly<Record<string, string>> = { i: '1', ii: '2', iii: '3', iv: '4', v: '5', vi: '6', vii: '7', viii: '8', ix: '9', x: '10' };
+const version = (mot: string): string => ROMAINS[mot] ?? mot;
+/** « Classe », « Série » : sans ce qui suit, le mot ne désigne aucun modèle. */
+const GAMME = /^(?:classe|serie|model|modele|type|phase|mark)$/;
+
+/** La question nomme un cousin : « Clio 2 » pour une Clio IV, « Classe C » pour une Classe A, « K2 » pour une K1. */
+function autreVersion(question: string, nom: string, details = ''): boolean {
+  const phrase = plat(question);
+  const mots = plat(nom).split(' ');
+  for (const [index, mot] of mots.entries()) {
+    const code = /^([a-z]+)(\d+)([a-z]*)$/.exec(mot);
+    if (code && !contientMot(phrase, mot) && new RegExp(`(?<![a-z0-9])${code[1]} ?\\d`).test(phrase)) return true;
+    if (!motsDuNom(mot).length) continue;
+    const suffixe = mots[index + 1] ?? '';
+    const lettre = /^[a-z]$/.test(suffixe) && !ROMAINS[suffixe];
+    const dit = new RegExp(`(?<![a-z0-9])${mot} (\\d{1,3}(?![.,\\d])|i{1,3}|iv|vi{0,3}|ix|x${lettre ? '|[a-z]' : ''})(?![a-z0-9])`).exec(phrase)?.[1];
+    if (dit ? version(dit) !== version(suffixe) : GAMME.test(mot) && contientMot(phrase, mot)) return true;
+  }
+  const annee = /(?<!\d)(?:19[5-9]\d|20\d\d)(?!\d)/.exec(phrase)?.[0];
+  if (annee && !contientMot(plat(details), annee)) return true;
+  const cylindree = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(question)?.[0].replace(',', '.');
+  const sienne = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(details)?.[0].replace(',', '.');
+  return cylindree !== undefined && sienne !== undefined && cylindree !== sienne;
+}
+
+/** Une moto, une remorque : pas la voiture de la fiche. */
+const AUTRE_VEHICULE = /(?<![a-z])(?:motos?|scooters?|mobylette|velos?|trottinettes?|quads?|tracteurs?|tondeuses?|remorques?|caravanes?|camping cars?|bateaux?|camions?|camionnettes?|fourgons?|utilitaires?)(?![a-z])/;
+const APRES_MARQUE = /^(?:$|de |du |des |qui |est |a |en |ne |n |pour |et |au |avec |quand |c |je |il |elle |s |sur |dans |sans )/;
+
 export type DeQuoi = { element: ElementMonde | null } | { question: string; choix: ElementMonde[] };
 
 /** De quelle voiture, de quelle machine parle la question ? */
 export function deQuoi(question: string, fiche: FicheMonde): DeQuoi {
   const { domaine } = analyserQuestion(question);
   const connue = utiles(fiche);
-  // « En série » n'est pas la Série 3.
-  if (domaine && domaine !== 'voiture' && !MA_VOITURE.test(question)) connue.vehicules = [];
+  const phrase = plat(question);
+  const nommee = (nom: string): boolean => motsDuNom(nom).some((mot) => contientMot(phrase, mot));
+  if (domaine && domaine !== 'voiture' && !MA_VOITURE.test(question)) connue.vehicules = connue.vehicules.filter((un) => nommee(un.modele));
+  const toutes = connue.vehicules.length;
+  // Une autre génération, une autre année, un autre modèle de la marque : cherché tel quel.
+  connue.vehicules = connue.vehicules.filter((un) => {
+    const marque = plat(un.marque);
+    const suite = marque && contientMot(phrase, marque) ? phrase.slice(phrase.search(new RegExp(`(?<![a-z0-9])${marque}(?![a-z0-9])`)) + marque.length).trimStart() : '';
+    return !autreVersion(question, un.modele, `${un.annee ?? ''} ${un.motorisation ?? ''}`) && (nommee(un.modele) || APRES_MARQUE.test(`${suite}${suite ? ' ' : ''}`));
+  });
+  if (connue.vehicules.length < toutes || AUTRE_VEHICULE.test(phrase)) connue.vehicules = connue.vehicules.filter((un) => nommee(un.modele));
+  const machineDite = /imprimante(?: 3d)? (?!3d)(\p{Lu}[\p{L}\d-]*|[\p{L}-]*\d[\p{L}\d-]*)/u.exec(question.replace(/3D/gu, '3d'))?.[1];
+  connue.machines = connue.machines.filter((une) => !autreVersion(question, une.nom) && (!machineDite || contientMot(plat(une.nom), plat(machineDite))));
   // Déjà précisé : le nom complet est écrit dans la question.
   const ecrits = elementsDeLaFiche(connue).filter((one) => one.contexte && plat(question).includes(plat(one.contexte)));
   if (ecrits.length) return { element: ecrits.sort((a, b) => b.contexte.length - a.contexte.length)[0]! };
@@ -50,17 +90,37 @@ export function preciser(question: string, precision: string): string {
   return question.replace(/\s*([.?!]*)\s*$/, (_fin, point: string) => ` (${precision})${point ? ` ${point}` : ''}`);
 }
 
+const RIEN_DE_PLUS = new Set('la le celle celui de du ma mon c est pour sur oui euh ben alors plutot voiture jarvis merci stp'.split(' '));
+
+/** La réponse à « La Clio ou la Golf ? », et rien d'autre : « rappelle-moi de laver la Clio » est un ordre. */
+export function choixDit(dit: string, choix: readonly ElementMonde[]): ElementMonde | null {
+  const mots = plat(dit).split(' ').filter(Boolean);
+  const reste = mots.filter((mot) => !RIEN_DE_PLUS.has(mot));
+  if (!reste.length) return null;
+  const rang = reste.length === 1 && /^(?:la|le) /.test(mots.slice(-2).join(' ')) ? [/^(?:premiere?|1ere?|1er)$/, /^(?:deuxieme|seconde?|2e|2eme)$/, /^(?:troisieme|3e|3eme)$/].findIndex((un) => un.test(reste[0]!)) : -1;
+  if (rang >= 0) return choix[rang] ?? null;
+  const possibles = choix.filter((un) => {
+    const siens = plat(un.contexte).split(' ').map(version);
+    return reste.every((mot) => siens.includes(version(mot)));
+  });
+  return possibles.length === 1 ? possibles[0]! : null;
+}
+
+/** Ce qui n'est pas une voiture, même avec un numéro ou une année. */
+const PAS_UNE_VOITURE =
+  /^(?:(?:les|des|mes|ces) |)(?:mets|met|ajoute|rappelle|allume|eteins|lance|ouvre|cherche|envoie|note|joue|coupe|ferme|monte|baisse|minuteur|alarme|reveil|reunion|seance|rendez|rdv|musique|chansons?|morceaux?|piste|films?|series?|photos?|images?|videos?|playlist|album|lumiere|lampe|volume|liste|tache|page|chaine|etape|option|heure|minutes?|recette|question)(?![a-z])/;
+
 /** La réponse à « Ça dépend du modèle » : « une Clio 4 de 2016 », « c'est une Peugeot ». `null` : autre chose. */
 export function modeleDit(dit: string): string | null {
   const phrase = plat(dit);
   if (phrase.length > 60 || /\?/.test(dit)) return null;
   const corps = phrase.replace(/^(?:(?:oui|euh|ben|alors|c est|elle est|j ai|il s agit d)\s+)*(?:une?|la|le|ma|mon)?\s*/, '');
-  const article = /^(?:(?:oui|euh|ben|alors)\s+)*(?:c est |j ai |il s agit d )?(?:une?|la|ma|mon) /.test(phrase);
+  const dite = /^(?:(?:oui|euh|ben|alors)\s+)*(?:(?:c est |j ai |il s agit d )(?:une?|la|ma|mon)? ?|(?:une?|ma|mon) )/.test(phrase);
   const marque = MARQUES_VOITURE.some((one) => corps.startsWith(`${one} `) || corps === one);
-  const annee = /(?<!\d)(?:19[5-9]\d|20\d\d)(?!\d)/.test(corps);
-  // « Mets 2 œufs », « la 2 » : ni article ni marque devant un nom suivi de son numéro.
-  const numero = article && /^[a-z]{3,}(?: [a-z]+)? \d/.test(corps);
-  if (!corps || !(marque || annee || numero) || /^(?:mets|met|ajoute|rappelle|allume|eteins|lance|ouvre|cherche|envoie|note|minuteur|reunion|seance)(?![a-z])/.test(corps)) return null;
+  const annee = /^[a-z]+\d*(?: [a-z0-9]+){0,4} (?:de )?(?:19[5-9]\d|20\d\d)$/.test(corps);
+  // « Mets 2 œufs », « une alarme à 7 h » : ni une voiture, ni un numéro de modèle.
+  const numero = dite && /^[a-z]{3,}(?: [a-z]+)? \d{1,4}(?! ?(?:h|heures?|min|minutes?|s|secondes?|euros?|pour cent|%|degres?)(?![a-z]))(?!\d)/.test(corps);
+  if (!corps || !(marque || annee || numero) || PAS_UNE_VOITURE.test(corps)) return null;
   return dit.trim().replace(/[.!\s]+$/, '').replace(/^(?:(?:oui|euh|ben|alors),?\s+)*(?:c['’ ]est\s+|j['’ ]ai\s+)?(?:une?|la|le|ma|mon)\s+/i, '');
 }
 
@@ -77,22 +137,49 @@ export function suiteSavoir(dit: string): SuiteSavoir | null {
   return MARCHE.test(phrase) ? 'marche' : FAUX.test(phrase) ? 'faux' : ENCORE.test(phrase) ? 'encore' : null;
 }
 
-/** Sans le nom de la voiture ni « ma voiture » : « … de ma Clio » et « … de ma voiture » sont la même question. */
+const VOITURE_DITE = '(?:voiture|bagnole|caisse|auto|vehicule)';
+const MACHINE_DITE = '(?:imprimante(?: 3d)?|traceur|plotter|decoupeuse|machine)';
+
+/** Sans le nom de la voiture ni « ma voiture » : « … de ma Clio » et « … de ma voiture » sont la même question. Les chiffres restent. */
 export function sansElement(question: string, element: ElementMonde | null): string {
-  if (!element) return question;
-  const retirer = new Set(plat(element.contexte).split(' '));
-  if (element.rubrique === 'vehicules') for (const mot of ['voiture', 'bagnole', 'caisse', 'auto', 'vehicule', 'utilitaire', 'camion', 'fourgon', 'camionnette', 'moto']) retirer.add(mot);
-  else for (const mot of ['imprimante', 'traceur', 'plotter', 'decoupeuse', 'machine']) retirer.add(mot);
-  return plat(question.replace(element.contexte, ' ')).split(' ').filter((mot) => !retirer.has(mot)).join(' ');
+  let texte = plat(question);
+  if (!element) return texte;
+  const oter = (motif: string): void => {
+    texte = texte.replace(new RegExp(`(?<![a-z0-9])${motif}(?![a-z0-9])`, 'g'), ' ').replace(/\s+/g, ' ').trim();
+  };
+  // Le nom entier d'abord ; seul, un « 5 » ou un « 100 » n'est pas le nom de la voiture.
+  oter(plat(element.contexte));
+  oter(plat(element.nom));
+  for (const mot of motsDuNom(element.contexte)) if (!/\d/.test(mot)) oter(mot);
+  oter(element.rubrique === 'vehicules' ? VOITURE_DITE : MACHINE_DITE);
+  return texte;
 }
 
-/** « 10 A à la place de 15 » et « 15 A à la place de 10 » ont les mêmes mots. */
-const chiffres = (texte: string): string => (texte.match(/\d+(?:[.,]\d+)?/g) ?? []).join(' ');
+const VIDES = new Set("le la les l un une des du de d mon ma mes ce cet cette c est sont quel quelle quels quelles qu que il elle j je me m s a au aux pour sur dans jarvis stp plait merci bonjour dis moi donc alors".split(' '));
+
+/**
+ * Ce qui fait la même question : les mêmes mots utiles, **dans le même ordre**, les mêmes chiffres. « Où est le
+ * fusible » n'est pas « quel fusible », la Classe A n'est pas la Classe C. Au moindre écart, Jarvis cherche à nouveau.
+ */
+export function cleQuestion(question: string, element: ElementMonde | null): string {
+  const marquee = question
+    .replace(/(?<!\p{L})o[ùÙ](?!\p{L})/giu, ' emplacement ')
+    .replace(/^(\s*(?:jarvis|dis[- ]moi|et|alors)?[\s,]*)ou(?= (?:est|sont|se|ce)(?!\p{L}))/iu, '$1 emplacement ')
+    // Une lettre seule qui désigne : « Classe A », « phase d », « borne B ».
+    .replace(/(?<=(?:classe|type|phase|borne|serie|série|norme|mod[èe]le|vitamine|cat[ée]gorie|groupe)\s)(\p{L})(?![\p{L}'’])/giu, '$1$1$1')
+    .replace(/(?<=\S\s)(\p{Lu})(?![\p{L}'’])/gu, '$1$1$1');
+  return sansElement(marquee, element)
+    .split(' ')
+    .filter((mot) => mot && !VIDES.has(mot))
+    .map((mot) => SYNONYMES[mot] ?? mot)
+    .map((mot) => (mot.length > 4 && /[^s]s$/.test(mot) ? mot.slice(0, -1) : mot))
+    .join(' ');
+}
 
 /** Les entrées de cette question exacte, pour cet élément. */
-const memeQuestion = (carnet: CarnetSavoir, question: string, element: ElementMonde | null): CarnetSavoir => {
-  const suite = chiffres(sansElement(question, element));
-  return { version: 1, entrees: carnet.entrees.filter((entree) => chiffres(sansElement(entree.titre, element)) === suite) };
+const memeQuestion = (carnet: CarnetSavoir, question: string, element: ElementMonde | null): EntreeCarnet[] => {
+  const cle = cleQuestion(question, element);
+  return cle ? carnet.entrees.filter((entree) => (entree.element?.id ?? null) === (element?.id ?? null) && cleQuestion(entree.titre, element) === cle) : [];
 };
 
 const dateCompte = (question: string): boolean => {
@@ -102,9 +189,17 @@ const dateCompte = (question: string): boolean => {
 
 /** La réponse du carnet, prête à dire, avec l'avertissement d'un sujet dangereux et ses sources ; `null` : il faut chercher. */
 export function direDuCarnet(carnet: CarnetSavoir, question: string, element: ElementMonde | null, maintenant: Date): { texte: string; entree: EntreeCarnet } | null {
-  const vu = consulterCarnet(memeQuestion(carnet, question, element), sansElement(question, element), element, maintenant, { dateCompte: dateCompte(question) });
+  const compte = dateCompte(question);
+  const forme = normaliserQuestion(question);
+  const entrees = memeQuestion(carnet, question, element)
+    // Un vieux prix confirmé ne cache pas celui d'hier.
+    .filter((entree) => !(compte || entree.date_compte) || maintenant.getTime() - new Date(entree.date).getTime() <= CARNET_VALIDITE_PRIX_JOURS * 86_400_000)
+    .map((entree) => ({ ...entree, question: forme }));
+  const vu = consulterCarnet({ version: 1, entrees }, question, element, maintenant, { dateCompte: compte });
   if (vu.kind !== 'reponse') return null;
   const danger = sujetDangereux(question)?.avertissement;
+  // Son propre texte : aucune page ne l'a dit.
+  if (vu.entree.corrigee) return { texte: [danger, `D’après ton carnet, corrigé par toi le ${direDate(vu.entree.date)} : ${vu.entree.reponse}`].filter(Boolean).join('\n\n'), entree: vu.entree };
   const web = vu.entree.sources.filter((source) => /^https?:/.test(source.url));
   return { texte: [danger, vu.texte].filter(Boolean).join('\n\n') + blocSources(web, new Date(vu.entree.date)), entree: vu.entree };
 }
@@ -132,11 +227,11 @@ export function pourLeCarnet(enquete: Enquete, question: string, element: Elemen
 }
 
 /** Est-ce la réponse qu'il a déjà dite fausse ? */
-export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet): EntreeCarnet | null {
+export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): EntreeCarnet | null {
   const valeurs = valeursDansTexte(entree.reponse);
   return (
-    carnet.entrees.find((autre) => {
-      if (autre.retour !== 'faux' || autre.question !== entree.question || (autre.element?.id ?? null) !== (entree.element?.id ?? null)) return false;
+    memeQuestion(carnet, entree.titre, element).find((autre) => {
+      if (autre.retour !== 'faux') return false;
       if (plat(autre.reponse) === plat(entree.reponse)) return true;
       const avant = valeursDansTexte(autre.reponse);
       return valeurs.length > 0 && valeurs.length === avant.length && valeurs.every((valeur) => avant.some((one) => memeValeur(valeur, one)));
@@ -144,9 +239,9 @@ export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet): Entr
   );
 }
 
-/** Range la réponse, sans remplacer ce qui a la même forme avec d'autres chiffres. */
+/** Range la réponse. Ce qu'il a confirmé ou corrigé reste, comme ce qui a la même forme avec d'autres chiffres. */
 export function garder(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): CarnetSavoir {
-  const memes = new Set(memeQuestion(carnet, entree.titre, element).entrees.map((one) => one.id));
+  const memes = new Set(memeQuestion(carnet, entree.titre, element).filter((one) => one.retour === null).map((one) => one.id));
   const autres = carnet.entrees.filter((one) => one.question === entree.question && !memes.has(one.id));
   const reste = carnet.entrees.filter((one) => !autres.includes(one));
   return { version: 1, entrees: [...autres, ...ajouterAuCarnet({ version: 1, entrees: reste }, entree).entrees] };

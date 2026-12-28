@@ -63,7 +63,7 @@ const MOTS_VIDES = new Set([
 ]);
 
 /** Mots écrits de plusieurs façons, ramenés à une seule. */
-const SYNONYMES: Record<string, string> = { clim: 'climatisation', alim: 'alimentation', ampli: 'amplificateur', bagnole: 'voiture', auto: 'voiture', vehicule: 'voiture' };
+export const SYNONYMES: Record<string, string> = { clim: 'climatisation', alim: 'alimentation', ampli: 'amplificateur', bagnole: 'voiture', auto: 'voiture', vehicule: 'voiture' };
 
 /**
  * La question sous une forme normalisée : mots utiles, sans accents, au singulier simple, triés.

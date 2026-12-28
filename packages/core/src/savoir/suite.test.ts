@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntreeCarnet } from './carnet.js';
 import { controlerFiche, elementsDeLaFiche, type FicheMonde } from './monde.js';
 import { normaliserQuestion } from './carnet.js';
-import { deQuoi, direDuCarnet, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
+import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
 
 /** Véhicules, machines et réponses inventés. */
 const lue = controlerFiche({
@@ -63,5 +63,88 @@ describe('autour de la recherche vérifiée', () => {
   it('un sujet dangereux garde son avertissement depuis le carnet', () => {
     const question = 'Quel couple de serrage pour les étriers de frein de ma voiture ?';
     expect(direDuCarnet({ version: 1, entrees: [entree(question, '30 N·m.', 'a')] }, question, zita!, quand)!.texte).not.toMatch(/^D’après/);
+  });
+});
+
+describe('retour de relecture : jamais la réponse d’une autre question (véhicules inventés)', () => {
+  const garage = (vehicules: object[], machines: object[] = []): FicheMonde => (controlerFiche({ vehicules, machines }) as { fiche: FicheMonde }).fiche;
+  const clio = garage([{ marque: 'Renault', modele: 'Clio IV', annee: 2016, motorisation: '1.5 dCi' }], [{ nom: 'Creality K1 Max', genre: 'imprimante-3d' }]);
+  const element = elementsDeLaFiche(clio)[0]!;
+  const quoi = (question: string, fiche = clio): string | null => {
+    const dit = deQuoi(question, fiche);
+    return 'choix' in dit ? dit.question : (dit.element?.contexte ?? null);
+  };
+
+  it.each([
+    ['Quel est le fusible numéro 5 de ma voiture ?', 'Quel est le fusible numéro 1 de ma voiture ?'],
+    ['Quelle pression pour rouler à 100 km/h avec ma clio ?', 'Quelle pression pour rouler à 5 km/h avec ma clio ?'],
+    ['Quel fusible pour la clim ?', 'Où est le fusible de la clim ?'],
+    ['quel fusible pour la clim', 'ou est le fusible de la clim'],
+    ['Quel couple de serrage pour les roues d’une Classe A ?', 'Quel couple de serrage pour les roues d’une Classe C ?'],
+    ['quel couple pour les roues d’une classe a', 'quel couple pour les roues d’une classe c'],
+    ['Peut-on mettre 10 A à la place de 15 A ?', 'Peut-on mettre 15 A à la place de 10 A ?'],
+  ])('%s ≠ %s', (une, autre) => {
+    expect(cleQuestion(une, element)).not.toBe(cleQuestion(autre, element));
+  });
+  it('la même, dite autrement', () => {
+    for (const autre of ['C’est quel fusible pour la clim de la Clio ?', 'quel fusible pour la climatisation de ma clio iv', 'Quel fusible pour la clim de ma Renault Clio IV 2016 1.5 dCi ?'])
+      expect(cleQuestion(autre, element), autre).toBe(cleQuestion('Quel fusible pour la clim de ma voiture ?', element));
+  });
+
+  it('un autre véhicule que le sien est cherché tel quel', () => {
+    for (const question of [
+      'Quelle pression pour les pneus de ma moto ?', 'Quelle pression pour les pneus d’une Renault Scénic ?', 'Quel fusible pour la clim d’une Clio 2 de 2003 ?',
+      'Quel fusible pour la clim de la Clio III ?', 'Quelle huile pour une Clio 1.2 TCe ?', 'Quelle pression pour les pneus de ma remorque ?', 'Quelle buse pour mon imprimante Ender 5 ?', 'Quelle buse pour la Creality K2 Max ?',
+    ]) expect(quoi(question), question).toBeNull();
+    const classe = garage([{ marque: 'Mercedes', modele: 'Classe A' }]);
+    expect(quoi('Quel couple pour les roues d’une Mercedes Classe C ?', classe)).toBeNull();
+    expect(quoi('Quel couple pour les roues de ma Classe A ?', classe)).toBe('Mercedes Classe A');
+  });
+  it('le sien est reconnu', () => {
+    for (const question of ['Quel fusible pour la clim de ma voiture ?', 'Quel fusible pour la clim de ma Clio 4 ?', 'Quel fusible pour la clio iv de 2016 ?', 'Quelle huile pour ma Renault ?', 'Quelle huile pour la Renault de 2016 ?'])
+      expect(quoi(question), question).toBe('Renault Clio IV 2016 1.5 dCi');
+    expect(quoi('Quelle buse pour mon imprimante ?')).toBe('Creality K1 Max');
+    expect(quoi('Quelle buse pour mon imprimante 3D ?')).toBe('Creality K1 Max');
+  });
+
+  it('« La Clio ou la Golf ? » : un choix, jamais un ordre', () => {
+    const choix = elementsDeLaFiche(garage([{ marque: 'Renault', modele: 'Clio IV' }, { marque: 'Volkswagen', modele: 'Golf 7' }]));
+    for (const [dit, nom] of [['la clio', 'Clio IV'], ['La Golf 7', 'Golf 7'], ['euh plutôt la volkswagen', 'Golf 7'], ['la deuxième', 'Golf 7'], ['pour la Clio 4', 'Clio IV'], ['la seconde', 'Golf 7']] as const) expect(choixDit(dit, choix)?.nom, dit).toBe(nom);
+    for (const dit of ['rappelle-moi de laver la Clio samedi', 'ajoute des essuie-glaces pour la Golf à la liste de courses', 'rappelle-moi le 1er de payer le loyer', 'mets la première chanson', 'attends une seconde', 'une seconde', 'non pas la Clio', 'la Clio ou la Golf', 'oui', 'merci'])
+      expect(choixDit(dit, choix), dit).toBeNull();
+    for (const dit of ['une alarme à 7 heures', 'la musique de 2016', 'les films de 2016', 'une alarme 7', 'mon minuteur 2']) expect(modeleDit(dit), dit).toBeNull();
+  });
+
+  const note = (id: string, titre: string, extra: Partial<EntreeCarnet> = {}): EntreeCarnet => ({
+    id, titre, reponse: `réponse ${id}`, question: normaliserQuestion(sansElement(titre, element)), sources: [{ url: 'https://garage.test/a', titre: 'Page', niveau: 'site' }], niveau: 'site', confiance: 'probable', element: { id: element.id, nom: element.nom }, date: '2026-12-10T10:00:00.000Z', retour: null, date_compte: false, ...extra,
+  });
+  const quand = new Date('2026-12-28T10:00:00Z');
+
+  it('sa correction reste, sans fausses sources ; un prix plus récent répond quand même', () => {
+    const prix = 'Combien coûte une batterie de Clio ?';
+    const carnet = garder({ version: 1, entrees: [note('sienne', prix, { retour: 'marche', corrigee: true, date_compte: true })] }, note('neuve', prix, { date: '2026-12-27T10:00:00.000Z', date_compte: true }), element);
+    expect(carnet.entrees.map((one) => one.id).sort()).toEqual(['neuve', 'sienne']);
+    expect(direDuCarnet(carnet, prix, element, quand)?.entree.id).toBe('neuve');
+    const fusible = 'Quel fusible pour la clim de ma voiture ?';
+    const dit = direDuCarnet({ version: 1, entrees: [note('a', fusible, { retour: 'marche', corrigee: true })] }, fusible, element, quand)!.texte;
+    expect(dit).toContain('corrigé par toi');
+    expect(dit).not.toContain('garage.test');
+  });
+  it('« c’était faux » ne vaut que pour cette question', () => {
+    const faux = { version: 1 as const, entrees: [note('a', 'Quel est le fusible numéro 5 de ma voiture ?', { retour: 'faux', reponse: 'Le F5.' })] };
+    expect(dejaDiteFausse(faux, note('b', 'Quel est le fusible numéro 5 de ma voiture ?', { reponse: 'le f5' }), element)).not.toBeNull();
+    expect(dejaDiteFausse(faux, note('b', 'Quel est le fusible numéro 1 de ma voiture ?', { reponse: 'Le F5.' }), element)).toBeNull();
+  });
+});
+
+describe('ni plaque, ni numéro de série, ni année perdue', () => {
+  const refuse = (vehicule: object) => controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', ...vehicule }] }).ok;
+  it.each(['ab 123 cd', 'ab123cd', 'AB.123.CD', 'SN 01P00A123456789', '01P00A123456789', '123456789012'])('refusé : %s', (motorisation) => expect(refuse({ motorisation })).toBe(false));
+  it.each(['1.5 dCi 90', '2.0 TDI 150 ch', 'V6 3.0', 'essence 110 cv', 'moteur de 120 kw', 'EP6CDT'])('accepté : %s', (motorisation) => expect(refuse({ motorisation })).toBe(true));
+  it('une année incomplète est refusée avec sa raison, une année vide passe', () => {
+    expect(refuse({ annee: '201' })).toBe(false);
+    expect(refuse({ annee: 1800 })).toBe(false);
+    expect(refuse({ annee: '' })).toBe(true);
+    expect(refuse({ annee: '2016' })).toBe(true);
   });
 });

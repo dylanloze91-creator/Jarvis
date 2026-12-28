@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
-  choisirDansReponse,
+  choixDit,
   dejaDiteFausse,
   deQuoi,
   direDuCarnet,
@@ -61,7 +61,7 @@ export class SavoirDiscussion {
     const age = Date.now() - kept.at;
     if (kept.asks) {
       if (age > ASK_MS) return null;
-      const chosen = kept.asks === 'choix' ? choisirDansReponse(said, kept.choix ?? []) : null;
+      const chosen = kept.asks === 'choix' ? choixDit(said, kept.choix ?? []) : null;
       const model = chosen?.contexte ?? (kept.asks === 'modele' ? modeleDit(said) : null);
       return model && said.length <= 80 ? { text: preciser(kept.question, model) } : null;
     }
@@ -112,7 +112,7 @@ export class SavoirDiscussion {
     const entry = pourLeCarnet(found, question, element, randomUUID(), new Date());
     if (!entry) return found.texte;
     const book = await this.store.carnet();
-    if (dejaDiteFausse(book, entry)) return `Attention : c’est la réponse que tu m’as déjà dite fausse, et je ne trouve rien d’autre.\n\n${found.texte}`;
+    if (dejaDiteFausse(book, entry, element)) return `Attention : c’est la réponse que tu m’as déjà dite fausse, et je ne trouve rien d’autre.\n\n${found.texte}`;
     // Une panne du disque n'enlève pas la réponse.
     const saved = await this.store.change((carnet) => garder(carnet, entry, element)).then(() => true, () => false);
     if (!saved) return found.texte;

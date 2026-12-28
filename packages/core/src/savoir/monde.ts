@@ -71,6 +71,11 @@ const CHAMP_INTERDIT = /^(?:plaque|immatriculation|plaqueimmatriculation|vin|num
  */
 const PLAQUE_SIV_MAJUSCULES = /(?<![A-Za-z0-9])[A-HJ-NP-TV-Z]{2}[\s-]?\d{3}[\s-]?[A-HJ-NP-TV-Z]{2}(?![A-Za-z0-9])/;
 const PLAQUE_SIV_TIRETS = /(?<![A-Za-z0-9])[a-z]{2}-\d{3}-[a-z]{2}(?![A-Za-z0-9])/i;
+/** La même en minuscules ou avec des points ; « roues de 120 mm » n'en est pas une. */
+const PLAQUE_SIV_LIBRE =
+  /(?<![a-z0-9])(?!(?:de|du|en|et|au|le|la|un|ou|sa|ma) )[a-hj-np-tv-z]{2}[\s.-]?\d{3}[\s.-]?(?!(?:mm|cm|km|kg|nm|cv|ch|kw|go|ah|wh|hz|mo|ml|cl)(?![a-z0-9]))[a-hj-np-tv-z]{2}(?![a-z0-9])/i;
+/** Un long mot de lettres et de chiffres, ou neuf chiffres d'affilée : un numéro de série. */
+const NUMERO_DE_SERIE = /(?<![a-z0-9])(?:(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){5})[a-z0-9]{10,}|\d{9,}|sn[\s:.-]*(?=[a-z0-9]*\d)[a-z0-9]{5,})(?![a-z0-9])/i;
 /** Ancienne plaque (1234 AB 75). Les sigles de moteurs (« 2016 TDI 90 ») n'en sont pas. */
 const PLAQUE_FNI = /(?<![A-Za-z0-9])\d{2,4}\s?(?!(?:TDI|HDI|TCE|DCI|TSI|GTI|GTD|CDI|JTD|VTI|THP|BVA|BVM|CV|CH|KW|MM|CM|KG|NM|AH|WH|HZ|GO|MO)(?![A-Z]))[A-Z]{2,3}\s?(?:\d{2}|2[AB])(?![A-Za-z0-9])/;
 /** Numéro VIN : 17 caractères, sans I, O ni Q, avec des lettres et des chiffres. */
@@ -85,7 +90,8 @@ const MENTION_IDENTIFIANT = /(?:num[ée]ro|n[°o])\s*(?:de\s*)?s[ée]rie|\bs\/n\
 export function texteInterdit(texte: string): string | null {
   if (MENTION_IDENTIFIANT.test(texte)) return 'La fiche ne garde ni plaque, ni numéro VIN, ni numéro de série : ils ne servent pas à une recherche.';
   if (VIN.test(texte.toUpperCase())) return 'Ça ressemble à un numéro VIN : la fiche ne le garde pas.';
-  if (PLAQUE_SIV_MAJUSCULES.test(texte) || PLAQUE_SIV_TIRETS.test(texte) || PLAQUE_FNI.test(texte)) return 'Ça ressemble à une plaque d’immatriculation : la fiche ne la garde pas.';
+  if (NUMERO_DE_SERIE.test(texte)) return 'Ça ressemble à un numéro de série : la fiche ne le garde pas.';
+  if (PLAQUE_SIV_MAJUSCULES.test(texte) || PLAQUE_SIV_TIRETS.test(texte) || PLAQUE_SIV_LIBRE.test(texte) || PLAQUE_FNI.test(texte)) return 'Ça ressemble à une plaque d’immatriculation : la fiche ne la garde pas.';
   return null;
 }
 
@@ -153,6 +159,8 @@ export function controlerFiche(data: unknown): ControleFiche {
     const modele = texte(v.modele, MONDE_MAX_TEXTE);
     if (!marque && !modele) continue;
     const annee = typeof v.annee === 'number' ? v.annee : typeof v.annee === 'string' && /^\d{4}$/.test(v.annee.trim()) ? Number(v.annee) : undefined;
+    const ecrite = v.annee === undefined || v.annee === null || v.annee === '';
+    if (!ecrite && !(annee !== undefined && Number.isInteger(annee) && annee >= 1950 && annee <= 2100)) raisons.push(`${marque} ${modele} : l’année s’écrit avec ses quatre chiffres (2016).`.trim());
     const motorisation = texte(v.motorisation, MONDE_MAX_TEXTE);
     const note = texte(v.note, MONDE_MAX_NOTE);
     fiche.vehicules.push({
@@ -253,13 +261,13 @@ export type ChoixElement =
 const MOTS_VIDES_NOM = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'mon', 'ma', 'mes', 'pour', 'the']);
 
 /** Les mots d'un nom qui le désignent (« Clio IV » → clio ; les chiffres romains et les mots courts ne suffisent pas). */
-function motsDuNom(nom: string): string[] {
+export function motsDuNom(nom: string): string[] {
   return sansAccents(nom)
     .split(/[^a-z0-9]+/)
     .filter((m) => m.length >= 3 && !MOTS_VIDES_NOM.has(m) && !/^(?:i{1,3}|iv|vi{0,3}|ix|x)$/.test(m) && !/^\d{1,3}$/.test(m));
 }
 
-function contientMot(phrase: string, mot: string): boolean {
+export function contientMot(phrase: string, mot: string): boolean {
   return new RegExp(`(?<![a-z0-9])${mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`).test(phrase);
 }
 

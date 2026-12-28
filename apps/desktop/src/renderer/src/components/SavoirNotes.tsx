@@ -6,7 +6,9 @@ import { ConfirmButton } from '@/components/ui/confirmButton';
 import { Input, Select, Textarea } from '@/components/ui/field';
 
 /** Carte 10, morceau 3 : « Mon monde » (ses voitures, ses machines) et le carnet des réponses trouvées. Hors de `settings.json`. */
-const VIDE: FicheMonde = { version: 1, vehicules: [], machines: [], materiel: [], projets: [], metier: '', sujets: [] };
+/** L'année telle qu'il la tape : Jarvis la contrôle à l'enregistrement. */
+type Brouillon = Omit<FicheMonde, 'vehicules'> & { vehicules: (Omit<FicheMonde['vehicules'][number], 'annee'> & { annee?: number | string })[] };
+const VIDE: Brouillon = { version: 1, vehicules: [], machines: [], materiel: [], projets: [], metier: '', sujets: [] };
 const GENRES: { id: GenreMachine; label: string }[] = [
   { id: 'imprimante-3d', label: 'Imprimante 3D' },
   { id: 'traceur', label: 'Traceur de découpe' },
@@ -24,7 +26,7 @@ const day = (iso: string): string => new Intl.DateTimeFormat('fr-FR', { day: 'nu
 
 export function SavoirNotes() {
   const api = window.jarvis.savoir;
-  const [fiche, setFiche] = useState<FicheMonde>(VIDE);
+  const [fiche, setFiche] = useState<Brouillon>(VIDE);
   const [carnet, setCarnet] = useState<EntreeCarnet[] | null>(null);
   const [changed, setChanged] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; lines: string[] } | null>(null);
@@ -37,7 +39,7 @@ export function SavoirNotes() {
   }, [api]);
 
   if (!carnet) return <p className="text-xs text-slate-500">Chargement…</p>;
-  const change = (next: FicheMonde): void => {
+  const change = (next: Brouillon): void => {
     setFiche(next);
     setChanged(true);
     setNotice(null);
@@ -64,11 +66,8 @@ export function SavoirNotes() {
                 placeholder="Année"
                 inputMode="numeric"
                 maxLength={4}
-                defaultValue={one.annee ?? ''}
-                onChange={(event) => {
-                  const { annee: _before, ...rest } = one;
-                  set(/^\d{4}$/.test(event.target.value) ? { ...rest, annee: Number(event.target.value) } : rest);
-                }}
+                value={one.annee ?? ''}
+                onChange={(event) => set({ ...one, annee: event.target.value })}
               />
               <Input aria-label="Moteur" placeholder="Moteur" value={one.motorisation ?? ''} onChange={(event) => set({ ...one, motorisation: event.target.value })} />
             </Row>

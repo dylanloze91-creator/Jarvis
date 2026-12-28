@@ -211,4 +211,16 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
     await coupe.say(CLIM);
     expect(coupe.cherche).toEqual([]);
   });
+
+  it('« La Zita ou la Olga ? » : un ordre reste un ordre, un autre fusible est cherché à nouveau', async () => {
+    const deux = await garage([], [ZITA, OLGA]);
+    await deux.say(CLIM);
+    await deux.say('rappelle-moi de laver la Zita samedi');
+    expect(deux.cherche).toEqual([]);
+    const une = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE, { say: '{"trouve":false}' }], [ZITA]);
+    await une.say(CLIM);
+    const lues = une.cherche.length;
+    expect((await une.say('Où est le fusible de la clim de ma voiture ?')).reply).not.toContain('D’après ton carnet');
+    expect(une.cherche.length).toBeGreaterThan(lues);
+  });
 });
