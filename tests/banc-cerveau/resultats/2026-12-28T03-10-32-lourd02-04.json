@@ -1,0 +1,315 @@
+{
+ "cerveau": "qwen4",
+ "etiquette": "lourd02-04",
+ "brain": "qwen4:35b-a3b",
+ "tete": true,
+ "serveurs": [
+  "http://127.0.0.1:11447"
+ ],
+ "fichiers": "demandes-lourdes.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "tete": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-28T03:10:32.771Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 79642,
+   "cartesAuRepos": {
+    "0": 1085,
+    "1": 77
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9693
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 77
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "travail-lourd": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 18252,
+    "premierMotPireMs": 18252,
+    "totalMedianMs": 29835,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 12.7,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'équipe Qwen 4 à laquelle transmettre cette demande. Je suis Jarvis, et je peux directement préparer ce plan de tournage avec toi.\n\nPour te faire un plan de tournage efficace pour ta prochaine vidéo VX, j'ai besoin de quelques précisions :\n\n- C'est quoi une vidéo VX dans ton contexte ? (un format particulier, un style, une série ?)\n- Tu as déjà un sujet ou un thème en tête ?\n- Où tu comptes tourner ? (intérieur, extérieur, lieu précis ?)\n- Seul ou avec une équipe ?\n- Tu as du matériel spécifique ? (caméra, micro, éclairage...)\n\nDonne-moi ces infos et je te prépare un plan de tournage complet.",
+     "choixMs": 236,
+     "tentatives": [],
+     "premierMotMs": 18252,
+     "premierJetonEquipeMs": 18239,
+     "totalMs": 29835,
+     "vitesses": [
+      12.7
+     ],
+     "chargementMs": 43,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 9693,
+    "1": 77
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9693
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 77
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "travail-lourd": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 1795,
+    "premierMotPireMs": 1795,
+    "totalMedianMs": 5242,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 15.6,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas transmettre cette demande à une autre équipe. Je peux t'aider directement si tu veux que je te prépare un plan de tournage pour ta prochaine vidéo VX. Dis-moi le sujet, le style et la durée souhaités, et je m'en occupe.",
+     "choixMs": 27,
+     "tentatives": [],
+     "premierMotMs": 1795,
+     "premierJetonEquipeMs": 1795,
+     "totalMs": 5242,
+     "vitesses": [
+      15.6
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 9693,
+    "1": 77
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9693
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 77
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 1,
+    "comprises": 1,
+    "bonsOutils": 1,
+    "reussies": 1,
+    "parCategorie": {
+     "travail-lourd": {
+      "total": 1,
+      "reussies": 1
+     }
+    },
+    "premierMotMedianMs": 548,
+    "premierMotPireMs": 548,
+    "totalMedianMs": 13147,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 12.6,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas transmettre de demande à une autre équipe ou à un autre modèle d'IA. Je suis Jarvis, ton assistant personnel sur ce PC, et je peux faire le travail moi-même.\n\nPour te préparer un plan de tournage pour ta prochaine vidéo VX, j'ai besoin de quelques informations :\n\n- C'est quoi une vidéo VX dans ton contexte ? (un format particulier, un style, un sujet récurrent ?)\n- Quelle durée tu vises ?\n- Où tu comptes tourner ? (intérieur, extérieur, lieu précis ?)\n- Tu as du matériel spécifique ou tu tournes avec quoi ?\n- Y a-t-il un sujet ou un thème précis pour cette vidéo ?\n\nDonne-moi ces détails et je te prépare un plan de tournage structuré.",
+     "choixMs": 1,
+     "tentatives": [],
+     "premierMotMs": 548,
+     "premierJetonEquipeMs": 547,
+     "totalMs": 13147,
+     "vitesses": [
+      12.6
+     ],
+     "chargementMs": 30,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

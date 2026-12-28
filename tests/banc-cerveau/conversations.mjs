@@ -1,5 +1,5 @@
 /**
- * Lit un résultat du banc fait avec `demandes-conversations.json` : bonne équipe, fil gardé, réponse
+ * Lit un résultat du banc fait avec `demandes-conversations.json` ou `demandes-conversations-neuves.json` : bonne équipe, fil gardé, réponse
  * juste, temps avant le premier mot, chacun à part. Critères écrits avant toute mesure (carte 04) :
  * une conversation « tient » si, dans un passage, au plus un des échanges marqués « fil » est raté.
  *
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { gradeTour, median } from './notation.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
-const { demandes } = JSON.parse(readFileSync(join(ici, 'demandes-conversations.json'), 'utf8'));
+const demandes = ['demandes-conversations.json', 'demandes-conversations-neuves.json'].flatMap((nom) => JSON.parse(readFileSync(join(ici, nom), 'utf8')).demandes);
 const attendus = new Map(demandes.map((demande) => [demande.id, demande.tours]));
 const banc = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const pour = (n, total) => `${n}/${total} (${Math.round((100 * n) / total)} %)`;

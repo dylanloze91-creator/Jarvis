@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 07
 ---
@@ -16,3 +16,8 @@ Un geste ne lance jamais une impression. Rejoue des mains enregistrées ou fabri
 
 ## Journal
 
+- 28/12, senior. Commencée, sur `claude/equipe-08-holo` (partie de la 07c).
+  - **Compris** : reprendre le Holo desk du 4 décembre tel quel (gestes, cotes, fenêtre à part), avec les webcams de la 07b.
+  - **Choix** : seulement dans le Jarvis d'essai et coupé par défaut, comme le demande le cahier `docs/specs/holo-desk.md`. L'ouvrir dans la Live sera une décision de Dylan, après son essai.
+  - **Pas de téléchargement tout seul** : le petit modèle qui suit les mains (8 Mo) ne se télécharge plus pendant une construction.
+  - **Réussi si** : les essais avec de fausses mains passent, la vraie fenêtre s'ouvre avec une fausse webcam et la pièce s'affiche, la caméra se coupe à la fermeture, aucun geste n'imprime, et la Live n'a rien de neuf.

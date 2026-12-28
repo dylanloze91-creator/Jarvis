@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: testeur
 depend-de: 04
 ---
@@ -34,3 +34,18 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
 
 ## Journal
 
+- 28/12, 4 h 30 (testeur) : commencée. Aucun outil ne mesurait la qualité à grand contexte : ajouté, `tests/essai-strata/qualite.mjs` (neuf demandes par passage, dans une discussion remplie aux trois quarts). Limite annoncée par le modèle : 1 048 576 jetons. Mesure dès que l'apprenti rend la carte. Strata attend le oui de Dylan.
+- 28/12, 6 h 35 (testeur) : **qualité mesurée**, Ollama, `qwen4:35b-a3b` sur la 3080, 9 demandes × 3 passages par palier (`resultats/2026-12-28-qualite-A-ollama.json`).
+
+  | Contexte | Jetons vraiment lus | Justes | Premier long texte | Message suivant, le pire | Vitesse | Mémoire libre, au plus bas |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 8 192 (référence) | 5 400 | 25/27 | 10 s | 2,5 s | 23,9 jetons/s | 31,9 Go |
+  | 32 768 | 19 800 | 25/27 | 37 s | 1,5 s | 22,4 | 30,6 Go |
+  | 51 200 | 30 500 | 27/27 | 59 s | 2,7 s | 20,3 | 29,4 Go |
+  | 65 536 | 39 100 | 27/27 | 74 s | 3,0 s | 21,5 | 29 Go |
+  | 98 304 | 58 700 | 26/27 | 117 s | 3,3 s | 18 | 26,7 Go |
+  | 131 072 | 78 100 | 27/27 | 164 s | 3,4 s | 20,5 | 24,2 Go |
+
+  - Tous les codes retrouvés partout ; aucun palier n'échoue. Les 5 ratés sont des outils mal appelés, surtout aux petits paliers.
+  - **Réserve** : la discussion remplissait 60 % de la place, pas les trois quarts demandés. Défaut de mon outil, corrigé. La colonne « Coupé : OUI » du tableau brut vient de là : le moteur note « truncated = 0 ».
+  - **Reste à faire** avant d'écrire la `05a` : refaire 131 072 rempli aux trois quarts (environ 98 000 jetons), et une fois avec le petit modèle chargé sur l'autre carte.
