@@ -1,0 +1,28 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 05a, 06
+---
+
+# 09c — Préparer la nouvelle Live, 5.0.85
+
+**Passe avant la 09b et la 10**, dès que la 05a et la 06 sont validées. Finis d'abord proprement le morceau de 09b en cours ; il entre dans cette Live seulement s'il est validé à temps.
+
+Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre dans la nouvelle Live. C'est la 5.0.85 ; la 5.0.84 n'a jamais été publiée, son contenu est dedans.
+
+1. **Contenu** : la version commune `claude/equipe`. Seulement des cartes `validee`.
+2. **Allumé d'office** : ce qui corrige et améliore ce qu'il a déjà (dialogue, formules, musique, « coupe tout ça », grand contexte de la tête si la 05a est validée). **Livré mais coupé** : les yeux, les webcams, la vidéo, le partage avec VX, « prendre les devants » s'il peut le déranger.
+3. **Le Holo desk** est aujourd'hui réservé au Jarvis d'essai. Il entre dans la Live, coupé, avec toutes ses règles.
+4. **Ses réglages survivent** : essaie la mise à jour depuis une copie de ceux de la 5.0.83, dans le Jarvis d'essai. Rien de perdu, équipes et modèles choisis gardés. La Live installée n'est pas touchée.
+5. **Depuis le téléphone** : passe chaque nouveauté sur la page (faux navigateur, et la vraie page servie par le Jarvis d'essai). Vérifie qu'il peut allumer les yeux depuis son téléphone ; sinon, propose le plus simple. Une webcam ne s'allume jamais depuis le téléphone.
+6. Construis l'installateur en local (`npm run package:win`, jamais `publish`). Le testeur l'essaie avec un dossier de données à part, à côté de la Live.
+7. Écris `equipe/ESSAIS-LIVE-5085.md` pour Dylan : dix essais au plus, une phrase à dire et ce qui doit se passer, **ceux du téléphone d'abord**. Ne lui redemande pas ce que le testeur a déjà vérifié.
+
+**Pas de publication, pas de fusion dans `main`, pas d'installation chez lui** : statut `attend-dylan` quand c'est prêt. On publie sur son « publie ».
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal
+
