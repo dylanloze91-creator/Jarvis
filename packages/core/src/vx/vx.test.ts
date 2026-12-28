@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { direReponseVx, lireEtatVx, lireReponseVx, ouEnEstVx, vxOuvert, type EtatVx } from './etat.js';
-import { readVx } from './phrases.js';
+import { planClosing, stepVerdict } from '../agent/plan.js';
+import { readVx, splitVx } from './phrases.js';
 
 describe('ce qui se dit sur VX', () => {
-  it.each(['VX est ouvert ?', 'Jarvis, est-ce que VX est ouvert ?', 'VX est-il lancé ?', 'vx tourne ?', 'V.X. est ouvert ?', 'est-ce que VX est fermé ?', 'VX est encore ouvert ?', 'VX est ouvert'])('ouvert ? « %s »', (phrase) => {
+  it.each(['VX est ouvert ?', 'Jarvis, est-ce que VX est ouvert ?', 'VX est-il lancé ?', 'vx tourne ?', 'V.X. est ouvert ?', 'VX est encore ouvert ?', 'VX est ouvert'])('ouvert ? « %s »', (phrase) => {
     expect(readVx(phrase)).toEqual({ kind: 'ouvert' });
   });
 
@@ -28,6 +29,9 @@ describe('ce qui se dit sur VX', () => {
     'demande à VX s’il a fini',
     'où en est mon montage maintenant ?',
     'tu peux me dire où en est mon montage ?',
+    'est-ce que VX est fermé ?',
+    'l’export est fini ?',
+    'où en est l’export ?',
   ])('état : « %s »', (phrase) => {
     expect(readVx(phrase)).toEqual({ kind: 'etat' });
   });
@@ -39,11 +43,29 @@ describe('ce qui se dit sur VX', () => {
     ['dis à VX que la musique est trop forte', 'la musique est trop forte'],
     ['dis à VX : coupe à 12 secondes', 'coupe à 12 secondes'],
     ['tu peux dire à VX de mettre le titre en jaune ?', 'mettre le titre en jaune'],
-    ['Demande à V X d’écrire « Flanc holographique » au début', 'écrire « Flanc holographique » au début'],
+    ['Demande à V X d’écrire « Titre inventé » au début', 'écrire « Titre inventé » au début'],
+    ['Dis à VX : écris « Merci »', 'écris « Merci »'],
+    ['dis à VX de mettre un titre qui dit merci', 'mettre un titre qui dit merci'],
+    ['dis à VX d’ajouter « à bientôt Jarvis », stp', 'ajouter « à bientôt Jarvis »'],
     ['dis à VX de raccourcir l’intro et de baisser la musique', 'raccourcir l’intro et de baisser la musique'],
     ['dis à VX', ''],
   ])('demande : « %s »', (phrase, texte) => {
     expect(readVx(phrase)).toEqual({ kind: 'demande', texte });
+  });
+
+  it('« demande à VX si… » attend une réponse, pas un changement', () => {
+    expect(readVx('demande à VX s’il y a une musique')).toEqual({ kind: 'demande', texte: 's’il y a une musique', question: true });
+    const turn = { tools: [], reply: 'VX est fermé.', question: false };
+    expect(stepVerdict('mon montage est fini ?', turn, false)).toBe('fait');
+    const plan = { id: 'p', state: 'fini' as const, until: 2, steps: [{ text: 'mets du jazz', state: 'fait' as const }, { text: 'mon montage est fini ?', state: 'fait' as const }] };
+    expect(planClosing(plan, ['Je mets du jazz.', 'VX est fermé.'], { spoken: true })).toBe('C’est fait.\nVX est fermé.');
+  });
+
+  it('la suite après « puis » est pour Jarvis seulement s’il la connaît', () => {
+    const connu = (piece: string) => piece === 'mets du jazz';
+    expect(splitVx('dis à VX de raccourcir l’intro, puis mets du jazz', connu)).toEqual(['dis à VX de raccourcir l’intro', 'mets du jazz']);
+    expect(splitVx('dis à VX de raccourcir l’intro puis coupe à 12 secondes', connu)).toBeNull();
+    expect(splitVx('dis à VX de raccourcir l’intro et mets du jazz', connu)).toBeNull();
   });
 
   it.each([

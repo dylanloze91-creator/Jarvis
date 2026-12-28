@@ -249,6 +249,7 @@ import {
   isImageToolName,
   MODELE_VISION_PROVISOIRE,
   readVx,
+  splitVx,
   type VxOrder,
   WEBCAM_SEULEMENT_ICI,
   type DemandeWebcam,
@@ -739,8 +740,7 @@ export class ChatSession {
     const controller = new AbortController();
     this.controller = controller;
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
-    // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
-    const plan = this.vxOrder(input) ? null :
+    const plan =
       (await this.newsReply(input).catch(() => null)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
@@ -799,7 +799,9 @@ export class ChatSession {
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
-    const vx = this.vxOrder(input);
+    // La réponse à une question que VX a posée pendant un plan (« de deux secondes ») est pour VX.
+    const answersVx = step?.answer === true && this.vxAsked.delete(conversation.id);
+    const vx = this.vxOrder(input) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
     if (vx) {
       await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
       void discussion?.note(conversation.id, 'reponse', device);
@@ -1743,11 +1745,15 @@ export class ChatSession {
     const text = input.text;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
-    const split = splitRequest(text, {
-      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (this.deps.vx?.active() === true && readVx(piece) !== null) || (initiative && readInitiative(piece) !== null),
+    const vx = this.vxOrder(input);
+    const ours = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece) !== null);
+    // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
+    const vxSteps = vx?.kind === 'demande' ? splitVx(text, (piece) => ours(piece) || readVx(piece) !== null || splitRequest(piece, { known: ours }) !== null) : null;
+    const split = vx ? vxSteps && { steps: vxSteps } : splitRequest(text, {
+      known: (piece) => ours(piece) || (this.deps.vx?.active() === true && readVx(piece) !== null),
       ...(initiative ? { aside: (piece: string) => readInitiative(piece)?.kind === 'mode' } : {}),
     });
-    const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
+    const recipe = vx ? null : await this.readRecipe(settings, orchestra, input, split !== null, signal);
     if (recipe) return recipe;
     if (!split && !this.memory.hasPlans) return null;
     const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
@@ -2063,6 +2069,8 @@ export class ChatSession {
       });
     const said = createMessage('user', input.text, {
       ...(start.kind === 'neuf' ? { plan: structuredClone(plan) } : { planTalk: plan.id }),
+      // Une étape parle de VX : la demande entière reste hors de la mémoire, comme l'étape.
+      ...(this.deps.vx?.active() && plan.steps.some((one) => readVx(one.text)) ? { private: true as const } : {}),
       ...(device ? { from: device } : {}),
     });
     const messageId = start.kind === 'neuf' ? said.id : start.paused.messageId;
@@ -2500,6 +2508,9 @@ export class ChatSession {
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
+  /** Discussions où VX a posé une question pendant un plan. */
+  private readonly vxAsked = new Set<string>();
+
   private vxOrder(input: SendChatInput): VxOrder | null {
     return this.deps.vx?.active() && !input.attachments?.length && !input.video ? readVx(input.text) : null;
   }
@@ -2545,8 +2556,12 @@ export class ChatSession {
         avancement: (message) => emit({ type: 'tool_progress', callId, message }),
       });
       reply = answer.texte;
-      const status = answer.ok ? ('ok' as const) : ('error' as const);
-      emit({ type: 'tool_result', callId, toolName: 'vx_demande', status, content: answer.ok ? 'VX a répondu.' : reply });
+      const asks = answer.etat === 'question';
+      // Dans un plan, « VX répond : … » à un ordre n'est pas un ordre fait : la suite ne part pas.
+      const ok = answer.etat === 'fait' || asks || (answer.etat === 'reponse' && (!step || order.question === true));
+      if (asks && step) this.vxAsked.add(conversation.id);
+      const status = ok ? ('ok' as const) : ('error' as const);
+      emit({ type: 'tool_result', callId, toolName: 'vx_demande', status, content: ok ? (asks ? 'VX pose une question.' : 'VX a répondu.') : reply, ...(asks ? { asks: true as const } : {}) });
       void this.deps.auditLog
         .append(
           buildAuditEntry({
@@ -2558,11 +2573,11 @@ export class ChatSession {
             arguments: {},
             decision: 'auto',
             durationMs: Date.now() - started,
-            outcome: answer.ok ? 'success' : 'recoverable',
+            outcome: ok ? 'success' : 'recoverable',
           }),
         )
         .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
-      if (!step && !controller.signal.aborted) this.workDone(sender, conversation.id, device, { model: 'VX', askedAt: said.createdAt, failed: !answer.ok });
+      if (!step && !controller.signal.aborted) this.workDone(sender, conversation.id, device, { model: 'VX', askedAt: said.createdAt, failed: answer.etat === 'question' || answer.etat === 'rate' });
     }
     this.release(controller);
     if (superseded()) {
@@ -2661,7 +2676,7 @@ export class ChatSession {
     if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee) return true;
-    const history = (current?.messages ?? []).filter((message) => !message.news);
+    const history = (current?.messages ?? []).filter((message) => !message.news && !message.private);
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
       orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())) : chatProviderConfig(settings),

@@ -35,6 +35,12 @@ export interface AttenteVx {
   avancement: (message: string) => void;
 }
 
+/** `question` : VX attend une réponse ; `rate` : pas fait, ou on ne sait pas. */
+export interface RetourVx {
+  etat: 'fait' | 'question' | 'reponse' | 'rate';
+  texte: string;
+}
+
 const attendre = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export class LiaisonVx {
@@ -56,9 +62,10 @@ export class LiaisonVx {
     return [ouEnEstVx(vue, comment), ...(detail ? await this.reponsesOubliees() : [])].join(' ');
   }
 
-  /** Dépose la demande, attend la réponse de VX et la rapporte. `ok` : VX a répondu sans refuser. */
-  async demander(texte: string, attente: AttenteVx): Promise<{ ok: boolean; texte: string }> {
-    const rate = (dit: string) => ({ ok: false, texte: dit });
+  /** Dépose la demande, attend la réponse de VX et la rapporte. « Fait » seulement si VX l'a dit. */
+  async demander(texte: string, attente: AttenteVx): Promise<RetourVx> {
+    const rate = (dit: string): RetourVx => ({ etat: 'rate', texte: dit });
+    const rendre = (reponse: ReponseVx): RetourVx => ({ etat: reponse.etat === 'refus' || reponse.etat === 'echec' ? 'rate' : reponse.etat, texte: direReponseVx(reponse) });
     if (!texte.trim()) return rate('Qu’est-ce que je dis à VX ? Par exemple : « dis à VX de raccourcir l’intro ».');
     if (texte.length > VX_REQUEST_MAX) return rate('C’est trop long pour VX : redis-le plus court.');
     const depart = await this.app();
@@ -84,7 +91,7 @@ export class LiaisonVx {
     let etatLu = depose;
     for (;;) {
       const reponse = await this.reponse(id);
-      if (reponse) return { ok: reponse.etat !== 'refus' && reponse.etat !== 'echec', texte: direReponseVx(reponse) };
+      if (reponse) return rendre(reponse);
       if (attente.signal.aborted) {
         if (attente.remplace()) {
           this.enSuspens.add(id);
@@ -106,7 +113,7 @@ export class LiaisonVx {
         if (absences >= ABSENCES || (app && app.pid !== depart.pid)) {
           if (await this.retirer(fichier)) return rate('VX s’est fermé avant de prendre la demande : rien n’a changé.');
           const derniere = await this.reponse(id);
-          if (derniere) return { ok: derniere.etat !== 'refus' && derniere.etat !== 'echec', texte: direReponseVx(derniere) };
+          if (derniere) return rendre(derniere);
           return rate('VX s’est fermé avant de répondre. Je ne sais pas si c’est fait : regarde ton montage en le rouvrant.');
         }
       }

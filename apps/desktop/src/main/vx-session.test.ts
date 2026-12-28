@@ -18,8 +18,8 @@ const core = await import('@jarvis/core');
 const { ChatSession } = await import('./session.js');
 afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
-function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; ok?: boolean } = {}) {
-  const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x' });
+function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; rend?: { etat: 'fait' | 'question' | 'reponse' | 'rate'; texte: string }[]; orchestre?: boolean } = {}) {
+  const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.orchestre ? { orchestra: { enabled: true, brain: 'qwen2.5:7b', teams: {} } } : {}) });
   const auModele: string[][] = [];
   const registry = new core.ProviderRegistry();
   for (const descriptor of [core.ollamaDescriptor, core.openAIDescriptor]) {
@@ -54,7 +54,7 @@ function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; ok?
     vx: {
       active: () => options.active ?? true,
       question: async (quoi, detail) => (questions.push([quoi, detail]), detail ? 'VX est ouvert sur « Essai inventé ».' : 'VX est ouvert, avec un montage dedans.'),
-      demander: async (texte) => (demandes.push(texte), options.ok === false ? { ok: false, texte: 'VX est fermé. Je ne lui ai rien transmis.' } : { ok: true, texte: 'C’est fait dans VX : Intro raccourcie.' }),
+      demander: async (texte) => (demandes.push(texte), options.rend?.shift() ?? { etat: 'fait' as const, texte: 'C’est fait dans VX : Intro raccourcie.' }),
     },
   });
   const sender = { isDestroyed: () => false, send: (_canal: string, event: ChatEvent) => events.push(event) } as unknown as Electron.WebContents;
@@ -93,7 +93,7 @@ describe('VX dans la discussion', () => {
   });
 
   it('un refus est dit, jamais « fait »', async () => {
-    const m = monter({ ok: false });
+    const m = monter({ rend: [{ etat: 'rate', texte: 'VX est fermé. Je ne lui ai rien transmis.' }] });
     expect((await m.dire('dis à VX de raccourcir l’intro')).at(-1)!.content).toContain('VX est fermé');
     expect(m.events.filter((e) => e.type === 'tool_result')).toMatchObject([{ status: 'error' }]);
   });
@@ -113,6 +113,29 @@ describe('VX dans la discussion', () => {
     await m.dire('où en est mon montage ?');
     await m.dire('raconte-moi une blague');
     expect(JSON.stringify(m.auModele)).not.toMatch(/montage|inventé/);
+  });
+
+  it('dans un plan : une question de VX arrête la suite, la réponse va à VX, puis la suite part', async () => {
+    const m = monter({ orchestre: true, rend: [{ etat: 'question', texte: 'VX demande : de combien ?' }] });
+    const messages = await m.dire('dis à VX de raccourcir l’intro, puis dis à VX d’exporter la vidéo');
+    expect(m.demandes).toEqual(['raccourcir l’intro']);
+    expect(messages.at(-1)!.content).toContain('de combien');
+    expect(messages[0]!.private).toBe(true);
+    await m.dire('de deux secondes');
+    expect(m.demandes).toEqual(['raccourcir l’intro', 'de deux secondes', 'exporter la vidéo']);
+    expect(m.auModele).toEqual([]);
+  });
+
+  it.each([
+    ['dis à VX de raccourcir l’intro puis mets du jazz', 'raccourcir l’intro'],
+    ['dis à VX de raccourcir l’intro puis rappelle-moi demain à 8 h de poster', 'raccourcir l’intro'],
+    ['mets du jazz puis dis à VX de raccourcir l’intro', 'raccourcir l’intro'],
+    ['dis à VX de raccourcir l’intro puis coupe à 12 secondes', 'raccourcir l’intro puis coupe à 12 secondes'],
+  ])('« %s »', async (phrase, demande) => {
+    const m = monter({ orchestre: true });
+    await m.dire(phrase);
+    // « Mets du jazz » d'abord n'a aucun outil ici : le plan s'arrête avant VX.
+    expect(m.demandes).toEqual(phrase.startsWith('mets') ? [] : [demande]);
   });
 
   it('réglage coupé : la phrase suit le chemin d’avant', async () => {

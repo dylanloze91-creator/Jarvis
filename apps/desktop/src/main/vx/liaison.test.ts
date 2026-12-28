@@ -69,18 +69,18 @@ describe('une demande à VX', () => {
     expect(prise).toMatchObject({ version: 1, texte: 'raccourcir l’intro' });
     expect(Date.parse(prise.jusqua) - Date.now()).toBeGreaterThan(9 * 60_000);
     m.repondre(prise.id, 'fait', 'Intro raccourcie à 2 secondes.');
-    expect(await attente).toEqual({ ok: true, texte: 'C’est fait dans VX : Intro raccourcie à 2 secondes.' });
+    expect(await attente).toEqual({ etat: 'fait', texte: 'C’est fait dans VX : Intro raccourcie à 2 secondes.' });
     expect(readdirSync(join(m.dossier, 'reponses'))).toEqual([]);
     expect(m.avancement).toHaveLength(1);
   });
 
   it('VX fermé, aucun montage ouvert, ou rien à dire : rien n’est déposé, et c’est dit', async () => {
     const m = monter();
-    expect(await m.demander()).toMatchObject({ ok: false, texte: expect.stringContaining('VX est fermé') });
+    expect(await m.demander()).toMatchObject({ etat: 'rate', texte: expect.stringContaining('VX est fermé') });
     m.etat({ projet: null });
-    expect(await m.demander()).toMatchObject({ ok: false, texte: expect.stringContaining('Aucun montage') });
+    expect(await m.demander()).toMatchObject({ etat: 'rate', texte: expect.stringContaining('Aucun montage') });
     m.etat();
-    expect(await m.demander('')).toMatchObject({ ok: false });
+    expect(await m.demander('')).toMatchObject({ etat: 'rate' });
     expect(m.demandes()).toEqual([]);
   });
 
@@ -89,7 +89,7 @@ describe('une demande à VX', () => {
     m.etat();
     const attente = m.demander();
     m.repondre((await m.prendre()).id, 'refus', 'Une demande est déjà en cours.');
-    expect(await attente).toEqual({ ok: false, texte: 'VX ne l’a pas fait : Une demande est déjà en cours.' });
+    expect(await attente).toEqual({ etat: 'rate', texte: 'VX ne l’a pas fait : Une demande est déjà en cours.' });
   });
 
   it('pas prise à temps : retirée ; prise sans réponse : Jarvis dit qu’il ne sait pas, et la réponse se lit plus tard', async () => {
