@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 10b
 ---
@@ -84,3 +84,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Pas mesuré** : le « pourquoi » vérifié, puisqu'aucune des deux questions n'y est arrivée ; la voix ; un second passage.
   - Mes 20 questions vont resservir : ne règle pas les règles dessus mot pour mot, j'en poserai aussi d'autres.
 - 28/12 (testeur) : La clé Tavily est retirée du Jarvis d'essai ; je la remettrai pour le prochain passage.
+- 28/12, senior. **Reprise** : les trois « rien trouvé » et les quatre recherches pas déclenchées. **Réussi si** : la cause de chaque refus est trouvée dans le code, aucun contrôle n'est affaibli, et des questions du même genre, inventées par moi, passent aussi.
