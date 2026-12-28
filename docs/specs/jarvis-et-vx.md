@@ -53,7 +53,8 @@ Ce tour ne remplace pas la réservation `gpu.json` de l'équipe, qui sert aux es
 
 - Jarvis écrit `jeu.json` pendant une partie, même si le partage avec VX est décoché : les essais de l'équipe le lisent aussi (`scripts/jeu-en-cours.mjs`).
 - Trop vieux, illisible, ou écrit par un Jarvis fermé : il ne compte pas.
-- VX, case « Travailler avec Jarvis » cochée, ne charge alors aucun modèle : il attend la fin de la partie et le dit. Rien n'est perdu, et le bouton d'arrêt marche.
+- VX, case « Travailler avec Jarvis » cochée, ne charge alors aucun modèle : il attend la fin de la partie et le dit. Rien n'est perdu, le temps d'attente ne compte dans aucun délai, et le bouton d'arrêt marche. Les modèles que VX gardait sur la carte la quittent.
+- Une demande de Jarvis reçue pendant une partie est refusée tout de suite, avec la raison : faite des heures plus tard, elle surprendrait.
 - « Réponds quand même », dit à Jarvis, ne vaut que pour Jarvis.
 
 ## Ce qui reste privé
