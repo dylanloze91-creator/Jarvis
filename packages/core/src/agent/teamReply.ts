@@ -18,7 +18,9 @@ export class RepeatFilter {
     this.held += delta;
     const text = this.held.trimStart();
     if (this.said.startsWith(text)) return '';
-    const again = text.startsWith(this.said);
+    // Redite seulement si la phrase s'y arrête : « la météo de demain » n'est pas « la météo ».
+    const next = text.charAt(this.said.length);
+    const again = text.startsWith(this.said) && (next === '\n' || (/[.!?…:]$/u.test(this.said) && /\s/u.test(next)));
     const rest = again ? text.slice(this.said.length).trimStart() : this.held;
     if (!rest) return '';
     this.open = false;
@@ -35,7 +37,7 @@ export class RepeatFilter {
 
 /** « Je dois d'abord comprendre ce qu'est une vidéo « VX ». » : il lui manque quelque chose. */
 const MISSING =
-  /(?<!\p{L})(?:je dois|il (?:me|nous) (?:faut|faudrait|manque)|j'(?:ai|aurais) besoin)(?!\p{L}).*?(?<!\p{L})(?:comprendre|savoir|conna[iî]tre|pr[ée]cisions?|pr[ée]ciser|contexte|informations?|d[ée]tails?|[ée]claircir|clarifier)(?!\p{L})/iu;
+  /(?<!\p{L})(?:je dois(?: d'abord| encore| mieux)* (?:comprendre|savoir|conna[iî]tre|[ée]claircir|clarifier)|(?:il (?:me|nous) (?:faut|faudrait|manque)|(?<!si )j'(?:ai|aurais) besoin)(?: d'abord)? (?:de (?:mieux )?(?:comprendre|savoir|conna[iî]tre)|[^.,;:\d]{0,40}(?:pr[ée]cisions?|contexte|informations?|d[ée]tails?)))(?!\p{L})/iu;
 export const MISSING_QUESTION = 'Tu peux me le dire en une phrase ?';
 
 /** La réponse s'arrête sur ce qui lui manque sans le demander : la question à ajouter. `null` : rien à ajouter. */

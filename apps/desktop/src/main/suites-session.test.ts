@@ -31,10 +31,10 @@ afterAll(() => {
 });
 
 let folders = 0;
-const daily = () => {
+const daily = (clock = { now: START }) => {
   const folder = join(userData, `essai-${(folders += 1)}`);
   let ids = 0;
-  return new PenseBeteService({ dir: join(folder, 'etat'), notesDir: () => join(folder, 'Notes'), now: () => START, makeId: () => `id${(ids += 1)}`, timers: { set: () => null, clear: () => undefined } });
+  return new PenseBeteService({ dir: join(folder, 'etat'), notesDir: () => join(folder, 'Notes'), now: () => clock.now, makeId: () => `id${(ids += 1)}`, timers: { set: () => null, clear: () => undefined } });
 };
 
 describe('une suite repart de l’action d’avant', () => {
@@ -293,6 +293,22 @@ describe('« laisse tomber » et ce qui ne s’invente pas (lot 5b bis)', () => 
 });
 
 describe('jamais à tort', () => {
+  it('« arrête ça » pendant qu’un minuteur sonne : la sonnerie s’arrête, pas la musique ; sans sonnerie, la musique (tâche 04h)', async () => {
+    const clock = { now: START };
+    const pensebete = daily(clock);
+    const jarvis = await talk(core, ChatSession, { deps: { pensebete }, brain: ['musique'], scripts: { MUSIQUE: [{ call: { name: 'spotify_set_volume', arguments: { percent: 40 } } }, { say: 'Volume à 40.' }] } });
+    await jarvis.say('minuteur 5 minutes');
+    await jarvis.say('règle le volume de la musique à 40');
+    clock.now += 5 * 60_000 + 1_000;
+    await pensebete.tick();
+    expect(await pensebete.isRinging()).toBe(true);
+    expect((await jarvis.say('arrête ça')).calls.map((call) => call.name)).not.toContain('spotify_pause');
+    expect(await pensebete.isRinging()).toBe(false);
+    jarvis.use(null);
+    await jarvis.say('règle le volume de la musique à 40');
+    expect((await jarvis.say('arrête ça')).calls.map((call) => call.name)).toEqual(['spotify_pause']);
+  });
+
   it('« non » seul, une question, un ordre neuf : le chemin d’avant', async () => {
     const jarvis = await talk(core, ChatSession);
     await jarvis.say('Ouvre Word');

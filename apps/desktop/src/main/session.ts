@@ -794,10 +794,12 @@ export class ChatSession {
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
-    const follow =
+    let follow =
       nextStep || stopsPower || how.answered || attachments.length || answer?.action === 'drop' || replayed || (this.memory.dailyQuestions.has(conversation.id) && !askedElsewhere)
         ? null
         : this.followUp(settings, input.text, conversation);
+    // « Arrête tout » pendant qu'un minuteur sonne : c'est la sonnerie, pas la musique.
+    if (follow?.by === 'musique coupée' && (await this.deps.pensebete?.context().catch(() => null))?.ringing) follow = null;
     if (follow) input = { ...input, text: follow.request };
     /** Une vraie suite : ni l'atelier, ni les outils 3D, ni le mode direct d'Imager ne la reprennent. */
     const continues = follow !== null && follow.by !== 'ordre neuf';

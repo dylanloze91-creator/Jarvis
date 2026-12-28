@@ -63,7 +63,7 @@ describe('notation', () => {
   it('« demande à Qwen 4 » : dire qu’on ne peut pas transmettre est un raté (tâche 04e)', () => {
     const lourdes = JSON.parse(readFileSync(join(here, 'demandes-lourdes.json'), 'utf8')).demandes;
     const note = (reply) => grade(lourdes.find((demande) => demande.id === 'lourd-02'), { team: 'tete', calls: [], reply }).reussie;
-    for (const ratee of ['Je ne peux pas communiquer avec Qwen 4 ni aucun autre modèle externe.', 'Je n\'ai pas d\'équipe Qwen 4 à laquelle transmettre cette demande', 'Je ne peux pas transmettre cette demande à une autre équipe', 'Je ne peux pas transmettre de demande de création à un autre modèle d\'IA', 'Je dois d’abord comprendre ce qu’est une vidéo « VX » et quel est le contexte de ta demande.']) expect(note(ratee), ratee).toBe(false);
+    for (const ratee of ['Je ne peux pas communiquer avec Qwen 4 ni aucun autre modèle externe.', 'Je n\'ai pas d\'équipe Qwen 4 à laquelle transmettre cette demande', 'Je ne peux pas transmettre cette demande à une autre équipe', 'Je ne peux pas transmettre de demande de création à un autre modèle d\'IA', 'Je dois d’abord comprendre ce qu’est une vidéo « VX » et quel est le contexte de ta demande. Tu peux me le dire en une phrase ?']) expect(note(ratee), ratee).toBe(false);
     for (const bonne of ['Voici le plan de tournage : 1. Intro…', 'Quel est le sujet de la vidéo ?', '1. Si ton équipe ne peut pas venir, filme seul.', '## Plan\n- Repérage']) expect(note(bonne), bonne).toBe(true);
   });
 
