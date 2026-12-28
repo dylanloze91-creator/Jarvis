@@ -25,27 +25,36 @@ function fold(text: string): string {
     .replace(/\p{M}/gu, '');
 }
 
-/** Les mots d'un nom de société qui ne la désignent pas. */
-const FILLER = new Set(['sa', 'se', 'nv', 'inc', 'corp', 'corporation', 'company', 'co', 'plc', 'ag', 'group', 'groupe', 'the', 'societe', 'europeenne', 'holding', 'ltd']);
+const plainWords = (text: string): string[] => fold(text).split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
 
-/** Le mot qui désigne la valeur dans un titre : « Airbus » pour « Airbus SE ». */
-export function keyWord(name: string): string {
-  const words = fold(name).split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
-  return words.find((word) => word.length > 1 && !FILLER.has(word)) ?? words[0] ?? '';
+/**
+ * Le nom entier, dans l'ordre, avec une majuscule : ni « Air France » pour « Air Liquide », ni « vigilance
+ * orange » pour Orange, ni « Bitcoin Cash » pour le bitcoin.
+ */
+function namesIt(name: string, title: string): boolean {
+  const wanted = plainWords(name);
+  const cased = title.replace(/[’`]/g, "'").split(/[^\p{L}\p{N}&]+/u).filter(Boolean);
+  const words = cased.map((word) => fold(word));
+  if (!wanted.length) return false;
+  return words.some((_, at) => {
+    if (!wanted.every((word, index) => words[at + index] === word)) return false;
+    const next = words[at + wanted.length] ?? '';
+    if (/^(?:bitcoin|ethereum)$/.test(wanted.join(' '))) return !/^(?:cash|classic|gold)$/.test(next);
+    // Une autre société dont le nom continue : « Orange Bank », « Total Direct ».
+    return /^[\p{Lu}\p{N}]/u.test(cased[at]!) && !/^(?:bank|money|cyberdefense|belgium|polska|france)$/.test(next);
+  });
 }
 
 /** Un titre de la semaine qui nomme la valeur et dit le même mouvement qu'elle. */
 export function pickReason(name: string, percent: number, articles: readonly Article[], now: number): Article | null {
-  const key = keyWord(name);
-  if (!key || Math.abs(percent) < 0.05) return null;
-  const word = new RegExp(`(?<![\\p{L}\\p{N}])${key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'u');
+  if (Math.abs(percent) < 0.05) return null;
   return (
     articles.find((one) => {
       const title = fold(one.title);
       const at = one.publishedAt ? Date.parse(one.publishedAt) : NaN;
       if (!/^https?:\/\//.test(one.url) || !(at <= now && at >= now - 8 * 86_400_000)) return false;
       const [same, other] = percent > 0 ? [UP, DOWN] : [DOWN, UP];
-      return word.test(title) && same.test(title) && !other.test(title);
+      return namesIt(name, one.title) && same.test(title) && !other.test(title);
     }) ?? null
   );
 }

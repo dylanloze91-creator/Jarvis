@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chooseValue, companyKey, dayAlert, pickReason, quoteLine, readBourse, readHistory, reportHeadline, weekMove, weekReport, type Followed, type PriceHistory, type ReportRow } from './index.js';
+import { windowSpeechText } from '../speaker/speaker.js';
+import { chooseValue, companyKey, dayAlert, findValue, pickReason, quoteLine, readBourse, readHistory, reportHeadline, weekMove, weekReport, type Followed, type PriceHistory, type ReportRow } from './index.js';
 
 const NOW = new Date(2026, 11, 27, 19, 0);
 const action: Followed = { symbol: 'EXA.PA', name: 'Exemplia', kind: 'action' };
@@ -32,6 +33,18 @@ describe('phrases de la bourse', () => {
     ['Ne suis plus Airbus', { kind: 'oublier', name: 'Airbus', sure: false }],
     ['arrête de suivre l’ethereum', { kind: 'oublier', name: 'Ethereum', sure: true }],
     ['enlève Airbus de mes actions', { kind: 'oublier', name: 'Airbus', sure: true }],
+    ['Suis aussi Total', { kind: 'suivre', name: 'Total', sure: false }],
+    ['je ne veux plus suivre Airbus', { kind: 'oublier', name: 'Airbus', sure: false }],
+    ['ajoute le bitcoin à ma liste', { kind: 'suivre', name: 'Bitcoin', sure: true }],
+    ['retire le bitcoin de ma liste', { kind: 'oublier', name: 'Bitcoin', sure: true }],
+    ['qu est ce que je suis en bourse', { kind: 'liste' }],
+    ['Qu’est ce que je suis ?', { kind: 'liste' }],
+    ['point crypto', { kind: 'point' }],
+    ['quoi de neuf en bourse ?', { kind: 'point' }],
+    ['combien vaut un bitcoin', { kind: 'cours', crypto: { symbol: 'BTC-EUR', name: 'Bitcoin' } }],
+    ['c’est à combien le bitcoin ?', { kind: 'cours', crypto: { symbol: 'BTC-EUR', name: 'Bitcoin' } }],
+    ['où en est le bitcoin ?', { kind: 'cours', crypto: { symbol: 'BTC-EUR', name: 'Bitcoin' } }],
+    ['comment va l’ethereum', { kind: 'cours', crypto: { symbol: 'ETH-EUR', name: 'Ethereum' } }],
     ['Qu’est-ce que je suis ?', { kind: 'liste' }],
     ['Quelles actions je suis ?', { kind: 'liste' }],
     ['Fais-moi le point bourse', { kind: 'point' }],
@@ -43,6 +56,7 @@ describe('phrases de la bourse', () => {
 
   it.each([
     'Je suis fatigué', 'suis-moi', 'Suis la recette', 'suis mon colis', 'suis ce lien', 'Qu’est-ce que je suis bête', 'fais le point', 'fais-moi le point de la journée',
+    'ajoute Orange à ma liste', 'suis-je à la maison ?', 'surveille Spotify', 'comment va Camille', 'où en est mon impression',
     'arrête', 'arrête de parler', 'ajoute du lait à ma liste', 'combien vaut ma maison', 'cours de guitare', 'surveille le four', 'surveille la cuisson et dis-moi quand c’est prêt', '',
   ])('« %s » n’est pas pour la bourse', (said) => expect(readBourse(said)).toBeNull());
 });
@@ -57,6 +71,15 @@ describe('trouver la bonne valeur', () => {
         { symbol: 'ORA.PA', longname: 'Orange S.A.', shortname: 'ORANGE', quoteType: 'EQUITY' },
       ]),
     ).toEqual({ kind: 'trouve', exact: true, value: { symbol: 'ORA.PA', name: 'Orange', kind: 'action' } });
+  });
+
+  it('les noms courants, sans réseau ; Dassault en désigne deux', async () => {
+    const fetchImpl = (async () => Promise.reject(new Error('aucun réseau ici'))) as unknown as typeof fetch;
+    for (const [said, symbol] of [['Total', 'TTE.PA'], ['google', 'GOOGL'], ['Disney', 'DIS'], ['saint gobain', 'SGO.PA'], ['Air France', 'AF.PA'], ['CAC 40', '^FCHI'], ['L’Oréal', 'OR.PA']] as const) {
+      expect(await findValue(said, { fetchImpl }), said).toMatchObject({ kind: 'trouve', exact: true, value: { symbol } });
+    }
+    expect(await findValue('Dassault', { fetchImpl })).toMatchObject({ kind: 'choix', values: [{ symbol: 'DSY.PA' }, { symbol: 'AM.PA' }] });
+    expect([companyKey('Amazon.com, Inc.'), companyKey('The Coca-Cola Company'), companyKey("L'Air Liquide S.A.")]).toEqual(['amazon', 'coca cola', 'air liquide']);
   });
 
   it('deux sociétés différentes : le choix ; aucune : rien', () => {
@@ -111,6 +134,19 @@ describe('le point de la semaine', () => {
     expect(pickReason('Exemplia', 10, [{ ...article, publishedAt: new Date(2026, 10, 1).toISOString() }], now)).toBeNull();
     expect(pickReason('Exemplia', 10, [{ ...article, publishedAt: undefined }], now)).toBeNull();
     expect(pickReason('Exemplia', 10, [{ ...article, url: 'javascript:alert(1)' }], now)).toBeNull();
+  });
+
+  it.each([
+    ['Air Liquide', 'Air France : le titre chute de 6 %'],
+    ['Crédit Agricole', 'Crédit immobilier : la demande recule'],
+    ['Société Générale', 'Assemblée générale : Renault en baisse'],
+    ['Bitcoin', 'Bitcoin Cash chute de 10 %'],
+    ['Orange', 'Vigilance orange : les températures en baisse'],
+  ])('%s : « %s » parle d’autre chose', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).toBeNull());
+
+  it('la voix lit le nom du journal, jamais l’adresse', () => {
+    const said = windowSpeechText('Dans la presse : « A » ([Journal Exemple](https://exemple.fr/a)).');
+    expect(said).toBe('Dans la presse : « A » (Journal Exemple).');
   });
 
   it('la plus forte variation d’abord, la raison avec son lien, sinon dit', () => {

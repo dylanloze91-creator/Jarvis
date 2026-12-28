@@ -4,6 +4,7 @@
  */
 import { listedInParis } from '../market/chooseListing.js';
 import { dayBefore, percentBetween, type DayClose, type Followed, type PriceHistory } from './calcul.js';
+import { knownValues, valueKey } from './connues.js';
 import { knownCrypto } from './cryptos.js';
 
 const TIMEOUT_MS = 10_000;
@@ -34,32 +35,25 @@ interface Candidate {
 
 const KINDS = new Set(['EQUITY', 'ETF', 'INDEX', 'CRYPTOCURRENCY']);
 /** La forme de la société ne la désigne pas : « Airbus SE » et « AIRBUS » sont la même. */
-const LEGAL = /(?<=\S)[ ,]+(?:s\.? ?a\.?|s\.? ?e\.?|n\.? ?v\.?|a\.? ?g\.?|p\.? ?l\.? ?c\.?|inc\.?|corp\.?|corporation|co\.?|company|ltd\.?|limited|societe europeenne|societe anonyme|group|groupe|holdings?)$/;
-
-function fold(text: string): string {
-  return text
-    .replace(/[’`]/g, "'")
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+const LEGAL = /(?<=\S)[ ,]+(?:s\.? ?a\.?|s\.? ?e\.?|n\.? ?v\.?|a\.? ?g\.?|p\.? ?l\.? ?c\.?|inc\.?|corp\.?|corporation|co\.?|company|ltd\.?|limited|societe europeenne|societe anonyme|(?:societe )?en commandite par actions|aktiengesellschaft|incorporated|com|group|groupe|holdings?)$/;
+const LEAD = /^(?:the |l'|la |le |compagnie (?:generale )?(?:des etablissements |de |des )?)/;
 
 export function companyKey(name: string): string {
-  let key = fold(name);
+  // Les formes à points (« S.A. », « Amazon.com ») d'abord.
+  let key = valueKey(name.replace(/\b(?:S\.A\.|S\.E\.|N\.V\.)/gi, (form) => form.replace(/\./g, '')).replace(/,/g, ' '));
   for (let turn = 0; turn < 4; turn += 1) {
     const next = key.replace(LEGAL, '').replace(/[ ,.]+$/, '');
     if (next === key) break;
     key = next;
   }
-  return key;
+  const short = key.replace(LEAD, '');
+  return short.length > 1 ? short : key;
 }
 
 function shown(name: string): string {
   const cut = name.replace(/\s+/g, ' ').trim().split(/ - |,/)[0]!.trim();
-  const key = companyKey(cut);
-  const kept = cut.slice(0, key.length).trim() || cut;
+  const bare = cut.replace(/^(?:The |Compagnie (?:Générale )?(?:des Établissements |de |des )?)/, '');
+  const kept = bare.replace(/(?:[ ,]+(?:S\.?A\.?|S\.?E\.?|N\.?V\.?|AG|PLC|Plc|Inc\.?|Corp\.?|Corporation|Company|Co\.|Ltd\.?|Limited|Société (?:anonyme|européenne|en commandite par actions)))+$/, '').trim() || cut;
   // « AIRBUS » se lit « Airbus » ; « LVMH » ou « BNP » restent des sigles.
   return kept.replace(/\p{Lu}{5,}/gu, (word) => word[0]! + word.slice(1).toLowerCase()).slice(0, 80);
 }
@@ -82,7 +76,9 @@ export function chooseValue(name: string, candidates: readonly Candidate[]): Fou
     const full = one.longname ?? one.shortname ?? '';
     const names = [companyKey(full), companyKey(one.shortname ?? '')];
     const symbol = one.symbol.toUpperCase() === name.trim().toUpperCase();
-    const starts = names.some((key) => key === asked || key.startsWith(`${asked} `));
+    // « Tokenized Stock », « 3x Leverage… » : un produit dérivé, pas la société.
+    if (!symbol && /\btokeni[sz]ed\b|\b\d+x\b/i.test(full)) continue;
+    const starts = names.some((key) => ` ${key} `.includes(` ${asked} `));
     if (!symbol && !starts) continue;
     const key = names.includes(asked) ? asked : names[0] || one.symbol;
     groups.set(key, [...(groups.get(key) ?? []), one]);
@@ -96,9 +92,11 @@ export function chooseValue(name: string, candidates: readonly Candidate[]): Fou
       ...(chosen.quoteType === 'INDEX' ? { points: true } : {}),
     };
   };
-  const same = groups.get(asked);
+  const same = groups.get(asked) ?? null;
   if (same) return { kind: 'trouve', value: value(same), exact: true };
-  const all = [...groups.values()].map(value);
+  // Une société passe avant les fonds qui portent son nom.
+  const firms = [...groups.values()].filter((group) => group.some((one) => one.quoteType === 'EQUITY'));
+  const all = (firms.length ? firms : [...groups.values()]).map(value);
   if (!all.length) return { kind: 'rien' };
   return all.length === 1 ? { kind: 'trouve', value: all[0]!, exact: all[0]!.symbol.toUpperCase() === name.trim().toUpperCase() } : { kind: 'choix', values: all.slice(0, 3) };
 }
@@ -106,6 +104,8 @@ export function chooseValue(name: string, candidates: readonly Candidate[]): Fou
 export async function findValue(name: string, options: MarketSourceOptions = {}): Promise<FoundValue> {
   const crypto = knownCrypto(name);
   if (crypto) return { kind: 'trouve', value: { ...crypto, kind: 'crypto' }, exact: true };
+  const known = knownValues(name);
+  if (known.length) return known.length === 1 ? { kind: 'trouve', value: known[0]!, exact: true } : { kind: 'choix', values: known };
   const url = new URL('https://query2.finance.yahoo.com/v1/finance/search');
   // Avec un accent, la source ne trouve pas « L'Oréal ».
   url.searchParams.set('q', name.normalize('NFD').replace(/\p{M}/gu, ''));

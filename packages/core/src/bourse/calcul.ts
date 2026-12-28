@@ -7,7 +7,10 @@ export type ValueKind = 'action' | 'crypto';
 /** Une valeur suivie, gardée sur le PC. */
 export interface Followed {
   symbol: string;
+  /** Le nom dit et affiché. */
   name: string;
+  /** Le nom entier chez la source, s'il est différent. */
+  official?: string;
   kind: ValueKind;
   /** Un indice (CAC 40) : des points, pas des euros. */
   points?: boolean;

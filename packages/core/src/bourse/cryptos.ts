@@ -27,7 +27,7 @@ export function knownCrypto(said: string): Crypto | null {
     .toLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/^(?:(?:le|la|les|du|de|des|cours|prix) |l['’]|d['’])+/, '')
+    .replace(/^(?:(?:le|la|les|du|de|des|cours|prix) |un |l['’]|d['’])+/, '')
     .trim();
   const found = CRYPTOS.find((one) => one.said.includes(plain));
   return found ? { symbol: `${found.code}-EUR`, name: found.name } : null;

@@ -107,6 +107,10 @@ describe('la bourse', () => {
     expect(JSON.stringify(jarvis.ntfys)).not.toContain('Exemplia');
     expect(await jarvis.service.answer('arrête de m’annoncer la bourse', undefined)).toContain('je n’annonce plus');
     expect(jarvis.world.settings.bourse).toEqual({ report: false, alerts: false });
+    expect(await jarvis.service.answer('annonce-moi le point bourse', undefined)).toContain('je t’annoncerai le point bourse');
+    expect(jarvis.world.settings.bourse).toEqual({ report: true, alerts: false });
+    expect(await jarvis.service.answer('arrête de m’annoncer les alertes bourse', undefined)).toContain('déjà coupé');
+    await jarvis.service.answer('arrête de m’annoncer la bourse', undefined);
     await jarvis.service.told({ ...point(), id: 'autre' });
     await jarvis.until(at(17));
     expect(jarvis.ntfys).toHaveLength(1);

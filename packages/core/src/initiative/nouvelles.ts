@@ -105,7 +105,10 @@ export interface GroupedNews {
 export function groupNews(news: readonly News[], now: Date): GroupedNews {
   // La question vient en dernier, et une seule fois.
   const next = news.filter((one) => one.what.about === 'impression' && one.what.next).at(-1);
-  const ordered = [...news.filter((one) => one !== next), ...(next ? [next] : [])];
+  // Le point de la semaine ne revient pas avant sept jours : il n'est jamais « une autre nouvelle ».
+  const rest = news.filter((one) => one !== next);
+  const weekly = rest.filter((one) => one.what.about === 'point-bourse');
+  const ordered = [...rest.filter((one) => !weekly.includes(one)), ...weekly, ...(next ? [next] : [])];
   const told = ordered.slice(-3);
   const left = ordered.length - told.length;
   const more = left > 0 ? [left === 1 ? 'Et une autre nouvelle.' : `Et ${left} autres nouvelles.`] : [];

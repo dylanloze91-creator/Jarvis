@@ -15,6 +15,7 @@ import {
   findValue,
   isNight,
   knownCrypto,
+  knownValues,
   nightOf,
   pickReason,
   quoteLine,
@@ -26,6 +27,8 @@ import {
   weekReport,
   NOTHING_FOLLOWED,
   type Article,
+  type BourseOrder,
+  type FoundValue,
   type Followed,
   type News,
   type PriceHistory,
@@ -36,6 +39,7 @@ import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
 
 const MAX_VALUES = 30;
 const CHECK_MS = 30 * 60_000;
+const FIRST_MS = 60_000;
 const QUESTION_MS = 3 * 60_000;
 /** Le PC était éteint dimanche soir : le point arrive encore le lendemain. */
 const LATE_HOURS = 36;
@@ -64,6 +68,7 @@ export interface BourseDeps {
   read?: typeof readHistory;
   now?(): number;
   checkMs?: number;
+  firstMs?: number;
   log?(line: string): void;
 }
 
@@ -72,6 +77,7 @@ const ORDINALS: ReadonlyArray<RegExp> = [/^(?:la |le )?(?:premiere?|1(?:er|ere)?
 
 export class BourseService {
   private state: State | null = null;
+  private checking: Promise<void> | null = null;
   private queue: Promise<unknown> = Promise.resolve();
   private timer: NodeJS.Timeout | null = null;
   private question: { values: Followed[]; device: string; until: number } | null = null;
@@ -82,14 +88,32 @@ export class BourseService {
     return (this.deps.now ?? Date.now)();
   }
 
+  /** Premier contrôle une minute après le démarrage, puis toutes les trente minutes. */
   start(): void {
     this.stop();
-    this.timer = setInterval(() => void this.check().catch((error: unknown) => this.failed(error)), this.deps.checkMs ?? CHECK_MS);
-    this.timer.unref?.();
+    this.arm(this.deps.firstMs ?? FIRST_MS);
+  }
+
+  /** Sortie de veille : l'heure du point est peut-être passée. */
+  resync(): void {
+    if (this.timer) this.arm(this.deps.firstMs ?? FIRST_MS);
+  }
+
+  private arm(ms: number): void {
+    if (this.timer) clearTimeout(this.timer);
+    const timer = setTimeout(() => {
+      void this.check()
+        .catch((error: unknown) => this.failed(error))
+        .finally(() => {
+          if (this.timer === timer) this.arm(this.deps.checkMs ?? CHECK_MS);
+        });
+    }, ms);
+    timer.unref?.();
+    this.timer = timer;
   }
 
   stop(): void {
-    if (this.timer) clearInterval(this.timer);
+    if (this.timer) clearTimeout(this.timer);
     this.timer = null;
   }
 
@@ -121,39 +145,66 @@ export class BourseService {
   async answer(text: string, device = 'fenetre', signal?: AbortSignal): Promise<string | null> {
     if (!this.deps.on()) return null;
     const chosen = this.chosen(text, device);
-    if (chosen) return this.follow(chosen);
-    const order = readBourse(text);
-    if (!order) return null;
-    const options = signal ? { signal } : {};
-    if (order.kind === 'liste') return this.list();
-    if (order.kind === 'point') return this.report(signal);
-    if (order.kind === 'cours') {
-      const value: Followed = { ...order.crypto, kind: 'crypto' };
-      const history = await this.read(value, options);
-      return history ? quoteLine(value, history, new Date(this.now())) : SOURCE_DOWN;
+    const order = chosen ? null : readBourse(text);
+    if (!chosen && !order) return null;
+    try {
+      return chosen ? await this.follow(chosen) : await this.obey(order!, device, signal ? { signal } : {});
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      this.failed(error);
+      return 'Je n’arrive pas à lire ta liste de valeurs en ce moment. Réessaie dans quelques instants.';
     }
-    if (order.kind === 'oublier') return this.forget(order.name, order.sure);
-    // « Suis Airbus et le bitcoin » : chacune, si toutes se trouvent sans hésiter.
-    const parts = order.name.split(/ et |, */).map((part) => part.trim()).filter(Boolean);
+  }
+
+  private async obey(order: BourseOrder, device: string, options: { signal?: AbortSignal }): Promise<string | null> {
+    switch (order.kind) {
+      case 'liste':
+        return this.list();
+      case 'point':
+        return this.report(options.signal);
+      case 'cours': {
+        const value: Followed = { ...order.crypto, kind: 'crypto' };
+        const history = await this.read(value, options);
+        return history ? quoteLine(value, history, new Date(this.now())) : SOURCE_DOWN;
+      }
+      case 'oublier':
+        return this.forgetAll(order.name, order.sure);
+      case 'suivre':
+        return this.followAll(order.name, order.sure, device, options);
+    }
+  }
+
+  /**
+   * Une phrase qui ne parle pas clairement de bourse (« suis Marie ») n'appelle jamais la source : seul un
+   * nom connu compte. `null` : pas pour la bourse.
+   */
+  private async resolve(name: string, sure: boolean, options: { signal?: AbortSignal }): Promise<FoundValue | 'panne' | null> {
+    if (!sure && !knownCrypto(name) && !knownValues(name).length) return null;
+    return (this.deps.find ?? findValue)(name, options).catch(() => 'panne' as const);
+  }
+
+  private async followAll(name: string, sure: boolean, device: string, options: { signal?: AbortSignal }): Promise<string | null> {
+    const parts = splitNames(name);
     if (parts.length > 1) {
-      const all = await Promise.all(parts.map((part) => (this.deps.find ?? findValue)(part.replace(/^(?:l'|la |le |les )/i, ''), options).catch(() => null)));
-      const sure = all.flatMap((one) => (one?.kind === 'trouve' && one.exact ? [one.value] : []));
-      if (sure.length === parts.length) {
+      const found = await Promise.all(parts.map(async (part) => ({ part, found: await this.resolve(part, false, options) })));
+      // « Procter et Gamble » : aucune partie connue, c'est un seul nom.
+      if (found.some((one) => one.found)) {
         const said: string[] = [];
-        for (const value of sure) said.push(await this.follow(value));
+        for (const one of found) {
+          const again = one.found ?? (await this.resolve(one.part, true, options));
+          said.push(again !== 'panne' && again?.kind === 'trouve' && again.exact ? await this.follow(again.value) : `Pour ${one.part}, je n’ai pas trouvé une valeur sûre : redis « suis l’action ${one.part} ».`);
+        }
         return said.join(' ');
       }
     }
-    let found: Awaited<ReturnType<typeof findValue>>;
-    try {
-      found = await (this.deps.find ?? findValue)(order.name, options);
-    } catch {
-      return order.sure ? SOURCE_DOWN : null;
+    const found = await this.resolve(name, sure, options);
+    if (!found) {
+      // Il s'en sert déjà et le nom a sa majuscule : dire comment faire vaut mieux que laisser croire que c'est fait.
+      return (await this.load()).values.length && /^\p{Lu}/u.test(name) ? `Je ne connais pas ${name} en bourse. Si c’est une action, dis « suis l’action ${name} ».` : null;
     }
-    if (found.kind === 'rien') return order.sure ? `Je n’ai pas trouvé « ${order.name} » en bourse. Donne-moi son nom complet ou son symbole.` : null;
+    if (found === 'panne') return SOURCE_DOWN;
+    if (found.kind === 'rien') return `Je n’ai pas trouvé « ${name} » en bourse. Donne-moi son nom complet ou son symbole.`;
     if (found.kind === 'trouve' && found.exact) return this.follow(found.value);
-    // « Suis Marie » : une société commence peut-être par ce nom, mais rien ne dit qu'il parle de bourse.
-    if (!order.sure) return null;
     const values = found.kind === 'choix' ? found.values : [found.value];
     this.question = { values, device, until: this.now() + QUESTION_MS };
     const names = values.map((value) => `${value.name} (${value.symbol})`);
@@ -182,17 +233,27 @@ export class BourseService {
     } catch {
       return `Je n’ai pas pu enregistrer ${value.name} : le disque a refusé.`;
     }
-    return `C’est fait, je suis ${value.name} (${value.symbol}${value.kind === 'crypto' ? ', en euros' : ''}).`;
+    const done = `C’est fait, je suis ${value.name} (${value.symbol}${value.kind === 'crypto' ? ', en euros' : ''}).`;
+    return values.length || this.deps.tells() ? done : `${done} Demande-moi « point bourse » quand tu veux. Pour le point du dimanche et les alertes, allume « Prendre les devants » dans Réglages → Parler à Jarvis → Initiative.`;
+  }
+
+  private async forgetAll(name: string, sure: boolean): Promise<string | null> {
+    const parts = splitNames(name);
+    if (parts.length < 2) return this.forget(name, sure);
+    const said = await parts.reduce<Promise<Array<string | null>>>(async (before, part) => [...(await before), await this.forget(part, sure)], Promise.resolve([]));
+    if (said.every((one) => one === null)) return null;
+    return said.map((one, index) => one ?? `Tu ne suivais pas ${parts[index]}.`).join(' ');
   }
 
   private async forget(name: string, sure: boolean): Promise<string | null> {
     const { values } = await this.load();
     const crypto = knownCrypto(name);
+    const known = knownValues(name);
     const key = companyKey(name);
-    const match = (value: Followed): boolean => value.symbol === crypto?.symbol || value.symbol.toLowerCase() === name.toLowerCase() || companyKey(value.name) === key;
+    const match = (value: Followed): boolean => value.symbol === crypto?.symbol || known.some((one) => one.symbol === value.symbol) || value.symbol.toLowerCase() === name.toLowerCase() || companyKey(value.name) === key;
     const close = values.filter((value) => match(value));
-    const found = close.length ? close : values.filter((value) => companyKey(value.name).startsWith(`${key} `));
-    if (!found.length) return sure ? `Tu ne suivais pas ${name}.` : null;
+    const found = close.length ? close : values.filter((value) => ` ${companyKey(value.name)} `.includes(` ${key} `));
+    if (!found.length) return sure || known.length ? `Tu ne suivais pas ${name}.` : null;
     if (found.length > 1) return `Laquelle : ${found.map((value) => value.name).join(' ou ')} ? Redis-le avec son nom entier.`;
     try {
       await this.change((state) => ({ ...state, values: state.values.filter((one) => one.symbol !== found[0]!.symbol) }));
@@ -236,8 +297,13 @@ export class BourseService {
     return weekReport(rows, new Date(this.now()));
   }
 
+  /** Un contrôle à la fois : deux en même temps donneraient deux points. */
+  check(): Promise<void> {
+    return (this.checking ??= this.checkNow().finally(() => (this.checking = null)));
+  }
+
   /** Toutes les trente minutes : le point du dimanche s'il est l'heure, et les alertes du jour. */
-  async check(): Promise<void> {
+  private async checkNow(): Promise<void> {
     if (!this.deps.on() || !this.deps.tells()) return;
     const { values, reported } = await this.load();
     if (!values.length) return;
@@ -261,6 +327,14 @@ export class BourseService {
       if (history && alert) await this.deps.news(alertNews(value, alert, history.asOf, now));
     }
   }
+}
+
+/** « Airbus, LVMH et le bitcoin » : trois noms. */
+function splitNames(name: string): string[] {
+  return name
+    .split(/ et |, */)
+    .map((part) => part.replace(/^(?:l[’']action |la |le |les )/i, '').trim())
+    .filter(Boolean);
 }
 
 /** Le dimanche dont le point est dû maintenant (« 2026-12-27 »), ou `null`. */

@@ -13,7 +13,7 @@ export type InitiativeOrder =
   | { kind: 'quel-mode' }
   | { kind: 'neuf' }
   /** `sort` absente : « tais-toi avec ça », la dernière nouvelle dite. */
-  | { kind: 'annonces'; on: boolean; sort: NewsSort | null }
+  | { kind: 'annonces'; on: boolean; sort: NewsSort | null; part?: 'report' | 'alerts' }
   /** « Arrête de m'annoncer les rappels » : ceux qu'il a posés sonnent toujours. */
   | { kind: 'rappels' };
 
@@ -57,6 +57,8 @@ const PRINTS = '(?:(?:de |d |des |les |l |mes |toutes les |la fin des |la fin de
 const WORK = '(?:(?:de |d |des |les |le |tes |la fin des |la fin du |la fin de )*(?:longs? travaux|long travail|travail de qwen(?: 4| quatre)?|qwen(?: 4| quatre)?|reponses? de qwen(?: 4| quatre)?)|quand (?:qwen(?: 4| quatre)?|tu|t) (?:a|as) (?:fini|termine)(?: (?:un|de) (?:long travail|travailler))?)';
 const TASKS = '(?:(?:de |d |des |les |mes |ma |la |ce )*(?:taches?(?: qui trainent)?|choses a faire|liste(?: de choses a faire)?|qui traine|trucs qui trainent))';
 const STOCKS = '(?:(?:de |d |des |les |mes |la |le |du |quand )*(?:bourse|actions?|valeurs?(?: que je suis)?|cryptos?|points? (?:de la )?(?:bourse|semaine)|alertes? (?:de |d )?(?:bourse|actions?|cryptos?))(?: (?:bougent|bouge))?)';
+const STOCK_REPORT = '(?:(?:de |d |des |les |le |du |quand )*(?:points?|rapports?) (?:de la |de |du )?(?:bourse|semaine|dimanche))';
+const STOCK_ALERTS = '(?:(?:de |d |des |les |mes )*alertes?(?: (?:de |d |sur )?(?:la |les |mes )?(?:bourse|actions?|cryptos?|valeurs?))|quand (?:une |mes |les )?(?:action|actions|crypto|cryptos|valeur|valeurs) (?:bouge|bougent)(?: beaucoup)?)';
 const REMINDERS = '(?:(?:des |les |mes |de )*(?:rappels?|reveils?|minuteurs?))';
 const THAT = '(?:(?:avec |de )?(?:ca|cela|tout ca|ces (?:annonces?|nouvelles?|trucs?)|ce genre de (?:chose|choses|truc|trucs|nouvelle|nouvelles|annonce|annonces)))';
 const AGAIN = '(?: (?:maintenant|stp|a chaque fois|tout le temps|a voix haute|tout seul))*';
@@ -71,7 +73,7 @@ function sortSaid(rest: string): NewsSort | 'rappels' | 'ca' | null {
   if (only(PRINTS + AGAIN).test(rest)) return 'impression';
   if (only(WORK + AGAIN).test(rest)) return 'travail';
   if (only(TASKS + AGAIN).test(rest)) return 'taches';
-  if (only(STOCKS + AGAIN).test(rest)) return 'bourse';
+  if (only(`(?:${STOCKS}|${STOCK_REPORT}|${STOCK_ALERTS})${AGAIN}`).test(rest)) return 'bourse';
   if (only(REMINDERS + AGAIN).test(rest)) return 'rappels';
   return only(THAT + AGAIN).test(rest) ? 'ca' : null;
 }
@@ -85,7 +87,8 @@ function announcements(said: string): InitiativeOrder | null {
     // « Annonce-moi ça », « dis-moi quand tu as fini » : une demande pour cette fois, pas un réglage.
     if (!sort || (on && (sort === 'ca' || sort === 'rappels' || rest.startsWith('quand t')))) continue;
     if (sort === 'rappels') return { kind: 'rappels' };
-    return { kind: 'annonces', on, sort: sort === 'ca' ? null : sort };
+    const part = only(STOCK_REPORT + AGAIN).test(rest) ? ('report' as const) : only(STOCK_ALERTS + AGAIN).test(rest) ? ('alerts' as const) : null;
+    return { kind: 'annonces', on, sort: sort === 'ca' ? null : sort, ...(part ? { part } : {}) };
   }
   return null;
 }

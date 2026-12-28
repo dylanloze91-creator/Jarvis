@@ -406,22 +406,31 @@ export class InitiativeService {
       case 'rappels':
         return 'Les rappels, minuteurs et réveils que tu poses sonnent toujours. Pour en enlever un, dis « annule le rappel » avec son nom.';
       case 'annonces':
-        return this.announcements(order.sort, order.on);
+        return this.announcements(order.sort, order.on, order.part);
     }
   }
 
-  private async announcements(sort: NewsSort | null, on: boolean): Promise<string | null> {
+  /** Le point de la semaine et les alertes se coupent chacun, ou ensemble. */
+  private async stocks(parts: ReadonlyArray<'report' | 'alerts'>, on: boolean): Promise<string> {
+    const what = parts.length > 1 ? SORT_NAMES.bourse : parts[0] === 'report' ? 'le point bourse du dimanche' : 'les alertes de bourse';
+    const done = (): boolean => parts.every((part) => (this.deps.settings().bourse?.[part] !== false) === on);
+    if (done()) return on ? `C’est déjà le cas : je t’annonce ${what}.` : `C’est déjà coupé : je n’annonce pas ${what}.`;
+    await this.deps.saveSettings({ bourse: { ...this.deps.settings().bourse, ...Object.fromEntries(parts.map((part) => [part, on])) } });
+    if (!done()) return `Le réglage n’a pas pu être enregistré. Change-le ${WHERE}.`;
+    return on ? `D’accord, je t’annoncerai ${what}.` : `D’accord, je n’annonce plus ${what}. Ça se remet ${WHERE}.`;
+  }
+
+  private async announcements(sort: NewsSort | null, on: boolean, part?: 'report' | 'alerts'): Promise<string | null> {
     const { last } = await this.current();
     const which = sort ?? (last && this.now() - last.at <= JUST_TOLD_MS ? last.sort : null);
     if (!which) return null;
+    if (which === 'bourse') return this.stocks(part ? [part] : ['report', 'alerts'], on);
     const settings = this.deps.settings();
     if (newsWanted(settings, which) === on) return on ? `C’est déjà le cas : je t’annonce ${SORT_NAMES[which]}.` : `C’est déjà coupé : je n’annonce pas ${SORT_NAMES[which]}.`;
     const patch: Partial<Settings> =
       which === 'impression'
         ? { printer: { ...settings.printer, announce: on } }
-        : which === 'bourse'
-          ? { bourse: { ...settings.bourse, report: on, alerts: on } }
-          : { initiative: { ...settings.initiative, [which === 'travail' ? 'longWork' : 'tasks']: on } };
+        : { initiative: { ...settings.initiative, [which === 'travail' ? 'longWork' : 'tasks']: on } };
     await this.deps.saveSettings(patch);
     if (newsWanted(this.deps.settings(), which) !== on) return `Le réglage n’a pas pu être enregistré. Change-le ${WHERE}.`;
     return on ? `D’accord, je t’annoncerai ${SORT_NAMES[which]}.` : `D’accord, je n’annonce plus ${SORT_NAMES[which]}. Ça se remet ${WHERE}.`;

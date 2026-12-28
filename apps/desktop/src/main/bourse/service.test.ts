@@ -11,6 +11,7 @@ afterEach(() => rm(dir, { recursive: true, force: true }));
 
 const VALUES: Record<string, Followed> = {
   exemplia: { symbol: 'EXA.PA', name: 'Exemplia', kind: 'action' },
+  airbus: { symbol: 'AIR.PA', name: 'Airbus', kind: 'action' },
   bitcoin: { symbol: 'BTC-EUR', name: 'Bitcoin', kind: 'crypto' },
 };
 
@@ -45,8 +46,8 @@ describe('la liste', () => {
   it('suivre, redire, lister, oublier ; gardée sur le disque', async () => {
     const { service, deps } = build();
     expect(await service.answer('Qu’est-ce que je suis ?')).toContain('Tu ne suis aucune valeur');
-    expect(await service.answer('Suis Exemplia')).toBe('C’est fait, je suis Exemplia (EXA.PA).');
-    expect(await service.answer('Suis Exemplia')).toBe('Tu suis déjà Exemplia.');
+    expect(await service.answer('Suis l’action Exemplia')).toBe('C’est fait, je suis Exemplia (EXA.PA).');
+    expect(await service.answer('Suis l’action Exemplia')).toBe('Tu suis déjà Exemplia.');
     expect(await service.answer('suis le bitcoin')).toContain('en euros');
     expect(await new BourseService(deps).answer('Qu’est-ce que je suis ?')).toBe('Tu suis Exemplia et Bitcoin.');
     expect(await service.answer('ne suis plus exemplia')).toBe('C’est fait, je ne suis plus Exemplia.');
@@ -56,20 +57,51 @@ describe('la liste', () => {
 
   it('deux d’un coup', async () => {
     const { service } = build();
-    expect(await service.answer('suis Exemplia et le bitcoin')).toMatch(/Exemplia.*Bitcoin/);
+    expect(await service.answer('suis l’action Exemplia et le bitcoin')).toMatch(/Exemplia.*Bitcoin/);
     expect(await service.answer('mes valeurs, c’est quoi ?')).toBeNull();
     expect(await service.answer('Quelles valeurs je suis ?')).toBe('Tu suis Exemplia et Bitcoin.');
   });
 
-  it('un nom pour deux valeurs : Jarvis demande, et seulement si la phrase parle de bourse', async () => {
+  it('un nom pour deux valeurs : Jarvis demande', async () => {
     const { service } = build();
-    expect(await service.answer('Suis Double')).toBeNull();
     expect(await service.answer('suis l’action Double')).toBe('Laquelle : Double Nord (D1) ou Double Sud (D2) ?');
     expect(await service.answer('la deuxième', 'telephone')).toBeNull();
     expect(await service.answer('la deuxième')).toContain('Double Sud');
     await service.answer('suis l’action Double');
     expect(await service.answer('quelle heure est-il ?')).toBeNull();
     expect(await service.answer('la première')).toBeNull();
+  });
+
+  it('sans indice de bourse, un nom inconnu ne part jamais chez la source', async () => {
+    const asked: string[] = [];
+    const { service } = build({ find: async (name) => (asked.push(name), { kind: 'rien' }) });
+    for (const said of ['suis Marie', 'surveille Steam', 'suis dehors', 'suis parti', 'surveille l’impression', 'surveille Spotify', 'suis-je à la maison ?']) expect(await service.answer(said), said).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
+  it('une des valeurs n’est pas trouvée : les autres sont suivies, et c’est dit', async () => {
+    const { service } = build();
+    const said = await service.answer('Suis Airbus, Zzz et le bitcoin');
+    expect(said).toContain('je suis Airbus');
+    expect(said).toContain('Pour Zzz, je n’ai pas trouvé');
+    expect(await service.answer('Quelles valeurs je suis ?')).toBe('Tu suis Airbus et Bitcoin.');
+    expect(await service.answer('ne suis plus Airbus et le bitcoin')).toMatch(/plus Airbus.*plus Bitcoin/);
+  });
+
+  it('« prendre les devants » coupé : la première fois, Jarvis dit ce qui ne viendra pas', async () => {
+    const { service } = build({ tells: () => false });
+    expect(await service.answer('suis le bitcoin')).toContain('Prendre les devants');
+    expect(await service.answer('suis Airbus')).not.toContain('Prendre les devants');
+  });
+
+  it('le premier contrôle suit le démarrage ; deux à la fois ne font qu’un point', async () => {
+    const { service, news } = build({ firstMs: 5, checkMs: 60_000 });
+    await service.answer('Suis Airbus');
+    await Promise.all([service.check(), service.check()]);
+    service.start();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    service.stop();
+    expect(news).toHaveLength(1);
   });
 
   it('inconnue : dit si la phrase parle de bourse, sinon la phrase suit son chemin', async () => {
@@ -81,19 +113,19 @@ describe('la liste', () => {
   });
 
   it('sans chef d’orchestre, rien ; source en panne, dit ; disque qui refuse, jamais « c’est fait »', async () => {
-    expect(await build({ on: () => false }).service.answer('Suis Exemplia')).toBeNull();
+    expect(await build({ on: () => false }).service.answer('Suis l’action Exemplia')).toBeNull();
     const down = build({ read: async () => Promise.reject(new Error('panne')) }).service;
-    await down.answer('Suis Exemplia');
+    await down.answer('Suis l’action Exemplia');
     expect(await down.answer('point bourse')).toContain('Je n’arrive pas à lire les cours');
     await writeFile(join(dir, 'fichier'), '');
-    expect(await build({ file: () => join(dir, 'fichier', 'suivi.json') }).service.answer('Suis Exemplia').catch(() => 'erreur')).not.toContain('C’est fait');
+    expect(await build({ file: () => join(dir, 'fichier', 'suivi.json') }).service.answer('Suis l’action Exemplia').catch(() => 'erreur')).not.toContain('C’est fait');
   });
 });
 
 describe('le dimanche et les alertes', () => {
   it('une seule fois, même après un redémarrage ; en retard jusqu’au lendemain', async () => {
     const { service, deps, news, at } = build();
-    await service.answer('Suis Exemplia');
+    await service.answer('Suis l’action Exemplia');
     at(new Date(2026, 11, 27, 18, 0));
     await service.check();
     expect(news).toEqual([]);
@@ -110,7 +142,7 @@ describe('le dimanche et les alertes', () => {
     let down = true;
     const good = build().deps.read!;
     const { service, news } = build({ read: (value) => (down ? Promise.reject(new Error('panne')) : good(value)) });
-    await service.answer('Suis Exemplia');
+    await service.answer('Suis l’action Exemplia');
     await service.check();
     expect(news).toEqual([]);
     down = false;
@@ -120,7 +152,7 @@ describe('le dimanche et les alertes', () => {
 
   it('une valeur qui bouge : une alerte, jamais la nuit, jamais coupée, sans nom dehors ni au journal', async () => {
     const { service, news, log, at } = build({ settings: () => parseSettings({ bourse: { report: false } }) }, 6);
-    await service.answer('Suis Exemplia');
+    await service.answer('Suis l’action Exemplia');
     await service.answer('Suis le bitcoin');
     at(new Date(2026, 11, 23, 23, 30));
     await service.check();

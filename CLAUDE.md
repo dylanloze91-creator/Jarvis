@@ -478,7 +478,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - aucun chiffre ne vient d'un modèle (`packages/core/src/bourse/`) ; une raison est le titre d'un article de la semaine, mot pour mot, avec son lien, qui nomme la valeur et dit le même mouvement ; sinon « je n'ai pas trouvé pourquoi » ;
 - jamais « achète », « vends » ni prévision ; aucun compte, aucun ordre ;
 - la liste reste dans `userData/bourse/suivi.json` : ni réglages, ni journal, ni ntfy (`neutralSentence`) ; un fichier illisible n'est jamais remplacé par une liste vide ;
-- « suis Marie » n'est à la bourse que si une société porte exactement ce nom ; le point du dimanche et les alertes passent par `InitiativeService.told`, donc coupés tant que « prendre les devants » l'est ; `parseSettings({})` ne gagne aucune clé.
+- sans mot de bourse, seul un nom connu (`connues.ts`) compte : « suis Marie » n'envoie jamais un prénom à la source ; le point du dimanche et les alertes passent par `InitiativeService.told`, donc coupés tant que « prendre les devants » l'est ; `parseSettings({})` ne gagne aucune clé.
 
 ## Sections détaillées
 

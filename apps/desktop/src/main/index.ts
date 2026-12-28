@@ -1533,6 +1533,7 @@ async function bootstrap(): Promise<void> {
   powerMonitor.on('resume', () => {
     void pensebete.resync();
     initiative.sync();
+    bourse.resync();
   });
   powerMonitor.on('unlock-screen', () => {
     void pensebete.resync();
