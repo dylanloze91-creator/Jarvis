@@ -32,6 +32,7 @@ import {
   type ReglageProfondeur,
   type Valeurs,
   type Vec3,
+  webcamHoloPermise,
 } from '@jarvis/core';
 import { fabriquerVersion } from '../atelier/etapes.js';
 import { nomSimple, type AtelierDeps } from '../atelier/tourAtelier.js';
@@ -47,6 +48,8 @@ export interface HoloDeps {
   /** Fichier du réglage de profondeur (`userData/holo.json`). */
   fichierReglage: () => string;
   reglage: () => { arrondi?: ArrondiHolo; camFace?: string; camGauche?: string } | undefined;
+  /** Les webcams que « Les yeux » disent dans une chambre ou une salle de bain : jamais allumées ici. */
+  interdites?: () => string[];
   /** Enregistre le choix des webcams dans les réglages de Jarvis. */
   garderWebcams: (choix: { camFace: string; camGauche: string }) => Promise<void>;
 }
@@ -81,6 +84,8 @@ export class HoloService {
   private importee: Importee | null = null;
   /** Vrai dès que le Holo desk a ajouté ou choisi une version : la discussion doit le savoir. */
   private modifie = false;
+  /** Les pièces changées ici puis quittées (autre pièce, STL ouvert) : la discussion doit encore les connaître. */
+  private readonly quittees = new Map<string, EtatPiece>();
   private file: Promise<unknown> = Promise.resolve();
   private profondeur: ReglageProfondeur | null | undefined;
 
@@ -92,19 +97,31 @@ export class HoloService {
     if (!etat) return;
     // La même pièce, déjà avancée par le Holo desk : on garde la plus récente.
     if (this.etat && this.etat.dossier === etat.dossier && this.derniere(this.etat) >= this.derniere(etat) && this.modifie) return;
-    this.etat = etat;
+    this.quitter();
+    const connue = this.quittees.get(etat.dossier);
+    const reprise = connue !== undefined && this.derniere(connue) >= this.derniere(etat);
+    this.etat = reprise ? connue : etat;
+    this.modifie = reprise;
+    this.quittees.delete(etat.dossier);
     this.importee = null;
-    this.modifie = false;
+  }
+
+  /** La pièce de la fenêtre laisse la place : ce qui a été changé ici n'est pas oublié. */
+  private quitter(): void {
+    if (this.etat && this.modifie) this.quittees.set(this.etat.dossier, this.etat);
   }
 
   /** L'état à faire connaître à la discussion de l'atelier, s'il a changé ici. */
-  etatModifie(): EtatPiece | null {
+  etatModifie(dossier: string | null = null): EtatPiece | null {
+    if (dossier !== null && this.etat?.dossier !== dossier) return this.quittees.get(dossier) ?? null;
     return this.modifie ? this.etat : null;
   }
 
   /** La discussion a repris la main sur cette pièce (elle a rendu un état) : le sien fait foi. */
   discussionAJour(etat: AtelierEtat | undefined): void {
     if (etat?.etape === 'piece') {
+      if (this.etat?.dossier !== etat.dossier) this.quitter();
+      this.quittees.delete(etat.dossier);
       this.etat = etat;
       this.importee = null;
       this.modifie = false;
@@ -209,6 +226,7 @@ export class HoloService {
       }
       if (m.triangles === 0) return { ok: false, raison: 'Ce fichier STL est vide.' };
       this.importee = { nom: nom.replace(/\.stl$/i, '').slice(0, 60) || 'Pièce importée', pile: [m.positions], dossier: null };
+      this.quitter();
       this.etat = null;
       this.modifie = false;
       return { ok: true, piece: await this.piece(), message: AVERTISSEMENT_IMPORTE, notes: [] };
@@ -221,7 +239,7 @@ export class HoloService {
       this.profondeur = lu && (lu.status === 'ok' || lu.status === 'restored') ? lireReglage(lu.value.profondeur) : null;
     }
     const r = this.deps.reglage();
-    return { arrondi: r?.arrondi === 'mm' ? 'mm' : 'dixieme', camFace: r?.camFace ?? '', camGauche: r?.camGauche ?? '', profondeur: this.profondeur };
+    return { arrondi: r?.arrondi === 'mm' ? 'mm' : 'dixieme', camFace: r?.camFace ?? '', camGauche: r?.camGauche ?? '', profondeur: this.profondeur, interdites: this.deps.interdites?.() ?? [] };
   }
 
   /** Garde le réglage de profondeur (trois nombres et une date). C'est la seule chose enregistrée. */
@@ -236,6 +254,8 @@ export class HoloService {
   async garderWebcams(brut: unknown): Promise<boolean> {
     const c = brut as { camFace?: unknown; camGauche?: unknown } | null;
     if (!c || typeof c.camFace !== 'string' || typeof c.camGauche !== 'string' || c.camFace.length > 120 || c.camGauche.length > 120) return false;
+    const interdites = this.deps.interdites?.() ?? [];
+    if ([c.camFace, c.camGauche].some((nom) => nom !== '' && !webcamHoloPermise(nom, interdites))) return false;
     await this.deps.garderWebcams({ camFace: c.camFace, camGauche: c.camGauche });
     return true;
   }
@@ -270,6 +290,12 @@ export class HoloService {
     }
   }
 
+  /** Le plus grand numéro de version déjà sur le disque : une ancienne version rouverte n'en écrase jamais une plus récente. */
+  private async derniereSurDisque(dossier: string): Promise<number> {
+    const noms = await readdir(join(this.deps.fabrication.racine, dossier)).catch(() => [] as string[]);
+    return Math.max(0, ...noms.map((nom) => Number(/^v(\d{1,6})\.(?:stl|scad)$/i.exec(nom)?.[1] ?? 0)));
+  }
+
   private async faireRedessiner(brut: unknown): Promise<ReponseHolo> {
     if (!Array.isArray(brut) || brut.length !== 3 || !brut.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n < 100_000)) {
       return { ok: false, raison: 'Cotes illisibles.' };
@@ -285,7 +311,7 @@ export class HoloService {
     const plan = redessiner(g, valeurs, demande, volumeDe(volume));
     if (!plan.ok) return { ok: false, raison: plan.raison };
     const resultat = await fabriquerVersion(
-      { gabarit: g.id, valeurs: plan.valeurs, ...(this.etat ? { base: this.etat } : {}), changement: plan.changement },
+      { gabarit: g.id, valeurs: plan.valeurs, ...(this.etat ? { base: this.etat, apres: await this.derniereSurDisque(this.etat.dossier) } : {}), changement: plan.changement },
       this.deps.fabrication,
     );
     const etat = resultat.produit?.etat;

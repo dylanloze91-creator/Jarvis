@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gabarit, fabriquer, type Valeurs } from '../atelier/gabarits.js';
 import type { Vec3 } from '../atelier/stl.js';
+import { SuiteDessins } from './dessins.js';
+import { choisirWebcams, webcamsInterdites } from './webcams.js';
 import { parseSettings } from '../settings.js';
 import { AVERTISSEMENT_IMPORTE, cotesEnDirect, limitesCotes, redessiner, TROP_GRAND } from './cotes.js';
 import { fausseMain, RAPPORT_ESSAI, type FausseMain } from './fausseMain.testkit.js';
@@ -231,6 +233,16 @@ describe('Holo desk — les gestes', () => {
     jouer(m, h, 300, () => [{ x: 0.7, y: 0.5, ...POING }]);
     const encore = jouer(m, h, 1200, () => [{ x: 0.7, y: 0.5 }]);
     expect(encore.evenements).toEqual([{ type: 'revenir', dejaEnPlace: true }]);
+  });
+
+  it('les deux mains ouvertes ensemble : un seul « revenir », jamais la version d’avant', () => {
+    const m = moteur();
+    const h = { t: 0 };
+    jouer(m, h, 300, () => [{ ...CENTRE, pince: true }]);
+    jouer(m, h, 1000, (part) => [{ x: 0.5 + 0.2 * part, y: 0.5, pince: true }]);
+    jouer(m, h, 300, () => [{ x: 0.7, y: 0.5, ...POING }]);
+    const deux = jouer(m, h, 4000, () => [{ x: 0.7, y: 0.5 }, { x: 0.3, y: 0.5 }]);
+    expect(deux.evenements.filter((e) => e.type === 'revenir')).toEqual([{ type: 'revenir', dejaEnPlace: false }]);
   });
 
   it('aucun geste n’imprime : seuls cinq événements existent', () => {
@@ -474,5 +486,67 @@ describe('Holo desk — phrases et réglages', () => {
     expect(holoActif(actif, true)).toBe(true);
     expect(holoActif(actif, false)).toBe(false);
     expect(holoActif(parseSettings({}), true)).toBe(false);
+  });
+});
+
+describe('Holo desk — un côté non touché garde sa cote', () => {
+  it('au millimètre, 22,5 de haut reste 22,5 quand on étire la longueur', () => {
+    const c = cotesEnDirect([80, 50, 22.5], [1.111, 1, 1], { arrondi: 'mm' });
+    expect(c.mm).toEqual([89, 50, 22.5]);
+    expect(c.cotes[2].texte).toBe('22,5 mm');
+  });
+});
+
+describe('Holo desk — quelle webcam', () => {
+  const rien = { camFace: '', camGauche: '' };
+  const face = (nom: string) => ({ face: nom, gauche: '', gaucheManque: false });
+  it('la seule branchée, ou celle choisie ; jamais une autre à sa place', () => {
+    expect(choisirWebcams(['A'], rien, [])).toEqual(face('A'));
+    expect(choisirWebcams(['A', 'B'], { camFace: 'B', camGauche: '' }, [])).toEqual(face('B'));
+    expect(choisirWebcams(['A', 'B'], { camFace: 'A', camGauche: 'B' }, [])).toEqual({ face: 'A', gauche: 'B', gaucheManque: false });
+    expect(choisirWebcams(['A'], { camFace: 'A', camGauche: 'B' }, [])).toEqual({ face: 'A', gauche: '', gaucheManque: true });
+    for (const [vues, choix] of [[['A', 'B'], rien], [['A'], { camFace: 'B', camGauche: '' }], [[], rien], [[''], rien], [['A', 'A'], { camFace: 'A', camGauche: '' }]] as const) {
+      expect(choisirWebcams(vues, choix, [])).toHaveProperty('raison');
+    }
+  });
+  it('jamais celle d’une chambre, même choisie, même seule', () => {
+    const interdites = webcamsInterdites([{ nom: 'A', piece: 'chambre' }, { nom: 'B', piece: 'bureau' }]);
+    expect(interdites).toEqual(['A']);
+    expect(choisirWebcams(['A'], rien, interdites)).toHaveProperty('raison');
+    expect(choisirWebcams(['A', 'B'], { camFace: 'A', camGauche: '' }, interdites)).toHaveProperty('raison');
+    expect(choisirWebcams(['A', 'B'], { camFace: 'B', camGauche: 'A' }, interdites)).toEqual({ face: 'B', gauche: '', gaucheManque: true });
+  });
+});
+
+describe('Holo desk — lâchée pendant que l’atelier dessine', () => {
+  it('seule la dernière taille voulue part ensuite ; la réponse attend que la main lâche', async () => {
+    type R = { ok: boolean; mm: number };
+    const envoyes: number[] = [];
+    const montres: [R, R | null][] = [];
+    const finir: ((ok: boolean) => void)[] = [];
+    let lacher = () => {};
+    let libre = Promise.resolve();
+    const d = new SuiteDessins<R>({
+      envoyer: ([mm]) => (envoyes.push(mm), new Promise((r) => finir.push((ok) => r({ ok, mm })))),
+      mainLibre: () => libre,
+      montrer: (r, avant) => montres.push([r, avant]),
+    });
+    const souffle = () => new Promise((r) => setTimeout(r, 0));
+    expect(d.demander([1, 1, 1])).toBe(true);
+    expect(d.demander([2, 1, 1])).toBe(false);
+    expect(d.demander([3, 1, 1])).toBe(false);
+    finir[0]!(true);
+    await souffle();
+    expect(envoyes).toEqual([1, 3]);
+    expect(montres).toEqual([]);
+    libre = new Promise((r) => (lacher = r));
+    finir[1]!(false);
+    await souffle();
+    expect(montres).toEqual([]);
+    lacher();
+    await souffle();
+    // Le second a raté : le premier, réussi, est rendu avec.
+    expect(montres).toEqual([[{ ok: false, mm: 3 }, { ok: true, mm: 1 }]]);
+    expect(d.enCours()).toBe(false);
   });
 });

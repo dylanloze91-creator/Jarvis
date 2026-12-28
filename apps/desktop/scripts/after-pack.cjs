@@ -62,7 +62,7 @@ exports.default = async function afterPack(context) {
  * (`voice-assets/holo`) sont copiés dans `resources/holo`, empreinte recontrôlée. La Live ne les reçoit pas.
  */
 async function copyHoloResources(context) {
-  if (context.packager.config.extraMetadata?.jarvisEssai !== true) return;
+  if (context.packager?.config?.extraMetadata?.jarvisEssai !== true) return;
   const crypto = require('crypto');
   const { HOLO_FICHIERS } = await import('@jarvis/core');
   const source = path.join(__dirname, '..', 'voice-assets', 'holo');

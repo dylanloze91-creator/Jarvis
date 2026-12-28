@@ -59,11 +59,17 @@ export interface HoloFenetreDeps {
 export class HoloFenetre {
   private fenetre: BrowserWindow | null = null;
   private sessionPrete = false;
+  private fermeeA = -Infinity;
 
   constructor(private readonly deps: HoloFenetreDeps) {}
 
   ouvert(): boolean {
     return this.fenetre !== null && !this.fenetre.isDestroyed();
+  }
+
+  /** Ouverte, ou fermée depuis moins de dix minutes. */
+  recent(): boolean {
+    return this.ouvert() || Date.now() - this.fermeeA < 600_000;
   }
 
   private contenu(): WebContents | null {
@@ -126,6 +132,7 @@ export class HoloFenetre {
     fenetre.once('ready-to-show', () => fenetre.show());
     fenetre.on('closed', () => {
       if (this.fenetre === fenetre) this.fenetre = null;
+      this.fermeeA = Date.now();
       this.deps.journal?.('[holo] fenêtre fermée : caméra coupée');
     });
     this.fenetre = fenetre;

@@ -7,3 +7,5 @@ export * from './cotes.js';
 export * from './profondeur.js';
 export * from './phrases.js';
 export * from './fichiers.js';
+export * from './webcams.js';
+export * from './dessins.js';

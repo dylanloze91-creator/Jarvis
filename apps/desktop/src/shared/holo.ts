@@ -30,6 +30,8 @@ export interface ReglagesHolo {
   camFace: string;
   camGauche: string;
   profondeur: ReglageProfondeur | null;
+  /** Webcams notées dans une chambre ou une salle de bain par « Les yeux » : jamais allumées. */
+  interdites: string[];
 }
 
 export type EvenementFenetreHolo = { type: 'piece' } | { type: 'remettre' } | { type: 'reponse'; reponse: ReponseHolo };

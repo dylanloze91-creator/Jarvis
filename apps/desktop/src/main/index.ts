@@ -43,6 +43,7 @@ import {
   ollamaLoadOptions,
   parseSettings,
   holoActif,
+  webcamsInterdites,
   NOTES_FOLDER_NAME,
   pensebeteActionSchema,
   retainedActionSchema,
@@ -601,6 +602,7 @@ const holoService =
         fabrication: fabricationPC(),
         fichierReglage: () => join(app.getPath('userData'), 'holo.json'),
         reglage: () => settings.holo,
+        interdites: () => webcamsInterdites(settings.yeux?.webcams),
         garderWebcams: async (choix) => {
           settings = parseSettings({ ...settings, holo: { ...settings.holo, ...choix } }, settings);
           await writeSettings(settings);
@@ -636,7 +638,8 @@ const atelierDiscussion =
             return reponse;
           },
           remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
-          etatModifie: () => holoService.etatModifie(),
+          etatModifie: (dossier) => holoService.etatModifie(dossier),
+          recent: () => holoFenetre.recent(),
           discussionAJour: (etat) => {
             holoService.discussionAJour(etat);
             if (etat?.etape === 'piece') holoFenetre.envoyer({ type: 'piece' });
@@ -1615,7 +1618,12 @@ function registerIpc(): void {
 
   ipcMain.handle(IpcChannel.settingsGet, () => ({ settings: settingsForWindow(), status: session.status() }));
   ipcMain.handle(IpcChannel.settingsSet, async (_event, patch: Partial<Settings>) => {
-    await queueSettingsSave(() => saveSettingsPatch(patch));
+    // Les webcams du Holo desk se choisissent dans sa fenêtre : la page des réglages ne les efface pas.
+    const { camFace, camGauche } = settings.holo ?? {};
+    const holo = patch.holo ? { ...patch.holo, ...(camFace !== undefined ? { camFace } : {}), ...(camGauche !== undefined ? { camGauche } : {}) } : undefined;
+    await queueSettingsSave(() => saveSettingsPatch(holo ? { ...patch, holo } : patch));
+    // Décoché : la fenêtre se ferme, donc la caméra s'éteint.
+    if (!holoActif(settings, true)) holoFenetre?.fermer();
     return { settings: settingsForWindow(), status: session.status() };
   });
 

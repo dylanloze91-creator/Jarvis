@@ -29,7 +29,7 @@ export interface CoteHolo {
 
 export interface CotesEnDirect {
   cotes: [CoteHolo, CoteHolo, CoteHolo];
-  /** Les trois cotes arrondies, en mm. */
+  /** Les trois cotes en mm, arrondies pour les côtés changés. */
   mm: Vec3;
   /** Ce qui ne va pas, dit en clair, ou `null`. */
   phrase: string | null;
@@ -60,9 +60,11 @@ export function cotesEnDirect(
   const volume = options.volume ?? ENDER3_S1_PLUS_VOLUME;
   const limite: Vec3 = [volume.x, volume.y, volume.z];
   const cotes = NOMS_COTES.map((nom, i): CoteHolo => {
-    const mm = arrondir(tailleMm[i]! * echelle[i]!, options.arrondi);
+    // Un côté que la main n'a pas changé garde sa cote exacte, même arrondi au millimètre.
+    const intact = Math.abs(echelle[i]! - 1) < 1e-6;
+    const mm = intact ? tailleMm[i]! : arrondir(tailleMm[i]! * echelle[i]!, options.arrondi);
     const etat: EtatCoteHolo = mm > limite[i]! ? 'trop-grand' : options.minimum && mm < options.minimum[i]! - 1e-6 ? 'trop-petit' : 'ok';
-    return { nom, mm, texte: dire(mm), etat };
+    return { nom, mm, texte: dire(intact ? arrondir(mm) : mm), etat };
   }) as [CoteHolo, CoteHolo, CoteHolo];
   const grand = cotes.some((c) => c.etat === 'trop-grand');
   const petit = cotes.some((c) => c.etat === 'trop-petit');

@@ -449,7 +449,8 @@ export class MoteurHolo {
       const debut = Math.max(p.ouverteDepuis, p.dernierePince + REVENIR_APRES_PINCE_MS);
       const part = (t - debut) / REVENIR_MS;
       if (part >= 1) {
-        p.revenirDonne = true;
+        // Les deux mains ouvertes ensemble : un seul geste, pas « remettre » puis « version d'avant ».
+        for (const autre of this.pistes) if (autre.ouverteDepuis !== null) autre.revenirDonne = true;
         const dejaEnPlace = poseEgale(this.pose, this.depart);
         this.pose = this.depart;
         evenements.push({ type: 'revenir', dejaEnPlace });

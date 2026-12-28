@@ -18,6 +18,9 @@ import {
   placeMain,
   POSITIONS_REGLAGE,
   SuiviProfondeur,
+  SuiteDessins,
+  choisirWebcams,
+  webcamHoloPermise,
   tailleImage,
   type ArrondiHolo,
   type MainVue,
@@ -52,6 +55,8 @@ let arrondi: ArrondiHolo = 'dixieme';
 let reglage: ReglageProfondeur | null = null;
 let camFace = '';
 let camGauche = '';
+/** Webcams d'une chambre ou d'une salle de bain, d'après « Les yeux » : jamais allumées. */
+let interdites: string[] = [];
 let rapport = 16 / 9;
 const moteur = new MoteurHolo({ rapport, tailleMm: [80, 50, 30], facteur: facteurAffichage([80, 50, 30]) });
 let profondeur = new SuiviProfondeur(rapport);
@@ -127,29 +132,34 @@ function recevoir(reponse: ReponseHolo, garderPlace: boolean): void {
   }
 }
 
+/** Un dessin à la fois ; la dernière taille lâchée entre-temps part ensuite, et rien ne change dans la main. */
+const dessins = new SuiteDessins<ReponseHolo>({
+  envoyer: (mm) => pont.redessiner(mm).catch((): ReponseHolo => ({ ok: false, raison: 'Le PC n’a pas répondu.' })),
+  mainLibre: async () => {
+    while (!ferme && !etalonnage && fluxFace && sortie && sortie.mode !== 'libre') await new Promise((r) => setTimeout(r, 40));
+  },
+  montrer: (reponse, avant) => {
+    if (avant?.ok) poserPiece(avant.piece, true);
+    recevoir(reponse, true);
+  },
+});
+
 /** La pièce vient d'être lâchée à une autre taille : l'atelier la redessine à ces cotes. */
-async function redessiner(echelle: Vec3): Promise<void> {
-  if (!piece || enAttente) return;
+function redessiner(echelle: Vec3): void {
+  if (!piece) return;
   const cotes = cotesEnDirect(piece.tailleMm, echelle, { arrondi, volume: volumeDe(piece), ...(piece.minimum ? { minimum: piece.minimum } : {}) });
   if (cotes.phrase) {
     moteur.changerPiece(piece.tailleMm, facteur, true);
     dire(`${cotes.phrase} La pièce garde sa taille.`, { erreur: true, duree: 8000 });
     return;
   }
-  enAttente = true;
-  dire(piece.genre === 'importee' ? 'J’agrandis le fichier…' : 'L’atelier redessine la pièce à ces cotes…', { duree: 0 });
-  try {
-    recevoir(await pont.redessiner(cotes.mm), true);
-  } catch {
-    if (piece) moteur.changerPiece(piece.tailleMm, facteur, true);
-    dire('Le PC n’a pas répondu.', { erreur: true });
-  } finally {
-    enAttente = false;
-  }
+  const parti = dessins.demander(cotes.mm);
+  dire(!parti ? 'Je finis le dessin d’avant, puis je fais celui-ci…' : piece.genre === 'importee' ? 'J’agrandis le fichier…' : 'L’atelier redessine la pièce à ces cotes…', { duree: 0 });
 }
 
 async function annuler(): Promise<void> {
   if (enAttente) return;
+  if (dessins.enCours()) return dire('L’atelier finit le dessin d’abord.');
   enAttente = true;
   try {
     recevoir(await pont.annuler(), true);
@@ -180,9 +190,12 @@ async function webcams(): Promise<MediaDeviceInfo[]> {
 }
 
 async function ouvrirWebcam(nom: string): Promise<MediaStream> {
-  const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
-  const appareil = nom ? (await webcams()).find((d) => d.label === nom) : undefined;
-  return navigator.mediaDevices.getUserMedia({ audio: false, video: appareil ? { ...base, deviceId: { exact: appareil.deviceId } } : base });
+  const appareil = (await webcams()).find((d) => d.label === nom);
+  if (!appareil) throw new DOMException('webcam absente', 'NotFoundError');
+  return navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, deviceId: { exact: appareil.deviceId } },
+  });
 }
 
 function cadrer(): void {
@@ -194,20 +207,29 @@ function cadrer(): void {
   cadre.style.aspectRatio = 'auto';
 }
 
-async function allumerCameras(): Promise<void> {
+let allumage: Promise<void> = Promise.resolve();
+/** L'une après l'autre : deux choix rapides ne laissent jamais une caméra allumée derrière. */
+function allumerCameras(): Promise<void> {
+  allumage = allumage.then(allumer, allumer);
+  return allumage;
+}
+
+async function allumer(): Promise<void> {
   arreter(fluxFace);
   arreter(fluxCote);
   fluxFace = null;
   fluxCote = null;
   temoin(false);
+  // Les noms sont lus sans rien allumer.
+  interdites = (await pont.reglages())?.interdites ?? interdites;
+  const choix = choisirWebcams((await webcams()).map((d) => d.label), { camFace, camGauche }, interdites);
+  if ('raison' in choix) {
+    dire(choix.raison, { erreur: true, duree: 0 });
+    await remplirListes();
+    return;
+  }
   try {
-    // Première ouverture sans nom : Windows donne alors les noms des webcams.
-    fluxFace = await ouvrirWebcam('');
-    const noms = (await webcams()).map((d) => d.label);
-    if (camFace && noms.includes(camFace) && fluxFace.getVideoTracks()[0]?.label !== camFace) {
-      arreter(fluxFace);
-      fluxFace = await ouvrirWebcam(camFace);
-    }
+    fluxFace = await ouvrirWebcam(choix.face);
   } catch (error) {
     const nom = error instanceof DOMException ? error.name : '';
     dire(
@@ -232,25 +254,25 @@ async function allumerCameras(): Promise<void> {
   profondeur = new SuiviProfondeur(rapport);
   cadrer();
 
-  const face = fluxFace.getVideoTracks()[0]?.label ?? '';
-  if (camGauche && camGauche !== face) {
+  const perdue = 'La webcam de gauche ne s’ouvre pas : je continue avec celle d’en face seule (profondeur moins précise).';
+  if (choix.gaucheManque) dire(perdue, { erreur: true, duree: 9000 });
+  if (choix.gauche) {
     try {
-      fluxCote = await ouvrirWebcam(camGauche);
-      if (fluxCote.getVideoTracks()[0]?.label !== camGauche) throw new Error('autre webcam');
+      fluxCote = await ouvrirWebcam(choix.gauche);
       videoCote.srcObject = fluxCote;
       await videoCote.play().catch(() => undefined);
       suiviCote ??= await SuiviMains.creer();
     } catch {
       arreter(fluxCote);
       fluxCote = null;
-      dire('La webcam de gauche ne s’ouvre pas : je continue avec celle d’en face seule (profondeur moins précise).', { erreur: true, duree: 9000 });
+      dire(perdue, { erreur: true, duree: 9000 });
     }
   }
   await remplirListes();
 }
 
 async function remplirListes(): Promise<void> {
-  const noms = (await webcams()).map((d) => d.label).filter(Boolean);
+  const noms = (await webcams()).map((d) => d.label).filter((nom) => webcamHoloPermise(nom, interdites));
   const face = fluxFace?.getVideoTracks()[0]?.label ?? '';
   const remplir = (id: string, choisi: string, vide: string | null) => {
     const liste = $<HTMLSelectElement>(id);
@@ -259,7 +281,7 @@ async function remplirListes(): Promise<void> {
     for (const nom of noms) liste.append(new Option(nom, nom));
     liste.value = noms.includes(choisi) ? choisi : '';
   };
-  remplir('camFace', face, null);
+  remplir('camFace', face, face ? null : 'À choisir');
   remplir('camGauche', fluxCote ? camGauche : '', 'Aucune (une seule webcam)');
   $('profondeurEtat').textContent = !fluxCote
     ? 'Profondeur : une seule webcam, d’après la taille de ta main. Moins précis.'
@@ -328,8 +350,12 @@ function avancerReglage(t: number): void {
   const calcul = calculerReglage(e.mesures, jour);
   if (!calcul.ok) return finirReglage(calcul.raison, true);
   reglage = calcul.reglage;
-  void pont.garderProfondeur(reglage);
-  finirReglage('Réglage de profondeur enregistré. Avance et recule la main en tenant la pièce pour voir.', false);
+  etalonnage = null;
+  void pont.garderProfondeur(reglage).catch(() => false).then((garde) =>
+    garde
+      ? finirReglage('Réglage de profondeur enregistré. Avance et recule la main en tenant la pièce pour voir.', false)
+      : finirReglage('Le réglage marche, mais je n’ai pas pu l’enregistrer : il sera à refaire à la prochaine ouverture.', true),
+  );
 }
 
 // ── le dessin ──────────────────────────────────────────────────────────────────────────────────
@@ -433,7 +459,7 @@ function boucle(): void {
       const vues = profondeur.mains(mainsFace, fluxCote ? mainsCote : null, fluxCote ? reglage : null);
       sortie = moteur.etape({ t, mains: vues.mains });
       for (const evenement of sortie.evenements) {
-        if (evenement.type === 'lache' && evenement.change) void redessiner(sortie.pose.echelle);
+        if (evenement.type === 'lache' && evenement.change) redessiner(sortie.pose.echelle);
         else if (evenement.type === 'perdue') dire('Je ne vois plus ta main : la pièce reste où elle était.');
         else if (evenement.type === 'revenir') {
           if (evenement.dejaEnPlace) void annuler();

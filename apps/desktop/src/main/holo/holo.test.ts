@@ -128,6 +128,39 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     expect(await autre.annuler()).toEqual({ ok: false, raison: 'Il n’y a pas de version d’avant.' });
   });
 
+  it('une ancienne version rouverte ne fait jamais écraser une plus récente', async () => {
+    const s = service();
+    await s.redessiner([80, 50, 40]);
+    const v1 = s.etatModifie()!;
+    await s.redessiner([90, 50, 40]);
+    const apres = service();
+    apres.prendre(v1);
+    const r = await apres.redessiner([100, 50, 40]);
+    if (!r.ok) throw new Error(r.raison);
+    expect(r.piece.version).toBe(3);
+  });
+
+  it('une pièce changée puis quittée pour un STL reste connue de la discussion', async () => {
+    const s = service();
+    await s.redessiner([80, 50, 40]);
+    const faite = s.etatModifie()!;
+    expect((await s.importer((await s.piece()).stl, 'x.stl')).ok).toBe(true);
+    expect(s.etatModifie(null)).toBeNull();
+    expect(s.etatModifie(faite.dossier)).toEqual(faite);
+    expect(s.etatModifie('autre')).toBeNull();
+    s.prendre(faite);
+    expect(s.etatModifie()).toEqual(faite);
+  });
+
+  it('une webcam notée dans une chambre ne peut pas être choisie', async () => {
+    const s = new HoloService({ fabrication: fabrication(), fichierReglage: () => join(userData, 'holo.json'), reglage: () => undefined, interdites: () => ['Cam B'], garderWebcams: async (choix) => void (webcams = choix) });
+    expect((await s.reglages()).interdites).toEqual(['Cam B']);
+    expect(await s.garderWebcams({ camFace: 'Cam B', camGauche: '' })).toBe(false);
+    expect(await s.garderWebcams({ camFace: 'Cam A', camGauche: 'Cam B' })).toBe(false);
+    expect(webcams).toBeNull();
+    expect(await s.garderWebcams({ camFace: 'Cam A', camGauche: '' })).toBe(true);
+  });
+
   it('trop grand, trop petit, cotes illisibles : dit, rien d’écrit', async () => {
     const s = service();
     const grand = await s.redessiner([320, 50, 30]);
@@ -187,7 +220,7 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
 
   it('le réglage de profondeur est la seule chose enregistrée', async () => {
     const s = service();
-    expect(await s.reglages()).toEqual({ arrondi: 'dixieme', camFace: '', camGauche: '', profondeur: null });
+    expect(await s.reglages()).toEqual({ arrondi: 'dixieme', camFace: '', camGauche: '', profondeur: null, interdites: [] });
     expect(await s.garderProfondeur({ a: 2, b: 0.25, c: -0.5, faitLe: '04/12/2026' })).toBe(true);
     expect(await s.garderProfondeur({ a: 'x' })).toBe(false);
     expect(JSON.parse(readFileSync(join(userData, 'holo.json'), 'utf8'))).toEqual({ profondeur: { a: 2, b: 0.25, c: -0.5, faitLe: '04/12/2026' } });
@@ -206,7 +239,7 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
 });
 
 describe('Holo desk — le lien avec la discussion', () => {
-  function monde(options: { actif?: boolean; ouvert?: boolean; modifie?: EtatPiece | null } = {}) {
+  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; modifie?: EtatPiece | null } = {}) {
     const appels: string[] = [];
     const vus: (readonly ChatMessage[])[] = [];
     let ouvert = options.ouvert ?? false;
@@ -226,7 +259,8 @@ describe('Holo desk — le lien avec la discussion', () => {
         return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
       },
       remettre: () => appels.push('remettre'),
-      etatModifie: () => options.modifie ?? null,
+      etatModifie: (dossier) => (dossier === null || dossier === options.modifie?.dossier ? (options.modifie ?? null) : null),
+      recent: () => ouvert || options.recent === true,
       discussionAJour: (etat) => appels.push(`a-jour:${etat?.etape ?? 'rien'}`),
     };
     const atelier: Atelier = async (input) => {
@@ -294,6 +328,33 @@ describe('Holo desk — le lien avec la discussion', () => {
     expect(avecPieceHolo([message('assistant', piece('boite-1'))], holo)).toHaveLength(2);
     expect(avecPieceHolo([], holo)).toHaveLength(1);
     expect(avecPieceHolo([message('user')], null)).toHaveLength(1);
+  });
+
+  it('fermer coupe la caméra même réglage coupé, et depuis le téléphone', async () => {
+    const m = monde({ actif: false, ouvert: true });
+    expect(await m.dire('ferme le Holo desk', 'telephone')).toEqual({ texte: HOLO_FERME });
+    expect(m.appels).toEqual(['fermer']);
+  });
+
+  it('« annule » dit depuis une enceinte ou le téléphone ne touche pas à la fenêtre du PC', async () => {
+    const m = monde({ ouvert: true });
+    await m.dire('annule', 'enceinte');
+    await m.dire('annule', 'telephone');
+    expect(m.appels).toEqual(['atelier:annule', 'atelier:annule']);
+  });
+
+  it('une discussion sans pièce ne vise celle du Holo desk que sur le PC, fenêtre ouverte ou à peine fermée', async () => {
+    const holo = piece('boite-1', 2);
+    const vieux = monde({ modifie: holo });
+    await vieux.dire('imprime-la');
+    expect(vieux.vus[0]).toEqual([]);
+    const recent = monde({ modifie: holo, recent: true });
+    await recent.dire('imprime-la');
+    await recent.dire('imprime-la', 'telephone');
+    expect(recent.vus.map((v) => v.length)).toEqual([1, 0]);
+    // La pièce est encore à l'écran de cette discussion : sa dernière version, même plus tard.
+    await vieux.dire('imprime-la', 'fenetre', [message('assistant', piece('boite-1'))]);
+    expect(vieux.vus[1]!.at(-1)!.atelier).toEqual(holo);
   });
 
   it('quand l’atelier rend une pièce, la sienne fait foi', async () => {

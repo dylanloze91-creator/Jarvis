@@ -48,6 +48,8 @@ export interface EntreeVersion {
   base?: EtatPiece;
   /** « Hauteur : 30 → 38 mm », pour la fiche de la version. */
   changement?: string;
+  /** Dernier numéro déjà sur le disque : la version suivante vient après, jamais par-dessus. */
+  apres?: number;
   /** Mesures de composants données par l'utilisateur (pour les cotes et leurs sources). */
   mesures?: MesuresComposants;
   /** Cotes trouvées ailleurs (recherche, fiches, autre équipe), chacune avec sa source. */
@@ -147,7 +149,7 @@ export async function fabriquerVersion(
   const dossier = entree.base?.dossier ?? (await dossierLibre(deps.racine, (n) => nomDossierPiece(g, deps.jour(), n)));
   const chemin = join(deps.racine, dossier);
   await mkdir(chemin, { recursive: true });
-  const numero = entree.base ? Math.max(...entree.base.versions.map((v) => v.numero)) + 1 : 1;
+  const numero = entree.base ? Math.max(entree.apres ?? 0, ...entree.base.versions.map((v) => v.numero)) + 1 : 1;
   const scad = join(chemin, `v${numero}.scad`);
   const stl = join(chemin, `v${numero}.stl`);
   const repris: string[] = [];

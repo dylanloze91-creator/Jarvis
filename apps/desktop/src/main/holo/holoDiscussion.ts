@@ -40,7 +40,10 @@ export interface HoloPourDiscussion {
   fermer(): void;
   annuler(): Promise<ReponseHolo>;
   remettre(): void;
-  etatModifie(): EtatPiece | null;
+  /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
+  etatModifie(dossier: string | null): EtatPiece | null;
+  /** Fenêtre ouverte, ou fermée depuis peu : « imprime-la » peut viser sa pièce sans la nommer. */
+  recent(): boolean;
   discussionAJour(etat: AtelierEtat | undefined): void;
 }
 
@@ -59,19 +62,20 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier):
   return async (input) => {
     const ordre = lireOrdreHolo(input.text);
     if (ordre === 'ouvrir' || ordre === 'fermer') {
-      if (!holo.actif()) return { texte: HOLO_COUPE };
-      if (ordre === 'fermer') {
-        if (!holo.ouvert()) return { texte: HOLO_PAS_OUVERT };
+      // Fermer coupe la caméra : toujours possible, d'où que ça vienne et même réglage coupé.
+      if (ordre === 'fermer' && holo.ouvert()) {
         holo.fermer();
         return { texte: HOLO_FERME };
       }
+      if (!holo.actif()) return { texte: HOLO_COUPE };
+      if (ordre === 'fermer') return { texte: HOLO_PAS_OUVERT };
       // La fenêtre s'ouvre sur l'écran du PC : jamais depuis une enceinte ou le téléphone.
       if (input.place !== 'fenetre') return { texte: HOLO_ENCEINTE };
       const vu = dernierAtelier(input.messages);
       holo.ouvrir(vu && vu.etape === 'piece' ? vu : null);
       return { texte: HOLO_OUVERT };
     }
-    if ((ordre === 'annuler' || ordre === 'remettre') && holo.actif() && holo.ouvert()) {
+    if ((ordre === 'annuler' || ordre === 'remettre') && input.place === 'fenetre' && holo.actif() && holo.ouvert()) {
       if (ordre === 'remettre') {
         holo.remettre();
         return { texte: 'La pièce est revenue à sa place.' };
@@ -79,7 +83,12 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier):
       const r = await holo.annuler();
       return { texte: r.ok ? r.message : r.raison };
     }
-    const reponse = await atelier({ ...input, messages: avecPieceHolo(input.messages, holo.actif() ? holo.etatModifie() : null) });
+    // Une discussion qui a déjà cette pièce à l'écran voit sa dernière version. Une discussion sans pièce ne la
+    // voit que sur le PC, fenêtre ouverte ou à peine fermée : jamais le lendemain, ni depuis le téléphone.
+    const vu = dernierAtelier(input.messages);
+    const dossier = vu?.etape === 'piece' ? vu.dossier : null;
+    const piece = holo.actif() && (dossier !== null || (input.place === 'fenetre' && holo.recent())) ? holo.etatModifie(dossier) : null;
+    const reponse = await atelier({ ...input, messages: avecPieceHolo(input.messages, piece) });
     if (reponse?.etat) holo.discussionAJour(reponse.etat);
     return reponse;
   };
