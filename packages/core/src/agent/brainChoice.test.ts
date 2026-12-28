@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSettings } from '../settings.js';
+import { createMessage } from '../types.js';
+import type { AgentEvent } from './agent.js';
 import { speakerWarmupRequests } from '../speaker/warmup.js';
 import { ollamaLoadOptions } from '../vitesse/options.js';
 import { modelsToCheck } from '../health/models.js';
@@ -16,8 +18,11 @@ import {
   usesQwen4,
   teteAssignment,
   teteIsHandoff,
+  headTurn,
   teteOn,
+  TETE_HANDOFF_NOTICE,
   TETE_TEAM,
+  withoutHandoffNotices,
 } from './orchestra.js';
 
 const current = {
@@ -124,5 +129,43 @@ describe('règle express de la tête', () => {
     const text = 'Demande à Qwen 4 de me faire un plan pour le projet VX';
     expect(expressTeam({ text, history: [], available: withTete })).toBe('tete');
     expect(expressTeam({ text, history: [], available: without })).toBeNull();
+  });
+});
+
+describe('le tour de la tête', () => {
+  const said = (...deltas: string[]) => async function* (): AsyncGenerator<AgentEvent> {
+    for (const delta of deltas) yield { type: 'assistant_delta', delta };
+    yield { type: 'assistant_message', message: createMessage('assistant', deltas.join('')) };
+    yield { type: 'done' };
+  };
+  const play = async (...runs: Array<() => AsyncGenerator<AgentEvent>>) => {
+    let calls = 0;
+    const events: AgentEvent[] = [];
+    for await (const event of headTurn(() => runs[Math.min(calls++, runs.length - 1)]!())) events.push(event);
+    return {
+      calls,
+      text: events.map((event) => (event.type === 'assistant_delta' ? event.delta : '')).join(''),
+      messages: events.flatMap((event) => (event.type === 'assistant_message' ? [event.message.content] : [])),
+      done: events.filter((event) => event.type === 'done').length,
+    };
+  };
+
+  it('rien écrit, ou l’annonce recopiée : la tête recommence une fois, et seulement une', async () => {
+    const notice = [TETE_HANDOFF_NOTICE.slice(0, 20), TETE_HANDOFF_NOTICE.slice(20)];
+    for (const first of [said(...notice), said('')]) {
+      expect(await play(first, said('Le 14 mars.'))).toEqual({ calls: 2, text: 'Le 14 mars.', messages: ['Le 14 mars.'], done: 1 });
+      expect(await play(first)).toEqual({ calls: 2, text: '', messages: [], done: 1 });
+    }
+  });
+
+  it('l’annonce recopiée devant une vraie réponse est retirée ; une réponse courte ou qui lui ressemble passe', async () => {
+    expect(await play(said(`${TETE_HANDOFF_NOTICE}\n\n`, 'Le 14 mars.'))).toEqual({ calls: 1, text: 'Le 14 mars.', messages: ['Le 14 mars.'], done: 1 });
+    expect(await play(said('Je'))).toEqual({ calls: 1, text: 'Je', messages: ['Je'], done: 1 });
+    expect(await play(said('Je passe', ' mon tour.'))).toEqual({ calls: 1, text: 'Je passe mon tour.', messages: ['Je passe mon tour.'], done: 1 });
+  });
+
+  it('les annonces ne sont pas relues par un modèle', () => {
+    const kept = createMessage('assistant', `Voilà. ${TETE_HANDOFF_NOTICE}`);
+    expect(withoutHandoffNotices([createMessage('user', 'bonjour'), createMessage('assistant', TETE_HANDOFF_NOTICE), kept])).toHaveLength(2);
   });
 });

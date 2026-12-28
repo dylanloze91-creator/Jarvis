@@ -4,9 +4,10 @@ import { orchestraProviderConfig } from '../agent/orchestra.js';
 import { waitingNews } from '../agent/waitingNews.js';
 import { createMessage } from '../types.js';
 import type { ChatRequest } from '../providers/types.js';
+import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText, stillUnread } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -43,6 +44,14 @@ describe('le grand contexte de la tête', () => {
     expect(isLongText('Compare-moi deux alimentations.')).toBe(false);
     expect(requestOfLongText(`Résume ce texte : ${LONG}`)).toBe('Résume ce texte :');
     expect(requestOfLongText(`${LONG}\nRésume-le.`)).toMatch(/\nRésume-le\.$/);
+    // La dernière ligne d'un journal est du texte, pas une demande (28 décembre 2026).
+    for (const last of ['À 8 h 34, Oriane a rangé les caisses dans l\'atelier nord. Rien d\'autre à signaler.', 'Fin du journal.']) {
+      expect(requestOfLongText(`Résume ce texte :\n${LONG}\n${last}`)).toBe('Résume ce texte :');
+      expect(extractSiteBlockIntent(last)).toBeNull();
+    }
+    for (const last of ['Qui est Quentin ?', 'Fais-en un résumé en trois points', 'Il faut que tu le retiennes', 'Quand a lieu la réunion']) {
+      expect(requestOfLongText(`Voici un journal.\n${LONG}\n${last}`)).toBe(`Voici un journal.\n${last}`);
+    }
     expect(readingMinutes('bonjour')).toBe(0);
     expect(readingMinutes(LONG)).toBe(1);
   });
@@ -55,6 +64,12 @@ describe('le grand contexte de la tête', () => {
     expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
     const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
     expect(longTextFrom([...messages, ...after])).toBeNull();
+  });
+
+  it('un texte dont la lecture a été arrêtée reste à lire', () => {
+    const text = createMessage('user', LONG);
+    expect(stillUnread([text, createMessage('user', 'Qui est Quentin ?')], text)).toBe(true);
+    expect(stillUnread([text, createMessage('assistant', 'Un voisin.')], text)).toBe(false);
   });
 
   it('dit que la tête lit, et qu’on peut l’arrêter', () => {

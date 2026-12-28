@@ -35,12 +35,19 @@ export function isLongText(text: string): boolean {
   return text.length >= LONG_TEXT_CHARS && estimateTokens(text) >= LONG_TEXT_TOKENS;
 }
 
-/** La première phrase et la dernière ligne (si elle est courte) : les règles ne lisent pas le reste comme un ordre. */
+/** Une ligne qui demande quelque chose : une question, ou un verbe d'ordre au début. */
+const ASKS_SOMETHING =
+  /\?\s*$|^\W*(?:jarvis\W+)?(?:(?:peux[- ]tu|tu peux|pourrais[- ]tu|merci de|il faut(?: que tu)?|je veux(?: que tu)?|j['’]aimerais(?: que tu)?|s['’]il te pla[iî]t|maintenant|et|puis|ensuite|me|m['’]en|en)\W+)*(?:résum|expli|tradui|corrig|analys|compar|cherch|recherch|trouv|vérifi|montr|affich|racont|répon|réfléchi|reformul|simplifi|envoi|envoy|ajout|enregistr|imprim|ouvr|liste|dis|dire|donne|fais|faire|lis|relis|écris|réécris|compte|extrais|retiens|retenir|mémoris|garde|souviens|sors|tire|note[- ]|mets|quel|qui|que|qu['’]|où|quand|comment|pourquoi|combien|est[- ]ce)/iu;
+
+/**
+ * La première phrase, et la dernière ligne si elle est courte et demande quelque chose : les règles ne lisent
+ * pas le reste comme un ordre. La dernière ligne d'un journal (« Rien d'autre à signaler. ») est du texte.
+ */
 export function requestOfLongText(text: string): string {
   const whole = text.trim();
   const first = whole.slice(0, REQUEST_CHARS).split(/\n|(?<=[.:?!…])\s/u, 1)[0]!;
   const last = whole.slice(whole.lastIndexOf('\n') + 1).trim();
-  return last.length <= REQUEST_CHARS ? `${first}\n${last}` : first;
+  return last.length <= REQUEST_CHARS && (ASKS_SOMETHING.test(last) || asksToKeep(last)) ? `${first}\n${last}` : first;
 }
 
 const ONLINE = /\b(?:internet|le web|le net|google|en ligne|actualit[ée]s?|m[ée]t[ée]o)(?![\p{L}])/iu;
@@ -77,6 +84,12 @@ export function asksToKeep(text: string): boolean {
 export function longTextFrom(messages: readonly ChatMessage[]): ChatMessage | null {
   const recent = exchangesOf(messages).slice(-LONG_TEXT_EXCHANGES).flat();
   return recent.find((message) => message.role === 'user' && isLongText(message.content)) ?? null;
+}
+
+/** Le texte a été collé, mais aucune réponse n'a suivi (Arrêter pendant la lecture) : il reste à lire. */
+export function stillUnread(messages: readonly ChatMessage[], longText: ChatMessage): boolean {
+  const at = messages.findIndex((message) => message.id === longText.id);
+  return !messages.slice(at + 1).some((message) => message.role === 'assistant' && message.content.trim() !== '');
 }
 
 /** Ce que le résumé remplace, sans le long texte ni ce qui le suit : la tête les garde mot pour mot. */

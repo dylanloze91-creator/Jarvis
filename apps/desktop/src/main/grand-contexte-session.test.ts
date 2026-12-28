@@ -64,6 +64,8 @@ interface BuildOptions {
   slowMs?: number;
   /** Le modèle d'équipe ne répond jamais (jusqu'à l'arrêt). */
   never?: boolean;
+  /** Qwen 4 recopie l'annonce s'il la lit dans la discussion (vu le 28 décembre), ou à chaque fois. */
+  echo?: 'lue' | 'toujours';
   /** Le modèle d'équipe écrit sa réponse en plusieurs morceaux, un tous les `everyMs`. */
   stream?: { chunks: number; everyMs: number };
   heavyFetch?: typeof fetch;
@@ -124,6 +126,11 @@ function build(options: BuildOptions = {}) {
           yield { type: 'text' as const, delta: `morceau ${index + 1}. ` };
           await new Promise((resolve) => setTimeout(resolve, options.stream?.everyMs));
         }
+      }
+      if (options.echo && config.model.startsWith('qwen4') && (options.echo === 'toujours' || request.messages.some((message) => message.content.includes(core.TETE_HANDOFF_NOTICE)))) {
+        yield { type: 'text' as const, delta: core.TETE_HANDOFF_NOTICE };
+        yield { type: 'done' as const, finishReason: 'stop' as const };
+        return;
       }
       yield { type: 'text' as const, delta: 'Voici ma réponse.' };
       yield { type: 'done' as const, finishReason: 'stop' as const };
@@ -224,7 +231,7 @@ function build(options: BuildOptions = {}) {
     };
   };
   const saved = async () => (conversationId ? ((await store.get(conversationId))?.messages ?? []) : []);
-  return { say, saved, requests, toolCalls };
+  return { say, saved, requests, toolCalls, session };
 }
 
 describe('un très long texte', () => {
@@ -339,5 +346,57 @@ describe('un très long texte', () => {
     const { say } = build({ qwen4: true, slowMs: 150, isModelLoaded: async () => true, waitingClock: { everyMs: 30 } });
     const turn = await say(`Résume ce texte :\n${ARTICLE}`);
     expect(turn.waiting[0]?.message).toMatch(/^Qwen 4 lit ton texte\. Il est long : jusqu’à \d+ min la première fois, et tu peux l’arrêter/);
+  });
+
+  it('la tête ne relit jamais l’annonce de Jarvis : elle répond à chaque fois', async () => {
+    const { say, saved, requests } = build({ qwen4: true, echo: 'lue' });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    for (const question of ['Qui est Quentin ?', 'Et Rosalie, elle fait quoi ?', 'Réfléchis bien : et la fin du texte ?']) {
+      const turn = await say(question);
+      expect(turn.reply).toBe(`${core.TETE_HANDOFF_NOTICE}\n\nVoici ma réponse.`);
+      expect(turn.requests.filter((request) => request.model.startsWith('qwen4'))).toHaveLength(1);
+    }
+    expect(requests.some((request) => request.messages.some((content) => content.includes(core.TETE_HANDOFF_NOTICE)))).toBe(false);
+    // Rien n'est retiré de la discussion enregistrée.
+    expect((await saved()).filter((message) => message.content === core.TETE_HANDOFF_NOTICE)).toHaveLength(4);
+  });
+
+  it('une réponse vide est retentée une fois, puis dite', async () => {
+    const { say, saved } = build({ qwen4: true, echo: 'toujours' });
+    const turn = await say('Réfléchis bien : dans quel ordre repeindre une pièce ?');
+    expect(turn.requests.filter((request) => request.model.startsWith('qwen4'))).toHaveLength(2);
+    expect(turn.errors.map((error) => error.message)).toEqual(['Je n’ai pas pu répondre. Réessaie dans un instant.']);
+    expect((await saved()).filter((message) => message.content === core.TETE_HANDOFF_NOTICE)).toHaveLength(1);
+  });
+
+  it('la dernière ligne d’un journal n’est pas un ordre : le résumé va à la tête', async () => {
+    const { say } = build({ qwen4: true });
+    const turn = await say(`Résume ce texte :\n${ARTICLE}\nÀ 8 h 34, Oriane a rangé les caisses dans l'atelier nord. Rien d'autre à signaler.`);
+    expect(turn.route).toMatchObject({ team: 'tete' });
+    expect(turn.tools).toEqual([]);
+  });
+
+  it('arrêtée pendant la lecture : une autre question ne relit pas le texte, une question dessus le dit', async () => {
+    const options: BuildOptions = { qwen4: true, never: true, isModelLoaded: async () => true, waitingClock: { everyMs: 30 } };
+    const { say, session } = build(options);
+    const reading = say(`Résume ce texte :\n${ARTICLE}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    session.cancel();
+    await reading;
+    options.never = false;
+    options.slowMs = 150;
+    const other = await say('Réfléchis bien : combien de couches de peinture sur un plafond humide ?');
+    expect(other.route?.team).toBe('tete');
+    expect(other.requests.at(-1)!.messages.join()).not.toContain('Rosalie');
+    const about = build(options);
+    options.never = true;
+    const again = about.say(`Résume ce texte :\n${ARTICLE}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    about.session.cancel();
+    await again;
+    options.never = false;
+    const turn = await about.say('Qui est Quentin ?');
+    expect(turn.requests.at(-1)!.messages.join()).toContain('Rosalie');
+    expect(turn.waiting.map((event) => event.message).join()).toContain('lit ton texte');
   });
 });

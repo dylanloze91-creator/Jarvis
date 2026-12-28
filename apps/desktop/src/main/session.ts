@@ -59,6 +59,7 @@ import {
   modelNumCtx,
   isLongText,
   requestOfLongText,
+  stillUnread,
   longTextFrom,
   refersToText,
   planCurrentInfoTurn,
@@ -75,6 +76,9 @@ import {
   teteOn,
   teteIsHandoff,
   TETE_HANDOFF_NOTICE,
+  headTurn,
+  isHandoffNotice,
+  withoutHandoffNotices,
   TETE_TEAM,
   teamPrompt,
   TEAM_SPECS,
@@ -787,7 +791,7 @@ export class ChatSession {
     const conversation: Conversation = {
       ...stored,
       // Une demande en plusieurs étapes se lit comme autant d'échanges.
-      messages: withoutPlans(visibleFrom(device, settledMessages(stored.messages))),
+      messages: withoutHandoffNotices(withoutPlans(visibleFrom(device, settledMessages(stored.messages)))),
     };
     conversationId = conversation.id;
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
@@ -1104,6 +1108,8 @@ export class ChatSession {
     /** Les outils du tour tels que l'équipe les voit (résumé d'une bulle d'outil regroupé). */
     let shownTools: ToolManager = this.deps.tools;
     /** Filet de sécurité : la demande passe à un modèle lent (la tête) en cours de tour. */
+    /** Minutes de lecture d'un long texte à dire pendant l'attente. */
+    let readMinutes = readingMinutes(input.text);
     let becomeHeavy: ((slow: { label: string; model: string }) => void) | null = null;
     if (clarifyText) {
       run = fixedReply(clarifyText);
@@ -1226,7 +1232,13 @@ export class ChatSession {
         const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
         // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
         // comme d'habitude, et le texte ne part pas.
-        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
+        // Arrêté pendant la lecture : le texte n'est relu que si la phrase en parle, et l'attente est dite.
+        const unread = inView !== null && !pasted && stillUnread(modelMessages, inView);
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && (unread || planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none');
+        if (unread && !elsewhere) {
+          readMinutes = readingMinutes(inView.content);
+          lastNewsAt = 0;
+        }
         const longText = elsewhere ? null : inView;
         const left = elsewhere ? new Set([...covered, inView.id]) : covered;
         const tail = longText
@@ -1253,13 +1265,14 @@ export class ChatSession {
           ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
         });
         // La Conversation ne relit pas les détails des images quand il parle d'autre chose (tâche 04a).
-        let teamTurn = agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
+        const runTeam = (): AsyncGenerator<AgentEvent> => agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
           signal: controller.signal,
           policies: settings.toolPolicies,
           debug: settings.debugLogging,
           spotifyVoiceSessionId: this.spotifyVoiceSessionId,
           requestConfirmation: (request) => this.askUser(sender, emit, request, controller.signal),
         });
+        let teamTurn = team === TETE_TEAM ? headTurn(runTeam, controller.signal) : runTeam();
         if (first && route.expressTool && !hop.retry) {
           teamTurn = expressToolRun(
             route.expressTool,
@@ -1394,7 +1407,6 @@ export class ChatSession {
     const everyMs = clock?.everyMs ?? WAITING_EVERY_MS;
     let lastOutputAt = turnStartedAt;
     let lastNewsAt = 0;
-    const readMinutes = readingMinutes(input.text);
     let runningTool: string | null = null;
     let toolSeen = false;
     let turnTold: string | null = null;
@@ -1466,11 +1478,11 @@ export class ChatSession {
       for await (const event of run) {
         switch (event.type) {
           case 'assistant_delta': {
-            if (event.delta.trim()) visibleReply = true;
             // L'annonce « Je passe la main à Qwen 4 » n'est pas encore la réponse : les nouvelles continuent.
             const handoffNotice = heavy ? (pieceVersTete ? ANNONCE_PIECE_3D : TETE_HANDOFF_NOTICE) : null;
             const notice = handoffNotice !== null && event.delta.startsWith(handoffNotice);
             if (!notice) {
+              if (event.delta.trim()) visibleReply = true;
               lastOutputAt = Date.now();
               told += event.delta;
             }
@@ -1489,7 +1501,7 @@ export class ChatSession {
               !event.message.content.trim();
             if (!proposerOnly) {
               messages.push(event.message);
-              if (event.message.content.trim()) visibleReply = true;
+              if (event.message.content.trim() && !isHandoffNotice(event.message.content)) visibleReply = true;
             }
             break;
           }
@@ -1653,7 +1665,7 @@ export class ChatSession {
     if (!step) this.learnFrom(updated, settings);
     // Le plafond de temps coupe le tour lui aussi : c'est une fin, pas un arrêt demandé.
     if (heavy && !step && (timedOut || !controller.signal.aborted)) {
-      const answeredIt = messages.slice(conversation.messages.length).some((message) => message.role === 'assistant' && message.content.trim());
+      const answeredIt = messages.slice(conversation.messages.length).some((message) => message.role === 'assistant' && message.content.trim() && !isHandoffNotice(message.content));
       this.workDone(sender, conversation.id, device, { model: heavy.label, askedAt: userMessage.createdAt, failed: timedOut || !answeredIt });
     }
     // 5.0.64 : un tour interrompu par l'utilisateur (bouton Arrêter) n'est pas un échec.
@@ -1683,7 +1695,7 @@ export class ChatSession {
 
   /** La mémoire et l'apprentissage lisent la discussion, sans rien de privé. */
   private learnFrom(updated: Conversation, settings: Settings): void {
-    const open = withoutPrivateTurns(settledMessages(updated.messages));
+    const open = withoutHandoffNotices(withoutPrivateTurns(settledMessages(updated.messages)));
     void this.deps.knowledge
       .indexConversation(
         `conversation:${updated.id}`,

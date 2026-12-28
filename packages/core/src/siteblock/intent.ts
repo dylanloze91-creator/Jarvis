@@ -140,7 +140,8 @@ function extractFocusRequest(text: string, normalized: string): SiteBlockToolPla
     };
   }
 
-  if (domain && duration !== null) {
+  // Sans « bloque » ni « blocage », une heure et deux apostrophes (« À 8 h 34, … l'atelier … d'autre ») ne sont pas un ordre.
+  if (domain && duration !== null && /bloqu|blocage/.test(normalized)) {
     return {
       tool: 'siteblock_start_focus',
       args: { minutes: duration, domains: [domain] },

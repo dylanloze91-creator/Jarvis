@@ -7,6 +7,9 @@
  * deux demandes, et le trieur (s'il est réglé) n'est pas utilisé, Qwen 4 trie mieux que lui.
  * Le bloc `teams` et `router` restent dans `settings.json` : revenir à `'actuel'` les retrouve.
  */
+import { ANNONCE_PIECE_3D } from '../cao/aiguillage.js';
+import type { ChatMessage } from '../types.js';
+import type { AgentEvent } from './agent.js';
 import type { ModelPlace, OrchestraTeam, TeamAssignment } from './orchestraTeams.js';
 
 export const BRAIN_CHOICES = ['actuel', 'qwen4'] as const;
@@ -58,6 +61,65 @@ export const TETE_TEAM = 'tete' as const;
 /** Phrase dite avant que la tête réponde (son premier chargement prend une à deux minutes). */
 export const TETE_HANDOFF_NOTICE =
   'Je passe la main à Qwen 4, ma tête pour le travail lourd : sa réponse peut prendre une à deux minutes.';
+
+const NOTICES: readonly string[] = [TETE_HANDOFF_NOTICE, ANNONCE_PIECE_3D];
+
+/** Une annonce de Jarvis, pas une réponse. */
+export function isHandoffNotice(text: string): boolean {
+  return NOTICES.includes(text.trim());
+}
+
+/** La discussion telle qu'un modèle la lit. Qwen 4 recopiait l'annonce à la place de répondre (28 décembre 2026). */
+export function withoutHandoffNotices(messages: readonly ChatMessage[]): ChatMessage[] {
+  return messages.filter((message) => message.role !== 'assistant' || Boolean(message.toolCalls?.length) || !isHandoffNotice(message.content));
+}
+
+/**
+ * Le tour de la tête. L'annonce recopiée au début de sa réponse est retirée ; si rien n'est écrit et qu'aucun
+ * outil n'a servi, la tête recommence une fois. `start` : lance le tour (une seconde fois s'il le faut).
+ */
+export async function* headTurn(start: () => AsyncGenerator<AgentEvent>, signal?: AbortSignal): AsyncGenerator<AgentEvent> {
+  for (let again = true, attempt = 0; again; attempt += 1) {
+    again = false;
+    let used = false;
+    /** Le début de la réponse, retenu tant qu'il ressemble à l'annonce. `null` : il est parti. */
+    let held: string | null = '';
+    for await (const event of start()) {
+      if (event.type === 'assistant_delta' && held !== null) {
+        held += event.delta;
+        const said = held.trimStart();
+        if (NOTICES.some((notice) => notice.startsWith(said.trimEnd()))) continue;
+        held = null;
+        yield { ...event, delta: withoutNotice(said) };
+        continue;
+      }
+      if (event.type === 'assistant_message') {
+        const content = withoutNotice(event.message.content);
+        // Une réponse très courte ressemblait au début de l'annonce (« Je ») : elle est rendue.
+        if (held?.trim() && content.trim()) yield { type: 'assistant_delta', delta: content };
+        held = '';
+        if (!content.trim() && !event.message.toolCalls?.length) {
+          again = attempt === 0 && !used;
+          continue;
+        }
+        yield content === event.message.content ? event : { ...event, message: { ...event.message, content } };
+        continue;
+      }
+      if (event.type === 'tool_start' || event.type === 'error') used = true;
+      if (event.type === 'done') {
+        again &&= !signal?.aborted;
+        if (again) break;
+      }
+      yield event;
+    }
+  }
+}
+
+function withoutNotice(text: string): string {
+  const said = text.trimStart();
+  const copied = NOTICES.find((notice) => said.startsWith(notice));
+  return copied ? said.slice(copied.length).trimStart() : text;
+}
 
 export interface TeteOrchestra extends BrainChoiceOrchestra {
   /** `false` : jamais de tête, le 7B garde tout. Absent : la tête est proposée si son modèle est installé. */
