@@ -111,7 +111,7 @@ export interface ChatMessage {
    */
   asked?: string;
   /**
-   * Contenu privé (le presse-papiers) : montré dans la discussion en cours, jamais envoyé à la mémoire
+   * Contenu privé (le presse-papiers, l'état d'un montage VX) : montré dans la discussion en cours, jamais envoyé à la mémoire
    * ni à l'apprentissage. Le texte lu par l'outil n'est pas gardé dans l'historique non plus.
    */
   private?: true;

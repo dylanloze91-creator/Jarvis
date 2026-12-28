@@ -134,6 +134,7 @@ import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { HeadContext } from './headContext.js';
+import { LiaisonVx } from './vx/liaison.js';
 import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
 import { FamilyChangesStore } from './orchestra/familyChanges.js';
@@ -658,7 +659,10 @@ const atelierReply = creerAtelierPC(() => settings, undefined, undefined, search
 });
 
 /** Jarvis et VX (le montage) : un seul se sert de Qwen 4 à la fois (`docs/specs/jarvis-et-vx.md`). Coupé par défaut. */
-const tourQwen4 = new TourQwen4({ dossier: () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX') });
+const dossierVx = () => join(process.env.LOCALAPPDATA ?? app.getPath('appData'), 'Jarvis-VX');
+const tourQwen4 = new TourQwen4({ dossier: dossierVx });
+/** « Où en est mon montage ? », « dis à VX de… » : par règles, dans la même case. */
+const liaisonVx = new LiaisonVx({ dossier: dossierVx, active: () => settings.vx?.enabled === true });
 const qwen4Fetch = fetchAvecTour(headContext.fetch, tourQwen4, () => settings.vx?.enabled === true);
 
 /**
@@ -808,6 +812,7 @@ const session = new ChatSession({
   getChatMissionHub: () => chatMissionHub,
   images,
   yeux,
+  vx: liaisonVx,
   openImagePath: (path) => shell.openPath(path),
   noteUserTurn: (turn) => {
     currentTurn.value = turn;
@@ -858,6 +863,7 @@ function newPhoneSession(): ChatSession {
     localLearning,
     getChatMissionHub: () => chatMissionHub,
     yeux,
+    vx: liaisonVx,
     images,
     openImagePath: (path) => shell.openPath(path),
     noteUserTurn: (turn) => {
@@ -1127,6 +1133,7 @@ const speakers = new SpeakerService({
       noteUserTurn: (turn) => {
         currentTurn.value = turn;
       },
+      vx: liaisonVx,
       healthReport: () => healthMonitor?.run() ?? Promise.reject(new Error('bilan indisponible')),
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
       heavyFetch: qwen4Fetch,

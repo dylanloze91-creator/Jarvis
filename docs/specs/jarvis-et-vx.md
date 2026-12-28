@@ -17,8 +17,9 @@ Un dossier de Windows propre à l'utilisateur, `%LOCALAPPDATA%\Jarvis-VX`. Pas d
 | --- | --- | --- |
 | `qwen4.json` | celui qui se sert de Qwen 4 | qui, son numéro de processus, pour quoi (un mot), jusqu'à quand |
 | `attend-jarvis`, `attend-vx` | celui qui attend Qwen 4 | depuis quand il attend |
-| `vx-etat.json` | VX | ouvert ou non, projet, étape, avancement, demande en cours |
-| `demandes\<id>.json` | Jarvis | une demande de montage, telle que l'utilisateur l'a dite |
+| `vx-etat.json` | VX | projet, étape, avancement, demande en cours, dernier export ; renouvelé toutes les 20 secondes, effacé à la fermeture |
+| `vx-montage.json` | le montage automatique (`Monter.bat`), un programme à part | la même chose ; il reste après la fin, pour dire « fini » ou « raté » pendant 12 heures |
+| `demandes\<id>.json` | Jarvis | une demande de montage, telle que l'utilisateur l'a dite ; VX la prend en la renommant `<id>.prise` |
 | `reponses\<id>.json` | VX | ce que VX a fait ou pourquoi il ne l'a pas fait |
 
 Chaque fichier porte `"version": 1`. Il est écrit à côté puis renommé, pour n'être jamais lu à moitié. Un fichier illisible ou d'une autre version est ignoré.
@@ -42,12 +43,14 @@ Ce tour ne remplace pas la réservation `gpu.json` de l'équipe, qui sert aux es
 - **« Dis à VX de raccourcir l'intro »** : Jarvis dépose la phrase. VX la passe à sa discussion, exactement comme si elle y était tapée, sur le montage ouvert. Elle s'annule donc avec Ctrl+Z. Jarvis rapporte la réponse de VX, et ne dit « fait » que si VX l'a dit.
 - **Pas de blocage croisé** : Jarvis dépose la demande par règles, sans tenir Qwen 4. Sinon VX attendrait Jarvis, qui attendrait VX.
 - **Refus dits** : VX fermé, aucun montage ouvert, une demande déjà en cours, pas de réponse au bout de dix minutes (la demande est alors retirée si VX ne l'a pas prise).
+- **Une demande retirée n'est jamais faite** : Jarvis efface le fichier, VX le renomme pour le prendre ; un seul des deux réussit. Si VX l'avait déjà prise, Jarvis dit qu'il ne sait pas si c'est fait.
+- **Une autre phrase pendant l'attente** : la demande reste chez VX. Sa réponse est donnée au prochain « où en est mon montage ? ».
 - Une demande ne vaut que dix minutes : VX rouvert le lendemain ne fait rien de vieux.
 - Depuis le PC seulement. Le téléphone et les enceintes peuvent demander où en est le montage, pas le changer.
 
 ## Ce qui reste privé
 
-Le nom du projet et l'état du montage restent dans ce dossier du PC. Rien n'en est écrit dans ce dépôt, dans un journal ou dans la mémoire de Jarvis. Les essais inventent leurs noms.
+Le nom du projet et l'état du montage restent dans ce dossier du PC. Rien n'en est écrit dans ce dépôt, dans un journal ou dans la mémoire de Jarvis, et rien ne part vers un service en ligne ; la réponse reste dans l'historique de la discussion, marquée privée. Ailleurs que sur le PC, Jarvis ne dit ni le nom du projet ni les détails. Les essais inventent leurs noms.
 
 ## Dans quel ordre
 

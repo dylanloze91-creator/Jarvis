@@ -252,6 +252,9 @@ import {
   looksLikeImageIntent,
   isImageToolName,
   MODELE_VISION_PROVISOIRE,
+  readVx,
+  splitVx,
+  type VxOrder,
   WEBCAM_SEULEMENT_ICI,
   type DemandeWebcam,
   type VideoYeux,
@@ -285,6 +288,7 @@ import type { CurrentDiscussion } from './discussion/current.js';
 import type { InitiativeService } from './initiative/service.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
+import type { LiaisonVx } from './vx/liaison.js';
 import type { Yeux } from './yeux/yeux.js';
 import type { Parler } from './yeux/regarder.js';
 import { planFacts, stepRelay, type PausedPlan, type PlanFacts, type StepOfTurn } from './planTurn.js';
@@ -368,6 +372,8 @@ interface SessionDeps {
   images?: ImagesService;
   /** Les yeux : une photo jointe avec une question. Absents ou coupés : le chemin d'avant. */
   yeux?: Yeux;
+  /** VX, le logiciel de montage : « où en est mon montage ? », « dis à VX de… ». Absent ou coupé : le chemin d'avant. */
+  vx?: Pick<LiaisonVx, 'active' | 'question' | 'demander'>;
   /** Ouvre l'image produite dans la visionneuse (`shell.openPath`, côté main). */
   openImagePath?: (path: string) => Promise<string | void>;
   /** Le message de l'utilisateur en cours (mot pour mot, photos), pour l'outil `generer_image`. */
@@ -807,6 +813,16 @@ export class ChatSession {
     /** Enceinte ou Siri : une ou deux phrases sont dites, le reste se lit à l'écran. */
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
+    // La réponse à une question que VX a posée pendant un plan (« de deux secondes ») est pour VX.
+    const askedByVx = this.vxAsked.get(conversation.id);
+    this.vxAsked.delete(conversation.id);
+    const answersVx = step?.answer === true && this.deps.vx?.active() === true && askedByVx?.plan === step.plan && askedByVx.index === step.index;
+    const vx = this.vxOrder(input) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
+    if (vx) {
+      await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
+      void discussion?.note(conversation.id, 'reponse', device);
+      return;
+    }
     // Les yeux : une photo jointe avec une question est regardée, en mémoire seulement ; une demande
     // d'image (« fais-en un sticker ») reste à Imager.
     const montree = input.attachments?.length ? this.deps.yeux?.recevoir(input.attachments, input.text) : null;
@@ -1759,11 +1775,19 @@ export class ChatSession {
     const text = input.text;
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
-    const split = splitRequest(text, {
-      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null),
+    const vx = this.vxOrder(input);
+    const ours = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null);
+    // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
+    // « … puis baisse le son » : pendant un montage, c'est le son de la vidéo.
+    const oursOrVx = (piece: string): boolean => (ours(piece) && directOrder(piece)?.tool !== 'pc_volume') || readVx(piece) !== null;
+    const cut = vx?.kind === 'demande' ? splitVx(text, oursOrVx) : null;
+    const after = cut && splitRequest(cut[1], { known: oursOrVx });
+    const vxSteps = cut && [cut[0], ...(after && 'steps' in after ? after.steps : [cut[1]])];
+    const split = vx ? vxSteps && { steps: vxSteps } : splitRequest(text, {
+      known: (piece) => ours(piece) || (this.deps.vx?.active() === true && readVx(piece) !== null),
       ...(initiative ? { aside: (piece: string) => readInitiative(piece, true)?.kind === 'mode' } : {}),
     });
-    const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
+    const recipe = vx ? null : await this.readRecipe(settings, orchestra, input, split !== null, signal);
     if (recipe) return recipe;
     if (!split && !this.memory.hasPlans) return null;
     const discussion = this.deps.discussion?.on() ? this.deps.discussion : null;
@@ -1772,7 +1796,9 @@ export class ChatSession {
     const elsewhere = this.memory.askedElsewhere(id, chatDevice(input.place));
     const paused = this.memory.pausedPlan(id);
     if (paused) {
-      const resumed = this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
+      // Une phrase pour VX ne répond qu'à une question de VX, jamais à « sur la Devialet ou sur le PC ? ».
+      const elsewhereVx = vx !== null && (vx.kind !== 'demande' || this.vxAsked.get(id)?.plan !== paused.run.plan.id);
+      const resumed = elsewhereVx ? null : this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
       if (resumed) return { kind: resumed, conversation, paused };
       // Il parle d'autre chose : ce qui restait du plan n'est pas fait, et ses cases le disent.
       if (!elsewhere) {
@@ -2080,6 +2106,8 @@ export class ChatSession {
       });
     const said = createMessage('user', input.text, {
       ...(start.kind === 'neuf' ? { plan: structuredClone(plan) } : { planTalk: plan.id }),
+      // Une étape parle de VX : la demande entière reste hors de la mémoire, comme l'étape.
+      ...(this.deps.vx?.active() && plan.steps.some((one) => readVx(one.text)) ? { private: true as const } : {}),
       ...(device ? { from: device } : {}),
     });
     const messageId = start.kind === 'neuf' ? said.id : start.paused.messageId;
@@ -2518,6 +2546,90 @@ export class ChatSession {
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
+  /** La dernière question de VX pendant un plan, par discussion : son étape, et elle seule, attend la réponse. */
+  private readonly vxAsked = new Map<string, { plan: string; index: number }>();
+
+  private vxOrder(input: SendChatInput): VxOrder | null {
+    return this.deps.vx?.active() && !input.attachments?.length && !input.video ? readVx(input.text) : null;
+  }
+
+  /**
+   * VX : son état, ou une demande passée à sa discussion. Aucun modèle, et Qwen 4 n'est jamais tenu ici :
+   * VX en a besoin pour répondre. Le nom du projet et l'état du montage ne vont ni au journal, ni à la
+   * mémoire, ni à un service en ligne : le tour est privé.
+   */
+  private async vxTurn(
+    sender: WebContents,
+    emit: (event: ChatEvent) => void,
+    conversation: Conversation,
+    input: SendChatInput,
+    order: VxOrder,
+    controller: AbortController,
+    superseded: () => boolean,
+    device: ChatDevice | undefined,
+    step?: StepOfTurn,
+  ): Promise<void> {
+    const onPc = !device || device.kind === 'fenetre';
+    const said = createMessage('user', input.text, {
+      private: true,
+      ...(device ? { from: device } : {}),
+      ...(step ? { step: { plan: step.plan, index: step.index, ...(step.answer ? { answer: true as const } : {}) } } : {}),
+    });
+    const messages = [...conversation.messages, said];
+    this.said(emit, conversation, said, device);
+    emit({ type: 'route', team: 'vx', label: 'VX', model: 'règle, sans modèle', how: 'direct' });
+    const vx = this.deps.vx!;
+    let reply: string;
+    if (order.kind !== 'demande') {
+      reply = await vx.question(order.kind, onPc);
+    } else if (!onPc) {
+      reply = 'Je ne change un montage que depuis le PC. D’ici, tu peux me demander où il en est.';
+    } else {
+      const callId = randomId();
+      const started = Date.now();
+      emit({ type: 'tool_start', callId, toolName: 'vx_demande', summary: 'Je transmets ta demande à VX…' });
+      const answer = await vx.demander(order.texte, {
+        signal: controller.signal,
+        remplace: superseded,
+        avancement: (message) => emit({ type: 'tool_progress', callId, message }),
+      });
+      reply = answer.texte;
+      const asks = answer.etat === 'question';
+      // Dans un plan, « VX répond : … » à un ordre n'est pas un ordre fait : la suite ne part pas.
+      const ok = answer.etat === 'fait' || asks || (answer.etat === 'reponse' && (!step || order.question === true));
+      if (asks && step) this.vxAsked.set(conversation.id, { plan: step.plan, index: step.index });
+      const status = ok ? ('ok' as const) : ('error' as const);
+      emit({ type: 'tool_result', callId, toolName: 'vx_demande', status, content: ok ? (asks ? 'VX pose une question.' : 'VX a répondu.') : reply, ...(asks ? { asks: true as const } : {}) });
+      void this.deps.auditLog
+        .append(
+          buildAuditEntry({
+            callId,
+            name: 'vx_demande',
+            status,
+            content: '',
+            private: true,
+            arguments: {},
+            decision: 'auto',
+            durationMs: Date.now() - started,
+            outcome: ok ? 'success' : 'recoverable',
+          }),
+        )
+        .catch((error: unknown) => console.error('[jarvis] journal d’audit non écrit :', error));
+      if (!step && !controller.signal.aborted) this.workDone(sender, conversation.id, device, { model: 'VX', askedAt: said.createdAt, failed: answer.etat === 'question' || answer.etat === 'rate' });
+    }
+    this.release(controller);
+    if (superseded()) {
+      if (order.kind === 'demande') messages.push(createMessage('assistant', reply, { private: true }));
+      await this.keepTurn(conversation, messages, true).catch(() => undefined);
+      return;
+    }
+    // Ailleurs que sur le PC, la réponse n'a ni nom de projet ni détail : elle se montre.
+    messages.push(createMessage('assistant', reply, onPc ? { private: true } : {}));
+    emit({ type: 'delta', text: reply, whole: true });
+    const updated = await this.saveTurn(emit, conversation, messages, device);
+    emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
+  }
+
   /** Le modèle local qui parle, hors d'une équipe. `null` : la discussion est confiée à un service en ligne, une photo n'y part pas. */
   private localVoice(settings: Settings): Parler | null {
     const orchestra = activeOrchestra(settings);
@@ -2596,13 +2708,13 @@ export class ChatSession {
     const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
-    if (asksForMore(input.text) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
+    if (asksForMore(input.text) || this.vxOrder(input) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;
     // Enceinte en mode rapide : pas d'appel de modèle. Règles muettes = on répond.
     if (input.rulesOnlyAddressee || this.gameHolds(settings, null)) return true;
-    const history = (current?.messages ?? []).filter((message) => !message.news);
+    const history = (current?.messages ?? []).filter((message) => !message.news && !message.private);
     const orchestra = activeOrchestra(settings);
     const { provider } = this.deps.registry.createOrFallback(
       orchestra ? this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true, this.ramBytes())) : chatProviderConfig(settings),
