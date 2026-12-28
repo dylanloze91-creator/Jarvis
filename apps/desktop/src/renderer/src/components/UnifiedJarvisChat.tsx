@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MessageSquare } from 'lucide-react';
-import { activePersona, personaGreeting, userFirstName, type Settings } from '@jarvis/core';
+import { activePersona, personaGreeting, userFirstName, type Settings, type VideoJointe } from '@jarvis/core';
 import { messagesPourAtelier, unifiedChatSubmitTarget } from '@/components/unifiedChatSubmit';
 import { cn } from '@/lib/utils';
 import { Composer } from '@/components/Composer';
@@ -37,7 +37,7 @@ export function UnifiedJarvisChat({
   conversationId?: string | null;
     waiting?: string | null;
     confirmation: PendingConfirmation | null;
-    send: (text: string, source?: 'voice' | 'text', extra?: { attachments?: ChatAttachmentInput[] }) => void;
+    send: (text: string, source?: 'voice' | 'text', extra?: { attachments?: ChatAttachmentInput[]; video?: VideoJointe }) => void;
     cancel: () => void;
     respond: (requestId: string, approved: boolean) => void;
   };
@@ -74,16 +74,16 @@ export function UnifiedJarvisChat({
   const busy = chat.busy;
 
   const submit = useCallback(
-    (text: string, source?: 'voice' | 'text', attachments?: ChatAttachmentInput[]) => {
+    (text: string, source?: 'voice' | 'text', attachments?: ChatAttachmentInput[], video?: VideoJointe) => {
       const trimmed = text.trim();
       // Une transcription d'une lettre est du bruit ; un texte tapé, même court, est voulu.
       if (trimmed.length === 0 || (source === 'voice' && trimmed.length < 2) || busy) return;
       const atelier = editionTest ? messagesPourAtelier(chat.items) : null;
-      if (!attachments?.length && onOpenDeveloper && unifiedChatSubmitTarget(trimmed, settings, atelier) === 'developer') {
+      if (!attachments?.length && !video && onOpenDeveloper && unifiedChatSubmitTarget(trimmed, settings, atelier) === 'developer') {
         onOpenDeveloper(trimmed);
         return;
       }
-      chat.send(trimmed, source, attachments?.length ? { attachments } : {});
+      chat.send(trimmed, source, { ...(attachments?.length ? { attachments } : {}), ...(video ? { video } : {}) });
     },
     [busy, chat, onOpenDeveloper, settings, editionTest],
   );
@@ -168,7 +168,7 @@ export function UnifiedJarvisChat({
         />
       ) : null}
       {learningLine ? <p className="dash-learning-hint no-drag">{learningLine}</p> : null}
-      <Composer busy={busy} waiting={chat.waiting ?? null} onSend={(text, attachments) => submit(text, 'text', attachments)} onCancel={chat.cancel} />
+      <Composer busy={busy} waiting={chat.waiting ?? null} onSend={(text, attachments, video) => submit(text, 'text', attachments, video)} onCancel={chat.cancel} />
       <VoiceBar
         voice={voice}
         voiceEnabled={settings?.voice.enabled ?? false}

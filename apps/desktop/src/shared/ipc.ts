@@ -33,7 +33,7 @@ import type {
   WakeVerifierModel,
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
-import type { AtelierEtat } from '@jarvis/core';
+import type { AtelierEtat, VideoJointe } from '@jarvis/core';
 import type { PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
@@ -431,6 +431,8 @@ export interface SendChatInput {
   place?: { kind: 'fenetre' } | { kind: 'enceinte'; name: string } | { kind: 'telephone'; siri?: true };
   /** Module images : photos jointes (3 au plus, 20 Mo chacune), enregistrées par le processus principal. */
   attachments?: ChatAttachmentInput[];
+  /** Les yeux : une vidéo jointe, déjà réduite à ses images clés et à son son par la fenêtre. Contrôlée par `lireVideoJointe`. */
+  video?: VideoJointe;
 }
 
 /** Photo jointe telle que l'interface l'envoie (octets en base64, sans préfixe `data:`). */

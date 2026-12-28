@@ -54,6 +54,7 @@ function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: strin
   const horloge = { t: 1_000_000 };
   const regards: { question: string; octets: Uint8Array; oral: boolean; parler: boolean; sansRecherche?: boolean }[] = [];
   const prises: string[] = [];
+  const films: number[] = [];
   const yeux = creerYeux({
     getSettings: () => settings,
     maintenant: () => horloge.t,
@@ -63,6 +64,10 @@ function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: strin
         prises.push(nom);
         return options.panne ? { raison: options.panne } : { octets: JPEG, type: 'image/jpeg' as const, prisA: horloge.t, camera: `Webcam « ${piece} »` };
       },
+    },
+    regarderVideo: async (entree) => {
+      films.push(entree.video.images.length);
+      return { texte: 'On soude une carte.', prive: false, instants: [], son: 'muet' };
     },
     regarder: async (entree) => {
       regards.push({ question: entree.question, octets: entree.photo.octets, oral: entree.oral, parler: Boolean(entree.parler), ...(entree.sansRecherche ? { sansRecherche: true } : {}) });
@@ -102,8 +107,30 @@ function monter(options: { yeux?: boolean; webcams?: { nom: string; piece: strin
     id = (await store.list())[0]?.id ?? null;
     return id ? (await store.get(id))!.messages : [];
   };
-  return { dire, session, events, yeux, prises, settings, regards, auModele, historique, appris, enregistrees, horloge };
+  return { dire, session, events, yeux, prises, films, settings, regards, auModele, historique, appris, enregistrees, horloge };
 }
+
+describe('une vidéo jointe', () => {
+  const video = { nom: 'v.mp4', duree: 8, tronquee: false, images: [0, 5].map((t) => ({ t, jpegBase64: JPEG_B64 })) };
+
+  it('est regardée ; seule sa première image reste en mémoire', async () => {
+    const m = monter({ yeux: true });
+    const messages = await m.dire('résume', 0, { video });
+    expect(m.films).toEqual([2]);
+    expect(messages[0]).toMatchObject({ content: 'résume', yeux: { camera: 'Vidéo jointe' } });
+    expect(messages[1]!.content).toBe('On soude une carte.');
+    expect(JSON.stringify(messages)).not.toContain(JPEG_B64.slice(0, 40));
+    expect(readdirSync(userData)).toEqual([]);
+  });
+
+  it('yeux coupés, ou vidéo abîmée : rien n’est regardé, et c’est dit', async () => {
+    const coupes = monter({});
+    expect((await coupes.dire('résume', 0, { video })).at(-1)!.content).toContain('allume « Les yeux »');
+    const m = monter({ yeux: true });
+    expect((await m.dire('résume', 0, { video: { ...video, images: [] } })).at(-1)!.content).toContain('aucune image');
+    expect([...coupes.films, ...m.films]).toEqual([]);
+  });
+});
 
 describe('« regarde le bureau »', () => {
   const webcams = [{ nom: 'C922', piece: 'bureau' }];

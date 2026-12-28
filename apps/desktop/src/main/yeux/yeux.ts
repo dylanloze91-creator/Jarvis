@@ -1,5 +1,6 @@
 import {
   demandeWebcam,
+  lireVideoJointe,
   photoPourLesYeux,
   typeDesOctets,
   webcamsPermises,
@@ -8,10 +9,12 @@ import {
   type PhotoDiscussion,
   type PhotoYeux,
   type Settings,
+  type VideoYeux,
   type WebcamYeux,
 } from '@jarvis/core';
 import { PhotosEnMemoire } from './photos.js';
 import type { SourceWebcam } from './webcam.js';
+import type { EntreeRegarderVideo, RegarderVideo, SortieRegarderVideo } from './regarderVideo.js';
 import type { EntreeRegarder, Regarder, SortieRegarder } from './regarder.js';
 
 /** Les yeux de Jarvis : la seule porte de la session vers les photos montrées. Coupés par défaut. */
@@ -19,6 +22,9 @@ export interface Yeux {
   actif(): boolean;
   /** Garde en mémoire une photo jointe pour les yeux. `null` : yeux coupés, demande d'image, ou ni JPEG ni PNG. */
   recevoir(photos: readonly { dataBase64: string }[], question: string): PhotoDiscussion | null;
+  /** Une vidéo jointe, contrôlée. Seule sa première image reste en mémoire après la réponse. */
+  recevoirVideo(video: unknown): { photo: PhotoDiscussion; video: VideoYeux } | { dit: string };
+  regarderVideo(entree: EntreeRegarderVideo): Promise<SortieRegarderVideo>;
   /** « Regarde le bureau » : la webcam permise. `null` : yeux coupés, aucune webcam cochée, ou une autre demande. */
   demandeWebcam(texte: string): DemandeWebcam | null;
   /** Prend une photo avec cette webcam, encore permise à cet instant, et la garde en mémoire. */
@@ -28,13 +34,24 @@ export interface Yeux {
   lire(photoId: string): PhotoYeux | null;
 }
 
-export function creerYeux(options: { getSettings: () => Settings; regarder: Regarder; webcam?: SourceWebcam; maintenant?: () => number }): Yeux {
+export function creerYeux(options: { getSettings: () => Settings; regarder: Regarder; regarderVideo?: RegarderVideo; webcam?: SourceWebcam; maintenant?: () => number }): Yeux {
   const maintenant = options.maintenant ?? Date.now;
   const photos = new PhotosEnMemoire(maintenant);
   const actif = (): boolean => options.getSettings().yeux?.enabled === true;
   const permises = (): WebcamYeux[] => (actif() && options.webcam ? webcamsPermises(options.getSettings().yeux?.webcams) : []);
   return {
     actif,
+    recevoirVideo(jointe) {
+      if (!actif() || !options.regarderVideo) return { dit: 'Pour que je regarde une vidéo, allume « Les yeux » dans les réglages.' };
+      const lue = lireVideoJointe(jointe, (base64) => new Uint8Array(Buffer.from(base64, 'base64')), maintenant());
+      if (!lue.ok) return { dit: `Je n’ai pas pu lire cette vidéo : ${lue.raison}.` };
+      const { video } = lue;
+      return { video, photo: photos.garder({ octets: video.images[0]!.octets, type: 'image/jpeg', prisA: video.recuA, camera: 'Vidéo jointe' }) };
+    },
+    regarderVideo(entree) {
+      if (!options.regarderVideo) throw new Error('les yeux ne savent pas regarder une vidéo ici');
+      return options.regarderVideo(entree);
+    },
     demandeWebcam: (texte) => demandeWebcam(texte, permises()),
     async prendre(webcam, signal) {
       if (!permises().some(({ nom, piece }) => nom === webcam.nom && piece === webcam.piece)) return { raison: 'Cette webcam n’est plus permise.' };
