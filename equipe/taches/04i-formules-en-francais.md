@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 04f
 ---
@@ -43,3 +43,4 @@ La consigne demande du français, et une règle traduit ce que le modèle écrit
   - La règle qui traduit, essayée seule sur 9 formules écrites en anglais : 9 justes.
   - 04e et 04h sont dans la même branche : elles attendent celle-ci pour entrer dans la version commune.
 - 28/12, 6 h 57 (testeur) : même recul sur « il me faudrait une formule qui compte les oui dans la colonne A » : 1 juste sur 3 (`=COMPTERCARRE(A:A;"oui")`, `=SOMME.SI(A:A;"oui";1)`), contre 3 sur 3 avant.
+- 28/12, senior. Reprise. Cause : ma consigne « écris en français » fait inventer des noms au modèle. Je la retire : il écrit en anglais, comme avant (10 sur 10), et la règle seule traduit.
