@@ -31,6 +31,7 @@ Chaque fichier porte `"version": 1`. Il est écrit à côté puis renommé, pour
 - **Fichier oublié** : si le programme n'existe plus, ou si l'heure est passée, le tour est libre.
 - **Dix minutes au plus** : ensuite, on le dit et on arrête la demande. On ne passe jamais devant.
 - **En cas de panne du dossier** : chacun travaille comme aujourd'hui. Ce partage évite d'attendre sans savoir, il ne protège rien de vital.
+- Quand Qwen 4 trie aussi les demandes de Jarvis, le tri prend un seul tour. Les questions d'un mot posées hors du tri n'attendent pas.
 - Le petit modèle qui parle n'est pas concerné : Jarvis répond toujours aux demandes simples pendant un montage.
 
 Ce tour ne remplace pas la réservation `gpu.json` de l'équipe, qui sert aux essais.

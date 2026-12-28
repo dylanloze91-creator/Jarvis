@@ -387,6 +387,8 @@ interface SessionDeps {
   isModelLoaded?: (model: string) => Promise<boolean | null>;
   /** « VX se sert de Qwen 4 : j'attends mon tour », ou `null`. Absent : jamais d'attente à dire. */
   heavyWaiting?: () => string | null;
+  /** Attend le tour de Qwen 4 et rend de quoi le rendre. Rejette au bout de dix minutes, avec sa phrase. */
+  heavyTurn?: (signal: AbortSignal) => Promise<() => void>;
   /** Horloge des nouvelles d'attente (essais). Absent : les vraies minuteries. */
   waitingClock?: { everyMs?: number; quietMs?: number; deadlineMs?: number; lookingMs?: number };
   /**
@@ -969,8 +971,13 @@ export class ChatSession {
     const atelierText = atelierReply?.texte ?? null;
     const healthIntent = !atelierText && !clarifyText && looksLikeHealthIntent(input.text);
     const orchestra = activeOrchestra(settings);
-    let routeWait: number | null = null;
-    let routeTold = 0;
+    // « VX se sert de Qwen 4 » : dit une seule fois à voix haute par demande, écrit à chaque attente.
+    let turnSaid = false;
+    const sayTurn = (turn: string): { say?: string } => {
+      if (turnSaid || source !== 'voice') return {};
+      turnSaid = true;
+      return { say: `${turn}.` };
+    };
     const route = !atelierText && !clarifyText && !healthIntent && orchestra
       ? await this.routeTurn(
           settings,
@@ -985,14 +992,7 @@ export class ChatSession {
           // Les règles n'ont pas su lire la phrase : le cerveau qui trie peut répondre « suite ».
           nextStep || follow || replayed || attachments.length ? null : lastAction(conversation.messages),
           follow?.order,
-          (turn) => {
-            const first = !routeWait;
-            routeWait ??= Date.now();
-            const elapsedMs = Date.now() - routeWait;
-            if (!first && elapsedMs - routeTold < WAITING_EVERY_MS) return;
-            routeTold = elapsedMs;
-            emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...(first && source === 'voice' ? { say: `${turn}.` } : {}) });
-          },
+          (turn, elapsedMs) => emit({ type: 'waiting', message: `${turn}… (${waitingDuration(elapsedMs)})`, elapsedMs, ...sayTurn(turn) }),
         )
       : null;
     if (route && step) route.note = [route.note, step.note].filter(Boolean).join('\n\n');
@@ -1363,7 +1363,7 @@ export class ChatSession {
         message: turn ? `${turn}… (${waitingDuration(elapsedMs)})` : waitingNews({ elapsedMs, label: heavy?.label ?? null, loaded, tool: runningTool }),
         elapsedMs,
         ...(isWaitingOverdue(elapsedMs) ? { overdue: true } : {}),
-        ...(justBegan && source === 'voice' ? { say: `${turn}.` } : {}),
+        ...(turn ? sayTurn(turn) : {}),
       });
     };
     const newsTimer = setInterval(() => void tellNews(), Math.max(20, Math.min(2_000, Math.floor(everyMs / 4))));
@@ -2474,7 +2474,7 @@ export class ChatSession {
     /** L'action d'avant, refaite avec ce que la phrase change (`FollowUp.order`). */
     ready?: DirectOrder,
     /** VX se sert de Qwen 4 pendant que la phrase attend d'être triée. */
-    onWait?: (turn: string) => void,
+    onWait?: (turn: string, elapsedMs: number) => void,
   ): Promise<TurnRoute | null> {
     const calc = solveArithmetic(text);
     if (calc) {
@@ -2586,7 +2586,16 @@ export class ChatSession {
       }
       if (!team) {
         const maybeFollows = past !== null && !notice && mayBeFollowUp(text, past);
-        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows, onWait);
+        let giveBack: () => void;
+        try {
+          giveBack = await this.brainTurn(settings, signal, onWait);
+        } catch (error) {
+          if (signal.aborted) return null;
+          // Dix minutes derrière VX : on le dit et on s'arrête, on ne passe jamais devant.
+          const reply = error instanceof Error ? error.message : String(error);
+          return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply };
+        }
+        const choice = await this.askBrain(settings, orchestra, teams, text, messages.slice(0, -1), signal, notice, maybeFollows).finally(giveBack);
         // 22 décembre 2026 : une phrase sans queue ni tête n'est plus envoyée à une équipe.
         if (choice === 'incompris') {
           return { team: 'incompris', label: 'Pas compris', model: orchestra.brain, how: 'cerveau', reply: NOT_UNDERSTOOD_REPLY };
@@ -2788,19 +2797,13 @@ export class ChatSession {
     signal: AbortSignal,
     notice?: string,
     maybeFollows = false,
-    onWait?: (turn: string) => void,
   ): Promise<OrchestraTeam | 'incompris' | 'aucune' | 'suite' | null> {
     const { provider } = this.deps.registry.createOrFallback(
       this.onServer(settings, null, orchestraProviderConfig(settings, orchestra.brain, 'carte', true)),
     );
-    // Premier chargement du cerveau compris (environ 20 s sur la RTX 2060). Attendre VX ne compte pas.
+    // Premier chargement du cerveau compris (environ 20 s sur la RTX 2060).
     const deadline = new AbortController();
-    let left = BRAIN_DEADLINE_MS;
-    const timer = setInterval(() => {
-      const waits = this.sharesBrain(settings) ? (this.deps.heavyWaiting?.() ?? null) : null;
-      if (waits) onWait?.(waits);
-      else if ((left -= 500) <= 0) deadline.abort();
-    }, 500);
+    const timer = setTimeout(() => deadline.abort(), BRAIN_DEADLINE_MS);
     const onAbort = (): void => deadline.abort();
     signal.addEventListener('abort', onAbort, { once: true });
     let reply = '';
@@ -2818,7 +2821,7 @@ export class ChatSession {
     } catch {
       return null;
     } finally {
-      clearInterval(timer);
+      clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);
     }
     if (maybeFollows && routerSaysFollowUp(reply, teams)) return 'suite';
@@ -2864,15 +2867,29 @@ export class ChatSession {
    */
   private onServer(settings: Settings, team: string | null, config: ProviderConfig): ProviderConfig {
     const url = this.deps.ollamaUrlFor?.(modelServerRole(team, settings.orchestra));
-    const placed = url ? { ...config, baseUrl: url } : config;
-    // Qwen 4 est aussi le cerveau qui trie : ses questions courtes attendent leur tour comme les autres.
-    const sharesTurn = team === null && this.sharesBrain(settings) && config.model === activeOrchestra(settings)?.brain;
-    return sharesTurn && this.deps.heavyFetch ? { ...placed, fetch: this.deps.heavyFetch } : placed;
+    return url ? { ...config, baseUrl: url } : config;
   }
 
-  /** Qwen 4 fait tout, et VX s'en sert aussi. */
-  private sharesBrain(settings: Settings): boolean {
-    return settings.vx?.enabled === true && settings.orchestra?.cerveau === 'qwen4';
+  /**
+   * Qwen 4 trie aussi les demandes et VX s'en sert : un seul tour pour tout le tri. Les questions d'un mot
+   * posées hors du tri (« est-ce pour moi ? ») n'attendent pas : leur délai de quelques secondes n'y survivrait pas.
+   */
+  private async brainTurn(settings: Settings, signal: AbortSignal, onWait?: (turn: string, elapsedMs: number) => void): Promise<() => void> {
+    const { heavyTurn } = this.deps;
+    if (!heavyTurn || settings.vx?.enabled !== true || settings.orchestra?.cerveau !== 'qwen4') return () => undefined;
+    const since = Date.now();
+    let toldAt = 0;
+    const news = setInterval(() => {
+      const turn = this.deps.heavyWaiting?.();
+      if (!turn || Date.now() - toldAt < WAITING_EVERY_MS) return;
+      toldAt = Date.now();
+      onWait?.(turn, toldAt - since);
+    }, 200);
+    try {
+      return await heavyTurn(signal);
+    } finally {
+      clearInterval(news);
+    }
   }
 
   private askUser(
