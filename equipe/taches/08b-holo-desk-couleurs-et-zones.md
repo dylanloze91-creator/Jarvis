@@ -35,3 +35,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 (rempli par le senior)
 
 ## Journal
+- 29/12 (testeur) : **réservé pour Qwen 4** : les missions 7 et 8 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.

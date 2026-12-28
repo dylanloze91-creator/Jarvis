@@ -28,3 +28,4 @@ Toujours vrai : aucun geste n'imprime, rien n'est enregistré, la caméra se cou
 (rempli par le senior ; finir par une séance de cinq minutes pour Dylan, avec ses mains)
 
 ## Journal
+- 29/12 (testeur) : **réservé pour Qwen 4** : les missions 5 et 6 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.

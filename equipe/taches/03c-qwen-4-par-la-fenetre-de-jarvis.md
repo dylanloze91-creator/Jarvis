@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: testeur
 depend-de: 03b
 ---
@@ -14,6 +14,16 @@ Relis les cartes pas finies, les prochaines étapes et `IDEES.md`. Découpe, et 
 
 | Mission | Carte | Niveau |
 | --- | --- | --- |
+| 1. Garder une idée, mot pour mot, avec date, projet, état | 09d | 2 |
+| 2. Relire ses idées par projet, par date, les neuves seulement | 09d | 2 |
+| 3. Changer le projet ou l'état d'une idée, l'écarter, la reprendre | 09d | 2 |
+| 4. Un petit projet inventé, hors de Jarvis | 03c | 1 |
+| 5. La pièce tourne deux fois plus que la main (le calcul seul) | 08a | 2 |
+| 6. Savoir quand les doigts lâchent la pièce (le calcul seul) | 08a | 3 |
+| 7. Les zones qui demandent un support, par l'angle (le calcul seul) | 08b | 2 |
+| 8. Les phrases de couleurs (« parois en jaune », « enlève les couleurs ») | 08b | 2 |
+
+Pour le senior : le branchement dans la vraie fenêtre du Holo desk (vraies mains, caméra) et l'écriture sur le disque si elle touche un fichier protégé.
 
 **Ne le sous-estime pas** : dans le doute, c'est pour lui. Un morceau ne va au senior qu'avec une raison précise (fichier protégé, vraie voix, vraie caméra) ou après un essai raté. Pour commencer : la 09d, déjà découpée, puis les calculs de la 08a et de la 08b. Réserve le morceau sur sa carte pour ne pas travailler à deux sur le même fichier.
 
@@ -36,3 +46,5 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 **Réussi si** : cinq missions de suite, dont une sur une autre application que Jarvis (un petit projet inventé), vont de la demande au résultat par la fenêtre seule, sans blocage et sans aide extérieure.
 
 ## Journal
+
+- 29/12, 0 h 55 (testeur) : **commencée**. Huit missions choisies ; je commence par la 1, par la fenêtre du Jarvis d'essai. Projet visé : ma copie `C:\dev\jarvis-verif07`.
