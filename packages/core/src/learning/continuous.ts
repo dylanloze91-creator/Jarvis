@@ -88,6 +88,8 @@ export interface RetainedInfo {
   toConfirm?: true;
   /** Écrite par Claude dans un fichier que l'utilisateur a validé (`importFacts.ts`) : n'entraîne aucun modèle. */
   author?: 'claude';
+  /** Le prénom sous lequel le fichier parle de l'utilisateur : sans lui, le modèle y voit quelqu'un d'autre. */
+  self?: string;
   /** Le thème du fichier : « Voitures ». */
   theme?: string;
   /** Une phrase entière : son sujet n'est pas une question à réponse unique. */
@@ -460,7 +462,30 @@ export const STYLE_HEADER =
   'Comment l’utilisateur aime qu’on lui parle : le ton et la forme de la réponse, rien d’autre. Ça ne change ni les outils à appeler, ni les confirmations, ni les vérifications, ni les faits. N’en parle pas.';
 
 export const saidDay = (at: number): string => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(at);
-const retainedLine = (item: LearningRecord): string => `- ${item.content.slice(0, item.retained?.author ? 380 : 240)} (${item.retained?.author ? 'noté' : 'dit'} le ${saidDay(item.sources[0]?.fetchedAt ?? item.createdAt)})`;
+/** Au-dessus d'une fiche venue d'un fichier. */
+export const ABOUT_USER_HEADER =
+  'Ces lignes parlent de l’utilisateur, la personne à qui tu réponds : réponds-lui à la deuxième personne (« ta voiture » ou « votre voiture », jamais « ma voiture »).';
+
+/** « Armelle est allergique » : le modèle répondait « si ce n'est pas pour elle ». Le prénom devient « l'utilisateur ». */
+export function aboutUser({ content, retained }: Pick<LearningRecord, 'content' | 'retained'>): string {
+  if (!retained?.self) return content;
+  const name = retained.self.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  // Ni « Paul Smith » (une marque), ni « la Rose des vents ».
+  const inside = new RegExp(`(?<![\\p{L}-])(?<!(?<!\\p{L})(?:l[ae]|une?|les|des) )(d['’]\\s?|de )?${name}(?![\\p{L}-]| \\p{Lu})`, 'gu');
+  const replaced = (text: string): string => text.replace(inside, (_all, of: string | undefined) => (of ? 'de l’utilisateur' : 'l’utilisateur'));
+  // « Prénom : Armelle » : là, le prénom est la réponse.
+  const value = retained.free ? replaced(retained.value.replace(new RegExp(`^${name}(?: \\p{Lu}[\\p{L}-]+)?(?![\\p{L}-])`, 'u'), 'L’utilisateur')) : retained.value;
+  return `${replaced(retained.subject)} : ${value}`;
+}
+
+function retainedLine(item: LearningRecord): string {
+  const { retained } = item;
+  const day = saidDay(item.sources[0]?.fetchedAt ?? item.createdAt);
+  if (!retained?.author) return `- ${item.content.slice(0, 240)} (dit le ${day})`;
+  // Le jour où le fichier a été lu n'est pas celui du fait : la voiture devenait « immatriculée le 28 décembre ». Un âge, lui, vieillit.
+  const ages = /(?<!\d)\d{1,3} (?:ans|mois)(?!\p{L})/u.test(item.content) && !/(?:depuis|pendant|il y a|dans) \d/iu.test(item.content);
+  return `- ${aboutUser(item).slice(0, 380)}${ages ? ` (âge noté le ${day})` : ''}`;
+}
 
 export function formatLearningContext(records: readonly LearningRecord[]): string {
   const visible = records.filter((item) => item.type !== 'procedure');
@@ -489,7 +514,7 @@ export function formatLearningContext(records: readonly LearningRecord[]): strin
       ...data.map(recordLine),
     );
   }
-  if (retained.length) parts.push(RETAINED_HEADER, ...retained.map(retainedLine));
+  if (retained.length) parts.push(RETAINED_HEADER, ...(retained.some((item) => item.retained!.author) ? [ABOUT_USER_HEADER] : []), ...retained.map(retainedLine));
   if (style.length) parts.push(STYLE_HEADER, ...style.map((item) => `- ${item.retained!.value}`));
   return parts.join('\n');
 }

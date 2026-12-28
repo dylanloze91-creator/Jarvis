@@ -357,6 +357,7 @@ const api: JarvisApi = {
     view: (id: string) => ipcRenderer.invoke(IpcChannel.knowView, id),
     exportAll: () => ipcRenderer.invoke(IpcChannel.knowExport),
     importOpen: () => ipcRenderer.invoke(IpcChannel.knowImportOpen),
+    importMe: () => ipcRenderer.invoke(IpcChannel.knowImportMe),
     importApply: (ids: string[]) => ipcRenderer.invoke(IpcChannel.knowImportApply, ids),
     erase: (id: string, conversationId?: string) => ipcRenderer.invoke(IpcChannel.knowErase, id, conversationId),
     eraseAll: () => ipcRenderer.invoke(IpcChannel.knowEraseAll),

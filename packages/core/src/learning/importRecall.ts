@@ -9,7 +9,7 @@ import { foldRequest } from '../agent/teamIntents.js';
 /** « Comment lui parler » part avec chaque réponse : deux cents jetons au plus. */
 export const STYLE_BUDGET = 800;
 
-const PERSONAL = /(?<![a-z])(?:mon|ma|mes|moi|me|je|nous|notre|nos|chez nous)(?![a-z])|(?<![a-z])(?:m'|j')/u;
+const PERSONAL = /(?<![a-z])(?:mon|ma|mes|moi|me|je|nous|notre|nos|chez nous)(?![a-z])|(?<![a-z])(?:m'|j'|jhabite)/u;
 /** Un avis ou une idée à lui donner : ce qu'il est change la réponse, même sans « moi ». */
 const ADVICE =
   /(?<![a-z])(?:propose[sz]?|conseille[sz]?|recommande[sz]?|suggere[sz]?|(?:mange|cuisine|fait|regarde|joue|offre)(?:r|s)? quoi|(?:une|des|d'autres) idees?|quoi (?:manger|cuisiner|faire|offrir|regarder|lire|ecouter)|qu'est-ce qu'on (?:mange|fait|regarde)|on (?:mange|cuisine|fait|regarde|va) (?:quoi|ou)|(?:une|des) recettes?|un (?:menu|programme|film|livre|cadeau|resto|restaurant)|quel(?:le)?s? .*(?:choisir|prendre|acheter|offrir|cuisiner|regarder))(?![a-z])/u;
@@ -39,12 +39,12 @@ const DOMAINS: readonly { line: RegExp; ask: RegExp }[] = [
     ask: /anima|veterinaire|croquette|(?<![a-z])(?:chiens?|chiots?|chats?|chatte|lapins?|poules?|chevaux|cheval|laisse|vacances)(?![a-z])/u,
   },
   {
-    line: /logement|appartement|jardin|terrasse|(?<![a-z])(?:maison|habite|vit a|studio|garage|balcon)(?![a-z])/u,
-    ask: /appartement|jardin|terrasse|logement|travaux|chez (?:moi|nous)|(?<![a-z])(?:maison|salon|chambre|balcon|meubles?|peindre|isoler|chauffage|potager)(?![a-z])/u,
+    line: /logement|appartement|jardin|terrasse|lieu de (?:vie|residence)|domicile|(?<![a-z])(?:maison|habite|vit (?:a|en|au|dans|pres)|reside|ville|studio|garage|balcon)(?![a-z])/u,
+    ask: /appartement|jardin|terrasse|logement|travaux|demenag|chez (?:moi|nous)|(?:j' ?|j|je |on |nous )habit|(?:(?:^|[ ,])ou|ville|quartier) (?:est-ce qu(?:e |'))?(?:je vis|on vit)(?![a-z])|(?:je vis|on vit) (?:ou|dans quel)|(?:ma|notre|quelle|la) ville|mon (?:adresse|quartier)|(?<![a-z])(?:maison|salon|chambre|balcon|meubles?|peindre|isoler|chauffage|potager)(?![a-z])/u,
   },
   {
     line: /travail|metier|profession|entreprise|collegue|(?<![a-z])(?:emploi|clients?|horaires?|boulot|job|poste)(?![a-z])/u,
-    ask: /travail(?!l)|metier|collegue|entretien d'embauche|(?<![a-z])(?:boulot|job|clients?|patron|cv|reunion|carriere|horaires?)(?![a-z])/u,
+    ask: /travail(?!l)|(?:je|on|nous) travaill\w+(?![a-z])(?! (?:le|la|les|mon|ma|mes|sur) | l')|metier|collegue|entretien d'embauche|(?<![a-z])(?:boulot|job|clients?|patron|cv|reunion|carriere|horaires?)(?![a-z])/u,
   },
   {
     line: /materiel|ordinateur|processeur|carte graphique|imprimante|informatique|(?<![a-z])(?:pc|ecrans?|telephone|iphone|android|ram)(?![a-z])/u,
@@ -73,12 +73,15 @@ const COMMON = new Set(
 const words = (text: string): Set<string> =>
   new Set((foldRequest(text).match(/[a-z\d]+/gu) ?? []).filter((word) => (word.length > 3 || /^\d{2,}$/u.test(word)) && !COMMON.has(word)).map((word) => (word.length > 4 ? word.replace(/(?:s|x)$/u, '').slice(0, 7) : word)));
 
+const PRACTISE = /(?<![a-z])travaill\w+ (?:l[ae]s? |m(?:on|a|es) |l'|sur )/u;
+
 /** De 0 (sans rapport) à 0,95. `small` : les petits mots, déjà retirés de `query` par l'appelant. */
 export function importedScore(request: string, query: readonly string[], { theme = '', subject, value }: { theme?: string; subject: string; value: string }): number {
   const plain = foldRequest(request);
   if (ORDER.test(plain) || GENERAL.test(plain) || !(PERSONAL.test(plain) || ADVICE.test(plain))) return 0;
   const line = foldRequest(`${theme} ${subject} ${value}`);
-  const asked = words(query.join(' '));
+  // « Travailler mes abdos », « mon anglais » : pas son métier.
+  const asked = words(query.filter((word) => !(PRACTISE.test(plain) && word.startsWith('travaill'))).join(' '));
   const own = words(line);
   const hits = [...asked].filter((word) => own.has(word)).length;
   const domain = DOMAINS.some((one) => one.ask.test(plain) && one.line.test(line));

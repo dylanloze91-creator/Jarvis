@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ImportLine } from '@jarvis/core';
-import { ImportLines } from './SouvenirImport';
+import { ImportLines, keepChoices } from './SouvenirImport';
 
 /** Carte 09i : la liste à cocher. Lignes inventées. */
 const line = (id: string, more: Partial<ImportLine>): ImportLine => ({ id, theme: 'Lieux', text: `ligne ${id}`, kind: 'fait', status: 'nouveau', ticked: true, ...more });
@@ -32,4 +32,10 @@ describe('les lignes d’un fichier de souvenirs', () => {
     expect(html).toContain('Refusée : ressemble à un code');
     expect(html).toContain('Ton et forme seulement');
   });
+});
+
+it('« Oui, c’est moi » garde ses choix, sauf sur une ligne devenue contraire', () => {
+  const before = [line('1', {}), line('2', {}), line('3', { status: 'contraire', ticked: false }), line('4', {})];
+  const after = [line('1', {}), line('2', {}), line('3', { status: 'contraire', ticked: false }), line('4', { status: 'contraire', ticked: false })];
+  expect([...keepChoices(before, after, new Set(['1', '3', '4']))]).toEqual(['1', '3']);
 });

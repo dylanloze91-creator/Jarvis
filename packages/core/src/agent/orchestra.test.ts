@@ -317,3 +317,12 @@ describe('chef d’orchestre — heure et date sans modèle', () => {
     expect(clockReply('Quel jour est le match ?', now)).toBeNull();
   });
 });
+
+describe('« on regarde quoi ce soir ? » (carte 09i)', () => {
+  const team = (text: string) => expressTeam({ text, history: [], available: ALL, now: new Date('2026-10-30T10:00:00') });
+  it('ses goûts : l’équipe Conversation, sans recherche ; la télé : Internet', () => {
+    expect(team('On regarde quoi ce soir ?')).toBe('conversation');
+    expect(team('On mange quoi ce soir ?')).toBe('conversation');
+    expect(team('On regarde quoi à la télé ce soir ?')).toBe('web');
+  });
+});

@@ -10,6 +10,12 @@ const NOTE: Record<ImportLine['status'], string> = {
   refuse: 'Refusée',
 };
 
+/** « Oui, c'est moi » relit les mêmes lignes : ses choix restent, sauf sur une ligne qui vient de changer d'état. */
+export function keepChoices(before: readonly ImportLine[], after: readonly ImportLine[], ticked: ReadonlySet<string>): Set<string> {
+  const was = new Map(before.map((line) => [line.id, line.status]));
+  return new Set(after.filter((line) => ticked.has(line.id) && (line.ticked || was.get(line.id) === line.status)).map((line) => line.id));
+}
+
 /** Les lignes du fichier, par thème : l'utilisateur coche, rien n'est retenu avant. */
 export function ImportLines({ lines, ticked, onToggle }: { lines: readonly ImportLine[]; ticked: ReadonlySet<string>; onToggle: (id: string) => void }) {
   const themes = [...new Set(lines.map((line) => line.theme))];
@@ -51,7 +57,7 @@ export function ImportLines({ lines, ticked, onToggle }: { lines: readonly Impor
 
 /** Réglages → Moi → Ce que Jarvis sait de moi : « Ajouter depuis un fichier » (carte 09i). */
 export function SouvenirImport({ onChange }: { onChange: () => void }) {
-  const [opened, setOpened] = useState<{ file: string; lines: ImportLine[] } | null>(null);
+  const [opened, setOpened] = useState<{ file: string; lines: ImportLine[]; self?: string; maybe?: string } | null>(null);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,6 +76,13 @@ export function SouvenirImport({ onChange }: { onChange: () => void }) {
       return next;
     });
 
+  const show = async (read: ReturnType<typeof window.jarvis.know.importOpen>, before?: readonly ImportLine[]): Promise<void> => {
+    const result = await read;
+    setOpened(result.ok ? result : null);
+    if (result.ok) setTicked(before ? keepChoices(before, result.lines, ticked) : new Set(result.lines.filter((line) => line.ticked).map((line) => line.id)));
+    else setNotice(result.error ?? '');
+  };
+
   return (
     <div className="rounded-lg border border-white/10 px-3 py-2">
       <div className="flex items-center justify-between gap-2">
@@ -83,12 +96,7 @@ export function SouvenirImport({ onChange }: { onChange: () => void }) {
           variant="subtle"
           disabled={busy}
           onClick={() =>
-            run(async () => {
-              const result = await window.jarvis.know.importOpen();
-              setOpened(result.ok ? result : null);
-              if (result.ok) setTicked(new Set(result.lines.filter((line) => line.ticked).map((line) => line.id)));
-              else setNotice(result.error ?? '');
-            })
+            run(() => show(window.jarvis.know.importOpen()))
           }
         >
           Choisir
@@ -97,8 +105,16 @@ export function SouvenirImport({ onChange }: { onChange: () => void }) {
       {opened ? (
         <>
           <p className="mt-2 text-xs text-slate-300">
-            {opened.file} : {opened.lines.length} lignes, {ticked.size} cochées.
+            {opened.file} : {opened.lines.length} lignes, {ticked.size} cochées.{opened.self ? ` « ${opened.self} », dans ce fichier, c’est toi.` : ''}
           </p>
+          {opened.maybe ? (
+            <div className="mt-1 flex items-center justify-between gap-2 rounded border border-amber-300/40 px-2 py-1">
+              <p className="text-xs text-amber-200">« {opened.maybe} », c’est toi ? Sans réponse, Jarvis croira que c’est quelqu’un d’autre.</p>
+              <Button type="button" size="sm" variant="subtle" disabled={busy} onClick={() => run(() => show(window.jarvis.know.importMe(), opened.lines))}>
+                Oui, c’est moi
+              </Button>
+            </div>
+          ) : null}
           <ImportLines lines={opened.lines} ticked={ticked} onToggle={toggle} />
           <div className="mt-2 flex justify-end gap-2">
             <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => setOpened(null)}>
