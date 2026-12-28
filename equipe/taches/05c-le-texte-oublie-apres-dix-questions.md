@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 05b
 ---
@@ -65,3 +65,4 @@ Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. 
 | « merci », après la réponse sur les 700 000 caractères | « Aucune erreur spéciale à punir pour le moment… » | Une politesse courte |
 
   « Oublie ce texte » est le plus grave, et **ce défaut est plus ancien que la 05c**. Dans le code commun d'avant, avec une petite note de deux lignes : « Oublie ce texte » et « laisse tomber ce texte » proposent la même carte, 2 fois sur 2 ; « oublie cette note » répond « La note a bien été effacée des souvenirs » alors que Jarvis n'a fait qu'une recherche. La 5.0.85 a donc très probablement les deux défauts.
+- 28/12, senior. **Reprise**, même branche. D’abord « Oublie ce texte » (aussi sur un petit texte), puis la relecture qui invente et les phrases vagues après une pause. Réussi si aucune de ces réponses ne dépend de la bonne volonté du petit modèle.
