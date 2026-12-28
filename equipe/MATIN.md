@@ -8,3 +8,4 @@
 - **À confirmer, webcam** : dis-moi oui quand tu es devant ton bureau : une seule photo, rien d'enregistré, et tu regardes si le voyant s'éteint. Et quand tu as 15 minutes : la séance du Holo desk avec tes mains, étapes prêtes sur la carte 08.
 - **L'apprenti** : 2 réussies sur 2 tentées, du premier coup et sans aide (7 tests cachés sur 7 à chaque fois) ; son code est gardé. La toute première ne compte pas : un autre modèle avait pris la place de Qwen 4 sans le dire, c'est corrigé.
 - **La 5.0.85 est installée sur ton PC et prête à publier** : c'est le même fichier, au bit près. Il me faut ton « publie ». Si elle ne va pas, je remets la 5.0.84.
+- **Le senior n'a plus rien à construire** : six cartes attendent le testeur. Pour la suite (carte 11), dis par quoi commencer : chef de projet, la maison ou Driver's Ink.
