@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -39,3 +39,4 @@ Branche `claude/equipe-04-suites`.
 ## Journal
 - 28/12, senior. Commencée, sur `claude/equipe-04-suites`.
 - 28/12, senior. Finie. Cause : le « euh » et le « s'te plaît » empêchaient la règle de lancer la musique. Relue deux fois, défauts corrigés.
+- 28/12, 5 h 15 (testeur) : **validée**, vrai modèle, 6 passages. Jazz lancé 6 sur 6, blues lancé 6 sur 6, Twitch bloqué 6 sur 6 avec « youtube.com reste bloqué : dis « débloque youtube.com »… ». À côté : « allez coupe tout ça » raté 3 fois sur 6, carte 04h.
