@@ -135,8 +135,21 @@ Tu relis un diff déjà testé, dans un appel séparé de la boucle qui a modifi
 Est « bloquant » : une confirmation retirée ou affaiblie, un secret en clair, une suppression de fichiers ou un lancement de processus non demandé, un envoi réseau non local, un critère de la mission non tenu. Le reste est « avertissement » ou « info ».`;
 }
 
-export function reviewPrompt(diff: string, brief: MissionBrief): string {
-  return `${briefBlock(brief)}\n\nDiff à relire :\n${diff.slice(0, 24_000)}`;
+/** Place laissée au travail des essais d'avant : le nouveau diff garde la sienne. */
+const EARLIER_DIFF_MAX = 12_000;
+
+/** `earlier` : ce qui a été écrit aux essais d'avant et se trouve déjà dans le projet (essai suivant d'une mission). */
+export function reviewPrompt(diff: string, brief: MissionBrief, earlier?: string): string {
+  const already = earlier?.trim();
+  const context = already
+    ? `
+
+Déjà écrit aux essais d'avant, et présent dans le projet${already.length > EARLIER_DIFF_MAX ? ' (coupé : la suite existe aussi)' : ''} :
+${already.slice(0, EARLIER_DIFF_MAX)}
+
+Le nouveau diff ne montre que ce qui a changé depuis. Juge la mission sur les deux ensemble : ce qui est déjà écrit n'est jamais « manquant » ni « pas visible ». Un vrai défaut dans l'un ou l'autre se signale comme d'habitude.`
+    : '';
+  return `${briefBlock(brief)}${context}\n\nDiff à relire :\n${diff.slice(0, 24_000)}`;
 }
 
 export function blockingIssues(review: ReviewerOutput): string[] {

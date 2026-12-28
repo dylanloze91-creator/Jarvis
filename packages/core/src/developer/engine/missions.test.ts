@@ -17,6 +17,7 @@ import {
   designContext,
   diagnosisText,
   goalSystem,
+  reviewPrompt,
   reviewSystem,
 } from './missionPrompts.js';
 import { JARVIS_PROJECT_PROFILE } from './profiles/jarvis.js';
@@ -112,6 +113,23 @@ describe('spécialistes (0.5.2)', () => {
     });
     expect(blockingIssues(review)).toEqual(['a.ts:3 — confirmation retirée']);
     expect(reviewSystem(JARVIS_PROJECT_PROFILE)).toContain('bloquant');
+  });
+});
+
+describe('relecture d’un essai suivant (tâche 03a)', () => {
+  const brief: Parameters<typeof reviewPrompt>[1] = { request: 'Corrige comparer', goal: null, answers: [] };
+
+  it('premier essai : la demande d’avant, à l’identique', () => {
+    expect(reviewPrompt('+a', brief, '')).toBe(reviewPrompt('+a', brief));
+    expect(reviewPrompt('+a', brief)).not.toContain('essais d\'avant');
+  });
+
+  it('le travail déjà écrit est montré à part, et dit coupé quand il l’est', () => {
+    const vu = reviewPrompt('+garde', brief, '+logique');
+    expect(vu.indexOf('+logique')).toBeLessThan(vu.indexOf('Diff à relire :'));
+    expect(vu).toContain('jamais « manquant »');
+    expect(vu).not.toContain('coupé');
+    expect(reviewPrompt('+garde', brief, 'x'.repeat(20_000))).toMatch(/coupé[\s\S]*\+garde$/u);
   });
 });
 

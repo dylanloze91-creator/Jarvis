@@ -135,12 +135,19 @@ const sansNom = (echec: string): boolean => / : (?:sortie .*|suite en échec|dé
 const DECIDE_DES_TESTS =
   /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/;
 
+/** Un essai, une donnée d'essai ou un réglage : jamais « le fichier à corriger », même si la demande le nomme. */
+const TOUJOURS_UN_TEST = /\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:__tests__|__fixtures__|fixtures)\/|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/;
+
+/** La demande donne-t-elle le chemin de ce fichier ? Un outil rangé sous `tests/` est alors le travail, pas un essai. */
+const estLeTravail = (nom: string, demande: string): boolean =>
+  !TOUJOURS_UN_TEST.test(nom) && demande.split(/[\s,;:()«»"'`]+/).some((mot) => mot.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\.$/, '') === nom);
+
 /** Fichiers déjà là au départ, changés ou supprimés, qui décident si les tests sont verts. */
-export function testsTouches(nomsEtEtats: string): string[] {
+export function testsTouches(nomsEtEtats: string, demande = ''): string[] {
   return nomsEtEtats
     .split('\n')
     .map((ligne) => ligne.split('\t'))
-    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom))
+    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom) && (etat.startsWith('D') || !estLeTravail(nom, demande)))
     .map(([, nom]) => nom!);
 }
 
@@ -302,6 +309,9 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   const sortie = precedent ? (suite.tests?.trim() || (await sortiePrecedente(dossier, precedent.numero)) || precedent.raison).slice(-SORTIE_MAX) : null;
   const contexte = sortie === null || !precedent ? null : suiteDeLEssai(sortie, cle, precedent);
 
+  // Les essais gardés sont dans le clone : le relecteur les voit, sinon il les croit manquants.
+  const dejaEcrit = precedent ? await gitBrut(ou.projet, 'diff', fiche.commit, 'HEAD') : '';
+
   const traces = ou.essai(numero);
   // Un essai interrompu (commande tuée, panne) n'a pas compté, mais ses traces restent.
   if (existsSync(traces)) await rename(traces, `${traces}-interrompu-${Date.now()}`);
@@ -394,7 +404,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
       if (!importe.focusProjectId) throw new Error(importe.notice ?? 'Projet refusé par Jarvis Développeur.');
       projetId = importe.focusProjectId;
     }
-    etat = await controleur.startMission(fiche.genre, fiche.demande.texte, true, projetId, contexte ?? undefined);
+    etat = await controleur.startMission(fiche.genre, fiche.demande.texte, true, projetId, contexte ?? undefined, dejaEcrit || undefined);
     if (!etat.mission) throw new Error(etat.notice ?? 'La mission n’a pas démarré.');
   } finally {
     clearTimeout(minuteur);
@@ -412,7 +422,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     // Tout ce que l'apprenti a écrit, même coupé au milieu d'une modification.
     await dansGit(copie, 'add', '-A');
     await writeFile(join(traces, 'changements.diff'), await gitBrut(copie, 'diff', '--cached', '--binary', tache.baseCommit ?? 'HEAD'), 'utf8');
-    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit));
+    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit), fiche.demande.texte);
   }
   const panne = coupe ? null : relais.panne ? `Ollama est tombé pendant la mission (${relais.panne})` : /^Dépendances non installées/.test(tache?.failureReason ?? '') ? tache!.failureReason! : null;
   const jugement = juger(tache, etat.mission.summary, { genre: fiche.genre, depart: fiche.depart ?? [], testsTouches: touches, coupe });
