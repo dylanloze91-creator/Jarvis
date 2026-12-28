@@ -21,4 +21,4 @@ Réussies : 0 sur 1 tentée, en cours.
 
 ## Clés données
 
-Aucune.
+- Mission 1, essai 3 (une question) : « Tu as changé un essai qui existait avant toi pour qu'il passe. Que comparait exactement à SEUILS.plusLent la ligne que tu as remplacée, et ton calcul lui compare-t-il la même sorte de nombre ? »

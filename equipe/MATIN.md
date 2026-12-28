@@ -1,9 +1,10 @@
 # Ce matin (28 décembre)
 
-- **Marche maintenant** : un Jarvis d'essai à part de la tienne, avec le vrai modèle. Il ne touche ni à tes données ni à ton PC (carte 02).
-- **Mieux** : sur les gros travaux, Qwen 4 ne tourne plus en rond (0 arrêt sur 18, contre 6 avant). C'est dans la branche commune, pas encore dans ta Live.
-- **Raté** : 6 longues discussions sur 10 tiennent, il en fallait 8. Jarvis perd le fil quand on change de sujet ou qu'on dit « ajoute-la ». Six cartes sont prêtes pour le senior (04a à 04f).
-- **Oui ou non, Strata** : je peux télécharger ce programme (gratuit, d'un tiers) et 37 à 57 Go de modèle, pour voir si Qwen 4 va plus vite ? C: n'a plus que 65 Go, donc je propose F: (247 Go libres).
+- **Marche maintenant** (branche commune, pas encore ta Live) : les longues discussions. 8 puis 9 sur 10 tiennent, contre 6 cette nuit ; 99 % des demandes vont à la bonne équipe. Et un Jarvis d'essai, à part du tien.
+- **Prêt, sauf un détail** : les yeux. Une vidéo jointe est bien comprise (4 sur 4). Mais le trombone ne joint plus rien, et une référence bien lisible n'est plus crue : le senior corrige.
+- **Raté** : une formule Excel ne sort que 2 fois sur 10. Le modèle de l'équipe Code écrit n'importe quoi dès qu'il a des outils ; ta Live a le même modèle, donc sans doute le même défaut. « Mets du jazz » cherche, et ne lance rien.
+- **Oui ou non, Strata** : je peux télécharger ce programme (gratuit, d'un tiers) et 37 à 57 Go de modèle, pour voir si Qwen 4 va plus vite ? C: n'a plus que 63 Go, donc je propose F: (247 Go libres).
 - **Oui ou non, carte 06** : le travail « prendre les devants », arrêté le 25 décembre, n'existe que sur ton PC. On repart de cette sauvegarde pour le finir ?
+- **Oui ou non, webcam** : je peux allumer une fois ta webcam du bureau, pour essayer « regarde le bureau » ?
 - **À faire, une minute** : activer le lancement du soir. Dans PowerShell : `powershell -ExecutionPolicy Bypass -File C:\dev\Jarvis-senior\equipe\planifier.ps1`
-- **L'apprenti** : première mission en cours.
+- **L'apprenti** : première mission, troisième essai en cours.

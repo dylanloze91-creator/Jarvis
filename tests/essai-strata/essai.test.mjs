@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { boucleLocale, creerAdaptateur } from './adaptateur.mjs';
 import { mesurerTaille, tableau, texteAvecCodes } from './contexte.mjs';
+import { discussionLongue, tableauQualite } from './qualite.mjs';
 import { conclusion, juger, lireBanc } from './verdict.mjs';
 import { OllamaProvider, createMessage } from '../../packages/core/dist/index.js';
 
@@ -107,6 +108,40 @@ describe('mesure du contexte', () => {
     const mesure = await mesurerTaille(await fauxOllama(0), 'm', 51_200, 1);
     expect(mesure).toMatchObject({ demarre: false, erreur: expect.stringContaining('plus de mémoire') });
     expect(tableau([mesure])).toContain('| 51200 | non |');
+  });
+});
+
+describe('qualité à grand contexte', () => {
+  const { messages, demandes } = discussionLongue(20_000, 3);
+  const tout = messages.map((message) => message.content).join('\n');
+  const de = (nom) => demandes.find((demande) => demande.nom === nom);
+
+  it('la consigne n’est qu’au début, les deux informations sont éloignées, les corrections viennent après', () => {
+    const mot = /par le mot (\S+)\./.exec(messages[0].content)[1];
+    expect(tout.split(mot)).toHaveLength(2);
+    expect(tout.indexOf('Le réservoir') - tout.indexOf('La pompe du quai')).toBeGreaterThan(tout.length / 2);
+    expect(tout.indexOf('Je corrige :')).toBeGreaterThan(tout.indexOf('Paula passe chercher'));
+    expect(de('consigne-du-debut').juste({ texte: `${mot}. Un journal d’atelier.` })).toBe(true);
+    expect(de('consigne-du-debut').juste({ texte: 'Un journal d’atelier.' })).toBe(false);
+    expect(discussionLongue(20_000, 3).messages).toEqual(messages);
+  });
+
+  it('l’ancienne heure, un mauvais outil ou aucun outil : raté', () => {
+    const [, vrai, faux] = /finalement à (\d+) heures, pas à (\d+)/.exec(tout);
+    expect(de('correction-heure').juste({ texte: `À ${vrai} heures.` })).toBe(true);
+    expect(de('correction-heure').juste({ texte: `À ${faux} heures.` })).toBe(false);
+    const appel = (name, quand) => ({ texte: '', appels: [{ name, arguments: { quand } }] });
+    expect(de('outil-rappel').juste(appel('rappel_poser', `${vrai} h`))).toBe(true);
+    expect(de('outil-rappel').juste(appel('rappel_poser', `${faux} h`))).toBe(false);
+    expect(de('outil-rappel').juste(appel('minuteur_lancer', `${vrai} h`))).toBe(false);
+    expect(de('outil-rappel').juste({ texte: 'C’est fait.', appels: [] })).toBe(false);
+  });
+
+  it('le tableau nomme ce qui rate et le pire délai', () => {
+    const essai = (nom, juste, premierMotMs, premiere = false) => ({ nom, juste, premierMotMs, premiere, jetonsParSeconde: 12, libreGo: 20 });
+    const vu = tableauQualite([{ taille: 8192, demarre: true, essais: [essai('a', true, 9_000, true), essai('b', false, 1_000), essai('c', true, 3_000)] }, { taille: 9, demarre: false, essais: [] }]);
+    expect(vu).toContain('| 8192 | 2/3 | b ×1 | 9,0 s | 3,0 s | 12 jetons/s | 20 Go | non |');
+    expect(vu).toContain('| 9 | ne démarre pas |');
   });
 });
 

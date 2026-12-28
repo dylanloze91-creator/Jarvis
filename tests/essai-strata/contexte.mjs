@@ -53,15 +53,16 @@ export function texteAvecCodes(caracteres, graine) {
   return { texte, codes, lignes: ligne };
 }
 
-export async function demander(serveur, modele, messages, { numCtx, jetons = 120, delaiMs = 1_800_000 }) {
+export async function demander(serveur, modele, messages, { numCtx, jetons = 120, delaiMs = 1_800_000, outils }) {
   const depart = performance.now();
   let premier = null;
   let texte = '';
   let fin = null;
+  const appels = [];
   const reponse = await fetch(`${serveur}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ model: modele, messages, stream: true, think: false, keep_alive: '30m', options: { num_ctx: numCtx, temperature: 0, num_predict: jetons } }),
+    body: JSON.stringify({ model: modele, messages, stream: true, think: false, ...(outils ? { tools: outils } : {}), keep_alive: '30m', options: { num_ctx: numCtx, temperature: 0, num_predict: jetons } }),
     signal: AbortSignal.timeout(delaiMs),
   });
   if (!reponse.ok) throw new Error(`HTTP ${reponse.status} : ${(await reponse.text()).slice(0, 300)}`);
@@ -74,6 +75,10 @@ export async function demander(serveur, modele, messages, { numCtx, jetons = 120
     if (bout.message?.content) {
       premier ??= performance.now();
       texte += bout.message.content;
+    }
+    if (bout.message?.tool_calls) {
+      premier ??= performance.now();
+      appels.push(...bout.message.tool_calls.map((appel) => appel.function));
     }
     if (bout.done) fin = bout;
   };
@@ -88,6 +93,7 @@ export async function demander(serveur, modele, messages, { numCtx, jetons = 120
   const secondes = (fin.eval_duration ?? 0) / 1e9;
   return {
     texte,
+    ...(outils ? { appels } : {}),
     premierMotMs: premier === null ? null : Math.round(premier - depart),
     totalMs: Math.round(performance.now() - depart),
     chargementMs: Math.round((fin.load_duration ?? 0) / 1e6),
