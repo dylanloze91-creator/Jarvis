@@ -85,7 +85,11 @@ export class ErreurVision extends Error {
   }
 }
 /** Le dernier texte, laissé ouvert par la coupure : un mot de passe à moitié écrit reste un mot de passe. */
-const resteOuvert = (brut: string): string => ((brut.match(/"/gu)?.length ?? 0) % 2 ? brut.slice(brut.lastIndexOf('"') + 1) : '');
+const resteOuvert = (brut: string): string => {
+  // Un guillemet écrit dans le texte (« 0.96\\" ») n'ouvre ni ne ferme rien.
+  const net = brut.replace(/\\[\s\S]/gu, (echappe) => ' '.repeat(echappe.length));
+  return net.split('"').length % 2 ? '' : brut.slice(net.lastIndexOf('"') + 1);
+};
 const enBoucle = (error: unknown): error is ErreurVision => error instanceof ErreurVision && error.boucle;
 
 /** Ollama a-t-il refusé parce que la photo et la consigne dépassent le contexte ? */
@@ -198,11 +202,11 @@ export async function demanderVision(fetchImpl: typeof fetch, ollama: string, vu
   if (res.ok && !erreur) return recu;
   const technique = `HTTP ${res.status} : ${erreur.slice(0, 200)}`;
   if (/repeat limit|prediction aborted/iu.test(erreur)) {
-    // Un champ entier avant la coupure : c'est une réponse coupée, pas une panne.
-    if (lireReponseVision(recu).coupee) return recu;
+    // Un champ entier avant la coupure, ou toute la réponse : ce n'est pas une panne.
+    if (!lireReponseVision(recu).brute) return recu;
     throw new ErreurVision('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite', technique, true, recu);
   }
-  throw new ErreurVision(`Ollama n’a pas réussi à regarder l’image (erreur ${res.status})`, technique);
+  throw new ErreurVision(`Ollama n’a pas réussi à regarder l’image${res.ok ? '' : ` (erreur ${res.status})`}`, technique);
 }
 
 /** La réponse d'Ollama, une ligne JSON par morceau ; une erreur peut arriver en cours de route. */
@@ -311,12 +315,14 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     let relectures: string[][] = [];
     /** Tout ce qui a été relu, dans tous les sens : un secret vu une seule fois suffit à ne rien chercher. */
     const toutRelu: string[] = [];
+    let relue = false;
     let sures: string[] = [];
     let lues: string[] = [];
     try {
       const regardee = await voir(consigneVision(), demandeVision(question), 700, '2m').catch((error: unknown) => {
         // Coupé avant d'avoir rien dit : un seul autre essai, sur la photo un peu recadrée.
         if (entree.signal?.aborted || !enBoucle(error) || !options.varier) throw error;
+        toutRelu.push(resteOuvert(error.recu));
         return voir(consigneVision(), demandeVision(question), 700, '2m', options.varier(entree.photo.octets, 0));
       });
       vision = lireReponseVision(regardee);
@@ -348,6 +354,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
             break;
           }
           coupee ||= lecture.coupee === true;
+          relue = true;
           const relu = lecture.texteLu;
           dansCeSens.push(relu);
           toutRelu.push(...relu);
@@ -365,7 +372,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     }
 
     // Les références sûres de la photo ; celles de la question seulement s'il n'y en a aucune.
-    const demandees = referencesLues([question]);
+    const demandees = referencesLues([colle(question)]);
     // Un nom qui ressemble à un secret (« Livebox-4A2C ») est lu, mais ne part jamais en recherche.
     const cherchables = referencesLues(sures, undefined, true);
     const references = sures.length ? cherchables : demandees;
@@ -378,7 +385,7 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], sures).length);
       if (!sures.length && !demandees.length && pieceABrancher(question, [vision.description, vision.reponse])) {
         return {
-          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs), question, recherches: [], modeleVision, oral: entree.oral, prive }),
+          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs, relue), question, recherches: [], modeleVision, oral: entree.oral, prive }),
           vision: { description: '', texteLu: surs, reponse: '', doutes: ['référence illisible'], brute: vision.brute },
           recherches: [],
           modeleVision,

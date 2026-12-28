@@ -318,8 +318,8 @@ describe('le regard', () => {
 
     it('toutes les relectures coupées : ce qui a été vu est dit, sans référence non prouvée', async () => {
       const { r, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: couchee, repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? null : { status: 500, error: coupure }) });
-      expect(r.texte).toContain('pas à lire sa référence');
-      expect(r.texte).not.toMatch(/N16R8|HTTP|aborted/u);
+      expect(r.texte).toContain('je n’ai pas pu relire la photo pour vérifier');
+      expect(r.texte).not.toMatch(/N16R8|HTTP|aborted|ne disent pas la même chose/u);
       expect(cherche).toEqual([]);
     });
 
@@ -331,8 +331,23 @@ describe('le regard', () => {
       await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: 'llama runner process has terminated' }) })).rejects.toThrow(/^Ollama n’a pas réussi à regarder l’image \(erreur 500\)$/u);
     });
 
+    it('la réponse était entière avant la coupure : elle compte, son secret aussi', async () => {
+      const entiere = { status: 200, error: coupure, avant: JSON.stringify({ texte_lu: ['Mot de passe : Soleil2024!', 'CE SRRC'] }) };
+      const { r, cherche } = await regarder({ question: 'Tu peux lire la référence ?', vision: couchee, relectures, repond: (corps) => (vue(corps)[3] === 1 ? entiere : null) });
+      expect(r.prive).toBe(true);
+      expect(cherche).toEqual([]);
+      const premiere = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 200, error: coupure, avant: JSON.stringify(LU) } : null) });
+      expect(premiere.r.vision.texteLu).toContain('MAX98357A');
+    });
+
+    it('un secret vu dans la première lecture ratée : rien n’est cherché', async () => {
+      const { r, cherche } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 200, error: coupure, avant: '{"description": "Étiquette, mot de passe : Soleil2024!' } : null) });
+      expect(r.prive).toBe(true);
+      expect(cherche).toEqual([]);
+    });
+
     it('un secret vu juste avant la coupure : rien n’est cherché', async () => {
-      for (const debut of ['', '"CE SRRC", ']) {
+      for (const debut of ['', '"CE SRRC", ', '"0.96\\" OLED", ']) {
         const { r, cherche } = await regarder({ question: 'c’est bien un BME280 ?', vision: { ...couchee, texte_lu: ['CE SRRC'] }, relectures: [['CE SRRC']], repond: (corps) => (vue(corps)[3] === 1 ? { status: 200, error: coupure, avant: `{"texte_lu": [${debut}"Clé WPA : 8F3A22C19B` } : null) });
         expect(r.prive, debut).toBe(true);
         expect(cherche).toEqual([]);
@@ -357,6 +372,12 @@ describe('le regard', () => {
     expect(r.texte.startsWith('Je n’ai pas lu « SHT35 » sur la photo')).toBe(true);
     expect(r.texte).not.toMatch(/oui/iu);
     expect(r.texte).toContain('La carte est violette.');
+  });
+
+  it('« c’est bien un BME 280 ? », avec une espace : jamais « oui » non plus', async () => {
+    const { r } = await regarder({ question: 'C’est bien un BME 280 ?', vision: { ...carte, texte_lu: ['GND'], description: 'Une carte.', reponse: 'Oui.' }, ecrit: 'Oui, c’est bien ça. La carte est violette.' });
+    expect(r.texte.startsWith('Je n’ai pas lu « BME280 » sur la photo')).toBe(true);
+    expect(r.texte).not.toMatch(/oui/iu);
   });
 
   it('un secret vu dans une seule relecture, même écartée : rien n’est cherché', async () => {
