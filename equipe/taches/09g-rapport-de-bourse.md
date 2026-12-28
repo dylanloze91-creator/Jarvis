@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 09f
 ---
@@ -64,3 +64,4 @@ Branche `claude/equipe-09g-bourse` (`a85f48d`), partie de la 09f. Jarvis d'essai
   - **Suite** (09b, 09g et 10b réunies) : cœur 7 318, bureau 2 094, banc 756, aucun raté ; types et style bons. Un conflit simple dans `CLAUDE.md` avec la 09b.
   - **Pour essayer** : le Jarvis d'essai sans fenêtre ne lance ni le point ni les alertes. Il faut une fenêtre.
   - **Vu à côté, pas de cette carte** : « est-ce que je devrais acheter Airbus ? » va au petit modèle, qui conseille d'« attendre […] avant d'engager une nouvelle position ».
+- 28/12, senior. Je corrige les deux points.

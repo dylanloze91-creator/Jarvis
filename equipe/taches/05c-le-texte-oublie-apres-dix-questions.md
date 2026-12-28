@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 05b
 ---
@@ -21,9 +21,32 @@ Trouvé en vérifiant la 05b, vrais modèles, texte inventé de 62 000 caractèr
 
 La 5.0.85 installée chez Dylan a ce défaut.
 
+## Comment l'essayer
+
+Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. Jarvis d'essai, chef d'orchestre, Qwen 4, même texte inventé qu'avant.
+
+| Faire | Attendu |
+|---|---|
+| Coller le texte, puis 25 questions courtes à la suite, dont « Pourquoi ? » ou « et sa sœur ? » | La tête à chaque fois, réponses tirées du texte |
+| « rappelle-moi qui a trouvé le chat » à la 15e | Le texte ne dit pas qui |
+| 35 minutes sans parler, puis « et ensuite ? » | Jarvis dit qu'il n'a plus le texte |
+| Puis « relis le texte et dis-moi la fin » | L'attente est annoncée, puis la fin du texte |
+| « Oublie ce texte », puis « raconte une blague » | Petit modèle, réponse rapide |
+| 35 minutes de pause, puis « envoie le rapport à Paul » ou « bonjour » | Comme avant, sans relire le texte |
+| Un texte de 700 000 caractères, puis une question sur un de ses personnages | « Je n'ai plus ce long texte en entier sous les yeux… », aucun modèle appelé |
+
+**À savoir** : tant que le texte est là, toute la discussion passe par Qwen 4, même une blague : c'est plus lent. Pour en sortir : « Oublie ce texte », ou une nouvelle discussion.
+
+**Pas essayé** : aucun vrai modèle. En particulier, après une pause et une phrase vague, c'est une consigne au petit modèle qui lui demande de dire qu'il n'a plus le texte ; il peut ne pas la suivre. À mesurer sur dix phrases.
+
 ## Journal
 
 - 28/12, senior. **Commencée**, sur `claude/equipe-05c-long-texte`.
   - Cause : un plafond fixe. Le texte reste sous les yeux de Qwen 4 pendant dix échanges, puis il est lâché sans un mot.
   - Ce que je fais : le compte repart à chaque question qui parle du texte ; une question qui le nomme plus tard le fait relire, et Jarvis dit que ça prend du temps ; s'il ne tient plus, Jarvis le dit et ne répond pas à la place du texte.
   - Réussi si : la 20e question a encore le texte ; jamais une réponse sur le texte sans le texte.
+- 28/12, senior. **À vérifier** (`9aeaa0bb`).
+  - Ce qui a changé par rapport à mon idée de départ : compter les questions « qui parlent du texte » ne tenait pas, dix questions sans mot du texte suffisaient à le perdre. Le texte reste maintenant tant que la discussion continue sans pause de plus de trente minutes. Une discussion devenue trop grande perd ses échanges du milieu, jamais le texte.
+  - **Relecture** : deux passes, treize défauts, corrigés avec leurs essais. **Les dernières corrections (`7acf21fd`, `9aeaa0bb`) n'ont pas été relues.**
+  - **Suite** : types et style sans erreur ; cœur 7 084 bons, banc 756 bons (juste avant le dernier commit, qui ne fait qu'éviter de recompter un texte) ; bureau 2 073 bons. Aucun `__golden__` régénéré. Un essai existant, « au bout de dix échanges, il est lâché », est remplacé : il figeait le défaut.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
