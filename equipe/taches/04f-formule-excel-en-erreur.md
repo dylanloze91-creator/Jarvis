@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: rien
 ---
@@ -34,3 +34,10 @@ Si une équipe écrit l'appel d'un outil qui n'existe pas, elle répond une seco
 
 ## Journal
 - 28/12, senior. Faite avec les cinq autres, sur `claude/equipe-04-suites`. Relue ; la dernière correction n'a pas été relue une seconde fois.
+- 28/12, 3 h 50 (testeur) : **à corriger.** Plus d'erreur affichée (10 passages sur 10), et le banc compte bien une erreur comme un raté. Mais la formule n'arrive presque jamais : **2 fois sur 10** une formule utilisable.
+  - **Sorti** : « -Cds », « volunte », « echangera_de_famille », ou le même mot répété pendant 3 minutes (4 fois sur 10). Deux fois, l'équipe Code passe la main au Web ou au PC, qui donnent une formule fausse une fois, juste mais interminable l'autre.
+  - **Attendu** : la formule, 10 fois sur 10, sans charabia.
+  - **Ce n'est pas la 04f qui l'a créé** : « volunte » et « afone » sortaient déjà sur `bases-quotidien`. Le banc les comptait réussis.
+  - **Mesuré** en rejouant la vraie demande envoyée à `jarvis-coder` : avec les 2 outils de l'équipe, 9 bonnes réponses sur 23 (température 0, 0,3 et 1) ; la même sans outils, **20 sur 20**. Sur la carte comme sur le processeur.
+  - Le banc note encore « réussi » un charabia : `outil-12` n'attend aucun texte précis.
+  - La Live a le même modèle pour l'équipe Code : elle a sans doute le même défaut.
