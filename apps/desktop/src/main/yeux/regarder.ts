@@ -71,9 +71,26 @@ export const RECHERCHE_DELAI_MS = 90_000;
 /** Contexte du modèle de vision : une photo de 1 600 px au plus y tient. */
 export const VISION_NUM_CTX = 4096;
 
+/** Une panne des yeux : une phrase française pour l'utilisateur, le détail d'Ollama à part. */
+export class ErreurVision extends Error {
+  constructor(
+    message: string,
+    readonly technique = '',
+    /** Le modèle répétait sans fin le même mot, Ollama l'a coupé : une autre vue de la photo peut passer. */
+    readonly boucle = false,
+    /** Ce qui était écrit avant la coupure, même sans rien d'entier. */
+    readonly recu = '',
+  ) {
+    super(message);
+  }
+}
+/** Le dernier texte, laissé ouvert par la coupure : un mot de passe à moitié écrit reste un mot de passe. */
+const resteOuvert = (brut: string): string => ((brut.match(/"/gu)?.length ?? 0) % 2 ? brut.slice(brut.lastIndexOf('"') + 1) : '');
+const enBoucle = (error: unknown): error is ErreurVision => error instanceof ErreurVision && error.boucle;
+
 /** Ollama a-t-il refusé parce que la photo et la consigne dépassent le contexte ? */
 export function photoTropGrande(error: unknown): boolean {
-  return /HTTP 400\b.*exceeds the available context size/i.test(error instanceof Error ? error.message : String(error));
+  return /HTTP 400\b.*exceeds the available context size/i.test(error instanceof ErreurVision ? error.technique : error instanceof Error ? error.message : String(error));
 }
 
 /** Le modèle local qui parle, celui de la discussion. Vide : pas de réponse. */
@@ -158,12 +175,14 @@ export interface DemandeVision {
 /** Une image et une question au modèle de vision local ; sa réponse brute. */
 export async function demanderVision(fetchImpl: typeof fetch, ollama: string, vue: DemandeVision, signal?: AbortSignal): Promise<string> {
   const model = MODELE_VISION_PROVISOIRE;
+  const delai = signalAvec(vue.delaiMs, signal);
   const res = await fetchImpl(`${ollama.replace(/\/+$/, '')}/api/chat`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       model,
-      stream: false,
+      // Mot à mot : si Ollama coupe en route, ce qui est déjà écrit n'est pas perdu.
+      stream: true,
       format: 'json',
       keep_alive: vue.garder,
       messages: [
@@ -172,12 +191,42 @@ export async function demanderVision(fetchImpl: typeof fetch, ollama: string, vu
       ],
       options: { temperature: 0, num_ctx: vue.numCtx, num_predict: vue.numPredict },
     }),
-    signal: signalAvec(vue.delaiMs, signal),
-  });
-  const payload = (await res.json().catch(() => ({}))) as { error?: unknown; message?: { content?: string } };
+    signal: delai,
+  }).catch((error: unknown) => panne(error, delai, signal));
+  const { recu, erreur } = lireFlux(await res.text().catch((error: unknown) => panne(error, delai, signal)));
   if (res.status === 404) throw new Error(`le modèle de vision « ${model} » n’est pas installé dans Ollama`);
-  if (!res.ok) throw new Error(`Ollama a répondu HTTP ${res.status}${typeof payload.error === 'string' ? ` : ${payload.error.slice(0, 200)}` : ''}`);
-  return payload.message?.content ?? '';
+  if (res.ok && !erreur) return recu;
+  const technique = `HTTP ${res.status} : ${erreur.slice(0, 200)}`;
+  if (/repeat limit|prediction aborted/iu.test(erreur)) {
+    // Un champ entier avant la coupure : c'est une réponse coupée, pas une panne.
+    if (lireReponseVision(recu).coupee) return recu;
+    throw new ErreurVision('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite', technique, true, recu);
+  }
+  throw new ErreurVision(`Ollama n’a pas réussi à regarder l’image (erreur ${res.status})`, technique);
+}
+
+/** La réponse d'Ollama, une ligne JSON par morceau ; une erreur peut arriver en cours de route. */
+function lireFlux(corps: string): { recu: string; erreur: string } {
+  let recu = '';
+  let erreur = '';
+  for (const ligne of corps.split('\n')) {
+    if (!ligne.trim()) continue;
+    try {
+      const morceau = JSON.parse(ligne) as { error?: unknown; message?: { content?: string } };
+      recu += morceau.message?.content ?? '';
+      if (morceau.error) erreur = typeof morceau.error === 'string' ? morceau.error : JSON.stringify(morceau.error);
+    } catch {
+      // Une ligne illisible ne fait pas perdre les autres.
+    }
+  }
+  return { recu, erreur };
+}
+
+/** Ollama ne répond pas, ou trop tard : dit en français. Un arrêt demandé reste un arrêt. */
+function panne(error: unknown, delai: AbortSignal, signal?: AbortSignal): never {
+  if (signal?.aborted) throw error;
+  const technique = error instanceof Error ? error.message : String(error);
+  throw new ErreurVision(delai.aborted ? 'le modèle qui regarde les photos a mis trop longtemps' : 'Ollama ne répond pas', technique);
 }
 
 /** Le modèle de vision, gardé entre deux lectures, quitte la carte. */
@@ -265,7 +314,13 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     let sures: string[] = [];
     let lues: string[] = [];
     try {
-      vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700, '2m'));
+      const regardee = await voir(consigneVision(), demandeVision(question), 700, '2m').catch((error: unknown) => {
+        // Coupé avant d'avoir rien dit : un seul autre essai, sur la photo un peu recadrée.
+        if (entree.signal?.aborted || !enBoucle(error) || !options.varier) throw error;
+        return voir(consigneVision(), demandeVision(question), 700, '2m', options.varier(entree.photo.octets, 0));
+      });
+      vision = lireReponseVision(regardee);
+      if (vision.coupee) toutRelu.push(resteOuvert(regardee));
       lues = referencesLues(vision.texteLu.map(colle), 20);
       // Une référence, lue ou seulement citée, n'est crue que si toutes les relectures à l'aveugle d'un même sens la retrouvent.
       const citees = [...lues, ...referencesSansPreuve([vision.description, vision.reponse], lues)];
@@ -274,9 +329,26 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         avance(quart ? 'Je relis en tournant la photo…' : 'Je relis ce qui est écrit, pour être sûr…');
         const dansCeSens: string[][] = [];
         let retrouvees = citees;
+        let coupee = false;
+        let arret = false;
         for (let i = 0; i < RELECTURES && retrouvees.length; i += 1) {
           const octets = options.varier?.(entree.photo.octets, i, quart) ?? entree.photo.octets;
-          const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 500, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
+          let lecture: LectureVision;
+          try {
+            const brut = await voir(consigneRelecture(), DEMANDE_RELECTURE, 500, i + 1 < RELECTURES ? '2m' : 0, octets);
+            lecture = lireReponseVision(brut);
+            if (lecture.coupee) toutRelu.push(resteOuvert(brut));
+          } catch (error) {
+            // Une relecture ratée ne fait pas perdre ce qui a déjà été vu : la référence reste seulement à prouver.
+            if (entree.signal?.aborted) throw error;
+            if (enBoucle(error)) toutRelu.push(resteOuvert(error.recu));
+            coupee = enBoucle(error);
+            arret = !coupee;
+            retrouvees = [];
+            break;
+          }
+          coupee ||= lecture.coupee === true;
+          const relu = lecture.texteLu;
           dansCeSens.push(relu);
           toutRelu.push(...relu);
           retrouvees = referencesRelues(retrouvees, relu);
@@ -285,7 +357,8 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
         // Du texte lu de travers n'est pas un texte de la photo : seul un sens qui redit la première lecture compte.
         if (quart === 0 || sures.length || textesSurs(premiere, dansCeSens).length > textesSurs(premiere, relectures).length) relectures = dansCeSens;
         // Retrouvée une fois puis perdue : c'est un désaccord, on s'arrête là. Sans tourner la photo, inutile d'insister.
-        if (dansCeSens.length > 1 || !options.varier) break;
+        // Une relecture coupée n'est pas un désaccord : les autres sens restent à essayer.
+        if (sures.length || arret || (dansCeSens.length > 1 && !coupee) || !options.varier) break;
       }
     } finally {
       if (garde) await rendreVision(fetchImpl, options.ollama());
