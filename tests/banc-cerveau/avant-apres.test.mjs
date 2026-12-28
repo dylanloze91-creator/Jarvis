@@ -28,4 +28,45 @@ describe('avant / après', () => {
     expect(vu.recul).toEqual([]);
     expect(vu.avant.doubles).toBeGreaterThanOrEqual(30);
   });
+
+  it('ne déclenche pas de fausse alerte de recul quand une seule demande ralentit parmi des durées très variables', () => {
+    // Mélange de durées : 10ms, 100ms, 1000ms, 2000ms
+    const avant = trois([
+      ligne('a', true, { totalMs: 10 }),
+      ligne('b', true, { totalMs: 100 }),
+      ligne('c', true, { totalMs: 1000 }),
+      ligne('d', true, { totalMs: 2000 }),
+    ]);
+    // Une seule demande ralentit (d), les autres restent identiques
+    const apres = trois([
+      ligne('a', true, { totalMs: 10 }),
+      ligne('b', true, { totalMs: 100 }),
+      ligne('c', true, { totalMs: 1000 }),
+      ligne('d', true, { totalMs: 4000 }),
+    ]);
+    const vu = comparer(avant, apres);
+    // La médiane des rapports est <= 1.25, donc pas de recul "nettement plus lent"
+    expect(vu.recul).toEqual([]);
+  });
+
+  it('déclenche "nettement plus lent" quand toutes les demandes ralentissent', () => {
+    const avant = trois([
+      ligne('a', true, { totalMs: 100 }),
+      ligne('b', true, { totalMs: 200 }),
+      ligne('c', true, { totalMs: 300 }),
+    ]);
+    // Toutes les demandes ralentissent d'au moins 50%
+    const apres = trois([
+      ligne('a', true, { totalMs: 200 }),
+      ligne('b', true, { totalMs: 400 }),
+      ligne('c', true, { totalMs: 600 }),
+    ]);
+    const vu = comparer(avant, apres);
+    expect(vu.recul).toContain('nettement plus lent');
+  });
+
+  it('une seule demande qui change de groupe ne fait pas basculer la mesure (rouge avec l’ancien calcul)', () => {
+    const vues = (c) => trois([ligne('a', true, { totalMs: 10 }), ligne('b', true, { totalMs: 10 }), ligne('c', true, { totalMs: c }), ligne('d', true, { totalMs: 2000 }), ligne('e', true, { totalMs: 2000 })]);
+    expect(comparer(vues(10), vues(2000)).recul).toEqual([]);
+  });
 });

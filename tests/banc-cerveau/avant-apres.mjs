@@ -53,10 +53,28 @@ export function comparer(avant, apres) {
   const duree = (vues) => median([...vues.values()].flatMap((vue) => vue.durees));
   const chiffres = (vues) => ({ reussies: somme(vues, 'reussies') / passages, erreurs: somme(vues, 'erreurs'), doubles: somme(vues, 'doubles'), dureeMs: duree(vues) });
   const [x, y] = [chiffres(a), chiffres(b)];
+
+  // Calcul du rapport après/avant par demande
+  const rapports = [];
+  for (const [id, vueAvant] of a) {
+    const vueApres = b.get(id);
+    if (!vueApres) continue;
+
+    const medAvant = median(vueAvant.durees);
+    const medApres = median(vueApres.durees);
+
+    if (medAvant !== null && medAvant > 0 && medApres !== null) {
+      rapports.push(medApres / medAvant);
+    }
+  }
+
+  const medRapport = median(rapports);
+  const estNettementPlusLent = medRapport !== null && medRapport > SEUILS.plusLent;
+
   const recul = [
     ...(x.reussies - y.reussies > SEUILS.reussitesPerdues ? ['moins de demandes réussies'] : []),
     ...(y.erreurs > x.erreurs ? ['plus d’erreurs'] : []),
-    ...(y.dureeMs > x.dureeMs * SEUILS.plusLent ? ['nettement plus lent'] : []),
+    ...(estNettementPlusLent ? ['nettement plus lent'] : []),
   ];
   return {
     total: a.size,

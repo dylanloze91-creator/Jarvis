@@ -6,8 +6,9 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Fausse alerte « nettement plus lent » du banc | 2 | 5 tests cachés sur 7 | 5 sur 7 | arrêté | **ne compte pas** |
 | 2 | `contexte.mjs` : refuser une option mal tapée | 1 | **7 sur 7** | — | — | **réussie sans aide**, reprise dans la version commune |
+| 3 | La mission 1 refaite à neuf, demande clarifiée | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
 
-Réussies : **1 sur 1** tentée par Qwen 4 (`qwen4:35b-a3b`), 28 décembre.
+Réussies : **2 sur 2** tentées par Qwen 4, du premier coup, sans clé (28 décembre).
 
 **La mission 1 ne compte pas** : le code a été écrit par `qwen3.6:35b-a3b-coding`, pas par Qwen 4 (carte 03b). Les défauts ci-dessous sont donc ceux de ce modèle-là.
 
@@ -15,6 +16,10 @@ Réussies : **1 sur 1** tentée par Qwen 4 (`qwen4:35b-a3b`), 28 décembre.
 
 - Ses essais ont montré un défaut dans son propre code (`--aide` arrêtait le programme au milieu de la fonction) ; il l'a corrigé seul, au premier tour.
 - Code simple, messages en français qui citent l'option, essais d'avant laissés intacts.
+
+## Défauts vus (Qwen 4)
+
+- **Son essai ne prouve pas la correction** : le cas « fausse alerte » qu'il a écrit passe aussi avec l'ancien code (mission 3). Le testeur a ajouté un cas qui l'attrape.
 
 ## Défauts vus (mission 1, code de `qwen3.6`)
 
