@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 09f
 ---
@@ -23,4 +23,9 @@ Le calcul des variations et la mise en forme du rapport font de bonnes missions 
 (rempli par celui qui construit)
 
 ## Journal
-
+- 28/12, senior. Commencée, branche `claude/equipe-09g-bourse` (partie de la 09f).
+  - **Compris** : une liste de valeurs gardée sur le PC, un point court le dimanche à 19 h ou sur demande, une alerte par valeur et par jour. Des faits, jamais de conseil.
+  - **Source** : celle de Jarvis (Yahoo Finance, sans clé) donne déjà la crypto en euros, l'heure du cours et la clôture de chaque jour. Pas de seconde source.
+  - **La raison** : le titre d'un article de la semaine, mot pour mot, avec son lien. Il doit nommer la valeur et dire le même mouvement. Sinon « je n'ai pas trouvé pourquoi ».
+  - **Aucun modèle** : phrases, calculs et rapport sont lus et écrits par du code.
+  - **Réussi si** : sur 10 valeurs d'essai, tous les chiffres sont égaux à ceux de la source, et aucune raison sans lien.
