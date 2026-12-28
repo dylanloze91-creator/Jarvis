@@ -5,7 +5,7 @@ import { createMessage, type ChatMessage } from '../types.js';
 import { directOrder } from './directOrders.js';
 import { splitRequest } from './plan.js';
 import { readFollowUp } from './suites.js';
-import { addsWhatWasSaid, lastTalk, namedThing, talkFollowUp, talkHistory } from './talk.js';
+import { addsWhatWasSaid, headRequest, lastTalk, namedThing, talkFollowUp, talkHistory } from './talk.js';
 import { ORCHESTRA_TEAMS } from './orchestraTeams.js';
 import { looksForOwnPaper } from './fileOrders.js';
 import { earlierTalkNote } from './earlierTalk.js';
@@ -175,4 +175,16 @@ describe('faux positifs', () => {
     expect(namedThing('table en pin', talk)).toBeNull();
     expect(namedThing('table en chêne', talk)).toBe('table en chêne');
   });
+});
+
+describe('« demande à Qwen 4 de… » (tâche 04e)', () => {
+  it.each([
+    ['demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX', 'Peux-tu me préparer un plan de tournage pour la prochaine vidéo VX ?'],
+    ['Euh, demande à qwen4 d’écrire un plan détaillé.', 'Peux-tu écrire un plan détaillé ?'],
+    ['tu peux demander à ta tête de comparer ces deux écrans ?', 'Peux-tu comparer ces deux écrans ?'],
+    ['demande à Qwen 4 un plan de tournage', 'Donne-moi un plan de tournage'],
+    ['demande à Qwen 4 pourquoi ma pièce se décolle', 'Dis-moi pourquoi ma pièce se décolle'],
+  ])('« %s »', (phrase, lue) => expect(headRequest(phrase)).toBe(lue));
+  it.each(['réfléchis bien et conçois-moi un support', 'c’est quoi Qwen 4 ?', 'demande à Paul de venir', 'demande à Qwen 4', 'fais une image de Qwen 4', 'demande à Qwen 4 s’il va bien'])('laissée telle quelle : « %s »', (phrase) =>
+    expect(headRequest(phrase)).toBeNull());
 });

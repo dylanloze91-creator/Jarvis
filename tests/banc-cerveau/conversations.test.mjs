@@ -96,9 +96,12 @@ describe('les conversations du 28 décembre, sans vrai modèle', () => {
   it('« demande à Qwen 4 de… » : la tête sait que c’est elle', async () => {
     const qwen4 = core.parseSettings({ ...settings, orchestra: { ...settings.orchestra, cerveau: 'qwen4' } });
     const demande = { id: 'tete', tours: [{ texte: 'demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX' }] };
-    const { tours } = await jouer(demande, {}, {}, qwen4);
+    const { tours, appels } = await jouer(demande, {}, {}, qwen4);
     expect(tours[0].team).toBe('tete');
     expect(tours[0].requetes.at(-1).systeme).toContain('TU ES QWEN 4');
+    // Il ne lit plus « demande à Qwen 4 » : la demande lui est posée directement.
+    expect(appels.at(-1).messages.at(-1).content).toContain('Peux-tu me préparer un plan de tournage pour la prochaine vidéo VX ?');
+    expect(appels.at(-1).messages.at(-1).content).not.toMatch(/demande à qwen/iu);
   });
 
   it('conv-07 et conv-10 : la facture et la photo de la pièce', async () => {

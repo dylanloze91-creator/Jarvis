@@ -149,6 +149,29 @@ export function namedThing(reply: string, talk: string): string | null {
   return known ? name : null;
 }
 
-/** « Demande à Qwen 4 de me préparer un plan » (tâche 04e) : c'est déjà lui qui répond. */
+const HEAD = String.raw`(?:qwen ?4|(?:ta|la) t[êe]te)`;
+const TO_THE_HEAD = new RegExp(
+  String.raw`^(?:(?:jarvis|euh+|ok|bon|alors|dis|et)[ ,]+)*(?:(?:tu peux |peux-tu |est-ce que tu peux )?(?:demande[rsz]?|dis|dire)(?:[- ]moi)? [àa] ${HEAD}|(?:passe|laisse) la main [àa] ${HEAD} pour)[ ,:]*(.+)$`,
+  'iu',
+);
+
+/**
+ * « Demande à Qwen 4 de me préparer un plan » → « Peux-tu me préparer un plan ? » (tâche 04e). Tant que la
+ * phrase disait « demande à Qwen 4 », il répondait qu'il n'avait personne à qui la transmettre. `null` : la
+ * phrase ne passe pas par quelqu'un, ou se lit mal : elle reste telle quelle.
+ */
+export function headRequest(text: string): string | null {
+  const said = text.normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
+  const rest = said.length > 600 ? undefined : TO_THE_HEAD.exec(said)?.[1]?.trim();
+  if (!rest) return null;
+  const bare = rest.replace(/[\s.!?]+$/u, '');
+  const todo = /^(?:de |d')((?:ne pas |me |m'|nous |lui |te |t'|le |la |les |l'|y |en )*[\p{L}-]+(?:er|ir|re|oir)(?!\p{L}).*)$/iu.exec(bare)?.[1];
+  if (todo) return `Peux-tu ${todo.replace(/^t(?:e |')/iu, (it) => (it.endsWith(' ') ? 'me ' : "m'"))} ?`;
+  if (/^(?:une?|des|du|deux|trois|quelques|la|le|les|l')(?: |(?<='))/iu.test(bare)) return `Donne-moi ${bare}`;
+  if (/^(?:ce qu|quel|pourquoi|comment|combien|o[ùu] )/iu.test(bare)) return `Dis-moi ${bare}`;
+  return null;
+}
+
+/** « Réfléchis bien » (tâche 04e) : c'est déjà lui qui répond. */
 export const HEAD_CALLED_NOTE =
   'TU ES QWEN 4, la tête de Jarvis. L’utilisateur a demandé que ce soit toi : sa demande t’a déjà été transmise, tu n’as personne d’autre à joindre. « Demande à Qwen 4 de… », « réfléchis bien » : fais toi-même ce qui suit. Ne dis jamais que tu ne peux pas communiquer avec Qwen 4.';

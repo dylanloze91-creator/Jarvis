@@ -425,6 +425,10 @@ async function runTurn(demande) {
     if (team === 'musique' && core.musicChoiceIsDoubtful(text)) return ask(core.MUSIC_DOUBT_QUESTION, 'cerveau');
   }
   row.choixMs = Date.now() - started;
+  // « Demande à Qwen 4 de… », « réfléchis bien » : la même consigne et la même phrase que dans la session (tâche 04e).
+  const tete = !forced && team === core.TETE_TEAM;
+  if (tete && core.callsTheHead(text)) teamNote = [teamNote, core.HEAD_CALLED_NOTE].filter(Boolean).join('\n\n');
+  const demandeTete = tete ? core.headRequest(text) : null;
   const calls = [];
   const tools = simulatedTools(core, calls, { pannes: demande.pannes, texte: demande.texte });
   const modelOf = (name) => {
@@ -494,7 +498,7 @@ async function runTurn(demande) {
         demande,
         // Question posée par la Conversation : la demande complétée repasse par le tri, comme la session.
         trier: async (complete) => (await chooseTeam(complete, stats)).team,
-        texte: text,
+        texte: demandeTete ?? text,
         appels: calls,
         depart: team,
         ordre,

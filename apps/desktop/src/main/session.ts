@@ -126,6 +126,7 @@ import {
   PLAN_SYSTEM_PROMPT,
   answersOnly,
   callsTheHead,
+  headRequest,
   directOrder,
   extendPlan,
   hiddenStep,
@@ -2358,6 +2359,9 @@ export class ChatSession {
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
+    // « Demande à Qwen 4 de me préparer… » : il reçoit « Peux-tu me préparer… », sans personne à joindre.
+    const toHead = team === TETE_TEAM && !forced ? headRequest(text) : null;
+    if (toHead) request = toHead;
     let note: string | undefined = earlier ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
