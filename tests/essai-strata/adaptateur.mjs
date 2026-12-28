@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Traducteur d'essai : le banc de Jarvis parle à Ollama, Strata et llama.cpp parlent « OpenAI ».
  *

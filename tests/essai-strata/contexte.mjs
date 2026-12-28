@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Combien de contexte tient vraiment ? Objectif de l'utilisateur : 50 000 jetons.
  *
