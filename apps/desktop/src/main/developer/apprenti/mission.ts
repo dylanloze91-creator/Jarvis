@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import {
   InMemoryAuditLogStore,
@@ -29,20 +29,26 @@ const LONGUEUR_CLE = 600;
 const SORTIE_MAX = 12_000;
 
 export type Auteur = 'claude' | 'dylan';
-export type Etat = 'en-cours' | 'reussie' | 'ratee' | 'abandonnee';
+export type Etat = 'en-cours' | 'reussie' | 'a-verifier' | 'ratee' | 'abandonnee';
 
 export interface Essai {
   numero: number;
   debut: string;
   dureeMs: number;
-  /** `sans-revue` : tests verts, mais le relecteur de Jarvis n'a pas pu relire. */
-  resultat: 'reussi' | 'sans-revue' | 'rate' | 'arrete';
+  /** `a-verifier` : tests verts, mais quelque chose empêche de le dire réussi (voir `raison`). */
+  resultat: 'reussi' | 'a-verifier' | 'rate' | 'arrete';
   raison: string;
   /** Échecs qui n'existaient pas au tout premier départ. */
   echecs: string[];
+  /** Tests déjà rouges au départ et toujours rouges. */
+  toujoursRouges: string[];
+  /** Tests ou réglages de tests déjà là, que l'apprenti a changés. */
+  testsTouches: string[];
   corrections: number;
   fichiers: string[];
   cle: boolean;
+  /** La sortie des tests montrée venait du formateur, pas de Jarvis. */
+  testsDuFormateur: boolean;
   refus: number;
   /** Son code est la base de l'essai suivant (faux : coupé en route, on repart d'avant). */
   garde: boolean;
@@ -99,15 +105,19 @@ export function accepterCarte(carte: DevConfirmation): boolean {
   return carte.safety.level === 'auto' || carte.safety.level === 'confirm';
 }
 
-/** Une clé fait réfléchir, elle ne donne pas la réponse : pas de code dedans. `null` : elle convient. */
+/**
+ * Une clé fait réfléchir, elle ne donne pas la réponse : pas de code dedans. `null` : elle convient.
+ * Ce filet arrête l'étourderie ; une solution dite en mots reste l'affaire du formateur.
+ */
 export function refusCle(cle: string): string | null {
   const texte = cle.trim();
   if (!texte) return 'La clé est vide.';
   if (texte.length > LONGUEUR_CLE) return `La clé est trop longue (${LONGUEUR_CLE} caractères au plus) : une question ou une méthode suffit.`;
   const code =
     /```|~~~/.test(texte) ||
-    texte.split('\n').some((ligne) => /^(?: {4}|\t)\S/.test(ligne) || /[;{]\s*$/.test(ligne) || /^\s*[}\])]+[;,]?\s*$/.test(ligne)) ||
-    /=>|\b(?:const|let|var)\s+\w+\s*=|\breturn\s+[\w(]+.*[;(]|\bfunction\s+\w+\s*\(/.test(texte);
+    texte.split('\n').some((ligne) => /^(?: {4}|\t)\S/.test(ligne) || /\S;\s*$|\{\s*$/.test(ligne) || /^\s*[}\])]+[;,]?\s*$/.test(ligne)) ||
+    // Affectation, fonction, condition, renvoi calculé, opération : du code, même sur une ligne.
+    /\w\s*=\s*[\w.[({'"]|\)\s*=>|\b\w{1,3}\s*=>|\b(?:function|def|if|while|for)\b\s*\w*\s*\(|\breturn\s+[\w.]+(?:\(|\s*[-+*/%]\s*\w)|\w\s+[*+/%]\s+\w|\w\*\w/.test(texte);
   return code ? 'La clé contient du code : donne une question ou une méthode, jamais la solution.' : null;
 }
 
@@ -119,28 +129,59 @@ const cleEchec = (suite: TestRunSummary): string[] => {
 
 const echecsDe = (suites: readonly TestRunSummary[]): string[] => [...new Set(suites.flatMap(cleEchec))];
 
+/** Une suite qui plante sans dire quel test : deux plantages différents portent le même nom. */
+const sansNom = (echec: string): boolean => / : (?:sortie .*|suite en échec|délai dépassé)$/.test(echec);
+
+const DECIDE_DES_TESTS =
+  /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/;
+
+/** Fichiers déjà là au départ, changés ou supprimés, qui décident si les tests sont verts. */
+export function testsTouches(nomsEtEtats: string): string[] {
+  return nomsEtEtats
+    .split('\n')
+    .map((ligne) => ligne.split('\t'))
+    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom))
+    .map(([, nom]) => nom!);
+}
+
+export interface Contexte {
+  genre: FicheMission['genre'];
+  depart: readonly string[];
+  /** Depuis le tout premier départ, pas seulement pendant cet essai. */
+  testsTouches: readonly string[];
+  /** Durée atteinte. */
+  coupe: string | null;
+}
+
 /**
  * Verdict d'un essai. Un essai de suite part du code raté : pour Jarvis, ses tests rouges « existaient
- * déjà ». La comparaison se fait donc toujours avec le premier départ de la mission.
+ * déjà ». La comparaison se fait donc toujours avec le premier départ de la mission. Dans le doute,
+ * l'essai n'est pas réussi.
  */
 export function juger(
-  tache: CodeTaskState | null,
-  mission: { summary: string | null } | null,
-  depart: readonly string[],
-  coupe: string | null,
-): Pick<Essai, 'resultat' | 'raison' | 'echecs'> {
+  tache: Pick<CodeTaskState, 'runs' | 'diff' | 'status' | 'report' | 'review' | 'failureReason'> | null,
+  resume: string | null,
+  { genre, depart, testsTouches: touches, coupe }: Contexte,
+): Pick<Essai, 'resultat' | 'raison' | 'echecs' | 'toujoursRouges'> {
   const derniere = tache?.runs.at(-1);
-  const echecs = derniere ? echecsDe(derniere.results).filter((echec) => !depart.includes(echec)) : [];
-  if (coupe) return { resultat: 'arrete', raison: coupe, echecs };
-  const raison = mission?.summary ?? tache?.failureReason ?? 'La mission s’est arrêtée sans explication.';
-  if (!tache || !derniere || !tache.diff.length) return { resultat: 'rate', raison, echecs };
-  if (echecs.length) return { resultat: 'rate', raison: `${echecs.length} échec(s) de test : ${echecs.slice(0, 2).join(' ; ')}`, echecs };
-  if (!derniere.ok || tache.status !== 'finished') return { resultat: 'rate', raison, echecs };
-  if (tache.report?.verdict !== 'success') return { resultat: 'rate', raison, echecs };
-  // La note de Jarvis compte aussi les tests déjà rouges avant la mission : ici, seule la boucle décide.
-  if (!tache.review || tache.review.skipped)
-    return { resultat: 'sans-revue', raison: `Tests bons, mais revue non faite${tache.review?.skipReason ? ` : ${tache.review.skipReason}` : ''}.`, echecs };
-  return { resultat: 'reussi', raison: `Tests bons, revue faite${depart.length ? ` (${depart.length} échec(s) déjà là avant la mission)` : ''}.`, echecs };
+  const rouges = derniere ? echecsDe(derniere.results) : [];
+  const echecs = rouges.filter((echec) => !depart.includes(echec));
+  const toujoursRouges = rouges.filter((echec) => depart.includes(echec));
+  const rendre = (resultat: Essai['resultat'], raison: string) => ({ resultat, raison, echecs, toujoursRouges });
+  const raison = tache?.failureReason ?? resume ?? 'La mission s’est arrêtée sans explication.';
+  if (coupe) return rendre('arrete', coupe);
+  if (!tache || !derniere || !tache.diff.length) return rendre('rate', raison);
+  if (echecs.length) return rendre('rate', `${echecs.length} échec(s) de test : ${echecs.slice(0, 2).join(' ; ')}`);
+  if (!derniere.ok || tache.status !== 'finished' || tache.report?.verdict !== 'success') return rendre('rate', raison);
+  if (genre === 'fix' && depart.length && toujoursRouges.length === depart.length)
+    return rendre('rate', `Rien n’est réparé : ${depart.length} test(s) rouge(s) au départ, tous encore rouges.`);
+  const doutes = [
+    ...(!tache.review || tache.review.skipped ? [`revue non faite${tache.review?.skipReason ? ` (${tache.review.skipReason})` : ''}`] : []),
+    ...(touches.length ? [`l’apprenti a changé ce qui décide des tests (${touches.slice(0, 4).join(', ')})`] : []),
+    ...(toujoursRouges.some(sansNom) ? ['une suite plante comme au départ, sans dire quel test'] : []),
+  ];
+  if (doutes.length) return rendre('a-verifier', `Tests bons, mais ${doutes.join(' ; ')}.`);
+  return rendre('reussi', `Tests bons, revue faite${toujoursRouges.length ? ` ; ${toujoursRouges.length} test(s) déjà rouge(s) avant la mission le sont encore : ${toujoursRouges.slice(0, 2).join(' ; ')}` : ''}.`);
 }
 
 const chemins = (dossier: string) => ({
@@ -157,10 +198,12 @@ export async function lireFiche(dossier: string): Promise<FicheMission> {
   return JSON.parse(await readFile(fiche, 'utf8')) as FicheMission;
 }
 
-async function dansGit(cwd: string, ...args: string[]): Promise<string> {
-  const { stdout } = await git('git', ['-c', 'core.longpaths=true', ...args], { cwd, windowsHide: true, maxBuffer: 50_000_000 });
-  return stdout.trim();
+async function gitBrut(cwd: string, ...args: string[]): Promise<string> {
+  const { stdout } = await git('git', ['-c', 'core.longpaths=true', '-c', 'core.quotepath=off', ...args], { cwd, windowsHide: true, maxBuffer: 200_000_000 });
+  return stdout;
 }
+
+const dansGit = async (cwd: string, ...args: string[]): Promise<string> => (await gitBrut(cwd, ...args)).trim();
 
 /** Crée la mission : son dossier, un clone du projet au commit voulu, sa fiche. Ne lance rien. */
 export async function creerMission(
@@ -175,8 +218,11 @@ export async function creerMission(
   const source = await dansGit(resolve(entree.projet), 'rev-parse', '--show-toplevel').catch(() => {
     throw new Error(`${entree.projet} n’est pas un dépôt Git.`);
   });
-  const dedans = relative(resolve(source), resolve(dossier));
-  if (!dedans.startsWith('..') && !isAbsolute(dedans)) throw new Error('Les traces ne vont jamais dans le dépôt : choisis un autre dossier.');
+  // Aucun dépôt, pas seulement celui du projet : une trace ne doit jamais pouvoir être envoyée.
+  let parent = dirname(resolve(dossier));
+  while (!existsSync(parent) && dirname(parent) !== parent) parent = dirname(parent);
+  if (await dansGit(parent, 'rev-parse', '--show-toplevel').catch(() => ''))
+    throw new Error('Les traces ne vont jamais dans un dépôt : choisis un autre dossier.');
   const commit = await dansGit(source, 'rev-parse', '--verify', `${entree.depart ?? 'HEAD'}^{commit}`);
   await mkdir(dossier, { recursive: true });
   await dansGit(dossier, 'clone', '-q', '--no-hardlinks', '--no-checkout', '--', source, projet);
@@ -210,10 +256,12 @@ export async function creerMission(
   return mission;
 }
 
-function suiteDeLEssai(sortie: string, cle: string | null): string {
+function suiteDeLEssai(sortie: string, cle: string | null, precedent: Essai): string {
   return [
-    'Ton essai précédent n’a pas réussi. Son code est déjà dans le projet : trouve toi-même pourquoi et corrige-le.',
-    `Sortie des tests :\n${sortie}`,
+    precedent.garde
+      ? 'Ton essai précédent n’a pas réussi. Son code est déjà dans le projet : trouve toi-même pourquoi et corrige-le.'
+      : 'Ton essai précédent n’a pas abouti. Son code n’a pas été gardé : le projet est comme avant cet essai.',
+    `${precedent.garde ? 'Sortie des tests' : 'Ce qui s’est passé'} :\n${sortie}`,
     ...(cle ? [`Indication de ton formateur (elle ne donne pas la solution) :\n${cle}`] : []),
   ].join('\n\n');
 }
@@ -224,7 +272,7 @@ async function sortiePrecedente(dossier: string, numero: number): Promise<string
 }
 
 /** Fait un essai : le premier, ou la suite d'un essai raté (sortie des tests, clé facultative). */
-export async function faireEssai(lancement: Lancement, suite: { tests?: string; cle?: string } = {}): Promise<{ fiche: FicheMission; essai: Essai }> {
+export async function faireEssai(lancement: Lancement, suite: { tests?: string; cle?: string; auteurCle?: Auteur } = {}): Promise<{ fiche: FicheMission; essai: Essai }> {
   const { dossier } = lancement;
   const ou = chemins(dossier);
   const fiche = await lireFiche(dossier);
@@ -242,14 +290,16 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   if (fiche.etat === 'reussie' && !suite.tests?.trim()) throw new Error('Mission déjà réussie : pour la reprendre, donne la sortie des tests qui ont raté.');
   const numero = (precedent?.numero ?? 0) + 1;
   const sortie = precedent ? (suite.tests?.trim() || (await sortiePrecedente(dossier, precedent.numero)) || precedent.raison).slice(-SORTIE_MAX) : null;
-  const contexte = sortie === null ? null : suiteDeLEssai(sortie, cle);
+  const contexte = sortie === null || !precedent ? null : suiteDeLEssai(sortie, cle, precedent);
 
   const traces = ou.essai(numero);
+  // Un essai interrompu (commande tuée, panne) n'a pas compté, mais ses traces restent.
+  if (existsSync(traces)) await rename(traces, `${traces}-interrompu-${Date.now()}`);
   await mkdir(traces, { recursive: true });
   await ecrire(join(traces, 'demande.json'), {
     demande: fiche.demande,
-    ...(sortie === null ? {} : { sortieDesTests: { auteur: 'machine', texte: sortie } }),
-    ...(cle === null ? {} : { cle: { auteur: 'claude', texte: cle } }),
+    ...(sortie === null ? {} : { sortieDesTests: { auteur: 'machine', donneePar: suite.tests?.trim() ? 'formateur' : 'jarvis', texte: sortie } }),
+    ...(cle === null ? {} : { cle: { auteur: suite.auteurCle ?? 'claude', texte: cle } }),
   });
   if (cle !== null) fiche.aidee = 'oui';
 
@@ -265,6 +315,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   let coupe: string | null = null;
   let etat: DeveloperState;
   let minuteur: NodeJS.Timeout | undefined;
+  let relance: NodeJS.Timeout | undefined;
   try {
     const reglages = parseSettings({
       provider: 'ollama',
@@ -295,6 +346,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
       registry: createDefaultRegistry(),
       searchRegistry: createDefaultSearchRegistry(),
       userDataPath: () => maison,
+      unattended: true,
       ...(lancement.run ? { run: lancement.run } : {}),
       // Aucune fenêtre ici : un jeu web ne peut pas être ouvert pour de vrai, et c'est dit.
       verifyWebGameRuntime: async () => ({ ok: false, detail: 'aperçu impossible sans fenêtre' }),
@@ -319,6 +371,8 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     minuteur = setTimeout(() => {
       coupe = `durée maximale atteinte (${Math.round(lancement.dureeMaxMs / 60_000)} min)`;
       controleur.cancel();
+      // L'arrêt peut tomber entre deux étapes de la mission : on le redemande jusqu'à la fin.
+      relance = setInterval(() => controleur.cancel(), 500);
     }, lancement.dureeMaxMs);
 
     let projetId = 'jarvis';
@@ -334,18 +388,27 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     if (!etat.mission) throw new Error(etat.notice ?? 'La mission n’a pas démarré.');
   } finally {
     clearTimeout(minuteur);
+    clearInterval(relance);
     await relais.fermer();
     await notes;
   }
 
   const tache = etat.codeTask;
   if (fiche.depart === null && tache?.baseline) fiche.depart = echecsDe(tache.baseline);
-  const jugement = juger(tache, etat.mission, fiche.depart ?? [], coupe);
+  const testee = coupe === null && Boolean(tache?.runs.length && tache.diff.length);
+  let touches: string[] = [];
+  if (tache?.worktreePath && existsSync(tache.worktreePath)) {
+    const copie = tache.worktreePath;
+    // Tout ce que l'apprenti a écrit, même coupé au milieu d'une modification.
+    await dansGit(copie, 'add', '-A');
+    await writeFile(join(traces, 'changements.diff'), await gitBrut(copie, 'diff', '--cached', '--binary', tache.baseCommit ?? 'HEAD'), 'utf8');
+    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit));
+  }
+  const panne = coupe ? null : relais.panne ? `Ollama est tombé pendant la mission (${relais.panne})` : /^Dépendances non installées/.test(tache?.failureReason ?? '') ? tache!.failureReason! : null;
+  const jugement = juger(tache, etat.mission.summary, { genre: fiche.genre, depart: fiche.depart ?? [], testsTouches: touches, coupe });
   // Un code coupé en route n'est jamais un point de départ ; un code testé, même rouge, l'est.
-  const garde = jugement.resultat !== 'arrete' && Boolean(tache?.runs.length && tache.diff.length);
+  const garde = testee && !panne;
   if (tache?.worktreePath) {
-    const patch = await dansGit(ou.projet, 'diff', '--binary', `HEAD...${tache.branch}`).catch(() => '');
-    await writeFile(join(traces, 'changements.diff'), patch ? `${patch}\n` : '', 'utf8');
     if (garde) await dansGit(ou.projet, 'merge', '-q', '--ff-only', tache.branch);
     // La copie isolée de cet essai (et ses dépendances) ne sert plus : tout est dans le clone et les traces.
     await dansGit(ou.projet, 'worktree', 'remove', '--force', tache.worktreePath).catch(() => dire(`Copie isolée laissée dans ${tache.worktreePath}.`));
@@ -355,24 +418,29 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   await writeFile(join(traces, 'tests-a-montrer.txt'), rouges.map((r) => `$ ${r.command}\n${r.summary}\n${r.failures.join('\n')}\n${r.excerpt}`).join('\n\n'), 'utf8');
   await ecrire(join(traces, 'tests.json'), { avant: tache?.baseline ?? null, series: tache?.runs ?? [] });
   await ecrire(join(traces, 'cartes.json'), cartes);
+  await ecrire(join(traces, 'points-sensibles.json'), tache?.findings ?? []);
   await ecrire(join(traces, 'journal.json'), await audit.list());
   await ecrire(join(traces, 'mission-jarvis.json'), etat.mission);
   if (tache?.report) await writeFile(join(traces, 'rapport.md'), tache.report.markdown, 'utf8');
+
+  if (panne) throw new Error(`${panne}. Essai non compté ; ses traces sont dans ${traces}.`);
 
   const essai: Essai = {
     numero,
     debut: new Date(debut).toISOString(),
     dureeMs: Date.now() - debut,
     ...jugement,
+    testsTouches: touches,
     corrections: tache?.attempts ?? 0,
     fichiers: tache?.diff.map((f) => f.path) ?? [],
     cle: cle !== null,
+    testsDuFormateur: Boolean(suite.tests?.trim()),
     refus: cartes.filter((c) => !c.acceptee).length,
     garde,
   };
   fiche.essais.push(essai);
   fiche.dureeMs += essai.dureeMs;
-  fiche.etat = essai.resultat === 'reussi' ? 'reussie' : 'ratee';
+  fiche.etat = essai.resultat === 'reussi' ? 'reussie' : essai.resultat === 'a-verifier' ? 'a-verifier' : 'ratee';
   fiche.raison = essai.raison;
   await ecrire(ou.fiche, fiche);
   return { fiche, essai };

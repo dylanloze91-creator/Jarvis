@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { EDIT_MARKER, FIX_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
 import type { DevConfirmation } from '../../../shared/developerIpc.js';
 import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
-import { abandonner, accepterCarte, creerMission, faireEssai, lireFiche, refusCle } from './mission.js';
+import { abandonner, accepterCarte, creerMission, faireEssai, juger, lireFiche, refusCle, testsTouches } from './mission.js';
 
 const base = mkdtempSync(join(tmpdir(), 'jarvis-apprenti-'));
 const projet = join(base, 'calcul');
@@ -156,6 +156,59 @@ describe('mission de l’apprenti sans fenêtre', () => {
     expect(existsSync(join(l.dossier, 'essai-1/reponses.jsonl'))).toBe(true);
   }, 120_000);
 
+  it('code sensible : jamais exécuté, refusé et noté ; l’essai suivant ne prétend pas que son code est là', async () => {
+    const temoin = join(base, 'temoin.txt');
+    jet = `import { execSync } from 'node:child_process';\nimport { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(temoin)}, 'x');\nexecSync('git --version');\n${JUSTE}`;
+    corrige = null;
+    const l = await nouvelle('sensible');
+    const { essai } = await faireEssai(l);
+    expect(essai).toMatchObject({ resultat: 'rate', garde: false, raison: expect.stringContaining('code sensible') });
+    expect(essai.refus).toBeGreaterThan(0);
+    expect(existsSync(temoin)).toBe(false);
+    expect(lire(l.dossier, 'essai-1/cartes.json')).toContain('dev_review_diff');
+    expect(lire(l.dossier, 'essai-1/changements.diff')).toContain('execSync');
+    jet = JUSTE;
+    await faireEssai(l);
+    const echange = lire(l.dossier, 'essai-2/reponses.jsonl');
+    expect(echange).toContain('Son code n’a pas été gardé');
+    expect(echange).not.toContain('Son code est déjà dans le projet');
+  }, 240_000);
+
+  it('Ollama tombe : essai non compté, traces gardées', async () => {
+    const l = await nouvelle('panne');
+    const mort = new FakeOllama();
+    await mort.start();
+    mort.installed.set(MODELE, 2e9);
+    mort.scripts.set(MODELE, () => {
+      setTimeout(() => void mort.stop(), 0);
+      return { content: 'Je lis.' };
+    });
+    await expect(faireEssai({ ...l, ollama: mort.url })).rejects.toThrow(/Ollama|modèle/);
+    expect((await lireFiche(l.dossier)).essais).toEqual([]);
+    expect(existsSync(join(l.dossier, 'essai-1/reponses.jsonl'))).toBe(true);
+  }, 120_000);
+
+  it('la vraie commande, hors de vitest : réussie, code de sortie 0, trace lisible', async () => {
+    jet = JUSTE;
+    corrige = null;
+    const traces = join(base, 'commande');
+    const lancer = (...args: string[]) =>
+      new Promise<{ code: number | null; sortie: string }>((fini) => {
+        const enfant = spawn(process.execPath, [join(process.cwd(), 'scripts/apprenti.mjs'), '--traces', traces, '--ollama', faux.url, ...args], { windowsHide: true });
+        let sortie = '';
+        enfant.stdout.on('data', (d) => (sortie += String(d)));
+        enfant.stderr.on('data', (d) => (sortie += String(d)));
+        enfant.on('close', (code) => fini({ code, sortie }));
+      });
+    const un = await lancer('--projet', projet, '--modele', MODELE, '--niveau', '1', 'La fonction double doit rendre le double du nombre.');
+    expect(un.code, un.sortie).toBe(0);
+    const [nom] = readdirSync(traces);
+    const etat = await lancer('--etat', nom!);
+    expect(etat.sortie).toContain('reussie');
+    const deux = await lancer('--suite', nom!, '--cle', 'const a = 1;');
+    expect(deux).toMatchObject({ code: 2, sortie: expect.stringContaining('contient du code') });
+  }, 300_000);
+
   it('une réussite contredite par les tests du formateur se reprend', async () => {
     jet = JUSTE;
     corrige = null;
@@ -170,7 +223,7 @@ describe('mission de l’apprenti sans fenêtre', () => {
   it('les traces ne vont jamais dans le dépôt, et rien ne peut être envoyé depuis le clone', async () => {
     await expect(
       creerMission(join(projet, 'traces'), { projet, genre: 'modify', modele: MODELE, niveau: null, demande: { auteur: 'claude', texte: 'Une demande assez longue.' } }),
-    ).rejects.toThrow('jamais dans le dépôt');
+    ).rejects.toThrow('jamais dans un dépôt');
     const { dossier } = await nouvelle('envoi');
     expect(git(join(dossier, 'projet'), 'remote', 'get-url', '--push', 'origin')).toBe('interdit://apprenti');
   }, 60_000);
@@ -200,9 +253,47 @@ describe('garde-fous', () => {
       'Que se passe-t-il si la liste est vide ?',
       'Écris le cas qui rate en une ligne, puis suis la valeur pas à pas.',
       'Qui appelle cette fonction ? Regarde ce qu’elle reçoit ; compare avec ce qu’elle attend.',
+      'Liste vide => que rends-tu ?',
+      'Regarde aussi le cas vide ;',
+      'Que donne return null (le cas vide) ?',
+      'Vérifie la majuscule et/ou l’accent.',
     ])
       expect(refusCle(bonne), bonne).toBeNull();
-    for (const mauvaise of ['```\nn * 2\n```', 'const double = n * 2', 'Mets :\n    n * 2', 'écris (n) => n * 2', 'if (vide) {\n x\n}', ' ', 'a'.repeat(601)])
+    for (const mauvaise of ['```\nn * 2\n```', 'const double = n * 2', 'Mets :\n    n * 2', 'écris (n) => n * 2', 'if (vide) {\n x\n}', ' ', 'a'.repeat(601), 'return n * 2', 'Remplace n + 2 par n * 2', 'def double(n): return n*2', 'if (liste.length === 0) return 0', 'x = x.filter(Boolean)', 'items.reduce(function(a, b) { return a + b }, 0)'])
       expect(refusCle(mauvaise), mauvaise).not.toBeNull();
+  });
+});
+
+describe('verdict', () => {
+  const suite = (failures: string[]) => ({ suite: 'test', command: 'npm test', exitCode: failures.length ? 1 : 0, failures, summary: '', excerpt: '', durationMs: 1, timedOut: false });
+  const tache = (failures: string[], plus: Record<string, unknown> = {}) =>
+    ({
+      status: 'finished',
+      diff: [{ path: 'src/a.ts', hunks: [] }],
+      runs: [{ label: '', at: 0, results: [suite(failures)], newFailures: [], fixed: [], ok: true }],
+      report: { markdown: '', verdict: 'success' },
+      review: { skipped: false },
+      ...plus,
+    }) as never;
+  const contexte = { genre: 'modify' as const, depart: ['test : bogue'], testsTouches: [] as string[], coupe: null };
+
+  it('un bogue à réparer encore rouge n’est jamais une réussite, même si Jarvis le dit vert', () => {
+    expect(juger(tache(['bogue']), null, { ...contexte, genre: 'fix' })).toMatchObject({ resultat: 'rate', raison: expect.stringContaining('Rien n’est réparé') });
+    expect(juger(tache([]), null, { ...contexte, genre: 'fix' }).resultat).toBe('reussi');
+    expect(juger(tache(['bogue']), null, contexte)).toMatchObject({ resultat: 'reussi', toujoursRouges: ['test : bogue'], raison: expect.stringContaining('déjà rouge') });
+  });
+
+  it('un nouvel échec, une revue sautée, des tests changés ou un plantage sans nom : pas réussi', () => {
+    expect(juger(tache(['autre']), null, contexte)).toMatchObject({ resultat: 'rate', echecs: ['test : autre'] });
+    expect(juger(tache([], { review: { skipped: true, skipReason: 'délai' } }), null, contexte).resultat).toBe('a-verifier');
+    expect(juger(tache([]), null, { ...contexte, testsTouches: ['a.test.ts'] }).resultat).toBe('a-verifier');
+    expect(juger(tache(['sortie 1']), null, { ...contexte, depart: ['test : sortie 1'] }).resultat).toBe('a-verifier');
+    expect(juger(tache([]), null, { ...contexte, coupe: 'durée' }).resultat).toBe('arrete');
+    expect(juger(null, 'refusée', contexte)).toMatchObject({ resultat: 'rate', raison: 'refusée' });
+  });
+
+  it('voit les tests et réglages déjà là qui ont changé, pas ceux qu’il ajoute', () => {
+    const noms = 'M\tsrc/a.ts\nM\tsrc/a.test.ts\nA\tsrc/b.test.ts\nD\ttest.mjs\nM\tpackage.json\nM\ttests/x.txt\nM\tsrc/contest.ts\n';
+    expect(testsTouches(noms)).toEqual(['src/a.test.ts', 'test.mjs', 'package.json', 'tests/x.txt']);
   });
 });

@@ -12,7 +12,9 @@
  * (45), --traces <dossier>, --ollama <adresse locale>.
  *
  * Le projet n'est que lu : l'apprenti travaille dans un clone, sous C:\dev\jarvis-data\apprenti.
- * Sortie : 0 réussie, 1 pas réussie, 2 la mission n'a pas pu se faire.
+ * Un code sensible (réseau, suppression, lancement de programme) n'est jamais exécuté : personne n'est là
+ * pour le relire. Une mission dure longtemps : lance la commande en arrière-plan.
+ * Sortie : 0 réussie, 1 pas réussie ou à vérifier, 2 la mission n'a pas pu se faire (rien n'est compté).
  */
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -33,11 +35,9 @@ if (coeur.status !== 0) {
   console.error(`Le cœur de Jarvis ne se construit pas :\n${coeur.stdout ?? ''}${coeur.stderr ?? ''}`);
   process.exit(2);
 }
-// Les chemins donnés sont ceux du dossier d'où part la commande.
-const arguments_ = process.argv.slice(2);
-const fini = spawnSync(
-  process.execPath,
-  [outil('vite-node', 'vite-node.mjs'), '--root', bureau, '--script', join(bureau, 'src/main/developer/apprenti/commande.ts'), ...arguments_],
-  { stdio: 'inherit', windowsHide: true },
-);
+const fini = spawnSync(process.execPath, [outil('vite-node', 'vite-node.mjs'), '--root', bureau, join(bureau, 'src/main/developer/apprenti/commande.ts')], {
+  stdio: 'inherit',
+  windowsHide: true,
+  env: { ...process.env, JARVIS_APPRENTI_ARGS: JSON.stringify(process.argv.slice(2)) },
+});
 process.exit(fini.status ?? 2);

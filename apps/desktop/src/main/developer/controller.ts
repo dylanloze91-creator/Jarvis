@@ -142,6 +142,8 @@ export interface ControllerDeps {
   ) => Promise<void>;
   /** Disque du journal de mission. Les tests injectent un rename ou un rm qui ne revient pas. */
   journalIo?: JournalIo;
+  /** Personne devant l'écran (apprenti) : les missions redemandent tout ce que le plan ne couvre pas. */
+  unattended?: boolean;
 }
 
 export const DEVELOPER_DISABLED_NOTICE =
@@ -413,6 +415,7 @@ export class DeveloperController {
         log: (line) => this.appendLog(line),
         modelRuns: () => this.models.loadedModelRuns(),
         recordModelRun: (record) => this.models.recordModelRun(record),
+        ...(deps.unattended ? { unattended: true } : {}),
         onMissionChatLine: (line) => {
           this.enqueueDeveloperChatLine(line, this.missionChatTarget ?? undefined);
         },

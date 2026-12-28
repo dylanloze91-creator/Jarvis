@@ -50,6 +50,9 @@ export class Relais {
     private readonly noter: (echange: Echange) => void,
   ) {}
 
+  /** Ollama est tombé pendant la mission : ce n'est pas un échec de l'apprenti. */
+  panne: string | null = null;
+
   async ouvrir(): Promise<this> {
     this.serveur = createServer((req, res) => void this.passer(req, res));
     await new Promise<void>((resolve, reject) => {
@@ -105,7 +108,8 @@ export class Relais {
       });
       reponse.on('error', () => res.destroy());
     });
-    vers.on('error', () => {
+    vers.on('error', (erreur) => {
+      if (!res.destroyed) this.panne = erreur.message;
       noter();
       if (res.headersSent) res.destroy();
       else res.writeHead(502, { 'content-type': 'application/json' }).end('{"error":"Ollama ne répond pas"}');

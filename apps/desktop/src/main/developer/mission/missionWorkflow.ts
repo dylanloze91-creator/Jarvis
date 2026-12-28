@@ -269,6 +269,8 @@ export interface MissionDeps {
     outcome: { ok: boolean; uncertain?: boolean; context: string; cause?: string; now: number },
   ) => Promise<void>;
   verifyWebGameRuntime?: (projectRoot: string) => Promise<{ ok: boolean; detail: string }>;
+  /** Personne devant l'écran (apprenti) : pas de mode direct, chaque geste hors du plan redemande. */
+  unattended?: boolean;
 }
 
 export const MISSION_PROJECT_ID = JARVIS_PROJECT_PROFILE.id;
@@ -2462,7 +2464,7 @@ export class MissionWorkflow {
       onSkillFailed: (id) => {
         if (!this.failedSkillIds.includes(id)) this.failedSkillIds.push(id);
       },
-      directRun: kind === 'new-project' || kind === 'modify' || kind === 'fix',
+      directRun: !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix'),
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
       runtimeLaunchCheck:

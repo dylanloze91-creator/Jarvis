@@ -5,6 +5,8 @@ import { abandonner, creerMission, faireEssai, lireFiche, type Essai, type Fiche
 
 /** Corps de `scripts/apprenti.mjs` : lit la commande, lance l'essai, affiche le résultat. */
 const { values, positionals } = parseArgs({
+  // Donnés à part par `scripts/apprenti.mjs` : `vite-node` mêle ses propres options à `process.argv`.
+  args: JSON.parse(process.env.JARVIS_APPRENTI_ARGS ?? '[]') as string[],
   allowPositionals: true,
   options: {
     projet: { type: 'string' },
@@ -77,7 +79,7 @@ async function principal(): Promise<void> {
     { dossier, dureeMaxMs: minutes * 60_000, ollama: values.ollama, dire: (ligne) => console.error(`… ${ligne}`) },
     {
       ...(values.tests ? { tests: await readFile(values.tests, 'utf8') } : {}),
-      ...(values.cle !== undefined ? { cle: values.cle } : {}),
+      ...(values.cle !== undefined ? { cle: values.cle, auteurCle: values.auteur === 'dylan' ? 'dylan' : 'claude' } : {}),
     },
   );
   montrer(fiche, essai, dossier);
