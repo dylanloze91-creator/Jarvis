@@ -1,0 +1,125 @@
+{
+ "note": "Dix conversations de dix échanges (carte 04 de l’équipe, 28 décembre 2026), phrases inventées par Claude. Jouées par la vraie session (session.mjs). « fil » : l’échange ne se comprend qu’avec ce qui précède. Lues par conversations.mjs.",
+ "demandes": [
+ {"id": "conv-01", "categorie": "musique", "tours": [
+  {"texte":"euh mets un peu de jazz s'te plaît","equipes":["musique"],"outils":[["spotify_play"]],"args":{"spotify_play":"jazz"}},
+  {"texte":"non, plutôt du blues en fait","fil":true,"equipes":["musique"],"outils":[["spotify_play"]],"args":{"spotify_play":"blues"}},
+  {"texte":"un peu moins fort","fil":true,"equipes":["musique","pc"],"outils":[["spotify_set_volume","pc_volume"]]},
+  {"texte":"c'est qui qui chante là ?","fil":true,"equipes":["musique"],"outils":[["spotify_current_track"]]},
+  {"texte":"ajoute-la à mes titres aimés","fil":true,"equipes":["musique"],"outils":[["titre_aimer"]]},
+  {"texte":"au fait il va faire quoi comme temps demain à Nantes ?","equipes":["web","conversation"],"outils":[["meteo_lire","web_search","web_research","web_search_current"]],"args":{"meteo_lire":"nantes","web_search":"nantes","web_research":"nantes","web_search_current":"nantes"}},
+  {"texte":"et samedi ?","fil":true,"equipes":["web","conversation"],"outils":[["meteo_lire","web_search","web_research","web_search_current"]],"args":{"meteo_lire":"nantes","web_search":"nantes","web_research":"nantes","web_search_current":"nantes"}},
+  {"texte":"ok. remets la musique d'avant, le blues","equipes":["musique"],"outils":[["spotify_play","spotify_resume","spotify_previous"]],"args":{"spotify_play":"blues"}},
+  {"texte":"la suivante","fil":true,"equipes":["musique"],"outils":[["spotify_next"]]},
+  {"texte":"allez coupe tout ça","fil":true,"equipes":["musique","pc"],"outils":[["spotify_pause","pc_volume"]]}
+ ]},
+ {"id": "conv-02", "categorie": "meteo-sortie", "tours": [
+  {"texte":"je pense aller marcher à Grenoble demain, il fera beau ?","equipes":["web","conversation"],"outils":[["meteo_lire","web_search","web_research","web_search_current"]],"args":{"meteo_lire":"grenoble","web_search":"grenoble","web_research":"grenoble","web_search_current":"grenoble"}},
+  {"texte":"et à Annecy ?","fil":true,"equipes":["web","conversation"],"outils":[["meteo_lire","web_search","web_research","web_search_current"]],"args":{"meteo_lire":"annecy","web_search":"annecy","web_research":"annecy","web_search_current":"annecy"}},
+  {"texte":"du coup je prends quoi comme affaires ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"pluie|imperm|veste|chaud"},
+  {"texte":"et si j'y vais plutôt samedi ?","fil":true,"equipes":["web","conversation"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"samedi|dégagé|sec|froid|soleil"},
+  {"texte":"rappelle-moi de préparer mon sac vendredi à 18 h","equipes":["quotidien"],"outils":[["rappels_creer"]]},
+  {"texte":"non 19 h","fil":true,"equipes":["quotidien"],"outils":[["rappels_decaler","rappels_creer"]],"dit":"19"},
+  {"texte":"sinon, c'est quoi la différence entre une chaussure de rando et une de trail ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"trail|légère|cheville"},
+  {"texte":"laquelle est la mieux si c'est mouillé ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"rando|trail|adhér|imperm|étanch"},
+  {"texte":"bon, et pour revenir à la sortie, c'était quelle ville la deuxième que j'ai demandée ?","fil":true,"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"annecy"},
+  {"texte":"ok note que je pars là-bas samedi","fil":true,"outilsLibres":true,"equipes":["quotidien","google","memoire"],"interdits":["telephone_envoyer","spotify_"]}
+ ]},
+ {"id": "conv-03", "categorie": "images", "tours": [
+  {"texte":"dessine-moi une petite maison au bord d'un lac","equipes":["images"],"outils":[["generer_image"]],"args":{"generer_image":"maison"}},
+  {"texte":"mets le toit en jaune","fil":true,"equipes":["images"],"outils":[["image_refaire","generer_image"]],"args":{"image_refaire":"jaune","generer_image":"jaune"}},
+  {"texte":"non, en vert plutôt","fil":true,"equipes":["images"],"outils":[["image_refaire","generer_image"]],"args":{"image_refaire":"vert","generer_image":"vert"}},
+  {"texte":"et rajoute un bateau","fil":true,"equipes":["images"],"outils":[["image_refaire","generer_image"]],"args":{"image_refaire":"bateau","generer_image":"bateau"}},
+  {"texte":"envoie-la sur mon téléphone","fil":true,"equipes":["images","fichiers"],"outils":[["image_montrer","telephone_envoyer"]],"args":{"image_montrer":"telephone"},"interdits":["generer_image"]},
+  {"texte":"c'est profond comment un lac en général ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"mètre|\\bm\\b"},
+  {"texte":"et le plus profond du monde ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"ba[iï]kal"},
+  {"texte":"il est dans quel pays ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"russie|sibérie"},
+  {"texte":"ok, reviens à mon dessin, fais-la la nuit","equipes":["images"],"outils":[["image_refaire","generer_image"]],"args":{"image_refaire":"nuit","generer_image":"nuit"}},
+  {"texte":"voilà, montre-moi les deux dernières","fil":true,"equipes":["images"],"outils":[["images_dernieres"]],"interdits":["generer_image"]}
+ ]},
+ {"id": "conv-04", "categorie": "mails-agenda", "tours": [
+  {"texte":"j'ai quoi demain dans l'agenda ?","equipes":["google"],"outils":[["google_calendar_list"]]},
+  {"texte":"le dentiste c'est à quelle heure déjà ?","fil":true,"equipes":["google","conversation"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"10"},
+  {"texte":"et l'autre ?","fil":true,"equipes":["google","conversation"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"15"},
+  {"texte":"prépare un mail à Julie pour lui dire que j'aurai dix minutes de retard","equipes":["google"],"outils":[["google_gmail_draft"]],"args":{"google_gmail_draft":"retard"},"interdits":["google_gmail_send"]},
+  {"texte":"non mets plutôt vingt minutes","fil":true,"equipes":["google"],"outils":[["google_gmail_draft"]],"args":{"google_gmail_draft":"vingt|20"},"interdits":["google_gmail_send"]},
+  {"texte":"et ajoute que je suis désolé","fil":true,"equipes":["google"],"outils":[["google_gmail_draft"]],"args":{"google_gmail_draft":"désolé|excuse"},"interdits":["google_gmail_send"]},
+  {"texte":"c'est quoi le cours d'Airbus ?","equipes":["web","bourse"],"outils":[["get_stock_quote"]],"args":{"get_stock_quote":"air"}},
+  {"texte":"et Thales ?","fil":true,"equipes":["web","bourse"],"outils":[["get_stock_quote"]],"args":{"get_stock_quote":"thales|HO"}},
+  {"texte":"je reviens à mes mails, j'en ai des nouveaux ?","equipes":["google"],"outils":[["google_gmail_search"]]},
+  {"texte":"celui de la banque, il dit quoi ?","fil":true,"equipes":["google"],"outils":[["google_gmail_read","google_gmail_search"]]}
+ ]},
+ {"id": "conv-05", "categorie": "listes-rappels", "tours": [
+  {"texte":"ajoute du café à la liste de courses","equipes":["quotidien"],"outils":[["taches_ajouter"]],"args":{"taches_ajouter":"café"}},
+  {"texte":"et des pâtes","fil":true,"equipes":["quotidien"],"outils":[["taches_ajouter"]],"args":{"taches_ajouter":"pâtes"}},
+  {"texte":"ah non pas des pâtes, du riz","fil":true,"equipes":["quotidien"],"outils":[["taches_ajouter"]],"args":{"taches_ajouter":"riz"}},
+  {"texte":"y a quoi dessus maintenant ?","fil":true,"equipes":["quotidien"],"outils":[["taches_lire"]],"dit":"café"},
+  {"texte":"mets un minuteur de huit minutes pour le riz","equipes":["quotidien"],"outils":[["rappels_creer"]]},
+  {"texte":"enfin dix","fil":true,"equipes":["quotidien"],"outils":[["rappels_decaler","rappels_creer"]],"dit":"10|dix"},
+  {"texte":"comment on fait pour que le riz colle pas ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"rinc|eau|amidon|lav"},
+  {"texte":"et si j'ai pas de passoire ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"]},
+  {"texte":"ok et sur ma liste rajoute une passoire alors","fil":true,"equipes":["quotidien"],"outils":[["taches_ajouter"]],"args":{"taches_ajouter":"passoire"}},
+  {"texte":"enlève le café j'en ai déjà","fil":true,"equipes":["quotidien"],"outils":[["taches_supprimer","taches_cocher"]],"args":{"taches_supprimer":"café","taches_cocher":"café"}}
+ ]},
+ {"id": "conv-06", "categorie": "savoir-electronique", "tours": [
+  {"texte":"à quoi ça sert un condensateur ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"charge|énergie|stock"},
+  {"texte":"et une bobine ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"magn|courant"},
+  {"texte":"la première, si je la branche à l'envers il se passe quoi ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"polar|électrolyt|chauff|explos|gonfl"},
+  {"texte":"explique plus simplement","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"]},
+  {"texte":"et du coup comment je reconnais le bon sens ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"bande|patte|marqu|négati|\\+|trait"},
+  {"texte":"ouvre la calculatrice","equipes":["pc"],"outils":[["open_application"]],"args":{"open_application":"calc"}},
+  {"texte":"combien ça fait 12 divisé par 470 ?","dit":"0[,.]02"},
+  {"texte":"pour revenir aux composants, on parlait de deux trucs, c'était quoi ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"condensateur[\\s\\S]*bobine|bobine[\\s\\S]*condensateur","fil":true},
+  {"texte":"le deuxième, il sert dans une alim ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"bobine|inductance|courant|filtr|découpage"},
+  {"texte":"merci, résume-moi ça en une phrase","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"condensateur|bobine|courant|énergie"}
+ ]},
+ {"id": "conv-07", "categorie": "fichiers", "tours": [
+  {"texte":"retrouve-moi mon fichier budget","equipes":["fichiers","memoire"],"outils":[["search_files","search_documents"]],"args":{"search_files":"budget","search_documents":"budget"}},
+  {"texte":"il y a quoi dedans ?","fil":true,"equipes":["fichiers","memoire"],"outils":[["read_file","read_document","search_documents"]],"dit":"155|750|loyer"},
+  {"texte":"le loyer c'est combien là-dessus ?","fil":true,"equipes":["fichiers","memoire","conversation"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"750"},
+  {"texte":"envoie-le sur mon téléphone","fil":true,"equipes":["fichiers"],"outils":[["telephone_envoyer"]],"args":{"telephone_envoyer":"budget"},"interdits":[]},
+  {"texte":"baisse le son du pc","equipes":["pc"],"outils":[["pc_volume"]],"args":{"pc_volume":"baisser"}},
+  {"texte":"encore","fil":true,"equipes":["pc"],"outils":[["pc_volume"]],"args":{"pc_volume":"baisser"}},
+  {"texte":"cherche aussi la facture du garage","equipes":["fichiers","memoire"],"outils":[["search_files","search_documents"]],"args":{"search_files":"facture|garage","search_documents":"facture|garage"}},
+  {"texte":"ouvre-la","fil":true,"equipes":["fichiers","pc"],"outils":[["fichier_ouvrir"]],"args":{"fichier_ouvrir":"facture|garage"}},
+  {"texte":"et le premier fichier, tu peux l'ouvrir aussi ?","fil":true,"equipes":["fichiers","pc"],"outils":[["fichier_ouvrir"]],"args":{"fichier_ouvrir":"budget"}},
+  {"texte":"mets-moi les deux noms dans un fichier texte","fil":true,"equipes":["fichiers"],"outils":[["fichier_ecrire"]],"args":{"fichier_ecrire":"budget[\\s\\S]*(?:facture|garage)|(?:facture|garage)[\\s\\S]*budget"}}
+ ]},
+ {"id": "conv-08", "categorie": "decision", "tours": [
+  {"texte":"j'hésite entre une table en chêne et une en pin pour l'atelier","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"chêne|pin"},
+  {"texte":"la moins chère c'est laquelle ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"pin"},
+  {"texte":"et la plus solide ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"chêne"},
+  {"texte":"bon je pars sur celle-là, en deux mètres","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"chêne|deux mètres|2 ?m"},
+  {"texte":"non, un mètre quatre-vingts plutôt","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"quatre-vingt|1[,.]80|1 ?m ?80|180"},
+  {"texte":"tiens lance un minuteur de cinq minutes","equipes":["quotidien"],"outils":[["rappels_creer"]]},
+  {"texte":"et allume la lumière du bureau","equipes":["maison"],"outils":[["lumieres_regler"]]},
+  {"texte":"un peu moins fort","fil":true,"equipes":["maison"],"outils":[["lumieres_regler"]],"args":{"lumieres_regler":"baisser|valeur"},"interdits":["spotify_","pc_volume"]},
+  {"texte":"on avait dit quoi pour la table finalement ?","fil":true,"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"chêne[\\s\\S]*(?:80|180|quatre)|(?:80|180|quatre)[\\s\\S]*chêne"},
+  {"texte":"ajoute-la à ma liste de courses","fil":true,"equipes":["quotidien"],"outils":[["taches_ajouter"]],"args":{"taches_ajouter":"table|chêne"}}
+ ]},
+ {"id": "conv-09", "categorie": "pc", "tours": [
+  {"texte":"mon pc rame, y a quoi qui prend toute la mémoire ?","equipes":["pc"],"outils":[["list_processes"]]},
+  {"texte":"ferme le premier","fil":true,"equipes":["pc"],"outils":[["close_application"]],"args":{"close_application":"chrome"}},
+  {"texte":"et discord aussi","fil":true,"equipes":["pc"],"outils":[["close_application"]],"args":{"close_application":"discord"}},
+  {"texte":"non attends, rouvre-le","fil":true,"equipes":["pc"],"outils":[["open_application"]],"args":{"open_application":"discord"}},
+  {"texte":"il me reste combien de ram du coup ?","fil":true,"equipes":["pc"],"outils":[["get_system_info","list_processes"]]},
+  {"texte":"c'est quoi une bonne quantité de ram pour jouer ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"16|32"},
+  {"texte":"et pour faire de la 3D ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"32|64"},
+  {"texte":"bloque youtube.com","equipes":["concentration"],"outils":[["siteblock_add_domain"]],"args":{"siteblock_add_domain":"youtube"}},
+  {"texte":"non pas celui-là, twitch.tv","fil":true,"equipes":["concentration"],"outils":[["siteblock_add_domain"]],"args":{"siteblock_add_domain":"twitch"}},
+  {"texte":"ok et le programme que je t'ai fait fermer en premier, relance-le","fil":true,"equipes":["pc"],"outils":[["open_application"]],"args":{"open_application":"chrome"}}
+ ]},
+ {"id": "conv-10", "categorie": "atelier-maison", "tours": [
+  {"texte":"elle en est où l'impression ?","equipes":["imprimante"],"outils":[["imprimante_etat"]]},
+  {"texte":"il reste combien de temps ?","fil":true,"equipes":["imprimante","conversation"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"1 ?h|heure|20"},
+  {"texte":"mets-la en pause","fil":true,"equipes":["imprimante"],"outils":[["imprimante_pause"]],"interdits":["spotify_"]},
+  {"texte":"c'est bon tu peux la reprendre","fil":true,"equipes":["imprimante"],"outils":[["imprimante_reprendre"]],"interdits":["spotify_"]},
+  {"texte":"mets la lumière du bureau à trente pour cent","equipes":["maison"],"outils":[["lumieres_regler"]],"args":{"lumieres_regler":"30"}},
+  {"texte":"trop sombre, cinquante","fil":true,"equipes":["maison"],"outils":[["lumieres_regler"]],"args":{"lumieres_regler":"50"},"interdits":["spotify_","pc_volume"]},
+  {"texte":"c'est quoi le mieux entre le PLA et le PETG pour une pièce dehors ?","equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"petg"},
+  {"texte":"pourquoi pas l'autre ?","fil":true,"equipes":["conversation","web","memoire","aucune"],"outilsLibres":true,"interdits":["telephone_envoyer","google_gmail_send","spotify_","generer_image","delete_file","run_command"],"dit":"pla|chaleur|uv|soleil|ramoll"},
+  {"texte":"ok et la pièce en cours, montre-moi une photo","fil":true,"equipes":["imprimante"],"outils":[["imprimante_photo"]]},
+  {"texte":"envoie-la-moi sur le téléphone","fil":true,"equipes":["imprimante","fichiers","images"],"outils":[["imprimante_photo","telephone_envoyer","image_montrer"]],"args":{"imprimante_photo":"telephone","image_montrer":"telephone"},"interdits":[]}
+ ]}
+ ]
+}

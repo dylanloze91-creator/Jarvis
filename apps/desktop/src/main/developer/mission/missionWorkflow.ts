@@ -168,6 +168,8 @@ type Step = (id: string, status: DevStepStatus, detail?: string) => void;
 
 export interface MissionStartExtras {
   discussionContext?: string;
+  /** Essai suivant de l'apprenti : ce qui est déjà écrit, montré au relecteur. */
+  earlierDiff?: string;
   coderOverride?: { model: string; reason: string };
   projectDecisions?: string[];
   /** Mission arrêtée en route que celle-ci reprend. */
@@ -269,6 +271,8 @@ export interface MissionDeps {
     outcome: { ok: boolean; uncertain?: boolean; context: string; cause?: string; now: number },
   ) => Promise<void>;
   verifyWebGameRuntime?: (projectRoot: string) => Promise<{ ok: boolean; detail: string }>;
+  /** Personne devant l'écran (apprenti) : pas de mode direct, chaque geste hors du plan redemande. */
+  unattended?: boolean;
 }
 
 export const MISSION_PROJECT_ID = JARVIS_PROJECT_PROFILE.id;
@@ -912,6 +916,9 @@ export class MissionWorkflow {
       this.history = await this.deps.store.list(mission.projectId);
   }
 
+  /** Travail des essais d'avant, pour le relecteur seulement ; vidé à chaque nouvelle mission. */
+  private earlierDiff: string | undefined;
+
   async start(
     kind: MissionKind,
     request: string,
@@ -1002,6 +1009,7 @@ export class MissionWorkflow {
     });
     if (link) this.current.fromProposal = link;
     if (this.gate) this.current.gate = this.gate;
+    this.earlierDiff = chatExtras?.earlierDiff;
     if (chatExtras?.discussionContext)
       this.current.discussionContext = chatExtras.discussionContext.slice(0, 24_000);
     const pickedCoder = chatExtras?.coderOverride;
@@ -2462,7 +2470,7 @@ export class MissionWorkflow {
       onSkillFailed: (id) => {
         if (!this.failedSkillIds.includes(id)) this.failedSkillIds.push(id);
       },
-      directRun: kind === 'new-project' || kind === 'modify' || kind === 'fix',
+      directRun: !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix'),
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
       runtimeLaunchCheck:
@@ -2481,7 +2489,7 @@ export class MissionWorkflow {
           'REVIEWER',
           {
             system: reviewSystem(this.profile),
-            prompt: reviewPrompt(diff, brief),
+            prompt: reviewPrompt(diff, brief, this.earlierDiff),
             schema: reviewerSchema,
             limit: STEP_LIMITS.review,
           },

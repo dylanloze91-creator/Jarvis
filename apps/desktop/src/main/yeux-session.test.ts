@@ -244,7 +244,7 @@ describe('le regard', () => {
   const LU = { description: 'Une petite carte violette.', texte_lu: ['MAX98357A', 'VIN'], reponse: 'Un ampli audio.', doutes: ['photo un peu floue'] };
   const photo = { octets: JPEG, type: 'image/jpeg' as const, prisA: 0, camera: 'Photo jointe' };
 
-  async function regarder(entree: { question: string; vision?: object; relectures?: string[][]; horsLigne?: boolean; ecrit?: string; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string } | null; parler?: boolean; racines?: string[] }) {
+  async function regarder(entree: { question: string; vision?: object; relectures?: string[][]; horsLigne?: boolean; ecrit?: string; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string; avant?: string } | null; parler?: boolean; racines?: string[] }) {
     const appels: { chemin: string; corps: Record<string, unknown> }[] = [];
     const cherche: string[] = [];
     const server = createServer((req, res) => {
@@ -256,7 +256,8 @@ describe('le regard', () => {
         const refus = entree.repond?.(corps as never);
         if (refus) {
           res.statusCode = refus.status;
-          return res.end(JSON.stringify({ error: refus.error }));
+          const avant = refus.avant ? `${JSON.stringify({ message: { content: refus.avant } })}\n` : '';
+          return res.end(`${avant}${JSON.stringify({ error: refus.error })}\n`);
         }
         const vu = (entree.vision ?? LU) as { texte_lu?: string[] };
         const relecture = JSON.stringify(corps).includes('Tu recopies le texte');
@@ -348,6 +349,62 @@ describe('le regard', () => {
     expect(cherche[0]).toContain('ESP32-S3-N16R8');
   });
 
+  describe('Ollama coupe un modèle qui tourne en rond (essai du 28 décembre 2026)', () => {
+    const coupure = 'prediction aborted, token repeat limit reached';
+    type Corps = { messages: { images?: string[] }[] };
+    const vue = (corps: unknown): Buffer => Buffer.from((corps as Partial<Corps>).messages?.[1]?.images?.[0] ?? '', 'base64');
+    /** La vue tournée d'un côté (quart 1) échoue, celle de l'autre côté se lit. */
+    const relectures = [['CE SRRC'], ['CE SRRC'], ['ESP32-S3-N16R8', 'CE SRRC'], ['ESP32-S3-N16R8']];
+
+    it('une relecture coupée : les autres sens sont essayés, la référence est donnée', async () => {
+      for (const erreur of [{ status: 500, error: coupure }, { status: 200, error: coupure, avant: '{"texte_lu": ["CE SRRC", "ESP32-S3-N1' }]) {
+        const { r, appels, cherche } = await regarder({ question: 'C’est quoi comme carte, tu peux lire la référence ?', vision: couchee, relectures, ecrit: 'C’est une ESP32-S3-N16R8.', repond: (corps) => (vue(corps)[3] === 1 ? erreur : null) });
+        expect(r.texte).toContain('ESP32-S3-N16R8');
+        expect(r.texte).not.toMatch(/HTTP|aborted|pas à lire sa référence/u);
+        expect(appels.slice(1, 5).map(sens)).toEqual([0, 1, 3, 3]);
+        expect(cherche[0]).toContain('ESP32-S3-N16R8');
+      }
+    });
+
+    it('toutes les relectures coupées : ce qui a été vu est dit, sans référence non prouvée', async () => {
+      const { r, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: couchee, repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? null : { status: 500, error: coupure }) });
+      expect(r.texte).toContain('je n’ai pas pu relire la photo pour vérifier');
+      expect(r.texte).not.toMatch(/N16R8|HTTP|aborted|ne disent pas la même chose/u);
+      expect(cherche).toEqual([]);
+    });
+
+    it('première lecture coupée : un seul autre essai, puis une phrase en français', async () => {
+      const { r, appels } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 500, error: coupure } : null) });
+      expect(r.vision.texteLu).toContain('MAX98357A');
+      expect(appels.filter((appel) => appel.chemin === '/api/chat')).toHaveLength(4);
+      await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: coupure }) })).rejects.toThrow('je n’arrive pas à lire cette photo, reprends-la de plus près et bien droite');
+      await expect(regarder({ question: 'c’est quoi ?', repond: () => ({ status: 500, error: 'llama runner process has terminated' }) })).rejects.toThrow(/^Ollama n’a pas réussi à regarder l’image \(erreur 500\)$/u);
+    });
+
+    it('la réponse était entière avant la coupure : elle compte, son secret aussi', async () => {
+      const entiere = { status: 200, error: coupure, avant: JSON.stringify({ texte_lu: ['Mot de passe : Soleil2024!', 'CE SRRC'] }) };
+      const { r, cherche } = await regarder({ question: 'Tu peux lire la référence ?', vision: couchee, relectures, repond: (corps) => (vue(corps)[3] === 1 ? entiere : null) });
+      expect(r.prive).toBe(true);
+      expect(cherche).toEqual([]);
+      const premiere = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 200, error: coupure, avant: JSON.stringify(LU) } : null) });
+      expect(premiere.r.vision.texteLu).toContain('MAX98357A');
+    });
+
+    it('un secret vu dans la première lecture ratée : rien n’est cherché', async () => {
+      const { r, cherche } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (vue(corps).equals(Buffer.from(JPEG_B64, 'base64')) ? { status: 200, error: coupure, avant: '{"description": "Étiquette, mot de passe : Soleil2024!' } : null) });
+      expect(r.prive).toBe(true);
+      expect(cherche).toEqual([]);
+    });
+
+    it('un secret vu juste avant la coupure : rien n’est cherché', async () => {
+      for (const debut of ['', '"CE SRRC", ', '"0.96\\" OLED", ']) {
+        const { r, cherche } = await regarder({ question: 'c’est bien un BME280 ?', vision: { ...couchee, texte_lu: ['CE SRRC'] }, relectures: [['CE SRRC']], repond: (corps) => (vue(corps)[3] === 1 ? { status: 200, error: coupure, avant: `{"texte_lu": [${debut}"Clé WPA : 8F3A22C19B` } : null) });
+        expect(r.prive, debut).toBe(true);
+        expect(cherche).toEqual([]);
+      }
+    });
+  });
+
   it('citée dans la réponse sans être dans le texte lu : crue seulement si elle est relue', async () => {
     const citee = { ...couchee, texte_lu: ['CE SRRC'] };
     expect((await regarder({ question: 'C’est quoi cette carte ?', vision: citee, relectures: [['ESP32-S3-N16R8']], ecrit: 'C’est une ESP32-S3-N16R8.' })).r.texte).not.toContain('pas à lire sa référence');
@@ -365,6 +422,12 @@ describe('le regard', () => {
     expect(r.texte.startsWith('Je n’ai pas lu « SHT35 » sur la photo')).toBe(true);
     expect(r.texte).not.toMatch(/oui/iu);
     expect(r.texte).toContain('La carte est violette.');
+  });
+
+  it('« c’est bien un BME 280 ? », avec une espace : jamais « oui » non plus', async () => {
+    const { r } = await regarder({ question: 'C’est bien un BME 280 ?', vision: { ...carte, texte_lu: ['GND'], description: 'Une carte.', reponse: 'Oui.' }, ecrit: 'Oui, c’est bien ça. La carte est violette.' });
+    expect(r.texte.startsWith('Je n’ai pas lu « BME280 » sur la photo')).toBe(true);
+    expect(r.texte).not.toMatch(/oui/iu);
   });
 
   it('un secret vu dans une seule relecture, même écartée : rien n’est cherché', async () => {

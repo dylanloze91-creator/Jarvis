@@ -67,11 +67,11 @@ const APPAREIL = /(?<!\p{L})(?:imprimantes?|box|routeurs?|télés?|téléviseurs
 export const pieceABrancher = (question: string, vu: readonly string[]): boolean =>
   (ELECTRONIQUE.test(question) || (ELECTRONIQUE.test(vu.join(' ')) && !APPAREIL.test([question, ...vu].join(' ')))) && (DEMANDE_IDENTITE.test(question) || questionElectrique(question));
 
-/** La réponse quand la référence n'est pas lue de façon sûre. `surs` : les textes retrouvés à chaque lecture. */
-export function reponseReferenceIllisible(surs: readonly string[]): string {
+/** La réponse quand la référence n'est pas lue de façon sûre. `surs` : les textes retrouvés à chaque lecture. `relue` : faux si aucune relecture n'a pu se faire. */
+export function reponseReferenceIllisible(surs: readonly string[], relue = true): string {
   const lu = surs.slice(0, 8);
   return [
-    'Je vois une pièce électronique, mais je n’arrive pas à lire sa référence de façon sûre : mes lectures ne disent pas la même chose.',
+    `Je vois une pièce électronique, mais je n’arrive pas à lire sa référence de façon sûre : ${relue ? 'mes lectures ne disent pas la même chose' : 'je n’ai pas pu relire la photo pour vérifier'}.`,
     lu.length ? `Ce que je lis à chaque fois : ${lu.join(', ')}.` : '',
     'Je préfère ne pas te dire ce que c’est, ni comment l’alimenter. Reprends la photo de plus près et sans reflet, ou écris-moi la référence, et je chercherai.',
   ]

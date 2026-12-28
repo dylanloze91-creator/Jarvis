@@ -71,13 +71,13 @@ const KEPT = 4;
  * Les échanges de la discussion qui parlent de la même chose, tels qu'ils ont été dits, avec celui qui suit
  * (« bon, on prend la première »). `history` : sans la question.
  */
-export function earlierExchanges(question: string, history: readonly ChatMessage[]): Exchange[] {
+export function earlierExchanges(question: string, history: readonly ChatMessage[], inReplies = false): Exchange[] {
   const about = subjects(question);
   if (!about.length) return [];
   const all = exchanges(history);
   const scored = all
     .map((exchange, index) => {
-      const words = new Set(subjects(exchange.said));
+      const words = new Set(subjects(inReplies ? exchange.replied : exchange.said));
       return { index, score: about.filter((word) => words.has(word)).length };
     })
     .filter(({ score }) => score > 0)
@@ -92,7 +92,9 @@ export function earlierExchanges(question: string, history: readonly ChatMessage
 /** La consigne de l'équipe Conversation, avec ce qui a été dit ; `null` : la question suit son chemin. */
 export function earlierTalkNote(question: string, history: readonly ChatMessage[]): string | null {
   if (!asksAboutEarlier(question)) return null;
-  const found = earlierExchanges(question, history);
+  const own = earlierExchanges(question, history);
+  // « Le dentiste c'est à quelle heure déjà ? » : c'est Jarvis qui l'avait dit, en lisant l'agenda (tâche 04d).
+  const found = own.length ? own : earlierExchanges(question, history, true);
   if (!found.length) return null;
   return [
     'DÉJÀ DIT DANS CETTE DISCUSSION (relu par Jarvis, mot pour mot) :',

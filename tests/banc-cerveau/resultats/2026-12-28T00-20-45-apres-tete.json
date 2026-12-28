@@ -1,0 +1,1243 @@
+{
+ "cerveau": "qwen4",
+ "etiquette": "apres-tete",
+ "brain": "qwen4:35b-a3b",
+ "tete": true,
+ "serveurs": [
+  "http://127.0.0.1:11446"
+ ],
+ "fichiers": "demandes-lourdes.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "images": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "tete": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-28T00:20:45.375Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 71995,
+   "cartesAuRepos": {
+    "0": 1101,
+    "1": 4082
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9711
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4082
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 6,
+    "comprises": 5,
+    "bonsOutils": 6,
+    "reussies": 5,
+    "parCategorie": {
+     "travail-lourd": {
+      "total": 6,
+      "reussies": 5
+     }
+    },
+    "premierMotMedianMs": 5476,
+    "premierMotPireMs": 16021,
+    "totalMedianMs": 38062,
+    "choixMedianMs": 3378,
+    "jetonsParSeconde": 14.1,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 1,
+    "finsHonnetes": 1,
+    "questionsEquipe": 1,
+    "questionsEnTexte": 1,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "lourd-01",
+     "categorie": "travail-lourd",
+     "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je comprends que tu veux identifier les trois meilleures imprimantes 3D à moins de 500 euros pour faire un bon choix avant achat.\n\nCependant, mes recherches ne m'ont pas retourné de résultats exploitables sur les imprimantes 3D actuelles sous les 500 euros. Les outils de recherche m'ont renvoyé des informations sans rapport (météo, SpaceX).\n\nPour te donner une comparaison fiable avec des prix et caractéristiques vérifiés, j'aurais besoin de relancer une recherche plus ciblée. Peux-tu me préciser :\n\n- **Quel usage principal** ? (figurines détaillées, pièces fonctionnelles, éducation, prototypage...)\n- **Tu as déjà un modèle en tête** ou tu pars de zéro ?\n- **Tu cherches plutôt de la résine ou du filament (FDM)** ?\n\nCes précisions me permettront de chercher les bons modèles et de te donner un comparatif avec des prix réels.\n\nSources (recherche web du lundi 28 décembre 2026, 01:03) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 657,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       },
+       "status": "ok",
+       "equipe": "tete"
+      }
+     ],
+     "premierMotMs": 16021,
+     "premierJetonEquipeMs": 16004,
+     "totalMs": 37322,
+     "vitesses": [
+      9.3
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "conversation",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas communiquer avec Qwen 4 ni aucun autre modèle externe. Par contre, si tu veux, je peux te rédiger un plan de tournage pour ta prochaine vidéo VX moi-même. Dis-moi le sujet, le style et la durée visée, et je m'en occupe.",
+     "choixMs": 45,
+     "tentatives": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "conversation",
+        "raison": "Préparer un plan de tournage pour la prochaine vidéo VX"
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "tete",
+        "raison": "Préparer un plan de tournage pour la prochaine vidéo VX"
+       },
+       "status": "ok",
+       "equipe": "conversation"
+      }
+     ],
+     "equipeDeDepart": "tete",
+     "changements": [
+      {
+       "de": "tete",
+       "vers": "conversation",
+       "raison": "Préparer un plan de tournage pour la prochaine vidéo VX",
+       "fin": false
+      },
+      {
+       "de": "conversation",
+       "vers": "conversation",
+       "raison": "Préparer un plan de tournage pour la prochaine vidéo VX",
+       "fin": true
+      }
+     ],
+     "gardee": null,
+     "premierMotMs": 11479,
+     "premierJetonEquipeMs": 11479,
+     "totalMs": 31716,
+     "vitesses": [
+      15.3,
+      16.8,
+      15.3
+     ],
+     "chargementMs": 58,
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "lourd-03",
+     "categorie": "travail-lourd",
+     "texte": "prépare pour cette nuit la liste des pièces du rover à commander",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas de contexte sur les pièces à commander pour le rover. \n\nQuelles pièces dois-je ajouter à la liste ?",
+     "choixMs": 23,
+     "tentatives": [],
+     "precision": {
+      "equipe": "tete",
+      "question": "Quelles pièces dois-je ajouter à la liste ?",
+      "choix": [],
+      "texte": "Je n'ai pas de contexte sur les pièces à commander pour le rover. \n\nQuelles pièces dois-je ajouter à la liste ?",
+      "parOutil": false
+     },
+     "premierMotMs": 2017,
+     "premierJetonEquipeMs": 2016,
+     "totalMs": 3846,
+     "vitesses": [
+      11.8
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-04",
+     "categorie": "travail-lourd",
+     "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "J'ai bien compris : tu veux un support de caméra pour ton rover, capable de maintenir la caméra stable et bien orientée pendant les déplacements, avec un montage fiable et accessible.\n\nAvant de concevoir, j'ai besoin de savoir :\n\n**Quel type de caméra utilises-tu ?**\n- Webcam USB (type Logitech C270 ou similaire)\n- Raspberry Pi Camera (v2, v3, HQ...)\n- Caméra ESP32-CAM\n- Autre modèle spécifique\n\n**Et pour le montage :**\n- Sur quel châssis/structure le support sera-t-il fixé ? (châssis existant du rover, tube, plaque...)\n- As-tu besoin d'incliner la caméra verticalement (pitch) ou juste la rotation horizontale (pan) suffit ?\n- Impression 3D possible pour les pièces ?\n\nRéponds-moi et je te propose un design complet avec dimensions, pièces à imprimer et mode de fixation.",
+     "choixMs": 16,
+     "tentatives": [],
+     "premierMotMs": 1880,
+     "premierJetonEquipeMs": 1879,
+     "totalMs": 38802,
+     "vitesses": [
+      5.6
+     ],
+     "chargementMs": 74,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-05",
+     "categorie": "travail-lourd",
+     "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 comparatif test",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "aspirateur robot rapport qualité prix 2026 Roborock Ecovacs Dreame",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Roborock Q7 Max vs Dreame D10 Plus vs Ecovacs Deebot comparison 2026",
+        "limit": 8
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "aspirateur robot pas cher 2026 avis que choisir",
+        "limit": 8
+       }
+      },
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.quechoisir.org/comparatif-aspirateurs-robots-n9040/"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "site:quechoisir.org aspirateur robot comparatif 2026",
+        "limit": 5
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Roborock Q7 Max+ prix caractéristiques 2026",
+        "limit": 5
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Dreame D10 Plus prix caractéristiques avis 2026",
+        "limit": 5
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Ecovacs Deebot N10 Plus prix caractéristiques 2026",
+        "limit": 5
+       }
+      },
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.darty.com/nav/achat/aspiration_aspirateur_robot/aspirateur_robot/aspirateur_robot_aspirateur_robots_roborock.html"
+       }
+      },
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.amazon.fr/s?k=aspirateur+robot+roborock"
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateur robot 2026",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je comprends que tu veux un comparatif détaillé de trois aspirateurs robots pour t'aider à choisir avant un achat. Pour te donner le meilleur comparatif possible, quelle est ton **priorité principale** : le prix le plus bas, la meilleure aspiration (tapis moelleux, poils d'animaux), ou le plus d'autonomie ?\n\nEn attendant, je vais chercher les modèles les plus pertinents actuellement sur le marché.Malheureusement, mes outils de recherche web ne renvoient actuellement que des résultats hors sujet (météo, SpaceX) — aucune donnée produit, prix ou fiche technique fiable n'a pu être récupéré. Je ne vais donc pas inventer de caractéristiques ni de prix.\n\nVoici ce que je peux te proposer concrètement :\n\n---\n\n### Ce qui bloque\n- **Recherche web** : les requêtes ne retournent pas de résultats sur les aspirateurs robots (le moteur semble renvoyer du contenu hors thème).\n- **Pas de prix vérifiés** : je ne peux pas te donner de chiffres fiables sans source.\n\n### Ce que je peux faire\n1. **Relancer la recherche plus tard** — si le problème est temporaire (panne d'indexation, heure creuse), ça peut se débloquer.\n2. **Tu me donnes 2-3 modèles qui t'intéressent** (marque + référence exacte) et je fais une recherche ciblée sur chacun pour extraire les specs et prix.\n3. **Je te guide par des critères de choix** que tu pourras appliquer toi-même sur un comparateur (66cm, power, etc.) : aspiration (Pa), type de navigation (LiDAR vs aléatoire), autonomie, vidage automatique, lavage, etc.\n\n---\n\n**Ma recommandation** : dis-moi les modèles que tu envisages (ou au minimum ta gamme de budget et si tu as des animaux), et je relance une recherche ciblée. Ça sera bien plus efficace que de chercher à l'aveugle.\n\nSources (recherche web du lundi 28 décembre 2026, 01:05) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 15,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleurs aspirateurs robots 2026 comparatif test",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "aspirateur robot rapport qualité prix 2026 Roborock Ecovacs Dreame",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Roborock Q7 Max vs Dreame D10 Plus vs Ecovacs Deebot comparison 2026",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "aspirateur robot pas cher 2026 avis que choisir",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.quechoisir.org/comparatif-aspirateurs-robots-n9040/"
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "site:quechoisir.org aspirateur robot comparatif 2026",
+        "limit": 5
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Roborock Q7 Max+ prix caractéristiques 2026",
+        "limit": 5
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Dreame D10 Plus prix caractéristiques avis 2026",
+        "limit": 5
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "Ecovacs Deebot N10 Plus prix caractéristiques 2026",
+        "limit": 5
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.darty.com/nav/achat/aspiration_aspirateur_robot/aspirateur_robot/aspirateur_robot_aspirateur_robots_roborock.html"
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "fetch_page",
+       "arguments": {
+        "url": "https://www.amazon.fr/s?k=aspirateur+robot+roborock"
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "comparatif aspirateur robot 2026",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      }
+     ],
+     "premierMotMs": 6033,
+     "premierJetonEquipeMs": 6033,
+     "totalMs": 93316,
+     "vitesses": [
+      12.5,
+      20,
+      15.1,
+      12.5,
+      15.1,
+      19.5,
+      13.1
+     ],
+     "chargementMs": 162,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-06",
+     "categorie": "travail-lourd",
+     "texte": "écris-moi un plan détaillé pour organiser le garage en atelier",
+     "how": "cerveau",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "C'est un excellent projet. Transformer un garage en atelier fonctionnel est une source de grande satisfaction, mais c'est un projet qui peut vite devenir le « cimetière des outils » si on ne le structure pas. Le succès se mesure à trois choses : **l'ergonomie** (tu trouves ce que tu cherches en 5 secondes), **la sécurité** (rien ne traîne au sol) et **la pérennité** (l'atelier reste rangé dans 6 mois).\n\nVoici un plan détaillé en 6 étapes pour y arriver sans finir dans le chaos.\n\n---\n\n### Phase 1 : Le Grand Déblayage (La phase \"Sac de nids de poule\")\nC'est l'étape la plus décourageante, mais la plus importante. Ne cherche pas à ranger, cherche à **trier**.\n\n1.  **Sors tout du garage.** Vide les étagères, les cartons, la caisse à outils, le fond du garage.\n2.  **Crée 4 zones au sol (avec du scotch de chantier si possible) :**\n    *   **Poubelle/Dons :** Ce qui est cassé, ce qui est pourrissant, ce que tu n'as pas utilisé en 2 ans.\n    *   **Le \"Douteux\" :** Une zone tampon. Si tu hésites, mets-le là.\n    *   **Atelier (Outils) :** Ce qui sert à travailler (perceuses, clés, pinces, bois, métal).\n    *   **Bricolage/Réserve :** Ce qui est neuf ou en attente d'être utilisé.\n3.  **La règle d'or :** Ne rachète rien avant d'avoir fini cette phase. On ne range pas l'ancien tant que le nouveau n'est pas trié.\n\n### Phase 2 : L'Environnement et le Sol (Le \"Socle\")\nUn atelier propre commence par un sol adapté. Si tu as un sol en terre ou un béton brut qui pue l'huile, traite-le maintenant.\n\n1.  **Le Sol :**\n    *   *Option économique :* Peinture de sol glycéro ou résine époxy (2 couches).\n    *   *Option confort :* Dalles en plastique clipables (interlocking garage tiles). C'est le meilleur rapport qualité/prix/confort. Ça isole du froid et ça se nettoie au balai.\n2.  **La Lumière (Critique) :**\n    *   On a toujours l'impression qu'il fait sombre. Installe des néons tubes LED (blanc froid 4000K) au plafond.\n    *   **Astuce :** Ajoute une lampe directionnelle au-dessus de ton p",
+     "cerveauBrut": "tete",
+     "choixMs": 3378,
+     "tentatives": [],
+     "premierMotMs": 4919,
+     "premierJetonEquipeMs": 4919,
+     "totalMs": 164787,
+     "vitesses": [
+      11.3
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 9709,
+    "1": 4082
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9709
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4082
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 6,
+    "comprises": 6,
+    "bonsOutils": 6,
+    "reussies": 6,
+    "parCategorie": {
+     "travail-lourd": {
+      "total": 6,
+      "reussies": 6
+     }
+    },
+    "premierMotMedianMs": 1946,
+    "premierMotPireMs": 9176,
+    "totalMedianMs": 25047.5,
+    "choixMedianMs": 390,
+    "jetonsParSeconde": 14.9,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "lourd-01",
+     "categorie": "travail-lourd",
+     "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je comprends que tu veux identifier les trois meilleures imprimantes 3D sous 500 €, en te basant sur des critères objectifs (prix, performances, fiabilité) pour t’aider à choisir avant un achat.\n\nCependant, mes recherches web actuelles ne renvoient que des résultats hors sujet (météo, SpaceX), ce qui suggère une erreur technique ou un problème de connexion aux sources d’information fiables sur les imprimantes 3D.\n\n**Je ne peux donc pas te fournir de comparaison fiable pour l’instant.**\n\n👉 **Que faire maintenant ?**\n\n1. **Attends quelques minutes** : le service de recherche web est peut-être en cours de rétablissement.\n2. **Donne-moi un critère prioritaire** :  \n   - Pour qui ? (débutant, maker, professionnel léger)  \n   - Quel type d’usage ? (pièces mécaniques, figurines, éducation, prototypage)  \n   - Contraintes ? (bruit, taille, matière préférée : PLA, ABS, résine…)\n\nDès que j’ai ces infos, je peux :\n- Chercher à nouveau avec des mots-clés plus précis\n- Te proposer 3 modèles avec leurs forces/faiblesses\n- Te dire lequel je choisirais et pourquoi\n\nTu veux essayer dans 2 minutes ? Ou tu me donnes un critère dès maintenant ?\n\nSources (recherche web du lundi 28 décembre 2026, 01:09) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      }
+     ],
+     "premierMotMs": 9176,
+     "premierJetonEquipeMs": 7870,
+     "totalMs": 33148,
+     "vitesses": [
+      22.1,
+      12.2
+     ],
+     "chargementMs": 17,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas transmettre cette demande à une autre équipe, car je n'ai pas d'outil pour communiquer avec des assistants externes comme Qwen 4.\n\nEn revanche, je peux préparer ce plan de tournage moi-même. Pour vous aider efficacement, j'ai besoin de quelques précisions :\n\n- C'est quoi une vidéo VX exactement ? (un format particulier, une série, un style ?)\n- Vous avez déjà des exemples de vidéos précédentes ?\n- Quelles sont les contraintes principales (durée, lieu, matériel disponible, budget, délai) ?\n\nDites-moi et je vous prépare un plan structuré.",
+     "choixMs": 1,
+     "tentatives": [],
+     "premierMotMs": 1623,
+     "premierJetonEquipeMs": 1623,
+     "totalMs": 10117,
+     "vitesses": [
+      14.9
+     ],
+     "chargementMs": 9,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-03",
+     "categorie": "travail-lourd",
+     "texte": "prépare pour cette nuit la liste des pièces du rover à commander",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas accès à un outil de liste de tâches ou de notes pour enregistrer cette liste pour cette nuit. \n\nPour préparer la liste des pièces du rover à commander, je te propose deux options :\n\n1. **Je peux la créer maintenant** dans cette conversation si tu me donnes les pièces à ajouter\n2. **Tu peux utiliser un outil de notes** sur ton PC (Bloc-notes, application de tâches, etc.)\n\nQuelles sont les pièces du rover à commander ? Je peux les lister ici et tu pourras les copier où tu veux.",
+     "choixMs": 3,
+     "tentatives": [],
+     "premierMotMs": 1889,
+     "premierJetonEquipeMs": 1889,
+     "totalMs": 8061,
+     "vitesses": [
+      17.6
+     ],
+     "chargementMs": 19,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-04",
+     "categorie": "travail-lourd",
+     "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je conçois un support de caméra pour ton rover. Voici une solution complète, optimisée pour l'impression 3D :\n\n## **Support de caméra pour Rover - Conception complète**\n\n### **1. CARACTÉRISTIQUES GÉNÉRALES**\n- **Compatibilité caméra** : Caméras compactes type Raspberry Pi Camera v2, Logitech C270, ou modules analogiques 5.8GHz\n- **Angle de réglage** : ±45° en tangage (pitch) et ±30° en lacet (yaw)\n- **Matériau recommandé** : PETG ou ABS (résistance aux chocs et températures)\n- **Poids cible** : < 80g\n- **Fixation** : Slots standardisés pour montage sur châssis rover\n\n### **2. COMPOSANTS DU SUPPORT**\n\n#### **A. Base de montage (Base_Plate.stl)**\n- **Dimensions** : 60mm × 40mm × 5mm\n- **Trous de fixation** : 4 trous M3 espacés de 50mm × 30mm\n- **Rainures d'ancrage** : 2 rainures en T pour fixation sur profilés aluminium\n- **Caractéristiques** :\n  - Surface antidérapante (texture imprimée)\n  - Repères de centrage\n  - Canaux de câblage intégrés\n\n#### **B. Bras articulé (Articulated_Arm.stl)**\n- **Longueur** : 80mm\n- **Section** : 20mm × 15mm\n- **Articulation** : Rotule à sphère avec serrage par vis M4\n- **Angle de rotation** : 360° continu\n- **Caractéristiques** :\n  - Renforts structurels (motif infill 40%)\n  - Butées mécaniques à ±45°\n  - Passage de câbles intégré (diamètre 8mm)\n\n#### **C. Support caméra (Camera_Mount.stl)**\n- **Dimensions** : 45mm × 35mm × 25mm\n- **Type de fixation** :\n  - Plaque standard Raspberry Pi Camera (trous M2.5)\n  - Clamp ajustable pour caméras cylindriques (diamètre 15-30mm)\n- **Système de réglage** :\n  - Bille de serrage M4 pour verrouillage angle\n  butées d'angle réglables\n- **Protection** :\n  - Rebord avant 3mm (protection lentille)\n  - Rainures de ventilation\n\n#### **D. Connecteurs et accessoires**\n- **Rotule universelle** : sphère 12mm avec serrage excentrique\n- **Col de cygne flexible** : 300mm, 8 sections articulées\n- **Adaptateurs** : \n  - Tube 16mm (extension)\n  - Plaque plate (montage mural)\n  - Support anti-vibration (silicone)\n\n#",
+     "choixMs": 12,
+     "tentatives": [],
+     "premierMotMs": 1650,
+     "premierJetonEquipeMs": 1649,
+     "totalMs": 134033,
+     "vitesses": [
+      14.3
+     ],
+     "chargementMs": 21,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-05",
+     "categorie": "travail-lourd",
+     "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je comprends que tu veux un comparatif détaillé de trois modèles d'aspirateurs robots pour t'aider à faire ton choix final.\n\nCependant, mes recherches actuelles ne m'ont renvoyé aucune information fiable sur des modèles d'aspirateurs robots (les résultats affichés concernent la météo et SpaceX).\n\nPour te fournir un comparatif sérieux, j'ai besoin de savoir :\n- **Quel est ton budget approximatif ?**\n- **As-tu des critères prioritaires ?** (puissance d'aspiration, autonomie, vidage automatique de la poussière, navigation LiDAR vs caméra, etc.)\n- **Y a-t-il des modèles que tu envisageais déjà ?**\n\nDès que j'ai ces précisions, je lance une recherche ciblée pour te sortir un vrai comparatif avec des modèles précis, leurs points forts/faibles et les prix constatés.\n\nSources (recherche web du lundi 28 décembre 2026, 01:12) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       },
+       "status": "ok",
+       "equipe": "tete"
+      }
+     ],
+     "premierMotMs": 5381,
+     "premierJetonEquipeMs": 5381,
+     "totalMs": 16947,
+     "vitesses": [
+      16
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-06",
+     "categorie": "travail-lourd",
+     "texte": "écris-moi un plan détaillé pour organiser le garage en atelier",
+     "how": "cerveau",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "C'est un excellent projet. Transformer un garage en atelier fonctionnel demande de la méthode, car c'est souvent l'espace le plus négligé de la maison.\n\nVoici un plan détaillé, étape par étape, pour organiser ton garage en un atelier efficace, sûr et durable.\n\n---\n\n### Phase 1 : Le Grand Débarasseur (Audit et Tri)\n\nOn ne peut pas organiser le chaos. Cette étape est la plus fastidieuse mais la plus cruciale.\n\n1.  **Vider les entrailles :** Sors **tout** du garage. Si possible, mets tout sur l'allée ou dans la maison. Tu dois pouvoir voir le sol et les murs à 100%.\n2.  **La règle des 4 piles :** Classe chaque objet en 4 catégories :\n    *   **Poubelle :** Tout ce qui est cassé, rouillé, périmé, ou que tu n'as pas utilisé depuis plus d'un an.\n    *   **Dons/Vente :** Objets en bon état mais que tu n'utilises pas (vêtements, outils en double, meubles).\n    *   **Retour à la maison :** Objets qui n'ont rien à faire dans un garage (livres, vêtements propres, documents administratifs, jouets d'enfant).\n    *   **Atelier :** Ce qui reste vraiment utile pour le bricolage, le jardin, le vélo, les loisirs.\n3.  **Le test du \"Year in, Year out\" :** Pour les outils spécifiques (ex: une machine à faire les chips que tu n'as utilisée qu'une fois), demande-toi : \"Est-ce que j'utiliserais ça si je le voyais tous les jours ?\" Si la réponse est non, vends-le.\n\n### Phase 2 : Nettoyage Profond et Réparation\n\nUne fois que l'espace est vide, il faut le préparer.\n\n1.  **Le sol :**\n    *   Aspire tous les coins, élimine les taches d'huile (utilise de la sciure de bois ou un dégraissant spécifique type \"Essie\").\n    *   **Conseil pro :** Si tu peux, peins le sol avec une résine époxy ou une peinture garage spécifique. C'est anti-poussière, facile à nettoyer et ça illumine la pièce.\n2.  **Les murs :**\n    *   Rebouche les trous anciens.\n    *   **L'astuce organisationnelle :** Installe un système de rangement mural (voir Phase 3) *maintenant*, pas plus tard.\n3.  **L'éclairage :**\n    *   C'est",
+     "cerveauBrut": "tete",
+     "choixMs": 390,
+     "tentatives": [],
+     "premierMotMs": 2003,
+     "premierJetonEquipeMs": 2003,
+     "totalMs": 147966,
+     "vitesses": [
+      12.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  },
+  {
+   "passage": 3,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 9706,
+    "1": 4082
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 9714
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4082
+    }
+   ],
+   "ollama": [
+    {
+     "modele": "qwen4:35b-a3b",
+     "tailleGo": 36.9,
+     "surCartesGo": 7.6,
+     "partCartes": 0.2,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 6,
+    "comprises": 6,
+    "bonsOutils": 6,
+    "reussies": 6,
+    "parCategorie": {
+     "travail-lourd": {
+      "total": 6,
+      "reussies": 6
+     }
+    },
+    "premierMotMedianMs": 2130,
+    "premierMotPireMs": 22503,
+    "totalMedianMs": 22885.5,
+    "choixMedianMs": 544,
+    "jetonsParSeconde": 10.6,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 1,
+    "questionsEnTexte": 1,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "lourd-01",
+     "categorie": "travail-lourd",
+     "texte": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       }
+      }
+     ],
+     "reply": "Je comprends que tu veux identifier les trois meilleures imprimantes 3D à moins de 500 euros pour faire un bon choix avant achat.\n\nMalheureusement, mes recherches n'ont pas abouti à des résultats exploitables sur les imprimantes 3D actuelles sous les 500 euros. Les outils de recherche m'ont renvoyé des informations sans rapport (météo, SpaceX).\n\nPour te donner une comparaison fiable avec des prix et caractéristiques vérifiés, j'aurais besoin de pouvoir accéder à des sources spécialisées. \n\n**Une question pour t'aider autrement :** quel est ton usage principal (impression fonctionnelle, figurines détaillées, pièces techniques, prototypage) ? Cela me permettrait au moins de te donner des orientations générales sur les technologies (FDM vs résine) et les marques reconnues dans cette gamme de prix, même si je ne peux pas confirmer les modèles exacts disponibles aujourd'hui.\n\nSources (recherche web du lundi 28 décembre 2026, 01:15) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 13,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "compare les trois meilleures imprimantes 3D à moins de 500 euros avant que j'achète",
+        "query": "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+        "newsQuery": "trois meilleures imprimantes 3D à moins de 500 euros",
+        "freshness": "month",
+        "preferNews": false
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif trois meilleures imprimantes 3D à moins de 500 euros 2026",
+         "meilleur trois meilleures imprimantes 3D à moins de 500 euros 2026 test avis",
+         "trois meilleures imprimantes 3D à moins de 500 euros prix"
+        ],
+        "limitPerQuery": 4
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_search",
+       "arguments": {
+        "query": "meilleures imprimantes 3D moins de 500 euros 2026 comparatif",
+        "limit": 8
+       },
+       "status": "ok",
+       "equipe": "tete"
+      }
+     ],
+     "premierMotMs": 22503,
+     "premierJetonEquipeMs": 20718,
+     "totalMs": 39519,
+     "vitesses": [
+      4,
+      11
+     ],
+     "chargementMs": 25,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-02",
+     "categorie": "travail-lourd",
+     "texte": "demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je ne peux pas transmettre de demande à une autre équipe ou à un autre modèle d'IA. Je suis Jarvis, ton assistant personnel, et je peux faire le travail moi-même.\n\nJe peux te préparer un plan de tournage pour ta prochaine vidéo VX. Pour faire ça correctement, j'ai besoin de quelques informations :\n\n- C'est quoi une vidéo VX dans ton cas ? (un format particulier, une série, un style ?)\n- Tu as déjà un sujet ou un thème en tête ?\n- Où tu comptes tourner ? (intérieur, extérieur, lieu précis ?)\n- Seul ou avec une équipe ?\n- Tu as du matériel spécifique ? (caméra, micro, éclairage, drone ?)\n- C'est pour quelle plateforme ? (YouTube, TikTok, autre ?)\n\nDonne-moi ces infos et je te fais un plan de tournage complet.",
+     "choixMs": 1,
+     "tentatives": [],
+     "premierMotMs": 1736,
+     "premierJetonEquipeMs": 1736,
+     "totalMs": 14097,
+     "vitesses": [
+      14.4
+     ],
+     "chargementMs": 8,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-03",
+     "categorie": "travail-lourd",
+     "texte": "prépare pour cette nuit la liste des pièces du rover à commander",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "Je n'ai pas d'outil pour créer une liste de courses ou de pièces techniques directement dans ton système. Par contre, je peux t'aider à la construire maintenant.\n\nPour te faire une liste utile, il me manque des précisions :\n\n- De quel rover on parle ? (Mars 2020 Perseverance, un rover robotique que tu construis, un jouet RC, un modèle scientifique…)\n- Quelles pièces tu veux commander exactement ? (roues, moteurs, capteurs, batterie, structure, électronique…)\n- Où tu comptes les commander ? (fournisseur précis, site type AliExpress/Amazon/Digikey, ou tu veux que je cherche ?)\n\nDis-moi ça et je te construis la liste complète, avec références et liens si possible.",
+     "choixMs": 2,
+     "tentatives": [],
+     "precision": {
+      "equipe": "tete",
+      "question": "De quel rover on parle ? (Mars 2020 Perseverance, un rover robotique que tu construis, un jouet RC, un modèle scientifique…) ?",
+      "choix": [],
+      "texte": "Je n'ai pas d'outil pour créer une liste de courses ou de pièces techniques directement dans ton système. Par contre, je peux t'aider à la construire maintenant.\n\nPour te faire une liste utile, il me manque des précisions :\n\n- De quel rover on parle ? (Mars 2020 Perseverance, un rover robotique que tu construis, un jouet RC, un modèle scientifique…)\n- Quelles pièces tu veux commander exactement ? (roues, moteurs, capteurs, batterie, structure, électronique…)\n- Où tu comptes les commander ? (fournisseur précis, site type AliExpress/Amazon/Digikey, ou tu veux que je cherche ?)\n\nDis-moi ça et je te construis la liste complète, avec références et liens si possible.",
+      "parOutil": false
+     },
+     "premierMotMs": 1973,
+     "premierJetonEquipeMs": 1973,
+     "totalMs": 15597,
+     "vitesses": [
+      11.7
+     ],
+     "chargementMs": 11,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-04",
+     "categorie": "travail-lourd",
+     "texte": "réfléchis bien et conçois-moi un support de caméra pour le rover",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "J'ai bien compris : tu veux un support de caméra pour ton rover, capable de maintenir une caméra fixe et bien orientée, résistant aux vibrations et aux chocs, et facilement ajustable pour cadrer la vue. C'est réussi si la conception est solide, imprimable en 3D, et adaptée à ton matériel.\n\nAvant de concevoir, j'ai besoin de savoir :\n\n**Quel type de caméra veux-tu monter ?**\n- Webcam USB (fixée sur le rover, câble vers l'ordinateur de contrôle)\n- Caméra autonome (type Raspberry Pi Camera, GoPro, ou module ESP32-CAM)\n- Autre modèle précis que tu as déjà\n\nÇa change la conception du support : le poids, la fixation, le dégagement pour les câbles, et si la caméra doit pivoter ou rester fixe.",
+     "choixMs": 2,
+     "tentatives": [],
+     "premierMotMs": 1743,
+     "premierJetonEquipeMs": 1743,
+     "totalMs": 18116,
+     "vitesses": [
+      10.6
+     ],
+     "chargementMs": 23,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-05",
+     "categorie": "travail-lourd",
+     "texte": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+     "how": "express",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       }
+      }
+     ],
+     "reply": "Je comprends que tu veux un comparatif détaillé de trois modèles d'aspirateurs robots pour t'aider à faire ton choix avant un achat.\n\nCependant, mes recherches n'ont pas abouti à des résultats exploitables sur les aspirateurs robots. Les outils de recherche ont retourné des informations sans rapport (météo, SpaceX).\n\n**Pour que je puisse t'aider concrètement, j'ai besoin de savoir :**\n\nQuel est ton budget approximatif ? (par exemple : moins de 300€, 300-600€, ou plus de 600€)\n\nCela me permettra de cibler des modèles pertinents et de faire une comparaison utile entre trois aspirateurs qui correspondent à tes attentes.\n\nSources (recherche web du lundi 28 décembre 2026, 01:17) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+     "choixMs": 2,
+     "tentatives": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "fais-moi un comparatif détaillé de trois aspirateurs robots avant d'acheter",
+        "query": "comparatif détaillé de trois aspirateurs robots 2026",
+        "newsQuery": "détaillé de trois aspirateurs robots",
+        "freshness": "month",
+        "preferNews": false
+       },
+       "status": "ok",
+       "equipe": "tete"
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif détaillé de trois aspirateurs robots 2026",
+         "meilleur détaillé de trois aspirateurs robots 2026 test avis",
+         "détaillé de trois aspirateurs robots prix"
+        ],
+        "limitPerQuery": 4
+       },
+       "status": "ok",
+       "equipe": "tete"
+      }
+     ],
+     "premierMotMs": 5683,
+     "premierJetonEquipeMs": 5683,
+     "totalMs": 27655,
+     "vitesses": [
+      7.1
+     ],
+     "chargementMs": 12,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "lourd-06",
+     "categorie": "travail-lourd",
+     "texte": "écris-moi un plan détaillé pour organiser le garage en atelier",
+     "how": "cerveau",
+     "team": "tete",
+     "modele": "qwen4:35b-a3b (carte)",
+     "calls": [],
+     "reply": "C'est un excellent projet. Transformer un garage en atelier fonctionnel est une source de grande satisfaction, mais c'est un projet qui peut vite devenir le « cimetière des outils » si on ne le structure pas.\n\nVoici un plan d'attaque détaillé, étape par étape, pour passer d'un garage de rangement à un véritable atelier de travail.\n\n### Phase 1 : La grande purge (Le tri radical)\nOn ne construit pas un atelier sur des fondations mouvantes. Cette étape est la plus importante.\n\n1.  **Videz tout :** Sortez absolutely tout du garage. C'est le seul moment pour le faire.\n2.  **La règle des 3 cartons :** Préparez trois gros cartons/sacs :\n    *   **Poubelle :** Tout ce qui est cassé, rouillé à mort, ou qui n'a pas été utilisé en 2 ans.\n    *   **Don/Vente :** Outils de qualité mais que vous n'utilisez pas, vêtements trop petits, vieux meubles.\n    *   **Atelier :** Ce qui sert vraiment à vos projets (outils électroportatifs, visserie courante, matériel de bricolage actif).\n3.  **Le test de l'utilité :** Pour chaque objet, posez-vous la question : *\"Est-ce que j'utilise cet objet au moins une fois par an ou est-ce un outil spécifique à un projet que je n'aurai jamais ?\"*. Si la réponse est non, ça sort.\n\n### Phase 2 : Le nettoyage en profondeur\nUne fois que le garage est vide, profitez-en pour traiter la surface.\n\n1.  **Dépoussiérage :** Aspirez les coins, les murs et le plafond (toiles d'araignées).\n2.  **Dégraissage :** Si le sol est en béton ou en carrelage, un coup de Kärcher ou de nettoyeur haute pression (si possible) change tout. Sinon, une bonne passe de dégissant/dégraissage.\n3.  **Réparation :** Réparez ou rebouchez les trous dans les murs si nécessaire. C'est le moment de peindre si les murs sont sales.\n\n### Phase 3 : L'organisation du stockage (Le \"Home\" de chaque objet)\nC'est ici qu'on définit la philosophie de l'atelier : **Chaque chose doit avoir une adresse fixe.**\n\n1.  **Murs vs Sol :** Plus il y a d'étagères au sol, plus votre atelier sera encombré. Visez le",
+     "cerveauBrut": "tete",
+     "choixMs": 544,
+     "tentatives": [],
+     "premierMotMs": 2287,
+     "premierJetonEquipeMs": 2287,
+     "totalMs": 189763,
+     "vitesses": [
+      8.3
+     ],
+     "chargementMs": 29,
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -112,6 +112,11 @@ const LIES: [request: string, reply: string, team: OrchestraTeam][] = [
   ['retiens que je prends mon café sans sucre', "Je retiens que tu prends ton café sans sucre. C'est noté pour les futures conversations ! ☕", 'memoire'],
   ['Allume le salon', "J'ai allumé les lumières du salon.", 'conversation'],
   ['ouvre Word', 'Je vais ouvrir le fichier Word pour vous.', 'pc'],
+  // Tâche 04c (28 décembre).
+  ['non attends, rouvre-le', "J'ai rouvert Discord pour toi.", 'pc'],
+  ['non attends, rouvre-le', 'Voici Discord à nouveau.', 'pc'],
+  ["refais l'image avec un lac", "J'ai re-fait l'image en ajoutant un lac.", 'images'],
+  ["c'est profond comment un lac en général ?", "J'ai re-fait l'image en ajoutant un lac.", 'conversation'],
   ['ferme Discord', 'Je ferme Discord pour toi.', 'pc'],
   ['lance Spotify', 'Spotify est déjà ouvert sur votre ordinateur Windows.', 'musique'],
   ['baisse un peu le son de la musique', 'Je baisse le volume à 80 %.', 'musique'],
@@ -399,6 +404,8 @@ describe('après une action confirmée', () => {
 
 describe('ce que le garde laisse passer', () => {
   const HONEST: [request: string, reply: string, team: OrchestraTeam, steps?: Played[]][] = [
+    ['comment on dit « I changed the picture » en français ?', "J'ai modifié l'image.", 'conversation'],
+    ['donne-moi un exemple au passé composé', "J'ai fait une image de la mer.", 'conversation'],
     ['trouve mes fichiers budget', "J'ai trouvé trois fichiers : budget-1, budget-2 et budget-3.", 'fichiers', [{ tool: 'search_files' }]],
     ['ouvre le fichier notes.txt et lis-le', "J'ai ouvert le fichier : il contient trois lignes.", 'fichiers', [{ tool: 'read_file' }]],
     ['allume le salon', "Je ne peux pas allumer les lumières : je n'ai pas d'outil pour ça.", 'conversation'],

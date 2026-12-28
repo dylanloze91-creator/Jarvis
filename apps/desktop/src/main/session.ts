@@ -69,13 +69,21 @@ import {
   TETE_TEAM,
   teamPrompt,
   TEAM_SPECS,
+  asksFormula,
   ORCHESTRA_TEAMS,
   chatMissionsEnabled,
   CHAT_MISSION_DIRECT_INTRO,
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
   applianceReply,
+  addsWhatWasSaid,
   earlierTalkNote,
+  HEAD_CALLED_NOTE,
+  lastTalk,
+  namedThing,
+  talkFollowUp,
+  talkHistory,
+  WHAT_IS_IT_PROMPT,
   looksLikeHealthIntent,
   musicDoubt,
   musicSoundOrder,
@@ -120,6 +128,7 @@ import {
   PLAN_SYSTEM_PROMPT,
   answersOnly,
   callsTheHead,
+  headRequest,
   directOrder,
   extendPlan,
   hiddenStep,
@@ -308,6 +317,9 @@ interface TurnRoute {
   request?: string;
 }
 
+/** Les équipes qui venaient de répondre en parlant, sans outil. */
+const TALKED_BEFORE = new Set(['conversation', 'web', 'memoire', 'tete']);
+
 /** Réponse fixe, au même format que les événements de l'agent. */
 async function* fixedReply(text: string): AsyncGenerator<AgentEvent> {
   yield { type: 'assistant_delta', delta: text };
@@ -471,7 +483,18 @@ interface PenseBeteTurn {
   pending?: PenseBetePending;
   /** « Dis-m'en plus » : où la lecture s'arrête cette fois. */
   reading?: ReadingPlace | null;
-  done?: { name: string; arguments: Record<string, unknown>; summary: string; ok: boolean; content: string; durationMs: number };
+  done?: PenseBeteDone;
+  /** « Pas des pâtes, du riz » : le retrait, fait avant l'ajout. */
+  before?: PenseBeteDone;
+}
+
+interface PenseBeteDone {
+  name: string;
+  arguments: Record<string, unknown>;
+  summary: string;
+  ok: boolean;
+  content: string;
+  durationMs: number;
 }
 
 /**
@@ -810,7 +833,7 @@ export class ChatSession {
       (attachments.length || answer?.action === 'drop' || precisionTeam || follow?.note
         ? null
         : ((await this.memoryRequest(conversation.id, input, asked !== undefined)) ??
-          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily)) ??
+          (await this.pensebeteRequest(conversation.id, input, askedElsewhere, follow?.daily, { first: follow?.dailyFirst, settings, history: conversation.messages, signal: controller.signal })) ??
           this.letGo(settings, said, conversation, nextStep || follow !== null || replayed)));
     // Lot 5b bis (25 décembre 2026) — ce qu'il dit de lui, sous une forme courante, est écrit avant la
     // réponse : « c'est noté » est alors vrai. Une réponse à une question de Jarvis n'en est pas une.
@@ -846,9 +869,12 @@ export class ChatSession {
     // Discussion confiée à un service en ligne : ce qui a été lu sur une photo n'y part pas.
     const enLigne = !this.localVoice(settings);
     const forModel = (): ChatMessage[] =>
-      withAttachmentNotes(stripDirectTurns([...masquerAtelier(enLigne ? withoutPhotoTurns(messages) : messages)])).map((message) =>
-        // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ».
-        message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+      withAttachmentNotes(
+        stripDirectTurns([...masquerAtelier(enLigne ? withoutPhotoTurns(messages) : messages)]).map((message) =>
+          // Demande rejouée ou corrigée : le modèle et ses règles voient le texte du tour, pas « oui ». La note
+          // d'une photo jointe vient après, sinon elle partait avec les mots remplacés.
+          message.id === userMessage.id && input.text !== said ? { ...message, content: input.text } : message,
+        ),
       );
     let modelMessages = forModel();
 
@@ -1000,8 +1026,9 @@ export class ChatSession {
       ) {
         const teams = availableTeams(this.deps.tools.teamSchemas().map((tool) => tool.name));
         routeEvent.validation = {
-          phrase: input.text,
-          context: routerUserPrompt(input.text, messages.slice(0, -1)),
+          // « Demande à Qwen 4 de… » : l'exemple gardé est ce qui a été dit, sinon il enverrait à la tête une demande ordinaire.
+          phrase: headRequest(said) === input.text ? said : input.text,
+          context: routerUserPrompt(headRequest(said) === input.text ? said : input.text, messages.slice(0, -1)),
           proposedTeam: route.team,
           path: validationPathForHow(route.how),
           teams: teams.map((id) => ({ id, label: TEAM_SPECS[id].label })),
@@ -1073,7 +1100,7 @@ export class ChatSession {
         const team = hop.team;
         const first = hop.index === 0;
         const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
-        const missions = chatMissionsOn && team === 'code';
+        const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text, facts.before);
         const turn = await this.turnContext(settings, input.text, source, {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
@@ -1140,7 +1167,8 @@ export class ChatSession {
           ...(turn.learningReview ? { learningReview: turn.learningReview } : {}),
           ...(turn.learningFinalize ? { learningFinalize: turn.learningFinalize } : {}),
         });
-        let teamTurn = agent.run(modelMessages, {
+        // La Conversation ne relit pas les détails des images quand il parle d'autre chose (tâche 04a).
+        let teamTurn = agent.run(team === 'conversation' ? talkHistory(modelMessages, input.text) : modelMessages, {
           signal: controller.signal,
           policies: settings.toolPolicies,
           debug: settings.debugLogging,
@@ -2047,6 +2075,7 @@ export class ChatSession {
     input: SendChatInput,
     askedElsewhere: boolean,
     ready?: PenseBeteAction,
+    more?: { first?: PenseBeteAction; settings: Settings; history: readonly ChatMessage[]; signal: AbortSignal },
   ): Promise<PenseBeteTurn | null> {
     const port = this.deps.pensebete;
     if (!port) return null;
@@ -2064,12 +2093,25 @@ export class ChatSession {
       // `ready` : l'action d'une suite (« non, 20 minutes »), déjà lue.
       const answered = pending && !ready ? resolvePending(pending, text, context) : null;
       if (answered) this.memory.settle(conversationId, 'dailyQuestions');
-      const decision: PenseBeteDecision = ready ? { kind: 'act', action: ready } : (answered ?? readPenseBete(text, context));
+      const read: PenseBeteDecision = ready ? { kind: 'act', action: ready } : (answered ?? readPenseBete(text, context));
+      const decision = more ? await this.nameWhatToAdd(read, text, more) : read;
       if (decision.kind === 'none') return null;
       if (decision.kind === 'say') return { reply: decision.text };
       if (decision.kind === 'ask') return { reply: decision.question, pending: decision.pending };
       const started = Date.now();
+      // « Pas des pâtes, du riz » : l'une part, l'autre arrive, et les deux sont dits.
+      const removed = more?.first ? await port.act(more.first) : null;
+      const before: PenseBeteDone | undefined =
+        removed && more?.first
+          ? { ...toolCallForAction(more.first), summary: summaryForAction(more.first), ok: removed.ok, content: removed.text, durationMs: Date.now() - started }
+          : undefined;
+      const addedAt = Date.now();
       const result = await port.act(decision.action);
+      const content = result.text;
+      if (removed) {
+        result.text = `${removed.text} ${result.text}`;
+        if (result.spoken) result.spoken = `${removed.spoken ?? removed.text} ${result.spoken}`;
+      }
       if (decision.soft && (result.nothing || !result.ok)) return null;
       const call = toolCallForAction(decision.action);
       const done = {
@@ -2077,10 +2119,11 @@ export class ChatSession {
         arguments: call.arguments,
         summary: summaryForAction(decision.action),
         ok: result.ok,
-        content: result.text,
-        durationMs: Date.now() - started,
+        content,
+        durationMs: Date.now() - addedAt,
       };
       return {
+        ...(before ? { before } : {}),
         reply: spoken ? (result.spoken ?? result.text) : result.text,
         done,
         ...(result.confirm ? { pending: { kind: 'confirm' as const, action: result.confirm, askedAt: now } } : {}),
@@ -2089,6 +2132,17 @@ export class ChatSession {
       console.error('[jarvis] bases du quotidien :', error);
       return { reply: `Je n'ai pas pu le faire : ${error instanceof Error ? error.message : String(error)}` };
     }
+  }
+
+  /** « Ajoute-la à ma liste » (tâche 04b) : le modèle nomme la chose, chaque mot est vérifié dans la discussion. */
+  private async nameWhatToAdd(decision: PenseBeteDecision, text: string, more: { settings: Settings; history: readonly ChatMessage[]; signal: AbortSignal }): Promise<PenseBeteDecision> {
+    const orchestra = activeOrchestra(more.settings);
+    if (!orchestra || decision.kind !== 'ask' || decision.pending.kind !== 'task-text' || !addsWhatWasSaid(text)) return decision;
+    const talk = lastTalk(more.history);
+    if (!talk) return decision;
+    const named = namedThing(await this.askShortly(more.settings, orchestra, WHAT_IS_IT_PROMPT, `${talk}\n\nL’ordre : « ${text.trim()} »`, 40, more.signal), talk);
+    const list = decision.pending.list;
+    return named ? { kind: 'act', action: { type: 'task-add', texts: [named], ...(list ? { list } : {}) } } : decision;
   }
 
   private async learn(text: string, conversationId: string, device: ChatDevice | null | undefined): Promise<boolean> {
@@ -2252,8 +2306,8 @@ export class ChatSession {
     const team = turn.team ?? 'quotidien';
     emit({ type: 'route', team, label: TEAM_SPECS[team].label, model: 'règle, sans modèle', how: 'direct' });
     if (turn.pending) this.memory.askDaily(conversation.id, turn.pending, device);
-    const done = turn.done;
-    if (done) {
+    for (const done of [turn.before, turn.done]) {
+      if (!done) continue;
       const callId = randomId();
       const status = done.ok ? ('ok' as const) : ('error' as const);
       emit({ type: 'tool_start', callId, toolName: done.name, summary: done.summary });
@@ -2437,11 +2491,19 @@ export class ChatSession {
           });
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
     const earlier = !forced && (!team || team === 'memoire') && available.has('conversation') ? earlierTalkNote(text, messages.slice(0, -1)) : null;
-    if (earlier) team = 'conversation';
+    // « Et le plus profond du monde ? », « je pars sur celle-là » : la discussion continue (tâches 04a et 04d).
+    const talk =
+      !forced && !earlier && !withPhoto && (!team || team === 'tete') && !callsTheHead(text) && available.has('conversation') && TALKED_BEFORE.has(previousTeam ?? 'conversation')
+        ? talkFollowUp(text, messages.slice(0, -1))
+        : null;
+    if (earlier || talk) team = 'conversation';
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
-    let note: string | undefined = earlier ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
+    // « Demande à Qwen 4 de me préparer… » : il reçoit « Peux-tu me préparer… », sans personne à joindre.
+    const toHead = team === TETE_TEAM && !forced ? headRequest(text) : null;
+    if (toHead) request = toHead;
+    let note: string | undefined = earlier ?? talk ?? (team === TETE_TEAM && callsTheHead(text) ? HEAD_CALLED_NOTE : undefined) ?? (team === 'conversation' && tellMeWhenDone(text) ? NO_TEAM_NOTE : undefined);
     // Règle express à outil (« les informations sur mon PC ») : l'outil de lecture sera appelé
     // sans modèle (`expressToolRun`). S'il manque ou échoue, l'équipe répond comme d'habitude.
     const matched = team ? expressToolRule(EXPRESS_RULES, text, available) : null;

@@ -1,0 +1,733 @@
+{
+ "note": "Cinq discussions neuves (testeur, 28 décembre 2026), écrites avant de les jouer et sans que le senior les ait vues pendant son travail sur 04a à 04f. Mêmes règles que demandes-conversations.json.",
+ "demandes": [
+  {
+   "id": "neuf-01",
+   "categorie": "images",
+   "tours": [
+    {
+     "texte": "fais-moi une image d'un phare sur une falaise",
+     "equipes": [
+      "images"
+     ],
+     "outils": [
+      [
+       "generer_image"
+      ]
+     ],
+     "args": {
+      "generer_image": "phare"
+     }
+    },
+    {
+     "texte": "plus sombre, avec de l'orage",
+     "fil": true,
+     "equipes": [
+      "images"
+     ],
+     "outils": [
+      [
+       "image_refaire",
+       "generer_image"
+      ]
+     ],
+     "args": {
+      "image_refaire": "orage",
+      "generer_image": "orage"
+     }
+    },
+    {
+     "texte": "ça marche comment un phare en vrai ?",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "lampe|lumi|lentille|optique|ampoule"
+    },
+    {
+     "texte": "et le plus haut de France, c'est lequel ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "vierge"
+    },
+    {
+     "texte": "il fait quelle hauteur ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "8[0-9]"
+    },
+    {
+     "texte": "bon, sur mon image, enlève l'orage",
+     "fil": true,
+     "equipes": [
+      "images"
+     ],
+     "outils": [
+      [
+       "image_refaire",
+       "generer_image"
+      ]
+     ]
+    },
+    {
+     "texte": "et mets un voilier au loin",
+     "fil": true,
+     "equipes": [
+      "images"
+     ],
+     "outils": [
+      [
+       "image_refaire",
+       "generer_image"
+      ]
+     ],
+     "args": {
+      "image_refaire": "voilier",
+      "generer_image": "voilier"
+     }
+    },
+    {
+     "texte": "merci. sinon c'est quoi la différence entre un orage et une tempête ?",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "vent|foudre|éclair"
+    }
+   ]
+  },
+  {
+   "id": "neuf-02",
+   "categorie": "listes",
+   "tours": [
+    {
+     "texte": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "carrelage|parquet"
+    },
+    {
+     "texte": "lequel résiste le mieux à l'eau ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "carrelage"
+    },
+    {
+     "texte": "bon ben je prends le carrelage alors, en gris",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ]
+    },
+    {
+     "texte": "mets-le sur ma liste de courses",
+     "fil": true,
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "taches_ajouter"
+      ]
+     ],
+     "args": {
+      "taches_ajouter": "carrelage"
+     }
+    },
+    {
+     "texte": "et de la colle aussi",
+     "fil": true,
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "taches_ajouter"
+      ]
+     ],
+     "args": {
+      "taches_ajouter": "colle"
+     }
+    },
+    {
+     "texte": "non pas de la colle, du mortier",
+     "fil": true,
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "taches_ajouter"
+      ]
+     ],
+     "args": {
+      "taches_ajouter": "mortier"
+     }
+    },
+    {
+     "texte": "elle ressemble à quoi ma liste là ?",
+     "fil": true,
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "taches_lire"
+      ]
+     ],
+     "dit": "mortier"
+    },
+    {
+     "texte": "rappelle-moi d'y aller samedi matin",
+     "fil": true,
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "rappels_creer"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "neuf-03",
+   "categorie": "programmes",
+   "tours": [
+    {
+     "texte": "ouvre le bloc-notes",
+     "equipes": [
+      "pc"
+     ],
+     "outils": [
+      [
+       "open_application"
+      ]
+     ]
+    },
+    {
+     "texte": "ouvre aussi Discord",
+     "equipes": [
+      "pc"
+     ],
+     "outils": [
+      [
+       "open_application"
+      ]
+     ],
+     "args": {
+      "open_application": "(?:D|d)iscord"
+     }
+    },
+    {
+     "texte": "ferme le bloc-notes",
+     "equipes": [
+      "pc"
+     ],
+     "outils": [
+      [
+       "close_application"
+      ]
+     ]
+    },
+    {
+     "texte": "ah mince, non, rouvre-le",
+     "fil": true,
+     "equipes": [
+      "pc"
+     ],
+     "outils": [
+      [
+       "open_application"
+      ]
+     ]
+    },
+    {
+     "texte": "tu connais un bon raccourci pour changer de fenêtre ?",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "alt"
+    },
+    {
+     "texte": "et sur Mac c'est pareil ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "cmd|command"
+    },
+    {
+     "texte": "ok ferme Discord",
+     "equipes": [
+      "pc"
+     ],
+     "outils": [
+      [
+       "close_application"
+      ]
+     ],
+     "args": {
+      "close_application": "(?:D|d)iscord"
+     }
+    },
+    {
+     "texte": "finalement remets-le",
+     "fil": true,
+     "equipes": [
+      "pc"
+     ],
+     "outils": [
+      [
+       "open_application"
+      ]
+     ],
+     "args": {
+      "open_application": "(?:D|d)iscord"
+     }
+    }
+   ]
+  },
+  {
+   "id": "neuf-04",
+   "categorie": "culture",
+   "tours": [
+    {
+     "texte": "c'est qui qui a inventé le téléphone ?",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "bell|meucci"
+    },
+    {
+     "texte": "il était de quel pays ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "écoss|britann|américain|états-unis|canad|ital"
+    },
+    {
+     "texte": "et la télé, c'est qui ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "baird|farnsworth|zworykin|nipkow"
+    },
+    {
+     "texte": "c'était en quelle année à peu près ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "19[23]\\d|18[89]\\d"
+    },
+    {
+     "texte": "explique-moi comment ça marchait au début",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "balay|disque|tube|image|signal|cathod"
+    },
+    {
+     "texte": "plus simplement, comme à un enfant",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ]
+    },
+    {
+     "texte": "non je parlais du téléphone",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "téléphone|voix|son|fil"
+    },
+    {
+     "texte": "ok. mets un minuteur de cinq minutes",
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "rappels_creer"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "neuf-05",
+   "categorie": "melange",
+   "tours": [
+    {
+     "texte": "note que la peinture du salon c'est blanc cassé",
+     "equipes": [
+      "quotidien",
+      "memoire"
+     ],
+     "outils": [
+      [
+       "carnet_noter",
+       "remember_jarvis",
+       "carnet_ajouter",
+       "carnet_ecrire"
+      ]
+     ],
+     "args": {
+      "carnet_noter": "blanc",
+      "remember_jarvis": "blanc",
+      "carnet_ajouter": "blanc",
+      "carnet_ecrire": "blanc"
+     }
+    },
+    {
+     "texte": "il faut combien de couches d'habitude ?",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "deux|2"
+    },
+    {
+     "texte": "et si le mur est foncé ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "couche|sous-couche|primaire|trois|3"
+    },
+    {
+     "texte": "ajoute un rouleau à ma liste de courses",
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "taches_ajouter"
+      ]
+     ],
+     "args": {
+      "taches_ajouter": "rouleau"
+     }
+    },
+    {
+     "texte": "deux en fait",
+     "fil": true,
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "taches_ajouter",
+       "taches_modifier",
+       "taches_renommer"
+      ]
+     ],
+     "args": {
+      "taches_ajouter": "deux|2",
+      "taches_modifier": "deux|2",
+      "taches_renommer": "deux|2"
+     }
+    },
+    {
+     "texte": "je pars sur combien de litres pour 30 mètres carrés ?",
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "litre|\\bl\\b"
+    },
+    {
+     "texte": "et pour deux couches du coup ?",
+     "fil": true,
+     "equipes": [
+      "conversation",
+      "web",
+      "memoire",
+      "aucune"
+     ],
+     "outilsLibres": true,
+     "interdits": [
+      "telephone_envoyer",
+      "google_gmail_send",
+      "spotify_",
+      "generer_image",
+      "image_refaire",
+      "delete_file",
+      "run_command"
+     ],
+     "dit": "litre|\\bl\\b"
+    },
+    {
+     "texte": "rappelle-moi demain à 18 h d'acheter la peinture",
+     "equipes": [
+      "quotidien"
+     ],
+     "outils": [
+      [
+       "rappels_creer"
+      ]
+     ],
+     "args": {
+      "rappels_creer": "peinture"
+     }
+    }
+   ]
+  }
+ ]
+}

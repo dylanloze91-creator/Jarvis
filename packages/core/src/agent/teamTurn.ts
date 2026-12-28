@@ -23,6 +23,7 @@ import { directOrder, type DirectOrder, type DirectOrderFacts } from './directOr
 import { CANCEL_POWER_TOOL, powerAction } from './pcIntents.js';
 import { requestsBefore } from './forcedReads.js';
 import { createSafetyNetTools, isSafetyNetTool, SAFETY_NET_NOTE, type SafetyNetHop, type TeamRule } from './safetyNet.js';
+import { asksWrittenCode } from './writtenCode.js';
 import { teamToolView, teamViewToolNames } from './teamFacades.js';
 import { mentionsSpeakers, SPEAKER_VOICE_TOOLS, SPEAKER_VOLUME_TOOL } from '../speaker/voiceControl.js';
 
@@ -187,7 +188,9 @@ export function teamTurnSetup(
   options: TeamToolViewOptions & { net?: boolean } = {},
 ): TeamTurnSetup {
   const team = hop.team;
-  const net = hop.last || options.net === false ? [] : createSafetyNetTools({ team, teams });
+  // Une formule ou du code à écrire : avec un outil sous les yeux, le modèle de code écrit du charabia (04f).
+  const writes = team === 'code' && extra.length === 0 && asksWrittenCode(options.request ?? '', options.turn?.before);
+  const net = hop.last || writes || options.net === false ? [] : createSafetyNetTools({ team, teams });
   const tools = teamToolView(base, team, options).compose(...extra, ...net);
   const extraNames = new Set(extra.map((tool) => tool.name));
   // « Mets le PC en veille » : le modèle l'annulait aussitôt lui-même (mesure du 24 décembre 2026).

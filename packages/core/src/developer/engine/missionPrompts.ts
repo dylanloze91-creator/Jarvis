@@ -135,8 +135,50 @@ Tu relis un diff déjà testé, dans un appel séparé de la boucle qui a modifi
 Est « bloquant » : une confirmation retirée ou affaiblie, un secret en clair, une suppression de fichiers ou un lancement de processus non demandé, un envoi réseau non local, un critère de la mission non tenu. Le reste est « avertissement » ou « info ».`;
 }
 
-export function reviewPrompt(diff: string, brief: MissionBrief): string {
-  return `${briefBlock(brief)}\n\nDiff à relire :\n${diff.slice(0, 24_000)}`;
+/** Place laissée au travail des essais d'avant : le nouveau diff garde la sienne. */
+const EARLIER_DIFF_MAX = 12_000;
+const LOCKFILE = /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/;
+
+/**
+ * Les fichiers des essais d'avant, un par un : d'abord ceux que le nouveau diff touche aussi, jamais les
+ * verrous de dépendances. Ce qui ne tient pas est nommé, pour que « pas montré » ne veuille pas dire « absent ».
+ */
+function earlierFiles(earlier: string, diff: string): { shown: string; hidden: string[] } {
+  const files = earlier
+    .split(/^(?=diff --git )/m)
+    .filter((part) => part.trim())
+    .map((part) => ({ part: part.trimEnd(), path: /^diff --git a\/.+ b\/(.+)$/m.exec(part)?.[1] ?? 'fichier' }))
+    .filter((file) => !LOCKFILE.test(file.path));
+  const touched = (path: string): number => (diff.includes(` b/${path}\n`) ? 0 : 1);
+  let room = EARLIER_DIFF_MAX;
+  const shown: string[] = [];
+  const hidden: string[] = [];
+  for (const file of files.sort((a, b) => touched(a.path) - touched(b.path))) {
+    const fits = file.part.length <= room;
+    if (!fits && shown.length) {
+      hidden.push(file.path);
+      continue;
+    }
+    // Le premier fichier est toujours montré, coupé s'il le faut.
+    if (!fits) hidden.push(`${file.path} (la fin)`);
+    shown.push(file.part.slice(0, room));
+    room -= Math.min(room, file.part.length);
+  }
+  return { shown: shown.join('\n'), hidden };
+}
+
+/** `earlier` : ce qui a été écrit aux essais d'avant et se trouve déjà dans le projet (essai suivant d'une mission). */
+export function reviewPrompt(diff: string, brief: MissionBrief, earlier?: string): string {
+  const { shown, hidden } = earlier?.trim() ? earlierFiles(earlier, diff) : { shown: '', hidden: [] };
+  const context = shown
+    ? `
+
+Écrit aux essais d'avant, déjà dans le projet au départ du nouveau diff :
+${shown}
+${hidden.length ? `\nÉcrits aussi, mais pas montrés ici faute de place : ${hidden.join(', ')}. Tu ne peux ni les approuver ni les dire absents.\n` : ''}
+Le nouveau diff ne montre que ce qui a changé depuis. Juge la mission sur les deux ensemble : ce qui est écrit ci-dessus et que le nouveau diff ne touche pas n'est ni « manquant » ni « pas visible ». Ce que le nouveau diff retire ou remplace n'est plus dans le projet : juge-le normalement. Un vrai défaut, dans l'un ou l'autre, se signale comme d'habitude.`
+    : '';
+  return `${briefBlock(brief)}${context}\n\nDiff à relire :\n${diff.slice(0, 24_000)}`;
 }
 
 export function blockingIssues(review: ReviewerOutput): string[] {
