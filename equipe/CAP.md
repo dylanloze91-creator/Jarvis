@@ -37,12 +37,12 @@ Mis à jour avec Dylan le 28 décembre au matin.
 2. Finir Qwen 4 : l'essai Strata. Finir la liaison avec VX.
 3. La boîte à idées (09d, 09e), la carte graphique libérée pour un jeu (09f), le point bourse de la semaine (09g). Puis la mémoire donnée par Dylan (09i) et VX comme application de Jarvis (09j).
 4. L'assistant qui sait, avec les « pourquoi ».
-5. La vraie conversation à la voix : pouvoir le couper.
+5. La vraie conversation à la voix : pouvoir le couper (début écrit, carte 10a, remis à plus tard par Dylan).
 6. La surveillance qui agit, dès que l'imprimante remarche.
 7. Après la 5.0.86 : piloter l'équipe en parlant à Jarvis (11a), puis chaque raté de Jarvis devient une tâche (11b).
 8. Ensuite : chef de projet, maison, Driver's Ink.
 
-**L'apprenti** monte d'un palier : de vrais petits bogues de Jarvis avec un test qui prouve la réparation, puis de petites fonctions sur plusieurs fichiers. Toujours une mission plus dure sur cinq, et ce qu'il réussit seul compté à part.
+**L'apprenti** prend sa vraie part du travail (carte 03c) : par défaut, un morceau de tâche est pour lui, et la carte graphique ne reste pas libre. De vrais bogues, puis de petites fonctions sur plusieurs fichiers. Une mission plus dure sur cinq, et ce qu'il réussit seul compté à part.
 
 ## Ce qui ne bouge pas
 

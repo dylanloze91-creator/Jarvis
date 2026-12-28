@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: attend-dylan
 pour: senior
 depend-de: 10
 ---
@@ -48,3 +48,4 @@ Essayer les deux voix : Windows et Piper.
   - **Suite** : types et style sans erreur ; cœur 7 777, bureau 2 160, banc 756, aucun raté. Après la dernière ligne ajoutée (recherche des réglages), le cœur a été relancé en entier, le bureau en partie.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
 - 28/12, 20 h 20 (testeur) : suite verte avec 09i, 10c et 10d réunies (cœur 7 777, bureau 2 160, banc 756). Le code du micro n'est pas touché. L'essai se fait avec la vraie voix de Dylan, au casque puis sur haut-parleurs : je prépare un Jarvis d'essai quand il est prêt. La carte graphique est laissée à Dylan, qui essaie sa version.
+- 29/12, 0 h 35, **Dylan : plus tard** (noté par Claude, le chat). Il ne veut pas essayer maintenant : pour lui, c'est une étape à venir et il faut encore du développement. Garde la branche, ne la fusionne pas, ne lui redemande pas l'essai. Elle n'est pas dans la 5.0.86.

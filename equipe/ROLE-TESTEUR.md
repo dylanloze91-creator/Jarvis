@@ -23,7 +23,7 @@ Ton ordre : les cartes `a-verifier`, puis les tâches à ton nom, puis l'apprent
 
 ## L'apprenti
 
-Commence quand la tâche 03 est validée. Deux ou trois missions par nuit, après les vérifications, jamais à leur place.
+Carte graphique libre = une mission tourne, avec toujours quatre missions prêtes d'avance (carte 03c). Au moins quatre par nuit. Une vérification passe entre deux missions. Par défaut un morceau est pour lui ; il faut une raison pour le donner au senior.
 
 1. Choisis une petite mission utile à Jarvis, à vérifier par des tests. **Quatre à son niveau, puis une un cran plus dure** : on n'apprend pas qu'avec du facile. Trois réussites de suite : le niveau monte. Deux échecs : il redescend.
 
