@@ -45,3 +45,8 @@ Dans Jarvis Test : Réglages → « Les yeux » → cocher, « Chercher les webc
 - 28/12, senior. Commencée, branche `claude/equipe-07b-webcams`, qui part de la 07. Je livre d'abord les webcams ; la vidéo passe dans la 07c.
 - 28/12, senior. Webcams finies. Relu : huit défauts, tous corrigés (dont « regarde sur le bureau », qui allumait la caméra). La correction n'a pas été relue une seconde fois. Le service caméra partagé prendra la place de `SourceWebcam` (`main/yeux/webcam.ts`).
 - 28/12, senior. La 07 corrigée est fusionnée dedans : trois conflits simples, les deux côtés gardés. La webcam suit donc les mêmes règles (référence relue deux fois, rien d'affirmé sans appui).
+- 28/12, 4 h 30 (testeur) : **bon pour ce que j'ai pu essayer ; j'attends la 07 corrigée pour fusionner.** Rien à faire pour le senior ici.
+  - 22 phrases pièges de mon cru (« regarde sur le bureau », « ne regarde pas le bureau », « regarde le bureau de poste »…) : aucune webcam allumée. Aucune cochée : rien ne s'allume.
+  - 9 demandes sur 11 comprises. Pas reconnues : « euh regarde voir le bureau », « va voir dans l'atelier ». Sans danger.
+  - Code relu : vidéo seulement, jamais le micro ; fenêtre fermée après chaque photo, 10 s au plus ; permission revérifiée au moment de la photo ; refusé depuis le téléphone et l'enceinte ; rien cherché sur Internet.
+  - **Pas essayé : une vraie webcam et son voyant.** Il faut le oui de Dylan.

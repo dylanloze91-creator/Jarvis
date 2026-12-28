@@ -77,3 +77,7 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   - **À revoir** : « c'est bien un SHT35 ? » commence par « **Oui, c'est bien un SHT35**, mais je ne peux pas le confirmer » (1 essai). La phrase de prudence est bien là, à la fin : à la voix, on retient le « oui ».
   - **Pas compté contre la tâche** (petit modèle, déjà dit dans les limites) : fils mal comptés, fils dénudés pas vus, haut-parleur pris pour un bouton.
   - Types, style et essais des yeux bons ; suite complète pas rejouée sur cette version.
+- 28/12, 4 h 30 (testeur) : **second point bloquant, le trombone ne joint plus rien.**
+  - **Fait** : fenêtre d'essai, champ de fichier du trombone, une photo puis une vidéo. **Sorti** : rien de joint, aucun message, 0 sur 2. **Attendu** : la photo apparaît au-dessus du champ.
+  - Le même fichier par glisser-déposer se joint bien (4 sur 4).
+  - Arrivé avec la 07 (`Composer.tsx`, `addFiles` et `onPick`) : dans `claude/equipe`, la liste des fichiers est lue tout de suite ; dans la 07, elle l'est après une attente, quand `onPick` a déjà vidé le champ. Cela touche donc aussi les photos pour les Images, **même yeux coupés**.

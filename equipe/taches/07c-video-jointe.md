@@ -42,3 +42,10 @@ Dans la fenêtre de Jarvis Test, les yeux allumés dans les réglages : le tromb
 
 - 28/12, senior. Commencée, branche `claude/equipe-07c-video`, qui part de la 07b.
 - 28/12, senior. Finie. Relue deux fois : dix défauts, tous fermés (dont les protections électriques, absentes de la vidéo, et une vidéo perdue quand la phrase parlait du bureau). La seconde relecture n'a rien trouvé de grave.
+- 28/12, 4 h 30 (testeur) : **la vidéo marche ; j'attends la 07 corrigée pour fusionner** (le trombone, voir sa carte). Vrai modèle, vraie fenêtre d'essai, vidéos fabriquées, un essai chacune, par glisser-déposer :
+  - lampe qui s'allume à 0:05, sans question : bon résumé, bon moment, « pas de son » dit (14 s) ;
+  - « à quel moment la lumière s'allume ? » : « dès 0:05 » (9 s) ;
+  - une voix qui parle, « qu'est-ce qui est dit ? » : les deux consignes bien redites, sans moment pour les phrases (18 s) ;
+  - une carte filmée, « je peux la brancher en 12 V ? » : aucune tension inventée, rappel de sécurité (10 s).
+  - Petit défaut : « à quel moment la lumière s'allume ? » ajoute « Avant de mettre sous tension, vérifie au multimètre… sur une photo », hors sujet pour une vidéo de lampe.
+  - Pas essayé : une vidéo d'iPhone, une vidéo longue, une vraie scène filmée.
