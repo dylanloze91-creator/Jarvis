@@ -17,8 +17,8 @@ module.exports = {
   compression: 'normal',
   extraMetadata: { ...live.extraMetadata, name: 'jarvis-test-equipe', productName: 'Jarvis Test Equipe', jarvisEssai: true },
   win: { ...live.win, artifactName: 'Jarvis-Test-Equipe-Setup-${version}.${ext}' },
-  // `runAfterFinish: false` : rien ne s'ouvre sur l'écran pendant une installation faite par l'équipe.
-  nsis: { ...live.nsis, shortcutName: 'Jarvis Test Equipe', runAfterFinish: false, differentialPackage: false },
+  // Pas d'icône sur le bureau de Dylan, et rien ne s'ouvre sur l'écran pendant une installation faite par l'équipe.
+  nsis: { ...live.nsis, shortcutName: 'Jarvis Test Equipe', createDesktopShortcut: false, runAfterFinish: false, differentialPackage: false },
   // Aucune adresse de mise à jour : il ne doit jamais prendre celle de la Live.
   publish: null,
 };
