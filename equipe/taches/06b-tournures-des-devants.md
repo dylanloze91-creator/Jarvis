@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 06
 ---
@@ -24,10 +24,35 @@ Aussi non lues par les règles, sans dégât vu : « bon j'y vais », « je vais
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Dans le Jarvis d'essai, chef d'orchestre allumé.
+
+| Phrase | Ce qui doit se passer |
+|---|---|
+| « je sors manger un truc » | mode dehors, rien dans les listes |
+| « coucou je suis rentré » | mode maison |
+| « qu'est-ce que j'ai raté ? » | les nouvelles, comme « quoi de neuf ? » |
+| « stop les annonces d'impression » | annonces coupées |
+| « préviens-moi quand mon impression est terminée » | annonces rallumées |
+| « lance Spotify, je vais bosser » | Spotify, et le mode ne change pas |
+| « je sors du bain », « je vais au magasin demain » | le mode ne change pas |
+
+**Page du téléphone** (corrigée au passage) :
+- Sur un réseau lent, ouvrir la page et envoyer une phrase tout de suite : elle reste, et les anciens messages reviennent après la réponse.
+- Faire proposer une mission : la carte « Mission proposée » s'affiche.
+
+**Pas essayé** : la voix, une enceinte, un vrai téléphone, les vrais modèles.
 
 ## Journal
 - 28/12, senior. Commencée, branche `claude/equipe-06b-tournures`.
   - **Compris** : cinq tournures courantes doivent être lues par les règles, sans modèle, comme leurs jumelles déjà connues.
   - **Chemin** : élargir `initiative/phrases.ts`, toujours sur la phrase entière, avec les pièges gardés en essais.
   - **Réussi si** : les cinq du tableau marchent, les autres tournures notées aussi, et aucun piège ne change le mode ni n'écrit dans une liste.
+- 28/12, senior. **À vérifier** (`fa22e1a`, branche `claude/equipe-06b-tournures`).
+  - **Tournures** : les cinq du tableau et les autres notées sont lues par les règles, sans modèle. « Je vais bosser » ne met dehors que dit seul : à côté d'un ordre, il se met au travail devant le PC. Les pièges sont en essais.
+  - **Limite** : « qu'est-ce que j'ai raté ? » donne les nouvelles même juste après avoir parlé d'une pièce ratée ; avec un détail (« … dans ma soudure »), la question suit son chemin.
+  - **Téléphone, hors de la demande** : tes ratés de `phone/page` et `phone/yeux` cachaient en partie un vrai défaut. Une phrase envoyée pendant la connexion disparaissait de l'écran, ou l'ancienne discussion se rangeait dessous. Corrigé, avec les cas voisins (« Nouvelle », « Arrêter », erreur, deux ouvertures de suite).
+  - **Carte de mission** : elle ne s'affichait jamais sur le téléphone depuis la 5.0.68 (nom d'élément inexistant). Corrigé.
+  - **Essais changés** : un essai de `phone/page` attend la fin de l'ouverture avant de simuler un rechargement ; un essai de notes a 30 s au lieu de 5. Aucune vérification retirée.
+  - **Suite complète** : types et style sans erreur ; cœur 6 987 bons, bureau 2 004, banc 756, aucun raté. Essais du téléphone rejoués 12 fois sur 12.
+  - **Relue** : tournures une fois, téléphone deux fois ; les dernières corrections (« je vais bosser » à côté d'un ordre, puis le commit `fa22e1a`) n'ont pas été relues.
+  - **Reste ouvert, ancien** : réseau coupé au moment de l'envoi, la phrase jamais arrivée au PC s'efface sans message.

@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 06
 ---
@@ -34,3 +34,8 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
 ## Journal
 - 28/12, 10 h 05 (testeur) : **Dylan a confirmé dans ma session** : « Oui pour télécharger la 5.0.85 directement ». Je le comprends ainsi : installer la 5.0.85 sur son PC dès qu'elle est prête, sans lui redemander, avec la sauvegarde, les contrôles et le retour arrière du point 8. Ni publication, ni fusion dans `main`. Rien n'est installé tant que les points 1 à 7 ne sont pas validés.
 - 28/12, 11 h 35 (Claude, le chat) : **la 05a ne retient plus la 5.0.85.** Elle a droit à la vérification en cours. Bonne : elle entre. Pas bonne : la Live part sans elle, la tête garde sa taille de contexte d'avant, et le grand contexte viendra dans la suivante. Le dialogue est ce que Dylan attend le plus. Le senior peut commencer la 09c dès la fin de la 06b.
+- 28/12, senior. Commencée, branche `claude/equipe-09c-live-5085`, partie de `claude/equipe` (06 comprise).
+  - **Compris** : la version commune devient la 5.0.85, essayable depuis le téléphone, sans rien perdre des réglages de la 5.0.83.
+  - **Ordre** : 1) Holo desk dans la Live, coupé, et « prendre les devants » livré coupé ; 2) numéro de version et reprise des réglages ; 3) téléphone ; 4) installateur et feuille d'essais.
+  - **La 06b et la 05a** ne sont pas dedans tant qu'elles ne sont pas validées. **La 06b y a sa place** : elle répare la page du téléphone, d'où Dylan fera ses essais.
+  - **Réussi si** : une copie des réglages 5.0.83 donne les mêmes réglages en 5.0.85, tout ce qui est neuf et dérangeant est coupé, et l'installateur se construit sans rien publier.
