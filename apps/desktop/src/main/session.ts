@@ -285,7 +285,7 @@ import type { ChatEvent, RuntimeStatus, SendChatInput } from '../shared/ipc.js';
 import type { CurrentDiscussion } from './discussion/current.js';
 import type { BourseService } from './bourse/service.js';
 import type { InitiativeService } from './initiative/service.js';
-import { DiscussionMemory } from './discussion/memory.js';
+import { deviceKey, DiscussionMemory } from './discussion/memory.js';
 import { Looking } from './looking.js';
 import type { Yeux } from './yeux/yeux.js';
 import type { Parler } from './yeux/regarder.js';
@@ -894,12 +894,16 @@ export class ChatSession {
     const aboutStocks =
       stopsPower || aboutNews || pasted || how.answered || how.instead || attachments.length || waited
         ? null
-        : ((await this.deps.bourse?.answer(said, device ? `${device.kind}:${conversation.id}` : conversation.id, controller.signal).catch(() => null)) ?? null);
+        : ((await this.deps.bourse?.answer(said, `${deviceKey(device)}:${conversation.id}`, controller.signal).catch(() => null)) ?? null);
     // Carte 10 — un calcul exact, une conversion, ou la valeur que Jarvis vient de demander.
+    // Toute phrase, même prise ailleurs, efface la valeur attendue.
+    const calcKey = `${deviceKey(device)}:${conversation.id}`;
+    const calcKept = this.calcs.get(calcKey);
+    this.calcs.delete(calcKey);
     const calc =
-      stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || waited || !activeOrchestra(settings)
+      stopsPower || aboutNews || aboutStocks || pasted || how.answered || how.instead || attachments.length || (waited && !replayed) || !activeOrchestra(settings)
         ? null
-        : this.exactCalc(`${device ? device.kind : 'fenetre'}:${conversation.id}`, said, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
+        : this.exactCalc(calcKey, calcKept, input.text, input.source === 'voice' || device?.kind === 'enceinte' || device?.kind === 'siri');
     // Lot 5a (25 décembre 2026) — « non, le toit je le veux jaune », « non, 20 minutes », « un peu moins » :
     // la phrase corrige ou prolonge ce qui vient d'être fait. Elle est récrite en demande complète
     // (`suites.ts`), puis suit le chemin habituel, avec ses cartes. Sans chef d'orchestre, rien ne change.
@@ -2673,9 +2677,7 @@ export class ChatSession {
   /** Le calcul en attente d'une valeur, par appareil et par discussion ; toute autre phrase l'oublie. */
   private readonly calcs = new Map<string, { waiting: CalculEnAttente; until: number }>();
 
-  private exactCalc(key: string, said: string, aloud: boolean): string | null {
-    const kept = this.calcs.get(key);
-    this.calcs.delete(key);
+  private exactCalc(key: string, kept: { waiting: CalculEnAttente; until: number } | undefined, said: string, aloud: boolean): string | null {
     const calc = exactCalc(said, kept && kept.until > Date.now() ? kept.waiting : null);
     if (!calc) return null;
     if (calc.waiting) this.calcs.set(key, { waiting: calc.waiting, until: Date.now() + CALC_WAIT_MS });

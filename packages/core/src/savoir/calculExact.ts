@@ -3,6 +3,7 @@
  * les jours, et une forme pour la voix (« 150 ohms » d'abord, sans lire la formule).
  */
 import { calculSavoir, type CalculEnAttente, type CalculSavoir } from './calculs.js';
+import { plainQuantities } from './dictee.js';
 import { convertUnits } from './unites.js';
 
 export interface ExactCalc {
@@ -28,16 +29,24 @@ const LED_HINT = 'C’est souvent 2 V pour une LED rouge, 3 V pour une bleue ou 
 
 export function exactCalc(phrase: string, waiting?: CalculEnAttente | null): ExactCalc | null {
   if (phrase.length > 160) return null;
-  const said = REWORDED.reduce((text, [from, to]) => text.replace(from, to), phrase);
+  const said = REWORDED.reduce((text, [from, to]) => text.replace(from, to), plainQuantities(phrase));
   if (waiting) {
     const next = calculSavoir(said, waiting);
     if (next) return shape(next);
   }
+  // Avant les règles d'origine : elles arrondissent aussi la valeur donnée.
+  const converted = convertUnits(said);
+  if (converted) return { text: converted.text, spoken: sayUnits(converted.text.replace(/^.*= /, '')) };
+  // « Pour 3 LED » : en série ou en parallèle, le résultat change ; le nombre ne se perd jamais en route.
+  if (SEVERAL.test(said)) {
+    return calculSavoir(said.replace(SEVERAL, 'une $1')) ? { text: ONE_AT_A_TIME, spoken: ONE_AT_A_TIME } : null;
+  }
   const calc = calculSavoir(said);
-  if (calc) return shape(calc);
-  const converted = convertUnits(phrase);
-  return converted ? { text: converted.text, spoken: sayUnits(converted.text.replace(/^.*= /, '')) } : null;
+  return calc ? shape(calc) : null;
 }
+
+const SEVERAL = /(?<![\p{L}\p{N},.])(?:(?!1 )\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|plusieurs|des) (leds?|diodes?|r[ée]sistances?|batteries?|piles?|accus?|ampoules?|lampes?)(?!\p{L})/iu;
+const ONE_AT_A_TIME = 'Je fais ce calcul pour un seul composant. À plusieurs, il dépend du montage, en série ou en parallèle : redis-le pour un seul.';
 
 function shape(calc: CalculSavoir): ExactCalc {
   if (calc.kind === 'question') {
@@ -45,6 +54,8 @@ function shape(calc: CalculSavoir): ExactCalc {
     return { text, spoken: sayUnits(text), waiting: calc.enAttente };
   }
   if (calc.kind === 'erreur') return { text: calc.texte, spoken: sayUnits(calc.texte) };
+  // Section vers AWG : la première phrase donne le diamètre, la seconde le calibre.
+  if (calc.unite === 'AWG') return { text: calc.texte, spoken: sayUnits(calc.texte.slice(calc.texte.indexOf('. ') + 2)) };
   // La formule est la première phrase ; ce qui suit son dernier « = » est le résultat.
   const [first, rest] = calc.texte.startsWith(calc.formule) ? [calc.formule, calc.texte.slice(calc.formule.length)] : [calc.texte, ''];
   return { text: calc.texte, spoken: sayUnits((first.includes(' = ') ? first.slice(first.lastIndexOf(' = ') + 3) : first) + rest) };
@@ -96,10 +107,16 @@ const WORDS: ReadonlyArray<readonly [symbol: string, word: string]> = [
   ['°C', 'degrés Celsius'],
   ['°F', 'degrés Fahrenheit'],
   ['h', 'heures'],
+  ['min', 'minutes'],
 ];
 const SYMBOL = new Map(WORDS);
-const AFTER_NUMBER = new RegExp(`(\\d)[ \\u00a0\\u202f]?(${WORDS.map(([symbol]) => symbol.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{N}²³/·])`, 'gu');
+const AFTER_NUMBER = new RegExp(`(\\d(?:[\\d ,]*\\d)?)[ \\u00a0\\u202f]?(${WORDS.map(([symbol]) => symbol.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&')).sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{N}²³/·])`, 'gu');
 
 function sayUnits(text: string): string {
-  return text.replace(AFTER_NUMBER, (_, digit: string, symbol: string) => `${digit} ${SYMBOL.get(symbol)}`).replace(/ \((?:série E12|sa tension de seuil)\)/g, '');
+  return text.replace(AFTER_NUMBER, (_, said: string, symbol: string) => {
+      const word = SYMBOL.get(symbol)!;
+      // En français, le pluriel commence à deux.
+      const one = Number(said.replace(/ /g, '').replace(',', '.')) < 2;
+      return `${said} ${one ? word.replace(/(?<!Celsiu)s(?![\p{L}])/gu, '') : word}`;
+    }).replace(/ \((?:série E12|sa tension de seuil)\)/g, '');
 }

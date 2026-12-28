@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertUnits, exactCalc } from './index.js';
+import { convertUnits, exactCalc, numberFromWords } from './index.js';
 
 describe('comme on le dit', () => {
   it.each([
@@ -12,7 +12,20 @@ describe('comme on le dit', () => {
     ['convertis 5 litres en gallons', '1,32 gallon américain'],
     ['une heure et demie en minutes', '90 minutes'],
     ['combien de centilitres dans un quart de litre', '25 cL'],
-    ['un mile en mètres', '1 609,3 m'],
+    ['un mile en mètres', '1 609,34 m'],
+    ['quelle autonomie avec 10 000 mAh et 500 mA', '= 20 h'],
+    ['quelle autonomie avec 10.000 mAh et 500 mA', '= 20 h'],
+    ['quel courant pour 4,7 kilo-ohms sous 5 volts', '1,06 mA'],
+    ['quelle puissance pour deux virgule cinq volts et vingt milli ampères', '50 mW'],
+    ['quelle puissance pour deux cent trente volts et quatre-vingt-dix-sept milliampères', '22,3 W'],
+    ['convertis 123,45 m en cm', '123,45 m = 12 345 cm'],
+    ['convertis 1,005 m en cm', '100,5 cm'],
+    ['convertis 10,05 pouces en mm', '10,05 pouces = 255,27 mm'],
+    ['convertis 100,5 degrés celsius en fahrenheit', '212,9 °F'],
+    ['moins 40 degrés celsius en fahrenheit', '-40 °F'],
+    ['1,2345 kg en grammes', '1,2345 kg = 1 234,5 g'],
+    ['1 h 20 en minutes', '1 h 20 = 80 minutes'],
+    ['1 m 80 en cm', '1 m 80 = 180 cm'],
     ['1,5 To en Go', '1 500 Go'],
   ])('%s', (said, expected) => expect(exactCalc(said)?.text).toContain(expected));
 
@@ -35,8 +48,24 @@ describe('à la voix', () => {
     expect(led?.spoken).toMatch(/^150 ohms\. La valeur normalisée au-dessus : 150 ohms\.$/);
     expect(exactCalc('combien de watts font 230 volts et 10 ampères')?.spoken).toBe('2,3 kilowatts.');
     expect(exactCalc('60 mph en km/h')?.spoken).toBe('environ 96,56 kilomètres heure.');
-    expect(exactCalc('AWG 22 en mm2')?.spoken).toBe('0,326 millimètres carrés.');
+    expect(exactCalc('AWG 22 en mm2')?.spoken).toBe('0,326 millimètre carré.');
+    expect(exactCalc('convertis 1,5 mm2 en awg')?.spoken).toMatch(/^Le calibre au moins aussi gros/);
+    expect(exactCalc('3600 secondes en heures')?.spoken).toBe('1 heure.');
   });
+});
+
+describe('jamais un résultat faux', () => {
+  it('plusieurs composants : dit, jamais calculé comme un seul', () => {
+    for (const said of ['quelle résistance pour 3 leds en 12 volts et 20 mA', 'quel courant pour deux résistances sous 5 volts']) expect(exactCalc(said)?.text, said).toContain('en série ou en parallèle');
+  });
+
+  it('« kilo-ohms » en réponse vaut bien mille ohms', () => {
+    const asked = exactCalc('quel courant dans une résistance de 2 sous 5 volts');
+    expect(asked?.waiting).toBeDefined();
+    expect(exactCalc('en kilo-ohms', asked!.waiting)?.text).toContain('2,5 mA');
+  });
+
+  it.each([['quatre-vingts', 80], ['soixante et onze', 71], ['deux mille cinq cents', 2500], ['cent vingt', 120], ['deux trois', null], ['dix-sept', 17]])('%s', (said, value) => expect(numberFromWords(said)).toBe(value));
 });
 
 describe('une valeur qui manque', () => {

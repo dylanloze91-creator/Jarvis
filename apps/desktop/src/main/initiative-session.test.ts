@@ -137,6 +137,16 @@ describe('les calculs exacts', () => {
     expect((await jarvis.say('300 mA')).reply).not.toContain('Autonomie');
   });
 
+  it('une phrase prise ailleurs, ou un autre appareil, ne finit pas ce calcul', async () => {
+    const jarvis = await start();
+    await jarvis.say('quelle autonomie avec une batterie de 2200 mAh ?');
+    await jarvis.say('je sors');
+    expect((await jarvis.say('300 mA')).reply).not.toContain('Autonomie');
+    await jarvis.say('quelle autonomie avec une batterie de 2200 mAh ?', { place: { kind: 'enceinte', name: 'Salon' } });
+    expect((await jarvis.say('300 mA', { place: { kind: 'enceinte', name: 'Bureau' } })).reply).not.toContain('marge');
+    expect((await jarvis.say('300 mA', { place: { kind: 'enceinte', name: 'Salon' } })).reply).toContain('marge');
+  });
+
   it('sans chef d’orchestre : la phrase va au modèle, comme avant', async () => {
     const jarvis = await start({ orchestra: false });
     expect((await jarvis.say('convertis 3 pouces en millimètres')).who).toEqual(['chat']);

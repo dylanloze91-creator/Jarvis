@@ -53,6 +53,36 @@ const TAIL = "(?:[ ,]+(?:ca fait combien|c'est combien|s'il te plait|stp|combien
 const INTO = new RegExp(`^${ASK}${VALUE} (?:en|vers) (${UNIT})${TAIL}`);
 const HOW_MANY = new RegExp(`^(?:jarvis[ ,]+)?(?:il y a |y a |ca fait )?combien (?:de |d')(${UNIT}) (?:(?:est-ce qu'|qu')?il y a dans |y a dans |y a-t-il dans |dans |en |font |fait |pour |ca fait )${VALUE}${TAIL}`);
 
+/** « 1 h 30 », « 1 m 80 » : une valeur en deux unités. */
+const COMPOUND = new RegExp(`^${ASK}(\\d+) ?(h|heures?|m|metres?) ?(?:et )?(\\d{1,2})(?: ?(min|minutes?|cm|centimetres?))? (?:en|vers) (${UNIT})${TAIL}`);
+/** Des degrés sans échelle sont ceux de l'autre. */
+const DEGREES = new RegExp(`^${ASK}(-|moins )?(\\d+(?:[.,]\\d+)?) ?(?:(?:°|degres?) ?)?(c|celsius|f|fahrenheit)? (?:en|vers) (?:(?:°|degres?) ?)?(c|celsius|f|fahrenheit)${TAIL}`);
+
+function convertDegrees(plain: string): Conversion | null {
+  const said = DEGREES.exec(plain);
+  if (!said) return null;
+  const toF = said[4]!.startsWith('f');
+  if (said[3] && said[3].startsWith('f') === toF) return null;
+  const given = Number(said[2]!.replace(',', '.')) * (said[1] ? -1 : 1);
+  // Sous le zéro absolu : les règles d'origine le disent.
+  if (given < (toF ? -273.15 : -459.67)) return null;
+  const value = toF ? (given * 9) / 5 + 32 : ((given - 32) * 5) / 9;
+  const unit = toF ? '°F' : '°C';
+  return { text: `${sayGiven(given)} ${toF ? '°C' : '°F'} = ${isExact(value) ? '' : 'environ '}${sayValue(value)} ${unit}.`, value, unit };
+}
+
+function convertCompound(plain: string): Conversion | null {
+  const said = COMPOUND.exec(plain);
+  if (!said) return null;
+  const time = said[2]!.startsWith('h');
+  // « 1 m 5 » : 1,05 m ou 1,5 m ? « 1 h 30 cm » n'existe pas.
+  if ((said[4] && said[4].startsWith('min') !== time) || (!time && !said[4] && said[3]!.length < 2) || (time && Number(said[3]) > 59)) return null;
+  const to = unitOf(said[5]!);
+  if (!to || to[0] !== (time ? 'duree' : 'longueur')) return null;
+  const value = (time ? Number(said[1]) * 3600 + Number(said[3]) * 60 : Number(said[1]) + Number(said[3]) / 100) / to[1];
+  return { text: `${said[1]} ${time ? 'h' : 'm'} ${said[3]!.padStart(2, '0')} = ${isExact(value) ? '' : 'environ '}${sayValue(value)} ${nameOf(to[2], value)}.`, value, unit: to[2] };
+}
+
 function amount(said: string, half: boolean): number {
   const word = said.trim();
   const base = /quart/.test(word)
@@ -69,10 +99,18 @@ function amount(said: string, half: boolean): number {
 
 const unitOf = (said: string) => UNITS.find((unit) => new RegExp(`^(?:${unit[3]})$`).test(said));
 
+const nameOf = (unit: string, count: number): string =>
+  Math.abs(count) < 2 && /^(?:pouces|pieds|miles|livres|onces|gallons|nœuds|secondes|minutes|heures|jours|semaines)/.test(unit) ? unit.replace(/s( |$)/g, '$1') : unit;
+
+const isExact = (value: number): boolean => Math.abs(Number(sayValue(value).replace(/ /g, '').replace(',', '.')) - value) <= Math.abs(value) * 1e-9;
+
+/** La valeur donnée, telle qu'elle a été dite. */
+const sayGiven = (value: number): string => value.toLocaleString('fr-FR', { maximumFractionDigits: 9 }).replace(/[\u202f\u00a0]/g, ' ');
+
 /** Assez de chiffres pour que l'égalité soit vraie : « 1 609 m », pas « 1 610 m ». */
 function sayValue(value: number): string {
   if (value !== 0 && Math.abs(value) < 0.001) return direNombre(value);
-  return value.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(value) >= 100 ? 1 : Math.abs(value) >= 1 ? 2 : 4 }).replace(/[\u202f\u00a0]/g, ' ');
+  return value.toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(value) >= 1 ? 2 : 4 }).replace(/[\u202f\u00a0]/g, ' ');
 }
 
 export interface Conversion {
@@ -91,6 +129,8 @@ export function convertUnits(phrase: string): Conversion | null {
     .replace(/(\d)[\u202f\u00a0](?=\d)/g, '$1 ')
     .replace(/\s+/g, ' ')
     .trim();
+  const special = convertDegrees(plain) ?? convertCompound(plain);
+  if (special) return special;
   const into = INTO.exec(plain);
   const many = into ? null : HOW_MANY.exec(plain);
   const said = into ? { amount: into[1]!, from: into[2]!, half: into[3], to: into[4]! } : many ? { to: many[1]!, amount: many[2]!, from: many[3]!, half: many[4] } : null;
@@ -101,7 +141,5 @@ export function convertUnits(phrase: string): Conversion | null {
   const given = amount(said.amount, Boolean(said.half));
   const value = (given * from[1]) / to[1];
   if (!Number.isFinite(value)) return null;
-  const exact = Math.abs(Number(sayValue(value).replace(/ /g, '').replace(',', '.')) - value) <= Math.abs(value) * 1e-9;
-  const name = (unit: string, count: number): string => (count < 2 && /^(?:pouces|pieds|miles|livres|onces|gallons|nœuds|secondes|minutes|heures|jours|semaines)/.test(unit) ? unit.replace(/s( |$)/g, '$1') : unit);
-  return { text: `${sayValue(given)} ${name(from[2], given)} = ${exact ? '' : 'environ '}${sayValue(value)} ${name(to[2], value)}.`, value, unit: to[2] };
+  return { text: `${sayGiven(given)} ${nameOf(from[2], given)} = ${isExact(value) ? '' : 'environ '}${sayValue(value)} ${nameOf(to[2], value)}.`, value, unit: to[2] };
 }

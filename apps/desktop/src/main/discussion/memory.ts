@@ -112,6 +112,6 @@ export class DiscussionMemory {
 }
 
 /** « fenetre », « enceinte:Salon » : de quoi reconnaître l'appareil d'une question. */
-function deviceKey(device: ChatDevice | undefined): string {
+export function deviceKey(device: ChatDevice | undefined): string {
   return device ? `${device.kind}${device.name ? `:${device.name}` : ''}` : 'fenetre';
 }
