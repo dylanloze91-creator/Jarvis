@@ -641,6 +641,9 @@ type KnownTurn =
 /** Les équipes à prévenir qu'un long texte de la discussion n'est plus sous leurs yeux. */
 const LOST_TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'memoire', TETE_TEAM, 'web', 'fichiers']);
 
+/** Au-delà, « la vidéo » ne parle plus de VX. */
+const VX_TALK_MS = 10 * 60_000;
+
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
   private controller: AbortController | null = null;
@@ -853,6 +856,7 @@ export class ChatSession {
     this.vxAsked.delete(conversation.id);
     const answersVx = step?.answer === true && this.deps.vx?.active() === true && askedByVx?.plan === step.plan && askedByVx.index === step.index;
     const vx = this.vxOrder(input) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
+    this.vxTalk = vx ? { id: conversation.id, at: Date.now() } : null;
     if (vx) {
       await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
       void discussion?.note(conversation.id, 'reponse', device);
@@ -2614,8 +2618,14 @@ export class ChatSession {
   /** La dernière question de VX pendant un plan, par discussion : son étape, et elle seule, attend la réponse. */
   private readonly vxAsked = new Map<string, { plan: string; index: number }>();
 
+  /** La discussion dont le dernier tour parlait de VX : « et la vidéo ? » en est la suite. */
+  private vxTalk: { id: string; at: number } | null = null;
+
   private vxOrder(input: SendChatInput): VxOrder | null {
-    return this.deps.vx?.active() && !input.attachments?.length && !input.video ? readVx(input.text) : null;
+    if (!this.deps.vx?.active() || input.attachments?.length || input.video) return null;
+    const talk = this.vxTalk;
+    const after = talk !== null && Date.now() - talk.at < VX_TALK_MS && (input.conversationId ? input.conversationId === talk.id : this.deps.discussion?.on() === true);
+    return readVx(input.text, after);
   }
 
   /**
@@ -2647,6 +2657,7 @@ export class ChatSession {
     let reply: string;
     if (order.kind !== 'demande') {
       reply = await vx.question(order.kind, onPc);
+      if (order.kind === 'etat' && order.reste) reply += ' Le temps qu’il reste, VX ne le mesure pas.';
     } else if (!onPc) {
       reply = 'Je ne change un montage que depuis le PC. D’ici, tu peux me demander où il en est.';
     } else {
