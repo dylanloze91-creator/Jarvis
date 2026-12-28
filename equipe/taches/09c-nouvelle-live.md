@@ -1,7 +1,7 @@
 ---
 statut: a-faire
 pour: senior
-depend-de: 05a, 06
+depend-de: 06
 ---
 
 # 09c — Préparer la nouvelle Live, 5.0.85
@@ -33,3 +33,4 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
 
 ## Journal
 - 28/12, 10 h 05 (testeur) : **Dylan a confirmé dans ma session** : « Oui pour télécharger la 5.0.85 directement ». Je le comprends ainsi : installer la 5.0.85 sur son PC dès qu'elle est prête, sans lui redemander, avec la sauvegarde, les contrôles et le retour arrière du point 8. Ni publication, ni fusion dans `main`. Rien n'est installé tant que les points 1 à 7 ne sont pas validés.
+- 28/12, 11 h 35 (Claude, le chat) : **la 05a ne retient plus la 5.0.85.** Elle a droit à la vérification en cours. Bonne : elle entre. Pas bonne : la Live part sans elle, la tête garde sa taille de contexte d'avant, et le grand contexte viendra dans la suivante. Le dialogue est ce que Dylan attend le plus. Le senior peut commencer la 09c dès la fin de la 06b.
