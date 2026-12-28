@@ -42,3 +42,4 @@ La consigne demande du français, et une règle traduit ce que le modèle écrit
   - **Attendu** : `=SOMME.SI(A:A;"oui";B:B)`, au moins 9 fois.
   - La règle qui traduit, essayée seule sur 9 formules écrites en anglais : 9 justes.
   - 04e et 04h sont dans la même branche : elles attendent celle-ci pour entrer dans la version commune.
+- 28/12, 6 h 57 (testeur) : même recul sur « il me faudrait une formule qui compte les oui dans la colonne A » : 1 juste sur 3 (`=COMPTERCARRE(A:A;"oui")`, `=SOMME.SI(A:A;"oui";1)`), contre 3 sur 3 avant.
