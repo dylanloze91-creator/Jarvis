@@ -623,7 +623,7 @@ export function SettingsPanel({
                 <span>
                   Réponses vérifiées : voiture, électronique, robotique, machines.
                   <span className="mt-1 block text-slate-400">
-                    Jarvis lit plusieurs pages avec Qwen 4 et ne dit que ce qu’il y a retrouvé, avec les liens. Plus lent.
+                    Jarvis lit plusieurs pages avec Qwen 4 et ne dit que ce qu’il y a retrouvé, avec les liens. Plus lent. Choisis Tavily ci-dessus : sans clé, les moteurs refusent souvent de répondre.
                   </span>
                 </span>
               </label>

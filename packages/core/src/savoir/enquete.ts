@@ -54,7 +54,7 @@ export interface Enquete {
 
 const PAGES_MAX = 5;
 const PAGES_PAR_SITE = 2;
-const PASSAGES_MAX = 5000;
+const PASSAGES_MAX = 6000;
 const EST_PDF = /\.pdf(?:$|[?#])/i;
 
 const RIEN = 'Je n’ai rien trouvé de sûr là-dessus.';

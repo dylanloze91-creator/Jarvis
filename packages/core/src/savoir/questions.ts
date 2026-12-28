@@ -287,7 +287,7 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
 // Les requêtes
 
 /** Français → anglais, pour les fiches techniques (presque toutes en anglais). */
-const EN_ANGLAIS: Record<string, string> = {
+export const EN_ANGLAIS: Record<string, string> = {
   tension: 'voltage', courant: 'current', intensite: 'current', broche: 'pin', broches: 'pins', brochage: 'pinout', couple: 'torque',
   resistance: 'resistor', alimentation: 'power supply', moteur: 'motor', moteurs: 'motors', capteur: 'sensor', relais: 'relay',
   fusible: 'fuse', condensateur: 'capacitor', regulateur: 'regulator', carte: 'board', ecran: 'display', vitesse: 'speed', charge: 'load',

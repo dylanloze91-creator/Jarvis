@@ -1,8 +1,9 @@
 /**
  * Trier les pages d'une question de savoir et n'en garder que les passages utiles. Des règles, sans modèle.
  */
-import type { QuestionSavoir } from './questions.js';
+import { EN_ANGLAIS, type QuestionSavoir } from './questions.js';
 import type { DomaineSavoir } from './sources.js';
+import { valeursDansTexte } from './valeurs.js';
 import { sansAccents } from './verification.js';
 
 /** Racine d'un mot pour le retrouver dans une page (« fusibles » → « fusib », « climatisation » → « climat »). */
@@ -11,9 +12,14 @@ function racine(mot: string): string {
   return m.length > 6 ? m.slice(0, 6) : m.replace(/s$/, '');
 }
 
-function racinesDe(mots: readonly string[]): string[] {
-  return [...new Set(mots.map(racine).filter((r) => r.length >= 2))];
+/** Chaque mot de la question, avec sa traduction : la moitié des fiches techniques sont en anglais (« couple » → « torque »). */
+function motifsDe(mots: readonly string[]): string[][] {
+  return [...new Set(mots)]
+    .map((mot) => [racine(mot), ...(EN_ANGLAIS[sansAccents(mot)] ? [racine(EN_ANGLAIS[sansAccents(mot)]!)] : [])].filter((r) => r.length >= 2))
+    .filter((formes) => formes.length > 0);
 }
+
+const portes = (plie: string, motifs: readonly string[][]): number => motifs.filter((formes) => formes.some((r) => plie.includes(r))).length;
 
 /** Un long paragraphe, phrase par phrase : rien n'est perdu, et seules les phrases utiles sont gardées. */
 function morceaux(ligne: string): string[] {
@@ -22,42 +28,38 @@ function morceaux(ligne: string): string[] {
 }
 
 /**
- * Le texte utile d'une page pour cette question : les lignes qui portent ses mots (ou une valeur de
- * la grandeur attendue), avec la ligne d'avant et les deux d'après, et le début de la page.
+ * Le texte utile d'une page pour cette question. Une page courte est gardée entière. Sinon : le début, puis les
+ * meilleures lignes d'abord (celles qui portent les mots de la question, ou une valeur de la grandeur demandée),
+ * chacune avec sa voisine d'avant et les deux d'après, remises dans l'ordre de la page.
  */
 export function passagesSavoir(texte: string, question: QuestionSavoir, max = 6000): string {
   const lignes = texte.split(/\r?\n/).flatMap((l) => morceaux(l.replace(/\s+/g, ' ').trim())).filter(Boolean);
-  const racines = racinesDe(question.mots);
-  const garder = new Set<number>();
-  for (let j = 0; j < Math.min(3, lignes.length); j += 1) garder.add(j);
+  const entier = lignes.join('\n');
+  if (entier.length <= max) return entier;
+  const motifs = motifsDe(question.mots);
+  const grandeurs = new Set(Object.keys(question.sorte?.grandeurs ?? {}));
   const notes = lignes.map((l) => {
-    const plie = sansAccents(l);
-    return racines.filter((r) => plie.includes(r)).length;
+    const n = portes(sansAccents(l), motifs);
+    return grandeurs.size && valeursDansTexte(l).some((v) => v.grandeur && grandeurs.has(v.grandeur)) ? n + 2 : n;
   });
-  const seuil = racines.length >= 3 ? 2 : 1;
-  notes.forEach((n, i) => {
-    if (n >= seuil) for (const j of [i - 1, i, i + 1, i + 2]) if (j >= 0 && j < lignes.length) garder.add(j);
-  });
-  // Si rien n'atteint le seuil, les lignes qui portent au moins un mot.
-  if (garder.size <= 3) notes.forEach((n, i) => n >= 1 && garder.add(i));
-  let out = '';
-  for (const i of [...garder].sort((a, b) => a - b)) {
-    const l = lignes[i]!;
-    if (out.length + l.length + 1 > max) break;
-    out += `${l}\n`;
-  }
-  return out.trim();
+  const garder = new Set<number>();
+  let taille = 0;
+  const prendre = (i: number): void => {
+    const l = lignes[i];
+    if (l === undefined || garder.has(i) || taille + l.length + 1 > max) return;
+    garder.add(i);
+    taille += l.length + 1;
+  };
+  for (const i of [0, 1, 2]) prendre(i);
+  const ordre = notes.map((n, i) => ({ n, i })).filter(({ n }) => n > 0).sort((a, b) => b.n - a.n || a.i - b.i);
+  for (const { i } of ordre) for (const j of [i, i - 1, i + 1, i + 2]) prendre(j);
+  return [...garder].sort((a, b) => a - b).map((i) => lignes[i]).join('\n');
 }
 
 /** La page parle-t-elle de la question ? La moitié de ses mots au moins (un seul mot : celui-là). */
-export function pageUtile(texte: string, question: QuestionSavoir, contexte = ''): boolean {
-  const racines = racinesDe(question.mots);
-  if (racines.length === 0) return true;
-  const plie = sansAccents(texte);
-  if (racines.filter((r) => plie.includes(r)).length < Math.ceil(racines.length / 2)) return false;
-  // Avec un élément de la fiche : la page doit nommer son modèle (premier mot long du contexte après la marque).
-  const modele = sansAccents(contexte).split(/[^a-z0-9]+/).filter((m) => m.length >= 3 && !/^\d+$/.test(m))[1];
-  return !modele || plie.includes(modele);
+export function pageUtile(texte: string, question: QuestionSavoir): boolean {
+  const motifs = motifsDe(question.mots);
+  return portes(sansAccents(texte), motifs) >= Math.ceil(motifs.length / 2);
 }
 
 /**

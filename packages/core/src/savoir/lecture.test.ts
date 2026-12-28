@@ -1,12 +1,29 @@
 /** Les pages et leurs passages. **Textes inventés.** */
 import { describe, expect, it } from 'vitest';
-import { pageNommeLesReferences, passagesSavoir } from './lecture.js';
+import { pageNommeLesReferences, pageUtile, passagesSavoir } from './lecture.js';
 import { analyserQuestion } from './questions.js';
 
 describe('les passages', () => {
   it('la fin d’un long paragraphe est gardée', () => {
     const texte = `Capteur EX441\n${'Ce capteur a une longue histoire dans l’atelier du village. '.repeat(12)}La tension d’alimentation du capteur EX441 est de 3,3 V.`;
     expect(passagesSavoir(texte, analyserQuestion('Quelle tension pour un capteur EX441 ?'))).toContain('est de 3,3 V.');
+  });
+});
+
+describe('trouvé sur de vraies pages', () => {
+  const couple = analyserQuestion('Quel couple pour un servomoteur EX996R ?');
+
+  it('une fiche en anglais est lue', () => {
+    const fiche = 'EX996R servo\nStall torque: 9.4 kg/cm (4.8 V)';
+    expect(pageUtile(fiche, couple)).toBe(true);
+    expect(passagesSavoir(fiche, couple)).toContain('9.4 kg/cm');
+  });
+
+  it('page longue : la ligne qui porte la valeur passe devant des dizaines de lignes qui ne font que nommer la pièce', () => {
+    const texte = `${'Le EX996R est un servomoteur apprécié des ateliers et des écoles.\n'.repeat(200)}Stall torque: 9.4 kg/cm (4.8 V)`;
+    const passages = passagesSavoir(texte, couple);
+    expect(passages).toContain('9.4 kg/cm');
+    expect(passages.length).toBeLessThanOrEqual(6000);
   });
 });
 
