@@ -64,7 +64,7 @@ describe('ce qui se dit sur VX', () => {
   it.each(['t’as VX d’ouvert ?', 'tu as VX ouvert ?', 'est-ce que j’ai VX d’ouvert ?'])('ouvert ? « %s »', (phrase) => {
     expect(readVx(phrase)).toEqual({ kind: 'ouvert' });
   });
-  it.each(['il reste combien de temps pour l’export ?', 'combien de temps il reste pour l’export', 'combien de temps reste-t-il avant la fin de l’export ?', 'l’export finit dans combien de temps ?', 'mon montage en a pour combien de temps ?', 'il reste combien pour finir mon montage ?'])('ce qu’il reste : « %s »', (phrase) => {
+  it.each(['il reste combien de temps pour l’export ?', 'combien de temps il reste pour l’export', 'combien de temps reste-t-il avant la fin de l’export ?', 'l’export finit dans combien de temps ?', 'mon montage en a pour combien de temps ?', 'il reste combien pour finir mon montage ?', 'il reste combien de temps à l’export ?', 'il reste combien de temps sur l’export ?'])('ce qu’il reste : « %s »', (phrase) => {
     expect(readVx(phrase)).toEqual({ kind: 'etat', reste: true });
   });
   it.each([
@@ -75,6 +75,9 @@ describe('ce qui se dit sur VX', () => {
     ['VX, coupe à 12 secondes', 'coupe à 12 secondes'],
     ['VX : écris « Merci »', 'écris « Merci »'],
     ['VX, annule', 'annule'],
+    ['VX mets 3 secondes de noir au début', 'mets 3 secondes de noir au début'],
+    ['VX fais trois minutes maximum', 'fais trois minutes maximum'],
+    ['VX mets un temps de pause', 'mets un temps de pause'],
   ])('il parle à VX : « %s »', (phrase, texte) => {
     expect(readVx(phrase)).toEqual({ kind: 'demande', texte });
   });
@@ -89,6 +92,7 @@ describe('ce qui se dit sur VX', () => {
   it('« puis quelle heure est-il ? » est pour Jarvis', () => {
     expect(splitVx('dis à VX de raccourcir l’intro puis quelle heure est-il ?', () => false)).toEqual(['dis à VX de raccourcir l’intro', 'quelle heure est-il ?']);
     expect(splitVx('dis à VX de raccourcir l’intro puis dis-moi l’heure', () => false)).toEqual(['dis à VX de raccourcir l’intro', 'dis-moi l’heure']);
+    for (const suite of ['quelle heure est-il, Jarvis ?', 'quelle est la météo à Lyon ?', 'quelle est la météo de demain ?']) expect(splitVx(`dis à VX de mettre un titre puis ${suite}`, () => false)?.[1], suite).toBe(suite);
     for (const suite of ['la météo', 'la météo à la fin', 'l’heure en bas', 'quel temps il fait en image', 'dis-moi l’heure en incrustation']) expect(splitVx(`dis à VX de mettre un titre puis ${suite}`, () => false), suite).toBeNull();
     expect(splitVx('dis à VX d’écrire l’heure puis enlève le titre', () => false)).toBeNull();
   });

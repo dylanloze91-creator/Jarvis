@@ -19,7 +19,7 @@ const core = await import('@jarvis/core');
 const { ChatSession } = await import('./session.js');
 afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
-function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; rend?: { etat: 'fait' | 'question' | 'reponse' | 'rate'; texte: string }[]; orchestre?: boolean; ouvre?: string } = {}) {
+function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; rend?: { etat: 'fait' | 'question' | 'reponse' | 'rate'; texte: string }[]; orchestre?: boolean; attend?: Promise<void>; ouvre?: string } = {}) {
   const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.orchestre ? { orchestra: { enabled: true, brain: 'qwen2.5:7b', teams: {} } } : {}) });
   const auModele: string[][] = [];
   const registry = new core.ProviderRegistry();
@@ -57,7 +57,7 @@ function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; ren
     vx: {
       active: () => options.active ?? true,
       question: async (quoi, detail) => (questions.push([quoi, detail]), detail ? 'VX est ouvert sur « Essai inventé ».' : 'VX est ouvert, avec un montage dedans.'),
-      demander: async (texte) => (demandes.push(texte), options.rend?.shift() ?? { etat: 'fait' as const, texte: 'C’est fait dans VX : Intro raccourcie.' }),
+      demander: async (texte) => (demandes.push(texte), await options.attend, options.rend?.shift() ?? { etat: 'fait' as const, texte: 'C’est fait dans VX : Intro raccourcie.' }),
     },
   });
   const sender = { isDestroyed: () => false, send: (_canal: string, event: ChatEvent) => events.push(event) } as unknown as Electron.WebContents;
@@ -109,6 +109,21 @@ describe('VX dans la discussion', () => {
     await m.dire('raconte-moi une blague');
     await m.dire('où en est la vidéo ?');
     expect(m.auModele).toHaveLength(3);
+  });
+
+  it('pendant que VX travaille : « ça avance ? » le concerne, sauf si on a parlé d’autre chose', async () => {
+    let finir = (): void => undefined;
+    const m = monter({ attend: new Promise<void>((ok) => (finir = ok)) });
+    await m.dire('VX est ouvert ?');
+    const demande = m.dire('dis à VX de raccourcir l’intro');
+    await vi.waitFor(() => expect(m.demandes).toHaveLength(1));
+    await m.dire('ça avance ?');
+    expect(m.questions.map(([quoi]) => quoi)).toEqual(['ouvert', 'etat']);
+    await m.dire('raconte-moi une blague');
+    finir();
+    await demande;
+    await m.dire('c’est fini ?');
+    expect(m.questions).toHaveLength(2);
   });
 
   it('la suite sur VX ne passe pas d’une discussion à l’autre', async () => {

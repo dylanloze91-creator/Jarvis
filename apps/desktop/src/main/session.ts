@@ -643,6 +643,8 @@ const LOST_TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['con
 
 /** Au-delà, « la vidéo » ne parle plus de VX. */
 const VX_TALK_MS = 10 * 60_000;
+/** « C'est prêt ? » après un tour sur VX peut parler du repas : le modèle juge si c'est pour Jarvis. */
+const ROOM_TALK = /^\s*(?:et\s+)?(?:c['’]|il\s|elle\s|ça\s+y\s)\s*est\b/iu;
 
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
@@ -858,9 +860,12 @@ export class ChatSession {
     const vx = this.vxOrder(input, conversation.id) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
     this.memory.vxTalk.delete(conversation.id);
     if (vx) {
+      const talk = { at: Date.now() };
+      this.memory.vxTalk.set(conversation.id, talk);
       await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
-      // Compté depuis la réponse : VX peut mettre plusieurs minutes.
-      this.memory.vxTalk.set(conversation.id, Date.now());
+      // Compté depuis la réponse (VX peut mettre plusieurs minutes), sauf si on a parlé d'autre chose entre-temps :
+      // l'entrée n'est alors plus celle de ce tour.
+      talk.at = Date.now();
       void discussion?.note(conversation.id, 'reponse', device);
       return;
     }
@@ -2623,7 +2628,7 @@ export class ChatSession {
   /** `id` : la discussion du tour, quand elle est connue (une enceinte n'en envoie pas). */
   private vxOrder(input: SendChatInput, id: string | null = input.conversationId ?? null): VxOrder | null {
     if (!this.deps.vx?.active() || input.attachments?.length || input.video) return null;
-    const at = id === null ? undefined : this.memory.vxTalk.get(id);
+    const at = id === null ? undefined : this.memory.vxTalk.get(id)?.at;
     const after = at !== undefined && Date.now() - at < VX_TALK_MS;
     return readVx(input.text, after);
   }
@@ -2784,7 +2789,7 @@ export class ChatSession {
     const asked = input.conversationId ? this.memory.questions.get(input.conversationId) : undefined;
     const short = input.text.trim().split(/\s+/).length <= 5 && !/\?\s*$/.test(input.text);
     if (asked && short && resolveClarification(asked, input.text).action !== 'ignore') return true;
-    if (asksForMore(input.text) || this.vxOrder(input, null) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
+    if (asksForMore(input.text) || this.vxOrder(input, ROOM_TALK.test(input.text) ? null : undefined) || (this.deps.initiative?.on() && readInitiative(input.text))) return true;
     // « Un peu moins », « plutôt du jazz » : la suite de ce que Jarvis vient de faire.
     const current = input.conversationId ? await this.deps.store.get(input.conversationId).catch(() => null) : null;
     if (current && this.followUp(settings, input.text, current)) return true;
