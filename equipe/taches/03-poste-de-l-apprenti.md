@@ -45,3 +45,4 @@ Code de sortie : 0 réussie, 1 pas réussie ou à vérifier, 2 la mission n'a pa
   - Il a refusé de dire « réussi » : l'apprenti avait changé un essai existant pour qu'il passe. Mes tests cachés ont confirmé (5 sur 7).
   - Le deuxième essai a bien reçu la sortie des tests seule. Pas essayé en vrai : une clé, un abandon, une durée dépassée (vus dans les essais automatiques seulement).
   - Après la fusion : types et style 0 ; cœur 6 292 verts ; bureau 1 817 verts, 3 ratés par délai (`task/sandbox.test.ts`, `phone/pensebete.test.ts`) pendant que le banc tournait à côté ; ces deux fichiers rejoués seuls passent 3 fois sur 3.
+- 28/12, 5 h (testeur) : **ma validation avait un trou.** Avec `--modele qwen4-code:latest`, Qwen 4 a raisonné et relu, mais le plan et tout le code ont été écrits par `qwen3.6:35b-a3b-coding`. Le poste reste fusionné ; le défaut est dans la carte 03b.
