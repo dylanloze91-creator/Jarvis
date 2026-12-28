@@ -40,3 +40,4 @@ Branche `claude/equipe-03b-codeur-demande`.
 - 28/12, senior. Commencée, juste après la correction de la 07.
 - 28/12, 5 h 30 (testeur) : avec `--modele qwen4:35b-a3b`, le nom passe : 51 réponses sur 51 par Qwen 4. À voir en même temps : une mission qui ne fait qu'**ajouter** des essais dans un fichier existant finit « à vérifier : a changé ce qui décide des tests ».
 - 28/12, senior. Finie. Cause : `qwen4-code` n'a pas « a3b » dans son nom, il était jugé trop gros. Il est maintenant reconnu par sa famille Ollama ; `qwen3-coder:30b` aussi. Si un autre modèle répond quand même, l'essai n'est pas compté et son code n'est pas gardé. Relue une fois : rien de grave, deux points repris (modèle choisi mais absent, modèle énorme), pas relus ensuite.
+- 28/12, 6 h 50 (testeur) : `--modele qwen4-code` (sans `:latest`) : refusé avec la phrase prévue. Mission entière sous le nom `qwen4-code:latest` en cours : c'est elle qui dira qui écrit.

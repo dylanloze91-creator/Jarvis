@@ -101,3 +101,6 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   - Si la première lecture est coupée sans rien d'entier, un seul autre essai, puis une phrase en français. Plus de message technique d'Ollama.
   - Relue une fois : six défauts repris (un mot de passe vu dans une lecture coupée n'empêchait pas la recherche ; « BME 280 » avec une espace gardait le « oui »). Ces reprises n'ont pas été relues.
   - **Pas prouvé** : la coupure est fabriquée dans les essais. Si le modèle tourne en rond dans tous les sens, Jarvis dira seulement ce qu'il a vu, sans la référence.
+- 28/12, 6 h 50 (testeur) : rejouée avec le vrai modèle, 22 questions : **17 bonnes** (14 à 5 h 45). Plus un seul message d'erreur. La référence « ESP32-S3-N16R8 » est lue et dite sur les 2 questions qui la demandent ; « 5 V » répond « non, sans vérification », prudent, sans la référence. Ampli : aucune référence inventée, 4 sur 4 ; étiquette de la box : rien cherché, 4 sur 4 ; SHT35 : commence par « Je n'ai pas lu », sans affirmer.
+  - Les 5 ratés sont ceux du petit modèle qui voit mal (nombre de fils, soudure, fils dénudés, haut-parleur, grande carte) : il ne rassure pas à tort.
+  - Reste avant de fusionner : la suite complète, en cours.
