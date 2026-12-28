@@ -135,12 +135,29 @@ const sansNom = (echec: string): boolean => / : (?:sortie .*|suite en échec|dé
 const DECIDE_DES_TESTS =
   /(?:^|\/)(?:tests?|specs?|__tests__|__fixtures__|fixtures)(?:\/|\.[^/]+$)|\.(?:test|spec|testkit)\.[^/]+$|(?:^|\/)(?:package(?:-lock)?\.json|(?:vitest|vite|jest|electron\.vite)\.config\.[^/]+|tsconfig[^/]*\.json)$/;
 
+const INTERDIT = /(?<!\p{L})(?:ne|n['’]\p{L}+|sans|jamais|laisse|garde|évite|interdit)(?!\p{L})/iu;
+
+/**
+ * Un outil rangé sous `tests/` est-il le travail demandé ? Seulement du code qui a son propre essai à côté
+ * (`avant-apres.mjs` et `avant-apres.test.mjs`), nommé dans la demande, et jamais dans une phrase qui
+ * interdit. Dans le doute, l'alerte reste : elle demande une vérification, elle ne refuse rien.
+ */
+function estLeTravail(nom: string, demande: string, existe: (chemin: string) => boolean): boolean {
+  const code = /^(.*)\.([cm]?[jt]sx?)$/.exec(nom);
+  if (!code || /\.(?:test|spec|testkit|config)$/.test(code[1]!) || /(?:^|\/)(?:__tests__|__fixtures__|fixtures)\//.test(nom)) return false;
+  if (!['test', 'spec'].some((genre) => existe(`${code[1]}.${genre}.${code[2]}`))) return false;
+  const phrases = demande.split(/[!?;\n]+|\.(?=\s|$)/).filter((phrase) =>
+    phrase.split(/[\s,:()«»"'`]+/).some((mot) => mot.replace(/\\/g, '/').replace(/^\.\//, '') === nom),
+  );
+  return phrases.length > 0 && !phrases.some((phrase) => INTERDIT.test(phrase));
+}
+
 /** Fichiers déjà là au départ, changés ou supprimés, qui décident si les tests sont verts. */
-export function testsTouches(nomsEtEtats: string): string[] {
+export function testsTouches(nomsEtEtats: string, demande = '', existe: (chemin: string) => boolean = () => false): string[] {
   return nomsEtEtats
     .split('\n')
     .map((ligne) => ligne.split('\t'))
-    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom))
+    .filter(([etat, nom]) => etat && nom && !etat.startsWith('A') && DECIDE_DES_TESTS.test(nom) && (etat.startsWith('D') || !estLeTravail(nom, demande, existe)))
     .map(([, nom]) => nom!);
 }
 
@@ -302,6 +319,9 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   const sortie = precedent ? (suite.tests?.trim() || (await sortiePrecedente(dossier, precedent.numero)) || precedent.raison).slice(-SORTIE_MAX) : null;
   const contexte = sortie === null || !precedent ? null : suiteDeLEssai(sortie, cle, precedent);
 
+  // Les essais gardés sont dans le clone : le relecteur les voit, sinon il les croit manquants.
+  const dejaEcrit = precedent ? await gitBrut(ou.projet, 'diff', fiche.commit, 'HEAD') : '';
+
   const traces = ou.essai(numero);
   // Un essai interrompu (commande tuée, panne) n'a pas compté, mais ses traces restent.
   if (existsSync(traces)) await rename(traces, `${traces}-interrompu-${Date.now()}`);
@@ -394,7 +414,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
       if (!importe.focusProjectId) throw new Error(importe.notice ?? 'Projet refusé par Jarvis Développeur.');
       projetId = importe.focusProjectId;
     }
-    etat = await controleur.startMission(fiche.genre, fiche.demande.texte, true, projetId, contexte ?? undefined);
+    etat = await controleur.startMission(fiche.genre, fiche.demande.texte, true, projetId, contexte ?? undefined, dejaEcrit || undefined);
     if (!etat.mission) throw new Error(etat.notice ?? 'La mission n’a pas démarré.');
   } finally {
     clearTimeout(minuteur);
@@ -412,7 +432,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     // Tout ce que l'apprenti a écrit, même coupé au milieu d'une modification.
     await dansGit(copie, 'add', '-A');
     await writeFile(join(traces, 'changements.diff'), await gitBrut(copie, 'diff', '--cached', '--binary', tache.baseCommit ?? 'HEAD'), 'utf8');
-    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit));
+    touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit), fiche.demande.texte, (chemin) => existsSync(join(copie, chemin)));
   }
   const panne = coupe ? null : relais.panne ? `Ollama est tombé pendant la mission (${relais.panne})` : /^Dépendances non installées/.test(tache?.failureReason ?? '') ? tache!.failureReason! : null;
   const jugement = juger(tache, etat.mission.summary, { genre: fiche.genre, depart: fiche.depart ?? [], testsTouches: touches, coupe });

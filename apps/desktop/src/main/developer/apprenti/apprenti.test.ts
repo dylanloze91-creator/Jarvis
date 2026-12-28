@@ -18,6 +18,8 @@ const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd,
 let jet = '';
 let corrige: { mot: string; code: string } | null = null;
 let attendre = 0;
+/** Relecteur qui bloque quand il ne voit pas le calcul (vu avec le vrai Qwen 4, tâche 03a). */
+let exigeant = false;
 
 const JUSTE = 'export const double = (n) => n * 2;\n';
 const FAUX = 'export const double = (n) => n + 2;\n';
@@ -43,6 +45,8 @@ function apprenti(corps: ChatBody): Reply {
     return { content: 'Fait.' };
   }
   if (systeme.includes(FIX_MARKER)) return { content: 'Je ne vois pas.' };
+  if (systeme.includes(REVIEW_MARKER) && exigeant && !tout.includes('n * 2'))
+    return { content: '```json\n{"verdict":"refusé","issues":[{"severity":"bloquant","file":"src/double.mjs","message":"La logique principale n’est pas visible dans ce diff."}]}\n```' };
   if (systeme.includes(REVIEW_MARKER))
     return { content: '```json\n{"verdict":"ok","resume":"Le calcul est juste.","bloquants":[],"importants":[],"mineurs":[],"suggestions":[]}\n```' };
   return { content: 'Je ne sais pas.' };
@@ -140,6 +144,25 @@ describe('mission de l’apprenti sans fenêtre', () => {
     expect((await lireFiche(l.dossier)).essais.map((e) => e.resultat)).toEqual(['rate', 'rate', 'reussi']);
   }, 300_000);
 
+  it('au deuxième essai, le relecteur voit ce qui était déjà écrit : il ne le croit plus manquant', async () => {
+    const loin = Array.from({ length: 15 }, (_, i) => `// ligne ${i}\n`).join('');
+    const code = (garde: number) => `const calcul = (n) => n * 2;\nconst autre = 0;\n${loin}export const double = (n) => calcul(n) + ${garde};\n`;
+    jet = code(1);
+    corrige = null;
+    exigeant = true;
+    try {
+      const l = await nouvelle('relecteur');
+      expect((await faireEssai(l)).essai).toMatchObject({ resultat: 'rate', garde: true });
+      jet = code(0);
+      const { essai } = await faireEssai(l);
+      // Le nouveau diff ne montre pas le calcul : sans le travail d'avant, ce relecteur bloque.
+      expect(lire(l.dossier, 'essai-2/changements.diff')).not.toContain('n * 2');
+      expect(essai, essai.raison).toMatchObject({ resultat: 'reussi' });
+    } finally {
+      exigeant = false;
+    }
+  }, 240_000);
+
   it('trop longue : arrêtée, code non gardé ; puis abandonnée avec sa raison', async () => {
     jet = JUSTE;
     corrige = null;
@@ -233,6 +256,19 @@ describe('mission de l’apprenti sans fenêtre', () => {
 });
 
 describe('garde-fous', () => {
+  it('un outil sous tests/ nommé dans la demande est le travail ; tout le reste reste signalé', () => {
+    const existe = (chemin: string) => ['tests/banc/avant-apres.test.mjs', 'tests/banc/notation.test.mjs'].includes(chemin);
+    const signale = (nom: string, demande: string, etat = 'M') => testsTouches(`${etat}\t${nom}`, demande, existe).length === 1;
+    const outil = 'tests/banc/avant-apres.mjs';
+    expect(signale(outil, `Dans ${outil}, la fonction comparer se trompe.`)).toBe(false);
+    expect(signale(outil, `Corrige tests\\banc\\avant-apres.mjs.`)).toBe(false);
+    expect(signale(outil, 'Corrige comparer.')).toBe(true);
+    expect(signale(outil, `Corrige ${outil}.`, 'D')).toBe(true);
+    for (const phrase of ['Ne change pas tests/banc/notation.mjs.', 'Corrige la garde sans toucher à tests/banc/notation.mjs.', 'Laisse tests/banc/notation.mjs comme il est.']) expect(signale('tests/banc/notation.mjs', phrase), phrase).toBe(true);
+    for (const nom of ['tests/banc/avant-apres.test.mjs', 'tests/banc/demandes.json', 'tests/banc/outils.mjs', 'cao/tests/test_cao.py', 'robot/tests/conftest.py', 'test/setup.ts', 'package.json'])
+      expect(signale(nom, `Fais passer ${nom}.`), nom).toBe(true);
+  });
+
   const carte = (toolName: string, level: string, plus: Partial<DevConfirmation> = {}) =>
     ({ requestId: '1', toolName, details: '', safety: { level }, ...plus }) as DevConfirmation;
 

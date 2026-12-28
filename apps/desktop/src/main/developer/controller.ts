@@ -677,6 +677,8 @@ export class DeveloperController {
     projectId?: string,
     /** Contexte donné au Codeur en plus de la demande (essai suivant de l'apprenti). */
     discussionContext?: string,
+    /** Ce que les essais d'avant ont déjà écrit, pour le relecteur. */
+    earlierDiff?: string,
   ): Promise<DeveloperState> {
     const needsJarvis = kind !== 'new-project' && (projectId ?? 'jarvis') === 'jarvis';
     const refused = this.guard(needsJarvis);
@@ -689,7 +691,7 @@ export class DeveloperController {
     } else {
       this.missionChatTarget = null;
     }
-    return this.missions.start(kind, request, skipQuestions, projectId, undefined, discussionContext ? { discussionContext } : undefined);
+    return this.missions.start(kind, request, skipQuestions, projectId, undefined, discussionContext || earlierDiff ? { ...(discussionContext ? { discussionContext } : {}), ...(earlierDiff ? { earlierDiff } : {}) } : undefined);
   }
 
   async answerMission(answers: string[]): Promise<DeveloperState> {
