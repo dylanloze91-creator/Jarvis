@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: rien
 ---
@@ -21,3 +21,5 @@ Vu par le testeur le 28 décembre, dans les traces de l'apprenti. **À faire ava
 (rempli par le senior)
 
 ## Journal
+
+- 28/12, senior. Commencée, juste après la correction de la 07.
