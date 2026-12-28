@@ -32,4 +32,4 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
 (rempli par le senior)
 
 ## Journal
-
+- 28/12, 10 h 05 (testeur) : **Dylan a confirmé dans ma session** : « Oui pour télécharger la 5.0.85 directement ». Je le comprends ainsi : installer la 5.0.85 sur son PC dès qu'elle est prête, sans lui redemander, avec la sauvegarde, les contrôles et le retour arrière du point 8. Ni publication, ni fusion dans `main`. Rien n'est installé tant que les points 1 à 7 ne sont pas validés.
