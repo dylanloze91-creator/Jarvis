@@ -115,6 +115,7 @@ import { OllamaSplit } from './ollamaSplit.js';
 import { creerRegarder } from './yeux/regarder.js';
 import { creerWebcam } from './yeux/webcam.js';
 import { ouvrirFenetreWebcam } from './yeux/webcamFenetre.js';
+import { varierPhoto } from './yeux/varier.js';
 import { creerYeux } from './yeux/yeux.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -638,6 +639,7 @@ const yeux = creerYeux({
   getSettings: () => settings,
   webcam,
   regarder: creerRegarder({
+    varier: varierPhoto,
     getSettings: () => settings,
     searchRegistry,
     ollama: () => (settings.provider === 'ollama' && settings.baseUrl) || ollamaDescriptor.defaultBaseUrl!,

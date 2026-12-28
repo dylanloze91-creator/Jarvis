@@ -244,7 +244,7 @@ describe('le regard', () => {
   const LU = { description: 'Une petite carte violette.', texte_lu: ['MAX98357A', 'VIN'], reponse: 'Un ampli audio.', doutes: ['photo un peu floue'] };
   const photo = { octets: JPEG, type: 'image/jpeg' as const, prisA: 0, camera: 'Photo jointe' };
 
-  async function regarder(entree: { question: string; vision?: object; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string } | null; parler?: boolean; racines?: string[] }) {
+  async function regarder(entree: { question: string; vision?: object; relectures?: string[][]; horsLigne?: boolean; ecrit?: string; repond?: (corps: { options: { num_ctx: number } }) => { status: number; error: string } | null; parler?: boolean; racines?: string[] }) {
     const appels: { chemin: string; corps: Record<string, unknown> }[] = [];
     const cherche: string[] = [];
     const server = createServer((req, res) => {
@@ -258,7 +258,10 @@ describe('le regard', () => {
           res.statusCode = refus.status;
           return res.end(JSON.stringify({ error: refus.error }));
         }
-        res.end(JSON.stringify({ message: { content: JSON.stringify(entree.vision ?? LU) } }));
+        const vu = (entree.vision ?? LU) as { texte_lu?: string[] };
+        const relecture = JSON.stringify(corps).includes('Tu recopies le texte');
+        const rang = appels.filter((appel) => JSON.stringify(appel.corps).includes('Tu recopies le texte')).length - 1;
+        res.end(JSON.stringify({ message: { content: JSON.stringify(relecture ? { texte_lu: entree.relectures?.[rang] ?? vu.texte_lu ?? [] } : vu) } }));
       });
     });
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
@@ -267,10 +270,15 @@ describe('le regard', () => {
       const regard = creerRegarder({
         getSettings: () => core.parseSettings({}),
         searchRegistry: core.createDefaultSearchRegistry(),
+        varier: (_octets, essai) => new Uint8Array([0xff, 0xd8, essai]),
         ollama: () => `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
         racines: () => entree.racines ?? [],
         recherche: {
-          chercher: async (q) => (cherche.push(q), ['https://www.analog.com/max98357a', 'https://exemple.fr/autre']),
+          chercher: async (q) => {
+            if (entree.horsLigne) throw new Error('hors ligne');
+            cherche.push(q);
+            return ['https://www.analog.com/max98357a', 'https://exemple.fr/autre'];
+          },
           lire: async (u) => (u.includes('analog') ? PAGE : 'Une page sur autre chose.'),
         },
       });
@@ -285,7 +293,7 @@ describe('le regard', () => {
               parler: async (systeme: string, demande: string) =>
                 systeme.includes('"faits"')
                   ? JSON.stringify({ faits: [{ fait: "S'alimente de 2,5 à 5,5 V", extrait: 'It operates from a 2.5V to 5.5V supply.' }, { fait: 'Donne 10 W', extrait: 'It operates from a 2.5V' }] })
-                  : `Réponse écrite (${demande.includes("d'après analog.com") ? 'avec la source' : 'sans source'}).`,
+                  : entree.ecrit ?? `Réponse écrite (${demande.includes("d'après analog.com") ? 'avec la source' : 'sans source'}).`,
             }),
       });
       return { r, appels, cherche, etapes };
@@ -296,14 +304,82 @@ describe('le regard', () => {
 
   it('photo au modèle de vision seul, aucun modèle déchargé, seuls les faits retrouvés dans la page sont gardés', async () => {
     const { r, appels, cherche } = await regarder({ question: 'je peux le brancher en 5 V ?' });
-    expect(appels.map((a) => a.chemin)).toEqual(['/api/chat']);
-    expect(appels[0]!.corps).toMatchObject({ model: VISION, keep_alive: 0 });
+    expect(appels.map((a) => [a.chemin, a.corps.model, a.corps.keep_alive])).toEqual([['/api/chat', VISION, '2m'], ['/api/chat', VISION, '2m'], ['/api/chat', VISION, 0]]);
     expect((appels[0]!.corps.messages as { images?: string[] }[])[1]!.images).toEqual([JPEG_B64]);
     expect(cherche.every((q) => q.startsWith('MAX98357A'))).toBe(true);
     expect(r.recherches[0]!.faits.map((f) => f.fait)).toEqual(["S'alimente de 2,5 à 5,5 V"]);
     expect(r.texte).toContain('Réponse écrite (avec la source).');
     expect(r.texte).toContain(core.RAPPEL_SECURITE);
     expect(r.texte).toContain('https://www.analog.com/max98357a');
+  });
+
+  it('référence inventée, que les relectures ne retrouvent pas : dite illisible, rien n’est cherché', async () => {
+    const { r, cherche, appels } = await regarder({
+      question: 'C’est quoi cette carte ?',
+      vision: { description: 'Une carte électronique violette, un SHT35.', texte_lu: ['SHT35', 'VDD', 'GND'], reponse: 'C’est le SHT35, de 2,4 à 5,5 V.', doutes: [] },
+      relectures: [['MAX9???7A', 'GND']],
+    });
+    expect(cherche).toEqual([]);
+    expect(r.texte).toContain('pas à lire sa référence');
+    expect(r.texte).not.toMatch(/SHT35|5,5|https?:/u);
+    expect(JSON.stringify(r.vision)).not.toContain('SHT35');
+    expect(appels.at(-1)).toMatchObject({ chemin: '/api/generate', corps: { keep_alive: 0 } });
+  });
+
+  const carte = { description: 'Une carte électronique violette.', texte_lu: ['SHT35', 'GND'], reponse: 'C’est le SHT35, de 2,4 à 5,5 V.', doutes: [] };
+
+  it('chaque relecture porte sur une image différente ; un second désaccord suffit à douter', async () => {
+    const { r, appels, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: carte, relectures: [['SHT35', 'GND'], ['MAX98', 'GND']] });
+    const images = appels.slice(0, 3).map((a) => (a.corps.messages as { images?: string[] }[])[1]!.images![0]);
+    expect(new Set(images).size).toBe(3);
+    expect(cherche).toEqual([]);
+    expect(r.texte).toContain('pas à lire sa référence');
+  });
+
+  it('un mot privé sur la photo ne coupe pas la vérification', async () => {
+    const { r, cherche } = await regarder({ question: 'C’est quoi cette carte ?', vision: { ...carte, texte_lu: ['SHT35', 'Serial'] }, relectures: [['Serial']] });
+    expect(cherche).toEqual([]);
+    expect(r.texte).not.toContain('SHT35');
+    expect(r.texte).toContain('rien cherché sur Internet');
+  });
+
+  it('« BME 280 » lu à chaque fois, ou un nom d’appareil : jamais déclaré illisible', async () => {
+    const espace = await regarder({ question: 'C’est quoi cette carte ?', vision: { ...carte, description: 'Un module BME280.', texte_lu: ['BME 280'], reponse: 'Un BME280.' } });
+    expect(espace.r.texte).not.toContain('pas à lire sa référence');
+    expect(espace.cherche[0]).toContain('BME280');
+    const box = await regarder({ question: 'c’est quoi ?', vision: { ...carte, description: 'Une Livebox-4A2C et son connecteur.', texte_lu: ['Livebox-4A2C'], reponse: 'Une box.' } });
+    expect(box.r.texte).not.toContain('pas à lire sa référence');
+    expect(box.cherche).toEqual([]);
+  });
+
+  it('référence écrite dans la question, pas lue : cherchée, mais dite non lue', async () => {
+    const { r } = await regarder({ question: 'C’est bien un MAX98357A ?', vision: { ...carte, texte_lu: [], reponse: 'Oui.' } });
+    expect(r.texte).toContain('Je n’ai pas lu « MAX98357A » sur la photo');
+    expect(r.vision.texteLu).toEqual([]);
+  });
+
+  it('tension affirmée sans aucun fait : retirée, et le manque est dit', async () => {
+    const { r } = await regarder({ question: 'je peux le brancher en 12 V ?', horsLigne: true, ecrit: 'Oui, il supporte 12 V.' });
+    expect(r.texte).not.toContain('12 V');
+    expect(r.texte).toContain(core.TENSION_INCONNUE);
+  });
+
+  it('une valeur vérifiée n’est jamais suivie de « aucune valeur sûre »', async () => {
+    const { r } = await regarder({ question: 'je peux le brancher en 5 V ?', vision: { ...LU, reponse: 'Il prend 12 V.' }, ecrit: 'Oui, 5 V convient : il accepte de 2,5 à 5,5 V.' });
+    expect(r.texte).toContain('Oui, 5 V convient');
+    expect(r.texte).not.toContain(core.TENSION_INCONNUE);
+  });
+
+  it('recherche en échec : jamais « j’ai cherché »', async () => {
+    const { r } = await regarder({ question: 'c’est quoi ?', horsLigne: true });
+    expect(r.texte).toContain('Je n’ai pas réussi à chercher « MAX98357A »');
+    expect(r.texte).not.toContain('J’ai cherché');
+  });
+
+  it('recherche prétendue, sans aucune source : retirée de la réponse', async () => {
+    const { r } = await regarder({ question: 'c’est quoi ?', vision: { description: 'Une imprimante 3D.', texte_lu: ['Creality'], reponse: '', doutes: [] }, ecrit: 'C’est une Creality, confirmée par la recherche web. D’après <site> fiables, elle est noire.' });
+    expect(r.texte).toContain('C’est une Creality. Elle est noire.');
+    expect(r.texte).not.toMatch(/recherche|<site>/u);
   });
 
   it('étiquette de box : rien ne part sur Internet, et c’est dit', async () => {
@@ -339,7 +415,7 @@ describe('le regard', () => {
   it('photo trop grande : un seul nouvel essai avec un contexte double ; modèle absent : dit clairement', async () => {
     const trop = { status: 400, error: 'request (4248 tokens) exceeds the available context size (4096 tokens), try increasing it' };
     const { appels, r } = await regarder({ question: 'c’est quoi ?', repond: (corps) => (corps.options.num_ctx <= 4096 ? trop : null) });
-    expect(appels.map((a) => (a.corps.options as { num_ctx: number }).num_ctx)).toEqual([4096, 8192]);
+    expect(appels.map((a) => (a.corps.options as { num_ctx: number }).num_ctx)).toEqual([4096, 8192, 8192, 8192]);
     expect(r.vision.texteLu).toContain('MAX98357A');
     expect(photoTropGrande(new Error('Ollama a répondu HTTP 500 : panne'))).toBe(false);
     await expect(regarder({ question: 'x', repond: () => ({ status: 404, error: 'model not found' }) })).rejects.toThrow('n’est pas installé');
