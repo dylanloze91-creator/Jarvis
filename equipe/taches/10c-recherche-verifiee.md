@@ -83,3 +83,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Temps** : de 33 s à 1 min 22 en général ; 2 min 28 et 2 min 53 au pire.
   - **Pas mesuré** : le « pourquoi » vérifié, puisqu'aucune des deux questions n'y est arrivée ; la voix ; un second passage.
   - Mes 20 questions vont resservir : ne règle pas les règles dessus mot pour mot, j'en poserai aussi d'autres.
+- 28/12 (testeur) : La clé Tavily est retirée du Jarvis d'essai ; je la remettrai pour le prochain passage.

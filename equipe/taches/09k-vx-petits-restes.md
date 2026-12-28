@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 09b
 ---
@@ -45,3 +45,9 @@ Case VX cochée, un montage d'essai ouvert dans VX.
 
 **Pas essayé** : un vrai modèle, le vrai VX, la voix. Le plus important à voir est la dernière ligne : elle dépend de ce que Qwen 4 écrit.
 **Limite** : « VX coupe la vidéo… » sans virgule reste une phrase sur VX, pas un ordre.
+- 28/12, 21 h 40 (testeur) : **validée, fusionnée dans Jarvis** : ses trois commits seuls (`487436e3`, `c712a631`, `49d66129` dans la branche commune). **VX (`f197905`) attend le oui de Dylan** pour aller dans `dev` et dans son `VX.exe`. Vrai Qwen 4, VX d'essai, projet inventé.
+  - Les phrases du tableau : toutes comme attendu, un passage. Nouvelle discussion, « où en est la vidéo ? » : VX n'est pas lu.
+  - **Plan qui disparaît** : 3 fois sur 3 (d'une, dix et cinq secondes), VX dit « supprimé », jamais « raccourci ». Un plan de 3 secondes raccourci d'une seconde reste, et c'est dit juste.
+  - **Suites** : Jarvis cœur 7 500, bureau 2 124, banc 756 ; VX 1 003 ; types bons des deux côtés, aucun raté.
+  - **Vu au passage, pas bloquant** : « dis à VX de raccourcir l'intro puis quelle heure est-il ? » donne l'heure deux fois. Après le tout premier raccourcissement, le montage est passé de 5 à 6 plans ; cause pas cherchée.
+  - **Pas essayé** : le petit contexte de 32 768 jetons quand la mémoire manque, la voix.
