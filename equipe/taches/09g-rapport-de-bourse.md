@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 09f
 ---
@@ -72,3 +72,7 @@ Branche `claude/equipe-09g-bourse` (`22ad7300`), partie de la 09f. Jarvis d'essa
   - **Suite** : types et style sans erreur ; cœur 7 120, bureau 2 065, banc 756, aucun raté. Aucun `__golden__` régénéré.
   - **Pas vu à l'écran** : l'affichage est contrôlé par des essais, pas dans une vraie fenêtre. À revoir au même endroit, avec le point du dimanche.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 16 h 55 (testeur) : **validée et fusionnée** (`22ad7300`). Coupée tant que « Prendre les devants » l'est.
+  - **Vu à l'écran**, point du dimanche en retard, 5 valeurs : une ligne chacune, un lien court, rien ne déborde. Le titre sur Hermès ne sort plus pour LVMH. Une raison sur cinq valeurs, et elle parle bien d'Airbus.
+  - **Suite**, avec la 10b : cœur 7 353, banc 756 ; bureau 2 096 et 1 raté (`mission/history`, connu pour échouer PC chargé) ; rejoué seul, bon 3 fois sur 3.
+  - **Pas essayé** : la voix, un vrai dimanche à 19 h, une alerte entendue, les boutons Oui et Non après le point.
