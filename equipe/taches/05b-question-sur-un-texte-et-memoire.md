@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 05a
 ---
@@ -46,3 +46,6 @@ Branche `claude/equipe-05b-texte-et-memoire` (`e1c6fd2`). Vrais modèles, Jarvis
   - **Trouvé en route, corrigé** : « Qu'est-ce que tu as retenu sur mon imprimante ? » partait à la tête si le texte contenait ces mots.
   - **Suite complète** : types et style bons ; cœur 7 001 bons, banc 756, bureau 2 021 bons et **2 ratés**, tous deux dans `vx/tourQwen4.test.ts`, que cette tâche ne touche pas. Rejoué seul : bon 6 fois sur 6. Cause probable, pas prouvée : le petit fichier de tour n'a pas pu s'écrire sur un disque occupé. Le partage avec VX est coupé d'office.
   - **Relue** une fois, une vingtaine de phrases corrigées ensuite ; ces corrections n'ont pas été relues.
+- 28/12, 13 h 55 (testeur) : **validée et fusionnée** (`e1c6fd2`). Vrais modèles, deux discussions avec le journal de cent jours : les deux questions du tableau posées 30 fois, **0 fois à la Mémoire** (3 sur 32 avant). Mes 29 phrases par les règles : 28 bien classées (ratée, sans dégât : « fais-moi la liste des erreurs »). « Retiens que ma pointure est 43 » puis « Quelle est ma pointure ? » : bon.
+  - Suite, avec la 5.0.85 : bureau 2 026, aucun raté ; cœur et banc verts ; types et style bons.
+  - **La tête : 18 fois sur 30 seulement.** Les 9 premières questions de chaque discussion y vont, puis plus aucune : autre cause, carte 05c.
