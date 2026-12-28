@@ -499,7 +499,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `retained.author: 'claude'` : ces lignes n'entraînent aucun modèle, ni l'échange qui a pu s'en servir (`drawsOnClaude`) ;
 - une ligne qui parle de confirmation, de vérification ou d'outil est refusée (`importFacts.ts`) ; « Comment lui parler » ne règle que le ton, 800 caractères au plus, jamais une règle à faire respecter ;
 - une fiche ne part au modèle que si la demande concerne l'utilisateur **et** le même sujet (`importRecall.ts`, sans modèle) ; ses vingt questions d'essai restent vertes ;
-- la date d'une ligne de fichier ne part jamais au modèle, sauf pour un âge ; le prénom du fichier y devient « l'utilisateur » (`aboutUser`), et dans le doute aucun prénom n'est deviné (`ownerOf`) ; « on regarde quoi ce soir ? » est une idée (`asksForIdea`), jamais une recherche web ;
+- la date d'une ligne de fichier ne part jamais au modèle, sauf pour un âge ; le prénom du fichier y devient « l'utilisateur » (`aboutUser`), mais seulement s'il est dans les réglages ou s'il a répondu « c'est moi » : jamais deviné, l'allergie d'un proche deviendrait la sienne (`ownerOf`) ; « on regarde quoi ce soir ? » est une idée (`asksForIdea`), jamais une recherche web, dans les équipes seulement ;
 - aucun essai, aucune carte ni aucun journal ne contient une ligne d'un vrai fichier.
 
 ### L'assistant qui sait, morceau 1 : calculs exacts (carte 10, branche `claude/equipe-10-savoir`, 28 décembre 2026)

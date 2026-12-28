@@ -258,6 +258,7 @@ export const IpcChannel = {
   knowView: 'know:view',
   knowExport: 'know:export',
   knowImportOpen: 'know:import-open',
+  knowImportMe: 'know:import-me',
   knowImportApply: 'know:import-apply',
   knowErase: 'know:erase',
   knowEraseAll: 'know:erase-all',
@@ -1267,7 +1268,9 @@ export interface JarvisApi {
     view(id: string): Promise<KnowLine[]>;
     exportAll(): Promise<{ ok: boolean; error?: string }>;
     /** Carte 09i : choisir un fichier de souvenirs et en montrer les lignes. Rien n'est retenu. */
-    importOpen(): Promise<{ ok: true; file: string; lines: ImportLine[]; /** Le prénom sous lequel le fichier parle de lui. */ self?: string } | { ok: false; error: string | null }>;
+    importOpen(): Promise<{ ok: true; file: string; lines: ImportLine[]; /** Le prénom sous lequel le fichier parle de lui. */ self?: string; /** Peut-être : à demander. */ maybe?: string } | { ok: false; error: string | null }>;
+    /** « Oui, c'est moi » : la même liste, relue avec ce prénom. */
+    importMe(): ReturnType<JarvisApi['know']['importOpen']>;
     /** Retenir les lignes cochées de la dernière liste montrée. */
     importApply(ids: string[]): Promise<{ ok: boolean; text: string }>;
     erase(id: string, conversationId?: string): Promise<KnowSummaryItem[]>;

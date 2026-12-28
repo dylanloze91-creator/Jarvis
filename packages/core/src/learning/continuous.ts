@@ -467,10 +467,15 @@ export const ABOUT_USER_HEADER =
   'Ces lignes parlent de l’utilisateur, la personne à qui tu réponds : réponds-lui à la deuxième personne (« ta voiture » ou « votre voiture », jamais « ma voiture »).';
 
 /** « Armelle est allergique » : le modèle répondait « si ce n'est pas pour elle ». Le prénom devient « l'utilisateur ». */
-export function aboutUser(content: string, self: string | undefined): string {
-  if (!self) return content;
-  const name = self.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-  return content.replace(new RegExp(`(?<![\\p{L}-])(d['’]\\s?)?${name}(?![\\p{L}-])`, 'gu'), (_all, of: string | undefined, at: number) => (of ? 'de l’utilisateur' : /(?:^|[.:] )$/u.test(content.slice(0, at)) ? 'L’utilisateur' : 'l’utilisateur'));
+export function aboutUser({ content, retained }: Pick<LearningRecord, 'content' | 'retained'>): string {
+  // « Prénom : Armelle » : là, le prénom est la réponse.
+  if (!retained?.self || !retained.free) return content;
+  const name = retained.self.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const value = retained.value
+    .replace(new RegExp(`^${name}(?: \\p{Lu}[\\p{L}-]+)?(?![\\p{L}-])`, 'u'), 'L’utilisateur')
+    // Ni « Paul Smith » (une marque), ni « la Rose des vents ».
+    .replace(new RegExp(`(?<![\\p{L}-])(?<!(?:l[ae]|une?|les|des) )(d['’]\\s?|de )?${name}(?![\\p{L}-]| \\p{Lu})`, 'gu'), (_all, of: string | undefined) => (of ? 'de l’utilisateur' : 'l’utilisateur'));
+  return `${retained.subject} : ${value}`;
 }
 
 function retainedLine(item: LearningRecord): string {
@@ -479,7 +484,7 @@ function retainedLine(item: LearningRecord): string {
   if (!retained?.author) return `- ${item.content.slice(0, 240)} (dit le ${day})`;
   // Le jour où le fichier a été lu n'est pas celui du fait : la voiture devenait « immatriculée le 28 décembre ». Un âge, lui, vieillit.
   const ages = /(?<!\d)\d{1,3} (?:ans|mois)(?!\p{L})/u.test(item.content) && !/(?:depuis|pendant|il y a|dans) \d/iu.test(item.content);
-  return `- ${aboutUser(item.content.slice(0, 380), retained.self)}${ages ? ` (âge noté le ${day})` : ''}`;
+  return `- ${aboutUser(item).slice(0, 380)}${ages ? ` (âge noté le ${day})` : ''}`;
 }
 
 export function formatLearningContext(records: readonly LearningRecord[]): string {

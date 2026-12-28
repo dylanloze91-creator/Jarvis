@@ -56,8 +56,10 @@ interface FileLine {
 
 export interface Preview {
   lines: ImportLine[];
-  /** Le fichier parle de l'utilisateur sous ce prénom : dit à l'écran. */
+  /** Le fichier parle de l'utilisateur sous ce prénom : le sien dans les réglages, ou il vient de le dire. */
   self?: string;
+  /** Peut-être lui : à lui de le dire. Jamais deviné, l'allergie d'un proche deviendrait la sienne. */
+  maybe?: string;
   /** Gardé par le processus principal : la fenêtre ne renvoie que des numéros. */
   read: FileLine[];
 }
@@ -196,10 +198,12 @@ function asSaid(text: string, names: readonly string[]): string {
 function readTold(text: string): { facts: SaidFact[]; rest: { value: string }[] } {
   const plain = text
     .trim()
+    .replace(/[’‘`]/gu, "'")
     .replace(/^(?:s'il te pla[iî]t,? )?(?:retiens|souviens[- ]toi|rappelle[- ]toi|note|m[ée]morise|n['’]oublie pas)(?: bien)? (?:que |qu['’])/iu, '')
     .replace(/^(?:tu|vous) (?:habite[sz]|vis|vivez)(?= )/iu, "J'habite")
     .replace(/^(?=(?:habite|vit|travaille|est|a|aime|n'aime|d[ée]teste) )/iu, "L'utilisateur ");
-  return readTelling(asSaid(plain, []));
+  // « Retiens qu'il habite à Brest » : quelqu'un dont on parlait.
+  return readTelling(/^(?:il|elle) /iu.test(plain) ? plain : asSaid(plain, []));
 }
 
 /** Les thèmes qui parlent de quelqu'un d'autre. */
@@ -209,8 +213,8 @@ const LEADS = /^(\p{Lu}[\p{L}-]+)(?: \p{Lu}[\p{L}-]+)? (?:(?:ne |n['’])\p{L}+|
 /** « Excel est un outil », « Octave est son garagiste ». */
 const DEFINES = /^\S+(?: \p{Lu}\S+)? (?:est|était) (?:un|une|son|sa|ses|le|la|les|l['’])(?!\p{L})/u;
 
-/** Sous quel prénom le fichier parle de lui. Dans le doute, aucun. */
-function ownerOf(raw: string, rows: readonly Row[], names: readonly string[]): string | undefined {
+/** Sous quel prénom le fichier parle de lui : sûr si c'est le sien dans les réglages, sinon à demander. */
+function ownerOf(raw: string, rows: readonly Row[], names: readonly string[]): { self?: string; maybe?: string } {
   const leads = new Map<string, number>();
   let pronouns = 0;
   for (const { text, theme, kind, under } of rows) {
@@ -220,14 +224,14 @@ function ownerOf(raw: string, rows: readonly Row[], names: readonly string[]): s
     if (name && !NOT_A_NAME_HERE.has(foldRequest(name))) leads.set(name, (leads.get(name) ?? 0) + 1);
   }
   const known = [...leads.keys()].find((name) => names.some((one) => foldRequest(one).split(' ')[0] === foldRequest(name)));
-  if (known) return known;
+  if (known) return { self: known };
   const [first, second] = [...leads].sort((a, b) => b[1] - a[1]);
-  if (!first || second?.[1] === first[1]) return undefined;
+  if (!first || second?.[1] === first[1]) return {};
   const [name, count] = first;
   // « Sa sœur s'appelle Lise », puis « Lise habite à Metz » : quelqu'un d'autre.
-  if (new RegExp(`(?:s['’]appelle(?:nt)? |(?:son|sa|ses|leur) [^\\n.]{0,40}?)${name}(?!\\p{L})`, 'u').test(raw)) return undefined;
+  if (new RegExp(`(?:s['’]appelle(?:nt)? |avec |(?:son|sa|ses|leur|une?) [^\\n.]{0,40}?)${name}(?!\\p{L})`, 'iu').test(raw)) return {};
   const titled = new RegExp(`(?:souvenirs?|sais|sait|infos?|informations?|profil|fiche|m[ée]moire|propos)[^\\n]{0,30}?(?:sur|de|d['’]) ?${name}(?!\\p{L})`, 'iu').test(raw);
-  return count > 1 || titled || pronouns > 0 ? name : undefined;
+  return count > 1 || titled || pronouns > 0 ? { maybe: name } : {};
 }
 
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -239,7 +243,7 @@ const ONE_ANSWER = /^(?:lieu de vie|lieu de residence|ville|age|nom|prenom|date 
 
 export function readMemoryFile(raw: string, known: readonly string[] = []): FileLine[] {
   const read = linesOf(raw);
-  const self = ownerOf(raw, read, known);
+  const { self } = ownerOf(raw, read, known);
   const names = self ? [...known, self] : known;
   const rows = read.map(({ section: _section, under, ...line }, index): FileLine => {
     const { kind } = line;
@@ -349,8 +353,7 @@ export function previewImport(raw: string, known: { records: readonly LearningRe
     if (!twice && !line.free && ONE_ANSWER.test(foldRequest(line.subject)) && status !== 'refuse') answered.push(recordOf(line, `ligne-${line.id}`, 0));
     return { id: line.id, theme: line.theme, text: line.text, kind: line.kind, status, ...(old ? { old } : {}), ...(reason ? { reason } : {}), ticked: status === 'nouveau' && !line.prose };
   });
-  const self = read.find((line) => line.self)?.self;
-  return { lines, read, ...(self ? { self } : {}) };
+  return { lines, read, ...ownerOf(raw, linesOf(raw), known.names ?? []) };
 }
 
 export interface ImportResult {

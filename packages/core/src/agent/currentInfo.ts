@@ -217,7 +217,7 @@ const IDEA = rx(
   String.raw`\bon (?:mange|cuisine|regarde|lit|joue [àa]) quoi\b|\bqu'est-ce qu'on (?:mange|cuisine|regarde|lit|fait (?:[àa] manger|ce soir|ce week-?end|demain))\b|\bon (?:fait|se fait) quoi (?:[àa] manger|ce soir|ce week-?end|demain)\b|^(?:bon |et |alors )?quoi (?:manger|cuisiner|regarder|lire)\b|\bid[ée]es? (?:de|d'|pour) ?(?:repas|recettes?|plats?|menus?|desserts?|d[îi]ner|d[ée]jeuner|go[ûu]ter|films?|s[ée]ries?|livres?|lectures?|jeux?|activit[ée]s?)\b|\bquel(?:le)?s? (?:films?|s[ée]ries?|livres?|recettes?|repas|plats?|menus?|jeux?) (?:regarder|lire|cuisiner|manger|faire|pr[ée]parer|choisir)\b`,
 );
 /** Là, il faut le programme ou les sorties du jour. */
-const LISTINGS = rx(String.raw`\b(?:t[ée]l[ée](?:vision)?|tv|cin[ée](?:ma)?s?|salles?|programmes?|cha[îi]nes?|sorties?|sort(?:i|is|ent)?|nouveaut[ée]s?|matchs?|concerts?|expos?|th[ée][âa]tre|resto(?:s|aurants?)?|en ville|dans le coin|netflix|prime video|disney|canal|arte|tf1|m6)\b`);
+const LISTINGS = rx(String.raw`\b(?:t[ée]l[ée](?:vision)?|tv|cin[ée](?:ma)?s?|salles?|programmes?|cha[îi]nes?|sorties?|sort(?:i|is|ent)?|nouveaut[ée]s?|matchs?|concerts?|expos?|th[ée][âa]tre|resto(?:s|aurants?)?|en ville|dans le coin|r[ée]cent(?:e)?s?|actuel(?:le)?s?|actuellement|du moment|en ce moment|derni(?:er|[èe]re)s?|20\d\d|netflix|prime video|disney|canal|arte|tf1|m6)\b`);
 
 export function asksForIdea(prompt: string): boolean {
   const text = normalize(prompt);
@@ -234,7 +234,6 @@ function classify(text: string, explicitWeb: boolean, now: Date): CurrentInfoKin
   if (VERSION.test(text)) return 'version';
   if (PRICE.test(text) && QUESTION_FORM.test(text)) return 'price';
   if (explicitWeb) return 'explicit';
-  if (asksForIdea(text)) return null;
   const impersonalQuestion = QUESTION_FORM.test(text) && !FIRST_OR_SECOND_PERSON.test(text);
   if (impersonalQuestion && (TIME_MARKER.test(text) || mentionsRecentYear(text, now))) return 'generic';
   return null;

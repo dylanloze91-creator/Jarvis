@@ -408,9 +408,9 @@ export function expressTeam(input: ExpressInput): OrchestraTeam | null {
   // Avant le modèle : Yahoo, une recherche, Wikipédia. « cherche sur Google » n'est pas Gmail
   // (`looksLikeGoogleIntent` reste faux) et part ici, ou via la recherche web juste dessous.
   if (looksLikeExpressWeb(text)) return pick('web');
-  if (detectCurrentInfoIntent(text, input.now ?? new Date()) || looksLikeWebResearchIntent(text)) return pick('web');
   // « On regarde quoi ce soir ? » : une idée selon ses goûts, pas le programme de la télé.
   if (asksForIdea(text)) return pick('conversation');
+  if (detectCurrentInfoIntent(text, input.now ?? new Date()) || looksLikeWebResearchIntent(text)) return pick('web');
   // Règles ajoutées par l'outil des règles express (`expressRules.ts`), chacune avec ses essais.
   // Elles passent après les règles en place, et ne décident rien dans le doute.
   const rule = matchExpressRules(EXPRESS_RULES, text, input.available)?.team;

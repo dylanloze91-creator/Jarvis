@@ -106,4 +106,14 @@ describe('Ajouter depuis un fichier', () => {
     expect(await store.list()).toHaveLength(1);
     expect(JSON.stringify(await knowledge.exportFinetuneDataset())).not.toContain('Lancia');
   });
+
+  it('« Ysée, c’est toi ? » : demandé, et oui relit la liste avec ce prénom', async () => {
+    await writeFile(path!, '- Ysée est allergique aux noix.\n- Elle habite à Quimper.\n');
+    expect(await souvenirs.open()).toMatchObject({ ok: true, maybe: 'Ysée' });
+    const mine = await souvenirs.itsMe();
+    expect(mine).toMatchObject({ ok: true, self: 'Ysée' });
+    await souvenirs.apply(['1', '2']);
+    expect(formatLearningContext(await knowledge.promptLearning('Propose-moi une recette pour ce soir'))).toContain('L’utilisateur est allergique aux noix');
+    expect((await souvenirs.itsMe()).ok).toBe(false);
+  });
 });
