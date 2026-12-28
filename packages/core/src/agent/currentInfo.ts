@@ -212,6 +212,21 @@ export function isCurrentInfoQuestion(prompt: string, now: Date = new Date()): b
   return detectCurrentInfoIntent(prompt, now) !== null;
 }
 
+/** « On regarde quoi ce soir ? », « une idée de repas pour demain ? » : ses goûts répondent, pas l'actualité. */
+const IDEA = rx(
+  String.raw`\bon (?:mange|cuisine|regarde|lit|joue [àa]) quoi\b|\bqu'est-ce qu'on (?:mange|cuisine|regarde|lit|fait (?:[àa] manger|ce soir|ce week-?end|demain))\b|\bon (?:fait|se fait) quoi (?:[àa] manger|ce soir|ce week-?end|demain)\b|^(?:bon |et |alors )?quoi (?:manger|cuisiner|regarder|lire)\b|\bid[ée]es? (?:de|d'|pour) ?(?:repas|recettes?|plats?|menus?|desserts?|d[îi]ner|d[ée]jeuner|go[ûu]ter|films?|s[ée]ries?|livres?|lectures?|jeux?|activit[ée]s?)\b|\bquel(?:le)?s? (?:films?|s[ée]ries?|livres?|recettes?|repas|plats?|menus?|jeux?) (?:regarder|lire|cuisiner|manger|faire|pr[ée]parer|choisir)\b`,
+);
+/** Là, il faut le programme ou les sorties du jour. */
+const LISTINGS = rx(String.raw`\b(?:t[ée]l[ée](?:vision)?|tv|cin[ée](?:ma)?s?|salles?|programmes?|cha[îi]nes?|sorties?|sort(?:i|is|ent)?|nouveaut[ée]s?|matchs?|concerts?|expos?|th[ée][âa]tre|resto(?:s|aurants?)?|en ville|dans le coin|r[ée]cent(?:e)?s?|actuel(?:le)?s?|actuellement|du moment|en ce moment|derni(?:er|[èe]re)s?|20\d\d|gr[èe]ves?|pleu(?:t|vra|voir)|pluie|neige|netflix|prime video|disney|canal|arte|tf1|m6)\b`);
+
+export function asksForIdea(prompt: string, now: Date = new Date()): boolean {
+  const text = normalize(prompt);
+  if (!IDEA.test(text) || LISTINGS.test(text)) return false;
+  // « … et quel est le prix du saumon ? » : une vraie question d'actualité passe avant.
+  const plan = detectCurrentInfoIntent(text, now);
+  return plan === null || plan.kind === 'generic';
+}
+
 function classify(text: string, explicitWeb: boolean, now: Date): CurrentInfoKind | null {
   if (isHistorical(text, now)) return explicitWeb ? 'explicit' : null;
   if (WEATHER.test(text)) return 'weather';

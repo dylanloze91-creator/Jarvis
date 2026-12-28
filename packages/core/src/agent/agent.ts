@@ -45,7 +45,7 @@ import { extractYoutubeUrl } from '../youtube/url.js';
 import { localTimeZone } from '../search/dates.js';
 import type { CurrentSearchResult } from '../search/currentSearch.js';
 import { COMPARE_TURN_PROMPT } from './compareIntent.js';
-import type { CurrentInfoPlan } from './currentInfo.js';
+import { asksForIdea, type CurrentInfoPlan } from './currentInfo.js';
 import { directOrderReply, type DirectOrder } from './directOrders.js';
 import { missingQuestion, RepeatFilter } from './teamReply.js';
 import { LOCATION_ASK_REPLY, planCurrentInfoTurn, weatherFocusFromQuestion } from './homePlace.js';
@@ -304,6 +304,8 @@ export class Agent {
     const teamHas = (name: string): boolean => this.options.allowedTools?.(name) === true && this.tools.get(name) !== undefined;
     // L'équipe Imprimante lit l'imprimante : « … en ce moment ? » n'est pas une question d'actualité (lot 4).
     const ownTool =
+      // « On regarde quoi ce soir ? » dit à une équipe : ses goûts, pas une recherche. Sans équipe, comme avant.
+      (this.options.allowedTools !== undefined && asksForIdea(lastUser)) ||
       teamHas(PRINTER_STATE_TOOL) ||
       (teamHas(WEATHER_TOOL) && (weatherRequest(lastUser, now) !== null || weatherFollowUp(lastUser, before, now) !== null)) || (teamHas(OPEN_PAGE_TOOL) && looksLikeOpenPage(lastUser)) || (teamHas(MUSIC_SEARCH_TOOL) && musicLibraryRequest(lastUser) !== null) || (teamHas(CONTACT_TOOL) && contactAsked(lastUser) !== null) || (teamHas(ATTACHMENT_READ_TOOL) && attachmentRequest(lastUser) !== null);
     const currentInfoTurn =

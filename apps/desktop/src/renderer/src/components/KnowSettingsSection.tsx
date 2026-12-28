@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirmButton';
 import { RecipeList } from '@/components/RecipeList';
 import { RetainedFacts } from '@/components/RetainedFacts';
+import { SouvenirImport } from '@/components/SouvenirImport';
 
 export function KnowSettingsSection() {
   const [items, setItems] = useState<KnowSummaryItem[]>([]);
@@ -25,6 +26,7 @@ export function KnowSettingsSection() {
       <p className="text-xs leading-snug text-slate-400">
         Ce que Jarvis a retenu. L’export ne contient aucune clé. Effacer ici ne touche ni aux réglages ni à tes projets.
       </p>
+      <SouvenirImport onChange={reload} />
       <RetainedFacts count={items.find((item) => item.id === 'retained')?.count ?? 0} onChange={reload} />
       <RecipeList count={items.find((item) => item.id === 'recipes')?.count ?? 0} onChange={reload} />
       {items.filter((item) => item.included).map((item) => (
