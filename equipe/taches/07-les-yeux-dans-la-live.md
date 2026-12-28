@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 06
 ---
@@ -104,3 +104,4 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
 - 28/12, 6 h 50 (testeur) : rejouée avec le vrai modèle, 22 questions : **17 bonnes** (14 à 5 h 45). Plus un seul message d'erreur. La référence « ESP32-S3-N16R8 » est lue et dite sur les 2 questions qui la demandent ; « 5 V » répond « non, sans vérification », prudent, sans la référence. Ampli : aucune référence inventée, 4 sur 4 ; étiquette de la box : rien cherché, 4 sur 4 ; SHT35 : commence par « Je n'ai pas lu », sans affirmer.
   - Les 5 ratés sont ceux du petit modèle qui voit mal (nombre de fils, soudure, fils dénudés, haut-parleur, grande carte) : il ne rassure pas à tort.
   - Reste avant de fusionner : la suite complète, en cours.
+- 28/12, 7 h 15 (testeur) : **validée et fusionnée**. Suite complète sur 07 + 07b + 07c : cœur 6 702 bons, bureau 1 899, banc 716, aucun raté ; types et style bons. Après la fusion, 2 ratés au banc pendant que Qwen 4 se chargeait ; rejoués seuls : bons 3 fois sur 3.

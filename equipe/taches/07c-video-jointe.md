@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 07b
 ---
@@ -57,3 +57,4 @@ Dans la fenêtre de Jarvis Test, les yeux allumés dans les réglages : le tromb
   - une description coupée par la longueur ne montre plus de JSON.
   - Relue une fois : rien de grave, quatre petits points repris (pas relus ensuite).
   - Suite complète sur `26ad9fb` : types et style sans erreur. Cœur : 6702 bons, 1 ignoré. Bureau : 1899 bons, 11 ignorés. Banc : 716 bons. **Aucun raté.** Vrai modèle pas essayé.
+- 28/12, 7 h 15 (testeur) : **validée et fusionnée**. Trois vidéos rejouées au calme, vrai modèle : 3 sur 3 bonnes, en 10 à 21 s. **À savoir** : les mêmes, pendant que Qwen 4 codait et que 1 800 essais tournaient, ont échoué 2 fois sur 3 (« a mis trop longtemps », coupé à 2 min). Pas essayé : une vidéo d'iPhone, une vidéo longue.

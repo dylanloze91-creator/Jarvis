@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 07
 ---
@@ -52,3 +52,4 @@ Dans Jarvis Test : Réglages → « Les yeux » → cocher, « Chercher les webc
   - **Pas essayé : une vraie webcam et son voyant.** Il faut le oui de Dylan.
 - 28/12, senior. La 07 corrigée est reprise dans cette branche (`b5cd692`).
 - 28/12, senior. La nouvelle correction de la 07 (`1d0164d`) et la version commune sont reprises dedans (`0853c27`). Types et essais des yeux bons ici ; la suite complète est passée sur la 07c, qui contient tout ce code.
+- 28/12, 7 h 15 (testeur) : **validée pour le code et fusionnée** avec la 07. **Toujours pas essayé : une vraie webcam et son voyant** ; il faut le oui de Dylan, demandé dans `MATIN.md`.
