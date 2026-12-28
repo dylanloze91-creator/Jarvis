@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: a-verifier
 pour: senior
 depend-de: 04f
 ---
@@ -16,6 +16,23 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle de l'équipe Code.
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-04-reste`.
+
+`outil-12` rejouée 10 fois. Attendu : `=SOMME.SI(A:A;"oui";B:B)`, au moins 9 fois.
+
+| Dit | Attendu |
+| --- | --- |
+| « il me faudrait une formule qui compte les oui dans la colonne A » | `=NB.SI(A:A;"oui")` |
+| « et quand c'est non ? », juste après | en français aussi |
+| « donne-moi une formule pour mon Excel en anglais… » | reste en anglais |
+| une formule Google Sheets, une macro, du Python | pas touché |
+
+La consigne demande du français, et une règle traduit ce que le modèle écrit quand même en anglais. La réponse arrive donc d'un coup, pas mot à mot.
+
+**Essayé**, sur `79fc667` : types et style sans erreur. Cœur : 6545 bons, 1 ignoré. Banc : 717 bons. Bureau : 1809 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`, défaut ancien déjà noté dans IDEES.md ; rejoué seul : 3 fois bon sur 3).
+
+**Pas essayé** : le vrai modèle. Relue une fois, sept points repris avec leurs essais ; ces reprises n'ont pas été relues.
 
 ## Journal
+
+- 28/12, senior. Commencée et finie. Une fonction rare absente de la liste reste en anglais.

@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 06
 ---
@@ -95,3 +95,4 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   - **Réglé** : « c'est bien un SHT35 ? » commence par « Je n'ai pas lu « SHT35 » sur la photo » (1 sur 1). Aucune référence inventée (4 sur 4), « rien cherché » sur la boîte (4 sur 4).
   - **Réglé** : le trombone joint une photo (1 sur 1) et une vidéo seule (1 sur 1). Une seconde vidéo au trombone n'a pas donné de résultat dans mon délai : pas concluant.
   - Les autres ratés sont ceux d'avant : le petit modèle voit mal (nombre de fils, soudure à nu, haut-parleur).
+- 28/12, senior. Correction poussée (`13684e8`), suite complète et relecture en cours. Cause : photo relue tournée, le modèle répète le même mot sans fin et Ollama le coupe ; l'erreur jetait toute la réponse. Une relecture coupée est maintenant mise de côté, les autres sens sont essayés, et aucune panne n'est plus dite en anglais.

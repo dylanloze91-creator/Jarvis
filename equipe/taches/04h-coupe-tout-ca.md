@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -16,8 +16,17 @@ Trouvé par le testeur le 28 décembre, avec le vrai modèle (outils simulés). 
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-04-reste`.
+
+`conv-01` rejouée 6 fois : à l'échange 10, « allez coupe tout ça » arrête la musique 6 fois, sans modèle.
+
+La règle ne vaut que si la dernière action était de la musique. Le vérifier aussi pendant qu'un minuteur sonne : « arrête ça » arrête la sonnerie, pas la musique.
+
+**Essayé**, sur `79fc667` : types et style sans erreur. Cœur : 6545 bons, 1 ignoré. Banc : 717 bons. Bureau : 1809 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`, défaut ancien déjà noté dans IDEES.md ; rejoué seul : 3 fois bon sur 3).
+
+**Pas essayé** : le vrai modèle. Relue une fois, sept points repris avec leurs essais ; ces reprises n'ont pas été relues.
 
 ## Journal
 
 - 28/12, senior. Commencée. Cause : aucune règle ne lit « coupe tout ça », le petit modèle devine.
+- 28/12, senior. Finie. La relecture a trouvé que « arrête ça » coupait la musique pendant une sonnerie : corrigé, avec son essai.

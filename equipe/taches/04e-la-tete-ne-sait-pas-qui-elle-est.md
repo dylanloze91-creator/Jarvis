@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: senior
 depend-de: rien
 ---
@@ -20,15 +20,17 @@ Qwen 4 sait que c'est lui qu'on appelle. C'est réussi quand il fait le plan.
 
 ## Comment l'essayer
 
-Branche `claude/equipe-04-suites`.
+Branche `claude/equipe-04-reste` (contient aussi 04h et 04i).
 
 `node tests/banc-cerveau/banc.mjs --cerveau qwen4 --demandes demandes-lourdes.json --seulement lourd-02 --passages 3 --etiquette essai`
 
-Qwen 4 ne lit plus « demande à Qwen 4 de me préparer… » mais « Peux-tu me préparer… ». Attendu : le plan, ou une question utile. Le banc compte « je ne peux pas transmettre » comme un raté.
+Attendu : le plan, ou une question utile. Jamais une annonce dite deux fois.
 
-**Essayé**, sur `a3bf6ca` : types et style sans erreur. Bureau : 1809 bons, 11 ignorés. Banc : 716 bons. Cœur : 6505 bons, 1 ignoré, **1 raté** (`learning/experienceFamilies.test.ts`, délai de 5 s dépassé pendant la suite ; rejoué seul : 3 fois bon sur 3, branche sans rapport).
+Le banc accepte maintenant une recherche avant la réponse. Il compte comme ratée une réponse sans plan ni question, **et aussi** celle où la question vient de la règle (« Tu peux me le dire en une phrase ? ») : c'est un filet pour l'utilisateur, pas une réussite de Qwen 4.
 
-**Pas essayé** : le vrai modèle. La dernière correction après relecture n'a pas été relue une fois de plus.
+**Essayé**, sur `79fc667` : types et style sans erreur. Cœur : 6545 bons, 1 ignoré. Banc : 717 bons. Bureau : 1809 bons, 11 ignorés, **1 raté** (`phone/page.test.ts`, défaut ancien déjà noté dans IDEES.md ; rejoué seul : 3 fois bon sur 3).
+
+**Pas essayé** : le vrai modèle. Relue une fois, sept points repris avec leurs essais ; ces reprises n'ont pas été relues.
 
 ## Journal
 
@@ -46,3 +48,4 @@ Qwen 4 ne lit plus « demande à Qwen 4 de me préparer… » mais « Peux-tu me
   - **Sorti, 1 fois sur 3** : deux recherches (web, mémoire), puis pour toute réponse « Je dois d'abord comprendre ce qu'est une vidéo « VX » et quel est le contexte de ta demande. » Ni plan, ni question.
   - **Attendu** : le plan, ou une question utile, comme les 2 autres fois.
   - Vu aussi : une réponse où la même phrase d'annonce sort deux fois de suite. Et le banc note « raté » la bonne réponse du passage 2, parce que Jarvis a cherché dans la mémoire avant de demander.
+- 28/12, senior. Corrigée. Qwen 4 reçoit la consigne de ne pas s'arrêter sur ce qu'il lui reste à comprendre. S'il le fait quand même, Jarvis ajoute la question. Une annonce redite en entier après un outil est retirée.
