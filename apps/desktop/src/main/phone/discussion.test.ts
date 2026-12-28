@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
@@ -14,7 +15,7 @@ import { PhoneStore } from './store.js';
  * port local, vrai script de la page, faux navigateur. Phrases inventées.
  */
 const dir = mkdtempSync(join(tmpdir(), 'jarvis-phone-commune-'));
-afterAll(() => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+afterAll(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
 let closers: Array<() => Promise<void>> = [];
 afterEach(async () => {
   await Promise.all(closers.map((close) => close()));
@@ -89,6 +90,38 @@ describe('la page du téléphone et la discussion commune', () => {
     expect(page.requests.filter((request) => request.startsWith('GET /api/conversation'))).toHaveLength(1);
     await made.speak([createMessage('user', 'Deux', { from: { kind: 'enceinte', name: 'Salon' } }), createMessage('assistant', 'Second.')]);
     await waitFor(() => page.byId('messages').textContent.includes('Second.'), 'la réponse de l’enceinte');
+  });
+
+  it('deux ouvertures qui se chevauchent pendant qu’une autre discussion commence : c’est la nouvelle qui s’affiche', async () => {
+    const made = await setup();
+    await made.speak([createMessage('user', 'Un'), createMessage('assistant', 'Premier.')]);
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let opened = 0;
+    // La seconde ouverture attend sa réponse de /api/me jusqu'à ce que la première ait fini.
+    const slow = async (path: string, init: RequestInit) => {
+      const response = await fetch(`http://127.0.0.1:${made.port}${path}`, init);
+      if (path === '/api/me' && (opened += 1) === 2) await held;
+      return response;
+    };
+    const page = runPhonePage({ port: made.port, token: made.token, globals: { fetch: slow } });
+    page.fire('visibilitychange');
+    await waitFor(() => page.byId('messages').textContent.includes('Premier.'), 'la première discussion');
+    await made.discussion.startNew({ kind: 'fenetre' });
+    await made.speak([createMessage('user', 'Deux'), createMessage('assistant', 'Second.')]);
+    release();
+    await waitFor(() => page.byId('messages').textContent.includes('Second.'), 'la nouvelle discussion');
+    expect(page.byId('messages').textContent).not.toContain('Premier.');
+  });
+
+  it('« Nouvelle » touchée pendant la connexion vaut pour tous', async () => {
+    const made = await setup();
+    const first = await made.speak([createMessage('user', 'Un'), createMessage('assistant', 'Premier.')]);
+    const page = runPhonePage({ port: made.port, token: made.token, syncMs: 20 });
+    page.byId('new').dispatch('click');
+    await waitFor(() => page.requests.filter((request) => request === 'GET /api/discussion').length > 3, 'plusieurs passages');
+    expect(await made.discussion.current()).not.toBe(first);
+    expect(page.byId('messages').textContent).not.toContain('Premier.');
   });
 
   it('« Nouvelle » sur le téléphone ouvre une page blanche pour tous ; sur le PC, elle vide la page', async () => {

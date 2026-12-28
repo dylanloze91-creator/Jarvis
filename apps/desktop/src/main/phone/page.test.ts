@@ -63,6 +63,10 @@ interface PageOptions {
   stored?: Record<string, string>;
   /** Attentes de la page raccourcies (les 3 s entre deux « où en es-tu ? » deviennent 20 ms). */
   fastTimers?: boolean;
+  /** « Arrêter » touché sur la page. */
+  cancel?: () => void;
+  /** Retient une réponse du PC, comme un réseau lent. */
+  hold?: (path: string) => Promise<void> | undefined;
 }
 
 /** Ouvre la page du téléphone (déjà relié) face à un vrai serveur. `withSettings: false` = un Jarvis sans la route. */
@@ -78,7 +82,7 @@ async function openPhonePage(initial: Settings, withSettings = true, options: Pa
         await options.chat?.(sender, input);
       },
       respondConfirmation: () => undefined,
-      cancel: () => undefined,
+      cancel: () => options.cancel?.(),
     },
     validateTeam: async () => ({ ok: true }),
     conversation: async (id) => options.conversation?.(id) ?? null,
@@ -156,9 +160,11 @@ async function openPhonePage(initial: Settings, withSettings = true, options: Pa
   runInNewContext(PHONE_JS, {
     window,
     document,
-    fetch: (path: string, options: RequestInit) => {
-      state.requests.push(`${options.method} ${path}`);
-      return fetch(`http://127.0.0.1:${port}${path}`, options);
+    fetch: async (path: string, init: RequestInit) => {
+      state.requests.push(`${init.method} ${path}`);
+      const response = await fetch(`http://127.0.0.1:${port}${path}`, init);
+      await options.hold?.(path);
+      return response;
     },
     setTimeout: options.fastTimers ? (callback: () => void, ms: number) => setTimeout(callback, Math.min(ms, 20)) : setTimeout,
     clearTimeout,
@@ -393,6 +399,116 @@ describe('phone/page.ts — attente et reprise', () => {
     expect(page.storage.get('jarvis.phone.conversation')).toBe('c1');
   });
 
+  /** Une page ouverte sur un réseau lent (`slow` ne répond qu'à `release`), avec une discussion déjà commencée. */
+  async function slowPage(slow: string, fail = false) {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let talk = withMessages(newConversation(), [createMessage('user', 'bonjour'), createMessage('assistant', 'Salut.')]);
+    const sent: Array<string | null | undefined> = [];
+    const page = await openPhonePage(orchestraSettings(), true, {
+      stored: { 'jarvis.phone.conversation': talk.id },
+      conversation: (id) => (id === talk.id ? talk : null),
+      hold: (path) => (path.startsWith(slow) ? held : undefined),
+      chat: async (sender, input) => {
+        sent.push(input.conversationId);
+        const asked = createMessage('user', input.text);
+        sender.send('chat:event', { type: 'started', conversationId: talk.id, message: asked });
+        if (fail) return void sender.send('chat:event', { type: 'error', message: 'Raté.' });
+        sender.send('chat:event', { type: 'delta', text: 'De rien.' });
+        talk = withMessages(talk, [...talk.messages, asked, createMessage('assistant', 'De rien.')]);
+        sender.send('chat:event', { type: 'done', conversationId: talk.id, messages: talk.messages });
+      },
+    });
+    await waitFor(() => page.state.requests.some((line) => line.startsWith(`GET ${slow}`)), 'la requête lente');
+    return { page, release: () => release(), sent };
+  }
+  const texts = (page: Awaited<ReturnType<typeof openPhonePage>>) => page.bubbles().map((bubble) => bubble.text);
+
+  it.each(['/api/me', '/api/discussion', '/api/conversation'])('phrase envoyée avant la fin de la connexion (%s lent) : elle reste, et la discussion d’avant revient', async (slow) => {
+    const { page, release } = await slowPage(slow);
+    page.say('merci');
+    await waitFor(() => texts(page).includes('De rien.'), 'la réponse');
+    release();
+    await waitFor(() => texts(page).length === 4, 'toute la discussion');
+    await pause(100);
+    expect(texts(page)).toEqual(['bonjour', 'Salut.', 'merci', 'De rien.']);
+  });
+
+  it.each(['/api/me', '/api/discussion', '/api/conversation'])('même chose quand la demande échoue (%s lent) : l’erreur reste à l’écran', async (slow) => {
+    const { page, release } = await slowPage(slow, true);
+    page.say('merci');
+    await waitFor(() => texts(page).includes('Raté.'), 'l’erreur');
+    release();
+    await pause(100);
+    expect(texts(page)).toEqual(['merci', 'Raté.']);
+  });
+
+  it('« Arrêter » après une phrase envoyée pendant la connexion : la discussion d’avant revient', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let end: () => void = () => undefined;
+    let talk = withMessages(newConversation(), [createMessage('user', 'bonjour'), createMessage('assistant', 'Salut.')]);
+    const page = await openPhonePage(orchestraSettings(), true, {
+      fastTimers: true,
+      // Le PC met un instant à arrêter la demande.
+      cancel: () => void setTimeout(() => end(), 60),
+      stored: { 'jarvis.phone.conversation': talk.id },
+      conversation: (id) => (id === talk.id ? talk : null),
+      hold: (path) => (path === '/api/me' ? held : undefined),
+      chat: async (sender, input) => {
+        const asked = createMessage('user', input.text);
+        talk = withMessages(talk, [...talk.messages, asked]);
+        sender.send('chat:event', { type: 'started', conversationId: talk.id, message: asked });
+        await new Promise<void>((resolve) => (end = resolve));
+      },
+    });
+    page.say('merci');
+    release();
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    expect(texts(page)).toEqual(['merci']);
+    page.byId('input').value = '';
+    page.byId('composer').dispatch('submit');
+    await waitFor(() => texts(page).length === 3, 'la discussion');
+    expect(texts(page)).toEqual(['bonjour', 'Salut.', 'merci']);
+  });
+
+  it('une mission proposée montre sa carte, sans couper la réponse', async () => {
+    const page = await openPhonePage(orchestraSettings(), true, {
+      chat: async (sender, input) => {
+        sender.send('chat:event', { type: 'started', conversationId: 'c1', message: createMessage('user', input.text) });
+        sender.send('chat:event', { type: 'mission_proposal', message: createMessage('assistant', 'Mission'), voiceHint: '' });
+        sender.send('chat:event', { type: 'delta', text: 'Je te la propose.' });
+        sender.send('chat:event', { type: 'done', conversationId: 'c1', messages: [] });
+      },
+    });
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    page.say('crée une petite application de notes');
+    await waitFor(() => texts(page).includes('Je te la propose.'), 'la réponse');
+    expect(page.byId('messages').textContent).toContain('Mission proposée');
+  });
+
+  it('« Nouvelle » pendant la connexion : l’ancienne discussion ne revient pas', async () => {
+    const { page, release, sent } = await slowPage('/api/discussion');
+    page.byId('new').dispatch('click');
+    release();
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
+    expect(page.bubbles().map((bubble) => bubble.kind)).toEqual(['hint']);
+    page.say('autre chose');
+    await waitFor(() => sent.length === 1, 'la demande');
+    expect(sent[0] ?? null).toBeNull();
+  });
+
+  it('deux retours sur la page qui se chevauchent : la discussion une seule fois', async () => {
+    const { page, release } = await slowPage('/api/conversation');
+    page.reopen();
+    page.reopen();
+    await pause(50);
+    release();
+    await waitFor(() => texts(page).length >= 2, 'la discussion');
+    await pause(100);
+    expect(texts(page)).toEqual(['bonjour', 'Salut.']);
+  });
+
   it('page rechargée pendant que Qwen 4 travaille : la demande, la nouvelle, puis la réponse arrivée entre-temps', async () => {
     let finish: () => void = () => undefined;
     let saved: Conversation | null = null;
@@ -413,6 +529,8 @@ describe('phone/page.ts — attente et reprise', () => {
       },
     });
     await waitFor(() => page.byId('status').textContent.startsWith('Relié à Jarvis'), 'la connexion');
+    // Dernier appel de l'ouverture : sinon la page reprend la demande avant d'être « rechargée ».
+    await waitFor(() => page.state.requests.includes('GET /api/mode'), 'la fin de l’ouverture');
     // Un premier téléphone a posé la question puis a perdu sa page (rechargée) : la demande court toujours sur le PC.
     const token = page.storage.get('jarvis.phone.token')!;
     const first = new AbortController();
