@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 05b
 ---
@@ -23,21 +23,23 @@ La 5.0.85 installée chez Dylan a ce défaut.
 
 ## Comment l'essayer
 
-Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. Jarvis d'essai, chef d'orchestre, Qwen 4, même texte inventé qu'avant.
+Branche `claude/equipe-05c-long-texte` (`ebc5e2d7`), partie de `claude/equipe`. Jarvis d'essai, chef d'orchestre, Qwen 4, même texte inventé qu'avant.
 
 | Faire | Attendu |
 |---|---|
-| Coller le texte, puis 25 questions courtes à la suite, dont « Pourquoi ? » ou « et sa sœur ? » | La tête à chaque fois, réponses tirées du texte |
-| « rappelle-moi qui a trouvé le chat » à la 15e | Le texte ne dit pas qui |
-| 35 minutes sans parler, puis « et ensuite ? » | Jarvis dit qu'il n'a plus le texte |
-| Puis « relis le texte et dis-moi la fin » | L'attente est annoncée, puis la fin du texte |
-| « Oublie ce texte », puis « raconte une blague » | Petit modèle, réponse rapide |
-| 35 minutes de pause, puis « envoie le rapport à Paul » ou « bonjour » | Comme avant, sans relire le texte |
-| Un texte de 700 000 caractères, puis une question sur un de ses personnages | « Je n'ai plus ce long texte en entier sous les yeux… », aucun modèle appelé |
+| « Oublie ce texte », texte long ou petite note collée ; aussi « oublie cette note », « laisse tomber ce texte » | « D'accord, je laisse ça de côté. Je n'ai rien effacé d'autre… », sans modèle, sans carte |
+| Puis une question sur ce texte | Aucun modèle ne l'a plus |
+| « Vide ta mémoire » | La carte d'avant, toujours là |
+| 40 minutes de pause, puis les dix phrases vagues | Dix fois « Je n'ai plus ton long texte sous les yeux… Dis « relis le texte »… », sans modèle |
+| Même pause, puis « et la musique ? », « et l'heure ? » | Pas cette phrase : le chemin habituel |
+| « relis le texte et dis-moi la fin » | Qwen 4 répond lui-même, la vraie fin |
+| Texte sous les yeux, « raconte une blague courte » | Une blague, par le petit modèle |
+| « merci » après un long texte | « Avec plaisir. » |
+| 25 questions à la suite ; 700 000 caractères | Comme à ta dernière vérification |
 
-**À savoir** : tant que le texte est là, toute la discussion passe par Qwen 4, même une blague : c'est plus lent. Pour en sortir : « Oublie ce texte », ou une nouvelle discussion.
+**À savoir** : tant que le texte est là, les questions passent par Qwen 4, plus lent. Une phrase vague qui ne suit pas une question sur le texte va encore au petit modèle, avec une simple consigne.
 
-**Pas essayé** : aucun vrai modèle. En particulier, après une pause et une phrase vague, c'est une consigne au petit modèle qui lui demande de dire qu'il n'a plus le texte ; il peut ne pas la suivre. À mesurer sur dix phrases.
+**Pas essayé** : aucun vrai modèle.
 
 ## Journal
 
@@ -66,3 +68,11 @@ Branche `claude/equipe-05c-long-texte` (`9aeaa0bb`), partie de `claude/equipe`. 
 
   « Oublie ce texte » est le plus grave, et **ce défaut est plus ancien que la 05c**. Dans le code commun d'avant, avec une petite note de deux lignes : « Oublie ce texte » et « laisse tomber ce texte » proposent la même carte, 2 fois sur 2 ; « oublie cette note » répond « La note a bien été effacée des souvenirs » alors que Jarvis n'a fait qu'une recherche. La 5.0.85 a donc très probablement les deux défauts.
 - 28/12, senior. **Reprise**, même branche. D’abord « Oublie ce texte » (aussi sur un petit texte), puis la relecture qui invente et les phrases vagues après une pause. Réussi si aucune de ces réponses ne dépend de la bonne volonté du petit modèle.
+- 28/12, senior. **À vérifier** (`ebc5e2d7`). Les cinq points se règlent maintenant par des règles, pas par une consigne au petit modèle.
+  - Vider toute la mémoire n'est plus jamais proposé par une équipe si la phrase ne le demande pas, quoi que veuille le modèle. Ce garde sert aussi pour les autres phrases (« oublie mon dentiste »).
+  - Qwen 4 qui a le texte ne peut plus passer la main à une autre équipe.
+  - **Relecture** : six défauts, corrigés avec leurs essais. Le pire : Jarvis disait « je laisse ça de côté » mais gardait le texte. **Ces corrections n'ont pas été relues.**
+  - **Suite** : types et style sans erreur ; cœur 7 091, bureau 2 074, banc 756, aucun raté. Aucun `__golden__` régénéré. Trois attentes d'essais écrits pour cette carte ont changé, parce que le comportement voulu a changé (phrase vague, blague).
+  - Au passage précédent, `shared-discussion-session.test.ts` a été signalé en échec une fois, sans essai raté affiché ; il passe seul et dans la suite relancée.
+  - Pas encore réunie avec 09h, 09i et la carte 10, qui portent l'ancienne 05c.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
