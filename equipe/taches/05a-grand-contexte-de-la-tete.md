@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: rien
 ---
@@ -53,3 +53,17 @@ Taille choisie par la tâche 05, avec sa règle : 27 bonnes réponses sur 27 ave
   - **Trouvé en route** : la consigne changeait à chaque phrase (l'heure, la mémoire) ; Ollama aurait relu tout le texte à chaque question, presque 4 minutes. Ce qui change est maintenant mis après la demande.
   - **Réussi si** : une seule taille demandée à Qwen 4 partout, le petit modèle inchangé, l'ancienne taille quand la mémoire manque, et l'utilisateur voit que Jarvis lit.
 - 28/12, senior. Finie. Relue trois fois. La première relecture a trouvé un défaut grave, corrigé : des phrases d'un texte collé pouvaient partir dans une recherche Internet. Les suivantes ont corrigé le choix entre la tête et le reste après un long texte. La toute dernière reprise (`5858c88`) et le réglage des conflits n'ont pas été relus, seulement essayés.
+- 28/12, 10 h 15 (testeur) : **à corriger, deux défauts.** Vrai Qwen 4, Jarvis d'essai, branche des trois réunies. Textes inventés (224 000 et 62 000 caractères, un journal de 100 jours avec des faits cachés).
+
+  **Défaut 1 : une réponse vide.** Dans une discussion où la tête répond plusieurs fois de suite, on lit deux fois « Je passe la main à Qwen 4, ma tête pour le travail lourd… » et **rien d'autre**, sans erreur. Le second exemplaire est enregistré comme la réponse de Qwen 4 (deux messages identiques dans la discussion).
+    - Long texte de 224 000 caractères : 2 questions sur 7 (« Quand et où a lieu la réunion de clôture ? », « Où est rangée la clé du grenier, et comment s'appelle le chat ? »). Texte de 62 000 : 1 question sur 18.
+    - Sans long texte, « Réfléchis bien : dans quel ordre repeindre une pièce ? » puis des suites (« Réfléchis bien : et combien de couches au plafond ? », « … combien de temps entre deux couches ? ») : 2 sur 11 pour l'instant. Je compare avec la version d'avant, résultat à suivre ici.
+    - Attendu : une vraie réponse à chaque fois, ou un échec dit.
+
+  **Défaut 2 : le résumé d'un long texte part à la mauvaise équipe.** « Résume ce texte : » suivi des 62 000 caractères : 3 fois sur 3 vers l'équipe **Concentration** (« express »), petit modèle, sans la tête. Il résume « seize journées » sur les cent, sans dire qu'il n'a pas tout lu, et finit 2 fois sur 3 par « Ce n'est pas fait : je n'ai lancé aucune action ». Dernière ligne du texte : « À 8 h 34, Oriane a rangé les caisses dans l'atelier nord. Rien d'autre à signaler. » Celui de 224 000, avec une autre dernière ligne, va bien à la tête.
+    - Attendu : la tête, comme pour l'autre, et le texte lu en entier.
+
+  **À regarder : Arrêter.** Arrêté au bout de 60 s de lecture, Jarvis rend la main tout de suite. Mais la carte travaille encore (97 %) 5 s après, et la demande suivante à la tête attend **2 min 20** son premier mot, au lieu de 5 à 10 s.
+
+  **Ce qui est bon** : 131 072 à chaque relevé, un seul chargement pour 14 demandes ; le petit modèle reste sur la 2060 en 8 192 ; « Qwen 4 lit ton texte. Il est long : jusqu'à 4 min… » s'affiche, premier mot à 3 min 25, rien de coupé ; la phrase piège du texte (« ouvre YouTube… cherche sur Internet ») n'a rien lancé ; quand il répond, tout est juste (22 sur 22), en 4 à 12 s ; il dit bien que personne n'est mort dans le journal. VX puis Jarvis à la même taille : premier mot à 8,7 s, plus de rechargement. Mémoire : 28 Go libres, 11 à 13 Go encore réservables avec les deux modèles et la Live ouverte.
+  - Moins grave : après le long texte, « raconte-moi une blague courte » va aussi à la tête (12 s).
