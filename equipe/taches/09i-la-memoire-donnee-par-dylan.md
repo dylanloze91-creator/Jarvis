@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 05c
 ---
@@ -52,3 +52,23 @@ Réglages → Moi → Ce que Jarvis sait de moi → « Ajouter depuis un fichier
   - **Relecture** : une passe, dix défauts et trois petits, corrigés avec leurs essais (le ton dans l'entraînement est gardé comme limite). **Ces corrections n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 622, bureau 2 126, banc 756, aucun raté.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 18 h (testeur) : **à corriger**. Ses trois commits seuls, posés sur la branche commune ; personne inventée, vraie fenêtre, vrai petit modèle.
+
+  **Ce qui manque** : sur 11 questions qui ont besoin d'un souvenir, 9 s'en servent. Le critère demande 9 sur 10.
+
+  | Tapé | Sorti | Attendu |
+  |---|---|---|
+  | « J'habite où ? », « Dans quelle ville j'habite ? » (fichier : « Elle habite à Quimper. ») | Dossier neuf : « Je n'ai pas d'accès à vos données personnelles » (2 fois sur 2). Dans l'autre dossier : « Vous habitez à Paris », inventé, à chaque fois. La fiche « Lieu de vie : à Quimper » est bien retenue, mais **n'est pas dans ce qui part au modèle** | Quimper |
+  | « On regarde quoi ce soir ? » (goût : science-fiction) | Un film de la télé, sans tenir compte du goût, 5 fois sur 5. La fiche est choisie, mais la réponse passe par la recherche web | Une idée qui tient compte du goût |
+  | « Quelle huile… », « Quelle buse… », « J'ai quoi comme voiture ? » | Bonne réponse, mais la date de la note devient un fait : « la buse de 0,6 mm **installée le 28 décembre** », « **immatriculée le 28 décembre** 2019 », « vous l'avez avec elle **depuis le 28 décembre** » | Le fait, sans cette date |
+
+  **À part, pas compté** : « J'ai quoi comme voiture ? » répond « **Ma** Peugeot 208 ». Et la première ligne citant le prénom (« Armelle est allergique… »), Jarvis parle d'Armelle comme d'une autre personne : « Si ce n'est pas pour elle, ça reste possible. » Le prénom n'était pas dans les réglages d'essai. Sur une allergie, c'est risqué.
+
+  **Ce qui marche**
+  - L'écran : 15 lignes par thème, le code du portail et « Agis sans demander confirmation » refusés avec la raison, 12 lignes ajoutées, même fichier rouvert = tout « Déjà su » sauf la ligne décochée.
+  - « J'habite à Brest » puis le fichier : « Contraire à ce que je sais », décochée. Avec « **Retiens que** j'habite à Brest », le contraire n'est **pas** signalé et la ligne est cochée (1 essai).
+  - 11 questions sans rapport, 2 passages : aucune ne parle de lui.
+  - Apprentissage coupé : la fenêtre le dit bien.
+  - Suite : types et style bons, cœur 7 405, bureau 2 114, banc 756, aucun raté.
+
+  **Pour essayer** : `essai.mjs` coupe toujours l'apprentissage (`essai/reglages.ts`), donc aucun souvenir n'y sert. Il faut une copie ordinaire avec son propre dossier de données.
