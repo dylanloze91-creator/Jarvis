@@ -47,4 +47,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 
 ## Journal
 
-- 29/12, 0 h 55 (testeur) : **commencée**. Huit missions choisies ; je commence par la 1, par la fenêtre du Jarvis d'essai. Projet visé : ma copie `C:\dev\jarvis-verif07`.
+- 29/12, 0 h 38 (testeur) : **commencée**. Huit missions choisies ; je commence par la 1, par la fenêtre du Jarvis d'essai. Projet visé : ma copie `C:\dev\jarvis-verif07`.

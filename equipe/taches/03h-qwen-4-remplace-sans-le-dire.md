@@ -1,0 +1,27 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 03e
+---
+
+# 03h — La carte dit « Qwen 4 », un autre modèle écrit
+
+**PRIORITÉ 1** (carte 03c). Le défaut de la 03b revient par la fenêtre.
+
+**Ce que j'ai fait** : Qwen 4 (`qwen4-code`) réglé comme codeur, et choisi **aussi** dans la liste du haut de Développeur, comme le ferait n'importe qui. Puis la demande dans la discussion ordinaire, « Lancer ».
+
+**Ce que j'ai vu** :
+- la carte de mission affiche « Modèle Codeur : qwen4-code:latest » ;
+- la mission enregistre `qwen3.6:35b-a3b-coding` comme codeur ;
+- dans la discussion, rien ne le dit, ni avant « Lancer » ni après. Seul l'onglet Développeur l'écrit, une fois la mission partie : « Codeur : qwen3.6… à la place du modèle de discussion qwen4-code ».
+
+Un essai. **Attendu** : le modèle affiché avant « Lancer » est celui qui écrit. S'il ne peut pas écrire, c'est dit sur la carte, avant.
+
+**Réussi si** : Qwen 4 choisi pour coder écrit vraiment, que la discussion utilise le même modèle ou un autre ; et le nom affiché sur la carte est toujours celui enregistré par la mission.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal
+- 29/12, 0 h 57 (testeur) : ouverte.

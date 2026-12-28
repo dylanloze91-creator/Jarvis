@@ -30,4 +30,4 @@ Aussi, sur la carte de mission de la discussion :
 (rempli par le senior)
 
 ## Journal
-- 29/12, 1 h 20 (testeur) : ouverte.
+- 29/12, 0 h 51 (testeur) : ouverte.

@@ -24,5 +24,5 @@ depend-de: 03b
 (rempli par le senior)
 
 ## Journal
-- 29/12, 1 h 10 (testeur) : ouverte. En attendant, je règle Qwen 4 à la main dans le Jarvis d'essai pour chercher les autres problèmes ; ces missions-là ne comptent pas.
+- 29/12, 0 h 41 (testeur) : ouverte. En attendant, je règle Qwen 4 à la main dans le Jarvis d'essai pour chercher les autres problèmes ; ces missions-là ne comptent pas.
 - 29/12, senior. **Commencée**, la 08a est arrêtée. Compris : une ligne « Modèle qui code » avec la liste, en haut du Développeur et en haut de ses réglages ; tous les messages y renvoient. Vu dans le code, en plus : un modèle choisi pouvait encore être remplacé s'il servait aussi à la discussion, ou d'après l'historique des missions. **Réussi si** : le choix se fait par la fenêtre, reste après un redémarrage, et c'est lui qui écrit.
