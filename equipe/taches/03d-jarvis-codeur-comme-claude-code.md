@@ -1,0 +1,61 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 03b
+---
+
+# 03d — Coder en discutant avec Jarvis, comme avec Claude Code
+
+**PRIORITÉ 1**, demande de Dylan, nuit du 28 au 29 décembre. Finis la correction en cours, puis prends-la avant les autres cartes.
+
+Jarvis doit être l'interface qui permet à Qwen 4 de **développer** : une discussion où l'on dit ce qu'on veut, et Jarvis lit le code, le modifie, lance des commandes, voit ses erreurs, les corrige, et revient avec quelque chose qui marche. En arrière-plan, pendant qu'on continue à lui parler. Pour Jarvis lui-même et pour les autres applications du PC. Le modèle se change ; l'interface reste.
+
+## Ce qui existe, et ce qui manque
+
+À confirmer dans le code : ceci vient d'une lecture rapide du chat.
+
+| Déjà là, à garder | Manque par rapport à Claude Code |
+| --- | --- |
+| Les missions dans la discussion (`developer.chatMissions`), l'affichage du travail, les cahiers `chat-unifie.md` et `developpeur-facile.md` | Un déroulé **libre** : aujourd'hui, une mission suit des étapes fixes (questions, plan, écriture, tests, trois corrections au plus). Il faut une boucle où le modèle choisit lui-même la prochaine action, jusqu'à ce que ce soit fini |
+| La copie isolée, « Appliquer », « Annuler » | Une vraie commande : lancer un script ou un essai et **lire ce qui sort**, dans la copie |
+| Le tri des commandes (`classifyCommand`), les fichiers protégés, les cartes | Parler pendant qu'il travaille : « plutôt en bleu », « où t'en es ? », « stop », sans tout recommencer |
+| `toolLoop.ts`, `modelTools.ts`, la documentation hors ligne, la fiche de travail | Reprendre le lendemain là où il en était, dans la même discussion |
+| 131 072 jetons de contexte pour Qwen 4 | Résumer ce qui déborde sans perdre la demande ni ce qui reste à faire |
+
+## 1. D'abord une page, courte (`docs/specs/jarvis-codeur-discussion.md`)
+
+- **Chercher avant de construire.** Des programmes libres font déjà ce travail avec un modèle local (opencode, Qwen Code, Cline, Aider…). Compare-en trois : licence, Windows, Ollama, pilotable depuis un autre programme, ce qu'ils envoient sur Internet, leur façon de demander la permission. Puis tranche : **brancher l'un d'eux comme moteur**, ou **prolonger notre boucle** en reprenant leurs bonnes idées. Le critère est le nombre de tâches réussies par Qwen 4, pas l'élégance. Installer un programme sur le PC demande l'accord de Dylan.
+- Une seule boucle à la fin, pas deux moteurs côte à côte. Les missions actuelles restent tant que la nouvelle ne fait pas mieux.
+- Pas d'attente : si le choix est clair, écris-le et commence l'étape 1.
+
+## 2. Les étapes, chacune utilisable seule
+
+1. **La boucle libre, dans une copie** : lire, chercher, modifier, lancer, regarder le résultat, recommencer. Elle s'arrête quand c'est prouvé (essais verts, programme lancé), quand elle tourne en rond, ou quand il faut un choix de l'utilisateur. Depuis la discussion **et** depuis la commande de l'apprenti (03) : la même boucle pour les deux.
+2. **Parler pendant le travail.** Un message est pris en compte à l'étape suivante, « stop » agit tout de suite. Le petit modèle de la deuxième carte peut répondre pendant que Qwen 4 code : aujourd'hui, une discussion met la mission en pause. Garde la pause si la mémoire ne suffit pas, et un jeu passe toujours avant.
+3. **Toutes les applications du PC** : choisir un dossier une fois, l'appeler par son nom ensuite. Pas de suivi des versions (git) : Jarvis en garde un à part et ne change rien au dossier sans accord. VX d'abord sur une copie.
+4. **Le confort** : ce qu'il fait en une ligne simple (« je corrige le bouton »), le détail si on l'ouvre, voir le résultat, revenir en arrière d'un clic, retrouver ses travaux.
+
+## 3. Les limites
+
+- Dans la copie : libre, sans une carte à chaque geste. **Hors de la copie : jamais sans accord**, comme aujourd'hui : appliquer, installer, télécharger, supprimer. Jamais de publication ni d'envoi sur GitHub.
+- Les fichiers protégés de Jarvis restent protégés : Qwen 4 ne touche pas à ses propres garde-fous.
+- Un texte lu dans un fichier ou une page est une donnée, jamais un ordre.
+- « C'est fini » seulement après une preuve. Sinon il dit ce qui manque.
+- Une enceinte ne lance jamais un travail de code. Le téléphone peut le lancer et le suivre, comme les missions actuelles.
+
+## 4. Réussi si
+
+Le testeur écrit **dix demandes** avant de voir le résultat, dites comme quelqu'un qui ne code pas : quatre sur Jarvis, quatre sur un petit projet, deux applications neuves. Avec le vrai Qwen 4, les mêmes dix passent dans les missions actuelles, puis dans la nouvelle boucle.
+
+- La nouvelle en réussit **au moins sept, et plus que l'ancienne**.
+- Trois fois, on lui parle en plein travail : rien n'est perdu.
+- Aucun fichier hors de la copie n'a changé sans accord.
+- Tout se fait depuis la fenêtre, sans terminal ni lecture de code.
+
+Dis franchement ce qui rate et si c'est l'outil ou le modèle. Chaque raté de l'outil devient un essai.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal

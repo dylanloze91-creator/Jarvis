@@ -23,7 +23,7 @@ Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, v
 | Holo desk | manipuler une pièce en 3D avec les mains devant deux webcams |
 | Atelier 3D | dessiner une pièce aux bonnes cotes, la préparer, l'imprimer après accord |
 | Surveillance | suivre une impression, prévenir, mettre en pause si elle rate |
-| Développement | fabriquer un petit outil ou une appli : il écrit tout, raconte ce qu'il fait, livre quelque chose qui se lance |
+| Développement | coder en discutant, comme avec Claude Code : on lui parle, il lit, modifie, lance, corrige en arrière-plan, sur Jarvis et sur les autres applications du PC, et livre quelque chose qui se lance |
 | Initiative | prendre les devants sans déranger pour rien |
 | Voix | pouvoir le couper, réponse rapide, micro qui se ferme quand on ne lui parle plus |
 | VX | Jarvis et VX se parlent et partagent Qwen 4 sans se gêner |
@@ -32,6 +32,8 @@ Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, v
 ## L'ordre décidé
 
 Mis à jour avec Dylan le 28 décembre au matin.
+
+**En tête, demande de Dylan du 29 décembre : Qwen 4 développe à travers Jarvis** (cartes 03c et 03d). La suite garde son ordre.
 
 1. **La Live 5.0.85** sur son PC (carte 09c) : le dialogue, Qwen 4 et son grand contexte, les yeux, le Holo desk.
 2. Finir Qwen 4 : l'essai Strata. Finir la liaison avec VX.
