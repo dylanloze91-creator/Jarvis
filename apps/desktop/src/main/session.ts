@@ -60,6 +60,20 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
+  lostText,
+  textsInView,
+  comesBackToText,
+  droppedAfterText,
+  LOST_TEXT_NOTE,
+  LOST_TEXT_REPLY,
+  LOST_TEXT_ASK,
+  textHereNote,
+  droppedTexts,
+  DROPPED_TEXT_REPLY,
+  dropsGivenText,
+  givenTextIds,
+  isPlainChat,
+  isThanks,
   memoryChoiceIsForText,
   refersToText,
   planCurrentInfoTurn,
@@ -615,6 +629,9 @@ type KnownTurn =
   | { kind: 'tete' }
   | { kind: 'dit'; conversation: Conversation; reply: PenseBeteTurn }
   | { kind: 'rendu'; conversation: Conversation; text: string };
+
+/** Les équipes à prévenir qu'un long texte de la discussion n'est plus sous leurs yeux. */
+const LOST_TEXT_TEAMS: ReadonlySet<OrchestraTeam> = new Set<OrchestraTeam>(['conversation', 'memoire', TETE_TEAM, 'web', 'fichiers']);
 
 export class ChatSession {
   private readonly pendingConfirmations = new Map<string, (approved: boolean) => void>();
@@ -1239,6 +1256,8 @@ export class ChatSession {
           // Sans écran, la consigne « deux phrases, puis le détail » remplace celle de l'oral.
           source: aloud ? 'text' : source,
         });
+        const { model: teamModel, place: teamPlace } = teamAssignment(orchestra, team);
+        const holdsText = team === TETE_TEAM && modelNumCtx(teamModel, teamPlace, this.ramBytes()) > OLLAMA_RECOMMENDED_NUM_CTX && longTextFrom(messages) !== null;
         const spokenNote = aloud ? `\n\n${SHORT_SPEECH_PROMPT}` : '';
         const recap = recapPrompt(stored.recap);
         const missionPrompt = missions ? `\n\n${CODE_MISSION_TOOL_PROMPT}` : '';
@@ -1261,7 +1280,9 @@ export class ChatSession {
               ...(withoutScreen(input.place) ? { noCard: true as const } : {}),
               ...facts,
             },
-            net: !listens,
+            // La tête qui a un long texte sous les yeux répond elle-même : aucune autre équipe ne l'a. Toujours les
+            // mêmes outils d'une question à l'autre, sinon Ollama relit tout le texte.
+            net: !listens && !holdsText,
           },
         );
         const turnTools = setup.tools;
@@ -1278,26 +1299,27 @@ export class ChatSession {
         const net = setup.safetyNetNote ? `\n\n${setup.safetyNetNote}` : '';
         toldToModel = [turn.systemPrompt, recap, character, note].filter(Boolean).join('\n');
         const clockNote = clockLinePrompt(new Date());
-        const covered = coveredByRecap(stored.messages, stored.recap);
+        const covered = new Set([...coveredByRecap(stored.messages, stored.recap), ...droppedTexts(messages)]);
         const assignment = teamAssignment(orchestra, team);
         const limit = modelNumCtx(assignment.model, assignment.place, this.ramBytes());
         // La tête a un long texte sous les yeux : la consigne et tout ce qui précède restent mot pour mot les
         // mêmes d'une phrase à l'autre, sinon Ollama relit le texte entier (jusqu'à 4 minutes) à chaque question.
-        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
+        const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? (modelMessages.find((message) => message.id === longTextFrom(messages)?.id) ?? null) : null;
         // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
         // comme d'habitude, et le texte ne part pas.
         // Lecture arrêtée, ou Jarvis relancé : la tête relit le texte, et l'attente est dite.
-        const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
-        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
+        const unread = inView !== null && !pasted && (!this.textsRead.has(inView.id) || comesBackToText(messages, inView.id));
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text, textsInView(modelMessages, inView.id)) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
         if (unread && !elsewhere) {
           readMinutes = readingMinutes(inView.content);
           lastNewsAt = 0;
         }
         const longText = elsewhere ? null : inView;
         textInSight = longText?.id ?? null;
-        const left = elsewhere ? new Set([...covered, inView.id]) : covered;
+        // Une blague ou un bonjour, au petit modèle : le morceau de texte qui tiendrait chez lui l'égare.
+        const left = elsewhere ? new Set([...covered, inView.id]) : team === 'conversation' && isPlainChat(input.text) ? new Set([...covered, ...givenTextIds(messages)]) : covered;
         const tail = longText
-          ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
+          ? `[Consignes de Jarvis pour cette phrase ; l’utilisateur ne les a pas écrites.]\n${[textHereNote(longText), turn.memory, recap, character, clockNote, net, spokenNote, exemples, note]
               .map((part) => part?.trim())
               .filter(Boolean)
               .join('\n\n')}`
@@ -1311,7 +1333,7 @@ export class ChatSession {
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
-          context: longText ? { limit, covered: coveredBefore(modelMessages, covered, longText.id), tail } : { limit, covered: left },
+          context: longText ? { limit, covered: new Set([...coveredBefore(modelMessages, covered, longText.id), ...droppedAfterText(modelMessages, longText.id)]), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
           spotifyAskDevice: settings.spotifyAskDevice === true,
@@ -2822,6 +2844,10 @@ export class ChatSession {
   ): Promise<TurnRoute | null> {
     // Un long texte confié à la tête (`longTextForHead`) : le calcul, l'heure, la bourse et les ordres n'y cherchent rien.
     const pasted = forced === TETE_TEAM && isLongText(text);
+    const fixed = (reply: string): TurnRoute => ({ team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply });
+    if (!pasted && !forced && !lastUserHasImageAttachment(messages) && dropsGivenText(text, messages.slice(0, -1))) return fixed(DROPPED_TEXT_REPLY);
+    // « Merci » après un long texte : le petit modèle répondait n'importe quoi.
+    if (!pasted && !forced && isThanks(text) && givenTextIds(messages).length > 0) return fixed('Avec plaisir.');
     const calc = pasted ? null : solveArithmetic(text);
     if (calc) {
       return { team: 'calcul', label: 'Calcul', model: 'sans modèle', how: 'calcul', reply: `${calc.reply}.` };
@@ -2886,7 +2912,17 @@ export class ChatSession {
           });
     // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
     const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
-    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
+    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? textsInView(messages, longText.id) : null;
+    // Un long texte qu'elle n'a plus, et la phrase parle de lui : le dire, jamais répondre sans lui.
+    const lost = forced || withPhoto || isLongText(text) ? null : lostText(messages, textInView ? longText!.id : null);
+    if (lost === 'désigné' && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM)) return fixed(LOST_TEXT_REPLY);
+    if (lost === 'vague' && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM)) {
+      // Trop long pour elle, ou PC sans grand contexte : le relire ne servirait à rien.
+      const again = available.has(TETE_TEAM) && (await this.headHoldsLongText(settings, orchestra)) && longTextFrom([...messages.slice(0, -1), { ...messages.at(-1)!, content: 'relis le texte' }]) !== null;
+      return fixed(again ? LOST_TEXT_ASK : LOST_TEXT_REPLY);
+    }
+    const chats = !forced && !withPhoto && isPlainChat(text) && available.has('conversation') && (!team || team === 'conversation');
+    if (chats && givenTextIds(messages).length > 0) team = 'conversation';
     // « Qu'as-tu retenu sur moi ? » : la Mémoire, même si ces mots se trouvent aussi dans le long texte.
     const kept = textInView !== null && team === 'memoire' && !memoryChoiceIsForText(text, textInView);
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
@@ -2899,7 +2935,7 @@ export class ChatSession {
     if (earlier || talk) team = 'conversation';
     // « Et le troisième chapitre ? » : pour la tête, qui a le long texte.
     // Ce qui parle du texte lui revient tout de suite ; le reste passe par les questions de doute et le tri.
-    if (textInView && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
+    if (textInView && !chats && (team === 'conversation' || (team === 'web' && refersToText(text, textInView)))) team = TETE_TEAM;
     let how: TurnRoute['how'] = team ? 'express' : 'cerveau';
     // « Préviens-moi quand tu as fini » : la Conversation dit qu'elle ne le fera pas, sans promettre.
     let request: string | undefined;
@@ -3003,6 +3039,7 @@ export class ChatSession {
       return null;
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
+    if (lost && !chats && !textInView && LOST_TEXT_TEAMS.has(team)) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};
     if (settings.debugLogging) {

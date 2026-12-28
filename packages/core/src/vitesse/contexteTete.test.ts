@@ -7,7 +7,8 @@ import type { ChatRequest } from '../providers/types.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { messagesTokens } from '../history/budget.js';
+import { asksToKeep, comesBackToText, coveredBefore, droppedAfterText, dropsGivenText, isPlainChat, isThanks, lostText, textsInView, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -62,8 +63,69 @@ describe('le grand contexte de la tête', () => {
     expect(from).toBe(messages[2]!.id);
     const kept = coveredBefore(messages, new Set(messages.map((message) => message.id)), from);
     expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
-    const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
-    expect(longTextFrom([...messages, ...after])).toBeNull();
+  });
+
+  const NOW = 1_800_000_000_000;
+  const MIN = 60_000;
+  const said = (text: string, minute: number) => ({ ...createMessage('user', text), createdAt: NOW + minute * MIN });
+  const STORY = `${LONG}\nEt la voisine Camille a trouvé le chat dans le grenier.`;
+
+  it('tant que la discussion continue, il reste en vue, même sans un mot de lui ; après une pause, il faut le désigner', () => {
+    const text = said(STORY, 0);
+    const talk = [text, ...Array.from({ length: 40 }, (_, n) => said('et sa sœur elle vient quand', n + 1))];
+    expect(longTextFrom(talk)).toBe(text);
+    const back = (phrase: string) => [...talk, said('il est quelle heure', 100), said(phrase, 101)];
+    for (const phrase of ['Raconte une blague', 'oui', 'à la fin baisse le son', 'c’est quoi la fin du film', 'résume la page wikipédia', 'envoie le rapport à Paul', 'ouvre le document word', 'c’est quoi la fin du document de mon assurance']) expect(longTextFrom(back(phrase)), phrase).toBeNull();
+    for (const phrase of ['relis le texte', 'c’est qui camille', 'Quelle est la fin du texte ?', 'qui a trouvé le chat', 'relis-le', 'reprends ce que je t’ai collé']) {
+      expect(longTextFrom(back(phrase)), phrase).toBe(text);
+      expect(comesBackToText(back(phrase), text.id)).toBe(true);
+      // Ensuite il est de nouveau là, sans relecture.
+      const next = [...back(phrase), said('et ensuite', 103)];
+      expect([longTextFrom(next), comesBackToText(next, text.id)]).toEqual([text, false]);
+    }
+    expect(longTextFrom([text, said('Oublie ce texte', 1), said('Raconte une blague', 2)])).toBeNull();
+  });
+
+  it('ce qui est perdu se sait : désigné, ou peut-être', () => {
+    const text = said(STORY, 0);
+    expect(lostText([text, said('et ensuite', 1)], text.id)).toBeNull();
+    expect(lostText([text, said('et ensuite', 90)], null)).toBe('vague');
+    expect(lostText([said('bonjour', 0), said('et ensuite', 90)], null)).toBeNull();
+    const huge = said(`${LONG.repeat(Math.ceil(700_000 / LONG.length))}\nEt la voisine Camille est là.`, 0);
+    const asks = [huge, said('c’est qui camille', 1)];
+    expect([longTextFrom(asks), longTextFrom([huge])]).toEqual([null, huge]);
+    expect(lostText(asks, null)).toBe('désigné');
+    for (const phrase of ['bonjour Camille', 'retiens que Camille est allergique aux noix', 'mets de la musique douce']) expect(lostText([huge, said(phrase, 1)], null), phrase).toBe('ailleurs');
+    // Lâché parce qu'on le demande : rien à dire.
+    expect(lostText([text, said('oublie ce texte', 1)], null)).toBeNull();
+    const report = said(`Résume ce rapport :\n${LONG}`, 0);
+    expect(longTextFrom([report, said('c’est quoi la fin du rapport', 90)])).toBe(report);
+  });
+
+  it('deux longs textes : ensemble s’ils tiennent, sinon le dernier, et une question sur le premier se dit', () => {
+    const half = LONG.repeat(Math.ceil(300_000 / LONG.length));
+    const first = said(`${half}\nEt la voisine Camille est là.`, 0);
+    const second = said(`${half}\nEt le marin Bérenger dort.`, 5);
+    const asks = (phrase: string) => [first, second, said(phrase, 6)];
+    expect(longTextFrom(asks('que fait bérenger'))).toBe(second);
+    expect(lostText(asks('que fait bérenger'), second.id)).toBe('ailleurs');
+    expect(lostText(asks('que fait camille'), second.id)).toBe('désigné');
+    const small = [said(STORY, 0), said(LONG, 1), said('et ensuite', 2)];
+    expect(longTextFrom(small)).toBe(small[0]);
+    expect(textsInView(small, small[0]!.id)).toBe(`${STORY}\n${LONG}`);
+  });
+
+  it('une discussion trop grande : les échanges du milieu partent, par dix, jamais un long texte ni les derniers échanges', () => {
+    const messages = [createMessage('user', LONG), createMessage('assistant', 'lu'), ...Array.from({ length: 30 }, (_, n) => [createMessage('user', n === 4 ? STORY : `question ${n}`), createMessage('assistant', 'réponse')]).flat()];
+    const from = messages[0]!.id;
+    expect(droppedAfterText(messages, from).size).toBe(0);
+    const room = messagesTokens(messages) - 5;
+    const dropped = droppedAfterText(messages, from, room);
+    expect(dropped.size).toBe(20);
+    expect(droppedAfterText([...messages, createMessage('user', 'oui')], from, room)).toEqual(dropped);
+    const all = droppedAfterText(messages, from, 1);
+    const kept = messages.filter((message) => !all.has(message.id)).map((message) => message.content);
+    expect(kept).toEqual([LONG, 'lu', STORY, 'réponse', 'question 27', 'réponse', 'question 28', 'réponse', 'question 29', 'réponse']);
   });
 
   it('dit que la tête lit, et qu’on peut l’arrêter', () => {
@@ -132,5 +194,56 @@ describe('le grand contexte de la tête', () => {
     expect(requests[0]!.messages[2]!.content).toBe('Et la fin ?\n\nIl est 10 h 04.');
     expect(requests[0]!.system).not.toContain('10 h 04');
     expect(history[2]!.content).toBe('Et la fin ?');
+  });
+});
+
+describe('laisser tomber un texte, ou bavarder à côté', () => {
+  const said = (content: string) => createMessage('user', content);
+  const note = [said('Résume cette note :\nLe portail grince.')];
+
+  it('« oublie ce texte » vise ce qui a été collé, rien d’autre', () => {
+    for (const phrase of ['Oublie ce texte', 'Oublie ce texte s’il te plaît', 'Laisse tomber l’article', 'tu peux oublier ce long texte', 'Oublie cette note', 'efface ce texte', 'supprime ce texte', 'Oublie ce que je t’ai collé', 'Oublie ce que je viens de t’envoyer'])
+      expect(dropsGivenText(phrase, note), phrase).toBe(true);
+    for (const phrase of ['Oublie tout', 'Vide ta mémoire', 'Oublie mon dentiste', 'Oublie le rapport de mardi', 'Supprime la note des courses', 'Oublie que j’aime le thé', 'Efface le document budget.xlsx'])
+      expect(dropsGivenText(phrase, note), phrase).toBe(false);
+    // Rien de collé : la note est peut-être celle du carnet, le document un fichier.
+    expect(dropsGivenText('Oublie cette note', [said('Note que le portail grince')])).toBe(false);
+    expect(dropsGivenText('Efface ce document', [said('bonjour')])).toBe(false);
+  });
+
+  it('une blague, un bonjour, un merci', () => {
+    for (const phrase of ['Raconte une blague courte', 'raconte-moi une blague', 'Tu connais une devinette ?', 'Bonjour Jarvis', 'Ça va ?', 'Dis-moi une autre blague sur les chats']) expect(isPlainChat(phrase), phrase).toBe(true);
+    for (const phrase of ['Raconte la fin', 'Raconte l’histoire', 'Bonjour, qui est Quentin ?', 'Il raconte une blague à qui ?']) expect(isPlainChat(phrase), phrase).toBe(false);
+    for (const phrase of ['merci', 'Merci beaucoup Jarvis', 'ok merci !']) expect(isThanks(phrase), phrase).toBe(true);
+    for (const phrase of ['merci de me résumer la fin', 'Merci, et Quentin ?']) expect(isThanks(phrase), phrase).toBe(false);
+  });
+  const long = () => said('Résume ce journal :\n' + 'Camille a trouvé une vieille clé dans le grenier, le chien aboyait. '.repeat(500));
+  it('ce qui est lâché l’est vraiment : la tête ne le lit plus, même s’il est désigné ensuite', () => {
+    for (const phrase of ['efface ce texte', 'laisse de côté ce texte', 'ok oublie ce texte', 'oublie ce texte s il te plait', 'oublie le texte que je t ai colle', 'oublie ce journal', 'ne tiens plus compte de ce texte']) {
+      const text = long();
+      expect(dropsGivenText(phrase, [text]), phrase).toBe(true);
+      expect(longTextFrom([text, said(phrase), said('relis le texte et dis-moi la fin')]), phrase).toBeNull();
+    }
+    // La petite note collée après, pas le long texte.
+    const text = long();
+    expect(longTextFrom([text, ...note, said('oublie cette note'), said('et ensuite ?')])).toBe(text);
+  });
+
+  it('une vraie demande de retouche ou de suppression passe', () => {
+    const asked = [said('Écris une lettre à mon propriétaire pour lui dire que le chauffe-eau fuit depuis lundi, que j’ai appelé deux fois et que je voudrais une réponse avant la fin de la semaine, avec un ton poli mais ferme, sans formule trop longue à la fin.')];
+    for (const phrase of ['supprime le mail', 'supprime ce message', 'enlève ce paragraphe', 'oublie ce paragraphe', 'retire le paragraphe', 'efface le texte', 'efface ce texte']) expect(dropsGivenText(phrase, asked), phrase).toBe(false);
+  });
+
+  it('après une pause : la suite du texte, ou le PC', () => {
+    const at = (role: 'user' | 'assistant', content: string, minutes: number) => ({ ...createMessage(role, content), createdAt: minutes * 60_000 });
+    const text = { ...long(), createdAt: 0 };
+    const state = (phrase: string) => lostText([text, at('assistant', 'Voici.', 1), at('user', phrase, 60)], null);
+    for (const phrase of ['et apres', 'et ca', 'c etait quoi', 'developpe', 'la derniere', 'et sa sœur ?', 'et le chien ?', 'et Camille ?', 'qui l’a trouvée ?', 'elle s’appelle comment ?', 'et alors ?']) expect(state(phrase), phrase).toBe('vague');
+    for (const phrase of ['et la musique ?', 'et l’heure ?', 'et la date ?', 'et les lumières ?', 'et le son ?', 'et la bourse ?', 'et l’imprimante ?', 'et le PC ?', 'et Spotify ?', 'et demain ?', 'ça va ?', 'ok', 'non merci', 'pourquoi pas', 'il pleut ?']) expect(state(phrase), phrase).toBe('ailleurs');
+  });
+
+  it('dicté sans accent, et « non merci »', () => {
+    for (const phrase of ['ca va', 'a demain', 'raconte une blague drole']) expect(isPlainChat(phrase), phrase).toBe(true);
+    expect(isThanks('non merci')).toBe(false);
   });
 });

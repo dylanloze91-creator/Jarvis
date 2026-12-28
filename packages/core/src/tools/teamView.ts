@@ -1,4 +1,5 @@
 import { unaskedCall, type Declined } from '../agent/askedFor.js';
+import { plainWords } from '../vitesse/contexteTete.js';
 import { misnamedChange } from '../agent/safetyNet.js';
 import { allowsOverwrite, canOverwrite, overwriteTarget } from '../agent/overwriteGuard.js';
 import { redactValue } from '../security/redact.js';
@@ -130,6 +131,11 @@ interface TurnState {
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
+
+/** Toute la mémoire, dit en toutes lettres : « efface le code du wifi de ta mémoire » ne vise qu'une chose. */
+const EMPTIES_MEMORY =
+  /(?<![a-z])(?:vide|efface|supprime|nettoie|purge|reinitialise|detruis|remet|oublie|vid|effac|supprim|purg|reinitialis|remettr)(?:s|z|r|er|ez|e)?(?: moi)? (?:(?:completement|entierement|totalement|vraiment|bien|maintenant|carrement) )*(?:(?:toute |tous |l integralite de )?(?:ta|ma|la|sa|tes|mes|les|ses|ton|mon|l) (?:memoire|souvenirs|index)(?! (?:du|sur|vive|d |de (?!jarvis)))|tout(?: ce que tu (?:sais|as (?:retenu|appris|garde|note|en memoire)).*| de ta memoire| ce qu il y a dans ta memoire)?\s*(?:$|[.!?,]))/u;
+const emptiesMemory = (text: string): boolean => EMPTIES_MEMORY.test(plainWords(text));
 
 export class TeamToolView extends ToolManager {
   private readonly base: ToolManager;
@@ -351,12 +357,23 @@ export class TeamToolView extends ToolManager {
     return null;
   }
 
+  /** « Oublie ce texte » n'est pas « vide ta mémoire » : une carte acceptée sans la lire effacerait tout. */
+  private asksToEmptyMemory(): boolean {
+    const { request, turn } = this.options;
+    if (request === undefined || emptiesMemory(request)) return true;
+    // « Oui » à « Tu veux que je vide toute ma mémoire ? ».
+    return /^\W*(?:oui|ouais|ok|d['’]accord|vas[- ]y|confirme|je confirme)(?![\p{L}])/iu.test(request) && [turn?.lastReply ?? '', ...(turn?.before ?? []).slice(-1)].some((said) => emptiesMemory(said));
+  }
+
   override async execute(asked: ToolCall, context: ToolContext, events: ToolExecutionEvents = {}): Promise<ToolCallOutcome> {
     const call = this.named(asked);
     const usable = this.usableNames();
     const facade = this.activeFacades(usable).find((candidate) => candidate.name === call.name);
     if (!facade) return this.perform(call, context, events);
-    const resolved = facade.resolve(asRecord(call.arguments), (name) => usable.has(name));
+    let resolved = facade.resolve(asRecord(call.arguments), (name) => usable.has(name));
+    if ('name' in resolved && resolved.name === 'clear_jarvis_memory' && !this.asksToEmptyMemory()) {
+      resolved = { error: 'L’utilisateur n’a pas demandé de vider toute la mémoire : rien n’a été effacé. Demande-lui ce qu’il veut oublier au juste.' };
+    }
     if ('error' in resolved) {
       // Rien n'est exécuté et aucune carte n'est montrée : le modèle reçoit la phrase et se corrige.
       const key = sameCallKey(call);
