@@ -57,3 +57,7 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - Pas mesuré : le petit modèle chargé en même temps sur la 2060, dans le vrai Jarvis. C'est demandé dans la 05a. Pas essayé au-dessus de 131 072, dernier palier de la carte.
   - Strata : attend le oui de Dylan.
 - 28/12, 10 h (testeur) : **Dylan a dit oui dans ma session** (« Oui pour télécharger Strata sur F »). Strata 0.2.44 (moteur 0.1.96), outil dézippé dans `F:\essai-strata`, somme de contrôle vérifiée. Son script d'installation a été lu, pas exécuté : ni PATH, ni registre, ni droits administrateur. Modèle IQ3_XXS (15,5 Go) et table n-gram Q8_0 (21,8 Go) : **37,3 Go**. Écart avec la mission : Strata n'accepte que la table Q8_0 pour cette version, pas la BF16 des auteurs. Moteur pour la 3080 : à prendre quand le modèle sera là.
+- 28/12, 15 h 50 (testeur) : **mesures en pause**. À 15 h 43, Claude Code a coupé mon programme de mesures parce que la mémoire du PC était presque pleine. Strata venait de se charger (23,6 Go) ; il restait 21 Go réservables. Aucune mesure perdue : le banc n'avait pas commencé. Strata arrêté, carte et mémoire rendues (44,5 Go réservables).
+  - Déjà mesuré : Strata 61, 58 et 60 réussies sur 62, médiane 1,67 s ; Ollama, un seul passage, 60 sur 62, médiane 4,1 s. **Pas de verdict** tant que les passages manquent.
+  - Reste : trois passages de chaque côté sur le même code, contexte de 32 768 et 51 200, solidité, llama.cpp, réponses à l'aveugle.
+  - À reprendre étape par étape, rien d'autre de lourd ouvert.

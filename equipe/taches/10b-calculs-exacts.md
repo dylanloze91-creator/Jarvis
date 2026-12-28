@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 09g
 ---
@@ -41,3 +41,4 @@ Branche `claude/equipe-10-savoir` (`a7e2dd1`), partie de la 09g. Jarvis d'essai 
   - « Quelle autonomie… », puis « quelle heure est-il ? », puis « 300 mA » : l'ancien calcul n'est pas repris par les règles. Liste et minuteur : comme avant.
   - Suite réunie : aucun raté (chiffres sur la 09g).
   - Reste : « 0,5 A en milliampères » n'est pas pris par les règles ; le modèle de code répond, juste.
+- 28/12, 16 h 55 (testeur) : **validée et fusionnée** avec la 09g. Code des calculs inchangé depuis mes essais. Pas essayé : la voix, une enceinte.

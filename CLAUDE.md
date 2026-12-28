@@ -475,6 +475,15 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `jeu.json` (dossier partagé avec VX, carte 09h) dit aux autres programmes qu'un jeu tourne : jamais le nom du jeu, une minute au plus sans nouvelles ; tout essai avec un vrai modèle se lance par `node scripts/jeu-en-cours.mjs -- …` ;
 - une mission se met en pause comme pour une discussion (`ChatActivity.hold`), et ses délais ne courent pas (`pauseDeadlines`) ; une réponse en cours n'est jamais coupée.
 
+### VX : où en est un montage, et lui transmettre une demande (branche `claude/equipe-09b-montage`, 28 décembre 2026)
+
+- `vx.enabled` absent = aucune phrase n'est lue, le chemin d'avant ; tout est par règles (`packages/core/src/vx/`, `apps/desktop/src/main/vx/liaison.ts`), avant tout modèle et sans jamais tenir Qwen 4 : VX en a besoin pour répondre ;
+- un avancement n'est dit que si VX l'a mesuré ; un état de plus d'une minute ou d'un programme fermé = « VX est fermé » ;
+- « c'est fait » seulement si VX l'a dit ; une demande retirée n'est jamais faite, une demande prise sans réponse se dit « je ne sais pas » ;
+- un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
+- le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
+- le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
+
 ### Le point bourse (carte 09g, branche `claude/equipe-09g-bourse`, 28 décembre 2026)
 
 - aucun chiffre ne vient d'un modèle (`packages/core/src/bourse/`) ; une raison est le titre d'un article de la semaine, mot pour mot, avec son lien, qui nomme la valeur et dit le même mouvement ; sinon « je n'ai pas trouvé pourquoi » ;
@@ -503,15 +512,6 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
 - la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
 - « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché.
-
-### VX : où en est un montage, et lui transmettre une demande (branche `claude/equipe-09b-montage`, 28 décembre 2026)
-
-- `vx.enabled` absent = aucune phrase n'est lue, le chemin d'avant ; tout est par règles (`packages/core/src/vx/`, `apps/desktop/src/main/vx/liaison.ts`), avant tout modèle et sans jamais tenir Qwen 4 : VX en a besoin pour répondre ;
-- un avancement n'est dit que si VX l'a mesuré ; un état de plus d'une minute ou d'un programme fermé = « VX est fermé » ;
-- « c'est fait » seulement si VX l'a dit ; une demande retirée n'est jamais faite, une demande prise sans réponse se dit « je ne sais pas » ;
-- un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
-- le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
-- le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).
 
 ## Sections détaillées
 
