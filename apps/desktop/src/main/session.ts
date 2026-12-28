@@ -800,7 +800,9 @@ export class ChatSession {
     const aloud = withoutScreen(input.place);
     this.memory.toldAloud(conversation.id, device, null);
     // La réponse à une question que VX a posée pendant un plan (« de deux secondes ») est pour VX.
-    const answersVx = step?.answer === true && this.vxAsked.delete(conversation.id);
+    const askedByVx = this.vxAsked.get(conversation.id);
+    this.vxAsked.delete(conversation.id);
+    const answersVx = step?.answer === true && this.deps.vx?.active() === true && askedByVx?.plan === step.plan && askedByVx.index === step.index;
     const vx = this.vxOrder(input) ?? (answersVx ? { kind: 'demande' as const, texte: input.text } : null);
     if (vx) {
       await this.vxTurn(sender, emit, conversation, input, vx, controller, superseded, device, step);
@@ -1748,7 +1750,11 @@ export class ChatSession {
     const vx = this.vxOrder(input);
     const ours = (piece: string): boolean => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece) !== null);
     // « Dis à VX de raccourcir l'intro et de baisser la musique » : une seule demande, pour VX.
-    const vxSteps = vx?.kind === 'demande' ? splitVx(text, (piece) => ours(piece) || readVx(piece) !== null || splitRequest(piece, { known: ours }) !== null) : null;
+    // « … puis baisse le son » : pendant un montage, c'est le son de la vidéo.
+    const oursOrVx = (piece: string): boolean => (ours(piece) && directOrder(piece)?.tool !== 'pc_volume') || readVx(piece) !== null;
+    const cut = vx?.kind === 'demande' ? splitVx(text, oursOrVx) : null;
+    const after = cut && splitRequest(cut[1], { known: oursOrVx });
+    const vxSteps = cut && [cut[0], ...(after && 'steps' in after ? after.steps : [cut[1]])];
     const split = vx ? vxSteps && { steps: vxSteps } : splitRequest(text, {
       known: (piece) => ours(piece) || (this.deps.vx?.active() === true && readVx(piece) !== null),
       ...(initiative ? { aside: (piece: string) => readInitiative(piece)?.kind === 'mode' } : {}),
@@ -1762,7 +1768,9 @@ export class ChatSession {
     const elsewhere = this.memory.askedElsewhere(id, chatDevice(input.place));
     const paused = this.memory.pausedPlan(id);
     if (paused) {
-      const resumed = this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
+      // Une phrase pour VX ne répond qu'à une question de VX, jamais à « sur la Devialet ou sur le PC ? ».
+      const elsewhereVx = vx !== null && (vx.kind !== 'demande' || this.vxAsked.get(id)?.plan !== paused.run.plan.id);
+      const resumed = elsewhereVx ? null : this.resumedPlan(paused, id, text, split !== null && 'steps' in split);
       if (resumed) return { kind: resumed, conversation, paused };
       // Il parle d'autre chose : ce qui restait du plan n'est pas fait, et ses cases le disent.
       if (!elsewhere) {
@@ -2508,8 +2516,8 @@ export class ChatSession {
     emit({ type: 'done', conversationId: updated.id, messages: updated.messages });
   }
 
-  /** Discussions où VX a posé une question pendant un plan. */
-  private readonly vxAsked = new Set<string>();
+  /** La dernière question de VX pendant un plan, par discussion : son étape, et elle seule, attend la réponse. */
+  private readonly vxAsked = new Map<string, { plan: string; index: number }>();
 
   private vxOrder(input: SendChatInput): VxOrder | null {
     return this.deps.vx?.active() && !input.attachments?.length && !input.video ? readVx(input.text) : null;
@@ -2559,7 +2567,7 @@ export class ChatSession {
       const asks = answer.etat === 'question';
       // Dans un plan, « VX répond : … » à un ordre n'est pas un ordre fait : la suite ne part pas.
       const ok = answer.etat === 'fait' || asks || (answer.etat === 'reponse' && (!step || order.question === true));
-      if (asks && step) this.vxAsked.add(conversation.id);
+      if (asks && step) this.vxAsked.set(conversation.id, { plan: step.plan, index: step.index });
       const status = ok ? ('ok' as const) : ('error' as const);
       emit({ type: 'tool_result', callId, toolName: 'vx_demande', status, content: ok ? (asks ? 'VX pose une question.' : 'VX a répondu.') : reply, ...(asks ? { asks: true as const } : {}) });
       void this.deps.auditLog

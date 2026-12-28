@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { ChatEvent, SendChatInput } from '../shared/ipc.js';
 
 /** VX dans la vraie session de chat : aucun modèle, rien au journal ni à la mémoire. Noms inventés. */
@@ -18,7 +19,7 @@ const core = await import('@jarvis/core');
 const { ChatSession } = await import('./session.js');
 afterAll(() => rmSync(userData, { recursive: true, force: true }));
 
-function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; rend?: { etat: 'fait' | 'question' | 'reponse' | 'rate'; texte: string }[]; orchestre?: boolean } = {}) {
+function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; rend?: { etat: 'fait' | 'question' | 'reponse' | 'rate'; texte: string }[]; orchestre?: boolean; ouvre?: string } = {}) {
   const settings = core.parseSettings({ provider: options.provider ?? 'ollama', model: 'qwen2.5:7b', apiKey: 'x', ...(options.orchestre ? { orchestra: { enabled: true, brain: 'qwen2.5:7b', teams: {} } } : {}) });
   const auModele: string[][] = [];
   const registry = new core.ProviderRegistry();
@@ -41,9 +42,11 @@ function monter(options: { active?: boolean; provider?: 'ollama' | 'openai'; ren
   const events: ChatEvent[] = [];
   const store = new core.InMemoryConversationStore();
   const auditLog = new core.InMemoryAuditLogStore();
+  const tools = new core.ToolManager();
+  tools.register(core.defineTool({ name: 'open_application', description: 'Ouvre.', risk: 'safe', schema: z.object({ name: z.string() }), summarize: () => 'Ouvrir.', execute: async () => ({ ok: true, content: options.ouvre ?? 'Word est ouvert.' }) }));
   const session = new ChatSession({
     registry,
-    tools: new core.ToolManager(),
+    tools,
     store,
     auditLog,
     getSettings: () => settings,
@@ -129,13 +132,49 @@ describe('VX dans la discussion', () => {
   it.each([
     ['dis à VX de raccourcir l’intro puis mets du jazz', 'raccourcir l’intro'],
     ['dis à VX de raccourcir l’intro puis rappelle-moi demain à 8 h de poster', 'raccourcir l’intro'],
-    ['mets du jazz puis dis à VX de raccourcir l’intro', 'raccourcir l’intro'],
+    ['ouvre Word puis dis à VX de raccourcir l’intro', 'raccourcir l’intro'],
+    ['dis à VX de couper le début puis baisse le son', 'couper le début puis baisse le son'],
     ['dis à VX de raccourcir l’intro puis coupe à 12 secondes', 'raccourcir l’intro puis coupe à 12 secondes'],
   ])('« %s »', async (phrase, demande) => {
     const m = monter({ orchestre: true });
     await m.dire(phrase);
-    // « Mets du jazz » d'abord n'a aucun outil ici : le plan s'arrête avant VX.
-    expect(m.demandes).toEqual(phrase.startsWith('mets') ? [] : [demande]);
+    expect(m.demandes).toEqual([demande]);
+  });
+
+  it('après « non » à la question de VX, la réponse suivante ne part pas à VX', async () => {
+    const m = monter({ orchestre: true, rend: [{ etat: 'question', texte: 'VX demande : de combien ?' }] });
+    await m.dire('dis à VX de raccourcir l’intro, puis dis à VX d’exporter la vidéo');
+    await m.dire('non');
+    await m.dire('de deux secondes');
+    expect(m.demandes).toEqual(['raccourcir l’intro']);
+  });
+
+  it('« où en est mon montage ? » pendant la question de VX : l’état, et le plan s’arrête', async () => {
+    const m = monter({ orchestre: true, rend: [{ etat: 'question', texte: 'VX demande : de combien ?' }] });
+    await m.dire('dis à VX de raccourcir l’intro, puis dis à VX d’exporter la vidéo');
+    const messages = await m.dire('où en est mon montage ?');
+    expect(messages.at(-1)!.content).toContain('Essai inventé');
+    expect(m.demandes).toEqual(['raccourcir l’intro']);
+  });
+
+  it('une question qui n’est pas de VX : « dis à VX… » n’y répond pas et ne coche rien', async () => {
+    const m = monter({ orchestre: true, ouvre: core.spotifyDeviceQuestion(['Enceinte inventée']) });
+    const avant = await m.dire('ouvre Word puis dis à VX de raccourcir l’intro');
+    expect(avant.find((x) => x.plan)?.plan?.steps.map((x) => x.state)).toEqual(['question', 'attente']);
+    const apres = await m.dire('dis à VX d’exporter');
+    expect(m.demandes).toEqual(['exporter']);
+    expect(apres.find((x) => x.plan)?.plan?.steps.map((x) => x.state)).not.toContain('fait');
+    // Un message à part, pas la réponse de l'étape 1.
+    expect(apres.find((x) => x.content === 'dis à VX d’exporter')).not.toHaveProperty('step');
+  });
+
+  it('« non » à VX, puis la question d’un autre plan : la réponse n’est pas pour VX', async () => {
+    const m = monter({ orchestre: true, ouvre: core.spotifyDeviceQuestion(['Enceinte inventée']), rend: [{ etat: 'question', texte: 'VX demande : de combien ?' }] });
+    await m.dire('dis à VX de raccourcir l’intro, puis dis à VX d’exporter la vidéo');
+    await m.dire('non');
+    await m.dire('ouvre Word puis dis à VX d’exporter');
+    await m.dire('l’enceinte inventée');
+    expect(m.demandes).not.toContain('l’enceinte inventée');
   });
 
   it('réglage coupé : la phrase suit le chemin d’avant', async () => {

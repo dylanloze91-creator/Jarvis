@@ -68,14 +68,30 @@ function requestAfter(phrase: Phrase, end: number, asked: boolean): string {
 /** « Mets du jazz » est pour Spotify ; « mets du flou », « mets une musique plus calme » peuvent être pour le montage. */
 const PLAYS = /^(?:mets|met|joue|lance)(?: moi)? (?:(?:du|de la|de l|un peu de) )?(?:jazz|rock|rap|pop|metal|funk|soul|blues|reggae|techno|house|electro|classique|lofi|lo fi|disco|rnb|r n b|variete)$|\bspotify\b/u;
 
+const NEXT = /[\s,.;]+(?:et\s+)?(?:puis|ensuite|apr[eè]s [cç]a)[\s,]+/giu;
+
+/** Le texte à écrire dans la vidéo : entre guillemets, ou après deux-points (sauf « dis à VX : … »). */
+function dictated(text: string): (at: number) => boolean {
+  const spans = [...text.matchAll(/«[^»]*(?:»|$)|"[^"]*(?:"|$)|“[^”]*(?:”|$)/gu)].map((found) => [found.index, found.index + found[0].length] as const);
+  for (const colon of text.matchAll(/(?<!\d)\s?:(?!\d)/gu)) {
+    if (!/v\.?\s?x\.?$/iu.test(text.slice(0, colon.index).trimEnd())) spans.push([colon.index, text.length]);
+  }
+  return (at) => spans.some(([from, to]) => at >= from && at < to);
+}
+
 /**
- * « Dis à VX de raccourcir l'intro, puis mets du jazz » : la suite est pour Jarvis quand elle vient après
- * « puis » et qu'il la connaît (`known`). « … puis coupe à 12 s » reste une seule demande, pour VX.
+ * « Dis à VX de raccourcir l'intro, puis mets du jazz » : la demande à VX, et ce qui est pour Jarvis. La
+ * coupe se fait au premier « puis » suivi d'un ordre que Jarvis connaît (`known`, un seul ordre à la fois) ;
+ * « … puis coupe à 12 s » reste à VX, comme tout texte à écrire dans la vidéo.
  */
-export function splitVx(text: string, known: (piece: string) => boolean): string[] | null {
-  for (const link of text.matchAll(/[\s,.;]+(?:et\s+)?(?:puis|ensuite|apr[eè]s [cç]a)[\s,]+/giu)) {
-    const rest = text.slice(link.index + link[0].length).trim();
-    if (link.index > 0 && rest && (PLAYS.test(toPhrase(rest).plain) || known(rest))) return [text.slice(0, link.index).trim(), rest];
+export function splitVx(text: string, known: (piece: string) => boolean): [string, string] | null {
+  const inside = dictated(text);
+  const links = [...text.matchAll(NEXT)].filter((link) => link.index > 0 && !inside(link.index));
+  for (const [index, link] of links.entries()) {
+    const from = link.index + link[0].length;
+    const piece = text.slice(from, links[index + 1]?.index ?? text.length).trim();
+    const first = piece.split(/\s+et\s+/iu)[0]!;
+    if ([piece, first].some((one) => one && (PLAYS.test(toPhrase(one).plain) || known(one)))) return [text.slice(0, link.index).trim(), text.slice(from).trim()];
   }
   return null;
 }

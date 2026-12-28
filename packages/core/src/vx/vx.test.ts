@@ -66,6 +66,12 @@ describe('ce qui se dit sur VX', () => {
     expect(splitVx('dis à VX de raccourcir l’intro, puis mets du jazz', connu)).toEqual(['dis à VX de raccourcir l’intro', 'mets du jazz']);
     expect(splitVx('dis à VX de raccourcir l’intro puis coupe à 12 secondes', connu)).toBeNull();
     expect(splitVx('dis à VX de raccourcir l’intro et mets du jazz', connu)).toBeNull();
+    expect(splitVx('dis à VX de couper le début puis enlève le plan 3 et ajoute un titre', connu)).toBeNull();
+    expect(splitVx('dis à VX de couper le début puis coupe à 5 s puis mets du jazz', connu)).toEqual(['dis à VX de couper le début puis coupe à 5 s', 'mets du jazz']);
+    expect(splitVx('dis à VX de couper le début puis mets du jazz et ouvre Word', connu)).toEqual(['dis à VX de couper le début', 'mets du jazz et ouvre Word']);
+    expect(splitVx('dis à VX d’ajouter le titre « puis mets du jazz »', connu)).toBeNull();
+    expect(splitVx('dis à VX d’écrire : raccourci, puis mets du jazz', connu)).toBeNull();
+    expect(splitVx('dis à VX : raccourcis l’intro, puis mets du jazz', connu)).toEqual(['dis à VX : raccourcis l’intro', 'mets du jazz']);
   });
 
   it.each([
