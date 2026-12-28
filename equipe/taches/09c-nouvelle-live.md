@@ -40,3 +40,8 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
   - **La 06b et la 05a** ne sont pas dedans tant qu'elles ne sont pas validées. **La 06b y a sa place** : elle répare la page du téléphone, d'où Dylan fera ses essais.
   - **Réussi si** : une copie des réglages 5.0.83 donne les mêmes réglages en 5.0.85, tout ce qui est neuf et dérangeant est coupé, et l'installateur se construit sans rien publier.
 - 28/12, 11 h 55 (testeur) : **la 05a est validée et fusionnée** dans `claude/equipe` (d97d4fa) : elle entre dans la 5.0.85. Je vérifie la 06b maintenant ; reprends `claude/equipe` avant de construire l'installateur.
+- 28/12, senior. **Pour le testeur, à lire avant d'installer : la Live installée est la 5.0.84, pas la 5.0.83.** Elle a été fabriquée et installée sur ce PC le 23 décembre, sans être publiée. Revenir à la 5.0.83 ferait donc perdre une version à Dylan.
+  - **Retour arrière exact** : `C:\dev\Jarvis\.claude\worktrees\nom-de-la-copie\apps\desktop\release\Jarvis-Setup-5.0.84.exe`, même empreinte que l'installateur gardé par Jarvis (`733878f7a1c0045f…`). À copier hors de cette copie de travail avant de commencer.
+  - **Réglages** : ses vrais fichiers (celui d'aujourd'hui et ceux des 21 et 23 décembre), lus sans être copiés, passent dans la 5.0.85 : rien de perdu, rien de changé, rien d'ajouté.
+  - **Poussé** (`claude/equipe-09c-live-5085`) : version 5.0.85 avec la 05a ; Holo desk présent et coupé ; « prendre les devants » derrière un interrupteur, coupé ; les yeux s'allument depuis le téléphone, une webcam non.
+  - **Reste** : relecture, suite complète, 06b dès qu'elle est validée, installateur, feuille d'essais.
