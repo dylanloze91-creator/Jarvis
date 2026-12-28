@@ -8,6 +8,7 @@ import {
   createCodeAIProvider,
   classifyCommand,
   missionRequestFromProjectChat,
+  chosenCodeModel,
   CODE_MODEL_PLACE,
   codeModelsOffered,
   briefWithoutTrademark,
@@ -615,7 +616,7 @@ export class DeveloperController {
       this.notice = 'Pose une question d’au moins quelques mots.';
       return this.emit();
     }
-    const model = this.deps.getSettings().developer.codeModel;
+    const model = chosenCodeModel(this.deps.getSettings().developer);
     if (!model) {
       this.notice =
         `Choisis d’abord le modèle qui code (${CODE_MODEL_PLACE}).`;
@@ -836,6 +837,20 @@ export class DeveloperController {
     return names.find((n) => !/embed/i.test(n)) ?? null;
   }
 
+  /**
+   * Tâche 03e : une modification demandée en discutant est écrite par le modèle qui code,
+   * pas par celui qui discute. S'il est parti d'Ollama, la discussion dit qui le remplace.
+   */
+  private coderForDirectChange(projectId: string, installed: readonly string[], talking: string): string {
+    const chosen = chosenCodeModel(this.deps.getSettings().developer);
+    if (!chosen || installed.includes(chosen)) return chosen || talking;
+    this.enqueueDeveloperChatLine(
+      `« ${chosen} », choisi pour coder, n’est plus dans Ollama. C’est « ${talking} » qui écrit le code.`,
+      projectId,
+    );
+    return talking;
+  }
+
   private mergeChatEffects(
     persisted: ProjectChatPersisted,
     effects: ProjectChatSideEffects,
@@ -1039,7 +1054,7 @@ export class DeveloperController {
         userText,
         { ...chatPersisted, messages: thread },
         thread,
-        model,
+        this.coderForDirectChange(id, installed, model),
       );
     }
     let screenshotBase64: string | undefined;
@@ -1619,7 +1634,7 @@ export class DeveloperController {
     if (refused) return refused;
     const id = projectId.trim();
     const alternate = alternateModel.trim();
-    const primary = this.deps.getSettings().developer.codeModel;
+    const primary = chosenCodeModel(this.deps.getSettings().developer);
     if (!primary) {
       this.notice = `Choisis d’abord le modèle qui code (${CODE_MODEL_PLACE}).`;
       return this.emit();

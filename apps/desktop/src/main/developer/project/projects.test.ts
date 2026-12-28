@@ -195,6 +195,30 @@ describe('projets (0.5.3)', () => {
     expect(existsSync(join(photos, 'memory.json'))).toBe(false);
   }, 60_000);
 
+  it('modification demandée en discutant : écrite par le modèle qui code, pas par celui qui discute (tâche 03e)', async () => {
+    for (const name of ['choisi:code', 'petit:chat']) {
+      fake.installed.set(name, 2e9);
+      fake.scripts.set(name, () => ({ content: 'Je ne sais pas.' }));
+    }
+    const ask = async (coder: string) => {
+      const h = createHarness({
+        base,
+        repo: jarvis,
+        fake,
+        developer: { codeModel: coder, chatModel: 'petit:chat', roleModels: { CODER: coder } },
+        intercept: offlineNpm,
+      });
+      await h.instance.validate(jarvis);
+      await h.instance.importProject(photos);
+      return h.instance.sendProjectChat('photos', 'Ajoute une constante VERSION et exporte-la.');
+    };
+    expect((await ask('choisi:code')).codeTask?.model).toBe('choisi:code');
+    const gone = await ask('parti:7b');
+    expect(gone.codeTask?.model).toBe('petit:chat');
+    expect(gone.projectChat?.messages.map((message) => message.content).join('\n')).toContain('« parti:7b », choisi pour coder, n’est plus dans Ollama. C’est « petit:chat » qui écrit le code.');
+    for (const name of ['choisi:code', 'petit:chat']) fake.installed.delete(name);
+  }, 60_000);
+
   it('mission sur un projet importé : sa copie isolée, ses tests, sa mémoire ; Jarvis intact', async () => {
     const h = createHarness({
       base,

@@ -39,7 +39,7 @@ export function CodeModelPicker({
             value={chosen}
             onChange={(event) => onSave(withCodeModelChoice(developer, event.target.value))}
           >
-            <option value="">Pas choisi : Jarvis en prend un</option>
+            <option value="">Pas choisi</option>
             {missing ? (
               <option value={chosen}>{model.ollamaModels.length ? `${chosen} (absent d’Ollama)` : chosen}</option>
             ) : null}
@@ -68,7 +68,7 @@ export function CodeModelPicker({
         <p className="text-[11px] leading-snug text-slate-500">
           {chosen
             ? `C’est « ${chosen} » qui écrira le code de la prochaine mission.`
-            : 'Choisis celui qui écrit le code des missions. Le modèle du chat ne change pas.'}
+            : 'Choisis celui qui écrit le code. Sans choix, une mission demandée dans la discussion ne part pas.'}
         </p>
       )}
     </div>

@@ -109,7 +109,8 @@ export function DeveloperSimpleView({
   const [importPath, setImportPath] = useState('');
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newProjectBrief, setNewProjectBrief] = useState('');
-  const [modelsOpen, setModelsOpen] = useState(true);
+  // Fermée d'abord : avec vingt modèles, elle cachait la discussion et les projets.
+  const [modelsOpen, setModelsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const projects = useMemo(() => state?.projects ?? [], [state?.projects]);

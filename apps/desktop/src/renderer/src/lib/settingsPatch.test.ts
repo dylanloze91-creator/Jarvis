@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseSettings } from '@jarvis/core';
+import { parseSettings, withCodeModelChoice } from '@jarvis/core';
 import { absorbSavedSettings, settingsPatch } from './settingsPatch';
 
 describe('settingsPatch (5.0.64)', () => {
@@ -51,6 +51,20 @@ describe('brouillon gardé puis réglage changé ailleurs (revue 5.0.64, point 1
     expect(merged.developer.enabled).toBe(true);
     expect(merged.toolPolicies.files).toBe('destructive-only');
     expect(merged.localLearning.activeOllamaModel).toBe('jarvis-appris:latest');
+  });
+
+  it('le modèle qui code choisi deux fois de suite : un brouillon ouvert ne remet pas le premier (tâche 03e)', () => {
+    const base = parseSettings({ developer: { enabled: true, chatMissions: true } });
+    const first = withCodeModelChoice(base.developer, 'premier:7b');
+    let state = { base, draft: { ...base, hotkey: 'Alt+J', developer: first } };
+    // Le disque rend les clés dans un autre ordre que la fenêtre.
+    const savedOnce = parseSettings({ ...base, developer: first });
+    expect(JSON.stringify(savedOnce.developer)).not.toBe(JSON.stringify(first));
+    state = absorbSavedSettings(state, savedOnce);
+    const savedTwice = parseSettings({ ...savedOnce, developer: withCodeModelChoice(savedOnce.developer, 'second:7b') });
+    state = absorbSavedSettings(state, savedTwice);
+    expect(state.draft.developer.codeModel).toBe('second:7b');
+    expect(settingsPatch(state.base, state.draft)).toEqual({ hotkey: 'Alt+J' });
   });
 
   it('comparer aux réglages courants au lieu de l’instantané défaisait le réglage (le bogue)', () => {
