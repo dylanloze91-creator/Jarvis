@@ -58,3 +58,10 @@ La deuxième webcam, pour la profondeur, sera pour une autre fois.
   - **Pas de téléchargement tout seul** : le petit modèle qui suit les mains (8 Mo) ne se télécharge plus pendant une construction.
   - **Réussi si** : les essais avec de fausses mains passent, la vraie fenêtre s'ouvre avec une fausse webcam et la pièce s'affiche, la caméra se coupe à la fermeture, aucun geste n'imprime, et la Live n'a rien de neuf.
 - 28/12, senior. Finie. Relue trois fois : dix-huit défauts trouvés, dix-sept fermés avec leurs essais quand c'était possible, un laissé et dit dans les limites. Les plus sérieux : la webcam par défaut de Windows s'allumait même notée « chambre », et une version récente de la pièce pouvait être écrasée. La toute dernière reprise (`9537183`) n'a pas été relue. L'ouvrir dans la Live : à décider par Dylan après sa séance.
+- 28/12, 7 h 45 (testeur) : essayée dans la vraie fenêtre, avec la fausse webcam de Chromium (aucune vraie caméra allumée). **Tout ce que j'ai pu essayer est bon.**
+  - Décoché : « Le Holo desk est coupé… », rien ne s'ouvre. Coché : la boîte de 80 × 50 × 30 et ses cotes s'affichent, voyant « Caméra allumée ». 21 images/s, suivi 22 ms avec la carte graphique.
+  - Micro refusé, Internet bloqué ; la page n'a aucun accès au reste de Jarvis, ni à l'impression.
+  - Agrandir à 100 mm : version 2. 900 mm : refusé, trop grand. Cotes illisibles ou pièce changée entre-temps : refusé. « annule » : retour à la version 1.
+  - « ferme le Holo desk », ou décocher pendant qu'elle est ouverte : la fenêtre disparaît, caméra coupée.
+  - Code relu : fenêtre, service, discussion. Pas essayé : de vraies mains, deux webcams, une webcam « chambre », le téléphone, l'installateur.
+  - Reste avant de fusionner : la suite complète.

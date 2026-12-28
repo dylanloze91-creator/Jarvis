@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 04f
 ---
@@ -45,3 +45,4 @@ Le modèle écrit en anglais, comme avant ; une règle seule traduit. La répons
 - 28/12, 6 h 57 (testeur) : même recul sur « il me faudrait une formule qui compte les oui dans la colonne A » : 1 juste sur 3 (`=COMPTERCARRE(A:A;"oui")`, `=SOMME.SI(A:A;"oui";1)`), contre 3 sur 3 avant.
 - 28/12, senior. Reprise. Cause : ma consigne « écris en français » fait inventer des noms au modèle. Je la retire : il écrit en anglais, comme avant (10 sur 10), et la règle seule traduit.
 - 28/12, senior. Corrigée (`a149023`), la version commune est reprise dedans. Rien ne demande plus de français au modèle. Le vrai modèle n'a pas été rejoué : c'est la mesure à refaire. À regarder aussi : « et quand c'est non ? » juste après, car le modèle relit alors sa formule déjà traduite. Ce petit changement n'a pas été relu.
+- 28/12, 7 h 45 (testeur) : **validée**, vrai modèle. `outil-12` : **10 sur 10, en français**. « Et quand c'est non ? » : 4 sur 4. Moyenne : 4 sur 4. « Excel en anglais » : reste en anglais, 4 sur 4. « Compte les oui » : 3 sur 4 (une fonction inventée, `=COMPTESIFS`). Fusion après la suite complète.

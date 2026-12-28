@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -50,3 +50,4 @@ Le banc accepte maintenant une recherche avant la réponse. Il compte comme rat�
   - Vu aussi : une réponse où la même phrase d'annonce sort deux fois de suite. Et le banc note « raté » la bonne réponse du passage 2, parce que Jarvis a cherché dans la mémoire avant de demander.
 - 28/12, senior. Corrigée. Qwen 4 reçoit la consigne de ne pas s'arrêter sur ce qu'il lui reste à comprendre. S'il le fait quand même, Jarvis ajoute la question. Une annonce redite en entier après un outil est retirée.
 - 28/12, 7 h 20 (testeur) : rejouée avec Qwen 4, 6 passages : **6 sur 6**. Plus de « je ne peux pas transmettre », plus de réponse sans plan ni question, aucune annonce dite deux fois. **Bonne.** Attend la 04i (même branche) pour être fusionnée.
+- 28/12, 7 h 45 (testeur) : **validée** (6 sur 6 à 7 h 20). Fusion avec la 04i.
