@@ -84,6 +84,19 @@ describe('une source se prouve', () => {
     for (const dit of ['Oui, tu peux l’alimenter en 5 V : il accepte de 2,5 à 5,5 V.', 'Oui, 5 V convient.']) expect(sansMesureInventee(dit, ['Alimentation de 2,5 à 5,5 V'], 'en 5 V ?')).toBe(dit);
     for (const dit of ['Oui, il supporte 12 V, pas de souci.', 'Branche-le en 12 V avant tout.', 'Oui, 12 V convient.']) expect(sansMesureInventee(dit, ['Alimentation de 2,5 à 5,5 V'], 'en 12 V ?')).toBe('');
     expect(sansMesureInventee('Le multimètre affiche 12,4 V.', ['12.4'])).toBe('Le multimètre affiche 12,4 V.');
+    for (const [lu, dit, garde] of [
+      ['5V-3A', 'Il lui faut 5 V.', true],
+      ['5V-3A', 'Il débite 3 A.', true],
+      ['5V-3A', 'Il débite 5 A.', false],
+      ['12V et 1A', 'Il débite 12 A.', false],
+      ['Sorties 5 V et 12 V', 'Oui, 9 V convient.', false],
+      ['Versions 3,3 V ou 5 V', 'Oui, 4 V convient.', false],
+      ['5 ou 12 V', 'Il prend 5 V.', true],
+      ['entre 3 et 5 V', 'Oui, 4 V convient.', true],
+      ['100-240V', 'Il prend 230 V.', true],
+      ['3V3 à 5V', 'Il prend 4 V.', true],
+    ] as const) expect(sansMesureInventee(dit, [lu]), `${lu} / ${dit}`).toBe(garde ? dit : '');
+    for (const dit of ['Tu peux le brancher en 12 V, vérifie d’abord la polarité.', 'Il tient 12 V, mesure que ta source est stable.']) expect(sansMesureInventee(dit, [], 'en 12 V ?')).toBe('');
     expect(sansMesureInventee('Non, 12 V est trop.', [], 'en 12 V ?')).toBe('Non, 12 V est trop.');
     expect(sansMesureInventee('Oui, il supporte 12 V sans souci.', [], 'Il accepte 12 V ?')).toBe('');
     expect(sansMesureInventee('Je ne sais pas s’il accepte 12 V.', [], 'Il accepte 12 V ?')).toBe('Je ne sais pas s’il accepte 12 V.');

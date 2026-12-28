@@ -27,6 +27,7 @@ import {
   extractReadableText,
   fetchPublicText,
   FICHIER_REFERENCE_ENCEINTE,
+  donneUneMesure,
   finirReponseYeux,
   lireReponseCablage,
   lireReponseVision,
@@ -332,9 +333,9 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     const tenir = (dit: string): string => sansBrocheInventee(sansMesureInventee(sansReferenceInventee(dit, [...appuyees, ...appuis]), appuis, question), vision.texteLu, faits);
     const tenue = tenir(ecrite);
     const assemblee = reponseYeuxSansModele({ vision: { ...vision, reponse: tenir(vision.reponse), description: tenir(vision.description), doutes: vision.doutes.map(tenir).filter(Boolean) }, recherches });
-    const retiree = questionElectrique(question) && [ecrite, vision.reponse].some((dit) => sansMesureInventee(dit, appuis, question) !== dit.trim() && sansMesureInventee(dit, appuis, question) !== dit);
     const devinee = !sures.length && !demandees.length && pieceABrancher(question, [vision.description, vision.reponse]);
     const texte = tenue || assemblee;
+    const retiree = questionElectrique(question) && !donneUneMesure(texte) && [ecrite, vision.reponse].some((dit) => sansMesureInventee(dit, appuis, question) !== dit.trim() && sansMesureInventee(dit, appuis, question) !== dit);
     return {
       texte: finirReponseYeux({
         texte: [note, texte, devinee ? AUCUNE_REFERENCE : '', retiree ? TENSION_INCONNUE : ''].filter(Boolean).join('\n\n'),

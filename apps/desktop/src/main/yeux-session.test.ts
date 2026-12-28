@@ -314,6 +314,12 @@ describe('le regard', () => {
     expect(r.texte).toContain(core.TENSION_INCONNUE);
   });
 
+  it('une valeur vérifiée n’est jamais suivie de « aucune valeur sûre »', async () => {
+    const { r } = await regarder({ question: 'je peux le brancher en 5 V ?', vision: { ...LU, reponse: 'Il prend 12 V.' }, ecrit: 'Oui, 5 V convient : il accepte de 2,5 à 5,5 V.' });
+    expect(r.texte).toContain('Oui, 5 V convient');
+    expect(r.texte).not.toContain(core.TENSION_INCONNUE);
+  });
+
   it('recherche en échec : jamais « j’ai cherché »', async () => {
     const { r } = await regarder({ question: 'c’est quoi ?', horsLigne: true });
     expect(r.texte).toContain('Je n’ai pas réussi à chercher « MAX98357A »');

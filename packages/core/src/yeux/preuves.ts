@@ -128,28 +128,48 @@ export function sansSourceInventee(texte: string, sources: readonly string[]): s
 }
 
 const UNITE = '(?:[vV](?:\\s?(?:dc|DC|ac|AC))?|[vV]olts?|mA|A|[aA]mpères?|milliampères?|W|[wW]atts?)(?![\\p{L}\\d])';
-const MESURE = new RegExp(`(\\d+(?:[.,]\\d+)?)(?:\\s*([vV]))?(?:\\s*(?:à|-|–|et|ou|to|jusqu['’]à)\\s*(\\d+(?:[.,]\\d+)?))?\\s*(${UNITE})`, 'gu');
+const NOMBRE = '\\d+(?:[.,]\\d+)?';
+const MESURE = new RegExp(`(?<![\\p{L}\\d.,])(${NOMBRE})\\s*(${UNITE})`, 'gu');
+/** « 2,5 à 5,5 V », « 100-240V », « entre 3 et 5 V » : une plage. « 5 V et 12 V », « 5V-3A » : deux valeurs. */
+const PLAGE = new RegExp(`(?<![\\p{L}\\d.,])(?:(${NOMBRE})\\s*(${UNITE})?\\s*(?:à|-|–|to|jusqu['’]à)\\s*|[Ee]ntre\\s+(${NOMBRE})\\s*(${UNITE})?\\s*et\\s*)(${NOMBRE})\\s*(${UNITE})`, 'gu');
+/** « 5 ou 12 V » : la première valeur a la même unité, sans plage. */
+const LISTE = new RegExp(`(?<![\\p{L}\\d.,])(${NOMBRE})\\s*(?:et|ou|\\/)\\s*${NOMBRE}\\s*(${UNITE})`, 'gu');
+
+const genre = (unite: string): string => (/^m/.test(unite) ? 'ma' : unite[0]!.toLowerCase());
+/** « 3V3 » → « 3.3 V ». */
+const etaler = (texte: string): string => texte.replace(/(?<![\p{L}\d])(\d+)[vV](\d+)(?![\p{L}\d])/gu, '$1.$2 V');
+const valeur = (nombre: string): number => Number(nombre.replace(',', '.'));
+
+interface Plage {
+  bas: number;
+  haut: number;
+  unite: string;
+}
+
+function intervalles(texte: string): Plage[] {
+  return [...etaler(texte).matchAll(PLAGE)].flatMap((plage) => {
+    const unite = genre(plage[6]!);
+    const premiere = plage[2] ?? plage[4];
+    const [bas, haut] = [valeur((plage[1] ?? plage[3])!), valeur(plage[5]!)];
+    return (premiere === undefined || genre(premiere) === unite) && bas < haut ? [{ bas, haut, unite }] : [];
+  });
+}
 
 /** « 3V3 », « 2,5 à 5,5 V », « 12 Vdc » → « 3.3v », « 2.5v », « 5.5v », « 12v ». */
 function mesures(texte: string): string[] {
-  return [...texte.replace(/(?<![\p{L}\d])(\d+)[vV](\d+)(?![\p{L}\d])/gu, '$1.$2 V').matchAll(MESURE)].flatMap((mesure) => {
-    const unite = /^m/.test(mesure[4]!) ? 'ma' : mesure[4]![0]!.toLowerCase();
-    return nombres([mesure[1], mesure[3]].filter(Boolean).join(' ')).map((nombre) => `${nombre}${unite}`);
-  });
+  const net = etaler(texte);
+  return [
+    ...[...net.matchAll(MESURE)].map((mesure) => `${valeur(mesure[1]!)}${genre(mesure[2]!)}`),
+    ...[...net.matchAll(LISTE)].map((mesure) => `${valeur(mesure[1]!)}${genre(mesure[2]!)}`),
+    ...intervalles(texte).map((plage) => `${plage.bas}${plage.unite}`),
+  ];
 }
 
-/** Les intervalles vérifiés (« 2,5 à 5,5 V ») : une valeur entre les deux est appuyée aussi. */
-function intervalles(texte: string): { bas: number; haut: number; unite: string }[] {
-  return [...texte.matchAll(MESURE)].flatMap((mesure) => {
-    if (!mesure[3]) return [];
-    const [bas, haut] = mesures(mesure[0]).map((valeur) => parseFloat(valeur));
-    return bas !== undefined && haut !== undefined && bas < haut ? [{ bas, haut, unite: /[a-z]+$/.exec(mesures(mesure[0])[0]!)![0] }] : [];
-  });
-}
+export const donneUneMesure = (texte: string): boolean => mesures(texte).length > 0;
 
 /** Refuser ou douter, pas seulement contenir « pas » : « oui, 12 V, pas de souci » affirme. */
 const DOUTE =
-  /^\s*non(?!\p{L})|(?<!\p{L})(?:(?:je )?ne (?:sais|peux) pas|pas (?:sûre?|certaine?|possible)|(?:ne|n['’])\s*(?:l[ea]s? |l['’])?(?:branche|alimente|mets|supporte|accepte|tient|dépasse)\p{L}* (?:pas|jamais)|vérifie[rz]? (?:que|si|d['’]abord)|mesure[rz]? (?:que|si|d['’]abord)|impossible)(?!\p{L})/iu;
+  /^\s*(?:non|vérifie[rz]?|mesure[rz]?)(?!\p{L})|(?<!\p{L})(?:(?:je )?ne (?:sais|peux) pas|pas (?:sûre?|certaine?|possible)|(?:ne|n['’])\s*(?:l[ea]s? |l['’])?(?:branche|alimente|mets|supporte|accepte|tient|dépasse)\p{L}* (?:pas|jamais)|impossible)(?!\p{L})/iu;
 
 /** Retire les phrases qui affirment une tension, un courant ou une puissance que rien n'appuie. */
 export function sansMesureInventee(texte: string, appuis: readonly string[], question = ''): string {
@@ -158,7 +178,10 @@ export function sansMesureInventee(texte: string, appuis: readonly string[], que
   const demandees = new Set(mesures(question));
   // Un afficheur lu « 12.4 », sans unité.
   const affiches = new Set(appuis.filter((appui) => /^\s*\d+[.,]\d+\s*$/.test(appui)).flatMap(nombres));
-  const appuyee = (mesure: string): boolean => connues.has(mesure) || affiches.has(/^[\d.]+/.exec(mesure)![0]) || plages.some((plage) => mesure.endsWith(plage.unite) && /^[\d.]+/.exec(mesure)![0] + plage.unite === mesure && parseFloat(mesure) >= plage.bas && parseFloat(mesure) <= plage.haut);
+  const appuyee = (mesure: string): boolean => {
+    const [, nombre, unite] = /^([\d.]+)([a-z]+)$/.exec(mesure)!;
+    return connues.has(mesure) || affiches.has(nombre!) || plages.some((plage) => plage.unite === unite && Number(nombre) >= plage.bas && Number(nombre) <= plage.haut);
+  };
   return filtrerPhrases(texte, (phrase) => mesures(phrase).every((mesure) => appuyee(mesure) || (demandees.has(mesure) && !/^\s*oui(?!\p{L})/iu.test(phrase) && DOUTE.test(phrase))));
 }
 
