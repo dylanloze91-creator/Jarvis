@@ -349,9 +349,9 @@ const BACK_TO = new RegExp(
 const MAKE_IT = /^(?:re)?(?:fais|fait|mets|met|passe)(?:-(?:la|le|moi ca|ca)(?![a-z])| (?:la|le|moi ca|ca)(?= (?:la|le|en|avec|sans|plus|moins|de|pour)(?![a-z]))) ?/u;
 
 /** Une autre étape après le changement (« puis ferme Discord », « et envoie-la ») : au découpage de la lire. */
-const THEN_ELSE = /(?:^|[ ,])(?:et|puis|ensuite|apres)[ ,]+(?:tu )?(?:me )?(?:l')?(?:envoi|envoy|imprim|ferm|ouvr|enregistr|sauv|montr|affich|lanc|jou|cherch|rappel|not|supprim|copi|partag|publi|eteins|allum|dis|lis|coup|arret|mets-(?:la|le) (?:dans|sur|en fond))/u;
+const THEN_ELSE = /(?:^|[ ,])(?:et|puis|ensuite|apres)[ ,]+(?:tu )?(?:me )?(?:l')?(?:envoies?|imprimes?|fermes?|ouvres?|enregistres?|sauvegardes?|montres?|affiches?|lances?|joues?|cherches?|rappelles?|notes?|supprimes?|copies?|partages?|publies?|eteins|allumes?|dis|lis|coupes?|arretes?|mets-(?:la|le) (?:dans|sur|en fond))(?![a-z])/u;
 /** « Mets-le dans mes documents », « fais-le imprimer » : l'image va quelque part, elle ne change pas. */
-const GOES_SOMEWHERE = /^(?:imprimer|envoyer|enregistrer|sauvegarder|partager|suivre|passer)(?![a-z])|(?:^| )(?:dans (?:mon|ma|mes)|(?:en|comme) fond d'ecran|sur (?:mon|le|ma|la) (?:telephone|portable|iphone|bureau|pc|ordi\w*|cle|tele|ecran|enceinte))(?![a-z])/u;
+const GOES_SOMEWHERE = /^(?:imprimer|envoyer|enregistrer|sauvegarder|partager|suivre|passer)(?![a-z])|^(?:dans (?:mon |ma |mes |le |les )?(?:documents?|dossiers?|images?|fichiers?|telechargements?|photos?|drive|galerie|bureau)|(?:en|comme) fond d'ecran|sur (?:mon|le|ma|la) (?:telephone|portable|iphone|bureau|pc|ordi\w*|cle|tele|ecran|enceinte))(?![a-z])/u;
 
 /**
  * « Reviens à mon dessin, fais-la la nuit » (tâche 04a) : une seule demande. `change` : ce qui change, vide
@@ -367,8 +367,8 @@ export function backToImage(text: string): { change: string } | null {
   if (THEN_ELSE.test(rest) || rest === plain.slice(head[0].length) || NOT_A_REPAINT.test(rest)) return null;
   const change = MAKE_IT.test(rest)
     ? rest.replace(MAKE_IT, '').replace(/^(?:avec|en(?! )|de(?= nuit| jour)) ?/u, '')
-    : (readImageChange(rest) ?? (REPAINT.test(rest) ? rest.replace(/^(?:mets|met|fais|passe|rajoute|ajoute) /u, '') : null));
-  if (!change || change.split(' ').length > 14 || GOES_SOMEWHERE.test(change) || GOES_SOMEWHERE.test(rest)) return null;
+    : (readImageChange(rest) ?? (REPAINT.test(rest) || /^r?ajoute (?:mon|ma|mes) /u.test(rest) ? rest.replace(/^(?:mets|met|fais|passe|rajoute|ajoute) /u, '') : null));
+  if (!change || change.split(' ').length > 14 || (MAKE_IT.test(rest) && GOES_SOMEWHERE.test(change))) return null;
   return { change: asOriginallySaid(text, change) };
 }
 

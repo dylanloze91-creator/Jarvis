@@ -400,11 +400,10 @@ function swapTask(change: Change, past: PastAction): Omit<FollowUp, 'by'> | null
   const task = TASK.exec(change.plain)?.[1];
   if (!task || words(task) > 6 || leadingOrder(change.plain)) return null;
   // Seulement si la tâche est nommée (« pas des pâtes ») : « non, le reste c'est bon » ne retire rien.
-  const refused = ` ${(change.not ?? '').replace(/[^a-z0-9]+/gu, ' ')} `;
-  const wrong = added.find((item) => {
-    const name = foldRequest(item).replace(/^(?:du|de la|de l'|des|un|une|le|la|les|l') ?/u, '').replace(/[^a-z0-9]+/gu, ' ').trim();
-    return name.length > 0 && refused.includes(` ${name} `);
-  });
+  const nameOf = (item: string): string => foldRequest(item).replace(/^(?:du|de la|de l'|des|une|un|les|le|la|l')(?![a-z]) ?/u, '').replace(/[^a-z0-9]+/gu, ' ').trim();
+  const refused = nameOf(change.not ?? '');
+  // « Pas des pâtes » nomme aussi « des pâtes complètes ».
+  const wrong = refused ? added.find((item) => ` ${refused} `.includes(` ${nameOf(item) || '?'} `) || `${nameOf(item)} `.startsWith(`${refused} `)) : undefined;
   if (!wrong) return null;
   const list = textOf(past.arguments.liste);
   const text = asOriginallySaid(change.said, task);

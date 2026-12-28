@@ -26,6 +26,9 @@ const QUESTION = /\?\s*$|^(?:c'est|qu'est|quel|quoi|qui|pourquoi|comment|combien
 /** « Un lac en général » : la chose en général, pas celle du dessin. « Il y a une erreur ? » parle du dessin. */
 const IN_GENERAL = /\b(?:en general|en moyenne|d'habitude|dans la vraie vie)\b|^c'est quoi (?:une?|des) /u;
 
+/** « C'est profond comment un lac ? », « quelle est la capitale du Pérou ? » : une question de culture, pas sur le dessin. */
+const SOMETHING_ELSE = /(?:comment|combien) (?:une?|des) [a-z]{3,}|^quel(?:le)?s? (?:est|sont) (?:la |le |les |l')/u;
+
 const madeImage = (exchange: readonly ChatMessage[]): boolean =>
   exchange.some((message) => (message.role === 'tool' && isImageToolName(message.toolName ?? '')) || message.toolCalls?.some((call) => isImageToolName(call.name)));
 
@@ -34,7 +37,6 @@ function aboutImage(text: string, before: readonly (readonly ChatMessage[])[]): 
   const plain = flat(text);
   if (IMAGE_WORD.test(plain)) return true;
   if (QUESTION.test(plain) && IN_GENERAL.test(plain)) return false;
-  if (before.length && madeImage(before.at(-1)!)) return true;
   // « La maison, elle a combien de fenêtres ? » : un mot du dessin, avec « la ».
   const drawn = new Set(
     before
@@ -42,7 +44,8 @@ function aboutImage(text: string, before: readonly (readonly ChatMessage[])[]): 
       .flatMap((exchange) => flat(exchange.find((message) => message.role === 'user')?.content ?? '').split(/[^a-z]+/u))
       .filter((word) => word.length >= 4),
   );
-  return [...plain.matchAll(/(?:^|[ ,])(?:la |le |les |l'|ma |mon |cette |ce )([a-z]{4,})/gu)].some((found) => drawn.has(found[1]!));
+  if ([...plain.matchAll(/(?:^|[ ,])(?:la |le |les |l'|ma |mon |cette |ce )([a-z]{4,})/gu)].some((found) => drawn.has(found[1]!))) return true;
+  return before.length > 0 && madeImage(before.at(-1)!) && !SOMETHING_ELSE.test(plain);
 }
 
 /** L'historique de l'équipe Conversation : sans les échanges d'images quand la phrase parle d'autre chose. */
@@ -63,7 +66,7 @@ const ABOUT_IT = /^(?!il y a |ils? (?:a|ont) dit |ils disent |ca (?:donne|dit) )
 const WHICH_ONE = /(?<![a-z])(?:laquelle|lequel|lesquel(?:le)?s)(?![a-z])|^(?:le|la|les) (?:plus|moins|premiere?|deuxieme|seconde?|troisieme|derniere?|meilleure?) .*(?:\?$|quoi|quel)/u;
 const PICKS = /^(?:je|on) (?:pars|part|prends|prend|choisis|choisit|vais|va|reste|garde) (?:plutot |donc )?(?:(?:sur|avec|pour) )?(?:celle|celui|ceux|celles|la|le|les) ?-?(?:la|ci|premiere?|deuxieme|seconde?|troisieme|derniere?|meme)(?![a-z])/u;
 /** « Et si on allumait… », « pourquoi pas le noter ? » : peut-être une action, le tri décide. */
-const SUGGESTS = /^(?:et |du coup )*(?:si (?:on|tu|vous|je|j')(?![a-z])|pourquoi pas (?!l'autre|autre)(?:(?:le|la|les|en|y|me|te|lui) |l')?[a-z]+(?:er|ir|re)(?![a-z]))/u;
+const SUGGESTS = /^(?:et |du coup )*(?:si (?:on|tu|vous|je|j')(?![a-z])|pourquoi pas (?:(?:le|la|les|en|y|me|te|lui) |l')?(?!noyer|fer(?![a-z])|cuir(?![a-z])|hiver)(?:[a-z]*[^i]er|[a-z]+ir|mettre|ecrire|lire|eteindre|faire|refaire)(?![a-z]))/u;
 const WHY = /^(?:pourquoi (?:pas )?|explique (?:plus|mieux|autrement|encore))/u;
 /** Un outil sait mieux, ou c'est une affaire à lui : ces phrases suivent le tri habituel. */
 const NOT_TALK =
@@ -79,7 +82,7 @@ export function talkFollowUp(text: string, history: readonly ChatMessage[], now:
   if (!plain || words(plain) > 14 || text.trim().startsWith('/') || NOT_TALK.test(plain) || SUGGESTS.test(plain) || startsWithOrder(text)) return null;
   // « Et la télé, éteins-la », « il a dit quoi Paul ? » : un ordre plus loin, ou quelqu'un d'autre.
   if (text.split(/[,;:]/u).slice(1).some((part) => startsWithOrder(part))) return null;
-  if (ABOUT_IT.test(plain) && /\p{Ll}[ '’-]+\p{Lu}/u.test(text.trim().slice(1))) return null;
+  if (ABOUT_IT.test(plain) && /(?:quoi|comment|où|quand|combien|sur|dans) \p{Lu}/u.test(text)) return null;
   const past = lastAction(history, now);
   if (!past || past.tool !== null || detectStockRequest(past.request) || startsWithOrder(past.request)) return null;
   const reply = history.at(-1);

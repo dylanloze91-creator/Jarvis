@@ -142,6 +142,26 @@ describe('faux positifs', () => {
     expect(JSON.stringify(talkHistory([...drawn, createMessage('user', text)], text))).toContain('generer_image');
   });
 
+  it.each(['c’est profond comment un lac ?', 'ça pèse combien un éléphant ?', 'quelle est la capitale du Pérou ?'])('« %s », juste après l’image, ne la relit pas', (text) => {
+    expect(JSON.stringify(talkHistory([...drawn, createMessage('user', text)], text))).not.toContain('generer_image');
+  });
+
+  const wood = talked('chêne ou pin ?', 'Le chêne.');
+  it.each(['pourquoi pas le hêtre ?', 'pourquoi pas en noyer ?', 'pourquoi pas l’acier ?', 'pourquoi pas le cuivre ?', 'elle est plus grande que la France ?', 'il est profond comme le Baïkal ?'])('« %s » continue la discussion', (text) => {
+    expect(talkFollowUp(text, wood)).not.toBeNull();
+  });
+
+  it('un vrai changement du dessin reste un changement', () => {
+    for (const text of ['fais-la plus sombre et sauvage', 'fais-la plus douce et lisse', 'ajoute la lune et notre chien', 'fais-la dans ma couleur préférée', 'ajoute mon chat sur le bureau', 'ajoute un chat dans mon jardin']) {
+      expect(backToImage(`reviens à mon dessin, ${text}`)?.change, text).toBeTruthy();
+    }
+  });
+
+  it('« pas des pâtes » nomme aussi « des pâtes complètes »', () => {
+    const whole = did('ajoute des pâtes complètes', 'taches_ajouter', { taches: ['des pâtes complètes'], liste: 'courses' });
+    expect(follow('non pas des pâtes, du riz', whole)?.dailyFirst).toMatchObject({ query: 'des pâtes complètes' });
+  });
+
   it('« reviens à mon dessin » n’avale pas la suite', () => {
     expect(splitRequest('reviens à mon dessin, ajoute un bateau puis ferme Discord')).toEqual({ steps: expect.arrayContaining([expect.stringContaining('bateau'), expect.stringContaining('Discord')]) });
     expect(backToImage('reviens à mon dessin, fais-la moi voir')).toEqual({ change: '' });

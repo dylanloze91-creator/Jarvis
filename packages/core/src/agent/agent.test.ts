@@ -831,7 +831,7 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
   });
 
   describe('un modèle qui écrit l’appel d’un outil inexistant (tâche 04f)', () => {
-    const run = async (raws: string[], team: boolean) => {
+    const run = async (raws: string[], team: boolean, before = '', more: string[] = []) => {
       const requests: ChatRequest[] = [];
       const provider: LLMProvider = {
         id: 'ollama',
@@ -842,12 +842,13 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
         async *streamChat(request: ChatRequest) {
           requests.push(request);
           const raw = raws.shift();
+          if (raw && before) yield { type: 'text', delta: before };
           if (raw) throw new ProviderError('Appel en texte brut.', undefined, raw);
           yield { type: 'text', delta: '=SOMME.SI(A:A;"oui";B:B)' };
           yield { type: 'done', finishReason: 'stop' };
         },
       };
-      const agent = new Agent(provider, new ToolManager().register(systemInfo), { systemPrompt: 'S', ...(team ? { allowedTools: () => true } : {}) });
+      const agent = new Agent(provider, new ToolManager().registerAll([systemInfo, ...more.map(tool)]), { systemPrompt: 'S', ...(team ? { allowedTools: () => true } : {}) });
       return { requests, seen: await collect(agent, 'donne-moi une formule Excel') };
     };
     const formula = '{"name": "formuler_excel", "arguments": {}}';
@@ -859,6 +860,13 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
       expect(requests).toHaveLength(2);
       expect(requests[1]!.tools).toEqual([]);
       expect(requests[1]!.messages.at(-1)!.content).toBe(NO_SUCH_TOOL_NOTE);
+    });
+    it('une phrase déjà dite reste dans le message ; passer la main reste possible', async () => {
+      const { requests, seen } = await run([formula], true, 'Je regarde.', ['changer_de_famille']);
+      const shown = seen.flatMap((event) => (event.type === 'assistant_delta' ? [event.delta] : [])).join('');
+      expect(shown).toBe('Je regarde.\n\n=SOMME.SI(A:A;"oui";B:B)');
+      expect(seen.at(-2)).toMatchObject({ type: 'assistant_message', message: { content: shown } });
+      expect(requests[1]!.tools?.map((one) => one.name)).toEqual(['changer_de_famille']);
     });
     it('une seule relance, puis l’erreur est dite', async () => {
       const { requests, seen } = await run([formula, formula, formula], true);
