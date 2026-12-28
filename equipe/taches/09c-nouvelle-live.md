@@ -78,3 +78,11 @@ Pour la page, servir le téléphone depuis le Jarvis d'essai de l'équipe, pas d
   - **Suite** : types et style sans erreur ; cœur 7 003 bons, bureau 2 024, banc 756, **aucun raté**.
   - **Relue** une fois : trois défauts et une étourderie corrigés (bouton maison/dehors du téléphone pas à jour, version de pièce écrasée après avoir décoché le Holo desk, installateur possible sans ses fichiers). Ces corrections n'ont pas été relues.
   - **Limite** : « dehors » reste noté si on coupe « prendre les devants » pendant qu'on est dehors ; au rallumage, il l'est encore jusqu'à une première phrase au PC ou à une enceinte.
+- 28/12, 13 h 15 (testeur) : **points 1 à 7 vérifiés, code fusionné** dans `claude/equipe` (40f7c6c). **Pas encore installée.**
+  - **Suite** : cœur 7 003, bureau 2 024, banc 756, aucun raté ; types et style bons. Empreintes des deux installateurs conformes ; ils sont à l'abri dans `C:\dev\jarvis-data\live-5085`.
+  - **Programme fabriqué lancé à côté de la Live**, sur une copie neutralisée de ses données : version 5.0.85 ; 102 réglages, aucun perdu, changé ni ajouté par la mise à jour ; tout le neuf coupé ; « ouvre le Holo desk » répond « coupé ». Discussion suivie, formule Excel juste (SOMMEPROD, premier mot à 80 s : l'équipe Code est sur le processeur, comme dans ses réglages, et les tests tournaient), comparaison par la tête en 3 min 38 avec recherche.
+  - **À savoir** : « je sors » avec Initiative coupée donne une réponse maladroite du petit modèle (« Ça n'a pas marché… »), sans changer de mode.
+  - **Piège pour les prochains essais** : dans ce programme, un simple « Enregistrer » changerait le démarrage automatique de la vraie Live (même nom Windows). Je n'ai rien enregistré ; la clé est identique avant et après.
+  - **Pas vérifié** : les deux interrupteurs sur la vraie page du téléphone (essais automatiques seulement), la voix, une enceinte.
+  - **Sauvegarde** des données de la Live faite et relue. Manquent seulement des fichiers qu'elle tient ouverts (cookies, cache interne).
+  - **Reste** : m'assurer que la Live est au repos (les cartes graphiques étaient occupées), puis installer et contrôler.
