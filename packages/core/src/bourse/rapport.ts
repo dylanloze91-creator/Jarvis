@@ -54,6 +54,36 @@ function saysName(name: string, title: string): boolean {
   });
 }
 
+/** Mots à majuscule en tête de titre qui ne sont pas une autre société : « L'action Airbus », « Pourquoi LVMH ». */
+const NOT_A_COMPANY = new Set('l le la les d de du des un une en a au action actions titre titres cours valeur groupe pourquoi comment quand bourse luxe crypto cryptos'.split(' '));
+const MOVE_OF = /^(?:hausse|baisse|chute|recul|repli|envolee|effondrement|record)$/;
+
+/**
+ * Le mouvement est-il celui de cette valeur ? Dans « L'action Exemplia gagne 1 % et devance Rivalia », c'est celui
+ * d'Exemplia. Aucune autre société avant le nom ni entre lui et le verbe ; sinon « hausse d'Exemplia », ou
+ * « Exemplia : le titre recule ». Dans le doute, non : une raison manquée se dit, une fausse trompe.
+ */
+function movesItself(name: string, title: string, moves: RegExp): boolean {
+  const wanted = plainWords(name);
+  const parts = title.replace(/[’`]/g, "'").split(/\s*[:;|,]\s+|\s+[:–—-]\s+|[.?!]\s+/u);
+  const clauses = parts.map((part) =>
+    [...part.matchAll(/(s')?([\p{L}\p{N}&]+)/giu)].map(([, itself, word]) => {
+      const plain = fold(word!);
+      return { plain, moves: moves.test(`${itself ? "s'" : ''}${plain}`), company: /^\p{Lu}/u.test(word!) && !NOT_A_COMPANY.has(plain) };
+    }),
+  );
+  return clauses.some((clause, index) => {
+    const at = clause.findIndex((_, start) => wanted.every((word, offset) => clause[start + offset]?.plain === word));
+    if (at < 0) return false;
+    const end = at + wanted.length;
+    const verb = clause.findIndex((word, place) => word.moves && (place < at || place >= end));
+    if (verb >= end) return ![...clause.slice(0, at), ...clause.slice(end, verb)].some((word) => word.company);
+    const next = clauses[index + 1] ?? [];
+    if (verb < 0) return end === clause.length && at === clause.findIndex((word) => !NOT_A_COMPANY.has(word.plain)) && next.some((word) => word.moves) && !next.slice(0, next.findIndex((word) => word.moves)).some((word) => word.company);
+    return MOVE_OF.test(clause[verb]!.plain) && clause.slice(verb + 1, at).every((word) => NOT_A_COMPANY.has(word.plain));
+  });
+}
+
 /** Un titre de la semaine qui nomme la valeur et dit le même mouvement qu'elle. */
 export function pickReason(name: string, percent: number, articles: readonly Article[], now: number): Article | null {
   if (Math.abs(percent) < 0.05) return null;
@@ -63,7 +93,7 @@ export function pickReason(name: string, percent: number, articles: readonly Art
       const at = one.publishedAt ? Date.parse(one.publishedAt) : NaN;
       if (!/^https?:\/\//.test(one.url) || !(at <= now && at >= now - 8 * 86_400_000)) return false;
       const [same, other] = percent > 0 ? [UP, DOWN] : [DOWN, UP];
-      return namesIt(name, one.title) && same.test(title) && !other.test(title);
+      return namesIt(name, one.title) && same.test(title) && !other.test(title) && pressNames(name).some((said) => movesItself(said, one.title, same));
     }) ?? null
   );
 }

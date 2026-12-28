@@ -146,6 +146,13 @@ describe('le point de la semaine', () => {
     ['Vinci', 'Léonard de Vinci : fréquentation en baisse au Louvre'],
     ['Visa', 'Visa étudiant : les demandes en baisse'],
     ['Dassault Aviation', 'Dassault chute en bourse'],
+    // Trouvé par le testeur : le mouvement est celui d'une autre.
+    ['LVMH', 'L’action Hermès perd 1 % derrière LVMH et Kering, Dior en retrait'],
+    ['LVMH', 'Hermès dépasse LVMH et perd 1 %'],
+    ['LVMH', 'LVMH devancé par Hermès, qui recule'],
+    ['LVMH', 'LVMH : Hermès recule encore'],
+    ['Airbus', 'Le CAC 40 recule, Airbus résiste'],
+    ['Airbus', 'Baisse de Boeing, une chance pour Airbus'],
   ])('%s : « %s » parle d’autre chose', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).toBeNull());
 
   it.each([
@@ -154,6 +161,11 @@ describe('le point de la semaine', () => {
     ['Air France-KLM', 'Air France chute en bourse'],
     ["L'Oréal", 'Luxe : l’Oréal en baisse'],
     ['Vinci', 'Vinci : le titre recule'],
+    ['LVMH', 'L’action LVMH recule face à Hermès'],
+    ['Airbus', 'Pourquoi Airbus chute en bourse'],
+    ['Airbus', 'Baisse de l’action Airbus après un retard'],
+    ['Airbus', 'Airbus s’effondre à Paris'],
+    ['Bitcoin', 'Le bitcoin chute sous un seuil'],
   ])('%s : « %s » parle bien d’elle', (name, title) => expect(pickReason(name, -5, [{ ...article, title }], NOW.getTime())).not.toBeNull());
 
   it('« suis le cours de maths » n’est pas sûr : rien ne part chez la source', () => {

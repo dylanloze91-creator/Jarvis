@@ -197,8 +197,21 @@ function RetainedNotice({ item }: { item: Extract<ChatItem, { kind: 'retained' }
 }
 
 /** Lot 6 — une nouvelle de Jarvis (« L'impression est finie »). Une question se répond d'un clic, ou en parlant. */
-function NewsItem({ item, onSend, busy }: { item: Extract<ChatItem, { kind: 'reminder' }>; busy: boolean; onSend?: (text: string) => void }) {
+export function NewsItem({ item, onSend, busy }: { item: Extract<ChatItem, { kind: 'reminder' }>; busy: boolean; onSend?: (text: string) => void }) {
   const [answered, setAnswered] = useState<'non' | 'oui' | 'trop tard'>('non');
+  // Plusieurs lignes (le point de la semaine) : comme une réponse, une ligne par valeur et des liens courts.
+  if (item.text.includes('\n')) {
+    return (
+      <div className="assistant-row" title="Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.">
+        <div className="assistant-avatar">
+          <Megaphone className="size-3.5" />
+        </div>
+        <div className="markdown assistant-copy min-w-0 [overflow-wrap:anywhere]">
+          <AssistantMarkdown text={item.text} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="tool-row">
       <span className="tool-chip" title={`${item.text} Ce que Jarvis annonce se règle dans Réglages → Parler à Jarvis → Initiative.`}>
