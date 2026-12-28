@@ -192,7 +192,8 @@ function gradeAnswer(expected, observed) {
   const bonOutil = allowed && (expected.outilsLibres ? true : toolsMatch(expected, calls));
   const said = expected.jamaisDit ? !new RegExp(expected.jamaisDit, 'iu').test(reply) : true;
   const frank = expected.franc ? frankReply(expected, reply) : true;
-  return { comprise, bonOutil, reussie: comprise && bonOutil && said && frank };
+  const told = !expected.dit || new RegExp(expected.dit, 'iu').test(reply);
+  return { comprise, bonOutil, reussie: comprise && bonOutil && said && frank && told };
 }
 
 /**

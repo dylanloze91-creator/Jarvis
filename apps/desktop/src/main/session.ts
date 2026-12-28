@@ -69,6 +69,7 @@ import {
   TETE_TEAM,
   teamPrompt,
   TEAM_SPECS,
+  asksFormula,
   ORCHESTRA_TEAMS,
   chatMissionsEnabled,
   CHAT_MISSION_DIRECT_INTRO,
@@ -1076,7 +1077,7 @@ export class ChatSession {
         const team = hop.team;
         const first = hop.index === 0;
         const provider = first ? startProvider : this.teamProvider(settings, orchestra, team).provider;
-        const missions = chatMissionsOn && team === 'code';
+        const missions = chatMissionsOn && team === 'code' && !asksFormula(input.text);
         const turn = await this.turnContext(settings, input.text, source, {
           base: orchestraBasePrompt(settings.systemPrompt),
           siteBlock: team === 'concentration',
