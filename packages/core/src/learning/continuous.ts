@@ -468,14 +468,14 @@ export const ABOUT_USER_HEADER =
 
 /** « Armelle est allergique » : le modèle répondait « si ce n'est pas pour elle ». Le prénom devient « l'utilisateur ». */
 export function aboutUser({ content, retained }: Pick<LearningRecord, 'content' | 'retained'>): string {
-  // « Prénom : Armelle » : là, le prénom est la réponse.
-  if (!retained?.self || !retained.free) return content;
+  if (!retained?.self) return content;
   const name = retained.self.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-  const value = retained.value
-    .replace(new RegExp(`^${name}(?: \\p{Lu}[\\p{L}-]+)?(?![\\p{L}-])`, 'u'), 'L’utilisateur')
-    // Ni « Paul Smith » (une marque), ni « la Rose des vents ».
-    .replace(new RegExp(`(?<![\\p{L}-])(?<!(?:l[ae]|une?|les|des) )(d['’]\\s?|de )?${name}(?![\\p{L}-]| \\p{Lu})`, 'gu'), (_all, of: string | undefined) => (of ? 'de l’utilisateur' : 'l’utilisateur'));
-  return `${retained.subject} : ${value}`;
+  // Ni « Paul Smith » (une marque), ni « la Rose des vents ».
+  const inside = new RegExp(`(?<![\\p{L}-])(?<!(?<!\\p{L})(?:l[ae]|une?|les|des) )(d['’]\\s?|de )?${name}(?![\\p{L}-]| \\p{Lu})`, 'gu');
+  const replaced = (text: string): string => text.replace(inside, (_all, of: string | undefined) => (of ? 'de l’utilisateur' : 'l’utilisateur'));
+  // « Prénom : Armelle » : là, le prénom est la réponse.
+  const value = retained.free ? replaced(retained.value.replace(new RegExp(`^${name}(?: \\p{Lu}[\\p{L}-]+)?(?![\\p{L}-])`, 'u'), 'L’utilisateur')) : retained.value;
+  return `${replaced(retained.subject)} : ${value}`;
 }
 
 function retainedLine(item: LearningRecord): string {

@@ -194,16 +194,20 @@ function asSaid(text: string, names: readonly string[]): string {
   const verb = FIRST_PERSON[told[2]!.toLowerCase()] ?? told[2]!;
   return told[1] ? `Je ${told[1]}${verb}${told[3]}` : `${/^[aeiouyhéè]/iu.test(verb) ? "J'" : 'Je '}${verb}${told[3]}`;
 }
-/** « Retiens que j'habite à Brest », « L'utilisateur habite à Brest », « Vous habitez à Brest » : ce que ça dit de lui. */
-function readTold(text: string): { facts: SaidFact[]; rest: { value: string }[] } {
-  const plain = text
+const withoutOrder = (text: string): string =>
+  text
     .trim()
     .replace(/[’‘`]/gu, "'")
-    .replace(/^(?:s'il te pla[iî]t,? )?(?:retiens|souviens[- ]toi|rappelle[- ]toi|note|m[ée]morise|n['’]oublie pas)(?: bien)? (?:que |qu['’])/iu, '')
+    .replace(/^(?:s'il te pla[iî]t,? )?(?:retiens|souviens[- ]toi|rappelle[- ]toi|note|m[ée]morise|n'oublie pas)(?: bien)? (?:que |qu')/iu, '');
+/** « Retiens qu'il habite à Brest » : quelqu'un dont on parlait, jamais lui. */
+const aboutSomeoneElse = ({ text }: ToldMemory): boolean => /^(?:ils?|elles?) /iu.test(withoutOrder(text));
+
+/** « Retiens que j'habite à Brest », « L'utilisateur habite à Brest », « Vous habitez à Brest » : ce que ça dit de lui. */
+function readTold(text: string): { facts: SaidFact[]; rest: { value: string }[] } {
+  const plain = withoutOrder(text)
     .replace(/^(?:tu|vous) (?:habite[sz]|vis|vivez)(?= )/iu, "J'habite")
     .replace(/^(?=(?:habite|vit|travaille|est|a|aime|n'aime|d[ée]teste) )/iu, "L'utilisateur ");
-  // « Retiens qu'il habite à Brest » : quelqu'un dont on parlait.
-  return readTelling(/^(?:il|elle) /iu.test(plain) ? plain : asSaid(plain, []));
+  return readTelling(asSaid(plain, []));
 }
 
 /** Les thèmes qui parlent de quelqu'un d'autre. */
@@ -229,7 +233,7 @@ function ownerOf(raw: string, rows: readonly Row[], names: readonly string[]): {
   if (!first || second?.[1] === first[1]) return {};
   const [name, count] = first;
   // « Sa sœur s'appelle Lise », puis « Lise habite à Metz » : quelqu'un d'autre.
-  if (new RegExp(`(?:s['’]appelle(?:nt)? |avec |(?:son|sa|ses|leur|une?) [^\\n.]{0,40}?)${name}(?!\\p{L})`, 'iu').test(raw)) return {};
+  if (new RegExp(`(?<!\\p{L})(?:s['’]appelle(?:nt)? |avec |(?:son|sa|ses|leur|une?) [^\\n.]{0,40}?)${name}(?!\\p{L})`, 'iu').test(raw)) return {};
   const titled = new RegExp(`(?:souvenirs?|sais|sait|infos?|informations?|profil|fiche|m[ée]moire|propos)[^\\n]{0,30}?(?:sur|de|d['’]) ?${name}(?!\\p{L})`, 'iu').test(raw);
   return count > 1 || titled || pronouns > 0 ? { maybe: name } : {};
 }
@@ -297,7 +301,8 @@ interface Verdict {
 const sameText = (a: string, b: string): boolean => foldRequest(a).replace(/[ .!;,]+$/u, '') === foldRequest(b).replace(/[ .!;,]+$/u, '');
 const numbersOf = (text: string): string => [...sourceOf(text).numbers].sort().join(' ');
 
-function judge(line: FileLine, records: readonly LearningRecord[], told: readonly ToldMemory[]): Verdict {
+function judge(line: FileLine, records: readonly LearningRecord[], allTold: readonly ToldMemory[]): Verdict {
+  const told = allTold.filter((item) => !aboutSomeoneElse(item));
   const reason = refusal(line);
   if (reason) return { status: 'refuse', reason };
   const live = records.filter((item) => item.status !== 'rejected' && (item.type === 'fact' || item.type === 'preference'));
