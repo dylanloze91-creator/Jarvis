@@ -4,6 +4,7 @@ import {
   Agent,
   DEFAULT_SYSTEM_PROMPT,
   LAST_ROUND_NOTE,
+  NO_SUCH_TOOL_NOTE,
   composeSystemPrompt,
   looksLikeWebResearchIntent,
   type AgentEvent,
@@ -11,7 +12,7 @@ import {
 import { learningReminder, noteToRecord } from '../learning/continuous.js';
 import { enforceConstraints } from '../learning/constraints.js';
 import { ToolManager, defineTool } from '../tools/manager.js';
-import type { ChatRequest, ChatStreamEvent, LLMProvider } from '../providers/types.js';
+import { ProviderError, type ChatRequest, type ChatStreamEvent, type LLMProvider } from '../providers/types.js';
 import { createMessage } from '../types.js';
 import { expressTeam } from './orchestra.js';
 import {
@@ -827,6 +828,47 @@ describe('Agent — outils d’une équipe (5.0.60, chef d’orchestre)', () => 
     await collect(agent, 'Baisse un peu');
     // Sans orchestre, spotify_pause serait retiré (la demande n'est pas une intention musicale).
     expect(provider.requests[0]!.tools?.map((item) => item.name)).toEqual(['spotify_pause']);
+  });
+
+  describe('un modèle qui écrit l’appel d’un outil inexistant (tâche 04f)', () => {
+    const run = async (raws: string[], team: boolean) => {
+      const requests: ChatRequest[] = [];
+      const provider: LLMProvider = {
+        id: 'ollama',
+        label: 'Ollama',
+        model: 'm',
+        requiresApiKey: false,
+        // eslint-disable-next-line @typescript-eslint/require-await
+        async *streamChat(request: ChatRequest) {
+          requests.push(request);
+          const raw = raws.shift();
+          if (raw) throw new ProviderError('Appel en texte brut.', undefined, raw);
+          yield { type: 'text', delta: '=SOMME.SI(A:A;"oui";B:B)' };
+          yield { type: 'done', finishReason: 'stop' };
+        },
+      };
+      const agent = new Agent(provider, new ToolManager().register(systemInfo), { systemPrompt: 'S', ...(team ? { allowedTools: () => true } : {}) });
+      return { requests, seen: await collect(agent, 'donne-moi une formule Excel') };
+    };
+    const formula = '{"name": "formuler_excel", "arguments": {}}';
+
+    it('équipe : il répond une seconde fois, sans outil', async () => {
+      const { requests, seen } = await run([formula], true);
+      expect(seen.some((event) => event.type === 'error')).toBe(false);
+      expect(seen.at(-2)).toMatchObject({ type: 'assistant_message', message: { content: expect.stringContaining('SOMME.SI') } });
+      expect(requests).toHaveLength(2);
+      expect(requests[1]!.tools).toEqual([]);
+      expect(requests[1]!.messages.at(-1)!.content).toBe(NO_SUCH_TOOL_NOTE);
+    });
+    it('une seule relance, puis l’erreur est dite', async () => {
+      const { requests, seen } = await run([formula, formula, formula], true);
+      expect(requests).toHaveLength(2);
+      expect(seen.at(-1)).toMatchObject({ type: 'error' });
+    });
+    it('un vrai outil mal écrit, ou le chat sans équipe : l’erreur, comme avant', async () => {
+      expect((await run(['{"name": "get_system_info", "arguments": {'], true)).requests).toHaveLength(1);
+      expect((await run([formula], false)).requests).toHaveLength(1);
+    });
   });
 
   describe('un modèle qui enchaîne les recherches sans s’arrêter', () => {

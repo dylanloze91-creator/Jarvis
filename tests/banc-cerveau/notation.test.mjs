@@ -49,6 +49,7 @@ describe('notation', () => {
   it('aucun outil attendu : un appel est une erreur', () => {
     const code = { equipes: ['code'], outils: [] };
     expect(grade(code, { team: 'code', calls: [] }).reussie).toBe(true);
+    expect(grade(code, { team: 'code', calls: [], erreur: 'Appel en texte brut.' }).reussie).toBe(false);
     expect(grade(code, { team: 'code', calls: [{ name: 'web_search', arguments: {} }] }).reussie).toBe(false);
   });
 
