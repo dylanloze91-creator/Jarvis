@@ -59,7 +59,6 @@ import {
   modelNumCtx,
   isLongText,
   requestOfLongText,
-  hasOwnSubject,
   longTextFrom,
   refersToText,
   planCurrentInfoTurn,
@@ -1234,9 +1233,9 @@ export class ChatSession {
         const inView = team === TETE_TEAM && limit > OLLAMA_RECOMMENDED_NUM_CTX ? longTextFrom(modelMessages) : null;
         // « Compare-moi deux alimentations » : rien à voir avec le texte. La recherche se fait avant de répondre,
         // comme d'habitude, et le texte ne part pas.
-        // Arrêté pendant la lecture : le texte n'est relu que si la phrase en parle, et l'attente est dite.
+        // Lecture arrêtée, ou Jarvis relancé : la tête relit le texte, et l'attente est dite.
         const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
-        const elsewhere = inView !== null && !pasted && ((unread && hasOwnSubject(input.text, inView.content)) || (!refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none'));
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
         if (unread && !elsewhere) {
           readMinutes = readingMinutes(inView.content);
           lastNewsAt = 0;

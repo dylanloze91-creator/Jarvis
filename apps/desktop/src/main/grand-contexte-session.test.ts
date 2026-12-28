@@ -376,7 +376,7 @@ describe('un très long texte', () => {
     expect(turn.tools).toEqual([]);
   });
 
-  it('arrêtée pendant la lecture : une autre question ne relit pas le texte, une question dessus le dit', async () => {
+  it('arrêtée pendant la lecture : la phrase d’après garde le texte, et Jarvis dit qu’il le lit', async () => {
     const options: BuildOptions = { qwen4: true, never: true, isModelLoaded: async () => true, waitingClock: { everyMs: 30 } };
     const { say, session } = build(options);
     const reading = say(`Résume ce texte :\n${ARTICLE}`);
@@ -385,25 +385,12 @@ describe('un très long texte', () => {
     await reading;
     options.never = false;
     options.slowMs = 150;
-    const other = await say('Réfléchis bien : combien de couches de peinture sur un plafond humide ?');
-    expect(other.route?.team).toBe('tete');
-    expect(other.requests.at(-1)!.messages.join()).not.toContain('Rosalie');
-    // Le texte n'est toujours pas lu : « Résume-le » le relit, et le dit.
-    const back = await say('Résume-le');
+    const said = (turn: Awaited<ReturnType<typeof say>>) => turn.waiting.map((event) => event.message).join();
+    const back = await say('Traduis en anglais.');
     expect(back.route?.team).toBe('tete');
     expect(back.requests.at(-1)!.messages.join()).toContain('Rosalie');
-    expect(back.waiting.map((event) => event.message).join()).toContain('lit ton texte');
+    expect(said(back)).toContain('lit ton texte');
     // Lu, cette fois : plus d'annonce.
-    expect((await say('Qui est Quentin ?')).waiting.map((event) => event.message).join()).not.toContain('lit ton texte');
-    const about = build(options);
-    options.never = true;
-    const again = about.say(`Résume ce texte :\n${ARTICLE}`);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    about.session.cancel();
-    await again;
-    options.never = false;
-    const turn = await about.say('Qui est Quentin ?');
-    expect(turn.requests.at(-1)!.messages.join()).toContain('Rosalie');
-    expect(turn.waiting.map((event) => event.message).join()).toContain('lit ton texte');
+    expect(said(await say('Qui est Quentin ?'))).not.toContain('lit ton texte');
   });
 });

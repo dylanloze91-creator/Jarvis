@@ -7,7 +7,7 @@ import type { ChatRequest } from '../providers/types.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, hasOwnSubject, requestOfLongText } from './contexteTete.js';
+import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -45,11 +45,11 @@ describe('le grand contexte de la tête', () => {
     expect(requestOfLongText(`Résume ce texte : ${LONG}`)).toBe('Résume ce texte :');
     expect(requestOfLongText(`${LONG}\nRésume-le.`)).toMatch(/\nRésume-le\.$/);
     // La dernière ligne d'un journal est du texte, pas une demande (28 décembre 2026).
-    for (const last of ['À 8 h 34, Oriane a rangé les caisses dans l\'atelier nord. Rien d\'autre à signaler.', 'Fin du journal.', 'Quelques jours passèrent.', 'Compte rendu terminé.', 'Ouvriers partis à 8 h.', 'Lise est rentrée.']) {
+    for (const last of ['À 8 h 34, Oriane a rangé les caisses dans l\'atelier nord. Rien d\'autre à signaler.', 'Fin du journal.', 'Quelques jours passèrent.', 'Compte rendu terminé.', 'Ouvriers partis à 8 h.', 'Lise est rentrée.', 'Est arrivé à huit heures.', 'Plan de travail terminé.', 'Titre : journée 100.']) {
       expect(requestOfLongText(`Résume ce texte :\n${LONG}\n${last}`)).toBe('Résume ce texte :');
       expect(extractSiteBlockIntent(last)).toBeNull();
     }
-    for (const last of ['Qui est Quentin ?', 'Fais-en un résumé en trois points', 'Il faut que tu le retiennes', 'Quand a lieu la réunion', 'Relève les erreurs.', 'Rédige une synthèse.', 'Une synthèse en dix lignes, merci.', 'Classe les événements par date.', 'Continue.', 'Ton avis en deux mots.']) {
+    for (const last of ['Qui est Quentin ?', 'Fais-en un résumé en trois points', 'Il faut que tu le retiennes', 'Quand a lieu la réunion', 'Relève les erreurs.', 'Rédige une synthèse.', 'Une synthèse en dix lignes, merci.', 'Classe les événements par date.', 'Continue.', 'Ton avis en deux mots.', 'Donnez-moi les noms.', 'Faites un bilan.', 'Dites-moi qui vient.', 'Traduisez en anglais.', 'Répondez en trois phrases.', 'Réfléchissez bien.', 'Lisez et commentez.', 'Envoyer par mail.', 'Relevez les erreurs.', 'Complétez la fin.', 'ÉCRIS LA SUITE.']) {
       expect(requestOfLongText(`Voici un journal.\n${LONG}\n${last}`)).toBe(`Voici un journal.\n${last}`);
     }
     expect(readingMinutes('bonjour')).toBe(0);
@@ -64,15 +64,6 @@ describe('le grand contexte de la tête', () => {
     expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
     const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
     expect(longTextFrom([...messages, ...after])).toBeNull();
-  });
-
-  it('lecture arrêtée : seule une phrase qui a son propre sujet laisse le texte de côté', () => {
-    for (const phrase of ['Résume-le', 'Résume', 'Résume-moi ça en trois points', 'Continue', 'Reprends', 'Vas-y, réponds', 'Traduis-le en anglais', 'Qu’est-ce qu’il faut en retenir ?', 'Donne-moi un titre', 'Qui est là ?', 'Il dit quoi de la journée ?']) {
-      expect(hasOwnSubject(phrase, LONG), phrase).toBe(false);
-    }
-    for (const phrase of ['Réfléchis bien : combien de couches de peinture sur un plafond humide ?', 'Raconte-moi une blague courte', 'Compare-moi deux aspirateurs robots']) {
-      expect(hasOwnSubject(phrase, LONG), phrase).toBe(true);
-    }
   });
 
   it('dit que la tête lit, et qu’on peut l’arrêter', () => {

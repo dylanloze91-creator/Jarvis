@@ -37,7 +37,7 @@ export function isLongText(text: string): boolean {
 
 /** Une ligne qui demande quelque chose : une question, un verbe d'ordre au début, ou ce qu'on veut (« un résumé »). */
 const ASKS_SOMETHING =
-  /\?\s*$|^\W*(?:jarvis\W+)?(?:(?:peux[- ]tu|tu peux|pourrais[- ]tu|merci de|il faut(?: que tu)?|je veux(?: que tu)?|j['’]aimerais(?: que tu)?|s['’]il te pla[iî]t|maintenant|et|puis|ensuite|me|m['’]en|en)\W+)*(?:(?:résume|explique|traduis|corrige|analyse|compare|cherche|recherche|trouve|vérifie|montre|affiche|raconte|réponds|réfléchis|reformule|simplifie|envoie|ajoute|enregistre|imprime|ouvre|liste|relève|rédige|classe|indique|continue|complète|améliore|raccourcis|commente|critique|cite|compte(?! rendu)|mémorise|retiens|garde|extrais)[rsz]?|(?:résum|expliqu|tradui|corrig|analys|compar|cherch|trouv|vérifi|rédig|class|complét|amélior)(?:er|re)|dis|dire|donne|donner|fais|faire|lis|relis|écris|réécris|retenir|souviens|sors|tire|note|mets|quel(?:le)?s?|qui|que|qu|où|quand|comment|pourquoi|combien|est|(?:(?:un|une|ton|le|la) )?(?:résumé|synthèse|avis|titre|plan))(?![\p{L}])/iu;
+  /\?\s*$|^\W*(?:jarvis\W+)?(?:(?:peux[- ]tu|tu peux|pourrais[- ]tu|merci de|il faut(?: que tu)?|je veux(?: que tu)?|j['’]aimerais(?: que tu)?|s['’]il te pla[iî]t|maintenant|et|puis|ensuite|me|m['’]en|en)\W+)*(?:(?:résume|explique|traduis|corrige|analyse|compare|cherche|recherche|trouve|vérifie|montre|affiche|raconte|réponds|réfléchis|reformule|simplifie|envoie|ajoute|enregistre|imprime|ouvre|liste|relève|rédige|classe|indique|continue|complète|améliore|raccourcis|commente|critique|cite|compte(?! rendu)|mémorise|retiens|garde|extrais)[rsz]?|(?:résum|expliqu|corrig|analys|compar|cherch|trouv|vérifi|montr|affich|racont|reformul|simplifi|envoy|ajout|enregistr|imprim|ouvr|list|relev|rédig|class|indiqu|continu|complét|amélior|comment|critiqu|cit|compt|mémoris|gard|donn|not|mett|sort|tir)(?:er|ez)|(?:traduis|lis|relis|réfléchiss|raccourciss)ez|(?:traduire|répondez|écrivez|retenez|faites|dites)|dis|dire|donne|donner|fais|faire|lis|relis|écris|réécris|retenir|souviens|sors|tire|note|mets|quel(?:le)?s?|qui|que|qu|où|quand|comment|pourquoi|combien|est[- ]ce|(?:un|une|ton|votre|le|la) (?:résumé|synthèse|avis|titre|plan)|(?:résumé|synthèse) (?:en|de))(?![\p{L}])/iu;
 
 /**
  * La première phrase, et la dernière ligne si elle est courte et demande quelque chose : les règles ne lisent
@@ -84,21 +84,6 @@ export function asksToKeep(text: string): boolean {
 export function longTextFrom(messages: readonly ChatMessage[]): ChatMessage | null {
   const recent = exchangesOf(messages).slice(-LONG_TEXT_EXCHANGES).flat();
   return recent.find((message) => message.role === 'user' && isLongText(message.content)) ?? null;
-}
-
-/** « Résume-le », « continue », « qu'est-ce qu'il faut en retenir ? », « donne-moi un titre » : la phrase reprend ce qui précède. */
-const TAKES_IT =
-  /-(?:le|la|les)(?![\p{L}])|(?<![\p{L}])(?:ça|cela|ceci|continue[sr]?|reprends|recommence|vas[- ]y|réponds|en (?:retenir|penses?|penser|tirer|conclure|dire|dis|déduire)|titre|synthèse|résumé|points?|idées?|lignes?|mots?|avis|critique|erreurs?|fautes?|plan)(?![\p{L}])/iu;
-
-/**
- * Texte pas encore lu par la tête (Arrêter pendant la lecture) : l'envoyer coûte des minutes. Il n'est laissé
- * de côté que pour une phrase qui a clairement son propre sujet ; dans le doute, il part.
- */
-export function hasOwnSubject(text: string, source: string): boolean {
-  if (refersToText(text, source) || TAKES_IT.test(text)) return false;
-  const known = source.toLowerCase();
-  const words = (text.match(/[\p{L}\d]+/gu) ?? []).map((word) => word.toLowerCase()).filter((word) => word.length >= 4 && !EMPTY_WORDS.has(word));
-  return words.filter((word) => !known.includes(word.replace(/s$/u, ''))).length >= 2;
 }
 
 /** Ce que le résumé remplace, sans le long texte ni ce qui le suit : la tête les garde mot pour mot. */
