@@ -15,8 +15,10 @@ import {
   chercherReference,
   comparerCablage,
   consigneCablage,
+  consigneRelecture,
   consigneReponseYeux,
   consigneVision,
+  DEMANDE_RELECTURE,
   demandeCablage,
   demandeReponseYeux,
   demandeVision,
@@ -28,15 +30,23 @@ import {
   lireReponseVision,
   MODELE_VISION_PROVISOIRE,
   QUESTION_PAR_DEFAUT,
+  pieceABrancher,
   questionCablage,
+  RELECTURES,
   referenceDemandee,
   referenceEnceinte,
   referencesLues,
+  referencesRelues,
+  referencesSansPreuve,
   reponseCablage,
+  reponseReferenceIllisible,
   reponseYeuxSansModele,
+  sansMesureInventee,
+  sansReferenceInventee,
   searchWithFallback,
   sujetElectronique,
   texteLuPrive,
+  textesSurs,
   webProviderOrder,
   type ComparaisonCablage,
   type DepsRechercheReference,
@@ -98,6 +108,8 @@ export interface OptionsRegarder {
   /** Recherche web branchée autrement (essais). */
   recherche?: Omit<DepsRechercheReference, 'modele'>;
   maintenant?: () => number;
+  /** La même photo, un peu recadrée ou réduite, pour une relecture indépendante. */
+  varier?: (octets: Uint8Array, essai: number) => Uint8Array;
   /** Dossiers où chercher la copie de Jarvis (câblage de l'enceinte). */
   racines?: () => string[];
 }
@@ -121,33 +133,59 @@ function signalAvec(delaiMs: number, signal?: AbortSignal): AbortSignal {
   return signal ? AbortSignal.any([signal, delai]) : delai;
 }
 
+export interface DemandeVision {
+  octets: Uint8Array;
+  consigne: string;
+  demande: string;
+  numPredict: number;
+  numCtx: number;
+  /** `keep_alive` d'Ollama : 0, le modèle repart aussitôt. */
+  garder: 0 | '2m';
+  delaiMs: number;
+}
+
+/** Une image et une question au modèle de vision local ; sa réponse brute. */
+export async function demanderVision(fetchImpl: typeof fetch, ollama: string, vue: DemandeVision, signal?: AbortSignal): Promise<string> {
+  const model = MODELE_VISION_PROVISOIRE;
+  const res = await fetchImpl(`${ollama.replace(/\/+$/, '')}/api/chat`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      stream: false,
+      format: 'json',
+      keep_alive: vue.garder,
+      messages: [
+        { role: 'system', content: vue.consigne },
+        { role: 'user', content: vue.demande, images: [Buffer.from(vue.octets).toString('base64')] },
+      ],
+      options: { temperature: 0, num_ctx: vue.numCtx, num_predict: vue.numPredict },
+    }),
+    signal: signalAvec(vue.delaiMs, signal),
+  });
+  const payload = (await res.json().catch(() => ({}))) as { error?: unknown; message?: { content?: string } };
+  if (res.status === 404) throw new Error(`le modèle de vision « ${model} » n’est pas installé dans Ollama`);
+  if (!res.ok) throw new Error(`Ollama a répondu HTTP ${res.status}${typeof payload.error === 'string' ? ` : ${payload.error.slice(0, 200)}` : ''}`);
+  return payload.message?.content ?? '';
+}
+
+/** Le modèle de vision, gardé entre deux lectures, quitte la carte. */
+export async function rendreVision(fetchImpl: typeof fetch, ollama: string): Promise<void> {
+  await fetchImpl(`${ollama.replace(/\/+$/, '')}/api/generate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model: MODELE_VISION_PROVISOIRE, keep_alive: 0 }),
+    signal: AbortSignal.timeout(5_000),
+  }).catch(() => undefined);
+}
+
 export function creerRegarder(options: OptionsRegarder): Regarder {
   const fetchImpl = options.fetchImpl ?? fetch;
   const maintenant = options.maintenant ?? Date.now;
   const modeleVision = MODELE_VISION_PROVISOIRE;
 
-  async function voirAvec(photo: PhotoYeux, consigne: string, demande: string, numPredict: number, numCtx: number, signal?: AbortSignal): Promise<string> {
-    const res = await fetchImpl(`${options.ollama().replace(/\/+$/, '')}/api/chat`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: modeleVision,
-        stream: false,
-        format: 'json',
-        keep_alive: 0,
-        messages: [
-          { role: 'system', content: consigne },
-          { role: 'user', content: demande, images: [Buffer.from(photo.octets).toString('base64')] },
-        ],
-        options: { temperature: 0, num_ctx: numCtx, num_predict: numPredict },
-      }),
-      signal: signalAvec(VISION_DELAI_MS, signal),
-    });
-    const payload = (await res.json().catch(() => ({}))) as { error?: unknown; message?: { content?: string } };
-    if (res.status === 404) throw new Error(`le modèle de vision « ${modeleVision} » n’est pas installé dans Ollama`);
-    if (!res.ok) throw new Error(`Ollama a répondu HTTP ${res.status}${typeof payload.error === 'string' ? ` : ${payload.error.slice(0, 200)}` : ''}`);
-    return payload.message?.content ?? '';
-  }
+  const voirAvec = (octets: Uint8Array, consigne: string, demande: string, numPredict: number, numCtx: number, garder: 0 | '2m', signal?: AbortSignal): Promise<string> =>
+    demanderVision(fetchImpl, options.ollama(), { octets, consigne, demande, numPredict, numCtx, garder, delaiMs: VISION_DELAI_MS }, signal);
 
   const rechercheParDefaut: Omit<DepsRechercheReference, 'modele'> = {
     chercher: async (query) => {
@@ -169,14 +207,18 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
   return async function regarder(entree) {
     const question = entree.question.trim() || QUESTION_PAR_DEFAUT;
     const avance = entree.avancement ?? (() => undefined);
+    let garde = false;
+    let contexte = VISION_NUM_CTX;
     /** Une très grande photo dépasse le contexte habituel : un seul nouvel essai, avec le double, plus lent. */
-    const voir = async (consigne: string, demande: string, numPredict: number): Promise<string> => {
+    const voir = async (consigne: string, demande: string, numPredict: number, garder: 0 | '2m' = 0, octets = entree.photo.octets): Promise<string> => {
+      garde = garder !== 0;
       try {
-        return await voirAvec(entree.photo, consigne, demande, numPredict, VISION_NUM_CTX, entree.signal);
+        return await voirAvec(octets, consigne, demande, numPredict, contexte, garder, entree.signal);
       } catch (error) {
-        if (entree.signal?.aborted || !photoTropGrande(error)) throw error;
+        if (entree.signal?.aborted || contexte !== VISION_NUM_CTX || !photoTropGrande(error)) throw error;
         avance('La photo est très grande : je la regarde plus lentement…');
-        return voirAvec(entree.photo, consigne, demande, numPredict, VISION_NUM_CTX * 2, entree.signal);
+        contexte = VISION_NUM_CTX * 2;
+        return voirAvec(octets, consigne, demande, numPredict, contexte, garder, entree.signal);
       }
     };
 
@@ -205,17 +247,56 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
       note = `Je n'ai pas trouvé la référence de l'enceinte (\`${FICHIER_REFERENCE_ENCEINTE}\`) : je regarde sans comparer.`;
     }
 
-    const vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700));
+    let vision: LectureVision;
+    const relectures: string[][] = [];
+    let sures: string[] = [];
+    let lues: string[] = [];
+    try {
+      vision = lireReponseVision(await voir(consigneVision(), demandeVision(question), 700, '2m'));
+      lues = referencesLues(vision.texteLu, undefined, true);
+      sures = lues;
+      // Une référence n'est crue que si deux relectures à l'aveugle la retrouvent.
+      const citees = lues.length || referencesSansPreuve([vision.description, vision.reponse], [question]).length;
+      for (let i = 0; citees && i < RELECTURES && (i === 0 || sures.length) && !texteLuPrive(vision.texteLu); i += 1) {
+        avance('Je relis ce qui est écrit, pour être sûr…');
+        const octets = options.varier?.(entree.photo.octets, i) ?? entree.photo.octets;
+        const relu = lireReponseVision(await voir(consigneRelecture(), DEMANDE_RELECTURE, 300, i + 1 < RELECTURES ? '2m' : 0, octets)).texteLu;
+        relectures.push(relu);
+        sures = referencesRelues(sures, relu);
+      }
+    } finally {
+      if (garde) await rendreVision(fetchImpl, options.ollama());
+    }
 
-    // Les références lues sur la photo ; celles de la question seulement si la photo n'en montre aucune.
-    const lues = referencesLues(vision.texteLu, undefined, true);
-    const references = lues.length ? lues : referencesLues([question]);
+    // Les références sûres de la photo ; celles de la question seulement s'il n'y en a aucune.
+    const demandees = referencesLues([question]);
+    const references = sures.length ? sures : demandees;
+    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse, ...relectures.flat()]);
+    const appuyees = [...sures, ...demandees];
+    const douteuses = [...lues.filter((lue) => !sures.includes(lue)), ...referencesSansPreuve([vision.description, vision.reponse], [...appuyees, ...lues])];
+    if (douteuses.length && !prive) {
+      const surs = textesSurs(vision.texteLu, relectures).filter((texte) => !referencesSansPreuve([texte], appuyees).length);
+      if (!references.length && pieceABrancher(question, [vision.description, vision.reponse])) {
+        return {
+          texte: finirReponseYeux({ texte: reponseReferenceIllisible(surs), question, recherches: [], modeleVision, oral: entree.oral }),
+          vision: { description: '', texteLu: surs, reponse: '', doutes: ['référence illisible'], brute: vision.brute },
+          recherches: [],
+          modeleVision,
+          parLeChat: false,
+          prive,
+        };
+      }
+      vision = {
+        ...vision,
+        description: sansReferenceInventee(vision.description, appuyees),
+        reponse: sansReferenceInventee(vision.reponse, appuyees),
+        texteLu: vision.texteLu.filter((texte) => !referencesSansPreuve([texte], appuyees).length),
+        doutes: [...vision.doutes.filter((doute) => !referencesSansPreuve([doute], appuyees).length), 'Je n’ai pas réussi à lire la référence de façon sûre.'],
+      };
+    }
     const recherches: RechercheReference[] = [];
     const parler = entree.parler;
-    const prive = texteLuPrive([...vision.texteLu, vision.description, vision.reponse]);
-    if (prive) {
-      vision.doutes.push('Je n’ai rien cherché sur Internet : la photo semble montrer une information privée.');
-    } else if (parler) {
+    if (!prive && parler) {
       const fin = maintenant() + RECHERCHE_DELAI_MS;
       const deps: DepsRechercheReference = {
         ...(options.recherche ?? rechercheParDefaut),
@@ -231,20 +312,33 @@ export function creerRegarder(options: OptionsRegarder): Regarder {
     avance('J’écris la réponse…');
     const ecrite = parler
       ? await parler(
-          consigneReponseYeux(entree.oral, { electronique: sujetElectronique({ question, texteLu: vision.texteLu, references }) }),
+          consigneReponseYeux(entree.oral, { electronique: sujetElectronique({ question, texteLu: vision.texteLu, references }), sourcee: recherches.some((r) => r.faits.length > 0) }),
           demandeReponseYeux({ question, vision, recherches }),
           { temperature: 0.3, maxTokens: entree.oral ? 200 : 600 },
           entree.signal,
         ).catch(() => '')
       : '';
     if (entree.signal?.aborted) throw new Error('Arrêté.');
-    const texte = ecrite.trim() || reponseYeuxSansModele({ vision, recherches });
+    const faits = recherches.flatMap((r) => r.faits);
+    // Ni référence ni tension que rien n'appuie, quoi qu'ait écrit le modèle.
+    const appuis = [question, ...vision.texteLu, ...faits.map((f) => f.fait)];
+    const tenue = sansMesureInventee(sansReferenceInventee(ecrite, [...appuyees, ...vision.texteLu, ...faits.map((f) => f.fait)]), appuis);
+    const assemblee = reponseYeuxSansModele({ vision: { ...vision, reponse: sansMesureInventee(vision.reponse, appuis), description: sansMesureInventee(vision.description, appuis) }, recherches });
+    const texte = tenue || assemblee;
     return {
-      texte: finirReponseYeux({ texte: [note, texte].filter(Boolean).join('\n\n'), question, recherches, modeleVision, oral: entree.oral }),
+      texte: finirReponseYeux({
+        texte: [note, texte].filter(Boolean).join('\n\n'),
+        question,
+        recherches,
+        modeleVision,
+        oral: entree.oral,
+        prive,
+        ...(sures[0] ? { lue: sures[0] } : {}),
+      }),
       vision,
       recherches,
       modeleVision,
-      parLeChat: Boolean(ecrite.trim()),
+      parLeChat: Boolean(tenue),
       prive,
     };
   };

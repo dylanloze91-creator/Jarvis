@@ -113,6 +113,7 @@ import { createInstalledModels } from './ollamaInstalled.js';
 import { createLoadedModels } from './ollamaLoaded.js';
 import { OllamaSplit } from './ollamaSplit.js';
 import { creerRegarder } from './yeux/regarder.js';
+import { varierPhoto } from './yeux/varier.js';
 import { creerYeux } from './yeux/yeux.js';
 import { patientFetch } from './developer/models/patientFetch.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -633,6 +634,7 @@ const recipes = new RecipeBook({ userData: () => app.getPath('userData'), on: ()
 const yeux = creerYeux({
   getSettings: () => settings,
   regarder: creerRegarder({
+    varier: varierPhoto,
     getSettings: () => settings,
     searchRegistry,
     ollama: () => (settings.provider === 'ollama' && settings.baseUrl) || ollamaDescriptor.defaultBaseUrl!,
