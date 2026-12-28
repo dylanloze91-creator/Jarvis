@@ -315,8 +315,27 @@ export function musicDoubtQuery(prompt: string): string | null {
   return read && read.certainty === 'doubt' ? read.query : null;
 }
 
+/** « Euh mets un peu de jazz s'te plaît » : l'hésitation et la politesse empêchaient de lancer la musique (tâche 04g). */
+const HESITATES = /^(?:(?:euh+|heu+|hum+|hein|bon|bah|ben|alors|allez|dis)[\s,.…]+)+(?=(?:jarvis[\s,:]+)?(?:re)?(?:mets?|joue|lance|[ée]coute|passe)(?![\p{L}\d]))/iu;
+const POLITE_END = /[\s,]+(?:s(?:['’]il)?\s?(?:['’]?\s?te|vous) pla[iî]t|s['’]te pla[iî]t|ste pla[iî]t|stp|svp)\s*[.!]*\s*$/iu;
+/** « Mets un peu de jazz » : « jazz », pas « un peu de jazz ». */
+const A_LITTLE = /^((?:jarvis[\s,:]+)?mets)(?:[- ]moi)?\s+un (?:petit )?peu (?:de |d['’])(?:la |l['’])?(?=\S)/iu;
+
+/**
+ * Une fois nettoyée, la phrase ne part en musique que si elle en a la forme : « mets du jazz », « joue … ».
+ * « Euh mets la lumière à cinquante s'te plaît » n'est jamais un morceau.
+ */
+const PLAINLY_MUSIC =
+  /^(?:jarvis[\s,:]+)?(?:(?:joue|[ée]coute)(?:[- ]moi)?\s+\D+|(?:mets|passe|lance)(?:[- ]moi)?\s+(?:du|de la|de l['’])\s?(?!.*(?<!\p{L})(?:sur|dans|[àa]|au|liste|pause|veille)(?!\p{L}))\D{2,40})$/iu;
+
+function plainRequest(prompt: string): string {
+  const said = prompt.trim();
+  const plain = said.replace(HESITATES, '').replace(POLITE_END, '').replace(A_LITTLE, '$1 du ').trim();
+  return plain !== said && PLAINLY_MUSIC.test(plain) ? plain : said;
+}
+
 export function readSpotifyPlay(prompt: string): SpotifyPlayRead | null {
-  const trimmed = prompt.trim();
+  const trimmed = plainRequest(prompt);
   if (!trimmed) return null;
   if (OPEN_SPOTIFY_ONLY.test(trimmed)) return null;
   if (OPEN_PC_APPLICATION_ONLY.test(trimmed)) return null;

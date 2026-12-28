@@ -88,6 +88,7 @@ describe('les familles', () => {
     ['non, Excel', exchange('ouvre Word', 'open_application', { name: 'Word' }), 'Ouvre Excel'],
     ['et le bloc-notes', exchange('ferme la calculatrice', 'close_application', { name: 'calc' }), 'Ferme le bloc-notes'],
     ['non, plutôt du jazz', exchange('mets du rock', 'spotify_play', { query: 'rock' }), 'Mets du jazz'],
+    ['non, plutôt du blues en fait', exchange('euh mets un peu de jazz s\'te plaît', 'spotify_play', { query: 'jazz' }), 'Mets du blues'],
     ['pas celle-là, une autre', exchange('mets du rock', 'spotify_play', { query: 'rock' }), 'Morceau suivant'],
     ['non, la version live', exchange('mets Bohemian Rhapsody', 'spotify_play', { query: 'Bohemian Rhapsody' }), 'Mets Bohemian Rhapsody version live'],
     ['plutôt en français', exchange('cherche une recette de brioche', 'web_search', { query: 'recette brioche' }), 'cherche une recette de brioche, en français'],
@@ -406,5 +407,24 @@ describe('les lumières du bureau et l’imprimante 3D (lot 4)', () => {
 
   it('sans rien avant, ces mots ne veulent rien dire de la maison', () => {
     for (const text of ['éteins-les', 'mets-la en pause', 'en bleu plutôt', 'un peu moins']) expect(follow(text, [])).toBeNull();
+  });
+});
+
+describe('un autre site (tâche 04g)', () => {
+  const bloque = exchange('bloque youtube.com', 'siteblock_add_domain', { domain: 'youtube.com' });
+  it('« non pas celui-là, twitch.tv » bloque Twitch, et dit que YouTube l’est encore', () => {
+    const suite = follow('non pas celui-là, twitch.tv', bloque);
+    expect(suite?.order).toMatchObject({ team: 'concentration', tool: 'siteblock_add_domain', arguments: { domain: 'twitch.tv' } });
+    expect(suite?.order?.note).toContain('youtube.com reste bloqué');
+  });
+  it('« et twitch.tv aussi » : pas de note ; un premier blocage refusé non plus', () => {
+    expect(follow('et twitch.tv aussi', bloque)?.order).toEqual({ team: 'concentration', tool: 'siteblock_add_domain', arguments: { domain: 'twitch.tv' } });
+    expect(follow('non, twitch.tv', exchange('bloque youtube.com', 'siteblock_add_domain', { domain: 'youtube.com' }, 'denied'))?.order).not.toHaveProperty('note');
+  });
+  it('après un déblocage, c’est un déblocage', () => {
+    expect(follow('non, twitch.tv', exchange('débloque youtube.com', 'siteblock_remove_domain', { domain: 'youtube.com' }))?.order).toMatchObject({ tool: 'siteblock_remove_domain' });
+  });
+  it.each(['non, débloque twitch.tv', 'non, celui de mon frère', 'c’est quoi twitch.tv ?', 'non, twitch'])('pas par cette règle : « %s »', (phrase) => {
+    expect(follow(phrase, bloque)?.by).not.toBe('sites');
   });
 });

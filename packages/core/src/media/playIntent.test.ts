@@ -298,3 +298,16 @@ describe('une phrase mal transcrite ne lance jamais la musique (22 décembre 202
     }
   });
 });
+
+describe('parlé de tous les jours (tâche 04g)', () => {
+  it.each([
+    ['euh mets un peu de jazz s\'te plaît', 'jazz'],
+    ['Euh, mets du jazz stp', 'jazz'],
+    ['bon alors joue Daft Punk s’il te plaît', 'Daft Punk'],
+    ['mets-moi un petit peu de blues', 'blues'],
+    ['Jarvis, mets un peu de rock', 'rock'],
+    ['mets Un peu plus près des étoiles', 'Un peu plus près des étoiles'],
+  ])('« %s » lance « %s »', (phrase, query) => expect(extractSpotifyPlayQuery(phrase)).toBe(query));
+  it.each(['propose-moi du jazz', 'trouve-moi un peu de jazz', 'euh ouvre Steam s’il te plaît', 'euh mets un minuteur de dix minutes stp', 'euh mets la lumière à cinquante s’te plaît', 'euh mets le son à 30 stp', 'euh mets du lait sur la liste de courses stp', 'bon mets une alarme à 7h stp', 'bon alors on mange quoi'])('ne lance rien : « %s »', (phrase) =>
+    expect(extractSpotifyPlayQuery(phrase)).toBeNull());
+});
