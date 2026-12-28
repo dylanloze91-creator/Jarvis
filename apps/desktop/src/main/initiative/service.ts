@@ -63,6 +63,8 @@ export const NEWS_AFTER_TALK_MS = 30_000;
 const RETRY_MS = 10 * 60_000;
 /** « Tais-toi avec ça » parle de la nouvelle qu'il vient d'entendre. */
 const JUST_TOLD_MS = 10 * 60_000;
+/** Le « oui » d'un bouton part aussitôt : passé ce délai, il s'est perdu en route. */
+const CLAIM_MS = 10_000;
 const PUSH_KEEP_SECONDS = 12 * 3600;
 
 const parse = jsonParser((data) => initiativeStateSchema.parse(data));
@@ -127,7 +129,7 @@ interface OpenQuestion {
   expiresAt: number;
   ready: boolean;
   /** Il a touché un bouton de cette question : le « oui » qui arrive est pour elle, sans doute possible. */
-  claimed?: true;
+  claimedAt?: number;
 }
 
 export interface FinishedTurn extends AnsweredTurn {
@@ -350,7 +352,7 @@ export class InitiativeService {
     const asked = this.asking(device) ? this.openQuestion() : null;
     if (!asked) return null;
     const answer = text === null ? null : readYesNo(text);
-    if (answer !== null && asksHere && !asked.claimed) return null;
+    if (answer !== null && asksHere && this.now() - (asked.claimedAt ?? -Infinity) > CLAIM_MS) return null;
     this.close();
     if (answer === null) return null;
     return answer ? { request: asked.request } : { text: 'D’accord, la file attend.' };
@@ -365,7 +367,7 @@ export class InitiativeService {
   claim(id?: string): boolean {
     const asked = this.on() ? this.openQuestion() : null;
     if (!asked || (id !== undefined && asked.id !== id)) return false;
-    asked.claimed = true;
+    asked.claimedAt = this.now();
     return true;
   }
 
@@ -537,7 +539,7 @@ export class InitiativeService {
     const asked = this.openQuestion();
     if (!asked?.ready) return false;
     asked.ready = false;
-    asked.claimed = true;
+    asked.claimedAt = this.now();
     return true;
   }
 

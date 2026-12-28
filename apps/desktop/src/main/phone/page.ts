@@ -1777,6 +1777,10 @@ export const PHONE_JS = String.raw`(function () {
 
   /* Un bouton touché : la question a pu tomber entre-temps, « Oui » tout seul répondrait à autre chose. */
   function tapQuestion(reply) {
+    if (busy) {
+      setStatus('Jarvis répond encore : réessaie à la fin.', true);
+      return;
+    }
     askMode({ claim: true })
       .then(function (data) {
         if (data && data.ok) return answerQuestion(reply);

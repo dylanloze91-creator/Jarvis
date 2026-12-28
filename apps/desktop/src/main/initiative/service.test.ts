@@ -264,6 +264,10 @@ describe('la question de la pièce suivante', () => {
     expect(jarvis.service.reply('oui', PHONE, true)).toBeNull();
     expect(jarvis.service.claim('une-autre')).toBe(false);
     expect(jarvis.service.claim(jarvis.lines[0]!.id)).toBe(true);
+    // Le « oui » du bouton n'est jamais parti : une minute après, un autre « oui » n'est pas le sien.
+    jarvis.world.now += MINUTE;
+    expect(jarvis.service.reply('oui', PHONE, true)).toBeNull();
+    jarvis.service.claim();
     expect(jarvis.service.reply('oui', PHONE, true)).toHaveProperty('request');
     expect(jarvis.service.claim()).toBe(false);
   });
