@@ -1,0 +1,21 @@
+---
+statut: a-faire
+pour: testeur
+depend-de: 09c
+---
+
+# 09l — Publier la 5.0.85
+
+Dylan l'a essayée depuis son téléphone et a dit au chat, le 28 décembre à 18 h 35 : « On va le publier, je pense que c'est bon. » Ce message rapporté **ne suffit pas** : attends son « publie » dans ta session. Passe alors avant tes autres tâches.
+
+1. **Exactement ce qu'il a essayé** : le commit `212cab38` (branche `claude/equipe-09c-live-5085`), et l'installateur gardé dans `C:\dev\jarvis-data\live-5085`. **Pas** `claude/equipe`, qui porte le même numéro mais contient déjà d'autres nouveautés (jeux, bourse, VX…).
+2. Prends une copie de travail à part sur cette branche. Mets l'`.exe`, le `.blockmap` et le `latest.yml` **de cette fabrication-là** dans `apps/desktop/release` : `release.sh` ne refabrique rien quand les trois y sont. Un des trois manque, ou l'empreinte de l'`.exe` ne correspond pas à `latest.yml` : arrête-toi et dis-le, ne refabrique pas sans refaire les contrôles de la 09c.
+3. Carte graphique et PC au calme, puis `bash release.sh`. Un test rouge arrête tout. Jamais `--force`, ni étiquette déplacée. `main` n'est pas touché.
+4. **Après** : la page de la version existe, les trois fichiers y sont, `latest.yml` annonce 5.0.85, l'`.exe` téléchargé a la bonne empreinte. Le Jarvis de Dylan ne doit rien lui proposer : il a déjà cette version.
+5. Texte de la version, court et en français : les discussions suivent mieux, Qwen 4 lit de très longs textes, formules Excel en français, « coupe tout ça » ; livrés éteints : les yeux, le Holo desk, « prendre les devants ». **Problème connu** : après une dizaine de questions sur un long texte collé, Jarvis peut l'oublier ; ne pas accepter « Effacer toute la mémoire documentaire » si on voulait seulement oublier un texte. Rien de personnel.
+6. **Ensuite, la version commune prend le numéro 5.0.86** : deux programmes différents ne doivent pas porter le même.
+
+La 5.0.86 aura en premier la correction de la 05c, dès qu'elle est validée.
+
+## Journal
+
