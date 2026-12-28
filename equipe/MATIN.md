@@ -1,9 +1,9 @@
 # Ce matin (28 décembre)
-
 - **Marche maintenant** (branche commune, pas encore ta Live) : les longues discussions. 8 puis 9 sur 10 tiennent, contre 6 cette nuit ; 99 % des demandes vont à la bonne équipe. Les formules Excel sortent justes 10 fois sur 10 (2 avant), « mets du jazz » lance la musique 6 fois sur 6.
 - **Marche aussi, coupé par défaut** : les yeux. Sur photo, 17 questions sur 22 bonnes, une référence lisible est lue, aucune inventée ; une vidéo jointe est comprise, sauf si le PC est très chargé. Limite : le petit modèle compte mal les fils et rate une soudure à nu, donc ne t'y fie pas pour un câblage.
 - **Marche aussi** : formules Excel en français (10 sur 10), « allez coupe tout ça » (6 sur 6), « demande à Qwen 4 de… » (6 sur 6). Le Holo desk est dans le Jarvis d'essai, bon avec une fausse webcam ; il reste tes vraies mains. Jarvis prend les devants (« Au fait : sur ta liste… », une fois par jour) et partage Qwen 4 avec VX, chacun son tour.
-- **Pas encore bon, la grande mémoire de Qwen 4 (05a)** : il lit 224 000 caractères et répond juste, mais il lui arrive de ne rien répondre du tout. Rendu au senior. C'est ce qui retient la 5.0.85 ; dès qu'elle est prête et vérifiée, je l'installe avec ta sauvegarde, comme tu l'as dit.
-- **Strata** : ton oui est reçu. Le modèle (37 Go) se télécharge sur F:, puis je mesure. Rien n'est changé dans Jarvis.
+- **Marche, la grande mémoire de Qwen 4** : il lit 224 000 caractères et répond juste. Il lui arrivait de ne rien répondre du tout, même avant : corrigé, 0 fois sur 52. Reste une question sur dix environ qui part à la mauvaise équipe (carte 05b).
+- **Strata** : il tourne, environ 1,4 fois plus vite pour écrire et 3 fois pour lire. Je mesure s'il est aussi bon ; verdict dans la journée. Rien n'est changé dans Jarvis.
 - **À confirmer, webcam** : pareil. Dis-moi oui quand tu es devant ton bureau : une seule photo, rien d'enregistré, et tu regardes si le voyant s'éteint. Et quand tu as 15 minutes : la séance du Holo desk avec tes mains, étapes prêtes sur la carte 08.
 - **L'apprenti** : 2 réussies sur 2 tentées, du premier coup et sans aide (7 tests cachés sur 7 à chaque fois) ; son code est gardé. La toute première ne compte pas : un autre modèle avait pris la place de Qwen 4 sans le dire, c'est corrigé.
+- **5.0.85** : le senior la prépare, tout ce qui est validé y entre. Dès qu'elle est vérifiée, je l'installe avec une copie de tes données, comme tu l'as dit.
