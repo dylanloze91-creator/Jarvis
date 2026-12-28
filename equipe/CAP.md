@@ -33,7 +33,7 @@ Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, v
 
 Mis à jour avec Dylan le 28 décembre au matin.
 
-**En tête, demande de Dylan du 29 décembre : faire marcher Jarvis Développeur avec Qwen 4, par sa fenêtre, comme un humain** (carte 03c). Le senior répare aussitôt ce qui coince. La suite garde son ordre ; la carte 12 dit où on va ensuite.
+**En tête, demande de Dylan du 29 décembre : faire marcher Jarvis Développeur avec Qwen 4, par sa fenêtre, comme un humain** (carte 03c). Le senior répare aussitôt ce qui coince. Juste après : le bureau visuel de l'équipe (carte 13). Puis la suite garde son ordre ; la carte 12 dit où on va plus tard.
 
 1. **La Live 5.0.85** sur son PC (carte 09c) : le dialogue, Qwen 4 et son grand contexte, les yeux, le Holo desk.
 2. Finir Qwen 4 : l'essai Strata. Finir la liaison avec VX.

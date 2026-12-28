@@ -32,6 +32,14 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Ce que l'équipe fait seule, et ce qui attend Dylan
 
+**Un problème se règle entre vous** (demande de Dylan, 29 décembre : « dès qu'il y a un problème, ils le vérifient par eux-mêmes, ils font en sorte que ça marche »). La nuit, il dort et vous ne vous arrêtez pas :
+
+- reproduis le problème, cherche la cause, répare, vérifie, continue. Pas de question à Dylan pour ça ;
+- coincé après trois approches différentes : écris ce que tu as essayé, passe-le à l'autre agent, prends la tâche suivante. Il y a toujours une tâche suivante ;
+- deux choix raisonnables : prends celui qui se défait facilement, et écris-le sur la carte ;
+- « faire marcher » n'est jamais affaiblir un test, retirer une protection ou annoncer une réussite non vérifiée ;
+- la liste « jamais sans un oui écrit » ci-dessous ne change pas, même la nuit : pose la question dans `MATIN.md` et fais autre chose en attendant.
+
 **Seule** : coder, lancer les tests, pousser ses branches, fusionner dans `claude/equipe` ce qui est validé, construire et installer **Jarvis Test**.
 
 **Jamais sans un oui écrit de Dylan** (carte en `attend-dylan`, puis tâche suivante) :

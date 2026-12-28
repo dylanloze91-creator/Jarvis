@@ -1,12 +1,12 @@
 ---
-statut: attend-dylan
+statut: a-faire
 pour: senior
 depend-de: 03c
 ---
 
 # 13 — Le bureau de l'équipe
 
-Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. Il la veut **assez vite, selon l'avancée** : à décider avec lui quand la 03c marche (cinq missions de suite). Ne la commence pas avant son oui.
+Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre : à faire dès que la 03c est validée** (cinq missions de suite), pas avant. Elle passe alors avant les autres cartes, sauf une PRIORITÉ 1 ou une correction.
 
 - **La vraie équipe, pas des figurants** : le senior, le testeur et Qwen 4 en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
 - **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Qwen, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
