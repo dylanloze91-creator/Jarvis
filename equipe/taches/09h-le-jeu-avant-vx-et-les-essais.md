@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 09f
 ---
@@ -46,3 +46,11 @@ Second morceau de la 09f. Jarvis rend déjà la carte graphique quand un jeu s'o
   - **Relecture** : une passe, onze défauts, tous corrigés avec un essai pour la plupart. **Ces corrections n'ont pas été relues.**
   - **Suite Jarvis** : types et style sans erreur ; cœur 7 570, bureau 2 117, aucun raté ; banc du cerveau pas relancé (rien n'y touche). **Suite VX** : types et couches sans erreur, 967 bons, 44 sautés.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 28/12, 17 h 30 (testeur) : **validée, fusionnée dans Jarvis**. J'ai repris seulement ses deux commits (`0a6e670a`, `4714fb8c`), car sa branche contient la 10c et la 05c, pas validées. Dans la branche commune ils s'appellent `667cde96` et `4d749dea` : à savoir pour la prochaine réunion. **VX (`d5a606c`) n'est pas dans `dev`** : il faut le oui de Dylan.
+  - **Essayé** : vrai Qwen 4, mon clone de VX, projet inventé, faux jeu, un passage. Jeu ouvert : signal « jeu », et Qwen 4 avait quitté la carte au premier contrôle, 4 s après. `jeu.json` ne contient ni nom ni chemin.
+  - **VX pendant la partie** : « Un jeu tourne : j'attends la fin de la partie… », bouton « Arrêter » présent. Repart seul 22 s après la fermeture ; j'ai rouvert le jeu avant sa réponse, donc je n'ai pas vu la demande finir.
+  - **« Dis à VX… » pendant la partie** : refusé en 0,9 s, avec la raison.
+  - **Essai de l'équipe** : pas lancé pendant un jeu ; arrêté 2 s après l'ouverture d'un jeu (code 3).
+  - **Jarvis tué pendant la partie** : le signal tombe tout de suite, et VX a rechargé Qwen 4 en moins d'une minute.
+  - **Suites** : cœur 7 353, banc 756, types et style bons. Bureau 2 105 bons, et `platformerMissionPath.test.ts` compté raté (ménage de fin trop long, PC chargé) ; rejoué seul, 6 sur 6, 3 fois sur 3. VX : 993 bons, types bons.
+  - **Pas essayé** : un vrai jeu, `Monter.bat`, le clic sur « Arrêter », la case décochée.
