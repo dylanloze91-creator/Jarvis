@@ -155,7 +155,18 @@ function pointsAtText(text: string, source: ChatMessage): boolean {
 /** « Oublie ce texte », « on passe à autre chose ». */
 const LETS_GO = /^\W*(?:jarvis\W+)?(?:tu peux )?(?:oublie[rsz]?|laisse[rsz]? tomber) (?:le|la|l['’]|ce|cet|cette) ?(?:long )?(?:texte|journal|document|article|récit|rapport|histoire)|(?<![\p{L}])(?:on passe|passons|on change|changeons) (?:à autre chose|de sujet)(?![\p{L}])/iu;
 
-const isGiven = (message: ChatMessage): boolean => message.role === 'user' && isLongText(message.content);
+/** Compter les jetons d'un long texte prend plusieurs millisecondes, et chaque phrase le demande : une fois par message suffit. */
+const tokensOf = new WeakMap<ChatMessage, number>();
+function sizeOf(message: ChatMessage): number {
+  const known = tokensOf.get(message);
+  if (known !== undefined) return known;
+  const tokens = messagesTokens([message]);
+  tokensOf.set(message, tokens);
+  return tokens;
+}
+const sizesOf = (messages: readonly ChatMessage[]): number => messages.reduce((total, message) => total + sizeOf(message), 0);
+
+const isGiven = (message: ChatMessage): boolean => message.role === 'user' && message.content.length >= LONG_TEXT_CHARS && sizeOf(message) >= LONG_TEXT_TOKENS;
 
 /** La tête a-t-elle encore ce texte sous les yeux à la dernière phrase ? Oui tant que la discussion continue sans longue pause ; ensuite, il faut le désigner. */
 function stateOf(message: ChatMessage, messages: readonly ChatMessage[]): 'en vue' | 'rappelé' | 'oublié' {
@@ -164,7 +175,7 @@ function stateOf(message: ChatMessage, messages: readonly ChatMessage[]): 'en vu
   for (const one of messages.slice(messages.indexOf(message) + 1)) {
     if (one.role === 'user') {
       const gone: boolean = state === 'oublié' || one.createdAt - at > LONG_TEXT_PAUSE_MS;
-      const said = isLongText(one.content) ? requestOfLongText(one.content) : one.content;
+      const said = isGiven(one) ? requestOfLongText(one.content) : one.content;
       state = LETS_GO.test(said) ? 'oublié' : !gone ? 'en vue' : pointsAtText(said, message) ? 'rappelé' : 'oublié';
     }
     at = Math.max(at, one.createdAt);
@@ -177,7 +188,7 @@ export function longTextFrom(messages: readonly ChatMessage[]): ChatMessage | nu
   const last = messages.at(-1);
   // Le texte qu'on vient de coller part toujours, coupé s'il le faut.
   const seen = messages.filter((message) => isGiven(message) && stateOf(message, messages) !== 'oublié');
-  return seen.find((message, index) => message === last || messagesTokens(seen.slice(index)) <= TEXT_ROOM_TOKENS) ?? null;
+  return seen.find((message, index) => message === last || sizesOf(seen.slice(index)) <= TEXT_ROOM_TOKENS) ?? null;
 }
 
 /** Tout ce que la tête a sous les yeux : ce texte et les longs textes donnés après lui. */
@@ -219,11 +230,11 @@ export function droppedAfterText(messages: readonly ChatMessage[], from: string,
   const [first = [], ...rest] = exchangesOf(messages.slice(Math.max(0, at)));
   // Les derniers échanges restent, et tout échange qui porte un autre long texte.
   const past = rest.slice(0, -3).filter((exchange) => !exchange.some(isGiven));
-  let left = messagesTokens([...first, ...rest.flat()]);
+  let left = sizesOf([...first, ...rest.flat()]);
   let count = 0;
   while (left > room && count < past.length) {
     const pack = past.slice(count, count + 10);
-    left -= messagesTokens(pack.flat());
+    left -= sizesOf(pack.flat());
     count += pack.length;
   }
   return new Set(past.slice(0, count).flat().map((message) => message.id));
