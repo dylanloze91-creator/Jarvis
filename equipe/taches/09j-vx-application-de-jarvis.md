@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: attend-dylan
 pour: senior
 depend-de: 09b, 09i
 ---
@@ -28,3 +28,16 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 
 ## Journal
 
+- 28/12, senior. **La page est écrite, elle attend ton accord.** Branche `claude/equipe-09j-page`, fin de `docs/specs/jarvis-et-vx.md`. Rien n'est codé. En dix lignes :
+  1. VX garde sa fenêtre, sa timeline, son aperçu et ses quatorze outils de montage. Jarvis tient la discussion.
+  2. **Un défaut trouvé dans VX aujourd'hui** : « Annuler » peut perdre une retouche faite à la main. C'est la première chose à réparer.
+  3. Les petits fichiers actuels ne suffisent pas pour une vraie conversation avec aperçu : trop lents.
+  4. Je propose un lien direct entre les deux programmes, sur le PC seulement, sans rien ouvrir sur le réseau.
+  5. La discussion est la même dans VX, dans Jarvis et sur le téléphone, avec la même mémoire.
+  6. Dans VX, « zoome ici » marche : Jarvis sait où tu en es de la lecture et quel plan est choisi.
+  7. Jarvis ne dit « fait » qu'après avoir lu ce qui a changé. Il ne défait jamais une de tes retouches sans que tu le demandes.
+  8. Jarvis fermé : tu montes à la main comme avant, et le panneau dit pourquoi il ne répond pas.
+  9. Cinq étapes, chacune utilisable seule. Jarvis ne remplace la discussion de VX que s'il fait au moins aussi bien sur les mêmes demandes.
+  10. Changer un montage reste possible depuis le PC seulement.
+
+  **Question pour Dylan : es-tu d'accord avec cette page, pour que je commence par réparer « Annuler » dans VX, sur une branche à part ?**
