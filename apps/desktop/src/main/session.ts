@@ -60,9 +60,11 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
-  asksAboutLostText,
+  lostText,
+  textsInView,
   comesBackToText,
   droppedAfterText,
+  LOST_TEXT_NOTE,
   LOST_TEXT_REPLY,
   memoryChoiceIsForText,
   refersToText,
@@ -1266,7 +1268,7 @@ export class ChatSession {
         // comme d'habitude, et le texte ne part pas.
         // Lecture arrêtée, ou Jarvis relancé : la tête relit le texte, et l'attente est dite.
         const unread = inView !== null && !pasted && !this.textsRead.has(inView.id);
-        const elsewhere = inView !== null && !pasted && !refersToText(input.text, inView.content) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
+        const elsewhere = inView !== null && !pasted && !refersToText(input.text, textsInView(modelMessages, inView.id)) && planCurrentInfoTurn(input.text, new Date(), settings.homeLocation ?? null).action !== 'none';
         if (unread && !elsewhere) {
           readMinutes = readingMinutes(inView.content);
           lastNewsAt = 0;
@@ -2854,10 +2856,12 @@ export class ChatSession {
           });
     // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
     const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
-    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
+    const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? textsInView(messages, longText.id) : null;
     // Parlé d'autre chose depuis longtemps : elle le relit, et l'attente est dite.
     if (textInView && comesBackToText(messages, longText!.id)) this.textsRead.delete(longText!.id);
-    if (!longText && !forced && !withPhoto && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM) && asksAboutLostText(messages)) {
+    // Un long texte qu'elle n'a plus, et la phrase parle de lui : le dire, jamais répondre sans lui.
+    const lost = forced || withPhoto || isLongText(text) ? null : lostText(messages, longText?.id ?? null);
+    if (lost === 'désigné' && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM)) {
       return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: LOST_TEXT_REPLY };
     }
     // « Qu'as-tu retenu sur moi ? » : la Mémoire, même si ces mots se trouvent aussi dans le long texte.
@@ -2976,6 +2980,7 @@ export class ChatSession {
       return null;
     }
     if (!toolRule && team === TETE_TEAM && this.gameHolds(settings, team)) return this.heldRoute();
+    if (lost && !textInView && (team === 'conversation' || team === 'memoire')) note = [note, LOST_TEXT_NOTE].filter(Boolean).join('\n\n');
     const { provider, model, place, heavy } = this.teamProvider(settings, orchestra, team);
     const slow = heavy ? { heavy } : {};
     if (settings.debugLogging) {

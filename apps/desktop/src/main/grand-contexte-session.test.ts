@@ -291,29 +291,39 @@ describe('un très long texte', () => {
     expect(next.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
   });
 
-  it('à la vingt-cinquième question sur lui, la tête l’a toujours ; après dix phrases sans rapport, il est lâché', async () => {
+  it('à la vingt-cinquième question, même sans un mot de lui, la tête a toujours le texte', async () => {
     const { say } = build({ qwen4: true });
     await say(`Résume ce texte :\n${ARTICLE}`);
     for (let index = 2; index <= 25; index += 1) {
-      const turn = await say(index % 2 ? 'Et ensuite, il se passe quoi ?' : 'Qui est Quentin ?');
+      const turn = await say(index % 2 ? 'et sa sœur elle en pense quoi' : 'Pourquoi ?');
       expect(turn.route?.team, `question ${index}`).toBe('tete');
       expect(turn.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
     }
-    for (let index = 1; index <= 9; index += 1) await say('Raconte une blague de plombier');
-    const other = await say('Raconte une blague de plombier');
-    expect(other.route?.team).toBe('conversation');
-    expect(other.requests.at(-1)!.messages.join()).not.toContain(ARTICLE.trim());
   });
 
-  it('une question sur lui bien plus tard : la tête le relit, jamais une réponse de mémoire', async () => {
-    const { say } = build({ qwen4: true, brain: 'memoire' });
-    await say(`Résume ce texte :\n${ARTICLE}`);
-    for (let index = 1; index <= 14; index += 1) await say('Il est quelle heure ?');
-    for (const question of ['Qui est Quentin ?', 'Rappelle-moi la fin du texte']) {
-      const turn = await say(question);
-      expect(turn.route?.team, question).toBe('tete');
-      expect(turn.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
+  it('après une longue pause : le désigner le fait relire ; sinon, le petit modèle sait qu’il ne l’a plus', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    try {
+      const { say } = build({ qwen4: true });
+      await say(`Résume ce texte :\n${ARTICLE}`);
+      vi.setSystemTime(Date.now() + 45 * 60_000);
+      const vague = await say('et ensuite');
+      expect(vague.route?.team).not.toBe('tete');
+      expect(vague.requests.at(-1)!.system).toContain(core.LOST_TEXT_NOTE);
+      const back = await say('relis le texte et dis-moi la fin');
+      expect(back.route?.team).toBe('tete');
+      expect(back.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
+      expect((await say('et ensuite')).route?.team).toBe('tete');
+    } finally {
+      vi.useRealTimers();
     }
+  });
+
+  it('un texte trop long pour être gardé : c’est dit, aucun modèle n’invente', async () => {
+    const { say } = build({ qwen4: true });
+    await say(`Résume ce texte :\n${ARTICLE.repeat(Math.ceil(700_000 / ARTICLE.length))}`);
+    const turn = await say('Qui est Quentin ?');
+    expect([turn.reply, turn.requests]).toEqual([core.LOST_TEXT_REPLY, []]);
   });
 
   it('« cherche sur Internet » et « retiens ceci » gardent leur chemin', async () => {

@@ -26,8 +26,8 @@ export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): num
 /** Au-delà, le texte ne tient plus, avec les outils et la consigne, chez le petit modèle qui parle. */
 const LONG_TEXT_TOKENS = 4_000;
 const LONG_TEXT_CHARS = 10_000;
-/** Un long texte quitte les yeux de la tête après ce nombre d'échanges de suite sans rapport avec lui. */
-const LONG_TEXT_EXCHANGES = 10;
+/** Une pause plus longue que ça : la tête a lâché le texte, il faut le désigner pour qu'elle le relise. */
+const LONG_TEXT_PAUSE_MS = 30 * 60_000;
 /** Le texte et ce qui le suit, au plus : le reste du contexte est pour la consigne, les outils et la réponse. */
 const TEXT_ROOM_TOKENS = HEAD_NUM_CTX - 16_000;
 /** Où se trouve la demande quand un long texte est collé : au début ou à la fin. */
@@ -117,57 +117,88 @@ export function asksToKeep(text: string): boolean {
   return /^\W*(?:jarvis,?\s+)?(?:s['’]il te pla[iî]t,?\s+)?(?:(?:peux[- ]tu|tu peux|il faut que tu|je veux que tu|merci de)\s+)?(?:(?:me|te|bien|le|la|les)\s+)*(?:retiens|retenir|retiennes|souviens[- ]toi|m[ée]morise[rs]?|garde[rs]?\s.{0,20}en m[ée]moire)(?![\p{L}])|(?<![\p{L}])(?:retiens|m[ée]morise)[- ](?:le|la|les|ceci|[çc]a|tout)(?![\p{L}])/iu.test(text);
 }
 
-/** La phrase désigne ce texte sans doute possible : elle le nomme, ou ses noms propres ou plusieurs de ses mots y sont. */
-function pointsAtText(text: string, source: string): boolean {
-  if (!refersToText(text, source)) return false;
-  if (NAMES_TEXT.test(text) || IN_TEXT.test(text)) return true;
+/** Les mots du texte, et ses noms propres : ceux qui n'y sont jamais écrits sans majuscule. */
+const wordsOf = new WeakMap<ChatMessage, { all: Set<string>; names: Set<string> }>();
+function wordsIn(source: ChatMessage): { all: Set<string>; names: Set<string> } {
+  const known = wordsOf.get(source);
+  if (known) return known;
+  const written = new Set(source.content.match(/[\p{L}\d]+/gu) ?? []);
+  const all = new Set([...written].map((word) => word.toLowerCase()));
+  // « Les », « Dans » : en tête de phrase seulement, et ailleurs en minuscules.
+  const middle = new Set([...source.content.matchAll(/(?<=[\p{Ll}\d,] )\p{Lu}[\p{L}\d]{2,}/gu)].map(([word]) => word.toLowerCase()));
+  const found = { all, names: new Set([...middle].filter((word) => !written.has(word))) };
+  wordsOf.set(source, found);
+  return found;
+}
+
+/** « Relis le texte », « résume mon long texte », « cet article ». */
+const THE_TEXT = /(?<![\p{L}])(?:(?:le|ce|mon|du|au) (?:long )?(?:texte|journal|récit|document|rapport)|(?:l['’]|cet |mon )article|cette histoire)(?![\p{L}])(?! (?:télévisé|de \d+ ?h))/iu;
+
+/** La phrase désigne ce texte sans doute possible : elle le nomme, ou porte un de ses noms propres (dicté sans majuscule), ou plusieurs de ses mots. */
+function pointsAtText(text: string, source: ChatMessage): boolean {
+  if (ONLINE.test(text) || LOOKS_FOR.test(text)) return false;
+  if (IN_TEXT.test(text) || THE_TEXT.test(text)) return true;
   if (WHEN.test(text)) return false;
-  const known = new Set(source.toLowerCase().match(/[\p{L}\d]+/gu) ?? []);
-  const words = text.match(/[\p{L}\d]+/gu) ?? [];
-  if (words.some((word, index) => index > 0 && /\p{Lu}/u.test(word) && word.length > 2 && known.has(word.toLowerCase()))) return true;
-  const full = words.filter((word) => word.length >= 4 && !EMPTY_WORDS.has(word.toLowerCase()));
-  return full.length >= 2 && full.every((word) => known.has(word.toLowerCase()));
+  const { all, names } = wordsIn(source);
+  const words = (text.match(/[\p{L}\d]+/gu) ?? []).map((word) => word.toLowerCase());
+  if (words.some((word) => names.has(word))) return true;
+  const full = words.filter((word) => word.length >= 4 && !EMPTY_WORDS.has(word));
+  return full.length >= 2 && full.every((word) => all.has(word));
 }
 
-type TextState = 'en vue' | 'rappelé' | 'oublié' | 'trop long';
+/** « Oublie ce texte », « on passe à autre chose ». */
+const LETS_GO = /^\W*(?:jarvis\W+)?(?:tu peux )?(?:oublie[rsz]?|laisse[rsz]? tomber) (?:le|la|l['’]|ce|cet|cette) ?(?:long )?(?:texte|journal|document|article|récit|rapport|histoire)|(?<![\p{L}])(?:on passe|passons|on change|changeons) (?:à autre chose|de sujet)(?![\p{L}])/iu;
 
-/** Où en est ce long texte pour la dernière phrase de la discussion ? Le compte repart à chaque phrase qui parle de lui. */
-function stateOf(message: ChatMessage, messages: readonly ChatMessage[]): TextState {
-  const said = messages.slice(messages.indexOf(message) + 1).filter((one) => one.role === 'user');
-  const last = said.at(-1);
-  // Le compte d'avant la dernière phrase : après dix échanges d'autre chose, un mot vague ne fait pas relire tout le texte.
-  let idle = 0;
-  for (const one of said.slice(0, -1)) idle = refersToText(isLongText(one.content) ? requestOfLongText(one.content) : one.content, message.content) ? 0 : idle + 1;
-  const state: TextState = idle < LONG_TEXT_EXCHANGES - 1 ? 'en vue' : last && pointsAtText(last.content, message.content) ? 'rappelé' : 'oublié';
-  return state !== 'oublié' && last && estimateTokens(message.content) > TEXT_ROOM_TOKENS ? 'trop long' : state;
-}
+const isGiven = (message: ChatMessage): boolean => message.role === 'user' && isLongText(message.content);
 
-function firstLongText(messages: readonly ChatMessage[], states: readonly TextState[]): { message: ChatMessage; state: TextState } | null {
-  for (const message of messages) {
-    if (message.role !== 'user' || !isLongText(message.content)) continue;
-    const state = stateOf(message, messages);
-    if (states.includes(state)) return { message, state };
+/** La tête a-t-elle encore ce texte sous les yeux à la dernière phrase ? Oui tant que la discussion continue sans longue pause ; ensuite, il faut le désigner. */
+function stateOf(message: ChatMessage, messages: readonly ChatMessage[]): 'en vue' | 'rappelé' | 'oublié' {
+  let state: 'en vue' | 'rappelé' | 'oublié' = 'en vue';
+  let at = message.createdAt;
+  for (const one of messages.slice(messages.indexOf(message) + 1)) {
+    if (one.role === 'user') {
+      const gone: boolean = state === 'oublié' || one.createdAt - at > LONG_TEXT_PAUSE_MS;
+      const said = isLongText(one.content) ? requestOfLongText(one.content) : one.content;
+      state = LETS_GO.test(said) ? 'oublié' : !gone ? 'en vue' : pointsAtText(said, message) ? 'rappelé' : 'oublié';
+    }
+    at = Math.max(at, one.createdAt);
   }
-  return null;
+  return state;
 }
 
-/** Le premier long texte dont on parle encore, ou que la dernière phrase rappelle ; `null` : aucun. */
+/** Le premier long texte encore sous les yeux de la tête, s'il tient avec ceux qui le suivent ; `null` : aucun. */
 export function longTextFrom(messages: readonly ChatMessage[]): ChatMessage | null {
-  return firstLongText(messages, ['en vue', 'rappelé'])?.message ?? null;
-}
-
-/** On a parlé d'autre chose assez longtemps pour que la tête doive relire ce texte. */
-export function comesBackToText(messages: readonly ChatMessage[], id: string): boolean {
-  const found = firstLongText(messages, ['en vue', 'rappelé']);
-  return found?.message.id === id && found.state === 'rappelé';
-}
-
-/** La phrase parle d'un texte trop long pour rester sous les yeux de la tête : il faut le dire, jamais répondre sans lui. */
-export function asksAboutLostText(messages: readonly ChatMessage[]): boolean {
-  const lost = firstLongText(messages, ['trop long'])?.message;
   const last = messages.at(-1);
-  return lost !== undefined && last?.role === 'user' && last !== lost && pointsAtText(last.content, lost.content);
+  // Le texte qu'on vient de coller part toujours, coupé s'il le faut.
+  const seen = messages.filter((message) => isGiven(message) && stateOf(message, messages) !== 'oublié');
+  return seen.find((message, index) => message === last || messagesTokens(seen.slice(index)) <= TEXT_ROOM_TOKENS) ?? null;
 }
+
+/** Tout ce que la tête a sous les yeux : ce texte et les longs textes donnés après lui. */
+export function textsInView(messages: readonly ChatMessage[], from: string): string {
+  return messages.slice(messages.findIndex((message) => message.id === from)).filter(isGiven).map((message) => message.content).join('\n');
+}
+
+/** Après une longue pause, la dernière phrase désigne ce texte : la tête doit le relire. */
+export function comesBackToText(messages: readonly ChatMessage[], id: string): boolean {
+  const message = messages.find((one) => one.id === id);
+  return message !== undefined && stateOf(message, messages) === 'rappelé';
+}
+
+/** Un long texte de la discussion que la tête n'a plus : `désigné` si la dernière phrase parle de lui, `ailleurs` sinon ; `null` : rien de perdu. */
+export function lostText(messages: readonly ChatMessage[], from: string | null): 'désigné' | 'ailleurs' | null {
+  const last = messages.at(-1);
+  if (!last || last.role !== 'user') return null;
+  const start = from === null ? messages.length - 1 : messages.findIndex((message) => message.id === from);
+  const lost = messages.slice(0, start).filter((message) => message !== last && isGiven(message));
+  if (!lost.length) return null;
+  const held = messages.slice(start).filter((message) => message !== last && isGiven(message));
+  return lost.some((message) => pointsAtText(last.content, message)) && !held.some((message) => pointsAtText(last.content, message)) ? 'désigné' : 'ailleurs';
+}
+
+/** Pour le petit modèle, qui n'a pas le long texte donné plus haut. */
+export const LOST_TEXT_NOTE =
+  'L’utilisateur a donné plus haut un long texte que tu n’as plus sous les yeux. Si sa phrase peut porter sur ce texte (un personnage, un fait, la suite), n’invente rien et ne te fie pas aux réponses d’avant : réponds seulement « Je n’ai plus ton long texte sous les yeux. Dis-moi “relis le texte”, avec ta question. ». Si elle parle d’autre chose, réponds normalement, sans parler du texte.';
 
 export const LOST_TEXT_REPLY =
   'Ce texte est trop long pour que je le garde en entier sous les yeux, et je préfère ne pas te répondre de mémoire. Colle-moi seulement la partie qui t’intéresse, avec ta question.';
@@ -179,7 +210,8 @@ export const LOST_TEXT_REPLY =
 export function droppedAfterText(messages: readonly ChatMessage[], from: string, room: number = TEXT_ROOM_TOKENS): ReadonlySet<string> {
   const at = messages.findIndex((message) => message.id === from);
   const [first = [], ...rest] = exchangesOf(messages.slice(Math.max(0, at)));
-  const past = rest.slice(0, -1);
+  // Les derniers échanges restent, et tout échange qui porte un autre long texte.
+  const past = rest.slice(0, -3).filter((exchange) => !exchange.some(isGiven));
   let left = messagesTokens([...first, ...rest.flat()]);
   let count = 0;
   while (left > room && count < past.length) {
