@@ -27,7 +27,7 @@ export interface KnowCategory {
 export const KNOW_LABELS: Record<KnowCategoryId, { label: string; hint: string }> = {
   personalization: { label: 'Personnalisation', hint: 'Prénom et règles' },
   memories: { label: 'Souvenirs', hint: 'Mémoire' },
-  retained: { label: 'Retenu tout seul', hint: 'Ce que tu as dit de durable, avec ta phrase' },
+  retained: { label: 'Retenu tout seul', hint: 'Ce que tu as dit de durable, ou ajouté depuis un fichier' },
   recipes: { label: 'Recettes', hint: 'Les demandes en plusieurs étapes que tu as gardées' },
   learning: { label: 'Corrections et préférences', hint: 'Ce que tu as corrigé ou préféré' },
   conversations: { label: 'Conversations', hint: 'Une par une, ou toutes' },

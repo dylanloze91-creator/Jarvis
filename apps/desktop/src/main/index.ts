@@ -49,6 +49,7 @@ import {
   NOTES_FOLDER_NAME,
   pensebeteActionSchema,
   retainedActionSchema,
+  writtenByClaude,
   autoMemoryOn,
   recipeActionSchema,
   recipesOn,
@@ -173,6 +174,7 @@ import { CurrentDiscussion } from './discussion/current.js';
 import { DiscussionMemory } from './discussion/memory.js';
 import { RecapKeeper } from './discussion/recap.js';
 import { SelfMemory } from './discussion/selfMemory.js';
+import { SouvenirImport } from './discussion/souvenirImport.js';
 import { RecipeBook } from './recettes/book.js';
 import type { IdleModel } from './discussion/idleWork.js';
 import { FileConversationStore, readSettings, setSettingsDiskStripsSecrets, settingsFileExists, writeSettings } from './store.js';
@@ -1914,6 +1916,22 @@ function registerIpc(): void {
     await writeFile(picked.filePath, bytes);
     return { ok: true };
   });
+  const souvenirs = new SouvenirImport({
+    pick: async () => {
+      const picked = await dialog.showOpenDialog({ properties: ['openFile'], filters: [{ name: 'Souvenirs', extensions: ['md', 'markdown', 'txt'] }] });
+      return picked.canceled ? null : (picked.filePaths[0] ?? null);
+    },
+    knowledge,
+    names: async () => {
+      const { user } = await personalization.get();
+      return Object.entries(user).flatMap(([key, value]) => (/^(?:pr[ée]nom|nom|name|firstname)$/iu.test(key.trim()) ? [value.trim()] : []));
+    },
+    used: () => settings.localLearning?.enabled !== false,
+  });
+  ipcMain.handle(IpcChannel.knowImportOpen, () => souvenirs.open());
+  ipcMain.handle(IpcChannel.knowImportApply, (_event, ids: unknown) =>
+    souvenirs.apply(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string').slice(0, 5_000) : []),
+  );
   ipcMain.handle(IpcChannel.knowErase, async (_event, id: string, conversationId?: string) => {
     if (!isKnowCategoryId(id)) throw new Error('Catégorie inconnue.');
     // Un passage en cours ne doit rien réécrire derrière l'effacement.
@@ -2349,7 +2367,7 @@ function registerIpc(): void {
     userDataPath: () => app.getPath('userData'),
     chat: chatActivity,
     learningRecall: async (query) =>
-      coderLearningPrompt(await knowledge.relevantLearning(query, 4), {
+      coderLearningPrompt((await knowledge.relevantLearning(query, 4)).filter((record) => !writtenByClaude(record)), {
         query,
         memory: memoryRetrievalEnabled(settings.developer),
         skills: skillLibraryEnabled(settings.developer),

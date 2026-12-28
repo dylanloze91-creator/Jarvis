@@ -3,6 +3,7 @@ import { mkdir, open, readFile, readdir, rm, stat, writeFile, rename } from 'nod
 import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
   admitSkill,
+  applyImport,
   applyIncoming,
   applyRetained,
   confirmRetained,
@@ -22,11 +23,15 @@ import {
   skillTrainRows,
   randomId,
   resolveLocalOllamaBase,
+  type ImportResult,
   type KnowledgeStats,
   type LearningRecord,
+  type Preview,
   type RetainResult,
   type Settings,
   type SkillTrainRow,
+  type ToldMemory,
+  writtenByClaude,
 } from '@jarvis/core';
 
 export interface KnowledgeChunk {
@@ -336,6 +341,37 @@ export class KnowledgeStore {
     return results;
   }
 
+  /** Les « souviens-toi que… » de l'utilisateur, hors des fiches. */
+  async toldMemories(): Promise<ToldMemory[]> {
+    return toldOf(await this.load());
+  }
+
+  /** Les lignes validées d'un fichier de souvenirs (`importFacts.ts`), contrôlées et rangées sous un seul verrou. */
+  async importSouvenirs(preview: Preview, picked: ReadonlySet<string>): Promise<ImportResult> {
+    let result: ImportResult | null = null;
+    let dropped: string[] = [];
+    await this.mutate((index) => {
+      const told = toldOf(index);
+      result = applyImport(learningOf(index), preview, picked, { now: Date.now(), newId: () => randomId(), told });
+      const gone = new Set(result.dropped);
+      dropped = told.filter((item) => gone.has(item.id)).map((item) => item.text);
+      index.chunks = index.chunks.filter((chunk) => !gone.has(chunk.id));
+      replaceLearning(index, result.records);
+    });
+    if (dropped.length) await this.forgetMemoryTexts(dropped);
+    return result!;
+  }
+
+  /** `remember_jarvis` recopie ses textes dans `memory/*.json` : un souvenir remplacé en sort aussi. */
+  private async forgetMemoryTexts(texts: readonly string[]): Promise<void> {
+    for (const section of MEMORY_SECTIONS) {
+      const path = join(this.memoryRoot(), `${section}.json`);
+      const current = await readJsonArray(path);
+      const left = current.filter((item) => !texts.includes((item as { text?: string } | null)?.text ?? ''));
+      if (left.length < current.length) await writeFile(path, JSON.stringify(left), { encoding: 'utf8', mode: 0o600 });
+    }
+  }
+
   async promptLearning(query: string, limit = 4): Promise<LearningRecord[]> {
     const hits = selectPromptRecords(await this.listLearning(), query, limit);
     if (!hits.length) return hits;
@@ -358,7 +394,7 @@ export class KnowledgeStore {
 
   async ruleLearning(query: string, limit = 4): Promise<LearningRecord[]> {
     const hits = await this.promptLearning(query, limit);
-    return hits.filter((item) => item.type === 'preference' || item.type === 'correction');
+    return hits.filter((item) => !item.retained && (item.type === 'preference' || item.type === 'correction'));
   }
 
   async applicableLearning(query: string, limit = 4): Promise<LearningRecord[]> {
@@ -439,7 +475,7 @@ export class KnowledgeStore {
   /** Jeu régénéré depuis l’index déjà là. Les missions et les bancs se relisent à part. */
   async exportFinetuneDataset(): Promise<ReturnType<typeof buildFinetuneDataset>> {
     const records = await this.listLearning();
-    return buildFinetuneDataset(records.map(datasetSourceFromRecord));
+    return buildFinetuneDataset(records.filter((record) => !writtenByClaude(record)).map(datasetSourceFromRecord));
   }
 
   async relevantLearning(query: string, limit = 4): Promise<LearningRecord[]> {
@@ -677,6 +713,10 @@ export class KnowledgeStore {
   }
 }
 
+function toldOf(index: KnowledgeIndex): ToldMemory[] {
+  return index.chunks.flatMap(({ id, kind, learning, text }) => (kind === 'memory' && !learning ? [{ id, text }] : []));
+}
+
 function learningOf(index: KnowledgeIndex): LearningRecord[] {
   return index.chunks.flatMap((chunk) => (chunk.learning ? [chunk.learning] : []));
 }
@@ -694,7 +734,7 @@ function replaceLearning(index: KnowledgeIndex, records: readonly LearningRecord
     id: record.id,
     source: `learning:${record.id}`,
     // « Qu'est-ce que tu sais sur moi ? » cherche « informations sur l'utilisateur » (`forcedReads.ts`).
-    title: record.retained ? 'Information sur l’utilisateur, dite par lui' : record.type,
+    title: record.retained?.author ? 'Information sur l’utilisateur, validée par lui' : record.retained ? 'Information sur l’utilisateur, dite par lui' : record.type,
     text: record.content.slice(0, 4_000),
     kind: 'memory',
     updatedAt: record.lastCheckedAt,

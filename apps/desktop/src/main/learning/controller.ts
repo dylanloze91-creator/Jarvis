@@ -6,6 +6,7 @@ import {
   assessTrainResources,
   capWatchTopics,
   decideAdapterAdoption,
+  drawsOnClaude,
   exampleFromTurn,
   ingestWebResults,
   learningMetrics,
@@ -82,6 +83,9 @@ export class LocalLearningController {
       idFactory: () => randomId(),
     });
     if (!example) return;
+    // Une ligne écrite par Claude n'entraîne aucun modèle. Mémoire illisible : l'échange est laissé de côté.
+    const records = this.extra?.listLearning ? await this.extra.listLearning().catch(() => null) : [];
+    if (!records || drawsOnClaude(example, records)) return;
     const all = await this.store.append(example);
     if (this.getSettings().localLearning?.autoTrain === true && all.length >= MIN_EXAMPLES_FOR_TRAIN) {
       this.scheduleTrain();

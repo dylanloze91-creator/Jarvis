@@ -34,7 +34,7 @@ import type {
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat, VideoJointe } from '@jarvis/core';
-import type { PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
+import type { ImportLine, PenseBeteAction, PenseBeteSnapshot, RecipeAction, RecipeView, ReminderKind, RetainedAction, RetainedView } from '@jarvis/core';
 import type { DirectProjectDefaults, ImageFormat, ImageProject } from '@jarvis/core';
 import type { DeveloperApi } from './developerIpc.js';
 
@@ -257,6 +257,8 @@ export const IpcChannel = {
   knowSummary: 'know:summary',
   knowView: 'know:view',
   knowExport: 'know:export',
+  knowImportOpen: 'know:import-open',
+  knowImportApply: 'know:import-apply',
   knowErase: 'know:erase',
   knowEraseAll: 'know:erase-all',
 } as const;
@@ -1264,6 +1266,10 @@ export interface JarvisApi {
     summary(): Promise<KnowSummaryItem[]>;
     view(id: string): Promise<KnowLine[]>;
     exportAll(): Promise<{ ok: boolean; error?: string }>;
+    /** Carte 09i : choisir un fichier de souvenirs et en montrer les lignes. Rien n'est retenu. */
+    importOpen(): Promise<{ ok: true; file: string; lines: ImportLine[] } | { ok: false; error: string | null }>;
+    /** Retenir les lignes cochées de la dernière liste montrée. */
+    importApply(ids: string[]): Promise<{ ok: boolean; text: string }>;
     erase(id: string, conversationId?: string): Promise<KnowSummaryItem[]>;
     eraseAll(): Promise<KnowSummaryItem[]>;
   };

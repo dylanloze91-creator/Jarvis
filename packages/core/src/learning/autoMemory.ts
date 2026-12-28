@@ -185,7 +185,8 @@ const negative = (text: string): boolean => NEGATIVE.test(foldRequest(text));
  * À quelle question cette fiche répond : deux réponses différentes à la même question, la plus récente
  * l'emporte. `null` : elle vit à côté des autres. Se calcule aussi sur les fiches d'avant.
  */
-function topicOf({ subject, value }: SaidFact): string | null {
+function topicOf({ subject, value, free }: SaidFact & { free?: true }): string | null {
+  if (free) return null;
   const plain = foldRequest(subject);
   const said = foldRequest(value);
   if (TASTE.test(plain)) return `gout ${[...new Set(contentTokens(value))].sort().join(' ')}`;
@@ -205,7 +206,7 @@ function topicOf({ subject, value }: SaidFact): string | null {
 }
 
 /** Cette fiche répond-elle à la même question, autrement ? */
-function contradicts(old: LearningRecord, fresh: SaidFact): boolean {
+export function contradicts(old: Pick<LearningRecord, 'retained' | 'status'>, fresh: SaidFact): boolean {
   if (!old.retained || old.status === 'rejected') return false;
   const topic = topicOf(fresh);
   if (topic === null || topicOf(old.retained) !== topic) return false;
@@ -213,23 +214,26 @@ function contradicts(old: LearningRecord, fresh: SaidFact): boolean {
 }
 
 /** Cette fiche le dit-elle déjà ? */
-function alreadySays(item: LearningRecord, fresh: LearningRecord): boolean {
+export function alreadySays(item: LearningRecord, fresh: SaidFact & { free?: true }): boolean {
   if (item.status === 'rejected') return false;
   const { retained } = item;
-  const { subject, value } = fresh.retained!;
-  if (!retained) return toldElsewhere(item.content, fresh.retained!);
-  const topic = topicOf(fresh.retained!);
+  const { subject, value } = fresh;
+  if (!retained) return toldElsewhere(item.content, fresh);
+  const topic = topicOf(fresh);
   return (
     (topic === null ? topicOf(retained) === null && keyOf(retained.subject) === keyOf(subject) : topicOf(retained) === topic) &&
     within(valueWords(value), valueWords(item.content)) &&
     [...sourceOf(value).numbers].every((number) => sourceOf(retained.value).numbers.has(number)) &&
-    negative(item.content) === negative(fresh.content)
+    negative(item.content) === negative(`${subject} : ${value}`)
   );
 }
 
 const valueWords = (text: string): string[] => (foldRequest(text).match(/[a-z\d]+/gu) ?? []).filter((word) => !LINKS.has(word));
+/** Une fiche lue par règles garde-t-elle tous les mots utiles de la ligne d'origine ? */
+export const sameAnswerWords = (fact: string, line: string): boolean => within(contentTokens(line).filter((word) => !SAID_VERBS.has(word)), [...contentTokens(fact), ...subjectWords(fact)]);
+const SAID_VERBS = new Set('habite travaille bosse appelle nomme possede aime adore deteste parle utilisateur'.split(' '));
 /** « Souviens-toi que mon dentiste est le docteur Petit » le disait déjà, sans nos étiquettes. */
-const toldElsewhere = (text: string, { subject, value }: SaidFact): boolean =>
+export const toldElsewhere = (text: string, { subject, value }: SaidFact): boolean =>
   within([...subjectWords(subject).filter((word) => !SUBJECT_LABELS.has(word)), ...contentTokens(value)], [...subjectWords(text), ...contentTokens(text)]) && negative(text) === negative(`${subject} ${value}`);
 
 /**
@@ -239,7 +243,7 @@ const toldElsewhere = (text: string, { subject, value }: SaidFact): boolean =>
 export function applyRetained(existing: readonly LearningRecord[], incoming: LearningRecord, known: readonly string[] = []): RetainResult {
   const info = incoming.retained;
   if (!info) return { records: [...existing], action: 'duplicate', kept: null };
-  const same = existing.find((item) => alreadySays(item, incoming));
+  const same = existing.find((item) => alreadySays(item, info));
   if (same) {
     // Redit par lui, sur un appareil à lui : ce qui venait d'une enceinte est confirmé.
     const kept = same.retained?.toConfirm && !info.toConfirm ? confirmed(same, incoming.lastCheckedAt) : { ...same, lastCheckedAt: incoming.lastCheckedAt };
@@ -393,7 +397,7 @@ export function retainedAnswer(records: readonly LearningRecord[], { what, about
   const [{ retained, sources, createdAt }] = found as [LearningRecord];
   const { value } = retained!;
   // Un âge vieillit : la date où il a été dit va avec.
-  if (what === 'age') return `${capital(value)}, d’après ce que tu m’as dit le ${saidDay(sources[0]?.fetchedAt ?? createdAt)}.`;
+  if (what === 'age') return `${capital(value)}, d’après ${retained!.author ? 'une note du' : 'ce que tu m’as dit le'} ${saidDay(sources[0]?.fetchedAt ?? createdAt)}.`;
   if (what !== 'nom' && /^(?:a|en|au|aux|pres|dans|chez|sur|pour) /u.test(foldRequest(value))) return `${capital(value)}.`;
   return `${/^(?:mes|nos|les) /u.test(about) ? 'Ce sont' : 'C’est'} ${value}.`;
 }
@@ -457,6 +461,8 @@ export interface RetainedItem {
   device: string;
   /** `ancien` : remplacé par une réponse plus récente, gardé visible. */
   state: 'retenu' | 'a-confirmer' | 'ancien';
+  /** Écrite par Claude, ajoutée depuis un fichier. */
+  author?: 'claude';
 }
 
 export interface RetainedView {
@@ -477,6 +483,7 @@ export function retainedView(records: readonly LearningRecord[], on: boolean): R
         said: item.retained!.said,
         at: item.sources[0]?.fetchedAt ?? item.createdAt,
         device: item.retained!.from?.kind === 'fenetre' ? '' : deviceLabel(item.retained!.from),
+        ...(item.retained!.author ? { author: item.retained!.author } : {}),
         state: item.status === 'rejected' ? 'ancien' : item.retained!.toConfirm ? 'a-confirmer' : 'retenu',
       }))
       .sort((a, b) => b.at - a.at),

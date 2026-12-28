@@ -63,7 +63,7 @@ export function RetainedFacts({ count, onChange }: { /** Relue quand « Effacer 
       )}
       <p className="text-xs leading-snug text-slate-400">
         Le {day(item.at)}
-        {item.device ? `, ${item.device}` : ''} : « {item.said} »
+        {item.author ? ', écrit par Claude, ajouté depuis un fichier' : item.device ? `, ${item.device}` : ''} : « {item.said} »
         {item.state === 'a-confirmer' ? ' Dit à une enceinte, quelqu’un d’autre a pu parler : Jarvis ne s’en sert pas encore.' : ''}
       </p>
       {editing?.id === item.id ? null : (
@@ -86,11 +86,11 @@ export function RetainedFacts({ count, onChange }: { /** Relue quand « Effacer 
 
   return (
     <div className="rounded-lg border border-white/10 px-3 py-2">
-      <p className="text-sm text-slate-100">Ce que j’ai retenu tout seul</p>
+      <p className="text-sm text-slate-100">Ce que j’ai retenu</p>
       <p className="text-xs leading-snug text-slate-400">
         {view.on
-          ? 'Des faits que tu as dits, jamais des consignes. Jarvis ne retient ni tes mails, ni ton presse-papiers, ni un mot de passe.'
-          : 'Coupé : Jarvis ne retient que ce que tu lui demandes. Se rallume dans Cerveau → Chef d’orchestre.'}
+          ? 'Des faits que tu as dits ou ajoutés depuis un fichier, jamais des consignes. Jarvis ne retient ni tes mails, ni ton presse-papiers, ni un mot de passe.'
+          : 'Coupé : Jarvis ne retient que ce que tu lui demandes ou ajoutes. Se rallume dans Cerveau → Chef d’orchestre.'}
       </p>
       {view.full ? <p className="mt-1 text-xs text-amber-300">Le carnet est plein : rien de nouveau n’est ajouté. Oublie quelques fiches.</p> : null}
       {notice ? (
