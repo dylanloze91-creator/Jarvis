@@ -3,8 +3,7 @@ import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { abandonner, creerMission, faireEssai, lireFiche, type Essai, type FicheMission } from './mission.js';
 
-/** Corps de `scripts/apprenti.mjs` : lit la commande, lance l'essai, affiche le résultat. */
-const { values, positionals } = parseArgs({
+const COMMANDE = {
   // Donnés à part par `scripts/apprenti.mjs` : `vite-node` mêle ses propres options à `process.argv`.
   args: JSON.parse(process.env.JARVIS_APPRENTI_ARGS ?? '[]') as string[],
   allowPositionals: true,
@@ -25,8 +24,20 @@ const { values, positionals } = parseArgs({
     duree: { type: 'string', default: '45' },
     ollama: { type: 'string', default: 'http://127.0.0.1:11434' },
   },
-});
+} as const;
 
+/** Corps de `scripts/apprenti.mjs` : lit la commande, lance l'essai, affiche le résultat. */
+const { values, positionals } = lireCommande();
+
+function lireCommande() {
+  try {
+    return parseArgs(COMMANDE);
+  } catch (erreur) {
+    // Une option mal tapée n'est pas un essai raté : sortie 2, rien n'est compté.
+    console.error(`${erreur instanceof Error ? erreur.message : String(erreur)}\nVoir l’en-tête de scripts/apprenti.mjs.`);
+    process.exit(2);
+  }
+}
 const dossierDe = (nom: string): string => (basename(nom) === nom ? join(resolve(values.traces), nom) : resolve(nom));
 
 function nomDe(demande: string): string {

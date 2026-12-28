@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Parler au Jarvis d'essai depuis une commande, sans fenêtre et avec le vrai modèle. Il tourne à côté
  * de la Live, avec ses propres données (C:\dev\jarvis-data\jarvis-essai\code).
