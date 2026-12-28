@@ -7,7 +7,8 @@ import type { ChatRequest } from '../providers/types.js';
 import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
-import { asksToKeep, coveredBefore, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { messagesTokens } from '../history/budget.js';
+import { asksAboutLostText, asksToKeep, comesBackToText, coveredBefore, droppedAfterText, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -62,8 +63,34 @@ describe('le grand contexte de la tête', () => {
     expect(from).toBe(messages[2]!.id);
     const kept = coveredBefore(messages, new Set(messages.map((message) => message.id)), from);
     expect([...kept]).toEqual([messages[0]!.id, messages[1]!.id]);
-    const after = Array.from({ length: 10 }, () => createMessage('user', 'et ensuite ?'));
-    expect(longTextFrom([...messages, ...after])).toBeNull();
+    const after = (count: number, text: string) => Array.from({ length: count }, () => createMessage('user', text));
+    expect(longTextFrom([...messages, ...after(30, 'et ensuite ?')])?.id).toBe(from);
+    expect(longTextFrom([...messages, ...after(9, 'Raconte une blague de plombier')])?.id).toBe(from);
+    expect(longTextFrom([...messages, ...after(10, 'Raconte une blague de plombier')])).toBeNull();
+    // Rappelé par une phrase qui le désigne, jamais par un mot vague.
+    const away = [...messages, ...after(15, 'Raconte une blague de plombier')];
+    expect(longTextFrom([...away, createMessage('user', 'Et ensuite ?')])).toBeNull();
+    const back = [...away, createMessage('user', 'Quelle est la fin du texte ?')];
+    expect([longTextFrom(back)?.id, comesBackToText(back, from), comesBackToText(messages, from)]).toEqual([from, true, false]);
+  });
+
+  it('une discussion trop grande : les échanges du milieu partent, par dix, jamais le texte ni la dernière phrase', () => {
+    const messages = [createMessage('user', LONG), createMessage('assistant', 'lu'), ...Array.from({ length: 30 }, (_, n) => [createMessage('user', `question ${n}`), createMessage('assistant', 'réponse')]).flat()];
+    const from = messages[0]!.id;
+    expect(droppedAfterText(messages, from).size).toBe(0);
+    const room = messagesTokens(messages) - 5;
+    const dropped = droppedAfterText(messages, from, room);
+    expect(dropped.size).toBe(20);
+    expect(droppedAfterText([...messages, createMessage('user', 'oui')], from, room)).toEqual(dropped);
+    const all = droppedAfterText(messages, from, 1);
+    expect([all.has(from), all.has(messages.at(-2)!.id), all.size]).toEqual([false, false, 58]);
+  });
+
+  it('un texte trop long pour être gardé : jamais une réponse sans lui', () => {
+    const messages = [createMessage('user', LONG.repeat(Math.ceil(400_000 / LONG.length) * 2)), createMessage('assistant', 'lu')];
+    expect(longTextFrom([...messages, createMessage('user', 'et la fin du texte ?')])).toBeNull();
+    expect(asksAboutLostText([...messages, createMessage('user', 'et la fin du texte ?')])).toBe(true);
+    expect(asksAboutLostText([...messages, createMessage('user', 'mets du jazz')])).toBe(false);
   });
 
   it('dit que la tête lit, et qu’on peut l’arrêter', () => {

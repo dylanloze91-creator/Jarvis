@@ -291,14 +291,28 @@ describe('un très long texte', () => {
     expect(next.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
   });
 
-  it('au bout de dix échanges, il est lâché d’un coup : jamais la tête sans le texte', async () => {
+  it('à la vingt-cinquième question sur lui, la tête l’a toujours ; après dix phrases sans rapport, il est lâché', async () => {
     const { say } = build({ qwen4: true });
     await say(`Résume ce texte :\n${ARTICLE}`);
-    for (let index = 2; index <= 12; index += 1) {
-      const turn = await say('Et ensuite, il se passe quoi ?');
-      const request = turn.requests.at(-1)!;
-      if (index <= 10) expect(request.messages[0]).toContain(ARTICLE.trim());
-      expect(turn.route?.team === 'tete').toBe(index <= 10);
+    for (let index = 2; index <= 25; index += 1) {
+      const turn = await say(index % 2 ? 'Et ensuite, il se passe quoi ?' : 'Qui est Quentin ?');
+      expect(turn.route?.team, `question ${index}`).toBe('tete');
+      expect(turn.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
+    }
+    for (let index = 1; index <= 9; index += 1) await say('Raconte une blague de plombier');
+    const other = await say('Raconte une blague de plombier');
+    expect(other.route?.team).toBe('conversation');
+    expect(other.requests.at(-1)!.messages.join()).not.toContain(ARTICLE.trim());
+  });
+
+  it('une question sur lui bien plus tard : la tête le relit, jamais une réponse de mémoire', async () => {
+    const { say } = build({ qwen4: true, brain: 'memoire' });
+    await say(`Résume ce texte :\n${ARTICLE}`);
+    for (let index = 1; index <= 14; index += 1) await say('Il est quelle heure ?');
+    for (const question of ['Qui est Quentin ?', 'Rappelle-moi la fin du texte']) {
+      const turn = await say(question);
+      expect(turn.route?.team, question).toBe('tete');
+      expect(turn.requests.at(-1)!.messages[0]).toContain(ARTICLE.trim());
     }
   });
 

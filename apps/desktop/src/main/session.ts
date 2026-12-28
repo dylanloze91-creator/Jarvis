@@ -60,6 +60,10 @@ import {
   isLongText,
   requestOfLongText,
   longTextFrom,
+  asksAboutLostText,
+  comesBackToText,
+  droppedAfterText,
+  LOST_TEXT_REPLY,
   memoryChoiceIsForText,
   refersToText,
   planCurrentInfoTurn,
@@ -1285,7 +1289,7 @@ export class ChatSession {
           homeLocation: settings.homeLocation ?? null,
           allowedTools: setup.allowed,
           ...(setup.finishReply ? { finishReply: setup.finishReply } : {}),
-          context: longText ? { limit, covered: coveredBefore(modelMessages, covered, longText.id), tail } : { limit, covered: left },
+          context: longText ? { limit, covered: new Set([...coveredBefore(modelMessages, covered, longText.id), ...droppedAfterText(modelMessages, longText.id)]), tail } : { limit, covered: left },
           // Une règle qui sait quoi faire de la demande passée (`ruleForTurn`) appelle l'outil elle-même.
           directOrder: hop.retry ? null : ((first ? route.order : hop.order) ?? null),
           spotifyAskDevice: settings.spotifyAskDevice === true,
@@ -2851,6 +2855,11 @@ export class ChatSession {
     // Un long texte encore sous les yeux de la tête ; le petit modèle ne l'a jamais eu.
     const longText = !forced && !withPhoto && available.has(TETE_TEAM) && !isLongText(text) ? longTextFrom(messages) : null;
     const textInView = longText && (await this.headHoldsLongText(settings, orchestra)) ? longText.content : null;
+    // Parlé d'autre chose depuis longtemps : elle le relit, et l'attente est dite.
+    if (textInView && comesBackToText(messages, longText!.id)) this.textsRead.delete(longText!.id);
+    if (!longText && !forced && !withPhoto && (!team || team === 'conversation' || team === 'memoire' || team === TETE_TEAM) && asksAboutLostText(messages)) {
+      return { team: 'conversation', label: TEAM_SPECS.conversation.label, model: 'sans modèle', how: 'express', reply: LOST_TEXT_REPLY };
+    }
     // « Qu'as-tu retenu sur moi ? » : la Mémoire, même si ces mots se trouvent aussi dans le long texte.
     const kept = textInView !== null && team === 'memoire' && !memoryChoiceIsForText(text, textInView);
     // « Camille passe quel jour déjà ? » : dit plus haut dans cette discussion, pas à chercher en mémoire.
