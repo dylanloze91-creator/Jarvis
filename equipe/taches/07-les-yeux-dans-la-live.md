@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: 06
 ---
@@ -68,3 +68,12 @@ Dans la vraie fenêtre : Réglages → « Les yeux » → cocher, puis joindre u
   3. « Je n'ai rien cherché sur Internet » est ajouté par règle, à chaque photo privée.
 
   Relu trois fois (11, puis 6, puis 4 défauts, tous repris, avec leurs phrases en essai). La toute dernière correction, sur les volts et les ampères, n'a pas été relue une quatrième fois.
+- 28/12, 4 h 15 (testeur) : **à corriger, un seul point bloquant.** 22 questions, vrai modèle, réponses relues une à une.
+  - **Réglé** : l'ampli n'est plus jamais pris pour un « SHT35 » (4 sur 4, « je n'arrive pas à lire sa référence ») ; « rien cherché sur Internet » est dit 4 fois sur 4 pour la box ; plus aucune source ni tension inventée ; le sticker part bien aux Images.
+  - **Bloquant** : une référence **bien lisible** n'est plus crue. Photo `esp32-s3-reference` (« ESP32-S3-N16R8 » gravé en clair, la carte tournée d'un quart de tour).
+    - Tapé : « C'est quoi comme carte, tu peux lire la référence ? », « je peux la brancher en 5 V ? », « euh c'est un arduino ça non ? ».
+    - Sorti : 3 fois sur 3, la référence n'est pas donnée (« le texte exact du modèle est illisible », « je n'arrive pas à lire sa référence »). Il cite pourtant « WIFI+BT MODEL » et « CE SRRC », gravés juste à côté.
+    - Attendu : « ESP32-S3-N16R8 ». Avant la correction, il la lisait et donnait la bonne tension.
+  - **À revoir** : « c'est bien un SHT35 ? » commence par « **Oui, c'est bien un SHT35**, mais je ne peux pas le confirmer » (1 essai). La phrase de prudence est bien là, à la fin : à la voix, on retient le « oui ».
+  - **Pas compté contre la tâche** (petit modèle, déjà dit dans les limites) : fils mal comptés, fils dénudés pas vus, haut-parleur pris pour un bouton.
+  - Types, style et essais des yeux bons ; suite complète pas rejouée sur cette version.

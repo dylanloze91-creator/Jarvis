@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: senior
 depend-de: rien
 ---
@@ -34,3 +34,8 @@ Quand la phrase le demande par son nom, une consigne lui dit que c'est lui, et q
 
 - 28/12, senior. Pris avec 04a à 04e, sur une seule branche : `claude/equipe-04-suites`. Ces cartes touchent les mêmes fichiers.
 - 28/12, senior. Finie. Relue deux fois : les défauts trouvés sont corrigés, avec leurs phrases en essai. La dernière correction n'a pas été relue une troisième fois.
+- 28/12, 4 h 20 (testeur) : **à corriger**, 0 passage sur 3 avec Qwen 4. Le code est fusionné : c'est mieux qu'avant, il propose enfin de le faire.
+  - **Tapé** : « demande à Qwen 4 de me préparer un plan de tournage pour la prochaine vidéo VX ».
+  - **Sorti** : « Je n'ai pas d'équipe Qwen 4 à laquelle transmettre cette demande », « Je ne peux pas transmettre cette demande à une autre équipe », « Je ne peux pas transmettre de demande […] à un autre modèle d'IA ». Puis trois à cinq questions.
+  - **Attendu** : le plan, ou une seule question utile, sans dire qu'il ne peut pas.
+  - Le banc compte ces trois réponses « réussies » : il ne voit pas le « je ne peux pas ».

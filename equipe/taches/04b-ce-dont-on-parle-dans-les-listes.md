@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -38,3 +38,4 @@ Branche `claude/equipe-04-suites` (04a à 04f ensemble).
 
 - 28/12, senior. Pris avec 04a à 04e, sur une seule branche : `claude/equipe-04-suites`. Ces cartes touchent les mêmes fichiers.
 - 28/12, senior. Finie. Relue deux fois : les défauts trouvés sont corrigés, avec leurs phrases en essai. La dernière correction n'a pas été relue une troisième fois.
+- 28/12, 4 h 20 (testeur) : **validée et fusionnée.** Fil gardé 63 puis 65 fois sur 69 (55 et 56 avant). Reste, sur cinq discussions nouvelles : « et le plus haut de France » après un phare donne une montagne.

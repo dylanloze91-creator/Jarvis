@@ -46,3 +46,20 @@ La voix, la fenêtre, de vraies recherches Internet, plus de dix échanges dans 
 ## Refaire la mesure
 
 `node tests/banc-cerveau/banc.mjs --cerveau 7b --demandes demandes-conversations.json --passages 2 --etiquette conversations`, puis `node tests/banc-cerveau/conversations.mjs <résultat> --rates`. Environ 10 minutes.
+
+## Après les corrections 04a à 04f (28 décembre, 4 h 25)
+
+| | Avant | Après |
+| --- | --- | --- |
+| Au bon endroit, dix discussions, deux passages | 89 %, 91 % | **99 %, 99 %** |
+| Fil gardé (sur 69) | 55, 56 | **63, 65** |
+| Réponses justes (sur 100) | 84, 84 | **92, 93** |
+| Discussions tenues (sur 10) | 6, 6 | **8, 9** |
+| Premier mot, médian | — | 1,6 s et 1,5 s |
+| Demandes de tous les jours (sur 126) | 123,7 | 124, 123 |
+
+Cinq discussions **nouvelles**, jamais vues par le senior : 93 % et 95 % au bon endroit, 35 et 34 réponses justes sur 40, 5 puis 4 tenues sur 5.
+
+Pas réglé : la formule Excel (2 sur 10 ; `jarvis-coder` écrit du charabia dès qu'il reçoit des outils : 9 bonnes sur 23 avec, 20 sur 20 sans) ; Qwen 4 dit encore qu'il « ne peut pas transmettre » (3 sur 3) ; « mets un peu de jazz » cherche et ne lance rien (12 sur 12 ce matin, avant comme après).
+
+Le banc compte « réussis » un charabia et un « je ne peux pas » : ses notes seules ne suffisent pas, il faut lire les réponses.

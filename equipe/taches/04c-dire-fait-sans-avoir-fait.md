@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -36,3 +36,4 @@ Branche `claude/equipe-04-suites` (04a à 04f ensemble).
 
 - 28/12, senior. Pris avec 04a à 04e, sur une seule branche : `claude/equipe-04-suites`. Ces cartes touchent les mêmes fichiers.
 - 28/12, senior. Finie. Relue deux fois : les défauts trouvés sont corrigés, avec leurs phrases en essai. La dernière correction n'a pas été relue une troisième fois.
+- 28/12, 4 h 20 (testeur) : **validée et fusionnée.** « non pas celui-là, twitch.tv » rejoué 6 fois ce matin : Twitch ajouté 6 fois, réponse exacte. Un seul « c'est fait » faux vu dans la nuit (Twitch annoncé, pas ajouté) : noté dans la 04g.

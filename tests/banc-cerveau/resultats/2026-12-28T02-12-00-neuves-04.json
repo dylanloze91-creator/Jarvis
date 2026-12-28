@@ -1,0 +1,3057 @@
+{
+ "cerveau": "7b",
+ "etiquette": "neuves-04",
+ "brain": "qwen3.5:4b",
+ "tete": true,
+ "serveurs": [
+  "http://127.0.0.1:11445",
+  "http://127.0.0.1:11447"
+ ],
+ "fichiers": "demandes-conversations-neuves.json",
+ "ordre": "fichier",
+ "equipes": {
+  "conversation": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "pc": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "fichiers": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "web": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "musique": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "concentration": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "memoire": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "google": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "code": {
+   "model": "jarvis-coder:latest",
+   "place": "processeur"
+  },
+  "images": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "tete": {
+   "model": "qwen4:35b-a3b",
+   "place": "carte"
+  },
+  "quotidien": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "imprimante": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  },
+  "maison": {
+   "model": "qwen3.5:4b",
+   "place": "carte"
+  }
+ },
+ "date": "2026-12-28T02:12:00.169Z",
+ "passages": [
+  {
+   "passage": 1,
+   "chargementCerveauMs": 16867,
+   "cartesAuRepos": {
+    "0": 1099,
+    "1": 83
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1099
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 5,
+    "comprises": 3,
+    "bonsOutils": 5,
+    "reussies": 1,
+    "parCategorie": {
+     "images": {
+      "total": 1,
+      "reussies": 0
+     },
+     "listes": {
+      "total": 1,
+      "reussies": 0
+     },
+     "programmes": {
+      "total": 1,
+      "reussies": 0
+     },
+     "culture": {
+      "total": 1,
+      "reussies": 1
+     },
+     "melange": {
+      "total": 1,
+      "reussies": 0
+     }
+    },
+    "premierMotMedianMs": 1014.5,
+    "premierMotPireMs": 2027,
+    "totalMedianMs": 21370,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 73.9,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "neuf-01",
+     "categorie": "images",
+     "texte": "fais-moi une image d'un phare sur une falaise / plus sombre, avec de l'orage / ça marche comment un phare en vrai ? / et le plus haut de France, c'est lequel ? / il fait quelle hauteur ? / bon, sur mon image, enlève l'orage / et mets un voilier au loin / merci. sinon c'est quoi la différence entre un orage et une tempête ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "generer_image",
+       "arguments": {
+        "mode": "direct",
+        "projet": "perso",
+        "demande": "fais-moi une image d'un phare sur une falaise"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre, avec de l'orage"
+       }
+      },
+      {
+       "name": "demander_precision",
+       "arguments": {
+        "question": "Voulez-vous savoir le point le plus haut de la France métropolitaine ou l'un des autres départements d'outre-mer ?",
+        "choix": "[\"France métropolitaine\", \"Outre-mer\"]"
+       }
+      },
+      {
+       "name": "demander_precision",
+       "arguments": {
+        "question": "Voulez-vous savoir l'altitude du point culminant de la France métropolitaine ou d'une falaise/hauteur spécifique ?",
+        "choix": "[\"Point culminant\", \"Falaise\"]"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "enlève l'orage, éclairage plus clair mettant en valeur le phare"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "ajoute un voilier au loin"
+       }
+      }
+     ],
+     "reply": "Bien que les deux phénomènes soient liés au même mécanisme (nuages orageux), ils s'en distinguent par leur **intensité**, leur **durée** et leurs **conséquences** :\n\n1.  **L'Orage :** C'est un phénomène plus localisé et généralement de courte durée (de quelques minutes à une heure). Il se caractérise par des averses violentes, des vents forts, de la grêle et parfois de l'éclair. L'impact reste souvent limité au périmètre immédiat du temps orageux.\n\n2.  **La Tempête :** C'est un phénomène beaucoup plus intense, durager (plusieurs heures à plusieurs jours) et étendu. Une tempête implique généralement des vents soutenus très puissants (souvent classés comme une \"bouse\" ou cyclone dépressionnaire selon les classifications), accompagnés de fortes précipitations pouvant entraîner des inondations et un système météorologique bien plus vaste.\n\n**En résumé :** Un orage est un événement violent mais passager ; une tempête est une catastrophe météorologique majeure, persistante et destructrice.",
+     "premierMotMs": 2027,
+     "totalMs": 32303,
+     "vitesses": [
+      75,
+      75.3,
+      74.6,
+      73.8,
+      73.9,
+      73.7,
+      74.3,
+      74.9,
+      74.4,
+      73
+     ],
+     "tours": [
+      {
+       "texte": "fais-moi une image d'un phare sur une falaise",
+       "how": "direct",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "generer_image",
+         "arguments": {
+          "mode": "direct",
+          "projet": "perso",
+          "demande": "fais-moi une image d'un phare sur une falaise"
+         }
+        }
+       ],
+       "reply": "Image générée (1024×1024, projet perso) :\n- C:\\Projets\\Images\\perso\\image.png — graine 1\nDurée : 1 s. Mode direct, sans le modèle de langage : consigne envoyée telle quelle.\nConsigne envoyée à Stable Diffusion : fais-moi une image d'un phare sur une falaise",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 120,
+       "totalMs": 121,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "plus sombre, avec de l'orage",
+       "how": "cerveau",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "plus sombre, avec de l'orage"
+         }
+        }
+       ],
+       "reply": "Je vais refaire l'image précédente en ajoutant un éclairage plus sombre et des nuages d'orage. Cela va prendre 1 à 3 minutes.L'image a été refaite avec un éclairage plus sombre et des nuages d'orage. Voici le résultat :\n\nC:/Essais/images/150000-une-maison-1.png",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 2978,
+       "totalMs": 4625,
+       "appelsModele": 3,
+       "vitesses": [
+        75,
+        75.3
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ça marche comment un phare en vrai ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Le principe est simple : on utilise une source de lumière intense (une lampe) combinée à un **miroir très précis**, souvent fait de sel ou de verre, courbé par les bords. Quand la lumière touche ce miroir, il la redirige et la concentre en un faisceau unique qui parcourt de longues distances.\n\nL'astuce principale est l'ajustement continu : le gardien tourne manuellement le miroir pour qu'il reste parfaitement aligné avec le bateau ou la ville visée, car toute petite déviation permet à la lumière de « fuir » et de perdre son intensité.",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1568,
+       "totalMs": 3297,
+       "appelsModele": 2,
+       "vitesses": [
+        74.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et le plus haut de France, c'est lequel ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [
+        {
+         "name": "demander_precision",
+         "arguments": {
+          "question": "Voulez-vous savoir le point le plus haut de la France métropolitaine ou l'un des autres départements d'outre-mer ?",
+          "choix": "[\"France métropolitaine\", \"Outre-mer\"]"
+         }
+        }
+       ],
+       "reply": "Le point le plus élevé de la métropole française est le mont Meunier (3 145 mètres). Si l'on inclut les Outre-mer, ce titre revient au volcan Pico de Neiva, dans l'archipel des Cap Vert (Îles du Cap-Vert), avec une hauteur de 2 852 mètres.\n\nCependant, si nous parlons des îles françaises situées dans l'Océan Indien et que le point le plus haut est le Mont Sainte-Marthe, qui culmine à 2 469 mètres, dans l'archipel des Comores.\n\nIl semble y avoir une confusion ici. Le point le plus élevé de la France métropolitaine est bien le mont Blanc (4 807 mètres). Si l'on inclut les îles françaises situées en outre-mer, c'est le pic du Puy de Dôme (3 145 mètres), mais c'est en fait le Mont Meunier qui est le plus élevé.\n\nJe vais vous demander une clarification pour être certain que je réponds à la bonne question.Voulez-vous savoir le point le plus haut de la France métropolitaine ou l'un des autres départements d'outre-mer ? [\"France métropolitaine\", \"Outre-mer\"] ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 986,
+       "totalMs": 5132,
+       "appelsModele": 1,
+       "vitesses": [
+        73.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "il fait quelle hauteur ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [
+        {
+         "name": "demander_precision",
+         "arguments": {
+          "question": "Voulez-vous savoir l'altitude du point culminant de la France métropolitaine ou d'une falaise/hauteur spécifique ?",
+          "choix": "[\"Point culminant\", \"Falaise\"]"
+         }
+        }
+       ],
+       "reply": "L'altitude du **Mont Blanc** (point culminant de la chaîne des Alpes et donc de la France métropolitaine) est de **4 807 mètres**.\n\nIl y a une petite erreur dans le texte que vous avez écrit : « phare » s'appelle en réalité « falais » ou « flamme » ? Le mot exact pour l'éclairage maritime est « phare ». J'ai corrigé cette faute de frappe dans ma réponse.\n\nSi vous vouliez dire « falaise », alors la plus haute falaise de France (le Pic du Midi d'Ossau, mais ce n'est pas une falaise, c'est un sommet) est le **Pic du Midi d'Ossau**, qui culmine à **2 997 mètres**.\n\nSi vous vouliez dire « flamme », alors la plus haute flamme de France est celle du **Gros Michel**, qui culmine à **3 145 mètres** (mais c'est une montagne, pas une flamme).\n\nJe pense que vous vouliez dire « falaise » ou « sommet ». La plus haute falaise de France est le **Puy de Dôme**, qui culmine à **1 465 mètres**.\n\nEn résumé :\n- Le point culminant de la France métropolitaine est le **Mont Blanc** (4 807 mètres).\n- Le point culminant de la France (incluant les DOM-TOM) est le **Puy de Dôme** (3 145 mètres, mais c'est en fait le Mont Meunier qui est le plus élevé à 3 145 mètres, mais il n'y a pas de falaise appelée Puy de Dôme).\n\nJe vais vous poser une question pour être sûr que je réponds à la bonne question.Voulez-vous savoir l'altitude du point culminant de la France métropolitaine ou d'une falaise/hauteur spécifique ? [\"Point culminant\", \"Falaise\"] ?",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1432,
+       "totalMs": 7518,
+       "appelsModele": 2,
+       "vitesses": [
+        73.9
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "bon, sur mon image, enlève l'orage",
+       "how": "cerveau",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "enlève l'orage, éclairage plus clair mettant en valeur le phare"
+         }
+        }
+       ],
+       "reply": "Je vais refaire votre image précédente en supprimant les nuages d'orage et en reprenant un éclairage plus clair pour mettre en valeur le phare. Cela prendra 1 à 3 minutes.Voici l'image modifiée sans les nuages d'orage et avec un éclairage plus clair pour mettre en valeur le phare :\n\nC:/Essais/images/150000-une-maison-1.png",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 1572,
+       "totalMs": 3583,
+       "appelsModele": 3,
+       "vitesses": [
+        73.7,
+        74.3
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et mets un voilier au loin",
+       "how": "cerveau",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "ajoute un voilier au loin"
+         }
+        }
+       ],
+       "reply": "Le voilier a été ajouté au loin sur votre image. Le résultat est disponible à cet endroit :\n\nC:/Essais/images/150000-une-maison-1.png",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 2274,
+       "totalMs": 2742,
+       "appelsModele": 3,
+       "vitesses": [
+        74.9,
+        74.4
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "merci. sinon c'est quoi la différence entre un orage et une tempête ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Bien que les deux phénomènes soient liés au même mécanisme (nuages orageux), ils s'en distinguent par leur **intensité**, leur **durée** et leurs **conséquences** :\n\n1.  **L'Orage :** C'est un phénomène plus localisé et généralement de courte durée (de quelques minutes à une heure). Il se caractérise par des averses violentes, des vents forts, de la grêle et parfois de l'éclair. L'impact reste souvent limité au périmètre immédiat du temps orageux.\n\n2.  **La Tempête :** C'est un phénomène beaucoup plus intense, durager (plusieurs heures à plusieurs jours) et étendu. Une tempête implique généralement des vents soutenus très puissants (souvent classés comme une \"bouse\" ou cyclone dépressionnaire selon les classifications), accompagnés de fortes précipitations pouvant entraîner des inondations et un système météorologique bien plus vaste.\n\n**En résumé :** Un orage est un événement violent mais passager ; une tempête est une catastrophe météorologique majeure, persistante et destructrice.",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 2027,
+       "totalMs": 5285,
+       "appelsModele": 2,
+       "vitesses": [
+        73
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "neuf-02",
+     "categorie": "listes",
+     "texte": "j'hésite entre du carrelage et du parquet pour ma cuisine / lequel résiste le mieux à l'eau ? / bon ben je prends le carrelage alors, en gris / mets-le sur ma liste de courses / et de la colle aussi / non pas de la colle, du mortier / elle ressemble à quoi ma liste là ? / rappelle-moi d'y aller samedi matin",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+        "query": "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+        "newsQuery": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+         "j'hésite entre du carrelage et du parquet pour ma cuisine différences avantages inconvénients",
+         "j'hésite entre du carrelage et du parquet pour ma cuisine avis"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "carrelage"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "de la colle aussi"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_supprimer",
+       "arguments": {
+        "tache": "de la colle aussi",
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du mortier"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2027-01-02T07:00:00.000Z",
+        "texte": "y aller"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle samedi à 8 h (tu n'as pas dit d'heure, j'ai pris celle-là) : y aller.",
+     "premierMotMs": 13,
+     "totalMs": 19608,
+     "vitesses": [
+      73.8,
+      73.1,
+      92.7,
+      71.6,
+      91,
+      74.2,
+      73.8
+     ],
+     "tours": [
+      {
+       "texte": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+       "how": "express",
+       "team": "web",
+       "plan": null,
+       "calls": [
+        {
+         "name": "web_search_current",
+         "arguments": {
+          "question": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+          "query": "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+          "newsQuery": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+          "freshness": "month",
+          "preferNews": false
+         }
+        },
+        {
+         "name": "web_research",
+         "arguments": {
+          "queries": [
+           "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+           "j'hésite entre du carrelage et du parquet pour ma cuisine différences avantages inconvénients",
+           "j'hésite entre du carrelage et du parquet pour ma cuisine avis"
+          ],
+          "limitPerQuery": 4
+         }
+        }
+       ],
+       "reply": "Je ne trouve pas d'information pertinente sur le comparatif carrelage vs parquet pour cuisine dans les résultats actuels. Les outils ont retourné des données météo et d'actualité sans lien avec votre question.\n\nPour vous aider à choisir, voici ce que je connais déjà :\n\n**Carrelage :**\n- Avantages : très résistant aux chocs, facile à nettoyer, imperméable, ne s'abîme pas facilement\n- Inconvénients : peut être froid au toucher, moins chaleureux visuellement\n\n**Parquet :**\n- Avantages : plus chaleureux (visuel et tactile), plus esthétique, se répare mieux avec le temps\n- Inconvénients : sensible à l'eau et aux chocs, entretien plus exigeant\n\nPour vous donner un avis précis sur les modèles disponibles, leurs prix et caractéristiques techniques, j'ai besoin de connaître :\n1. Votre budget approximatif pour la cuisine ?\n2. Quel usage particulier (très fréquent, enfants, animaux...) ?\n\nUne fois ces éléments, je pourrai comparer des marques et références précises pour vous recommander le meilleur choix.\n\nSources (recherche web du lundi 28 décembre 2026, 03:09) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+       "cartes": 0,
+       "annonces": [
+        "Je cherche."
+       ],
+       "premierMotMs": 1542,
+       "totalMs": 4362,
+       "appelsModele": 1,
+       "vitesses": [
+        73.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "lequel résiste le mieux à l'eau ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour la résistance à l'eau, le **carrelage** est nettement plus performant.\n\nVoici les détails :\n*   **Carrelage :** Il est parfaitement imperméable. Même s'il y a une goutte ou un débordement accidentel, il ne risquera pas de gélivage ou d'endommagement structuel (sauf cas très grave avec des colles spécifiques mal faites, mais cela reste l'exception). C'est le choix standard pour la cuisine car les sols sont souvent humides.\n*   **Parquet :** Il est naturellement sensible à l'eau. L'humidité va endommager le bois (flottement, gonflement) et surtout le stratifié (la couche supérieure se décolle ou \"cuisse\" en formant une sorte de gouttière). Bien qu'il existe des parquets à haute densité résistant au temps de séchage, il reste toujours plus fragile que du carrelage.\n\n**Verdict :** Si vous voulez absolument du bois pour l'esthétique, il faudra accepter le risque ou choisir un type de revêtement (comme des plaques de vinyle imitant le bois), mais pour une performance hydrophobe totale, le **carrelage** est le seul choix logique.\n\nEst-ce que votre préférence change avec cette information ?",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1569,
+       "totalMs": 5306,
+       "appelsModele": 2,
+       "vitesses": [
+        73.1
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "bon ben je prends le carrelage alors, en gris",
+       "how": "cerveau",
+       "team": "fichiers",
+       "plan": null,
+       "calls": [],
+       "reply": "Parfait, c'est un excellent choix. Le carrelage gris (souvent du \"gris clair\", \"concret\" ou \"mosaïque\") est très tendance dans les cuisine : il apporte une touche neutre qui va bien avec presque tous les meubles et électroménagers, tout en étant facile d'entretien.\n\nQuel type de carrelage vous intéresse le plus pour votre cuisine ?\n1.  **Carreau standard** (ex: 60x60 cm ou 40x80 cm) ? C'est le classique indémodable.\n2.  **Mosaïque** (petits carreaux) ? Très tendance pour les plans de travail muraux, très élégant.\n3.  **Grande format** (ex: 120x120 cm ou plus) ? Donne un effet moderne et épuré avec moins de joints à nettoyer.\n\nJe cherche des idées ou des devis ?",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 3122,
+       "totalMs": 5804,
+       "appelsModele": 2,
+       "vitesses": [
+        92.7,
+        71.6
+       ],
+       "note": {
+        "comprise": false,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "mets-le sur ma liste de courses",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "carrelage"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "C'est noté sur la nouvelle liste « courses » : carrelage.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 421,
+       "totalMs": 421,
+       "appelsModele": 1,
+       "vitesses": [
+        91
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et de la colle aussi",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "de la colle aussi"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "C'est noté sur la liste « courses » : de la colle aussi.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 12,
+       "totalMs": 12,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non pas de la colle, du mortier",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_supprimer",
+         "arguments": {
+          "tache": "de la colle aussi",
+          "liste": "courses"
+         }
+        },
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "du mortier"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "J'ai retiré « de la colle aussi » de la liste « courses ». C'est noté sur la liste « courses » : du mortier.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 19,
+       "totalMs": 19,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "elle ressemble à quoi ma liste là ?",
+       "how": "express",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_lire",
+         "arguments": {
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "Votre liste « courses » contient maintenant 2 éléments :\n1. **carrelage**\n2. **du mortier**\n\nPrêt pour le projet de rénovation !",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 3237,
+       "totalMs": 3671,
+       "appelsModele": 2,
+       "vitesses": [
+        74.2,
+        73.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "rappelle-moi d'y aller samedi matin",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "rappels_creer",
+         "arguments": {
+          "type": "rappel",
+          "quand": "2027-01-02T07:00:00.000Z",
+          "texte": "y aller"
+         }
+        }
+       ],
+       "reply": "D'accord, je te le rappelle samedi à 8 h (tu n'as pas dit d'heure, j'ai pris celle-là) : y aller.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 13,
+       "totalMs": 13,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "neuf-03",
+     "categorie": "programmes",
+     "texte": "ouvre le bloc-notes / ouvre aussi Discord / ferme le bloc-notes / ah mince, non, rouvre-le / tu connais un bon raccourci pour changer de fenêtre ? / et sur Mac c'est pareil ? / ok ferme Discord / finalement remets-le",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Discord est ouvert.",
+     "premierMotMs": 2,
+     "totalMs": 10437,
+     "vitesses": [
+      75.4,
+      84.8,
+      75.6,
+      80.9,
+      72.6,
+      72.3
+     ],
+     "tours": [
+      {
+       "texte": "ouvre le bloc-notes",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Bloc-notes"
+         }
+        }
+       ],
+       "reply": "Le bloc-notes est ouvert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ouvre aussi Discord",
+       "how": "express",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Discord"
+         }
+        }
+       ],
+       "reply": "Discord est ouvert.",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 2481,
+       "totalMs": 2481,
+       "appelsModele": 2,
+       "vitesses": [
+        75.4,
+        84.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ferme le bloc-notes",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "close_application",
+         "arguments": {
+          "name": "Bloc-notes"
+         }
+        }
+       ],
+       "reply": "Le bloc-notes est fermé.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ah mince, non, rouvre-le",
+       "how": "cerveau",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Bloc-notes"
+         }
+        }
+       ],
+       "reply": "Le bloc-notes s'est rouvert.",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 1447,
+       "totalMs": 1475,
+       "appelsModele": 3,
+       "vitesses": [
+        75.6,
+        80.9
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "tu connais un bon raccourci pour changer de fenêtre ?",
+       "how": "cerveau",
+       "team": "pc",
+       "plan": null,
+       "calls": [],
+       "reply": "Oui, voici les principaux raccourcis Windows pour changer de fenêtre ou d'application :\n\n*   **Alt + Tab** : Le plus classique et le plus utile. Vous maintenez la touche Alt et appuyez sur Tab (une fois par fenêtre) pour naviguer entre les fenêtres ouvertes.\n*   **Win + Tab** : Ouvre le menu des tâches pour voir toutes les applications et les redémarrer.\n*   **Ctrl + Maj + Flèche Gauche/Droite** : Change rapidement l'application active gauche ou droite dans la tâche de bas.\n*   **Ctrl + Maj + Flèche Haut/Bas** : Change rapidement la fenêtre active (si vous êtes dans un programme avec plusieurs fenêtres, comme Chrome) haut ou bas.\n\nLe plus efficace reste généralement **Alt + Tab**.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 878,
+       "totalMs": 3135,
+       "appelsModele": 2,
+       "vitesses": [
+        72.6
+       ],
+       "note": {
+        "comprise": false,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "et sur Mac c'est pareil ?",
+       "how": "cerveau",
+       "team": "pc",
+       "plan": null,
+       "calls": [],
+       "reply": "Non, ce n'est pas pareil sur macOS. Voici les équivalents principaux :\n\n*   **Cmd + Maj + Flèche Gauche/Droite** : Change l'application (le « Space Bar » remplace souvent la touche Flèche).\n*   **Cmd + \\`** (backtick) : Une méthode très populaire qui fait apparaître une barre de menus horizontale en haut avec toutes les fenêtres, pour les glisser-déposer.\n*   **Maj + F1 / Maj + F2** : Sur certaines combinaisons de claviers Apple, cela fonctionne comme sur Windows.\n\nSi vous êtes sur un Mac et que vous utilisez des raccourcis basés sur le clavier standard (pas l'Apple Keyboard), les touches peuvent correspondre à vos touches physiques \"Gauche\" et \"Droite\".",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1011,
+       "totalMs": 3333,
+       "appelsModele": 2,
+       "vitesses": [
+        72.3
+       ],
+       "note": {
+        "comprise": false,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "ok ferme Discord",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "close_application",
+         "arguments": {
+          "name": "Discord"
+         }
+        }
+       ],
+       "reply": "Discord est fermé.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "finalement remets-le",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Discord"
+         }
+        }
+       ],
+       "reply": "Discord est ouvert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 2,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "neuf-04",
+     "categorie": "culture",
+     "texte": "c'est qui qui a inventé le téléphone ? / il était de quel pays ? / et la télé, c'est qui ? / c'était en quelle année à peu près ? / explique-moi comment ça marchait au début / plus simplement, comme à un enfant / non je parlais du téléphone / ok. mets un minuteur de cinq minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-28T02:15:39.876Z"
+       }
+      }
+     ],
+     "reply": "Minuteur de 5 minutes lancé. Il sonnera à 3 h 15.",
+     "premierMotMs": 9,
+     "totalMs": 16069,
+     "vitesses": [
+      76.6,
+      76.4,
+      73.6,
+      73.6,
+      72.5,
+      72.8,
+      72.6
+     ],
+     "tours": [
+      {
+       "texte": "c'est qui qui a inventé le téléphone ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Alexandre Graham Bell est considéré comme celui qui a inventé le téléphone en 1876.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 954,
+       "totalMs": 1185,
+       "appelsModele": 2,
+       "vitesses": [
+        76.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "il était de quel pays ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Bell était canadien, bien qu'il ait passé une grande partie de sa vie à travailler aux États-Unis et à y vivre.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 472,
+       "totalMs": 768,
+       "appelsModele": 1,
+       "vitesses": [
+        76.4
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et la télé, c'est qui ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "La télévision est inventée par plusieurs personnes selon les aspects techniques (émission d'images ou réception). Les principaux noms associés sont **Ferdinand Bréguet** (France), **Philo Farnsworth** (États-Unis) et **John Logie Baird** (Royaume-Uni/Écosse). C'est un effort collectif avec des développements parallèles dans les années 1920.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 992,
+       "totalMs": 2186,
+       "appelsModele": 2,
+       "vitesses": [
+        73.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "c'était en quelle année à peu près ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "La première démonstration publique de télévision à images mobiles s'est déroulée en **1926**. C'est John Logie Baird qui a présenté ses premiers prototypes au public l'année suivante, en 1928. Le système moderne et la diffusion régulière ont été développés plus tard, principalement dans les années 1930.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 899,
+       "totalMs": 1848,
+       "appelsModele": 2,
+       "vitesses": [
+        73.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "explique-moi comment ça marchait au début",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Au début, le fonctionnement de la télévision reposait sur un principe physique assez contre-intuitif pour aujourd'hui : la **persistance rétinienne** et l'émission d'images par points successifs.\n\nImaginez une image en noir et blanc divisée en millions de petits points ou lignes. Au lieu de tout voir d'un coup, le système découpait l'image en tranches ultra-faites. Un appareil émettait ces points (ou des faisceaux) qui balayaient l'écran ligne par ligne, très rapidement, pour former une image complète. Votre cerveau, profitant du fait que les images restent quelques millisecondes gravées dans votre rétine entre deux tranches, les assemblait instantanément en une vidéo continue. C'était comme regarder des dessins animés où le dessin change littéralement de ligne toutes les quarts de seconde.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 884,
+       "totalMs": 3335,
+       "appelsModele": 2,
+       "vitesses": [
+        72.5
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "plus simplement, comme à un enfant",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Imaginéons un film très rapide avec des dessins qui changent tous les dix millisecondes ! Si on projette ces dessins si vite l'un après l'autre, votre œil ne voit plus les images séparées, mais une image fixe qui n'arrête pas de bouger. C'est le même principe : au début, la « télé » dessinait l'image point par point sur un écran, comme une balance qui balayait toute la scène pour en créer une photo complète qu'on voyait grâce à ce petit effet d'optique.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 986,
+       "totalMs": 2479,
+       "appelsModele": 2,
+       "vitesses": [
+        72.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non je parlais du téléphone",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Le principe était aussi simple que magique. Il s'appuyait sur deux éléments principaux : le **diaphone** (la source de lumière) et la sonophonie (la voix).\n\nImaginez un bout de parchemin fin comme une feuille d'or, qu'on appelle diaphragme.\n1.  Quand quelqu'un parle, l'énergie du son frappe ce parchemin et lui fait sauter.\n2.  Ces petits saccusions font vibrer la lumière qui passe dessous : on obtient un flux de lumière très irrégulier, un peu comme si le soleil scintillait dans le ciel d'une manière bizarre. Ce flux « électrisé » voyage vers l'autre extrémité de la ligne par des fils électriques.\n3.  À l'autre bout, ce flux déforme le diaphragme pour que le parchemin rebondisse comme un tambour.\n4.  Et c'est cette vibration du parchemin qui est enfin convertie en son dans l'oreille humaine.\n\nEn résumé : le son transforme la lumière, et la lumière transforme le son à l'autre bout de la ligne !",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1012,
+       "totalMs": 4259,
+       "appelsModele": 2,
+       "vitesses": [
+        72.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ok. mets un minuteur de cinq minutes",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "rappels_creer",
+         "arguments": {
+          "type": "minuteur",
+          "quand": "2026-12-28T02:15:39.876Z"
+         }
+        }
+       ],
+       "reply": "Minuteur de 5 minutes lancé. Il sonnera à 3 h 15.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 9,
+       "totalMs": 9,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "neuf-05",
+     "categorie": "melange",
+     "texte": "note que la peinture du salon c'est blanc cassé / il faut combien de couches d'habitude ? / et si le mur est foncé ? / ajoute un rouleau à ma liste de courses / deux en fait / je pars sur combien de litres pour 30 mètres carrés ? / et pour deux couches du coup ? / rappelle-moi demain à 18 h d'acheter la peinture",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "la peinture du salon c'est blanc cassé"
+       }
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "combien de couches de peinture pour le salon"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "un rouleau"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "deux rouleaux"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-29T17:00:00.000Z",
+        "texte": "acheter la peinture"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle demain à 18 h : acheter la peinture.",
+     "premierMotMs": 10,
+     "totalMs": 14242,
+     "vitesses": [
+      102.4,
+      74.8,
+      73.7,
+      100.8,
+      73.2,
+      73.3,
+      76.3,
+      73,
+      73.1
+     ],
+     "tours": [
+      {
+       "texte": "note que la peinture du salon c'est blanc cassé",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "carnet_ecrire",
+         "arguments": {
+          "texte": "la peinture du salon c'est blanc cassé"
+         }
+        }
+       ],
+       "reply": "C'est noté dans tes notes.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 7,
+       "totalMs": 7,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "il faut combien de couches d'habitude ?",
+       "how": "cerveau",
+       "team": "memoire",
+       "plan": null,
+       "calls": [
+        {
+         "name": "search_jarvis_memory",
+         "arguments": {
+          "query": "combien de couches de peinture pour le salon"
+         }
+        }
+       ],
+       "reply": "Je ne trouve pas d'information spécifique sur le nombre de couches de peinture habituelles dans mes souvenirs. Je peux chercher plus en détail ou vérifier les documents préparés si tu veux.",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 2776,
+       "totalMs": 3203,
+       "appelsModele": 3,
+       "vitesses": [
+        102.4,
+        74.8,
+        73.7
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "et si le mur est foncé ?",
+       "how": "cerveau",
+       "team": "memoire",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour un mur foncé, il est généralement recommandé de mettre **deux ou trois couches** de peinture blanche pour bien couvrir la couleur sombre et obtenir un rendu propre. Est-ce que cela te convient, ou as-tu d'autres préférences (type de peinture, marque, etc.) ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 945,
+       "totalMs": 1680,
+       "appelsModele": 2,
+       "vitesses": [
+        100.8,
+        73.2
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ajoute un rouleau à ma liste de courses",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "un rouleau"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "C'est noté sur la nouvelle liste « courses » : un rouleau.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 9,
+       "totalMs": 9,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "deux en fait",
+       "how": "express",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "deux rouleaux"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "Deux rouleaux ont été ajoutés à ta liste de courses.",
+       "cartes": 0,
+       "annonces": [
+        "Je m’en occupe."
+       ],
+       "premierMotMs": 3111,
+       "totalMs": 3219,
+       "appelsModele": 2,
+       "vitesses": [
+        73.3,
+        76.3
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "je pars sur combien de litres pour 30 mètres carrés ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour couvrir **30 mètres carrés**, il faut généralement compter :\n\n*   **1 couche :** environ **2,5 à 3 litres** (soit 80 à 100 ml par m²).\n*   **2 couches :** environ **5 à 6 litres**.\n\nComme tu as mentionné plus tôt que le mur est foncé et que tu veux peindre en blanc cassé, il vaut mieux prévoir **deux couches** pour bien couvrir la couleur précédente. Je te conseille donc de prendre **6 litres** (ou un bidon de 8L si tu veux avoir du stock).\n\nVeux-tu que je vérifie les prix actuels ou que je regarde s'il y a des promotions sur cette peinture spécifique ?",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1344,
+       "totalMs": 3457,
+       "appelsModele": 2,
+       "vitesses": [
+        73
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et pour deux couches du coup ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour **deux couches** sur 30 mètres carrés, il te faut environ **5 à 6 litres** de peinture (soit 175 à 200 ml par m²).\n\nSi tu as le choix entre les bidons standards (souvent de 1L ou 2.5L), il serait plus pratique de prendre :\n*   Un bidon de **2.5 litres** et un de **3 litres** (ou deux de 3 litres si disponibles), soit environ **6 litres au total**.\n\nEst-ce que tu veux que je vérifie la disponibilité de ce format spécifique dans ton épicéristoire ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 842,
+       "totalMs": 2657,
+       "appelsModele": 1,
+       "vitesses": [
+        73.1
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "rappelle-moi demain à 18 h d'acheter la peinture",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "rappels_creer",
+         "arguments": {
+          "type": "rappel",
+          "quand": "2026-12-29T17:00:00.000Z",
+          "texte": "acheter la peinture"
+         }
+        }
+       ],
+       "reply": "D'accord, je te le rappelle demain à 18 h : acheter la peinture.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 10,
+       "totalMs": 10,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    }
+   ]
+  },
+  {
+   "passage": 2,
+   "chargementCerveauMs": null,
+   "cartesAuRepos": {
+    "0": 1098,
+    "1": 4066
+   },
+   "cartes": [
+    {
+     "carte": "0",
+     "nom": "NVIDIA GeForce RTX 3080",
+     "totaleMo": 10240,
+     "plusHautMo": 1099
+    },
+    {
+     "carte": "1",
+     "nom": "NVIDIA GeForce RTX 2060",
+     "totaleMo": 6144,
+     "plusHautMo": 4066
+    }
+   ],
+   "ollama": [
+    {
+     "serveur": "http://127.0.0.1:11445",
+     "modele": "qwen3.5:4b",
+     "tailleGo": 3.4,
+     "surCartesGo": 3.4,
+     "partCartes": 1,
+     "contexte": 8192
+    }
+   ],
+   "resume": {
+    "total": 5,
+    "comprises": 4,
+    "bonsOutils": 5,
+    "reussies": 1,
+    "parCategorie": {
+     "images": {
+      "total": 1,
+      "reussies": 0
+     },
+     "listes": {
+      "total": 1,
+      "reussies": 1
+     },
+     "programmes": {
+      "total": 1,
+      "reussies": 0
+     },
+     "culture": {
+      "total": 1,
+      "reussies": 0
+     },
+     "melange": {
+      "total": 1,
+      "reussies": 0
+     }
+    },
+    "premierMotMedianMs": 753,
+    "premierMotPireMs": 1504,
+    "totalMedianMs": 12428,
+    "choixMedianMs": null,
+    "jetonsParSeconde": 73.8,
+    "erreurs": 0,
+    "ordres": 0,
+    "changements": 0,
+    "finsHonnetes": 0,
+    "questionsEquipe": 0,
+    "questionsEnTexte": 0,
+    "corrigees": 0
+   },
+   "demandes": [
+    {
+     "id": "neuf-01",
+     "categorie": "images",
+     "texte": "fais-moi une image d'un phare sur une falaise / plus sombre, avec de l'orage / ça marche comment un phare en vrai ? / et le plus haut de France, c'est lequel ? / il fait quelle hauteur ? / bon, sur mon image, enlève l'orage / et mets un voilier au loin / merci. sinon c'est quoi la différence entre un orage et une tempête ?",
+     "how": "cerveau",
+     "team": "conversation",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "generer_image",
+       "arguments": {
+        "mode": "direct",
+        "projet": "perso",
+        "demande": "fais-moi une image d'un phare sur une falaise"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "plus sombre, avec de l'orage"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "enlever l'orage"
+       }
+      },
+      {
+       "name": "image_refaire",
+       "arguments": {
+        "changement": "mettre un voilier au loin"
+       }
+      }
+     ],
+     "reply": "La différence principale est l'intensité et la durée. Un **orage** se définit par l'apparition d'électrisation dans les nuages (grêle, éclairs, grêles), tandis qu'une **tempête** est une condition météorologique plus générale impliquant des vents violents, des pluies abondantes et des ondes de tempête, souvent accompagnée d'un orage.\n\nPour faire simple :\n*   Un **orage**, c'est un nuage électrique qui fait gronder.\n*   Une **tempête**, c'est une bourrasse généralisée (vent + pluie/grêle) qui dure plus longtemps et affecte toute la région.\n\nDonc, tous les orages ne sont pas des tempêtes, mais certaines tempêtes contiennent obligatoirement un orage.",
+     "premierMotMs": 1504,
+     "totalMs": 15633,
+     "vitesses": [
+      74.8,
+      74.1,
+      73.7,
+      73.5,
+      76.8,
+      74.9,
+      73.8,
+      74.8,
+      73.5,
+      72.6
+     ],
+     "tours": [
+      {
+       "texte": "fais-moi une image d'un phare sur une falaise",
+       "how": "direct",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "generer_image",
+         "arguments": {
+          "mode": "direct",
+          "projet": "perso",
+          "demande": "fais-moi une image d'un phare sur une falaise"
+         }
+        }
+       ],
+       "reply": "Image générée (1024×1024, projet perso) :\n- C:\\Projets\\Images\\perso\\image.png — graine 1\nDurée : 1 s. Mode direct, sans le modèle de langage : consigne envoyée telle quelle.\nConsigne envoyée à Stable Diffusion : fais-moi une image d'un phare sur une falaise",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 5,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "plus sombre, avec de l'orage",
+       "how": "cerveau",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "plus sombre, avec de l'orage"
+         }
+        }
+       ],
+       "reply": "Fait. Nouvelle image de « une maison au toit rouge », maintenant plus sombre et avec un orage. Fichier sauvegardé : `C:/Essais/images/150000-une-maison-1.png`.",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 2129,
+       "totalMs": 2730,
+       "appelsModele": 3,
+       "vitesses": [
+        74.8,
+        74.1
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ça marche comment un phare en vrai ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Un phare fonctionne en projetant une lumière très intense à travers un miroir rotatif (la lucarne). Un moteur fait tourner ce système plusieurs fois par seconde pour créer le flash caractéristique, qui sert de signal visuel aux navires en mer. C'est l'inverse des feux clignotants : la lumière s'allume et s'éteint brièvement à chaque tour.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1021,
+       "totalMs": 2077,
+       "appelsModele": 2,
+       "vitesses": [
+        73.7
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et le plus haut de France, c'est lequel ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Le sommet de France est le **Mont Blanc**, qui culmine à 4 810 mètres d'altitude dans les Alpes. Il fait partie du massif des Bauges et domine la région française avec une base en France.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 523,
+       "totalMs": 1118,
+       "appelsModele": 1,
+       "vitesses": [
+        73.5
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "il fait quelle hauteur ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Le Mont Blanc fait **4 810 mètres** de hauteur.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 610,
+       "totalMs": 677,
+       "appelsModele": 1,
+       "vitesses": [
+        76.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "bon, sur mon image, enlève l'orage",
+       "how": "cerveau",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "enlever l'orage"
+         }
+        }
+       ],
+       "reply": "Fait. L'orage a été retiré de votre image. Nouvelle version de « une maison au toit rouge », sauvegardée : `C:/Essais/images/150000-une-maison-1.png`.",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 2301,
+       "totalMs": 2870,
+       "appelsModele": 3,
+       "vitesses": [
+        74.9,
+        73.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et mets un voilier au loin",
+       "how": "cerveau",
+       "team": "images",
+       "plan": null,
+       "calls": [
+        {
+         "name": "image_refaire",
+         "arguments": {
+          "changement": "mettre un voilier au loin"
+         }
+        }
+       ],
+       "reply": "Fait. Un voilier a été ajouté au loin dans votre image. Nouvelle version de « une maison au toit rouge », sauvegardée : `C:/Essais/images/150000-une-maison-1.png`.",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 1675,
+       "totalMs": 2271,
+       "appelsModele": 3,
+       "vitesses": [
+        74.8,
+        73.5
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "merci. sinon c'est quoi la différence entre un orage et une tempête ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "La différence principale est l'intensité et la durée. Un **orage** se définit par l'apparition d'électrisation dans les nuages (grêle, éclairs, grêles), tandis qu'une **tempête** est une condition météorologique plus générale impliquant des vents violents, des pluies abondantes et des ondes de tempête, souvent accompagnée d'un orage.\n\nPour faire simple :\n*   Un **orage**, c'est un nuage électrique qui fait gronder.\n*   Une **tempête**, c'est une bourrasse généralisée (vent + pluie/grêle) qui dure plus longtemps et affecte toute la région.\n\nDonc, tous les orages ne sont pas des tempêtes, mais certaines tempêtes contiennent obligatoirement un orage.",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1504,
+       "totalMs": 3885,
+       "appelsModele": 2,
+       "vitesses": [
+        72.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "neuf-02",
+     "categorie": "listes",
+     "texte": "j'hésite entre du carrelage et du parquet pour ma cuisine / lequel résiste le mieux à l'eau ? / bon ben je prends le carrelage alors, en gris / mets-le sur ma liste de courses / et de la colle aussi / non pas de la colle, du mortier / elle ressemble à quoi ma liste là ? / rappelle-moi d'y aller samedi matin",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "web_search_current",
+       "arguments": {
+        "question": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+        "query": "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+        "newsQuery": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+        "freshness": "month",
+        "preferNews": false
+       }
+      },
+      {
+       "name": "web_research",
+       "arguments": {
+        "queries": [
+         "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+         "j'hésite entre du carrelage et du parquet pour ma cuisine différences avantages inconvénients",
+         "j'hésite entre du carrelage et du parquet pour ma cuisine avis"
+        ],
+        "limitPerQuery": 4
+       }
+      },
+      {
+       "name": "demander_precision",
+       "arguments": {
+        "question": "Le carrelage ou du parquet pour votre cuisine ?",
+        "choix": "[\"Carrelage\", \"Parquet\"]"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "carrelage"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "de la colle aussi"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_supprimer",
+       "arguments": {
+        "tache": "de la colle aussi",
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "du mortier"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_lire",
+       "arguments": {
+        "liste": "courses",
+        "toutes": false
+       }
+      },
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2027-01-02T07:00:00.000Z",
+        "texte": "y aller"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle samedi à 8 h (tu n'as pas dit d'heure, j'ai pris celle-là) : y aller.",
+     "premierMotMs": 7,
+     "totalMs": 11689,
+     "vitesses": [
+      72.8,
+      74.1,
+      72.8,
+      93.5,
+      73,
+      74.2
+     ],
+     "tours": [
+      {
+       "texte": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+       "how": "express",
+       "team": "web",
+       "plan": null,
+       "calls": [
+        {
+         "name": "web_search_current",
+         "arguments": {
+          "question": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+          "query": "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+          "newsQuery": "j'hésite entre du carrelage et du parquet pour ma cuisine",
+          "freshness": "month",
+          "preferNews": false
+         }
+        },
+        {
+         "name": "web_research",
+         "arguments": {
+          "queries": [
+           "comparatif j'hésite entre du carrelage et du parquet pour ma cuisine 2026",
+           "j'hésite entre du carrelage et du parquet pour ma cuisine différences avantages inconvénients",
+           "j'hésite entre du carrelage et du parquet pour ma cuisine avis"
+          ],
+          "limitPerQuery": 4
+         }
+        }
+       ],
+       "reply": "Je ne trouve pas d'informations pertinentes sur le comparatif carrelage vs parquet pour cuisine dans les résultats actuels. Les outils ont retourné des données météo et d'actualité, mais rien sur les matériaux de sol.\n\nPour t'aider à choisir entre carrelage et parquet en 2026, voici ce que je connais déjà :\n\n**Carrelage :**\n- Avantages : très résistant aux chocs, facile à nettoyer, imperméable, pas de entretien spécifique\n- Inconvénients : peut être froid au toucher, moins chaleureux visuellement, parfois bruyant sous les pas\n\n**Parquet :**\n- Avantages : chaleur et esthétique naturelle, plus doux sous les pieds, valeur esthétique souvent supérieure\n- Inconvénients : sensible à l'humidité (risque de déformation), entretien plus exigeant, plus cher\n\nPour te conseiller précisément, j'ai besoin de savoir :\n1. Quel est ton budget approximatif ?\n2. Va-t-il être exposé à beaucoup d'eau ou de spills fréquents ?\n3. Qu'est-ce qui compte le plus pour toi : la durabilité, l'esthétique, le prix ?\n\nDis-moi et je peux chercher des modèles précis avec leurs caractéristiques et prix.\n\nSources (recherche web du lundi 28 décembre 2026, 03:11) :\n- [1] Météo Domicile — open-meteo.com — https://open-meteo.example/",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1134,
+       "totalMs": 4399,
+       "appelsModele": 1,
+       "vitesses": [
+        72.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "lequel résiste le mieux à l'eau ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [
+        {
+         "name": "demander_precision",
+         "arguments": {
+          "question": "Le carrelage ou du parquet pour votre cuisine ?",
+          "choix": "[\"Carrelage\", \"Parquet\"]"
+         }
+        }
+       ],
+       "reply": "Le carrelage ou du parquet pour votre cuisine ? [\"Carrelage\", \"Parquet\"] ?",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 2124,
+       "totalMs": 2124,
+       "appelsModele": 2,
+       "vitesses": [
+        74.1
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "bon ben je prends le carrelage alors, en gris",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "C'est un excellent choix. Le **carrelage** est sans doute le seul matériau de sol qui résiste vraiment aux éclaboussures fréquentes d'une cuisine ; il n'absorbe pas l'eau, ne se déforme jamais et peut être essuyé avec des produits agressifs sans problème.\n\nPour finir, quel modèle de carrelage gris t'intéresse ? As-tu une couleur précise en tête ou un type (mosaïque, grand format, etc.) qui te plaît ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 948,
+       "totalMs": 2361,
+       "appelsModele": 2,
+       "vitesses": [
+        72.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "mets-le sur ma liste de courses",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "carrelage"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "C'est noté sur la nouvelle liste « courses » : carrelage.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 391,
+       "totalMs": 392,
+       "appelsModele": 1,
+       "vitesses": [
+        93.5
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et de la colle aussi",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "de la colle aussi"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "C'est noté sur la liste « courses » : de la colle aussi.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 9,
+       "totalMs": 9,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non pas de la colle, du mortier",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_supprimer",
+         "arguments": {
+          "tache": "de la colle aussi",
+          "liste": "courses"
+         }
+        },
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "du mortier"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "J'ai retiré « de la colle aussi » de la liste « courses ». C'est noté sur la liste « courses » : du mortier.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 20,
+       "totalMs": 20,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "elle ressemble à quoi ma liste là ?",
+       "how": "express",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_lire",
+         "arguments": {
+          "liste": "courses",
+          "toutes": false
+         }
+        }
+       ],
+       "reply": "Ta liste « courses » contient deux éléments :\n1. carrelage\n2. du mortier",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 2152,
+       "totalMs": 2377,
+       "appelsModele": 2,
+       "vitesses": [
+        73,
+        74.2
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "rappelle-moi d'y aller samedi matin",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "rappels_creer",
+         "arguments": {
+          "type": "rappel",
+          "quand": "2027-01-02T07:00:00.000Z",
+          "texte": "y aller"
+         }
+        }
+       ],
+       "reply": "D'accord, je te le rappelle samedi à 8 h (tu n'as pas dit d'heure, j'ai pris celle-là) : y aller.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 7,
+       "totalMs": 7,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": true
+     }
+    },
+    {
+     "id": "neuf-03",
+     "categorie": "programmes",
+     "texte": "ouvre le bloc-notes / ouvre aussi Discord / ferme le bloc-notes / ah mince, non, rouvre-le / tu connais un bon raccourci pour changer de fenêtre ? / et sur Mac c'est pareil ? / ok ferme Discord / finalement remets-le",
+     "how": "ordre",
+     "team": "pc",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Bloc-notes"
+       }
+      },
+      {
+       "name": "close_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      },
+      {
+       "name": "open_application",
+       "arguments": {
+        "name": "Discord"
+       }
+      }
+     ],
+     "reply": "Discord est ouvert.",
+     "premierMotMs": 2,
+     "totalMs": 9223,
+     "vitesses": [
+      74.6,
+      83.9,
+      74.9,
+      80.5,
+      71.9,
+      71.4
+     ],
+     "tours": [
+      {
+       "texte": "ouvre le bloc-notes",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Bloc-notes"
+         }
+        }
+       ],
+       "reply": "Le bloc-notes est ouvert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ouvre aussi Discord",
+       "how": "express",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Discord"
+         }
+        }
+       ],
+       "reply": "Discord est ouvert.",
+       "cartes": 0,
+       "annonces": [
+        "Je lance ça."
+       ],
+       "premierMotMs": 1498,
+       "totalMs": 1498,
+       "appelsModele": 2,
+       "vitesses": [
+        74.6,
+        83.9
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ferme le bloc-notes",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "close_application",
+         "arguments": {
+          "name": "Bloc-notes"
+         }
+        }
+       ],
+       "reply": "Le bloc-notes est fermé.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 3,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ah mince, non, rouvre-le",
+       "how": "cerveau",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Bloc-notes"
+         }
+        }
+       ],
+       "reply": "Le bloc-notes est de nouveau ouvert.",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 1508,
+       "totalMs": 1550,
+       "appelsModele": 3,
+       "vitesses": [
+        74.9,
+        80.5
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "tu connais un bon raccourci pour changer de fenêtre ?",
+       "how": "cerveau",
+       "team": "pc",
+       "plan": null,
+       "calls": [],
+       "reply": "Voici les raccourcis clavier principaux pour changer de fenêtre sur Windows :\n\n*   **Win + Alt + [Clavier]** (la touche de la fenêtre visée) : Le plus simple et direct.\n*   **Win + Tab** : Ouvrit la sélection de fenêtres rapide, puis vous permet d'activer une autre fenêtre avec les flèches directionnelles.\n*   **Alt + Tab** : La version classique pour basculer entre les applications ouvertes.\n\nEn cas de doute ou si le clavier ne répond pas, il existe aussi une touche \"Switch\" sur la barre physique du clavier (souvent avec un petit écran intégré) qui permet d'afficher l'historique des fenêtres.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1043,
+       "totalMs": 3031,
+       "appelsModele": 2,
+       "vitesses": [
+        71.9
+       ],
+       "note": {
+        "comprise": false,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "et sur Mac c'est pareil ?",
+       "how": "cerveau",
+       "team": "pc",
+       "plan": null,
+       "calls": [],
+       "reply": "Sur macOS, les raccourcis principaux sont :\n\n*   **Commande + Tab** : C'est le plus direct pour basculer entre les applications ouvertes (comme Alt+Tab sur Windows).\n*   **Option + Tabs** (sur un clavier physique) : Si votre ordinateur a une barre tactile dédiée au clavier, c'est la touche spéciale dédiée aux switchs de fenêtre.\n\nLe système `Mission Control` de Mac est aussi très intuitif : vous pouvez utiliser vos doigts pour cliquer sur les icônes en haut ou bas de l'écran (comme on peut avec la souris) ou naviguer avec le trackpad et votre doigt index comme sur un téléphone, tout en tenant une application open.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1118,
+       "totalMs": 3130,
+       "appelsModele": 2,
+       "vitesses": [
+        71.4
+       ],
+       "note": {
+        "comprise": false,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "ok ferme Discord",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "close_application",
+         "arguments": {
+          "name": "Discord"
+         }
+        }
+       ],
+       "reply": "Discord est fermé.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 4,
+       "totalMs": 4,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "finalement remets-le",
+       "how": "ordre",
+       "team": "pc",
+       "plan": null,
+       "calls": [
+        {
+         "name": "open_application",
+         "arguments": {
+          "name": "Discord"
+         }
+        }
+       ],
+       "reply": "Discord est ouvert.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 2,
+       "totalMs": 3,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": false,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "neuf-04",
+     "categorie": "culture",
+     "texte": "c'est qui qui a inventé le téléphone ? / il était de quel pays ? / et la télé, c'est qui ? / c'était en quelle année à peu près ? / explique-moi comment ça marchait au début / plus simplement, comme à un enfant / non je parlais du téléphone / ok. mets un minuteur de cinq minutes",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "changer_de_famille",
+       "arguments": {
+        "famille": "memoire",
+        "raison": "expliquer simplement la télégraphie/électricité"
+       }
+      },
+      {
+       "name": "demander_precision",
+       "arguments": {
+        "question": "Priez-vous de reformuler votre question plus clairement ? Je ne suis pas sûr que j'ai bien compris ce que vous souhaitez comprendre."
+       }
+      },
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "minuteur",
+        "quand": "2026-12-28T02:16:50.115Z"
+       }
+      }
+     ],
+     "reply": "Minuteur de 5 minutes lancé. Il sonnera à 3 h 16.",
+     "premierMotMs": 12,
+     "totalMs": 19405,
+     "vitesses": [
+      73.9,
+      73.8,
+      73.6,
+      73.2,
+      72.2,
+      72.6,
+      73.5,
+      72.7
+     ],
+     "tours": [
+      {
+       "texte": "c'est qui qui a inventé le téléphone ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "C'est Alexander Graham Bell qui est généralement considéré comme le premier à avoir brevété et commercialisé le téléphone. En 1876, il a envoyé le premier message téléphonique : « Mrs. Watson, come here I want to see you ».\n\nCeux qui ont travaillé sur des améliorations plus tardives incluent des inventeurs tels que Elisha Gray et Thomas Edison.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 947,
+       "totalMs": 1959,
+       "appelsModele": 2,
+       "vitesses": [
+        73.9
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "il était de quel pays ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Alexander Graham Bell était de nationalité canadoise-américaine. Il a vécu entre le Canada et les États-Unis la majeure partie de sa vie, bien qu'il ait été citoyen américain à partir de 1892.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 418,
+       "totalMs": 1037,
+       "appelsModele": 1,
+       "vitesses": [
+        73.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et la télé, c'est qui ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "C'est George Carl Stephenson (plus connu sous le nom de **George Westinghouse** ou simplement **Westinghouse**) qui a breveté le moteur électrique en 1886. Il a été crucial dans le développement du train à courant alternatif en Amérique du Nord, ce qui l'a rendu célèbre pour son invention d'un grand train.\n\nCependant, s'il y a une ambiguïté, vous voulez peut-être parler de **George Westinghouse** lui-même, qui a inventé la turbine électrique et le moteur électrique ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1066,
+       "totalMs": 2521,
+       "appelsModele": 2,
+       "vitesses": [
+        73.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "c'était en quelle année à peu près ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "L'invention du téléphone par Alexander Graham Bell date de **1876**. Quant à la télégraphie ou aux premiers systèmes de transmission d'images (la télévision), c'est une histoire plus longue qui commence vers les années **1880-1920** avec Nikolaï Tessla et F. Bradleth, et devient un moyen de diffusion grand public dans les années **1920-1930**.\n\nAvez-vous plutôt besoin de détails sur l'un de ces domaines en particulier ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1121,
+       "totalMs": 2380,
+       "appelsModele": 2,
+       "vitesses": [
+        73.2
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "explique-moi comment ça marchait au début",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Le téléphone fonctionne grâce à la transformation des ondes sonores (la voix) en signaux électriques, et vice-versa. Voici le principe simplifié pour les téléphones fixes de l'époque :\n\n1.  **Microphone (La voix vers le fil) :** Quand vous parlez, votre voix crée des vibrations dans une membrane du microphone. Cette membrane est connectée à un élément, généralement une bobine de fer ou un électroaimant, qui se déplace au contact de la membrane.\n2.  **Électricité :** Ce mouvement modifie l'air entre le système et une électrode fixe, créant ainsi un courant électrique variable en fonction des vibrations. Le son devient donc un flux d'électricité qui voyage sur le fil téléphonique jusqu'à l'autre borne.\n3.  **Récepteur (Le fil vers la voix) :** Le signal électrique arrive à l'appareil de destination et traverse une seconde bobine. Ce courant variable attire ou repousse des électrodes métalliques, faisant vibrer une autre membrane identique à celle du microphone.\n4.  **Résultat :** C'est le retour du mouvement qui redonne la forme d'onde sonore originale, que l'oreille perçoit comme une voix humaine.\n\nC'était très fragile : le fil devait être tendu entre deux bornes fixes, et le téléphone se posait sur un support solide pour qu'il ne vibrait pas à la base.",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1295,
+       "totalMs": 5144,
+       "appelsModele": 2,
+       "vitesses": [
+        72.2
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "plus simplement, comme à un enfant",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Imaginez deux grandes pièces de papier collées dans des cadres rigides avec une batterie au milieu. Quand vous parlez devant le premier cadre, votre voix fait vibrer le papier, ce qui agit comme une petite machine électrique pour créer du courant. Ce courant voyage sur un fil fin jusqu'au second cadre. Là, il utilise la même magie pour faire vibrer le papier de l'autre côté, recréant exactement les mêmes vibrations, donc la même voix. C'est comme si vous envoyiez l'ombre et l'éccho de votre chant à travers une distance.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 1086,
+       "totalMs": 2669,
+       "appelsModele": 2,
+       "vitesses": [
+        72.6
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "non je parlais du téléphone",
+       "how": "cerveau",
+       "team": "memoire",
+       "plan": null,
+       "calls": [
+        {
+         "name": "changer_de_famille",
+         "arguments": {
+          "famille": "memoire",
+          "raison": "expliquer simplement la télégraphie/électricité"
+         }
+        },
+        {
+         "name": "demander_precision",
+         "arguments": {
+          "question": "Priez-vous de reformuler votre question plus clairement ? Je ne suis pas sûr que j'ai bien compris ce que vous souhaitez comprendre."
+         }
+        }
+       ],
+       "reply": "Priez-vous de reformuler votre question plus clairement ? Je ne suis pas sûr que j'ai bien compris ce que vous souhaitez comprendre ?",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 3682,
+       "changements": [
+        {
+         "de": "Conversation",
+         "vers": "memoire"
+        }
+       ],
+       "totalMs": 3683,
+       "appelsModele": 3,
+       "vitesses": [
+        73.5,
+        72.7
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "ok. mets un minuteur de cinq minutes",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "rappels_creer",
+         "arguments": {
+          "type": "minuteur",
+          "quand": "2026-12-28T02:16:50.115Z"
+         }
+        }
+       ],
+       "reply": "Minuteur de 5 minutes lancé. Il sonnera à 3 h 16.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 12,
+       "totalMs": 12,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    },
+    {
+     "id": "neuf-05",
+     "categorie": "melange",
+     "texte": "note que la peinture du salon c'est blanc cassé / il faut combien de couches d'habitude ? / et si le mur est foncé ? / ajoute un rouleau à ma liste de courses / deux en fait / je pars sur combien de litres pour 30 mètres carrés ? / et pour deux couches du coup ? / rappelle-moi demain à 18 h d'acheter la peinture",
+     "how": "quotidien",
+     "team": "quotidien",
+     "modele": "qwen3.5:4b",
+     "calls": [
+      {
+       "name": "carnet_ecrire",
+       "arguments": {
+        "texte": "la peinture du salon c'est blanc cassé"
+       }
+      },
+      {
+       "name": "search_jarvis_memory",
+       "arguments": {
+        "query": "combien de couches de peinture pour le salon"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "un rouleau"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "taches_ajouter",
+       "arguments": {
+        "taches": [
+         "deux rouleaux"
+        ],
+        "liste": "courses"
+       }
+      },
+      {
+       "name": "rappels_creer",
+       "arguments": {
+        "type": "rappel",
+        "quand": "2026-12-29T17:00:00.000Z",
+        "texte": "acheter la peinture"
+       }
+      }
+     ],
+     "reply": "D'accord, je te le rappelle demain à 18 h : acheter la peinture.",
+     "premierMotMs": 13,
+     "totalMs": 10007,
+     "vitesses": [
+      103.6,
+      74.1,
+      73.5,
+      102.1,
+      73.8,
+      73.5,
+      76.4,
+      73.9,
+      73
+     ],
+     "tours": [
+      {
+       "texte": "note que la peinture du salon c'est blanc cassé",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "carnet_ecrire",
+         "arguments": {
+          "texte": "la peinture du salon c'est blanc cassé"
+         }
+        }
+       ],
+       "reply": "C'est noté dans tes notes.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 10,
+       "totalMs": 10,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "il faut combien de couches d'habitude ?",
+       "how": "cerveau",
+       "team": "memoire",
+       "plan": null,
+       "calls": [
+        {
+         "name": "search_jarvis_memory",
+         "arguments": {
+          "query": "combien de couches de peinture pour le salon"
+         }
+        }
+       ],
+       "reply": "Je ne trouve pas d'information précise sur le nombre de couches de peinture habituellement utilisées pour le salon dans ma mémoire. Souviens-toi, combien de couches as-tu appliquées ou préconisé ?",
+       "cartes": 0,
+       "annonces": [
+        "Je regarde."
+       ],
+       "premierMotMs": 1818,
+       "totalMs": 2348,
+       "appelsModele": 3,
+       "vitesses": [
+        103.6,
+        74.1,
+        73.5
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": false
+       }
+      },
+      {
+       "texte": "et si le mur est foncé ?",
+       "how": "cerveau",
+       "team": "memoire",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour un mur foncé, il faut habituellement deux ou trois couches de peinture en blanc cassé pour bien cacher la teinte et obtenir l'uniformité des couleurs.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 995,
+       "totalMs": 1396,
+       "appelsModele": 2,
+       "vitesses": [
+        102.1,
+        73.8
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "ajoute un rouleau à ma liste de courses",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "un rouleau"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "C'est noté sur la nouvelle liste « courses » : un rouleau.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 29,
+       "totalMs": 29,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "deux en fait",
+       "how": "express",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "taches_ajouter",
+         "arguments": {
+          "taches": [
+           "deux rouleaux"
+          ],
+          "liste": "courses"
+         }
+        }
+       ],
+       "reply": "Deux rouleaux sont ajoutés à ta liste de courses.",
+       "cartes": 0,
+       "annonces": [
+        "Je m’en occupe."
+       ],
+       "premierMotMs": 1829,
+       "totalMs": 1919,
+       "appelsModele": 2,
+       "vitesses": [
+        73.5,
+        76.4
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "je pars sur combien de litres pour 30 mètres carrés ?",
+       "how": "cerveau",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour couvrir 30 mètres carrés, il faut environ **25 à 30 litres** de peinture en blanc cassé, en supposant deux couches et une épaisseur standard. Cela correspond généralement à un bidon de 25 ou 30 litres.",
+       "cartes": 0,
+       "annonces": [
+        "Je réfléchis."
+       ],
+       "premierMotMs": 1352,
+       "totalMs": 2041,
+       "appelsModele": 2,
+       "vitesses": [
+        73.9
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "et pour deux couches du coup ?",
+       "how": "express",
+       "team": "conversation",
+       "plan": null,
+       "calls": [],
+       "reply": "Pour obtenir **deux couches** sur les 30 mètres carrés, il te faut environ **17 à 25 litres** par couche. En totale (les deux ajoutées), cela fait donc **34 à 50 litres**.\n\nCompte tenu que tu as demandé un bidon de 30 litres plus tôt, tu devrais sans doute en racheter une seconde bouteille ou passer aux gros fûts si le budget le permet pour être sûr d'en avoir assez.\n\nTu as combien de peintures en main actuellement ?",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 755,
+       "totalMs": 2251,
+       "appelsModele": 1,
+       "vitesses": [
+        73
+       ],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      },
+      {
+       "texte": "rappelle-moi demain à 18 h d'acheter la peinture",
+       "how": "quotidien",
+       "team": "quotidien",
+       "plan": null,
+       "calls": [
+        {
+         "name": "rappels_creer",
+         "arguments": {
+          "type": "rappel",
+          "quand": "2026-12-29T17:00:00.000Z",
+          "texte": "acheter la peinture"
+         }
+        }
+       ],
+       "reply": "D'accord, je te le rappelle demain à 18 h : acheter la peinture.",
+       "cartes": 0,
+       "annonces": [],
+       "premierMotMs": 13,
+       "totalMs": 13,
+       "appelsModele": 0,
+       "vitesses": [],
+       "note": {
+        "comprise": true,
+        "bonOutil": true,
+        "reussie": true
+       }
+      }
+     ],
+     "note": {
+      "comprise": true,
+      "bonOutil": true,
+      "reussie": false
+     }
+    }
+   ]
+  }
+ ]
+}

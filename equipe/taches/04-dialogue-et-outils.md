@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: validee
 pour: testeur
 depend-de: rien
 ---
@@ -25,3 +25,4 @@ depend-de: rien
 - 28/12, 2 h (testeur) : **mesuré, objectif pas atteint.** Bonne équipe 89 % puis 91 % ; 6 conversations sur 10 tiennent, aux deux passages (8 visées). Qwen 4 ne tourne plus en rond : 0 arrêt sur 18, contre 6 avant. Rapport : `rapports/2026-12-28-dialogue-mesure.md`.
 - Les ratés sont les cartes 04a à 04f, au nom du senior, dans l'ordre. La carte reste ouverte : je remesure les dix conversations quand elles sont validées. La 05 n'a pas besoin d'attendre pour son point de départ.
 - Faute d'une ligne corrigée par le testeur : `avant-apres.mjs` commençait par `#!`, son essai ne se chargeait pas sous Windows.
+- 28/12, 4 h 25 (testeur) : **objectif atteint** après 04a à 04d : 99 % et 99 % au bon endroit, 8 puis 9 discussions tenues sur 10. Restent 04e, 04f (formule Excel : 2 sur 10) et 04g (« mets du jazz » ne lance rien).
