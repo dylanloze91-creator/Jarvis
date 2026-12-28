@@ -943,6 +943,16 @@ export class MissionWorkflow {
       this.deps.realBenches?.(),
     );
     if (!(plan instanceof Map)) return this.host.notice(plan.error);
+    if (this.deps.unattended) {
+      // Personne ne lit la phrase d'un remplacement : le modèle demandé fait tout, ou rien ne part.
+      for (const [role, route] of plan) {
+        const wanted = this.developer().roleModels?.[role]?.trim();
+        if (wanted && route.model !== wanted)
+          return this.host.notice(
+            `Le modèle demandé « ${wanted} » n’est pas dans Ollama (nom exact attendu, avec « :latest » s’il y est). La mission ne part pas avec un autre.`,
+          );
+      }
+    }
     for (const route of plan.values()) {
       if (route.logLine) this.deps.log?.(`[modèles] ${route.logLine}`);
     }
@@ -951,12 +961,13 @@ export class MissionWorkflow {
     const plannedCoder = plan.get('CODER');
     const selectedCoder = plannedCoder?.model ?? developer.codeModel.trim();
     const creationCoder =
-      kind === 'new-project' || kind === 'modify' || kind === 'fix' || kind === 'skill'
+      !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix' || kind === 'skill')
         ? chooseCreationCoder({
             selected: selectedCoder,
             chatModel: developer.chatModel,
             installed,
             parameterSize: (name) => status.models.find((model) => model.name === name)?.parameterSize,
+            family: (name) => status.models.find((model) => model.name === name)?.family,
             // 5.0.78 : un Codeur choisi dans « Modèle par rôle » n'est pas remplacé par la règle 6 Go stricte.
             userChosen: plannedCoder?.reason === 'user-role',
           })

@@ -14,6 +14,8 @@ export interface OllamaModelInfo {
   name: string;
   sizeBytes: number;
   parameterSize: string;
+  /** Famille annoncée par Ollama (« qwen2 », « qwen35moe »), absente si le serveur ne la dit pas. */
+  family?: string;
   quantizationLevel: string;
   /** Vrai si `/api/tags` annonce la capacité `tools` pour ce modèle. */
   supportsTools: boolean;
@@ -34,7 +36,7 @@ interface OllamaTagsResponse {
   models?: {
     name: string;
     size: number;
-    details?: { parameter_size?: string; quantization_level?: string; context_length?: number };
+    details?: { family?: string; parameter_size?: string; quantization_level?: string; context_length?: number };
     capabilities?: string[];
   }[];
 }
@@ -111,6 +113,7 @@ function toModelInfo(model: NonNullable<OllamaTagsResponse['models']>[number]): 
     name: model.name,
     sizeBytes: model.size,
     parameterSize: model.details?.parameter_size ?? '?',
+    ...(model.details?.family ? { family: model.details.family } : {}),
     quantizationLevel: model.details?.quantization_level ?? '?',
     supportsTools: model.capabilities?.includes('tools') ?? false,
     contextLength: model.details?.context_length,

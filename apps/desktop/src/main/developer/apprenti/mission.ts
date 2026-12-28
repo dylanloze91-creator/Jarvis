@@ -50,6 +50,8 @@ export interface Essai {
   /** La sortie des tests montrée venait du formateur, pas de Jarvis. */
   testsDuFormateur: boolean;
   refus: number;
+  /** Qui a répondu, d'après les échanges avec Ollama, et les étapes de chacun. Absent des essais d'avant le 28 décembre 2026. */
+  modeles?: Record<string, { reponses: number; etapes: string[] }>;
   /** Son code est la base de l'essai suivant (faux : coupé en route, on repart d'avant). */
   garde: boolean;
 }
@@ -336,7 +338,9 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
   const reponses = join(traces, 'reponses.jsonl');
   await writeFile(reponses, '', 'utf8');
   let notes: Promise<unknown> = Promise.resolve();
+  const modeles: NonNullable<Essai['modeles']> = {};
   const relais = await new Relais(lancement.ollama, (echange) => {
+    (modeles[echange.modele] ??= { reponses: 0, etapes: [] }).reponses += 1;
     notes = notes.then(() => appendFile(reponses, `${JSON.stringify(echange)}\n`, 'utf8'));
   }).ouvrir();
   const audit = new InMemoryAuditLogStore();
@@ -434,7 +438,10 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     await writeFile(join(traces, 'changements.diff'), await gitBrut(copie, 'diff', '--cached', '--binary', tache.baseCommit ?? 'HEAD'), 'utf8');
     touches = testsTouches(await gitBrut(copie, 'diff', '--cached', '--name-status', '--no-renames', fiche.commit), fiche.demande.texte, (chemin) => existsSync(join(copie, chemin)));
   }
-  const panne = coupe ? null : relais.panne ? `Ollama est tombé pendant la mission (${relais.panne})` : /^Dépendances non installées/.test(tache?.failureReason ?? '') ? tache!.failureReason! : null;
+  for (const pas of etat.mission.steps) if (pas.model) modeles[pas.model]?.etapes.push(pas.id);
+  await ecrire(join(traces, 'modeles.json'), modeles);
+  const autres = Object.keys(modeles).filter((nom) => nom !== fiche.modele);
+  const panne = autres.length ? `« ${autres.join(' », « ')} » a répondu à la place de « ${fiche.modele} »` : coupe ? null : relais.panne ? `Ollama est tombé pendant la mission (${relais.panne})` : /^Dépendances non installées/.test(tache?.failureReason ?? '') ? tache!.failureReason! : null;
   const jugement = juger(tache, etat.mission.summary, { genre: fiche.genre, depart: fiche.depart ?? [], testsTouches: touches, coupe });
   // Un code coupé en route n'est jamais un point de départ ; un code testé, même rouge, l'est.
   const garde = testee && !panne;
@@ -465,6 +472,7 @@ export async function faireEssai(lancement: Lancement, suite: { tests?: string; 
     fichiers: tache?.diff.map((f) => f.path) ?? [],
     cle: cle !== null,
     testsDuFormateur: Boolean(suite.tests?.trim()),
+    modeles,
     refus: cartes.filter((c) => !c.acceptee).length,
     garde,
   };

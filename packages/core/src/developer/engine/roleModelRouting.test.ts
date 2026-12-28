@@ -203,6 +203,20 @@ describe('codeur qui tient dans 6 Go (pas le modèle de discussion)', () => {
     expect(big.model).toBe('qwen3.6:35b-a3b-coding');
   });
 
+  it('garde un modèle à experts dont le nom ne dit pas « a3b » ; dit qui remplace un choix trop gros (tâche 03b)', () => {
+    const input = {
+      selected: 'qwen4-code:latest',
+      chatModel: 'qwen3.5:4b',
+      installed: new Set([...installed, 'qwen4-code:latest']),
+      parameterSize: () => '56.4B',
+      userChosen: true,
+    };
+    expect(chooseCreationCoder({ ...input, family: () => 'qwen4exp' })).toEqual({ model: 'qwen4-code:latest', pull: null, reason: '' });
+    const dense = chooseCreationCoder({ ...input, family: () => 'qwen2' });
+    expect(dense.model).toBe('qwen3.6:35b-a3b-coding');
+    expect(dense.reason).toMatch(/tu as choisi « qwen4-code:latest ».*« qwen3\.6:35b-a3b-coding » qui écrit/u);
+  });
+
   it('garde un modèle de test dont la taille est inconnue', () => {
     const choice = chooseCreationCoder({
       selected: 'scripte:mission',
