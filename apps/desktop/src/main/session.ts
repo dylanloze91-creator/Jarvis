@@ -1748,8 +1748,8 @@ export class ChatSession {
     if (isLongText(text)) return (await this.longTextForHead(settings, orchestra, input)) ? { kind: 'tete' } : null;
     const initiative = this.deps.initiative?.on() === true;
     const split = splitRequest(text, {
-      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece) !== null),
-      ...(initiative ? { aside: (piece: string) => readInitiative(piece)?.kind === 'mode' } : {}),
+      known: (piece) => directOrder(piece) !== null || looksLikePenseBeteIntent(piece) || (initiative && readInitiative(piece, true) !== null),
+      ...(initiative ? { aside: (piece: string) => readInitiative(piece, true)?.kind === 'mode' } : {}),
     });
     const recipe = await this.readRecipe(settings, orchestra, input, split !== null, signal);
     if (recipe) return recipe;

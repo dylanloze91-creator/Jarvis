@@ -19,6 +19,17 @@ describe('maison ou dehors', () => {
     'mets-toi en mode dehors',
     'je pars chez Camille',
     'Ok jarvi je pars bosser bonne journée',
+    'je sors manger un truc',
+    'Je sors manger un bout, à toute',
+    'bon j’y vais',
+    'je vais au magasin',
+    'je vais bosser',
+    'je suis plus à la maison',
+    'je ne suis plus à la maison',
+    'je pars en rendez-vous client',
+    'chuis dehors',
+    'Jarvis bon j’y vais',
+    'je vais bosser, à ce soir',
   ])('« %s » : dehors', (text) => {
     expect(readInitiative(text)).toEqual({ kind: 'mode', away: true });
   });
@@ -32,6 +43,11 @@ describe('maison ou dehors', () => {
     'mode maison',
     'repasse en mode maison',
     'je suis rentré à la maison',
+    'coucou je suis rentré',
+    'Bonjour Jarvis, je suis rentré',
+    'je rentre à l’instant',
+    'jsuis rentré',
+    'rentré !',
   ])('« %s » : maison', (text) => {
     expect(readInitiative(text)).toEqual({ kind: 'mode', away: false });
   });
@@ -59,8 +75,41 @@ describe('maison ou dehors', () => {
     'mode concentration',
     'annonce sur l’enceinte que je sors',
     'rappelle-moi quand je suis rentré',
+    'je sors du bain',
+    'je sors de réunion',
+    'je vais au lit',
+    'je pars sur du bleu pour le logo',
+    'je suis de retour sur le projet',
+    'je sors pas ce soir',
+    'je vais au magasin demain',
+    'je vais au garage',
+    'je vais manger',
+    'je vais bosser sur le logo',
+    'je vais bosser un peu',
+    'bon je vais bosser un moment',
+    'je vais au magasin ?',
+    'je vais faire un site',
+    'je rentre',
+    'je rentre à 18 h',
+    'rentre',
+    'rentre l’adresse de Camille',
+    'je suis plus à la maison qu’au bureau',
+    'je suis pas à la maison demain',
+    'j’y vais comment ?',
+    'je sors manger avec Camille samedi',
+    'ajoute manger un truc à ma liste',
+    'coucou',
   ])('« %s » : ne change rien', (text) => {
     expect(readInitiative(text)?.kind).not.toBe('mode');
+  });
+
+  it('à côté d’un ordre, « je vais bosser » et « rentrée » ne changent pas le mode', () => {
+    const aside = (piece: string) => readInitiative(piece, true)?.kind === 'mode';
+    for (const text of ['lance Spotify, je vais bosser', 'mets un minuteur de 25 minutes, je vais bosser', 'ajoute du pain et rentrée']) {
+      const split = splitRequest(text, { aside, known: aside });
+      expect(split && 'steps' in split ? split.steps.some(aside) : false, text).toBe(false);
+    }
+    expect(splitRequest('ouvre Word, je sors', { aside, known: aside })).toEqual({ steps: ['ouvre Word', 'je sors'] });
   });
 
   it('« tu es en quel mode ? »', () => {
@@ -80,6 +129,9 @@ describe('quoi de neuf', () => {
     'fais-moi le point',
     'quoi 2 neuf',
     'des nouvelles pendant mon absence ?',
+    'qu’est-ce que j’ai raté ?',
+    'Coucou, j’ai raté quoi ?',
+    'qu’est-ce que j’ai loupé en mon absence',
   ])('« %s »', (text) => {
     expect(readInitiative(text)).toEqual({ kind: 'neuf' });
   });
@@ -88,6 +140,8 @@ describe('quoi de neuf', () => {
     'quoi de neuf dans le monde aujourd’hui ?',
     'quoi de neuf sur ma liste',
     'quoi de neuf chez Apple',
+    'qu’est-ce que j’ai raté dans ma soudure ?',
+    'pourquoi j’ai raté ma pièce',
     'les nouvelles du jour',
     'fais le point sur mon projet de moto',
     'qu’est-ce qui m’attend demain à Lyon',
@@ -105,6 +159,9 @@ describe('« arrête de m’annoncer… »', () => {
     ['tu peux arrêter de m’annoncer la fin des impressions ?', 'impression'],
     ['arrête de me parler de l’imprimante', 'impression'],
     ['tais-toi avec les impressions', 'impression'],
+    ['stop les annonces d’impression', 'impression'],
+    ['arrête les annonces d’impression', 'impression'],
+    ['stoppe les annonces pour mes tâches', 'taches'],
     ['plus d’annonces pour les impressions', 'impression'],
     ['arrête de me dire quand Qwen a fini', 'travail'],
     ['arrête de me parler de mes tâches', 'taches'],
@@ -120,6 +177,8 @@ describe('« arrête de m’annoncer… »', () => {
     ['recommence à m’annoncer les impressions', 'impression'],
     ['préviens-moi quand l’impression est finie', 'impression'],
     ['annonce-moi les impressions', 'impression'],
+    ['préviens-moi quand mon impression est terminée', 'impression'],
+    ['préviens-moi quand ma pièce est finie', 'impression'],
     ['dis-moi quand Qwen 4 a fini', 'travail'],
   ])('« %s » → rallume %s', (text, sort) => {
     expect(readInitiative(text)).toEqual({ kind: 'annonces', on: true, sort });
@@ -132,6 +191,9 @@ describe('« arrête de m’annoncer… »', () => {
   it.each([
     'arrête la musique',
     'arrête l’impression',
+    'stop l’impression',
+    'stop',
+    'arrête les annonces de la radio',
     'arrête',
     'tais-toi',
     'annule l’impression',

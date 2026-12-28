@@ -185,7 +185,8 @@ describe('listes, rappels et notes sur le téléphone', () => {
     const long = JSON.parse((await call(port, `/api/quotidien/note?name=longue`, { token })).body) as { content: string; cut: boolean };
     expect(long.cut).toBe(true);
     expect(long.content.length).toBe(PHONE_NOTE_MAX_CHARS);
-  });
+    // 80 écritures relues sur le disque : plus de 5 s quand toute la suite tourne à côté.
+  }, 30_000);
 
   it('refuse une action inconnue, trop longue ou mal formée, et une autre méthode', async () => {
     const { port, token, service } = await setup();
