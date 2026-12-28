@@ -16,7 +16,7 @@ export interface SouvenirImportDeps {
   used: () => boolean;
 }
 
-export type ImportOpened = { ok: true; file: string; lines: ImportLine[] } | { ok: false; error: string | null };
+export type ImportOpened = { ok: true; file: string; lines: ImportLine[]; self?: string } | { ok: false; error: string | null };
 
 /**
  * Réglages → Moi → « Ajouter depuis un fichier » (carte 09i). Le fichier est lu une fois, jamais modifié ni recopié ;
@@ -37,7 +37,7 @@ export class SouvenirImport {
     const preview = previewImport(decode(await readFile(path)), { records, told, names });
     if (!preview.lines.length) return { ok: false, error: 'Je n’ai trouvé aucune ligne à lire dans ce fichier.' };
     this.preview = preview;
-    return { ok: true, file: basename(path), lines: preview.lines };
+    return { ok: true, file: basename(path), lines: preview.lines, ...(preview.self ? { self: preview.self } : {}) };
   }
 
   async apply(ids: readonly string[]): Promise<{ ok: boolean; text: string }> {

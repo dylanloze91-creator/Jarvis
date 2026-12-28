@@ -291,3 +291,56 @@ describe('s’en servir quand ça change la réponse', () => {
     expect(text.length).toBeLessThan(STYLE_HEADER.length + STYLE_BUDGET + 100);
   });
 });
+
+describe('retour d’essai du 28 décembre (personne inventée)', () => {
+  const read = (file: string, told: ToldMemory[] = []) => {
+    const preview = previewImport(file, { records: [], told });
+    let id = 0;
+    const { records } = applyImport([], preview, new Set(preview.lines.filter((line) => line.ticked).map((line) => line.id)), { now: Date.UTC(2026, 11, 28), newId: () => `r${(id += 1)}`, told });
+    return { preview, records, sent: (query: string) => formatLearningContext(selectPromptRecords(records, query)) };
+  };
+  const YSEE = '# Souvenirs\n## Santé\n- Ysée est allergique aux arachides.\n## Lieux\n- Elle habite à Quimper.\n## Voitures\n- Elle a une Lancia Fulvia de 1968.\n## Famille\n- Son frère Tom a 12 ans.\n';
+
+  it.each(['J’habite où ?', 'Dans quelle ville j’habite ?', 'Où est-ce que j’habite ?', 'Dis-moi où j’habite', 'Je vis où déjà ?'])('%s', (question) => {
+    const { records, sent } = read(YSEE);
+    expect(retainedAnswer(records, readRetainedQuestion(question)!)).toBe('À Quimper.');
+    expect(sent(question)).toContain('à Quimper');
+  });
+
+  it('une phrase plus longue sur la ville part au modèle ; une question sur un autre n’est pas sur lui', () => {
+    const { records, sent } = read('## Lieux\n- Elle habite à Quimper depuis 2015, dans une vieille maison.\n');
+    expect(readRetainedQuestion('J’habite où ?')).not.toBeNull();
+    expect(retainedAnswer(records, { what: 'lieu', about: '' })).toBeNull();
+    expect(sent('J’habite où ?')).toContain('Quimper');
+    expect(readRetainedQuestion('Où habite le pape ?')).toBeNull();
+  });
+
+  it('la date de la note n’est pas celle du fait ; un âge garde la sienne', () => {
+    const { sent } = read(YSEE);
+    expect(sent('J’ai quoi comme voiture ?')).toContain('Lancia');
+    expect(sent('J’ai quoi comme voiture ?')).not.toContain('décembre');
+    expect(sent('Quel cadeau pour mon frère ?')).toContain('(âge noté le 28 décembre)');
+  });
+
+  it('le prénom du fichier, c’est lui', () => {
+    const { preview, sent } = read(YSEE);
+    expect(preview.self).toBe('Ysée');
+    const food = sent('Propose-moi une recette pour ce soir');
+    expect(food).toContain('L’utilisateur est allergique aux arachides');
+    expect(food).not.toContain('Ysée');
+    expect(food).toContain('jamais « ma voiture »');
+  });
+
+  it('dans le doute, aucun prénom', () => {
+    for (const file of ['- Octave est son garagiste.\n- Il a une moto.\n', '- Excel est un outil qu’il utilise.\n- Il aime lire.\n', '- Sa sœur s’appelle Lise.\n- Lise habite à Metz.\n- Il aime lire.\n', '## Animaux\n- Rex a 8 ans.\n- Rex aime courir.\n', '- Lise aime lire.\n- Tom aime lire.\n'])
+      expect(previewImport(file, { records: [] }).self, file).toBeUndefined();
+  });
+
+  it.each(['Retiens que j’habite à Brest', 'j’habite à Brest', 'L’utilisateur habite à Brest.', 'Vous habitez à Brest'])('contraire à « %s »', (text) => {
+    const line = read(YSEE, [{ id: 't', text }]).preview.lines.find((one) => one.text.includes('Quimper'))!;
+    expect(line).toMatchObject({ status: 'contraire', old: text, ticked: false });
+    const same = read('- Elle habite à Brest.\n', [{ id: 't', text }]).preview.lines[0]!;
+    expect(same.status).toBe('connu');
+  });
+});
+

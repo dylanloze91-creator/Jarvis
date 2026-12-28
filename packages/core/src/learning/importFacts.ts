@@ -48,12 +48,16 @@ interface FileLine {
   value: string;
   /** Une phrase entière : elle vit à côté des autres, son thème n'est pas une question à réponse unique. */
   free: boolean;
+  /** Le prénom de l'utilisateur dans ce fichier. */
+  self?: string;
   /** Ce que la ligne affirme, dans les formes que les règles savent lire : pour repérer un contraire. */
   facts: SaidFact[];
 }
 
 export interface Preview {
   lines: ImportLine[];
+  /** Le fichier parle de l'utilisateur sous ce prénom : dit à l'écran. */
+  self?: string;
   /** Gardé par le processus principal : la fenêtre ne renvoie que des numéros. */
   read: FileLine[];
 }
@@ -188,6 +192,44 @@ function asSaid(text: string, names: readonly string[]): string {
   const verb = FIRST_PERSON[told[2]!.toLowerCase()] ?? told[2]!;
   return told[1] ? `Je ${told[1]}${verb}${told[3]}` : `${/^[aeiouyhéè]/iu.test(verb) ? "J'" : 'Je '}${verb}${told[3]}`;
 }
+/** « Retiens que j'habite à Brest », « L'utilisateur habite à Brest », « Vous habitez à Brest » : ce que ça dit de lui. */
+function readTold(text: string): { facts: SaidFact[]; rest: { value: string }[] } {
+  const plain = text
+    .trim()
+    .replace(/^(?:s'il te pla[iî]t,? )?(?:retiens|souviens[- ]toi|rappelle[- ]toi|note|m[ée]morise|n['’]oublie pas)(?: bien)? (?:que |qu['’])/iu, '')
+    .replace(/^(?:tu|vous) (?:habite[sz]|vis|vivez)(?= )/iu, "J'habite")
+    .replace(/^(?=(?:habite|vit|travaille|est|a|aime|n'aime|d[ée]teste) )/iu, "L'utilisateur ");
+  return readTelling(asSaid(plain, []));
+}
+
+/** Les thèmes qui parlent de quelqu'un d'autre. */
+const OTHERS_THEME = /famille|proche|enfant|anima|amis?(?![a-z])|entourage|relation|couple|contact|personne/u;
+const NOT_A_NAME_HERE = new Set('il elle on ils elles nous vous je tu un une le la les son sa ses mon ma mes ce cette ces tout toute rien chaque quand si pour'.split(' '));
+const LEADS = /^(\p{Lu}[\p{L}-]+)(?: \p{Lu}[\p{L}-]+)? (?:(?:ne |n['’])\p{L}+|s['’]\p{L}+|est|a|habite|vit|aime|adore|déteste|préfère|travaille|possède|joue|fait|pratique|parle|roule|conduit|mange|boit|utilise|cuisine|se|court|dort|porte|étudie|regarde|lit|écoute|veut|supporte|suit)(?!\p{L})/u;
+/** « Excel est un outil », « Octave est son garagiste ». */
+const DEFINES = /^\S+(?: \p{Lu}\S+)? (?:est|était) (?:un|une|son|sa|ses|le|la|les|l['’])(?!\p{L})/u;
+
+/** Sous quel prénom le fichier parle de lui. Dans le doute, aucun. */
+function ownerOf(raw: string, rows: readonly Row[], names: readonly string[]): string | undefined {
+  const leads = new Map<string, number>();
+  let pronouns = 0;
+  for (const { text, theme, kind, under } of rows) {
+    if (kind === 'style' || under || OTHERS_THEME.test(foldRequest(theme))) continue;
+    if (/^(?:il|elle) (?!y |pleut|faut)/iu.test(text)) pronouns += 1;
+    const name = DEFINES.test(text) ? undefined : LEADS.exec(text)?.[1];
+    if (name && !NOT_A_NAME_HERE.has(foldRequest(name))) leads.set(name, (leads.get(name) ?? 0) + 1);
+  }
+  const known = [...leads.keys()].find((name) => names.some((one) => foldRequest(one).split(' ')[0] === foldRequest(name)));
+  if (known) return known;
+  const [first, second] = [...leads].sort((a, b) => b[1] - a[1]);
+  if (!first || second?.[1] === first[1]) return undefined;
+  const [name, count] = first;
+  // « Sa sœur s'appelle Lise », puis « Lise habite à Metz » : quelqu'un d'autre.
+  if (new RegExp(`(?:s['’]appelle(?:nt)? |(?:son|sa|ses|leur) [^\\n.]{0,40}?)${name}(?!\\p{L})`, 'u').test(raw)) return undefined;
+  const titled = new RegExp(`(?:souvenirs?|sais|sait|infos?|informations?|profil|fiche|m[ée]moire|propos)[^\\n]{0,30}?(?:sur|de|d['’]) ?${name}(?!\\p{L})`, 'iu').test(raw);
+  return count > 1 || titled || pronouns > 0 ? name : undefined;
+}
+
 const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Un nom propre, un âge ou un lieu : la réponse à « comment s'appelle… », « quel âge a… », « où habite… ». */
@@ -195,11 +237,14 @@ const NAME = /^(?:\p{Lu}|l[ea] docteure? |docteure? |\d+ (?:ans?|mois)|(?:à|en|
 /** On n'a qu'une réponse à la fois : deux lignes différentes du même fichier se contredisent. */
 const ONE_ANSWER = /^(?:lieu de vie|lieu de residence|ville|age|nom|prenom|date de naissance)$/u;
 
-export function readMemoryFile(raw: string, names: readonly string[] = []): FileLine[] {
-  const rows = linesOf(raw).map(({ section: _section, under, ...line }, index): FileLine => {
+export function readMemoryFile(raw: string, known: readonly string[] = []): FileLine[] {
+  const read = linesOf(raw);
+  const self = ownerOf(raw, read, known);
+  const names = self ? [...known, self] : known;
+  const rows = read.map(({ section: _section, under, ...line }, index): FileLine => {
     const { kind } = line;
     const theme = line.theme || 'Sans thème';
-    const base = { ...line, id: String(index + 1), theme };
+    const base = { ...line, id: String(index + 1), theme, ...(self ? { self } : {}) };
     if (kind === 'style') return { ...base, subject: 'Comment lui parler', value: line.text, free: true, facts: [] };
     const cut = /^([^:.]{2,60}?)\s*:\s+(.+)$/u.exec(line.text);
     if (under) return { ...base, subject: theme, value: line.text, free: true, facts: [] };
@@ -260,13 +305,13 @@ function judge(line: FileLine, records: readonly LearningRecord[], told: readonl
   if (fresh && !line.free) {
     const known = live.find((item) => alreadySays(item, fresh));
     if (known) return { status: 'connu', old: known.content };
-    const said = told.find((item) => toldElsewhere(item.text, fresh));
+    const said = told.find((item) => toldElsewhere(item.text, fresh) || readTold(item.text).facts.some((other) => alreadySays({ content: `${other.subject} : ${other.value}`, status: 'validated', retained: { ...other, said: item.text } } as LearningRecord, fresh)));
     if (said) return { status: 'connu', old: said.text };
   }
   for (const fact of line.facts) {
     const against = live.find((item) => contradicts(item, fact));
     if (against) return { status: 'contraire', old: against.content, oldId: against.id };
-    const said = told.find((item) => readTelling(item.text).facts.some((other) => contradicts({ status: 'validated', retained: { ...other, said: item.text } }, fact)));
+    const said = told.find((item) => readTold(item.text).facts.some((other) => contradicts({ status: 'validated', retained: { ...other, said: item.text } }, fact)));
     if (said) return againstTold(said, (other) => contradicts({ status: 'validated', retained: { ...other, said: said.text } }, fact));
   }
   // « Il n'est pas allergique aux arachides » contre « Allergie : aux arachides ».
@@ -285,7 +330,7 @@ const roots = (text: string): string[] => contentTokens(text).map((word) => word
 
 /** Un « souviens-toi que » qui dit deux choses n'est remplacé que si l'autre peut être gardée. */
 function againstTold(item: ToldMemory, wrong: (fact: SaidFact) => boolean): Verdict {
-  const { facts } = readTelling(item.text);
+  const { facts } = readTold(item.text);
   const keep = facts.filter((fact) => !wrong(fact));
   if (facts.length > 1 ? sameAnswerWords(facts.map(({ subject, value }) => `${subject} ${value}`).join(' '), item.text) && keep.length < facts.length : item.text.length <= MAX_LINE && !/[.;\n]\s*\S/u.test(item.text.trim()))
     return { status: 'contraire', old: item.text, oldId: item.id, keep };
@@ -304,7 +349,8 @@ export function previewImport(raw: string, known: { records: readonly LearningRe
     if (!twice && !line.free && ONE_ANSWER.test(foldRequest(line.subject)) && status !== 'refuse') answered.push(recordOf(line, `ligne-${line.id}`, 0));
     return { id: line.id, theme: line.theme, text: line.text, kind: line.kind, status, ...(old ? { old } : {}), ...(reason ? { reason } : {}), ticked: status === 'nouveau' && !line.prose };
   });
-  return { lines, read };
+  const self = read.find((line) => line.self)?.self;
+  return { lines, read, ...(self ? { self } : {}) };
 }
 
 export interface ImportResult {
@@ -391,6 +437,7 @@ function recordOf(line: FileLine, id: string, now: number): LearningRecord {
       value: line.value,
       said: line.text,
       author: 'claude',
+      ...(line.self && line.kind === 'fait' ? { self: line.self } : {}),
       ...(line.free ? { free: true as const } : {}),
       ...(line.kind === 'style' ? { style: true as const } : { theme: line.theme }),
     },
