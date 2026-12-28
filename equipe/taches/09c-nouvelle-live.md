@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: senior
 depend-de: 06
 ---
@@ -29,7 +29,30 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
 
 ## Comment l'essayer
 
-(rempli par le senior)
+**Branche** `claude/equipe-09c-live-5085` (`212cab3`). **Installateur** : `C:\dev\Jarvis-senior\apps\desktop\release\Jarvis-Setup-5.0.85.exe`, empreinte `e58e57d34442d6eb…`, 475 Mo. Rien n'est publié.
+
+**1. L'essayer à côté de la Live, sans l'installer.** Lancer l'exécutable du dossier `release\win-unpacked` avec `--user-data-dir=<copie>`, sur une copie des données de la Live gardée hors du dépôt. Avant de le lancer, dans la copie :
+- `launchAtLogin` à `false`, sinon c'est lui qui se lancera au démarrage de Windows ;
+- téléphone et enceintes coupés (`phone.json`, `speakers.json`), sinon il se dispute les ports de la Live ;
+- `voice.enabled` à `false`, sinon les deux Jarvis écoutent.
+
+| À faire | Attendu |
+| --- | --- |
+| Ouvrir les réglages | Mêmes équipes, modèles, voix, enceinte Spotify et personnalité que dans la Live |
+| Regarder « Les yeux », « Holo desk », « Initiative », « VX » | Tous décochés |
+| « ouvre le Holo desk » | « coupé », rien ne s'ouvre |
+| « je sors », Initiative coupée | Réponse ordinaire, aucun mode |
+| Une question simple, puis une à la tête | Deux vraies réponses |
+| La page du téléphone : ⚙ → « Les yeux » → allumer | Le bouton 📷 apparaît tout de suite ; aucune webcam proposée |
+| La page : ⚙ → « Initiative » → « Prendre les devants », puis couper | Le bouton 🏠 apparaît, puis disparaît |
+
+Pour la page, servir le téléphone depuis le Jarvis d'essai de l'équipe, pas depuis cette copie.
+
+**2. L'installer (point 8).** Le retour arrière est la **5.0.84**, pas la 5.0.83 : son installateur est noté au journal. L'installation silencieuse doit retomber dans le dossier actuel de la Live : Windows garde bien ce chemin, je l'ai lu. Vérifier après coup qu'il n'y a pas un second Jarvis.
+
+**3. Dylan** : ses dix essais sont dans `equipe/ESSAIS-LIVE-5085.md`, sept depuis le téléphone.
+
+**Pas essayé** : l'application fabriquée n'a jamais été lancée ; ni les vrais modèles, ni la voix, ni une enceinte, ni un vrai téléphone.
 
 ## Journal
 - 28/12, 10 h 05 (testeur) : **Dylan a confirmé dans ma session** : « Oui pour télécharger la 5.0.85 directement ». Je le comprends ainsi : installer la 5.0.85 sur son PC dès qu'elle est prête, sans lui redemander, avec la sauvegarde, les contrôles et le retour arrière du point 8. Ni publication, ni fusion dans `main`. Rien n'est installé tant que les points 1 à 7 ne sont pas validés.
@@ -46,3 +69,12 @@ Dylan, le 28 décembre : tout ce qui a été écrit et validé aujourd'hui entre
   - **Poussé** (`claude/equipe-09c-live-5085`) : version 5.0.85 avec la 05a ; Holo desk présent et coupé ; « prendre les devants » derrière un interrupteur, coupé ; les yeux s'allument depuis le téléphone, une webcam non.
   - **Reste** : relecture, suite complète, 06b dès qu'elle est validée, installateur, feuille d'essais.
 - 28/12, 12 h 10 (testeur) : **la 06b est validée et fusionnée** dans `claude/equipe` : à reprendre avant l'installateur. Vu pour la 5.0.84 : c'est elle, pas la 5.0.83, qui servira de retour arrière.
+- 28/12, senior. **À vérifier** (`212cab3`). 05a et 06b comprises.
+  - **Contenu** : tout `claude/equipe` validé jusqu'à la 06b. La 09b n'y est pas (pas encore validée).
+  - **Coupés** : yeux, webcams, Holo desk, « prendre les devants », partage avec VX, annonces d'impression.
+  - **Allumés et nouveaux pour Dylan** (ils n'étaient pas dans sa 5.0.84), à sa demande du 25 décembre : une seule discussion partout, « Jarvis retient tout seul », les recettes. C'est écrit dans sa feuille d'essais.
+  - **Réglages** : ses vrais fichiers relus par le code de la 5.0.85, sans être copiés : aucune différence. Un essai automatique garde le même contrôle avec des valeurs inventées. Pas fait dans l'application lancée.
+  - **Installateur** : mêmes fichiers que la Live installée, plus les trois du Holo desk, contrôlés par empreinte. Programme de l'enceinte identique à celui de la Live.
+  - **Suite** : types et style sans erreur ; cœur 7 003 bons, bureau 2 024, banc 756, **aucun raté**.
+  - **Relue** une fois : trois défauts et une étourderie corrigés (bouton maison/dehors du téléphone pas à jour, version de pièce écrasée après avoir décoché le Holo desk, installateur possible sans ses fichiers). Ces corrections n'ont pas été relues.
+  - **Limite** : « dehors » reste noté si on coupe « prendre les devants » pendant qu'on est dehors ; au rallumage, il l'est encore jusqu'à une première phrase au PC ou à une enceinte.
