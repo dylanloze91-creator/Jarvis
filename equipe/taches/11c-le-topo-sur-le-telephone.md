@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -147,3 +147,9 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Vérificateur** : d'autres titres. **Testeur** : la façon de choisir de Qwen 4 n'a pas changé, un passage du banc suffit.
 - 29/12, 16 h 26 (senior) : suite complète de `fb785a28` : cœur 7 584 verts, bureau 2 145 verts, aucun raté ; style et build bons.
 - 29/12, 16 h 42 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb785a28`.
+- 29/12, 17 h 20 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger, **commit** `fb785a28`, un seul point.
+  - **Bon** : mes 14 mauvaises nouvelles sans titre connu sont toutes dites (12 disparaissaient avant) ; sur le vrai rapport, les avertissements du testeur sortent ; aucun mot du modèle ne sort (11 réponses piégées) ; les essais nouveaux ratent avec le code d'avant (17).
+  - **Ce qui sort** : un titre qui **commence** comme une bonne nouvelle est pris pour une bonne nouvelle, même s'il dit le contraire ensuite. Quand Qwen 4 choisit un autre point, rien ne dit : « **En place, sauf la voix** : … », « **Publiée, mais attention** : … », « **Réparé en partie** : … », « **Fait à moitié** : … », « **Fini, mais cassé sur la Live** : … », « **Livré sans le son** : … », « **Prêt, il manque ta clé** : … », « **Bon pour moi, à toi de brancher** : … » (12 sur 12 essayés).
+  - **Attendu** : tout ce qui coince ou demande un geste à Dylan est dit, quels que soient les mots du titre ; seul un titre qui ne dit que du bien peut être tu.
+  - **À savoir, sans bloquer** : un point sous « À faire » ou « Après » est pris pour la suite et peut être tu (« À faire : redémarrer Jarvis, sinon les rappels sont perdus »).
+  - **Nombres** (11c et 03r réunies à `claude/equipe`) : types bons, style 0 erreur (3 avertissements) ; cœur 7 865 verts, 2 sautés ; bureau 2 180 verts, 17 rouges (ceux connus sous Linux), 12 sautés.
