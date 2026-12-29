@@ -202,6 +202,7 @@ describe('missions directes depuis la discussion (5.0.69)', () => {
     };
     expect(await say('je crois que je préfère annuler la mission')).toMatch(/Je n’ai rien annulé : la mission continue/);
     expect(status).toBe('waiting-answers');
+    expect(await say('débranche-moi cette mission')).toMatch(/Je n’ai rien annulé : la mission continue/);
     expect(await say('euh annule la mission en cours s’il te plaît')).toMatch(/la mission est annulée/);
     expect(status).toBe('cancelled');
     expect(await say('annule la mission')).toMatch(/Aucune mission/);
