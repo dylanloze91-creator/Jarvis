@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 depend-de: 10c, 09i
 ---
@@ -66,3 +66,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Bon** : deux voitures, « Quelle huile moteur pour ma voiture ? » : « La Clio 4 ou la Golf 7 ? » en 0,6 s, puis « la Golf » : recherche sur la Golf 7. « Rappelle-moi de laver la Clio samedi » à la place : un rappel. La moto n'a pas pris la voiture de la fiche.
   - **Fusible de la clim, Clio 4 de 2015** : « rien trouvé de sûr », dit de deux façons. Honnête, mais je n'ai donc pas pu voir une réponse sur « ma voiture » revenir du carnet.
   - **Pas essayé** : « cherche à nouveau », l'écran (ajout, plaque refusée, correction), le réglage coupé. Au prochain passage.
+- 29/12 (senior) : reprise. Cause trouvée : les deux tournures font deux entrées du carnet, et « C'était faux » n'en marque qu'une.

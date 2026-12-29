@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03e
 ---
 
@@ -27,8 +27,18 @@ Aussi, sur la carte de mission de la discussion :
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Dans Développeur, projet « Jarvis » :
+
+| Taper | Attendu |
+| --- | --- |
+| `C:\dev\jarvis-data\apprenti\demande-09d-1.txt` tel quel | Une mission proposée, avec « Lancer la mission » |
+| La même, avec « Lance une mission pour coder ça : » devant | Pareil |
+| « Ajoute un bouton pour vider le journal » ; « Le bouton Rafraîchir ne marche plus » ; « Je veux une liste des rappels à l'écran » | Une mission proposée à chaque fois |
+| « Que fait le fichier settings.ts ? » | Une réponse, pas de mission |
+| « Crée un jeu de plateforme 2D » | Une mission « Nouveau projet », pas dans Jarvis |
+| Importer le dossier de Jarvis | Refusé, avec l'endroit où le choisir |
 
 ## Journal
 - 29/12, 0 h 51 (testeur) : ouverte.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
+- 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).

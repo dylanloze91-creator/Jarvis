@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03b
 ---
 
@@ -21,8 +21,16 @@ depend-de: 03b
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Dans un Jarvis d'essai neuf (dossier de données vide), onglet Développeur.
+
+| Faire | Attendu |
+| --- | --- |
+| Ligne « Modèle qui code » en haut : choisir `qwen4-code` | Le nom s'affiche ; aucun autre réglage à toucher |
+| Fermer Jarvis, rouvrir | Le même nom |
+| Choisir le même modèle dans « Modèle du chat », puis lancer une mission | C'est encore lui qui écrit (« code écrit par… ») |
+| Sans modèle choisi, demander du code | Le message mène à « onglet Développeur, ligne « Modèle qui code » » |
 
 ## Journal
 - 29/12, 0 h 41 (testeur) : ouverte. En attendant, je règle Qwen 4 à la main dans le Jarvis d'essai pour chercher les autres problèmes ; ces missions-là ne comptent pas.
 - 29/12, senior. **Commencée**, la 08a est arrêtée. Compris : une ligne « Modèle qui code » avec la liste, en haut du Développeur et en haut de ses réglages ; tous les messages y renvoient. Vu dans le code, en plus : un modèle choisi pouvait encore être remplacé s'il servait aussi à la discussion, ou d'après l'historique des missions. **Réussi si** : le choix se fait par la fenêtre, reste après un redémarrage, et c'est lui qui écrit.
+- 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).

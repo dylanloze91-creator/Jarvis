@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03e
 ---
 
@@ -21,8 +21,17 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 
 ## Comment l'essayer
 
-(rempli par le senior)
+| Faire | Attendu |
+| --- | --- |
+| « Annuler la mission » sur la carte, puis dans Développeur, pendant une étape | « Mission annulée. », et une autre part juste après |
+| « Annule la mission en cours » dans la discussion, pendant une étape, puis pendant une question | « C'est fait : la mission est annulée » |
+| Annuler pendant la revue, quand les tests sont déjà verts | Annulée, rien n'est appliqué ; le travail reste dans sa copie isolée |
+| « Arrête ça » pendant que de la musique joue et qu'une mission tourne | La mission continue |
+| Une mission qui pose des questions | Chaque question avec sa réponse, dans la discussion |
+| « Écris une fonction… si le nom est pris, une erreur » | « Modifier ou ajouter », pas « Corriger un bug » |
+| Fermer Jarvis pendant une mission, rouvrir la discussion | Annulée ou en attente, et une autre peut partir |
 
 ## Journal
 - 29/12, 0 h 57 (testeur) : ouverte. Bon point : la mission et ses questions survivent à un redémarrage.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
+- 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).

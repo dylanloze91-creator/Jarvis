@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03e
 ---
 
@@ -20,8 +20,26 @@ depend-de: 03e
 
 ## Comment l'essayer
 
-(rempli par le senior)
+| Faire | Attendu |
+| --- | --- |
+| Une mission, « Appliquer », une nouvelle discussion, une deuxième mission, « Appliquer », puis une troisième dans la même discussion | Trois cartes à elles, trois « Lancer », trois travaux dans la copie |
+| « Garder » ou « Jeter » sur un vieux rapport | Une phrase dit que ce n'est plus la dernière mission ; rien ne bouge |
+| « Lancer » quand une autre mission travaille | La carte reste, avec la raison ; « Lancer » marche ensuite |
+| Finir une mission, regarder Développeur | Le rapport, « Appliquer à ta copie », « Garder », « Jeter » |
+| « Appliquer » | Le rapport ne dit plus « pas été touchée » ; « Annuler l'application » apparaît, dans la discussion et dans Développeur |
+| « Annuler l'application », puis regarder le rapport | « Application annulée », et « Appliquer » ne se propose plus |
+| Lire le suivi | L'étape réelle (plan, dépendances, tests, modification), jamais « Écriture du code » avant l'heure |
+
+**Limites**
+- Après un redémarrage, les boutons d'un ancien rapport ne peuvent plus agir : Jarvis le dit, et « Ouvrir le dossier » marche.
+- Une application annulée ne se remet pas d'un clic : il faut redemander la mission.
 
 ## Journal
 - 29/12, 1 h 20 (testeur) : ouverte. Deux essais, deux fois bloqué.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code`, avec les 03e à 03i. Session coupée reprise : son travail non enregistré est poussé.
+- 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
+  - **Cause** : la discussion suivait « la dernière mission connue ». Un lancement refusé s'accrochait à l'ancienne et recopiait son rapport. Maintenant, une mission, une carte.
+  - **Trouvé en plus** : une mission qui ne pouvait pas écrire prenait le travail de la précédente comme le sien ; « annulée » pouvait être dit d'une mission réussie ; « Appliquer » d'un vieux rapport agissait sur un autre travail ; « Appliquer » après une annulation répondait « déjà à jour ». Corrigés.
+  - **Relecture** : une passe sur 03h à 03j, sept défauts, six corrigés. Le septième (la carte d'une mission pas rafraîchie si une autre est ouverte dans l'historique) ne se produit pas par la fenêtre actuelle. **Ces six corrections n'ont pas été relues.**
+  - **Suite** : types et style sans erreur ; cœur 7 567, aucun raté ; bureau 2 152 : deux ratés dans la suite complète, corrigés puis rejoués verts avec leurs fichiers (la suite complète n'a pas été relancée après).
+  - **Testé en vrai** : PAS FAIT, ni l'écran, ni un vrai modèle. Les trois missions de suite sont essayées avec un faux modèle, de vrais dépôts Git et les vraies commandes.
