@@ -80,3 +80,14 @@ depend-de:
   4. **05d** dès que le vérificateur a repassé `88de2821` : Ornith au Codeur, et le chemin du jeu avec un programme d'essai, jamais un vrai jeu.
   5. **10c** sur les pages déjà lues, sans clé. 03p, 03r et 03t attendent la 03o.
   Ensuite seulement : 05 (solidité, 62 demandes), puis les missions.
+- 29/12, 22 h 18 (testeur) : **08a-5, essai 2 : 10 cas sur 10**, 31 min, sans aide. Un essai à lui était rouge, corrigé au premier coup ; le débogueur Ornith a encore échoué, Qwen 4 s'en est passé. J'ai relu son code : pas d'erreur trouvée. **Les essais de la 03v sont finis** :
+
+  | Mission | Avant | Essai 1 | Essai 2 |
+  | --- | --- | --- | --- |
+  | 8, couleurs | 1 sur 9 | 7 sur 9 | 6 sur 9 |
+  | 7, supports | 4 sur 9 | 10 sur 10 | 9 sur 10 |
+  | 9, tourner (neuve) | — | 9 sur 10 | 10 sur 10 |
+
+  - Deux codes entièrement justes sur six, sans aide, contre aucun cet après-midi ; les autres ratent de un à trois cas. Jarvis a dit « Réussie » les six fois : **son jugement final reste trop optimiste**, et c'est maintenant le point faible.
+  - Réserve : Qwen 4 faisait aussi le plan, et tout passait par Strata.
+  - Ordre de nuit lu. Je commence par réunir 11c et 08b.
