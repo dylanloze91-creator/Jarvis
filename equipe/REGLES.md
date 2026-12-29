@@ -64,6 +64,16 @@ Cinq fois par jour, Jarvis (Qwen 4) lit cette page, la résume, fait confirmer s
 
 Si Claude Code bloque une action, ne cherche pas un autre chemin pour la faire quand même : note-la et passe à la suite.
 
+## Chercher la cause, pas le pansement (demande de Dylan, 29 décembre)
+
+Trop de réparations ont ajouté une phrase, un cas ou une exception, et le même genre de raté est revenu. À chaque carte :
+
+- **Avant de commencer**, une ligne : ce que Dylan veut au fond, et ce que ta solution ne couvrira pas.
+- **Avant de rendre**, une ligne : la cause, et pourquoi le même genre de raté ne reviendra pas. « J'ai ajouté le cas » n'est pas une cause.
+- **Deuxième retour pour le même genre de raté** : arrête de réparer, remets la méthode en question. Écris sur la carte deux autres façons de faire, choisis, et dis pourquoi.
+- **Mesure ce qu'il vit** (« est-ce qu'il me comprend ? »), pas seulement ce qui est facile à compter.
+- Une cause trop grosse pour la carte : répare le plus gênant et ouvre une carte pour la cause.
+
 ## Ne jamais attendre dans le vide
 
 - Ne finis jamais un tour par « j'attends ». Une question se pose sur la carte, et tu prends la tâche suivante.
