@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import os from 'node:os';
 import { join } from 'node:path';
 import {
   appendModelRun,
@@ -11,6 +12,7 @@ import {
   checkHardware,
   codeModelById,
   codeModelOptions,
+  codeNumCtx,
   createCodeAIProvider,
   expertsInRamChanges,
   expertsInRamInstructions,
@@ -248,7 +250,7 @@ export class CodeModelWorkflow {
   /** Réglages de requête du modèle de code choisi ; un modèle hors catalogue garde des valeurs neutres. */
   optionsFor(modelId: string): OllamaCodeOptions {
     const spec = codeModelById(modelId);
-    if (!spec) return { numCtx: 16_384, keepAlive: '30m' };
+    if (!spec) return { numCtx: codeNumCtx(modelId, (this.deps.system ?? os).totalmem()), keepAlive: '30m' };
     const validation = this.stored?.validation;
     return codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam);
   }

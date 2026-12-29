@@ -8,7 +8,7 @@ import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { parseSettings } from '../settings.js';
 import { ToolManager } from '../tools/manager.js';
 import { messagesTokens } from '../history/budget.js';
-import { asksToKeep, comesBackToText, coveredBefore, droppedAfterText, dropsGivenText, isPlainChat, isThanks, lostText, textsInView, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
+import { asksToKeep, codeNumCtx, comesBackToText, coveredBefore, droppedAfterText, dropsGivenText, isPlainChat, isThanks, lostText, textsInView, HEAD_NUM_CTX, isLongText, isOutOfMemory, longTextFrom, memoryChoiceIsForText, modelNumCtx, readingMinutes, refersToText, requestOfLongText } from './contexteTete.js';
 import { ollamaLoadOptions } from './options.js';
 
 const GIB = 1024 ** 3;
@@ -245,5 +245,13 @@ describe('laisser tomber un texte, ou bavarder à côté', () => {
   it('dicté sans accent, et « non merci »', () => {
     for (const phrase of ['ca va', 'a demain', 'raconte une blague drole']) expect(isPlainChat(phrase), phrase).toBe(true);
     expect(isThanks('non merci')).toBe(false);
+  });
+});
+
+describe('contexte du modèle qui code (03r)', () => {
+  it('Qwen 4 a de la place sur un PC de 64 Go ; ailleurs et pour les autres, rien ne change', () => {
+    const big = 63.9 * 1024 ** 3;
+    expect(['qwen4-code:latest', 'qwen4-code', 'qwen4:35b-a3b'].map((model) => codeNumCtx(model, big))).toEqual([65_536, 65_536, 65_536]);
+    expect([codeNumCtx('qwen4-code', 32 * 1024 ** 3), codeNumCtx('qwen4-code'), codeNumCtx('autre:7b', big)]).toEqual([16_384, 16_384, 16_384]);
   });
 });

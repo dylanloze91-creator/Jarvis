@@ -19,6 +19,17 @@ describe('buildEditSymbolContext', () => {
     tests: ['typecheck'],
   };
 
+  it('ne cherche que des noms de code, jamais les mots de la phrase', async () => {
+    const asked: string[] = [];
+    await buildEditSymbolContext({
+      request: 'Pour le bureau, je veux un calcul. Seulement `facesASupport(positions)`, avec Float32Array et MAX_TOURS. Il rend `stock`.',
+      plan: { ...plan, summary: 'Les faces', criteria: ['Une pièce vide rend une liste vide'], files: [{ ...plan.files[0]!, path: 'src/supports.ts', reason: 'Le calcul', action: 'create' }] },
+      exists: () => true,
+      search: async (pattern) => { asked.push(pattern); return []; },
+    });
+    expect(asked.sort()).toEqual(['Float32Array', 'MAX_TOURS', 'facesASupport', 'stock', 'supports']);
+  });
+
   it('ignore node_modules et dossiers de build', () => {
     expect(isSkippedSymbolPath('node_modules/foo/index.js')).toBe(true);
     expect(isSkippedSymbolPath('apps/desktop/out/main.js')).toBe(true);

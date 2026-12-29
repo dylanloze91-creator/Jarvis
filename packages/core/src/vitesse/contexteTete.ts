@@ -23,6 +23,17 @@ export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): num
   return head && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : OLLAMA_RECOMMENDED_NUM_CTX;
 }
 
+/**
+ * Tâche 03r : Qwen 4, quand il code. Avec 16 384 jetons, ce qu'il lisait était retiré avant qu'il écrive, et il
+ * relisait sans fin. Mesuré sur 64 Go : aussi vite écrit à 65 536 (8,7 contre 9 jetons/s), 0,3 Go de plus.
+ */
+export const CODE_HEAD_NUM_CTX = 65_536;
+
+/** Contexte d'un modèle de code hors catalogue. `ramBytes` : mémoire du PC, 0 si inconnue. */
+export function codeNumCtx(model: string, ramBytes = 0): number {
+  return /^qwen4(?:-code)?(?::|$)/i.test(model.trim()) && ramBytes >= HEAD_MIN_RAM_BYTES ? CODE_HEAD_NUM_CTX : 16_384;
+}
+
 /** Au-delà, le texte ne tient plus, avec les outils et la consigne, chez le petit modèle qui parle. */
 const LONG_TEXT_TOKENS = 4_000;
 const LONG_TEXT_CHARS = 10_000;

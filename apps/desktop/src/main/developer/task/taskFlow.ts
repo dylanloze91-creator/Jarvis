@@ -63,6 +63,7 @@ import {
   enforceConstraints,
   checkConstraints,
   type LearningRecord,
+  WRITE_NOW,
 } from '@jarvis/core';
 import {
   CASES_PLAN_RULE,
@@ -498,7 +499,7 @@ export class TaskRun extends TaskRunBase {
       const run = await write(pass === 1 ? prompt : `${prompt}\n\n${this.nothingYet()}`);
       const names = run.calls.map((call) => call.name.replace(/^dev_/, ''));
       const counts = [...new Set(names)].map((name) => `${name} × ${names.filter((one) => one === name).length}`).join(', ');
-      const why = run.expired ? `délai atteint (${limitText(STEP_LIMITS.edit)})` : run.stoppedBy === 'max-rounds' ? 'nombre de tours atteint' : run.stoppedBy === 'error' ? `erreur : ${run.error ?? 'inconnue'}` : 'il s’est arrêté de lui-même';
+      const why = run.expired ? `délai atteint (${limitText(STEP_LIMITS.edit)})` : run.stoppedBy === 'max-rounds' && run.calls.at(-1)?.content === WRITE_NOW ? 'arrêté : il refaisait la même demande sans écrire' : run.stoppedBy === 'max-rounds' ? 'nombre de tours atteint' : run.stoppedBy === 'error' ? `erreur : ${run.error ?? 'inconnue'}` : 'il s’est arrêté de lui-même';
       this.writeRefused ||= run.calls.some((call) => call.status === 'denied');
       const end = run.finalText.trim().slice(-400);
       this.editTrace.push(`Passage ${pass} : ${run.calls.length} action(s)${counts ? ` (${counts})` : ''}, ${why}. ${end ? `Fin de sa réponse : « ${end} »` : 'Pas de réponse finale.'}`);
@@ -1760,6 +1761,7 @@ export class TaskRun extends TaskRunBase {
           system: editSystemPrompt(reviewed, this.profile, editManual),
           prompt,
           maxRounds: 24,
+          writeTools: SANDBOX_MUTATION_TOOLS,
           requestConfirmation: (request) => this.decide(request, signal),
           beforeRound: pause,
           nudge: this.caseNudge(this.writeNudge('edit')),
@@ -1913,6 +1915,7 @@ export class TaskRun extends TaskRunBase {
                 system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
                 prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nPiste du débogueur (à vérifier, elle peut se tromper) :\n${diagnosis}` : ''}${tried ? `\n\n${tried}` : ''}${this.byMethod ? `\n\n${[fixCasesRule(state.cases ?? [], broken), FIX_METHOD].filter(Boolean).join('\n\n')}` : ''}`,
                 maxRounds: 16,
+                writeTools: SANDBOX_MUTATION_TOOLS,
                 requestConfirmation: (request) => this.decide(request, signal),
                 beforeRound: pause,
                 nudge: this.writeNudge('fix'),
