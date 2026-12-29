@@ -1,5 +1,3 @@
-import { REPO_PLACE } from './codeModels.js';
-
 /** Copie de travail de Jarvis : où la chercher, et comment savoir si c'est la bonne. */
 export const JARVIS_REPO_URL = 'https://github.com/dylanloze91-creator/Jarvis.git';
 /** Dossier court, hors OneDrive (décision 2). */
@@ -88,16 +86,6 @@ export function isOneDrivePath(path: string, oneDriveRoots: string[] = []): bool
   return oneDriveRoots.some(
     (root) => root && lower.startsWith(root.toLowerCase().replace(/\//g, '\\')),
   );
-}
-
-/**
- * Pourquoi rien ne part sur le code de Jarvis : la copie n'est pas choisie, ou elle l'est et la vérification
- * dit ce qui ne va pas (tâche 03f).
- */
-export function repoNotReady(path: string, checks: readonly DevCheck[] | null): string {
-  const wrong = path && checks ? checks.filter((check) => check.status === 'fail') : [];
-  if (!wrong.length) return `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`;
-  return `Ta copie de travail est choisie (${path}), mais elle ne convient pas : ${wrong.map((check) => check.detail).join(' ')} Une fois corrigé, refais ta demande, ou choisis une autre copie (${REPO_PLACE}).`;
 }
 
 export function validateRepo(

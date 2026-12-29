@@ -31,7 +31,7 @@ export function buildTaskReport(
   add(
     reviewSkipped
       ? `**Verdict :** ${REVIEW_SKIPPED_VERDICT}. Aucun nouvel échec par rapport à la référence, mais le relecteur n’a pas pu relire le diff (${state.review?.skipReason ?? 'revue non faite'}). Relis-le toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
-      : verdict === 'success' && state.proof?.proven === false
+      : verdict === 'success' && state.proof && !state.proof.proven
         ? `**Verdict :** ${FIX_UNPROVEN_VERDICT}. Aucun nouvel échec par rapport à la référence, mais ${state.proof.note}. Essaie la correction toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
       : `**Verdict :** ${VERDICT[verdict]}${reason ? ` ${reason}` : ''}`,
   );

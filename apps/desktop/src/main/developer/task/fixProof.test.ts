@@ -47,17 +47,29 @@ function script(body: ChatBody): Reply {
       content: JSON.stringify({
         resume: 'Ignorer les accents.',
         criteres: ['accents ignorés'],
-        fichiers: ['src/idees.mjs', 'src/idees.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'accents' })),
+        fichiers: [
+          ...['src/idees.mjs', 'src/idees.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'accents' })),
+          ...(premier === 'ajout' ? [{ chemin: 'src/accents.mjs', action: 'creer', pourquoi: 'accents' }] : []),
+        ],
         tests: ['test'],
       }),
     };
   }
   if (system.includes(EDIT_MARKER)) {
+    if (premier === 'ajout') {
+      const ajout: Reply[] = [
+        { call: { name: 'dev_create_file', arguments: { path: 'src/accents.mjs', content: `export ${NOUVEAU}` } } },
+        edit('src/idees.mjs', ANCIEN.trim(), "import { net } from './accents.mjs';"),
+        edit('src/idees.test.mjs', '];', `${FORT}];`),
+      ];
+      return ajout[done] ?? { content: 'Fait.' };
+    }
     const steps = [edit('src/idees.mjs', ANCIEN.trim(), NOUVEAU.trim()), edit('src/idees.test.mjs', '];', `${premier}];`)];
     return steps[done] ?? { content: 'Fait.' };
   }
   if (system.includes(FIX_MARKER)) {
     if (done === 0) consignes.push(body.messages.find((m) => m.role === 'user')?.content ?? '');
+    if (second === 'casse') return [edit('src/idees.mjs', NOUVEAU.trim(), 'const net = () => Symbol();')][done] ?? { content: 'Fait.' };
     const steps = second === premier ? [] : [edit('src/idees.test.mjs', premier.trim(), second.trim())];
     return steps[done] ?? { content: 'Fait.' };
   }
@@ -142,6 +154,27 @@ describe('« Corriger un bug » : l’essai doit montrer la panne (tâche 03k)',
     expect(consignes).toHaveLength(0);
     expect(task.proof?.proven).toBe(true);
     expect(mission.verdict).toBe('success');
+    await h.instance.discardTask();
+  }, 180_000);
+
+  it('la reprise demandée casse tout : retour à la correction verte, « non prouvée », rien d’effacé', async () => {
+    const { h, mission, task } = await corriger('ideescinq', [FAIBLE, 'casse']);
+    expect(consignes.length).toBeGreaterThan(0);
+    expect(mission.verdict).toBeNull();
+    expect(mission.status).toBe('finished');
+    expect(mission.summary).toContain('correction non prouvée');
+    expect(task.runs.at(-1)).toMatchObject({ label: 'Retour à la correction verte', ok: true });
+    expect(readFileSync(join(task.worktreePath, 'src/idees.mjs'), 'utf8')).toContain('NFD');
+    expect(git(task.worktreePath, 'log', '--format=%s')).toContain('Correction 1');
+    expect(git(task.worktreePath, 'status', '--porcelain')).toBe('');
+    await h.instance.discardTask();
+  }, 180_000);
+
+  it('un fichier ajouté par la correction disparaît le temps de la preuve, puis revient', async () => {
+    const { h, mission, task } = await corriger('ideessix', ['ajout', 'ajout']);
+    expect(task.proof?.proven).toBe(true);
+    expect(mission.verdict).toBe('success');
+    expect(readFileSync(join(task.worktreePath, 'src/accents.mjs'), 'utf8')).toContain('NFD');
     await h.instance.discardTask();
   }, 180_000);
 

@@ -2755,7 +2755,7 @@ export class MissionWorkflow {
           lastSeriesOk: task.runs.length ? task.runs.at(-1)?.ok === true : undefined,
           reviewSkipped: task.review?.skipped ? task.review.skipReason || 'revue non faite' : undefined,
           stopReason: task.failureReason,
-          fixUnproven: declared === 'success' && task.proof?.proven === false ? task.proof.note : undefined,
+          fixUnproven: declared === 'success' && task.proof && !task.proof.proven ? task.proof.note : undefined,
         })
       : judgeMissionEvidence({
           id: mission.id,
@@ -2776,7 +2776,7 @@ export class MissionWorkflow {
       Boolean(task?.review?.skipped) && evidence.status === 'unverified' && verdict === null;
     // 03k : tests verts, mais aucun essai ne montre la panne corrigée.
     const fixUnproven =
-      !reviewSkipped && task?.proof?.proven === false && evidence.status === 'unverified' && verdict === null;
+      !reviewSkipped && Boolean(task?.proof) && !task?.proof?.proven && evidence.status === 'unverified' && verdict === null;
     mission.status =
       stopped || task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
         ? 'cancelled'
@@ -2820,7 +2820,7 @@ export class MissionWorkflow {
           model: task.model,
           category: modelRunCategory('CODER', mission.kind),
           // Tests verts sans revue : la panne du relecteur n'est pas un échec du codeur.
-          success: verdict === 'success' || reviewSkipped,
+          success: verdict === 'success' || reviewSkipped || (fixUnproven && task.proof?.proven === null),
         })
         ?.catch(() => undefined);
     }

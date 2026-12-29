@@ -19,6 +19,7 @@ export * from './codeProvider.js';
 export * from './benchmarkTasks.js';
 export * from './benchmarkTypes.js';
 export * from './repoCheck.js';
+export * from './repoNotReady.js';
 export * from './environmentCheck.js';
 export * from './coreFiles.js';
 export * from './unifiedDiff.js';

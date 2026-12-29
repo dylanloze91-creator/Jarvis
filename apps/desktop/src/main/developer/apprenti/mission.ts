@@ -196,7 +196,7 @@ export function juger(
     return rendre('rate', `Rien n’est réparé : ${depart.length} test(s) rouge(s) au départ, tous encore rouges.`);
   const doutes = [
     ...(!tache.review || tache.review.skipped ? [`revue non faite${tache.review?.skipReason ? ` (${tache.review.skipReason})` : ''}`] : []),
-    ...(tache.proof?.proven === false ? [`correction non prouvée : ${tache.proof.note}`] : []),
+    ...(tache.proof && !tache.proof.proven ? [`correction non prouvée : ${tache.proof.note}`] : []),
     ...(touches.length ? [`l’apprenti a changé ce qui décide des tests (${touches.slice(0, 4).join(', ')})`] : []),
     ...(toujoursRouges.some(sansNom) ? ['une suite plante comme au départ, sans dire quel test'] : []),
   ];

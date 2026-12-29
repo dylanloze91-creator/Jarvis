@@ -70,6 +70,7 @@ import {
   isTestFile,
   judgeFixProof,
   provenByBaseline,
+  testsNotRun,
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
@@ -312,7 +313,11 @@ export class TaskRun extends TaskRunBase {
 
   private planRequest(): string {
     const prompt = planPrompt(this.state.request);
-    return this.hooks.planContext ? `${prompt}\n\n${this.hooks.planContext}` : prompt;
+    // La consigne générale dit de ne pas prévoir d'essai : sans lui, une correction ne se prouve pas (tâche 03k).
+    const proof = this.hooks.proveFix
+      ? 'C’est la correction d’un bug : prévois aussi le fichier de tests (existant, ou nouveau s’il n’y en a pas) où un essai montrera la panne, rouge avec le code actuel et vert après. Dans « tests », mets la suite qui le lance.'
+      : null;
+    return [prompt, proof, this.hooks.planContext].filter(Boolean).join('\n\n');
   }
 
   get awaitingApproval(): boolean {
@@ -1199,6 +1204,23 @@ export class TaskRun extends TaskRunBase {
   private proofAsked = false;
   /** Les essais pour lesquels `state.proof` a été mesuré : l'ancien code, lui, ne change pas. */
   private proofFor: string | null = null;
+  /** L'état vert d'où part la demande de preuve : le codeur ne peut pas y perdre une correction qui marchait. */
+  private green: { asked: CodeTaskRun; sha: string; run: CodeTaskRun; proof: CodeTaskState['proof']; proofFor: string | null } | null = null;
+
+  /** La reprise demandée pour la preuve a tout cassé : retour à la correction verte, relue comme une autre. */
+  private async backToGreen(step: StepFn, signal: AbortSignal): Promise<CodeTaskRun> {
+    const green = this.green!;
+    this.green = null;
+    const back = await this.sandbox!.bringBack(green.sha, 'Retour à la correction verte', signal);
+    if (back) this.state.checkpoints.push(back);
+    await this.refreshDiff(signal);
+    this.state.proof = green.proof;
+    this.proofFor = green.proofFor;
+    const run = { ...green.run, label: 'Retour à la correction verte' };
+    this.state.runs.push(run);
+    this.host.log('La reprise demandée pour prouver la correction a échoué : retour à la correction dont les tests étaient verts.');
+    return this.runtimeGate(await this.reviewGate(run, signal), step, signal);
+  }
 
   /**
    * « Corriger un bug » : relance les essais avec l'ancien code (tâche 03k). S'ils y sont tous verts, aucun
@@ -1207,6 +1229,7 @@ export class TaskRun extends TaskRunBase {
   private async proofGate(run: CodeTaskRun, signal: AbortSignal): Promise<CodeTaskRun> {
     const { state } = this;
     if (!run.ok || !this.hooks.proveFix || !this.sandbox) return run;
+    this.green = null;
     const suites = this.reviewed!.tests;
     const files = state.diff.map((file) => file.path);
     const tests = files.filter(isTestFile);
@@ -1219,6 +1242,8 @@ export class TaskRun extends TaskRunBase {
     }
     if (!tests.length) {
       state.proof = { proven: false, note: 'aucun essai n’a été ajouté ni changé pour montrer la panne' };
+    } else if (testsNotRun(tests, suites).length === tests.length) {
+      state.proof = { proven: null, note: `aucune suite de tests prévue ne lance ${tests.slice(0, 4).join(', ')}` };
     } else {
       const seen = JSON.stringify(state.diff.filter((file) => tests.includes(file.path)));
       if (seen !== this.proofFor || !state.proof) {
@@ -1258,6 +1283,8 @@ export class TaskRun extends TaskRunBase {
     const canTest = tests.length > 0 || this.reviewed!.files.some((file) => isTestFile(file.path));
     if (this.proofAsked || !canTest || state.attempts >= state.maxAttempts) return run;
     this.proofAsked = true;
+    await this.checkpoint('Correction verte, preuve demandée', signal);
+    this.green = { asked: run, sha: await this.sandbox.head(signal), run: { ...run }, proof: state.proof, proofFor: this.proofFor };
     run.ok = false;
     run.newFailures = [fixProofFailure(state.proof)];
     return run;
@@ -1590,7 +1617,8 @@ export class TaskRun extends TaskRunBase {
       step,
       signal,
     );
-    if (await this.rejectInjectionIfRed(run.ok)) {
+    // Une preuve demandée n'est pas un test rouge : l'indice appliqué n'y est pour rien.
+    if (await this.rejectInjectionIfRed(run.ok || this.green?.asked === run)) {
       run = await this.runtimeGate(
         await this.reviewGate(
           await this.testRun('Après retrait de l’indice', 'test', step, signal, pause),
@@ -1676,6 +1704,7 @@ export class TaskRun extends TaskRunBase {
       if (signal.aborted) throw new Error('Annulé.');
       if (fix.stoppedBy === 'error' && !fix.expired) {
         this.hooks.onPhase?.('fix', 'failed', fix.error ?? 'erreur du modèle');
+        if (this.green) break;
         throw new TaskStopped(`Le modèle de code a échoué : ${fix.error}`);
       }
       await this.checkpoint(`Correction ${n}`, signal);
@@ -1701,7 +1730,7 @@ export class TaskRun extends TaskRunBase {
         step,
         signal,
       );
-      if (await this.rejectInjectionIfRed(run.ok)) {
+      if (await this.rejectInjectionIfRed(run.ok || this.green?.asked === run)) {
         run = await this.runtimeGate(
           await this.reviewGate(
             await this.testRun(`Correction ${n}, indice retiré`, `retest-${n}`, step, signal, pause),
@@ -1713,6 +1742,7 @@ export class TaskRun extends TaskRunBase {
       }
       const current = failureSignature(run.newFailures);
       if (!run.ok && current === previous && n < state.maxAttempts) {
+        if (this.green) break;
         const launchFailure = run.newFailures.some((failure) =>
           failure.startsWith('Lancement réel du projet :'),
         );
@@ -1735,6 +1765,7 @@ export class TaskRun extends TaskRunBase {
       }
       previous = current;
     }
+    if (!run.ok && this.green) run = await this.backToGreen(step, signal);
     if (run.ok) await this.checkpoint('Livraison', signal);
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);

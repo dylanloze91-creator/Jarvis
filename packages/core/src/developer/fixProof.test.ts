@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixProofFailure, isSourceFile, isTestFile, judgeFixProof, provenByBaseline } from './fixProof.js';
+import { fixProofFailure, isSourceFile, isTestFile, judgeFixProof, provenByBaseline, testsNotRun } from './fixProof.js';
 import type { TestRunSummary } from './testOutput.js';
 
 const run = (failures: string[], suite = 'test-core', timedOut = false): TestRunSummary => ({
@@ -35,9 +35,22 @@ describe('une correction prouvée par un essai rouge avant (tâche 03k)', () => 
     expect(provenByBaseline([run(['test a.test.ts > x'])], [run([])])).toBe(true);
   });
 
+  it('un fichier d’essai qui ne se charge pas avec l’ancien code ne montre rien', () => {
+    for (const red of ['test src/a.test.ts [ src/a.test.ts ]', 'node:test src/a.test.mjs Error: x'])
+      expect(judgeFixProof([run([])], [run([red])], ['src/a.test.ts']).proven).toBeNull();
+    expect(judgeFixProof([run([])], [run(['test src/a.test.ts [ src/a.test.ts ]', 'test src/b.test.ts > panne'])], ['src/a.test.ts']).proven).toBe(true);
+  });
+
+  it('un essai qu’aucune suite prévue ne lance est repéré', () => {
+    const bureau = 'apps/desktop/src/a.test.ts';
+    expect(testsNotRun([bureau, 'packages/core/src/a.test.ts'], ['typecheck', 'test-core'])).toEqual([bureau]);
+    expect(testsNotRun([bureau], ['test-desktop'])).toEqual([]);
+    expect(testsNotRun([bureau, 'src/a.test.js'], ['test'])).toEqual([]);
+  });
+
   it('reconnaît un essai et du code', () => {
-    for (const path of ['src/a.test.ts', 'src/a.spec.jsx', 'src\\fake.testkit.ts', 'tests/a.py', 'src/__tests__/a.ts', 'test_a.py']) expect([path, isTestFile(path), isSourceFile(path)]).toEqual([path, true, false]);
-    for (const path of ['src/a.ts', 'src/latest.ts', 'src/contest/a.ts']) expect([path, isTestFile(path), isSourceFile(path)]).toEqual([path, false, true]);
+    for (const path of ['src/a.test.ts', 'src/a.spec.jsx', 'src\\fake.testkit.ts', 'tests/a.py', 'src/__tests__/a.ts', 'test_a.py', 'Calc.Tests/Outils.cs', 'src/CalcTests.cs', 'test.js']) expect([path, isTestFile(path), isSourceFile(path)]).toEqual([path, true, false]);
+    for (const path of ['src/a.ts', 'src/latest.ts', 'src/contest/a.ts', 'src/Latest.cs', 'src/test.ts']) expect([path, isTestFile(path), isSourceFile(path)]).toEqual([path, false, true]);
     expect(isSourceFile('README.md')).toBe(false);
   });
 });

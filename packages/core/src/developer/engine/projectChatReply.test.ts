@@ -52,6 +52,8 @@ describe('« laisse tomber » et appels d’outils écrits (retour du 29 décemb
   });
   it('un exemple dans une explication reste montré', () => {
     expect(unusableReply('Le modèle demande un outil en écrivant un petit objet JSON, comme celui-ci :\n```json\n{"name": "dev_read_file", "arguments": {"path": "a.ts"}}\n```')).toBeNull();
+    expect(unusableReply('Un outil se demande avec `{"name": "dev_read_file", "arguments": {}}`, que toolLoop.ts relit ensuite.')).toBeNull();
+    expect(unusableReply('La balise <tool_call> est lue par toolLoop.ts.')).toBeNull();
     expect(unusableReply('Le fichier commence par {"name": "jarvis", "version": "5.0.86"}.')).toBeNull();
   });
 });

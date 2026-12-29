@@ -161,6 +161,18 @@ export class Sandbox {
   }
 
   /**
+   * Remet les fichiers d'un commit de la branche sans effacer ceux qui l'ont suivi : le travail d'après est
+   * d'abord enregistré, puis le retour est un commit de plus (tâche 03k).
+   */
+  async bringBack(target: string, label: string, signal?: AbortSignal): Promise<Checkpoint | null> {
+    if (!/^[0-9a-f]{7,40}$/i.test(target)) throw new SandboxError(`Point de reprise invalide : ${target}`);
+    await this.checkpoint('Avant le retour', signal);
+    const back = await this.git(['checkout', '--no-overlay', target, '--', '.'], `git checkout --no-overlay ${target.slice(0, 12)} -- .`, signal);
+    if (back.code !== 0) throw failed(back, 'git checkout');
+    return this.checkpoint(label, signal);
+  }
+
+  /**
    * Remet le code d'avant la tâche le temps de `work`, sauf les fichiers que `keep` garde (les essais),
    * puis rend la copie telle qu'elle était, même après une erreur ou une annulation. Tout est d'abord
    * enregistré sur la branche : rien ne peut se perdre (tâche 03k).
@@ -180,7 +192,8 @@ export class Sandbox {
     for (let i = 0; i + 1 < parts.length; i += 2) {
       if (!keep(parts[i + 1]!)) (parts[i] === 'A' ? added : changed).push(parts[i + 1]!);
     }
-    // La commande exacte, telle que le tri de sécurité la lit. Un nom avec un espace y est refusé : pas de preuve, rien de cassé.
+    // La commande exacte, telle que le tri de sécurité la lit. Un nom avec un espace, une parenthèse ou « $ » y est
+    // refusé : la correction est alors rendue « non prouvée » avec cette raison, rien n'est cassé.
     const shown = (path: string) => (/\s/.test(path) ? `"${path}"` : path);
     try {
       if (changed.length) {

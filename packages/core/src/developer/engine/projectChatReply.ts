@@ -26,7 +26,7 @@ export function dropsTheSubject(text: string): boolean {
 }
 
 /** Un appel d'outil écrit en toutes lettres au lieu d'être fait : `{"name": "dev_search_code", "arguments": {…}}`. */
-const TOOL_CALL = /<\/?tool_call>|\{\s*"(?:name|function|tool)"\s*:\s*"[\w.-]+"\s*,\s*"(?:arguments|parameters|args|input)"\s*:/iu;
+const TOOL_CALL = /<tool_call>\s*\{|\{\s*"(?:name|function|tool)"\s*:\s*"[\w.-]+"\s*,\s*"(?:arguments|parameters|args|input)"\s*:/iu;
 
 /** Tout ce qu'une question sur l'endroit d'un fichier peut dire en plus de son nom. */
 const WHERE_WORDS = new Set(
@@ -71,8 +71,8 @@ export function unusableReply(reply: string, found: readonly string[] = []): str
   const text = reply.trim();
   if (!text) return 'réponse vide';
   if (/^vinfos(?![\p{L}\p{N}])/iu.test(text)) return '« vinfos »';
-  // Dans un bloc de code au milieu d'une explication, c'est un exemple ; ailleurs, un appel raté.
-  const outside = text.replace(/```[\s\S]*?(?:```|$)/g, ' ');
+  // Entre accents graves, au milieu d'une explication, c'est un exemple ; ailleurs, un appel raté.
+  const outside = text.replace(/```[\s\S]*?(?:```|$)/g, ' ').replace(/`[^`\n]+`/g, ' ');
   if (TOOL_CALL.test(outside) || (TOOL_CALL.test(text) && wordsOf(outside).length < 8)) return 'un appel d’outil écrit au lieu d’être fait';
   // « vinfos » : un seul mot, en minuscules. « Vitest. », « La mémoire. », « src/index.ts » répondent.
   if (wordsOf(text).length < 2 && /^\p{Ll}+[.!?…]*$/u.test(text) && !SHORT_ANSWER.test(text)) return `« ${text.slice(0, 40)} »`;
