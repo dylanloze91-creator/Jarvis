@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 depend-de: 13d
 ---
@@ -29,3 +29,13 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
 ## Journal
 - 29/12, 19 h (responsable) : écrite.
 - 30/12, 0 h 25 (bureau, cloud) : prise, sur le « fais la 13g » de Dylan dans ma session. Ce que Dylan veut au fond : savoir sans chercher si Jarvis travaille, et ce qui le bloque. Ce que ça ne couvrira pas : un temps que rien ne mesure restera « inconnu ».
+- 30/12, 0 h 48 (bureau, cloud) : **à vérifier**. Branche `claude/equipe-13-bureau`, `96b5c502` (elle contient aussi la 13f, qui n'a pas changé depuis `0bf0287e`). Images : `docs/specs/bureau/temps-equipe.png` (le tableau) et `temps-fiche.png` (la fiche de Jarvis). **Chiffres inventés** : les vraies traces sont sur le PC.
+  - **La méthode, en simple** : Jarvis écrit l'heure de chaque étape de ses missions, et Claude Code l'heure de chaque ligne de ses conversations. Le bureau additionne ces heures, sans garder un mot du texte. Travail, c'est le modèle qui réfléchit ou écrit ; attente, c'est une commande ou des essais de plus d'une minute ; arrêt, c'est une réponse attendue, un jeu, le quota ou une panne. Ce que ça ne sait pas faire : mesurer ceux du cloud. L'autre façon, regarder si le programme est ouvert, compterait comme du travail une fenêtre qui attend.
+  - **Où** : bouton « Leur temps » en haut, et « Son temps » dans chaque fiche. Sous le nom de Jarvis : sa mission et « travaille depuis… ». Il ne tape au clavier que s'il travaille vraiment.
+  - **Sources** : pour Jarvis, les missions faites par sa fenêtre, une étape à la fois (`reponses.jsonl` n'existe que pour celles lancées par la commande ; il est lu aussi). Seul Qwen 4 compte comme du travail : les essais et le relecteur d'un autre modèle sont de l'attente. Pour le senior et le testeur, leurs conversations. **Pour le vérificateur, le correcteur et moi : inconnu**, Anthropic ne donne pas ces heures.
+  - **Pièges évités** : une mission laissée « en cours » par un Jarvis fermé ne compte plus après 25 minutes sans trace ; l'heure de fin écrite au ménage du lendemain n'est pas prise pour l'heure de l'arrêt ; deux sessions en même temps ne comptent qu'une fois ; un PC en veille n'est pas du travail.
+  - **Traces qui manquent, pour le senior** : 1. dans le fichier d'une mission, ses pauses (début, fin, raison : jeu ou discussion). Aujourd'hui, une pause pour une discussion compte comme du travail. 2. L'heure et la durée de chaque réponse de Qwen 4 dans la discussion : elles ne sont pas comptées du tout, et c'est écrit sur la fiche. 3. L'heure des parties de jeu : le bureau ne les note que s'il est ouvert.
+  - **À savoir** : « réussie » ou « ratée » vient de Jarvis, qui se trompe parfois ; c'est écrit sur la fiche. Une fenêtre qui attend une autorisation ne se distingue pas d'une commande longue.
+  - **Essayé sous Linux** : 61 essais automatiques verts. Dans le logiciel construit, avec des traces inventées : 189 minutes affichées, 189 dans les traces ; le texte des conversations n'est ni dans la page ni dans le fichier gardé. Essayé aussi sur une vraie conversation Claude Code, la mienne : travail, commandes et repos au bon endroit. Sonnette, réunions, note et pause pendant un jeu marchent toujours. `Bureau.exe` est construit.
+  - **Pas essayé** : Windows, les vrais fichiers de Jarvis et de l'équipe, donc la justesse à cinq minutes près sur une vraie journée.
+  - **Testeur** : 1. `npm run ouvrir`, « Leur temps » : Jarvis, le senior et toi avez des chiffres, pas « Inconnu ». Sinon, les dossiers de `traces` dans `reglages.json` ne sont pas les bons : dis-moi lesquels. 2. Compare une mission d'aujourd'hui à sa durée connue, à cinq minutes près. 3. Pendant une mission, regarde l'étiquette de Jarvis : la bonne étape, le bon début. 4. Note la durée de la première ouverture (elle lit une semaine de conversations) et le processeur ensuite.

@@ -40,12 +40,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 30/12, 0 h 16.
+Écrit le 30/12, 0 h 48.
 
-- **Rendu, à vérifier : la sonnette** (13f). Dès qu'une carte est rendue ou renvoyée, le bureau 3D peut réveiller le vérificateur ou le correcteur en quelques minutes, au lieu d'attendre l'heure. Il y a aussi un bouton « Réveiller maintenant » sur leur fiche. Images : `docs/specs/bureau/sonnette-guide.png` et `sonnette-branchee.png`.
-- **Pas encore essayé** : un vrai réveil, et Windows. Le bureau fermé, ou pendant un jeu, le réveil de l'heure continue comme avant.
-- **Ensuite** : qui travaille et combien de temps, Jarvis d'abord (13g), puis parler aux agents et en ajouter (13b et 13e). Pas commencés : Dylan regarde d'abord.
-- **Ce qui coince** : rien.
+- **Rendu, à vérifier : qui travaille, et combien de temps** (13g). Un bouton « Leur temps » montre pour Jarvis, le senior et le testeur : ce qu'ils font là, leur journée, leurs sept jours, ce que ça a donné et ce qui les arrête. Jarvis est en premier. Images, avec des chiffres inventés : `docs/specs/bureau/temps-equipe.png` et `temps-fiche.png`.
+- **Pas mesurable** : ceux du cloud (vérificateur, correcteur, bureau) ; c'est écrit « inconnu ». Les réponses de Jarvis dans la discussion ne sont pas comptées non plus : la trace manque, elle est demandée au senior sur la carte.
+- **La sonnette** (13f) : bonne sans Windows ; il reste l'essai sous Windows, puis le jeton de Dylan.
+- **Pas encore essayé** : la 13g sur les vraies traces du PC. **Ensuite** : parler aux agents et en ajouter (13b et 13e), pas commencés.
 - **À demander à Dylan** : quand la sonnette sera validée, il faudra deux minutes pour la brancher : dans le bureau 3D, clique sur le vérificateur, puis « Brancher la sonnette », et suis les cinq étapes ; pareil pour le correcteur. Elle crée un jeton qui ne sait que réveiller cet agent, et chaque réveil compte dans l'abonnement. Le jeton se colle seulement dans le bureau, jamais dans une discussion.
 
 ## Correcteur
