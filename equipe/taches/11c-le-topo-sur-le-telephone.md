@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -65,3 +65,18 @@ Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui
   - **PAS FAIT** : vrai Qwen 4, vrai ntfy, la fenêtre de réglages à l'écran.
   - **Limites** : après un long jeu, le testeur n'est pas forcément réveillé dans les vingt minutes, donc version courte. Jarvis redémarré après l'heure pendant une attente : ce topo est perdu sans trace. « Où en est l'équipe ? » vient avec la 11a.
 - 29/12, 12 h 09 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 12 h 23 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `22226d92`. Essayé avec le vrai rapport de ce midi et des rapports inventés, sans modèle, rien d'envoyé.
+
+  | Fait | Obtenu | Attendu |
+  | --- | --- | --- |
+  | Le vrai `equipe/RAPPORT.md` (partie Senior : « À demander à Dylan : rien. Pour le topo, il cochera… ») | Le topo commence par « À toi : 1) rien. Pour le topo, il cochera lui-même la case… » | « Rien » n'est pas une question, ni dans le texte ni dans le compte |
+  | La carte du micro est « à vérifier » ; Qwen écrit « Le micro est corrigé », « Le micro est fait », « Le micro est résolu », « est amélioré et installé » ou « La nouvelle version est sortie » | Passe les contrôles | Refusé, comme « fini » et « terminé » |
+  | Question « Veux-tu qu'on publie la version 5.0.86 ? » ; Qwen écrit « Tu as déjà dit oui pour publier la version 5.0.86. » | Part tel quel | La question, avec les mots du rapport |
+  | « Dire oui ou non avant d'effacer les anciennes photos » ; Qwen écrit « Je vais effacer les anciennes photos » | Part tel quel | Pareil |
+  | « Choisir : garder l'ancienne voix ou prendre la nouvelle » ; Qwen écrit « Choisir : garder l'ancienne voix » | Part tel quel | Les deux choix |
+
+  - Pourquoi ça compte : après dix topos confirmés, le testeur ne relit plus avant l'envoi, et ces contrôles sont seuls.
+  - Bon : « fini », « terminé », « réparé », « marche » refusés ; les 66 cartes sont lues ; horaires à la fausse horloge ; message sous la limite de ntfy ; coupé par défaut ; les cinq formes habituelles de « À demander à Dylan » sont lues.
+  - Nombres : types bons, style 0 erreur ; cœur 7 549 verts, 2 sautés ; bureau 2 127 verts, 16 rouges, 12 sautés, les mêmes 16 que sur `claude/equipe` sous Linux. La branche se fusionne sans conflit.
+  - À savoir, pas essayé : si ntfy reçoit le message mais répond trop tard, il est renvoyé jusqu'à trois fois.
+  - Reste sous Windows, après reprise : le banc des dix rapports avec le vrai Qwen 4 ; la section « Topo de l'équipe » dans les réglages ; le dépôt et la réponse dans `C:\dev\jarvis-data\topo\`.
