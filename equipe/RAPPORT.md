@@ -40,14 +40,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 29/12, 19 h 21.
+Écrit le 30/12, 0 h 16.
 
-- **Rendu, à vérifier** : chacun a son bureau. Les cinq Claude et Jarvis y sont, avec deux personnages neufs, la place du chef d'atelier et deux places libres. La pièce s'agrandit toute seule quand on ajoute quelqu'un dans les réglages. Image : `docs/specs/bureau/vivant.png`.
-- **En plus** : celui qui se réveille une fois par heure est montré « dort, revient vers… », pas en panne.
-- **Rendu juste avant, à vérifier** : les cartes renvoyées ne sont plus oubliées, et le dessin demande bien moins au processeur. Le vrai chiffre reste à mesurer sous Windows.
-- **Ensuite** : parler aux agents et en ajouter (13b et 13e), pas commencés. Dylan regarde d'abord.
+- **Rendu, à vérifier : la sonnette** (13f). Dès qu'une carte est rendue ou renvoyée, le bureau 3D peut réveiller le vérificateur ou le correcteur en quelques minutes, au lieu d'attendre l'heure. Il y a aussi un bouton « Réveiller maintenant » sur leur fiche. Images : `docs/specs/bureau/sonnette-guide.png` et `sonnette-branchee.png`.
+- **Pas encore essayé** : un vrai réveil, et Windows. Le bureau fermé, ou pendant un jeu, le réveil de l'heure continue comme avant.
+- **Ensuite** : qui travaille et combien de temps, Jarvis d'abord (13g), puis parler aux agents et en ajouter (13b et 13e). Pas commencés : Dylan regarde d'abord.
 - **Ce qui coince** : rien.
-- **À demander à Dylan** : ouvre le bureau 3D sur ton PC et regarde la nouvelle pièce, agrandie pour toute l'équipe, avec deux personnages neufs. Est-ce qu'elle te plaît comme ça ? Si oui, je passe à la discussion avec les agents ; sinon, dis au responsable ce qui te gêne.
+- **À demander à Dylan** : quand la sonnette sera validée, il faudra deux minutes pour la brancher : dans le bureau 3D, clique sur le vérificateur, puis « Brancher la sonnette », et suis les cinq étapes ; pareil pour le correcteur. Elle crée un jeton qui ne sait que réveiller cet agent, et chaque réveil compte dans l'abonnement. Le jeton se colle seulement dans le bureau, jamais dans une discussion.
 
 ## Correcteur
 
