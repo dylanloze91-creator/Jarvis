@@ -36,3 +36,4 @@ Vu dans la mission 09d-3 de Qwen 4, par la fenêtre, le 29 décembre (mission `2
   - Un essai n'est rejoué que si les délais expliquent tout l'échec, et pour trois fichiers au plus. Le tri des commandes ne change pas : `npm test -- fichier` y était déjà accepté.
   - Deux essais d'avant avaient un faux codeur qui n'écrivait rien : il écrit maintenant quelque chose, leurs vérifications sont les mêmes.
   - **Contrôles sur `6f54c674`** : types, style et `npm run build` sans erreur. Suite complète : cœur 7 664 verts ; bureau 2 162 verts et **2 rouges**, dans des fichiers pas touchés (`grand-contexte-session.test.ts`, délai de 5 s ; `mission/history.test.ts`, verrou de fichier). Rejoués seuls : verts 3 fois sur 3. Relu par un relecteur ; ses défauts sont corrigés, mais ces corrections n'ont pas été relues. Vrai modèle, voix et vraie fenêtre : pas faits.
+- 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.

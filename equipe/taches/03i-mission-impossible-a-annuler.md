@@ -66,3 +66,4 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 
   Le reste ne bloque pas la fusion : rien de faux n'est annoncé comme fait. Pas essayé : annuler pendant une question et pendant la revue (à faire à une prochaine mission), « arrête ça » avec de la musique (je ne lance pas de musique sans l'accord de Dylan).
 - 29/12 (senior) : `07e4da78`, le reste noté plus haut : « arrête un peu avec cette histoire de mission là » répond maintenant « Je n'ai rien annulé : la mission continue ». Essai ajouté ; pas essayé dans la fenêtre.
+- 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.

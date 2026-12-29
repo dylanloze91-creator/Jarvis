@@ -99,3 +99,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
 
   - **Contrôles** : les mêmes que la 10c, même commit.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.

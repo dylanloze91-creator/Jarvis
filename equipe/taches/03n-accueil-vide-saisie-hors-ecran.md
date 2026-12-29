@@ -31,3 +31,4 @@ La 03m n'a changé que l'accueil avec des messages : ce défaut existait sans do
 - 29/12 (senior) : **à vérifier**, `07e4da78`, branche `claude/equipe-03e-modele-qui-code`. Dans l'aperçu, avec la carte d'accueil : avant, la saisie finissait à 930 pixels pour 700, et à 924 pour 860. Maintenant 648 et 808 ; aussi visible en 1280 × 720 et 1920 × 1000. L'orbe est plus petite sous 900 pixels de haut.
   - **Limite** : en 1100 × 700 avec la carte, une seule rangée de tuiles se voit, coupée en bas ; les autres défilent.
   - **Contrôles** : types et style sans erreur, 11 essais du bureau liés verts ; suite complète pas refaite, pas relue. Sans la carte d'accueil : pas mesuré. Vraie fenêtre : PAS FAIT.
+- 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
