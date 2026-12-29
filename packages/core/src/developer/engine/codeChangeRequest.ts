@@ -7,19 +7,19 @@ import { suggestMissionKind, type MissionKind } from './router.js';
 
 const END = String.raw`(?![\p{L}\p{N}_])`;
 const START = String.raw`(?<![\p{L}\p{N}_])`;
-const LEAD = String.raw`^(?:(?:jarvis|salut|bonjour|coucou|hey|dis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de)[\s,]+)*`;
+const LEAD = String.raw`^(?:(?:jarvis|salut|bonjour|coucou|hey|dis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de|euh+|heu+|hum+|ben|bah|eh|bien|en fait|du coup|au fait|sinon|tiens|[eé]coute|voil[aà]|enfin|bref|franchement|donc)[\s,.…]+)*`;
 
 /** Impératif (« ajoute », « ajoute-moi ») ou infinitif (« ajouter »). */
 const VERB = String.raw`(?:r?ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare|r[eé]organise|nettoie|optimise|d[eé]coupe|centre|colore)(?:r)?|code(?:r)?(?=(?:[- ]moi)?\s+(?:une?|le|la|les|des|[cç]a|cet|cette|ce)(?![\p{L}]))|(?:agrandi|grossi|[eé]largi|r[eé]tr[eé]ci|arrondi)[sr]|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
 
 const ORDER = new RegExp(`${LEAD}(?:${VERB})${END}`, 'iu');
 const ASKED_POLITELY = new RegExp(
-  String.raw`${LEAD}(?:est-ce que\s+)?(?:(?:peux|pourrais)[- ]tu|tu (?:peux|pourrais|devrais|dois)|il (?:faut|faudrait)|j['’ ]aimerais|je (?:veux|voudrais))\s+(?:me |m['’]|nous |que tu (?:me )?)?(?:${VERB}|ajoutes|changes|modifies|corriges|[eé]crives|fasses|mettes)${END}`,
+  String.raw`${LEAD}(?:est-ce que\s+)?(?:(?:peux|pourrais)[- ]tu|tu (?:peux|pourrais|devrais|dois)|il (?:faut|faudrait)|j['’ ]aimerais|je (?:veux|voudrais))\s+(?:bien\s+)?(?:me |m['’]|nous |que tu (?:me )?)?(?:${VERB}|ajoutes|changes|modifies|corriges|[eé]crives|fasses|mettes)${END}`,
   'iu',
 );
 /** « Je veux une boîte à idées », « il manque un bouton ». */
 const WISH = new RegExp(
-  String.raw`${LEAD}(?:je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|il (?:me |nous )?(?:faut|faudrait|manque)|j['’]ai besoin)\s+(?:avoir\s+|bien\s+)?(?:que${END}|qu['’]|d['’]|de |une?${END}|des${END}|le${END}|la${END}|les${END}|l['’]|pouvoir${END})`,
+  String.raw`${LEAD}(?:je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|(?:il )?(?:me |nous )?(?:faut|faudrait|manque)|j['’]ai besoin|(?:ce|[cç]a) (?:serait|m['’]arrangerait)(?: (?:bien|cool|pratique|top|g[eé]nial|mieux|super))?)\s+(?:avoir\s+|bien\s+)*(?:que${END}|si${END}|qu['’]|d['’]|de |une?${END}|des${END}|le${END}|la${END}|les${END}|l['’]|pouvoir${END})`,
   'iu',
 );
 const LAUNCH = new RegExp(`${LEAD}(?:lance|d[eé]marre|commence)(?:[- ]moi)? (?:une|la) mission${END}`, 'iu');
@@ -34,7 +34,7 @@ const QUESTION = new RegExp(
  * de… ». C'est l'objet du verbe qui compte : « ajoute la liste des rappels » reste une demande de code.
  */
 const TO_TALK = new RegExp(
-  String.raw`${START}(?:(?:fai|[eé]cri)(?:s|re)|pr[eé]parer?|je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|j['’]ai besoin|il (?:me |nous )?(?:faut|faudrait|manque))(?:[- ]moi)?\s+(?:avoir\s+)?` +
+  String.raw`${START}(?:(?:fai|[eé]cri)(?:s|re)|pr[eé]parer?|je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|j['’]ai besoin|(?:il )?(?:me |nous )?(?:faut|faudrait|manque)|(?:ce|[cç]a) serait(?: (?:bien|cool|pratique|top|g[eé]nial|mieux|super))?)(?:[- ]moi)?\s+(?:bien\s+)?(?:avoir\s+)?` +
     String.raw`(?:(?:que tu (?:me |m['’])(?:parle|dise|explique|raconte|montre|r[eé]sume|aide)s?|ce (?:que?${END}|qu['’]|qui${END}))|` +
     String.raw`(?:(?:une?|le|la|les|des|du|de|ton|quelques|petite?|bref|courte?)\s+|d['’]|l['’])*(?:aide|r[eé]sum[eé]|liste|explications?|pr[eé]cisions?|d[eé]tails?|infos?|informations?|renseignements?|conseils?|avis|topo|bilan|point(?= sur|\s*[.!]?$)|compte[- ]rendu|r[eé]ponses?|comparaison|analyse)${END})`,
   'iu',

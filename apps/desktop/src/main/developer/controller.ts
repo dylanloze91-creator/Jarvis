@@ -46,6 +46,11 @@ import {
   type ToolManager,
   type LearningRecord,
   pauseDeadlines,
+  asksWhereFileIs,
+  filesNamed,
+  namedFiles,
+  unusableReply,
+  whereFileReply,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -1150,6 +1155,12 @@ export class DeveloperController {
         this.coderForDirectChange(id, installed, model),
       );
     }
+    const where = withScreenshot ? null : asksWhereFileIs(userText);
+    const foundFiles = await this.findNamedFiles(resolved.root, userText);
+    if (where && foundFiles) {
+      await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, whereFileReply(where, foundFiles));
+      return this.emit();
+    }
     let screenshotBase64: string | undefined;
     if (withScreenshot) {
       if (!this.projectPreview.isOpen(id)) {
@@ -1207,20 +1218,20 @@ export class DeveloperController {
       async (step, signal) => {
         step('model', 'done', model);
         step('read', 'running');
-        const code = createCodeAIProvider(this.deps.registry, {
-          model,
-          baseUrl: this.ollama().baseUrl,
-          options: this.models.optionsFor(model),
-          fetch: patientFetch,
-        });
         // Les décisions ont déjà leur place dans la consigne de la discussion.
         const memory = await this.missions.loadMemory(id, { decisions: false });
-        const history = chatPersisted.messages.map((m) => ({
-          role: m.role,
-          content: m.content,
-        }));
+        // La question est ajoutée à part ; une réponse ratée d'avant n'apprend rien au modèle.
+        const history = priorPersisted.messages
+          .filter((m) => m.role === 'user' || unusableReply(m.content) === null)
+          .map((m) => ({ role: m.role, content: m.content }));
         let replyText = '';
-        try {
+        const answer = async (talking: string): Promise<string> => {
+          const code = createCodeAIProvider(this.deps.registry, {
+            model: talking,
+            baseUrl: this.ollama().baseUrl,
+            options: this.models.optionsFor(talking),
+            fetch: patientFetch,
+          });
           const result = await runProjectChatTurn(
             {
               code,
@@ -1237,19 +1248,42 @@ export class DeveloperController {
               ),
               history,
               signal,
-              beforeRound: () => this.yieldToChat(model, signal),
+              beforeRound: () => this.yieldToChat(talking, signal),
               requestConfirmation: (request) => this.askUser(request, signal),
               screenshotBase64,
               effects,
+              foundFiles: foundFiles ?? [],
             },
             userText,
           );
-          replyText = result.reply.trim();
+          const reply = result.reply.trim();
+          const wrong = unusableReply(reply, foundFiles ?? []);
+          if (wrong) throw new Error(`« ${talking} » n’a pas donné de vraie réponse (${wrong})`);
           step('read', 'done', `${result.calls} lecture(s), ${result.rounds} tour(s)`);
+          return reply;
+        };
+        try {
+          replyText = await answer(model);
         } catch (error) {
-          const why = error instanceof Error ? error.message : String(error);
-          replyText = `Je n’ai pas pu répondre : ${why}`;
-          step('read', 'failed', why);
+          signal.throwIfAborted();
+          // Le modèle choisi pour coder prend la suite, et c'est dit (tâche 03g).
+          const coder = chosenCodeModel(this.deps.getSettings().developer);
+          const second = coder && coder !== model && installed.includes(coder) ? coder : null;
+          let why = error instanceof Error ? error.message : String(error);
+          if (second) {
+            this.pushProjectChatActivity(id, `« ${model} » n’a pas su répondre : je demande à « ${second} ».`);
+            this.emit();
+            try {
+              replyText = `« ${model} » n’a pas su répondre, c’est « ${second} » qui répond.\n\n${await answer(second)}`;
+            } catch (again) {
+              signal.throwIfAborted();
+              why = `${why} ; ${again instanceof Error ? again.message : String(again)}`;
+            }
+          }
+          if (!replyText) {
+            replyText = `Je n’ai pas pu répondre : ${why.replace(/[.\s]+$/, '')}. Choisis un autre « Modèle du chat » (onglet Développeur), puis repose la question.`;
+            step('read', 'failed', why);
+          }
         }
         if (!replyText) replyText = 'Je n’ai pas pu répondre : réponse vide du modèle.';
         step('reply', 'running');
@@ -1274,6 +1308,23 @@ export class DeveloperController {
         return 'Réponse ajoutée à la discussion du projet.';
       },
     );
+  }
+
+  /** Les fichiers nommés dans la question, cherchés pour de vrai ; `null` : aucun nom, ou la liste ne se lit pas. */
+  private async findNamedFiles(root: string, text: string): Promise<string[] | null> {
+    const names = namedFiles(text);
+    if (!names.length) return null;
+    const found: string[] = [];
+    for (const name of names) {
+      const outcome = await this.auditedReadTools(ASK_TOOLS, root).execute(
+        { id: randomId(), name: 'dev_search_files', arguments: { query: name } },
+        { requestConfirmation: async () => false },
+      );
+      const files = (outcome.data as { files?: string[] } | undefined)?.files;
+      if (!files) return null;
+      found.push(...filesNamed(name, files).slice(0, names.length === 1 ? 50 : 4));
+    }
+    return found;
   }
 
   /** Ligne visible tout de suite dans le fil, avant un travail long. */

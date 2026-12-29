@@ -33,6 +33,11 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'Ajoute un bouton et fais-moi un résumé',
     'Je veux un bouton pour comprendre ce que fait Jarvis',
     'Rajoute un bouton dans les réglages',
+    'euh en fait j’aimerais bien que quand je clique sur le journal ça trie par date',
+    'ben du coup il faudrait que les notes se rangent toutes seules',
+    'Ce serait bien que la fenêtre se souvienne de sa taille',
+    'bon, ça serait pratique si le minuteur gardait la dernière durée',
+    'faudrait que les rappels passent en premier',
     'Agrandis la fenêtre',
     'Les rappels ne sonnent plus',
     'Salut Jarvis, peux-tu ajouter un bouton ?',
@@ -63,6 +68,12 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'Fais le point sur le projet',
     'Prépare-moi un topo sur le routeur',
     'Code propre, bravo',
+    'euh en fait c’est quoi la différence entre le journal et l’historique ?',
+    'J’aimerais bien que tu m’expliques la mémoire',
+    'En fait j’aimerais bien savoir où est rangé settings.ts',
+    'Ce serait bien, merci',
+    'ça serait bien que tu m’expliques le routeur',
+    'Du coup, comment marche le minuteur ?',
   ])('reste une question : %s', (text) => {
     expect(isCodeChangeRequest(text)).toBe(false);
     expect(routeProjectChatOrder(text, JARVIS)).toBe('discuss');

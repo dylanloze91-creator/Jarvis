@@ -241,6 +241,34 @@ describe('projets (0.5.3)', () => {
     fake.installed.delete('petit:chat');
   }, 60_000);
 
+  it('question dans la discussion : jamais « vinfos », un fichier se retrouve, l’autre modèle prend la suite (tâche 03g)', async () => {
+    for (const name of ['muet:chat', 'choisi:code']) fake.installed.set(name, 2e9);
+    const prompts: string[] = [];
+    fake.scripts.set('muet:chat', () => ({ content: 'vinfos\n\nUtilisateur : Je veux que le journal trie par date' }));
+    fake.scripts.set('choisi:code', (body) => {
+      prompts.push(body.messages.map((m) => m.content).join('\n'));
+      return { content: 'Le journal garde les actions, l’historique garde les discussions.' };
+    });
+    const h = createHarness({ base: join(base, 'questions'), repo: jarvis, fake, developer: { codeModel: 'choisi:code', chatModel: 'muet:chat', repoPath: jarvis } });
+    const say = async (text: string) => (await h.instance.sendProjectChat('jarvis', text)).projectChat?.messages.at(-1)?.content ?? '';
+    const before = fake.requests.length;
+    expect(await say('où est rangé le fichier index.ts ?')).toMatch(/src\/index\.ts/);
+    expect(await say('où est rangé le fichier absent.ts ?')).toMatch(/ne trouve aucun fichier « absent\.ts »/);
+    expect(fake.requests.slice(before).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+
+    const reply = await say('c’est quoi la différence entre le journal et l’historique ?');
+    expect(reply).toBe('« muet:chat » n’a pas su répondre, c’est « choisi:code » qui répond.\n\nLe journal garde les actions, l’historique garde les discussions.');
+    // Le fichier nommé est donné au modèle avec son vrai chemin.
+    await say('Que fait le fichier index.ts ?');
+    expect(prompts.at(-1)).toMatch(/retrouvés dans le projet : .*src\/index\.ts/);
+    // Personne ne sait répondre : c'est dit, avec quoi faire.
+    fake.scripts.set('choisi:code', () => ({ content: 'Le fichier index.ts n’existe pas dans le projet.' }));
+    const none = await say('Que fait le fichier index.ts ?');
+    expect(none).toMatch(/^Je n’ai pas pu répondre/);
+    expect(none).toContain('Modèle du chat');
+    for (const name of ['muet:chat', 'choisi:code']) fake.installed.delete(name);
+  }, 60_000);
+
   it('modification demandée en discutant : écrite par le modèle qui code, pas par celui qui discute (tâche 03e)', async () => {
     for (const name of ['choisi:code', 'petit:chat']) {
       fake.installed.set(name, 2e9);
