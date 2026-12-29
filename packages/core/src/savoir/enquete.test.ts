@@ -210,10 +210,35 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
     expect(enquete.texte).not.toContain('7 A');
   });
 
-  it('un détail inventé sans condition disparaît sans rien dire', async () => {
+  it.each([
+    ['en une phrase', 'Attention, seulement en courant continu à 24 V.'],
+    ['en objets', [{ texte: 'Pas à plus de 24 V.', preuve: 'p' }]],
+    ['en trois', ['C’est sous 250 V.', 'C’est écrit pour 250 V.', 'Jamais à chaud.']],
+    ['sans mot connu', ['Hors charge de 3 A.']],
+  ])('une précision perdue est toujours signalée : %s', async (_quoi, precisions) => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }]);
+    expect(enquete.issue).toBe('trouve');
+    expect(enquete.texte).toContain(CONDITIONS);
+    expect(enquete.texte).not.toMatch(/24 V|3 A/);
+  });
+
+  it('la précision d’un premier essai refusé est signalée au second', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 9 A.', precisions: ['Jamais en alternatif.'], preuves }, { trouve: true, reponse: '10 A.', preuves }]);
+    expect(enquete.reponse).toBe('10 A.');
+    expect(enquete.texte).toContain(CONDITIONS);
+  });
+
+  it.each([
+    ['Est-ce que le ventilateur DC-24V marche ?', 'Ce ventilateur fonctionne avec une alimentation USB seulement.', 'Oui, le ventilateur fonctionne en DC-24V.'],
+    ['Est-ce que je peux brancher un module AC-230V sur ce relais ?', 'Le relais commute une charge en courant continu uniquement.', 'Oui, le relais accepte le AC-230V.'],
+  ])('une tension écrite comme une pièce reste à prouver : %s', (question, extrait, reponse) => {
+    expect(controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait }] }), question, analyserQuestion(question), [{ url: 'https://12volts.test', titre: 'Page inventée', niveau: 'site', texte: extrait }]).ok).toBe(false);
+  });
+
+  it('un détail inventé n’est jamais dit', async () => {
     const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: ['Il pèse 12 g.'], preuves }]);
     expect(enquete.texte).toContain('Il coupe 10 A.');
-    expect(enquete.texte).not.toMatch(/12 g|conditions/);
+    expect(enquete.texte).not.toContain('12 g');
   });
 
   it('la contre-lecture refuse la précision : la réponse est relue seule', async () => {
@@ -239,6 +264,9 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
     ['Quelle densité pour le PLA ?', 'Densité (g/cm³) 1,24', 'La densité du PLA est de 1,24 g/cm³.', 'ok'],
     ['Quelle densité pour le PLA ?', 'PLA density: 1.24 g/cm3', 'Elle est de 1,24 g/cm³.', 'ok'],
     ['Quelle densité pour le PLA ?', 'Densité (g/cm³) 1,24', 'Elle est de 1,27 g/cm³.', 'absent'],
+    ['Quelle densité pour le PLA ?', 'Densité du PLA : 1,24 g/cm 3', 'Elle est de 1,24 g/cm³.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'Densité du PLA : 1,24 kg/dm³', 'Elle est de 1,24 kg/dm³.', 'ok'],
+    ['Quelle est la tension de la mémoire DDR4 ?', 'La mémoire DDR4 fonctionne sous 1,2 V.', 'Elle est de 1,2 V.', 'ok'],
     ['Quelle densité pour le PLA ?', 'Bobine de PLA de 1,24 kg', 'Elle est de 1,24 g/cm³.', 'valeur absente'],
     ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 2 KB, Flash Memory 32 KB', 'Il a 2 Ko de mémoire vive.', 'ok'],
     ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 2 KB, Flash Memory 32 KB', 'Il a 2 Mo de mémoire vive.', 'valeur absente'],

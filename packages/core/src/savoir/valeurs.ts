@@ -68,7 +68,7 @@ const UNITES: readonly Unite[] = [
   { grandeur: 'masse', base: 'g', formes: { g: 1, gramme: 1, grammes: 1, kg: 1000, kilo: 1000, kilos: 1000 } },
   { grandeur: 'vitesse-rotation', base: 'tr/min', formes: { 'tr/min': 1, rpm: 1, 'tours/min': 1, 'tours par minute': 1 } },
   { grandeur: 'memoire', base: 'Ko', formes: { ko: 1, kb: 1, kio: 1, kib: 1, kilooctets: 1, mo: 1024, mb: 1024, mio: 1024, mib: 1024, go: 1048576, gb: 1048576, gio: 1048576, gib: 1048576 } },
-  { grandeur: 'densite', base: 'g/cm³', formes: { 'g/cm³': 1, 'g/cm3': 1, 'g/cm^3': 1, 'g / cm³': 1, 'g / cm3': 1, 'g/cc': 1, 'g/ml': 1, 'kg/m³': 1e-3, 'kg/m3': 1e-3 } },
+  { grandeur: 'densite', base: 'g/cm³', formes: { 'g/cm³': 1, 'g/cm3': 1, 'g/cm^3': 1, 'g / cm³': 1, 'g / cm3': 1, 'g/cm 3': 1, 'g.cm-3': 1, 'g·cm-3': 1, 'g cm-3': 1, 'kg/dm³': 1, 'kg/dm3': 1, 'kg/l': 1, 'g/cc': 1, 'g/ml': 1, 'kg/m³': 1e-3, 'kg/m3': 1e-3 } },
   { grandeur: 'capacite', base: 'µF', formes: { 'µf': 1, uf: 1, nf: 1e-3, pf: 1e-6 } },
 ];
 
@@ -244,6 +244,8 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     if (/adc$/.test(m[3]!) && !/Adc$/.test(original.slice(m.index, m.index + m[0].length))) continue;
     // « 512 Kb », « 512 kbit » : des bits, pas des octets.
     if (/^[kmg]b$/.test(m[3]!) && original[m.index + m[0].length - 1] === 'b') continue;
+    // « garantie 12 mo » : des mois.
+    if (/^[mg]o$/.test(m[3]!) && !/^[MG]/.test(original.slice(m.index + m[1]!.length + m[2]!.length))) continue;
     // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
     const ligne = rangee(m.index, brut, forme[1].grandeur);

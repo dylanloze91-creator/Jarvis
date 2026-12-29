@@ -146,8 +146,10 @@ function nuance(phrase: string, analyse: QuestionSavoir): boolean {
  * ne sont ni un nombre ni une tension à prouver, et ne prouvent rien non plus (examen du 29 décembre : deux bonnes réponses jetées pour ça).
  */
 function sansLesNoms(texte: string, question: string, preuves: readonly Preuve[]): string {
-  const sites = preuves.map((one) => siteSavoir(one.page.url).replace(/\.[a-z.]+$/i, '')).filter((nom) => /\d/.test(nom) && /[a-z]{4,}/i.test(nom));
-  const pieces = question.match(/(?<![\p{L}\p{N}-])\p{L}{2,}-\d+\p{L}+(?:-[\p{L}\p{N}]+)*/gu) ?? [];
+  const sites = preuves.map((one) => siteSavoir(one.page.url).replace(/\.[a-z.]+$/i, '')).filter((nom) => /\d/.test(nom) && /[a-z]{4,}/i.test(nom) && !valeursDansTexte(nom).length);
+  // « DC-24V » s'écrit comme une pièce : elle n'en est une que si la page citée la nomme aussi.
+  const cite = sansAccents(preuves.map((one) => `${one.extrait}\n${one.page.titre}`).join('\n'));
+  const pieces = (question.match(/(?<![\p{L}\p{N}-])\p{L}{2,}-\d+\p{L}+(?:-[\p{L}\p{N}]+)*/gu) ?? []).filter((nom) => cite.includes(sansAccents(nom)));
   return [...new Set([...sites, ...pieces])].reduce((reste, nom) => reste.replace(new RegExp(`(?<![\\p{L}\\p{N}-])${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\.[a-z]{2,3})?(?![\\p{L}\\p{N}])`, 'giu'), ' '), texte);
 }
 
@@ -183,28 +185,32 @@ interface Prouvee {
   /** La réponse sans aucune précision. */
   nue: string;
   precisions: string[];
-  /** Une condition écrite par le modèle n'est pas prouvée. */
+  /** Une précision écrite par le modèle n'est pas dite : c'était peut-être une condition. */
   condition: boolean;
 }
 
 function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir, pages: readonly PageLue[]): Prouvee {
   let controle = controlerReponse(brut, question, analyse, pages);
   if (!controle.ok && controle.trouve) controle = raccourcie(brut, question, analyse, pages) ?? controle;
-  if (!controle.ok) return { controle, nue: '', precisions: [], condition: false };
-  const nue = controle.reponse;
   const lu = lireObjetJson(signesSimples(brut));
-  const proposees = (Array.isArray(lu?.precisions) ? lu.precisions : []).filter((one): one is string => typeof one === 'string' && one.trim().length > 2).slice(0, 2);
+  // Une phrase seule, ou un objet par précision : le modèle ne rend pas toujours la forme demandée.
+  const recues: unknown[] = Array.isArray(lu?.precisions) ? lu.precisions : lu?.precisions ? [lu.precisions] : [];
+  const proposees = recues
+    .map((one) => (typeof one === 'string' ? one : one && typeof one === 'object' ? (Object.values(one).find((v): v is string => typeof v === 'string') ?? '?') : ''))
+    .map((one) => one.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  if (!controle.ok) return { controle, nue: '', precisions: [], condition: proposees.length > 0 };
+  const nue = controle.reponse;
   const precisions: string[] = [];
-  let condition = false;
-  for (const une of proposees) {
-    const seule = une.replace(/\s+/g, ' ').trim();
+  for (const seule of proposees) {
+    if (precisions.length >= 2) break;
     const essai: Controle = controlerReponse(JSON.stringify({ ...lu, reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${seule}` }), question, analyse, pages);
     if (essai.ok) {
       controle = essai;
       precisions.push(seule);
-    } else condition ||= nuance(seule, analyse);
+    }
   }
-  return { controle, nue, precisions, condition };
+  return { controle, nue, precisions, condition: precisions.length < proposees.length };
 }
 
 export type Controle = { ok: true; reponse: string; preuves: Preuve[] } | { ok: false; trouve: boolean; refus: string[] };
@@ -375,7 +381,7 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
         const nue: Controle = { ...controle, reponse: prouvee.nue };
         const encore = await contreLire(question, nue.reponse, nue.preuves, deps, signal);
         signal?.throwIfAborted();
-        if (encore === null) condition ||= prouvee.precisions.some((one) => nuance(one, analyse));
+        condition = true;
         controle = nue;
         rejet = encore;
       }
@@ -387,10 +393,8 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
       }
       signal?.throwIfAborted();
       if (rejet) controle = { ok: false, trouve: true, refus: [rejet] };
-      if (!controle.ok && valeurDemande) {
-        const ecrit = lireObjetJson(brut)?.reponse;
-        condition ||= typeof ecrit === 'string' && NUANCE.test(ecrit);
-      }
+      // Le second essai ne demande que la valeur : ce que le premier ajoutait est perdu, quel que soit son sens.
+      if (!controle.ok && (valeurDemande || prouvee.precisions.length)) condition = true;
     } catch (error) {
       if (signal?.aborted) throw error;
       const raison = error instanceof Error ? error.message.trim() : '';
