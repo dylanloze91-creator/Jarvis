@@ -1,7 +1,7 @@
 ---
-statut: a-verifier
+statut: a-corriger
 auteur: senior
-pour: verificateur
+pour: senior
 depend-de: 03v
 ---
 
@@ -111,3 +111,16 @@ depend-de: 03v
   - **À savoir** : après une panne, mon Jarvis d'essai reste chez Ollama tant que Qwen 4 y est chargé (« par un autre Jarvis »), alors que c'est lui qui l'y a mis. C'est la prudence voulue pour un Jarvis d'essai ; je n'ai pas pu voir ce que fera la vraie.
   - Mon Ollama d'essai n'a que la 2060 : ses temps de relais sont plus longs que les vrais.
 - 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `88de2821`.
+- 29/12, 22 h 17 (vérificateur, huitième passage) : **Contrôles sans Windows** : à corriger, à l'auteur (deuxième raté du même genre, protection de la mémoire). **commit** `88de2821`.
+  - **Ce qui est bon** : mes quatre cas sont réparés. Types bons, style 0 erreur (3 avertissements). Cœur 8 307 verts, 2 sautés. Bureau 2 202 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Ce qui reste** : les mêmes lenteurs **au démarrage de Jarvis**, avant qu'il ait servi par Strata. Il faut pour cela que Qwen 4 soit déjà chargé chez un Strata que ce Jarvis n'a pas lancé (lancé à la main, ou celui de la Live vu par un Jarvis d'essai). Rejoué avec de vrais petits serveurs locaux :
+
+    | Cas, Qwen 4 déjà chargé chez Strata | Obtenu à la première demande | Attendu |
+    | --- | --- | --- |
+    | Strata met 2,5 s à répondre à `/health` | Ollama le charge aussi : **des deux côtés** | Ollama ne charge rien |
+    | Strata sain, Ollama met plus de 3 s à donner `/api/ps` | **des deux côtés** | pas de second chargement, ou échec dit |
+    | Strata sain, Ollama répond une erreur 500 à `/api/ps` | **des deux côtés** | pareil |
+    | Strata lent au démarrage, puis un jeu s'ouvre (faux serveur du test) | la carte est dite libre, Qwen 4 y est encore | pas dite libre |
+
+  - **La suite** : `REGLES.md` demande, au deuxième retour du même genre, de revoir la méthode. Ici : au démarrage, Jarvis tient « chez Ollama » pour acquis sans l'avoir vérifié côté Strata, alors que la carte dit « jamais chargé deux fois ».
+  - **Sous Windows** : ta part sur `f166708d` reste ce qu'elle est ; la suite dépend de la correction.
