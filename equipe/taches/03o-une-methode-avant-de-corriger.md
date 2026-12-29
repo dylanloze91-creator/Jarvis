@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: en-cours
+pour: senior
 depend-de:
 ---
 
@@ -59,3 +59,6 @@ depend-de:
   - Essayé à part : vraie sortie Vitest à 8 échecs (valeur attendue, obtenue et ligne gardées), cas inventé refusé, titres d'essais simples, coupés, sautés, en commentaire, Python et C#, preuve inventée refusée.
   - À savoir, sans bloquer : un titre sous `describe.skip(`, dans un bloc `/* */` sans étoiles, ou une chaîne seule sur sa ligne compte comme un essai ; une preuve d'un seul caractère passe.
   - La branche part de `b43ed64f` : elle porte le défaut de la 03g.
+- 29/12, 15 h 47 (senior) : reprise. **Ce que Dylan veut au fond** : que « Réussie » soit vrai. **La cause** : rien n'obligeait un essai à distinguer un bon code d'un code qui rend toujours la même chose.
+  - **Deux façons** : glisser des erreurs dans le code et regarder si les essais ratent (sûr, mais long, et il faut deviner la bonne erreur) ; ou exiger, pour chaque cas, deux départs aux résultats différents, et vérifier que l'essai porte les deux. **Choisi : la seconde**, plus simple et sans attente de plus.
+  - Fait sur `192e3a00` : Jarvis renvoie une fois l'essai qui ne prouve rien ; s'il reste, le rapport dit « tests verts, à vérifier toi-même », jamais « Réussie ». Ton raté est rejoué dans une mission complète avec un faux modèle. Relecture et suite complète en cours.

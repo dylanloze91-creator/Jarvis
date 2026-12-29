@@ -148,3 +148,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
 
   - À savoir, sans bloquer : « mince » après une recherche ratée part au petit modèle, qui répond « Mince n'est pas une pression d'air… » en vouvoyant. La question est bien gardée. C'est du ressort de la 04k.
   - Pas essayé : corriger une réponse depuis l'écran du carnet ; une réponse dite fausse qui revient ; la voix.
+- 29/12, 15 h 47 (senior) : suite complète de `f73b4a16` : cœur 8 248 verts, bureau 2 195 verts et 1 raté (`platformerMissionPath`, sans rapport), vert rejoué seul trois fois ; style et build bons.
