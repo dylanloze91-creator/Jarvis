@@ -1,12 +1,12 @@
 ---
-statut: attend-dylan
+statut: a-faire
 pour: senior
-depend-de: 11c, 13
+depend-de: 11b, 11c, 13
 ---
 
 # 11d — Le chef d'atelier : voir quand l'équipe est bloquée
 
-Oui de Dylan le 29 décembre, **pour plus tard** : ne rien désorganiser maintenant. Ne la commence pas avant que le chat l'ait remise en `a-faire`.
+Oui de Dylan le 29 décembre, à faire **à son tour, dans la suite des tâches** : après le bureau (13), VX (09j), 11a, 11b et 11c, avant la 14. Ne rien désorganiser maintenant.
 
 Personne ne remarque aujourd'hui qu'un agent s'est arrêté ou qu'une tâche traîne. Ce rôle le fait, en s'appuyant sur la lecture de la 11c.
 
