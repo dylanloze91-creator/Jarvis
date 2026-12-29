@@ -13,7 +13,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { win32 } from 'node:path';
+
+// Strata ne tourne que sous Windows : ses chemins se composent à la façon de Windows, où que tourne l'essai.
+const { join } = win32;
 import type { Settings } from '@jarvis/core';
 
 type StrataSettings = NonNullable<Settings['strata']>;

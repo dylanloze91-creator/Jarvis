@@ -56,6 +56,18 @@ export interface StrataDeps {
   log?: (line: string) => void;
 }
 
+/** La connexion a été refusée : rien n'écoute là. Un délai dépassé ou une autre erreur n'en disent rien. */
+function refused(error: unknown): boolean {
+  for (let one: unknown = error, depth = 0; one && depth < 4; depth += 1) {
+    const { code, cause, errors } = one as { code?: unknown; cause?: unknown; errors?: unknown };
+    if (code === 'ECONNREFUSED') return true;
+    // Plusieurs adresses essayées (« localhost ») : refusée partout.
+    if (Array.isArray(errors) && errors.length && errors.every((each) => (each as { code?: unknown }).code === 'ECONNREFUSED')) return true;
+    one = cause;
+  }
+  return false;
+}
+
 /** Ce que Strata a répondu quand on lui a demandé la carte. */
 type Freed = 'libre' | 'occupe' | 'bloque';
 
@@ -195,6 +207,7 @@ export class StrataService {
     if (typeof health === 'string') return void (this.reason = health);
     if (!health) return void (this.reason = 'Strata ne répond pas');
     const inOllama = await this.inOllama();
+    if (!inOllama) return void (this.reason = 'Ollama ne dit pas ce qu’il a chargé');
     if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'Qwen 4 est déjà chargé dans Ollama par un autre Jarvis');
     // Il va charger Qwen 4 : avant de rien décharger, la mémoire doit suffire une fois Ollama vidé, et 8 Go rester libres.
     if (!health.loaded) {
@@ -227,13 +240,16 @@ export class StrataService {
     }
   }
 
-  /** Quelque chose écoute-t-il à cette adresse ? */
-  private async answers(base: string): Promise<boolean> {
+  /**
+   * Plus personne à cette adresse ? Vrai seulement si la connexion est refusée. Une réponse lente, une erreur ou un
+   * délai dépassé ne prouvent rien : un serveur à court de mémoire est lent, et il tient peut-être encore le modèle.
+   */
+  private async gone(base: string): Promise<boolean> {
     try {
       await (await this.send(`${base}/health`, { signal: AbortSignal.timeout(1_500) })).text();
-      return true;
-    } catch {
       return false;
+    } catch (error) {
+      return refused(error);
     }
   }
 
@@ -243,7 +259,7 @@ export class StrataService {
     if (!plan) return null;
     if ('error' in plan) return plan.error;
     // Lancé depuis longtemps et rien n'écoute : il est arrêté, et le lancement suivant compte comme un de plus.
-    if (this.process.running(plan) && this.now() - this.launchedAt > MUTE_MS && !(await this.answers(base))) await this.process.stop();
+    if (this.process.running(plan) && this.now() - this.launchedAt > MUTE_MS && (await this.gone(base))) await this.process.stop();
     if (!this.process.running(plan)) {
       // Port ou dossier changé : l'ancien Strata de Jarvis s'arrête avant le nouveau.
       await this.process.stop();
@@ -277,7 +293,7 @@ export class StrataService {
     // Un Jarvis d'essai ne décharge jamais un Strata qu'il n'a pas lancé : celui de la Live, peut-être.
     if (!ours && this.deps?.mayUnload?.() === false) {
       const health = await this.health(base);
-      return health?.loaded ? 'bloque' : health || !(await this.answers(base)) ? 'libre' : 'bloque';
+      return health?.loaded ? 'bloque' : health || (await this.gone(base)) ? 'libre' : 'bloque';
     }
     try {
       // Strata refuse (415) une demande sans cet en-tête.
@@ -294,8 +310,8 @@ export class StrataService {
       this.toOllama(null);
       return 'libre';
     }
-    // Lancé à la main : libre seulement si plus rien n'écoute.
-    return (await this.answers(base)) ? 'bloque' : 'libre';
+    // Lancé à la main : libre seulement si plus personne n'écoute (lent ou muet ne suffit pas).
+    return (await this.gone(base)) ? 'libre' : 'bloque';
   }
 
   /** Le réglage ne veut plus de Strata : il rend la carte là où il servait, et le Strata de Jarvis s'arrête. Faux : il la garde. */
@@ -307,16 +323,21 @@ export class StrataService {
     return true;
   }
 
-  /** Les Qwen 4 chargés dans Ollama, avec la mémoire vive que chacun rendra. */
-  private async inOllama(): Promise<Array<{ url: string; name: string; ramBytes: number }>> {
+  /**
+   * Les Qwen 4 chargés dans Ollama, avec la mémoire vive que chacun rendra. `null` : un Ollama n'a pas donné sa liste
+   * (lent, en erreur) ; on ne sait pas, donc on ne suppose pas qu'il est vide. Un Ollama arrêté n'a rien de chargé.
+   */
+  private async inOllama(): Promise<Array<{ url: string; name: string; ramBytes: number }> | null> {
     const found: Array<{ url: string; name: string; ramBytes: number }> = [];
     for (const url of new Set((this.deps?.ollamaUrls() ?? []).map((one) => one.replace(/\/+$/, '')))) {
       try {
-        const response = await this.send(`${url}/api/ps`, { signal: AbortSignal.timeout(1_500) });
+        const response = await this.send(`${url}/api/ps`, { signal: AbortSignal.timeout(3_000) });
+        if (!response.ok) return null;
         const body = (await response.json()) as { models?: Array<{ name?: string; size?: number; size_vram?: number }> };
-        for (const entry of body.models ?? []) if (entry.name && isQwen4(entry.name)) found.push({ url, name: entry.name, ramBytes: Math.max(0, (entry.size ?? 0) - (entry.size_vram ?? 0)) });
-      } catch {
-        // Ollama arrêté : rien n'y est chargé.
+        if (!Array.isArray(body.models)) return null;
+        for (const entry of body.models) if (entry.name && isQwen4(entry.name)) found.push({ url, name: entry.name, ramBytes: Math.max(0, (entry.size ?? 0) - (entry.size_vram ?? 0)) });
+      } catch (error) {
+        if (!refused(error)) return null;
       }
     }
     return found;
@@ -341,7 +362,7 @@ export class StrataService {
     }
     // Ollama ne décharge qu'après la réponse en cours : on ne croit que sa liste.
     for (let look = 0; look < 6; look += 1) {
-      if (!(await this.inOllama()).length) {
+      if ((await this.inOllama())?.length === 0) {
         this.log('Qwen 4 a quitté Ollama : il sert par Strata.');
         return null;
       }
@@ -375,7 +396,7 @@ export class StrataService {
       if (this.home === 'strata' && this.lastBase !== base && !(await this.leaveStrata())) return;
       if (this.home === 'ollama') return this.comeBack(base);
       // Il servait. Un `/health` lent ne dit rien ; seul « plus rien n'écoute » le dit tombé, et la carte est alors libre.
-      if (await this.answers(base)) return;
+      if (!(await this.gone(base))) return;
       const plan = this.plan(base);
       if (plan && !('error' in plan) && this.process.running(plan)) return;
       this.toOllama('Strata ne répond plus');

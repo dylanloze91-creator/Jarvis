@@ -23,6 +23,9 @@ interface Monde {
   occupe: boolean;
   /** Strata répond une erreur à qui lui demande la carte. */
   bloque: boolean;
+  /** Strata ne répond pas à temps (sauf aux demandes de texte) ; Ollama ne donne pas sa liste. */
+  lent: boolean;
+  ollamaMalade: false | 'lent' | 'erreur';
   /** Ce que Strata répond à une demande. */
   reponse: () => Response;
   appels: string[];
@@ -36,18 +39,22 @@ interface Monde {
   demarre: boolean;
 }
 
+/** Connexion refusée : plus personne à cette adresse. */
+const refus = (): Error => Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } });
+
 const sse = (text: string): Response => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
 
 function monde(strataSettings: Settings['strata'], more: Partial<Pick<Settings, 'vx' | 'provider'>> = {}, mayUnload = true) {
-  const m: Monde = { vivant: true, chezStrata: false, chezOllama: false, occupe: false, bloque: false, reponse: () => sse('par Strata'), appels: [], double: false, lances: [], tues: 0, heure: 1_000_000, libre: 48 * GO, demarre: true };
+  const m: Monde = { vivant: true, chezStrata: false, chezOllama: false, occupe: false, bloque: false, lent: false, ollamaMalade: false, reponse: () => sse('par Strata'), appels: [], double: false, lances: [], tues: 0, heure: 1_000_000, libre: 48 * GO, demarre: true };
   const settings = { strata: strataSettings, provider: 'ollama', ...more } as Pick<Settings, 'strata' | 'vx' | 'provider'>;
   const voir = (): void => void (m.double ||= m.chezStrata && m.chezOllama);
   const net = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     m.appels.push(`${init?.method ?? 'GET'} ${url.replace(STRATA, 'strata').replace(OLLAMA, 'ollama')}`);
-    if (url.startsWith('http://127.0.0.1:8100')) throw new TypeError('fetch failed');
+    if (url.startsWith('http://127.0.0.1:8100')) throw refus();
     if (url.startsWith(STRATA)) {
-      if (!m.vivant) throw new TypeError('fetch failed');
+      if (!m.vivant) throw refus();
+      if (m.lent && !url.includes('completions')) throw new DOMException('trop lent', 'TimeoutError');
       if (url.endsWith('/health')) return new Response(JSON.stringify({ service: 'strata', max_context: 131_072, loaded: m.chezStrata }));
       // Comme le vrai : une demande sans cet en-tête est refusée (vu par le testeur le 29/12).
       if (init?.method === 'POST' && new Headers(init.headers).get('content-type') !== 'application/json') return new Response('send application/json', { status: 415 });
@@ -64,6 +71,10 @@ function monde(strataSettings: Settings['strata'], more: Partial<Pick<Settings, 
       if (reply.ok) m.chezStrata = true;
       voir();
       return reply;
+    }
+    if (url.endsWith('/api/ps') && m.ollamaMalade) {
+      if (m.ollamaMalade === 'lent') throw new DOMException('trop lent', 'TimeoutError');
+      return new Response('boum', { status: 500 });
     }
     if (url.endsWith('/api/ps')) return new Response(JSON.stringify({ models: m.chezOllama ? [{ name: 'qwen4:35b-a3b', size: 26 * GO, size_vram: 6 * GO }] : [] }));
     const body = JSON.parse(String(init?.body ?? '{}')) as { keep_alive?: number };
@@ -186,6 +197,25 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     m.chezStrata = false;
     await service.sync();
     expect([service.status().state, await ask(), m.double]).toEqual(['absent', 'ollama', false]);
+  });
+
+  it('un serveur lent ou en erreur n’est jamais pris pour « rien de chargé » (vérificateur, 29/12)', async () => {
+    // Strata chargé, lent à répondre pendant la surveillance : il sert toujours, Ollama ne charge rien.
+    const slow = monde({ enabled: true });
+    expect(await slow.ask()).toBe('strata');
+    slow.m.lent = true;
+    await slow.service.sync();
+    expect([await slow.ask(), slow.m.double, slow.m.chezOllama]).toEqual(['strata', false, false]);
+    // Strata muet quand on lui demande la carte, et lent : la carte n'est pas dite libre.
+    expect(await slow.service.release()).toBe(false);
+    // Ollama tient Qwen 4 et ne donne pas sa liste (lent, ou erreur 500) : Ollama sert, Strata ne charge rien.
+    for (const malade of ['lent', 'erreur'] as const) {
+      const { m, service, ask } = monde({ enabled: true });
+      m.chezOllama = true;
+      m.ollamaMalade = malade;
+      expect([await ask(), m.double, m.chezStrata]).toEqual(['ollama', false, false]);
+      expect(service.status().detail).toContain('Ollama ne dit pas');
+    }
   });
 
   it('Jarvis d’essai : Qwen 4 déjà dans Ollama (la Live) n’est jamais déchargé, c’est Ollama qui sert', async () => {
