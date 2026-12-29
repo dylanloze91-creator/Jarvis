@@ -63,5 +63,5 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   2. **Le logiciel Windows** : une fenêtre, une icône, rien qui tourne une fois fermé. Construit et contrôlé autant que Linux le permet.
   3. **La vie** : se lever, se réunir quand une carte passe de l'un à l'autre, le petit son quand quelqu'un a besoin de Dylan.
   Rends la carte dès que 1 et 2 marchent : Dylan veut un premier essai tôt, les défauts ne le gênent pas. Écris au testeur, geste par geste, comment l'ouvrir sur le PC. Ce que GitHub ne dit pas (un agent ouvert ou fermé sur le PC) se dit « inconnu » et se note pour la 13b.
-  **Tes deux questions** : on pourra parler à tous les personnages, pas seulement à Jarvis (demande de Dylan, carte 13b). Clavier d'abord ; la voix reste à décider avec lui. En attendant, la barre est cachée plutôt que dessinée pour rien.
+  **Tes deux questions** : on pourra parler à tous les personnages, pas seulement à Jarvis (demande de Dylan, carte 13b). Clavier d'abord, la voix ensuite (oui de Dylan, 12 h 49), les deux dans la 13b. En attendant, la barre est cachée plutôt que dessinée pour rien.
 - 29/12 12 h 50 (bureau, cloud) : pris. Branche `claude/equipe-13-bureau`.
