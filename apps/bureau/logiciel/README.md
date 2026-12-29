@@ -1,0 +1,43 @@
+# Le Bureau : l'équipe en 3D
+
+Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub. Il regarde, il ne commande rien. Fermé, plus rien ne tourne ; il ne démarre pas avec Windows.
+
+## L'ouvrir
+
+```bash
+npm ci
+npm run ouvrir               # la fenêtre (le premier lancement télécharge Electron)
+npm run construire:dossier   # sortie/win-unpacked/Bureau.exe, sans rien installer
+npm run construire           # sortie/Le-Bureau-Setup-<version>.exe (sous Windows ; sous Linux il faut wine)
+npm run voir                 # dans un navigateur : http://127.0.0.1:8123/
+```
+
+Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pas.
+
+## Ce qu'il montre, et d'où ça vient
+
+- Tout est lu sur un dépôt GitHub **public**, sans compte ni jeton : l'en-tête et le journal des cartes, `RAPPORT.md`, les derniers envois. Aucun modèle, aucune phrase inventée. Rien n'est envoyé.
+- « Dernière nouvelle il y a… » : récente. « Pas de nouvelles depuis… » : au-delà de `minutesSansNouvelles`. Il tape au clavier et ses écrans brillent seulement dans le premier cas. **Jamais « il travaille »** : GitHub ne dit pas si un agent est ouvert.
+- Sa tâche : la carte `en-cours` à son nom qui a bougé en dernier ; pour qui n'a pas de carte à son nom, la dernière qu'il a dit prendre et n'a pas finie.
+- **Qui a rendu, renvoyé ou validé quoi** : le changement du `statut` de la carte fait foi, pas les mots du journal. Le bureau relit la carte juste avant chaque ligne récente (une fois, puis c'est gardé) et compare. Un changement sans un mot dans le journal se montre aussi, sans signature. Les mots ne servent que pour ce qui ne change pas le statut (« bon », « je prends »), et si GitHub refuse ces relectures.
+- Une lecture toutes les 5 minutes, toutes les 10 fenêtre cachée (rien ne se dessine alors, mais une demande peut sonner), aucune pendant un jeu. GitHub permet 60 demandes par heure et par adresse Internet ; à la limite, l'heure du prochain essai est écrite et le dernier état reste, avec son heure.
+- 30 images par seconde devant, 10 derrière une autre fenêtre, aucune cachée ou pendant un jeu (`fichierJeu`, écrit par Jarvis).
+
+- **Les réunions sont vraies.** Une carte est rendue ou renvoyée : celui qui l'écrit et celui qui la reçoit vont à la table (`passages` dans `lecture.js`). À l'heure du topo, tous ceux dont on a des nouvelles récentes. Qui n'en donne plus reste assis. Une réunion ne se rejoue jamais ; en ouvrant, seule la dernière carte passée depuis moins de 15 minutes se montre.
+- **Le petit son** : deux notes, une fois par demande. Un seul mot nouveau (un numéro, un nom) fait une autre demande : une phrase récrite peut donc sonner une fois de trop, jamais l'inverse. La nuit et pendant un jeu, il attend ; le bouton « Son activé » le coupe.
+- Une demande du rapport se montre en entier, et sans compter : une même ligne peut demander trois choses. Seul un texte qui ne dit que « rien » ne s'affiche pas ; « Rien, sauf… » s'affiche avec « un mot pour… » au lieu de « attend… ».
+
+## Les réglages
+
+`reglages.json` : titre, dépôt, équipe (nom, poste, place, allure, signatures dans les journaux, branches). Pour les changer sans toucher au code : le même fichier, avec seulement ce qui change, dans `%APPDATA%\Le Bureau\reglages.json`. Exemple : `{"depot": {"branche": "autre"}, "equipe": [{"cle": "senior", "nom": "Ada"}]}`. Chacun est retrouvé par sa `cle`, une clé nouvelle s'ajoute ; avec `"equipeSeule": true`, seuls ceux qui sont écrits restent. `juge` : à qui va une carte rendue. `heuresDuTopo`, `nuit` (`de`, `a`) : les heures. Chacun s'assoit dans l'ordre de la liste, sans place à choisir : la pièce, la table et les chemins se calculent (`src/plan.js`) et grandissent avec l'équipe, `placesLibres` bureaux vides compris. Allures : `senior`, `testeur`, `verificateur`, `correcteur`, `batisseur`, `robot`, `vide` (poste qui attend quelqu'un) ; sans allure, un personnage neuf est composé. `reveil` (`{"minute": 2}`, et `"heures": [8, 9]` si ce n'est pas toute la journée) : pour qui se réveille une fois par heure. Entre deux réveils il « dort » ; deux réveils passés sans un mot alors qu'une carte l'attend : « attendu depuis… ». Un poste du rapport ou des cartes absent des réglages est nommé en haut à gauche.
+
+## Le code
+
+- `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : la pièce, les places et les chemins, d'après le nombre de places ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre. `src/fondre.js` : une fois la pièce construite, ce qui ne bouge pas est réuni par matière ; sans lui, le dessin demande dix fois plus au processeur. Un objet qui doit bouger se met dans `mobiles` (`main.js`), et les ombres ne se refont que si quelqu'un quitte son bureau.
+- `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. Sans carte graphique : `ESSAI_LOGICIEL="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"`. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
+- `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
+- `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
+
+Licences : `three`, `electron` et `electron-builder` sont en MIT (Chromium, dans Electron : BSD et autres licences libres, livrées à côté du programme). Dessins et icône faits par nous.
+
+Pas encore : parler à l'équipe (13b), le texte du topo sur le tableau (carte 11c).
