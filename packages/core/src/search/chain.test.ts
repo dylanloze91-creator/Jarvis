@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chosenEngineRefusal,
   KEYLESS_NEWS_ORDER,
   KEYLESS_WEB_ORDER,
   describeAttempts,
@@ -181,5 +182,17 @@ describe('searchAllMerged (actualité)', () => {
     const response = await searchAllMerged(registry, ['google-news', 'bing-news'], { provider: 'google' }, { query: 'PSG' });
     expect(response.results).toHaveLength(1);
     expect(response.attempts.map((attempt) => attempt.ok)).toEqual([false, true]);
+  });
+});
+
+describe('chosenEngineRefusal : le moteur choisi ne marche pas', () => {
+  const essai = (id: string, plus: object) => ({ providerId: id, label: id === 'tavily' ? 'Tavily (clé gratuite, sans carte)' : id, ok: false, count: 0, ms: 1, ...plus });
+  it('nomme le moteur et la raison, une seule fois', () => {
+    const dit = chosenEngineRefusal([essai('tavily', { error: 'Tavily : quota ou fréquence dépassés.', refused: true }), essai('bing', { error: 'x', refused: true })], 'tavily');
+    expect(dit).toMatch(/^Tavily, ton moteur de recherche, ne répond pas \(quota ou fréquence dépassés\)\./);
+  });
+  it('se tait s’il a répondu sans rien trouver, ou si un autre moteur seul est en panne', () => {
+    expect(chosenEngineRefusal([essai('tavily', { error: 'aucun résultat.' })], 'tavily')).toBeNull();
+    expect(chosenEngineRefusal([essai('bing', { refused: true })], 'tavily')).toBeNull();
   });
 });

@@ -126,6 +126,26 @@ describe('la recherche vérifiée', () => {
     }
   });
 
+  it('un retour sur une question de pneus : la pression donnée porte la mention, pas celle qu’il vient de dire', async () => {
+    for (const [phrase, note] of [['bon et alors, tu en penses quoi', true], ['je les ai gonflés à 2,3 bars', false]] as const) {
+      const jarvis = await start([{ say: '{"trouve":false}' }], { brain: ['conversation'], scripts: { CONVERSATION: [{ say: 'Autour de 2,3 bars.' }] } });
+      await jarvis.say('Quelle pression pour les pneus d’une Exemplar Zita 2016 ?');
+      const out = await jarvis.say(phrase);
+      expect(out.reply).toContain('2,3 bars');
+      expect(out.reply.includes(core.DE_MEMOIRE), phrase).toBe(note);
+    }
+  });
+
+  it('le moteur choisi refuse : dit une fois, et à chaque recherche qui ne trouve rien', async () => {
+    const refus = 'Tavily, ton moteur de recherche, ne répond pas (quota ou fréquence dépassés).';
+    const jarvis = await start([reponse('Il donne 11 kg·cm sous 6 V.'), BONNE, reponse('Il donne 11 kg·cm sous 6 V.'), BONNE, { say: '{"trouve":false}' }], {
+      deps: { savoir: { chercher: async () => [URL_PAGE], lire: async () => ({ texte: `Servomoteur EX996R\n${LIGNE}\nMoteur, robot.` }), refusMoteur: () => refus } },
+    });
+    const dits: boolean[] = [];
+    for (let i = 0; i < 3; i += 1) dits.push((await jarvis.say(QUESTION)).reply.includes(refus));
+    expect(dits).toEqual([true, false, true]);
+  });
+
   it('« et son courant ? » : la pièce est dans la phrase d’avant', async () => {
     const jarvis = await start([], { brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ say: 'Une puce de charge.' }, { say: 'Il encaisse 49 A.' }] } });
     await jarvis.say('Je bricole avec un ZX4056');
@@ -220,6 +240,19 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
       expect(encore.reply, phrase).toContain('https://garage.test/fusibles');
     }
     expect((await jarvis.store.carnet()).entrees).toHaveLength(1);
+  });
+
+  it('rien trouvé, puis « ça a marché » ou « c’était faux » : aucun modèle, aucune valeur ; « cherche à nouveau » relance (examen du 29 décembre)', async () => {
+    const jarvis = await garage([{ say: '{"trouve":false}' }, trouve('C’est le fusible F23, de 15 A.'), BONNE], [ZITA]);
+    await jarvis.say(CLIM);
+    const lues = jarvis.cherche.length;
+    for (const phrase of ['ça a marché', 'c’était faux']) {
+      const out = await jarvis.say(phrase);
+      expect([out.who, out.reply.includes('rien trouvé')], phrase).toEqual([[], true]);
+    }
+    expect((await jarvis.store.carnet()).entrees).toEqual([]);
+    expect((await jarvis.say('cherche à nouveau')).reply).toContain('F23');
+    expect(jarvis.cherche.length).toBeGreaterThan(lues);
   });
 
   it('« ça a marché », « c’était faux », « cherche à nouveau »', async () => {

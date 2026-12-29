@@ -190,6 +190,7 @@ export {
   KEYLESS_NEWS_ORDER,
   KEYLESS_WEB_ORDER,
   dedupeResults,
+  chosenEngineRefusal,
   describeAttempts,
   newsProviderOrder,
   searchAllMerged,

@@ -145,7 +145,7 @@ const DEBUT = '^(?:(?:jarvis|merci|super|parfait|genial|nickel|oui|non|si|ben|eh
 const FIN = '(?: (?:jarvis|merci|super|du tout|en fait|parfaitement|bien|nickel|du premier coup|cette fois))*$';
 const MARCHE = new RegExp(`${DEBUT}(?:(?:ca|c) a (?:bien )?(?:marche|fonctionne)|c etait (?:bien )?(?:ca|bon|juste|la bonne(?: reponse)?|le bon)|(?:c est |c etait )?la bonne reponse|ta reponse etait (?:bonne|juste))${FIN}`);
 const FAUX = new RegExp(`${DEBUT}(?:(?:ca|c) (?:n )?a pas (?:marche|fonctionne)|(?:c est|c etait) (?:faux|pas (?:ca|bon|le bon|la bonne)|une? (?:erreur|mauvaise reponse))|ce n (?:est|etait) pas (?:ca|bon|le bon|la bonne)|(?:ta reponse (?:est|etait) )?(?:fausse|mauvaise reponse)|tu t es trompee?)${FIN}`);
-const ENCORE = new RegExp(`${DEBUT}(?:(?:re)?(?:cherche|verifie) (?:a nouveau|encore(?: une fois)?|de nouveau)|recherche|reverifie|refais (?:la|une) recherche|cherche mieux|cherche (?:encore )?sur internet)${FIN}`);
+const ENCORE = new RegExp(`${DEBUT}(?:(?:re)?(?:cherche|verifie) (?:a nouveau|encore(?: une fois)?|de nouveau)|recherche|reverifie|refais (?:la|une) recherche|cherche mieux|cherche (?:encore )?sur internet|recherche (?:encore|a nouveau|de nouveau)|(?:re)?(?:essaie|essaye) (?:encore(?: une fois)?|a nouveau|de nouveau)|reessa(?:ie|ye)|relance (?:la|ta|une) recherche)${FIN}`);
 
 /** Ce qu'il dit juste après une réponse trouvée. « Ça marche » tout court veut dire « d'accord ». */
 export function suiteSavoir(dit: string): SuiteSavoir | null {

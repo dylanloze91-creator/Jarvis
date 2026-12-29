@@ -19,6 +19,8 @@ export interface SearchAttempt {
   count: number;
   ms: number;
   error?: string;
+  /** Le moteur a refusé ou n'a pas répondu (clé, quota, réseau) ; faux quand il a répondu sans rien trouver. */
+  refused?: boolean;
 }
 
 export interface ChainedSearchResponse extends SearchResponse {
@@ -144,6 +146,7 @@ export async function searchWithFallback(
         count: 0,
         ms: Date.now() - started,
         error: redactKey(message, apiKey),
+        refused: true,
       });
     }
   }
@@ -234,6 +237,15 @@ export function describeAttempts(attempts: SearchAttempt[]): string {
     .filter((attempt) => !attempt.ok)
     .map((attempt) => `${attempt.label} : ${attempt.error ?? 'échec'}`)
     .join(' ; ');
+}
+
+/** Le moteur choisi dans les réglages ne marche pas : à dire, sinon l'utilisateur croit qu'Internet n'a rien. `null` : il a répondu. */
+export function chosenEngineRefusal(attempts: readonly SearchAttempt[], provider: string): string | null {
+  const own = attempts.find((attempt) => attempt.providerId === provider);
+  if (!own?.refused) return null;
+  const name = own.label.replace(/\s*\(.*$/, '');
+  const why = (own.error ?? '').replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*`), '').replace(/[.\s]+$/, '');
+  return `${name}, ton moteur de recherche, ne répond pas${why ? ` (${why})` : ''}. J’ai essayé avec les autres moteurs, qui trouvent moins bien.`;
 }
 
 export function dedupeResults(results: SearchResultItem[]): SearchResultItem[] {

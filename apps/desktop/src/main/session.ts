@@ -506,7 +506,7 @@ interface SessionDeps {
   /** Carte 09g — « suis Airbus », « fais-moi le point bourse » : par règles, chiffres de la source. Absent : comme avant. */
   bourse?: Pick<BourseService, 'answer'>;
   /** Carte 10 — Internet pour la recherche vérifiée ; le modèle est la tête. Absent : comme avant. */
-  savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'>;
+  savoir?: Pick<DepsEnquete, 'chercher' | 'lire' | 'lirePlan'> & { /** Pourquoi le moteur choisi n'a pas répondu à la dernière recherche. */ refusMoteur?(): string | null };
   /** Autour d'elle : la fiche « Mon monde », le carnet de réponses, et la phrase d'après. Absent : la recherche seule. */
   savoirNotes?: Pick<SavoirDiscussion, 'names' | 'follow' | 'before' | 'after'>;
   /**
@@ -1715,7 +1715,9 @@ export class ChatSession {
       const asked = suiteTechnique(input.text) ? `${messages.filter((message) => message.role === 'user' && message !== userMessage).at(-1)?.content ?? ''}\n${input.text}` : input.text;
       // Question non reconnue : une valeur qu'un outil vient de lire (météo, PC, pièce 3D) peut être arrondie, elle n'est pas de mémoire.
       const piece = parleDUnePiece(asked, domaineSavoir(asked) !== null);
-      if (last && (piece || (demandeQuelqueChose(asked) && !turnMessages.some((message) => message.role === 'tool'))) && valeurDeMemoire(input.text, last.content, support, piece)) {
+      // « Ça a marché », « et alors ? » après une question technique : la valeur donnée répond encore à elle (examen du 29 décembre).
+      const before = messages.filter((message) => message.role === 'user' && message !== userMessage).slice(-3).some((message) => parleDUnePiece(message.content, domaineSavoir(message.content) !== null));
+      if (last && (piece || ((before || demandeQuelqueChose(asked)) && !turnMessages.some((message) => message.role === 'tool'))) && valeurDeMemoire(input.text, last.content, support, piece)) {
         const note = `\n\n${DE_MEMOIRE}`;
         last.content += note;
         told += note;
@@ -3150,6 +3152,9 @@ export class ChatSession {
     return { team, label: TEAM_SPECS[team].label, model, how, provider, teams, ...slow, ...(note ? { note } : {}), ...(request ? { request } : {}) };
   }
 
+  /** Le dernier refus du moteur de recherche déjà dit. */
+  private engineRefusal: string | null = null;
+
   /** Carte 10 — des pages lues par la tête, chaque affirmation retrouvée dedans. Un échec se dit, jamais de mémoire. */
   private async verifiedSearch(
     settings: Settings,
@@ -3183,7 +3188,15 @@ export class ChatSession {
     );
     debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
     if (found.refus.includes(GAME_HOLD_REPLY)) return GAME_HOLD_REPLY;
-    return (await this.deps.savoirNotes?.after(key, text, about?.element ?? null, found, aloud)) ?? found.texte;
+    const said = (await this.deps.savoirNotes?.after(key, text, about?.element ?? null, found, aloud)) ?? found.texte;
+    // Le moteur choisi refuse (quota, clé) : dit une fois, et à chaque recherche qui ne trouve rien à cause de lui.
+    const refusal = internet.refusMoteur?.() ?? null;
+    const tell = refusal !== null && (refusal !== this.engineRefusal || found.issue !== 'trouve');
+    this.engineRefusal = refusal;
+    if (refusal) debugLog(settings.debugLogging, 'savoir', refusal);
+    if (!tell) return said;
+    const cut = said.indexOf('\n\nSources (');
+    return cut < 0 ? `${said}\n\n${refusal}` : `${said.slice(0, cut)}\n\n${refusal}${said.slice(cut)}`;
   }
 
   /** Le modèle d'une équipe du chef d'orchestre, sur son serveur, avec le transport des modèles lents s'il le faut. */

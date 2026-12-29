@@ -20,6 +20,7 @@ import {
   searchWithFallback,
   selectSources,
   webProviderOrder,
+  SearchProviderError,
   type ReadSource,
   type ResearchHit,
   type SearchProviderConfig,
@@ -116,7 +117,7 @@ export function createWebSearchTool(deps: WebSearchDeps) {
       return {
         ok: false,
         outcome: classified.outcome,
-        content: `La recherche Internet n'a pas abouti pour « ${query} ». ${classified.userMessage}${others}`,
+        content: `La recherche Internet n'a pas abouti pour « ${query} ». ${provider.label} : ${primaryError instanceof SearchProviderError ? primaryError.message : classified.userMessage}${others}`,
         technicalDetail: classified.technicalDetail,
       };
     },

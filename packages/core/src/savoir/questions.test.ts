@@ -4,6 +4,7 @@
  * et les véhicules et le matériel nommés sont des exemples.
  */
 import { describe, expect, it } from 'vitest';
+import { manqueLeModele } from './enquete.js';
 import {
   analyserQuestion,
   domaineSavoir,
@@ -344,4 +345,14 @@ describe('causes et limites dites autrement (quatre recherches pas déclenchées
     'Quelle est la température maximale demain ?',
     'Lance une impression 3D du support',
   ])('pas prise : %s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(false));
+});
+
+describe('troisième examen du 29 décembre', () => {
+  it.each(['Pourquoi mon extrudeur claque en imprimant ?', 'Quelle est la quantité d’huile pour la vidange de ma voiture ?', 'Combien de tours minute fait un ventilateur Noctua NF-A12x25 ?', 'Pourquoi ma clim souffle tiède ?'])('cherchée : %s', (q) => expect(estQuestionSavoir(q)).toBe(true));
+  it.each(['Pourquoi mon fils pleure la nuit ?', 'Pourquoi ma voiture est rouge ?', 'Pourquoi mon rendez-vous de lundi a sauté ?'])('pas prise : %s', (q) => expect(estQuestionSavoir(q)).toBe(false));
+  it('une quantité d’huile sans modèle : lequel ?', () => {
+    const demande = (q: string) => manqueLeModele(q, analyserQuestion(q));
+    expect(demande('Quelle est la quantité d’huile pour la vidange de ma voiture ?')).toBe(true);
+    expect(demande('Quelle est la quantité d’huile pour ma Exemplar Zita 2016 ?')).toBe(false);
+  });
 });

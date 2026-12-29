@@ -15,6 +15,7 @@ import {
   ollamaLoadOptions,
   phoneMayStartPrint,
   resolveLocalSummaryModel,
+  chosenEngineRefusal,
   searchWithFallback,
   webProviderOrder,
   type SearchProviderRegistry,
@@ -72,12 +73,15 @@ export function adresseImprimante(printer: Settings['printer'], live: boolean): 
   return checkRoverBaseUrl(adresse).ok ? adresse : null;
 }
 
-export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: SearchProviderRegistry, ramBytes: () => number = () => 0, jeu: () => boolean = () => false): DepsChercherCotes {
+export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: SearchProviderRegistry, ramBytes: () => number = () => 0, jeu: () => boolean = () => false): DepsChercherCotes & { refusMoteur(): string | null } {
+  let refus: string | null = null;
   return {
+    refusMoteur: () => refus,
     chercher: async (query, signal) => {
       const settings = getSettings();
       const config = { provider: settings.searchProvider, apiKey: settings.searchApiKey };
       const r = await searchWithFallback(searchRegistry, webProviderOrder(searchRegistry, config), config, { query, limit: 6, ...(signal ? { signal } : {}) });
+      if (!signal?.aborted) refus = chosenEngineRefusal(r.attempts, config.provider);
       return r.results.map((x) => x.url);
     },
     lire: async (url, signal) => {

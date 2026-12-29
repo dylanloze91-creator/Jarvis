@@ -9,7 +9,7 @@ const plier = (texte: string): string => sansAccents(texte).replace(/[’`]/g, "
 
 /** Des lettres et des chiffres collés, comme une référence de composant. Ni une console, ni une carte graphique, ni un format. */
 const PIECE =
-  /(?<![a-z0-9])(?!(?:rtx|gtx|gt|rx|ddr|iphone|ipad|ps|mp|covid|pm|ww|win|windows|usb|hdmi|vers|art|ch|page|tome|fifa|nba|gta|top|co|cm)-?\d|a3\d0(?![a-z0-9])|b7\d7(?![a-z0-9])|[nd]\d{3,4}(?![a-z0-9]))(?:[a-z]{2,6}-?\d{2,}[a-z0-9-]*|[a-z]-?\d{3,}[a-z0-9-]*|\d{1,2}(?!h\d)[a-z]{1,3}\d{2,}[a-z0-9]*|\d{2}(?!min|mah|mhz|khz)[a-z]{3}-\d{2,}[a-z0-9]*|7[89]\d\d|18650|21700)(?![a-z0-9])/;
+  /(?<![a-z0-9])(?!(?:rtx|gtx|gt|rx|ddr|iphone|ipad|ps|mp|covid|pm|ww|win|windows|usb|hdmi|vers|art|ch|page|tome|fifa|nba|gta|top|co|cm)-?\d|a3\d0(?![a-z0-9])|b7\d7(?![a-z0-9])|[nd]\d{3,4}(?![a-z0-9]))(?:[a-z]{2,6}-?\d{2,}[a-z0-9-]*|[a-z]-?\d{3,}[a-z0-9-]*|\d{1,2}(?!h\d)[a-z]{1,3}\d{2,}[a-z0-9]*|\d{2}(?!min|mah|mhz|khz)[a-z]{3}-\d{2,}[a-z0-9]*|[a-z]{2,4}-[a-z]{1,3}\d{2,}[a-z0-9]*|7[89]\d\d|18650|21700)(?![a-z0-9])/;
 /** Nommée par un nombre ou un filetage : « roulement 608 », « vis M3 », « condensateur marqué 104 ». */
 const QUINCAILLERIE = "vis|ecrous?|boulons?|goujons?|tiges?|inserts?|tarau(?:der?|dages?|ds?)|filet(?:er?|ages?|ee?s?)|avant-trous?|trous?|perc(?:er?|es|ages?)|forets?";
 const MARQUEE_MOTIF = '\\b(?:condensateurs?|resistances?|inductances?|cms)\\b(?: \\S+){0,5}? (?:marque|code|note|inscrit|ecrit)\\S* \\S*\\d';

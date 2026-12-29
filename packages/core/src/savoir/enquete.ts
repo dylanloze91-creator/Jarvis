@@ -63,11 +63,13 @@ const EST_PDF = /\.pdf(?:$|[?#])/i;
 const RIEN = 'Je n’ai rien trouvé de sûr là-dessus.';
 const PAS_LU = 'J’ai trouvé des pages, mais je n’ai pas pu les lire jusqu’au bout : je préfère ne rien affirmer.';
 const PAS_DE_PAGE = 'Je n’ai rien pu lire sur Internet cette fois : la recherche n’a rien rendu, ou les pages ne se laissent pas lire.';
+export const SEULE_PAGE = 'À confirmer avant de t’en servir : je ne l’ai lu que sur une seule page, peu connue.';
 const QUEL_MODELE = 'Ça dépend du modèle. Redis-moi la question avec la marque, le modèle et l’année.';
 
 /** « Le fusible de la clim de ma voiture » : sans marque ni modèle, toute valeur serait celle d'une autre. */
 export function manqueLeModele(question: string, analyse: QuestionSavoir): boolean {
-  if (!analyse.sorte || !['valeur', 'fusible', 'lieu', 'choix'].includes(analyse.sorte.genre)) return false;
+  const contenance = /\b(?:quantite|volume|contenance|viscosite|combien (?:de litres|d'huile))\b/.test(sansAccents(question).replace(/[’`]/g, "'"));
+  if (!contenance && (!analyse.sorte || !['valeur', 'fusible', 'lieu', 'choix'].includes(analyse.sorte.genre))) return false;
   if (!/\b(?:mon|ma|mes)\s+(?:voiture|bagnole|auto|vehicule|utilitaire|fourgon|camionnette|imprimante|traceur|machine|robot)\b/.test(sansAccents(question))) return false;
   const apres = question.trim().replace(/^\S+\s*/, '');
   return !/\d/.test(apres.replace(/\b3 ?[dD]\b/g, '')) && !/(?<![\p{L}])\p{Lu}[\p{L}-]{2,}/u.test(apres.replace(/\bJarvis\b/g, ''));
@@ -330,7 +332,9 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
     }
     if (controle.ok) {
       const { mot, raison } = confianceDe(controle.reponse, analyse, controle.preuves, danger !== null);
-      return finir('trouve', `${controle.reponse}\n\n**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
+      // Une valeur lue sur une seule page inconnue (4,1 mm au lieu de 4,2, examen du 29 décembre) : le doute se dit avant elle.
+      const seule = mot === 'Pas sûr' && analyse.sorte && attendUneValeur(analyse.sorte);
+      return finir('trouve', `${seule ? `${SEULE_PAGE}\n\n` : ''}${controle.reponse}\n\n**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
     }
     refus = controle.refus;
     if (!controle.trouve) break;

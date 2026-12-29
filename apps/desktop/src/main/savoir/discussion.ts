@@ -28,6 +28,8 @@ interface Kept {
   /** Jarvis a demandé laquelle, ou quel modèle. */
   choix?: ElementMonde[];
   asks?: 'choix' | 'modele';
+  /** Rien n'a été trouvé : aucune réponse à noter, mais la recherche peut être relancée. */
+  rate?: true;
   /** L'entrée du carnet que Jarvis vient de donner. */
   entree?: string;
 }
@@ -68,12 +70,17 @@ export class SavoirDiscussion {
       return model && said.length <= 80 ? { text: preciser(kept.question, model) } : null;
     }
     const what = age > LAST_MS ? null : suiteSavoir(said);
-    if (!what || !kept.entree) return null;
+    if (!what || (!kept.entree && !kept.rate)) return null;
+    // « Ça a marché » après « je n'ai rien trouvé » : le modèle donnait une pression de mémoire (29 décembre).
+    if (kept.rate && what !== 'encore') {
+      this.kept.set(key, kept);
+      return { reply: `Je n’avais rien trouvé, donc je n’ai rien à noter${what === 'marche' ? ' : tant mieux si c’est réglé' : ''}. Dis « cherche à nouveau » et je recommence.` };
+    }
     if (what === 'encore') {
       this.again.add(key);
       return { text: kept.question };
     }
-    const entries = await this.store.act({ kind: 'retour', id: kept.entree, retour: what });
+    const entries = await this.store.act({ kind: 'retour', id: kept.entree!, retour: what });
     // Effacée du carnet entre-temps : ne pas dire « noté ».
     if (!entries.some((entry) => entry.id === kept.entree && entry.retour === what)) return { reply: 'Cette réponse n’est plus dans ton carnet : je n’ai rien pu noter.' };
     if (what === 'faux') this.kept.set(key, { ...kept, at: Date.now() });
@@ -112,7 +119,10 @@ export class SavoirDiscussion {
       return aloud ? found.texte : `${found.texte} ${NOTE_LA}`;
     }
     const entry = pourLeCarnet(found, question, element, randomUUID(), new Date());
-    if (!entry) return found.texte;
+    if (!entry) {
+      this.kept.set(key, { question, at: Date.now(), rate: true });
+      return found.texte;
+    }
     const book = await this.store.carnet();
     const faux = dejaDiteFausse(book, entry, element);
     if (faux) {
