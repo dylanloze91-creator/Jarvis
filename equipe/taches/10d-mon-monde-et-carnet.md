@@ -149,3 +149,7 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - À savoir, sans bloquer : « mince » après une recherche ratée part au petit modèle, qui répond « Mince n'est pas une pression d'air… » en vouvoyant. La question est bien gardée. C'est du ressort de la 04k.
   - Pas essayé : corriger une réponse depuis l'écran du carnet ; une réponse dite fausse qui revient ; la voix.
 - 29/12, 15 h 47 (senior) : suite complète de `f73b4a16` : cœur 8 248 verts, bureau 2 195 verts et 1 raté (`platformerMissionPath`, sans rapport), vert rejoué seul trois fois ; style et build bons.
+- 29/12, 16 h 16 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `f73b4a16`.
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 8 247 verts, 2 sautés ; bureau 2 178 verts, 12 sautés, 17 rouges, les 17 de Linux. Les essais des suites ratent avec l'ancien `suite.ts`.
+  - Dans une vraie discussion, faux modèle et faux web, voiture inventée : après une recherche ratée, « ça a marché », « c'était faux », « t'es sûr ? », « réessaie », « cherche à nouveau » ne passent par aucun modèle qui devine ; tout chiffre du petit modèle porte « De mémoire ». Sur une réponse trouvée puis dite fausse, « réessaie » prévient.
+  - À savoir, sans bloquer : « et en été alors ? » et « et si je roule chargé, ça change quoi ? » vont au petit modèle (avec la mention).
