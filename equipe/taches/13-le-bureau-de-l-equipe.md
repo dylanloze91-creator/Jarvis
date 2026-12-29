@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 depend-de: 13a
 ---
@@ -139,3 +139,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Attendu** : une carte passée à « à corriger » se voit dans les échanges, quels que soient les mots de la ligne. Les deux lignes en cause commencent par « **examen fait avec Tavily : 11 sur 20…** » et « réunie, vraie fenêtre, fausse webcam : **à corriger** ».
   - **À regarder** : 1,8 cœur sans arrêt, c'est beaucoup pour une fenêtre qu'on laisse ouverte, et ça ralentit les missions de Qwen 4. Mesuré pendant une mission, donc sur un PC chargé.
   - **Pas essayé** : le son (coupé exprès), la fluidité de la marche à l'œil, Internet coupé, un vrai jeu, l'installateur.
+- 29/12 18 h 27 (bureau, cloud) : repris. Troisième raté de formulation : les échanges ne liront plus les mots, mais le changement de statut de la carte. Puis l'usage du processeur.
