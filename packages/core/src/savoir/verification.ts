@@ -104,6 +104,33 @@ export function verifierExtrait(texteLu: string, extrait: string, bornes: Bornes
   return null;
 }
 
+/** « º », « ˚ », « ℃ », « − » : des signes que les pages emploient pour « ° », « °C » et « - ». */
+export function signesSimples(s: string): string {
+  return s.replace(/\u2103/g, '°C').replace(/(\d\s?)[\u00ba\u02da](?=\s?[CF](?![\p{L}]))/gu, '$1°').replace(/\u2212/g, '-');
+}
+
+/** Sans espaces (sauf entre deux chiffres), sans barres de tableau ni gras, tirets ramenés au même. */
+function serrer(s: string): string {
+  return texteComparable(s.replace(/\*\*|\|/g, ' ').replace(/[\u2010-\u2015\u2212]/g, '-'))
+    .replace(/(?<!\d) | (?!\d)/g, '');
+}
+
+/**
+ * Comme `verifierExtrait`, à l'espacement près : une fiche en PDF écrit « 2.375V-3.46V », le modèle recopie
+ * « 2.375 V – 3.46 V ». Les mots, les nombres et leur ordre restent ceux de la page, et « 3 V » n'est pas pris dans « 3.3 V ».
+ */
+export function extraitDansLaPage(texteLu: string, extrait: string, bornes: BornesExtrait = {}): string | null {
+  const rejet = verifierExtrait(texteLu, extrait, bornes);
+  if (rejet === EXTRAIT_MAL_TAILLE) return rejet;
+  const [page, cherche] = [serrer(texteLu), serrer(extrait)];
+  for (let i = page.indexOf(cherche); i >= 0; i = page.indexOf(cherche, i + 1)) {
+    const coupeAvant = /^\d/.test(cherche) && /(?:\d|\d[.,])$/.test(page.slice(Math.max(0, i - 2), i));
+    const coupeApres = /\d$/.test(cherche) && /^(?:\d|[.,]\d)/.test(page.slice(i + cherche.length, i + cherche.length + 2));
+    if (!coupeAvant && !coupeApres) return null;
+  }
+  return EXTRAIT_INTROUVABLE;
+}
+
 /**
  * L'objet JSON d'une réponse de modèle, lu avec tolérance (bloc ```json, texte autour). `null` :
  * rien de lisible. Jamais d'exception : une réponse illisible n'est qu'une réponse vide.

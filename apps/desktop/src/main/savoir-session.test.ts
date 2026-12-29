@@ -32,7 +32,7 @@ async function start(steps: Step[], options: TalkOptions & { enabled?: boolean }
   const lues: string[] = [];
   const jarvis = await talk(core, ChatSession, {
     ...options,
-    scripts: { chat: steps },
+    scripts: { chat: steps, ...options.scripts },
     settings: { orchestra: { enabled: true, brain: 'qwen2.5:7b', cerveau: 'qwen4' }, ...(options.enabled === false ? {} : { savoir: { enabled: true } }), ...options.settings },
     deps: {
       savoir: {
@@ -75,6 +75,27 @@ describe('la recherche vérifiée', () => {
     const sans = await start([], { settings: { orchestra: undefined } });
     await sans.say(QUESTION);
     expect([eteint.lues, sans.lues]).toEqual([[], []]);
+  });
+
+  it('une pièce qu’aucune liste ne connaît est cherchée', async () => {
+    const jarvis = await start([{ say: '{"trouve":false}' }]);
+    expect((await jarvis.say('Quel courant de drain maximum pour un ZRFZ44N ?')).of('route').at(-1)?.label).toBe('Recherche vérifiée');
+  });
+
+  it('une valeur technique répondue sans recherche est dite « de mémoire », à l’écran et dans la discussion', async () => {
+    const phrase = 'Le ZX4056, ça tient bien la charge en général ?';
+    for (const [dit, appris, note] of [
+      ['Il charge à 2 A.', '', true],
+      ['Oui, sans souci.', '', false],
+      ['Oui, 2 A comme tu dis.', 'Sur ma fiche je lis 2 A pour le ZX4056.', false],
+    ] as const) {
+      const jarvis = await start([], { brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [...(appris ? [{ say: 'Noté.' }] : []), { say: dit }] } });
+      if (appris) await jarvis.say(appris);
+      const out = await jarvis.say(phrase);
+      expect(out.reply).toContain(dit);
+      expect(out.reply.includes(core.DE_MEMOIRE)).toBe(note);
+      expect(out.of('done').at(-1)!.messages.at(-1)!.content.includes(core.DE_MEMOIRE)).toBe(note);
+    }
   });
 
   it('une autre demande garde son chemin', async () => {

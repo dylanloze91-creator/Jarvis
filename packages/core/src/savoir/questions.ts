@@ -26,6 +26,7 @@ import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
 import { attendUneValeur, sorteAttendue, type SorteAttendue } from './attendu.js';
+import { demandeValeurTechnique, pieceElectronique } from './piece.js';
 import type { DomaineSavoir } from './sources.js';
 import type { Grandeur } from './valeurs.js';
 import { sansAccents } from './verification.js';
@@ -49,11 +50,16 @@ const MOTS_DOMAINE: Record<DomaineSavoir, RegExp> = {
     /\b(?:imprimantes? 3d|imprimantes?|impressions? 3d|buses?|filaments?|pla\b|petg|abs\b|tpu|plateau|extrudeur|hotend|klipper|marlin|octoprint|slicer|trancheur|traceurs?|plotter|decoupe(?:use)?s?|cricut|silhouette cameo|lasers?|graveuses?|gravure|cnc|fraiseuses?|presse a chaud|sublimation|dtf\b|brodeuses?|plastifieuse|massicot|compresseur|perceuse|scie|ponceuse|machines?)\b/,
 };
 
+/** « Quelle buse pour de l'ABS ? » : le plastique, pas les freins. */
+function sansAbsPlastique(t: string): string {
+  return /\b(?:buses?|filaments?|bobines?|imprim\w*|impressions?|plateau|extrud\w*|hotend|plastiques?|pla|petg|tpu|3d)\b/.test(t) ? t.replace(/\babs\b/g, ' ') : t;
+}
+
 /** Le sujet d'une question, ou `null` (hors des sujets visés). Le plus précis d'abord. */
 export function domaineSavoir(texte: string): DomaineSavoir | null {
   const t = plier(texte);
   // « relais » et « moteur » existent partout : la voiture les prend si un mot de voiture est là.
-  const voiture = MOTS_DOMAINE.voiture.test(t);
+  const voiture = MOTS_DOMAINE.voiture.test(sansAbsPlastique(t));
   const robotique = MOTS_DOMAINE.robotique.test(t);
   const machines = MOTS_DOMAINE.machines.test(t);
   const electronique = MOTS_DOMAINE.electronique.test(t);
@@ -61,8 +67,7 @@ export function domaineSavoir(texte: string): DomaineSavoir | null {
   if (robotique) return 'robotique';
   // « machine » seul est faible : l'électronique passe devant si elle est nommée.
   if (machines && !(electronique && /\bmachines?\b/.test(t) && !/\bimprimante|filament|buse|traceur|laser|cnc|decoupe/.test(t))) return 'machines';
-  if (electronique) return 'electronique';
-  return null;
+  return electronique || pieceElectronique(texte) ? 'electronique' : null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -180,6 +185,13 @@ const EXPRESSIONS: readonly [string, string][] = (
     ['presse a chaud', 'presse à chaud'],
     ['imprimante 3d', 'imprimante 3D'],
     ['charge utile', 'charge utile'],
+    ['courant de charge', 'courant de charge'],
+    ['courant de sortie', 'courant de sortie'],
+    ['courant de drain', 'courant de drain'],
+    ['courant de collecteur', 'courant de collecteur'],
+    ['tension de sortie', 'tension de sortie'],
+    ['tension de seuil', 'tension de seuil'],
+    ['plage de temperature', 'plage de température'],
     ['tour complet', 'tour complet'],
     ['roue libre', 'roue libre'],
     ['pas a pas', 'pas à pas'],
@@ -266,9 +278,9 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   if (brut.length < 8 || brut.length > 400) return false;
   const t = plier(brut);
   if (ORDRE_EN_TETE.test(t)) return false;
-  if (!FORMES.some((f) => f.test(t))) return false;
   const sujet = domaineSavoir(brut) !== null || nommeLaFiche(t, contexte.nomsDeLaFiche ?? []);
-  if (!sujet) return false;
+  const valeur = demandeValeurTechnique(brut, sujet);
+  if (!valeur && !(sujet && FORMES.some((f) => f.test(t)))) return false;
   if (PAS_DU_SAVOIR.test(t) || AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
 
   // Ce que d'autres règles de Jarvis prennent déjà : elles gardent la main.
@@ -286,7 +298,10 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   if (pourAtelier(brut, [])) return false;
   if (EXPRESS_RULES.some((regle) => expressRuleMatches(regle, brut))) return false;
   // L'actualité reste à la recherche d'actualité, sauf un prix ou une nouveauté d'un sujet visé.
-  if (detectCurrentInfoIntent(brut, now) !== null && !(PRIX.test(t) || NOUVEAUTE.test(t))) return false;
+  const actuel = detectCurrentInfoIntent(brut, now);
+  // « Il fait combien de pas, le NEMA 17 ? », « quelle plage de température mesure un DHT22 ? » : pas la météo.
+  const pasLaMeteo = valeur && actuel?.kind === 'weather' && /^(?:electronique|robotique)$/.test(domaineSavoir(brut) ?? '') && !/\b(?:dehors|demain|aujourd'hui|meteo|exterieure?|ce (?:matin|soir))\b/.test(t);
+  if (actuel !== null && !pasLaMeteo && !(PRIX.test(t) || NOUVEAUTE.test(t))) return false;
   return true;
 }
 
@@ -304,6 +319,8 @@ export const EN_ANGLAIS: Record<string, string> = {
   poids: 'weight', diametre: 'diameter', pas: 'stepper', amplificateur: 'amplifier', microphone: 'microphone', 'haut-parleur': 'speaker',
   cable: 'wire', fil: 'wire', section: 'gauge', autonomie: 'battery life', portee: 'range', robot: 'robot', nouveautes: 'new', nouveaute: 'new',
   'pont en h': 'H-bridge', 'pas a pas': 'stepper', 'moteur pas a pas': 'stepper motor', 'roue libre': 'flyback', 'diode de roue libre': 'flyback diode',
+  'courant de charge': 'charging current', 'courant de sortie': 'output current', 'courant de drain': 'drain current', 'courant de collecteur': 'collector current',
+  'tension de sortie': 'output voltage', 'tension de seuil': 'threshold voltage', 'plage de temperature': 'temperature range',
   'niveau logique': 'logic level', 'charge utile': 'payload', 'condensateur de decouplage': 'decoupling capacitor', 'tour complet': 'continuous rotation',
   'presse a chaud': 'heat press', 'imprimante 3d': '3D printer', 'traceur de decoupe': 'cutting plotter', encodeur: 'encoder', driver: 'driver',
   diode: 'diode', servo: 'servo', filament: 'filament', lame: 'blade', laser: 'laser', gravure: 'engraving', disjoncteur: 'circuit breaker',
@@ -418,7 +435,7 @@ const DANGERS: readonly { sujet: string; motif: RegExp; avertissement: string }[
 
 /** Le sujet dangereux d'une question, avec sa phrase d'avertissement ; `null` : aucun. */
 export function sujetDangereux(texte: string): SujetDangereux | null {
-  const t = plier(texte);
+  const t = sansAbsPlastique(plier(texte));
   const d = DANGERS.find((x) => x.motif.test(t));
   return d ? { sujet: d.sujet, avertissement: d.avertissement } : null;
 }

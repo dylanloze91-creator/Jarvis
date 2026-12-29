@@ -84,8 +84,8 @@ const MESURE = new RegExp(`(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)(\\s?)(${MOTIF_UNIT
 const PRIX_MILLIERS = /(?<![a-z0-9.,])(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?)\s?(?:€|euros?|eur)(?![a-z0-9])/g;
 /** Prix avec le signe devant : « € 249 ». */
 const PRIX_DEVANT = /(?<![a-z0-9])€\s?(\d+(?:[.,]\d+)?)/g;
-/** Unités d'une lettre : en minuscule après une espace, c'est souvent un mot (« le 15 a grillé »). */
-const UNITE_UNE_LETTRE = new Set(['a', 'v', 'w']);
+/** « a » : en minuscule après une espace, c'est souvent un mot (« le 15 a grillé »). */
+const UNITE_UNE_LETTRE = new Set(['a']);
 
 /**
  * Le texte plié caractère par caractère (minuscules, sans accents) : même longueur que l'original,

@@ -87,6 +87,10 @@ import {
   solveArithmetic,
   exactCalc,
   enqueter,
+  DE_MEMOIRE,
+  parleDUnePiece,
+  domaineSavoir,
+  valeurDeMemoire,
   estQuestionSavoir,
   type DepsEnquete,
   type CalculEnAttente,
@@ -1678,6 +1682,21 @@ export class ChatSession {
         type: 'error',
         message: `${heavy.label} n’a pas fini au bout de ${Math.round((clock?.deadlineMs ?? HEAVY_TURN_DEADLINE_MS) / 60_000)} minutes : j’ai arrêté. Redemande-le-moi, ou pose la question sans « réfléchis bien » pour une réponse rapide.`,
       });
+    }
+
+    // Carte 10c — une valeur technique que rien n'appuie est dite « de mémoire » : jamais comme un fait vérifié.
+    if (route && route.reply === undefined && settings.savoir?.enabled === true && !textInSight && !attachments.length && !controller.signal.aborted && !timedOut && !superseded()) {
+      const turnMessages = messages.slice(conversation.messages.length);
+      const last = turnMessages.findLast((message) => message.role === 'assistant' && message.content.trim() && !isHandoffNotice(message.content));
+      const support = messages
+        .filter((message) => message.role === 'user' || message.role === 'tool' || (message.role === 'assistant' && message.content.includes('\nSources (')))
+        .map((message) => message.content);
+      if (last && parleDUnePiece(input.text, domaineSavoir(input.text) !== null) && valeurDeMemoire(input.text, last.content, support)) {
+        const note = `\n\n${DE_MEMOIRE}`;
+        last.content += note;
+        told += note;
+        emit({ type: 'delta', text: note });
+      }
     }
 
     if (appendMissionProposal && !controller.signal.aborted && !superseded()) {
