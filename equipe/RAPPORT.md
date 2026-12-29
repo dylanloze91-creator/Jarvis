@@ -27,11 +27,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 29/12, 13 h 49.
+Écrit le 29/12, 17 h 20.
 
-- **Vérifié** (sous Linux) : réparation de la demande de code (03g), recherche vérifiée (10c), « Mon monde » (10d), topo sur le téléphone (11c), bureau de l'équipe (13).
-- **Bon** : la 10d. Rien fusionné : tout ce qui reste touche à la fenêtre ou à un vrai modèle.
-- **À corriger** : « de mémoire » ajouté à des questions de trajet et de cuisine (10c) ; le topo laisse encore annoncer comme fini ce qui ne l'est pas (11c) ; le bureau cache des demandes faites à Dylan (13). La 03g est en réparation chez le testeur : je la juge quand elle revient.
+- **Bon et fusionné** : annuler une mission en parlant (03i), « retire la mission » (03g), la discussion de Développeur qui redescend (03q).
+- **Bon, la suite est à essayer sous Windows** : « Mon monde » (10d) et les couleurs du Holo desk (08b). La 03p est bonne aussi, mais attend la 03o.
+- **À corriger** : un essai qui ne vérifie rien peut encore donner « Réussie » (03o) ; le topo tait encore « En place, sauf la voix » (11c) ; Jarvis peut arrêter Qwen 4 sans lui avoir dit d'écrire (03r) ; le bureau cache des demandes et son son reste parfois muet (13).
 - **Ce qui coince** : rien.
 - **À demander à Dylan** : rien.
 
