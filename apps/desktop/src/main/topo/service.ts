@@ -12,6 +12,7 @@ import { z } from 'zod';
 import {
   assembleTopo,
   checkTopo,
+  repairTopo,
   createMessage,
   fitsNotification,
   nothingNew,
@@ -85,6 +86,8 @@ interface Run {
   /** Parti sans relecture : déposé après l'envoi. */
   direct: boolean;
   firstTry: boolean;
+  /** Des lignes du modèle ont été remplacées par celles du code. */
+  repaired: boolean;
   /** Version courte, ou rapport illisible : les nouvelles restent à dire au topo suivant. */
   partial: boolean;
   waiting: { digest: string; text: string; until: number } | null;
@@ -160,7 +163,7 @@ export class TopoService {
     if (!this.run) {
       const slot = topoSlotAt(now, wanted.topoHours ?? TOPO_HOURS);
       if (!slot || (await this.load()).slot >= slot.key) return;
-      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0 };
+      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, repaired: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0 };
     }
     const run = this.run;
     if (!run.state) await this.readLateAnswers();
@@ -210,12 +213,14 @@ export class TopoService {
     const reply = await this.write(model.provider, team, before.statuses, run);
     if (reply === 'arrete') return;
     if (reply === null) return this.short(run, 'sans-modele');
-    if (typeof reply !== 'string') {
-      await this.save({ streak: 0 });
-      return this.short(run, 'controles');
-    }
-    run.reply = reply;
-    const text = fitsNotification(assembleTopo(readTopoDraft(reply), team, this.now()));
+    // Encore des lignes refusées après la seconde demande : le code écrit celles-là, le reste est gardé.
+    if (reply.repair) await this.save({ streak: 0 });
+    run.repaired = reply.repair;
+    const draft = readTopoDraft(reply.text);
+    const kept = reply.repair ? repairTopo(draft, team, before.statuses) : draft;
+    if (reply.repair && ((!draft.stuck && !draft.next) || checkTopo(kept, team, before.statuses).length)) return this.short(run, 'controles');
+    run.reply = reply.text;
+    const text = fitsNotification(assembleTopo(kept, team, this.now()));
     if (!(await this.mustBeRead(model.name))) {
       run.text = text;
       run.direct = true;
@@ -226,8 +231,8 @@ export class TopoService {
     run.waiting = { digest, text, until: Math.max(run.slot.at, this.now()) + TOPO_GRACE_MS };
   }
 
-  /** `arrete` : un jeu ou une discussion l'a coupé. `null` : pas de réponse. Une liste : raté deux fois aux contrôles. */
-  private async write(provider: LLMProvider, team: TeamState, before: Record<string, string> | null, run: Run): Promise<string | 'arrete' | null | string[]> {
+  /** `arrete` : un jeu ou une discussion l'a coupé. `null` : pas de réponse. `repair` : raté deux fois aux contrôles. */
+  private async write(provider: LLMProvider, team: TeamState, before: Record<string, string> | null, run: Run): Promise<{ text: string; repair: boolean } | 'arrete' | null> {
     const stop = new AbortController();
     this.writing = stop;
     try {
@@ -238,13 +243,13 @@ export class TopoService {
         if (stop.signal.aborted) return 'arrete';
         if (reply === null) return null;
         const found = checkTopo(readTopoDraft(reply), team, before);
-        if (!found.length) return reply;
+        if (!found.length) return { text: reply, repair: false };
         this.deps.log?.(`[topo] contrôles : ${found.length} point(s) à corriger.`);
         // Ce que le testeur a dit reste à corriger, en plus.
         wrong = [...run.wrong, ...found];
         previous = reply;
       }
-      return wrong;
+      return { text: previous, repair: true };
     } finally {
       this.writing = null;
     }
@@ -259,7 +264,7 @@ export class TopoService {
     }
     if (answer.confirme) {
       run.text = text;
-      run.firstTry = run.corrections === 0;
+      run.firstTry = run.corrections === 0 && !run.repaired;
       run.waiting = null;
       return;
     }

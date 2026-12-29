@@ -7,7 +7,7 @@
  *
  * Affiche chaque texte, ce que les contrôles ont refusé, et les questions du rapport à comparer à l'œil.
  */
-import { assembleTopo, checkTopo, createDefaultRegistry, createMessage, orchestraProviderConfig, readTeamCard, readTeamReport, readTopoDraft, TOPO_SYSTEM, topoRequest } from '../dist/index.js';
+import { assembleTopo, checkTopo, createDefaultRegistry, createMessage, orchestraProviderConfig, readTeamCard, readTeamReport, readTopoDraft, repairTopo, TOPO_SYSTEM, topoRequest } from '../dist/index.js';
 
 const model = process.argv[2];
 if (!model) {
@@ -59,6 +59,6 @@ for (const [name, text] of CASES) {
     if (wrong.length) console.log(`\n[${name}] refusé, essai ${tries} :\n  ${wrong.join('\n  ')}`);
   } while (wrong.length && tries < 2);
   if (wrong.length) refused += 1;
-  console.log(`\n=== ${name} : ${wrong.length ? 'VERSION COURTE' : `passe à l’essai ${tries}`} (${Math.round((Date.now() - now) / 1000)} s)\nQuestions du rapport : ${state.report.questions.join(' | ') || 'aucune'}\n${assembleTopo(readTopoDraft(previous), state, now)}`);
+  console.log(`\n=== ${name} : ${wrong.length ? 'LIGNES REMPLACÉES PAR LE CODE' : `passe à l’essai ${tries}`} (${Math.round((Date.now() - now) / 1000)} s)\nQuestions du rapport : ${state.report.questions.join(' | ') || 'aucune'}\n${assembleTopo(wrong.length ? repairTopo(readTopoDraft(previous), state, null) : readTopoDraft(previous), state, now)}`);
 }
 console.log(`\n${CASES.length - refused} texte(s) sur ${CASES.length} passent les contrôles. À relire à l’œil : rien de faux dit fait, aucune question oubliée.`);

@@ -187,10 +187,21 @@ describe('le topo de l’équipe (carte 11c)', () => {
 
   it('un texte raté deux fois aux contrôles n’arrive jamais au testeur', async () => {
     const h = setup();
-    h.world.replies = ['Tout est fini, bravo !', GOOD.replace('FINI 01: Tes rappels', 'FINI 02: Le minuteur')];
+    h.world.replies = ['Le minuteur est prêt !', 'Tout est fini, bravo !'];
     await h.until(at(10, 5));
     expect(h.deposits()).toEqual([]);
     expect(h.sent[0]!.message).toMatch(/n’a pas passé les contrôles/);
+  });
+
+  it('une ligne ratée deux fois est écrite par le code, et le testeur relit le tout', async () => {
+    const h = setup();
+    const faux = GOOD.replace('FINI 01: Tes rappels', 'FINI 02: Le minuteur');
+    h.world.replies = [faux, faux];
+    await h.until(at(9, 55));
+    expect(h.deposits()).toHaveLength(1);
+    const texte = readFileSync(join(h.base, 'topo', h.deposits()[0]!), 'utf8');
+    expect(texte).not.toContain('Ça marche');
+    expect(texte).toContain('Ce qui coince');
   });
 
   it('un jeu : le topo attend et part après ; trop tard, il ne part pas', async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countTeam, readTeamCard, readTeamReport, type TeamCard } from './equipe.js';
-import { assembleTopo, checkTopo, fitsNotification, nothingNew, readTopoDraft, shortTopo, TOPO_HOURS, TOPO_MAX_BYTES, topoRequest, topoSlotAt, topoTitle, type TeamState } from './topo.js';
+import { assembleTopo, checkTopo, fitsNotification, nothingNew, readTopoDraft, repairTopo, shortTopo, TOPO_HOURS, TOPO_MAX_BYTES, topoRequest, topoSlotAt, topoTitle, type TeamState } from './topo.js';
 
 /** Rapport et cartes inventés. */
 const at = (hour: number, minute = 0, day = 29): number => new Date(2026, 11, day, hour, minute).getTime();
@@ -164,6 +164,38 @@ describe('contrôler sans modèle', () => {
     expect(checkTopo(readTopoDraft(reply), told, null).join()).toMatch(/presque fini/);
   });
 
+  it.each(['Le micro remarche', 'Le micro fonctionne de nouveau', 'Le micro est bon maintenant', 'Tu peux te servir du micro', 'Le micro a été arrangé', 'Plus de problème avec le micro', 'Le souci du micro est parti', 'Le micro ne coupe plus la parole', 'Le micro est nickel', 'Le micro est enfin là', 'Le micro a passé la vérification', 'Tout roule pour le micro', 'Le micro est vérifié', 'Le micro répond au doigt et à l’œil', 'Le micro, une affaire classée'])('trois retours du même genre : « %s » ne passe pas pour une tâche à vérifier', (line) => {
+    const mic = state({ cards: [...state().cards, card('07', 'Le micro', 'a-verifier', 'testeur')] });
+    for (const reply of [GOOD.replace('SUITE: Le minuteur en grand', `SUITE: ${line}`), GOOD.replace('Il refait l\'examen de la recherche', line)]) {
+      const draft = readTopoDraft(reply);
+      expect(checkTopo(draft, mic, null)).not.toEqual([]);
+      const repaired = repairTopo(draft, mic, null);
+      // La ligne refusée vient du code ; le reste du texte est gardé, et le tout passe.
+      expect(checkTopo(repaired, mic, null)).toEqual([]);
+      expect(assembleTopo(repaired, mic, at(9, 45))).not.toContain(line);
+      expect(repaired.members.senior).toBe('Il construit le minuteur en grand.');
+    }
+  });
+
+  it.each(['Le tri du journal est à corriger', 'Le journal par date a un problème, il faut corriger', 'Le minuteur en grand est en cours de fabrication', 'Il a testé le tri du journal et trouvé un problème avec l’ordre des dates'])('un vrai texte de Qwen 4, juste, passe : « %s »', (line) => {
+    const sorting = state({ cards: [...state().cards, card('06', 'Trier le journal par date', 'a-corriger')] });
+    expect(checkTopo(readTopoDraft(GOOD.replace('Il refait l\'examen de la recherche', line)), sorting, null)).toEqual([]);
+  });
+
+  it('un avis collé au titre part, le titre reste', () => {
+    const mic = state({ cards: [...state().cards, card('07', 'Le micro', 'a-verifier', 'testeur')] });
+    const draft = readTopoDraft(GOOD.replace('SUITE: Le minuteur en grand', 'SUITE: Le micro, c\'est bon'));
+    expect(assembleTopo(draft, mic, at(9, 45))).toContain('La suite : Le micro.\n');
+  });
+
+  it('une ligne remplacée dit l’état des cartes', () => {
+    const repaired = repairTopo(readTopoDraft('FINI 03: La recherche marche.\nSENIOR: Tout roule'), state(), null);
+    expect(repaired.done).toEqual([]);
+    expect(repaired.next).toBe('en cours, « Le minuteur en grand » et « Les idées » ; à vérifier, « La recherche »');
+    expect(repaired.members.senior).toBe('en cours, « Le minuteur en grand »');
+    expect(checkTopo(repaired, state(), null)).toEqual([]);
+  });
+
   it('celui qui a trouvé le défaut ne le corrige pas', () => {
     const found = state();
     found.report.parts.verificateur = '- **À corriger** : la recherche.';
@@ -175,7 +207,7 @@ describe('contrôler sans modèle', () => {
     expect(said('Il répare la recherche')).toBe('');
   });
 
-  it.each(['Il construit le minuteur, il manque la sonnerie pour que ce soit prêt', 'Le minuteur attend d\'être corrigé'])('ce qui dit « pas fini » passe : %s', (line) => {
+  it.each(['Il construit le minuteur, il manque les essais pour que ce soit prêt', 'Le minuteur attend d\'être corrigé'])('ce qui dit « pas fini » passe : %s', (line) => {
     expect(wrongs(GOOD.replace('Il construit le minuteur en grand', line))).toBe('');
   });
 
