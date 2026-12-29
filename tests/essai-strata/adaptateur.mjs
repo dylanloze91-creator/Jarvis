@@ -19,6 +19,9 @@ export function boucleLocale(adresse) {
 }
 
 /** Ollama ne donne pas d'identifiant aux appels ; OpenAI en exige un sur l'appel et sur son résultat. */
+/** La réflexion d'un tour passé, sous le nom qu'attendent Strata et llama.cpp : elle est gardée d'un tour à l'autre. */
+const reflexionGardee = (message) => (message.thinking ? { reasoning_content: message.thinking } : {});
+
 export function versOpenAI(messages) {
   let numero = 0;
   let attendus = [];
@@ -35,23 +38,35 @@ export function versOpenAI(messages) {
         const args = call.function.arguments;
         return { id, type: 'function', function: { name: call.function.name, arguments: typeof args === 'string' ? args : JSON.stringify(args ?? {}) } };
       });
-      return { role: 'assistant', content: message.content || '', tool_calls };
+      return { role: 'assistant', content: message.content || '', ...reflexionGardee(message), tool_calls };
     }
-    return { role: message.role, content: message.content };
+    return { role: message.role, content: message.content, ...(message.role === 'assistant' ? reflexionGardee(message) : {}) };
   });
 }
 
+/** Ollama : `think` vaut vrai, faux, ou un niveau (« high »). Absent : le moteur garde son réglage. */
+export function reflexionDemandee(think) {
+  if (think === undefined || think === null) return {};
+  if (think === false) return { chat_template_kwargs: { enable_thinking: false } };
+  return { reasoning_effort: typeof think === 'string' ? think : 'high', chat_template_kwargs: { enable_thinking: true, preserve_thinking: true } };
+}
+
+/** Les réglages du tirage portent le même nom des deux côtés. Un réglage absent n'est jamais inventé. */
+const TIRAGE = ['top_p', 'top_k', 'min_p', 'presence_penalty', 'frequency_penalty', 'repeat_penalty', 'seed'];
+
 export function requete(corps, modele) {
+  const options = corps.options ?? {};
   return {
     model: modele || corps.model,
     messages: versOpenAI(corps.messages ?? []),
     stream: true,
     stream_options: { include_usage: true },
-    temperature: corps.options?.temperature ?? 0.25,
-    ...(corps.options?.num_predict ? { max_tokens: corps.options.num_predict } : {}),
+    temperature: options.temperature ?? 0.25,
+    ...Object.fromEntries(TIRAGE.filter((nom) => options[nom] !== undefined).map((nom) => [nom, options[nom]])),
+    ...(options.num_predict > 0 ? { max_tokens: options.num_predict } : {}),
     ...(corps.tools?.length ? { tools: corps.tools } : {}),
-    // Réflexion coupée, comme dans Jarvis. Un moteur qui ignore cette clé se verra au texte de réflexion compté.
-    ...(corps.think === false ? { chat_template_kwargs: { enable_thinking: false } } : {}),
+    // Un moteur qui ignore ces clés se verra au texte de réflexion compté.
+    ...reflexionDemandee(corps.think),
   };
 }
 
@@ -132,7 +147,11 @@ export function creerAdaptateur({ moteur, modele = '', horloge = () => performan
         if (!choix) continue;
         if (choix.finish_reason) raison = choix.finish_reason;
         const delta = choix.delta ?? {};
-        if (delta.reasoning_content) reflexion = true;
+        if (delta.reasoning_content) {
+          reflexion = true;
+          // Comme Ollama : la réflexion va dans `thinking`, jamais dans la réponse.
+          ligne({ model: modele, message: { role: 'assistant', content: '', thinking: delta.reasoning_content }, done: false });
+        }
         if (premier === null && (delta.content || delta.tool_calls?.length || delta.reasoning_content)) premier = horloge();
         if (delta.content) ligne({ model: modele, message: { role: 'assistant', content: delta.content }, done: false });
         for (const appel of delta.tool_calls ?? []) {

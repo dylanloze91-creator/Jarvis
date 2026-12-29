@@ -57,6 +57,21 @@ describe('traducteur, lu par le vrai fournisseur de Jarvis', () => {
     expect(assistant.tool_calls[1].function.arguments).toBe('{"query":"écrous"}');
   });
 
+  it('réflexion allumée : réglages transmis, réflexion à part de la réponse et rendue au tour suivant', async () => {
+    const vus = [];
+    const base = await ouvrir(creerAdaptateur({ moteur: await moteur([{ choices: [{ delta: { reasoning_content: 'Je compte' } }] }, texte('Dix.')], vus), modele: 'essai' }));
+    const options = { temperature: 1, top_p: 0.95, top_k: 20, min_p: 0, presence_penalty: 0, num_predict: -1 };
+    const envoyer = (corps) => fetch(`${base}/api/chat`, { method: 'POST', body: JSON.stringify({ options, ...corps }) }).then((r) => r.text());
+    const lignes = (await envoyer({ think: 'high', messages: [{ role: 'user', content: 'x' }] })).trim().split('\n').map((l) => JSON.parse(l).message);
+    expect(lignes.map((m) => m.thinking ?? '').join('')).toBe('Je compte');
+    expect(lignes.map((m) => m.content).join('')).toBe('Dix.');
+    expect(vus[0]).toMatchObject({ temperature: 1, top_p: 0.95, top_k: 20, min_p: 0, presence_penalty: 0, reasoning_effort: 'high', chat_template_kwargs: { enable_thinking: true } });
+    expect(vus[0]).not.toHaveProperty('max_tokens');
+    await envoyer({ messages: [{ role: 'user', content: 'x' }, { role: 'assistant', content: 'Dix.', thinking: 'Je compte' }] });
+    expect(vus[1].messages[1]).toEqual({ role: 'assistant', content: 'Dix.', reasoning_content: 'Je compte' });
+    expect(vus[1]).not.toHaveProperty('chat_template_kwargs');
+  });
+
   it('une panne du moteur se voit, et rien ne sort du PC', async () => {
     const base = await ouvrir(creerAdaptateur({ moteur: await moteur([], [], 400), modele: 'essai' }));
     await expect(demander(base, [createMessage('user', 'x')])).rejects.toThrow(/contexte trop grand/);
