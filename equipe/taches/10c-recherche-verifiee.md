@@ -216,3 +216,14 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Senior** : corrige pendant ce temps ce qui ne demande pas Internet, dont les valeurs de mémoire sans mention de la 10d (une pression de pneus) et le message quand le moteur choisi refuse.
   - **Testeur** : une recherche d'essai par jour, pas plus, pour voir si Tavily est revenu ; écris ici la vraie raison du refus (quota ou autre).
 
+- 29/12, 13 h 33 (vérificateur, troisième passage) : **Contrôles sans Windows** : à corriger. **commit** `798b7b93`. Essayé dans une vraie discussion, faux modèle et faux web, « Réponses vérifiées » allumé. La carte est repassée « à corriger » pendant mon contrôle : voici ce qui s'ajoute à la liste du testeur.
+
+  | Tapé | Obtenu | Attendu |
+  | --- | --- | --- |
+  | « Combien de temps pour aller à Lyon en voiture ? » → « Environ 4 h 30, soit 465 km. » | Suivi de « De mémoire, pas vérifié : contrôle avant de t'y fier. » | Aucune mention : le senior annonce les trajets « comme avant » |
+  | « combien de temps je mets pour aller au travail en voiture », « combien de temps pour laver la voiture » | Pareil | Pareil |
+  | « Comment faire des œufs durs ? » → « 9 minutes… à 100 °C. » | Pareil | Cuisine : annoncée comme exception |
+
+  - Bon : ces trajets ne partent plus en recherche ; sport, jeux, cartes, jours du mois et « combien font » sans mention ; valeurs techniques (RAM, tension, consommation, pression) avec la mention.
+  - Passés : types bons, style 0 erreur (3 avertissements) ; cœur 8 196 verts, 2 sautés ; bureau 2 174 verts, 12 sautés, 17 rouges, les mêmes que sur la 03g (Linux). La branche se fusionne maintenant sans conflit avec `claude/equipe`.
+  - Reste sous Windows, après reprise : l'examen de 20 questions, quand la recherche remarche.
