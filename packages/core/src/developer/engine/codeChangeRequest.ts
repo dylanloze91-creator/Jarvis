@@ -53,8 +53,54 @@ function sentences(text: string): string[] {
   return (text.match(/[^.!?\n]+(?:\.(?=\S)[^.!?\n]*)*[.!?]?/gu) ?? []).map((part) => part.trim()).filter(Boolean);
 }
 
+/** « Lance la mission », « refais cette mission » : l'ordre porte sur la mission, il ne dit pas quel travail faire. */
+const MISSION_ORDER = String.raw`(?:(?:je (?:veux|voudrais)|j['’ ]aimerais|il (?:faut|faudrait)) (?:bien )?(?:que tu )?)?(?:re)?(?:lance|d[eé]marre|commence|ex[eé]cute|continue|fais|faire|fasses|prends?|prendre)[rs]?(?:[- ]moi)?(?: (?:pas|plus|jamais|donc|vite|bien))* (?:une|la|cette|ta) mission${END}`;
+const ON_MISSION = new RegExp(`${START}${MISSION_ORDER}`, 'giu');
+const ORDERS_MISSION = new RegExp(
+  String.raw`${LEAD}(?:(?:est-ce que\s+)?(?:tu (?:peux|pourrais)|(?:peux|pourrais)[- ]tu)\s+)?${MISSION_ORDER}`,
+  'iu',
+);
+/** Ce qui suit « une mission » et en dit le travail : « pour trier le journal », « : ajoute un bouton ». */
+const ITS_WORK = new RegExp(
+  String.raw`^\s*(?::\s*\p{L}|(?:pour|afin de)\s+(?:me |m['’]|se |s['’]|le |la |les |l['’])?\p{L}+(?:er|ir|re)${END}|(?:pour que|qui)\s|et que (?:les?|la|une?|des) |et que l['’])`,
+  'iu',
+);
+const NEGATED = new RegExp(`${START}(?:pas|rien|jamais|plus)${END}`, 'iu');
+const MISSION = new RegExp(`${START}missions?${END}`, 'iu');
+
+/** La phrase dit-elle un travail, une fois « lance la mission » mis à part ? */
+function describesWork(text: string): boolean {
+  return sentences(text).some((sentence) => {
+    const parts = sentence.split(ON_MISSION);
+    return parts.slice(1).some((after) => ITS_WORK.test(after)) || changesSomething(parts.join(' ').trim());
+  });
+}
+
+/**
+ * Tâche 03g : une phrase courte qui parle de la mission sans dire de travail (« lance la mission de tout à
+ * l'heure », « ne lance pas la mission »). Ce n'est jamais la demande elle-même. Une liste de tournures en
+ * laissait toujours passer une ; ici, c'est l'absence de travail qui décide.
+ * `order` : un ordre de lancer ; `no` : ne pas le faire ; `ask` : une vraie question ; `talk` : le reste.
+ */
+export function speaksOfMission(text: string): 'order' | 'no' | 'ask' | 'talk' | null {
+  const said = text.trim();
+  if (!MISSION.test(said) || said.split(/\s+/u).length > 14 || describesWork(said)) return null;
+  if (NEGATED.test(said)) return 'no';
+  if (ORDERS_MISSION.test(said)) return 'order';
+  return QUESTION.test(said) ? 'ask' : 'talk';
+}
+
+/** Devant une proposition, « lance la mission que tu as proposée » est clair : pas de question. */
+export function launchesTheOffer(text: string): boolean {
+  if (isBareLaunch(text)) return true;
+  return speaksOfMission(text) === 'order' && /mission (?:que tu (?:viens de |m['’]as |as )?propos|propos[eé]e)\p{L}*[\s.!…]*$/iu.test(text.trim());
+}
+
 function asksForChange(sentence: string): boolean {
-  if (LAUNCH.test(sentence)) return true;
+  return LAUNCH.test(sentence) || changesSomething(sentence);
+}
+
+function changesSomething(sentence: string): boolean {
   if (sentence.endsWith('?') && WHEN.test(sentence) && !ASKED_POLITELY.test(WHEN.exec(sentence)![1]!)) return false;
   const then = WHEN.exec(sentence)?.[1];
   if (then && (THEN.test(then) || ASKED_POLITELY.test(then) || WISH.test(then))) return !TO_TALK.test(then);

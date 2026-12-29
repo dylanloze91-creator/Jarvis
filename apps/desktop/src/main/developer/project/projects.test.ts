@@ -257,6 +257,25 @@ describe('projets (0.5.3)', () => {
       h.instance.declineMissionOffer();
     }
     expect(fake.requests.slice(talked).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+    // Une phrase sur la mission sans travail dedans : la proposition reste, ou la dernière demande revient ; jamais la phrase.
+    const vert = 'Ajoute un bouton vert dans Jarvis';
+    const calls = fake.requests.length;
+    for (const phrase of ['lance la mission de tout à l’heure', 'tu peux lancer la mission ?', 'vas-y, relance la mission', 'ne lance pas la mission', 'tu as lancé la mission ?']) {
+      await say(vert);
+      const kept = await say(phrase);
+      expect([phrase, kept.state.missionOffer?.request, kept.state.mission]).toEqual([phrase, vert, null]);
+      expect(kept.last).toMatch(/Rien n’est lancé.*bouton vert.*Je la lance, ou je la retire/);
+    }
+    for (const phrase of ['lance la mission, vas-y', 'ok vas-y lance la mission merci beaucoup', 'lance la mission demain', 'vas-y, relance la mission']) {
+      await say(vert);
+      h.instance.declineMissionOffer();
+      const back = await say(phrase);
+      expect([phrase, back.state.missionOffer?.request, back.state.mission]).toEqual([phrase, vert, null]);
+    }
+    h.instance.declineMissionOffer();
+    const no = await say('non, lance pas la mission');
+    expect([no.state.missionOffer, no.last]).toEqual([null, 'D’accord, je ne lance rien.']);
+    expect(fake.requests.slice(calls).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
     // « vas-y » lance ce qui vient d'être proposé.
     await say('Je veux un compteur de tasses dans Jarvis.');
     fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));

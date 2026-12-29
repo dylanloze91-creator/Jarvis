@@ -11,7 +11,8 @@ import {
   chosenCodeModel,
   CODE_MODEL_PLACE,
   changeMissionKind,
-  isBareLaunch,
+  launchesTheOffer,
+  speaksOfMission,
   isCodeChangeRequest,
   asksToCancelMission,
   isSeparateProduct,
@@ -954,7 +955,7 @@ export class DeveloperController {
    * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
    */
   private async offerJarvisMission(text: string, messages: ProjectChatView['messages']): Promise<string> {
-    const pointsBack = (said: string): boolean => isBareLaunch(said) || (!isCodeChangeRequest(said) && (isCarryOutOrder(said) || isRetryOrder(said)));
+    const pointsBack = (said: string): boolean => speaksOfMission(said) !== null || (!isCodeChangeRequest(said) && (isCarryOutOrder(said) || isRetryOrder(said)));
     // « Vas-y » vise la dernière chose dite, jamais une demande plus ancienne : elle lancerait le mauvais travail.
     const last = pointsBack(text) ? messages.findLast((m) => m.role === 'user' && !pointsBack(m.content.trim()))?.content.trim() : undefined;
     if (last && !isCodeChangeRequest(last) && !dropsTheSubject(last))
@@ -1061,7 +1062,7 @@ export class DeveloperController {
     const userText = text.trim();
     const offered = this.missionOffer;
     this.missionOffer = null;
-    if (offered?.projectId === id && (isCarryOutOrder(userText) || isBareLaunch(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
+    if (offered?.projectId === id && (isCarryOutOrder(userText) || launchesTheOffer(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
       this.missionOffer = offered;
       return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
     }
@@ -1127,6 +1128,22 @@ export class DeveloperController {
           : 'D’accord, on laisse ça.';
       await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
       return this.emit();
+    }
+    // Tâche 03g : on parle de la mission sans dire de travail. La proposition reste à l'écran, et le modèle,
+    // qui dirait « je la lance » sans rien lancer, n'est pas appelé. Une mission tourne : le chemin d'avant.
+    const aboutMission = id === JARVIS_PROJECT_ID && !withScreenshot && !this.controller ? speaksOfMission(userText) : null;
+    if (aboutMission && offered?.projectId === id) this.missionOffer = offered;
+    if (aboutMission && aboutMission !== 'ask') {
+      let line = '';
+      if (this.missionOffer) {
+        const { request } = this.missionOffer;
+        line = `Rien n’est lancé pour l’instant. La mission proposée : « ${request.length > 120 ? `${request.slice(0, 120)}…` : request} ». Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ».`;
+      } else if (aboutMission === 'order') line = await this.offerJarvisMission(userText, pendingMessages);
+      else if (aboutMission === 'no') line = 'D’accord, je ne lance rien.';
+      if (line) {
+        await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
+        return this.emit();
+      }
     }
     const carry = isCarryOutOrder(userText);
     if (carry) {
