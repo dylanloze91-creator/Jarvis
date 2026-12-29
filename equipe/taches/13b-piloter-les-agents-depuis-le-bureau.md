@@ -8,13 +8,28 @@ depend-de: 13, 13d
 
 Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bureau, sans PowerShell. Après la 13 (le bureau montre l'état réel).
 
-**À livrer en premier : répondre aux demandes** (Dylan, 29 décembre, 17 h 26). Aujourd'hui, pour dire oui à un agent, il doit retrouver sa session. Le bureau montre déjà les demandes ; il doit pouvoir y répondre là.
+**Ce que Dylan veut au fond** (29 décembre, 17 h 31, après avoir ouvert le bureau sur son PC) : **ne plus jamais voir une fenêtre PowerShell**. Parler à chaque agent comme dans PowerShell, mais dans le bureau 3D. Quelque chose peut tourner derrière, tant qu'il ne le voit pas.
 
-- Cliquer sur la demande, ou sur celui qui l'attend : la demande **en entier**, un champ pour répondre, un bouton. Les boutons « Oui » et « Non » seulement si la question s'y prête.
-- La réponse arrive **dans la vraie session de cet agent**. C'est ce qui lui donne la valeur d'un « oui écrit de Dylan dans ta session » (`REGLES.md`) : tapée par lui, envoyée par un clic, jamais préremplie, jamais à la voix pour cette liste.
-- **Jamais par GitHub** : le dépôt est public, une réponse peut être privée, et un accord lu sur une carte n'en est pas un.
-- Ensuite, la demande dit « répondu, pas encore lu », puis « lu ». Pas arrivée : c'est dit, avec le texte gardé. Elle ne disparaît que quand l'agent l'a reçue.
-- Un agent du cloud qu'on ne peut pas joindre d'ici : un lien ouvre sa conversation, et c'est écrit.
+**À livrer en premier : la discussion**
+
+- Cliquer sur un personnage ouvre sa **vraie discussion** : ce qu'il a écrit, ce qu'il fait en ce moment en une ligne simple, un champ pour lui écrire. Il répond là, au fil de l'eau. Le détail technique reste replié.
+- **Une demande pour Dylan est un message de cette discussion** : lue en entier, il peut répondre, ou d'abord demander « ça veut dire quoi ? ». « Oui » et « Non » en boutons seulement si la question s'y prête.
+- Une autorisation que Claude Code demande s'affiche pareil : l'action exacte, puis accepter ou refuser. Jamais acceptée d'office.
+- Une réponse tapée par lui et envoyée d'un clic dans la vraie session de l'agent vaut son « oui écrit dans ta session » (`REGLES.md`). Jamais préremplie ; pas à la voix pour cette liste.
+- **Jamais par GitHub** : le dépôt est public, et un accord lu sur une carte n'en est pas un.
+- « Envoyé », puis « lu ». Pas arrivé : c'est dit, et son texte est gardé.
+- Aucune fenêtre noire ou bleue, même une seconde, au lancement comme ensuite.
+
+**Pistes lues par le responsable** (documentation officielle de Claude Code, 29 décembre ; rien d'essayé, à confirmer) :
+
+- `claude -p` avec `--output-format stream-json` et `--input-format stream-json`, ou l'Agent SDK : la même chose que PowerShell, sans fenêtre, avec la reprise d'une session par son numéro (`--resume`) et les demandes d'autorisation rendues au programme ([headless](https://code.claude.com/docs/en/headless)). N'utilise pas `--bare` : il ignore l'abonnement et `CLAUDE.md`.
+- Connecté avec l'abonnement, ça compte dans ses limites habituelles, sans facture en plus ([aide](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan)). Vérifie qu'aucune clé API n'est prise à la place : elle, elle serait facturée.
+- Les agents du cloud : `claude -p --cloud <session>` dépose un message dans leur conversation. Vérifie comment lire la réponse ; sinon, un lien.
+- La connexion passe par Claude Code lui-même : l'appli ne lit ni ne garde aucun jeton. Pour d'autres personnes un jour (13c), relis les conditions : chacun son compte ([règles](https://code.claude.com/docs/en/legal-and-compliance)).
+- **Jamais deux programmes sur la même session.** Le passage se fait un agent à la fois : sa fenêtre PowerShell se ferme proprement, travail poussé, puis le bureau reprend. Le testeur en dernier : Qwen 4 travaille avec lui.
+- Le bureau fermé, les agents continuent : il faut donc un petit programme derrière, sans fenêtre, que le bureau retrouve en se rouvrant.
+
+**Première preuve à donner, avant tout le reste** : un agent d'essai, sous Windows, à qui Dylan écrit depuis le bureau et qui répond, sans aucune fenêtre. Le testeur l'essaie avant qu'on touche au senior.
 
 **L'idée centrale : le personnage reste, la conversation change.** Un personnage, c'est un nom, une tête, un caractère, un poste (sa fiche `equipe/ROLE-…`), ses tâches et ce qu'il a fait. La conversation ou le modèle derrière peut finir, être remplacé ou recommencer à neuf : pour Dylan, c'est toujours le même employé.
 
@@ -34,3 +49,4 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
 
 ## Journal
 - 29/12, 17 h 25 (responsable) : un poste de plus dans l'équipe, le correcteur (`ROLE-CORRECTEUR.md`) : il lui faudra un personnage.
+- 29/12, 17 h 35 (responsable) : la discussion passe en premier, à la place d'un simple champ de réponse (Dylan).

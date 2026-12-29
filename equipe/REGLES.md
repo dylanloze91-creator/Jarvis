@@ -39,7 +39,7 @@ Cinq fois par jour, Jarvis (Qwen 4) lit cette page, la résume, fait confirmer s
 
 - Tu ne réécris que **ta** partie, à chaque carte rendue ou jugée, et au moins toutes les deux heures de travail ; qu'elle soit à jour avant 7 h, 10 h, 13 h, 16 h et 19 h, les heures du topo. Un refus de `git push` : `git fetch`, `git rebase`, en gardant les parties des autres.
 - N'envoie plus de résumé à Dylan dans ta session, sauf s'il t'écrit.
-- Une question pour lui va dans ta partie, « À demander à Dylan ». Le responsable la pose et note sa réponse sur la carte, avec l'heure. **Pour un choix courant** (ordre, garder ou écarter, plus tard), cette note suffit. **Pour la liste « jamais sans un oui écrit »**, il faut toujours que Dylan te l'écrive lui-même dans ta session.
+- Une question pour lui va dans ta partie, « À demander à Dylan ». **Elle se comprend toute seule**, sans connaître la carte (Dylan, 29 décembre : « c'est pas clair ») : ce que tu veux, pourquoi, ce qui se passe s'il dit oui, et où répondre. Trois phrases au plus, aucun mot de code. Le responsable la pose et note sa réponse sur la carte, avec l'heure. **Pour un choix courant** (ordre, garder ou écarter, plus tard), cette note suffit. **Pour la liste « jamais sans un oui écrit »**, il faut toujours que Dylan te l'écrive lui-même dans ta session.
 
 ## Git
 
