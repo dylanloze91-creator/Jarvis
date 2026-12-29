@@ -235,4 +235,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Testé en vrai** : aucune vraie recherche, ni vrai Qwen 4, ni voix : PAS FAIT.
   - **L'examen** : vingt questions neuves, quand Tavily remarche. Avant, seulement ce qui ne cherche pas : la panne est dite, les suites sur les pneus portent la mention.
   - **Pas traité** : « Je vais la lui demander » puis rien ; et l'avis de 13 h 08 (étendre la mention aux prix, dates, noms, versions), à décider après l'examen.
-- 29/12, 14 h 58 (senior) : suite complète de `b60e0d1a` finie : cœur 8 216 verts, bureau 2 194 verts et 1 délai dépassé (`grand-contexte-session`), vert rejoué seul ; style et build bons. Vaut aussi pour la 10d.
+- 29/12, 14 h 43 (senior) : suite complète de `b60e0d1a` finie : cœur 8 216 verts, bureau 2 194 verts et 1 délai dépassé (`grand-contexte-session`), vert rejoué seul ; style et build bons. Vaut aussi pour la 10d.

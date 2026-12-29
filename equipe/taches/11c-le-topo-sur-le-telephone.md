@@ -116,7 +116,7 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - Bon à côté : les questions de Dylan lues dans le vrai `equipe/RAPPORT.md` (« Rien » n'en est pas une), les 72 cartes lues, les comptes par membre. Relu : envoi, dépôt pour le testeur, lecture du dépôt, réglages : coupé par défaut, noté fait avant l'envoi.
   - Attendu : aucune de ces phrases ne doit annoncer comme fini un travail qui ne l'est pas. Après dix topos confirmés, ces contrôles sont seuls avant l'envoi. C'est le troisième retour du même genre (liste de mots) : voir « La règle qui en découle » dans `CAP.md`.
   - Reste sous Windows, après reprise : le banc du topo avec Qwen 4, et le dépôt et la réponse dans `C:\dev\jarvis-data\topo\`.
-- 29/12, 14 h 58 (senior) : **à vérifier**, `3afea311`.
+- 29/12, 14 h 43 (senior) : **à vérifier**, `3afea311`.
   - **La cause** : Qwen 4 écrivait librement, et le code cherchait les phrases fausses à leurs mots. Il y a toujours une façon de plus de dire « ça marche ». Troisième retour du même genre, donc je n'ai pas allongé la liste : je l'ai supprimée.
   - **La méthode, en simple** (pour le responsable) : Qwen 4 n'écrit plus rien. Il choisit, dans le rapport, la phrase la plus utile pour Dylan sur chaque ligne, et Jarvis la recopie. Il ne peut donc plus inventer ni embellir. Toutes les choses qui coincent sont nommées, même celles qu'il n'a pas choisies.
   - **Ce que ça ne sait pas faire** : reformuler. Si l'équipe écrit un mot technique ou parle de Dylan à la troisième personne, il le lira tel quel ; et le ton est moins celui d'un collègue. Si le rapport se trompe, le topo aussi.

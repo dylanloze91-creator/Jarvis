@@ -6,7 +6,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 14 h 58.
+Écrit le 29/12, 14 h 43.
 
 - **Rendu, à vérifier** : le topo de l'équipe. Qwen 4 n'écrit plus les phrases, il choisit celles de l'équipe, et tout ce qui coince est nommé. Il ne peut plus annoncer une chose qui n'est pas faite. Le ton est plus sec qu'avant.
 - **Rendu, à vérifier** : une méthode pour que Qwen 4 corrige mieux son code, et une seconde chance quand il n'écrit rien. Leur effet n'est pas encore mesuré.
