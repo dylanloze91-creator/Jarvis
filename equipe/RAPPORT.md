@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 20 h 18.
+Écrit le 29/12, 21 h 39.
 
-- **Qwen 4 par Strata** (05d) : rendu, chez le testeur. Relu trois fois, refait deux fois : Jarvis ne devine plus si la carte est libre, il le demande à Strata et à Ollama. Qwen 4 ne doit plus pouvoir être chargé deux fois.
-- **Pas encore essayé avec le vrai Strata** : seulement avec de faux serveurs. Rien ne change dans ta Live sans ton « publie ».
-- **Les bons réglages de Qwen 4** (03v) : rendus ; premier essai du testeur bon (7 cas sur 9 au lieu de 1).
-- **Essais creux** (03o) : troisième renvoi du même genre ; j'ai écrit deux autres façons et mon choix sur la carte, sans toucher au code.
+- **Qwen 4 par Strata** (05d) : essayé par le testeur avec le vrai Strata, le fond est bon (Qwen 4 d'un seul côté, carte rendue en moins de 5 s, Strata s'arrête avec Jarvis). Ses trois points et celui du vérificateur (un serveur lent pris pour vide) sont corrigés ; à revérifier.
+- **Restent à essayer en vrai** : une mission avec Ornith, et un jeu. Rien ne change dans ta Live sans ton « publie ».
+- **Les bons réglages de Qwen 4** (03v) : bons sans Windows ; en vrai, mission 8 : 7 cas sur 9 au lieu de 1 ; mission 7 : 9 sur 9 au premier essai.
+- **Essais creux** (03o) : deux autres façons et mon choix sont sur la carte ; elle reste gelée.
 - **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
 
 ## Testeur

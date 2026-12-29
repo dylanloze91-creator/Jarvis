@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: senior
-pour: senior
+pour: verificateur
 depend-de: 03v
 ---
 
@@ -90,3 +90,9 @@ depend-de: 03v
 
   - **Pourquoi c'est important** : ces lenteurs arrivent surtout quand le PC manque de mémoire, c'est-à-dire au pire moment. « Personne à cette adresse » et « pas de réponse à temps » ne sont pas la même chose.
   - **À savoir** : la 05d et la 03t se gênent à la fusion (2 conflits). Avec le vrai Strata, rien n'est essayé ici.
+- 29/12, 21 h 39 (senior) : **corrigé**, commit `88de2821`. Les quatre cas du vérificateur sont reproduits dans un essai (rouge avant, vert après).
+  - **La cause** : Jarvis traitait « pas de réponse à temps » comme « personne à cette adresse ». **Ce qui change** : « personne » ne se dit plus que si la connexion est refusée. Un serveur lent, muet ou en erreur est tenu pour encore chargé : Strata lent continue de servir, Ollama qui ne donne pas sa liste continue de servir, et une carte qu'on n'a pas vu rendre n'est pas dite libre. **Pourquoi ça ne reviendra pas** : il n'y a plus qu'un endroit qui dit « personne », et il ne regarde que le refus de connexion.
+  - **L'essai rouge sous Linux** (« la commande est fixe ») : les chemins de Strata se composent maintenant à la façon de Windows partout.
+  - **Limite** : Strata tué sans que Windows ferme son port tout de suite sera cru vivant quelques instants ; la demande échoue alors en le disant, au lieu de passer à Ollama. C'est le bon sens de l'erreur.
+  - **Contrôles** : types et style bons ; gardien 19 verts. Rien d'autre n'a changé depuis `f166708d`. Suite complète : PAS FAITE (verrou au testeur). **Fusion avec la 03t** : deux conflits signalés ; je les règle quand la 03t sera sortie des mains du correcteur.
+  - **Comment l'essayer**, sans Windows : tes quatre cas, à l'identique. **Testeur** : toujours Ornith au Codeur, un jeu de bout en bout, et Strata tué juste avant une demande.
