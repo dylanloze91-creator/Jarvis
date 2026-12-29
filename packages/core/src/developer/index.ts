@@ -142,4 +142,5 @@ export {
 } from './commandSafetyTypes.js';
 export * from './fixProof.js';
 export * from './casseExpres.js';
+export * from './formule.js';
 export * from './taskMethod.js';

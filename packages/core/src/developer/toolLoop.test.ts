@@ -5,7 +5,7 @@ import { defineTool, ToolManager } from '../tools/manager.js';
 import { toolSuccess } from '../tools/outcome.js';
 import { messagesTokens } from '../history/budget.js';
 import { OLD_RESULT } from './loopContext.js';
-import { CONCLUDE_NOW, runToolLoop, toolView } from './toolLoop.js';
+import { CONCLUDE_NOW, runToolLoop, toolView, WRITE_NOW } from './toolLoop.js';
 
 function provider(replies: ChatStreamEvent[][]): LLMProvider & { requests: ChatRequest[] } {
   const requests: ChatRequest[] = [];
@@ -173,5 +173,27 @@ describe('la boucle ne perd plus son travail', () => {
     for (const request of llm.requests) {
       expect(messagesTokens(request.messages)).toBeLessThan(5_000 - 500);
     }
+  });
+
+  it('étape d’écriture : la même demande répétée ferme les lectures, une écriture les rouvre', async () => {
+    const ask = (name: string): ChatStreamEvent[] => [
+      { type: 'tool_call', call: { id: name, name, arguments: {} } },
+      { type: 'done', finishReason: 'tool_calls' },
+    ];
+    const run = async (names: string[], writeTools?: ReadonlySet<string>) => {
+      const llm = provider(names.map(ask));
+      ran.length = 0;
+      const result = await runToolLoop({ provider: llm, tools: manager, system: 's', prompt: 'p', maxRounds: 24, writeTools });
+      return { result, ran: [...ran], shown: llm.requests.map((request) => request.tools?.map((tool) => tool.name).join(' ')) };
+    };
+    const writes = new Set(['jeter']);
+    const saved = await run(['lire', 'lire', 'lire', 'lire', 'jeter', 'lire'], writes);
+    expect(saved.ran).toEqual(['lire', 'lire', 'lire', 'jeter', 'lire']);
+    expect(saved.shown.slice(3, 7)).toEqual(['lire jeter', 'jeter', 'lire jeter', 'lire jeter']);
+    // Il s'entête : la boucle s'arrête bien avant les 24 tours, et ça se voit au dernier appel.
+    const stuck = await run(Array(24).fill('lire'), writes);
+    expect([stuck.result.rounds, stuck.result.stoppedBy, stuck.result.calls.at(-1)?.content]).toEqual([7, 'max-rounds', WRITE_NOW]);
+    // Sans cette option, rien ne change.
+    expect((await run(Array(24).fill('lire'))).ran).toHaveLength(24);
   });
 });

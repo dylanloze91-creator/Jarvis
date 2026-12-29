@@ -19,6 +19,8 @@ export interface TestRunSummary {
   timedOut: boolean;
   /** Parmi `failures`, les essais arrêtés par leur délai (« Test timed out in 5000ms »). */
   timeouts?: string[];
+  /** Les valeurs que le codeur a demandé à voir (tâche 03s), avec l'essai d'où elles viennent. */
+  seen?: string[];
 }
 
 // eslint-disable-next-line no-control-regex -- codes de couleur ANSI des sorties de terminal.
@@ -26,6 +28,22 @@ const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
 
 export function stripAnsi(text: string): string {
   return text.replace(ANSI, '');
+}
+
+/** Les lignes « VOIR … » écrites par le code pendant les essais. */
+export function seenValues(output: string): string[] {
+  const seen: string[] = [];
+  let from = '';
+  for (const line of stripAnsi(output).split(/\r?\n/)) {
+    const test = /^\s*stdout \| (.+)$/.exec(line)?.[1];
+    if (test) from = test.split(' > ').at(-1)!.slice(0, 120);
+    else if (/^\s*VOIR\b/.test(line)) {
+      if (from) seen.push(`[${from}]`);
+      from = '';
+      seen.push(line.trim().slice(0, 200));
+    }
+  }
+  return seen.slice(0, 60);
 }
 
 const TSC_ERROR = /^(.+?)\((\d+),(\d+)\): error (TS\d+): (.+)$/;

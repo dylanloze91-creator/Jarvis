@@ -58,6 +58,9 @@ export function isSkippedSymbolPath(relative: string): boolean {
   return segments.some((s) => SKIP_DIR_SEGMENTS.has(s));
 }
 
+/** Un nom de code se voit à sa forme (`createToolManager`, `MAX_TOURS`) : « Pour » ou « seulement » n'en est pas un. */
+const CODE_SHAPE = /[a-z0-9][A-Z]|_|^[A-Z][A-Z0-9]{2,}$/;
+
 function extractSymbols(request: string, plan: ReviewedPlan): string[] {
   const blob = [
     request,
@@ -66,6 +69,11 @@ function extractSymbols(request: string, plan: ReviewedPlan): string[] {
     ...plan.files.map((f) => `${f.path} ${f.reason}`),
   ].join('\n');
   const found = new Set<string>();
+  // Un mot tout simple ne compte que cité entre accents graves, ou s'il est le nom d'un fichier du plan.
+  const named = new Set([
+    ...[...blob.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!.replace(/\(.*$/, '').trim()),
+    ...plan.files.map((f) => f.path.replace(/^.*\//, '').replace(/\..*$/, '')),
+  ]);
   const patterns = [
     /\b([A-Z][A-Z0-9_]{2,})\b/g,
     /\b([A-Z][a-z][a-zA-Z0-9]*)\b/g,
@@ -76,6 +84,7 @@ function extractSymbols(request: string, plan: ReviewedPlan): string[] {
       const sym = match[1]!;
       if (STOP_SYMBOLS.has(sym.toLowerCase())) continue;
       if (/^\d+$/.test(sym)) continue;
+      if (!CODE_SHAPE.test(sym) && !named.has(sym)) continue;
       found.add(sym);
     }
   }

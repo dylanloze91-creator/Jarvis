@@ -2725,7 +2725,8 @@ export class MissionWorkflow {
           } catch {
             return null;
           }
-        });
+          // Un projet neuf peut être corrigé fichier par fichier, sans outil : la formule de la piste y reste montrée.
+        }, this.current?.kind !== 'new-project');
         // Écrit dans l'étape de la mission et donné au codeur : une piste écartée ne se retrouve pas plus loin.
         return [text || 'Aucune piste gardée : pars de la sortie de l’essai.', ...rejected.map((why) => `Piste écartée : ${why}`)].join('\n');
       },
