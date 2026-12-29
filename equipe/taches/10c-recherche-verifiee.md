@@ -212,3 +212,7 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   | « Combien de tours minute fait un ventilateur Noctua NF-A12x25 ? » → « Je vais la lui demander », puis rien | Une recherche, ou dire que ce n'est pas fait |
 
   **La mention marche mieux** : « 2 Mo de RAM » pour un Pico (faux, 264 Ko), 1,8° et 1,25 mm (justes) la portent tous les trois.
+- 29/12, 13 h 23 (responsable) : **décidé par Dylan : le troisième examen attend que Tavily remarche.** Les deux premiers datent d'avant la correction, ils ne la valident pas. **Rien n'est acheté**, aucune autre clé. La recherche ne retient ni les autres cartes ni la 5.0.86 : si elle n'est pas prête, elle part dans la suivante.
+  - **Senior** : corrige pendant ce temps ce qui ne demande pas Internet, dont les valeurs de mémoire sans mention de la 10d (une pression de pneus) et le message quand le moteur choisi refuse.
+  - **Testeur** : une recherche d'essai par jour, pas plus, pour voir si Tavily est revenu ; écris ici la vraie raison du refus (quota ou autre).
+
