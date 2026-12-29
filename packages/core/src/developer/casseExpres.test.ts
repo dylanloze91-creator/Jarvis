@@ -9,12 +9,14 @@ const load = async (source: string): Promise<Record<string, (...args: unknown[])
 
 describe('casser le code exprès (tâche 03o, deuxième retour)', () => {
   it('figé : répond toujours comme la première fois ; quelconque : n’importe quoi', async () => {
-    const code = "export const a = (x) => x + 1;\nexport function b(x) { return a(x) * a(x + 1); }\nexport const c = async (x) => x;\nfunction d(x) { return x; }\nexport { d };\nexport const N = 3;\nconst prive = (x) => x;\nexport const e = x => prive(x);\n";
+    const code = "export const a = (x) => x + 1;\nexport function b(x) { return a(x) * a(x + 1); }\nexport const c = async function (x) { return x; };\nfunction d(x) { return x; }\nexport { d };\nexport const N = 3;\nconst prive = (x) => x;\nexport const e = x => prive(x);\n";
     const fige = await load(breakSource(code, 'fige')!);
     expect([fige.a!(1), fige.a!(5)]).toEqual([2, 2]);
     // Les appels du code entre ses propres fonctions restent vrais.
     expect([fige.b!(1), fige.b!(9)]).toEqual([6, 6]);
-    expect([await fige.c!(1), await fige.c!(2), fige.d!(1), fige.d!(2), fige.e!(4), fige.e!(5)]).toEqual([1, 1, 1, 1, 4, 4]);
+    expect([fige.d!(1), fige.d!(2), fige.e!(4), fige.e!(5)]).toEqual([1, 1, 4, 4]);
+    // Une fonction qui attend ne se fige pas : elle rate, et l'essai rouge ne dit rien.
+    expect(() => fige.c!(1)).toThrow('agit');
     expect(fige.N).toBe(3);
     const autre = await load(breakSource(code, 'quelconque')!);
     expect(autre.a!(1)).toEqual({ casse: 'par Jarvis' });
@@ -27,11 +29,26 @@ describe('casser le code exprès (tâche 03o, deuxième retour)', () => {
     expect(() => n.f!(-1)).toThrow('non');
     expect(() => n.f!(1)).toThrow('non');
   });
+  it('une fonction qui agit sur ce qu’on lui donne ne se fige pas', async () => {
+    const m = await load(breakSource("export function ecarter(i) { i.etat = 'ecartee'; return i; }\nexport function vide() {}", 'fige')!);
+    expect(() => m.ecarter!({ etat: 'neuve' })).toThrow('agit');
+    expect(() => m.vide!()).toThrow('agit');
+  });
+  it('« explose » : pour savoir si l’essai s’en sert', async () => {
+    const m = await load(breakSource('export const a = (x) => x;', 'explose')!);
+    expect(() => m.a!(1)).toThrow('casse par Jarvis');
+  });
+  it('une chose exportée qu’on ne sait pas casser à côté d’une fonction : on ne casse rien', () => {
+    for (const autre of ['const T = (x) => x;\nexport default T;', 'export class A {}', 'export const id = <T,>(x: T) => x;', "export * from './b';", "export { c } from './b';", 'export const o = { f: 1 };', 'export const f = memo((x) => x);', 'export const g = (x) => x, L = 3;'])
+      expect([autre, breakSource(`export const a = (x) => x;\n${autre}\n`, 'fige')]).toEqual([autre, null]);
+    for (const autre of ['export const N = 3;', "export const S = 'a';", 'export type T = { a: 1 };', 'export interface I { a: number }', 'const p = { x: 1 };', 'const b = 1;\nexport { a as autre };'])
+      expect(breakSource(`export const a = (x) => x;\n${autre}\n`, 'fige')).not.toBeNull();
+  });
   it('rien à casser : classe, valeurs, objet, texte qui y ressemble', () => {
     for (const code of ['export class A { b() { return 1; } }', 'export const a = (1 + 2) * 3;', 'export const o = { f(x) { return x; } };', "const t = 'export function a() {}';", '// export function a() {}', 'function seule() {}']) expect(breakSource(code, 'fige')).toBeNull();
   });
   it('du TypeScript : types gardés, signatures multiples comprises', () => {
-    const out = breakSource('export function f(a: number): number;\nexport function f(a: string): string;\nexport function f(a: never): never { return a; }\nexport const g: (x: number) => number = (x) => x;\nexport const h = (x: { a: number }): number[] => [x.a];', 'fige')!;
+    const out = breakSource('export function f(a: number): number;\nexport function f(a: string): string;\nexport function f(a: never): never { return a; }\nexport const h = (x: { a: number }): number[] => [x.a];', 'fige')!;
     expect(out.match(/function f__vrai\(/g)).toHaveLength(3);
     expect(out).toContain('export function f(...a)');
     expect(out).toContain('const h__vrai = (x: { a: number }): number[] => [x.a];');

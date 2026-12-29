@@ -166,8 +166,8 @@ export function testsOfCase(item: TaskCase, sources: readonly string[], all: rea
  * demande n'a qu'un résultat possible (« jamais modifiée », une erreur), « quelconque » répond n'importe quoi.
  */
 export function howToBreak(item: TaskCase, own: readonly ReadTest[]): 'fige' | 'quelconque' {
-  if (ONE_RESULT.test(flat(item.asked)) || own.every((test) => test.throws)) return 'quelconque';
-  return onlyResult(own) !== null && resultInDemand(item, onlyResult(own)!) ? 'quelconque' : 'fige';
+  const only = onlyResult(own);
+  return ONE_RESULT.test(flat(item.asked)) || own.some((test) => test.throws) || (only !== null && resultInDemand(item, only)) ? 'quelconque' : 'fige';
 }
 
 export const survivedWhy = (how: 'fige' | 'quelconque'): string =>
