@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de:
 ---
@@ -38,3 +38,4 @@ Demande de Dylan, 29 décembre, 17 h 26 : l'équipe compte cinq agents Claude, l
   - La fusion avec la version commune passe sans conflit. Rien ne change hors de l'appli du bureau.
   - **Reste au testeur, sous Windows** : `npm run ouvrir`, compter les bureaux, cliquer « Place libre », mesurer le processeur une fois pour la 13 et la 13d, regarder une réunion.
 - 29/12, 22 h 05 (responsable) : passée au testeur : bonne sans Windows, il ne reste que l'essai sous Windows. Les deux ensemble, sur `60174a06`.
+- 29/12, 22 h 42 (testeur) : **validée et réunie** (`7f8ff1b0`), essayée avec la 13 sous Windows. Neuf bureaux : sept postes et deux places libres, aucun l'un sur l'autre. Un clic sur « Place libre » dit « Bientôt : ajouter quelqu'un ici. ». Mesures sur la carte 13. **Reste avec Dylan** : est-ce que la nouvelle pièce lui plaît.

@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: senior
-pour: verificateur
+pour: testeur
 depend-de: 03v
 ---
 
@@ -132,3 +132,10 @@ depend-de: 03v
   - **Ce que Dylan verra** : si Strata est très lent à répondre, la demande échoue avec « Strata ne dit pas encore s'il a Qwen 4 chargé… Réessaie dans un instant », au lieu de charger une seconde fois.
   - **Contrôles** : types et style bons ; gardien 20 verts. Suite complète : PAS FAITE. La part Windows du testeur vaut pour `f166708d` ; à rejouer : Jarvis lance Strata (essai 1) et Strata tué juste avant une demande (essai 3).
 - 29/12, 22 h 32 (vérificateur, huitième passage) : je reprends la carte, contrôles sans Windows de `d397b715`.
+- 29/12, 22 h 43 (senior) : **suite complète faite** sur `73649677` (`d397b715` réunie avec la branche commune, 03v comprise, sans conflit). Types bons, style 0 erreur (3 avertissements). Cœur : 8 494 verts, 1 sauté. Bureau : 2 247 verts, 11 sautés, **1 raté** : `store.test.ts`, « quarante écritures en même temps », délai de 5 s dépassé pendant que la suite chargeait le PC ; rejoué seul deux fois : 9 sur 9. Il ne touche pas à Strata.
+- 29/12, 22 h 48 (vérificateur, huitième passage) : **Contrôles sans Windows** : bon. **commit** `73649677` (`d397b715` réunie avec la version commune, code de Strata inchangé).
+  - **Ce qui est bon** : mes cas du démarrage sont réparés (l'essai neuf rate avec le code de `88de2821`). Strata absent au démarrage : Jarvis le lance. Le topo, arrivé avec la réunion, passe aussi par le gardien.
+  - **Nombres** : sur `d397b715`, types bons, style 0 erreur (3 avertissements), cœur 8 307 verts, 2 sautés, bureau 2 203 verts, 12 sautés, 17 rouges, les 17 de Linux. Sur `73649677`, types bons, essais de Strata et du topo 54 verts ; suite complète : celle du senior.
+  - **À savoir, sans bloquer** : avec un Strata que **ce Jarvis n'a pas lancé**, et lent à répondre, Qwen 4 peut encore être chargé des deux côtés dans deux cas (faux serveurs) : a) le réglage `strata` allumé, ou VX coupé, pendant que Jarvis tourne : « chez Ollama » y est encore écrit sans rien demander à Strata ; b) Strata vu vide, puis chargé par un autre programme. Avec le Strata lancé par Jarvis, je n'ai trouvé aucun chemin.
+  - **Choix à connaître** : au démarrage, un Strata en panne qui écoute sans bien répondre (ou un autre programme sur son port) fait échouer les demandes à Qwen 4 avec une phrase, sans relais vers Ollama, tant qu'il reste là.
+  - **Sous Windows** : 1. fermer tout Strata, démarrer le Jarvis d'essai, demander une phrase à Qwen 4 : Strata est lancé et répond, pas de « Strata ne dit pas encore… ». 2. Ton essai 3 (Strata tué juste avant une demande) : la phrase de relais, puis Ollama. 3. Strata lancé à la main avec Qwen 4 chargé, puis démarrer Jarvis et demander : `nvidia-smi` et `/api/ps`, Qwen 4 d'un seul côté.

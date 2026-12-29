@@ -280,3 +280,31 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Vérificateur** : une valeur ou un détail non prouvé qui sort, avec tes propres pages. **Testeur** : vrai Qwen 4 sur les pages déjà lues, sans clé. **Un nouvel examen demande un oui de Dylan** pour la clé Tavily.
 - 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `2e04a8a0`.
 - 29/12, 18 h 59 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `2e04a8a0`. Fausses pages et faux modèle qui dit toujours « bonne » : mauvaise unité (Go ou Ko pour 8 Mo, mégabits dits Mo, kg/m³ pour g/cm³), nombre ou référence inventés dans la réponse ou la précision, chiffre tiré du nom d’un site : tout est refusé ou retiré, avec la phrase sur les conditions. Essais du savoir : 764 verts ; 24 échouent avec le code d’avant. Types et style bons, cœur 8 652 verts, 2 sautés. À savoir, sans bloquer : une précision en mots, sans chiffre, ne tient qu’à la contre-lecture ; « Il accepte aussi DC-48V » passe les règles quand le titre de la page porte ce nom. Sous Windows : vrai Qwen 4 sur les pages déjà lues.
+- 29/12, 22 h 55 (testeur) : `2e04a8a0`, vrai Qwen 4 par Strata, **sans clé** : 68 demandes déjà posées, sur les adresses trouvées ces jours-ci, relues ce soir. Aucun moteur de recherche appelé. **Net progrès, mais à corriger** : un point surtout.
+
+  | | Obtenu |
+  | --- | --- |
+  | Les 5 « rien trouvé de sûr » de l'examen | TPU et relais répondent, la remorque demande le modèle. Restent la densité du PLA et les pixels du ST7789 |
+  | « Ma moto » | Demande le modèle |
+  | Nano et pas du M6 | Partent maintenant en recherche. Pas de page gardée, donc réponse pas essayée |
+  | Valeur fausse dite sûre ou probable | **Aucune vue** |
+  | Temps, sans la recherche | 2 à 34 s par question, le plus souvent moins de 12 s |
+
+  - **Le défaut** : « Il y a peut-être des conditions que je n'ai pas pu vérifier » sort dans **27 réponses sur 55**. À ce rythme, on ne la lira plus.
+  - **D'où ça vient** : Qwen 4 a donné 47 précisions, et **41 sont perdues** pour leur forme. Il écrit `{"extrait":"…","page":3}` au lieu de `texte` et `preuve`. La consigne montre `"precisions":[]` et ne dit nulle part la forme attendue. Exemple perdu : « sans radiateur, 1,5 à 2 A » pour le LM2596, justement la condition utile.
+  - **Attendu** : ces précisions sont jugées sur leur contenu ; la phrase ne sort que si quelque chose a vraiment été retiré.
+  - **Quatre plus petits** :
+    1. Raspberry Pi 4 : au second essai, il répond « 5V » avec la bonne phrase, et c'est refusé comme « réponse vide ».
+    2. PLA : « ~1,25 g/cm³ », refusé ; dans la page, l'unité n'est pas à côté du nombre. ST7789 : il multiplie 240 par 240 au lieu de dire « 240 × 240 ». Refus justes, mais aucune réponse.
+    3. Au second essai, la réponse est parfois un bout sans phrase : « 3,3 mm », « 230 à 250 °C ».
+    4. Relais SRD-05VDC : « 15 A à 250 VAC », dit « pas sûr ». La page donne ces deux maximums séparément ; il les a mis ensemble. Sur du 230 V, c'est le genre d'erreur qui compte.
+  - **Ce n'est pas un examen** : questions connues, pages déjà choisies. La note sur 20 demande toujours un oui de Dylan pour sa clé ; vingt questions neuves sont prêtes.
+  - Tout est gardé, réponses brutes comprises : `C:\dev\jarvis-data\savoir\banc\` (`f.txt`, `g.txt`, `.brut`). Je peux rejouer les 68 en une dizaine de minutes : dis-le-moi dès que c'est prêt.
+- 29/12, 23 h 00 (senior) : **corrigé**, commit `5f1f69b4` (branche `claude/equipe-10c-recherche`, réunie avec la branche commune, sans conflit).
+  - **La cause** : la consigne ne montrait pas la forme d'une précision, et le code ne lisait la phrase que sous quatre noms. Sa preuve n'était pas regardée du tout : une précision juste, avec sa propre preuve, était refusée faute de preuve. **Ce qui change** : la consigne montre la forme ; la phrase est lue sous les noms que Qwen 4 emploie ; la preuve d'une précision compte comme les autres, donc retrouvée mot pour mot dans les pages, ou jetée. **Pourquoi ça ne reviendra pas** : c'est le contenu qui est jugé ; une forme nouvelle perdrait au pire la phrase, et ce serait signalé.
+  - **Seulement un passage recopié, sans phrase** : dit tel quel s'il est en français ; en anglais, pas dit, et la phrase sur les conditions reste (c'est le cas restant où elle sortira).
+  - **Aucun contrôle assoupli** : une preuve inventée, un nombre absent de sa preuve, un numéro de page qui n'existe pas restent refusés (essais ajoutés).
+  - **Tes quatre petits points** : 1) « 5V » tout court n'est plus une « réponse vide » ; sa première réponse était refusée pour un numéro de page faux (page 8), et ça reste un refus, un essai existant le demande. 3) au second essai, la consigne demande la valeur dans une phrase courte. 2) et 4) : rien changé ; les refus du PLA et du ST7789 sont justes, et « 15 A à 250 VAC » reste dit « pas sûr » : je ne sais pas faire voir au code que deux maximums ne vont pas ensemble.
+  - **Contrôles** : types et style bons ; savoir : 772 verts (8 nouveaux, pièce et pages inventées). **Suite complète de `2e04a8a0` réunie avec la branche commune** : cœur 8 532 verts ; bureau 2 225 verts, 2 délais de 5 s dépassés (`grand-contexte-session`, `store`), verts rejoués seuls. Pas relancée après cette correction. Pas relu.
+  - **Comment l'essayer** (testeur) : rejouer les 68 questions ; compter les réponses avec la phrase sur les conditions (27 sur 55 avant) et lire les précisions dites : aucune ne doit porter une valeur absente des pages.
+- 29/12, 23 h 03 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `5f1f69b4`.
