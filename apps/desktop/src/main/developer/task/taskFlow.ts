@@ -1458,15 +1458,15 @@ export class TaskRun extends TaskRunBase {
       return [...files].map(([file, failures]) => ({ result, file, failures }));
     });
     if (!late.length) return [];
-    const drop = ({ result, failures }: (typeof late)[number], known = true): void => {
-      if (known) result.setAside = [...(result.setAside ?? []), ...failures];
+    const drop = ({ result, failures }: (typeof late)[number], as?: 'setAside' | 'waiting'): void => {
+      if (as) result[as] = [...(result[as] ?? []), ...failures];
       result.failures = result.failures.filter((failure) => !failures.includes(failure));
       result.timeouts = result.timeouts?.filter((failure) => !failures.includes(failure));
       result.excerpt = withoutFailures(result.excerpt, failures);
     };
     const lateOnes = new Set(late.flatMap(({ result, failures }) => failures.map((failure) => `${result.suite}: ${failure}`)));
     if (results.some((result) => result.timedOut || result.failures.some((failure) => !before.has(`${result.suite}: ${failure}`) && !lateOnes.has(`${result.suite}: ${failure}`)))) {
-      late.forEach((one) => drop(one));
+      late.forEach((one) => drop(one, 'waiting'));
       this.host.log(`Trop lent, dans un fichier que la tâche ne touche pas, regardé quand le reste sera vert : ${late.map(({ file }) => file).join(', ')}.`);
       return late.map(({ file }) => `${file} : délai dépassé, pas rejoué, les autres échecs passaient avant ; rien ne dit encore s’il vient de la mission`);
     }
@@ -1477,7 +1477,9 @@ export class TaskRun extends TaskRunBase {
       if (signal.aborted) throw new Error('Annulé.');
       return outcome.status === 'ok' ? (outcome.data as TestRunSummary) : null;
     };
-    const green = (run: TestRunSummary | null): boolean => run !== null && run.exitCode === 0 && !run.failures.length;
+    /** Ce qui y rate et ne ratait pas à la référence : un essai déjà rouge au départ n'est ni un tort, ni une réparation. */
+    const fresh = (run: TestRunSummary, suite: string): string[] => run.failures.filter((failure) => !before.has(`${suite}: ${failure}`));
+    const green = (run: TestRunSummary | null, suite: string): boolean => run !== null && !run.timedOut && (run.failures.length ? !fresh(run, suite).length : run.exitCode === 0);
     /** Encore rouge, et seulement par le délai. */
     const onlyLate = (run: TestRunSummary | null): boolean => run !== null && !run.timedOut && run.failures.length > 0 && run.failures.every((failure) => run.timeouts?.includes(failure));
     const stillLate: ((typeof late)[number] & { needed: string[] })[] = [];
@@ -1485,11 +1487,11 @@ export class TaskRun extends TaskRunBase {
       const { result, file } = one;
       step(stepId, 'running', `${file} a dépassé son délai : rejoué seul`);
       const alone = await replay(result.suite, file);
-      if (green(alone)) {
-        drop(one, false);
+      if (green(alone, result.suite)) {
+        drop(one);
         result.summary += `, ${file} rejoué seul après un délai dépassé : vert`;
         this.host.log(`${file} a dépassé son délai, sans rapport avec la tâche : rejoué seul, il est vert.`);
-      } else if (onlyLate(alone)) stillLate.push({ ...one, failures: [...new Set([...one.failures, ...alone!.failures])], needed: alone!.failures });
+      } else if (onlyLate(alone)) stillLate.push({ ...one, failures: [...new Set([...one.failures, ...fresh(alone!, result.suite)])], needed: fresh(alone!, result.suite) });
       else this.host.log(`${file} a dépassé son délai, et rate encore rejoué seul : c’est un vrai échec.`);
     }
     const aside: string[] = [];
@@ -1505,8 +1507,8 @@ export class TaskRun extends TaskRunBase {
           () => false,
           async () => {
             const built = rebuild ? await this.call('dev_run_tests', { suite: 'typecheck' }, signal) : null;
-            const fresh = built?.status === 'ok' && (built.data as TestRunSummary).exitCode === 0;
-            for (const one of stillLate.filter((item) => fresh || !readsCore(item))) old.set(one, await replay(one.result.suite, one.file));
+            const rebuilt = built?.status === 'ok' && (built.data as TestRunSummary).exitCode === 0;
+            for (const one of stillLate.filter((item) => rebuilt || !readsCore(item))) old.set(one, await replay(one.result.suite, one.file));
           },
           signal,
         );
@@ -1521,11 +1523,11 @@ export class TaskRun extends TaskRunBase {
         const without = old.get(one)?.timeouts ?? [];
         // Essai par essai : un autre, lent dans le même fichier, n'excuse pas celui que la mission a bloqué.
         if (one.needed.every((failure) => without.includes(failure))) {
-          drop(one);
+          drop(one, 'setAside');
           result.summary += `, ${file} trop lent aussi avec l’ancien code`;
           aside.push(`${file} : toujours rouge, il dépasse son délai avec ou sans le code de la mission`);
           this.host.log(`${file} dépasse son délai aussi avec l’ancien code : la tâche n’y est pour rien, il reste rouge.`);
-        } else this.host.log(`${file} a dépassé son délai, et encore une fois rejoué seul${green(old.get(one) ?? null) ? ', mais pas avec l’ancien code' : ''} : c’est un vrai échec.`);
+        } else this.host.log(`${file} a dépassé son délai, et encore une fois rejoué seul${green(old.get(one) ?? null, result.suite) ? ', mais pas avec l’ancien code' : ''} : c’est un vrai échec.`);
       }
     }
     for (const result of new Set(late.map((one) => one.result))) if (!result.failures.length && !result.timedOut && !result.setAside?.length) result.exitCode = 0;
@@ -2061,7 +2063,7 @@ export class TaskRun extends TaskRunBase {
     /** Ce que la dernière correction a changé, et si une autre cause a déjà été demandée pour le même échec (tâche 03o). */
     let lastFix: { failures: string[]; late: string[]; changed: string[] } | null = null;
     /** Déjà trop lents avant la correction : elle ne les a pas cassés. */
-    const lateIn = (one: CodeTaskRun): string[] => one.results.flatMap((result) => (result.setAside ?? []).map((failure) => `${result.suite}: ${failure}`));
+    const lateIn = (one: CodeTaskRun): string[] => one.results.flatMap((result) => [...(result.setAside ?? []), ...(result.waiting ?? [])].map((failure) => `${result.suite}: ${failure}`));
     let otherCauseAsked = false;
     try {
       while (!run.ok && state.attempts < state.maxAttempts) {

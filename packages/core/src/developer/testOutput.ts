@@ -19,8 +19,10 @@ export interface TestRunSummary {
   timedOut: boolean;
   /** Parmi `failures`, les essais arrêtés par leur délai (« Test timed out in 5000ms »). */
   timeouts?: string[];
-  /** Essais trop lents retirés de `failures` : pas encore regardés, ou rouges aussi avec l'ancien code (tâche 03t). */
+  /** Essais trop lents retirés de `failures` : rouges aussi avec l'ancien code (tâche 03t). */
   setAside?: string[];
+  /** Essais trop lents retirés de `failures` sans avoir été rejoués : rien ne dit d'où ils viennent. */
+  waiting?: string[];
   /** Les valeurs que le codeur a demandé à voir (tâche 03s), avec l'essai d'où elles viennent. */
   seen?: string[];
 }
@@ -313,10 +315,11 @@ export function testExcerpt(output: string, maxLines = 60): string {
     .split(/\r?\n/)
     .filter((line) => line.trim());
   // Les essais trop lents ne prennent pas la place des vrais échecs : le détail ne garde que les quatre premiers.
-  const late = parseTestOutput(output).timeouts ?? [];
+  const { failures, timeouts: late = [] } = parseTestOutput(output);
   const useful = late.length ? withoutFailures(output, late) : output;
-  const real = /^\s*FAIL\s/m.test(stripAnsi(useful)) ? failureBlocks(useful) : [];
-  const blocks = [...new Set([...real, ...failureBlocks(output)])].slice(0, 40);
+  const real = late.length && /^\s*FAIL\s/m.test(stripAnsi(useful)) ? failureBlocks(useful) : [];
+  // Bloc par bloc, jamais ligne par ligne : deux lignes pareilles d'un résultat (« 1, 1 ») comptent toutes les deux.
+  const blocks = real.length ? [...real, ...failureBlocks(withoutFailures(output, failures.filter((failure) => !late.includes(failure))))].slice(0, 40) : failureBlocks(output);
   const errors = lines.filter(
     (line) =>
       TSC_ERROR.test(line.trim()) ||
