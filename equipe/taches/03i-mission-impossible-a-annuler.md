@@ -97,3 +97,4 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - Passés : types bons, style bon sur les fichiers touchés, essais liés verts (cœur 46, bureau 22). Suite complète faite sur `07e4da78`, pas refaite.
   - Reste sous Windows : « stop la mission » et « coupe la mission » pendant une mission.
 - 29/12, 13 h 04 (testeur), par la fenêtre, avec `5cc660cc` : **part Windows bonne.** « stop la mission » pendant une mission l'annule, avec « C'est fait ». « coupe la mission » aussi, essayé à 12 h 30 sur `9f8b709c`. Il reste sans essai : annuler pendant une question et pendant la revue, et « arrête ça » avec de la musique.
+- 29/12, 14 h 56 (testeur) : à savoir, sans bloquer : dans l'onglet Développeur, le champ est grisé pendant une mission ; la phrase ne peut s'y taper, le bouton « Annuler la mission » est juste au-dessus. Depuis l'accueil, la phrase marche.

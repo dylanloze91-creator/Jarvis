@@ -10,7 +10,7 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 4 | Boîte à idées : garder une idée (09d, par la fenêtre) | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
 | 5 | Boîte à idées : relire (09d-2, par la fenêtre) | 2 | 6 sur 7 | **7 sur 7** | — | réussie au deuxième essai, sans clé, reprise |
 | 6 | Boîte à idées : changer, écarter, reprendre (09d-3, par la fenêtre) | 3 | 7 sur 9 | 8 sur 9 | 9 sur 9 avec une méthode | **pas réussie** : un cas ajouté rate encore, suite après la carte 03o |
-| 7 | Holo desk : faces à soutenir (08b-7, par la fenêtre) | 2 | rien d'écrit | — | — | relancée telle quelle, en cours |
+| 7 | Holo desk : faces à soutenir (08b-7, par la fenêtre) | 2 | rien d'écrit, puis 8 sur 9 | 8 sur 9, arrêté | — | **pas réussie** ; à refaire de zéro avec la méthode 03o |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 
@@ -42,6 +42,9 @@ Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune d
 ## Mission 08b-7, par la fenêtre (29/12)
 
 - **Premier essai** : raté, 13 min. Le plan est bon, puis Qwen 4 travaille 3 min 38 et n'écrit aucun fichier. Jarvis n'en garde pas la raison (carte 03p). Relancée sans rien changer à la demande.
+- **Relancée telle quelle** : 8 sur 9, 39 min. L'angle est d'abord compté à l'envers. Le diagnostic d'Ornith est faux ; Qwen 4 ne le suit pas et trouve seul la vraie cause. Reste « pile 45° », où l'arrondi fait basculer.
+- **Troisième essai**, avec les sorties seules : quatre de ses essais ont leurs triangles dessinés à l'envers. Il retourne le calcul, qui était juste, pour les faire passer. La revue le bloque, il le remet. Arrêté à 40 min, toujours 8 sur 9.
+- **Leçon** : quand son essai et son code se contredisent, il ne se demande pas lequel des deux suit la demande.
 
 ## Défauts vus (Qwen 4)
 
