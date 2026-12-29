@@ -43,3 +43,7 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - **Contrôles** : suite complète verte (cœur 7 719, bureau 2 172), style et build bons. Une relecture : une écriture refusée passait pour « rien d'écrit » ; corrigé, avec son essai.
   - **Testé en vrai** : PAS FAIT. **Pas couvert** : un nouveau projet fait fichier par fichier garde le message d'avant, sans seconde chance.
 - 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb6c88af`.
+- 29/12, 15 h 42 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `fb6c88af`.
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 7 718 verts, 2 sautés ; bureau 2 154 verts, 17 rouges, 12 sautés (les 17 rouges de Linux).
+  - Les trois cas de la carte passent, et leurs trois essais ratent avec l'ancien `taskFlow.ts`.
+  - Reste sous Windows : la mission 7 avec Qwen 4 ; lire « Ce que le modèle a fait » si elle n'écrit rien. La branche part de `b43ed64f`, avec le défaut de la 03g : ne pas la fusionner sans lui réglé.

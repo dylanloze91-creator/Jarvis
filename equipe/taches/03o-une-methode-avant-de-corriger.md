@@ -53,3 +53,9 @@ depend-de:
   - **La cause** : la méthode vérifie qu'un essai existe, pas qu'il peut rater. C'est la limite que tu avais écrite, et c'est elle qui décide. Troisième fois chez Qwen 4 : « avant » et « après » identiques (mission 1), des accents des deux côtés (09d-2), et ici. D'après ma fiche, une clé qui sert trois fois entre dans Jarvis : **un essai dont la réponse attendue est aussi la réponse par défaut ne prouve rien**.
   - **Attendu** : pour chaque cas, un essai qui raterait avec un code faux mais plausible ; et un rapport qui ne dit pas « Réussie » quand ce n'est pas vérifié.
   - Pas fait : le deuxième passage de la mission 3 (le premier suffit à manquer la règle). Je passe à la mission 7 de zéro, puis à une mission neuve, pour savoir si la méthode aide ailleurs.
+- 29/12, 15 h 42 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon pour ce qui se vérifie ici, **commit** `fb6c88af`. La carte reste « à corriger » pour la mission 3 du testeur ; à refaire sur le code repris.
+  - Types bons, style 0 erreur (3 avertissements) ; cœur 7 718 verts, 2 sautés ; bureau 2 154 verts, 17 rouges, 12 sautés (les 17 rouges de Linux, aussi sur `claude/equipe`).
+  - Les essais de la méthode ratent bien avec l'ancien `taskFlow.ts`.
+  - Essayé à part : vraie sortie Vitest à 8 échecs (valeur attendue, obtenue et ligne gardées), cas inventé refusé, titres d'essais simples, coupés, sautés, en commentaire, Python et C#, preuve inventée refusée.
+  - À savoir, sans bloquer : un titre sous `describe.skip(`, dans un bloc `/* */` sans étoiles, ou une chaîne seule sur sa ligne compte comme un essai ; une preuve d'un seul caractère passe.
+  - La branche part de `b43ed64f` : elle porte le défaut de la 03g.
