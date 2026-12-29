@@ -9,12 +9,25 @@ import { decor } from './decor.js';
 import { equipe } from './equipe.js';
 import { animer } from './personnages.js';
 import { flottants } from './hologrammes.js';
+import { bureauVivant, chargerReglages } from './interface.js';
 
 const params = new URLSearchParams(location.search);
 const photo = params.has('photo');
-const IMAGES_PAR_SECONDE = 30;
+// 30 images par seconde quand on regarde, 10 quand la fenêtre est derrière une autre, aucune cachée ou pendant un jeu.
+const DEVANT = 30;
+const DERRIERE = 10;
+const reglages = await chargerReglages();
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+const renderer = ouvrirDessin();
+function ouvrirDessin() {
+  try {
+    return new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  } catch (e) {
+    // Sans 3D, l'état de l'équipe reste lisible.
+    bureauVivant({ reglages, postes: {}, photo }).panne('Ce PC ne peut pas dessiner la pièce en 3D. Les nouvelles restent lisibles.');
+    throw e;
+  }
+}
 renderer.setPixelRatio(photo ? 2 : Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -62,7 +75,7 @@ function ciel() {
 }
 
 decor(scene);
-const postes = equipe(scene);
+const postes = equipe(scene, reglages?.equipe ?? []);
 
 // Lumières : la lune (ombres), un fond frais, des lampes chaudes et le bleu des hologrammes.
 scene.add(new THREE.HemisphereLight('#c3cff0', '#6a4a32', 0.95));
@@ -93,11 +106,12 @@ point('#ff8a30', 8, 6, -4.6, 0.8, -3.85);
 
 // Vues
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
-const j = postes.jarvis;
+const un = (place) => Object.entries(postes).find(([, p]) => p.place === place) ?? [null, { x: 0, z: 0 }];
+const [cleRobot, j] = un('avant-droite');
 const VUES = {
   ensemble: { cible: [-0.15, 0.62, -0.2], azimut: 45, hauteur: 32, haut: 12.1 },
-  jarvis: { cible: [j.x + 0.05, 1.05, j.z + 0.3], azimut: 12, hauteur: 13, haut: 2.1, noms: ['jarvis'] },
-  equipe: { cible: [-3.95, 1.08, -0.55], azimut: 45, hauteur: 22, haut: 3.9, noms: ['senior', 'verificateur'] },
+  jarvis: { cible: [j.x + 0.05, 1.05, j.z + 0.3], azimut: 12, hauteur: 13, haut: 2.1, noms: [cleRobot] },
+  equipe: { cible: [-3.95, 1.08, -0.55], azimut: 45, hauteur: 22, haut: 3.9, noms: [un('fond')[0], un('gauche')[0]] },
 };
 const nomVue = VUES[params.get('vue')] ? params.get('vue') : 'ensemble';
 const vue = VUES[nomVue];
@@ -135,28 +149,15 @@ composer.addPass(ao);
 composer.addPass(new UnrealBloomPass(taille(), 0.42, 0.45, 0.92));
 composer.addPass(new OutputPass());
 
-// Les noms au-dessus de chacun
-const etiquettes = Object.entries(postes).map(([cle, p]) => {
-  const e = document.createElement('div');
-  e.className = 'nom' + (p.vide ? ' vide' : '');
-  e.style.setProperty('--teinte', p.teinte);
-  const b = document.createElement('b');
-  b.textContent = p.nom;
-  const s = document.createElement('span');
-  s.textContent = p.poste;
-  e.append(b, s);
-  document.body.appendChild(e);
-  return { cle, e, position: new THREE.Vector3(...p.ancre) };
-});
+const vivant = bureauVivant({ reglages, postes, photo });
 
 function placerNoms() {
-  for (const { cle, e, position } of etiquettes) {
-    const p = position.clone().project(camera);
-    const visible = (!vue.noms || vue.noms.includes(cle)) && Math.abs(p.x) < 0.97 && p.y < 0.93 && p.y > -0.95;
-    e.hidden = !visible;
-    e.style.left = `${((p.x + 1) / 2) * innerWidth}px`;
-    e.style.top = `${((1 - p.y) / 2) * innerHeight}px`;
-    e.style.fontSize = nomVue === 'ensemble' ? '' : nomVue === 'jarvis' ? '24px' : '20px';
+  for (const [cle, p] of Object.entries(postes)) {
+    const e = vivant.etiquettes[cle];
+    const v = new THREE.Vector3(...p.ancre).project(camera);
+    e.hidden = (vue.noms && !vue.noms.includes(cle)) || Math.abs(v.x) > 0.97 || Math.abs(v.y) > 0.95;
+    e.style.left = `${((v.x + 1) / 2) * innerWidth}px`;
+    e.style.top = `${((1 - v.y) / 2) * innerHeight}px`;
   }
 }
 
@@ -179,17 +180,32 @@ function dessiner(t) {
   composer.render();
 }
 
-// Joli mais léger : 30 images par seconde au plus, rien quand la fenêtre est cachée.
+renderer.domElement.addEventListener('webglcontextlost', () => vivant.panne('La carte graphique a coupé le dessin. Ferme et rouvre le bureau.'));
+
+// Cliquer sur un personnage ouvre sa fiche, comme cliquer sur son nom.
+renderer.domElement.addEventListener('click', (ev) => {
+  const pres = Object.entries(postes)
+    .map(([cle, p]) => {
+      const v = new THREE.Vector3(p.x, 1, p.z).project(camera);
+      return { cle, d: Math.hypot(((v.x + 1) / 2) * innerWidth - ev.clientX, ((1 - v.y) / 2) * innerHeight - ev.clientY) };
+    })
+    .sort((a, b) => a.d - b.d)[0];
+  vivant.ouvrir(pres && pres.d < innerHeight * 0.09 ? pres.cle : null);
+});
+
 if (photo) {
+  await vivant.premiere;
   dessiner(1.2);
   window.prete = true;
 } else {
   let dernier = 0;
   const boucle = (ms) => {
     requestAnimationFrame(boucle);
-    if (document.hidden || ms - dernier < 1000 / IMAGES_PAR_SECONDE - 1) return;
+    const cadence = document.hasFocus() ? DEVANT : DERRIERE;
+    if (document.hidden || vivant.enPause() || ms - dernier < 1000 / cadence - 1) return;
     dernier = ms;
     dessiner(ms / 1000);
+    window.images = (window.images ?? 0) + 1;
   };
   requestAnimationFrame(boucle);
 }

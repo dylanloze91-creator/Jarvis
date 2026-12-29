@@ -144,7 +144,8 @@ export function humain(parent, o, x, z, ry) {
     for (const c of [-1, 1]) cylindre(buste, 0.048, 0.048, 0.045, m, c * 0.11, 0.55, 0.075).rotation.x = 1.2;
   }
 
-  vivants.push({ buste, tete, bras, frappe: assis, phase: o.phase, y: hanche });
+  g.userData.vie = { buste, tete, bras, frappe: assis, phase: o.phase, y: hanche };
+  vivants.push(g.userData.vie);
   g.userData.hauteur = (hanche + 0.99) * o.taille;
   return g;
 }
@@ -234,7 +235,8 @@ export function jarvis(parent, x, z, ry, assis = false) {
     boite(tete, 0.008, 0.07, 0.022, bleu, c * 0.196, -0.005, -0.01, 0.003);
   }
 
-  vivants.push({ buste, tete, bras, frappe: assis, phase: 4.1, y: hanche });
+  g.userData.vie = { buste, tete, bras, frappe: assis, phase: 4.1, y: hanche };
+  vivants.push(g.userData.vie);
   g.userData.hauteur = hanche + 0.95;
   return g;
 }
@@ -243,9 +245,8 @@ export function animer(t) {
   for (const v of vivants) {
     v.buste.position.y = v.y + Math.sin(t * 1.6 + v.phase) * 0.004;
     v.tete.rotation.y = Math.sin(t * 0.37 + v.phase * 2) * 0.12;
-    if (v.frappe)
-      v.bras.forEach((b, i) => {
-        b.position.y = Math.max(0, Math.sin(t * 9 + i * Math.PI + v.phase)) * 0.008;
-      });
+    v.bras.forEach((b, i) => {
+      b.position.y = v.frappe ? Math.max(0, Math.sin(t * 9 + i * Math.PI + v.phase)) * 0.008 : 0;
+    });
   }
 }

@@ -1,0 +1,330 @@
+/**
+ * L'état réel de l'équipe, tiré de ses cartes, de son rapport et de ses envois. Pur : ni réseau, ni horloge, ni
+ * modèle. Rien n'est deviné : ce qui n'est pas écrit est « inconnu ».
+ */
+
+export const sansAccent = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+/** « 29/12, 11 h 35 » à l'heure de l'équipe → millisecondes. Sans année : la plus récente qui ne soit pas dans l'avenir. */
+export function instant(jour, mois, h, m, fuseau, maintenant) {
+  const horloge = new Intl.DateTimeFormat('en-GB', {
+    timeZone: fuseau, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  });
+  const la = (t) => {
+    const p = Object.fromEntries(horloge.formatToParts(t).map((x) => [x.type, Number(x.value)]));
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+  };
+  const en = (annee) => {
+    const voulu = Date.UTC(annee, mois - 1, jour, h, m);
+    const essai = voulu - (la(voulu) - voulu);
+    return voulu - (la(essai) - essai);
+  };
+  const annee = new Date(maintenant).getUTCFullYear() + 1;
+  return [annee, annee - 1, annee - 2].map(en).find((t) => t <= maintenant + 864e5);
+}
+
+/** Le texte sans Markdown, coupé à une fin de phrase ou de mot. */
+export function court(texte, max = 170) {
+  const net = texte
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|`/g, '')
+    // les numéros d'envoi ne disent rien à celui qui regarde
+    .replace(/\s*\((?:[^()]*\s)?(?=[0-9a-f]*\d)[0-9a-f]{7,10}\)/g, '')
+    .replace(/,?\s*(?:(?:commit|sur|de|avec)\s+)?\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,10}\b/g, '')
+    .replace(/\s+([.,])/g, '$1').replace(/([.,:])[.,]+(?=\s|$)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,.:;—–-]+/, '')
+    .trim()
+    // une espace qui ne se coupe pas avec les guillemets et la ponctuation double
+    .replace(/« /g, '«\u00a0')
+    .replace(/ (?=[»:;!?])/g, '\u00a0');
+  if (net.length <= max) return net;
+  const phrases = net.slice(0, max).match(/^.*[.!?»](?=\s)/)?.[0];
+  if (phrases && phrases.length > max * 0.4) return phrases;
+  return `${net.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s,;:(«–—-]+$/, '')}…`;
+}
+
+const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+const LIGNE = /^- \**(\d{1,2})\/(\d{1,2})(?!\d)(?:,?\s+(\d{1,2})\s?h(?:\s?(\d{2}))?(?!\p{L}))?\s*(?:\(([^)]{2,60})\)|,\s*(\p{L}+)(?=\s*[.:]))?(.*)$/u;
+
+/** Ce qu'une ligne de journal annonce. Seul le début compte : la suite raconte. */
+export function genre(texte) {
+  const tout = sansAccent(court(texte, 260));
+  const t = tout.replace(/^controles sans windows[^:]*:\s*/, '');
+  if (/^(je (re)?prends|(re)?pris(e|es)?\b(?! en compte)|(re)?prend\b|(la )?correction commencee|commence)/.test(t)) return 'prise';
+  if (/^(a corriger|pas bon|ratee?\b|renvoyee?)/.test(t)) return 'renvoyee';
+  if (/^validee?s?\b/.test(t)) return 'validee';
+  // sa part est bonne ; la carte n'est validée que si les deux le sont
+  if (/^(bon(ne)?s?\b|part windows bonne)/.test(t)) return 'bonne';
+  if (/^(a verifier|rendue?|corrigee?\b|finie?\b)/.test(t)) return 'rendue';
+  if (/^attend\b|l'aspect te plait/.test(t)) return 'question';
+  // « par la fenêtre sur `abc` : part Windows bonne. »
+  const suite = /^par la fenetre[^:]{0,60}:\s*(.*)$/.exec(t)?.[1];
+  return suite ? genre(suite) : 'note';
+}
+
+/** L'annonce est déjà dite par l'étiquette (« renvoyée », « validée »…) : on garde la suite, s'il y en a une. */
+function sansAnnonce(t, max) {
+  const suite = t
+    .replace(/^contrôles sans windows[^:]*:\s*/i, '')
+    .replace(/^(à corriger|à vérifier|validée?s?|bon(?:ne)?|pris(?:e)?|corrigée?|attend \p{L}+)\s*[.,:]\s*/iu, '');
+  return court(suite.length > 8 ? suite : t, max);
+}
+
+/** Pourquoi une carte est renvoyée : ce qui a raté, écrit dessous (« Obtenu », « Faux »), ou la suite de la ligne. */
+function raison(reste, suite) {
+  const point = suite.map((x) => /^\s+- \**(?:obtenu|faux|raté)[^:]{0,20}:\s*(.*)$/i.exec(x)?.[1]).find(Boolean);
+  if (point) return court(point);
+  const cellules = (x) => x.split('|').slice(1, -1).map((c) => c.trim());
+  const tete = suite.findIndex((x) => /^\s*\|.*obtenu/i.test(x));
+  if (tete >= 0) {
+    const colonne = cellules(suite[tete]).findIndex((c) => /obtenu/i.test(c));
+    const trouve = cellules(suite[tete + 2] ?? '')[colonne];
+    if (trouve) return court(trouve);
+  }
+  const phrases = sansAnnonce(court(reste, 1200), 1200).split(/(?<=[.!?])\s+(?=[\p{Lu}\d«])/u);
+  return court(phrases.filter((x) => !/^(\(|essayé|banc|(?:deuxième |troisième )?examen|relecture)/i.test(x)).join(' '));
+}
+
+/** Une carte. `null` : ce fichier n'en est pas une. */
+export function lireCarte(fichier, texte, { fuseau, maintenant }) {
+  const nom = /^(\d{1,3}[a-z]?)-([\w-]+)\.md$/.exec(fichier);
+  const net = texte.replace(/\r\n/g, '\n').replace(/^\uFEFF/, '');
+  const tete = /^---\n([\s\S]*?)\n---/.exec(net)?.[1];
+  if (!nom || tete === undefined) return null;
+  const champ = (cle) => new RegExp(`^${cle}:[ \\t]*(.*)$`, 'm').exec(tete)?.[1]?.trim() ?? '';
+  const missions = /^(\d{1,3})\s*\/\s*(\d{1,3})$/.exec(champ('missions'));
+  const journal = [];
+  const lignes = net.split('\n');
+  for (const [i, ligne] of lignes.entries()) {
+    const l = LIGNE.exec(ligne);
+    if (!l) continue;
+    const [, jour, mois, h, m, entre, seul, reste] = l;
+    if (jour > 31 || mois > 12 || h > 23 || m > 59) continue;
+    const quoi = genre(reste);
+    const suite = lignes.slice(i + 1);
+    const fin = suite.findIndex((x) => /^(- |#)/.test(x));
+    journal.push({
+      t: instant(+jour, +mois, +(h ?? 0), +(m ?? 0), fuseau, maintenant),
+      precis: h !== undefined,
+      qui: (entre ?? seul ?? '').split(',')[0].trim(),
+      genre: quoi,
+      texte: majuscule((quoi === 'renvoyee' && raison(reste, suite.slice(0, fin < 0 ? 40 : fin))) || sansAnnonce(court(reste, 260))),
+    });
+  }
+  return {
+    id: nom[1],
+    fichier,
+    titre: (/^# (.+)$/m.exec(net)?.[1] ?? nom[2]).replace(/^\d{1,3}[a-z]?\s*[—–-]\s*/, '').trim(),
+    statut: champ('statut'),
+    pour: champ('pour'),
+    missions: missions ? { faites: +missions[1], prevues: +missions[2] } : null,
+    journal,
+  };
+}
+
+const RIEN = /^(rien|aucune?|neant|non|pas de question)\b/;
+const DEMANDE = /^a demander a (.+)$/;
+
+/** Le rapport commun : une rubrique par poste, ses points, et ce que chacune demande au patron. */
+export function lireRapport(texte, { fuseau, maintenant }) {
+  let patron = null;
+  const rubriques = texte.replace(/\r\n/g, '\n').split(/^## /m).slice(1).map((bloc) => {
+    const [titre, ...lignes] = bloc.split('\n');
+    const corps = lignes.join('\n');
+    const d = /(?:[ÉE]crit|[Mm]is(?:e)? à jour) le (\d{1,2})\/(\d{1,2}),?\s+(\d{1,2})\s?h\s?(\d{2})?/.exec(corps);
+    const points = [];
+    const questions = [];
+    for (const p of corps.split(/\n(?=- )/)) {
+      const l = /^- \*\*([^*]+)\*\*\s*(?:\([^)]*\)\s*)?:?\s*([\s\S]*)$/.exec(p.trim());
+      if (!l) continue;
+      const etiquette = l[1].replace(/\s*:$/, '').trim();
+      const dit = l[2].replace(/\s+/g, ' ').trim();
+      if (DEMANDE.test(sansAccent(etiquette))) {
+        patron ??= etiquette.replace(/^\S+\s+demander\s+\S+\s+/i, '');
+        if (!RIEN.test(sansAccent(dit)))
+          questions.push(...dit.split(/(?:^|\s)\d+\.\s+/).map((q) => majuscule(court(q, 260))).filter(Boolean));
+      } else points.push({ etiquette, texte: court(dit, 260) });
+    }
+    return {
+      titre: titre.trim(),
+      ecrit: d ? instant(+d[1], +d[2], +d[3], +(d[4] ?? 0), fuseau, maintenant) : null,
+      points,
+      questions,
+    };
+  });
+  return { patron, rubriques };
+}
+
+const motif = (m) => new RegExp(`^${m.split('*').map((x) => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+
+/** À qui est cette branche ? Le motif le plus précis gagne. */
+export function auteurDeBranche(branche, equipe) {
+  let choix = null;
+  for (const p of equipe)
+    for (const m of p.branches ?? [])
+      if (motif(m).test(branche) && (!choix || m.length > choix.m.length)) choix = { m, cle: p.cle };
+  return choix?.cle ?? null;
+}
+
+/** Un envoi sur la branche commune ne dit son auteur que s'il signe : « Vérificateur : … », « rapport du testeur ». */
+function auteurDEnvoi(titre, equipe) {
+  const t = sansAccent(titre);
+  return (
+    equipe.find((p) => p.signatures?.some((s) => {
+      const q = sansAccent(s);
+      return t.startsWith(`${q} : `) && q === sansAccent(p.poste) || t.includes(`rapport du ${q}`) || t.includes(`par le ${q}`);
+    }))?.cle ?? null
+  );
+}
+
+/** Une même phrase écrite sur plusieurs cartes à la même heure ne se dit qu'une fois. */
+function regrouper(nouvelles) {
+  const suite = [];
+  for (const n of nouvelles) {
+    const deja = n.carte && suite.find((x) => x.carte && x.t === n.t && x.genre === n.genre && x.texte === n.texte);
+    if (deja) deja.carte += `, ${n.carte}`;
+    else suite.push({ ...n });
+  }
+  return suite;
+}
+
+const cite = (titre, id) => new RegExp(`(^|[^0-9a-z])${id}(?![0-9a-z])`).test(titre);
+const parDate = (a, b) => b.t - a.t || Number(b.precis) - Number(a.precis);
+
+/**
+ * Tout ce que la fenêtre montre.
+ * `frais` : une nouvelle récente. Ça ne prouve pas qu'il travaille en ce moment, et la fenêtre ne le dit pas.
+ */
+export function calculer({ cartes, rapport, commits = [], envois = [] }, reglages, maintenant) {
+  const equipe = reglages.equipe;
+  const deSignature = (qui) =>
+    equipe.find((p) => p.signatures?.some((s) => sansAccent(s) === sansAccent(qui)))?.cle ?? null;
+  const limite = reglages.minutesSansNouvelles * 60_000;
+  // Une heure écrite un peu en avance ne donne pas « dans 3 min ».
+  const borne = (t) => Math.min(t, maintenant);
+  // Le modèle du moment ne remplace jamais le nom du personnage.
+  const noms = equipe.filter((p) => p.modele);
+  const nommer = (t) =>
+    noms.reduce((x, p) => x.replaceAll(`${p.modele}, l'${p.poste}`, `${p.nom}, l'${p.poste}`).replaceAll(p.modele, p.nom), t);
+
+  const preuves = (c) => [
+    ...c.journal.filter((l) => l.precis).map((l) => l.t),
+    ...commits.filter((e) => cite(e.titre, c.id)).map((e) => e.t),
+    ...envois.filter((e) => cite(e.branche, c.id)).map((e) => e.t),
+    0,
+  ];
+  const derniereTrace = new Map(cartes.map((c) => [c.id, Math.max(...preuves(c))]));
+
+  const personnes = equipe.map((p) => {
+    const siennes = [];
+    for (const c of cartes)
+      for (const l of c.journal)
+        if (deSignature(l.qui) === p.cle)
+          siennes.push({ t: borne(l.t), precis: l.precis, genre: l.genre, texte: nommer(l.texte), carte: c.id, source: 'carte' });
+    for (const e of commits)
+      if (auteurDEnvoi(e.titre, equipe) === p.cle)
+        siennes.push({ t: borne(e.t), precis: true, genre: 'note', texte: nommer(court(e.titre)), source: 'envoi' });
+    for (const e of envois)
+      if (auteurDeBranche(e.branche, equipe) === p.cle)
+        siennes.push({ t: borne(e.t), precis: true, genre: 'note', texte: `Code envoyé sur ${e.branche}`, source: 'envoi' });
+
+    const signe = (t) => p.signatures?.some((s) => sansAccent(t).startsWith(sansAccent(s)));
+    const rubrique = rapport.rubriques.find((r) => signe(r.titre)) ?? null;
+    let points = rubrique?.points ?? [];
+    if (rubrique?.ecrit) siennes.push({ t: borne(rubrique.ecrit), precis: true, genre: 'note', texte: 'Sa partie du rapport', source: 'rapport' });
+
+    // Celui qui n'écrit pas lui-même : ce que les autres disent de lui, à l'heure de leur rubrique.
+    let rapportePar = null;
+    if (p.modele && !rubrique)
+      for (const r of rapport.rubriques)
+        for (const pt of r.points)
+          if (sansAccent(pt.etiquette).startsWith(sansAccent(p.modele)) || signe(pt.etiquette)) {
+            rapportePar = r.titre;
+            points = [...points, { etiquette: '', texte: pt.texte }];
+            siennes.push({ t: borne(r.ecrit ?? 0), precis: Boolean(r.ecrit), genre: 'note', texte: nommer(pt.texte), source: 'rapport' });
+          }
+    siennes.sort(parDate);
+    const derniere = siennes.find((n) => n.precis && n.t > 0) ?? siennes[0] ?? null;
+
+    // Sa tâche : la carte « en-cours » à son nom qui a bougé en dernier ; sinon la dernière qu'il a dit prendre.
+    const enCours = cartes
+      .filter((c) => c.statut === 'en-cours' && deSignature(c.pour) === p.cle)
+      .sort((a, b) => derniereTrace.get(b.id) - derniereTrace.get(a.id));
+    let tache = enCours[0] ?? null;
+    const journal = siennes.find((n) => n.source === 'carte');
+    if (!tache && journal?.genre === 'prise') {
+      const c = cartes.find((x) => x.id === journal.carte);
+      if (c && c.statut !== 'validee') tache = c;
+    }
+    const missions = p.modele ? (cartes.find((c) => c.missions)?.missions ?? null) : null;
+
+    return {
+      cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide',
+      tache: tache && { id: tache.id, titre: nommer(tache.titre), fichier: tache.fichier },
+      autres: enCours.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
+      derniere,
+      frais: Boolean(derniere?.precis) && maintenant - derniere.t < limite,
+      nouvelles: regrouper(siennes)
+        .filter((n) => n.precis && n.source !== 'rapport')
+        // l'envoi d'une carte double la ligne de son journal
+        .filter((n) => n.source !== 'envoi' || !siennes.some((m) => m.source === 'carte' && Math.abs(m.t - n.t) < 4 * 60_000))
+        .slice(0, 4),
+      points: points.map((x) => ({ etiquette: nommer(x.etiquette), texte: nommer(x.texte) })),
+      rapportePar,
+      questions: rubrique?.questions.map(nommer) ?? [],
+      missions,
+    };
+  });
+
+  // Ce qui attend le patron : les questions du rapport, puis les cartes arrêtées sur lui.
+  const patron = rapport.patron;
+  const questions = rapport.rubriques.flatMap((r) => r.questions.map((texte) => ({
+    cle: personnes.find((p) => p.questions.length && equipe.find((e) => e.cle === p.cle).signatures.some((s) => sansAccent(r.titre).startsWith(sansAccent(s))))?.cle ?? null,
+    qui: r.titre, texte: nommer(texte), ecrit: r.ecrit,
+  })));
+  const enAttente = cartes.filter((c) => c.statut.startsWith('attend')).map((c) => ({ id: c.id, titre: nommer(c.titre), fichier: c.fichier }));
+
+  // Leurs échanges : seulement ce qui est écrit dans les journaux, à l'heure écrite. Une même phrase sur plusieurs cartes ne compte qu'une fois.
+  const echanges = [];
+  const lignes = cartes
+    .flatMap((c) => c.journal.filter((l) => l.precis && l.genre !== 'note').map((l) => ({ ...l, carte: c.id })))
+    .sort((a, b) => b.t - a.t || a.carte.localeCompare(b.carte));
+  for (const l of lignes) {
+    const cle = deSignature(l.qui);
+    const deja = echanges.find((e) => e.t === borne(l.t) && e.genre === l.genre && e.qui === l.qui && e.texte === nommer(l.texte));
+    if (deja) {
+      if (!deja.cartes.includes(l.carte)) deja.cartes.push(l.carte);
+    } else echanges.push({ t: borne(l.t), cle, qui: l.qui, genre: l.genre, cartes: [l.carte], texte: nommer(l.texte) });
+    if (echanges.length > 30) break;
+  }
+
+  const combien = (s) => cartes.filter((c) => c.statut === s).length;
+  return {
+    patron, personnes, questions, enAttente, echanges: echanges.slice(0, 30),
+    comptes: {
+      total: cartes.length, validees: combien('validee'), aVerifier: combien('a-verifier'),
+      aCorriger: combien('a-corriger'), enCours: combien('en-cours'), aFaire: combien('a-faire'),
+    },
+  };
+}
+
+/** « 12 min », « 2 h 10 », « 3 jours ». */
+export function duree(ms) {
+  const min = Math.floor(ms / 60_000);
+  if (min < 60) return `${min} min`;
+  if (min < 1440) return `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`;
+  const j = Math.floor(min / 1440);
+  return `${j} jour${j > 1 ? 's' : ''}`;
+}
+
+/** La phrase sous le nom. Jamais « il travaille » : GitHub ne le dit pas. */
+export function phraseDeNouvelle(p, maintenant) {
+  if (p.vide) return '';
+  if (!p.derniere) return 'aucune nouvelle';
+  if (!p.derniere.precis) return 'pas de nouvelle datée';
+  if (maintenant - p.derniere.t < 60_000) return 'dernière nouvelle à l’instant';
+  const d = duree(maintenant - p.derniere.t);
+  return p.frais ? `dernière nouvelle il y a ${d}` : `pas de nouvelles depuis ${d}`;
+}
