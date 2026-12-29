@@ -1,4 +1,4 @@
-"""Ramène les images sous 2 Mo (limite de la carte 13a) en arrondissant très peu les couleurs. Il faut Pillow."""
+"""Ramène les images sous 2 Mo (limite des cartes) en arrondissant très peu les couleurs. Il faut Pillow."""
 import pathlib
 from PIL import Image
 

@@ -1,4 +1,7 @@
-/** Prend les trois images de la carte 13a. Il faut Playwright (et Chromium) sur la machine. */
+/**
+ * Les images de docs/specs/bureau : `vivant` et `fiche` montrent l'état réel lu sur GitHub à cet instant ;
+ * `ensemble`, `jarvis` et `equipe` refont les cadrages de la carte 13a. Il faut Playwright (et Chromium).
+ */
 import { createRequire } from 'node:module';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -7,7 +10,7 @@ import { servir } from './serveur.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const SORTIE = fileURLToPath(new URL('../../../docs/specs/bureau/', import.meta.url));
 const demandees = process.argv.slice(2);
-const VUES = demandees.length ? demandees : ['ensemble', 'jarvis', 'equipe'];
+const VUES = demandees.length ? demandees : ['vivant', 'fiche'];
 
 await mkdir(SORTIE, { recursive: true });
 const serveur = await servir();
@@ -21,6 +24,7 @@ for (const vue of VUES) {
   page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()));
   await page.goto(`http://127.0.0.1:${serveur.address().port}/?photo&vue=${vue}`);
   await page.waitForFunction(() => window.prete === true, null, { timeout: 420_000 });
+  if (vue === 'fiche') await page.evaluate(() => document.querySelector('.nom.attend, .nom').click());
   await page.screenshot({ path: `${SORTIE}${vue}.png`, timeout: 420_000 });
   console.log(`${vue}.png`);
   await page.close();

@@ -2,7 +2,7 @@
  * Le logiciel : une fenêtre qui regarde. Fermée, plus rien ne tourne. Il ne lance, n'arrête et ne surveille aucun
  * agent, n'écrit rien dans le dépôt et ne parle qu'à GitHub, en lecture.
  */
-import { app, BrowserWindow, Menu, net, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, net, protocol, screen, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -64,8 +64,9 @@ app.commandLine.appendSwitch('disable-background-networking');
 
 let fenetre = null;
 function ouvrir() {
+  const { width, height } = screen.getPrimaryDisplay().workAreaSize;
   fenetre = new BrowserWindow({
-    width: 1600, height: 900, minWidth: 1000, minHeight: 620, show: false,
+    width: Math.min(1600, width), height: Math.min(900, height), minWidth: 1000, minHeight: 620, show: false,
     title: 'Le bureau', backgroundColor: '#070d1d', icon: join(RACINE, 'electron/icone.png'),
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });

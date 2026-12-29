@@ -30,7 +30,7 @@ export function court(texte, max = 170) {
     .replace(/\*\*|`/g, '')
     // les numéros d'envoi ne disent rien à celui qui regarde
     .replace(/\s*\((?:[^()]*\s)?(?=[0-9a-f]*\d)[0-9a-f]{7,10}\)/g, '')
-    .replace(/,?\s*(?:(?:commit|sur|de|avec)\s+)?\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,10}\b/g, '')
+    .replace(/(?:,\s*(?:(?:commit|sur|de|avec)\s+)?|\s*\b(?:commit|sur|de|avec)\s+)(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,10}\b/g, '')
     .replace(/\s+([.,])/g, '$1').replace(/([.,:])[.,]+(?=\s|$)/g, '$1')
     .replace(/\s+/g, ' ')
     .replace(/^[\s,.:;—–-]+/, '')
@@ -72,19 +72,22 @@ function sansAnnonce(t, max) {
   return court(suite.length > 8 ? suite : t, max);
 }
 
-/** Pourquoi une carte est renvoyée : ce qui a raté, écrit dessous (« Obtenu », « Faux »), ou la suite de la ligne. */
+/** Pourquoi une carte est renvoyée : ce qui a raté, écrit dessous (« Obtenu », « Sorti », « Faux »), ou la suite de la ligne. */
 function raison(reste, suite) {
-  const point = suite.map((x) => /^\s+- \**(?:obtenu|faux|raté)[^:]{0,20}:\s*(.*)$/i.exec(x)?.[1]).find(Boolean);
-  if (point) return court(point);
+  for (const x of suite) {
+    const p = /^\s+- \**((?:obtenu|faux|raté|inventé|oublié)[^:*]{0,40})\**\s*:\s*(.*)$/i.exec(x);
+    if (p) return court(p[2] || p[1]);
+  }
   const cellules = (x) => x.split('|').slice(1, -1).map((c) => c.trim());
-  const tete = suite.findIndex((x) => /^\s*\|.*obtenu/i.test(x));
+  const tete = suite.findIndex((x) => /^\s*\|.*\|\s*(?:obtenu|sorti)/i.test(x));
   if (tete >= 0) {
-    const colonne = cellules(suite[tete]).findIndex((c) => /obtenu/i.test(c));
+    const colonne = cellules(suite[tete]).findIndex((c) => /^(?:obtenu|sorti)/i.test(c));
     const trouve = cellules(suite[tete + 2] ?? '')[colonne];
     if (trouve) return court(trouve);
   }
   const phrases = sansAnnonce(court(reste, 1200), 1200).split(/(?<=[.!?])\s+(?=[\p{Lu}\d«])/u);
-  return court(phrases.filter((x) => !/^(\(|essayé|banc|(?:deuxième |troisième )?examen|relecture)/i.test(x)).join(' '));
+  const dit = phrases.filter((x) => !/^(\(|essayé|bien mieux|banc|(?:\p{L}+ième )?examen|relecture)/iu.test(x)).join(' ');
+  return dit ? court(dit) : 'La raison est détaillée sur la carte.';
 }
 
 /** Une carte. `null` : ce fichier n'en est pas une. */

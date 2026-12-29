@@ -61,6 +61,9 @@ test('un refus montre sa raison, pas la méthode d’essai', () => {
   const texte = (j) => carte('10-x.md', 'a-corriger', 'senior', j).journal[0].texte;
   assert.equal(texte('- 29/12, 11 h (testeur) : **à corriger.** Essayé avec un faux modèle.\n  - Fait : ceci.\n  - Obtenu : la fenêtre se ferme.'), 'La fenêtre se ferme.');
   assert.equal(texte('- 29/12, 11 h (testeur) : à corriger. Essayé.\n\n  | Fait | Obtenu | Attendu |\n  | --- | --- | --- |\n  | clic | rien ne part | ça part |'), 'Rien ne part');
+  assert.equal(texte('- 29/12, 11 h (testeur) : à corriger. Essayé.\n\n  | Tapé | Sorti |\n  | --- | --- |\n  | clic | tout part |'), 'Tout part');
+  assert.equal(texte('- 29/12, 11 h (testeur) : **à corriger**, bien mieux. Banc, dix rapports.\n  - **Réglé** : ceci.\n  - **Inventé, trois sur dix** :'), 'Inventé, trois sur dix');
+  assert.equal(texte('- 29/12, 11 h (testeur) : à corriger. Essayé hier.'), 'La raison est détaillée sur la carte.');
   assert.equal(texte('- 29/12, 11 h (testeur) : **à corriger.** Deuxième examen, vingt questions. **11 bonnes sur 20.**\n- 29/12, 12 h (senior) : pris\n  - Obtenu : autre ligne'), '11 bonnes sur 20.');
 });
 
@@ -130,5 +133,6 @@ test('une branche revient au motif le plus précis', () => {
 test('textes courts et durées', () => {
   assert.ok(court('mot '.repeat(200)).length <= 171);
   assert.equal(court('**Bon** : voir [la carte](https://x.y) (`5cc660cc`).'), 'Bon\u00a0: voir la carte.');
+  assert.equal(court('Contrôles sur `6f54c674`. Prends plutôt `c677766a`.'), 'Contrôles. Prends plutôt c677766a.');
   assert.deepEqual([12, 60, 130, 1440, 4000].map((m) => duree(m * 60_000)), ['12 min', '1 h', '2 h 10', '1 jour', '2 jours']);
 });

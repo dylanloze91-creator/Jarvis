@@ -41,6 +41,8 @@ await page.waitForFunction(() => /lues à|GitHub/.test(document.getElementById('
 if (process.env.ESSAI_RELAIS) await page.reload();
 await page.waitForFunction(() => window.images > 2 && !/Première|Ouverture/.test(document.getElementById('source').textContent), null, { timeout: 200_000 });
 console.log('État :', await page.textContent('#source'));
+console.log('Lu :', await page.evaluate(() => { const m = JSON.parse(Object.values(localStorage)[0] ?? '{}'); return `${Object.keys(m.fichiers ?? {}).length} fichiers, ${m.envois?.length} branches`; }));
+assert.equal(await appli.evaluate(({ app }) => app.getName()), 'Le Bureau', 'le dossier des réglages porte ce nom');
 assert.equal(await page.evaluate(() => typeof require + typeof process), 'undefinedundefined');
 for (const chemin of ['/package.json', '/../../../etc/hostname', '/%2e%2e/%2e%2e/a.json'])
   console.log(chemin, await page.evaluate((c) => fetch(c).then((r) => r.status), chemin));

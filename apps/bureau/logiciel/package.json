@@ -1,5 +1,6 @@
 {
   "name": "bureau-equipe",
+  "productName": "Le Bureau",
   "private": true,
   "version": "0.2.0",
   "type": "module",
@@ -23,9 +24,15 @@
   },
   "build": {
     "appId": "equipe.bureau",
-    "productName": "Le Bureau",
     "electronVersion": "44.4.5",
-    "directories": { "output": "sortie", "buildResources": "electron" },
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "directories": {
+      "output": "sortie",
+      "buildResources": "electron"
+    },
     "files": [
       "electron/principal.mjs",
       "electron/icone.png",
@@ -38,10 +45,27 @@
       "node_modules/three/LICENSE",
       "node_modules/three/build/three.module.js",
       "node_modules/three/build/three.core.js",
-      "node_modules/three/examples/jsm/**/*.js"
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "node_modules/three/examples/jsm",
+        "filter": [
+          "**/*.js"
+        ]
+      }
     ],
-    "win": { "target": ["nsis"], "executableName": "Bureau", "icon": "electron/icone.ico" },
-    "linux": { "target": ["dir"], "executableName": "bureau" },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "executableName": "Bureau",
+      "icon": "electron/icone.ico"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "executableName": "bureau"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
