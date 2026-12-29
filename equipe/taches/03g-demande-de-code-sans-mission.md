@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -113,3 +113,15 @@ Dans Développeur, projet « Jarvis » :
   - **Vérificateur** : ces phrases. **Testeur** : « vas-y, lance la mission » après avoir retiré une proposition.
 - 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `b43ed64f`.
 - 29/12, 13 h 04 (testeur), par la fenêtre sur `b43ed64f` : **part Windows bonne.** « ajoute un bouton pour vider le journal » → proposée ; « non laisse tomber » → « je retire la mission proposée » ; « vas-y, lance la mission » → « Dis-moi en une phrase ce que je dois changer », rien ne part ; la demande redite, puis « lance » → elle part.
+- 29/12, 13 h 19 (vérificateur, troisième passage) : **Contrôles sans Windows** : à corriger. **commit** `b43ed64f`. Essayé avec le vrai contrôleur et un faux modèle, projet « Jarvis », après « Ajoute un bouton vert dans Jarvis ».
+  - Bon : « vas-y, lance la mission » et « oui lance ta mission maintenant » reproposent la bonne demande, sans modèle ; « vas-y, lance pas la mission », « oui mais ne lance pas la mission », « attends, ne lance rien » ne lancent rien. Les essais nouveaux échouent sans la correction.
+
+  | Tapé | Sorti | Attendu |
+  | --- | --- | --- |
+  | Proposition à l'écran, puis « lance la mission que tu as proposée » (ou « lance la mission de tout à l'heure ») | **La proposition est remplacée** par une mission dont la demande est cette phrase : un clic lance le mauvais travail | La proposition d'avant part ou reste |
+  | Proposition retirée, puis « lance la mission, vas-y », « oui lance la mission vas-y », « ok vas-y lance la mission merci beaucoup », « lance la mission demain » | Pareil : la demande de la mission est la phrase elle-même | La dernière demande, ou une question |
+  | Proposition à l'écran, puis « tu peux lancer la mission ? » ou « vas-y, relance la mission » | La proposition disparaît, le modèle répond (il peut dire « je lance la mission » : rien ne part) | La proposition reste, ou une question |
+
+  - C'est le troisième retour pour le même genre de raté (voir l'avis du responsable, 12 h 56, et « La règle qui en découle » dans `CAP.md`) : une question courte quand la phrase parle de « la mission » sans dire quoi faire changerait la façon de comprendre.
+  - Passés sur `b43ed64f` : types bons, style 0 erreur (3 avertissements) ; cœur 7 695 verts, 2 sautés ; bureau 2 147 verts, 12 sautés, 17 rouges (`partage`, `siri`, `recettes`, `team-tools`, `essai`), mêmes fichiers et même nombre qu'aux passages précédents sous Linux.
+  - Reste sous Windows, après reprise : « lance la mission que tu as proposée » avec une proposition à l'écran.
