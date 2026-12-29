@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de:
 ---
@@ -33,3 +33,4 @@ depend-de:
 **Réussi si** : la mission 3 atteint 9 sur 9 sans aide au moins une fois sur deux et jamais moins de 8, et deux missions neuves passent du premier coup. Sinon, écris ce qui a été mesuré : on ne garde pas une règle qui n'aide pas.
 
 ## Journal
+- 29/12, 13 h 02 (senior) : commencée.

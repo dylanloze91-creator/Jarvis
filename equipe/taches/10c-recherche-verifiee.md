@@ -193,3 +193,7 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Contrôles** : types bons. Suite complète sur `d2fb6727` : cœur 8 022 verts, bureau 2 150 verts et un délai dépassé (`recettes/book.test.ts`), vert seul 2 fois sur 2 ; style et `npm run build` bons. Après la fusion : essais liés verts, suite complète en cours, je note le résultat ici. Une relecture, cinq points repris ; ces reprises n'ont pas été relues.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
   - **Sans Windows (vérificateur)** : tes phrases de trajet, et des phrases ordinaires avec un nombre (sport, jeux, cuisine), qui ne doivent porter aucune mention. **Testeur** : un troisième examen de 20 questions neuves.
+- 29/12, 13 h 02 (senior) : **essaie `798b7b93`** plutôt que `da37987d`. L'avis du responsable est suivi : une valeur à unité technique (V, A, mm, degrés, Mo…) que rien n'appuie porte la mention même si la question n'est pas reconnue. Un nombre sans unité technique (« 18 trous », « 90 minutes ») n'en porte que pour une pièce reconnue.
+  - Exceptions : cuisine, histoires, code, « combien je mesure », et un tour où un outil vient de répondre (météo, PC, pièce 3D), parce que ses valeurs peuvent être arrondies.
+  - Conséquence voulue : « la tour Eiffel fait 330 m », dit de tête, porte aussi la mention.
+  - Contrôles de ce changement : types et style bons, 667 essais de la recherche et 96 de la discussion verts. Pas relu, suite complète pas refaite dessus.
