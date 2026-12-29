@@ -15,7 +15,16 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 - **les noms** : « Claude » pour le senior et le testeur (avec leur poste), « **Jarvis** » pour l'apprenti, jamais « Qwen ». Le modèle du moment peut se lire en petit dans le détail, lu dans les réglages, jamais écrit en dur : le jour où il change, le bureau ne change pas ;
 - rouvert, il montre tout de suite l'état réel, avec l'heure de la dernière nouvelle.
 
-- **La vraie équipe, pas des figurants** : le senior, le testeur et Jarvis en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
+**L'aspect, précisé par Dylan le 29 décembre à 11 h 40** : la maquette plaît, elle reste la base (la pièce, les bureaux, les bulles). Il la veut plus jolie, plus poussée, « un peu plus jeu vidéo » :
+
+- un **jeu vidéo stylisé** : vraie 3D, belles lumières, ombres douces, matières visibles, personnages animés avec de vrais gestes. **Jamais de vrais humains** : ça reste du jeu vidéo ;
+- personnages et décors originaux ou libres de droits, rien d'une marque ni d'un jeu connu ;
+- joli mais léger : images par seconde limitées, et les limites plus bas (fenêtre cachée, jeu en cours) restent les mêmes ;
+- **une image d'abord** : Dylan voit l'aspect et dit oui avant que le reste soit construit.
+
+**Un personnage pour chacun** : Claude · senior, Claude · testeur, Claude · vérificateur, Jarvis, et **le chef d'atelier** (carte 11d, demande de Dylan), qui passe entre les bureaux et s'arrête devant celui qui est bloqué. Il arrive avec la 11d : avant, sa place est vide, on ne le joue pas. Prévois la pièce pour en ajouter d'autres.
+
+- **La vraie équipe, pas des figurants** : tous en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
 - **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Jarvis, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
 - **Aucun appel à un modèle en plus** : une fenêtre qui regarde. Presque rien sur le processeur, rien sur la carte graphique quand elle est cachée ou qu'un jeu tourne.
 - **Chercher d'abord** ce qui existe : des bureaux en pixels pour agents de code, AI Town, ChatDev. Vérifie la licence du code **et des dessins** ; pas de personnages d'une marque.
