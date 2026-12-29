@@ -137,7 +137,7 @@ describe('contrôler sans modèle', () => {
     expect(assembleTopo(readTopoDraft(GOOD), none, at(9, 45))).toMatch(/^À toi : Attend ton accord : « Couper la parole »\./);
   });
 
-  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Le minuteur sera bientôt prêt', 'Il reprend à 11h le minuteur', 'La recherche doit être corrigée', 'La recherche doit être corrigée et installée', 'Ce n’est pas encore publié et installé chez toi', 'Le minuteur est prêt à être essayé', 'Pas grand-chose de neuf à signaler', 'Il repart sur du neuf', 'La recherche rate encore, correction en cours', 'La recherche est à corriger', 'Il fait des essais', 'La sortie du son sera testée'])('un texte courant passe : %s', (line) => {
+  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Il reprend à 11h le minuteur', 'La recherche doit être corrigée', 'La recherche doit être corrigée et installée', 'Ce n’est pas encore publié et installé chez toi', 'Le minuteur est prêt à être essayé', 'Pas grand-chose de neuf à signaler', 'Il repart sur du neuf', 'La recherche rate encore, correction en cours', 'La recherche est à corriger', 'Il fait des essais', 'La sortie du son sera testée'])('un texte courant passe : %s', (line) => {
     const withHour = state();
     withHour.report.parts.senior += ' À 11h.';
     expect(checkTopo(readTopoDraft(GOOD.replace('Il construit le minuteur en grand', line)), withHour, null)).toEqual([]);
@@ -145,6 +145,38 @@ describe('contrôler sans modèle', () => {
 
   it.each(['Il teste la recherche, 9 réponses sur 20 validées pour l’instant', 'Il a validé les rappels en premier', 'Il attend les deux réponses de Dylan sur la recherche'])('refusé pour rien par le vrai Qwen 4, passe : %s', (line) => {
     expect(wrongs(GOOD.replace('Il refait l\'examen de la recherche', line))).toBe('');
+  });
+
+  it.each(['c\'est presque bon', 'c\'est bien parti', 'ça avance bien', 'tout est terminé'])('un avis que personne n’a écrit est retiré, sans refus : « %s »', (avis) => {
+    const reply = GOOD.replace('Il refait l\'examen de la recherche', `Il refait l'examen de la recherche, ${avis}`);
+    expect(wrongs(reply)).toBe('');
+    expect(assembleTopo(readTopoDraft(reply), state(), at(9, 45))).toContain('Il refait l\'examen de la recherche.\n');
+  });
+
+  it('« presque prêt » : refusé si personne ne l’a écrit, permis si le rapport le dit du même travail', () => {
+    const reply = GOOD.replace('Il construit le minuteur en grand', 'Le minuteur est presque prêt');
+    expect(wrongs(reply)).toMatch(/presque fini/);
+    expect(wrongs(GOOD.replace('Il construit le minuteur en grand', 'Le minuteur sera bientôt prêt'))).toMatch(/presque fini/);
+    const told = state();
+    told.report.parts.senior = '- **En cours** : le minuteur en grand, presque fini, il manque la sonnerie.';
+    expect(checkTopo(readTopoDraft(reply), told, null)).toEqual([]);
+    told.report.parts.senior = '- **En cours** : le minuteur en grand.\n- **Voix** : presque finie.';
+    expect(checkTopo(readTopoDraft(reply), told, null).join()).toMatch(/presque fini/);
+  });
+
+  it('celui qui a trouvé le défaut ne le corrige pas', () => {
+    const found = state();
+    found.report.parts.verificateur = '- **À corriger** : la recherche.';
+    const said = (line: string): string => checkTopo(readTopoDraft(GOOD.replace('VÉRIFICATEUR: pas de nouvelles', `VÉRIFICATEUR: ${line}`)), found, null).join('\n');
+    expect(said('en train de corriger la recherche')).toMatch(/il ne le corrige pas/);
+    expect(said('Il corrige la recherche')).toMatch(/il ne le corrige pas/);
+    for (const line of ['Il a trouvé un défaut dans la recherche, à corriger', 'La recherche attend d’être corrigée']) expect(said(line)).toBe('');
+    found.report.parts.verificateur += ' Je la répare.';
+    expect(said('Il répare la recherche')).toBe('');
+  });
+
+  it.each(['Il construit le minuteur, il manque la sonnerie pour que ce soit prêt', 'Le minuteur attend d\'être corrigé'])('ce qui dit « pas fini » passe : %s', (line) => {
+    expect(wrongs(GOOD.replace('Il construit le minuteur en grand', line))).toBe('');
   });
 
   it.each(['Il a réussi 2 missions sur 8 prévues', '2 missions réussies sur 8 prévues', 'Il a réussi deux de ses 8 missions'])('le compte de l’apprenti passe : %s', (line) => {

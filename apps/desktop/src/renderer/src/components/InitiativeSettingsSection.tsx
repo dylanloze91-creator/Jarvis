@@ -16,7 +16,7 @@ const LEVELS: Record<InitiativeLevel, { label: string; hint: string }> = {
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 /**
- * Réglages → Parler à Jarvis → Initiative (outils manquants, lot 6). Le mode maison ou dehors et la
+ * Réglages → Parler → Initiative (outils manquants, lot 6). Le mode maison ou dehors et la
  * reprise de l'adresse s'appliquent tout de suite ; le reste avec « Enregistrer ».
  */
 export function InitiativeSettingsSection({

@@ -140,7 +140,7 @@ export interface FinishedTurn extends AnsweredTurn {
 }
 
 const SORT_NAMES: Record<NewsSort, string> = { impression: 'la fin des impressions', travail: 'la fin des longs travaux', taches: 'ce qui traîne sur ta liste', bourse: 'le point de la semaine et les alertes de bourse' };
-const WHERE = 'dans Réglages → Parler à Jarvis → Initiative';
+const WHERE = 'dans Réglages → Parler → Initiative';
 const NOWHERE_TO_WRITE = 'Aucun téléphone ne reçoit mes notifications : je garde les nouvelles pour ton retour, et tes rappels ne sonneront que sur le PC.';
 
 export class InitiativeService {
