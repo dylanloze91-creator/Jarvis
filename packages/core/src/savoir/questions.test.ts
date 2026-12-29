@@ -358,6 +358,12 @@ describe('troisième examen du 29 décembre', () => {
   });
 });
 
+describe('quatrième examen du 29 décembre', () => {
+  it.each(['Un Arduino Nano, ça a combien de mémoire vive ?', 'Le filetage standard M6, c’est quel pas ?', 'Quel pas pour une vis M8 ?', 'Combien d’entrées analogiques sur un Arduino Uno ?', 'Quelle mémoire a un Raspberry Pi Pico ?', 'Combien de cœurs dans un ESP32 ?'])('cherchée : %s', (q) => expect(estQuestionSavoir(q)).toBe(true));
+  it.each(['Combien d’Arduino j’ai en stock ?', 'Combien de vis M3 il me reste ?', 'Quelles vis M3 j’ai commandées ?', 'Combien de mémoire a mon PC ?', 'Tu as combien de souvenirs en mémoire ?', 'Quel pas de danse est le plus facile ?'])('pas prise : %s', (q) => expect(estQuestionSavoir(q)).toBe(false));
+  it.each([['Quelle pression pour les pneus de ma remorque ?', true], ['Quel est le couple de serrage d’une bougie sur ma moto ?', true], ['Quel est le couple de serrage d’une bougie sur ma Exemplar 125 ?', false], ['Quelle pression pour les pneus d’une remorque ?', false]])('« %s » : laquelle ? %s', (q, attendu) => expect(manqueLeModele(q, analyserQuestion(q))).toBe(attendu));
+});
+
 describe('repondEncoreA : la mention suit la question technique, pas la discussion', () => {
   const PNEUS = 'Quelle pression pour les pneus de ma voiture ?';
   it.each([['ça a marché', 'Super ! Avec 2,4 bar, tes pneus sont bien.'], ['bon et alors, tu en penses quoi', 'Autour de 2,3 bars.'], ['et alors ?', 'La pression conseillée est de 2,4 bar.']])('« %s »', (dit, reponse) => expect(repondEncoreA(PNEUS, dit, reponse)).toBe(true));

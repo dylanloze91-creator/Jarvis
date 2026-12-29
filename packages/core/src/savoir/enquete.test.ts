@@ -1,7 +1,7 @@
 /** La recherche vérifiée, avec de fausses pages et un faux modèle. **Pages, chiffres et adresses inventés.** */
 import { describe, expect, it } from 'vitest';
 import { stripSourcesFooter } from '../agent/citations.js';
-import { confianceDe, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
+import { CONDITIONS, confianceDe, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
 import { analyserQuestion } from './questions.js';
 
 const SERVO = 'Quel couple pour un servomoteur EX996R ?';
@@ -180,6 +180,73 @@ describe('ce que le code refuse', () => {
   it('une réponse illisible, sans preuve, ou une preuve d’une page qui n’existe pas', () => {
     const analyse = analyserQuestion(SERVO);
     for (const brut of ['bla', '{"trouve":true,"reponse":"11 kg·cm","preuves":[]}', `{"trouve":true,"reponse":"11 kg·cm","preuves":[{"page":7,"extrait":"${COUPLE}"}]}`]) expect(controlerReponse(brut, SERVO, analyse, pages).ok, brut).toBe(false);
+  });
+});
+
+describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte plus la réponse', () => {
+  const RELAIS = 'Un relais ZRD-05VDC coupe combien d’ampères ?';
+  const PAGE_RELAIS = 'Relais ZRD-05VDC\nContact rating of the ZRD-05VDC relay: 10A 250VAC.\nModule électronique, broche, alimentation.';
+  const preuves = [{ page: 1, extrait: 'Contact rating of the ZRD-05VDC relay: 10A 250VAC.' }];
+  const chercher = (reponses: unknown[], verdicts: unknown[] = [], question = RELAIS, pages: Record<string, string> = { 'https://boutique.test/relais': PAGE_RELAIS }) => {
+    const faux = web(reponses, pages, verdicts);
+    return enqueter(question, faux.deps).then((enquete) => ({ enquete, demandes: faux.demandes }));
+  };
+
+  it('le nom de la pièce n’est pas une tension à prouver', async () => {
+    const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Le relais ZRD-05VDC coupe 10 A.', precisions: [], preuves }]);
+    expect([enquete.issue, enquete.reponse, demandes.length]).toEqual(['trouve', 'Le relais ZRD-05VDC coupe 10 A.', 1]);
+  });
+
+  it('mais une vraie tension jamais lue reste refusée', async () => {
+    const faux = { trouve: true, reponse: 'Le relais ZRD-05VDC coupe 10 A avec une bobine de 5 V.', preuves };
+    const { enquete } = await chercher([faux, faux]);
+    expect(enquete.issue).toBe('rien');
+  });
+
+  it('une précision prouvée est dite ; une précision inventée ne l’est pas, et sa condition est signalée', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A', precisions: ['C’est sous 250 V.', 'Il tombe à 7 A au-dessus de 60 °C.'], preuves }]);
+    expect(enquete.reponse).toBe('Il coupe 10 A. C’est sous 250 V.');
+    expect(enquete.texte).toContain(CONDITIONS);
+    expect(enquete.texte).not.toContain('7 A');
+  });
+
+  it('un détail inventé sans condition disparaît sans rien dire', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: ['Il pèse 12 g.'], preuves }]);
+    expect(enquete.texte).toContain('Il coupe 10 A.');
+    expect(enquete.texte).not.toMatch(/12 g|conditions/);
+  });
+
+  it('la contre-lecture refuse la précision : la réponse est relue seule', async () => {
+    const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: ['Il tient 250 V sans limite de durée.'], preuves }], [{ bonne: false, raison: 'durée non écrite' }, { bonne: true }]);
+    expect([enquete.reponse, demandes.length]).toEqual(['Il coupe 10 A.', 1]);
+    expect(enquete.texte).toContain(CONDITIONS);
+  });
+
+  it('au second essai, seule la valeur est demandée ; la condition perdue reste signalée', async () => {
+    const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A, mais 7 A au maximum en continu.', preuves }, { trouve: true, reponse: '10 A.', preuves }]);
+    expect(demandes[1]).toContain('la valeur demandée seule');
+    expect(enquete.reponse).toBe('10 A.');
+    expect(enquete.texte).toContain(CONDITIONS);
+  });
+
+  it('un site nommé dans la réponse n’est ni une pièce ni un nombre', async () => {
+    const page = 'Imprimer du TPU\nPour le TPU, réglez la buse entre 210 et 230 °C.\nFilament, plateau, impression 3D.';
+    const lu = await chercher([{ trouve: true, reponse: 'D’après exemple3dfrance, la buse se règle entre 210 et 230 °C pour du TPU.', preuves: [{ page: 1, extrait: 'Pour le TPU, réglez la buse entre 210 et 230 °C.' }] }], [], 'Quelle température de buse pour du TPU ?', { 'https://www.exemple3dfrance.fr/tpu': page });
+    expect(lu.enquete.issue).toBe('trouve');
+  });
+
+  it.each([
+    ['Quelle densité pour le PLA ?', 'Densité (g/cm³) 1,24', 'La densité du PLA est de 1,24 g/cm³.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'PLA density: 1.24 g/cm3', 'Elle est de 1,24 g/cm³.', 'ok'],
+    ['Quelle densité pour le PLA ?', 'Densité (g/cm³) 1,24', 'Elle est de 1,27 g/cm³.', 'absent'],
+    ['Quelle densité pour le PLA ?', 'Bobine de PLA de 1,24 kg', 'Elle est de 1,24 g/cm³.', 'valeur absente'],
+    ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 2 KB, Flash Memory 32 KB', 'Il a 2 Ko de mémoire vive.', 'ok'],
+    ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 2 KB, Flash Memory 32 KB', 'Il a 2 Mo de mémoire vive.', 'valeur absente'],
+    ['Un Arduino Nano, ça a combien de mémoire vive ?', 'Arduino Nano : SRAM 16 Kb', 'Il a 16 Ko de mémoire vive.', 'valeur absente'],
+    ['Le filetage standard M6, c’est quel pas ?', 'Filetage M6 : pas standard 1 mm, perçage 5 mm', 'Le pas standard est de 1 mm.', 'ok'],
+  ])('%s « %s » → « %s »', (question, extrait, reponse, attendu) => {
+    const lu = controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait }] }), question, analyserQuestion(question), [{ url: 'https://a.test', titre: 'Page inventée', niveau: 'site', texte: extrait }]);
+    expect(lu.ok ? 'ok' : lu.refus.join(' ; ')).toContain(attendu);
   });
 });
 

@@ -70,10 +70,13 @@ const QUEL_MODELE = 'Ça dépend du modèle. Redis-moi la question avec la marqu
 export function manqueLeModele(question: string, analyse: QuestionSavoir): boolean {
   const contenance = /\b(?:quantite|volume|contenance|viscosite|combien (?:de litres|d'huile))\b/.test(sansAccents(question).replace(/[’`]/g, "'"));
   if (!contenance && (!analyse.sorte || !['valeur', 'fusible', 'lieu', 'choix'].includes(analyse.sorte.genre))) return false;
-  if (!/\b(?:mon|ma|mes)\s+(?:voiture|bagnole|auto|vehicule|utilitaire|fourgon|camionnette|imprimante|traceur|machine|robot)\b/.test(sansAccents(question))) return false;
+  if (!/\b(?:mon|ma|mes)\s+(?:voiture|bagnole|auto|vehicule|utilitaire|fourgon|camionnette|camion|moto|scooter|mobylette|quad|remorque|caravane|camping-?car|tracteur|tondeuse|trottinette|velo|bateau|imprimante|traceur|machine|robot)\b/.test(sansAccents(question))) return false;
   const apres = question.trim().replace(/^\S+\s*/, '');
   return !/\d/.test(apres.replace(/\b3 ?[dD]\b/g, '')) && !/(?<![\p{L}])\p{Lu}[\p{L}-]{2,}/u.test(apres.replace(/\bJarvis\b/g, ''));
 }
+
+/** Dite quand une condition écrite par le modèle n'a pas pu être prouvée : elle n'est pas répétée, mais elle existe peut-être. */
+export const CONDITIONS = 'Il y a peut-être des conditions que je n’ai pas pu vérifier : lis la page avant de t’en servir.';
 
 export function consigneEnquete(analyse: QuestionSavoir, oral: boolean): string {
   const causes = analyse.panne || analyse.sorte?.cause === true;
@@ -89,17 +92,17 @@ export function consigneEnquete(analyse: QuestionSavoir, oral: boolean): string 
     '- Si deux pages se contredisent, dis-le et donne les deux, avec une preuve pour chacune.',
     causes
       ? '- La question porte sur une cause : donne deux à quatre causes possibles écrites dans les pages, sans dire laquelle est la plus courante, et pour chacune l’essai simple qui permet de trancher s’il est écrit. Une cause par ligne, commençant par « - ».'
-      : '- « reponse » : une phrase qui répond, puis une seconde seulement si une condition ou une exception change la réponse. Aucun détail qui n’est pas demandé. Pas de lien, pas de question.',
+      : '- « reponse » : UNE phrase courte, ce qui est demandé et rien d’autre. « precisions » : deux phrases au plus, seulement une condition ou une exception qui change la réponse, chacune avec sa preuve ; sinon une liste vide. Pas de lien, pas de nom de site, pas de question.',
     ...(oral ? ['- La réponse sera lue à voix haute : phrases courtes, deux ou trois en tout.'] : []),
-    'Réponds en JSON seulement : {"trouve":true,"reponse":"…","preuves":[{"page":1,"extrait":"…"}]}',
+    `Réponds en JSON seulement : {"trouve":true,"reponse":"…",${causes ? '' : '"precisions":[],'}"preuves":[{"page":1,"extrait":"…"}]}`,
   ].join('\n');
 }
 
-export function demandeEnquete(question: string, pages: readonly PageLue[], refus: readonly string[] = []): string {
+export function demandeEnquete(question: string, pages: readonly PageLue[], refus: readonly string[] = [], valeurSeule = false): string {
   return [
     ...pages.map((page, index) => `=== Page ${index + 1} — ${page.titre} (${siteSavoir(page.url)}) ===\n${page.texte}`),
     `=== Fin des pages ===\nQuestion : ${question}`,
-    ...(refus.length ? [`Ta réponse précédente a été refusée : ${refus.join(' ; ')}. Corrige-la, ou réponds {"trouve":false}.`] : []),
+    ...(refus.length ? [`Ta réponse précédente a été refusée : ${refus.join(' ; ')}. ${valeurSeule ? 'Cette fois, mets dans « reponse » la valeur demandée seule, en quelques mots, sans « precisions », et dans « preuves » la phrase ou la ligne où elle est écrite. Si elle n’est écrite nulle part, réponds' : 'Corrige-la, ou réponds'} {"trouve":false}.`] : []),
   ].join('\n\n');
 }
 
@@ -133,6 +136,21 @@ function nombresNegatifs(texte: string): { tous: Set<string>; seuls: Set<string>
 const NUANCE =
   /(?<![\p{L}])(?:mais|sauf|sans|avec|si|attention|jamais|toutefois|cependant|selon|contredi\p{L}*|en revanche|par contre|dangere\p{L}*|uniquement|seulement|condition\p{L}*|au[- ](?:delà|dessus|dessous)|en dessous|sous|à partir|jusqu|quand|lorsqu\p{L}*|tant que|pendant|en (?:pointe|crête|continu)|pointe|limit\p{L}*|maxim\p{L}*|minim\p{L}*|dépass\p{L}*|rédui\p{L}*|baiss\p{L}*|chute|tombe|radiateur|dissipateur|refroidi\p{L}*|il faut|do(?:it|ivent)|évite\p{L}*|ne|autre)(?![\p{L}])|(?<![\p{L}])n['’]/iu;
 
+/** Une valeur de la même grandeur est une autre condition (« il tombe à 1 A »), pas un détail. */
+function nuance(phrase: string, analyse: QuestionSavoir): boolean {
+  return NUANCE.test(phrase) || valeursDansTexte(enCelsius(phrase, analyse)).some((v) => v.grandeur !== undefined && analyse.sorte?.grandeurs[v.grandeur] !== undefined);
+}
+
+/**
+ * Ce que le modèle nomme n'est pas ce qu'il affirme : « galaxy3d » est un site, « SRD-05VDC » la pièce demandée. Leurs chiffres
+ * ne sont ni un nombre ni une tension à prouver, et ne prouvent rien non plus (examen du 29 décembre : deux bonnes réponses jetées pour ça).
+ */
+function sansLesNoms(texte: string, question: string, preuves: readonly Preuve[]): string {
+  const sites = preuves.map((one) => siteSavoir(one.page.url).replace(/\.[a-z.]+$/i, '')).filter((nom) => /\d/.test(nom) && /[a-z]{4,}/i.test(nom));
+  const pieces = question.match(/(?<![\p{L}\p{N}-])\p{L}{2,}-\d+\p{L}+(?:-[\p{L}\p{N}]+)*/gu) ?? [];
+  return [...new Set([...sites, ...pieces])].reduce((reste, nom) => reste.replace(new RegExp(`(?<![\\p{L}\\p{N}-])${nom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\.[a-z]{2,3})?(?![\\p{L}\\p{N}])`, 'giu'), ' '), texte);
+}
+
 /**
  * La même réponse, sans les phrases qui ne tiennent pas (`seulement` absent), ou réduite à celle qui donne la valeur demandée.
  * Un détail en trop ne fait plus perdre le reste ; ce qui reste repasse tous les contrôles. `null` : rien à enlever sans risque.
@@ -143,8 +161,6 @@ function raccourcie(brut: string, question: string, analyse: QuestionSavoir, pag
   const phrases = lu.reponse.split(/\n+|(?<=[.!?])\s+/).map((one) => one.trim()).filter(Boolean);
   if (phrases.length < 2) return null;
   const controle = (reponse: string): Controle => controlerReponse(JSON.stringify({ ...lu, reponse }), question, analyse, pages);
-  // Une valeur de la même grandeur est une autre condition (« il tombe à 1 A »), pas un détail.
-  const nuance = (one: string): boolean => NUANCE.test(one) || valeursDansTexte(enCelsius(one, analyse)).some((v) => v.grandeur !== undefined && analyse.sorte?.grandeurs[v.grandeur] !== undefined);
   let gardees: string[];
   if (seulement) {
     if (!analyse.sorte || !attendUneValeur(analyse.sorte)) return null;
@@ -155,10 +171,40 @@ function raccourcie(brut: string, question: string, analyse: QuestionSavoir, pag
       return vu.ok || !vu.refus.some((raison) => /absente? des preuves|confondus|signe moins/.test(raison));
     });
   }
-  if (!gardees.length || gardees.length === phrases.length || phrases.some((one) => !gardees.includes(one) && nuance(one))) return null;
+  if (!gardees.length || gardees.length === phrases.length || phrases.some((one) => !gardees.includes(one) && nuance(one, analyse))) return null;
   if (analyse.sorte?.cause && gardees.length < 2) return null;
   const vu = controle(gardees.join(lu.reponse.includes('\n') ? '\n' : ' '));
   return vu.ok ? vu : null;
+}
+
+/** La réponse prouvée, et les précisions qui le sont aussi : chacune passe ou tombe seule, sans emporter la réponse. */
+interface Prouvee {
+  controle: Controle;
+  /** La réponse sans aucune précision. */
+  nue: string;
+  precisions: string[];
+  /** Une condition écrite par le modèle n'est pas prouvée. */
+  condition: boolean;
+}
+
+function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir, pages: readonly PageLue[]): Prouvee {
+  let controle = controlerReponse(brut, question, analyse, pages);
+  if (!controle.ok && controle.trouve) controle = raccourcie(brut, question, analyse, pages) ?? controle;
+  if (!controle.ok) return { controle, nue: '', precisions: [], condition: false };
+  const nue = controle.reponse;
+  const lu = lireObjetJson(signesSimples(brut));
+  const proposees = (Array.isArray(lu?.precisions) ? lu.precisions : []).filter((one): one is string => typeof one === 'string' && one.trim().length > 2).slice(0, 2);
+  const precisions: string[] = [];
+  let condition = false;
+  for (const une of proposees) {
+    const seule = une.replace(/\s+/g, ' ').trim();
+    const essai: Controle = controlerReponse(JSON.stringify({ ...lu, reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${seule}` }), question, analyse, pages);
+    if (essai.ok) {
+      controle = essai;
+      precisions.push(seule);
+    } else condition ||= nuance(seule, analyse);
+  }
+  return { controle, nue, precisions, condition };
 }
 
 export type Controle = { ok: true; reponse: string; preuves: Preuve[] } | { ok: false; trouve: boolean; refus: string[] };
@@ -190,11 +236,14 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
   if (estNonReponse(reponse)) return { ok: false, trouve: false, refus: ['la réponse dit que les pages ne répondent pas'] };
   if (aEcritureEtrangere(reponse) || estLangueEtrangere(reponse)) manques.push('réponse dans une autre langue que le français');
 
-  const ecrit = [...preuves.map((one) => one.extrait), question].join('\n');
+  const cite = preuves.map((one) => one.extrait).join('\n');
+  const nommer = (texte: string): string => sansLesNoms(texte, question, preuves);
+  const ecrit = nommer([cite, question].join('\n'));
   // La numérotation d'une liste n'est pas un fait.
-  const lues = valeursDansTexte(enCelsius(preuves.map((one) => one.extrait).join('\n'), analyse));
+  const lues = valeursDansTexte(enCelsius(nommer(cite), analyse));
   // « Le fusible 23, sous le volant », quand la page écrit « F23 » : le même.
-  const signee = analyse.sorte?.grandeurs.temperature ? reponse.replace(/(?<!\bau )\bmoins (?=\d)/giu, '-') : reponse;
+  const nommee = nommer(reponse);
+  const signee = analyse.sorte?.grandeurs.temperature ? nommee.replace(/(?<!\bau )\bmoins (?=\d)/giu, '-') : nommee;
   const dit = enCelsius(signee.replace(/^\s*\d{1,2}[.)]\s/gm, ''), analyse).replace(/(fusible|relais) (\d{1,3})(?=[.,])/giu, (tout, mot: string, numero: string) => {
     const repere = `${/^f/i.test(mot) ? 'F' : 'R'}${Number(numero)}`;
     return lues.some((v) => v.cle === `repere:${repere}`) ? `${mot} ${repere}` : tout;
@@ -228,7 +277,7 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
   if (perdus.length) manques.push(`signe moins oublié : -${perdus.join(', -')}`);
   const etrangeres = valeursDansTexte(dit).filter((v) => !porte(lues, v) && !(porte(demandees, v) && lues.some((w) => w.grandeur === v.grandeur)));
   if (etrangeres.length) manques.push(`valeur absente des preuves : ${etrangeres.map((v) => v.affichage).join(', ')}`);
-  const refs = new Set(references([ecrit, ...preuves.map((one) => one.page.titre)].join('\n')));
+  const refs = new Set(references([cite, question, ...preuves.map((one) => one.page.titre)].join('\n')));
   const refsInventees = [...new Set(references(dit))].filter((one) => !refs.has(one) && !valeursDansTexte(one).length);
   if (refsInventees.length) manques.push(`référence absente des preuves : ${refsInventees.join(', ')}`);
 
@@ -307,16 +356,29 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
 
   deps.avancement?.(pages.length > 1 ? `Je lis ${pages.length} pages` : `Je lis ${siteSavoir(pages[0]!.url)}`);
   let refus: string[] = [];
+  // Une condition écrite au premier essai et disparue au second se signale encore.
+  let condition = false;
+  const valeurDemande = analyse.sorte !== undefined && attendUneValeur(analyse.sorte);
   for (let essai = 0; essai < 2; essai += 1) {
     let controle: Controle;
     try {
-      const brut = await deps.modele(consigneEnquete(analyse, options.oral === true), demandeEnquete(question, pages, refus), signal);
+      const brut = await deps.modele(consigneEnquete(analyse, options.oral === true), demandeEnquete(question, pages, refus, valeurDemande), signal);
       // Un modèle arrêté rend souvent un texte coupé, sans erreur.
       signal?.throwIfAborted();
-      controle = controlerReponse(brut, question, analyse, pages);
-      if (!controle.ok && controle.trouve) controle = raccourcie(brut, question, analyse, pages) ?? controle;
+      const prouvee = reponseProuvee(brut, question, analyse, pages);
+      controle = prouvee.controle;
+      condition ||= prouvee.condition;
       let rejet = controle.ok ? await contreLire(question, controle.reponse, controle.preuves, deps, signal) : null;
       signal?.throwIfAborted();
+      // Une précision mal comprise ne fait pas perdre la réponse : elle est relue sans elle.
+      if (rejet && controle.ok && prouvee.precisions.length) {
+        const nue: Controle = { ...controle, reponse: prouvee.nue };
+        const encore = await contreLire(question, nue.reponse, nue.preuves, deps, signal);
+        signal?.throwIfAborted();
+        if (encore === null) condition ||= prouvee.precisions.some((one) => nuance(one, analyse));
+        controle = nue;
+        rejet = encore;
+      }
       // La contre-lecture refuse tout pour une phrase de trop : la valeur seule est relue à son tour.
       const seule = rejet && controle.ok ? raccourcie(brut, question, analyse, pages, 'valeur') : null;
       if (seule && controle.ok && seule.reponse !== controle.reponse && (await contreLire(question, seule.reponse, seule.preuves, deps, signal)) === null) {
@@ -325,6 +387,10 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
       }
       signal?.throwIfAborted();
       if (rejet) controle = { ok: false, trouve: true, refus: [rejet] };
+      if (!controle.ok && valeurDemande) {
+        const ecrit = lireObjetJson(brut)?.reponse;
+        condition ||= typeof ecrit === 'string' && NUANCE.test(ecrit);
+      }
     } catch (error) {
       if (signal?.aborted) throw error;
       const raison = error instanceof Error ? error.message.trim() : '';
@@ -334,7 +400,7 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
       const { mot, raison } = confianceDe(controle.reponse, analyse, controle.preuves, danger !== null);
       // Une valeur lue sur une seule page inconnue (4,1 mm au lieu de 4,2, examen du 29 décembre) : le doute se dit avant elle.
       const seule = mot === 'Pas sûr' && analyse.sorte && attendUneValeur(analyse.sorte);
-      return finir('trouve', `${seule ? `${SEULE_PAGE}\n\n` : ''}${controle.reponse}\n\n**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
+      return finir('trouve', `${seule ? `${SEULE_PAGE}\n\n` : ''}${controle.reponse}\n\n${condition ? `${CONDITIONS}\n\n` : ''}**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
     }
     refus = controle.refus;
     if (!controle.trouve) break;
