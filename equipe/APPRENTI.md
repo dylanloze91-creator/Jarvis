@@ -18,9 +18,15 @@ Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 déc
 - Ses essais ont montré un défaut dans son propre code (`--aide` arrêtait le programme au milieu de la fonction) ; il l'a corrigé seul, au premier tour.
 - Code simple, messages en français qui citent l'option, essais d'avant laissés intacts.
 
+## Mission 09d-2, par la fenêtre (29/12)
+
+- Premier essai : 6 tests cachés sur 7 (accents oubliés), 24 min. Deuxième essai, avec la seule sortie du test raté : 7 sur 7, 13 min. Aucune clé donnée.
+- Il a corrigé seul deux de ses propres tests qui avaient de mauvaises dates.
+
 ## Défauts vus (Qwen 4)
 
 - **Son essai ne prouve pas la correction** : le cas « fausse alerte » qu'il a écrit passe aussi avec l'ancien code (mission 3). Le testeur a ajouté un cas qui l'attrape.
+- Même défaut sur la 09d-2, deux fois : son essai « accents » n'en contenait aucun, puis en avait des deux côtés ; ses 17 essais passent aussi avec l'ancien code. Carte 03k pour le senior.
 
 ## Défauts vus (mission 1, code de `qwen3.6`)
 
