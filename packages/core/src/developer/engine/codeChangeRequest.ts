@@ -7,10 +7,10 @@ import { suggestMissionKind, type MissionKind } from './router.js';
 
 const END = String.raw`(?![\p{L}\p{N}_])`;
 const START = String.raw`(?<![\p{L}\p{N}_])`;
-const LEAD = String.raw`^(?:(?:jarvis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de)[\s,]+)*`;
+const LEAD = String.raw`^(?:(?:jarvis|salut|bonjour|coucou|hey|dis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de)[\s,]+)*`;
 
 /** Impératif (« ajoute », « ajoute-moi ») ou infinitif (« ajouter »). */
-const VERB = String.raw`(?:ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|code|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare)(?:r)?|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
+const VERB = String.raw`(?:r?ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare|r[eé]organise|nettoie|optimise|d[eé]coupe|centre|colore)(?:r)?|code(?:r)?(?=(?:[- ]moi)?\s+(?:une?|le|la|les|des|[cç]a|cet|cette|ce)(?![\p{L}]))|(?:agrandi|grossi|[eé]largi|r[eé]tr[eé]ci|arrondi)[sr]|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
 
 const ORDER = new RegExp(`${LEAD}(?:${VERB})${END}`, 'iu');
 const ASKED_POLITELY = new RegExp(
@@ -23,15 +23,20 @@ const WISH = new RegExp(
   'iu',
 );
 const LAUNCH = new RegExp(`${LEAD}(?:lance|d[eé]marre|commence)(?:[- ]moi)? (?:une|la) mission${END}`, 'iu');
-const BROKEN = new RegExp(String.raw`${START}(?:ne (?:marche|fonctionne|r[eé]pond|s['’]ouvre|s['’]affiche) (?:pas|plus)|plante|il y a un bug)${END}`, 'iu');
+const BROKEN = new RegExp(String.raw`${START}(?:ne (?:marche|fonctionne|r[eé]pond|s['’]ouvre|s['’]affiche)(?:nt)? (?:pas|plus)|(?<!(?:je|tu|on|il|nous) )ne (?:s['’])?(?!reste)\p{L}+ plus|plante|il y a un bug)${END}`, 'iu');
 
 const QUESTION = new RegExp(
   String.raw`${LEAD}(?:qu['’]est|que${END}|qu['’]|quel|quoi${END}|o[uù]${END}|comment${END}|pourquoi${END}|combien${END}|qui${END}|quand${END}|est-ce${END}|c['’]est quoi|[aà] quoi|explique|d[eé]cris|montre|liste|r[eé]sume|dis[- ]moi|y a[- ]t[- ]il|est-il)`,
   'iu',
 );
-/** Demander à comprendre, pas à changer. */
-const TO_UNDERSTAND = new RegExp(
-  String.raw`${START}(?:savoir|comprendre|expli\p{L}*|un r[eé]sum[eé]|(?:une? |la )?liste des|ton avis|conseil\p{L}*)${END}`,
+/**
+ * Demander des mots, pas du code : « fais-moi un résumé », « j'ai besoin d'aide », « je veux que tu me parles
+ * de… ». C'est l'objet du verbe qui compte : « ajoute la liste des rappels » reste une demande de code.
+ */
+const TO_TALK = new RegExp(
+  String.raw`${START}(?:(?:fai|[eé]cri)(?:s|re)|pr[eé]parer?|je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|j['’]ai besoin|il (?:me |nous )?(?:faut|faudrait|manque))(?:[- ]moi)?\s+(?:avoir\s+)?` +
+    String.raw`(?:(?:que tu (?:me |m['’])(?:parle|dise|explique|raconte|montre|r[eé]sume|aide)s?|ce (?:que?${END}|qu['’]|qui${END}))|` +
+    String.raw`(?:(?:une?|le|la|les|des|du|de|ton|quelques|petite?|bref|courte?)\s+|d['’]|l['’])*(?:aide|r[eé]sum[eé]|liste|explications?|pr[eé]cisions?|d[eé]tails?|infos?|informations?|renseignements?|conseils?|avis|topo|bilan|point(?= sur|\s*[.!]?$)|compte[- ]rendu|r[eé]ponses?|comparaison|analyse)${END})`,
   'iu',
 );
 
@@ -42,7 +47,7 @@ function sentences(text: string): string[] {
 function asksForChange(sentence: string): boolean {
   if (LAUNCH.test(sentence)) return true;
   const politely = ASKED_POLITELY.test(sentence);
-  if (TO_UNDERSTAND.test(sentence.slice(0, 80))) return false;
+  if (TO_TALK.test(sentence)) return false;
   if (politely) return true;
   if (QUESTION.test(sentence) || sentence.endsWith('?')) return false;
   if (WISH.test(sentence) || BROKEN.test(sentence)) return true;
@@ -64,10 +69,20 @@ export function isSeparateProduct(text: string): boolean {
   return suggestMissionKind(first) === 'new-project' || NEW_PRODUCT.test(first);
 }
 
+/** « Avec une erreur claire si le nom manque » n'est pas une panne ; « j'ai une erreur » en est une. */
+function isRepair(sentence: string): boolean {
+  if (BROKEN.test(sentence) || /(?<![\p{L}])(?:corrige|r[eé]pare)r?(?![\p{L}])/iu.test(sentence)) return true;
+  return /(?<![\p{L}])(?:bugs?|erreurs?)(?![\p{L}])/iu.test(sentence) && !asksForChange(sentence);
+}
+
+/** Vrai si la demande est une réparation : la phrase qui demande décide, pas un mot du détail (tâche 03i). */
+export function asksForRepair(text: string): boolean {
+  return isRepair(sentences(text).find(asksForChange) ?? text);
+}
+
 /** Sorte de mission d'une demande dans un projet qui existe : la première phrase décide, pas un mot du détail. */
 export function changeMissionKind(text: string): Extract<MissionKind, 'modify' | 'fix' | 'document'> {
   const asked = sentences(text).find(asksForChange) ?? text;
-  // Pas `suggestMissionKind` : « avec une erreur claire » n'est pas une panne.
-  if (BROKEN.test(asked) || /(?<![\p{L}])(?:corrige|r[eé]pare)r?(?![\p{L}])/iu.test(asked)) return 'fix';
+  if (isRepair(asked)) return 'fix';
   return /(?<![\p{L}])(?:documente(?:r|s)?|documentation|readme)(?![\p{L}])/iu.test(asked) ? 'document' : 'modify';
 }

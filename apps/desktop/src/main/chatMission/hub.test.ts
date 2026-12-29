@@ -52,6 +52,26 @@ describe('ChatMissionHub.launchProposal', () => {
     expect((await hub.launchProposal(payload.proposalId, 'jarvis')).ok).toBe(true);
   });
 
+  it('la carte montre le modèle qui écrira, et un autre ne part pas sans un second clic (tâche 03h)', async () => {
+    const { developer, startMission } = fakeDeveloper();
+    let planned = { model: 'autre:code', reason: 'Codeur : trop gros. C’est « autre:code » qui écrit le code.' };
+    (developer as unknown as Record<string, unknown>).plannedCoder = async () => planned;
+    const settings = settingsWithCodeModel();
+    settings.developer.chatMissions = true;
+    const hub = new ChatMissionHub({ getSettings: () => settings, developer: () => developer });
+    await hub.prepareCoders();
+    const { payload } = hub.recordProposal({ type: 'modifier', objectif: 'Ajouter un bouton Exporter' });
+    expect(payload.codeModel).toBe('autre:code');
+    expect(payload.coderNotice).toMatch(/trop gros/);
+
+    planned = { model: 'encore:un', reason: '' };
+    const first = await hub.launchProposal(payload.proposalId, 'jarvis');
+    expect(first).toMatchObject({ ok: false, changed: true });
+    expect(startMission).not.toHaveBeenCalled();
+    expect(hub.getProposal(payload.proposalId)?.codeModel).toBe('encore:un');
+    expect((await hub.launchProposal(payload.proposalId, 'jarvis')).ok).toBe(true);
+  });
+
   it('une proposition refusée ne se lance plus', async () => {
     const { developer, startMission } = fakeDeveloper();
     const hub = new ChatMissionHub({ getSettings: settingsWithCodeModel, developer: () => developer });

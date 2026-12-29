@@ -79,6 +79,9 @@ export function ChatMissionProposalCard({
           data.codeModel
         )}
       </p>
+      {data.coderNotice ? (
+        <p className="text-[12px] text-amber-200" data-mission-coder-notice>{data.coderNotice}</p>
+      ) : null}
       <p className="text-[11px] text-slate-400">
         Difficulté : {DIFFICULTY_LABELS[data.gate.difficulty.level]} — {data.gate.message}
       </p>

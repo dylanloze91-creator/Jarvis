@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { asksToCancelIt, asksToCancelMission } from './cancel.js';
+import { directMissionRequest } from './detect.js';
+import { trackFromMission } from './envelope.js';
+import { createMission } from '../engine/mission.js';
+
+describe('annuler une mission par la phrase (tâche 03i)', () => {
+  it.each(['Annule la mission en cours', 'annule la mission', 'Jarvis, arrête la mission s’il te plaît', 'Tu peux annuler la mission ?', 'Abandonne cette mission.', 'laisse tomber la mission'])('oui : %s', (text) => {
+    expect(asksToCancelMission(text)).toBe(true);
+  });
+  it.each(['Ajoute un bouton pour annuler la mission', 'Comment annuler la mission ?', 'Annule mon rendez-vous de demain', 'arrête la musique', 'annule', 'Annule la mission impossible de ma liste de films'])('non : %s', (text) => {
+    expect(asksToCancelMission(text)).toBe(false);
+  });
+  it('« annule-la » seul se lit aussi, avec son contexte', () => {
+    expect(asksToCancelIt('annule-la')).toBe(true);
+    expect(asksToCancelIt('annule le minuteur')).toBe(false);
+  });
+});
+
+describe('carte de mission dans la discussion (tâche 03i)', () => {
+  it('montre les questions, pas leur nombre', () => {
+    const mission = createMission({ id: 'm', projectId: 'jarvis', kind: 'modify', request: 'x', skipQuestions: false, now: 1 });
+    mission.status = 'waiting-answers';
+    mission.goal = { goal: 'x', criteria: [], constraints: [], questions: ['Quelle couleur ?', 'Quel nom ?'] };
+    expect(trackFromMission(mission).waitingQuestions).toEqual(['Quelle couleur ?', 'Quel nom ?']);
+  });
+
+  it('une création n’est pas annoncée comme un bug parce qu’elle parle d’une erreur', () => {
+    const type = (text: string) => directMissionRequest(text)?.type;
+    expect(type('Écris une fonction compter dans packages/core/src/tasses/tasses.ts. Si le nom est déjà pris, une erreur en français.')).toBe('modifier');
+    expect(type('Crée un programme qui affiche une erreur si le fichier est vide')).toBe('nouveau-projet');
+    expect(type('Corrige le bug du bouton')).toBe('corriger');
+    expect(type('Il y a un bug dans la fonction de tri, répare-la')).toBe('corriger');
+  });
+});

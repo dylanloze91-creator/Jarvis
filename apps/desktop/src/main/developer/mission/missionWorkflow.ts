@@ -328,6 +328,7 @@ const PHASE_LABELS: Record<TaskPhase, string> = {
  * branchés dessus. Le routeur est fait de règles fixes ; chaque rôle prend
  * le modèle choisi par l'utilisateur.
  */
+const STOPPED_SUMMARY = 'Annulée à ta demande.';
 const BUSY: readonly MissionStatus[] = ['running', 'waiting-answers', 'task'];
 
 export class MissionWorkflow {
@@ -342,6 +343,8 @@ export class MissionWorkflow {
   /** Projet de la mission en cours (null pour « Nouveau projet » avant sa création). */
   private project: ResolvedProject | null = null;
   private memory = '';
+  /** Mission que l'utilisateur vient d'annuler. */
+  private stopAsked: string | null = null;
   /** Conception gardée d'une mission reprise, consommée une fois. */
   private keptDesign: KeptWork['design'] = null;
   private lastModel: string | null = null;
@@ -866,12 +869,15 @@ export class MissionWorkflow {
     return this.host.emit();
   }
 
-  private async closeInterrupted(mission: MissionState): Promise<void> {
+  private async closeInterrupted(
+    mission: MissionState,
+    summary = 'Interrompue avant la fin (Jarvis s’est arrêté pendant qu’elle travaillait).',
+  ): Promise<void> {
     mission.status = 'cancelled';
     mission.verdict = 'stopped';
-    mission.summary = 'Interrompue avant la fin (Jarvis s’est arrêté pendant qu’elle travaillait).';
+    mission.summary = summary;
     for (const step of mission.steps)
-      if (step.status === 'running') patchStep(mission, step.id, { status: 'skipped' }, this.now);
+      if (step.status === 'running' || step.status === 'waiting') patchStep(mission, step.id, { status: 'skipped' }, this.now);
     await this.deps.store.save(mission).catch(() => undefined);
   }
 
@@ -916,6 +922,59 @@ export class MissionWorkflow {
       this.history = await this.deps.store.list(mission.projectId);
   }
 
+  /** Qui écrira le code d'une mission, avec la phrase à dire si ce n'est pas le modèle choisi. */
+  private chooseCoder(
+    kind: MissionKind,
+    models: ReadonlyArray<{ name: string; parameterSize?: string; family?: string }>,
+    plan: Map<SpecialistRole, RoleModelRoute>,
+  ): { model: string; pull: string | null; reason: string } {
+    const installed = new Set(models.map((m) => m.name));
+    const developer = this.developer();
+    const plannedCoder = plan.get('CODER');
+    const selectedCoder = plannedCoder?.model ?? developer.codeModel.trim();
+    const creationCoder =
+      !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix' || kind === 'skill')
+        ? chooseCreationCoder({
+            selected: selectedCoder,
+            chatModel: developer.chatModel,
+            installed,
+            parameterSize: (name) => models.find((model) => model.name === name)?.parameterSize,
+            family: (name) => models.find((model) => model.name === name)?.family,
+            // 5.0.78 : un Codeur choisi dans « Modèle par rôle » n'est pas remplacé par la règle 6 Go stricte.
+            userChosen: plannedCoder?.reason === 'user-role',
+          })
+        : { model: selectedCoder, pull: null, reason: '' };
+    const wantedCoder = developer.roleModels?.CODER?.trim() ?? '';
+    if (plannedCoder && !creationCoder.reason && creationCoder.model && wantedCoder && !installed.has(wantedCoder) && creationCoder.model !== wantedCoder)
+      creationCoder.reason = `Codeur : tu as choisi « ${wantedCoder} », qui n’est pas dans Ollama. C’est « ${creationCoder.model} » qui écrit le code.`;
+    return creationCoder;
+  }
+
+  /** Le même choix que `start`, sans rien lancer : la carte montre le modèle qui écrira (tâche 03h). */
+  async plannedCoder(kind: MissionKind): Promise<{ model: string; reason: string } | null> {
+    const status = await this.deps.ollama().status();
+    const installed = new Set(status.models.map((m) => m.name));
+    const plan = buildMissionModelPlan(kind, this.developer(), installed, (await this.deps.modelRuns?.()) ?? [], this.deps.realBenches?.());
+    if (!(plan instanceof Map)) return null;
+    const { model, reason } = this.chooseCoder(kind, status.models, plan);
+    return model ? { model, reason } : null;
+  }
+
+  /** À appeler avant d'arrêter le travail : la suite sait que c'est voulu. */
+  askStop(): void {
+    this.stopAsked = this.current?.id ?? null;
+  }
+
+  /** Abandonne la mission affichée quand rien ne tourne : question en attente, ou arrêt en route (tâche 03i). */
+  async abandon(): Promise<boolean> {
+    const mission = this.current;
+    if (!mission || mission.status === 'finished' || mission.status === 'cancelled') return false;
+    const message = STOPPED_SUMMARY;
+    this.closeOpenAgents(message, 'cancelled');
+    await this.closeInterrupted(mission, message);
+    return true;
+  }
+
   /** Travail des essais d'avant, pour le relecteur seulement ; vidé à chaque nouvelle mission. */
   private earlierDiff: string | undefined;
 
@@ -957,24 +1016,7 @@ export class MissionWorkflow {
       if (route.logLine) this.deps.log?.(`[modèles] ${route.logLine}`);
     }
     this.modelPlan = plan;
-    const developer = this.developer();
-    const plannedCoder = plan.get('CODER');
-    const selectedCoder = plannedCoder?.model ?? developer.codeModel.trim();
-    const creationCoder =
-      !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix' || kind === 'skill')
-        ? chooseCreationCoder({
-            selected: selectedCoder,
-            chatModel: developer.chatModel,
-            installed,
-            parameterSize: (name) => status.models.find((model) => model.name === name)?.parameterSize,
-            family: (name) => status.models.find((model) => model.name === name)?.family,
-            // 5.0.78 : un Codeur choisi dans « Modèle par rôle » n'est pas remplacé par la règle 6 Go stricte.
-            userChosen: plannedCoder?.reason === 'user-role',
-          })
-        : { model: selectedCoder, pull: null, reason: '' };
-    const wantedCoder = developer.roleModels?.CODER?.trim() ?? '';
-    if (plannedCoder && !creationCoder.reason && creationCoder.model && wantedCoder && !installed.has(wantedCoder) && creationCoder.model !== wantedCoder)
-      creationCoder.reason = `Codeur : tu as choisi « ${wantedCoder} », qui n’est pas dans Ollama. C’est « ${creationCoder.model} » qui écrit le code.`;
+    const creationCoder = this.chooseCoder(kind, status.models, plan);
     const coder = creationCoder.model;
     this.gate =
       coder && GATED_MISSION_KINDS.includes(kind)
@@ -2576,6 +2618,8 @@ export class MissionWorkflow {
         ...(task.plan?.summary ? { plan: task.plan.summary.slice(0, 400) } : {}),
       };
     }
+    // Annulée par l'utilisateur : ni un échec, ni une mauvaise note pour le modèle.
+    const stopped = this.stopAsked === mission.id && task?.report?.verdict !== 'success';
     const declared = task?.report?.verdict ?? (task?.status === 'refused' ? 'stopped' : 'failed');
     const replacement = task ? experienceReplacement(task.diff) : null;
     const seen = (this.history ?? [])
@@ -2590,7 +2634,7 @@ export class MissionWorkflow {
           model: task.model,
           runtimeVersion: process.version,
           declaredVerdict: declared === 'stopped' ? 'stopped' : declared,
-          cancelled: task.status === 'cancelled' || task.status === 'refused',
+          cancelled: stopped || task.status === 'cancelled' || task.status === 'refused',
           files: task.diff,
           diffText: evidenceDiff(task.diff),
           plannedChecks: task.plan?.tests ?? [],
@@ -2625,7 +2669,7 @@ export class MissionWorkflow {
           passCriteria: mission.goal?.criteria ?? [],
           kind: 'programming',
           declaredSuccess: declared === 'success',
-          cancelled: false,
+          cancelled: stopped,
           audit: this.auditLines,
           toolVersion: process.version,
         });
@@ -2636,7 +2680,7 @@ export class MissionWorkflow {
     const reviewSkipped =
       Boolean(task?.review?.skipped) && evidence.status === 'unverified' && verdict === null;
     mission.status =
-      task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
+      stopped || task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
         ? 'cancelled'
         : verdict === 'success' || evidence.status === 'success_partial' || evidence.status === 'unverified'
           ? 'finished'
@@ -2651,7 +2695,9 @@ export class MissionWorkflow {
       task?.report?.markdown?.split('\n').find((l) => /échec|fail|error/i.test(l)) ??
       task?.repeatedFailure?.failures?.[0];
     mission.summary =
-      task?.status === 'refused'
+      stopped
+        ? STOPPED_SUMMARY
+        : task?.status === 'refused'
         ? 'Plan refusé : rien n’a été écrit.'
         : reviewSkipped
           ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}). Relis-le avant d’appliquer.`
@@ -2666,7 +2712,7 @@ export class MissionWorkflow {
             : lastFail
               ? `Échec : ${lastFail}`
               : 'Pas réussie : vois le rapport de la tâche.';
-    if (task) {
+    if (task && !stopped) {
       this.deps
         .recordModelRun?.({
           model: task.model,

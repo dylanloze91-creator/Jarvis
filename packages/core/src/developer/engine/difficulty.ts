@@ -150,7 +150,7 @@ const PROPOSAL_FIELDS = /\s(?:Preuves|Gain attendu|Risque|Tests de preuve)\s*:/;
 /** Fichiers de code cités, sans leurs essais. */
 function namedFiles(text: string): number {
   const cited = text.match(/[\w./\\-]+\.(?:tsx?|jsx?|mjs|cjs|cs|css|html)(?!\w)/giu) ?? [];
-  return new Set(cited.map((file) => file.toLowerCase()).filter((file) => !/\.test\./u.test(file))).size;
+  return new Set(cited.map((file) => file.toLowerCase()).filter((file) => !/\.test\.|^(?:three|node|p5|vue|next|nuxt|react|d3|chart|express|phaser|pixi)\.js$/u.test(file))).size;
 }
 
 export function estimateDifficulty(kind: MissionKind, request: string): DifficultyEstimate {
@@ -203,7 +203,9 @@ export function estimateDifficulty(kind: MissionKind, request: string): Difficul
   const files = creates || REWRITE.test(text) || WHOLE.test(text) ? 0 : namedFiles(text);
   if (files === 1 || files === 2) {
     // Tâche 03g : les précisions sur un fichier nommé ne font pas « un programme entier ».
-    return { level: 2, template, items: [], reasons: [files === 1 ? 'du code à écrire dans un seul fichier nommé' : 'du code à écrire dans deux fichiers nommés'] };
+    // Les fonctions lourdes, elles, comptent toujours.
+    const where = files === 1 ? 'du code à écrire dans un seul fichier nommé' : 'du code à écrire dans deux fichiers nommés';
+    return heavy.length ? { level: Math.max(2, level) as DifficultyLevel, template, items: [], reasons: [...reasons, where] } : { level: 2, template, items: [], reasons: [where] };
   }
   const items = splitItems(text, template);
   if (items.length >= 5) {

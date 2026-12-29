@@ -220,13 +220,21 @@ describe('projets (0.5.3)', () => {
     expect(long.last).toMatch(/2000/);
     // Aucun modèle n'a été dérangé pour proposer.
     expect(fake.requests.slice(before).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
+    // « Non merci » : un « ok » plus tard ne lance rien.
+    await say('Je veux un compteur de tasses dans Jarvis.');
+    expect(h.instance.declineMissionOffer().missionOffer).toBeNull();
+    expect((await say('ok')).state.mission).toBeNull();
     // « vas-y » lance ce qui vient d'être proposé.
     await say('Je veux un compteur de tasses dans Jarvis.');
     fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));
-    const started = await say('vas-y');
+    const started = await say('oui, vas-y');
     expect(started.state.mission?.request).toContain('compteur de tasses');
     expect(started.state.missionOffer).toBeNull();
     await h.instance.discardTask();
+    // Jarvis d'essai : la copie de la Live n'est ni trouvée, ni acceptée (tâche 03f).
+    const essai = createHarness({ base: join(base, 'essai'), repo: jarvis, fake, developer: { repoPath: '' }, reservedRepo: () => true });
+    expect((await essai.instance.validate(jarvis)).notice).toMatch(/Jarvis Live/);
+    expect((await essai.instance.detect()).repo?.ok ?? false).toBe(false);
     // Le code de Jarvis ne s'importe pas une seconde fois, même sans copie choisie.
     const bare = createHarness({ base: join(base, 'autre'), repo: jarvis, fake, developer: { codeModel: 'petit:chat', repoPath: '' } });
     expect((await bare.instance.importProject(jarvis)).developerBulletin).toMatch(/ne s’importe pas/);

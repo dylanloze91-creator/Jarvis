@@ -2,6 +2,7 @@ import {
   stripTrailingWakeWord,
 } from '../../speech/addressee.js';
 import type { WakeWordTextMatchConfig } from '../../speech/wakeWordTextMatch.js';
+import { asksForRepair } from '../engine/codeChangeRequest.js';
 import type { ProposerMissionType } from './proposerMission.js';
 import { proposerMissionSchema } from './proposerMission.js';
 
@@ -166,12 +167,14 @@ function mentionsKnownProject(text: string, knownProjectNames: readonly string[]
 }
 
 function inferMissionType(text: string, knownProjectNames: readonly string[]): ProposerMissionType {
-  if (/\b(bug|erreur)\b/iu.test(text) || mentions(text, ['corrige', 'corriger', 'répare', 'repare', 'réparer', 'reparer'])) {
+  if (asksForRepair(text)) {
     return 'corriger';
   }
   if (mentions(text, ['documente', 'documenter']) || /\breadme\b/iu.test(text) || /\bdoc\b/iu.test(text)) {
     return 'documenter';
   }
+  // Un fichier de Jarvis nommé, ou « dans Jarvis » : on change Jarvis, on ne crée pas un projet à côté.
+  if (/(?:^|[\s«"'`(])(?:packages|apps)\/|\bdans jarvis\b/iu.test(text)) return 'modifier';
   if (mentions(text, EDIT_VERBS) && mentionsKnownProject(text, knownProjectNames)) {
     return 'modifier';
   }

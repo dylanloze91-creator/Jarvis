@@ -283,6 +283,8 @@ export const DeveloperChannel = {
   realBenchmark: 'dev:real-benchmark',
   missionStart: 'dev:mission-start',
   missionAnswer: 'dev:mission-answer',
+  missionCancel: 'dev:mission-cancel',
+  missionOfferDecline: 'dev:mission-offer-decline',
   missions: 'dev:missions',
   missionOpen: 'dev:mission-open',
   missionResume: 'dev:mission-resume',
@@ -445,6 +447,9 @@ export interface DeveloperApi {
     projectId?: string,
   ): Promise<DeveloperState>;
   answerMission(answers: string[]): Promise<DeveloperState>;
+  /** Annule la mission, en plein travail ou pendant une question (tâche 03i). */
+  cancelMission(): Promise<DeveloperState>;
+  declineMissionOffer(): Promise<DeveloperState>;
   listMissions(projectId?: string): Promise<DeveloperState>;
   openMission(id: string, projectId?: string): Promise<DeveloperState>;
   /** Reprend une mission arrêtée en route (objectif, réponses et conception gardés). */

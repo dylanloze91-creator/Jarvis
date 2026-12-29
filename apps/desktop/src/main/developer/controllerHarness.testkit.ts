@@ -45,6 +45,7 @@ export interface HarnessOptions {
   /** Remplace une commande (npm hors ligne) ; null = la vraie. Le tri de sécurité s'applique quand même. */
   intercept?: (spec: RunSpec, display: string) => RunOutcome | null;
   verifyWebGameRuntime?: (root: string) => Promise<{ ok: boolean; detail: string }>;
+  reservedRepo?: (path: string) => boolean;
   /** Journal de mission : délai court, rename ou rm qui ne se termine pas. */
   journalIo?: JournalIo;
 }
@@ -184,6 +185,7 @@ export function createHarness(options: HarnessOptions): Harness {
     chatGraceMs: 0,
     verifyWebGameRuntime: options.verifyWebGameRuntime,
     journalIo: options.journalIo,
+    ...(options.reservedRepo ? { reservedRepo: options.reservedRepo } : {}),
     emit: (state) => {
       states.push(structuredClone(state));
       const card = state.confirmation;

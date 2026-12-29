@@ -208,6 +208,50 @@ describe('missions sur Jarvis (0.5.2)', () => {
     expect(question.mission?.coderOverride).toBeUndefined();
   });
 
+  it('modèle choisi pour coder, même s’il sert aussi à discuter : affiché = enregistré (tâche 03h)', async () => {
+    const h = createHarness({ base: join(base, 'h'), repo, fake, developer: { codeModel: CODE, chatModel: CODE, roleModels: { CODER: CODE } } });
+    await h.instance.validate(repo);
+    askQuestions = true;
+    const shown = await h.instance.plannedCoder('modify');
+    const state = await h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', false);
+    expect(shown?.model).toBe(CODE);
+    expect(state.mission?.coderOverride?.model ?? CODE).toBe(CODE);
+    await h.instance.cancelMission();
+  }, 60_000);
+
+  it('annuler : pendant une question, après un redémarrage, pendant une étape ; une autre part juste après (tâche 03i)', async () => {
+    const options = { base: join(base, 'annuler'), repo, fake, developer: { codeModel: CODE, repoPath: repo } };
+    const ask = 'Ajoute une constante VERSION et exporte-la.';
+    const h = createHarness(options);
+    await h.instance.validate(repo);
+    askQuestions = true;
+    const waiting = await h.instance.startMission('modify', ask, false);
+    expect(waiting.mission?.status).toBe('waiting-answers');
+    // Jarvis fermé puis rouvert : la mission attend toujours, et s'annule.
+    const again = createHarness(options);
+    await again.instance.openMission(waiting.mission!.id);
+    const cancelled = await again.instance.cancelMission();
+    expect(cancelled.mission).toMatchObject({ status: 'cancelled', summary: 'Annulée à ta demande.' });
+    expect(cancelled.notice).toBe('Mission annulée.');
+    expect((await again.instance.cancelMission()).notice).toBe('Aucune mission n’est en cours.');
+
+    // En plein travail.
+    const second = await again.instance.startMission('modify', ask, false);
+    expect(second.mission?.status).toBe('waiting-answers');
+    const running = again.instance.answerMission(['1.0']);
+    const until = Date.now() + 60_000;
+    while (again.instance.state().mission?.status !== 'task' && Date.now() < until) await new Promise((r) => setTimeout(r, 5));
+    expect(again.instance.state().mission?.status).toBe('task');
+    const stopped = await again.instance.cancelMission();
+    await running;
+    expect(stopped.mission?.status).toBe('cancelled');
+    expect(stopped.busy).toBe(false);
+    const third = await again.instance.startMission('modify', ask, false);
+    expect(third.mission?.status).toBe('waiting-answers');
+    expect(third.mission?.id).not.toBe(second.mission?.id);
+    await again.instance.cancelMission();
+  }, 180_000);
+
   it('question : réponse du REASONER, citation relue, sans copie isolée', async () => {
     const h = createHarness({ base, repo, fake, developer: { codeModel: CODE } });
     await h.instance.validate(repo);

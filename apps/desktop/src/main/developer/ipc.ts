@@ -273,6 +273,8 @@ export function registerDeveloperIpc(
   );
   ipcMain.handle(DeveloperChannel.install, () => get()?.install() ?? refused());
   ipcMain.handle(DeveloperChannel.analyze, () => get()?.analyze() ?? refused());
+  ipcMain.handle(DeveloperChannel.missionCancel, () => get()?.cancelMission() ?? refused());
+  ipcMain.handle(DeveloperChannel.missionOfferDecline, () => get()?.declineMissionOffer() ?? refused());
   ipcMain.handle(DeveloperChannel.cancel, () => controller?.cancel());
   ipcMain.handle(
     DeveloperChannel.confirmRespond,

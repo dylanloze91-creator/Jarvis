@@ -217,11 +217,12 @@ export function routeProjectChatOrder(
 ): ProjectChatOrderRoute {
   if (explicitNewProjectFromChat(text)) return 'new-folder';
   if (isCarryOutOrder(text)) return project.jarvis ? 'jarvis-not-target' : 'supervise-open';
-  if (isRetryOrder(text)) return project.jarvis ? 'jarvis-not-target' : 'direct';
   if (project.jarvis) {
     if (isSeparateProduct(text)) return 'jarvis-not-target';
-    return !withScreenshot && isCodeChangeRequest(text) ? 'offer-mission' : 'discuss';
+    if (!withScreenshot && isCodeChangeRequest(text)) return 'offer-mission';
+    return isRetryOrder(text) ? 'jarvis-not-target' : 'discuss';
   }
+  if (isRetryOrder(text)) return 'direct';
   if (isCreateOrBuildOrder(text, project.template)) {
     return 'supervise-open';
   }

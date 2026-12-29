@@ -16,6 +16,8 @@ export interface ChatMissionProposalPayload {
   projectId: string | null;
   kind: MissionKind;
   codeModel: string | null;
+  /** Le modèle choisi n'écrira pas (absent, trop gros) : dit sur la carte, avant « Lancer » (tâche 03h). */
+  coderNotice?: string;
   /** Modèle Codeur absent ou non configuré. */
   codeModelMissing: boolean;
   gate: MissionGate;
@@ -61,13 +63,7 @@ export type ChatMissionEnvelope =
   | { kind: 'notice'; text: string };
 
 export function trackFromMission(mission: MissionState): ChatMissionTrackPayload {
-  const waitingQuestions =
-    mission.status === 'waiting-answers'
-      ? mission.steps
-          .filter((step) => step.status === 'waiting' && step.actor === 'REASONER')
-          .map((step) => step.detail ?? step.label)
-          .filter(Boolean)
-      : [];
+  const waitingQuestions = mission.status === 'waiting-answers' ? (mission.goal?.questions ?? []) : [];
   return {
     missionId: mission.id,
     projectId: mission.projectId,

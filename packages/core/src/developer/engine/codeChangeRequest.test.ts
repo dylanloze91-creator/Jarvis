@@ -26,6 +26,14 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'il faudrait que le minuteur s’affiche en grand',
     'Comment marche le minuteur ? Ajoute-lui une pause.',
     'Écris une fonction qui compte les mots d’une note',
+    'Ajoute la liste des rappels à l’écran',
+    'Ajoute une explication sous le champ',
+    'Je veux un bouton pour comprendre ce que fait Jarvis',
+    'Rajoute un bouton dans les réglages',
+    'Agrandis la fenêtre',
+    'Les rappels ne sonnent plus',
+    'Salut Jarvis, peux-tu ajouter un bouton ?',
+    'Le bouton réessaie ne marche pas',
     'J’aimerais que tu simplifies l’écran d’accueil : enlève les deux boutons du bas.',
   ])('mission proposée : %s', (text) => {
     expect(routeProjectChatOrder(text, JARVIS)).toBe('offer-mission');
@@ -44,6 +52,14 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'Est-ce que le bouton supprime les notes ?',
     'Quels fichiers changent quand on ajoute un réglage ?',
     'merci beaucoup, c’est clair',
+    'Écris-moi ce que fait le routeur',
+    'Je veux que tu me parles de la mémoire',
+    'J’ai besoin d’aide',
+    'Il me faut des précisions sur la voix',
+    'J’aimerais des détails sur la mémoire',
+    'Fais le point sur le projet',
+    'Prépare-moi un topo sur le routeur',
+    'Code propre, bravo',
   ])('reste une question : %s', (text) => {
     expect(isCodeChangeRequest(text)).toBe(false);
     expect(routeProjectChatOrder(text, JARVIS)).toBe('discuss');
@@ -66,6 +82,9 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     const long = estimateDifficulty('modify', LONG);
     expect(long.level).toBe(2);
     expect(long.reasons.join()).not.toMatch(/demandes distinctes|très longue/);
+    // Un nom de bibliothèque n'est pas un fichier, et une fonction lourde reste lourde.
+    expect(estimateDifficulty('modify', 'Ajoute un mode multijoueur en ligne en 3D avec three.js, des comptes et un classement').level).toBe(3);
+    expect(estimateDifficulty('modify', 'Ajoute à app.ts un jeu multijoueur en ligne avec un classement').level).toBe(3);
     expect(estimateDifficulty('modify', 'Réécris tout le projet, en partant de src/main.ts').level).toBe(3);
   });
 });

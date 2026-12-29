@@ -26,7 +26,7 @@ const REPRIS = [
 ] as const satisfies readonly (keyof Settings)[];
 
 /** Les places habituelles de la copie de la Live (`C:\\dev\\Jarvis`) : un essai n'y travaille jamais. */
-function copieDeLaLive(dossier: string): boolean {
+export function copieDeLaLive(dossier: string): boolean {
   const choisi = dossier.trim();
   return choisi !== '' && candidateRepoPaths({ platform: process.platform, home: homedir() }).some((place) => samePath(place, choisi));
 }

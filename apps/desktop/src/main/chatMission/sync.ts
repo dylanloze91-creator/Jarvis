@@ -24,15 +24,19 @@ export class ChatMissionSync {
     if (!conversationId || !messageId) return;
 
     const mission = state.mission;
+    const followed = this.deps.hub.followedMissionId();
+    if (mission && followed && mission.id !== followed) return;
+    // Le rapport d'une tâche d'avant n'est pas celui de cette mission.
+    const task = mission?.taskId && state.codeTask?.id === mission.taskId ? state.codeTask : null;
     let envelope: ChatMissionEnvelope | null = null;
     if (mission && (mission.status === 'running' || mission.status === 'task' || mission.status === 'waiting-answers')) {
       envelope = { kind: 'track', data: trackFromMission(mission) };
     } else if (mission && (mission.status === 'finished' || mission.status === 'failed' || mission.status === 'cancelled')) {
-      const report = state.codeTask?.report?.markdown ?? mission.summary ?? '';
-      if (report || state.codeTask) {
+      const report = task?.report?.markdown ?? (mission.status === 'cancelled' ? '' : mission.summary) ?? '';
+      if (report || task) {
         envelope = {
           kind: 'report',
-          data: reportEnvelope(mission.id, mission.projectId, state.codeTask, report),
+          data: reportEnvelope(mission.id, mission.projectId, task, report),
         };
       } else {
         envelope = { kind: 'track', data: trackFromMission(mission) };

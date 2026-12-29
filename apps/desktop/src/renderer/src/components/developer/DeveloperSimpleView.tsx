@@ -455,6 +455,11 @@ export function DeveloperSimpleView({
           {state.codeTask && state.mission.taskId === state.codeTask.id ? (
             <span data-dev-mission-coder> · code écrit par {state.codeTask.model}</span>
           ) : null}
+          {['running', 'task', 'waiting-answers'].includes(state.mission.status) ? (
+            <Button type="button" size="sm" variant="subtle" className="ml-2 h-6 text-[11px]" data-dev-mission-cancel onClick={() => act((api) => api.cancelMission())}>
+              Annuler la mission
+            </Button>
+          ) : null}
         </p>
       ) : null}
       <div className="developer-cursor-body no-drag relative min-h-0 flex-1 overflow-hidden">

@@ -12,6 +12,7 @@ import {
   CODE_MODEL_PLACE,
   changeMissionKind,
   isCodeChangeRequest,
+  asksToCancelMission,
   isSeparateProduct,
   REPO_PLACE,
   codeModelsOffered,
@@ -113,6 +114,8 @@ import { developerMissionWebResearch } from './project/developerWebResearch.js';
 import { createProjectDesktopShortcut } from './platform/projectDesktopShortcut.js';
 
 export interface ControllerDeps {
+  /** Jarvis d'essai : la copie de la Live, où il ne travaille jamais (tâche 03f). */
+  reservedRepo?: (path: string) => boolean;
   getSettings(): Settings;
   appVersion(): string;
   platform: NodeJS.Platform;
@@ -703,6 +706,9 @@ export class DeveloperController {
     const refused = this.guard(needsJarvis);
     if (refused) return refused;
     this.missionOffer = null;
+    // Les lignes de la mission d'avant (« Codeur : X à la place de Y ») ne passent pas pour celles de la nouvelle.
+    this.developerBulletin = null;
+    if (this.projectChat) this.projectChat = { ...this.projectChat, activity: [] };
     if (kind === 'new-project') {
       this.missionChatTarget =
         projectId && projectId !== JARVIS_PROJECT_ID && projectId !== 'jarvis' && projectId !== NEW_PROJECT_SCOPE
@@ -715,7 +721,9 @@ export class DeveloperController {
   }
 
   async answerMission(answers: string[]): Promise<DeveloperState> {
-    return this.guard(true) ?? this.missions.answer(answers);
+    const own = this.missions.view().mission?.projectId === JARVIS_PROJECT_ID;
+    if (own && this.enabled() && !this.controller) await this.jarvisRoot();
+    return this.guard(own) ?? this.missions.answer(answers);
   }
 
   async listMissions(projectId?: string): Promise<DeveloperState> {
@@ -868,7 +876,7 @@ export class DeveloperController {
    * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
    */
   private offerJarvisMission(text: string, messages: ProjectChatView['messages']): string {
-    const again = isCarryOutOrder(text) || isRetryOrder(text);
+    const again = !isCodeChangeRequest(text) && (isCarryOutOrder(text) || isRetryOrder(text));
     const request = again
       ? [...messages].reverse().find((m) => m.role === 'user' && m.content.trim() !== text && isCodeChangeRequest(m.content))?.content.trim()
       : text;
@@ -964,6 +972,7 @@ export class DeveloperController {
     text: string,
     withScreenshot = false,
   ): Promise<DeveloperState> {
+    if (this.enabled() && asksToCancelMission(text)) return this.cancelMission();
     if (projectId === JARVIS_PROJECT_ID && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = this.guard(projectId === 'jarvis');
     if (refused) return refused;
@@ -971,7 +980,7 @@ export class DeveloperController {
     const userText = text.trim();
     const offered = this.missionOffer;
     this.missionOffer = null;
-    if (offered?.projectId === id && (isCarryOutOrder(userText) || /^(?:oui|ok|lance|d['’]accord)(?:[- ](?:la|la mission|vas[- ]y))?\s*[.!]?$/iu.test(userText)))
+    if (offered?.projectId === id && (isCarryOutOrder(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText)))
       return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
     if (userText.length < 2) {
       this.notice = 'Écris au moins quelques mots.';
@@ -1658,6 +1667,7 @@ export class DeveloperController {
       discussionContext,
       projectDecisions: persisted.decisions,
     };
+    this.missionOffer = null;
     return this.missions.start('modify', briefWithoutTrademark(summary), false, id, undefined, extras);
   }
 
@@ -1778,7 +1788,7 @@ export class DeveloperController {
     const candidates = [
       ...(saved ? [saved] : []),
       ...candidateRepoPaths({ platform: this.deps.platform, home: this.deps.home }),
-    ];
+    ].filter((path) => !this.deps.reservedRepo?.(path));
     const found = await detectRepo([...new Set(candidates)], this.run);
     if (found) this.setRepo(found);
     else {
@@ -1795,6 +1805,10 @@ export class DeveloperController {
     const trimmed = path.trim();
     if (!trimmed) {
       this.notice = 'Indique le dossier de la copie de travail.';
+      return this.emit();
+    }
+    if (this.deps.reservedRepo?.(trimmed)) {
+      this.notice = 'Cette copie est celle de Jarvis Live : un Jarvis d’essai n’y travaille pas. Choisis une autre copie.';
       return this.emit();
     }
     this.setRepo(await gatherRepoFacts(trimmed, this.run));
@@ -2128,6 +2142,41 @@ export class DeveloperController {
 
   async cleanSandboxes(paths: string[]): Promise<DeveloperState> {
     return this.guard() ?? this.tasks.cleanSandboxes(paths);
+  }
+
+  /**
+   * Annule la mission, qu'elle travaille ou qu'elle attende une réponse, et attend que ce soit vrai avant de
+   * le dire : une autre peut partir juste après (tâche 03i).
+   */
+  async cancelMission(): Promise<DeveloperState> {
+    const status = this.missions.view().mission?.status;
+    if (status !== 'running' && status !== 'task' && status !== 'waiting-answers') {
+      this.notice = 'Aucune mission n’est en cours.';
+      return this.emit();
+    }
+    this.missions.askStop();
+    const working = this.controller !== null;
+    this.cancel();
+    // Le travail s'arrête, puis la mission écrit sa fin : les deux, avant de dire « annulée ».
+    const ending = (): boolean => working && ['running', 'task'].includes(this.missions.view().mission?.status ?? '');
+    for (let i = 0; (this.controller || (ending() && i < 30)) && i < 150; i++) await new Promise((done) => setTimeout(done, 100));
+    if (this.controller) {
+      this.notice = 'J’arrête la mission : l’étape en cours se termine.';
+      return this.emit();
+    }
+    await this.missions.abandon();
+    this.notice = 'Mission annulée.';
+    return this.emit();
+  }
+
+  plannedCoder(kind: MissionKind): Promise<{ model: string; reason: string } | null> {
+    return this.missions.plannedCoder(kind);
+  }
+
+  /** « Non merci » : la proposition est oubliée, un « ok » dit plus tard ne la lance pas. */
+  declineMissionOffer(): DeveloperState {
+    this.missionOffer = null;
+    return this.emit();
   }
 
   cancel(): void {

@@ -384,6 +384,8 @@ export function createPreviewDeveloperApi(
     ask: async () => set({ notice: 'Aperçu : aucune question n’est envoyée au modèle.' }),
     realBenchmark: async () => set({ notice: 'Aperçu : le banc réel n’est pas simulé.' }),
     startMission: async () => set({ notice: 'Aperçu : aucune mission n’est lancée.' }),
+    cancelMission: async () => set({ notice: 'Aperçu : aucune mission ne tourne.' }),
+    declineMissionOffer: async () => set({ missionOffer: null }),
     answerMission: async () => set({ notice: 'Aperçu : rien n’est envoyé.' }),
     listMissions: async () => set({}),
     openMission: async () => set({}),
