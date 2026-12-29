@@ -197,3 +197,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Exceptions : cuisine, histoires, code, « combien je mesure », et un tour où un outil vient de répondre (météo, PC, pièce 3D), parce que ses valeurs peuvent être arrondies.
   - Conséquence voulue : « la tour Eiffel fait 330 m », dit de tête, porte aussi la mention.
   - Contrôles de ce changement : types et style bons, 667 essais de la recherche et 96 de la discussion verts. Pas relu, suite complète pas refaite dessus.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `798b7b93`.

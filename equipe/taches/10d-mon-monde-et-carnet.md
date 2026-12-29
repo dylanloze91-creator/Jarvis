@@ -105,3 +105,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - Écran « Mon monde » et « Carnet » : lu dans le code, pas regardé.
   - Nombres et conflit de fusion : voir la 10c. La 10c est à corriger sur la même branche.
   - Reste sous Windows : tout le tableau « Comment l'essayer », dans la vraie fenêtre : ajouter une voiture et enregistrer ; la question posée deux fois ; « c'était faux » puis « cherche à nouveau » ; deux voitures puis « la Golf » ; corriger une réponse dans le carnet ; taper une plaque ; couper le réglage.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `798b7b93`.

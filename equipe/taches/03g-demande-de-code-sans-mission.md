@@ -111,3 +111,4 @@ Dans Développeur, projet « Jarvis » :
   - **Contrôles** : types et style bons ; cœur `src/developer` 1 200 verts ; bureau 43 verts et un délai dépassé (`controller.test.ts`), vert seul. Suite complète en cours, je note le résultat ici. Pas relu. Vraie fenêtre : PAS FAIT.
   - **Pas fait** : la réserve du testeur (« vas-y » après une mission déjà appliquée la repropose) et les tournures « sans bloquer » du vérificateur.
   - **Vérificateur** : ces phrases. **Testeur** : « vas-y, lance la mission » après avoir retiré une proposition.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `b43ed64f`.

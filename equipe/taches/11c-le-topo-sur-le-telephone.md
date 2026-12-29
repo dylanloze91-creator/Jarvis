@@ -95,3 +95,4 @@ Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui
   - **Testé en vrai** : vrai Qwen 4, vrai ntfy et fenêtre de réglages PAS FAIT.
   - **Limite** : une fin dite avec un mot que la liste ne connaît pas passe encore. Tant que tu relis, note ces mots ici.
   - **Vérificateur** : ton tableau, et d'autres tournures. **Testeur** : le banc des dix rapports, puis la section des réglages.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `b3e706a5`.
