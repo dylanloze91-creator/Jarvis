@@ -545,6 +545,7 @@ export class DeveloperController {
       notice: this.notice,
       ask: this.askView,
       ...this.missions.view(),
+      taskMission: this.missions.taskOwner(),
       ...this.projects.view(),
       projectChat: this.projectChat,
       missionOffer: this.missionOffer,
@@ -704,6 +705,30 @@ export class DeveloperController {
     /** Contexte donné au Codeur en plus de la demande (essai suivant de l'apprenti). */
     discussionContext?: string,
     /** Ce que les essais d'avant ont déjà écrit, pour le relecteur. */
+    earlierDiff?: string,
+  ): Promise<DeveloperState> {
+    this.preparing += 1;
+    try {
+      return await this.launchMission(kind, request, skipQuestions, projectId, discussionContext, earlierDiff);
+    } finally {
+      this.preparing -= 1;
+      if (this.preparing === 0) this.missions.stopLaunch(false);
+    }
+  }
+
+  /** Lancements en route, avant même que leur mission existe. */
+  private preparing = 0;
+
+  private launching(): boolean {
+    return this.preparing > 0 || this.missions.isStarting();
+  }
+
+  private async launchMission(
+    kind: MissionKind,
+    request: string,
+    skipQuestions: boolean,
+    projectId?: string,
+    discussionContext?: string,
     earlierDiff?: string,
   ): Promise<DeveloperState> {
     const needsJarvis = kind !== 'new-project' && (projectId ?? 'jarvis') === 'jarvis';
@@ -2187,6 +2212,13 @@ export class DeveloperController {
   async cancelMission(missionId?: string): Promise<DeveloperState> {
     const mission = this.missions.view().mission;
     if (!mission || !['running', 'task', 'waiting-answers'].includes(mission.status)) {
+      // Lancée à l'instant : elle n'existe pas encore, et ne doit pas partir après ce « annule ».
+      if (!missionId && this.launching()) {
+        this.missions.stopLaunch(true);
+        for (let i = 0; this.launching() && i < 150; i++) await new Promise((done) => setTimeout(done, 100));
+        this.notice = this.launching() ? 'J’arrête la mission : elle ne commencera pas.' : 'Mission annulée.';
+        return this.emit();
+      }
       this.notice = 'Aucune mission n’est en cours.';
       return this.emit();
     }
@@ -2220,7 +2252,7 @@ export class DeveloperController {
 
   /** Vrai jusqu'à ce que la mission ait écrit sa fin. */
   missionWorking(): boolean {
-    return this.missions.working();
+    return this.missions.working() || this.preparing > 0;
   }
 
   /** Le rapport d'une mission plus ancienne ne touche pas au travail de la dernière. */
@@ -2232,7 +2264,10 @@ export class DeveloperController {
       return this.emit();
     }
     if (!missionId || owner === missionId) return null;
-    this.notice = owner === null
+    const shown = this.missions.view().mission;
+    this.notice = shown?.id === missionId && !shown.taskId
+      ? 'Cette mission n’a pas écrit de code : il n’y a rien à appliquer, garder ou jeter.'
+      : owner === null
       ? 'Jarvis a été relancé depuis cette mission : ce bouton ne peut plus agir. Son travail reste dans sa copie isolée (« Ouvrir le dossier »).'
       : 'Ce rapport n’est plus celui de la dernière mission : rien n’a été fait. Son travail reste dans sa copie isolée (« Ouvrir le dossier »).';
     return this.emit();

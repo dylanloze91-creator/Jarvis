@@ -22,6 +22,8 @@ export function ChatMissionReportCard({
   const [working, setWorking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const off = busy || working;
+  // Une mission arrêtée avant d'écrire n'a rien à appliquer, garder ni jeter.
+  const wrote = data.worktreePath !== null || data.applied || data.taskClosed !== null;
   const run = (action: () => Promise<string | null>): void => {
     setWorking(true);
     void action()
@@ -32,7 +34,7 @@ export function ChatMissionReportCard({
     <section className="flex flex-col gap-2 rounded-xl border border-emerald-400/20 bg-emerald-950/20 px-3 py-3" data-chat-mission="report">
       <p className="text-[13px] font-medium text-emerald-100">Rapport de mission</p>
       <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-slate-200">{data.markdown}</pre>
-      <div className="flex flex-wrap gap-2">
+      {wrote ? <div className="flex flex-wrap gap-2">
         {data.applied ? (
           data.canRevert ? (
             <Button size="sm" disabled={off} onClick={() => run(onRevert)}>
@@ -53,7 +55,7 @@ export function ChatMissionReportCard({
         <Button size="sm" variant="ghost" disabled={off || data.taskClosed !== null} onClick={() => run(onDiscard)}>
           Jeter
         </Button>
-      </div>
+      </div> : null}
       {notice ? <p className="text-[12px] text-amber-200" data-mission-report-notice>{notice}</p> : null}
     </section>
   );

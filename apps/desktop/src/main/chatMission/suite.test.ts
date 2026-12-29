@@ -28,6 +28,7 @@ const base = mkdtempSync(join(tmpdir(), 'jarvis-suite-'));
 const repo = join(base, 'Jarvis');
 const CODE = 'scripte:suite';
 const fake = new FakeOllama();
+let ask = false;
 
 /** Chaque mission crée le fichier nommé dans la demande. */
 function script(body: ChatBody): Reply {
@@ -35,7 +36,7 @@ function script(body: ChatBody): Reply {
   const text = body.messages.map((m) => m.content).join('\n');
   const name = [...text.matchAll(/Ajoute la constante (\w+)/g)].at(-1)?.[1] ?? 'inconnue';
   const done = body.messages.filter((m) => m.role === 'tool').length;
-  if (system.includes(GOAL_MARKER)) return { content: '{"goal": "g", "questions": [], "criteria": ["tests verts"]}' };
+  if (system.includes(GOAL_MARKER)) return { content: JSON.stringify({ goal: 'g', questions: ask ? ['Quelle valeur ?'] : [], criteria: ['tests verts'] }) };
   if (system.includes(DESIGN_MARKER))
     return { content: JSON.stringify({ architecture: 'un fichier', modules: [{ name, responsibility: 'constante', files: [`src/${name}.ts`] }], technologies: [], risks: [] }) };
   if (system.includes(REVIEW_MARKER)) return { content: '{"verdict": "ok", "issues": []}' };
@@ -142,7 +143,18 @@ describe('trois missions de suite depuis la discussion (tâche 03j)', () => {
     const third = await propose('b', 'gamma');
     await launch(third);
     const three = missionOf(await card('b', third.messageId));
+    // Une mission plus récente, annulée avant d'écrire : la carte de celle d'avant dit quand même « appliquée ».
+    ask = true;
+    const fourth = await propose('c', 'delta');
+    await launch(fourth);
+    ask = false;
+    expect(h.instance.state().mission?.status).toBe('waiting-answers');
+    await h.instance.cancelMission();
     await h.instance.applyTask(three);
+    expect(await card('b', third.messageId)).toMatchObject({ kind: 'report', data: { missionId: three, applied: true, canRevert: true } });
+    const nothing = await card('c', fourth.messageId);
+    expect(nothing.kind === 'report' ? nothing.data.worktreePath : null).toBeNull();
+    expect((await h.instance.applyTask(h.instance.state().mission!.id)).notice).toMatch(/n’a pas écrit de code/);
     for (const name of ['alpha', 'beta', 'gamma']) expect(existsSync(join(repo, `src/${name}.ts`)), name).toBe(true);
 
     // Rouvrir la première discussion garde son vrai rapport.

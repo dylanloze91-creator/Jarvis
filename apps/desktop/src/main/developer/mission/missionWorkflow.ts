@@ -331,6 +331,8 @@ const PHASE_LABELS: Record<TaskPhase, string> = {
 const STOPPED_SUMMARY = 'Annulée à ta demande.';
 const BUSY: readonly MissionStatus[] = ['running', 'waiting-answers', 'task'];
 
+export const LAUNCH_STOPPED = 'Mission annulée avant de commencer.';
+
 export class MissionWorkflow {
   private current: MissionState | null = null;
   /** Mission de la dernière tâche de code finie : c'est elle qu'« Appliquer » concerne. */
@@ -346,6 +348,9 @@ export class MissionWorkflow {
   /** Mission que l'utilisateur vient d'annuler. */
   private stopAsked: string | null = null;
   private flow = 0;
+  /** Un lancement qui n'a pas encore créé sa mission (Ollama répond, copie vérifiée). */
+  private starting = false;
+  private launchStop = false;
   /** Conception gardée d'une mission reprise, consommée une fois. */
   private keptDesign: KeptWork['design'] = null;
   private lastModel: string | null = null;
@@ -1008,6 +1013,20 @@ export class MissionWorkflow {
     return this.flow > 0;
   }
 
+  isStarting(): boolean {
+    return this.starting;
+  }
+
+  /** « Annule » avant que la mission existe : elle ne sera pas créée. */
+  stopLaunch(stop: boolean): void {
+    this.launchStop = stop;
+  }
+
+  /** La mission dont vient la tâche affichée ; ce n'est pas toujours la dernière lancée. */
+  taskOwner(): { id: string; projectId: string } | null {
+    return this.taskMissionId() ? { id: this.taskMission!.id, projectId: this.taskMission!.projectId } : null;
+  }
+
   /** Vrai quand l'utilisateur a annulé la mission qui travaille : rien de neuf ne doit commencer. */
   stopping(): boolean {
     return this.flow > 0 && this.stopAsked !== null && this.stopAsked === this.current?.id;
@@ -1022,7 +1041,12 @@ export class MissionWorkflow {
     chatExtras?: MissionStartExtras,
   ): Promise<DeveloperState> {
     if (this.flow > 0) return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
-    return this.track(() => this.launch(kind, request, skipQuestions, projectId, link, chatExtras));
+    this.starting = true;
+    return this.track(() =>
+      this.launch(kind, request, skipQuestions, projectId, link, chatExtras).finally(() => {
+        this.starting = false;
+      }),
+    );
   }
 
   private async launch(
@@ -1102,6 +1126,8 @@ export class MissionWorkflow {
         : project
           ? await this.loadMemory(project.id)
           : '';
+    if (this.launchStop) return this.host.notice(LAUNCH_STOPPED);
+    this.starting = false;
     this.current = createMission({
       id: `${new Date(this.now).toISOString().slice(0, 10)}-${randomId().slice(0, 8)}`,
       projectId: missionProjectId,

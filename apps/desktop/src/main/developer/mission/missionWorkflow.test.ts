@@ -10,6 +10,7 @@ import {
   GOAL_MARKER,
   REVIEW_MARKER,
 } from '@jarvis/core';
+import type { DeveloperState } from '../../../shared/developerIpc.js';
 import { createHarness } from '../controllerHarness.testkit.js';
 import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
 import { createFixtureRepo, taskScript } from '../task/taskWorkflow.testkit.js';
@@ -264,29 +265,61 @@ describe('missions sur Jarvis (0.5.2)', () => {
     const second = await h.instance.startMission('modify', 'Ajoute une constante AUTRE et exporte-la.', true);
     expect(second.mission).toMatchObject({ status: 'failed', taskId: null, summary: 'Pas commencée : Dossier des copies isolées introuvable.' });
     // Et ses boutons ne touchent pas au travail de la première.
-    expect((await h.instance.discardTask(second.mission!.id)).notice).toMatch(/plus celui de la dernière/);
+    expect((await h.instance.discardTask(second.mission!.id)).notice).toMatch(/^Cette mission n’a pas écrit de code/);
     expect(h.instance.state().codeTask?.closed).toBeNull();
     await h.instance.discardTask();
   }, 120_000);
 
   it('annuler quand les tests sont déjà verts : annulée pour de vrai, rien n’est appliqué (tâche 03j)', async () => {
-    const h = createHarness({ base: join(base, 'tard'), repo, fake, developer: { codeModel: CODE } });
+    let cancelled: Promise<DeveloperState> | null = null;
+    const h = createHarness({
+      base: join(base, 'tard'), repo, fake, developer: { codeModel: CODE },
+      onState: (state) => {
+        if (!cancelled && state.codeTask?.report && (state.mission?.status === 'task' || state.mission?.status === 'running')) cancelled = h.instance.cancelMission();
+      },
+    });
     await h.instance.validate(repo);
     askQuestions = false;
-    const running = h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', true);
-    const until = Date.now() + 90_000;
-    while (!h.instance.state().codeTask?.report && Date.now() < until) await new Promise((r) => setTimeout(r, 1));
-    // Relire une vieille mission pendant que celle-ci écrit sa fin ne prend pas sa place.
-    const id = h.instance.state().mission!.id;
-    if (h.instance.missionWorking()) await h.instance.openMission('ancienne');
-    const cancelled = await h.instance.cancelMission();
-    const done = await running;
-    expect(done.mission?.id).toBe(id);
-    // Selon l'instant : annulée, ou finie avant et dite telle quelle. Jamais « annulée » sur une mission finie.
-    expect(cancelled.notice === 'Mission annulée.').toBe(done.mission?.status === 'cancelled');
+    const done = await h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', true);
+    expect(cancelled).not.toBeNull();
+    expect((await cancelled!).notice).toBe('Mission annulée.');
+    expect(h.instance.state().mission).toMatchObject({ id: done.mission!.id, status: 'cancelled' });
     expect(done.codeTask?.applied ?? null).toBeNull();
     await h.instance.discardTask();
   }, 120_000);
+
+  it('une mission finie qui écrit encore sa fin garde sa place : ni une ancienne ni une neuve ne la prend (tâche 03j)', async () => {
+    let old = '';
+    const seen: string[] = [];
+    const h = createHarness({
+      base: join(base, 'place'), repo, fake, developer: { codeModel: CODE },
+      onState: (state) => {
+        if (!old || seen.length || state.mission?.id === old || state.mission?.status !== 'finished' || !h.instance.missionWorking()) return;
+        seen.push(state.mission.id);
+        void h.instance.openMission(old);
+        void h.instance.startMission('question', 'Que contient src/index.ts ?', false);
+      },
+    });
+    await h.instance.validate(repo);
+    old = (await h.instance.startMission('question', 'Que contient src/index.ts ?', false)).mission!.id;
+    const last = await h.instance.startMission('question', 'Que contient encore src/index.ts ?', false);
+    expect(seen).toEqual([last.mission!.id]);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(h.instance.state().mission?.id).toBe(last.mission!.id);
+  }, 60_000);
+
+  it('« annule » pendant qu’Ollama répond : la mission ne part pas, celle d’avant n’est pas touchée', async () => {
+    const h = createHarness({ base: join(base, 'attente'), repo, fake, developer: { codeModel: CODE } });
+    await h.instance.validate(repo);
+    const before = (await h.instance.startMission('question', 'Que contient src/index.ts ?', false)).mission!;
+    const starting = h.instance.startMission('question', 'Que contient encore src/index.ts ?', false);
+    expect(h.instance.missionWorking()).toBe(true);
+    expect((await h.instance.cancelMission()).notice).toBe('Mission annulée.');
+    await starting;
+    expect(h.instance.state().mission).toMatchObject({ id: before.id, status: before.status });
+    // Le « annule » ne vaut que pour celle-là.
+    expect((await h.instance.startMission('question', 'Que contient encore src/index.ts ?', false)).mission!.id).not.toBe(before.id);
+  }, 60_000);
 
   it('question : réponse du REASONER, citation relue, sans copie isolée', async () => {
     const h = createHarness({ base, repo, fake, developer: { codeModel: CODE } });

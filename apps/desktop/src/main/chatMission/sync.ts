@@ -19,6 +19,7 @@ export class ChatMissionSync {
   constructor(private readonly deps: ChatMissionSyncDeps) {}
 
   async onDeveloperState(state: DeveloperState): Promise<void> {
+    await this.syncTaskOwner(state);
     const mission = state.mission;
     const card = mission ? this.deps.hub.cardOf(mission.id) : null;
     if (!mission || !card) return;
@@ -43,6 +44,14 @@ export class ChatMissionSync {
     await this.patchMessage(card.conversationId, card.messageId, envelope, mission.id, task !== null);
   }
 
+  /** « Appliquer » sur le rapport d'avant, alors qu'une mission plus récente n'a rien écrit : sa carte suit aussi. */
+  private async syncTaskOwner({ mission, taskMission: owner, codeTask: task }: DeveloperState): Promise<void> {
+    if (!owner || owner.id === mission?.id || !task?.report) return;
+    const card = this.deps.hub.cardOf(owner.id);
+    if (!card) return;
+    await this.patchMessage(card.conversationId, card.messageId, { kind: 'report', data: reportEnvelope(owner.id, owner.projectId, task, task.report.markdown) }, owner.id, true);
+  }
+
   private async patchMessage(
     conversationId: string,
     messageId: string,
@@ -55,7 +64,7 @@ export class ChatMissionSync {
     const updated = await this.deps.store.update(conversationId, (stored) => {
       const before = stored?.messages.find((message) => message.id === messageId)?.chatMission;
       // Mission relue du disque, sans sa tâche : le vrai rapport déjà écrit reste.
-      kept = !fresh && before?.kind === 'report' && before.data.missionId === missionId;
+      kept = (!fresh && before?.kind === 'report' && before.data.missionId === missionId) || JSON.stringify(before) === JSON.stringify(envelope);
       return stored && !kept ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope, missionId })) : null;
     });
     if (!updated || kept) return;

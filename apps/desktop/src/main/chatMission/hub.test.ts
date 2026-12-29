@@ -35,6 +35,29 @@ describe('ChatMissionHub.launchProposal', () => {
     expect(refused.ok ? '' : refused.notice).toMatch(/déjà lancée/);
   });
 
+  it('deux « Lancer » presque en même temps sur deux cartes : une seule part, l’autre reste', async () => {
+    const { developer, startMission } = fakeDeveloper();
+    (developer as unknown as Record<string, unknown>).plannedCoder = () => new Promise((done) => setTimeout(() => done(null), 10));
+    const hub = new ChatMissionHub({ getSettings: settingsWithCodeModel, developer: () => developer });
+    const a = hub.recordProposal({ type: 'modifier', objectif: 'Ajouter un bouton Exporter' }).payload.proposalId;
+    const b = hub.recordProposal({ type: 'modifier', objectif: 'Ajouter un bouton Importer' }).payload.proposalId;
+    const [first, second] = await Promise.all([hub.launchProposal(a, 'jarvis', undefined, 'ma'), hub.launchProposal(b, 'jarvis', undefined, 'mb')]);
+    expect([first.ok, second.ok, startMission.mock.calls.length]).toEqual([true, false, 1]);
+    expect(hub.getProposal(b)?.status).toBe('pending');
+  });
+
+  it('« annule » juste après « Lancer » : la mission ne part pas', async () => {
+    const { developer, startMission } = fakeDeveloper();
+    (developer as unknown as Record<string, unknown>).plannedCoder = () => new Promise((done) => setTimeout(() => done(null), 10));
+    const hub = new ChatMissionHub({ getSettings: settingsWithCodeModel, developer: () => developer });
+    const { proposalId } = hub.recordProposal({ type: 'modifier', objectif: 'Ajouter un bouton Exporter' }).payload;
+    const launched = hub.launchProposal(proposalId, 'jarvis');
+    expect(await hub.cancelMission()).toMatch(/^C’est fait/);
+    expect(await launched).toMatchObject({ ok: false, notice: 'Mission annulée avant de commencer.' });
+    expect(startMission).not.toHaveBeenCalled();
+    expect(hub.getProposal(proposalId)?.status).toBe('pending');
+  });
+
   it('refuse si une autre mission a démarré entre la proposition et le clic', async () => {
     let busy = false;
     const { developer, startMission } = fakeDeveloper({ busy: () => busy });

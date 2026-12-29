@@ -383,6 +383,8 @@ export interface DeveloperState {
   notice: string | null;
   model: CodeModelState;
   codeTask: CodeTaskState | null;
+  /** La mission dont vient `codeTask` : une plus récente a pu être lancée sans rien écrire. */
+  taskMission?: { id: string; projectId: string } | null;
   /** Copies isolées jarvis-dev/* trouvées (null : pas encore listées). */
   sandboxes: SandboxView[] | null;
   worktreeRoot: string;

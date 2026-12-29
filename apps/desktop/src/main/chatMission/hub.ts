@@ -53,7 +53,7 @@ export class ChatMissionHub {
   private readonly cards = new Map<string, string>();
   /** La carte de chaque mission (tâche 03j) : une mission n'écrit jamais dans la carte d'une autre. */
   private readonly links = new Map<string, string>();
-  private launching: { before: string | null; messageId: string } | null = null;
+  private launching: { before: string | null; messageId: string; cancelled?: boolean } | null = null;
 
   constructor(private readonly deps: ChatMissionHubDeps) {}
 
@@ -100,9 +100,15 @@ export class ChatMissionHub {
   async cancelMission(): Promise<string> {
     const dev = this.deps.developer();
     if (!dev || !this.missionBusy()) return 'Aucune mission n’est en cours.';
+    const done = 'C’est fait : la mission est annulée. Tu peux en lancer une autre.';
+    // Le clic sur « Lancer » n'a pas encore atteint le Développeur.
+    if (this.launching) {
+      this.launching.cancelled = true;
+      if (!dev.missionWorking?.()) return done;
+    }
     const state = await dev.cancelMission();
     return state.notice === 'Mission annulée.'
-      ? 'C’est fait : la mission est annulée. Tu peux en lancer une autre.'
+      ? done
       : (state.notice ?? 'J’arrête la mission : l’étape en cours se termine.');
   }
 
@@ -225,21 +231,25 @@ export class ChatMissionHub {
     if (!dev) return { ok: false, notice: 'Le mode Développeur est coupé.' };
     // Un projet neuf ne se crée pas dans Jarvis : choisi sur la carte, Jarvis est modifié.
     const kind = proposal.kind === 'new-project' && projectId === JARVIS_PROJECT_ID ? 'modify' : proposal.kind;
-    // Tâche 03h : le choix a pu changer depuis la carte. Un autre modèle que celui affiché ne part pas sans un second clic.
-    const planned = await dev.plannedCoder?.(kind).catch(() => null);
-    if (planned && planned.model !== proposal.codeModel) {
-      const notice = planned.reason || `C’est « ${planned.model} » qui écrira le code.`;
-      this.patchProposal(proposalId, { codeModel: planned.model, coderNotice: notice });
-      return { ok: false, notice, changed: true };
-    }
-    if (this.proposals.get(proposalId)?.status === 'launched') return { ok: false, notice: 'Cette mission est déjà lancée.' };
     const before = dev.state().mission?.id ?? null;
-    this.launching = { before, messageId };
-    // Réservé juste avant de démarrer : un second clic pendant le démarrage voit « déjà lancée ».
+    // Réservé avant toute attente : un second clic voit « déjà lancée », une autre carte « déjà en cours ».
+    const launching: NonNullable<typeof this.launching> = { before, messageId };
+    this.launching = launching;
     this.patchProposal(proposalId, { status: 'launched' });
-    const request = (requestOverride ?? proposal.launchObjectif ?? proposal.objectif).trim();
     let state: Awaited<ReturnType<DeveloperController['startMission']>>;
     try {
+      // Tâche 03h : le choix a pu changer depuis la carte. Un autre modèle que celui affiché ne part pas sans un second clic.
+      const planned = await dev.plannedCoder?.(kind).catch(() => null);
+      if (launching.cancelled) {
+        this.patchProposal(proposalId, { status: 'pending' });
+        return { ok: false, notice: 'Mission annulée avant de commencer.' };
+      }
+      if (planned && planned.model !== proposal.codeModel) {
+        const notice = planned.reason || `C’est « ${planned.model} » qui écrira le code.`;
+        this.patchProposal(proposalId, { status: 'pending', codeModel: planned.model, coderNotice: notice });
+        return { ok: false, notice, changed: true };
+      }
+      const request = (requestOverride ?? proposal.launchObjectif ?? proposal.objectif).trim();
       state = await dev.startMission(kind, request, false, projectId);
     } catch (error) {
       this.patchProposal(proposalId, { status: 'pending' });
