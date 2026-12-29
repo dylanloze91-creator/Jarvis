@@ -1,0 +1,27 @@
+---
+statut: a-verifier
+pour: testeur
+repare: testeur
+depend-de: 03j
+---
+
+# 03q — Développeur : au bout de 80 messages, la discussion ne descend plus
+
+Vu dans la fenêtre d'essai, 29/12, pendant l'essai de la 03g : Jarvis pose sa question (« Je la lance, ou je la retire ? »), mais l'écran reste sur un ancien message. Dylan ne voit ni sa phrase ni la réponse. La 5.0.85 a la même ligne de code, donc sans doute la même panne.
+
+**Ce que Dylan veut au fond** : voir la dernière chose dite, toujours.
+
+**Cause** : le fil garde 80 messages au plus. La fenêtre descendait quand leur *nombre* changeait ; une fois le fil plein, il ne change plus jamais. La lecture à voix haute des réponses se basait sur le même nombre : elle se taisait aussi. Les deux regardent maintenant *quel* est le dernier message, donc la taille du fil ne compte plus.
+
+**Pas couvert** : si Dylan remonte lire un ancien message, une nouvelle réponse le ramène en bas, comme avant.
+
+**Réussi si** : avec un fil de 80 messages, la réponse à une phrase courte est à l'écran sans toucher la molette.
+
+## Comment l'essayer
+
+Branche `claude/equipe-03q-fil`, commit `f8f4799c` (part de `b43ed64f`). Onglet Développeur, projet Jarvis, plus de 80 messages : « ne lance pas la mission ».
+
+**Vérificateur** : la lecture à voix haute (jamais un ancien message relu en changeant de projet ou en rouvrant l'écran), un fil court, un fil qui passe de 79 à 81.
+
+## Journal
+- 29/12, 14 h 17 (testeur) : ouverte et réparée. Types et style bons, essais de l'écran Développeur 10 verts. Suite complète et vraie fenêtre : PAS FAIT, dès que Qwen 4 a fini sa mission. Testé à la voix : PAS FAIT.

@@ -134,3 +134,14 @@ Dans Développeur, projet « Jarvis » :
   - **Pas couvert** : c'est encore une règle, pas de la compréhension (04k). Une phrase de plus de 14 mots, ou qui ne dit pas le mot « mission » (« relance le truc de tout à l'heure »), suit le chemin d'avant. « Tu as lancé la mission ? » sans proposition à l'écran va toujours au modèle.
   - **Contrôles** : types et style bons ; cœur `src/developer` 1 206 verts ; bureau `projects`, `controller`, `chat-missions-direct` 20 verts. Suite complète et vraie fenêtre : PAS FAIT, dès que la mission de Qwen 4 est finie. Testé à la voix : PAS FAIT.
   - **Vérificateur** : les phrases de ton tableau, d'autres du même genre avec et sans proposition, et de vraies demandes qui contiennent le mot « mission » (« renomme la mission en tâche ») : elles doivent rester des demandes.
+- 29/12, 14 h 17 (testeur), par la fenêtre sur `0749e66b` : **part Windows bonne.** Le fil relu après coup :
+
+  | Tapé | Obtenu |
+  | --- | --- |
+  | « Ajoute un bouton pour vider le journal », puis « tu peux lancer la mission ? », « vas-y, relance la mission », « lance la mission de tout à l'heure » | Les trois fois : « Rien n'est lancé pour l'instant. La mission proposée : … Je la lance, ou je la retire ? », la carte reste |
+  | « non laisse tomber », puis « ok vas-y lance la mission merci beaucoup » | Retirée, puis « Dis-moi en une phrase ce que je dois changer » |
+  | « ne lance pas la mission », « non, lance pas la mission » | « D'accord, je ne lance rien. » |
+  | Une vraie demande, puis « lance la mission que tu as proposée » | La bonne mission part |
+
+  - Vu en passant, et réparé à part : la question n'était pas visible sans descendre à la main (carte 03q).
+  - Suite complète : PAS FAIT, la place est prise. Le senior a rejoué seuls les deux rouges de `b43ed64f` : verts.
