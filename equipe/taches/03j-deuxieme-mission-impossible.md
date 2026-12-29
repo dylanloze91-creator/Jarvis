@@ -64,3 +64,6 @@ depend-de: 03e
   - **Contrôles** : types et style sans erreur ; 94 essais du Développeur verts, dont un nouveau sur la longueur du suivi. **Pas faits** : l'écran (je n'ai pas ouvert la fenêtre), la suite complète, une relecture.
 - 29/12, 10 h 15 (testeur), par la fenêtre sur `2ea50590` : **part Windows bonne.** Le champ et « Envoyer » restent visibles pendant et après la mission, le suivi est replié. « Appliquer » puis « Annuler l'application » : la copie est exactement comme avant, le rapport le dit, et « Appliquer » est grisé. Six missions lancées de suite, chacune avec sa carte.
 - 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Lu (cartes, trois missions de suite, suivi) ; les nouveaux essais échouent sans le correctif (5 rouges).
+  - Nombres de la branche : voir la 03h.
+  - Reste sous Windows : rien de plus que la part déjà faite par le testeur.

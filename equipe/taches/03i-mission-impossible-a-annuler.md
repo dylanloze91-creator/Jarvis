@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -68,3 +68,10 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 - 29/12 (senior) : `07e4da78`, le reste noté plus haut : « arrête un peu avec cette histoire de mission là » répond maintenant « Je n'ai rien annulé : la mission continue ». Essai ajouté ; pas essayé dans la fenêtre.
 - 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
 - 29/12, 11 h 38 (testeur), par la fenêtre sur `07e4da78` : le reste est réglé (1 sur 1). « arrête un peu avec cette histoire de mission là », mission en cours → « Je n'ai rien annulé : la mission continue. Pour l'arrêter, dis seulement « annule la mission » », sans modèle, et elle continue.
+- 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Essayé dans une vraie discussion, avec un faux modèle, mission en cours.
+  - Fait : dire « stop la mission », « coupe la mission », « annule-moi la mission » ou « annulez-moi cette mission ».
+  - Obtenu : aucune règle ne prend ces phrases ; elles vont au modèle, qui peut répondre « je procède à l'annulation de la mission » pendant que la mission continue.
+  - Attendu : la mission est annulée, ou Jarvis dit qu'il n'a rien annulé. Jamais une annulation annoncée qui n'a pas lieu.
+  - Le reste essayé est bon : « annule la mission », « annulez la mission », « tu peux arrêter la mission ? » annulent ; « n'annule pas la mission » n'annule rien.
+  - Nombres de la branche : voir la 03h.
+  - Reste sous Windows, après reprise : les quatre phrases ci-dessus pendant une mission ; annuler pendant une question, pendant la revue, et avec de la musique qui joue.

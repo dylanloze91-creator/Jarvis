@@ -39,3 +39,7 @@ Vu dans la mission 09d-3 de Qwen 4, par la fenêtre, le 29 décembre (mission `2
 - 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
 - 29/12, 11 h 38 (testeur), par la fenêtre sur `6f54c674`, mission 09d-3, troisième essai : **une ligne sur trois vue, bonne.** La correction de Qwen 4 n'a rien écrit : « aucun fichier n'a changé, les tests ne sont pas relancés », et la mission passe à la revue puis finit honnêtement. Pas rencontrés : l'essai trop lent rejoué seul, et la revue qui invente une contrainte (elle n'a fait aucune remarque). Je les note dès qu'une mission les montre ; d'ici là, les essais à faux modèle du vérificateur en tiennent lieu.
   - **À savoir** : le diagnostic (Ornith) s'est trompé de cause deux fois, et Qwen 4 a suivi. Le plan accuse l'effacement d'un champ qui n'y est pour rien.
+- 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Essayé à part : l'essai trop lent n'est rejoué que si les délais expliquent tout ; une contrainte inventée entre guillemets est repérée, une contrainte écrite ne l'est pas ; dans le doute elle bloque. Les nouveaux essais échouent sans le correctif.
+  - À savoir : une contrainte inventée sans guillemets ni mot-clé bloque encore (côté prudent).
+  - Nombres de la branche : voir la 03h.
+  - Reste sous Windows : une mission avec un essai trop lent sans rapport (il doit être rejoué seul) ; une revue qui invente une contrainte (la mission ne doit pas bloquer dessus).

@@ -67,3 +67,6 @@ Durée en plus : une série de tests avec l'ancien code, et deux vérifications 
   - **Vérificateur** : `fixProof.test.ts` (cœur et bureau, dix missions à faux modèle). **Testeur** : la 09d-2 depuis `390116b8`, pour voir Qwen 4 prévenu.
 - 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
 - 29/12, 11 h 38 (testeur), par la fenêtre sur `6f54c674` : **part Windows bonne, codeur prévenu compris.** Mission 09d-3, troisième essai : Qwen 4 change le code sans écrire d'essai, tous les tests sont verts. Jarvis ne dit pas « réussie » : il le renvoie corriger, puis finit par « Tests verts, correction non prouvée : à vérifier toi-même… aucun essai n'a été ajouté ». C'est juste : 8 tests cachés sur 9, la panne est toujours là.
+- 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Essayé à part : aucun essai rouge avec l'ancien code, essai sans rapport, essai qui ne se charge pas, essai trop lent, faux chemin : jamais de preuve. Essai changé et rouge : preuve. L'ancien code n'est remis que dans la copie isolée ; les nouveaux essais échouent sans le correctif (8 sur 10).
+  - Nombres de la branche : voir la 03h.
+  - Reste sous Windows : la part du testeur est faite.
