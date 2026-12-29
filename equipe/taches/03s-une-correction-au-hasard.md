@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 03o, 03r
 ---
@@ -21,3 +21,7 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
 **Attendu** : une piste ou une correction dont le calcul ne donne pas la valeur attendue n'est pas suivie ni enregistrée comme une correction. Une correction qui ne change aucun résultat est vue tout de suite, pas après une série complète de tests.
 
 **Pour essayer** : le code et ses essais sont dans `C:\dev\jarvis-data\apprenti\20261229-1540-fenetre-08b-7-bis\essai-2`. Partir du code d'avant la correction 1 évite de rejouer toute la mission.
+## Journal
+- 29/12, 17 h 14 (senior) : commencée, branche `claude/equipe-03s-calcul-verifie`, partie de `e96b5ecb` (03r).
+  - **Ce que Dylan veut au fond** : qu'une correction soit essayée, pas espérée. **Ce que ça ne couvrira pas** : trouver la bonne formule à la place de Qwen 4.
+  - **Deux façons** : une consigne de plus (« calcule ! »), déjà écrite et ignorée ; ou la machine calcule et relance l'essai elle-même. **Choisi : la seconde.**
