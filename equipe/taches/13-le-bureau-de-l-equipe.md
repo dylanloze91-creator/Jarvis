@@ -12,10 +12,11 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 
 - un petit programme avec sa fenêtre et son icône, qui s'ouvre même si Jarvis est fermé ; pas un fond d'écran, pas de démarrage avec Windows ;
 - fermé, plus rien ne tourne : ni programme en fond, ni surveillance. Le fermer n'arrête jamais un agent ;
+- **les noms** : « Claude » pour le senior et le testeur (avec leur poste), « **Jarvis** » pour l'apprenti, jamais « Qwen ». Le modèle du moment peut se lire en petit dans le détail, lu dans les réglages, jamais écrit en dur : le jour où il change, le bureau ne change pas ;
 - rouvert, il montre tout de suite l'état réel, avec l'heure de la dernière nouvelle.
 
-- **La vraie équipe, pas des figurants** : le senior, le testeur et Qwen 4 en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
-- **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Qwen, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
+- **La vraie équipe, pas des figurants** : le senior, le testeur et Jarvis en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
+- **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Jarvis, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
 - **Aucun appel à un modèle en plus** : une fenêtre qui regarde. Presque rien sur le processeur, rien sur la carte graphique quand elle est cachée ou qu'un jeu tourne.
 - **Chercher d'abord** ce qui existe : des bureaux en pixels pour agents de code, AI Town, ChatDev. Vérifie la licence du code **et des dessins** ; pas de personnages d'une marque.
 - S'appuie sur la même lecture de l'état que la 11a : une seule, pas deux.

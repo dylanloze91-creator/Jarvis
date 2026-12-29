@@ -42,9 +42,9 @@ desk(1.4,8,'#f7b955');box(3.5,8.8,0,.8,.9,.6,'#394b60','#26364a','#2f4055');man(
 box(10,9.6,0,1,1,.6,'#e4e8ea','#b7bfc4','#ccd3d7');box(10.1,9.7,.6,.8,.8,1,'#4cae6e','#2d7d4a','#3a955b');box(10.25,9.85,1.6,.5,.5,.5,'#62c884','#37905a','#48aa6c');
 function bub(x,y,w,a,b,tx){el('rect',{x:x,y:y,width:w,height:36,rx:8,fill:'#fff'});poly([[tx-5,y+35],[tx+5,y+35],[tx,y+43]],'#fff');
 el('text',{x:x+8,y:y+15,class:'th','font-size':12,fill:'#142131'},a);el('text',{x:x+8,y:y+29,'font-size':11,fill:'#46586a'},b)}
-var p=P(3.5,2.4,2.3);bub(140,p[1]-46,132,'Senior','répare une fenêtre',p[0]);
-p=P(10.7,2.4,2.3);bub(236,p[1]-46,132,'Testeur','essaie la mission',p[0]);
-p=P(3.9,9.2,2.3);bub(14,p[1]-46,132,'Qwen 4','écrit du code',p[0]);
+var p=P(3.5,2.4,2.3);bub(140,p[1]-46,132,'Claude · senior','répare une fenêtre',p[0]);
+p=P(10.7,2.4,2.3);bub(236,p[1]-46,132,'Claude · testeur','essaie la mission',p[0]);
+p=P(3.9,9.2,2.3);bub(14,p[1]-46,132,'Jarvis','écrit du code',p[0]);
 el('rect',{x:20,y:346,width:340,height:64,rx:8,fill:'#152335'});
 [["Senior : « C'est réparé, à toi. »",'#7cc0f5'],["Testeur : « Reçu, je refais l'essai. »",'#7fdca4']].forEach(function(t,i){el('text',{x:34,y:372+i*22,'font-size':13,fill:t[1]},t[0])});
 })();
