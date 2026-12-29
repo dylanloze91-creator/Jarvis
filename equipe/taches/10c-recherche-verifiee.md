@@ -278,3 +278,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Contrôles** : 764 essais du savoir verts, types et style bons. Deux relectures : la première a trouvé que « DC-24V » dans la question passait sans preuve, corrigé et rejoué ; les dernières reprises n'ont pas été relues. Suite complète en file, résultat ici ensuite.
   - **Testé en vrai** : vrai Qwen 4, vraie recherche, voix PAS FAIT. Je ne peux donc pas dire combien l'examen donnera.
   - **Vérificateur** : une valeur ou un détail non prouvé qui sort, avec tes propres pages. **Testeur** : vrai Qwen 4 sur les pages déjà lues, sans clé. **Un nouvel examen demande un oui de Dylan** pour la clé Tavily.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `2e04a8a0`.

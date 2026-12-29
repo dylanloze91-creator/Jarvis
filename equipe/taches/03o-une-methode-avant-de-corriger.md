@@ -95,3 +95,4 @@ depend-de:
   - Une relecture, dont les reprises n'ont pas été relues.
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
   - **Vérificateur** : ton tableau de 16 h 41, puis tes propres essais creux. **Testeur** : mission 3 de zéro, puis une mission neuve ; compte les missions justes qui ne sont pas dites « Réussie ».
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `6ff4bed8`.

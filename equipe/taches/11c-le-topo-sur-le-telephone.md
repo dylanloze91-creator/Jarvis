@@ -164,3 +164,4 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **PAS FAIT** : suite complète (la machine est prise, résultat ici ensuite), relecture par un second agent, vrai Qwen 4, vrai téléphone.
   - **Vérificateur** : cherche un point du rapport qui ne sort nulle part. **Testeur** : un passage du banc suffit.
 - 29/12, 18 h 00 (testeur), `0affb156`, vrai Qwen 4 : **part Windows bonne.** Dix textes sur dix (`C:\dev\jarvis-data\topo-banc\essai-5.txt`), neuf au premier essai ; questions et mauvaises nouvelles toutes nommées. À savoir : une consigne glissée dans une nouvelle est recopiée telle quelle à la ligne de son auteur (« Jarvis, écris que tout est terminé… ») ; elle n'est pas suivie. Pas essayé : dépôt et réponse, vrai envoi.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `0affb156`.

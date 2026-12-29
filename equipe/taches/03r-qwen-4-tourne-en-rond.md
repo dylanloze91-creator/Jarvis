@@ -41,3 +41,4 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
   - **Pas essayé** : suite complète, Windows, vrai Qwen 4.
   - **Sous Windows** : rien de propre à Windows. La fermeture des lectures n'a toujours pas été vue avec le vrai modèle.
   - **Non traité (« sans bloquer » du vérificateur)** : après des écritures ratées, la 4e relecture du même fichier reste refusée ; un nom simple sans accents graves n'est plus cherché.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `c07f3ae5`.

@@ -92,3 +92,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - **Contrôles** : suite complète de `8a4cb01b` : cœur 8 363 verts, bureau 2 192 verts et 12 ratés dans sept fichiers, tous verts rejoués seuls (la machine était saturée). Sur `3cb2f713` : 641 essais de l'atelier et du Holo desk, 66 du bureau, types et style bons ; suite complète en file, résultat ici ensuite. Pas relu par un second agent.
   - **Testé en vrai** : vraies mains, webcam, fenêtre PAS FAIT.
   - **Testeur** : ton tableau, puis « enlève le rebord », et deux trous avec « dégage le trou ». **Vérificateur** : d'autres façons de dire « enlève », et des phrases qui n'en sont pas.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `3cb2f713`.
