@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 13d
 ---
@@ -28,3 +28,4 @@ Demande de Dylan, 29 décembre, 18 h 57 : « j'ai pas de retour d'information et
 
 ## Journal
 - 29/12, 19 h (responsable) : écrite.
+- 30/12, 0 h 25 (bureau, cloud) : prise, sur le « fais la 13g » de Dylan dans ma session. Ce que Dylan veut au fond : savoir sans chercher si Jarvis travaille, et ce qui le bloque. Ce que ça ne couvrira pas : un temps que rien ne mesure restera « inconnu ».
