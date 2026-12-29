@@ -1,12 +1,12 @@
 ---
 statut: a-faire
 pour: bureau
-depend-de: 13b
+depend-de: 13d
 ---
 
 # 13e — Embaucher un agent depuis le bureau
 
-Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des places vacantes, on choisit le modèle, on lui donne un petit nom, puis son rôle se décide en parlant avec lui. À faire avant la 13c.
+Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des places vacantes, on choisit le modèle, on lui donne un petit nom, puis son rôle se décide en parlant avec lui. **À faire en même temps que la discussion de la 13b, livrées ensemble** (Dylan, 17 h 33). Avant la 13c.
 
 **Ce que Dylan fait**
 

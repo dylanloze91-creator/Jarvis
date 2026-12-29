@@ -29,7 +29,9 @@ Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bu
 - **Jamais deux programmes sur la même session.** Le passage se fait un agent à la fois : sa fenêtre PowerShell se ferme proprement, travail poussé, puis le bureau reprend. Le testeur en dernier : Qwen 4 travaille avec lui.
 - Le bureau fermé, les agents continuent : il faut donc un petit programme derrière, sans fenêtre, que le bureau retrouve en se rouvrant.
 
-**Première preuve à donner, avant tout le reste** : un agent d'essai, sous Windows, à qui Dylan écrit depuis le bureau et qui répond, sans aucune fenêtre. Le testeur l'essaie avant qu'on touche au senior.
+**Avec la 13e, livrées ensemble** (Dylan, 17 h 33) : ajouter un agent et lui parler, c'est le même morceau. Un seul passage prend les deux cartes, par exception à « une carte à la fois ».
+
+**Première preuve à donner, avant tout le reste** : sous Windows, une place libre, un modèle, un petit nom ; le nouvel agent s'assoit, Dylan lui écrit et il répond, sans aucune fenêtre. Un agent neuf ne risque rien du travail des autres. Le testeur l'essaie avant qu'on touche au senior.
 
 **L'idée centrale : le personnage reste, la conversation change.** Un personnage, c'est un nom, une tête, un caractère, un poste (sa fiche `equipe/ROLE-…`), ses tâches et ce qu'il a fait. La conversation ou le modèle derrière peut finir, être remplacé ou recommencer à neuf : pour Dylan, c'est toujours le même employé.
 
