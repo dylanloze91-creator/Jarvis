@@ -16,6 +16,7 @@
  * - pour le reste : ce que la phrase citée doit porter pour être une réponse (un endroit, le sujet,
  *   les deux choses comparées).
  */
+import { MARQUEE } from './piece.js';
 import type { DomaineSavoir } from './sources.js';
 import type { Grandeur, ValeurSavoir } from './valeurs.js';
 import { estLangueEtrangere, sansAccents } from './verification.js';
@@ -213,7 +214,7 @@ export function sorteAttendue(texte: string, domaine: DomaineSavoir | null, mots
   if (/\ba quoi (?:ca |ça )?sert\b|\bsert a quoi\b/.test(t)) return { ...vide, genre: 'explication', usage: true, dit: 'à quoi ça sert' };
   if (/\bcomment\b|\bpourquoi\b|\bc'est quoi\b|\bqu'est[- ]ce qu/.test(t)) return { ...vide, genre: 'explication', cause: /\bpourquoi\b/.test(t), dit: 'une explication' };
   if (/\bexiste\b|\by a-t-il\b|\best[- ]ce (?:que je peux|qu'on peut)\b|\bpeut-on\b|\bpuis-je\b/.test(t)) return { ...vide, genre: 'existence', dit: 'oui ou non' };
-  if (/\bcombien (?:(?:ca |ça )?coute(?:nt)?|vaut|valent)\b|\bprix\b|\btarifs?\b|\bcoute(?:nt)? combien\b/.test(t)) {
+  if (/\bcombien (?:(?:ca |ça )?coute(?:nt)?|vaut|valent)\b|\bprix\b|\btarifs?\b|\bcoute(?:nt)? combien\b/.test(t) && !MARQUEE.test(t)) {
     return { ...vide, genre: 'prix', grandeurs: { prix: bornes('prix', t, domaine) }, dit: 'un prix' };
   }
   if (/\bquel(?:le)?s? (?:est |sont )?(?:le |la |les )?(?:fusibles?|relais)\b|\bfusible\b/.test(t)) {

@@ -18,7 +18,7 @@ export function extractKnowledgeIntent(prompt: string): KnowledgeToolPlan | null
   }
 
   // « Combien de mémoire flash dans un ESP-12F ? » : celle d'une puce, pas la sienne.
-  const otherMemory = /m[ée]moire\s+(?:flash|vive|morte|cache|vid[ée]o|interne|ram|rom|eeprom|sram)\b|m[ée]moire\b.*\b(?:une?|esp\w*|arduino|raspberry|stm32\w*|puce|microcontr[ôo]leur)(?![\p{L}\d])/iu.test(text);
+  const otherMemory = /m[ée]moire\s+(?:flash|vive|morte|cache|vid[ée]o|interne|ram|rom|eeprom|sram)\b|m[ée]moire\b.{0,60}?\b(?:esp\d\w*|arduino|raspberry|stm32\w*|puce|carte sd|cl[ée] usb|t[ée]l[ée]phone|iphone|microcontr[ôo]leur)(?![\p{L}\d])/iu.test(text);
   if (
     !otherMemory &&
     (/(?:combien|stats?|statistiques?|taille)\s+(?:de\s+)?(?:ta\s+|la\s+)?m[ée]moire/i.test(text) ||

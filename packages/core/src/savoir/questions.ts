@@ -26,7 +26,7 @@ import { extractSiteBlockIntent } from '../siteblock/intent.js';
 import { looksLikeSpeakerScreenIntent } from '../speaker/screen.js';
 import { extractYoutubeUrl } from '../youtube/url.js';
 import { attendUneValeur, sorteAttendue, type SorteAttendue } from './attendu.js';
-import { demandeValeurTechnique, pieceElectronique } from './piece.js';
+import { demandeValeurTechnique, MARQUEE, pieceElectronique } from './piece.js';
 import type { DomaineSavoir } from './sources.js';
 import type { Grandeur } from './valeurs.js';
 import { sansAccents } from './verification.js';
@@ -103,8 +103,12 @@ const PAS_DU_SAVOIR =
   /\bcombien de temps (?:a|va|dure|durera|prend|prendra|reste|il reste)\b.*\bimpressions? 3d\b|\bcombien d(?:e |')\S+(?: (?!si |quand )\S+)? (?:est-ce que )?(?:j'ai|on a|as-tu|tu as)\b|\bcombien\b.*\b(?:il (?:me |nous |t')?reste|reste-t-il)\b|\bcombien de (?:couches?|filaments?|temps)\b.*\b(?:a|fait|utilise|consomme) (?:l'|mon |ma |cette )imprimante\b|\bcombien de filaments?\b.*\b(?:la|ma|cette) piece\b|\b(?:sur|dans|de) (?:la|ma|cette) piece\W*$|\bpourquoi (?:le|mon) micro\b|\bimpressions? 3d\b.*\b(?:reste|finie?|terminee?|avance|en est|en cours)\b|\b(?:reste|finie?|terminee?|avance|en est)\b.*\bimpressions? 3d\b|\bou (?:est[- ]ce que )?j'ai (?:mis|range|laisse|pose|gare|perdu)\b|\bgaree?\b|\bou (?:est|sont) (?:la |le |les |ma |mon |mes )?(?:facture|carte grise|papiers|cles?)\b|\b(?:dicter|une note|(?:a|dans|sur) (?:la|ma) liste)\b|\bimprimante\b.*\bwi-?fi\b|\b(?:une|quelle|la) serie (?:tele|sur|qui|avec)\b|\b(?:chansons?|livres?|romans?|recettes?)\b|\b(?:un|quel|comme) film\b(?! (?:fep|pfa|chauffant|polyimide|kapton|protecteur|adhesif))|\bmachine a (?:cafe|laver|coudre|pain)\b|\blave-(?:linge|vaisselle)\b|\bcouples? (?:le |les )?(?:plus )?(?:celebres?|connus?|maries?|mythiques?|amoureux|star)\b|\bcouple\b.*\b(?:cinema|celebrites|acteurs)\b|\b(?:temperature|etat) (?:actuelle? )?(?:du plateau |de la buse )?(?:de |sur )(?:l'|mon |ma |cette )imprimante(?: 3d)?\W*$/;
 
 /** Un trajet, un lavage, une course : la voiture y sert, la question ne porte pas sur elle. */
-const TRAJET =
-  /\b(?:combien de (?:temps|kilometres|km|route)|quelle (?:distance|duree)|quel (?:trajet|itineraire))\b.*\b(?:en (?:voiture|auto|bagnole|caisse|camion|moto)|trajet|de route|jusqu'(?:a|au|aux|en)|(?:pour|avant d'|faut-il pour|mets? (?:pour|a)|met-on pour) ?(?:aller|rentrer|arriver|partir|rejoindre|venir|retourner))\b|\bcombien de temps\b.*\b(?:laver|nettoyer|garer|louer|vendre|acheter|assurer|immatriculer)\b.*\b(?:voiture|auto|bagnole|caisse|vehicule|camion|moto)\b/;
+const COMBIEN_DE_ROUTE = /\b(?:combien de (?:temps|kilometres|km|route)|quelle (?:distance|duree)|quel (?:trajet|itineraire))\b/;
+const VERS_QUELQUE_PART = /\b(?:pour|avant d[e']|a|met) ?(?:aller|rentrer|arriver|partir|rejoindre|venir|retourner)\b/;
+const EN_ROUTE = /\b(?:en (?:voiture|auto|bagnole|caisse|camion|moto)|de route|(?:de|du|le) trajet)\b/;
+const DE_LA_TECHNIQUE = /\b(?:(?:re)?charger?|bornes?|electriques?|vidange|prechauffage|freinage|freins?|autonomie|batterie|moteur|huile|pneus?|consomm\w*)\b/;
+const LAVER = /\bcombien de temps\b.*\b(?:laver|nettoyer|garer|louer|vendre|acheter|assurer|immatriculer) (?:la |ma |sa |une |cette |notre |l')?(?:voiture|auto|bagnole|caisse|vehicule|camion|moto)\b/;
+const estUnTrajet = (t: string): boolean => LAVER.test(t) || (COMBIEN_DE_ROUTE.test(t) && (VERS_QUELQUE_PART.test(t) || (EN_ROUTE.test(t) && !DE_LA_TECHNIQUE.test(t))));
 
 /** Ordres : une phrase qui commence par l'un d'eux n'est pas une question de savoir. */
 const ORDRE_EN_TETE =
@@ -289,7 +293,7 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   const sujet = domaineSavoir(brut) !== null || nommeLaFiche(t, contexte.nomsDeLaFiche ?? []);
   const valeur = demandeValeurTechnique(brut, sujet);
   if (!valeur && !(sujet && FORMES.some((f) => f.test(t)))) return false;
-  if (PAS_DU_SAVOIR.test(t) || TRAJET.test(t) || AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
+  if (PAS_DU_SAVOIR.test(t) || estUnTrajet(t) || AFFAIRE_DU_PC.test(t) || AFFAIRE_DE_JARVIS.test(t)) return false;
 
   // Ce que d'autres règles de Jarvis prennent déjà : elles gardent la main.
   const now = contexte.now ?? new Date();
@@ -309,7 +313,7 @@ export function estQuestionSavoir(texte: string, contexte: ContexteQuestion = {}
   const actuel = detectCurrentInfoIntent(brut, now);
   // « Il fait combien de pas, le NEMA 17 ? », « quelle plage de température mesure un DHT22 ? » : pas la météo.
   const pasLaMeteo = valeur && actuel?.kind === 'weather' && /^(?:electronique|robotique)$/.test(domaineSavoir(brut) ?? '') && !/\b(?:dehors|demain|aujourd'hui|meteo|exterieure?|ce (?:matin|soir))\b/.test(t);
-  if (actuel !== null && !pasLaMeteo && !(PRIX.test(t) || NOUVEAUTE.test(t))) return false;
+  if (actuel !== null && !pasLaMeteo && !(PRIX.test(t) || NOUVEAUTE.test(t) || (valeur && MARQUEE.test(t)))) return false;
   return true;
 }
 

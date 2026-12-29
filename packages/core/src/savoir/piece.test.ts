@@ -35,6 +35,11 @@ describe('une pièce inconnue des listes', () => {
     'quel trou je fais pour tarauder du M4',
     'Quel est le diamètre intérieur d’un roulement 608 ?',
     'Un condensateur marqué 104, ça fait combien ?',
+    'Il vaut combien le condensateur marqué 104 ?',
+    'Sur mon condensateur il y a marqué 104, ça vaut combien ?',
+    'Quelles sont les dimensions d’un roulement 608 ?',
+    'La mémoire flash d’un ESP-12F ?',
+    'Le diamètre d’un roulement 608 ?',
   ])('cherchée : %s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
 
   it.each([
@@ -104,6 +109,12 @@ describe('une valeur que rien n’appuie', () => {
     ['Une vis M3, on perce à combien ?', 'Pour une vis M3, perce à 2 mm.', [], true],
     ['Quel est le diamètre intérieur d’un roulement 608 ?', 'C’est un roulement de 25 mm.', [], true],
     ['Un condensateur marqué 104, ça fait combien ?', '104, c’est 100 nanofarads.', [], true],
+    ['Quelles sont les dimensions d’un roulement 608 ?', 'Il fait 8x22x7.', [], true],
+    ['La mémoire flash d’un ZX-12F ?', '4 Mo.', [], true],
+    ['Le diamètre d’un roulement 608 ?', '22 en extérieur.', [], true],
+    ['Combien de mémoire flash sur un ZX-12F ?', '4 Mo.', ['Mets un minuteur de 4 minutes'], true],
+    ['J’ai 4 ZX-12F : combien de mémoire flash ont-ils ?', '4 Mo chacun.', [], true],
+    ['Combien de mémoire flash sur un ZX-12F ?', '4 Mo.', ['ZX-12F | flash 4MB'], false],
     ['Quel module choisir pour un ZX4056 ?', '1. Le petit\n2. Le grand', [], false],
     [Q, 'Il donne 1 500 mA.', ['Fiche : 1,5 A max'], false],
     ['Combien de pas fait un NEMA 17 ?', 'Ça dépend de son angle.', [], false],
@@ -121,7 +132,7 @@ describe('une valeur que rien n’appuie', () => {
     expect(parleDUnePiece('Code-moi un programme pour le ZX4056', false)).toBe(false);
     expect(parleDUnePiece('Raconte-moi une blague', false)).toBe(false);
     for (const une of ['Combien de mémoire dans un ZX-12F ?', 'Un roulement comme ça, il fait quel diamètre ?', 'Quel foret pour cette vis ?', 'Quelle taille fait un X9-B2 ?']) expect(parleDUnePiece(une, false)).toBe(true);
-    for (const autre of ['Quel film passe à 20h30 ?', 'Combien de personnes en 1998 ?', 'C’est quoi le 2e plus haut sommet ?', 'Combien coûte une PS5 ?', 'Quel sac pour 20kg ?']) expect(parleDUnePiece(autre, false)).toBe(false);
+    for (const autre of ['Quel film passe à 20h30 ?', 'Combien de personnes en 1998 ?', 'C’est quoi le 2e plus haut sommet ?', 'Combien coûte une PS5 ?', 'Quel sac pour 20kg ?', 'Combien de trous sur un parcours de golf ?', 'Combien de joueurs au FIFA26 ?', 'Quelle est la date de sortie de GTA6 ?', 'Quel est le meilleur film avec R2-D2 ?', 'Quelle vis de pressoir pour mes tiges de rhubarbe ?']) expect(parleDUnePiece(autre, false)).toBe(false);
   });
 });
 

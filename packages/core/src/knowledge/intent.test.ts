@@ -32,7 +32,7 @@ describe('extractKnowledgeIntent', () => {
     expect(extractKnowledgeIntent(phrase)).toBeNull();
   });
 
-  it.each(['Combien de mémoire as-tu ?', 'stats de ta mémoire', 'taille de la mémoire'])('la sienne : %s', (phrase) => {
+  it.each(['Combien de mémoire as-tu ?', 'stats de ta mémoire', 'taille de la mémoire', 'Donne-moi la taille de ta mémoire en une phrase', 'Combien de mémoire après une indexation ?'])('la sienne : %s', (phrase) => {
     expect(extractKnowledgeIntent(phrase)?.tool).toBe('get_jarvis_memory_stats');
   });
 
