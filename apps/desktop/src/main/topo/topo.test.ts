@@ -15,12 +15,13 @@ afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }));
 
 const MINUTE = 60_000;
 const at = (hour: number, minute = 0, day = 29): number => new Date(2026, 11, day, hour, minute).getTime();
-const REPORT = '## Senior\n- **En cours** : le minuteur en grand.\n- **À demander à Dylan** : une photo d’essai avec la webcam ?\n\n## Testeur\n- **Raté** : la recherche.\n\n## Vérificateur\n_Pas encore rempli._';
+const REPORT = '## Senior\n- **En cours** : le minuteur en grand.\n- **À demander à Dylan** : une photo d’essai avec la webcam ?\n\n## Testeur\n- **Raté** : la recherche.\n- **Bon** : la voix.\n\n## Vérificateur\n_Pas encore rempli._';
 const CARDS: Record<string, string> = {
   '01-rappels.md': '---\nstatut: validee\npour: senior\n---\n# 01 — Les rappels en premier',
   '02-minuteur.md': '---\nstatut: en-cours\npour: senior\n---\n# 02 — Le minuteur en grand',
 };
-const GOOD = 'QUESTION 1: Une photo d’essai avec la webcam ?\nFINI 01: Tes rappels passent en premier.\nCOINCE: La recherche.\nSUITE: Le minuteur.\nSENIOR: Il fait le minuteur.\nTESTEUR: Il essaie la recherche.\nVERIFICATEUR: pas de nouvelles\nJARVIS: pas de nouvelles';
+/** 1 : senior, le minuteur ; 2 et 3 : testeur, la recherche puis la voix. */
+const GOOD = 'FINI: 01\nCOINCE: 2\nSUITE: 1\nSENIOR: 1\nTESTEUR: 3';
 const LATER = GOOD.replace(/FINI.*\n/, '');
 
 let worlds = 0;
@@ -52,7 +53,7 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
       asked.push(request);
       during?.();
       if (request.signal?.aborted) throw new Error('coupé');
-      yield { type: 'text', delta: world.replies.shift() ?? (asked.length === 1 ? GOOD : LATER) };
+      yield { type: 'text', delta: world.replies.shift() ?? (/FINI, au choix\n01/.test(String(request.messages[0]!.content)) ? GOOD : LATER) };
       yield { type: 'done', finishReason: 'stop' };
     },
   };
@@ -147,28 +148,28 @@ describe('le topo de l’équipe (carte 11c)', () => {
     const h = setup();
     let seen = 0;
     h.world.tester = () => ((seen += 1) === 1 ? { confirme: false, erreurs: ['la recherche n’a pas raté deux fois'] } : { confirme: true });
-    h.world.replies = [GOOD, GOOD.replace('COINCE: La recherche.', 'COINCE: La recherche a raté une fois.')];
+    h.world.report = REPORT.replace('- **Bon**', '- **Raté** : le tri.\n- **Bon**');
+    h.world.replies = [GOOD, GOOD.replace('COINCE: 2', 'COINCE: 3')];
     await h.until(at(10, 5));
     expect(h.asked[1]!.messages[0]!.content).toContain('la recherche n’a pas raté deux fois');
-    expect(h.sent[0]!.message).toContain('raté une fois');
+    expect(h.sent[0]!.message).toContain('Ce qui coince : Raté : le tri.');
     expect(h.state().streak).toBe(0);
 
     const never = setup();
     never.world.tester = () => ({ confirme: false, erreurs: ['faux'] });
-    never.world.replies = [GOOD, GOOD.replace('La recherche.', 'La recherche, encore.'), GOOD.replace('La recherche.', 'La recherche, toujours.')];
     await never.until(at(10, 30));
     expect(never.asked).toHaveLength(3);
     expect(never.sent).toHaveLength(1);
     expect(never.sent[0]!.message).toMatch(/encore faux après deux corrections[\s\S]*Une photo d’essai/);
   });
 
-  it('testeur absent : version courte vingt minutes après l’heure ; aucun mot de Qwen 4', async () => {
+  it('testeur absent : version courte vingt minutes après l’heure, sans le choix de Qwen 4', async () => {
     const h = setup();
     h.world.tester = () => null;
     await h.until(at(11));
     expect(h.sent.map((one) => one.at)).toEqual([at(10, 20)]);
     expect(h.sent[0]!.message).toMatch(/testeur n’a pas répondu/);
-    expect(h.sent[0]!.message).not.toContain('Tes rappels');
+    expect(h.sent[0]!.message).not.toContain('Fini et vérifié');
   });
 
   it('une réponse pour un autre texte, ou « confirmé » avec une erreur, ne confirme rien', async () => {
@@ -185,23 +186,15 @@ describe('le topo de l’équipe (carte 11c)', () => {
     expect((await folder.answer(digest))?.confirme).toBe(true);
   });
 
-  it('un texte raté deux fois aux contrôles n’arrive jamais au testeur', async () => {
+  it.each([['une réponse sans aucun choix', 'Le minuteur est prêt !'], ['une tâche pas finie', GOOD.replace('FINI: 01', 'FINI: 02')]])('%s, deux fois : le code choisit, rien de Qwen 4 ne part, et ce n’est pas compté bon', async (_name, faux) => {
     const h = setup();
-    h.world.replies = ['Le minuteur est prêt !', 'Tout est fini, bravo !'];
-    await h.until(at(10, 5));
-    expect(h.deposits()).toEqual([]);
-    expect(h.sent[0]!.message).toMatch(/n’a pas passé les contrôles/);
-  });
-
-  it('une ligne ratée deux fois est écrite par le code, et le testeur relit le tout', async () => {
-    const h = setup();
-    const faux = GOOD.replace('FINI 01: Tes rappels', 'FINI 02: Le minuteur');
     h.world.replies = [faux, faux];
-    await h.until(at(9, 55));
-    expect(h.deposits()).toHaveLength(1);
-    const texte = readFileSync(join(h.base, 'topo', h.deposits()[0]!), 'utf8');
-    expect(texte).not.toContain('Ça marche');
-    expect(texte).toContain('Ce qui coince');
+    await h.until(at(10, 5));
+    expect(h.asked).toHaveLength(2);
+    expect(h.sent[0]!.message).toContain('Fini et vérifié : « Les rappels en premier ».');
+    expect(h.sent[0]!.message).toContain('Ce qui coince : Raté : la recherche.');
+    expect(h.sent[0]!.message).not.toMatch(/prêt|Version courte/);
+    expect(h.state().streak).toBe(0);
   });
 
   it('un jeu : le topo attend et part après ; trop tard, il ne part pas', async () => {
@@ -262,7 +255,7 @@ describe('le topo de l’équipe (carte 11c)', () => {
     h.world.ntfyDown = false;
     h.world.replies = [GOOD];
     await h.until(at(13, 1));
-    expect(h.sent.map((one) => one.message)).toEqual([expect.stringContaining('Tes rappels passent en premier')]);
+    expect(h.sent.map((one) => one.message)).toEqual([expect.stringContaining('« Les rappels en premier »')]);
   });
 
   it('après une version courte, ce qui est fini est encore nommé', async () => {
@@ -272,7 +265,7 @@ describe('le topo de l’équipe (carte 11c)', () => {
     h.world.tester = () => ({ confirme: true });
     h.world.replies = [GOOD];
     await h.until(at(13, 1));
-    expect(h.sent[1]!.message).toContain('Tes rappels passent en premier');
+    expect(h.sent[1]!.message).toContain('« Les rappels en premier »');
   });
 
   it('dossier de relecture inutilisable : version courte, et Qwen 4 n’écrit qu’une fois', async () => {

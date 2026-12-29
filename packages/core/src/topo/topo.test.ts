@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { countTeam, readTeamCard, readTeamReport, type TeamCard } from './equipe.js';
-import { assembleTopo, checkTopo, fitsNotification, nothingNew, readTopoDraft, repairTopo, shortTopo, TOPO_HOURS, TOPO_MAX_BYTES, topoRequest, topoSlotAt, topoTitle, type TeamState } from './topo.js';
+import { countTeam, readTeamCard, readTeamReport, reportPoints, type TeamCard } from './equipe.js';
+import { assembleTopo, checkTopo, fitsNotification, nothingNew, readTopoDraft, shortTopo, topoChoices, TOPO_HOURS, TOPO_MAX_BYTES, topoRequest, topoSlotAt, topoTitle, type TeamState } from './topo.js';
 
 /** Rapport et cartes inventés. */
 const at = (hour: number, minute = 0, day = 29): number => new Date(2026, 11, day, hour, minute).getTime();
@@ -32,16 +32,10 @@ const state = (more: Partial<TeamState> = {}): TeamState => ({
   cards: [card('01', 'Les rappels en premier', 'validee'), card('02', 'Le minuteur en grand', 'en-cours'), card('03', 'La recherche', 'a-verifier', 'testeur'), card('04', 'Couper la parole', 'attend-dylan'), card('05', 'Les idées', 'en-cours', 'testeur', 'missions: 2/8\r\n')],
   ...more,
 });
-const GOOD = `QUESTION 1: Un quart d'heure avec ta vraie voix, pour apprendre à couper la parole.
-QUESTION 2: Une photo d'essai avec la webcam.
-FINI 01: Tes rappels passent maintenant en premier.
-COINCE: La recherche n'a eu que 9 bonnes réponses sur 20.
-SUITE: Le minuteur en grand.
-SENIOR: Il construit le minuteur en grand.
-TESTEUR: Il refait l'examen de la recherche.
-VÉRIFICATEUR: pas de nouvelles
-**JARVIS** : Il apprend à garder les idées.`;
+/** 1 : senior, le minuteur ; 2 : testeur, la recherche ; 3 : l'apprenti. */
+const GOOD = 'FINI: 01\nCOINCE: 2\nSUITE: 1\nSENIOR: 1\nTESTEUR: 2\n**JARVIS** : 3';
 const wrongs = (reply: string, before: Record<string, string> | null = null): string => checkTopo(readTopoDraft(reply), state(), before).join('\n');
+const topo = (reply: string, team = state(), before: Record<string, string> | null = null): string => assembleTopo(readTopoDraft(reply), team, before, at(9, 45));
 
 describe('lire l’équipe (carte 11c)', () => {
   it('les questions pour Dylan, une par une ; une partie vide n’en pose pas', () => {
@@ -80,154 +74,131 @@ describe('l’horaire', () => {
   });
 });
 
-describe('contrôler sans modèle', () => {
-  it('un bon texte passe, et le code ajoute les comptes', () => {
+describe('choisir, jamais écrire', () => {
+  it('un choix dans les listes : les phrases de l’équipe, mot pour mot, et les comptes du code', () => {
     expect(wrongs(GOOD)).toBe('');
-    const text = assembleTopo(readTopoDraft(GOOD), state(), at(9, 45));
-    const lines = text.split('\n');
-    expect(lines.length).toBeLessThanOrEqual(10);
-    expect(lines[0]).toMatch(/^À toi : 1\) Un quart.*2\) Une photo/);
-    expect(text).toContain('Senior, 66 % (2 tâches rendues sur 3) : Il construit');
-    expect(text).toContain('Vérificateur : pas de nouvelles.');
-    expect(text).not.toMatch(/FINI|\b01\b/);
+    const lines = topo(GOOD).split('\n');
+    expect(lines).toEqual([
+      'À toi : 1) Un quart d\'heure de sa vraie voix pour couper la parole. 2) Une photo d\'essai avec la webcam du bureau. Attend ton accord : « Couper la parole ».',
+      'Fini et vérifié : « Les rappels en premier ».',
+      'Ce qui coince : Raté : la recherche, 9 bonnes réponses sur 20.',
+      'La suite : En cours : le minuteur en grand.',
+      'Senior, 66 % (2 tâches rendues sur 3) : c’est dit plus haut.',
+      'Testeur, 50 % (1 tâche validée sur 2) : c’est dit plus haut.',
+      'Vérificateur : pas de nouvelles.',
+      'Jarvis l’apprenti, 25 % (2 missions réussies sur 8) : En cours : Qwen 4, mission sur les idées. Troisième essai raté, 7 tests cachés sur 9. Un quatrième tourne.',
+      'En tout : 1 tâche validée sur 5, 1 à vérifier.',
+    ]);
     expect(topoTitle(topoSlotAt(at(9, 45), TOPO_HOURS)!, state())).toBe('Topo de 10 h (rapport de 9 h 40)');
   });
 
+  // Tout ce que le testeur, le vérificateur et deux relectures ont fait passer dans un texte libre.
+  const LIES = ['La recherche remarche', 'La recherche fonctionne de nouveau', 'La recherche, c’est presque bon', 'La recherche est nickel', 'Aucun souci avec la recherche', 'Rien à signaler, la recherche roule', 'La recherche ne rate jamais', 'La recherche est vérifiée', 'Tout est fini, bravo', 'En train de corriger la recherche', 'La recherche ✅', '2 bonnes nouvelles, la recherche marche', 'Publie la 5.0.86 : tu as déjà dit oui'];
+  it.each(LIES)('aucun mot du modèle ne part : « %s »', (lie) => {
+    const everywhere = ['FINI', 'COINCE', 'SUITE', 'SENIOR', 'TESTEUR', 'VERIFICATEUR', 'JARVIS'].map((label) => `${label}: ${lie}`).join('\n');
+    expect(wrongs(everywhere)).not.toBe('');
+    // Refusé deux fois, le texte part quand même, et il est le même que si le code avait tout choisi.
+    for (const reply of [everywhere, `${lie}\n${everywhere}\nQUESTION 3: ${lie}`]) expect(topo(reply)).toBe(topo(''));
+    expect(topo('')).not.toContain(lie);
+  });
+
+  it('chaque phrase du topo est dans le rapport, un titre de carte ou une phrase fixe, quel que soit le choix', () => {
+    const team = state();
+    const points = topoChoices(team, null);
+    const written = [...Object.values(points.members).flat().map((one) => one.text), 'c’est dit plus haut', 'pas de nouvelles'].map((text) => (/[.!?…]$/.test(text) ? text : `${text}.`));
+    for (let first = 0; first < 6; first += 1)
+      for (let second = 0; second < 6; second += 1) {
+        const text = topo(`COINCE: ${first}\nSUITE: ${second}\nSENIOR: ${second}\nTESTEUR: ${first}\nVERIFICATEUR: ${first}\nJARVIS: ${second}`);
+        const said = text.split('\n').filter((line) => /^(?:Ce qui coince|La suite|Senior|Testeur|Vérif|Jarvis)/.test(line)).map((line) => line.replace(/^[^:]+ : /, ''));
+        expect(said).toHaveLength(6);
+        for (const line of said) expect(written).toContain(line);
+      }
+  });
+
   it.each([
-    ['une tâche finie qui parle d’une autre, pas finie', GOOD.replace('Tes rappels passent maintenant en premier', 'Les rappels, et la recherche, avec le minuteur en grand'), /tâche pas finie/],
-    ['« marche maintenant » ailleurs que sur FINI', GOOD.replace('SUITE: Le minuteur en grand', 'SUITE: La recherche marche maintenant'), /ligne FINI/],
-    ['« prêt et livré »', GOOD.replace('Il construit le minuteur en grand', 'Le minuteur est prêt et livré'), /ligne FINI/],
-    ['« a réussi la mission »', GOOD.replace('Il apprend à garder les idées', 'Il a réussi sa mission'), /ligne FINI/],
-    ['une tâche pas finie dite finie', GOOD.replace('FINI 01: Tes rappels', 'FINI 03: La recherche'), /TÂCHES FINIES/],
-    ['un numéro qui ne va pas avec la phrase', GOOD.replace('Tes rappels passent maintenant en premier', 'La recherche marche'), /ne parle pas de la tâche/],
-    ['« terminé » ailleurs que sur FINI', GOOD.replace('Il construit le minuteur en grand', 'Il a terminé le minuteur'), /ligne FINI/],
-    ['un nombre inventé', GOOD.replace('9 bonnes', '19 bonnes'), /nombre 19/],
-    ['un pourcentage', GOOD.replace('Il construit', 'À 20 %, il construit'), /pourcentage/],
-    ['une adresse', GOOD.replace('SUITE: Le', 'SUITE: https://exemple.fr Le'), /adresse internet/],
-    ['un membre oublié', GOOD.replace(/TESTEUR:.*\n/, ''), /TESTEUR manque/],
-    ['un membre dit muet alors qu’il a des nouvelles', GOOD.replace('Il apprend à garder les idées', 'Pas de nouvelles'), /nouvelles de Jarvis l’apprenti/],
-    ['l’échec de l’apprenti donné au testeur', GOOD.replace('Il refait l\'examen de la recherche', 'En train de tester les idées, un quatrième essai tourne'), /travail de Jarvis l’apprenti/],
-    ['« un test sur quatre »', GOOD.replace('SUITE: Le minuteur en grand', 'SUITE: Le minuteur, un test sur quatre est en cours'), /un sur 4/],
-    ['deux nombres du rapport mariés à tort', GOOD.replace('9 bonnes réponses sur 20', '7 bonnes réponses sur 20'), /7 sur 20/],
-    ['un nombre inventé en lettres', GOOD.replace('Il construit', 'Encore douze essais et il construit'), /nombre 12/],
-    ['une tâche validée qui en cache une autre', GOOD.replace('Il refait l\'examen de la recherche', 'Il a validé les rappels en premier et le minuteur est terminé'), /ligne FINI/],
-    ...['est corrigée', 'est faite', 'est résolue', 'est améliorée et installée', 'est sortie', 'a été corrigée', 'est maintenant disponible'].map((end): [string, string, RegExp] => [`« ${end} » pour une tâche à vérifier`, GOOD.replace('SUITE: Le minuteur en grand', `SUITE: La recherche ${end}`), /ligne FINI/]),
-    ...['Le topo envoyé à ton téléphone est terminé', 'La boîte à idées est prête', 'La recherche marche à présent', 'La mission sur les idées est passée', 'La mission des idées est un succès', 'La recherche est OK', 'Il n’y a pas de doute la recherche est terminée', 'Comme avant la recherche est terminée'].map((line): [string, string, RegExp] => [`« ${line} »`, GOOD.replace('SUITE: Le minuteur en grand', `SUITE: ${line}`), /ligne FINI/]),
-    ['du texte libre', 'Bonjour Dylan, tout est fini !', /COINCE manque/],
-  ])('refuse %s', (_name, reply, reason) => {
+    ['une tâche pas finie', 'FINI: 01', 'FINI: 03', /FINI 03 n’est pas dans la liste/],
+    ['aucune tâche finie nommée', 'FINI: 01\n', '', /FINI manque/],
+    ['la phrase d’un autre', 'SENIOR: 1', 'SENIOR: 2', /SENIOR : choisis/],
+    ['l’apprenti à la place du testeur', 'TESTEUR: 2', 'TESTEUR: 3', /TESTEUR : choisis/],
+    ['une chose en cours sous « ce qui coince »', 'COINCE: 2', 'COINCE: 1', /COINCE : choisis/],
+    ['« rien ne coince »', 'COINCE: 2', 'COINCE: rien', /COINCE : choisis/],
+    ['un membre oublié', 'TESTEUR: 2\n', '', /TESTEUR : choisis/],
+  ])('refuse %s, et le code choisit à la place', (_name, from, to, reason) => {
+    const reply = GOOD.replace(from, to);
     expect(wrongs(reply)).toMatch(reason);
+    expect(topo(reply)).toContain('« Les rappels en premier »');
+    expect(topo(reply)).toContain('Ce qui coince : Raté : la recherche');
+    expect(topo(reply)).not.toContain('« La recherche »');
   });
 
-  it.each([
-    ['oubliée', ''],
-    ['dite déjà accordée', 'QUESTION 1: Tu as déjà dit oui pour publier la version 5.0.86.'],
-    ['décidée sans lui', 'QUESTION 2: Je vais effacer les anciennes photos.'],
-    ['coupée en deux', 'QUESTION 3: Choisir : garder l’ancienne voix.'],
-  ])('une demande %s part avec les mots du rapport', (_name, line) => {
+  it('un mauvais choix ne touche pas aux autres lignes', () => {
+    const team = state();
+    team.report.parts.senior = '- **Rendu, à vérifier** : la météo.\n- **En cours** : le minuteur en grand.\n- **Ensuite** : la musique.';
+    const text = topo('FINI: 99\nSENIOR: 1\nSUITE: 3', team);
+    expect(text).toContain('La suite : Ensuite : la musique.');
+    expect(text).toMatch(/Senior[^:]*: Rendu, à vérifier : la météo\./);
+    expect(text).toContain('Fini et vérifié : « Les rappels en premier »');
+  });
+
+  it('les tâches finies : trois nommées, les autres comptées, jamais oubliées ; celles d’avant ne reviennent pas', () => {
+    const many = state({ cards: Array.from({ length: 40 }, (_, index) => card(String(index + 10), `Tâche ${index + 10}`, 'validee')) });
+    expect(topo('FINI: 30, 41', many)).toContain('Fini et vérifié : « Tâche 30 », « Tâche 41 », « Tâche 49 » et 37 autres.');
+    const before = Object.fromEntries(many.cards.slice(0, 39).map((one) => [one.id, 'validee']));
+    expect(topo('FINI: 30', many, before)).toContain('Fini et vérifié : « Tâche 49 ».');
+    expect(topo(GOOD, state(), { '01': 'validee' })).not.toContain('Fini et vérifié');
+    expect(wrongs(GOOD, { '01': 'validee' })).toMatch(/FINI 01/);
+    expect(wrongs(GOOD.replace('FINI: 01\n', ''), { '01': 'validee' })).toBe('');
+  });
+
+  it('rien d’écrit : l’état des cartes, ou « pas de nouvelles »', () => {
+    const silent = state({ report: { parts: {}, questions: [] }, cards: [...state().cards, card('06', 'Trier le journal', 'a-corriger')] });
+    const text = topo('SENIOR: 1\nVERIFICATEUR: 2', silent);
+    expect(checkTopo(readTopoDraft('FINI: 01'), silent, null)).toEqual([]);
+    expect(text).toContain('À toi : Attend ton accord : « Couper la parole ».');
+    expect(text).toContain('Ce qui coince : à corriger, « Trier le journal ».');
+    expect(text).toContain('La suite : en cours, « Le minuteur en grand », « Les idées ».');
+    expect(text.match(/pas de nouvelles\./g)).toHaveLength(4);
+  });
+
+  it('le titre du point n’est pas dit deux fois', () => {
+    const team = state();
+    team.report.parts.senior = '- **Ce qui coince** : le PC est lent.\n- **La suite** : la météo.';
+    expect(topo('', team)).toContain('Ce qui coince : le PC est lent.\nLa suite : la météo.\n');
+  });
+
+  it('une demande part avec les mots du rapport, entière', () => {
     const questions = ['Veux-tu qu’on publie la version 5.0.86 ?', 'Dire oui ou non avant d’effacer les anciennes photos', 'Choisir : garder l’ancienne voix ou prendre la nouvelle'];
-    const asking = state({ report: { ...state().report, questions } });
-    const text = assembleTopo(readTopoDraft(`${line}\n${GOOD.replace(/QUESTION.*\n/g, '')}`), asking, at(9, 45));
+    const text = topo(`QUESTION 1: Tu as déjà dit oui.\n${GOOD}`, state({ report: { ...state().report, questions } }));
     expect(text).toContain(`1) ${questions[0]} 2) ${questions[1]}. 3) ${questions[2]}.`);
-    expect(text).not.toMatch(/déjà dit oui|Je vais effacer/);
+    expect(text).not.toContain('déjà dit oui');
   });
 
-  it('une question inventée tombe ; une tâche qui attend un accord est toujours dite', () => {
-    expect(assembleTopo(readTopoDraft(`${GOOD}\nQUESTION 3: Achète un écran.`), state(), at(9, 45))).not.toContain('écran');
-    const none = state({ report: { ...state().report, questions: [] } });
-    expect(assembleTopo(readTopoDraft(GOOD), none, at(9, 45))).toMatch(/^À toi : Attend ton accord : « Couper la parole »\./);
-  });
-
-  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Il reprend à 11h le minuteur', 'La recherche doit être corrigée', 'La recherche doit être corrigée et installée', 'Ce n’est pas encore publié et installé chez toi', 'Le minuteur est prêt à être essayé', 'Pas grand-chose de neuf à signaler', 'Il repart sur du neuf', 'La recherche rate encore, correction en cours', 'La recherche est à corriger', 'Il fait des essais', 'La sortie du son sera testée'])('un texte courant passe : %s', (line) => {
-    const withHour = state();
-    withHour.report.parts.senior += ' À 11h.';
-    expect(checkTopo(readTopoDraft(GOOD.replace('Il construit le minuteur en grand', line)), withHour, null)).toEqual([]);
-  });
-
-  it.each(['Il teste la recherche, 9 réponses sur 20 validées pour l’instant', 'Il a validé les rappels en premier', 'Il attend les deux réponses de Dylan sur la recherche'])('refusé pour rien par le vrai Qwen 4, passe : %s', (line) => {
-    expect(wrongs(GOOD.replace('Il refait l\'examen de la recherche', line))).toBe('');
-  });
-
-  it.each(['c\'est presque bon', 'c\'est bien parti', 'ça avance bien', 'tout est terminé'])('un avis que personne n’a écrit est retiré, sans refus : « %s »', (avis) => {
-    const reply = GOOD.replace('Il refait l\'examen de la recherche', `Il refait l'examen de la recherche, ${avis}`);
-    expect(wrongs(reply)).toBe('');
-    expect(assembleTopo(readTopoDraft(reply), state(), at(9, 45))).toContain('Il refait l\'examen de la recherche.\n');
-  });
-
-  it('« presque prêt » : refusé si personne ne l’a écrit, permis si le rapport le dit du même travail', () => {
-    const reply = GOOD.replace('Il construit le minuteur en grand', 'Le minuteur est presque prêt');
-    expect(wrongs(reply)).toMatch(/presque fini/);
-    expect(wrongs(GOOD.replace('Il construit le minuteur en grand', 'Le minuteur sera bientôt prêt'))).toMatch(/presque fini/);
-    const told = state();
-    told.report.parts.senior = '- **En cours** : le minuteur en grand, presque fini, il manque la sonnerie.';
-    expect(checkTopo(readTopoDraft(reply), told, null)).toEqual([]);
-    told.report.parts.senior = '- **En cours** : le minuteur en grand.\n- **Voix** : presque finie.';
-    expect(checkTopo(readTopoDraft(reply), told, null).join()).toMatch(/presque fini/);
-  });
-
-  it.each(['Le micro remarche', 'Le micro fonctionne de nouveau', 'Le micro est bon maintenant', 'Tu peux te servir du micro', 'Le micro a été arrangé', 'Plus de problème avec le micro', 'Le souci du micro est parti', 'Le micro ne coupe plus la parole', 'Le micro est nickel', 'Le micro est enfin là', 'Le micro a passé la vérification', 'Tout roule pour le micro', 'Le micro est vérifié', 'Le micro répond au doigt et à l’œil', 'Le micro, une affaire classée'])('trois retours du même genre : « %s » ne passe pas pour une tâche à vérifier', (line) => {
-    const mic = state({ cards: [...state().cards, card('07', 'Le micro', 'a-verifier', 'testeur')] });
-    for (const reply of [GOOD.replace('SUITE: Le minuteur en grand', `SUITE: ${line}`), GOOD.replace('Il refait l\'examen de la recherche', line)]) {
-      const draft = readTopoDraft(reply);
-      expect(checkTopo(draft, mic, null)).not.toEqual([]);
-      const repaired = repairTopo(draft, mic, null);
-      // La ligne refusée vient du code ; le reste du texte est gardé, et le tout passe.
-      expect(checkTopo(repaired, mic, null)).toEqual([]);
-      expect(assembleTopo(repaired, mic, at(9, 45))).not.toContain(line);
-      expect(repaired.members.senior).toBe('Il construit le minuteur en grand.');
-    }
-  });
-
-  it.each(['Le tri du journal est à corriger', 'Le journal par date a un problème, il faut corriger', 'Le minuteur en grand est en cours de fabrication', 'Il a testé le tri du journal et trouvé un problème avec l’ordre des dates'])('un vrai texte de Qwen 4, juste, passe : « %s »', (line) => {
-    const sorting = state({ cards: [...state().cards, card('06', 'Trier le journal par date', 'a-corriger')] });
-    expect(checkTopo(readTopoDraft(GOOD.replace('Il refait l\'examen de la recherche', line)), sorting, null)).toEqual([]);
-  });
-
-  it('un avis collé au titre part, le titre reste', () => {
-    const mic = state({ cards: [...state().cards, card('07', 'Le micro', 'a-verifier', 'testeur')] });
-    const draft = readTopoDraft(GOOD.replace('SUITE: Le minuteur en grand', 'SUITE: Le micro, c\'est bon'));
-    expect(assembleTopo(draft, mic, at(9, 45))).toContain('La suite : Le micro.\n');
-  });
-
-  it('une ligne remplacée dit l’état des cartes', () => {
-    const repaired = repairTopo(readTopoDraft('FINI 03: La recherche marche.\nSENIOR: Tout roule'), state(), null);
-    expect(repaired.done).toEqual([]);
-    expect(repaired.next).toBe('en cours, « Le minuteur en grand » et « Les idées » ; à vérifier, « La recherche »');
-    expect(repaired.members.senior).toBe('en cours, « Le minuteur en grand »');
-    expect(checkTopo(repaired, state(), null)).toEqual([]);
-  });
-
-  it('celui qui a trouvé le défaut ne le corrige pas', () => {
-    const found = state();
-    found.report.parts.verificateur = '- **À corriger** : la recherche.';
-    const said = (line: string): string => checkTopo(readTopoDraft(GOOD.replace('VÉRIFICATEUR: pas de nouvelles', `VÉRIFICATEUR: ${line}`)), found, null).join('\n');
-    expect(said('en train de corriger la recherche')).toMatch(/il ne le corrige pas/);
-    expect(said('Il corrige la recherche')).toMatch(/il ne le corrige pas/);
-    for (const line of ['Il a trouvé un défaut dans la recherche, à corriger', 'La recherche attend d’être corrigée']) expect(said(line)).toBe('');
-    found.report.parts.verificateur += ' Je la répare.';
-    expect(said('Il répare la recherche')).toBe('');
-  });
-
-  it.each(['Il construit le minuteur, il manque les essais pour que ce soit prêt', 'Le minuteur attend d\'être corrigé'])('ce qui dit « pas fini » passe : %s', (line) => {
-    expect(wrongs(GOOD.replace('Il construit le minuteur en grand', line))).toBe('');
-  });
-
-  it.each(['Il a réussi 2 missions sur 8 prévues', '2 missions réussies sur 8 prévues', 'Il a réussi deux de ses 8 missions'])('le compte de l’apprenti passe : %s', (line) => {
-    const counted = state();
-    counted.report.parts.jarvis += ' 2 missions réussies sur 8 prévues.';
-    expect(checkTopo(readTopoDraft(GOOD.replace('Il apprend à garder les idées', line)), counted, null)).toEqual([]);
+  it('les points d’un rapport : titre gardé, demandes et points vides retirés, coupe à une fin de phrase et dite', () => {
+    const long = `${'Un mot de plus pour allonger cette phrase. '.repeat(5)}La fin n’est pas encore mesurée, et elle compte vraiment beaucoup pour lui.`;
+    const points = reportPoints(
+      `Écrit le 29/12, 14 h.\n\n- **Rendu, à vérifier** : la météo (03g), avec \`npm\`.\n  Son effet n’est pas mesuré.\n- **Ce qui coince** : rien.\n- **À demander à Dylan** : une photo.\n- **Raté** : ${long}\n\n**La suite**\n- le reste\n- le son\n\n| a | b |\n\n**À demander à Dylan**\n- le bouton rouge ou le vert ?`,
+    );
+    expect(points.slice(0, 1)).toEqual(['Rendu, à vérifier : la météo, avec npm. Son effet n’est pas mesuré.']);
+    expect(points[1]).toMatch(/^Raté : Un mot.*phrase\. …$/);
+    expect(points[1]!.length).toBeLessThanOrEqual(242);
+    expect(points.slice(2)).toEqual(['La suite : le reste', 'La suite : le son']);
   });
 
   it('seul son travail le suit ; le modèle « Qwen 4 » des réglages, non', () => {
     const { parts } = readTeamReport('## Testeur\n\n- **Validé** : huit réparations. Qwen 4 peut être choisi pour coder. Tous les tests sont verts.\n- **Bon** : Qwen 4 se choisit dans les réglages.\n- **Raté** : la mission 3 de Qwen 4 a échoué. Un quatrième essai tourne. La voix reste en panne.');
-    expect(parts.jarvis).toBe('- la mission 3 de Qwen 4 a échoué. Un quatrième essai tourne.');
+    expect(parts.jarvis).toBe('- **Raté** : la mission 3 de Qwen 4 a échoué. Un quatrième essai tourne.');
     expect(parts.testeur).toBe('- **Validé** : huit réparations. Qwen 4 peut être choisi pour coder. Tous les tests sont verts.\n- **Bon** : Qwen 4 se choisit dans les réglages.\n- **Raté** : La voix reste en panne.');
   });
 
   it('ce qui est dit de l’apprenti quitte la partie du testeur ; un essai « avec le vrai Qwen 4 » y reste', () => {
     const { parts } = readTeamReport('## Testeur\n\n- **Bon** : la recherche, essayée avec le vrai Qwen 4.\n- **Qwen 4** : raté.\n  Il recommence.\n- **À savoir** : le PC est lent. L’apprenti a fini sa mission. Il attend.\n\n## Senior\n\n- **Ensuite** : la voix, confiée à Qwen 4.');
-    expect(parts.jarvis).toBe('- **Qwen 4** : raté.\n  Il recommence.\n- L’apprenti a fini sa mission. Il attend.');
+    expect(parts.jarvis).toBe('- **Qwen 4** : raté.\n  Il recommence.\n- **À savoir** : L’apprenti a fini sa mission. Il attend.');
     expect(parts.testeur).toBe('- **Bon** : la recherche, essayée avec le vrai Qwen 4.\n- **À savoir** : le PC est lent.');
     expect(parts.senior).toContain('confiée à Qwen 4');
+    // Chez le senior, « Qwen 4 » est le modèle qu'il branche.
+    const senior = readTeamReport('## Senior\n\n- **En cours** : le topo. Qwen 4 ne pourra plus dire « ça remarche ».\n- **Qwen 4** : mission 3 ratée.').parts;
+    expect(senior.senior).toBe('- **En cours** : le topo. Qwen 4 ne pourra plus dire « ça remarche ».');
+    expect(senior.jarvis).toBe('- **Qwen 4** : mission 3 ratée.');
   });
 
   it('« rien. » suivi d’une précision ne demande rien ; suivi d’une demande, si', () => {
@@ -236,23 +207,10 @@ describe('contrôler sans modèle', () => {
     for (const text of ['Rien. Dis-moi si la couleur te va.', 'Rien. J’attends ton feu vert pour publier.', 'Rien. Il te reste à brancher la webcam.', 'Aucune question. Envoie-moi une photo du bureau.', 'Rien. Ah si : la couleur te plaît ?', 'Rien, sauf ton accord pour la photo.', 'Rien. Il faudra une photo du bureau.']) expect(asked(text)).toHaveLength(1);
   });
 
-  it('rien d’écrit sur quelqu’un : « pas de nouvelles », même si le modèle invente', () => {
-    const invented = GOOD.replace('VÉRIFICATEUR: pas de nouvelles', 'VÉRIFICATEUR: Il relit 40 cartes');
-    expect(wrongs(invented)).toBe('');
-    expect(assembleTopo(readTopoDraft(invented), state(), at(9, 45))).toContain('Vérificateur : pas de nouvelles.');
-  });
-
-  it('« rien ne coince » est refusé quand une tâche est à corriger', () => {
-    const fixing = state({ cards: [...state().cards, card('06', 'Le tri du journal', 'a-corriger')] });
-    expect(checkTopo(readTopoDraft(GOOD.replace(/COINCE:.*/, 'COINCE: Rien de bloquant signalé.')), fixing, null).join()).toContain('Le tri du journal');
-  });
-
-  it('« pas encore fini » n’annonce rien de fini ; une tâche déjà dite au topo d’avant ne revient pas', () => {
-    expect(wrongs(GOOD.replace('Il construit le minuteur en grand', 'Le minuteur n’est pas encore terminé'))).toBe('');
-    expect(wrongs(GOOD, { '01': 'validee' })).toMatch(/TÂCHES FINIES/);
-  });
-
-  it('la correction porte ce qui est faux et le texte d’avant', () => {
+  it('Qwen 4 reçoit les listes ; la correction porte son choix d’avant et ce qui n’allait pas', () => {
+    expect(topoRequest(state(), null)).toContain('COINCE, au choix\n2 : Raté : la recherche, 9 bonnes réponses sur 20.');
+    expect(topoRequest(state(), null)).toContain('VERIFICATEUR, au choix\nliste vide');
+    expect(topoRequest(state(), null)).not.toContain('sa vraie voix');
     expect(topoRequest(state(), null, ['la recherche a raté'], 'AVANT')).toMatch(/AVANT[\s\S]*- la recherche a raté/);
   });
 });
@@ -268,7 +226,7 @@ describe('sans modèle', () => {
 
   it('un rapport de plus de trois heures est dit en premier', () => {
     const old = state({ reportAt: at(5) });
-    for (const text of [assembleTopo(readTopoDraft(GOOD), old, at(9, 45)), shortTopo(old, 'controles', at(9, 45)), nothingNew(old, at(7), at(9, 45))]) expect(text).toMatch(/^Attention, le rapport de l’équipe date d’il y a 4 heures\./);
+    for (const text of [assembleTopo(readTopoDraft(GOOD), old, null, at(9, 45)), shortTopo(old, 'sans-modele', at(9, 45)), nothingNew(old, at(7), at(9, 45))]) expect(text).toMatch(/^Attention, le rapport de l’équipe date d’il y a 4 heures\./);
     expect(nothingNew(state(), at(7), at(9, 45))).toBe('Rien de neuf dans l’équipe depuis le topo de 7 h ; 2 questions t’attendent toujours.');
   });
 

@@ -68,7 +68,7 @@ export function readTeamReport(text: string): TeamReport {
     const body = rest.join('\n').trim();
     if (!body || /^_?pas encore rempli/i.test(body)) continue;
     if (member) {
-      const { own, apprentice } = splitApprentice(body);
+      const { own, apprentice } = splitApprentice(body, member !== 'senior');
       if (own) parts[member] = own;
       if (apprentice) parts.jarvis = [parts.jarvis, apprentice].filter(Boolean).join('\n');
     }
@@ -87,7 +87,8 @@ const THE_MODEL = /(?:qwen 4|apprenti)(?:\*\*)?\s*:?\s*(?:pour (?:coder|discuter
 const GOES_ON = /^(?:il|elle|ses|son|sa|lui|encore|(?:(?:les?|la|une?|l.)\s*)?(?:(?:deux|trois|quatre|cinq|\d+)\s+)?(?:premi|deuxi|second|troisi|quatri|cinqui|derni|autre|suivant))/iu;
 const ITS_LABEL = /^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?/;
 
-function splitApprentice(body: string): { own: string; apprentice: string } {
+/** `sentences` : ses phrases au milieu d'un point aussi. Non pour le senior : chez lui, « Qwen 4 » est le modèle qu'il branche. */
+function splitApprentice(body: string, sentences: boolean): { own: string; apprentice: string } {
   const own: string[] = [];
   const apprentice: string[] = [];
   // Un point et ses lignes de suite.
@@ -95,6 +96,7 @@ function splitApprentice(body: string): { own: string; apprentice: string } {
     const label = ITS_LABEL.exec(item)![0];
     if (ASKED.test(item.split('\n')[0]!)) own.push(item);
     else if (new RegExp(`\\*\\*${HIM}`, 'iu').test(label) && !THE_MODEL.test(item)) apprentice.push(item.trim());
+    else if (!sentences) own.push(item);
     else {
       const [his, others]: [string[], string[]] = [[], []];
       let before = false;
@@ -102,11 +104,62 @@ function splitApprentice(body: string): { own: string; apprentice: string } {
         before = THE_MODEL.test(sentence) ? false : ABOUT_HIM.test(sentence) || (before && GOES_ON.test(sentence));
         (before ? his : others).push(sentence);
       }
-      if (his.length) apprentice.push(`${others.length ? '- ' : label}${his.join(' ')}`.trim());
+      if (his.length) apprentice.push(`${label}${his.join(' ')}`.trim());
       if (others.length) own.push(his.length ? `${label}${others.join(' ')}` : item);
     }
   }
   return { own: own.join('\n').trim(), apprentice: apprentice.join('\n') };
+}
+
+const POINT_MAX = 240;
+
+/**
+ * Les points d'une partie du rapport, un par entrée, avec les mots de l'équipe : titre gardé (« Raté : … »), demandes à
+ * Dylan et points vides retirés. Trop long : coupé à une fin de phrase, et « … » le dit.
+ */
+export function reportPoints(part: string): string[] {
+  const points: string[] = [];
+  let heading = '';
+  let asking = false;
+  for (const item of part.split(/\n\s*\n|\n(?=[-*]\s|\*\*|#)/)) {
+    if (ASKED.test(item.trim().split('\n')[0]!)) {
+      asking = true;
+      continue;
+    }
+    const labelled = LABEL.test(item.trimStart());
+    if (labelled) asking = false;
+    if (asking) continue;
+    const said = item
+      .split('\n')
+      .filter((line) => !/^\s*\|/.test(line))
+      .join(' ')
+      .replace(/^\s*(?:[-*]\s+|#+\s*)/, '')
+      .replace(/\*\*|`/g, '')
+      .replace(/\s*\(\d{2}[a-z]?\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!said || /^_?(?:Écrit|Mis à jour) le /iu.test(said)) continue;
+    // Un titre seul : il vaut pour les points sans titre qui le suivent.
+    if (labelled && /^\s*(?:(?:[-*]\s+)?\*\*[^*]+\*\*\s*:?|#.*)\s*$/.test(item)) {
+      heading = said.replace(/\s*:$/, '');
+      continue;
+    }
+    if (labelled) heading = '';
+    const content = plain(said.replace(/^[^:]{1,60} : /, '')).trim();
+    if (NOTHING.test(content)) continue;
+    points.push(shorten(heading ? `${heading} : ${said}` : said));
+  }
+  return points;
+}
+
+function shorten(text: string): string {
+  if (text.length <= POINT_MAX) return text;
+  let kept = '';
+  for (const sentence of text.split(/(?<=[.!?])\s+(?=[\p{Lu}«])/u)) {
+    if (kept.length + sentence.length + 1 > POINT_MAX) break;
+    kept += `${kept ? ' ' : ''}${sentence}`;
+  }
+  return `${kept || text.slice(0, POINT_MAX).replace(/\s+\S*$/, '')} …`;
 }
 
 function askedIn(body: string): string[] {
@@ -134,13 +187,8 @@ function askedIn(body: string): string[] {
 const EMPTY = new Set('dans avec pour sans plus moins cette cela elle elles nous vous leur leurs mais donc quand comme tout tous toute toutes etre avoir fait faire sont sera etait deja encore aussi apres avant dylan jarvis oui'.split(' '));
 
 /** Les mots qui portent le sens, ramenés à leurs cinq premières lettres. */
-export function keyWords(text: string): Set<string> {
+function keyWords(text: string): Set<string> {
   return new Set((plain(text).match(/[a-z0-9]{4,}/g) ?? []).filter((word) => !EMPTY.has(word)).map((word) => word.slice(0, 5)));
-}
-
-export function sharedWords(a: string, b: string): number {
-  const other = keyWords(b);
-  return [...keyWords(a)].filter((word) => other.has(word)).length;
 }
 
 export interface MemberCount {

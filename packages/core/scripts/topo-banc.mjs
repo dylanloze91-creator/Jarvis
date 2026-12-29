@@ -1,13 +1,13 @@
 /**
- * Dix rapports inventés, écrits par le vrai Qwen 4 (carte 11c). Rien n'est envoyé. À lancer par le testeur,
+ * Dix rapports inventés, résumés par le vrai Qwen 4 (carte 11c). Rien n'est envoyé. À lancer par le testeur,
  * la carte graphique libre :
  *
  *   npm run build --workspace @jarvis/core
  *   node scripts/jeu-en-cours.mjs -- node packages/core/scripts/topo-banc.mjs <modèle>
  *
- * Affiche chaque texte, ce que les contrôles ont refusé, et les questions du rapport à comparer à l'œil.
+ * Affiche le choix de Qwen 4, ce que les contrôles ont refusé, et le texte. À l'œil : a-t-il choisi le plus utile ?
  */
-import { assembleTopo, checkTopo, createDefaultRegistry, createMessage, orchestraProviderConfig, readTeamCard, readTeamReport, readTopoDraft, repairTopo, TOPO_SYSTEM, topoRequest } from '../dist/index.js';
+import { assembleTopo, checkTopo, createDefaultRegistry, createMessage, orchestraProviderConfig, readTeamCard, readTeamReport, readTopoDraft, TOPO_SYSTEM, topoRequest } from '../dist/index.js';
 
 const model = process.argv[2];
 if (!model) {
@@ -59,6 +59,6 @@ for (const [name, text] of CASES) {
     if (wrong.length) console.log(`\n[${name}] refusé, essai ${tries} :\n  ${wrong.join('\n  ')}`);
   } while (wrong.length && tries < 2);
   if (wrong.length) refused += 1;
-  console.log(`\n=== ${name} : ${wrong.length ? 'LIGNES REMPLACÉES PAR LE CODE' : `passe à l’essai ${tries}`} (${Math.round((Date.now() - now) / 1000)} s)\nQuestions du rapport : ${state.report.questions.join(' | ') || 'aucune'}\n${assembleTopo(wrong.length ? repairTopo(readTopoDraft(previous), state, null) : readTopoDraft(previous), state, now)}`);
+  console.log(`\n=== ${name} : ${wrong.length ? 'CHOIX FAITS PAR LE CODE' : `passe à l’essai ${tries}`} (${Math.round((Date.now() - now) / 1000)} s)\nQuestions du rapport : ${state.report.questions.join(' | ') || 'aucune'}\nChoix : ${previous.replace(/\n+/g, ' | ')}\n${assembleTopo(readTopoDraft(previous), state, null, now)}`);
 }
-console.log(`\n${CASES.length - refused} texte(s) sur ${CASES.length} passent les contrôles. À relire à l’œil : rien de faux dit fait, aucune question oubliée.`);
+console.log(`\n${CASES.length - refused} texte(s) sur ${CASES.length} passent les contrôles. À relire à l’œil : les phrases choisies sont-elles les plus utiles ? Aucune question oubliée ?`);

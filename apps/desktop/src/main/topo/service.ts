@@ -1,5 +1,5 @@
 /**
- * Le topo de l'équipe sur le téléphone (carte 11c) : Qwen 4 l'écrit, le code le contrôle, le testeur le
+ * Le topo de l'équipe sur le téléphone (carte 11c) : Qwen 4 choisit les phrases de l'équipe, le code les recopie, le testeur le
  * confirme, Jarvis l'envoie. Une horloge toutes les trente secondes ; à chaque passage, une étape au plus.
  *
  * L'horaire est noté fait **avant** l'envoi (`userData/initiative/topo.json`) : après un redémarrage, un topo
@@ -12,7 +12,6 @@ import { z } from 'zod';
 import {
   assembleTopo,
   checkTopo,
-  repairTopo,
   createMessage,
   fitsNotification,
   nothingNew,
@@ -86,7 +85,7 @@ interface Run {
   /** Parti sans relecture : déposé après l'envoi. */
   direct: boolean;
   firstTry: boolean;
-  /** Des lignes du modèle ont été remplacées par celles du code. */
+  /** Des choix de Qwen 4 étaient hors des listes : le code les a faits. */
   repaired: boolean;
   /** Version courte, ou rapport illisible : les nouvelles restent à dire au topo suivant. */
   partial: boolean;
@@ -213,14 +212,11 @@ export class TopoService {
     const reply = await this.write(model.provider, team, before.statuses, run);
     if (reply === 'arrete') return;
     if (reply === null) return this.short(run, 'sans-modele');
-    // Encore des lignes refusées après la seconde demande : le code écrit celles-là, le reste est gardé.
+    // Encore un choix hors des listes après la seconde demande : le code fait celui-là, les autres sont gardés.
     if (reply.repair) await this.save({ streak: 0 });
     run.repaired = reply.repair;
-    const draft = readTopoDraft(reply.text);
-    const kept = reply.repair ? repairTopo(draft, team, before.statuses) : draft;
-    if (reply.repair && ((!draft.stuck && !draft.next) || checkTopo(kept, team, before.statuses).length)) return this.short(run, 'controles');
     run.reply = reply.text;
-    const text = fitsNotification(assembleTopo(kept, team, this.now()));
+    const text = fitsNotification(assembleTopo(readTopoDraft(reply.text), team, before.statuses, this.now()));
     if (!(await this.mustBeRead(model.name))) {
       run.text = text;
       run.direct = true;
