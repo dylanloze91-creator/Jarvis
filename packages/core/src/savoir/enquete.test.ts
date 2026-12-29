@@ -233,6 +233,27 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       }
     });
 
+    // Vérificateur, 30/12, dixième passage : la phrase et sa preuve étaient le même passage.
+    it.each([
+      ['« note » et « extrait » identiques, en anglais', { note: CHAUD_EN, page: 1, extrait: CHAUD_EN }],
+      ['« texte » et « extrait » identiques, en anglais', { texte: CHAUD_EN, page: 1, extrait: CHAUD_EN }],
+      ['une phrase anglaise à elle', { texte: 'The rating drops to 7A above 60 °C.', page: 1, extrait: CHAUD_EN }],
+      ['un morceau de page découpé, en français', { texte: 'ce relais peut couper 30 A dans une voiture', page: 1, extrait: 'ce relais peut couper 30 A dans une voiture' }],
+      ['le même morceau, sans preuve', 'ce relais peut couper 30 A dans une voiture'],
+      ['une phrase française recopiée en entier', { texte: CHAUD_FR, page: 1, extrait: CHAUD_FR }],
+    ])('une phrase recopiée d’une page, ou dans une autre langue, n’est pas dite : %s', async (_quoi, precision) => {
+      const page = `${PAGE}\nIl est faux que ce relais peut couper 30 A dans une voiture.`;
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: [precision], preuves }], [], RELAIS, { 'https://boutique.test/relais': page });
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    });
+
+    it('une précision vide n’allume pas la phrase sur les conditions', async () => {
+      const { enquete } = await avec(['', '  ']);
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).not.toContain(CONDITIONS);
+    });
+
     it('une condition qui n’est pas dite est toujours signalée : deux phrases dans un objet, « Aucune » avec un passage, un autre nom de champ', async () => {
       const deux = await avec([{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', condition: 'Jamais sur du 400 V.', page: 1, extrait: CHAUD_EN }]);
       expect(deux.enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C.');

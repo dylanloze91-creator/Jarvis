@@ -201,8 +201,9 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   // « précisions » (les accents sont déjà retirés des clés ? non : on lit les deux), « conditions » : le même champ.
   const brutes = lu?.precisions ?? lu?.['précisions'] ?? lu?.conditions ?? lu?.precision ?? lu?.condition;
   const recues: unknown[] = Array.isArray(brutes) ? brutes : brutes ? [brutes] : [];
-  const lues = recues.map((one) => precisionEcrite(one));
+  const lues = recues.filter((one) => !(typeof one === 'string' && !one.trim())).map((one) => precisionEcrite(one));
   // « Aucune. » tout court n'est pas une précision ; avec un passage à côté, c'en était peut-être une.
+  // Une précision vide (« "" ») n'en est pas une.
   const proposees = lues.filter((one) => one.preuves.length > 0 || one.autres || !(one.texte && /^aucune?(?: (?:précision|condition|exception))?s?[.!]?$/i.test(one.texte)));
   if (!controle.ok) return { controle, nue: '', socle: [], precisions: [], condition: proposees.length > 0 };
   // Des phrases enlevées de la réponse elle-même : perdues aussi.
@@ -253,6 +254,12 @@ function precisionADire(
     const page = pages[index];
     if (page && !extraitDansLaPage(page.texte, one.extrait, { min: 8, max: 400 })) trouvees.push({ page: index + 1, extrait: one.extrait });
   }
+  // La phrase est jugée seule, comme la réponse : dans une autre langue, elle n'est pas dite (dans la réponse entière,
+  // le français d'avant la couvrait).
+  if (ecrite.texte && (aEcritureEtrangere(ecrite.texte) || estLangueEtrangere(ecrite.texte))) return null;
+  // Une phrase qui est elle-même un morceau recopié d'une page n'est pas une précision : c'est un passage, et un passage
+  // découpé change de sens (« il est faux que… »). Elle serait sa propre preuve, la contre-lecture ne pourrait rien dire.
+  if (ecrite.texte && pages.some((page) => !extraitDansLaPage(page.texte, ecrite.texte!, { min: 8, max: 400 }))) return null;
   // Une preuve annoncée et introuvable : inventée, ou mal recopiée. Rien n'est dit sur sa foi.
   if (ecrite.preuves.length && !trouvees.length) return null;
   const valeurs = (texte: string): ValeurSavoir[] => valeursDansTexte(enCelsius(texte, analyse));
