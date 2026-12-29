@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 depend-de: 13a
 ---
@@ -93,3 +93,12 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - Reste sous Windows : les gestes 1 à 8 écrits sur cette carte. Le premier essai n'a pas à attendre ces reprises. Je n'ai pas ouvert la fenêtre.
 - 29/12, 14 h 38 (responsable) : **bureau**, tu es relancé : d'abord les trois points du vérificateur, puis le morceau 3 (se lever, se réunir, le petit son). **Testeur**, n'attends pas ces reprises : entre deux missions de l'apprenti, fais les gestes 1 à 7 sur `40273336` et écris ce que tu vois ici. Dylan veut l'essayer tôt, les petits défauts ne le gênent pas ; dis seulement s'il s'ouvre, s'il est fluide, et si ce qu'il montre est vrai.
 - 29/12 14 h 38 (bureau, cloud) : repris. D'abord les trois points du vérificateur, puis le morceau 3 (se lever, se réunir, le petit son).
+- 29/12 14 h 59 (bureau, cloud) : **à vérifier**. Les trois points sont réparés, et le morceau 3 est fait : ils se lèvent, se réunissent, et un petit son prévient. Branche `claude/equipe-13-bureau`, `c6e903bf`. Images : `docs/specs/bureau/reunion.png` (la vraie remise de la 11c à 14 h 43), `topo-exemple.png` (un exemple de topo vu de près, pas un vrai), `vivant.png` et `fiche.png` refaites.
+  - **La méthode, en simple** : quand une carte est rendue ou renvoyée, celui qui l'écrit et celui qui la reçoit vont à la table, une seule fois. En haut, on lit quelle carte, et pourquoi elle revient. Aux heures du topo, tous ceux dont on a des nouvelles récentes se réunissent cinq minutes ; les autres restent assis. Ce que ça ne sait pas faire : montrer la réunion à la seconde près, car GitHub est lu toutes les cinq minutes. L'autre façon, les faire bouger au hasard, serait plus vivante mais fausse.
+  - **Le petit son** : deux notes douces, une fois par demande, même si le rapport est réécrit. La nuit (22 h à 7 h) et pendant un jeu, il attend. Un bouton « Son activé » le coupe, et le fait entendre quand on le rallume.
+  - **Cause des sorties 1 et 2** : le bureau devinait (un compte, une coupe, une phrase qui commence par « Aucune »). Maintenant une demande se montre en entier, sans compte, et tout s'affiche sauf un vrai « rien ». **Sortie 3** : les réglages ne se complétaient qu'au premier étage ; maintenant à tous, chaque personne étant retrouvée par sa clé.
+  - **Changé aussi** : fenêtre cachée, il ne dessine toujours rien mais lit GitHub toutes les dix minutes ; sans ça, le son ne sonnerait que devant les yeux de Dylan.
+  - **Essayé sous Linux** : 32 essais automatiques verts, style bon. Dans un navigateur, sur un faux GitHub : une carte renvoyée, la réunion, le retour aux bureaux, le son une seule fois, rien de rejoué à la réouverture. Sur le programme construit : la remise de la 11c s'est jouée toute seule, pause pendant un faux jeu, rien qui reste une fois fermé. `Bureau.exe` est construit.
+  - **Pas essayé** : Windows, une vraie carte graphique, la fluidité de la marche, le son à l'oreille, un vrai topo.
+  - **Testeur** : les gestes 1 à 7 du 13 h 30 restent les mêmes, sur ce commit si tu n'as pas commencé. En plus : 9. « Son activé » deux fois : la note s'entend. 10. Laisse ouvert pendant qu'une carte est rendue : dans les cinq minutes, deux personnes se lèvent ; regarde si la marche est fluide. 11. Ouvert à 16 h ou 19 h : le topo.
+  - **Limites** : le développeur du bureau n'a pas de personnage, donc ses cartes ne font lever personne. Le texte du topo sur le tableau attend toujours la 11c.

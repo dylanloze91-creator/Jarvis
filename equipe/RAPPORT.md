@@ -38,10 +38,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 29/12, 13 h 30.
+Écrit le 29/12, 14 h 59.
 
-- **Rendu, à vérifier** : le bureau montre maintenant la vraie équipe. Au-dessus de chacun, sa tâche et l'heure de sa dernière nouvelle ; en bas, leurs échanges et les questions qui attendent Dylan. Images : `docs/specs/bureau/vivant.png` et `fiche.png`.
-- **Le logiciel Windows** : une fenêtre et une icône, rien qui tourne une fois fermé. Construit et essayé sous Linux, pas encore ouvert sous Windows : c'est au testeur, les gestes sont sur la carte 13.
-- **Ensuite** : ils se lèvent, se réunissent quand une carte passe de l'un à l'autre, et un petit son quand quelqu'un a besoin de Dylan.
-- **Ce qui coince** : rien. GitHub ne dit pas si un agent est ouvert ou arrêté : le bureau écrit « inconnu ».
-- **À demander à Dylan** : rien.
+- **Rendu, à vérifier** : l'équipe du bureau 3D bouge. Quand une carte est rendue ou renvoyée, les deux concernés se lèvent et vont à la table ; aux heures du topo, tous ceux qui ont donné des nouvelles. Images : `docs/specs/bureau/reunion.png` et `topo-exemple.png`.
+- **Rendu, à vérifier** : un petit son, une fois par demande faite à Dylan, coupé la nuit et pendant un jeu, avec un bouton pour le couper.
+- **Réparé, à vérifier** : les trois points du vérificateur. Toutes les demandes se lisent en entier, et un réglage partiel marche.
+- **Ce qui coince** : rien. Jamais ouvert sous Windows : c'est au testeur, les gestes sont sur la carte 13.
+- **À demander à Dylan** : quand il l'aura ouvert, est-ce que le petit son lui plaît ?
