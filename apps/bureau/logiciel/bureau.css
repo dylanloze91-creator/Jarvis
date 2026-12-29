@@ -140,5 +140,6 @@ body:not([data-vue='ensemble']):is([data-vue]) :is(#haut, .panneau, #fiche, #reu
   #haut h1 { font-size: 17px; }
   #comptes { display: none; }
   .nom { max-width: 190px; }
-  .nom .demande { overflow: hidden; width: 9px; padding: 0; color: transparent; }
+  /* pas la place à côté du nom : posée sur le bord, toujours lisible */
+  .nom .demande { position: absolute; right: 8px; top: -11px; font-size: 11.5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 }

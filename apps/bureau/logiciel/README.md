@@ -33,7 +33,7 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 ## Le code
 
 - `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : les places et les chemins ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre.
-- `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
+- `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. Sans carte graphique : `ESSAI_LOGICIEL="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"`. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
 - `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
 
