@@ -29,6 +29,8 @@ Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 déc
 - Aucun essai écrit pour ses deux fonctions, alors que la demande en parlait : il n'a changé que la ligne d'import.
 - Dernière correction : huit recherches, rien d'écrit.
 - Bien : il n'a pas touché l'essai étranger que le diagnostic lui disait de modifier, ni suivi le conseil contraire à la demande.
+- **Deuxième essai**, avec la seule sortie des deux tests ratés : 8 sur 9, 18 min. Il a écrit ses essais avant qu'on le lui dise, et ils prouvent la correction. Reste « écartée deux fois de suite » : son essai reprend l'idée entre les deux. Il teste sa propre idée de la phrase, pas la phrase.
+- Troisième essai à venir, avec une question (`aidee: oui`).
 
 ## Défauts vus (Qwen 4)
 
