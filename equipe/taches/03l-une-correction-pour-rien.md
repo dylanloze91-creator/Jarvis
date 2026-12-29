@@ -22,3 +22,4 @@ Vu dans la mission 09d-3 de Qwen 4, par la fenêtre, le 29 décembre (mission `2
 
 ## Journal
 - 29/12, 9 h 50 (testeur) : ouverte. Vérifié dans le fichier de la mission : étapes 8 à 13.
+- 29/12, 9 h 58 (testeur) : la suite de la même mission. À la dernière correction, Qwen 4 a fait huit recherches et **rien écrit** ; Jarvis a relancé 2 min 30 de tests sur un code identique, puis la même revue, avec les mêmes reproches. Attendu : une correction qui ne change aucun fichier est vue tout de suite, dite au codeur, et ne relance pas les tests. À la fin, l'annonce est honnête : « Échec », copie pas touchée.

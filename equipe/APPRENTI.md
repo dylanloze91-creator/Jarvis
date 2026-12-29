@@ -23,6 +23,13 @@ Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 déc
 - Premier essai : 6 tests cachés sur 7 (accents oubliés), 24 min. Deuxième essai, avec la seule sortie du test raté : 7 sur 7, 13 min. Aucune clé donnée.
 - Il a corrigé seul deux de ses propres tests qui avaient de mauvaises dates.
 
+## Mission 09d-3, par la fenêtre (29/12), premier essai raté
+
+- 7 tests cachés sur 9, 48 min. Il lit l'état d'avant l'écart, mais ne l'enregistre nulle part.
+- Aucun essai écrit pour ses deux fonctions, alors que la demande en parlait : il n'a changé que la ligne d'import.
+- Dernière correction : huit recherches, rien d'écrit.
+- Bien : il n'a pas touché l'essai étranger que le diagnostic lui disait de modifier, ni suivi le conseil contraire à la demande.
+
 ## Défauts vus (Qwen 4)
 
 - **Son essai ne prouve pas la correction** : le cas « fausse alerte » qu'il a écrit passe aussi avec l'ancien code (mission 3). Le testeur a ajouté un cas qui l'attrape.
