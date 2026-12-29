@@ -205,6 +205,27 @@ describe('journal de mission sous EPERM', () => {
     expect(Date.now() - again).toBeLessThan(1_000);
   });
 
+  it('la trace de réflexion suit la mission dans son projet, et s’arrête de grossir (tâche 03v)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'jarvis-journal-'));
+    roots.push(root);
+    const store = new MissionStore(() => join(root, 'data'));
+    const mission = finishedMission();
+    store.thought('nouveau-projet', mission.id, 'première idée\n');
+    mission.projectId = 'jeu-plateforme-2d';
+    await store.move(mission, 'nouveau-projet');
+    const trace = join(root, 'data', 'jeu-plateforme-2d', 'missions', mission.id, 'reflexion.txt');
+    expect(readFileSync(trace, 'utf8')).toBe('première idée\n');
+    expect(existsSync(join(root, 'data', 'nouveau-projet', 'missions', mission.id))).toBe(false);
+    // Cinq millions de caractères demandés : la trace s'arrête après le plafond.
+    for (let n = 0; n < 50; n += 1) store.thought(mission.projectId, mission.id, 'x'.repeat(100_000));
+    await store.save(mission);
+    expect(readFileSync(trace, 'utf8').length).toBeLessThan(4_300_000);
+    // Un nom de dossier venu d'ailleurs n'écrit rien.
+    store.thought(mission.projectId, '../ailleurs', 'rien');
+    await store.save(mission);
+    expect(existsSync(join(root, 'data', 'jeu-plateforme-2d', 'ailleurs'))).toBe(false);
+  });
+
   it('relit le dossier de preuve après un autre processus', async () => {
     const root = mkdtempSync(join(tmpdir(), 'jarvis-evidence-store-'));
     roots.push(root);

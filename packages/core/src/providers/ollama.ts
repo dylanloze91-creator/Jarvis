@@ -1,3 +1,4 @@
+import { estimateTokens } from '../history/budget.js';
 import type { ChatMessage, ToolCall } from '../types.js';
 import { parseNDJSON } from './ndjson.js';
 import { safeJsonParse } from './sse.js';
@@ -165,7 +166,7 @@ export class OllamaProvider implements LLMProvider {
       );
     }
 
-    const thought = { text: '', max: thinkTokens, cut: false };
+    const thought = { text: '', max: thinkTokens, answer: request.maxTokens ?? 0, cut: false };
     let usage: ChatUsage | undefined;
     try {
       for await (const event of this.consume(response.body, code !== undefined, request.tools ?? [], thought)) {
@@ -175,6 +176,9 @@ export class OllamaProvider implements LLMProvider {
         }
         yield event;
       }
+    } catch (error) {
+      if (error instanceof ThinkingOverflowError) usage = error.usage;
+      throw error;
     } finally {
       if (thought.cut) stop?.abort();
       if (code?.onThought) code.onThought({ model: this.model, think, options, thinking: thought.text, cut: thought.cut, ...(usage ? { usage } : {}) });
@@ -186,7 +190,7 @@ export class OllamaProvider implements LLMProvider {
     reportUsage: boolean,
     offeredTools: readonly ToolSchema[],
     /** Ce que le modèle réfléchit, à part du texte. `max` : jetons au plus, 0 sans limite. */
-    thought: { text: string; max: number; cut: boolean },
+    thought: { text: string; max: number; answer: number; cut: boolean },
   ): AsyncGenerator<ChatStreamEvent> {
     const pending = new Map<number, ToolCall>();
     let sawStructuredToolCall = false;
@@ -248,7 +252,10 @@ export class OllamaProvider implements LLMProvider {
         // Un jeton fait 3 à 4 lettres : au-delà, il a dépassé sa place sans que le plafond d'Ollama l'arrête.
         if (thought.max && !fullText && !sawStructuredToolCall && thought.text.length > thought.max * 5) thought.cut = true;
       }
-      if (thought.cut) throw new ThinkingOverflowError(this.model);
+      if (thought.cut) {
+        const outputTokens = estimateTokens(thought.text);
+        throw new ThinkingOverflowError(this.model, { promptTokens: 0, promptMs: 0, outputTokens, outputMs: 0, loadMs: 0, totalMs: 0 });
+      }
       if (content) {
         fullText += content;
         if (!sniffed) {
@@ -291,9 +298,10 @@ export class OllamaProvider implements LLMProvider {
       }
     }
 
-    if (thought.max && thought.text && doneReason === 'length' && !fullText.trim() && !sawStructuredToolCall) {
+    // Le plafond d'Ollama compte tout ensemble : une réponse coupée bien avant sa part, c'est la réflexion qui l'a mangée.
+    if (thought.max && thought.text && doneReason === 'length' && !sawStructuredToolCall && estimateTokens(fullText) < thought.answer * 0.6) {
       thought.cut = true;
-      throw new ThinkingOverflowError(this.model);
+      throw new ThinkingOverflowError(this.model, usage);
     }
 
     if (malformedDetail) {

@@ -92,10 +92,14 @@ describe('chaque modèle avec sa notice (tâche 03v)', () => {
     }
   });
 
-  it('un jeton de réponse coupé par le plafond n’est pas une réflexion sans fin', async () => {
-    const server = ollama([{ message: { thinking: 'je pense' } }, { message: { content: 'début de réponse' }, done: true, done_reason: 'length' }]);
-    expect((await coder(server).complete({ system: 's', prompt: 'p', maxTokens: 900 })).text).toBe('début de réponse');
-    expect(server.sent).toHaveLength(1);
+  it('une réponse coupée par la réflexion repart ; une réponse longue coupée à sa place reste', async () => {
+    const coupee = (content: string) => ollama([{ message: { thinking: 'je pense' } }, { message: { content }, done: true, done_reason: 'length', eval_count: 17_000 }]);
+    const mangee = coupee('{"plan":');
+    const reponse = await coder(mangee).complete({ system: 's', prompt: 'p', maxTokens: 900 });
+    expect([reponse.text, mangee.sent.length, reponse.usage?.outputTokens]).toEqual(['ok', 2, 17_000]);
+    const longue = coupee('un mot '.repeat(600));
+    await coder(longue).complete({ system: 's', prompt: 'p', maxTokens: 900 });
+    expect(longue.sent).toHaveLength(1);
   });
 
   it('plus de temps pour qui réfléchit ; le grand contexte seulement si le PC le permet', () => {

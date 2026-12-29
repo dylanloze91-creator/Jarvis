@@ -23,6 +23,7 @@ import {
   type Settings,
   type VolumeImpression,
   GAME_WORK_REPLY,
+  isQwen4,
 } from '@jarvis/core';
 import { dossierDe } from '../essai/edition.js';
 import { guardUrl } from '../tools/web.js';
@@ -117,6 +118,8 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
           model,
           stream: false,
           format: 'json',
+          // Qwen 4 réfléchit d'office : ses 800 jetons y passeraient.
+          ...(isQwen4(model) ? { think: false } : {}),
           messages: [
             { role: 'system', content: systeme },
             { role: 'user', content: demande },

@@ -141,10 +141,13 @@ export class ProviderError extends Error {
   }
 }
 
-/** Le modèle a réfléchi jusqu'au bout de sa place, sans rien répondre (tâche 03v). */
+/** Le modèle a réfléchi jusqu'au bout de sa place : rien d'écrit, ou une réponse coupée (tâche 03v). `usage` : ce qu'il a quand même écrit. */
 export class ThinkingOverflowError extends ProviderError {
-  constructor(model: string) {
-    super(`« ${model} » a réfléchi trop longtemps sans rien répondre : je l’ai arrêté.`);
+  constructor(
+    model: string,
+    readonly usage?: ChatUsage,
+  ) {
+    super(`« ${model} » a réfléchi trop longtemps sans finir sa réponse : je l’ai arrêté.`);
     this.name = 'ThinkingOverflowError';
   }
 }

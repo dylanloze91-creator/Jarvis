@@ -131,7 +131,9 @@ export async function* answerAnyway(provider: LLMProvider, request: ChatRequest,
   } catch (error) {
     if (!(error instanceof ThinkingOverflowError) || request.signal?.aborted) throw error;
     reset();
-    yield* provider.streamChat({ ...request, think: false });
+    for await (const event of provider.streamChat({ ...request, think: false }))
+      // Ce qu'il a réfléchi pour rien compte aussi dans le total.
+      yield event.type === 'done' && error.usage ? { ...event, usage: addUsage(error.usage, event.usage) } : event;
   }
 }
 

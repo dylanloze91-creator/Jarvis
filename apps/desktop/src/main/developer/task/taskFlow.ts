@@ -81,7 +81,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
 import { PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
-import { patientFetch } from '../models/patientFetch.js';
+import { headContext } from '../../headContext.js';
 import { SandboxNotRestored } from './sandbox.js';
 import { buildTaskReport } from './report.js';
 import { SANDBOX_NPM_CI_ARGS } from './suites.js';
@@ -1486,7 +1486,7 @@ export class TaskRun extends TaskRunBase {
       model: state.model,
       baseUrl: ollama.baseUrl,
       options: this.deps.modelOptions(state.model),
-      fetch: patientFetch,
+      fetch: headContext.fetch,
     });
     const pause = () => this.yieldToChat(signal, addStep, step);
     step('model', 'done', state.model);

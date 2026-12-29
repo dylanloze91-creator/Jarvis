@@ -115,7 +115,7 @@ import { createReadTools } from './tools/readTools.js';
 import { samePath } from './task/sandbox.js';
 import { ollamaModelsDir } from './models/hardwareProbe.js';
 import { createOllamaApi, type OllamaApi } from './models/ollamaApi.js';
-import { patientFetch } from './models/patientFetch.js';
+import { headContext } from '../headContext.js';
 import { CodeModelStore } from './models/store.js';
 import { CodeModelWorkflow, type WorkflowDeps } from './models/workflow.js';
 import { ChatActivity } from './task/chatActivity.js';
@@ -681,7 +681,7 @@ export class DeveloperController {
           baseUrl: this.ollama().baseUrl,
           // Une question posée dans la fenêtre : Dylan attend la réponse, le modèle ne réfléchit pas d'abord.
           options: this.models.optionsFor(model, 'parler'),
-          fetch: patientFetch,
+          fetch: headContext.fetch,
         });
         const result = await runAsk(
           {
@@ -1296,7 +1296,7 @@ export class DeveloperController {
             model: talking,
             baseUrl: this.ollama().baseUrl,
             options: this.models.optionsFor(talking, 'parler'),
-            fetch: patientFetch,
+            fetch: headContext.fetch,
           });
           const result = await runProjectChatTurn(
             {
@@ -2271,7 +2271,8 @@ export class DeveloperController {
   private keepThought({ model, think, options, thinking, cut, usage }: ThoughtTrace): void {
     if (cut) this.appendLog(`${model} a réfléchi trop longtemps sans rien répondre : arrêté, la même demande repart sans réflexion.`);
     const mission = this.missions.view().mission;
-    if (!mission) return;
+    // Un banc ou une question après une mission finie ne va pas dans la trace de cette mission.
+    if (!mission || (mission.status !== 'running' && mission.status !== 'task')) return;
     const sent = `think=${JSON.stringify(think)} ${JSON.stringify(options)}`;
     const count = usage ? ` · ${usage.outputTokens} jetons écrits, réflexion comprise` : '';
     this.missionStore.thought(

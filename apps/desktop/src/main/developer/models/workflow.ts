@@ -1,5 +1,4 @@
 import { existsSync } from 'node:fs';
-import os from 'node:os';
 import { join } from 'node:path';
 import {
   appendModelRun,
@@ -27,7 +26,7 @@ import {
   type ModelUsage,
   type ThoughtTrace,
 } from '@jarvis/core';
-import { patientFetch } from './patientFetch.js';
+import { headContext } from '../../headContext.js';
 import type {
   CodeModelState,
   DevStepStatus,
@@ -258,7 +257,7 @@ export class CodeModelWorkflow {
     const validation = this.stored?.validation;
     const base = spec
       ? codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam)
-      : { numCtx: codeNumCtx(modelId, (this.deps.system ?? os).totalmem()), keepAlive: '30m' };
+      : { numCtx: codeNumCtx(modelId, headContext.ramBytes() ? (this.deps.system?.totalmem() ?? headContext.ramBytes()) : 0), keepAlive: '30m' };
     const { onThought } = this.deps;
     return { ...base, ...modelManual(modelId, usage, base.numCtx), ...(onThought && usage === 'code' ? { onThought } : {}) };
   }
@@ -513,7 +512,7 @@ export class CodeModelWorkflow {
           model: modelId,
           baseUrl: this.deps.ollama().baseUrl,
           options: this.optionsFor(modelId),
-          fetch: patientFetch,
+          fetch: headContext.fetch,
         });
         const result = await runRealBenchmark({
           provider,
