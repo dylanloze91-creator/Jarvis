@@ -17,19 +17,25 @@ const git = (cwd: string, ...args: string[]) =>
 
 const DEMANDE = 'Écarter puis reprendre une idée rend son état, même écartée deux fois de suite.';
 const CAS = [
-  { demande: 'écarter puis reprendre une idée rend son état', essai: 'écarter, reprendre → gardee' },
-  { demande: 'écartée deux fois de suite', essai: 'écarter, écarter, reprendre → gardee' },
+  { demande: 'écarter puis reprendre une idée rend son état', essai: 'écarter, reprendre → gardee', exemples: [{ depart: 'gardee, écarter, reprendre', attendu: 'gardee' }, { depart: 'neuve, écarter, reprendre', attendu: 'neuve' }] },
+  { demande: 'écartée deux fois de suite', essai: 'écarter, écarter, reprendre → gardee', exemples: [{ depart: 'gardee, écarter, écarter, reprendre', attendu: 'gardee' }, { depart: 'neuve, écarter, écarter, reprendre', attendu: 'neuve' }] },
 ];
 const ANCIEN = "export const ecarter = (i) => ({ ...i, etat: 'ecartee' });";
 const NAIF = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant: i.etat });";
 const RETOUCHE = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant: String(i.etat) });";
 const JUSTE = "export const ecarter = (i) => (i.etat === 'ecartee' ? i : { ...i, etat: 'ecartee', avant: i.etat });";
-const UNE = "  ['écarter puis reprendre une idée rend son état', () => reprendre(ecarter({ etat: 'gardee' })).etat, 'gardee'],\n";
-const DEUX = "  ['écartée deux fois de suite', () => reprendre(ecarter(ecarter({ etat: 'gardee' }))).etat, 'gardee'],\n";
+const OUBLI = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', vu: true });";
+/** L'essai de la mission 3 : il part de « neuve », que le code rend de toute façon. */
+const UNE_NEUVE = "  ['écarter puis reprendre une idée rend son état, neuve', () => reprendre(ecarter({ etat: 'neuve' })).etat, 'neuve'],\n";
+const DEUX_NEUVE = "  ['écartée deux fois de suite, neuve', () => reprendre(ecarter(ecarter({ etat: 'neuve' }))).etat, 'neuve'],\n";
+const UNE = UNE_NEUVE + "  ['écarter puis reprendre une idée rend son état', () => reprendre(ecarter({ etat: 'gardee' })).etat, 'gardee'],\n";
+const DEUX = DEUX_NEUVE + "  ['écartée deux fois de suite', () => reprendre(ecarter(ecarter({ etat: 'gardee' }))).etat, 'gardee'],\n";
 
 let cas: unknown = CAS;
 let premiers = UNE + DEUX;
 let corrections: string[] = [JUSTE];
+let ecrit = NAIF;
+let ajout: string | null = DEUX;
 let preuve: string | undefined;
 let rappels: string[] = [];
 let modifie: string[] = [];
@@ -63,14 +69,14 @@ function script(body: ChatBody): Reply {
     if (done === 0 && users.length === 1) modifie.push(users[0]!);
     if (users.length > 1 && done === 2) {
       rappels.push(users.at(-1)!);
-      return edit('src/idees.test.mjs', '];', `${DEUX}];`);
+      return ajout === null ? { content: 'Fait.' } : edit('src/idees.test.mjs', '];', `${ajout}];`);
     }
-    return [edit('src/idees.test.mjs', '];', `${premiers}];`), edit('src/idees.mjs', ANCIEN, NAIF)][done] ?? { content: 'Fait.' };
+    return [edit('src/idees.test.mjs', '];', `${premiers}];`), edit('src/idees.mjs', ANCIEN, ecrit)][done] ?? { content: 'Fait.' };
   }
   if (system.includes(FIX_MARKER)) {
     if (done === 0) corrige.push(users[0]!);
     const n = corrige.length - 1;
-    return done === 0 && corrections[n] ? edit('src/idees.mjs', n ? corrections[n - 1]! : NAIF, corrections[n]!) : { content: 'Fait.' };
+    return done === 0 && corrections[n] ? edit('src/idees.mjs', n ? corrections[n - 1]! : ecrit, corrections[n]!) : { content: 'Fait.' };
   }
   return { content: 'Je ne sais pas.' };
 }
@@ -108,7 +114,9 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, with_: { cas?: unknown; premiers?: string; corrections?: string[]; preuve?: string } = {}) {
+async function mission(nom: string, with_: { cas?: unknown; premiers?: string; corrections?: string[]; preuve?: string; ecrit?: string; ajout?: string | null } = {}) {
+  ecrit = with_.ecrit ?? NAIF;
+  ajout = with_.ajout === undefined ? DEUX : with_.ajout;
   cas = 'cas' in with_ ? with_.cas : CAS;
   premiers = with_.premiers ?? UNE + DEUX;
   corrections = with_.corrections ?? [JUSTE];
@@ -165,6 +173,25 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(task.repeatedFailure?.unused).toBe(1);
     // L'arrêt net dit vrai : les deux essais sont écrits.
     expect(task.report?.markdown).not.toContain('**sans essai**');
+  }, 90_000);
+
+  it('un essai qui attend la valeur par défaut est renvoyé, et le bon essai trouve l’erreur', async () => {
+    const { mission: m, task } = await mission('methodesix', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: UNE.replace(UNE_NEUVE, '') });
+    expect(rappels).toHaveLength(1);
+    expect(rappels[0]).toContain('ne vérifie pas « gardee, écarter, reprendre → gardee »');
+    expect(corrige[0]).toContain('obtenu neuve, attendu gardee');
+    expect(m.verdict).toBe('success');
+    expect(task.report?.markdown).toContain('Réussie');
+  }, 90_000);
+
+  it('le modèle n’écoute pas : tout est vert, mais jamais « Réussie »', async () => {
+    const { mission: m, task } = await mission('methodesept', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: null });
+    expect(m.verdict).toBeNull();
+    expect(m.summary).toContain('à vérifier toi-même');
+    expect(m.summary).toContain('gardee, écarter, reprendre → gardee');
+    expect(m.summary).not.toContain('Réussie');
+    expect(task.report?.markdown).not.toContain('Réussie');
+    expect(task.report?.markdown).toContain('**essai qui ne prouve pas grand-chose**');
   }, 90_000);
 
   it('pas de cas rendus : la mission se déroule sans eux, sans appel de plus', async () => {

@@ -73,6 +73,8 @@ import {
   changedSince,
   FIX_METHOD,
   missingTestsNudge,
+  weakTest,
+  weakTestsNudge,
   readCases,
   sameFailureRule,
   uncoveredParts,
@@ -359,7 +361,7 @@ export class TaskRun extends TaskRunBase {
     return [...new Set([...planned, ...this.state.diff.map((file) => file.path)])].filter(isTestFile);
   }
 
-  /** Quels cas ont leur essai, relu dans la copie isolée. */
+  /** Quels cas ont leur essai, et lesquels ne prouvent rien, relus dans la copie isolée. Rend ceux qui posent problème. */
   private checkCases(): NonNullable<CodeTaskState['cases']> {
     const cases = this.state.cases ?? [];
     if (!cases.length || !this.sandbox) return [];
@@ -371,8 +373,14 @@ export class TaskRun extends TaskRunBase {
       }
     });
     const missing = new Set(casesWithoutTest(cases, sources).map((item) => item.asked));
-    for (const item of cases) if (item.check) item.tested = !missing.has(item.asked);
-    return cases.filter((item) => item.tested === false);
+    for (const item of cases) {
+      if (!item.check) continue;
+      item.tested = !missing.has(item.asked);
+      const why = item.tested ? weakTest(item, sources) : null;
+      if (why) item.weak = why;
+      else delete item.weak;
+    }
+    return cases.filter((item) => item.tested === false || item.weak);
   }
 
   /** Le modèle dit avoir fini : un cas sans essai lui est rappelé une fois, avant de lancer les tests. */
@@ -384,9 +392,11 @@ export class TaskRun extends TaskRunBase {
       if (first) return first;
       if (asked || !calls.some((call) => call.status === 'ok' && WRITE_TOOLS.has(call.name))) return null;
       asked = true;
-      const missing = this.checkCases();
+      const doubts = this.checkCases();
       // Sans fichier d'essai au plan, le lui demander ne ferait que buter sur « hors du plan ».
-      return missing.length && this.testFiles.length ? missingTestsNudge(missing, this.testFiles) : null;
+      if (!doubts.length || !this.testFiles.length) return null;
+      const [missing, weak] = [doubts.filter((item) => item.tested === false), doubts.filter((item) => item.weak)];
+      return [missing.length ? missingTestsNudge(missing, this.testFiles) : '', weak.length ? weakTestsNudge(weak.map((item) => ({ asked: item.asked, why: item.weak! })), this.testFiles) : ''].filter(Boolean).join('\n\n');
     };
   }
 
@@ -1543,7 +1553,12 @@ export class TaskRun extends TaskRunBase {
 
   private finish(step: StepFn, verdict: 'success' | 'failed' | 'stopped', reason?: string): string {
     // Toutes les fins passent ici : un arrêt net ou une annulation ne doit pas dire « sans essai » d'un essai écrit.
-    this.checkCases();
+    const doubts = this.checkCases();
+    // Tests verts, mais un cas de la demande n'est pas vraiment vérifié : ce n'est pas « Réussie » (mission 3, 29 décembre).
+    if (verdict === 'success' && doubts.length && !(this.state.proof && !this.state.proof.proven)) {
+      const said = doubts.slice(0, 3).map((item) => `« ${item.asked} » (${item.weak ?? 'sans essai'})`).join(' ; ');
+      this.state.proof = { proven: null, note: `${doubts.length === 1 ? 'un cas de la demande n’est pas vraiment vérifié' : `${doubts.length} cas de la demande ne sont pas vraiment vérifiés`} : ${said}${doubts.length > 3 ? ' ; et d’autres, dans le rapport' : ''}` };
+    }
     this.state.finishedAt = Date.now();
     if (this.state.status !== 'cancelled' && this.state.status !== 'refused')
       this.state.status = verdict === 'success' ? 'finished' : 'failed';

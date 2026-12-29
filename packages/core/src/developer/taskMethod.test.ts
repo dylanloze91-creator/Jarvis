@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diagnosePrompt } from './engine/missionPrompts.js';
 import { parsePlanReply } from './taskPrompts.js';
-import { casesEditRule, casesWithoutTest, changedSince, checkDiagnosis, readCases, sameFailureRule, uncoveredParts } from './taskMethod.js';
+import { casesEditRule, casesWithoutTest, changedSince, checkDiagnosis, readCases, sameFailureRule, uncoveredParts, weakTest } from './taskMethod.js';
 import { testExcerpt } from './testOutput.js';
 
 /** La demande de la mission 09d-3 (29 décembre 2026) : 7 sur 9, un cas lu de travers, un diagnostic faux suivi. */
@@ -78,6 +78,42 @@ describe('la demande découpée en cas (tâche 03o)', () => {
     expect(plan(CAS).cases).toEqual(CAS);
     expect(plan('n’importe quoi').files).toHaveLength(1);
     expect('cases' in plan(undefined)).toBe(false);
+  });
+});
+
+describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', () => {
+  const cas = { asked: "reprendre une idée écartée lui rend l'état qu'elle avait avant", check: 'x', examples: [{ from: 'gardee, écarter, reprendre', expect: 'gardee' }, { from: 'neuve, écarter, reprendre', expect: 'neuve' }] };
+  const titre = 'reprendre une idée écartée lui rend son état avant';
+  const essai = (corps: string) => `it('${titre}', () => {\n${corps}\n});\nit('autre chose', () => {\n  expect(x).toBe('gardee');\n});`;
+
+  it('l’essai qui part de « neuve » et attend « neuve » ne suffit pas, même si un autre parle de « gardee »', () => {
+    expect(weakTest(cas, [essai("  expect(reprendre(ecarter(neuve)).etat).toBe('neuve');")])).toContain('gardee, écarter, reprendre → gardee');
+  });
+  it('les deux états dans l’essai, dans deux essais, dans une table ou un groupe : rien à redire', () => {
+    const deux = "  expect(a.etat).toBe('neuve');\n  expect(b.etat).toBe('gardee');";
+    for (const source of [
+      essai(deux),
+      `it('${titre} (neuve)', () => {\n  expect(a).toBe('neuve');\n});\nit('${titre} (2)', () => {\n  expect(a).toBe('gardee');\n});`,
+      `it.each([\n  ['neuve'],\n  ['gardee'],\n])('${titre} : %s', (etat) => {\n  expect(f(etat)).toBe(etat);\n});`,
+      `describe('${titre}', () => {\n  it('un', () => {\n    expect(a).toBe('neuve');\n  });\n  it('deux', () => {\n    expect(a).toBe('gardee');\n  });\n});`,
+    ]) expect(weakTest(cas, [source]), source).toBeNull();
+  });
+  it('un seul résultat prévu, ou deux fois le même : dit', () => {
+    expect(weakTest({ asked: cas.asked, check: 'x' }, [])).toContain('un seul résultat');
+    expect(weakTest({ ...cas, examples: [{ from: 'a', expect: 'Gardée' }, { from: 'b', expect: 'gardee' }] }, [])).toContain('toujours');
+    expect(casesEditRule([{ asked: cas.asked, check: 'x' }], [])).toContain('un seul résultat attendu');
+  });
+  it('« jamais modifiée » n’a qu’un résultat possible, une couleur n’a pas d’essai : rien à redire', () => {
+    expect(weakTest({ asked: 'la liste que je donne n’est jamais modifiée', check: 'x' }, [])).toBeNull();
+    expect(weakTest({ asked: 'le bouton en bleu', check: '' }, [])).toBeNull();
+  });
+  it('« trouvé » et « pas trouvé » : la négation seule ne se cherche pas dans l’essai', () => {
+    expect(weakTest({ asked: 'cherche sans accents', check: 'x', examples: [{ from: 'ete', expect: 'trouvé' }, { from: 'hiver', expect: 'pas trouvé' }] }, ["it('cherche sans accents', () => {\n  expect(f('ete')).toBe(true);\n});"])).toBeNull();
+  });
+  it('les exemples du modèle sont lus, même mal formés', () => {
+    const lu = readCases([{ demande: CAS[1]!.demande, exemples: [{ depart: 'neuve', attendu: 'neuve' }, { depart: 'x' }, null, 3, { depart: 'deux', attendu: 2 }] }], DEMANDE).cases[0]!;
+    expect(lu.examples).toEqual([{ from: 'neuve', expect: 'neuve' }, { from: 'deux', expect: '2' }]);
+    expect(lu.check).toBe('neuve → neuve ; deux → 2');
   });
 });
 

@@ -93,7 +93,7 @@ export interface CodeTaskState {
   /** Le modèle de code n'a écrit aucun fichier, même relancé (tâche 03p) : la phrase à dire, et ce qu'il a fait. */
   nothingWritten?: { said: string; done: string };
   /** La demande découpée en cas (tâche 03o). `tested` : un essai en porte le titre ; `null` : pas d'essai prévu. */
-  cases?: Array<{ asked: string; check: string; tested: boolean | null }>;
+  cases?: Array<{ asked: string; check: string; examples?: Array<{ from: string; expect: string }>; tested: boolean | null; /** Pourquoi son essai ne prouve pas grand-chose. */ weak?: string }>;
   /** Revue du diff par le REVIEWER d'une mission (0.5.2). */
   review?: {
     summary: string;

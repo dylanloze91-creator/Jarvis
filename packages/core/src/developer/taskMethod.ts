@@ -4,16 +4,27 @@ import type { DebuggerOutput } from './engine/specialistSchemas.js';
  * La méthode d'une mission de code (tâche 03o) : la demande découpée en cas, un essai par cas, et une correction qui
  * part de la sortie de l'essai. Ce qui se vérifie l'est ici, sans modèle ; le reste tient en consignes courtes.
  */
+/** Un départ (avec ses appels) et le résultat attendu. */
+export interface CaseExample {
+  from: string;
+  expect: string;
+}
+
 export interface TaskCase {
   /** Les mots de la demande : l'essai porte ce titre. */
   asked: string;
   /** Appels à la suite et résultat attendu. Vide : ne se vérifie pas par un essai (couleur, texte). */
   check: string;
+  /**
+   * Deux départs qui doivent donner deux résultats différents. Avec un seul résultat, l'essai reste vert sur un code qui le
+   * rend toujours : « reprendre rend l'état d'avant », essayé depuis « neuve » seulement (mission 3, 29 décembre).
+   */
+  examples?: CaseExample[];
 }
 
 export const MAX_TASK_CASES = 10;
 /** Place laissée aux cas dans la réponse du plan : sans elle, une demande longue coupait le JSON. */
-export const CASES_TOKENS = 700;
+export const CASES_TOKENS = 1_000;
 
 const SMALL = new Set(
   'les des une aux est sont que qui quoi dans pour par sur avec sans mais donc son ses leur leurs elle ils elles ce cet cette ces mon mes ton tes the and for'.split(' '),
@@ -48,7 +59,16 @@ export function readCases(raw: unknown, request: string): { cases: TaskCase[]; i
     const asked = (typeof item === 'string' ? item : field('demande')).replace(/\s+/g, ' ').trim().slice(0, 160);
     if (!asked || cases.some((known) => known.asked === asked)) continue;
     if (share(words(asked), said) < 0.5) invented.push(asked);
-    else if (cases.length < MAX_TASK_CASES) cases.push({ asked, check: field('essai').slice(0, 300) });
+    else if (cases.length < MAX_TASK_CASES) {
+      const given = item && typeof item === 'object' ? (item as Record<string, unknown>).exemples : undefined;
+      const text = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value).replace(/\s+/g, ' ').trim().slice(0, 160) : '');
+      const examples = (Array.isArray(given) ? given : [])
+        .map((one) => ({ from: text((one as Record<string, unknown> | null)?.depart), expect: text((one as Record<string, unknown> | null)?.attendu) }))
+        .filter((one) => one.from && one.expect)
+        .slice(0, 4);
+      const check = field('essai').slice(0, 300) || examples.map((one) => `${one.from} → ${one.expect}`).join(' ; ');
+      cases.push({ asked, check, ...(examples.length ? { examples } : {}) });
+    }
   }
   return { cases, invented };
 }
@@ -72,8 +92,14 @@ const FIRST_STRING = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)
  * Une vérification (`expect(x).toBe('ecartee')`), un commentaire ou un essai sauté n'en sont pas.
  */
 function titles(source: string): string[] {
+  return titledLines(source).map((one) => one.title);
+}
+
+function titledLines(source: string): { title: string; row: number }[] {
   let skipped = false;
-  return source.split(/\r?\n/).flatMap((line) => {
+  return source.split(/\r?\n/).flatMap((line, row) => titleOf(line).map((title) => ({ title, row })));
+
+  function titleOf(line: string): string[] {
     if (/^\s*(?:\/\/|\/?\*|#)/.test(line)) return [];
     // « it.skip( » seul sur sa ligne : le titre d'après ne tourne pas.
     const off = skipped;
@@ -87,7 +113,7 @@ function titles(source: string): string[] {
     if (call && /\.(?:each|skipIf|runIf)\b/.test(call[1]!)) return [line];
     const text = FIRST_STRING.exec(line);
     return text ? [(text[1] ?? text[2] ?? text[3])!] : [];
-  });
+  }
 }
 
 /** Les cas sans essai : un titre ne sert qu'à un cas, le plus proche. `sources` : les fichiers d'essai, en entier. */
@@ -108,11 +134,59 @@ export function casesWithoutTest(cases: readonly TaskCase[], sources: readonly s
   return wanted.filter((_, at) => !found.has(at));
 }
 
+/** Ce que contiennent les essais d'un cas, sans leur titre : du titre au suivant ; un groupe, jusqu'au groupe suivant ; une table, avec ses lignes. */
+function testBodies(item: TaskCase, sources: readonly string[]): string {
+  const wanted = words(item.asked);
+  return sources
+    .flatMap((source) => {
+      const lines = source.split(/\r?\n/);
+      const found = titledLines(source);
+      return found.flatMap(({ title, row }, at) => {
+        if (share(wanted, words(title)) < 0.6) return [];
+        const group = /^\s*describe\b/.test(lines[row]!);
+        // « ])('titre', … » : les valeurs de la table sont au-dessus, depuis son « .each( ».
+        const opened = /^\s*\]\)\(/.test(lines[row]!) ? lines.slice(0, row).findLastIndex((line) => /\.each\b/.test(line)) : row;
+        const start = opened < 0 ? row : opened;
+        const end = group ? lines.findIndex((line, n) => n > row && /^\s*describe\b/.test(line)) : (found[at + 1]?.row ?? -1);
+        return [lines.slice(start, end < 0 ? undefined : end).join('\n').replace(title, ' ')];
+      });
+    })
+    .join('\n');
+}
+
+/** « Jamais modifiée », « toujours trié » : un seul résultat possible, il n'y a rien à opposer. */
+const ONE_RESULT = /\b(?:jamais|toujours|aucune?|inchangee?s?|intacte?s?|sans changer|ne change(?:nt)? pas)\b/;
+const flat = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const NEGATION = new Set(['pas', 'non', 'aucun', 'aucune', 'rien', 'jamais']);
+
+/** Les exemples du cas ne distinguent rien : aucun, un seul, ou toujours le même résultat. */
+export function sameResultOnly(item: TaskCase): boolean {
+  return Boolean(item.check) && !ONE_RESULT.test(flat(item.asked)) && new Set((item.examples ?? []).map((one) => flat(one.expect))).size < 2;
+}
+
+/**
+ * Pourquoi l'essai d'un cas ne prouve pas grand-chose ; `null` : rien à redire. Un cas sans essai se dit ailleurs.
+ * Ce qui est contrôlé : deux résultats différents sont prévus, et l'essai parle des deux.
+ */
+export function weakTest(item: TaskCase, sources: readonly string[]): string | null {
+  if (!item.check || ONE_RESULT.test(flat(item.asked))) return null;
+  if (sameResultOnly(item)) return item.examples?.length ? `ses exemples attendent toujours « ${item.examples[0]!.expect} »` : 'un seul résultat est vérifié, sans autre départ pour comparer';
+  const body = words(testBodies(item, sources));
+  const sets = item.examples!.map((one) => words(one.expect));
+  for (const [at, own] of sets.entries()) {
+    // Ce qui distingue ce résultat des autres : au moins un de ces mots doit être dans l'essai.
+    const told = [...own].filter((word) => !NEGATION.has(word) && sets.some((other, n) => n !== at && !other.has(word)));
+    if (told.length && !told.some((word) => body.has(word))) return `son essai ne vérifie pas « ${item.examples![at]!.from} → ${item.examples![at]!.expect} »`;
+  }
+  return null;
+}
+
 /** Ajouté à la demande du plan. */
-export const CASES_PLAN_RULE = `Découpe aussi la demande en cas. Ajoute à la fin du JSON, après "tests" : "cas": [{"demande": "les mots de la demande", "essai": "appels à la suite, puis résultat attendu"}].
+export const CASES_PLAN_RULE = `Découpe aussi la demande en cas. Ajoute à la fin du JSON, après "tests" : "cas": [{"demande": "les mots de la demande", "exemples": [{"depart": "départ, puis appels à la suite", "attendu": "résultat"}, {"depart": "un autre départ, mêmes appels", "attendu": "un résultat différent"}]}].
 - Une ligne par chose à obtenir, ${MAX_TASK_CASES} au plus. Une petite demande n'en a qu'un.
 - Prends la phrase au mot : « écarté deux fois de suite » donne deux appels à la suite, rien entre les deux.
-- "essai" reste vide seulement si ça ne se vérifie pas par un essai (couleur, texte affiché).
+- Deux exemples par cas, avec deux résultats différents : un code qui rendrait toujours la même valeur doit rater. « Rend l’état d’avant » se vérifie depuis deux états différents ; « ignore les accents » avec un accent d’un seul côté, et un mot qui ne doit pas être trouvé.
+- "exemples" reste vide seulement si ça ne se vérifie pas par un essai (couleur, texte affiché).
 - S'il y a un essai à écrire, mets son fichier dans "fichiers" et la suite qui le lance dans "tests".`;
 
 const caseLine = (item: TaskCase, index: number): string => `${index + 1}. « ${item.asked} »${item.check ? ` : ${item.check}` : ' (sans essai)'}`;
@@ -122,13 +196,21 @@ export function casesEditRule(cases: readonly TaskCase[], uncovered: readonly st
   if (!cases.length) return '';
   const parts = [`Les cas de la demande :\n${cases.map(caseLine).join('\n')}`];
   if (cases.some((item) => item.check))
-    parts.push('Écris d’abord les essais, un par cas : son titre reprend les mots du cas entre « », et ses appels sont ceux de la demande, sans rien ajouter entre eux. Chacun doit rater avec le code actuel, sauf s’il protège ce qui ne doit pas changer. Écris le code ensuite.');
+    parts.push('Écris d’abord les essais, un par cas : son titre reprend les mots du cas entre « », et ses appels sont ceux de la demande, sans rien ajouter entre eux. Chaque essai vérifie les deux exemples du cas, avec leurs deux résultats. Chacun doit rater avec le code actuel, sauf s’il protège ce qui ne doit pas changer. Écris le code ensuite.');
+  const flatCases = cases.map((item, index) => ({ item, index })).filter(({ item }) => sameResultOnly(item));
+  if (flatCases.length)
+    parts.push(`${flatCases.length === 1 ? `Le cas ${flatCases[0]!.index + 1} n’a` : `Les cas ${flatCases.map(({ index }) => index + 1).join(', ')} n’ont`} qu’un seul résultat attendu : un code qui le rendrait toujours passerait. Relis la demande et trouve un départ qui doit donner un autre résultat ; mets les deux dans l’essai.`);
   if (uncovered.length) parts.push(`Passages de la demande qu’aucun cas ne reprend, à relire :\n${uncovered.map((part) => `- ${part}`).join('\n')}`);
   return parts.join('\n\n');
 }
 
 export function missingTestsNudge(missing: readonly TaskCase[], files: readonly string[]): string {
   return `Il manque l’essai de ${missing.length === 1 ? 'ce cas' : 'ces cas'} :\n${missing.map(caseLine).join('\n')}\nAjoute-le${missing.length === 1 ? '' : 's'} dans ${files.join(' ou ')}, avec les mots du cas dans le titre, puis corrige le code si l’essai montre qu’il se trompe.`;
+}
+
+/** Des essais qui resteraient verts avec un code faux. */
+export function weakTestsNudge(weak: readonly { asked: string; why: string }[], files: readonly string[]): string {
+  return `${weak.length === 1 ? 'Cet essai ne prouve' : 'Ces essais ne prouvent'} pas encore ${weak.length === 1 ? 'son' : 'leur'} cas :\n${weak.map((one) => `- « ${one.asked} » : ${one.why}`).join('\n')}\nDans ${files.join(' ou ')}, vérifie le même appel depuis deux départs qui doivent donner deux résultats différents, d’après la demande et pas d’après ton code. Si l’un des deux rate, c’est le code qu’il faut corriger.`;
 }
 
 /** Ajouté à la demande de correction. */

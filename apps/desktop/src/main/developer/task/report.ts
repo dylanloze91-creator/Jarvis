@@ -72,7 +72,7 @@ export function buildTaskReport(
   if (state.proof) add(`Preuve de la correction : ${state.proof.note.replace(/\.$/, '')}.`);
   if (state.cases?.length) {
     add('### Les cas de la demande');
-    add(...state.cases.map((item) => `- ${item.tested ? 'a un essai' : item.tested === null ? 'à vérifier à l’œil, pas d’essai' : '**sans essai**'} : ${item.asked}`));
+    add(...state.cases.map((item) => `- ${item.weak ? `**essai qui ne prouve pas grand-chose** (${item.weak})` : item.tested ? 'a un essai' : item.tested === null ? 'à vérifier à l’œil, pas d’essai' : '**sans essai**'} : ${item.asked}`));
   }
   add(`Corrections : ${state.attempts} sur ${state.maxAttempts} au plus.`);
   if (state.review?.skipped) {
