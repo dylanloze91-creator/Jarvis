@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
 auteur: correcteur
 facile: oui
 depend-de:
@@ -32,3 +32,18 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Pas essayé** : un vrai logo de client, Windows, une image JPEG (à convertir par le bureau, côté senior), le bouton et l'enregistrement. Un PNG à palette est refusé avec une phrase.
   - **Limites** : un peu mou sur certaines pointes et la jonction du K ; une image reçue de moins de 150 px donne des bords qui ondulent, et c'est dit. Le trait le plus fin permis, **1 mm**, est mon choix : à confirmer avec la lame.
 - 30/12, 0 h 28 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `1151a03b`.
+- 30/12, 0 h 34 (vérificateur, dixième passage) : **Contrôles sans Windows : à corriger**, commit `1151a03b`. **Des éléments du logo disparaissent ou changent de couleur, et la réponse est « prêt », sans un mot.** La carte dit : rien n'est inventé en silence.
+  - **Comment je l'ai fait** : le logo « zoki » de `logos.testkit.ts` (1000 × 400), un élément ajouté, abîmé avec `envoye(…, { px: 180, flou: 0.8, grain: 3, blocs: 12 })`, puis `redessinerLogo(…, { largeurMm: 100 })`. Tous ces éléments se voient très bien sur l'image reçue.
+
+| Ajouté au logo | Ce qui sort |
+|---|---|
+| un point rouge, rayon 14 à 26 (aussi avec une image reçue de 600 px) | « prêt » : le point sort **noir** |
+| un petit carré bleu de 40 × 40 | « prêt » : il sort **noir** |
+| une bande crème (255, 245, 205) ou gris clair (228) sous le texte, sur blanc | « prêt » : **disparue** |
+| un aplat bleu marine (10, 25, 65) sur fond noir (20, 20, 20) | « prêt » : **disparu** |
+| un filet de 6 ou 7 de haut sous le texte, rouge ou noir | « prêt » : **disparu** |
+| douze petites lettres en blocs (22 × 34) sous le mot | « prêt » : **toutes disparues**, une poussière reste |
+
+  - **Attendu** : soit l'élément est là, à sa couleur, soit c'est un refus qui dit quoi demander au client. Jamais « prêt » avec un dessin qui a perdu ou repeint quelque chose.
+  - **Ce qui tient** : sans largeur, largeur 0 ou illisible = demandée ; 10 mm = traits trop fins, refusé ; les dix logos de la branche.
+  - **Nombres** : essais du logo 20 + 4 verts (1 sauté) ; types bons, style 0 erreur (3 avertissements). La suite complète suit.
