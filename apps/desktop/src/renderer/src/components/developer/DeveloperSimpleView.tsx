@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   AppWindow,
+  ChevronDown,
   FolderInput,
   FolderPlus,
   Gamepad2,
@@ -11,7 +12,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  chosenCodeModel,
   MISSION_LABELS,
+  REPO_PLACE,
   summarizeOllamaModelForDeveloper,
   type OllamaModelInfo,
   type Settings,
@@ -28,6 +31,7 @@ import { DeveloperCollapsible } from './DeveloperCollapsible';
 import { DeveloperConfirmationDock } from './DeveloperConfirmationDock';
 import { DeveloperTabSettingsSheet } from './DeveloperTabSettingsSheet';
 import { DeveloperInlineMissionPrompts } from './DeveloperInlineMissionPrompts';
+import { CodeModelPicker } from './model/CodeModelPicker';
 import { MissionGateCard } from './mission/MissionGateCard';
 import { ProjectChatPanel } from './project/ProjectChatPanel';
 
@@ -107,8 +111,11 @@ export function DeveloperSimpleView({
   const [importPath, setImportPath] = useState('');
   const [newFolderPath, setNewFolderPath] = useState('');
   const [newProjectBrief, setNewProjectBrief] = useState('');
-  const [modelsOpen, setModelsOpen] = useState(true);
-  const [shortcutsOpen, setShortcutsOpen] = useState(true);
+  // Fermée d'abord : avec vingt modèles, elle cachait la discussion et les projets.
+  const [modelsOpen, setModelsOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Petite fenêtre (520 à 700 de haut) : la liste des projets se déplie, pour que le champ reste visible.
+  const [projectsOpen, setProjectsOpen] = useState(!compactChrome);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const projects = useMemo(() => state?.projects ?? [], [state?.projects]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -122,7 +129,7 @@ export function DeveloperSimpleView({
     );
   }, [projects, selectedId]);
   const project = projects.find((p) => p.id === activeId) ?? null;
-  const codeModel = settings?.developer.codeModel ?? '';
+  const codeModel = settings ? chosenCodeModel(settings.developer) : '';
   const chatModel = settings?.developer.chatModel ?? '';
 
   const activeProject = projects.find((p) => p.id === activeId) ?? null;
@@ -169,6 +176,13 @@ export function DeveloperSimpleView({
       onSaved(payload);
     },
     [onSaved, settings],
+  );
+
+  const saveDeveloper = useCallback(
+    (developer: Settings['developer']): void => {
+      void window.jarvis.settings.set({ developer }).then(onSaved);
+    },
+    [onSaved],
   );
 
   const modelsPanelBody =
@@ -228,8 +242,17 @@ export function DeveloperSimpleView({
 
   const embeddedToolsStrip = embedded ? (
     <div className="no-drag flex shrink-0 flex-col gap-2 border-b border-white/[0.06] px-3 py-2">
+      {settings && state ? (
+        <CodeModelPicker
+          developer={settings.developer}
+          model={state.model}
+          onSave={saveDeveloper}
+          onRefresh={() => act((api) => api.refreshOllamaModels())}
+        />
+      ) : null}
+      <div className={compactChrome ? 'grid grid-cols-2 items-start gap-2' : 'flex flex-col gap-2'}>
       <DeveloperCollapsible
-        title="Modèle du chat — le codeur de mission ne change pas"
+        title={compactChrome ? 'Modèle du chat' : 'Modèle du chat — le codeur de mission ne change pas'}
         open={modelsOpen}
         onToggle={() => setModelsOpen((v) => !v)}
         dataAttr="models"
@@ -260,6 +283,7 @@ export function DeveloperSimpleView({
       >
         {missionStarters}
       </DeveloperCollapsible>
+      </div>
     </div>
   ) : null;
 
@@ -298,6 +322,8 @@ export function DeveloperSimpleView({
   useEffect(() => {
     const notice = state?.notice?.trim() ?? '';
     if (!notice || !settings || !status) return;
+    // Copie déjà choisie mais refusée : la phrase dit quoi faire, les réglages n'y changeraient rien (tâche 03f).
+    if (notice.startsWith('Ta copie de travail est choisie')) return;
     if (/réglages|mode développeur|onglet développeur/i.test(notice)) {
       setSettingsOpen(true);
     }
@@ -393,7 +419,14 @@ export function DeveloperSimpleView({
       </div>
       {embeddedToolsStrip}
       {state.notice ? (
-        <p className="no-drag px-3 py-1.5 text-xs text-amber-200" data-dev-notice>{state.notice}</p>
+        <p className="no-drag px-3 py-1.5 text-xs text-amber-200" data-dev-notice>
+          {state.notice}
+          {state.notice.includes(REPO_PLACE) && settings && status ? (
+            <Button type="button" size="sm" variant="subtle" className="ml-2 h-6 text-[11px]" onClick={() => setSettingsOpen(true)}>
+              Choisir la copie de travail
+            </Button>
+          ) : null}
+        </p>
       ) : null}
       {error ? <p className="no-drag px-4 text-xs text-rose-200">{error}</p> : null}
       {state.mission?.gate && !state.mission.gate.ok ? (
@@ -412,8 +445,7 @@ export function DeveloperSimpleView({
             {MISSION_LABELS[state.mission.kind] ?? state.mission.kind}
           </span>
           {' · '}
-          {MISSION_STATUS_FR[state.mission.status] ?? state.mission.status}
-          {' — '}
+          {/^Annulée/.test(state.mission.summary ?? '') && state.mission.status === 'cancelled' ? '' : `${MISSION_STATUS_FR[state.mission.status] ?? state.mission.status} — `}
           <span className="text-slate-500">
             {state.mission.status === 'failed' ||
             state.mission.status === 'cancelled' ||
@@ -421,6 +453,14 @@ export function DeveloperSimpleView({
               ? (state.mission.summary?.trim() || state.mission.request).slice(0, 160)
               : state.mission.request.slice(0, 120)}
           </span>
+          {state.codeTask && state.mission.taskId === state.codeTask.id ? (
+            <span data-dev-mission-coder> · code écrit par {state.codeTask.model}</span>
+          ) : null}
+          {['running', 'task', 'waiting-answers'].includes(state.mission.status) ? (
+            <Button type="button" size="sm" variant="subtle" className="ml-2 h-6 text-[11px]" data-dev-mission-cancel onClick={() => act((api) => api.cancelMission())}>
+              Annuler la mission
+            </Button>
+          ) : null}
         </p>
       ) : null}
       <div className="developer-cursor-body no-drag relative min-h-0 flex-1 overflow-hidden">
@@ -440,7 +480,20 @@ export function DeveloperSimpleView({
         ) : null}
         <aside className="developer-cursor-projects no-drag" aria-label="Projets">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <p className="developer-cursor-projects-title mb-0">Projets</p>
+            {compactChrome ? (
+              <button
+                type="button"
+                className="no-drag flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-slate-300"
+                aria-expanded={projectsOpen}
+                data-dev-projects-toggle
+                onClick={() => setProjectsOpen((open) => !open)}
+              >
+                <ChevronDown className={cn('size-3.5 shrink-0 text-slate-400', !projectsOpen && '-rotate-90')} />
+                <span className="truncate">Projet : {project?.name ?? 'aucun'}</span>
+              </button>
+            ) : (
+              <p className="developer-cursor-projects-title mb-0">Projets</p>
+            )}
             <div className="flex flex-wrap gap-1">
               <Button
                 type="button"
@@ -455,6 +508,8 @@ export function DeveloperSimpleView({
               </Button>
             </div>
           </div>
+          {projectsOpen ? (
+          <>
           <div className="mt-2 flex flex-col gap-1.5 px-1">
             <Button
               type="button"
@@ -543,7 +598,10 @@ export function DeveloperSimpleView({
                       'developer-cursor-project-btn',
                       p.id === activeId && 'is-active',
                     )}
-                    onClick={() => setSelectedId(p.id)}
+                    onClick={() => {
+                      setSelectedId(p.id);
+                      if (compactChrome) setProjectsOpen(false);
+                    }}
                   >
                     <span className="font-medium text-slate-100">{p.name}</span>
                     <span className="text-[11px] text-slate-500">
@@ -572,6 +630,8 @@ export function DeveloperSimpleView({
               ))
             )}
           </ul>
+          </>
+          ) : null}
         </aside>
         <section
           className="developer-cursor-chat flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"

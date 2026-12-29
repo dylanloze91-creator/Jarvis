@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { codeModelById, memoryRetrievalEnabled, skillLibraryEnabled, type DeveloperSettings } from '@jarvis/core';
+import { useEffect, useRef, useState } from 'react';
+import { memoryRetrievalEnabled, skillLibraryEnabled, type DeveloperSettings } from '@jarvis/core';
 import {
   Download,
   FolderSearch,
@@ -14,6 +14,7 @@ import { Field, Input, Toggle } from '@/components/ui/field';
 import { useDeveloper } from '@/hooks/useDeveloper';
 import { CommandTester } from './CommandTester';
 import { DeveloperConfirmationCard } from './DeveloperConfirmationCard';
+import { CodeModelPicker } from './model/CodeModelPicker';
 import { CheckList, SectionTitle, StepTimeline } from './parts';
 
 function LearningCycle() {
@@ -94,10 +95,20 @@ export function DeveloperSettingsSection({
   useEffect(() => {
     if (state && !path) setPath(state.repoPath || state.suggestedPath);
   }, [state, path]);
+  const savedPath = useRef('');
   useEffect(() => {
-    if (state?.repo?.ok && state.repoPath && state.repoPath !== developer.repoPath)
-      onSave({ ...developer, repoPath: state.repoPath });
+    // Une fois par dossier : un réglage que Jarvis refuse de garder ne relance pas l'enregistrement sans fin.
+    if (!state?.repo?.ok || !state.repoPath || state.repoPath === developer.repoPath || savedPath.current === state.repoPath) return;
+    savedPath.current = state.repoPath;
+    onSave({ ...developer, repoPath: state.repoPath });
   }, [state?.repo?.ok, state?.repoPath, developer, onSave]);
+
+  // La liste des modèles n'est lue qu'à la demande : sans elle, il n'y a rien à choisir.
+  const listed = Boolean(state?.model.ollamaModelsAt);
+  const ready = surface === 'advanced' && developer.enabled && state !== null;
+  useEffect(() => {
+    if (ready && !listed) act((api) => api.refreshOllamaModels());
+  }, [ready, listed, act]);
 
   const busy = state?.busy ?? false;
   const folderMissing =
@@ -132,15 +143,19 @@ export function DeveloperSettingsSection({
         </>
       ) : (
         <p className="text-xs leading-snug text-slate-500">
-          Réglages techniques : copie de travail, environnement, modèle de code, copies isolées.
+          Réglages techniques : modèle qui code, copie de travail, environnement, copies isolées.
           L’usage quotidien reste la discussion (liste des projets à gauche, fil au centre).
         </p>
       )}
 
       {surface === 'advanced' && developer.enabled && state ? (
+        <CodeModelPicker developer={developer} model={state.model} onSave={onSave} onRefresh={() => act((api) => api.refreshOllamaModels())} />
+      ) : null}
+
+      {surface === 'advanced' && developer.enabled && state ? (
         <details open className="rounded-xl border border-white/8 bg-white/[0.02] px-3 py-2.5">
           <summary className="cursor-pointer text-xs font-medium text-slate-300">
-            Réglages avancés (copie, modèle, tests…)
+            Réglages avancés (copie, tests…)
           </summary>
           <div className="mt-3 flex flex-col gap-4">
           <div className="flex flex-col gap-2">
@@ -205,15 +220,6 @@ export function DeveloperSettingsSection({
                 <PackageOpen className="size-3.5" /> Installer les dépendances (npm ci)
               </Button>
             </div>
-          </div>
-
-          <div className="flex flex-col gap-1" data-developer-code-model>
-            <SectionTitle>Modèle de code</SectionTitle>
-            <p className="text-xs leading-snug text-slate-400">
-              {developer.codeModel
-                ? `Choisi : ${codeModelById(developer.codeModel)?.label ?? developer.codeModel}.`
-                : 'Jarvis en choisit un automatiquement au premier besoin (Ollama + matériel).'}
-            </p>
           </div>
 
           <div className="flex flex-col gap-2" data-developer-worktrees>

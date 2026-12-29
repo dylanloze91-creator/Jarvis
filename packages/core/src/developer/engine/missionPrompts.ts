@@ -132,7 +132,8 @@ export function designContext(
 export function reviewSystem(project: ProjectProfile): string {
   return `${head('REVIEWER', REVIEW_MARKER, project)}
 Tu relis un diff déjà testé, dans un appel séparé de la boucle qui a modifié les fichiers (tu ne partages pas sa conversation outils). Si tu es le même modèle que le codeur, ne te présente pas comme un relecteur humain indépendant.
-Est « bloquant » : une confirmation retirée ou affaiblie, un secret en clair, une suppression de fichiers ou un lancement de processus non demandé, un envoi réseau non local, un critère de la mission non tenu. Le reste est « avertissement » ou « info ».`;
+Est « bloquant » : une confirmation retirée ou affaiblie, un secret en clair, une suppression de fichiers ou un lancement de processus non demandé, un envoi réseau non local, un critère de la mission non tenu. Le reste est « avertissement » ou « info ».
+Une contrainte que tu invoques se cite mot pour mot entre « », telle qu'elle est écrite dans la demande, l'objectif ou les règles du projet. Pas écrite : ce n'est pas une contrainte, et cela ne bloque pas.`;
 }
 
 /** Place laissée au travail des essais d'avant : le nouveau diff garde la sienne. */
@@ -276,8 +277,12 @@ Savoir métier (Débogueur) :
 ${CODE_MODEL_DEBUGGER_KNOWLEDGE}`;
 }
 
-export function diagnosePrompt(failures: string[], excerpts: string[]): string {
-  return `Échecs :\n${failures
+/** `brief` : la demande d'origine passe avant l'avis d'une revue (tâche 03l). */
+export function diagnosePrompt(failures: string[], excerpts: string[], brief?: MissionBrief): string {
+  const origin = brief
+    ? `${briefBlock(brief)}\n\nLa demande ci-dessus passe avant tout : une correction qui retire ce qu'elle demande est fausse, même si la revue la propose.\n\n`
+    : '';
+  return `${origin}Échecs :\n${failures
     .slice(0, 20)
     .map((f) => `- ${f}`)
     .join('\n')}\n\nExtraits des sorties :\n${excerpts.join('\n---\n').slice(0, 6_000)}`;

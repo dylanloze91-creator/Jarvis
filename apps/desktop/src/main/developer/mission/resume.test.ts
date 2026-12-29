@@ -120,6 +120,18 @@ describe('reprendre une mission arrêtée en route', () => {
     expect(opened.mission?.summary).toContain('Interrompue');
   }, 60_000);
 
+  it('Jarvis fermé pendant une mission : au retour c’est dit, et une autre peut partir', async () => {
+    const h = createHarness({ base, repo, fake, developer: { codeModel: CODE } });
+    const file = missionFiles()[0]!;
+    const cut = JSON.parse(readFileSync(file, 'utf8')) as MissionState;
+    writeFileSync(file, JSON.stringify({ ...cut, status: 'task' }));
+    const back = await h.instance.listProjects();
+    expect(back.notice).toContain('a été coupée quand Jarvis s’est fermé');
+    expect(back.mission).toMatchObject({ id: cut.id, status: 'cancelled' });
+    expect((JSON.parse(readFileSync(file, 'utf8')) as MissionState).status).toBe('cancelled');
+    expect(h.instance.workInProgress()).toBe(false);
+  }, 60_000);
+
   it('réussie, appliquée ou d’un autre type : pas de reprise ; conception abîmée : refaite', () => {
     const base = { kind: 'modify', status: 'failed', verdict: null } as const;
     expect(canResume(base)).toBe(true);

@@ -1,3 +1,4 @@
+import { withCodeModelChoice } from '../developer/codeModelChoice.js';
 import { CODE_MODEL_CATALOG, codeModelsOffered } from '../developer/codeModels.js';
 import { OLLAMA_DEFAULT_MODEL } from '../providers/ollama.js';
 import { OLLAMA_RTX2060_6GB_RECOMMENDATIONS } from '../providers/ollamaModels.js';
@@ -160,7 +161,7 @@ export function applyMachineProfile(current: Settings, decision: ProfileDecision
       ttsProvider: 'browser-local',
       wakeLearning: false,
     };
-    next.developer = { ...developer, enabled: false, codeModel: '' };
+    next.developer = withCodeModelChoice({ ...developer, enabled: false }, '');
   } else {
     next.ollamaNumCtx = undefined;
     next.videoAnalysis = current.videoAnalysis === false ? undefined : current.videoAnalysis;

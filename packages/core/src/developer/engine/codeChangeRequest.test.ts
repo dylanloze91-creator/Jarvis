@@ -1,0 +1,125 @@
+import { describe, expect, it } from 'vitest';
+import { changeMissionKind, isCodeChangeRequest, isSeparateProduct } from './codeChangeRequest.js';
+import { estimateDifficulty } from './difficulty.js';
+import { routeProjectChatOrder } from './projectChatMissionRoute.js';
+
+const JARVIS = { jarvis: true, template: null };
+
+/** Une demande longue et précise, comme on en écrit une vraie (inventée). */
+const LONG = `Je veux un compteur de tasses dans Jarvis. Pour commencer, seulement le calcul, rien à l'écran. Mets-le dans un nouveau fichier packages/core/src/tasses/tasses.ts, avec ses essais à côté dans tasses.test.ts, et ne touche à aucun autre fichier.
+
+Il faut une fonction compter(tasses, { id, taille, projet }) qui rend { tasses, ajoutee }. Exporte aussi le type Tasse.
+- si la taille est vide, rien n'est compté : ajoutee vaut null ;
+- le projet est facultatif : sans projet, il vaut null, sinon on enlève les espaces autour ;
+- si l'identifiant est déjà pris, une erreur en français qui le cite ;
+- la liste que je donne n'est jamais modifiée, ses tasses non plus, et l'ordre reste le même, avec la date, la couleur et le nom.`;
+
+describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
+  it.each([
+    LONG,
+    `Lance une mission pour coder ça : ${LONG}`,
+    'Ajoute un bouton pour vider le journal',
+    'Est-ce que tu peux ajouter une option pour couper le son ?',
+    'Peux-tu corriger la recherche dans l’historique ?',
+    'Le bouton Rafraîchir ne marche plus dans les réglages.',
+    'Dans les réglages, renomme « Cerveau » en « Modèles »',
+    'il faudrait que le minuteur s’affiche en grand',
+    'Comment marche le minuteur ? Ajoute-lui une pause.',
+    'Écris une fonction qui compte les mots d’une note',
+    'Ajoute la liste des rappels à l’écran',
+    'Ajoute une explication sous le champ',
+    'Je veux une liste des rappels à l’écran',
+    'Il me faut une aide contextuelle dans les réglages',
+    'Ajoute un bouton et fais-moi un résumé',
+    'Je veux un bouton pour comprendre ce que fait Jarvis',
+    'Rajoute un bouton dans les réglages',
+    'euh en fait j’aimerais bien que quand je clique sur le journal ça trie par date',
+    'ben du coup il faudrait que les notes se rangent toutes seules',
+    'Ce serait bien que la fenêtre se souvienne de sa taille',
+    'bon, ça serait pratique si le minuteur gardait la dernière durée',
+    'faudrait que les rappels passent en premier',
+    'euh, moi j’aimerais un bouton copier',
+    'en fait moi je voudrais que le journal soit trié',
+    'j’aimerais vraiment un bouton copier',
+    'je voudrais juste un bouton copier',
+    'tu pourrais pas ajouter un bouton copier ?',
+    'tu peux pas trier le journal par date ?',
+    'on pourrait avoir un bouton copier ?',
+    'faudrait trier le journal par date',
+    'trie le journal par date',
+    'Agrandis la fenêtre',
+    'Les rappels ne sonnent plus',
+    'Salut Jarvis, peux-tu ajouter un bouton ?',
+    'Le bouton réessaie ne marche pas',
+    'J’aimerais que tu simplifies l’écran d’accueil : enlève les deux boutons du bas.',
+  ])('mission proposée : %s', (text) => {
+    expect(routeProjectChatOrder(text, JARVIS)).toBe('offer-mission');
+  });
+
+  it.each([
+    'Que fait le fichier settings.ts ?',
+    'que fait le fichier settings.ts',
+    'Comment ajouter un outil ?',
+    'Où est écrit le raccourci clavier ?',
+    'Pourquoi le minuteur ne marche plus ?',
+    'Explique-moi comment la voix est coupée',
+    'Fais-moi un résumé du dossier voix',
+    'Je veux savoir combien il y a d’outils',
+    'Tu peux m’expliquer la mémoire ?',
+    'Est-ce que le bouton supprime les notes ?',
+    'Quels fichiers changent quand on ajoute un réglage ?',
+    'merci beaucoup, c’est clair',
+    'Écris-moi ce que fait le routeur',
+    'Je veux que tu me parles de la mémoire',
+    'J’ai besoin d’aide',
+    'Il me faut des précisions sur la voix',
+    'J’aimerais des détails sur la mémoire',
+    'Fais le point sur le projet',
+    'Prépare-moi un topo sur le routeur',
+    'Code propre, bravo',
+    'euh en fait c’est quoi la différence entre le journal et l’historique ?',
+    'J’aimerais bien que tu m’expliques la mémoire',
+    'En fait j’aimerais bien savoir où est rangé settings.ts',
+    'Ce serait bien, merci',
+    'faut que je comprenne le routeur',
+    'il faudrait que je sache comment marche le journal',
+    'ça serait bien de savoir comment marche le minuteur',
+    'ça serait bien si tu m’expliquais le routeur',
+    'ce serait top de savoir pourquoi ça plante',
+    'j’aimerais bien que tu me donnes ton avis',
+    'ça m’arrangerait que tu me résumes le projet',
+    'ça serait bien que tu me fasses un résumé',
+    'ce serait la même chose avec le journal',
+    'on pourrait avoir une explication ?',
+    'manque de bol, je ne sais pas où chercher',
+    'il faut faire quoi ?',
+    'ça serait bien que tu m’expliques le routeur',
+    'Du coup, comment marche le minuteur ?',
+  ])('reste une question : %s', (text) => {
+    expect(isCodeChangeRequest(text)).toBe(false);
+    expect(routeProjectChatOrder(text, JARVIS)).toBe('discuss');
+  });
+
+  it('un jeu ou une appli à part ne va pas dans Jarvis ; une page de Jarvis, si', () => {
+    expect(isSeparateProduct('Crée un jeu de plateforme 2D')).toBe(true);
+    expect(isSeparateProduct('Je veux une appli de recettes')).toBe(true);
+    expect(isSeparateProduct('Crée une page dans Jarvis pour mes recettes')).toBe(false);
+    expect(isSeparateProduct(LONG)).toBe(false);
+  });
+
+  it('un mot du détail ne change pas la sorte de mission', () => {
+    expect(changeMissionKind(LONG)).toBe('modify');
+    expect(changeMissionKind('Le minuteur plante quand je l’arrête.')).toBe('fix');
+    expect(changeMissionKind('Documente le module des rappels')).toBe('document');
+  });
+
+  it('une fonction précise dans un fichier nommé n’est pas « un programme entier »', () => {
+    const long = estimateDifficulty('modify', LONG);
+    expect(long.level).toBe(2);
+    expect(long.reasons.join()).not.toMatch(/demandes distinctes|très longue/);
+    // Un nom de bibliothèque n'est pas un fichier, et une fonction lourde reste lourde.
+    expect(estimateDifficulty('modify', 'Ajoute un mode multijoueur en ligne en 3D avec three.js, des comptes et un classement').level).toBe(3);
+    expect(estimateDifficulty('modify', 'Ajoute à app.ts un jeu multijoueur en ligne avec un classement').level).toBe(3);
+    expect(estimateDifficulty('modify', 'Réécris tout le projet, en partant de src/main.ts').level).toBe(3);
+  });
+});

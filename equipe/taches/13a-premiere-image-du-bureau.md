@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: validee
 pour: bureau
 depend-de:
 ---
@@ -31,3 +31,4 @@ Lis d'abord la carte 13 en entier, surtout « L'aspect » et « Un personnage po
   - Limites : `equipe.png` montre le senior et le vérificateur (le testeur se voit dans l'ensemble) ; vu d'en haut, on voit la neige et les sapins, presque pas le ciel.
   - Dépendance : `three` 0.180 (MIT). Tout le reste est dessiné par le code. Le dossier a son propre fichier de verrouillage, celui de la racine ne change pas.
   - La barre « Parler à l'équipe » est dessinée pour montrer sa place ; elle ne fait rien (demande du 29 décembre, carte 13).
+- 29/12 12 h 48 (responsable) : **Dylan a vu les images et dit oui à l'aspect.** Il ne change pas. La suite est la carte 13.

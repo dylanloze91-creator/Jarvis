@@ -515,7 +515,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `packages/core/src/savoir/enquete.ts` : cinq pages au plus, lues ensemble par la tête en un seul appel, puis une contre-lecture de la réponse face aux seules phrases citées ; relancé une fois après un refus ; jamais de réponse de mémoire ;
 - le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
 - la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
-- « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché.
+- « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché ;
+- une valeur technique donnée sans recherche porte « De mémoire, pas vérifié » (`piece.ts`) : tout nombre sans appui compte, quelle que soit son unité ; le filet reste plus large que ce qui se cherche.
 
 ### L'assistant qui sait, morceau 3 : « Mon monde » et le carnet (carte 10d, branche `claude/equipe-10d-monde`, 28 décembre 2026)
 
@@ -523,6 +524,17 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la fiche refuse une plaque, un VIN ou un numéro de série ; seuls une voiture ou une machine nommées par la question partent dans une recherche, jamais un projet ;
 - le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire ;
 - « ça a marché » et « c'était faux » ne valent que juste après une réponse trouvée, sur le même appareil ; « ça marche » tout court n'est pas un retour.
+
+### Développeur utilisable par la fenêtre (cartes 03e à 03j, branche `claude/equipe-03e-modele-qui-code`, 29 décembre 2026)
+
+- le modèle qui code se choisit à un seul endroit (`CODE_MODEL_PLACE`, `withCodeModelChoice`) ; le nom affiché avant « Lancer » est celui qui écrit (`plannedCoder`) : un autre ne part jamais sans être nommé et sans un second clic ;
+- dans la discussion de Jarvis, une demande de code propose une mission (`codeChangeRequest.ts`, règles, sans modèle), jamais lancée sans clic ni « oui » ; une question reste une question ; aucun refus sans dire quoi faire ;
+- une mission s'annule par le bouton et par la phrase (`asksToCancelMission`, phrase entière), pendant une étape comme pendant une question ; « annulée » n'est dit qu'une fois vrai, et ne compte pas comme un échec du modèle ;
+- les questions d'une mission s'affichent dans la discussion, une réponse par question ;
+- une mission, une carte (`ChatMissionHub.cardOf`) : une mission n'écrit jamais dans la carte d'une autre, un lancement refusé garde sa carte avec la raison ; les boutons d'un rapport ne touchent que le travail de leur mission (`otherReport`) ;
+- après « Appliquer » ou « Annuler l'application », le rapport ne dit que ce qui est vrai maintenant (`reportAfter`) ; une application annulée ne se refait pas (Git dirait « déjà à jour ») ; rien n'est annulé si rien n'a été fusionné (`canRevertApply`) ;
+- un Jarvis d'essai garde le dossier choisi, mais ne travaille jamais dans la copie de la Live (`reservedRepo`, `copieDeLaLive`) ;
+- le champ de demande et « Envoyer » restent visibles à 720 × 520.
 
 ## Sections détaillées
 

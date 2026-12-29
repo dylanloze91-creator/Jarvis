@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  CODE_MODEL_PLACE,
   DIFFICULTY_LABELS,
   JARVIS_PROJECT_ID,
   MISSION_LABELS,
@@ -71,13 +72,16 @@ export function ChatMissionProposalCard({
         <p className="text-[12px] text-amber-200">{data.languageNotice}</p>
       ) : null}
       <p className="text-[11px] text-slate-400">
-        Modèle Codeur :{' '}
+        Modèle qui code :{' '}
         {data.codeModelMissing ? (
-          <span className="text-amber-200">non configuré (Réglages → Modèle de code)</span>
+          <span className="text-amber-200">aucun. Choisis-le ({CODE_MODEL_PLACE}), puis redemande la mission.</span>
         ) : (
           data.codeModel
         )}
       </p>
+      {data.coderNotice ? (
+        <p className="text-[12px] text-amber-200" data-mission-coder-notice>{data.coderNotice}</p>
+      ) : null}
       <p className="text-[11px] text-slate-400">
         Difficulté : {DIFFICULTY_LABELS[data.gate.difficulty.level]} — {data.gate.message}
       </p>
@@ -118,7 +122,7 @@ export function ChatMissionProposalCard({
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
-          disabled={busy || !selected || Boolean(data.blockedMessage) || data.codeModelMissing || !data.gate.ok}
+          disabled={busy || !selected || data.codeModelMissing || !data.gate.ok}
           onClick={() => onLaunch(selected, data.launchObjectif ?? data.objectif)}
         >
           Lancer

@@ -3,7 +3,7 @@ import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Archive, GitMerge, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { CodeTaskState } from '../../../../../shared/developerIpc';
+import { canRevertApply, type CodeTaskState } from '../../../../../shared/developerIpc';
 
 /**
  * Rapport de fin de tâche et décisions : appliquer à la copie (fusion après la
@@ -36,7 +36,7 @@ export function TaskReport({
     task.report.verdict === 'success' &&
     task.closed !== 'discarded' &&
     Boolean(task.worktreePath) &&
-    !applied &&
+    !task.applied &&
     !reviewBlocks;
   return (
     <section className="flex flex-col gap-3" data-task-report>
@@ -54,9 +54,11 @@ export function TaskReport({
                 Appliquée dans « {applied.branch} » ({applied.merge.slice(0, 7)}). Rien n’est
                 publié.
               </span>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={onRevert}>
-                <Undo2 className="size-3.5" /> Annuler l’application
-              </Button>
+              {canRevertApply(applied) ? (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={onRevert}>
+                  <Undo2 className="size-3.5" /> Annuler l’application
+                </Button>
+              ) : null}
             </>
           ) : (
             <>

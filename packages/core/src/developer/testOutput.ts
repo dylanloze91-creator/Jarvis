@@ -17,6 +17,8 @@ export interface TestRunSummary {
   excerpt: string;
   durationMs: number;
   timedOut: boolean;
+  /** Parmi `failures`, les essais arrêtés par leur délai (« Test timed out in 5000ms »). */
+  timeouts?: string[];
 }
 
 // eslint-disable-next-line no-control-regex -- codes de couleur ANSI des sorties de terminal.
@@ -28,6 +30,9 @@ export function stripAnsi(text: string): string {
 
 const TSC_ERROR = /^(.+?)\((\d+),(\d+)\): error (TS\d+): (.+)$/;
 const VITEST_FAIL = /^\s*(?:FAIL|×|✗)\s+(.+?)(?:\s+\d+ms)?$/;
+/** Une panne que les lignes FAIL ne racontent pas : l'échec ne vient pas que des délais. */
+const OTHER_TROUBLE = /Unhandled (?:Rejection|Error)|^\s*Errors\s+\d+ error|Startup Error|heap out of memory|Failed Suites|Worker (?:exited|terminated)|Coverage .*threshold/im;
+const VITEST_TIMEOUT = /^\s*(?:→ )?(?:Error: )?(?:Test|Hook) timed out in \d+ms/;
 const VITEST_SUMMARY = /^\s*Tests\s+(?:(\d+) failed)?(?:\s*\|\s*)?(?:(\d+) passed)?.*\((\d+)\)/;
 const ESLINT_FILE = /^(\/|[A-Za-z]:\\|\.{0,2}[\\/]?[\w@.-]+[\\/]).+\.[cm]?[jt]sx?$/;
 const ESLINT_PROBLEM = /^\s+(\d+):(\d+)\s+error\s+(.+?)\s{2,}(\S+)$/;
@@ -49,7 +54,7 @@ function relativeTo(path: string, root?: string): string {
 export function parseTestOutput(
   output: string,
   options: { exitCode: number | null; root?: string; suite?: string } = { exitCode: null },
-): { failures: string[]; summary: string } {
+): { failures: string[]; summary: string; timeouts?: string[] } {
   const lines = stripAnsi(output).split(/\r?\n/);
   const failures = new Set<string>();
   let tsc = 0;
@@ -59,7 +64,14 @@ export function parseTestOutput(
   let vitestTotal: number | null = null;
   let nodeFailed = 0;
   let pendingNodeError = '';
+  // Vitest écrit un ou plusieurs « FAIL … », puis l'erreur qui leur est commune.
+  let group: string[] = [];
+  let grouping = false;
+  const timeouts = new Set<string>();
+  let redSummaries = 0;
   for (const line of lines) {
+    if (VITEST_TIMEOUT.test(line)) for (const failure of group) timeouts.add(failure);
+    if (line.trim() && !VITEST_FAIL.test(line)) grouping = false;
     const ts = TSC_ERROR.exec(line.trim());
     if (ts) {
       tsc += 1;
@@ -68,11 +80,16 @@ export function parseTestOutput(
     }
     const fail = VITEST_FAIL.exec(line);
     if (fail && /\.(test|spec)\.[cm]?[jt]sx?/.test(fail[1]!)) {
-      failures.add(`test ${relativeTo(fail[1]!.trim(), options.root)}`);
+      const id = `test ${relativeTo(fail[1]!.trim(), options.root)}`;
+      failures.add(id);
+      if (!grouping) group = [];
+      grouping = true;
+      group.push(id);
       continue;
     }
     const summary = VITEST_SUMMARY.exec(line);
     if (summary) {
+      if (Number(summary[1] ?? 0)) redSummaries += 1;
       vitestFailed = (vitestFailed ?? 0) + Number(summary[1] ?? 0);
       vitestTotal = (vitestTotal ?? 0) + Number(summary[3] ?? 0);
       continue;
@@ -122,7 +139,10 @@ export function parseTestOutput(
     parts.push(`échec (code ${options.exitCode ?? 'aucun'})`);
   }
   if (parts.length === 0) parts.push(options.exitCode === 0 ? 'réussi' : 'échec');
-  return { failures: [...failures].sort(), summary: parts.join(', ') };
+  // Rejouer un essai seul n'a de sens que si les lignes FAIL disent tout ce qui a rougi.
+  const crashed = lines.filter((line) => /Lifecycle script .* failed/i.test(line)).length;
+  const explained = vitestFailed !== null && vitestFailed === failures.size && crashed <= redSummaries && !OTHER_TROUBLE.test(stripAnsi(output));
+  return { failures: [...failures].sort(), summary: parts.join(', '), ...(timeouts.size && explained ? { timeouts: [...timeouts].sort() } : {}) };
 }
 
 const DOTNET_ERROR = /^(.+?)\((\d+),(\d+)\): error ([A-Z]{2,}\d+): (.+?)(?:\s+\[[^\]]+\])?$/;

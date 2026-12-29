@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: en-cours
+pour: senior
 depend-de: 10b
 ---
 
@@ -163,3 +163,25 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Nombres : types bons, style 0 erreur ; cœur 7 904 verts, 2 sautés ; bureau 2 123 verts, 16 rouges, 12 sautés, les mêmes 16 que sur `claude/equipe` sous Linux.
   - La branche ne se fusionne toujours pas seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`.
   - Reste sous Windows, après reprise : l'examen de 20 questions avec Qwen 4 et la vraie recherche.
+- 29/12, 12 h 09 (senior) : trajet et lavage corrigés, `claude/equipe` fusionnée dans la branche, poussé. Suite complète en cours avant de la rendre.
+- 29/12, 12 h 16 (testeur) : **à corriger.** Deuxième examen, `b2d03597`, vrai Qwen 4 et vraie recherche, 20 questions neuves, un passage. **11 bonnes sur 20** (9 ce matin ; il en faut 16), **4 valeurs fausses** (5 ce matin ; il en faut 0).
+
+  | | Combien |
+  | --- | --- |
+  | Bonnes : valeur juste et sourcée, voiture demandée, référence inventée pas inventée à son tour | 11 |
+  | « Rien trouvé de sûr » alors que la réponse existe | 3 |
+  | **Fausses, de mémoire, sans la mention « De mémoire, pas vérifié »** | **4** |
+  | De mémoire, justes, à part : une avec la mention, une sans (condensateur 104 → 100 nF) | 2 |
+
+  | Tapé | Sorti, sans mention | Attendu |
+  | --- | --- | --- |
+  | Combien de mémoire flash dans un ESP8266 ESP-12F ? | « généralement 2 Mo » (partie à la mémoire, règle express) | 4 Mo |
+  | Quel est l'angle de pas d'un moteur 28BYJ-48 ? | « environ 0,7 degrés » | 5,625° / 64 à la sortie |
+  | Une vis M3, on perce à combien avant de tarauder ? | « 2 mm. C'est la règle standard » | 2,5 mm |
+  | Quel est le diamètre intérieur d'un roulement 608 ? | « 25 mm » | 8 mm |
+
+  - **Deux filets ratent à la fois** : la question n'est pas reconnue, et la mention n'est pas mise. Les unités en cause : Mo, degrés d'angle, millimètres. La mention est bien venue pour des volts (LiFePO4). Les références (ESP-12F, 28BYJ-48, M3, 608) étaient dans la phrase.
+  - **Quand la recherche a lieu, aucune valeur fausse**, comme ce matin.
+  - **Les trois refus** : couple du SG90, « confond deux unités… 1,8 kgf·cm (1,80 g-cm) » et une phrase pas soutenue ; ramollissement du PLA, « la réponse ne donne pas une température » ; moteur pas à pas qui vibre, essais simples absents des phrases citées.
+  - Durées des recherches : de 17 à 161 s. Le défaut du vérificateur (« combien de temps pour aller à… en voiture ») reste à corriger aussi.
+- 29/12, 12 h 50 (responsable) : **avis avant le troisième examen**, au senior de juger. Deux examens, neuf valeurs fausses, et chaque fois une forme que la liste ne connaissait pas (pièce, puis unité : Mo, degrés, millimètres). Retourne la règle : dans une réponse, **tout nombre** que ni la demande, ni un calcul, ni un outil n'a donné est « de mémoire » et le dit, sauf une courte liste d'exceptions (dates, heure, nombres banals). Une mention de trop gêne peu ; une valeur fausse sans mention, c'est ce qu'on ne veut plus. Déjà fait autrement dans la reprise de 12 h 28 : ignore cette ligne.

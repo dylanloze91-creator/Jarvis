@@ -58,6 +58,7 @@ import {
   templatePlan,
   type FactoryOutput,
   type GoalOutput,
+  type ReviewerOutput,
   type ResearcherOutput,
   type SkillDesign,
   goalPrompt,
@@ -77,6 +78,7 @@ import {
   judgeMissionEvidence,
   missionVerdictFromEvidence,
   EVIDENCE_STATUS_LABELS,
+  FIX_UNPROVEN_VERDICT,
   REVIEW_SKIPPED_VERDICT,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
@@ -95,6 +97,11 @@ import {
   type MissionGate,
   type RealBenchResult,
   reviewPrompt,
+  constraintCheckPrompt,
+  constraintCheckSchema,
+  constraintSources,
+  doubtfulConstraints,
+  withoutInventedConstraints,
   reviewSystem,
   reviewerSchema,
   structureReviewerOutput,
@@ -328,7 +335,10 @@ const PHASE_LABELS: Record<TaskPhase, string> = {
  * branchés dessus. Le routeur est fait de règles fixes ; chaque rôle prend
  * le modèle choisi par l'utilisateur.
  */
+const STOPPED_SUMMARY = 'Annulée à ta demande.';
 const BUSY: readonly MissionStatus[] = ['running', 'waiting-answers', 'task'];
+
+export const LAUNCH_STOPPED = 'Mission annulée avant de commencer.';
 
 export class MissionWorkflow {
   private current: MissionState | null = null;
@@ -342,6 +352,13 @@ export class MissionWorkflow {
   /** Projet de la mission en cours (null pour « Nouveau projet » avant sa création). */
   private project: ResolvedProject | null = null;
   private memory = '';
+  /** Mission que l'utilisateur vient d'annuler. */
+  private stopAsked: string | null = null;
+  private readonly bornAt = Date.now();
+  private flow = 0;
+  /** Un lancement qui n'a pas encore créé sa mission (Ollama répond, copie vérifiée). */
+  private starting = false;
+  private launchStop = false;
   /** Conception gardée d'une mission reprise, consommée une fois. */
   private keptDesign: KeptWork['design'] = null;
   private lastModel: string | null = null;
@@ -837,7 +854,7 @@ export class MissionWorkflow {
       });
       return run;
     } catch (error) {
-      this.patch(stepId, {
+      this.patch(stepId, signal.aborted ? { status: 'skipped', detail: 'annulée', error: undefined } : {
         status: 'failed',
         error: error instanceof Error ? error.message : String(error),
       });
@@ -855,7 +872,8 @@ export class MissionWorkflow {
   }
 
   async openMission(id: string, projectId: string = MISSION_PROJECT_ID): Promise<DeveloperState> {
-    if (this.current && (this.current.status === 'running' || this.current.status === 'task'))
+    // `flow` : une mission finie qui n'a pas encore écrit sa fin ne se fait pas prendre la place.
+    if (this.flow > 0 || (this.current && (this.current.status === 'running' || this.current.status === 'task')))
       return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
     const mission = await this.deps.store.load(projectId, id);
     if (!mission) return this.host.notice('Mission introuvable.');
@@ -866,13 +884,40 @@ export class MissionWorkflow {
     return this.host.emit();
   }
 
-  private async closeInterrupted(mission: MissionState): Promise<void> {
+  private async closeInterrupted(
+    mission: MissionState,
+    summary = 'Interrompue avant la fin (Jarvis s’est arrêté pendant qu’elle travaillait).',
+  ): Promise<void> {
     mission.status = 'cancelled';
     mission.verdict = 'stopped';
-    mission.summary = 'Interrompue avant la fin (Jarvis s’est arrêté pendant qu’elle travaillait).';
+    mission.summary = summary;
     for (const step of mission.steps)
-      if (step.status === 'running') patchStep(mission, step.id, { status: 'skipped' }, this.now);
+      if (step.status === 'running' || step.status === 'waiting') patchStep(mission, step.id, { status: 'skipped' }, this.now);
     await this.deps.store.save(mission).catch(() => undefined);
+  }
+
+  /**
+   * Missions coupées par la fermeture de Jarvis : leur fichier dit encore « en cours ». La plus récente revient
+   * à l'écran, avec ce qui s'est passé (tâche 03i). Une question en attente survit : elle n'est pas touchée.
+   */
+  async recoverInterrupted(projectIds: readonly string[]): Promise<MissionState | null> {
+    let newest: MissionState | null = null;
+    for (const projectId of new Set(projectIds)) {
+      for (const item of await this.deps.store.list(projectId).catch(() => [])) {
+        if (!wasInterrupted(item) || item.createdAt >= this.bornAt || item.id === this.current?.id) continue;
+        const mission = await this.deps.store.load(projectId, item.id);
+        if (!mission || !wasInterrupted(mission)) continue;
+        await this.closeInterrupted(mission);
+        if (!newest || mission.createdAt > newest.createdAt) newest = mission;
+      }
+    }
+    if (!newest) return null;
+    const busy = this.flow > 0 || (this.current !== null && BUSY.includes(this.current.status));
+    if (!busy && (!this.current || this.current.createdAt < newest.createdAt)) {
+      this.current = newest;
+      this.project = null;
+    }
+    return newest;
   }
 
   /** Reprend une mission arrêtée en route : objectif, réponses et conception gardés, code refait. */
@@ -902,6 +947,12 @@ export class MissionWorkflow {
     return memoryBlock(notes, history, decisions);
   }
 
+  /** La mission dont vient la tâche de code affichée. */
+  taskMissionId(): string | null {
+    const task = this.host.currentTask();
+    return task && this.taskMission?.taskId === task.id ? this.taskMission.id : null;
+  }
+
   /** « Appliquer » ou « Annuler l'application » : la fiche dit si le travail est dans le projet. */
   async noteApplied(): Promise<void> {
     const mission = this.taskMission;
@@ -916,10 +967,121 @@ export class MissionWorkflow {
       this.history = await this.deps.store.list(mission.projectId);
   }
 
+  /** Qui écrira le code d'une mission, avec la phrase à dire si ce n'est pas le modèle choisi. */
+  private chooseCoder(
+    kind: MissionKind,
+    models: ReadonlyArray<{ name: string; parameterSize?: string; family?: string }>,
+    plan: Map<SpecialistRole, RoleModelRoute>,
+  ): { model: string; pull: string | null; reason: string } {
+    const installed = new Set(models.map((m) => m.name));
+    const developer = this.developer();
+    const plannedCoder = plan.get('CODER');
+    const selectedCoder = plannedCoder?.model ?? developer.codeModel.trim();
+    const creationCoder =
+      !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix' || kind === 'skill')
+        ? chooseCreationCoder({
+            selected: selectedCoder,
+            chatModel: developer.chatModel,
+            installed,
+            parameterSize: (name) => models.find((model) => model.name === name)?.parameterSize,
+            family: (name) => models.find((model) => model.name === name)?.family,
+            // 5.0.78 : un Codeur choisi dans « Modèle par rôle » n'est pas remplacé par la règle 6 Go stricte.
+            userChosen: plannedCoder?.reason === 'user-role',
+          })
+        : { model: selectedCoder, pull: null, reason: '' };
+    const wantedCoder = developer.roleModels?.CODER?.trim() ?? '';
+    if (plannedCoder && !creationCoder.reason && creationCoder.model && wantedCoder && !installed.has(wantedCoder) && creationCoder.model !== wantedCoder)
+      creationCoder.reason = `Codeur : tu as choisi « ${wantedCoder} », qui n’est pas dans Ollama. C’est « ${creationCoder.model} » qui écrit le code.`;
+    return creationCoder;
+  }
+
+  /** Le même choix que `start`, sans rien lancer : la carte montre le modèle qui écrira (tâche 03h). */
+  async plannedCoder(kind: MissionKind): Promise<{ model: string; reason: string } | null> {
+    const status = await this.deps.ollama().status();
+    const installed = new Set(status.models.map((m) => m.name));
+    const plan = buildMissionModelPlan(kind, this.developer(), installed, (await this.deps.modelRuns?.()) ?? [], this.deps.realBenches?.());
+    if (!(plan instanceof Map)) return null;
+    const { model, reason } = this.chooseCoder(kind, status.models, plan);
+    return model ? { model, reason } : null;
+  }
+
+  /** À appeler avant d'arrêter le travail : la suite sait que c'est voulu. */
+  askStop(): void {
+    this.stopAsked = this.current?.id ?? null;
+  }
+
+  /** Abandonne la mission affichée quand rien ne tourne : question en attente, ou arrêt en route (tâche 03i). */
+  async abandon(): Promise<boolean> {
+    const mission = this.current;
+    if (!mission || mission.status === 'finished' || mission.status === 'cancelled') return false;
+    const message = STOPPED_SUMMARY;
+    this.closeOpenAgents(message, 'cancelled');
+    await this.closeInterrupted(mission, message);
+    return true;
+  }
+
   /** Travail des essais d'avant, pour le relecteur seulement ; vidé à chaque nouvelle mission. */
   private earlierDiff: string | undefined;
 
+  /**
+   * Un lancement ou une suite, du début à la fin, attentes comprises (modèle qui charge, git) : tant que ça
+   * dure, « annulée » ne se dit pas et une autre mission ne part pas.
+   */
+  private async track(work: () => Promise<DeveloperState>): Promise<DeveloperState> {
+    this.flow += 1;
+    try {
+      return await work();
+    } finally {
+      this.flow -= 1;
+      if (this.flow === 0 && this.stopAsked !== null) {
+        const mine = this.stopAsked === this.current?.id;
+        this.stopAsked = null;
+        if (mine && (await this.abandon())) this.host.emit();
+      }
+    }
+  }
+
+  working(): boolean {
+    return this.flow > 0;
+  }
+
+  isStarting(): boolean {
+    return this.starting;
+  }
+
+  /** « Annule » avant que la mission existe : elle ne sera pas créée. */
+  stopLaunch(stop: boolean): void {
+    this.launchStop = stop;
+  }
+
+  /** La mission dont vient la tâche affichée ; ce n'est pas toujours la dernière lancée. */
+  taskOwner(): { id: string; projectId: string } | null {
+    return this.taskMissionId() ? { id: this.taskMission!.id, projectId: this.taskMission!.projectId } : null;
+  }
+
+  /** Vrai quand l'utilisateur a annulé la mission qui travaille : rien de neuf ne doit commencer. */
+  stopping(): boolean {
+    return this.flow > 0 && this.stopAsked !== null && this.stopAsked === this.current?.id;
+  }
+
   async start(
+    kind: MissionKind,
+    request: string,
+    skipQuestions: boolean,
+    projectId: string = MISSION_PROJECT_ID,
+    link?: { missionId: string; index: number },
+    chatExtras?: MissionStartExtras,
+  ): Promise<DeveloperState> {
+    if (this.flow > 0) return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
+    this.starting = true;
+    return this.track(() =>
+      this.launch(kind, request, skipQuestions, projectId, link, chatExtras).finally(() => {
+        this.starting = false;
+      }),
+    );
+  }
+
+  private async launch(
     kind: MissionKind,
     request: string,
     skipQuestions: boolean,
@@ -957,24 +1119,7 @@ export class MissionWorkflow {
       if (route.logLine) this.deps.log?.(`[modèles] ${route.logLine}`);
     }
     this.modelPlan = plan;
-    const developer = this.developer();
-    const plannedCoder = plan.get('CODER');
-    const selectedCoder = plannedCoder?.model ?? developer.codeModel.trim();
-    const creationCoder =
-      !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix' || kind === 'skill')
-        ? chooseCreationCoder({
-            selected: selectedCoder,
-            chatModel: developer.chatModel,
-            installed,
-            parameterSize: (name) => status.models.find((model) => model.name === name)?.parameterSize,
-            family: (name) => status.models.find((model) => model.name === name)?.family,
-            // 5.0.78 : un Codeur choisi dans « Modèle par rôle » n'est pas remplacé par la règle 6 Go stricte.
-            userChosen: plannedCoder?.reason === 'user-role',
-          })
-        : { model: selectedCoder, pull: null, reason: '' };
-    const wantedCoder = developer.roleModels?.CODER?.trim() ?? '';
-    if (plannedCoder && !creationCoder.reason && creationCoder.model && wantedCoder && !installed.has(wantedCoder) && creationCoder.model !== wantedCoder)
-      creationCoder.reason = `Codeur : tu as choisi « ${wantedCoder} », qui n’est pas dans Ollama. C’est « ${creationCoder.model} » qui écrit le code.`;
+    const creationCoder = this.chooseCoder(kind, status.models, plan);
     const coder = creationCoder.model;
     this.gate =
       coder && GATED_MISSION_KINDS.includes(kind)
@@ -1013,6 +1158,8 @@ export class MissionWorkflow {
         : project
           ? await this.loadMemory(project.id)
           : '';
+    if (this.launchStop) return this.host.notice(LAUNCH_STOPPED);
+    this.starting = false;
     this.current = createMission({
       id: `${new Date(this.now).toISOString().slice(0, 10)}-${randomId().slice(0, 8)}`,
       projectId: missionProjectId,
@@ -1084,6 +1231,11 @@ export class MissionWorkflow {
 
   /** Réponses de l'utilisateur aux questions de l'objectif ; vides = continuer sans répondre. */
   async answer(answers: string[]): Promise<DeveloperState> {
+    if (this.flow > 0) return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
+    return this.track(() => this.goOn(answers));
+  }
+
+  private async goOn(answers: string[]): Promise<DeveloperState> {
     const mission = this.current;
     if (!mission || mission.status !== 'waiting-answers')
       return this.host.notice('Aucune mission n’attend de réponse.');
@@ -1106,6 +1258,8 @@ export class MissionWorkflow {
   private fail(message: string, signal?: AbortSignal): void {
     if (!this.current) return;
     if (signal?.aborted) {
+      // Arrêté exprès : l'appel coupé dit « Impossible de contacter Ollama », ce n'est pas une panne (tâche 03i).
+      message = STOPPED_SUMMARY;
       this.current.evidence = judgeMissionEvidence({
         id: this.current.id,
         at: this.now,
@@ -1569,7 +1723,7 @@ export class MissionWorkflow {
     await this.persist();
     const coder = this.modelFor('CODER');
     await this.switchModel(coder);
-    await this.host.startTask(mission.request, {
+    await this.writeCode(mission.request, {
       model: coder,
       hooks: this.loopHooks(root, coder, this.enrichedPlanContext(context)),
       templateId: this.project?.template,
@@ -1805,7 +1959,7 @@ export class MissionWorkflow {
             input = { ...input, name: chosenName.slice(0, 60) };
           }
           result.template = input.template;
-          this.patch('create', { status: 'waiting', detail: 'ta confirmation' });
+          this.patch('create', mission.kind === 'new-project' ? { status: 'running', detail: 'gabarit en cours' } : { status: 'waiting', detail: 'ta confirmation' });
           const from = mission.projectId;
           try {
             if (reuseEntryId) {
@@ -2045,7 +2199,7 @@ export class MissionWorkflow {
           : `${mission.request}\n\n${TEMPLATE_STILL_LINE} Remplace PLAY_LEVEL dans src/level.ts : le niveau tutoriel ne compte pas.`;
       try {
         this.trace('dev-task', 'start', { model: coder, agentId: codeAgents[0]?.id });
-        await this.host.startTask(request, taskOptions);
+        await this.writeCode(request, taskOptions);
         this.trace('dev-task', 'end', { model: coder, agentId: codeAgents[0]?.id });
         await this.finishFromTask();
       } catch (error) {
@@ -2487,6 +2641,7 @@ export class MissionWorkflow {
       directRun: !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix'),
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
+      proveFix: kind === 'fix',
       runtimeLaunchCheck:
         template === 'web-game' && this.deps.verifyWebGameRuntime
           ? (root, signal) =>
@@ -2510,6 +2665,7 @@ export class MissionWorkflow {
           signal,
           root,
         )
+          .then(async (first) => ({ ...first, output: await this.checkedReview(id, first.output, brief, signal, root) }))
           .catch((error: unknown) => {
             if (!(error instanceof SpecialistError) || signal.aborted) throw error;
             return error;
@@ -2549,7 +2705,7 @@ export class MissionWorkflow {
           'DEBUGGER',
           {
             system: diagnoseSystem(this.profile),
-            prompt: diagnosePrompt(failures, excerpts),
+            prompt: diagnosePrompt(failures, excerpts, brief),
             schema: debuggerSchema,
             tools,
             maxRounds: 6,
@@ -2563,11 +2719,50 @@ export class MissionWorkflow {
     };
   }
 
+  /** Une contrainte introuvable se redemande une fois au relecteur ; sans réponse sûre, le point bloque (tâche 03l). */
+  private async checkedReview(id: string, output: ReviewerOutput, brief: MissionBrief, signal: AbortSignal, root: string): Promise<ReviewerOutput> {
+    const sources = constraintSources(brief, [this.profile.promptContext, this.profile.editHints].filter(Boolean).join('\n'));
+    const doubtful = doubtfulConstraints(output, sources);
+    if (!doubtful.length) return output;
+    let review = output;
+    try {
+      const check = await this.specialist(
+        id,
+        'REVIEWER',
+        { system: reviewSystem(this.profile), prompt: constraintCheckPrompt(doubtful, sources), schema: constraintCheckSchema, limit: STEP_LIMITS.review },
+        signal,
+        root,
+      );
+      const checked = withoutInventedConstraints(output, doubtful, check.output);
+      review = checked.review;
+      if (checked.invented.length) this.deps.log?.(`Revue : contrainte que personne n’a écrite, elle ne bloque pas : « ${checked.invented.join(' », « ')} ».`);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      this.deps.log?.(`Revue : contrainte pas vérifiée, le point bloque toujours (${error instanceof Error ? error.message : String(error)}).`);
+    }
+    // La ligne garde la revue, pas la vérification.
+    this.patch(id, { status: 'done', output: review, error: undefined });
+    return review;
+  }
+
+  /** La tâche de cette mission ; null si elle n'a pas pu commencer, avec la raison. */
+  private written: { task: CodeTaskState | null; refusal: string | null } = { task: null, refusal: null };
+
+  private async writeCode(...args: Parameters<MissionHost['startTask']>): Promise<void> {
+    this.written = { task: null, refusal: null };
+    if (this.stopping()) return;
+    const before = this.host.currentTask()?.id;
+    const state = await this.host.startTask(...args);
+    const task = this.host.currentTask();
+    // Pas commencée : la tâche affichée est encore celle d'une autre mission (tâche 03j).
+    this.written = task && task.id !== before ? { task, refusal: null } : { task: null, refusal: state.notice };
+  }
+
   /** Verdict de la mission à partir de la tâche de code. */
   private async finishFromTask(): Promise<void> {
     const mission = this.current;
     if (!mission) return;
-    const task = this.host.currentTask();
+    const { task, refusal } = this.written;
     mission.taskId = task?.id ?? null;
     if (task) {
       this.taskMission = mission;
@@ -2576,6 +2771,8 @@ export class MissionWorkflow {
         ...(task.plan?.summary ? { plan: task.plan.summary.slice(0, 400) } : {}),
       };
     }
+    // Annulée par l'utilisateur : ni un échec, ni une mauvaise note pour le modèle.
+    const stopped = this.stopAsked === mission.id;
     const declared = task?.report?.verdict ?? (task?.status === 'refused' ? 'stopped' : 'failed');
     const replacement = task ? experienceReplacement(task.diff) : null;
     const seen = (this.history ?? [])
@@ -2590,7 +2787,7 @@ export class MissionWorkflow {
           model: task.model,
           runtimeVersion: process.version,
           declaredVerdict: declared === 'stopped' ? 'stopped' : declared,
-          cancelled: task.status === 'cancelled' || task.status === 'refused',
+          cancelled: stopped || task.status === 'cancelled' || task.status === 'refused',
           files: task.diff,
           diffText: evidenceDiff(task.diff),
           plannedChecks: task.plan?.tests ?? [],
@@ -2617,6 +2814,8 @@ export class MissionWorkflow {
           audit: this.auditLines,
           lastSeriesOk: task.runs.length ? task.runs.at(-1)?.ok === true : undefined,
           reviewSkipped: task.review?.skipped ? task.review.skipReason || 'revue non faite' : undefined,
+          stopReason: task.failureReason,
+          fixUnproven: declared === 'success' && task.proof && !task.proof.proven ? task.proof.note : undefined,
         })
       : judgeMissionEvidence({
           id: mission.id,
@@ -2625,7 +2824,7 @@ export class MissionWorkflow {
           passCriteria: mission.goal?.criteria ?? [],
           kind: 'programming',
           declaredSuccess: declared === 'success',
-          cancelled: false,
+          cancelled: stopped,
           audit: this.auditLines,
           toolVersion: process.version,
         });
@@ -2635,8 +2834,11 @@ export class MissionWorkflow {
     // 5.0.78 : tests verts mais revue non faite (erreur, délai, réponse illisible).
     const reviewSkipped =
       Boolean(task?.review?.skipped) && evidence.status === 'unverified' && verdict === null;
+    // 03k : tests verts, mais aucun essai ne montre la panne corrigée.
+    const fixUnproven =
+      !reviewSkipped && Boolean(task?.proof) && !task?.proof?.proven && evidence.status === 'unverified' && verdict === null;
     mission.status =
-      task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
+      stopped || task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
         ? 'cancelled'
         : verdict === 'success' || evidence.status === 'success_partial' || evidence.status === 'unverified'
           ? 'finished'
@@ -2651,10 +2853,16 @@ export class MissionWorkflow {
       task?.report?.markdown?.split('\n').find((l) => /échec|fail|error/i.test(l)) ??
       task?.repeatedFailure?.failures?.[0];
     mission.summary =
-      task?.status === 'refused'
+      stopped
+        ? STOPPED_SUMMARY
+        : !task && refusal
+        ? `Pas commencée : ${refusal}`
+        : task?.status === 'refused'
         ? 'Plan refusé : rien n’a été écrit.'
         : reviewSkipped
-          ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}). Relis-le avant d’appliquer.`
+          ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis-le avant d’appliquer.`
+        : fixUnproven
+          ? `${FIX_UNPROVEN_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), mais ${task?.proof?.note}. Essaie-la avant d’appliquer.`
         : verdict === 'success'
           ? `Réussie : ${task?.diff.length ?? 0} fichier(s) modifié(s), tests et aperçu OK${task?.review ? ', revue sans point bloquant' : ''}.`
           : evidence.status === 'success_partial' || evidence.status === 'unverified' || evidence.status === 'failed' || evidence.status === 'blocked'
@@ -2666,7 +2874,8 @@ export class MissionWorkflow {
             : lastFail
               ? `Échec : ${lastFail}`
               : 'Pas réussie : vois le rapport de la tâche.';
-    if (task) {
+    // Preuve non mesurée : ni une réussite, ni un échec du modèle.
+    if (task && !stopped && !(fixUnproven && task.proof?.proven === null)) {
       this.deps
         .recordModelRun?.({
           model: task.model,
@@ -2676,7 +2885,7 @@ export class MissionWorkflow {
         })
         ?.catch(() => undefined);
     }
-    if (reviewSkipped && mission.summary) this.deps.onMissionChatLine?.(mission.summary);
+    if ((reviewSkipped || fixUnproven) && mission.summary) this.deps.onMissionChatLine?.(mission.summary);
     if (task && this.deps.manualStore) {
       const installed = (await this.deps.ollama().status()).models.map((m) => m.name);
       mission.learning = await this.deps.manualStore.tryLearningFromTask({

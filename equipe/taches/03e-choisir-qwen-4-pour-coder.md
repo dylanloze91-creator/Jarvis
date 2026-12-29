@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03b
 ---
@@ -42,3 +42,4 @@ Dans un Jarvis d'essai neuf (dossier de données vide), onglet Développeur.
   - Les essais nouveaux échouent sans la correction (`settingsPatch.test.ts` 1 rouge, `codeModelChoice.test.ts` 2 rouges). Revenir à « Pas choisi » est bien enregistré. Lu : la ligne, l'avertissement, le choix écrit aussi pour le rôle Codeur.
   - **Reste sous Windows** (la part de 10 h 15 portait sur `2ea50590`) : choisir `qwen4-code` pour coder **et** dans « Modèle du chat », lancer une mission, lire « code écrit par qwen4-code ».
 - 29/12, 12 h 00 (testeur), par la fenêtre sur `07e4da78` : le reste demandé est **bon**. `qwen4-code` pour coder et dans « Modèle du chat » : la mission va au bout en 20 min, et le bilan dit « modèle de code : qwen4-code:latest ». `essai.test.ts`, rouge sous Linux, est vert sous Windows (47 sur 47) avec les branches 03e et 10d réunies.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

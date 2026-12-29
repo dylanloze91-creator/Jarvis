@@ -1,4 +1,4 @@
-import { REVIEW_SKIPPED_VERDICT, SCAN_LABELS } from '@jarvis/core';
+import { FIX_UNPROVEN_VERDICT, REVIEW_SKIPPED_VERDICT, SCAN_LABELS } from '@jarvis/core';
 import type { CodeTaskState } from '../../../shared/developerIpc.js';
 
 const VERDICT: Record<NonNullable<CodeTaskState['report']>['verdict'], string> = {
@@ -30,7 +30,9 @@ export function buildTaskReport(
   const reviewSkipped = verdict === 'success' && state.review?.skipped;
   add(
     reviewSkipped
-      ? `**Verdict :** ${REVIEW_SKIPPED_VERDICT}. Aucun nouvel échec par rapport à la référence, mais le relecteur n’a pas pu relire le diff (${state.review?.skipReason ?? 'revue non faite'}). Relis-le toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
+      ? `**Verdict :** ${REVIEW_SKIPPED_VERDICT}. Aucun nouvel échec par rapport à la référence, mais le relecteur n’a pas pu relire le diff (${state.review?.skipReason ?? 'revue non faite'}).${state.proof && !state.proof.proven ? ` De plus, la correction n’est pas prouvée : ${state.proof.note}.` : ''} Relis-le toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
+      : verdict === 'success' && state.proof && !state.proof.proven
+        ? `**Verdict :** ${FIX_UNPROVEN_VERDICT}. Aucun nouvel échec par rapport à la référence, mais ${state.proof.note}. Essaie la correction toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
       : `**Verdict :** ${VERDICT[verdict]}${reason ? ` ${reason}` : ''}`,
   );
   add(
@@ -66,6 +68,7 @@ export function buildTaskReport(
     }
     if (last?.fixed.length) add(`Échecs d’avant corrigés au passage : ${last.fixed.length}.`);
   } else add('Pas lancés.');
+  if (state.proof) add(`Preuve de la correction : ${state.proof.note.replace(/\.$/, '')}.`);
   add(`Corrections : ${state.attempts} sur ${state.maxAttempts} au plus.`);
   if (state.review?.skipped) {
     add('### Revue non faite');
@@ -100,9 +103,18 @@ export function buildTaskReport(
     add(
       `Pauses pour la discussion : ${paused.length} (${seconds(paused.reduce((t, p) => t + (p.endedAt! - p.startedAt), 0))}).`,
     );
-  add('### Et maintenant');
+  add(NEXT_TITLE);
   add(
     'Ta copie de travail n’a pas été touchée. Tu peux appliquer la tâche à ta copie (« Appliquer », après ta confirmation, si les tests n’ont aucun nouvel échec), garder la branche, revenir à un point de reprise ou jeter la tâche.',
   );
   return blocks.join('\n\n');
+}
+
+const NEXT_TITLE = '### Et maintenant';
+const APPLY_TITLE = '### Application';
+
+/** Le rapport une fois appliqué ou annulé : ce qui est vrai maintenant remplace la fin d'avant (tâche 03j). */
+export function reportAfter(markdown: string, what: string): string {
+  const ends = [NEXT_TITLE, APPLY_TITLE].map((title) => markdown.lastIndexOf(`\n\n${title}`)).filter((at) => at >= 0);
+  return `${ends.length ? markdown.slice(0, Math.min(...ends)) : markdown}\n\n${APPLY_TITLE}\n\n${what}\n`;
 }

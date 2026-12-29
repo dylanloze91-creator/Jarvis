@@ -115,6 +115,14 @@ describe('réglages', () => {
     expect(reglagesEssai(cadre, racine)).toEqual(cadre);
   });
 
+  it('un dossier choisi dans l’essai est gardé après un enregistrement ; celui de la Live, jamais repris (tâche 03f)', () => {
+    const choisi = join(racine, 'ma-copie');
+    const cadre = reglagesEssai(parseSettings({ developer: { enabled: true, repoPath: choisi } }), racine);
+    expect(cadre.developer.repoPath).toBe(choisi);
+    expect(reglagesEssai(cadre, racine).developer.repoPath).toBe(choisi);
+    expect(reglagesDepuisLive({ developer: { enabled: true, repoPath: join(racine, 'copie-de-la-live') } }).developer.repoPath).toBe('');
+  });
+
   it('sans chef d’orchestre ni images, n’en ajoute pas', () => {
     const cadre = reglagesEssai(reglagesDepuisLive({}), racine);
     expect(cadre.orchestra).toBeUndefined();
