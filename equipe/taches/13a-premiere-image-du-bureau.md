@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de:
 ---
@@ -23,3 +23,5 @@ Lis d'abord la carte 13 en entier, surtout « L'aspect » et « Un personnage po
 **Réussi si** : les trois images existent, correspondent au tableau ligne par ligne, et la carte passe en `attend-dylan` avec une phrase : « L'aspect te plaît ? ». Le responsable les lui montre.
 
 ## Journal
+
+- 29/12 11 h 51 (bureau, cloud) : pris. Branche `claude/equipe-13-bureau`.
