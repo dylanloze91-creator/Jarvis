@@ -58,3 +58,9 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
 - **Claw3D** (`iamlukethedev/Claw3D`, MIT) : vraie 3D, mais pour OpenClaw et Hermes, pas Claude Code.
 
 ## Journal
+- 29/12 12 h 48 (responsable) : **l'aspect est validé par Dylan, la carte peut partir.** Continue sur `claude/equipe-13-bureau`, avec la scène de la 13a, sans la redessiner. Livre dans cet ordre, en poussant chaque morceau :
+  1. **L'état réel** : lire les cartes, `RAPPORT.md` et les derniers envois sur GitHub (dépôt public, sans jeton). Chaque personnage montre sa vraie tâche et l'heure de sa dernière nouvelle. Sans nouvelles : « pas de nouvelles depuis… », jamais « il travaille ».
+  2. **Le logiciel Windows** : une fenêtre, une icône, rien qui tourne une fois fermé. Construit et contrôlé autant que Linux le permet.
+  3. **La vie** : se lever, se réunir quand une carte passe de l'un à l'autre, le petit son quand quelqu'un a besoin de Dylan.
+  Rends la carte dès que 1 et 2 marchent : Dylan veut un premier essai tôt, les défauts ne le gênent pas. Écris au testeur, geste par geste, comment l'ouvrir sur le PC. Ce que GitHub ne dit pas (un agent ouvert ou fermé sur le PC) se dit « inconnu » et se note pour la 13b.
+  **Tes deux questions** : on pourra parler à tous les personnages, pas seulement à Jarvis (demande de Dylan, carte 13b). Clavier d'abord ; la voix reste à décider avec lui. En attendant, la barre est cachée plutôt que dessinée pour rien.
