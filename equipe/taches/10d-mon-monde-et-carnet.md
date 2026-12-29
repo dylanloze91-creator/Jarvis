@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 depend-de: 10c, 09i
 ---
 

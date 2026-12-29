@@ -8,8 +8,8 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les tr
 | --- | --- | --- |
 | Planification | Dylan et Claude (le chat) | choisissent les tâches et leur ordre (`equipe/taches/`) |
 | Développeur senior | Claude Code, « Jarvis senior » | construit |
-| Vérificateur | Claude Code, « Jarvis verificateur » | vérifie en premier tout ce qui se passe de la carte graphique, valide ou renvoie, fusionne |
-| Testeur manager | Claude Code, « Jarvis testeur » | essaie avec le vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
+| Vérificateur | Claude Code **dans le cloud** | vérifie tout ce qui n'a pas besoin de Windows |
+| Testeur manager | Claude Code, « Jarvis testeur » | essaie tout ce qui a besoin de Windows ou du vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
 | Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
 | Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
 
@@ -17,7 +17,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Les tâches
 
-- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, verificateur ou testeur). **Le senior rend toujours une carte avec `pour: verificateur`** ; le vérificateur la valide, la renvoie, ou la passe au testeur s'il faut le vrai modèle.
+- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior ou testeur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes sur le même commit ; une part qui n'a pas lieu d'être est dite telle.
 - Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour au senior), ou `attend-dylan` (dire quoi, en une phrase).
 - Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
@@ -29,7 +29,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 - `claude/equipe` est la branche commune, la base de la future version. **Seuls le vérificateur et le testeur y mettent du code**, une fois validé. Tous y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
 - Le senior travaille sur `claude/equipe-<numéro>-<sujet>`, partie de `origin/claude/equipe`. Il pousse au moins toutes les heures : du travail non poussé est du travail perdu.
 - Jamais : `main`, `--force`, `reset --hard`, suppression d'une branche ou d'une copie de travail. Un conflit de code que tu ne comprends pas : arrête cette tâche, dis-le sur la carte, prends la suivante.
-- Chaque agent reste dans sa copie (`C:\dev\Jarvis-senior`, `C:\dev\Jarvis-testeur`, `C:\dev\Jarvis-verificateur`). Les autres copies de `C:\dev` se lisent, ne se modifient pas.
+- Chaque agent reste dans sa copie (`C:\dev\Jarvis-senior`, `C:\dev\Jarvis-testeur`). Les autres copies de `C:\dev` se lisent, ne se modifient pas.
 
 ## Ce que l'équipe fait seule, et ce qui attend Dylan
 
@@ -86,7 +86,7 @@ Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rie
 
 ## La mémoire et le processeur
 
-Trois agents et Qwen 4 sur un seul PC : lancées ensemble, les suites de tests ratent par lenteur, et la mémoire a déjà été presque pleine.
+Deux agents et Qwen 4 sur un seul PC : lancées ensemble, les suites de tests ratent par lenteur, et la mémoire a déjà été presque pleine.
 
 - **Une seule suite complète à la fois.** Avant : regarde `C:\dev\jarvis-data\suite-en-cours.txt`. Absent, ou vieux de plus de 40 minutes : écris-y ton poste et l'heure, lance, puis efface-le. Sinon, lis du code ou lance seulement les essais du domaine touché.
 - Un essai rouge pour un délai dépassé se rejoue seul avant d'être appelé un échec.

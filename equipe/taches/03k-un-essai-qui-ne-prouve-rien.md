@@ -1,6 +1,6 @@
 ---
 statut: a-corriger
-pour: verificateur
+pour: testeur
 depend-de: 03j
 ---
 

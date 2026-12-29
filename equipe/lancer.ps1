@@ -1,10 +1,10 @@
-# Lance un agent de l'equipe Jarvis, ou tous. Texte sans accents : Windows PowerShell 5.1.
-#   lancer.ps1 -Role senior | testeur | verificateur   lance cet agent dans cette fenetre
+# Lance un agent de l'equipe Jarvis, ou les deux. Texte sans accents : Windows PowerShell 5.1.
+#   lancer.ps1 -Role senior | testeur   lance cet agent dans cette fenetre
 #   lancer.ps1 -Role tous               ouvre une fenetre par agent qui ne tourne pas deja
 # Un agent deja en route n'est jamais touche : chaque fenetre tient un verrou que Windows
 # libere tout seul quand la fenetre se ferme ou plante.
 param(
-  [Parameter(Mandatory = $true)][ValidateSet('senior', 'testeur', 'verificateur', 'tous')][string]$Role,
+  [Parameter(Mandatory = $true)][ValidateSet('senior', 'testeur', 'tous')][string]$Role,
   [string]$Racine = 'C:\dev',
   [switch]$Essai
 )
@@ -30,7 +30,7 @@ function Test-EnRoute([string]$nom) {
 }
 
 if ($Role -eq 'tous') {
-  foreach ($nom in 'senior', 'testeur', 'verificateur') {
+  foreach ($nom in 'senior', 'testeur') {
     if (Test-EnRoute $nom) { Note "$nom : deja en route, rien a faire"; continue }
     Note "$nom : arrete, je le lance"
     if ($Essai) { continue }
@@ -60,13 +60,11 @@ try {
 
   $reglages = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'reglages.json') | ConvertFrom-Json
   $modele = $reglages.$Role.modele
-  # Un reglages.json d'avant l'ajout d'un poste ne le connait pas.
-  if (-not $modele) { $modele = 'sonnet' }
 
   # L'abonnement, jamais une cle payante : ces variables passeraient devant. Cette fenetre seulement.
   Remove-Item Env:ANTHROPIC_API_KEY, Env:ANTHROPIC_AUTH_TOKEN -ErrorAction SilentlyContinue
 
-  $noms = @{ senior = 'Jarvis senior'; testeur = 'Jarvis testeur'; verificateur = 'Jarvis verificateur' }
+  $noms = @{ senior = 'Jarvis senior'; testeur = 'Jarvis testeur' }
   $consigne = "Tu es le poste $Role de l'equipe Jarvis. Lis equipe/REGLES.md puis equipe/ROLE-$($Role.ToUpper()).md en entier, fais la section Au demarrage, puis travaille sans attendre de reponse."
   Note "$Role : lance ($modele)"
   if ($Essai) { Note "essai : $claude dans $copie"; exit 0 }

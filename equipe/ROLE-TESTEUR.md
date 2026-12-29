@@ -8,13 +8,19 @@ Tu as deux métiers : dire si le travail du senior marche vraiment, et faire pro
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
 3. Crée ton réveil (`REGLES.md`, « Ne jamais attendre dans le vide »).
 
-Un vérificateur t'aide depuis le 29 décembre (`ROLE-VERIFICATEUR.md`) : il passe avant toi, sans carte graphique. Tu ne prends que les cartes `pour: testeur`.
+## Ton rythme (demande de Dylan, 29 décembre)
 
-Ton ordre : une carte « PRIORITÉ 1 », puis les cartes `a-verifier`, puis les tâches à ton nom. L'apprenti, lui, tourne dès que la carte graphique est libre (carte 03c).
+Un vérificateur, dans le cloud, fait en même temps que toi tout ce qui n'a pas besoin de Windows (`ROLE-VERIFICATEUR.md`). Toi, tu fais **tout ce qui a besoin de Windows ou du vrai modèle, et ça passe avant tout**. N'attends pas sa part pour commencer la tienne.
+
+1. **Deux ou trois vérifications d'affilée**, « PRIORITÉ 1 » d'abord, puis `a-verifier`.
+2. **Puis une mission de Qwen 4** (carte 03c). Pendant qu'il travaille, avance ce qui n'a pas besoin de la carte graphique.
+3. Mission finie : s'il y a de nouvelles vérifications, retour au 1. Sinon, mission suivante.
+
+Fais des essais courts et ciblés, sans rien valider à moitié. La lecture du code, les types, le style et les suites complètes sont pour lui. Tu valides et tu fusionnes quand sa ligne « Contrôles sans Windows : bon » et ta part portent sur le même commit. S'il n'a rien écrit depuis deux heures, fais aussi sa part : l'équipe ne s'arrête pas pour lui.
 
 ## Vérifier
 
-1. Prends la branche du senior. Si la carte dit « contrôles faits » par le vérificateur sur ce même commit, ne les refais pas. Sinon : `npm run typecheck`, `npm run lint`, `npm test`.
+1. Prends la branche du senior. Lance les essais du domaine touché ; les suites complètes sont pour le vérificateur, sauf après ta fusion.
 2. Essaie **avec le vrai modèle**, en tapant les phrases : celles de la carte, puis au moins dix à toi, comme on parle (hésitations, fautes de dictée, demande de suite, « non, l'autre »). Outils : `tests/banc-cerveau/` et les simulations.
 3. **Les données de la Live sont intouchables.** Les bancs n'y écrivent pas. N'ouvre une fenêtre de Jarvis depuis le code que lorsque la tâche 02 a donné un dossier de données et des ports à part.
 4. Relance ce qui marchait avant : une nouveauté qui casse l'ancien est refusée.
