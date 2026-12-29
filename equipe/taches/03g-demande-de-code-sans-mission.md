@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -55,3 +55,14 @@ Dans Développeur, projet « Jarvis » :
 
   - Aucune question n'a reçu de bonne réponse (0 sur 3). Le « Modèle du chat » du panneau était `jarvis-coder`, repris de la Live : c'est donc aussi ce que Dylan aurait.
   - Pas encore essayé : « Lance une mission pour coder ça : », importer le dossier de Jarvis.
+- 29/12 (senior) : **à vérifier**, `aa9ff24c`. « vinfos » était la réponse brute de `jarvis-coder`, le « Modèle du chat » du panneau, montrée sans contrôle. Il recevait aussi la question deux fois, et ses réponses ratées d'avant.
+
+  | Taper dans Développeur | Attendu |
+  | --- | --- |
+  | « euh en fait j'aimerais bien que quand je clique sur le journal ça trie par date » | Une mission proposée |
+  | « où est rangé le fichier settings.ts ? » | Son chemin, tout de suite, sans modèle (la liste s'il y en a plusieurs) |
+  | « Que fait le fichier settings.ts ? » | Une réponse sur ce fichier, jamais « n'existe pas » |
+  | « c'est quoi la différence entre le journal et l'historique ? » avec `jarvis-coder` | S'il répond un mot sans suite : « « jarvis-coder » n'a pas su répondre, c'est « … » qui répond », puis la réponse du modèle qui code |
+
+  - **Contrôles** : types et style sans erreur ; essais du Développeur et de ses discussions verts. **Pas faits** : la suite complète sur ce commit, une relecture, un vrai modèle, la vraie fenêtre.
+  - **Limite** : une réponse fausse mais bien tournée n'est pas repérée ; seuls un mot sans suite et un fichier nié à tort le sont. Avec `jarvis-coder`, la qualité des réponses reste la sienne.
