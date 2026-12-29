@@ -722,6 +722,7 @@ const atelierDiscussion =
             return reponse;
           },
           remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          colorier: (demande) => holoFenetre.envoyer({ type: 'zones', demande }),
           etatModifie: (dossier) => holoService.etatModifie(dossier),
           recent: () => holoFenetre.recent(),
           discussionAJour: (etat) => {

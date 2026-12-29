@@ -307,6 +307,7 @@ describe('Holo desk — le lien avec la discussion', () => {
         return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
       },
       remettre: () => appels.push('remettre'),
+      colorier: (demande) => appels.push(`colorier:${demande?.map(({ zone }) => zone).join('+') ?? 'rien'}`),
       etatModifie: (dossier) => (dossier === null || dossier === options.modifie?.dossier ? (options.modifie ?? null) : null),
       recent: () => ouvert || options.recent === true,
       discussionAJour: (etat) => appels.push(`a-jour:${etat?.etape ?? 'rien'}`),
@@ -317,7 +318,7 @@ describe('Holo desk — le lien avec la discussion', () => {
       return input.text === 'plus haute' ? { texte: 'Version 3.', etat: { etape: 'piece' } as AtelierEtat } : null;
     };
     const dire = (text: string, place: 'fenetre' | 'telephone' | 'enceinte' = 'fenetre', messages: ChatMessage[] = []) =>
-      creerHoloDiscussion(holo, atelier)({ text, messages, place, confirm: async () => false, progress: () => undefined });
+      creerHoloDiscussion(holo, atelier, (phrase) => (phrase === 'enlève les couleurs' ? 'enlever' : phrase === 'dedans en jaune' ? [{ zone: 'interieur', couleur: 'jaune' }] : null))({ text, messages, place, confirm: async () => false, progress: () => undefined });
     return { dire, appels, vus };
   }
   const piece = (dossier: string, versions = 1): EtatPiece =>
@@ -339,6 +340,17 @@ describe('Holo desk — le lien avec la discussion', () => {
     expect(await m.dire('ferme le Holo desk')).toEqual({ texte: HOLO_FERME });
     expect(await m.dire('ferme le Holo desk')).toEqual({ texte: HOLO_PAS_OUVERT });
     expect(m.appels).toEqual(['ouvrir:boite-1', 'fermer']);
+  });
+
+  it('les couleurs : seulement Holo desk ouvert, sur le PC, et avant l’atelier', async () => {
+    const m = monde({ ouvert: true });
+    expect((await m.dire('dedans en jaune'))?.texte).toContain('l’intérieur en jaune');
+    expect((await m.dire('enlève les couleurs'))?.texte).toBe('Les couleurs sont enlevées.');
+    expect(m.appels).toEqual(['colorier:interieur', 'colorier:rien']);
+    for (const [autre, place] of [[monde(), 'fenetre'], [monde({ ouvert: true }), 'telephone'], [monde({ ouvert: true, actif: false }), 'fenetre']] as const) {
+      await autre.dire('dedans en jaune', place);
+      expect(autre.appels).toEqual(['atelier:dedans en jaune']);
+    }
   });
 
   it('coupé dans les réglages : dit, rien ne s’ouvre ; depuis une enceinte ou le téléphone : jamais', async () => {

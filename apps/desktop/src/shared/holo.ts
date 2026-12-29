@@ -2,7 +2,7 @@
  * Holo desk — ce qui passe entre le PC et la fenêtre du Holo desk (types seulement).
  * La fenêtre ne reçoit que le dessin de la pièce et ses cotes.
  */
-import type { ArrondiHolo, ReglageProfondeur, Vec3, ZonesColoriees } from '@jarvis/core';
+import type { ArrondiHolo, DemandeCouleurs, ReglageProfondeur, Vec3 } from '@jarvis/core';
 
 export interface PieceHolo {
   /** Change quand la fenêtre passe à une autre pièce : un geste fait sur l'une ne vaut jamais pour l'autre. */
@@ -36,7 +36,7 @@ export interface ReglagesHolo {
   interdites: string[];
 }
 
-export type EvenementFenetreHolo = { type: 'piece' } | { type: 'remettre' } | { type: 'zones'; zones: ZonesColoriees } | { type: 'reponse'; reponse: ReponseHolo };
+export type EvenementFenetreHolo = { type: 'piece' } | { type: 'remettre' } | { type: 'zones'; demande: DemandeCouleurs } | { type: 'reponse'; reponse: ReponseHolo };
 
 /** Ce que la page du Holo desk peut demander au PC (`window.jarvisHolo`). */
 export interface PontHolo {

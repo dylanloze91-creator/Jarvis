@@ -22,6 +22,7 @@ import {
   choisirWebcams,
   webcamHoloPermise,
   tailleImage,
+  ajouterZones,
   teintesParTriangle,
   HOLO_ZONES_IMPORTE,
   HOLO_ZONES_IMPOSSIBLES,
@@ -597,7 +598,7 @@ async function demarrer(): Promise<void> {
     if (evenement.type === 'piece') void chargerPiece(false);
     else if (evenement.type === 'remettre') remettre();
     else if (evenement.type === 'zones') {
-      zones = evenement.zones;
+      zones = evenement.demande ? ajouterZones(zones, evenement.demande) : {};
       colorierZones();
     }
     else recevoir(evenement.reponse, true);

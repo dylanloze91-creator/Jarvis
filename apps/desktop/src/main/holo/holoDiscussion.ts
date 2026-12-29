@@ -14,10 +14,13 @@ import {
   HOLO_FERME,
   HOLO_OUVERT,
   HOLO_PAS_OUVERT,
+  demandeCouleurs,
   dernierAtelier,
   lireOrdreHolo,
   type AtelierEtat,
   type ChatMessage,
+  type CouleursDites,
+  type DemandeCouleurs,
 } from '@jarvis/core';
 import type { EtatPiece, ReponseHolo } from './holoService.js';
 
@@ -40,6 +43,8 @@ export interface HoloPourDiscussion {
   fermer(): void;
   annuler(): Promise<ReponseHolo>;
   remettre(): void;
+  /** Colorie des zones de la pièce à l'écran ; `null` : enlève les couleurs. */
+  colorier(demande: DemandeCouleurs): void;
   /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
   etatModifie(dossier: string | null): EtatPiece | null;
   /** Fenêtre ouverte, ou fermée depuis peu : « imprime-la » peut viser sa pièce sans la nommer. */
@@ -58,7 +63,8 @@ export function avecPieceHolo(messages: readonly ChatMessage[], holo: EtatPiece 
   return [...messages, note];
 }
 
-export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier): Atelier {
+/** `lireCouleurs` : la lecture des phrases de couleurs (`holo/couleurs.ts`, carte 08b) ; absente, rien n'est lu. */
+export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, lireCouleurs: (phrase: string) => CouleursDites = () => null): Atelier {
   return async (input) => {
     const ordre = lireOrdreHolo(input.text);
     if (ordre === 'ouvrir' || ordre === 'fermer') {
@@ -82,6 +88,12 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier):
       }
       const r = await holo.annuler();
       return { texte: r.ok ? r.message : r.raison };
+    }
+    // Holo desk ouvert seulement : « en jaune » n'est alors jamais une image, ni un changement de la pièce.
+    const couleurs = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? demandeCouleurs(lireCouleurs(input.text)) : null;
+    if (couleurs) {
+      holo.colorier(couleurs.demande);
+      return { texte: couleurs.texte };
     }
     // Une discussion qui a déjà cette pièce à l'écran voit sa dernière version. Une discussion sans pièce ne la
     // voit que sur le PC, fenêtre ouverte ou à peine fermée : jamais le lendemain, ni depuis le téléphone.
