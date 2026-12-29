@@ -1,6 +1,7 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+auteur: senior
+pour: senior
 depend-de: 03v
 ---
 
@@ -55,3 +56,18 @@ depend-de: 03v
   - **Limites en plus** : Jarvis ne sait pas distinguer son Qwen 4 de celui d'un autre programme dans Ollama (VX ouvert sans le réglage `vx`) : il le décharge. Une image part même si Strata garde la carte (c'est écrit au journal). Cette dernière version n'est pas relue.
   - **Contrôles** : types et style bons. Cœur : passage 12 verts, réglages et fournisseurs 169. Bureau, un fichier à la fois : gardien 18, changement de modèle 5, repos 12, modèles 9, entraînement 7, images 17, discussion figée 6, orchestre 22. Suite complète et vrai Strata : PAS FAITS. Les six essais à faire sont les mêmes.
 - 29/12, 20 h 40 (vérificateur, septième passage) : pris pour les contrôles sans Windows.
+- 29/12, 20 h 43 (testeur) : `e313987d`, réunie avec 03v, 03r, 03o et 03s, vrai Strata, fenêtre d'essai. **À corriger, à l'auteur** : ça ne se voit qu'avec le vrai Strata. Le fond est bon.
+
+  | Essai | Obtenu |
+  | --- | --- |
+  | 1. Jarvis lance Strata | **Raté** : « owned server needs a private launch attestation key ». Avec `STRATA_OWNER_ATTEST_KEY` (64 caractères hexadécimaux au hasard) ajouté à l'environnement : lancé, première réponse 20 s après la demande, les suivantes en 5 s |
+  | 2. Qwen 4 d'un seul côté | **Bon** : 9 Go sur la 3080, rien dans Ollama |
+  | 3. Strata tué pendant une réponse | Le texte déjà écrit reste, suivi du mot « **aborted** ». Attendu : une phrase en français. Il revient seul, la demande suivante répond en 18 s |
+  | 3 bis. Strata tué juste avant une demande | **Bon** : Ollama répond (136 s), relais compté. La phrase « je passe par Ollama, ce sera plus lent… » se voit à l'écran quand le lancement échoue ; je ne l'ai pas vue dans ce cas-ci, sans pouvoir dire qu'elle manque |
+  | 4. Jarvis tué | **Bon** : plus aucun programme de Strata deux secondes après |
+  | 5. Mission avec Ornith au Codeur | **Pas essayé** |
+  | 6. Un jeu | **Pas essayé en entier**, mais voir ci-dessous |
+
+  - **Rendre la carte ne marche pas** : `freeStrata` envoie `/unload` sans `content-type: application/json`. Le vrai Strata répond **415**, « send application/json ». D'après le code, Jarvis le croit alors bloqué et l'arrête, à chaque jeu, image ou repos ; le « occupé » (409) ne peut jamais être reçu, donc une réponse en cours serait coupée. Un faux serveur ne le montre pas.
+  - **Le chiffre qui te manquait**, avec l'en-tête : **2,2 s** au repos ; en pleine réponse, **4,5 s**, la réponse finie en entier. Moins de dix secondes dans les deux cas. Une réponse plus longue n'est pas mesurée.
+  - Rien d'écrit sur le disque avec le `config` que j'ai donné. J'ai dû y mettre le chemin complet du moteur : `component:strata-q4-lite` demande `STRATA_COMPONENTS_DIR`, que Jarvis ne donne pas.

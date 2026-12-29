@@ -16,14 +16,16 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 18 h 53.
+Écrit le 29/12, 20 h 43.
 
 - **Dans la version commune depuis cet après-midi** : annuler une mission en parlant ; lancer ou refuser une mission proposée avec ses mots ; la discussion de Développeur qui suit le dernier message ; « Mon monde » et le carnet de réponses. Suite complète verte.
 - **La recherche avec ta clé Tavily : 11 sur 20, il en fallait 16.** Rien de faux n'est annoncé comme sûr, mais cinq fois Jarvis lit les bonnes pages puis dit « rien trouvé de sûr », parce qu'un détail en trop fait jeter toute la réponse. Repartie chez le senior. Ta clé est retirée de mon Jarvis d'essai.
 - **Le topo de l'équipe** : dix textes justes sur dix avec le vrai Qwen 4. Ma part est bonne, j'attends le vérificateur.
 - **À corriger** : au Holo desk, « dégage ça » marche, mais « dégage le trou » reçoit une réponse absurde. Le bureau 3D s'ouvre et compte juste, mais il oublie deux cartes renvoyées et prend presque deux cœurs du processeur tant qu'il est visible ; réduit, presque rien.
 - **Trouvé et réparé** : Qwen 4 relisait les mêmes fichiers sans jamais écrire. Il écrit maintenant au premier passage. Reste un point, chez le correcteur.
-- **Qwen 4, l'apprenti** : 2 missions réussies sur 8, aucune de plus depuis ce matin. Supports d'impression : raté, 4 cas sur 9. Couleurs à la voix : à refaire, le PC était trop chargé et il s'est perdu dans des essais sans rapport.
+- **Ta priorité de ce soir, Qwen 4** : la réflexion allumée change tout. Mission « supports » : 9 cas sur 9, seul, contre 4 ce midi. Mission « couleurs » : 7 puis 6 sur 9, contre 1. Et deux à trois fois plus vite. Trois missions réussies sur huit.
+- **Strata** : il tient les plus longs textes (131 072 jetons) et répond en quelques secondes. Jarvis sait passer à Ollama quand Strata tombe, et le dit. Reste au senior : le lancement par Jarvis, et rendre la carte à un jeu.
+- **À savoir sur Strata** : il s'est mis à jour tout seul ce soir, et il écrivait les discussions sur le disque F. J'ai coupé les deux ; la mise à jour reste à surveiller.
 - **À demander à Dylan** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, un oui pour la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
