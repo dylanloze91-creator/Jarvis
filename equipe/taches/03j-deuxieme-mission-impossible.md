@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -51,3 +51,14 @@ depend-de: 03e
   | « Ta validation du plan : en attente de ta validation », puis « Dépendances… : ta confirmation (réseau : registre npm) », **sans aucun bouton** ; la mission continue en fait toute seule | Dire ce qui se passe : plan validé d'office, dépendances en cours d'installation |
 
   - **Bon** : mission allée de la demande au rapport en 24 min ; étapes réelles ; « code écrit par qwen4-code » ; « Appliquer à ta copie » avec sa carte exacte ; ensuite le rapport dit « Appliquée » et « Annuler l'application » apparaît ; une deuxième mission proposée et lancée sans redémarrer, avec sa propre carte.
+- 29/12 (senior) : **à vérifier**, `067acf8b`, même branche (contient aussi la 03g, `c677766a`).
+
+  | Regarder, en 1360 × 860 | Attendu |
+  | --- | --- |
+  | Le suivi pendant une mission | Les trois dernières étapes ; le reste replié sous « Tout le suivi (N étapes) » ; le champ et « Envoyer » visibles |
+  | Le suivi à la fin | Une seule ligne ; la place va au rapport |
+  | L'étape du plan | « donnée d'office, ta copie ne change qu'avec « Appliquer » » |
+  | Les dépendances | « installation en cours, quelques minutes (npm) » |
+
+  - Quand une vraie carte attend une réponse, le suivi dit toujours « En attente de ton accord ».
+  - **Contrôles** : types et style sans erreur ; 94 essais du Développeur verts, dont un nouveau sur la longueur du suivi. **Pas faits** : l'écran (je n'ai pas ouvert la fenêtre), la suite complète, une relecture.
