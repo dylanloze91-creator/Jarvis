@@ -1,6 +1,7 @@
 ---
-statut: a-corriger
-pour: correcteur
+statut: a-verifier
+pour: testeur
+repare: correcteur
 depend-de: 03s
 auteur: senior
 ---
@@ -39,3 +40,11 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Bon** : deux fichiers lents sans rapport mis à part et dits ; un essai que la mission bloque reste à elle ; avec une erreur non rattrapée, des suites en échec, la couverture ou un ouvrier mort, rien n'est rejoué ni excusé ; le vrai échec passe avant les lents dans l'extrait. Trois essais nouveaux ratent avec l'ancien `taskFlow.ts`.
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 7 842 verts, 2 sautés (mes deux fichiers d'essai, retirés en cours de suite, comptés à part) ; bureau 2 166 verts, 12 sautés, 17 rouges, les 17 de Linux.
   - **À savoir, sans bloquer** : avec **neuf** fichiers lents, rien n'est rejoué et les neuf deviennent son travail (limite annoncée : huit) ; une erreur non rattrapée en même temps qu'un essai lent envoie aussi Qwen 4 sur l'essai lent. La branche entre en conflit avec la 03v (`models/workflow.ts`, `contexteTete.ts`).
+- 29/12, 21 h 33 (correcteur) : je prends la carte, le point du vérificateur : un essai lent qui a aussi un essai déjà rouge avant la mission.
+- 29/12, 21 h 41 (correcteur) : **à vérifier**, commit `a10be3c0` sur la branche de la carte.
+  - **Cause** : pour rejouer avec l'ancien code, Jarvis exigeait que **tous** les essais rouges du fichier soient des essais trop lents, l'essai déjà rouge compris. Il ne regarde plus que ce qui ne ratait pas avant la mission, comme il le faisait déjà pour dire « vert ».
+  - **Essayé** : le cas du vérificateur, reproduit avec `2d903c8e` (deux corrections lancées), puis le même avec en plus une vraie erreur de la mission (elle seule est corrigée). Les deux nouveaux essais ratent sans la réparation. Cas voisin vu une fois à la main : rejoué seul au vert malgré l'essai déjà rouge, aucune correction. Types et style bons ; bureau `task` et `mission` : 119 verts, 1 sauté ; cœur `developer` : 1 346 verts, 1 sauté.
+  - **Pas essayé** : suite complète, Windows, vrai Qwen 4.
+  - **Sous Windows** : rien de propre à Windows ; reste la mission des couleurs à la voix, PC chargé.
+  - **À savoir, pas changé** : avec un essai déjà rouge avant la mission, le verdict de la mission reste « Échec » alors que le rapport de la tâche dit « aucun nouvel échec ». C'était déjà ainsi avant la carte, et c'est la règle de ce qu'on appelle une réussite : je n'y ai pas touché. Les limites notées par le vérificateur (neuf fichiers lents, erreur non rattrapée) et le conflit avec la 03v restent.
+- 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `a10be3c0`.

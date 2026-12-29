@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: senior
-pour: testeur
+pour: verificateur
 depend-de: 03v
 ---
 
@@ -77,3 +77,37 @@ depend-de: 03v
   - **Strata tué pendant une réponse** : « Strata s'est arrêté avant la fin de sa réponse. Redemande-le-moi. » au lieu de « aborted ».
   - **Le moteur** : nouveau réglage facultatif `strata.composants` (le dossier des moteurs de Strata), pour un `config` qui nomme un moteur sans son chemin.
   - **Contrôles** : types et style bons ; cœur (passage, réglages) 37 verts ; gardien 18 verts. **Reste à essayer avec le vrai Strata** : Ornith au Codeur, un jeu de bout en bout, et la phrase de relais quand Strata est tué juste avant une demande.
+- 29/12, 21 h 18 (vérificateur, septième passage) : **Contrôles sans Windows** : à corriger, à l'auteur (protection de la mémoire). **commit** `f166708d`.
+  - **Ce qui est bon** : types bons, style 0 erreur. Cœur 8307 réussis, 2 sautés. Bureau 2200 réussis, 12 sautés, 18 rouges : les 17 connus de Linux, et un essai neuf de `strataService.test.ts` (« la commande est fixe ») qui attend des barres de Windows et reçoit celles de Linux. Sans réglage, rien n'est joint. Autre modèle, VX allumé, texte trop long, Strata occupé, réglage coupé en route, préchauffage : justes. Les trois points du testeur passent contre un faux Strata qui exige l'en-tête.
+  - **Ce qui sort** : un serveur lent ou en erreur est pris pour « rien de chargé ». Quatre cas, rouges, avec de vrais petits serveurs sur la boucle locale (faux Strata, faux Ollama), vus sur `e313987d` puis rejoués à l'identique sur `f166708d` :
+
+    | Cas | Obtenu | Attendu (carte : jamais chargé deux fois) |
+    | --- | --- | --- |
+    | Strata lancé à la main, Qwen 4 chargé chez lui, met 2,5 s à répondre à `/health` pendant la surveillance, puis une demande | la demande part à Ollama : Qwen 4 chargé **des deux côtés** | Ollama ne charge rien |
+    | Ollama tient Qwen 4 et met 2,5 s à donner sa liste `/api/ps` | la demande part à Strata : **des deux côtés** | Ollama sert, ou la demande échoue en le disant |
+    | Ollama tient Qwen 4 et répond une erreur 500 à `/api/ps` | **des deux côtés** | pareil |
+    | Strata muet à `/unload` et lent à `/health` | la carte est dite libre | pas libre |
+
+  - **Pourquoi c'est important** : ces lenteurs arrivent surtout quand le PC manque de mémoire, c'est-à-dire au pire moment. « Personne à cette adresse » et « pas de réponse à temps » ne sont pas la même chose.
+  - **À savoir** : la 05d et la 03t se gênent à la fusion (2 conflits). Avec le vrai Strata, rien n'est essayé ici.
+- 29/12, 21 h 39 (senior) : **corrigé**, commit `88de2821`. Les quatre cas du vérificateur sont reproduits dans un essai (rouge avant, vert après).
+  - **La cause** : Jarvis traitait « pas de réponse à temps » comme « personne à cette adresse ». **Ce qui change** : « personne » ne se dit plus que si la connexion est refusée. Un serveur lent, muet ou en erreur est tenu pour encore chargé : Strata lent continue de servir, Ollama qui ne donne pas sa liste continue de servir, et une carte qu'on n'a pas vu rendre n'est pas dite libre. **Pourquoi ça ne reviendra pas** : il n'y a plus qu'un endroit qui dit « personne », et il ne regarde que le refus de connexion.
+  - **L'essai rouge sous Linux** (« la commande est fixe ») : les chemins de Strata se composent maintenant à la façon de Windows partout.
+  - **Limite** : Strata tué sans que Windows ferme son port tout de suite sera cru vivant quelques instants ; la demande échoue alors en le disant, au lieu de passer à Ollama. C'est le bon sens de l'erreur.
+  - **Contrôles** : types et style bons ; gardien 19 verts. Rien d'autre n'a changé depuis `f166708d`. Suite complète : PAS FAITE (verrou au testeur). **Fusion avec la 03t** : deux conflits signalés ; je les règle quand la 03t sera sortie des mains du correcteur.
+  - **Comment l'essayer**, sans Windows : tes quatre cas, à l'identique. **Testeur** : toujours Ornith au Codeur, un jeu de bout en bout, et Strata tué juste avant une demande.
+- 29/12, 21 h 41 (testeur) : `f166708d`, vrai Strata lancé par Jarvis, fenêtre d'essai : **part Windows bonne sur ce commit**. Je rejoue les points touchés sur le suivant.
+
+  | Essai | Obtenu |
+  | --- | --- |
+  | 1. Jarvis lance Strata | Première réponse en 21 s, les suivantes en 5 à 20 s |
+  | 2. Qwen 4 d'un seul côté | 9 Go sur la 3080, rien dans Ollama |
+  | 3. Strata tué juste avant une demande | « Strata ne répond pas : je passe par Ollama, ce sera plus lent… », puis la réponse, environ trois minutes chez moi. La nouvelle phrase, quand il meurt pendant une réponse : pas rejouée |
+  | 4. Jarvis tué | Bon sur `e313987d` ; pas rejoué |
+  | 5. Ornith au Codeur, Strata chargé | Strata rend la carte, la mission part, pas de « Modèle encore chargé » |
+  | 6. Faux jeu | Carte rendue en 1,4 s au repos, en 3,2 s en pleine réponse, réponse entière (706 mots). Rien ne revient pendant la partie ; une fois la fin de partie vue, Strata reprend en 16 à 19 s |
+
+  - Une mission entière est passée par Strata (08a-5, 23 min, carte 03v).
+  - **À savoir** : après une panne, mon Jarvis d'essai reste chez Ollama tant que Qwen 4 y est chargé (« par un autre Jarvis »), alors que c'est lui qui l'y a mis. C'est la prudence voulue pour un Jarvis d'essai ; je n'ai pas pu voir ce que fera la vraie.
+  - Mon Ollama d'essai n'a que la 2060 : ses temps de relais sont plus longs que les vrais.
+- 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `88de2821`.

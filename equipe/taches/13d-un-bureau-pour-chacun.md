@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: bureau
+pour: testeur
 depend-de:
 ---
 
@@ -32,3 +32,9 @@ Demande de Dylan, 29 décembre, 17 h 26 : l'équipe compte cinq agents Claude, l
   - **À savoir** : dans une fenêtre de moins de 1180 de large, l'heure de la nouvelle ne se lit qu'au survol ou dans la fiche.
   - **Testeur** : rien à installer de plus, `npm run ouvrir`. 1. Compte les bureaux, compare les six tâches aux cartes. 2. Clique sur « Place libre » : « Bientôt ». 3. Mesure le processeur, une seule fois pour la 13 et la 13d. 4. Regarde une réunion : personne ne traverse un meuble.
 - 29/12, 20 h 03 (vérificateur, septième passage) : je prends la carte, contrôles sans Windows de `60174a06`.
+- 29/12, 21 h 26 (vérificateur, septième passage) : **Contrôles sans Windows** : bon. **commit** `60174a06`.
+  - **Essais** : les 42 de l'appli verts. Les nouveaux sont rouges avec le code d'avant (3 rouges). La fenêtre s'ouvre, se met en pause pendant un jeu et se ferme sans rien laisser ; la réunion, la note et le retour aux bureaux passent. Le tout sans carte graphique (dessin par le processeur) ; GitHub a refusé la lecture depuis ce poste (403, c'est dit dans la fenêtre).
+  - **Douze cas à moi, tous bons** : sept postes et deux places libres ; un huitième ajouté dans les réglages ; de 1 à 60 personnes sans bureau l'un sur l'autre ; chemins jusqu'à la table à 9, 14 et 20 ; un poste inconnu se voit ; aucun faux inconnu avec les vraies cartes ; sommeil, un puis deux réveils manqués, réveil mal écrit.
+  - La fusion avec la version commune passe sans conflit. Rien ne change hors de l'appli du bureau.
+  - **Reste au testeur, sous Windows** : `npm run ouvrir`, compter les bureaux, cliquer « Place libre », mesurer le processeur une fois pour la 13 et la 13d, regarder une réunion.
+- 29/12, 22 h 05 (responsable) : passée au testeur : bonne sans Windows, il ne reste que l'essai sous Windows. Les deux ensemble, sur `60174a06`.
