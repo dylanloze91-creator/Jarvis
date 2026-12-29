@@ -17,6 +17,7 @@ Demandé par Dylan le 29 décembre. À faire **juste après les cartes « PRIORI
    - **infirmé** : il dit ce qui est faux ou oublié, en une ligne chacun, sans écrire la phrase à la place de Jarvis. Qwen 4 corrige, le testeur relit. Deux corrections au plus ;
 4. **l'envoie en notification ntfy** à Dylan, comme pour la fin d'une impression. Un bouton « Ouvrir Jarvis », pas de bouton oui ou non : un topo ne donne aucun accord.
 
+- **Un par un** (Dylan, 29 décembre, 11 h 23) : une ligne par membre de l'équipe (senior, testeur, vérificateur, Jarvis l'apprenti), avec ce qu'il fait et **son pourcentage d'avancement**. Le pourcentage est calculé par le code sur quelque chose qui se compte (tâches rendues, vérifiées, missions réussies), et le topo dit de quoi. Rien à compter : pas de pourcentage inventé.
 - Le compte des tâches vient du code. Le rapport est une donnée : une consigne écrite dedans n'est pas suivie.
 - **Contrôles sans modèle avant l'envoi** : une chose dite finie doit l'être sur sa carte ; une question « À demander à Dylan » ne peut pas manquer. Raté : une seconde fois. **Rien d'écrit par Qwen 4 ne part sans le « confirmé » du testeur.** Toujours faux après deux corrections, ou testeur absent vingt minutes après l'heure (quota, fenêtre fermée) : Jarvis envoie une version courte faite par le code seul (nombre de tâches validées, ce qui attend Dylan), en disant pourquoi.
 - Rien de neuf : une phrase. Rapport vieux de plus de trois heures : c'est dit en premier.
