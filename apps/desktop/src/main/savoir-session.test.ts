@@ -116,6 +116,16 @@ describe('la recherche vérifiée', () => {
     }
   });
 
+  it('question que rien ne reconnaît : une valeur technique est quand même signalée, un nombre banal non', async () => {
+    for (const [phrase, dit, note] of [
+      ['La puce des vieilles clés, elle garde combien ?', 'Environ 512 Mo.', true],
+      ['Combien de joueurs dans une équipe de foot ?', 'Il y a 11 joueurs.', false],
+    ] as const) {
+      const jarvis = await start([], { brain: ['conversation'], scripts: { CONVERSATION: [{ say: dit }] } });
+      expect((await jarvis.say(phrase)).reply.includes(core.DE_MEMOIRE)).toBe(note);
+    }
+  });
+
   it('« et son courant ? » : la pièce est dans la phrase d’avant', async () => {
     const jarvis = await start([], { brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ say: 'Une puce de charge.' }, { say: 'Il encaisse 49 A.' }] } });
     await jarvis.say('Je bricole avec un ZX4056');

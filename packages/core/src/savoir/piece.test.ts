@@ -1,7 +1,7 @@
 /** Une valeur demandée sur une pièce que Jarvis ne connaît pas (examen du 29 décembre). **Pièces, pages et chiffres inventés.** */
 import { describe, expect, it } from 'vitest';
 import { enqueter, type DepsEnquete } from './enquete.js';
-import { DE_MEMOIRE, parleDUnePiece, suiteTechnique, valeurDeMemoire } from './piece.js';
+import { DE_MEMOIRE, demandeQuelqueChose, parleDUnePiece, suiteTechnique, valeurDeMemoire } from './piece.js';
 import { analyserQuestion, domaineSavoir, estQuestionSavoir, requetesSavoir, sujetDangereux } from './questions.js';
 import { valeursDansTexte } from './valeurs.js';
 import { extraitDansLaPage, signesSimples } from './verification.js';
@@ -120,6 +120,22 @@ describe('une valeur que rien n’appuie', () => {
     ['Combien de pas fait un NEMA 17 ?', 'Ça dépend de son angle.', [], false],
   ] as const)('%s → %s', (question, reponse, appuis, attendu) => {
     expect(valeurDeMemoire(question, reponse, appuis)).toBe(attendu);
+  });
+
+  it.each([
+    ['Le petit moteur jaune des jouets, il aime quoi ?', 'Entre 3 et 6 V.', true],
+    ['La puce des vieilles clés, elle garde combien ?', 'Environ 512 Mo.', true],
+    ['Une charnière de placard, ça s’ouvre jusqu’où ?', 'Jusqu’à 110 degrés.', true],
+    ['On serre un pédalier à combien ?', '40 Nm.', true],
+    ['Combien de joueurs dans une équipe de foot ?', 'Onze, soit 11 joueurs.', false],
+    ['Combien de trous sur un parcours de golf ?', '18 trous.', false],
+    ['En quelle année est sorti ce film ?', 'En 1977.', false],
+    ['Combien de temps dure un match ?', '90 minutes.', false],
+    ['Quelle cuisson pour une tarte ?', '30 minutes à 180 °C.', false],
+    ['Raconte la journée d’un électricien', 'Il change un fusible de 16 A.', false],
+  ] as const)('question que rien ne reconnaît : %s → %s', (question, reponse, attendu) => {
+    expect(parleDUnePiece(question, false)).toBe(false);
+    expect(demandeQuelqueChose(question) && valeurDeMemoire(question, reponse, [], false)).toBe(attendu);
   });
 
   it('une suite technique vise la pièce d’avant, une autre question non', () => {

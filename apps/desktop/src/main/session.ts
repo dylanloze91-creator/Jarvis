@@ -90,6 +90,7 @@ import {
   DE_MEMOIRE,
   affirme,
   suiteTechnique,
+  demandeQuelqueChose,
   parleDUnePiece,
   domaineSavoir,
   valeurDeMemoire,
@@ -1712,7 +1713,9 @@ export class ChatSession {
         .map((message) => message.content);
       // « Et son courant maximum ? » : la pièce est dans la phrase d'avant.
       const asked = suiteTechnique(input.text) ? `${messages.filter((message) => message.role === 'user' && message !== userMessage).at(-1)?.content ?? ''}\n${input.text}` : input.text;
-      if (last && parleDUnePiece(asked, domaineSavoir(asked) !== null) && valeurDeMemoire(input.text, last.content, support)) {
+      // Question non reconnue : une valeur qu'un outil vient de lire (météo, PC, pièce 3D) peut être arrondie, elle n'est pas de mémoire.
+      const piece = parleDUnePiece(asked, domaineSavoir(asked) !== null);
+      if (last && (piece || (demandeQuelqueChose(asked) && !turnMessages.some((message) => message.role === 'tool'))) && valeurDeMemoire(input.text, last.content, support, piece)) {
         const note = `\n\n${DE_MEMOIRE}`;
         last.content += note;
         told += note;

@@ -47,6 +47,19 @@ export function parleDUnePiece(texte: string, connu: boolean): boolean {
   return !ECRIRE.test(t) && (connu || nommeUnePiece(t) || (DEMANDE.test(t) && (new RegExp(`\\b(?:${ELECTRIQUE})\\b`).test(t) || ((GRANDEUR.test(t) || GRANDEUR_DE_PIECE.test(t)) && (LARGE.test(t) || DE_MECANIQUE.test(t))))));
 }
 
+/** Ce qui se dit de tête sans danger : la cuisine, une blague, une histoire. Courte exprès. */
+const BANAL = /\b(?:recettes?|cuisin\w*|cuire|cuisson|four|gateaux?|tarte|crepes?|farine|sucre|pates?|riz|viande|poulet|blagues?|histoires?|contes?|poemes?|devinettes?|je (?:mesure|pese|fais)|ma taille|mon poids)\b/;
+const INTERROGE = /\?|\b(?:comment|pourquoi|est[- ]ce)\b/;
+
+/**
+ * Une question que rien ne reconnaît comme technique : ses valeurs à unité technique sont contrôlées quand même. Deux
+ * examens ont raté sur une forme de question absente des listes ; une mention de trop gêne peu, une valeur fausse sans mention, si.
+ */
+export function demandeQuelqueChose(texte: string): boolean {
+  const t = plier(texte);
+  return (INTERROGE.test(t) || DEMANDE.test(t)) && !ECRIRE.test(t) && !BANAL.test(t);
+}
+
 /** « Quel courant de charge pour un ZX4056 ? » : de l'électronique, même si la pièce n'est dans aucune liste. */
 export function pieceElectronique(texte: string): boolean {
   const t = plier(texte);
@@ -67,6 +80,8 @@ const uniteDite = (lu: string): string => {
   const memoire = /^([kmg])(?:o|b|octets?|bytes?)$/.exec(mot);
   return memoire ? `${memoire[1]}o` : mot.replace(/s$/, '');
 };
+/** Les unités techniques que `valeurs.ts` ne lit pas. */
+const TECHNIQUE_AUSSI = /^(?:deg|[kmg]o|octet|bit|[kmg]bit)$/;
 const UNITE = /^(?:deg|[kmg]o|octet|bit|[kmg]bit|%|mm|cm|m|pas|dent|tour|broche|g|kg)$/;
 const sansMilliers = (texte: string): string => texte.replace(/(\d)[ \u00a0\u202f](?=\d{3}(?!\d))/g, '$1');
 
@@ -86,9 +101,10 @@ const REPERES = /\b(?:gpio|broches?|pins?)\s*(?:n°\s*|numero\s+)?\d+\b|\b0x[0-9
 /**
  * La réponse donne-t-elle une valeur que rien n'appuie ? `appuis` : ce que l'utilisateur a affirmé et ce que les outils ont lu.
  * Une valeur demandée : tout nombre sans appui compte, quelle que soit son unité. Une liste d'unités en oublie toujours
- * (examen du 29 décembre : des Mo, des degrés d'angle).
+ * (examen du 29 décembre : des Mo, des degrés d'angle). `piece` faux : la question n'est pas reconnue, seules les valeurs à
+ * unité technique comptent, pas « 11 joueurs ».
  */
-export function valeurDeMemoire(question: string, reponse: string, appuis: readonly string[]): boolean {
+export function valeurDeMemoire(question: string, reponse: string, appuis: readonly string[], piece = true): boolean {
   const dit = plier(reponse);
   if (AVOUE.test(dit)) return false;
   const q = plier(question);
@@ -113,7 +129,7 @@ export function valeurDeMemoire(question: string, reponse: string, appuis: reado
     const unite = uniteDite(lu);
     return ecrits.some((one) => one.n === nombre(lu) && (!UNITE.test(unite) || !one.unite || one.unite === unite));
   };
-  return seuls(reponse.split('\n').map((ligne) => plier(ligne).replace(/^(?:[*#-]+ ?)*\d{1,2}[.)] /, '')).join('\n')).some((lu) => !appuye(lu) && !redite(lu));
+  return seuls(reponse.split('\n').map((ligne) => plier(ligne).replace(/^(?:[*#-]+ ?)*\d{1,2}[.)] /, '')).join('\n')).some((lu) => (piece || TECHNIQUE_AUSSI.test(uniteDite(lu))) && !appuye(lu) && !redite(lu));
 }
 
 /** Ce que l'utilisateur affirme appuie une réponse ; ce qu'il demande, non. */
