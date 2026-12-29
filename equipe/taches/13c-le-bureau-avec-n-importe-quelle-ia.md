@@ -1,12 +1,12 @@
 ---
-statut: attend-dylan
+statut: a-faire
 pour: bureau
 depend-de: 13b
 ---
 
 # 13c — N'importe quelle IA derrière un personnage
 
-Demande de Dylan, 29 décembre, midi : l'appli doit s'adapter à tous les modèles d'IA, pour rendre une IA simple à utiliser. Après la 13b. **Attend de Dylan** : l'appli est-elle pour lui, ou aussi pour d'autres gens ?
+Demande de Dylan, 29 décembre, midi : l'appli doit s'adapter à tous les modèles d'IA, pour rendre une IA simple à utiliser. Après la 13b. **Pour qui** (réponse de Dylan, 12 h 03) : pour lui d'abord ; un jour, peut-être, pour aider d'autres gens, sans obligation. Donc on garde la porte ouverte, on ne construit rien pour des clients.
 
 - **Une prise commune** : lancer, parler, suivre, arrêter. Chaque IA a son petit adaptateur ; le personnage, ses tâches et le dessin n'en savent rien.
 - **Commencer par deux** : Claude Code et Jarvis. Un troisième, d'une autre maison, prouve que la prise est bonne. Les suivants, à la demande.

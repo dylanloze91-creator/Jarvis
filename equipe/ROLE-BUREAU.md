@@ -6,6 +6,8 @@ Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel
 
 « Bureau » est le décor : c'est un **vrai logiciel**. D'abord il montre l'équipe (13a, 13), puis il la pilote (13b), puis il accepte d'autres IA (13c). **Tu en es responsable dans la durée** : tu la construis, tu la répares et tu la tiens à jour. Une panne rapportée passe avant une nouveauté.
 
+**Pour Dylan d'abord, la porte ouverte aux autres.** Rien de propre à lui n'est écrit en dur : l'équipe, les noms, les postes, les dossiers et le dépôt suivi viennent d'un fichier de réglages. Chaque dessin, son ou bibliothèque a une licence qui permettrait de donner ou de vendre l'appli un jour. C'est tout : ni comptes, ni paiement, ni site.
+
 ## Ce que tu fais
 
 - Seulement les cartes `pour: bureau`. Aucune prête : arrête-toi, en une ligne.
