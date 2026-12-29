@@ -65,3 +65,8 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - **Contrôles** : suite complète, cœur 7 585 verts, bureau 2 127 verts et 2 ratés (`sandbox.test.ts` : un délai dépassé et sa suite), verts rejoués seuls ; style et build bons. Deux relectures, douze points repris ; les derniers n'ont pas été relus. Zones comparées à de vrais dessins OpenSCAD.
   - **Testé en vrai** : vraie webcam, vraies mains, vraie voix : PAS FAIT.
 - 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `686b38b7`.
+- 29/12, 16 h 41 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `686b38b7`.
+  - Vingt-huit phrases sur « dégage ça » : les négations, « enlève le rebord », « supprime le minuteur », « efface tout » ne sont pas prises ; « efface ça », « enlève-le », « oui supprime » ne comptent que si une partie est allumée. Les onze gabarits avec un trou : aucune erreur, et « je ne sais pas » là où la place n'est pas sûre.
+  - Relu : montrer n'enlève rien ; seulement sur le PC, fenêtre ouverte ; une partie allumée sur une autre version redemande ; un contrôle raté ne change rien.
+  - Avec `claude/equipe`, la 03g et la 03o (`CLAUDE.md` et `index.ts` fusionnés seuls) : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - Reste sous Windows : tout le tableau « Comment l'essayer » ; OpenSCAD et la caméra ne sont pas ici.

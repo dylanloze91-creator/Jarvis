@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de:
 ---
@@ -73,3 +73,14 @@ depend-de:
   - **Testeur** : mission 3 de zéro, puis une mission neuve. **Vérificateur** : `testAsserts.ts` et `weakTest`, avec tes propres fichiers d'essais ; rien n'a besoin de Windows.
 - 29/12, 16 h 14 (senior) : suite complète de `7160023a` : cœur 7 772 verts, bureau 2 174 verts, aucun essai raté ; un fichier rouge au ménage (`shared-discussion-session` : dossier temporaire encore occupé par Windows), vert rejoué seul. Style et build bons.
 - 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.
+- 29/12, 16 h 41 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger, **commit** `7160023a`.
+
+  | Fichier d'essai, au titre du cas « reprendre une idée écartée lui rend l'état qu'elle avait avant » | Obtenu (`casesWithoutTest`, `weakTest`) | Attendu |
+  | --- | --- | --- |
+  | Un essai qui n'a aucune vérification (`reprendre(a);`) | Le cas « a un essai », rien à redire : d'après le code, rien n'empêche « Réussie » | Il ne prouve rien : pas « Réussie » |
+  | `toBe('neuve')` avec, sur la même valeur, `toBeTruthy()`, `toContain('neu')` ou `toMatch(/neu/)` | Comptés comme deux résultats : passe | Un code qui rend toujours « neuve » passe les deux |
+  | `toBe(\`neuve\`)` puis `toBe('neuve')` | Comptés comme deux résultats : passe | Le même résultat |
+
+  - Le premier compte le plus : zéro résultat attendu vaut moins qu'un seul. Vu au niveau des fonctions, pas dans une mission jouée.
+  - Bon : ton raté de la mission 3 est repéré, comme un seul « neuve », deux fois « neuve », un commentaire, l'étape d'avant, une table à résultat constant ; « neuve » puis « gardee » passe.
+  - Avec `claude/equipe`, la 03g et la 08b : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
