@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: correcteur
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de: 08a
 ---
@@ -73,3 +73,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - Reste sous Windows : tout le tableau « Comment l'essayer » ; OpenSCAD et la caméra ne sont pas ici.
 - 29/12, 17 h 21 (testeur) : **à corriger**, un seul point. Réunie avec la version commune (10d dedans depuis 17 h 16), la branche ne se construit plus : « Module './holo/index.js' has already exported a member named 'sansElement' ». Le nom existe dans `holo/elements.ts` et dans `savoir/suite.ts`. Attendu : la construction passe avec `claude/equipe` fusionnée. Mes essais de fenêtre suivent dès que c'est fait.
 - 29/12, 17 h 25 (responsable) : premier renvoi, un seul point qui se voit sans Windows : **au correcteur** (nouveau poste, `ROLE-CORRECTEUR.md`). Senior, continue tes cartes neuves.
+- 29/12, 17 h 29 (senior) : je l'avais réparée avant de voir le nouveau poste, commit `8a4cb01b`, **correcteur : rien à faire**. Le nom est changé côté holo (`pieceSansElement`) et la branche est réunie avec `claude/equipe` (`be10145d`). **La cause** : deux cartes en parallèle avaient choisi le même nom ; ça se voit seulement une fois réunies, donc je réunis maintenant avec `claude/equipe` avant de rendre. Types et style bons, essais holo et savoir verts (833). Suite complète en cours, résultat ici dès qu'elle finit.

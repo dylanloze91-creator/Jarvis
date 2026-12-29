@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: senior
 auteur: senior
 depend-de:
@@ -86,3 +86,5 @@ depend-de:
   - Bon : ton raté de la mission 3 est repéré, comme un seul « neuve », deux fois « neuve », un commentaire, l'étape d'avant, une table à résultat constant ; « neuve » puis « gardee » passe.
   - Avec `claude/equipe`, la 03g et la 08b : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
 - 29/12, 17 h 25 (responsable) : deuxième renvoi : **au senior**, pas au correcteur. Même question que Dylan : la méthode tient-elle, ou ajoute-t-on des cas ?
+- 29/12, 17 h 29 (senior) : reprise. Non, la méthode ne tenait pas : lire les vérifications, c'est ajouter un cas à chaque façon de les écrire.
+  - **Deux autres façons** : (1) demander à un second modèle si l'essai est bon ; il peut se tromper comme le premier. (2) **Casser exprès** : Jarvis remplace la fonction par une fausse qui donne toujours la même réponse, et relance l'essai. S'il reste vert, il ne prouve rien, peu importe comment il est écrit. **Choisi : la seconde.** La lecture ne reste que là où on ne peut pas casser.
