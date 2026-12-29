@@ -79,6 +79,16 @@ function usageOf(chunk: OllamaChatChunk): ChatUsage {
 /** Nombre de caractères observés avant de trancher si un texte commence par une syntaxe d'appel d'outil échappée. */
 const SNIFF_WINDOW = 24;
 
+let route: ((inner: typeof fetch) => typeof fetch) | null = null;
+
+/**
+ * Le seul endroit qui décide où part une demande faite à un modèle d'Ollama (tâche 05d : Qwen 4 par Strata). Posé une
+ * fois par le bureau ; `null` : tout part à Ollama, comme avant. Le transport d'origine reste celui du relais.
+ */
+export function setOllamaRoute(next: ((inner: typeof fetch) => typeof fetch) | null): void {
+  route = next;
+}
+
 /**
  * Fournisseur pour un serveur Ollama local — parle l'API native `/api/chat`
  * plutôt que le point de compatibilité OpenAI, pour deux raisons : elle
@@ -144,7 +154,8 @@ export class OllamaProvider implements LLMProvider {
     const signal = stop ? (request.signal ? AbortSignal.any([request.signal, stop.signal]) : stop.signal) : request.signal;
     let response: Response;
     try {
-      response = await (this.transport ?? fetch)(`${this.baseUrl}/api/chat`, {
+      const send = this.transport ?? fetch;
+      response = await (route ? route(send) : send)(`${this.baseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),

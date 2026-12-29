@@ -29,8 +29,10 @@ export { AnthropicProvider, anthropicDescriptor } from './providers/anthropic.js
 export { ProviderRegistry, createDefaultRegistry } from './providers/registry.js';
 
 export * from './providers/modelManual.js';
+export * from './strata/traducteur.js';
 export {
   OllamaProvider,
+  setOllamaRoute,
   ollamaDescriptor,
   OLLAMA_DEFAULT_MODEL,
   OLLAMA_RECOMMENDED_MODEL,

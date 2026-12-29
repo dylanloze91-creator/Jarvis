@@ -27,6 +27,8 @@ export interface ModelIdleReleaseDeps {
    * Leurs modèles sont libérés comme ceux du serveur habituel. Absent : le serveur habituel seul.
    */
   extraBaseUrls?: () => string[];
+  /** Ce qui tient la carte hors d'Ollama (Qwen 4 par Strata) la rend au même moment. Ne lève jamais. */
+  alsoRelease?: () => Promise<void>;
   /** Jarvis d'essai : modèle jamais déchargé d'ici, la Live s'en sert peut-être. */
   spare?: (model: string) => boolean;
   fetch?: typeof fetch;
@@ -136,6 +138,7 @@ export class ModelIdleRelease {
           if (answer.ok) freed.push(model);
         }
       }
+      await this.deps.alsoRelease?.();
       this.released = true;
       if (freed.length) this.deps.log?.(`[modèles] au repos : ${freed.join(', ')} libéré${freed.length > 1 ? 's' : ''} (carte graphique rendue).`);
       return freed;

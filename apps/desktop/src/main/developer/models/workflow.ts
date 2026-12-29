@@ -22,11 +22,13 @@ import {
   type ToolCallOutcome,
   type ToolManager,
   codeNumCtx,
+  isQwen4,
   modelManual,
   type ModelUsage,
   type ThoughtTrace,
 } from '@jarvis/core';
 import { headContext } from '../../headContext.js';
+import { strata } from '../../strata/strataService.js';
 import type {
   CodeModelState,
   DevStepStatus,
@@ -259,6 +261,9 @@ export class CodeModelWorkflow {
       ? codeModelOptions(spec, validation?.modelId === modelId && validation.expertsInRam)
       : { numCtx: codeNumCtx(modelId, headContext.ramBytes() ? (this.deps.system?.totalmem() ?? headContext.ramBytes()) : 0), keepAlive: '30m' };
     const { onThought } = this.deps;
+    // Strata lit ce qu'il a reçu à son lancement : Jarvis compte avec cette taille, pas avec celle d'Ollama.
+    const limit = isQwen4(modelId) ? strata.contextLimit() : null;
+    if (limit && base.numCtx && limit < base.numCtx) base.numCtx = limit;
     return { ...base, ...modelManual(modelId, usage, base.numCtx), ...(onThought && usage === 'code' ? { onThought } : {}) };
   }
 
