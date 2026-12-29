@@ -39,6 +39,7 @@ export function buildTaskReport(
     `Branche \`${state.branch}\` · copie isolée \`${state.worktreePath || '—'}\` · modèle \`${state.model}\`${state.finishedAt ? ` · ${seconds(state.finishedAt - state.startedAt)}` : ''}`,
   );
   if (state.planFallback) add(`**Plan :** ${state.planFallback}.`);
+  if (state.nothingWritten) add('### Ce que le modèle a fait', ...state.nothingWritten.done.split('\n').map((line) => `- ${line}`));
   add('### Fichiers modifiés');
   if (state.diff.length === 0) add('Aucun.');
   add(

@@ -33,6 +33,9 @@ let corrige: string | null = null;
 let remarque: string | null = null;
 let passage: string | null = null;
 let corrections: string[] = [];
+/** Demandes d'écriture reçues, et combien de passages n'écrivent rien (tâche 03p). */
+let ecritures: string[] = [];
+let vides = 0;
 let diagnostics: string[] = [];
 
 function script(body: ChatBody): Reply {
@@ -55,7 +58,12 @@ function script(body: ChatBody): Reply {
     if (done === 0) return { call: { name: 'dev_read_file', arguments: { path: 'src/total.mjs' } } };
     return { content: JSON.stringify({ resume: 'Additionner.', criteres: ['somme juste'], fichiers: [{ chemin: 'src/total.mjs', action: 'modifier', pourquoi: 'somme' }], tests: ['test'] }) };
   }
-  if (system.includes(EDIT_MARKER)) return done === 0 ? edit(ANCIEN, ecrit) : { content: 'Fait.' };
+  if (system.includes(EDIT_MARKER)) {
+    // Les relances dans un même passage ajoutent un message, pas un passage.
+    if (done === 0 && body.messages.filter((m) => m.role === 'user').length === 1) ecritures.push(demande);
+    if (ecritures.length <= vides) return { content: 'Je vais d’abord réfléchir à la somme.' };
+    return done === 0 ? edit(ANCIEN, ecrit) : { content: 'Fait.' };
+  }
   if (system.includes(FIX_MARKER)) {
     if (!corrections.includes(demande)) corrections.push(demande);
     return done === 0 && corrige ? edit(ecrit, corrige) : { content: 'Je ne vois rien à changer.' };
@@ -101,11 +109,13 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' }) {
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours'; vides?: number }) {
   ecrit = cas.ecrit ?? JUSTE;
   corrige = cas.corrige ?? null;
   remarque = cas.remarque ?? null;
   corrections = [];
+  ecritures = [];
+  vides = cas.vides ?? 0;
   diagnostics = [];
   const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, answer: () => true });
   await h.instance.validate(join(base, 'Jarvis'));
@@ -163,6 +173,22 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(series).toEqual(['npm test', 'npm test']);
     expect(m.verdict).toBe('failed');
     expect(task.report?.markdown).toContain('n’a changé aucun fichier');
+  }, 180_000);
+
+  it('rien d’écrit une fois : une seconde chance, et la mission va au bout (tâche 03p)', async () => {
+    const { mission: m } = await mission('videun', { vides: 1 });
+    expect(ecritures).toHaveLength(2);
+    expect(ecritures[1]).toContain('src/total.mjs (pas encore modifié)');
+    expect(m.verdict).toBe('success');
+  }, 180_000);
+
+  it('rien d’écrit deux fois : une phrase claire, et ce que le modèle a répondu reste avec la mission (tâche 03p)', async () => {
+    const { mission: m, task } = await mission('videdeux', { vides: 9 });
+    expect(ecritures).toHaveLength(2);
+    expect(m.summary).toBe(`Échec : Le modèle ${CODE} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`);
+    expect(m.status).toBe('failed');
+    expect(JSON.stringify(m.steps)).toContain('Je vais d’abord réfléchir à la somme.');
+    expect(task.report?.markdown).toContain('Passage 2 : 0 action(s), il a dit avoir fini.');
   }, 180_000);
 
   it('un vrai échec est corrigé comme avant', async () => {

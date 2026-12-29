@@ -132,6 +132,11 @@ export function failureSignature(failures: readonly string[]): string {
   return [...new Set(failures)].sort().join('\n');
 }
 
+/** Le nom que l'utilisateur connaît. */
+function modelSaid(model: string): string {
+  return /qwen-?4/i.test(model) ? 'Qwen 4' : `Le modèle ${model}`;
+}
+
 export class TaskStopped extends Error {
   constructor(message: string) {
     super(message);
@@ -461,6 +466,35 @@ export class TaskRun extends TaskRunBase {
       return { ...plan, files: [...plan.files, { path, action: this.repo.tracked.has(path) ? 'edit' : 'create', reason: 'essai qui montre la panne' }] };
     }
     return plan;
+  }
+
+  /** Ce que le modèle a fait à chaque passage de l'écriture : gardé quand il n'écrit rien (tâche 03p). */
+  private editTrace: string[] = [];
+
+  /** Rien d'écrit : une seconde chance, une seule, avant de perdre le plan et les tests déjà faits (tâche 03p). */
+  private async writeTwice(
+    write: (prompt: string) => Promise<Awaited<ReturnType<CodeAIProvider['runTools']>> & { expired: boolean }>,
+    prompt: string,
+    signal: AbortSignal,
+  ): Promise<Awaited<ReturnType<CodeAIProvider['runTools']>> & { expired: boolean }> {
+    this.editTrace = [];
+    for (let pass = 1; ; pass += 1) {
+      const run = await write(pass === 1 ? prompt : `${prompt}\n\n${this.nothingYet()}`);
+      const names = run.calls.map((call) => call.name.replace(/^dev_/, ''));
+      const counts = [...new Set(names)].map((name) => `${name} × ${names.filter((one) => one === name).length}`).join(', ');
+      const why = run.expired ? `délai atteint (${limitText(STEP_LIMITS.edit)})` : run.stoppedBy === 'max-rounds' ? 'nombre de tours atteint' : run.stoppedBy === 'error' ? `erreur : ${run.error ?? 'inconnue'}` : 'il a dit avoir fini';
+      const end = run.finalText.trim().slice(-400);
+      this.editTrace.push(`Passage ${pass} : ${run.calls.length} action(s)${counts ? ` (${counts})` : ''}, ${why}. ${end ? `Fin de sa réponse : « ${end} »` : 'Il n’a rien répondu.'}`);
+      if (pass === 2 || signal.aborted || (run.stoppedBy === 'error' && !run.expired) || (await this.sandbox!.diff(signal)).trim()) return run;
+      this.host.log(`Aucun fichier écrit : une seconde chance. ${this.editTrace[0]}`);
+      this.hooks.onPhase?.('edit', 'running', 'rien d’écrit au premier passage, une seconde chance');
+    }
+  }
+
+  private nothingYet(): string {
+    const files = this.reviewed!.files.filter((file) => file.action !== 'delete' && !file.problem);
+    const list = files.map((file) => `- ${file.path}${file.action === 'create' ? ' (n’existe pas encore)' : ' (pas encore modifié)'}`).join('\n');
+    return `Tu as déjà eu un passage et tu n’as écrit aucun fichier :\n${list}\nLis au plus un ou deux fichiers, puis écris avec un outil : dev_create_file pour un fichier neuf, dev_edit_file pour un fichier qui existe. Expliquer sans écrire ne compte pas.`;
   }
 
   private async makePlan(
@@ -1693,6 +1727,23 @@ export class TaskRun extends TaskRunBase {
     const byFile = this.hooks.fileByFile
       ? await this.writeFiles(code, 'edit', signal, pause)
       : null;
+    const editPromptText = [editPrompt(state.request), casesEditRule(state.cases ?? [], state.cases?.length ? uncoveredParts(state.request, state.cases) : []), this.redBefore()].filter(Boolean).join('\n\n');
+    const writeOnce = (prompt: string) =>
+      this.limitedRun(
+        code,
+        {
+          tools,
+          system: editSystemPrompt(reviewed, this.profile, editManual),
+          prompt,
+          maxRounds: 24,
+          requestConfirmation: (request) => this.decide(request, signal),
+          beforeRound: pause,
+          nudge: this.caseNudge(this.writeNudge('edit')),
+          adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
+        },
+        STEP_LIMITS.edit,
+        signal,
+      );
     const edit = byFile
       ? {
           stoppedBy: 'answer' as const,
@@ -1701,21 +1752,7 @@ export class TaskRun extends TaskRunBase {
           usage: byFile.usage,
           rounds: byFile.written.length,
         }
-      : await this.limitedRun(
-          code,
-          {
-            tools,
-            system: editSystemPrompt(reviewed, this.profile, editManual),
-            prompt: [editPrompt(state.request), casesEditRule(state.cases ?? [], state.cases?.length ? uncoveredParts(state.request, state.cases) : []), this.redBefore()].filter(Boolean).join('\n\n'),
-            maxRounds: 24,
-            requestConfirmation: (request) => this.decide(request, signal),
-            beforeRound: pause,
-            nudge: this.caseNudge(this.writeNudge('edit')),
-            adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
-          },
-          STEP_LIMITS.edit,
-          signal,
-        );
+      : await this.writeTwice(writeOnce, editPromptText, signal);
     if (signal.aborted) throw new Error('Annulé.');
     if (edit.stoppedBy === 'error' && !edit.expired)
       throw new TaskStopped(`Le modèle de code a échoué : ${edit.error}`);
@@ -1737,9 +1774,12 @@ export class TaskRun extends TaskRunBase {
         this.hooks.onPhase?.('edit', 'failed', reason);
         throw new TaskStopped(this.finish(step, 'failed', `Échec : ${reason}`));
       } else {
-        step('edit', 'failed', 'aucune modification');
-        this.hooks.onPhase?.('edit', 'failed', 'aucune modification');
-        throw new TaskStopped(this.finish(step, 'stopped', 'Le modèle n’a rien modifié.'));
+        const said = `${modelSaid(state.model)} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`;
+        const done = this.editTrace.join('\n') || 'aucune trace de son travail';
+        state.nothingWritten = { said, done };
+        step('edit', 'failed', said);
+        this.hooks.onPhase?.('edit', 'failed', `${said}\n${done}`);
+        throw new TaskStopped(this.finish(step, 'failed', said));
       }
     } else {
       step('edit', 'done', `${state.diff.length} fichier(s) modifié(s)`);

@@ -90,6 +90,8 @@ export interface CodeTaskState {
   failureReason?: string;
   /** Correction de bug : un essai montre-t-il la panne avec l'ancien code ? (tâche 03k) */
   proof?: { proven: boolean | null; note: string };
+  /** Le modèle de code n'a écrit aucun fichier, même relancé (tâche 03p) : la phrase à dire, et ce qu'il a fait. */
+  nothingWritten?: { said: string; done: string };
   /** La demande découpée en cas (tâche 03o). `tested` : un essai en porte le titre ; `null` : pas d'essai prévu. */
   cases?: Array<{ asked: string; check: string; tested: boolean | null }>;
   /** Revue du diff par le REVIEWER d'une mission (0.5.2). */
