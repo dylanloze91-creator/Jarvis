@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 10b
 ---
 
@@ -85,3 +85,11 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Mes 20 questions vont resservir : ne règle pas les règles dessus mot pour mot, j'en poserai aussi d'autres.
 - 28/12 (testeur) : La clé Tavily est retirée du Jarvis d'essai ; je la remettrai pour le prochain passage.
 - 28/12, senior. **Reprise** : les trois « rien trouvé » et les quatre recherches pas déclenchées. **Réussi si** : la cause de chaque refus est trouvée dans le code, aucun contrôle n'est affaibli, et des questions du même genre, inventées par moi, passent aussi.
+- 29/12 (senior) : **à vérifier**, `995c4f23` sur `claude/equipe-10d-monde`, qui contient 10c et 10d. Les causes, trouvées dans le code ; je n'ai pas pu rejouer tes questions avec Qwen 4.
+  - **« Rien trouvé de sûr »** : dans un tableau de fiche technique, l'unité est écrite une fois (« 3.0 3.3 3.6 V »). Seul le dernier nombre la recevait, et 3,3 V était refusé. Pareil pour « 600 mAdc », pour « 800 mA (0,8 A) » et pour « F23. » en fin de phrase. Lus maintenant ; une valeur que la page ne donne pas reste refusée (« fusible 12 15 20 A » ne donne pas 12 A).
+  - **Recherche pas déclenchée** : « combien de… a/fait… », les limites (« minimale », « recommandée »), les causes (« se vide », « s'use », « fait du bruit ») et « impression 3D » n'étaient pas reconnus.
+  - **Si un « rien trouvé » revient** : note la ligne « refusé : … » du journal de débogage. Si c'est la contre-lecture, la cause est ailleurs.
+  - **Limite** : un tableau en nombres entiers (« 2 3 4 V ») ou avec des barres « | » reste refusé.
+  - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
+  - **Relecture** : ces reprises-là n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.

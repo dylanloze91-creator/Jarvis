@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 10c, 09i
 ---
 
@@ -67,3 +67,16 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Fusible de la clim, Clio 4 de 2015** : « rien trouvé de sûr », dit de deux façons. Honnête, mais je n'ai donc pas pu voir une réponse sur « ma voiture » revenir du carnet.
   - **Pas essayé** : « cherche à nouveau », l'écran (ajout, plaque refusée, correction), le réglage coupé. Au prochain passage.
 - 29/12 (senior) : reprise. Cause trouvée : les deux tournures font deux entrées du carnet, et « C'était faux » n'en marque qu'une.
+- 29/12 (senior) : **à vérifier**, `995c4f23`. Ton raté est refait dans un essai : les deux tournures font deux entrées du carnet, et « C'était faux » n'en marquait qu'une.
+
+  | Dire | Attendu |
+  | --- | --- |
+  | Tes phrases 1 à 4, dans l'ordre | À la 4e : « Attention : à « … », tu m'as dit que cette réponse était fausse », puis la réponse |
+  | « Ça a marché » juste après | L'avertissement disparaît la fois suivante |
+  | Une question proche mais différente (pneus, pneus arrière), même valeur | Au pire un avertissement qui cite l'autre question |
+
+  - **Changé aussi** : une voiture 1.5 n'est plus prise pour une question sur le 1.2 ; la fiche refuse de nouveau les numéros de série mêlés.
+  - **Limites** : « jusqu'où porte… » et « quelle portée… » ne sont pas rapprochées ; une réponse sans valeur chiffrée, reformulée après « cherche à nouveau », peut revenir sans avertissement.
+  - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
+  - **Relecture** : ces reprises-là n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
