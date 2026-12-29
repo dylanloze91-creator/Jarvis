@@ -64,3 +64,4 @@ Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui
   - **Contrôles** : types et `npm run build` sans erreur, style 0 erreur ; suite complète verte, cœur 7 550, bureau 2 144. Vraie lecture de GitHub essayée (64 cartes). Une relecture : 6 défauts graves, corrigés avec essais ; ces corrections n'ont pas été relues.
   - **PAS FAIT** : vrai Qwen 4, vrai ntfy, la fenêtre de réglages à l'écran.
   - **Limites** : après un long jeu, le testeur n'est pas forcément réveillé dans les vingt minutes, donc version courte. Jarvis redémarré après l'heure pendant une attente : ce topo est perdu sans trace. « Où en est l'équipe ? » vient avec la 11a.
+- 29/12, 12 h 09 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
