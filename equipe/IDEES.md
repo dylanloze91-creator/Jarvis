@@ -9,3 +9,6 @@
   - **Parler au bon moment.** Jarvis remarque, trie, et ne parle que si ça vaut le coup ; le reste tient en une phrase le soir. Un genre de nouvelle ignoré trois fois s'arrête tout seul, et il le dit. Suite de « prendre les devants » (06) et de la surveillance qui agit.
   - **Chercher de lui-même pendant qu'on parle.** Dylan parle d'un problème ; Jarvis répond normalement, cherche en arrière-plan, et ne revient que s'il a trouvé mieux : « ça existe, je te montre ? », avec la source, en une phrase. Il informe, Dylan décide. Demande d'abord une recherche fiable (10c), un quota ménagé, et de comprendre la discussion (04k, 04l).
 - 29/12 (senior) : `writeStateFile` (`safeFile.ts`) n'essaie qu'une fois de remplacer un fichier. Si un autre programme le tient un instant (EPERM sous Windows, vu sur `chat.json` pendant une suite), l'écriture est perdue. Réessayer quelques fois, sur un court délai.
+- 29/12, 17 h 38 (Dylan, **de côté pour bien plus tard**, « ce sera du peaufinage ») :
+  - **Jarvis qui clique lui-même** dans un logiciel qui n'a aucune autre prise, comme le logiciel de découpe. Une seule appli au début, son accord avant chaque découpe. Pistes : Holo3.1, Fara1.5.
+  - **Fabriquer sa musique** sur le PC pour les vidéos. Piste : ACE-Step 1.5.
