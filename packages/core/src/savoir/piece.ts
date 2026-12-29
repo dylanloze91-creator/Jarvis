@@ -74,7 +74,7 @@ export function valeurDeMemoire(question: string, reponse: string, appuis: reado
   const connues = valeursDansTexte(chaud(ecrit));
   if (valeursDansTexte(chaud(reponse)).some((v) => v.grandeur && TECHNIQUES.has(v.grandeur) && !connues.some((c) => memeValeur(c, v)))) return true;
   const su = plier(ecrit);
-  if ([...dit.matchAll(REPERES)].some(([repere]) => !new RegExp(`(?<![a-z0-9.,])${/0x\w+|\d+$/.exec(repere)![0]}(?![a-z0-9]|[.,]\d)`).test(su))) return true;
+  if ([...dit.matchAll(REPERES)].some(([repere]) => !new RegExp(`(?<![a-z0-9.,])${/0x\w+|\d+$/.exec(repere)![0]}(?![a-z0-9]|[.,]\\d)`).test(su))) return true;
   const compte = /\bcombien (?:de |d')(\S{3,})/.exec(q)?.[1]?.replace(/s$/, '');
   if (!compte) return false;
   const dits = [...dit.matchAll(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s+(?:\\S+\\s+)?${compte.replace(/[^a-z0-9-]/g, '')}`, 'g'))].map((m) => m[1]!);
