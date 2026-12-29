@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -153,3 +153,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - Types bons, style 0 erreur (3 avertissements) ; cœur 8 247 verts, 2 sautés ; bureau 2 178 verts, 12 sautés, 17 rouges, les 17 de Linux. Les essais des suites ratent avec l'ancien `suite.ts`.
   - Dans une vraie discussion, faux modèle et faux web, voiture inventée : après une recherche ratée, « ça a marché », « c'était faux », « t'es sûr ? », « réessaie », « cherche à nouveau » ne passent par aucun modèle qui devine ; tout chiffre du petit modèle porte « De mémoire ». Sur une réponse trouvée puis dite fausse, « réessaie » prévient.
   - À savoir, sans bloquer : « et en été alors ? » et « et si je roule chargé, ça change quoi ? » vont au petit modèle (avec la mention).
+- 29/12, 17 h 21 (testeur) : **validée et fusionnée** (`be10145d`), avec le code de la 10c. Suite complète de la version réunie : cœur 8 286 verts, bureau 2 193 verts, aucun raté (`windowsDesktopMissionPath` exclu) ; types et style bons.

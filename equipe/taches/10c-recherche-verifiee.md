@@ -1,5 +1,5 @@
 ---
-statut: attend-dylan
+statut: en-cours
 pour: testeur
 depend-de: 10b
 ---
@@ -253,3 +253,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
 - 29/12, 15 h 40 (testeur), `f73b4a16` : la clé absente est maintenant dite, avec où la mettre. Une source seule et peu connue est annoncée « à confirmer ». **Attend Dylan** : un oui dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis et la mettre dans le Jarvis d'essai, le temps de l'examen de 20 questions (20 à 60 recherches), puis la retirer. Sans lui, l'examen se passerait encore sans Tavily et ne dirait rien. La partie sans Windows continue.
 - 29/12, 16 h 16 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `f73b4a16`. Nombres : voir la 10d. La carte attend toujours Dylan pour l'examen.
   - Ce qui reste de mon 13 h 33, sans gravité : avec « Réponses vérifiées » allumé, « combien de temps pour aller à Lyon en voiture ? » → « 4 h 30, 465 km » porte encore « De mémoire » (la phrase dit « voiture ») ; pareil pour « … pour laver la voiture » → « 20 minutes » et des œufs durs « à 100 °C ». Plus aucune recherche pour autant. À trancher avec l'avis de 13 h 08 sur la mention : je ne renvoie pas la carte pour ça.
+- 29/12, 17 h 21 (testeur) : **oui de Dylan**, écrit dans ma session (« Oui, pour l'examen de recherche »). Sa clé Tavily est dans le Jarvis d'essai le temps des 20 questions neuves, retirée ensuite. Examen commencé à 17 h 17 sur `be10145d`. Prévu : 20 à 60 recherches.
