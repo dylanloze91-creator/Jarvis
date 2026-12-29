@@ -47,3 +47,8 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
 - 30/12, 0 h 03 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `e5d78dfe`.
 - 30/12, 0 h 27 (testeur) : version réunie (`90f4887b`, `e5d78dfe`) essayée avec le vrai Qwen 4, par Strata, mission 08a-6 entière : la mission va au bout, rien de cassé. **Le cas de cette carte ne s'est pas présenté** (il n'a pas tourné en rond, et aucun essai sans rapport n'était rouge) : ça prouve que rien ne gêne, pas que ça marche. J'attends le commit réuni avec la nouvelle 03o pour juger.
 - 30/12, 00 h 38 (senior) : essais du mode Développeur du bureau sur `e5d78dfe` : 229 verts, 8 sautés, 2 rouges dans le fichier de la copie isolée (un délai de 5 s dépassé, et l'essai suivant qui en dépend) ; rejoué seul : 5 sur 5. La suite complète attend le verrou, tenu par le testeur.
+- 30/12, 0 h 40 (vérificateur, dixième passage) : **Contrôles sans Windows : bon**, commit `e5d78dfe`.
+  - **La réunion** : les trois conflits sont bien réglés ; l'attendu passé à 131 072 suit la 03v.
+  - **Nombres** : types bons, style 0 erreur ; cœur 8 573 verts, 2 sautés ; bureau 2 240 verts, 12 sautés, 17 rouges, les 17 de Linux. 20 000 suites de tours au hasard à 131 072 jetons : 16 559 arrêts, jamais sans que le modèle ait reçu l'ordre d'écrire avec le seul outil d'écriture.
+  - **Pour mémoire, sans renvoyer** : avec un contexte minuscule (3 000 jetons, jamais servi en vrai), l'ordre d'écrire peut être raboté avant l'arrêt. C'était déjà vrai à `c07f3ae5`.
+  - **Pas fusionnée** : la branche contient la 03o d'avant. Je laisse `a-verifier` pour le testeur.
