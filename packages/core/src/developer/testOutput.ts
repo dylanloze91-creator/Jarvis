@@ -288,11 +288,32 @@ function failureBlocks(output: string, maxBlocks = 4, maxLines = 24, maxTotal = 
   return out;
 }
 
+/**
+ * La sortie sans le détail de ces échecs : chaque « FAIL » de la liste et ce qui le suit, jusqu'au suivant. Un essai sans
+ * rapport n'est pas mis sous les yeux du codeur, sinon il l'étudie (tâche 03t).
+ */
+export function withoutFailures(output: string, failures: readonly string[]): string {
+  const names = failures.map((failure) => failure.replace(/^test /, ''));
+  let hidden = false;
+  return output
+    .split('\n')
+    .filter((line) => {
+      const fail = VITEST_FAIL.exec(stripAnsi(line).trimEnd());
+      if (fail && /\.(test|spec)\.[cm]?[jt]sx?/.test(fail[1]!)) hidden = names.some((name) => fail[1]!.trim().replace(/\\/g, '/').endsWith(name));
+      else if (/⎯{4,}/.test(line) || VITEST_SUMMARY.test(stripAnsi(line))) hidden = false;
+      return !hidden;
+    })
+    .join('\n');
+}
+
 export function testExcerpt(output: string, maxLines = 60): string {
   const lines = stripAnsi(output)
     .split(/\r?\n/)
     .filter((line) => line.trim());
-  const blocks = failureBlocks(output);
+  // Les essais trop lents ne prennent pas la place des vrais échecs : le détail ne garde que les quatre premiers.
+  const late = parseTestOutput(output).timeouts ?? [];
+  const useful = late.length ? withoutFailures(output, late) : output;
+  const blocks = failureBlocks(/^\s*FAIL\s/m.test(stripAnsi(useful)) ? useful : output);
   const errors = lines.filter(
     (line) =>
       TSC_ERROR.test(line.trim()) ||

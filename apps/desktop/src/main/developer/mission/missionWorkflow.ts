@@ -2890,6 +2890,9 @@ export class MissionWorkflow {
             : lastFail
               ? `Échec : ${lastFail}`
               : 'Pas réussie : vois le rapport de la tâche.';
+    // Un essai resté rouge sans rapport avec la mission ne se cache pas derrière « Réussie » (tâche 03t).
+    const aside = task?.runs.at(-1)?.ok ? (task.runs.at(-1)?.aside ?? []) : [];
+    if (aside.length && !stopped) mission.summary += ` À savoir : ${aside.join(' ; ')}.`;
     // Preuve non mesurée : ni une réussite, ni un échec du modèle.
     if (task && !stopped && !(fixUnproven && task.proof?.proven === null)) {
       this.deps

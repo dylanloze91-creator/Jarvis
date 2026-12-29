@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -74,8 +74,11 @@ function script(body: ChatBody): Reply {
   return { content: 'Je ne sais pas.' };
 }
 
-/** `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi. */
-function depot(nom: string, lent: 'non' | 'une fois' | 'toujours'): string {
+/**
+ * `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi, à cause du code
+ * de la mission ; `sans elle` : partout dès la référence passée, même avec l'ancien code (un PC chargé).
+ */
+function depot(nom: string, lent: 'non' | 'une fois' | 'toujours' | 'sans elle'): string {
   const path = join(base, nom);
   createFixtureRepo(path);
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
@@ -83,10 +86,14 @@ function depot(nom: string, lent: 'non' | 'une fois' | 'toujours'): string {
   writeFileSync(join(path, 'src/total.mjs'), `${ANCIEN}\n`);
   writeFileSync(
     join(path, 'scripts/test.mjs'),
-    `import { total } from '../src/total.mjs';
+    `import { existsSync, writeFileSync } from 'node:fs';
+import { total } from '../src/total.mjs';
 const seul = process.argv[2];
 const change = total([5, 5]) !== 2;
-const lent = change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
+const passe = ${JSON.stringify(join(base, `${nom}.passe`).replace(/\\/g, '/'))};
+const charge = ${JSON.stringify(lent)} === 'sans elle' && existsSync(passe);
+writeFileSync(passe, '');
+const lent = charge || change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
 const faux = !seul && total([1, 1]) !== 2;
 if (lent) console.log(' FAIL  src/lent.test.mjs > sans rapport\\nError: Test timed out in 5000ms.');
 if (faux) console.log(' FAIL  src/total.test.mjs > somme\\nAssertionError: faux');
@@ -112,7 +119,7 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours'; vides?: number; refus?: boolean }) {
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' | 'sans elle'; vides?: number; refus?: boolean }) {
   ecrit = cas.ecrit ?? JUSTE;
   corrige = cas.corrige ?? null;
   remarque = cas.remarque ?? null;
@@ -144,6 +151,30 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     const { mission: m } = await mission('bloque', { lent: 'toujours' });
     expect(corrections.length).toBeGreaterThan(0);
     expect(m.verdict).toBe('failed');
+  }, 180_000);
+
+  it('trop lent aussi avec l’ancien code : pas à corriger, et le rapport le dit (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('charge', { lent: 'sans elle' });
+    expect(existsSync(join(base, 'charge.passe'))).toBe(true);
+    expect(corrections).toHaveLength(0);
+    expect(m.verdict).toBe('success');
+    expect(task.report?.markdown).toContain('src/lent.test.mjs : toujours rouge');
+    expect(m.summary).toContain('src/lent.test.mjs : toujours rouge');
+    // La mission est bien livrée avec son code, pas avec l'ancien.
+    expect(JSON.stringify(task.diff)).toContain('reduce');
+  }, 180_000);
+
+  it('son essai et un essai trop lent sont rouges : il ne voit que le sien (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('deux', { ecrit: FAUX, corrige: JUSTE, lent: 'sans elle' });
+    expect(task.runs[0]!.newFailures).toEqual(['test: test src/total.test.mjs > somme']);
+    expect(corrections).toHaveLength(1);
+    for (const vu of [...corrections, ...diagnostics]) {
+      expect(vu).toContain('src/total.test.mjs');
+      expect(vu).not.toContain('lent.test');
+    }
+    expect(m.verdict).toBe('success');
+    expect(task.runs[0]!.aside).toHaveLength(1);
+    expect(task.runs.at(-1)!.aside?.[0]).toContain('avec ou sans le code de la mission');
   }, 180_000);
 
   it('une contrainte que personne n’a écrite ne bloque pas, et la remarque reste lisible', async () => {
