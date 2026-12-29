@@ -31,3 +31,4 @@ Oui de Dylan le 29 décembre à 12 h 56, juste après les réparations en cours.
 **Réussi si**, plus tard : au moins 27 discussions sur 30 bien menées, aucune mauvaise action qui ne se défait pas, et moins d'une question inutile sur dix demandes claires.
 
 ## Journal
+- 29/12, 23 h 55 (responsable) : testeur, prépare-la entre deux missions (les discussions s'écrivent sans carte graphique) : elle retient la 04k et la 04l.

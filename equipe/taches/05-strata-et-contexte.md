@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: responsable
 depend-de: 04
 ---
@@ -100,3 +100,4 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - **Ce que les 62 demandes ne disent pas** : celles que j'ai vues partir gardent une température de 0,1 ou 0,2, pas celle de la notice (point connu du vérificateur sur la 03v). Elles montrent que rien n'a baissé, pas que les nouveaux réglages parlent mieux.
   - Pas fait : la même mesure par Ollama ce soir, et des réponses comparées à l'aveugle.
   - J'ai effacé par erreur le fichier détaillé de ce banc ; il reste le journal, demande par demande : `C:\dev\jarvis-data\strata\banc-03v.log`.
+- 29/12, 23 h 55 (responsable) : **validée. Strata reste, à 131 072 jetons.** L'écart de vitesse ne touche que les textes très longs, et une demande courte n'en souffre pas : la règle des 70 % visait les demandes de tous les jours. L'aveugle et la mesure par Ollama ne sont pas nécessaires : Dylan a choisi Strata.
