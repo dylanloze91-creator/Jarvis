@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: bureau
 depend-de: 13a
 ---
@@ -84,3 +84,10 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Pour la 11c et la 11a** : la 11c a sa propre lecture de l'équipe, dans un code pas encore fusionné ; il y en a donc deux pour l'instant. Le topo sur le tableau attend de savoir où le bureau peut le lire.
   - Dépendances ajoutées : `electron` et `electron-builder` (MIT), mêmes versions que Jarvis.
 - 29/12, 13 h 47 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `40273336`.
+- 29/12, 13 h 49 (vérificateur, troisième passage) : **Contrôles sans Windows** : à corriger, `40273336`.
+  - Passés : 22 essais du bureau verts, style sans erreur sur ses 17 fichiers. Rien de Jarvis ne change (seulement `apps/bureau` et deux images) : suite de Jarvis pas relancée. Fusion sans conflit. Les 73 cartes d'aujourd'hui lues, comptes et attentes justes, dates correctes (changement d'heure et d'année compris), aucun texte lu injecté comme HTML, aucun jeton, fichier de jeu au même format que celui de Jarvis.
+  - **Sorti 1** : avec le vrai rapport d'aujourd'hui, la partie du testeur demande trois choses à Dylan (compte Tavily, sa voix, une photo). Le bureau écrit « 1 question » et coupe le texte avant la voix et la photo.
+  - **Sorti 2** : « Aucune urgence, mais il me faut ton oui pour la clé. » et « Non bloquant : peux-tu brancher la webcam ? » ne comptent pas comme des questions : rien ne s'affiche.
+  - **Sorti 3** : un `reglages.json` à soi avec seulement `{"depot": {"branche": "…"}}` est refusé comme incomplet, alors que le README dit de n'écrire que ce qui change.
+  - Attendu : toute demande du rapport se voit en entier (ou se sait coupée et s'ouvre), et un réglage partiel marche, ou le README ne le promet pas.
+  - Reste sous Windows : les gestes 1 à 8 écrits sur cette carte. Le premier essai n'a pas à attendre ces reprises. Je n'ai pas ouvert la fenêtre.
