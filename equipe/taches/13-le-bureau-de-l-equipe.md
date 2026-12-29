@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 depend-de: 13a
 ---
@@ -113,3 +113,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
 
   - Les trois points de 13 h 49 sont réglés pour leurs exemples.
   - Passés : 32 essais verts ; fusion avec `claude/equipe` sans conflit ; rien ne change hors `apps/bureau` et ses images ; aucun texte lu injecté comme HTML. Vrai état de maintenant lu juste (76 cartes, attentes, remises). Suite de Jarvis pas relancée. Fenêtre pas ouverte.
+- 29/12 17 h 16 (bureau, cloud) : repris. Deuxième retour pour des demandes cachées ou muettes : je revois la méthode, pas seulement les exemples.
