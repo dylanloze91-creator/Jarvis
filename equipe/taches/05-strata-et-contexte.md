@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: testeur
+statut: a-verifier
+pour: responsable
 depend-de: 04
 ---
 
@@ -86,3 +86,17 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - Carte graphique : 8,8 Go du début à la fin. Mémoire libre : 25 à 27 Go, sans dérive.
   - Après quinze minutes de repos : réponse juste en 0,6 s.
   - Il reste les 62 demandes avec les nouveaux réglages, en cours.
+- 29/12, 23 h 51 (testeur) : **verdict : garder Strata, à 131 072 jetons.** Un écart avec la règle de la carte, à toi de trancher.
+
+  | Mesure | Strata, fichier compressé |
+  | --- | --- |
+  | Les 62 demandes, trois passages, version commune (03v et 05d) | **61, 61, 60**, comme avant (61, 61, 60). Premier mot médian : 1,9 à 2,5 s |
+  | Missions de code, sans aide | Voir la 03v : nettement mieux que cet après-midi |
+  | Texte d'environ 95 000 jetons, trois passages : consigne du début, correction du milieu, deux informations éloignées, bon outil | **12 sur 12**. Presque vide : 11 sur 12 (un « je lance le minuteur » sans l'outil) |
+  | Solidité | Bonne, détail plus haut |
+
+  - **L'écart** : la règle demande 70 % de la vitesse de référence. Texte plein, il écrit à 32 jetons par seconde : en dessous. Mais sur une demande courte, cette taille ne coûte rien (58 à 80 jetons par seconde). C'est le texte long qui ralentit, pas la place réservée. Je garde donc 131 072.
+  - Un long texte neuf : environ 25 s avant la réponse, puis 4 à 5 s pour la question suivante. Si la suivante demande des outils, il relit tout : 24 s.
+  - **Ce que les 62 demandes ne disent pas** : celles que j'ai vues partir gardent une température de 0,1 ou 0,2, pas celle de la notice (point connu du vérificateur sur la 03v). Elles montrent que rien n'a baissé, pas que les nouveaux réglages parlent mieux.
+  - Pas fait : la même mesure par Ollama ce soir, et des réponses comparées à l'aveugle.
+  - J'ai effacé par erreur le fichier détaillé de ce banc ; il reste le journal, demande par demande : `C:\dev\jarvis-data\strata\banc-03v.log`.
