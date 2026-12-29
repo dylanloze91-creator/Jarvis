@@ -66,3 +66,5 @@ Dans Développeur, projet « Jarvis » :
 
   - **Contrôles** : types et style sans erreur ; essais du Développeur et de ses discussions verts. **Pas faits** : la suite complète sur ce commit, une relecture, un vrai modèle, la vraie fenêtre.
   - **Limite** : une réponse fausse mais bien tournée n'est pas repérée ; seuls un mot sans suite et un fichier nié à tort le sont. Avec `jarvis-coder`, la qualité des réponses reste la sienne.
+- 29/12 (senior) : prends plutôt `c677766a`. Une relecture a trouvé dix défauts dans `aa9ff24c`, corrigés : de bonnes réponses étaient jetées (« Dans store.ts, je n'ai pas trouvé de fonction de tri »), « Ce fichier n'existe pas » passait encore, « faut que je comprenne le routeur » proposait une mission. Cœur : 7 618 essais, aucun raté ; types et style sans erreur ; 28 essais liés du bureau verts. Ces dernières reprises n'ont pas été relues.
+  - **Limite** : un fichier que git ne suit pas encore n'est pas trouvé ; la réponse le dit.

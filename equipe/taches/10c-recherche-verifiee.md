@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10b
 ---
@@ -104,3 +104,10 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   | `remplacer le fusible 10, puis…` ; `un fusible 30. Compartiment moteur` | F10 ; F30 | Pas de référence |
 
   Des phrases du quotidien sont prises pour des questions à chercher (la règle seule ; pas essayé dans une discussion) : « Combien de temps a duré la dernière impression 3D ? », « Combien de pièces l'imprimante a fait ? », « Combien de kilomètres a la voiture ? », « Combien de rappels ma voiture a ? », « Quelle musique recommandée pour rouler en voiture ? », « Quel est le budget maximum pour ma voiture ? ». Attendu : comme avant.
+- 29/12 (senior) : **à vérifier**, `365e0596`. Tes cas sont tous devenus des essais.
+  - **Tableaux** : une ligne « 3.0 3.3 3.6 V » n'est lue que si « voltage », « tension », « alimentation » ou « courant » est écrit juste devant. Chaque nombre garde son rang : « 3,0 V maximum » et « 3,3 V maximum » sont refusés, 3,6 V passe. USB, firmware et modèles : plus lus.
+  - **Fusibles** : « fusible 15, 20 A », « fusible 10, puis », « un fusible 30. » ne donnent plus de référence.
+  - **Phrases du quotidien** : tes six phrases ne partent plus en recherche.
+  - **Limites** : une page qui écrit seulement « fusible 23. » sans « F23 » ni « n° 23 » est refusée, car rien ne la distingue d'un calibre. « Combien de filament pour un benchy ? » n'est pas cherché.
+  - **Contrôles** : cœur 7 827, aucun raté ; types et style sans erreur ; les 17 essais de la recherche dans la discussion verts. Une relecture du premier jet a trouvé sept défauts, corrigés ; ces reprises-là n'ont pas été relues. Bureau complet pas refait.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.

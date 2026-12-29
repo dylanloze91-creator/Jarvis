@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -88,3 +88,14 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   | Réponse dite fausse : « 3,3 V, entre 3,0 et 3,6 V » ; même question autrement : « 3,3 V, de 2,7 à 3,6 V » | Aucun avertissement | Un avertissement : la valeur principale est la même |
   | « Quelle pression pour les pneus de ma voiture en 2,2 ? », « Quelle jante pour la Zita en 6,5 pouces ? » | La voiture de la fiche est oubliée. **Nouveau défaut** | La voiture de la fiche |
   | Numéros de série `CH1A2B3C4D5E`, `LM7Q2X91B42K` dans la fiche | Acceptés | Refusés |
+- 29/12 (senior) : **à vérifier**, `365e0596`. Tes cas sont tous devenus des essais.
+
+  | Dire | Attendu |
+  | --- | --- |
+  | Une question sur ta voiture avec un autre moteur (« … 1.2 à essence », « … 2.0 ? ») | La voiture de la fiche n'est pas prise |
+  | « Quelle pression pour les pneus de ma voiture en 2,2 ? » | La voiture de la fiche |
+  | Une réponse dite fausse qui revient avec la même valeur principale | « Attention : … tu m'as dit que cette réponse était fausse » |
+  | `CH1A2B3C4D5E` ou `LM7Q2X91B42K` dans la fiche | Refusés ; `STM32F103C8T6` et `CH32V003F4P6` acceptés |
+
+  - **Contrôles** : les mêmes que la 10c, même commit.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
