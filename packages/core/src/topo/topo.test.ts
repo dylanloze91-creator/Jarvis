@@ -178,16 +178,22 @@ describe('choisir, jamais écrire', () => {
     'La voix est cassée depuis ce matin.', '**Perdu** : les photos.', '**Pas réussi** : le tri.', '**Refusé** : la publication.', '**Urgent** : la clé.', '**Régression** : le réveil.',
     'La publication a été annulée.', 'Jarvis plante au démarrage.', '**Ce qui ne va pas** : le micro.', '**Problème** : le micro.', '**Bon à savoir** : le micro est coupé la nuit.', '**Bon, mais pas fini** : le micro.',
     '**Un titre jamais vu** : le micro.',
+    // Deuxième retour du même genre, 29 décembre : un titre qui commence bien et finit mal.
+    '**En place, sauf la voix** : le bureau.', '**Publiée, mais attention** : la Live.', '**Réparé en partie** : le tri.', '**Fait à moitié** : le tri.', '**Fini, mais cassé sur la Live** : le tri.',
+    '**Livré sans le son** : le minuteur.', '**Prêt, il manque ta clé** : la recherche.', '**Bon pour moi, à toi de brancher** : la lampe.', '**À faire** : redémarrer Jarvis, sinon les rappels sont perdus.',
+    '**Fait** : le tri. Mais le micro est cassé.', '**En place** : la voix.',
   ])('« %s » est dit, quel que soit le choix de Qwen 4', (line) => {
     const team = state({ report: { parts: { testeur: `- **En place** : le bureau.\n- ${line}\n- **La suite** : le reste.` }, questions: [] } });
     for (const reply of ['TESTEUR: 1\nSUITE: 3', 'TESTEUR: 3', '']) expect(topo(reply, team), reply).toContain(line.replace(/\*\*/g, ''));
   });
 
-  it('une bonne nouvelle pas choisie est tue, un point déjà dit n’est pas répété', () => {
+  it('chaque point pas choisi est dit, une seule fois ; un poste inconnu du topo aussi', () => {
     const team = state({ report: { parts: { testeur: '- **En place** : le bureau.\n- **Rendu, à vérifier** : le tri.\n- **Attention** : le micro.' }, questions: [] } });
-    expect(topo('TESTEUR: 1', team)).toContain('À savoir aussi : Testeur, « Attention : le micro. ».');
-    expect(topo('TESTEUR: 1', team)).not.toContain('le tri');
-    expect(topo('TESTEUR: 3', team)).not.toContain('À savoir aussi');
+    expect(topo('TESTEUR: 1', team)).toContain('À savoir aussi : Testeur, « Rendu, à vérifier : le tri. », « Attention : le micro. ».');
+    expect(topo('TESTEUR: 3', team).match(/le micro/g)).toHaveLength(1);
+    const report = readTeamReport('## Testeur\n- **En place** : le bureau.\n\n## Correcteur\n\n- **Rendu à son auteur** : le tri.\n- **À demander à Dylan** : une photo ?');
+    expect(topo('TESTEUR: 1', state({ report }))).toContain('À savoir aussi : Correcteur, « Rendu à son auteur : le tri. ».');
+    expect(report.questions).toEqual(['une photo ?']);
   });
 
   it('beaucoup de longues mauvaises nouvelles : raccourcies, toutes là, et le compte aussi', () => {
@@ -285,6 +291,7 @@ describe('sans modèle', () => {
     expect(text).toMatch(/Version courte : le testeur n’a pas répondu/);
     expect(text).toMatch(/1\) Un quart.*2\) Une photo/);
     expect(text).toContain('« Couper la parole »');
+    expect(text).toMatch(/\d nouvelles du rapport ne sont pas dites ici, bonnes ou mauvaises\./);
     expect(text).toContain('1 tâche validée sur 5, 1 à vérifier.');
   });
 

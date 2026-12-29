@@ -72,7 +72,8 @@ export function newlyDone(state: TeamState, before: Record<string, string> | nul
 /** Un point du rapport, avec son numéro : ce que Qwen 4 peut choisir. */
 export interface TopoPoint {
   number: number;
-  member: TeamMember;
+  /** Qui l'a écrit. */
+  name: string;
   text: string;
 }
 
@@ -81,34 +82,25 @@ export interface TopoChoices {
   done: TeamCard[];
   stuck: TopoPoint[];
   next: TopoPoint[];
-  /** Ni une bonne nouvelle, ni la suite : jamais tu. */
-  tell: TopoPoint[];
+  /** Tous les points du rapport : ce que Qwen 4 ne prend pas est dit quand même. */
+  all: TopoPoint[];
   members: Record<TeamMember, TopoPoint[]>;
 }
 
 /**
- * Le titre que l'équipe donne à un point (ou son début, sans titre) dit sa place. Un titre inconnu ne cache rien : si Qwen 4
- * ne prend pas le point, « À savoir aussi » le dit. Chercher les mots d'une mauvaise nouvelle en oubliait toujours
- * (« Souci », « Perdu », « Jarvis plante au démarrage ») : seuls un titre de bonne nouvelle et la suite peuvent être tus.
+ * Le titre d'un point (ou son début) dit seulement s'il peut aller sous « Ce qui coince » ou « La suite ». Rien n'est tu
+ * d'après ses mots : deviner une mauvaise nouvelle, puis une bonne, en a laissé passer deux fois (« En place, sauf la voix »).
  */
 const headOf = (text: string): string => /^([^:]{1,60}) : /.exec(text)?.[1] ?? text.slice(0, 60);
 const IS_STUCK = /(?<!\p{L})(?:coince|bloqu|raté|échec|échou|panne|à corriger|à réparer|problème|défaut|pas (?:encore )?(?:fait|validé|fini|prêt|bon|essayé)|(?:ne |n.)\p{L}+ (?:pas|plus)|rien ne)/iu;
-const IS_GOOD = /^(?:(?:tout est |c’est |c'est )?(?:rendue?s?|validée?s?|vérifiée?s?|bon(?:ne)?s?|finie?s?|faite?s?|corrigée?s?|réparée?s?|en place|prête?s?|livrée?s?|publiée?s?|terminée?s?|ajoutée?s?|réussie?s?|nouveau(?:té)?s?))(?!\p{L})(?! à savoir)/iu;
 const IS_NEXT = /^(?:en cours|ensuite|(?:et )?(?:la )?suite|prochain\p{L}*|à faire|après)$/iu;
-
-/** Peut être tu : un vrai titre (« … : »), de bonne nouvelle ou de suite, sans rien qui coince dedans. */
-const isQuiet = (text: string): boolean => {
-  const head = /^([^:]{1,60}) : /.exec(text)?.[1]?.trim();
-  return Boolean(head) && !IS_STUCK.test(head!) && (IS_GOOD.test(head!) || IS_NEXT.test(head!));
-};
 
 export function topoChoices(state: TeamState, before: Record<string, string> | null): TopoChoices {
   let number = 0;
-  const members = Object.fromEntries(
-    TEAM_MEMBERS.map((member) => [member, reportPoints(state.report.parts[member] ?? '').map((text) => ({ number: (number += 1), member, text }))]),
-  ) as Record<TeamMember, TopoPoint[]>;
-  const all = TEAM_MEMBERS.flatMap((member) => members[member]);
-  return { done: newlyDone(state, before).slice(-25), stuck: all.filter((one) => IS_STUCK.test(headOf(one.text))), next: all.filter((one) => IS_NEXT.test(headOf(one.text).trim())), tell: all.filter((one) => !isQuiet(one.text)), members };
+  const pointsOf = (name: string, part: string): TopoPoint[] => reportPoints(part).map((text) => ({ number: (number += 1), name, text }));
+  const members = Object.fromEntries(TEAM_MEMBERS.map((member) => [member, pointsOf(MEMBER_NAMES[member], state.report.parts[member] ?? '')])) as Record<TeamMember, TopoPoint[]>;
+  const all = [...TEAM_MEMBERS.flatMap((member) => members[member]), ...(state.report.others ?? []).flatMap(({ name, text }) => pointsOf(name, text))];
+  return { done: newlyDone(state, before).slice(-25), stuck: all.filter((one) => IS_STUCK.test(headOf(one.text))), next: all.filter((one) => IS_NEXT.test(headOf(one.text).trim())), all, members };
 }
 
 export const TOPO_SYSTEM = [
@@ -178,7 +170,7 @@ export function checkTopo(draft: TopoDraft, state: TeamState, before: Record<str
 /** Cartes à corriger nommées au plus ; les autres sont comptées. */
 const OTHERS = 4;
 /** Longueur d'un point ajouté par le code : la plus grande qui laisse le message entier. */
-const POINT_LENGTHS = [400, 240, 160, 90, 50] as const;
+const POINT_LENGTHS = [400, 240, 160, 120, 90, 70, 50, 35] as const;
 
 const quoted = (cards: readonly TeamCard[], max: number, total = cards.length): string => {
   const more = total - max;
@@ -202,9 +194,9 @@ function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, st
   const [toFix, doing] = [having('a-corriger'), having('en-cours')];
   const first = pick('stuck');
   const cards = toFix.length ? `à corriger, ${quoted(toFix, OTHERS)}` : '';
-  // Une mauvaise nouvelle n'est jamais tue : celles que Qwen 4 n'a pas prises sont nommées, en court.
   const others = choices.stuck.filter((one) => one.text !== first);
-  const named = (points: readonly TopoPoint[]): string => points.map((one) => `${MEMBER_NAMES[one.member]}, « ${cut(one.text, max)} »`).join(' ; ');
+  const named = (points: readonly TopoPoint[]): string =>
+    [...new Set(points.map((one) => one.name))].map((name) => `${name}, ${points.filter((one) => one.name === name).map((one) => `« ${cut(one.text, max)} »`).join(', ')}`).join(' ; ');
   const stuck = first
     ? [
         ended(first),
@@ -223,7 +215,7 @@ function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, st
     done: finished.length ? quoted(finished, 3, newlyDone(state, before).length) : '',
     stuck,
     next,
-    also: named(choices.tell.filter((one) => !used.has(one.number) && !choices.stuck.includes(one))),
+    also: named(choices.all.filter((one) => !used.has(one.number) && !choices.stuck.includes(one))),
     members,
   };
 }
@@ -287,14 +279,16 @@ const WHY: Record<ShortReason, string> = {
   'sans-modele': 'Qwen 4 n’a pas pu le préparer',
 };
 
-/** La version courte : ni choix de Qwen 4, ni point du rapport. */
+/** La version courte : ni choix de Qwen 4, ni point du rapport, et elle dit combien elle en laisse. */
 export function shortTopo(state: TeamState, reason: ShortReason, now: number): string {
   const { questions } = state.report;
+  const left = topoChoices(state, null).all.length;
   return [
     ...staleLine(state, now),
     `Version courte : ${WHY[reason]}.`,
     questions.length ? `L’équipe te demande : ${questionsToSay(state).map((one, index) => `${index + 1}) ${ended(one)}`).join(' ')}` : 'L’équipe ne te demande rien.',
     ...(waitingLine(state) ? [waitingLine(state)] : []),
+    ...(left ? [`${left > 1 ? `${left} nouvelles du rapport ne sont pas dites` : 'Une nouvelle du rapport n’est pas dite'} ici, bonnes ou mauvaises.`] : []),
     `En tout : ${tally(state)}`,
   ].join('\n');
 }

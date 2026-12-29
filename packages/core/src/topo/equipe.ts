@@ -45,6 +45,8 @@ export const MEMBER_NAMES: Record<TeamMember, string> = { senior: 'Senior', test
 export interface TeamReport {
   /** La partie de chacun ; absente si rien n'est écrit. L'apprenti n'écrit pas : ce que les autres disent de lui est retiré de leur partie et mis dans la sienne. */
   parts: Partial<Record<TeamMember, string>>;
+  /** Les parties de postes que le topo ne connaît pas (Bureau, Correcteur, le prochain) : leur nom et leur texte. */
+  others?: { name: string; text: string }[];
   /** Ce que l'équipe demande à Dylan, une question par entrée. */
   questions: string[];
 }
@@ -60,6 +62,7 @@ const nothingAsked = (said: string): boolean => NOTHING.test(said) || (/^(?:rien
 
 export function readTeamReport(text: string): TeamReport {
   const parts: TeamReport['parts'] = {};
+  const others: { name: string; text: string }[] = [];
   const questions: string[] = [];
   for (const block of text.replace(/\r\n/g, '\n').split(/^## /m).slice(1)) {
     const [title = '', ...rest] = block.split('\n');
@@ -71,11 +74,11 @@ export function readTeamReport(text: string): TeamReport {
       const { own, apprentice } = splitApprentice(body, member !== 'senior');
       if (own) parts[member] = own;
       if (apprentice) parts.jarvis = [parts.jarvis, apprentice].filter(Boolean).join('\n');
-    }
+    } else others.push({ name: title.trim(), text: body });
     // Une question compte, qui que ce soit qui la pose (le bureau, un futur poste).
     questions.push(...askedIn(body));
   }
-  return { parts, questions };
+  return { parts, ...(others.length ? { others } : {}), questions };
 }
 
 const HIM = "(?:jarvis\\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\\p{L}\\d])";
