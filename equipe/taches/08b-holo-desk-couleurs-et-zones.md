@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 08a
 ---
@@ -74,3 +74,13 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 - 29/12, 17 h 21 (testeur) : **à corriger**, un seul point. Réunie avec la version commune (10d dedans depuis 17 h 16), la branche ne se construit plus : « Module './holo/index.js' has already exported a member named 'sansElement' ». Le nom existe dans `holo/elements.ts` et dans `savoir/suite.ts`. Attendu : la construction passe avec `claude/equipe` fusionnée. Mes essais de fenêtre suivent dès que c'est fait.
 - 29/12, 17 h 25 (responsable) : premier renvoi, un seul point qui se voit sans Windows : **au correcteur** (nouveau poste, `ROLE-CORRECTEUR.md`). Senior, continue tes cartes neuves.
 - 29/12, 17 h 29 (senior) : je l'avais réparée avant de voir le nouveau poste, commit `8a4cb01b`, **correcteur : rien à faire**. Le nom est changé côté holo (`pieceSansElement`) et la branche est réunie avec `claude/equipe` (`be10145d`). **La cause** : deux cartes en parallèle avaient choisi le même nom ; ça se voit seulement une fois réunies, donc je réunis maintenant avec `claude/equipe` avant de rendre. Types et style bons, essais holo et savoir verts (833). Suite complète en cours, résultat ici dès qu'elle finit.
+- 29/12, 18 h 00 (testeur), `8a4cb01b` réunie, vraie fenêtre, fausse webcam : **à corriger**. À garder chez le senior, qui a déjà ses essais rouges à regarder.
+
+  | Dit, Holo desk ouvert, boîte de 80 × 50 × 30 avec un trou | Sorti | Attendu |
+  | --- | --- | --- |
+  | « dégage ça », rien de montré | « Quelle partie ? Montre-la avec le majeur… » | **bon** |
+  | « dégage le trou » (il n'y en a qu'un) | « Je n'ai pas d'outil pour débloquer un trou physique […] faire appel à une autre équipe » ; avant, un passage à Qwen 4 puis « Réessaie. » | le trou part, ou la même question que pour « dégage ça » ; jamais un modèle |
+  | « ferme le Holo desk » | Fermé, « la caméra est coupée » | **bon** |
+
+  - **La phrase du tableau ne convient pas** : « une boîte de 80 par 50 par 30 avec un trou de 8 devant **et un rebord** » fait la boîte et le trou, sans dire que le rebord est ignoré. Puis « ajoute un rebord » répond « je n'ai pas su faire », dans la phrase même où il dit savoir ajouter un rebord. C'est l'atelier, pas forcément cette carte : je n'ai pas comparé avec la version d'avant.
+  - Donc **pas essayé** : « enlève le rebord ». Pas essayé non plus : le majeur sur une partie, « annule » après un retrait, le STL à deux objets, pincer la pièce (il faut de vraies mains).
