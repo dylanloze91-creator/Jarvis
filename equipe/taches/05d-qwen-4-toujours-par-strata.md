@@ -110,3 +110,4 @@ depend-de: 03v
   - Une mission entière est passée par Strata (08a-5, 23 min, carte 03v).
   - **À savoir** : après une panne, mon Jarvis d'essai reste chez Ollama tant que Qwen 4 y est chargé (« par un autre Jarvis »), alors que c'est lui qui l'y a mis. C'est la prudence voulue pour un Jarvis d'essai ; je n'ai pas pu voir ce que fera la vraie.
   - Mon Ollama d'essai n'a que la 2060 : ses temps de relais sont plus longs que les vrais.
+- 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `88de2821`.

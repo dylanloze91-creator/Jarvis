@@ -47,3 +47,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Pas essayé** : suite complète, Windows, vrai Qwen 4.
   - **Sous Windows** : rien de propre à Windows ; reste la mission des couleurs à la voix, PC chargé.
   - **À savoir, pas changé** : avec un essai déjà rouge avant la mission, le verdict de la mission reste « Échec » alors que le rapport de la tâche dit « aucun nouvel échec ». C'était déjà ainsi avant la carte, et c'est la règle de ce qu'on appelle une réussite : je n'y ai pas touché. Les limites notées par le vérificateur (neuf fichiers lents, erreur non rattrapée) et le conflit avec la 03v restent.
+- 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `a10be3c0`.
