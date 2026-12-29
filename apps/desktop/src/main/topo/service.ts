@@ -53,11 +53,11 @@ const stateSchema = z.object({
   /** Topos confirmés du premier coup, de suite, avec ce modèle. */
   streak: z.number().int().min(0),
   model: z.string().max(200),
-  /** Parti sans relecture : le testeur peut encore dire qu'il était faux. */
-  unread: z.string().max(12).nullable(),
+  /** Partis sans relecture : le testeur peut encore dire que l'un d'eux était faux. */
+  unread: z.array(z.string().max(12)).max(50),
 });
 type State = z.infer<typeof stateSchema>;
-const EMPTY: State = { version: 1, slot: '', sentAt: 0, seen: '', statuses: null, streak: 0, model: '', unread: null };
+const EMPTY: State = { version: 1, slot: '', sentAt: 0, seen: '', statuses: null, streak: 0, model: '', unread: [] };
 const parse = jsonParser((data) => stateSchema.parse(data));
 
 export interface TopoDeps {
@@ -85,6 +85,8 @@ interface Run {
   /** Parti sans relecture : déposé après l'envoi. */
   direct: boolean;
   firstTry: boolean;
+  /** Version courte, ou rapport illisible : les nouvelles restent à dire au topo suivant. */
+  partial: boolean;
   waiting: { digest: string; text: string; until: number } | null;
   corrections: number;
   wrong: string[];
@@ -98,7 +100,9 @@ export class TopoService {
   private run: Run | null = null;
   private timer: NodeJS.Timeout | null = null;
   private ticking: Promise<void> | null = null;
-  private lastTick = 0;
+  /** Dernier passage de l'horloge ; elle bat aussi pendant que Qwen 4 écrit. */
+  private lastBeat = 0;
+  private wokeAt = 0;
   private writing: AbortController | null = null;
   private saved: State | null = null;
 
@@ -129,13 +133,20 @@ export class TopoService {
     return this.writing !== null;
   }
 
+  /** L'horloge s'est arrêtée longtemps : le PC dormait. */
+  private beat(): void {
+    const now = this.now();
+    if (this.lastBeat && now - this.lastBeat > ASLEEP_MS) this.wokeAt = now;
+    this.lastBeat = now;
+  }
+
   tick(): Promise<void> {
+    this.beat();
+    // Une mission ou une image a commencé pendant l'écriture.
+    if (this.writing && this.deps.busy()) this.cancel();
     return (this.ticking ??= this.step()
       .catch((error: unknown) => this.deps.log?.(`[topo] ${error instanceof Error ? error.message : String(error)}`))
-      .finally(() => {
-        this.lastTick = this.now();
-        this.ticking = null;
-      }));
+      .finally(() => (this.ticking = null)));
   }
 
   private async step(): Promise<void> {
@@ -145,17 +156,29 @@ export class TopoService {
       this.run = null;
       return;
     }
-    const slept = this.lastTick > 0 && now - this.lastTick > ASLEEP_MS;
-    if (this.run && (now >= this.run.slot.expires || (slept && now > this.run.slot.at))) this.run = null;
+    if (this.run) this.dropIfLate(this.run);
     if (!this.run) {
       const slot = topoSlotAt(now, wanted.topoHours ?? TOPO_HOURS);
       if (!slot || (await this.load()).slot >= slot.key) return;
-      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0 };
+      this.run = { slot, state: null, title: '', text: null, direct: false, firstTry: false, partial: false, waiting: null, corrections: 0, wrong: [], reply: '', model: '', sends: 0, sendAt: 0 };
     }
     const run = this.run;
+    if (!run.state) await this.readLateAnswers();
     if (run.waiting) await this.readAnswer(run, now);
     if (run.text === null && !run.waiting) await this.prepare(run);
+    // Le PC a pu s'endormir pendant l'écriture : l'horloge le voit ici, avant l'envoi.
+    this.beat();
+    if (this.dropIfLate(run)) return;
     if (run.text !== null && this.now() >= run.slot.at) await this.leave(run);
+  }
+
+  /** Trop tard, ou réveil après l'heure : ce topo ne part pas, et le journal le dit. */
+  private dropIfLate(run: Run): boolean {
+    const now = this.now();
+    if (now < run.slot.expires && this.wokeAt <= run.slot.at) return false;
+    this.deps.log?.(`[topo] ${run.slot.key} abandonné : ${now >= run.slot.expires ? 'trop tard' : 'le PC dormait à l’heure dite'}.`);
+    if (this.run === run) this.run = null;
+    return true;
   }
 
   /** Lit l'équipe et fait écrire le texte. */
@@ -169,6 +192,7 @@ export class TopoService {
         if (this.now() < run.slot.at) return;
         run.title = topoTitle(run.slot, null);
         run.text = 'Je n’arrive pas à lire le rapport de l’équipe en ce moment.';
+        run.partial = true;
         return;
       }
       run.title = topoTitle(run.slot, run.state);
@@ -186,7 +210,10 @@ export class TopoService {
     const reply = await this.write(model.provider, team, before.statuses, run);
     if (reply === 'arrete') return;
     if (reply === null) return this.short(run, 'sans-modele');
-    if (typeof reply !== 'string') return this.short(run, 'controles');
+    if (typeof reply !== 'string') {
+      await this.save({ streak: 0 });
+      return this.short(run, 'controles');
+    }
     run.reply = reply;
     const text = fitsNotification(assembleTopo(readTopoDraft(reply), team, this.now()));
     if (!(await this.mustBeRead(model.name))) {
@@ -194,7 +221,8 @@ export class TopoService {
       run.direct = true;
       return;
     }
-    const digest = await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: text, commit: team.commit, correction: run.corrections, envoye: false }, this.now());
+    const digest = await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: text, commit: team.commit, correction: run.corrections, envoye: false }, this.now()).catch(() => null);
+    if (!digest) return this.short(run, 'pas-depose');
     run.waiting = { digest, text, until: Math.max(run.slot.at, this.now()) + TOPO_GRACE_MS };
   }
 
@@ -245,43 +273,48 @@ export class TopoService {
 
   private short(run: Run, reason: ShortReason): void {
     run.waiting = null;
+    run.partial = true;
     run.text = fitsNotification(shortTopo(run.state!, reason, this.now()));
   }
 
   private async leave(run: Run): Promise<void> {
     if (this.now() < run.sendAt) return;
-    if (run.sends === 0) {
-      const before = await this.load();
-      await this.save({
-        slot: run.slot.key,
-        sentAt: run.slot.at,
-        ...(run.state ? { seen: seenOf(run.state), statuses: Object.fromEntries(run.state.cards.map((card) => [card.id, card.status])) } : {}),
-        ...(run.model ? { model: run.model, streak: (before.model === run.model ? before.streak : 0) + (run.firstTry ? 1 : 0) } : {}),
-      });
-    }
+    // Noté avant : après un redémarrage, il ne part pas une seconde fois.
+    if (run.sends === 0) await this.save({ slot: run.slot.key });
     run.sends += 1;
-    const sent = await this.deps.send(run.title, run.text!).catch(() => false);
-    if (sent && run.direct && run.state) {
-      const digest = await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: run.text!, commit: run.state.commit, correction: 0, envoye: true }, this.now()).catch(() => null);
-      await this.save({ unread: digest });
-    }
-    if (sent || run.sends >= SENDS) {
-      this.deps.log?.(sent ? '[topo] envoyé.' : '[topo] pas parti : ntfy n’a rien pris.');
+    run.sendAt = this.now() + SEND_AGAIN_MS;
+    if (!(await this.deps.send(run.title, run.text!).catch(() => false))) {
+      if (run.sends < SENDS) return;
+      this.deps.log?.('[topo] pas parti : ntfy n’a rien pris. Les nouvelles attendent le suivant.');
       this.run = null;
       return;
     }
-    run.sendAt = this.now() + SEND_AGAIN_MS;
+    // Parti : plus rien ne doit le renvoyer, même si la suite rate.
+    this.run = null;
+    this.deps.log?.('[topo] envoyé.');
+    const before = await this.load();
+    const digest = run.direct ? await this.deps.folder.deposit({ horaire: run.slot.key, titre: run.title, texte: run.text!, commit: run.state!.commit, correction: 0, envoye: true }, this.now()).catch(() => null) : null;
+    await this.save({
+      ...(run.state && !run.partial ? { sentAt: run.slot.at, seen: seenOf(run.state), statuses: Object.fromEntries(run.state.cards.map((card) => [card.id, card.status])) } : {}),
+      ...(run.model ? { model: run.model, streak: (before.model === run.model ? before.streak : 0) + (run.firstTry ? 1 : 0) } : {}),
+      ...(digest ? { unread: [...before.unread, digest].slice(-50) } : {}),
+    });
   }
 
   /** Le testeur relit avant l'envoi : jusqu'à dix bons de suite, avec ce modèle, et de nouveau dès qu'un topo parti était faux. */
   private async mustBeRead(model: string): Promise<boolean> {
     if (this.deps.settings().initiative?.topoCheck === false) return false;
-    let state = await this.load();
-    if (state.unread) {
-      const answer = await this.deps.folder.answer(state.unread);
-      if (answer) state = await this.save({ unread: null, ...(answer.confirme ? {} : { streak: 0 }) });
-    }
+    const state = await this.load();
     return state.model !== model || state.streak < TRUST_AFTER;
+  }
+
+  /** Les relectures d'après coup : un seul topo faux ramène la relecture avant l'envoi. */
+  private async readLateAnswers(): Promise<void> {
+    const { unread } = await this.load();
+    if (!unread.length) return;
+    const answers = await Promise.all(unread.map(async (digest) => ({ digest, answer: await this.deps.folder.answer(digest) })));
+    if (!answers.some((one) => one.answer)) return;
+    await this.save({ unread: answers.filter((one) => !one.answer).map((one) => one.digest), ...(answers.some((one) => one.answer?.confirme === false) ? { streak: 0 } : {}) });
   }
 
   private async load(): Promise<State> {

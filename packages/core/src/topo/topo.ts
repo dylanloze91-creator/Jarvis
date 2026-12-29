@@ -81,7 +81,7 @@ export const TOPO_SYSTEM = [
   'TESTEUR: ce qu’il fait',
   'VERIFICATEUR: ce qu’il fait',
   'JARVIS: ce que fait Jarvis l’apprenti, appelé Qwen 4 dans le rapport',
-  'Si le rapport ne dit rien d’un membre, écris « pas de nouvelles ». Les mots « fini », « terminé » et « validé » ne servent que sur une ligne FINI.',
+  'Si le rapport ne dit rien d’un membre, écris « pas de nouvelles ». Ce qui est fini, prêt, réussi, réparé ou qui marche maintenant ne se dit que sur une ligne FINI.',
 ].join('\n');
 
 const cut = (text: string, max: number): string => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
@@ -127,41 +127,65 @@ export function readTopoDraft(reply: string): TopoDraft {
   return draft;
 }
 
-const SAYS_DONE = /(?<![\p{L}])(?:finie?s?|termin[eé]e?s?|valid[eé]e?s?|boucl[eé]e?s?)(?![\p{L}])/giu;
-const NOT_DONE = /(?:pas|jamais|bient[oô]t|presque|non|[aà] moiti[eé])(?: (?:encore|tout [aà] fait|enti[eè]rement|[eé]t[eé]))*\s*$/iu;
+/** « Il termine », « il valide » parlent d'un travail en cours : seul ce qui est annoncé fait compte. */
+const SAYS_DONE = /(?<![\p{L}])(?:finie?s?|terminée?s?|validée?s?|bouclée?s?|réussie?s?|livrée?s?|réglée?s?|réparée?s?|prête?s?|au point|en place|(?:marche|fonctionne)(?:nt)?(?= (?:maintenant|enfin|bien|parfaitement|désormais|très bien)|\s*[.!]?$))(?![\p{L}])/giu;
+const NOT_DONE = /(?<![\p{L}])(?:pas|jamais|bient[oô]t|presque|non|rien|aucune?|sera|seront|quand|d[eè]s qu.|une fois|avant)(?![\p{L}])[^,.;:!?]{0,40}$|[aà] moiti[eé]\s*$/iu;
 const NOTHING_DONE = /^(?:rien|aucune?)(?![\p{L}])/iu;
 
 function claimsDone(text: string): boolean {
   return [...text.matchAll(SAYS_DONE)].some((found) => !NOT_DONE.test(text.slice(0, found.index)));
 }
 
+const REFUSES = /(?<![\p{L}])(?:rien|aucune?|pas besoin|ne [^.]{0,20}pas)(?![\p{L}])/iu;
+
+/**
+ * Une question ne dépend pas du modèle : oubliée, dite à côté, retournée ou enjolivée, elle part avec les mots
+ * du rapport. Une question inventée tombe.
+ */
+export function safeQuestions(draft: TopoDraft, state: TeamState): string[] {
+  const source = numbersOf(state.report.questions.join(' '));
+  return state.report.questions.map((question, index) => {
+    const said = draft.questions.get(index + 1);
+    const faithful =
+      said !== undefined &&
+      said.length <= LINE_MAX &&
+      sharedWords(question, said) >= Math.min(2, Math.max(1, sharedWords(question, question))) &&
+      (!REFUSES.test(said) || REFUSES.test(question)) &&
+      (!claimsDone(said) || claimsDone(question)) &&
+      !/%|https?:|www\./i.test(said) &&
+      [...numbersOf(said)].every((number) => source.has(number));
+    return faithful ? said : cut(question.replace(/^et,?\s+/i, ''), 400);
+  });
+}
+
 /** Ce qui ne va pas, dit pour Qwen 4 ; vide : le texte peut aller au testeur. Aucun modèle. */
 export function checkTopo(draft: TopoDraft, state: TeamState, before: Record<string, string> | null): string[] {
   const wrong: string[] = [];
-  const { questions } = state.report;
-  questions.forEach((question, index) => {
-    const asked = draft.questions.get(index + 1);
-    if (!asked) wrong.push(`La question ${index + 1} manque : ${question}`);
-    else if (sharedWords(question, asked) < Math.min(2, Math.max(1, sharedWords(question, question)))) wrong.push(`La ligne QUESTION ${index + 1} ne dit pas la question : ${question}`);
-  });
-  for (const number of draft.questions.keys()) if (!(number >= 1 && number <= questions.length)) wrong.push(`Il n’y a pas de question ${Number.isNaN(number) ? 'sans numéro' : number}.`);
   const finished = newlyDone(state, before);
   for (const { id, text } of draft.done) {
     if (NOTHING_DONE.test(text)) continue;
     const card = finished.find((one) => one.id === id);
     if (!card) wrong.push(`« ${text} » : cette tâche n’est pas dans TÂCHES FINIES.`);
-    else if (!sharedWords(text, `${card.title} ${card.slug.replace(/-/g, ' ')}`)) wrong.push(`« ${text} » ne parle pas de la tâche ${id} : ${card.title}`);
+    else {
+      const about = (one: TeamCard): number => sharedWords(text, `${one.title} ${one.slug.replace(/-/g, ' ')}`);
+      const other = state.cards.find((one) => one.status !== 'validee' && about(one) > about(card));
+      if (!about(card)) wrong.push(`« ${text} » ne parle pas de la tâche ${id} : ${card.title}`);
+      else if (other) wrong.push(`« ${text} » parle d’une tâche pas finie : ${other.title}`);
+    }
   }
   if (!draft.stuck) wrong.push('La ligne COINCE manque.');
   if (!draft.next) wrong.push('La ligne SUITE manque.');
   for (const member of TEAM_MEMBERS) if (!draft.members[member]) wrong.push(`La ligne ${member.toUpperCase()} manque.`);
 
-  const source = numbersOf(topoRequest(state, before));
-  for (const text of [...draft.questions.values(), ...draft.done.map((one) => one.text), draft.stuck, draft.next, ...Object.values(draft.members)]) {
+  // Les nombres du rapport et des titres ; ni les numéros de tâches, ni ceux des questions.
+  const source = numbersOf([...Object.values(state.report.parts), ...state.report.questions, ...state.cards.map((card) => card.title)].join('\n'));
+  const ids = new Set(state.cards.map((card) => card.id));
+  for (const text of [...draft.done.map((one) => one.text), draft.stuck, draft.next, ...Object.values(draft.members)]) {
     if (text.length > LINE_MAX) wrong.push(`Trop long, 200 caractères au plus : « ${cut(text, 80)} »`);
     if (/%|pour ?cent/i.test(text)) wrong.push(`Pas de pourcentage : « ${cut(text, 80)} »`);
     if (/https?:|www\./i.test(text)) wrong.push(`Pas d’adresse internet : « ${cut(text, 80)} »`);
-    if (/(?<![\p{L}\d])\d{2}[a-z](?![\p{L}\d])/u.test(text)) wrong.push(`Pas de numéro de tâche dans la phrase : « ${cut(text, 80)} »`);
+    // « 11h » est une heure.
+    if ((text.match(/(?<![\p{L}\d])\d{2}[a-z](?![\p{L}\d])/gu) ?? []).some((one) => ids.has(one) && !/^[12]\dh$/.test(one))) wrong.push(`Pas de numéro de tâche dans la phrase : « ${cut(text, 80)} »`);
     for (const number of numbersOf(text)) if (!source.has(number)) wrong.push(`Le nombre ${number} n’est pas dans le rapport : « ${cut(text, 80)} »`);
   }
   for (const text of [draft.stuck, draft.next, ...Object.values(draft.members)]) if (claimsDone(text)) wrong.push(`Une chose finie se dit sur une ligne FINI, avec sa tâche : « ${cut(text, 80)} »`);
@@ -182,11 +206,11 @@ function staleLine(state: TeamState, now: number): string[] {
 /** Neuf ou dix lignes au plus, dans l'ordre voulu par Dylan : lui d'abord. */
 export function assembleTopo(draft: TopoDraft, state: TeamState, now: number): string {
   const counts = countTeam(state.cards);
-  const asked = [...draft.questions].sort(([a], [b]) => a - b).map(([, text]) => text);
+  const asked = safeQuestions(draft, state);
   const done = draft.done.filter((one) => !NOTHING_DONE.test(one.text)).slice(0, 3);
   return [
     ...staleLine(state, now),
-    `À toi : ${asked.length > 1 ? asked.map((text, index) => `${index + 1}) ${ended(text)}`).join(' ') : ended(asked[0] ?? 'rien à faire pour l’instant')}`,
+    `À toi : ${[asked.length > 1 ? asked.map((text, index) => `${index + 1}) ${ended(text)}`).join(' ') : asked[0] ? ended(asked[0]) : '', waitingLine(state)].filter(Boolean).join(' ') || 'rien à faire pour l’instant.'}`,
     ...(done.length ? [`Ça marche : ${done.map((one) => ended(one.text)).join(' ')}`] : []),
     `Ce qui coince : ${ended(draft.stuck)}`,
     `La suite : ${ended(draft.next)}`,
@@ -198,14 +222,21 @@ export function assembleTopo(draft: TopoDraft, state: TeamState, now: number): s
   ].join('\n');
 }
 
+/** Les cartes qui attendent son accord : dites par le code, jamais laissées au modèle. */
+function waitingLine(state: TeamState): string {
+  const waiting = state.cards.filter((card) => card.status === 'attend-dylan').map((card) => `« ${card.title} »`);
+  return waiting.length ? `${waiting.length > 1 ? 'Attendent' : 'Attend'} ton accord : ${waiting.join(', ')}.` : '';
+}
+
 function tally(state: TeamState): string {
   const { done, total, toCheck, toFix } = countTeam(state.cards);
   return `${done} tâche${done > 1 ? 's' : ''} validée${done > 1 ? 's' : ''} sur ${total}, ${toCheck} à vérifier${toFix ? `, ${toFix} à corriger` : ''}.`;
 }
 
-export type ShortReason = 'testeur-absent' | 'toujours-faux' | 'controles' | 'sans-modele';
+export type ShortReason = 'testeur-absent' | 'pas-depose' | 'toujours-faux' | 'controles' | 'sans-modele';
 const WHY: Record<ShortReason, string> = {
   'testeur-absent': 'le testeur n’a pas répondu à temps',
+  'pas-depose': 'je n’ai pas pu donner mon texte à relire',
   'toujours-faux': 'mon texte était encore faux après deux corrections',
   controles: 'mon texte n’a pas passé les contrôles',
   'sans-modele': 'Qwen 4 n’a pas pu l’écrire',
@@ -213,13 +244,12 @@ const WHY: Record<ShortReason, string> = {
 
 /** La version faite par le code seul : aucun mot d'un modèle. */
 export function shortTopo(state: TeamState, reason: ShortReason, now: number): string {
-  const waiting = state.cards.filter((card) => card.status === 'attend-dylan').map((card) => card.title);
   const { questions } = state.report;
   return [
     ...staleLine(state, now),
     `Version courte : ${WHY[reason]}.`,
     questions.length ? `L’équipe te demande : ${questions.map((one, index) => `${index + 1}) ${ended(cut(one, 400))}`).join(' ')}` : 'L’équipe ne te demande rien.',
-    ...(waiting.length ? [`Tâches qui attendent ton accord : ${waiting.map((one) => `« ${one} »`).join(', ')}.`] : []),
+    ...(waitingLine(state) ? [waitingLine(state)] : []),
     `En tout : ${tally(state)}`,
   ].join('\n');
 }

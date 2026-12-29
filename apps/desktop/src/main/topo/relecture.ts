@@ -29,17 +29,17 @@ export interface TopoAnswer {
   erreurs: string[];
 }
 
-const answerSchema = z.object({ empreinte: z.string(), confirme: z.boolean(), erreurs: z.array(z.string().max(500)).max(20).default([]) });
+const answerSchema = z.object({ empreinte: z.string(), confirme: z.boolean(), erreurs: z.array(z.string().transform((one) => one.slice(0, 500))).default([]) });
 
-export function topoDigest(slot: string, title: string, text: string): string {
-  return createHash('sha256').update(`${slot}\n${title}\n${text}`, 'utf8').digest('hex').slice(0, 12);
+export function topoDigest({ horaire, titre, texte, correction }: TopoDeposit): string {
+  return createHash('sha256').update(`${horaire}\n${correction}\n${titre}\n${texte}`, 'utf8').digest('hex').slice(0, 12);
 }
 
 export class TopoFolder {
   constructor(private readonly folder: () => string = () => TOPO_FOLDER) {}
 
   async deposit(paper: TopoDeposit, now = Date.now()): Promise<string> {
-    const digest = topoDigest(paper.horaire, paper.titre, paper.texte);
+    const digest = topoDigest(paper);
     await mkdir(this.folder(), { recursive: true });
     await this.clean(now);
     // Entier ou absent : le testeur ne lit jamais une moitié de fichier.

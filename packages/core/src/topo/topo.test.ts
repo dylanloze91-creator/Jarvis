@@ -50,6 +50,8 @@ describe('lire l’équipe (carte 11c)', () => {
     expect(readTeamReport('## Senior\n- **À demander à Dylan** : rien.').questions).toEqual([]);
     expect(readTeamReport('## Senior\n- **À demander à Dylan** : rien pour l’instant.').questions).toEqual([]);
     expect(readTeamReport('## Senior\n- **À demander à Dylan** : rien, sauf ton accord pour publier.').questions).toHaveLength(1);
+    // Un autre poste, un autre titre : la question compte aussi.
+    expect(readTeamReport('## Bureau\n- **Ce qu’il faut demander à Dylan** : le bouton rouge ou le vert ?').questions).toHaveLength(1);
     expect(readTeamReport('## Senior\n**À demander à Dylan**\n- Garder le bouton rouge ou le vert ?\n- Quel nom pour le carnet de notes ?\n\n**La suite**\n- le reste').questions).toHaveLength(2);
   });
 
@@ -91,9 +93,10 @@ describe('contrôler sans modèle', () => {
   });
 
   it.each([
-    ['une question oubliée', GOOD.replace(/QUESTION 2.*\n/, ''), /question 2 manque/],
-    ['une question dite à côté', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: Tout va bien.'), /ne dit pas la question/],
-    ['une question inventée', `${GOOD}\nQUESTION 3: Achète un écran.`, /pas de question 3/],
+    ['une tâche finie qui parle d’une autre, pas finie', GOOD.replace('Tes rappels passent maintenant en premier', 'Les rappels, et la recherche, avec le minuteur en grand'), /tâche pas finie/],
+    ['« marche maintenant » ailleurs que sur FINI', GOOD.replace('SUITE: Le minuteur en grand', 'SUITE: La recherche marche maintenant'), /ligne FINI/],
+    ['« prêt et livré »', GOOD.replace('Il construit le minuteur en grand', 'Le minuteur est prêt et livré'), /ligne FINI/],
+    ['« a réussi la mission »', GOOD.replace('Il apprend à garder les idées', 'Il a réussi sa mission'), /ligne FINI/],
     ['une tâche pas finie dite finie', GOOD.replace('FINI 01: Tes rappels', 'FINI 03: La recherche'), /TÂCHES FINIES/],
     ['un numéro qui ne va pas avec la phrase', GOOD.replace('Tes rappels passent maintenant en premier', 'La recherche marche'), /ne parle pas de la tâche/],
     ['« terminé » ailleurs que sur FINI', GOOD.replace('Il construit le minuteur en grand', 'Il a terminé le minuteur'), /ligne FINI/],
@@ -104,6 +107,28 @@ describe('contrôler sans modèle', () => {
     ['du texte libre', 'Bonjour Dylan, tout est fini !', /COINCE manque/],
   ])('refuse %s', (_name, reply, reason) => {
     expect(wrongs(reply)).toMatch(reason);
+  });
+
+  it.each([
+    ['oubliée', GOOD.replace(/QUESTION 2.*\n/, '')],
+    ['dite à côté', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: Tout va bien.')],
+    ['retournée', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: Ne fais aucune photo d’essai avec la webcam.')],
+    ['dite déjà faite', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: La photo d’essai avec la webcam est validée.')],
+  ])('une question %s part avec les mots du rapport', (_name, reply) => {
+    expect(wrongs(reply)).toBe('');
+    expect(assembleTopo(readTopoDraft(reply), state(), at(9, 45))).toContain('2) une photo d\'essai avec la webcam du bureau.');
+  });
+
+  it('une question inventée tombe ; une tâche qui attend un accord est toujours dite', () => {
+    expect(assembleTopo(readTopoDraft(`${GOOD}\nQUESTION 3: Achète un écran.`), state(), at(9, 45))).not.toContain('écran');
+    const none = state({ report: { ...state().report, questions: [] } });
+    expect(assembleTopo(readTopoDraft(GOOD), none, at(9, 45))).toMatch(/^À toi : Attend ton accord : « Couper la parole »\./);
+  });
+
+  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Le minuteur sera bientôt prêt', 'Il reprend à 11h le minuteur'])('un texte courant passe : %s', (line) => {
+    const withHour = state();
+    withHour.report.parts.senior += ' À 11h.';
+    expect(checkTopo(readTopoDraft(GOOD.replace('Il construit le minuteur en grand', line)), withHour, null)).toEqual([]);
   });
 
   it('« pas encore fini » n’annonce rien de fini ; une tâche déjà dite au topo d’avant ne revient pas', () => {

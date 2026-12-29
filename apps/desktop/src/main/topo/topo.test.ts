@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -81,7 +81,9 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
       folder,
       send: (title, text) => initiative.teamBrief(title, text),
       now: () => world.now,
+      log: (line) => void logs.push(line),
     });
+  const logs: string[] = [];
   let service = make();
   const deposits = (): string[] => {
     try {
@@ -104,7 +106,7 @@ function setup(options: { now?: number; initiative?: Record<string, unknown>; fo
     }
     await service.tick();
   };
-  return { world, asked, sent, until, deposits, restart: () => void (service = make()), sleepUntil: (when: number) => void (world.now = when), during: (work: (() => void) | null) => void (during = work), service: () => service, state: () => JSON.parse(readFileSync(join(base, 'topo.json'), 'utf8')) as { streak: number; slot: string } };
+  return { base, logs, world, asked, sent, until, deposits, restart: () => void (service = make()), sleepUntil: (when: number) => void (world.now = when), during: (work: (() => void) | null) => void (during = work), service: () => service, state: () => JSON.parse(readFileSync(join(base, 'topo.json'), 'utf8')) as { streak: number; slot: string } };
 }
 
 describe('le topo de l’équipe (carte 11c)', () => {
@@ -229,6 +231,60 @@ describe('le topo de l’équipe (carte 11c)', () => {
     asleep.sleepUntil(at(11));
     await asleep.until(at(13, 1));
     expect(asleep.sent.map((one) => one.title.slice(0, 12))).toEqual(['Topo de 13 h']);
+  });
+
+  it('endormi pendant que Qwen 4 écrit, réveillé après l’heure : rien ne part, et le journal le dit', async () => {
+    const h = setup();
+    h.during(() => {
+      h.during(null);
+      h.world.now = at(11, 30);
+    });
+    await h.until(at(12, 30));
+    expect(h.sent).toEqual([]);
+    expect(h.logs.join()).toMatch(/abandonné : le PC dormait/);
+  });
+
+  it('jamais reçu : les nouvelles restent à dire au topo suivant', async () => {
+    const h = setup();
+    h.world.ntfyDown = true;
+    await h.until(at(12, 30));
+    h.world.ntfyDown = false;
+    h.world.replies = [GOOD];
+    await h.until(at(13, 1));
+    expect(h.sent.map((one) => one.message)).toEqual([expect.stringContaining('Tes rappels passent en premier')]);
+  });
+
+  it('après une version courte, ce qui est fini est encore nommé', async () => {
+    const h = setup();
+    h.world.tester = () => null;
+    await h.until(at(12, 30));
+    h.world.tester = () => ({ confirme: true });
+    h.world.replies = [GOOD];
+    await h.until(at(13, 1));
+    expect(h.sent[1]!.message).toContain('Tes rappels passent en premier');
+  });
+
+  it('dossier de relecture inutilisable : version courte, et Qwen 4 n’écrit qu’une fois', async () => {
+    const h = setup();
+    mkdirSync(h.base, { recursive: true });
+    writeFileSync(join(h.base, 'topo'), 'un fichier à la place du dossier');
+    await h.until(at(10, 30));
+    expect(h.asked).toHaveLength(1);
+    expect(h.sent.map((one) => one.message)).toEqual([expect.stringMatching(/pas pu donner mon texte à relire/)]);
+  });
+
+  it('une mission commence pendant l’écriture : Qwen 4 rend la carte', async () => {
+    const h = setup();
+    h.during(() => {
+      h.during(null);
+      h.world.busy = true;
+      void h.service().tick();
+    });
+    await h.until(at(9, 50));
+    expect([h.asked.length, h.deposits().length]).toEqual([1, 0]);
+    h.world.busy = false;
+    await h.until(at(10, 1));
+    expect(h.sent).toHaveLength(1);
   });
 
   it('redémarré juste après l’envoi : jamais deux fois ; ntfy en panne : trois essais, puis tant pis', async () => {

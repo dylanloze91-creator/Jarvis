@@ -50,7 +50,7 @@ export interface TeamReport {
 }
 
 const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const ASKED = /^[\s>*#-]*[aà] demander [aà] dylan[\s*]*:?[\s*]*(.*)$/iu;
+const ASKED = /^[\s>*#-]*(?:[aà]|ce qu.il faut) demander [aà] dylan[\s*]*:?[\s*]*(.*)$/iu;
 const LABEL = /^\s*(?:[-*]\s+)?\*\*[^*]+\*\*|^\s*#/;
 /** « Rien, sauf ton accord pour… » est une question. */
 const NOTHING = /^(?:rien|aucune?(?: question)?|neant|non|pas de question|-|—)(?: (?:pour l.instant|pour le moment|de neuf|de plus|du tout|a demander|aujourd.hui))*[\s.!]*$/;
@@ -63,8 +63,9 @@ export function readTeamReport(text: string): TeamReport {
     const who = plain(title).trim();
     const member = TEAM_MEMBERS.find((one) => who.startsWith(one));
     const body = rest.join('\n').trim();
-    if (!member || !body || /^_?pas encore rempli/i.test(body)) continue;
-    parts[member] = body;
+    if (!body || /^_?pas encore rempli/i.test(body)) continue;
+    if (member) parts[member] = body;
+    // Une question compte, qui que ce soit qui la pose (le bureau, un futur poste).
     questions.push(...askedIn(body));
   }
   return { parts, questions };
