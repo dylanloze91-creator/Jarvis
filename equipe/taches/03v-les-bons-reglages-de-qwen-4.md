@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de:
 ---
@@ -29,3 +29,4 @@ depend-de:
 
 ## Journal
 - 29/12, 19 h 10 (responsable) : écrite.
+- 29/12, 19 h 08 (senior) : prise, branche `claude/equipe-03v-reglages`, partie de la version commune : elle ne dépend ni de la 03o ni de la 03s. **Au fond** : Qwen 4 doit travailler comme sa notice le demande, sans que Dylan attende quand il lui parle.
