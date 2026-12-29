@@ -1,6 +1,6 @@
 # Le Bureau : l'équipe en 3D
 
-Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub. Il regarde, il ne commande rien. Fermé, plus rien ne tourne ; il ne démarre pas avec Windows.
+Un petit logiciel à part (cartes 13, 13a, 13d) : une fenêtre qui montre qui fait quoi, d'après les cartes et le rapport de l'équipe sur GitHub. Il regarde ; une seule chose part d'ici, la sonnette d'un agent du cloud (13f), si elle est branchée. Fermé, plus rien ne tourne ; il ne démarre pas avec Windows.
 
 ## L'ouvrir
 
@@ -29,13 +29,22 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 
 ## Les réglages
 
-`reglages.json` : titre, dépôt, équipe (nom, poste, place, allure, signatures dans les journaux, branches). Pour les changer sans toucher au code : le même fichier, avec seulement ce qui change, dans `%APPDATA%\Le Bureau\reglages.json`. Exemple : `{"depot": {"branche": "autre"}, "equipe": [{"cle": "senior", "nom": "Ada"}]}`. Chacun est retrouvé par sa `cle`, une clé nouvelle s'ajoute ; avec `"equipeSeule": true`, seuls ceux qui sont écrits restent. `juge` : à qui va une carte rendue. `heuresDuTopo`, `nuit` (`de`, `a`) : les heures. Chacun s'assoit dans l'ordre de la liste, sans place à choisir : la pièce, la table et les chemins se calculent (`src/plan.js`) et grandissent avec l'équipe, `placesLibres` bureaux vides compris. Allures : `senior`, `testeur`, `verificateur`, `correcteur`, `batisseur`, `robot`, `vide` (poste qui attend quelqu'un) ; sans allure, un personnage neuf est composé. `reveil` (`{"minute": 2}`, et `"heures": [8, 9]` si ce n'est pas toute la journée) : pour qui se réveille une fois par heure. Entre deux réveils il « dort » ; deux réveils passés sans un mot alors qu'une carte l'attend : « attendu depuis… ». Un poste du rapport ou des cartes absent des réglages est nommé en haut à gauche.
+`reglages.json` : titre, dépôt, équipe (nom, poste, place, allure, signatures dans les journaux, branches). Pour les changer sans toucher au code : le même fichier, avec seulement ce qui change, dans `%APPDATA%\Le Bureau\reglages.json`. Exemple : `{"depot": {"branche": "autre"}, "equipe": [{"cle": "senior", "nom": "Ada"}]}`. Chacun est retrouvé par sa `cle`, une clé nouvelle s'ajoute ; avec `"equipeSeule": true`, seuls ceux qui sont écrits restent. `juge` : à qui va une carte rendue. `heuresDuTopo`, `nuit` (`de`, `a`) : les heures. Chacun s'assoit dans l'ordre de la liste, sans place à choisir : la pièce, la table et les chemins se calculent (`src/plan.js`) et grandissent avec l'équipe, `placesLibres` bureaux vides compris. Allures : `senior`, `testeur`, `verificateur`, `correcteur`, `batisseur`, `robot`, `vide` (poste qui attend quelqu'un) ; sans allure, un personnage neuf est composé. `reveil` (`{"minute": 2}`, et `"heures": [8, 9]` si ce n'est pas toute la journée) : pour qui se réveille une fois par heure. Entre deux réveils il « dort » ; deux réveils passés sans un mot alors qu'une carte l'attend : « attendu depuis… ». Un poste du rapport ou des cartes absent des réglages est nommé en haut à gauche. `sonnette` (`{"statut": "a-verifier"}`, et `"pour": "correcteur"` s'il le faut) : ce qui réveille un agent du cloud.
+
+## Les sonnettes
+
+- Une carte **entre** dans l'état écrit dans `sonnette` : le bureau lance la tâche programmée de cet agent ([notice](https://platform.claude.com/docs/en/api/claude-code/routines-fire)). `src/etat/guetteur.js` (pur) décide, `electron/sonnettes.mjs` envoie. Aucun texte n'est envoyé.
+- Une fois par changement, dix minutes au moins entre deux réveils du même agent, bouton compris. Un raté n'est jamais réessayé tout seul (la notice le dit : deux demandes font deux passages) : le réveil de l'heure reste le filet.
+- Pas de sonnerie pour un changement découvert plus d'une heure après la lecture d'avant, ni pendant un jeu (rien n'est lu).
+- Sonnette branchée : une lecture toutes les 4 minutes, même fenêtre cachée.
+- Le jeton est chiffré (`safeStorage`) dans `%APPDATA%\Le Bureau\sonnettes.json`. La fenêtre l'envoie une fois et ne peut pas le relire. Sans chiffrement, il n'est pas écrit et s'oublie à la fermeture. Seule adresse possible : celle d'Anthropic.
 
 ## Le code
 
 - `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : la pièce, les places et les chemins, d'après le nombre de places ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre. `src/fondre.js` : une fois la pièce construite, ce qui ne bouge pas est réuni par matière ; sans lui, le dessin demande dix fois plus au processeur. Un objet qui doit bouger se met dans `mobiles` (`main.js`), et les ombres ne se refont que si quelqu'un quitte son bureau.
 - `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. Sans carte graphique : `ESSAI_LOGICIEL="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"`. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
 - `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
+- `node tests/sonnette.essai.mjs [programme]` : la sonnette dans le vrai logiciel, avec un faux GitHub et un faux Anthropic ; le jeton est cherché partout après.
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.
 
 Licences : `three`, `electron` et `electron-builder` sont en MIT (Chromium, dans Electron : BSD et autres licences libres, livrées à côté du programme). Dessins et icône faits par nous.

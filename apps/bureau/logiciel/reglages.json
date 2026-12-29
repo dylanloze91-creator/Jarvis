@@ -19,8 +19,8 @@
   "equipe": [
     { "cle": "senior", "nom": "Claude", "poste": "senior", "allure": "senior", "signatures": ["senior"], "branches": ["claude/equipe-*"] },
     { "cle": "testeur", "nom": "Claude", "poste": "testeur", "allure": "testeur", "juge": true, "signatures": ["testeur"], "branches": [] },
-    { "cle": "verificateur", "nom": "Claude", "poste": "vérificateur", "allure": "verificateur", "juge": true, "signatures": ["vérificateur"], "branches": [], "reveil": { "minute": 2 } },
-    { "cle": "correcteur", "nom": "Claude", "poste": "correcteur", "allure": "correcteur", "signatures": ["correcteur"], "branches": [], "reveil": { "minute": 32 } },
+    { "cle": "verificateur", "nom": "Claude", "poste": "vérificateur", "allure": "verificateur", "juge": true, "signatures": ["vérificateur"], "branches": [], "reveil": { "minute": 2 }, "sonnette": { "statut": "a-verifier" } },
+    { "cle": "correcteur", "nom": "Claude", "poste": "correcteur", "allure": "correcteur", "signatures": ["correcteur"], "branches": [], "reveil": { "minute": 32 }, "sonnette": { "statut": "a-corriger", "pour": "correcteur" } },
     { "cle": "bureau", "nom": "Claude", "poste": "bureau 3D", "allure": "batisseur", "signatures": ["bureau"], "branches": ["claude/equipe-13*"] },
     { "cle": "jarvis", "nom": "Jarvis", "poste": "apprenti", "allure": "robot", "signatures": ["jarvis", "apprenti"], "branches": [], "modele": "Qwen 4" },
     { "cle": "chef", "nom": "Chef d’atelier", "poste": "pas encore là", "allure": "vide", "signatures": [], "branches": [] }

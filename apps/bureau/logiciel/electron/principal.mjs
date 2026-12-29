@@ -1,12 +1,14 @@
 /**
  * Le logiciel : une fenêtre qui regarde. Fermée, plus rien ne tourne. Il ne lance, n'arrête et ne surveille aucun
- * agent, n'écrit rien dans le dépôt et ne parle qu'à GitHub, en lecture.
+ * agent du PC, n'écrit rien dans le dépôt et lit GitHub. Une seule chose part d'ici : la sonnette d'un agent du cloud, quand
+ * le patron l'a branchée (`sonnettes.mjs`).
  */
-import { app, BrowserWindow, Menu, net, protocol, screen, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, net, protocol, safeStorage, screen, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { completer } from '../src/etat/reglages.js';
+import { Sonnettes } from './sonnettes.mjs';
 
 const RACINE = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -44,9 +46,39 @@ async function jeu() {
   }
 }
 
+let sonnettes = null;
+function preparerSonnettes() {
+  // Sous Linux, « basic_text » n'est pas un vrai chiffrement.
+  const sur = safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
+  sonnettes = new Sonnettes({
+    fichier: join(app.getPath('userData'), 'sonnettes.json'),
+    coffre: sur && {
+      chiffrer: (t) => safeStorage.encryptString(t).toString('base64'),
+      dechiffrer: (t) => safeStorage.decryptString(Buffer.from(t, 'base64')),
+    },
+    aller: (...a) => net.fetch(...a),
+  });
+}
+
+/** Les sonnettes : leur état, et trois gestes. Le jeton entre par ici et n'en ressort jamais. */
+async function servirSonnettes(demande) {
+  const postes = ((await reglages()).equipe ?? []).filter((p) => p?.sonnette).map((p) => p.cle);
+  let refus = null;
+  if (demande.method === 'POST') {
+    const { geste, cle, adresse, jeton } = await demande.json().catch(() => ({}));
+    if (!postes.includes(cle)) return json({}, 400);
+    if (geste === 'brancher') refus = await sonnettes.brancher(cle, adresse, jeton);
+    else if (geste === 'debrancher') await sonnettes.debrancher(cle);
+    else if (geste === 'sonner') await sonnettes.sonner(cle);
+    else return json({}, 400);
+  }
+  return json({ refus, postes: await sonnettes.etat(postes) });
+}
+
 async function servir(demande) {
   const chemin = decodeURIComponent(new URL(demande.url).pathname);
   if (chemin === '/jeu') return json({ jeu: await jeu() });
+  if (chemin === '/sonnettes') return servirSonnettes(demande);
   if (chemin === '/reglages.json') return json(await reglages());
   const fichier = resolve(join(RACINE, chemin === '/' ? 'index.html' : chemin));
   const type = TYPES[extname(fichier)];
@@ -73,9 +105,9 @@ function ouvrir() {
   });
   fenetre.once('ready-to-show', () => fenetre?.show());
   fenetre.on('closed', () => (fenetre = null));
-  // Un lien vers une carte s'ouvre dans le navigateur ; la fenêtre, elle, ne va nulle part.
+  // Un lien vers une carte, ou vers la page des tâches programmées, s'ouvre dans le navigateur ; la fenêtre, elle, ne va nulle part.
   fenetre.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://github.com/')) shell.openExternal(url);
+    if (url.startsWith('https://github.com/') || url === 'https://claude.ai/code/routines') shell.openExternal(url);
     return { action: 'deny' };
   });
   fenetre.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -92,6 +124,7 @@ else {
   app.whenReady().then(() => {
     app.setAppUserModelId('equipe.bureau');
     Menu.setApplicationMenu(null);
+    preparerSonnettes();
     protocol.handle('bureau', servir);
     session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setSpellCheckerEnabled(false);

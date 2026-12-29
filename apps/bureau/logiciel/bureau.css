@@ -119,8 +119,39 @@ b { font-weight: 650; }
 #fiche time { color: #a9bddb; }
 #fiche .questions li { color: #ffe0a0; }
 #fiche .discret { margin-top: 9px; font-size: 12.5px; color: #a9bddb; }
-#fiche .fermer { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; font-size: 21px; line-height: 1; background: none; border: 0; border-radius: 8px; }
-#fiche .fermer:hover { background: rgba(130, 190, 255, 0.16); }
+:is(#fiche, #brancher) .fermer { position: absolute; right: 12px; top: 10px; width: 32px; height: 32px; font-size: 21px; line-height: 1; background: none; border: 0; border-radius: 8px; }
+:is(#fiche, #brancher) .fermer:hover { background: rgba(130, 190, 255, 0.16); }
+
+/* La sonnette */
+.gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.gestes button {
+  padding: 5px 13px 6px; font-size: 13.5px; background: rgba(20, 38, 74, 0.9);
+  border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 8px;
+}
+.gestes button:hover { background: #24457f; }
+.gestes .principal { font-weight: 600; background: #2563b8; border-color: #5b9bee; }
+.gestes .principal:hover { background: #2f74d3; }
+.gestes button:disabled { opacity: 0.55; cursor: default; }
+.pastille { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #5fd68f; }
+#brancher { position: fixed; z-index: 6; inset: 0; display: grid; place-items: center; overflow-y: auto; background: rgba(3, 7, 17, 0.72); }
+#brancher .boite {
+  position: relative; width: 520px; box-sizing: border-box; margin: 16px; padding: 22px 26px 20px; background: #0b1530;
+  border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 14px; box-shadow: 0 16px 60px rgba(0, 0, 0, 0.6);
+}
+#brancher h2 { margin: 0 34px 0 0; font-size: 20px; font-weight: 650; }
+#brancher ol { margin: 12px 0 4px; padding-left: 22px; font-size: 14.5px; }
+#brancher li { margin: 7px 0; padding-left: 4px; }
+#brancher li::marker { color: #7fc4ff; font-weight: 650; }
+#brancher label { display: block; margin-top: 11px; font-size: 13.5px; font-weight: 600; color: #a9c8ee; }
+#brancher input {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 12px; font: inherit; font-weight: 400;
+  color: #eaf2ff; background: #060d1f; border: 1px solid rgba(130, 190, 255, 0.35); border-radius: 8px;
+}
+#brancher input::placeholder { color: #7f91ae; }
+#brancher p { margin: 5px 0 0; }
+#brancher .discret { font-size: 13px; color: #a9bddb; }
+#brancher .alerte { min-height: 19px; margin-top: 8px; font-size: 13.5px; color: #ffb08a; }
+#brancher .gestes { margin: 10px 0 14px; }
 
 #panne {
   position: fixed; z-index: 5; left: 50%; top: 42%; transform: translate(-50%, -50%); max-width: 420px; padding: 18px 22px;
