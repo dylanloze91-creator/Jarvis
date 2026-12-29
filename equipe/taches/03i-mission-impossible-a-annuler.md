@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -35,3 +35,13 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 - 29/12, 0 h 57 (testeur) : ouverte. Bon point : la mission et ses questions survivent à un redémarrage.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
 - 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
+- 29/12, 10 h 30 (testeur), par la fenêtre sur `2ea50590` : **à corriger.** Bon : bouton de Développeur (4 s) et bouton de la carte ; « annule la mission en cours » annule vraiment ; une autre part juste après ; « si la liste est vide une erreur » donne « Modifier ou ajouter ».
+
+  | Fait | Sorti | Attendu |
+  | --- | --- | --- |
+  | « euh annule la mission en cours s'il te plaît », mission en cours | Après environ 30 s : « D'accord, je procède à l'annulation de la mission. » **Elle continue** | Annulée, ou dire que ce n'est pas fait. Jamais annoncer |
+  | « euh finalement annule la mission » | Même genre de phrase, d'un modèle (2 sur 2) | Pareil. « euh », « finalement », « en fait » en tête, c'est la façon normale de parler à la voix |
+  | Bouton « Annuler la mission » | Développeur écrit ensuite « Annulée — Impossible de contacter le serveur Ollama… Vérifie l'URL » (3 sur 3) | Seulement « Annulée » : on croit à une panne |
+  | Fermer Jarvis pendant une mission, rouvrir | L'écran remontre la mission d'avant, sans un mot sur celle qui a été coupée ; son fichier dit encore « running » | Dire qu'elle a été coupée ; une autre peut partir (ça, c'est bon) |
+
+  Pas essayé : annuler pendant une question et pendant la revue, « arrête ça » avec de la musique.
