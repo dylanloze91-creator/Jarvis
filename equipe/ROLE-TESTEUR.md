@@ -16,7 +16,7 @@ Un vérificateur, dans le cloud, fait en même temps que toi tout ce qui n'a pas
 2. **Puis une mission de Qwen 4** (carte 03c). Pendant qu'il travaille, avance ce qui n'a pas besoin de la carte graphique.
 3. Mission finie : s'il y a de nouvelles vérifications, retour au 1. Sinon, mission suivante.
 
-Fais des essais courts et ciblés, sans rien valider à moitié. La lecture du code, les types, le style et les suites complètes sont pour lui. Tu valides et tu fusionnes quand sa ligne « Contrôles sans Windows : bon » et ta part portent sur le même commit. S'il n'a rien écrit depuis deux heures, fais aussi sa part : l'équipe ne s'arrête pas pour lui.
+Fais des essais courts et ciblés, sans rien valider à moitié. La lecture du code, les types, le style et les suites complètes sont pour lui. Tu valides et tu fusionnes quand sa ligne « Contrôles sans Windows : bon » et ta part sont bonnes toutes les deux (deux commits différents : voir `REGLES.md`, « Les tâches »). S'il n'a rien écrit depuis deux heures, fais aussi sa part : l'équipe ne s'arrête pas pour lui.
 
 ## Vérifier
 
