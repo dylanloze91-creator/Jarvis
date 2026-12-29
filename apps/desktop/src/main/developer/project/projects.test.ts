@@ -198,7 +198,8 @@ describe('projets (0.5.3)', () => {
   it('discussion de Jarvis : une demande de code propose une mission, même juste après un redémarrage (tâche 03g)', async () => {
     fake.installed.set('petit:chat', 2e9);
     // `validate` n'est pas appelé : la copie enregistrée est revérifiée toute seule.
-    const h = createHarness({ base, repo: jarvis, fake, developer: { codeModel: 'petit:chat', chatModel: 'petit:chat', repoPath: jarvis } });
+    // Données à part : l'essai suivant compte les missions de Jarvis.
+    const h = createHarness({ base: join(base, 'offre'), repo: jarvis, fake, developer: { codeModel: 'petit:chat', chatModel: 'petit:chat', repoPath: jarvis } });
     const say = async (text: string) => {
       const state = await h.instance.sendProjectChat('jarvis', text);
       return { state, last: state.projectChat?.messages.at(-1)?.content ?? '' };
@@ -208,6 +209,8 @@ describe('projets (0.5.3)', () => {
     expect(asked.state.missionOffer).toEqual({ projectId: 'jarvis', kind: 'modify', request: 'Je veux un compteur de tasses dans Jarvis, avec une erreur claire si le nom est vide.' });
     expect(asked.last).toContain('Lancer la mission');
     expect(asked.state.mission).toBeNull();
+    // « réessaie » reprend la dernière demande.
+    expect((await say('réessaie s’il te plaît')).state.missionOffer?.request).toContain('compteur de tasses');
     // Un jeu : un projet à part, et la suite est possible.
     const game = await say('Crée un jeu de plateforme 2D');
     expect(game.state.missionOffer?.kind).toBe('new-project');
@@ -217,14 +220,15 @@ describe('projets (0.5.3)', () => {
     expect(long.last).toMatch(/2000/);
     // Aucun modèle n'a été dérangé pour proposer.
     expect(fake.requests.slice(before).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
-    // « vas-y » reprend la dernière demande, puis la lance.
-    expect((await say('réessaie s’il te plaît')).state.missionOffer?.request).toContain('compteur de tasses');
+    // « vas-y » lance ce qui vient d'être proposé.
+    await say('Je veux un compteur de tasses dans Jarvis.');
     fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));
     const started = await say('vas-y');
     expect(started.state.mission?.request).toContain('compteur de tasses');
     expect(started.state.missionOffer).toBeNull();
+    await h.instance.discardTask();
     // Le code de Jarvis ne s'importe pas une seconde fois, même sans copie choisie.
-    const bare = createHarness({ base: join(base, 'autre'), repo: jarvis, fake, developer: { codeModel: 'petit:chat' } });
+    const bare = createHarness({ base: join(base, 'autre'), repo: jarvis, fake, developer: { codeModel: 'petit:chat', repoPath: '' } });
     expect((await bare.instance.importProject(jarvis)).developerBulletin).toMatch(/ne s’importe pas/);
     fake.installed.delete('petit:chat');
   }, 60_000);

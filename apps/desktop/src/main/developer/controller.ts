@@ -12,6 +12,7 @@ import {
   CODE_MODEL_PLACE,
   changeMissionKind,
   isCodeChangeRequest,
+  isSeparateProduct,
   REPO_PLACE,
   codeModelsOffered,
   briefWithoutTrademark,
@@ -866,7 +867,7 @@ export class DeveloperController {
    * Discussion de Jarvis (tâche 03g) : la demande devient une mission à lancer d'un clic, rien ne part
    * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
    */
-  private offerJarvisMission(text: string, messages: ProjectChatView['messages'], change: boolean): string {
+  private offerJarvisMission(text: string, messages: ProjectChatView['messages']): string {
     const again = isCarryOutOrder(text) || isRetryOrder(text);
     const request = again
       ? [...messages].reverse().find((m) => m.role === 'user' && m.content.trim() !== text && isCodeChangeRequest(m.content))?.content.trim()
@@ -874,7 +875,7 @@ export class DeveloperController {
     if (!request) return 'Dis-moi en une phrase ce que je dois changer dans Jarvis, et je te propose la mission.';
     if (request.length > MISSION_REQUEST_MAX)
       return `Ta demande fait ${request.length} caractères, une mission en accepte ${MISSION_REQUEST_MAX}. Raccourcis-la, ou coupe-la en deux, puis renvoie-la.`;
-    const kind = change || again ? changeMissionKind(request) : 'new-project';
+    const kind = isSeparateProduct(request) ? 'new-project' : changeMissionKind(request);
     this.missionOffer = { projectId: JARVIS_PROJECT_ID, kind, request };
     return kind === 'new-project'
       ? 'Un jeu ou une appli se fait dans un projet à part, pas dans Jarvis. Je peux le créer : clique sur « Lancer la mission ».'
@@ -1051,7 +1052,7 @@ export class DeveloperController {
           withScreenshot,
         );
     if (resolved.id === JARVIS_PROJECT_ID && (orderRoute === 'offer-mission' || orderRoute === 'jarvis-not-target')) {
-      const line = this.offerJarvisMission(userText, pendingMessages, orderRoute === 'offer-mission');
+      const line = this.offerJarvisMission(userText, pendingMessages);
       await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
       return this.emit();
     }

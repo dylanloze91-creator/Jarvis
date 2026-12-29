@@ -787,6 +787,24 @@
   min-height: 180px;
 }
 
+/* Petite fenêtre : la discussion défile, le champ et « Envoyer » restent à l'écran. */
+[data-developer-compact='yes'] .developer-cursor-chat {
+  min-height: 0;
+  padding: 6px 12px 8px;
+}
+
+[data-developer-compact='yes'] .developer-cursor-messages {
+  min-height: 0;
+}
+
+[data-developer-compact='yes'] .developer-cursor-projects {
+  padding: 4px 8px;
+}
+
+[data-developer-compact='yes'] .developer-cursor-composer {
+  padding-top: 6px;
+}
+
 [data-developer-compact='yes'] .developer-cursor-input {
   min-height: 64px;
 }

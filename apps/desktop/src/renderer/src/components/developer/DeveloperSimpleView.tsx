@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   AppWindow,
+  ChevronDown,
   FolderInput,
   FolderPlus,
   Gamepad2,
@@ -113,6 +114,8 @@ export function DeveloperSimpleView({
   // Fermée d'abord : avec vingt modèles, elle cachait la discussion et les projets.
   const [modelsOpen, setModelsOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // Petite fenêtre (520 à 700 de haut) : la liste des projets se déplie, pour que le champ reste visible.
+  const [projectsOpen, setProjectsOpen] = useState(!compactChrome);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const projects = useMemo(() => state?.projects ?? [], [state?.projects]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -247,8 +250,9 @@ export function DeveloperSimpleView({
           onRefresh={() => act((api) => api.refreshOllamaModels())}
         />
       ) : null}
+      <div className={compactChrome ? 'grid grid-cols-2 items-start gap-2' : 'flex flex-col gap-2'}>
       <DeveloperCollapsible
-        title="Modèle du chat — le codeur de mission ne change pas"
+        title={compactChrome ? 'Modèle du chat' : 'Modèle du chat — le codeur de mission ne change pas'}
         open={modelsOpen}
         onToggle={() => setModelsOpen((v) => !v)}
         dataAttr="models"
@@ -279,6 +283,7 @@ export function DeveloperSimpleView({
       >
         {missionStarters}
       </DeveloperCollapsible>
+      </div>
     </div>
   ) : null;
 
@@ -469,7 +474,20 @@ export function DeveloperSimpleView({
         ) : null}
         <aside className="developer-cursor-projects no-drag" aria-label="Projets">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <p className="developer-cursor-projects-title mb-0">Projets</p>
+            {compactChrome ? (
+              <button
+                type="button"
+                className="no-drag flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs text-slate-300"
+                aria-expanded={projectsOpen}
+                data-dev-projects-toggle
+                onClick={() => setProjectsOpen((open) => !open)}
+              >
+                <ChevronDown className={cn('size-3.5 shrink-0 text-slate-400', !projectsOpen && '-rotate-90')} />
+                <span className="truncate">Projet : {project?.name ?? 'aucun'}</span>
+              </button>
+            ) : (
+              <p className="developer-cursor-projects-title mb-0">Projets</p>
+            )}
             <div className="flex flex-wrap gap-1">
               <Button
                 type="button"
@@ -484,6 +502,8 @@ export function DeveloperSimpleView({
               </Button>
             </div>
           </div>
+          {projectsOpen ? (
+          <>
           <div className="mt-2 flex flex-col gap-1.5 px-1">
             <Button
               type="button"
@@ -572,7 +592,10 @@ export function DeveloperSimpleView({
                       'developer-cursor-project-btn',
                       p.id === activeId && 'is-active',
                     )}
-                    onClick={() => setSelectedId(p.id)}
+                    onClick={() => {
+                      setSelectedId(p.id);
+                      if (compactChrome) setProjectsOpen(false);
+                    }}
                   >
                     <span className="font-medium text-slate-100">{p.name}</span>
                     <span className="text-[11px] text-slate-500">
@@ -601,6 +624,8 @@ export function DeveloperSimpleView({
               ))
             )}
           </ul>
+          </>
+          ) : null}
         </aside>
         <section
           className="developer-cursor-chat flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
