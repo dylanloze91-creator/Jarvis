@@ -31,3 +31,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
   - **Raté trouvé et réparé avant de rendre** : avec une largeur en millimètres **et** en pixels, les traits trop fins passaient. Reproduit par un essai, puis corrigé. Un logo de 50 cm prenait 82 s ; 13 s maintenant (machine du cloud).
   - **Pas essayé** : un vrai logo de client, Windows, une image JPEG (à convertir par le bureau, côté senior), le bouton et l'enregistrement. Un PNG à palette est refusé avec une phrase.
   - **Limites** : un peu mou sur certaines pointes et la jonction du K ; une image reçue de moins de 150 px donne des bords qui ondulent, et c'est dit. Le trait le plus fin permis, **1 mm**, est mon choix : à confirmer avec la lame.
+- 30/12, 0 h 28 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `1151a03b`.
