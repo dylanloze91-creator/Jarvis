@@ -11,6 +11,8 @@ export const HoloCanal = {
   holoReglages: 'holo:reglages',
   holoRedessiner: 'holo:redessiner',
   holoAnnuler: 'holo:annuler',
+  /** Ce que le doigt montre sur la pièce, au moment où ça change. */
+  holoMontrer: 'holo:montrer',
   holoImporter: 'holo:importer',
   holoGarderProfondeur: 'holo:garder-profondeur',
   holoGarderWebcams: 'holo:garder-webcams',

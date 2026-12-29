@@ -738,6 +738,14 @@ const atelierDiscussion =
             return reponse;
           },
           remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          partieAllumee: () => holoService.partieAllumee(),
+          combienDe: (mot) => holoService.combienDe(mot),
+          degager: async (mot) => {
+            const reponse = await holoService.enlever(mot);
+            holoFenetre.envoyer({ type: 'reponse', reponse });
+            return reponse;
+          },
+          colorier: (demande) => holoFenetre.envoyer({ type: 'zones', demande }),
           etatModifie: (dossier) => holoService.etatModifie(dossier),
           recent: () => holoFenetre.recent(),
           discussionAJour: (etat) => {
