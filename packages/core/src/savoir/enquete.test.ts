@@ -235,6 +235,33 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       }
     });
 
+    // Testeur, 29/12, 23 h 12 : « plusieurs sites le disent » alors que le second site n'appuyait que la précision.
+    it('la preuve d’une précision ne rend pas la réponse plus sûre', async () => {
+      const pages = { 'https://un.test/relais': PAGE_RELAIS, 'https://deux.test/chaud': `Relais ZRD-05VDC\n${CHAUD_EN}\nModule électronique, broche.` };
+      const precision = [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 2, extrait: CHAUD_EN }];
+      const avecPrecision = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: precision, preuves }], [], RELAIS, pages);
+      const sans = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: [], preuves }], [], RELAIS, pages);
+      expect(avecPrecision.enquete.reponse).toContain('7 A');
+      expect(avecPrecision.enquete.confiance).toBe(sans.enquete.confiance);
+      expect(avecPrecision.enquete.texte).not.toContain('plusieurs sites');
+    });
+
+    it('un site ne compte que s’il donne toutes les valeurs annoncées, et sans dire que ça dépend du modèle', () => {
+      const question = 'L’écran ZLED-1306, il s’alimente en combien ?';
+      const analyse = analyserQuestion(question);
+      const preuve = (url: string, extrait: string) => ({ page: { url, titre: 't', niveau: 'site' as const, texte: extrait }, extrait });
+      const premier = preuve('https://un.test/a', 'Operating voltage 3.0V to 5.5V');
+      const reponse = 'L’écran ZLED-1306 s’alimente entre 3,0 V et 5,5 V.';
+      for (const autre of ['It can be powered with 3.3V or 5V from a board', 'Runs at 5.5 V only', 'VCC 7 V', 'From 3.0V to 5.5V depending on the model'])
+        expect(confianceDe(reponse, analyse, [premier, preuve('https://deux.test/b', autre)], false).mot, autre).toBe('Pas sûr');
+      expect(confianceDe(reponse, analyse, [premier, preuve('https://deux.test/b', 'Supply: 3.0 V - 5.5 V')], false).mot).toBe('Probable');
+      // Le fabricant donne 60 à 65 : « entre 55 et 65 » n'est pas « écrit sur le site du fabricant ».
+      const ramollit = 'À quelle température ramollit le plastique ZLA ?';
+      const officiel = { page: { url: 'https://fabricant.test/zla', titre: 't', niveau: 'officiel' as const, texte: '' }, extrait: 'La transition vitreuse du ZLA se situe entre 60 °C et 65 °C' };
+      expect(confianceDe('Le ZLA ramollit entre 55 et 65 °C.', analyserQuestion(ramollit), [officiel], false).mot).not.toBe('Sûr');
+      expect(confianceDe('Le ZLA ramollit entre 60 et 65 °C.', analyserQuestion(ramollit), [officiel], false).mot).toBe('Sûr');
+    });
+
     it('« 5V » tout court est une réponse, pas une réponse vide', () => {
       const question = 'Quelle tension d’alimentation pour une carte Zorglub 4 ?';
       const page = [{ url: 'https://fabricant.test/z4', titre: 'Zorglub 4', texte: 'The Zorglub 4 board requires a good quality supply capable of delivering 5V at 3A.' }];

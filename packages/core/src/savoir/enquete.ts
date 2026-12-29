@@ -184,6 +184,8 @@ interface Prouvee {
   controle: Controle;
   /** La réponse sans aucune précision. */
   nue: string;
+  /** Les preuves de la réponse sans précision : elles seules disent à quel point elle est sûre. */
+  socle: Preuve[];
   precisions: string[];
   /** Une précision écrite par le modèle n'est pas dite : c'était peut-être une condition. */
   condition: boolean;
@@ -202,10 +204,11 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   const proposees = ecrites.filter((one): one is string => Boolean(one) && !/^aucune?(?: (?:précision|condition|exception))?s?[.!]?$/i.test(one!));
   // Une forme illisible n'est jamais dite, mais elle disait peut-être une condition.
   const illisible = ecrites.includes(null);
-  if (!controle.ok) return { controle, nue: '', precisions: [], condition: proposees.length > 0 || illisible };
+  if (!controle.ok) return { controle, nue: '', socle: [], precisions: [], condition: proposees.length > 0 || illisible };
   // Des phrases enlevées de la réponse elle-même : perdues aussi.
   const enlevees = !analyse.sorte?.cause && typeof lu?.reponse === 'string' && controle.reponse.length < lu.reponse.replace(/\s+/g, ' ').trim().length;
   const nue = controle.reponse;
+  const socle = controle.preuves;
   const precisions: string[] = [];
   for (const seule of proposees) {
     if (precisions.length >= 2) break;
@@ -215,7 +218,7 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
       precisions.push(seule);
     }
   }
-  return { controle, nue, precisions, condition: precisions.length < proposees.length || illisible || enlevees };
+  return { controle, nue, socle, precisions, condition: precisions.length < proposees.length || illisible || enlevees };
 }
 
 const CLES_PHRASE = ['texte', 'precision', 'phrase', 'condition', 'raison', 'remarque', 'note', 'explication'] as const;
@@ -368,9 +371,16 @@ async function contreLire(question: string, reponse: string, preuves: readonly P
 /** Calculée par des règles, d'après les sites qui portent les preuves ; jamais demandée au modèle. */
 export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: readonly Preuve[], dangereux: boolean): { mot: Confiance; raison: string } {
   const sorte = analyse.sorte;
-  const valeur = sorte && attendUneValeur(sorte) ? valeursDansTexte(enCelsius(reponse, analyse)).find((v) => conformite(v, sorte) === 'ok') : undefined;
-  // Pour une valeur, ne comptent que les pages qui la donnent.
-  const utiles = valeur ? preuves.filter((one) => valeursDansTexte(enCelsius(one.extrait, analyse)).some((v) => memeValeur(v, valeur))) : preuves;
+  const dites = valeursDansTexte(enCelsius(reponse, analyse));
+  // La question attend une valeur : celles de cette sorte. Sinon (« il s'alimente en combien ? » lue comme un choix) :
+  // toute mesure que la réponse annonce doit quand même être écrite sur le site pour qu'il compte.
+  const annoncees = sorte && attendUneValeur(sorte) ? dites.filter((v) => conformite(v, sorte) === 'ok') : dites.filter((v) => v.genre === 'mesure');
+  const valeur = sorte && attendUneValeur(sorte) ? annoncees[0] : undefined;
+  // Pour une valeur, ne comptent que les pages qui la donnent ; pour deux (« entre 3 et 5,5 V »), celles qui donnent
+  // les deux. Une page qui n'en donne qu'une, ou une autre, ne rend pas la réponse plus sûre (testeur, 29/12).
+  // « 15 A selon le modèle » : la page elle-même dit que ça dépend, elle n'appuie pas une valeur.
+  const hesite = (extrait: string): boolean => /selon l[ea]s? (?:mod[eè]les?|versions?|variantes?)|depend(?:s|ing)? on (?:the )?(?:model|version|variant)|varies (?:by|with) (?:model|version)/i.test(extrait);
+  const utiles = annoncees.length ? preuves.filter((one) => !hesite(one.extrait) && annoncees.every((dite) => valeursDansTexte(enCelsius(one.extrait, analyse)).some((v) => memeValeur(v, dite)))) : preuves;
   const sites = (niveau: NiveauSource): number => new Set(utiles.filter((one) => rangNiveau(one.page.niveau) <= rangNiveau(niveau)).map((one) => siteSavoir(one.page.url))).size;
   if (sites('officiel') > 0) return valeur ? { mot: 'Sûr', raison: 'c’est écrit sur le site du fabricant' } : { mot: 'Probable', raison: 'd’après le site du fabricant' };
   if (valeur && !dangereux && sites('specialise') >= 2) return { mot: 'Sûr', raison: 'deux sites spécialisés disent la même chose' };
@@ -412,12 +422,15 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
   const valeurDemande = analyse.sorte !== undefined && attendUneValeur(analyse.sorte);
   for (let essai = 0; essai < 2; essai += 1) {
     let controle: Controle;
+    // La réponse sans ses précisions, avec ses seules preuves : la preuve d'une précision ne la rend pas plus sûre.
+    let socle: { reponse: string; preuves: Preuve[] } | null = null;
     try {
       const brut = await deps.modele(consigneEnquete(analyse, options.oral === true), demandeEnquete(question, pages, refus, valeurDemande), signal);
       // Un modèle arrêté rend souvent un texte coupé, sans erreur.
       signal?.throwIfAborted();
       const prouvee = reponseProuvee(brut, question, analyse, pages);
       controle = prouvee.controle;
+      socle = prouvee.controle.ok ? { reponse: prouvee.nue, preuves: prouvee.socle } : null;
       condition ||= prouvee.condition;
       let rejet = controle.ok ? await contreLire(question, controle.reponse, controle.preuves, deps, signal) : null;
       signal?.throwIfAborted();
@@ -447,7 +460,8 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
       return finir('pas-lu', raison ? `${PAS_LU}\n\n${raison}` : PAS_LU, { pages, refus: [...refus, raison].filter(Boolean) });
     }
     if (controle.ok) {
-      const { mot, raison } = confianceDe(controle.reponse, analyse, controle.preuves, danger !== null);
+      const base = socle && controle.reponse.startsWith(socle.reponse.replace(/[.!?]$/, '')) ? socle : controle;
+      const { mot, raison } = confianceDe(base.reponse, analyse, base.preuves, danger !== null);
       // Une valeur lue sur une seule page inconnue (4,1 mm au lieu de 4,2, examen du 29 décembre) : le doute se dit avant elle.
       const seule = mot === 'Pas sûr' && analyse.sorte && attendUneValeur(analyse.sorte);
       return finir('trouve', `${seule ? `${SEULE_PAGE}\n\n` : ''}${controle.reponse}\n\n${condition ? `${CONDITIONS}\n\n` : ''}**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
