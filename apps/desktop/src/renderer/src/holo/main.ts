@@ -306,6 +306,8 @@ const MESURE_MS = 1200;
 
 function commencerReglage(): void {
   if (!fluxCote) return;
+  // Les gestes ne sont plus lus pendant le réglage : ni « pincé », ni pièce tenue à l'écran.
+  sortie = null;
   etalonnage = { etape: 0, debut: performance.now(), mesures: [], face: [], cote: [] };
   $('reglages').classList.remove('ouvert');
   $('etalonnage').classList.add('ouvert');

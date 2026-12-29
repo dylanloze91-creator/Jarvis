@@ -74,7 +74,7 @@ describe('Holo desk — la taille ne dérive pas (tâche 08a)', () => {
     expect(profondeurParTaille({ points: tournee.points }, RAPPORT_ESSAI)).toBeCloseTo(profondeurParTaille({ points: droite.points }, RAPPORT_ESSAI), 2);
   });
 
-  it('deux webcams, avec un réglage d’avant : main près de lui = taille normale, même après l’avoir perdue de côté', () => {
+  it('deux webcams, avec un réglage d’avant : main près de lui = taille normale, même quand la webcam de côté ne la voit pas encore', () => {
     // Le réglage enregistré n'a que trois nombres, faits avec les anciennes consignes : il sert tel quel.
     const r = calculerReglage(
       [
@@ -99,6 +99,45 @@ describe('Holo desk — la taille ne dérive pas (tâche 08a)', () => {
     b.jouer(2500, () => ({ face: [poing({ pince: true })], cote: cote(0.2) }));
     expect(b.taille()).toBeGreaterThan(1.2);
     expect(b.taille()).toBeLessThan(1.45);
+
+    // La webcam de côté perd la main pendant qu'elle traverse l'écran : la pièce ne change pas de taille.
+    const tenue = b.taille();
+    b.jouer(1500, (part) => ({ face: [poing({ pince: true, x: 0.5 - 0.3 * Math.min(1, part * 2) })], cote: cote(0.2) }));
+    b.jouer(1500, (part) => ({ face: [poing({ pince: true, x: 0.2 + 0.6 * part })], cote: [] }));
+    expect(Math.abs(b.taille() - tenue)).toBeLessThan(0.12);
+  });
+
+  it('première prise bras tendu, puis une prise près de lui : taille normale', () => {
+    const b = banc();
+    b.jouer(300, () => ({ face: [poing({ taille: 0.3 })] }));
+    b.jouer(500, () => ({ face: [poing({ taille: 0.3, pince: true })] }));
+    b.jouer(400, () => ({ face: [poing({ taille: 0.3 })] }));
+    b.jouer(400, () => ({ face: [poing({})] }));
+    b.jouer(3000, () => ({ face: [poing({ pince: true })] }));
+    expect(Math.abs(b.taille() - 1)).toBeLessThan(0.03);
+  });
+
+  it('réglage oublié ou webcam de gauche coupée en pleine prise : la pièce revient à sa taille, sans saut', () => {
+    const moteur = new MoteurHolo({ rapport: RAPPORT_ESSAI, tailleMm: TAILLE, facteur: FACTEUR });
+    const main = (pince: boolean) => fausseMain(poing({ pince }));
+    const z = profondeurParTaille(main(true), RAPPORT_ESSAI);
+    let t = 0;
+    let avant = 0;
+    let saut = 0;
+    const jouer = (ms: number, pince: boolean, extra: { z: number; repos?: number }) => {
+      for (let i = 0; i < ms / PAS; i += 1) {
+        const p = moteur.etape({ t: (t += PAS), mains: [{ ...main(pince), ...extra }] }).pose.position[2];
+        saut = Math.max(saut, Math.abs(p - avant));
+        avant = p;
+      }
+    };
+    jouer(300, false, { z: -1.2, repos: -1.2 });
+    jouer(1000, true, { z: -1.2, repos: -1.2 });
+    jouer(1500, true, { z });
+    jouer(300, false, { z });
+    jouer(1500, true, { z });
+    expect(avant).toBeCloseTo(0, 1);
+    expect(saut).toBeLessThan(0.1);
   });
 });
 

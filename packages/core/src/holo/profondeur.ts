@@ -117,6 +117,9 @@ export function placeMain(main: MainVue): number {
   return main.points[MAJEUR_BASE]!.x;
 }
 
+/** Deux images de la même main sont rapprochées en dessous de cette distance (largeur d'image). */
+const MEME_MAIN = 0.3;
+
 /**
  * Donne sa profondeur à chaque main vue par la webcam d'en face.
  *
@@ -127,8 +130,8 @@ export function placeMain(main: MainVue): number {
  * Sans réglage : la taille de la main (moins précis).
  */
 export class SuiviProfondeur {
-  /** Dernière profondeur connue, pour la main de gauche et celle de droite de l'écran. */
-  private readonly dernier: [number | null, number | null] = [null, null];
+  /** Dernière place et dernière profondeur connues, deux mains au plus. */
+  private connues: { x: number; y: number; z: number }[] = [];
 
   constructor(private readonly rapport = 16 / 9) {}
 
@@ -144,14 +147,20 @@ export class SuiviProfondeur {
       .slice(0, 2)
       .sort((u, v) => tailleImage(v, this.rapport) - tailleImage(u, this.rapport));
     const mains: MainHolo[] = vues.map((m) => ({ ...m, z: 0, repos: Z_LOIN }));
+    const anciennes = [...this.connues];
+    const suivies: { x: number; y: number; z: number }[] = [];
     ordreFace.forEach((entree, rang) => {
-      // Une seule main à l'écran : sa moitié d'écran dit si c'est celle de gauche ou de droite.
-      const cle = vues.length === 1 ? (entree.x < 0.5 ? 0 : 1) : rang === 0 ? 0 : 1;
+      // La même main qu'avant est la plus proche de sa dernière place, où qu'elle soit à l'écran.
+      const { x, y } = vues[entree.i]!.points[MAJEUR_BASE]!;
+      const loin = (m: { x: number; y: number }) => Math.hypot(m.x - x, m.y - y);
+      const avant = anciennes.filter((m) => loin(m) < MEME_MAIN).sort((u, v) => loin(u) - loin(v))[0];
+      if (avant) anciennes.splice(anciennes.indexOf(avant), 1);
       const vue = vues.length === 1 ? ordreCote[0] : ordreCote[rang];
-      const z = vue ? profondeurDeuxWebcams(reglage, entree.x, placeMain(vue)) : (this.dernier[cle] ?? Z_LOIN);
-      this.dernier[cle] = z;
+      const z = vue ? profondeurDeuxWebcams(reglage, entree.x, placeMain(vue)) : (avant?.z ?? Z_LOIN);
+      suivies.push({ x, y, z });
       mains[entree.i]!.z = z;
     });
+    this.connues = [...suivies, ...anciennes].slice(0, 2);
     return { mains, precise: true };
   }
 }

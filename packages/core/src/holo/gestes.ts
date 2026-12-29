@@ -24,7 +24,7 @@ import { colonne, produit3, redresser, transposee, type Mat3 } from './vecteurs.
 export interface MainHolo extends MainVue {
   /** Profondeur dans la scène (plus grand = plus près de l'écran). */
   z: number;
-  /** La profondeur d'une main posée près de l'utilisateur, si le réglage la connaît. Sinon : celle de la première prise. */
+  /** La profondeur d'une main posée près de l'utilisateur, si le réglage la connaît. Sinon : la plus éloignée de l'écran, parmi les prises. */
   repos?: number;
 }
 
@@ -168,7 +168,10 @@ export class MoteurHolo {
   private prochaine = 1;
   private une: PriseUne | null = null;
   private deux: PriseDeux | null = null;
-  /** Profondeur de la main où la pièce a sa taille normale. Gardée d'une prise à l'autre : rien ne dérive. */
+  /**
+   * Sans réglage : la profondeur de la main où la pièce a sa taille normale, c'est-à-dire la prise faite le plus
+   * près de l'utilisateur. Gardée d'une prise à l'autre : rien ne dérive.
+   */
   private zNormale: number | null = null;
   /** Les mains de la dernière image, dans l'ordre où elles ont été données. */
   private vues: Piste[] = [];
@@ -194,6 +197,8 @@ export class MoteurHolo {
 
   changerRapport(rapport: number): void {
     this.reglage = { ...this.reglage, rapport };
+    // Une autre webcam : les mains n'y ont pas la même taille.
+    this.zNormale = null;
   }
 
   /** Bouton ou voix : la pièce revient à sa place de départ, à sa taille fabriquée. */
@@ -333,7 +338,8 @@ export class MoteurHolo {
       if (proche) libres.delete(proche);
       else this.pistes.push(p);
       // Revenue après une absence : le lissage repart de la nouvelle place (pas de glissade).
-      if (proche && t - p.vueA > 250) {
+      // De même quand la profondeur ne vient plus de la même source (réglage oublié, webcam de gauche coupée).
+      if (proche && (t - p.vueA > 250 || (p.repos === undefined) !== (main.repos === undefined))) {
         p.revenue = true;
         p.filtrePoint.oublier();
         p.filtreRepere.oublier();
@@ -382,14 +388,16 @@ export class MoteurHolo {
 
   /** La profondeur de la pièce pour cette main : douce, et comptée depuis la main posée près de lui. */
   private profondeurVoulue(p: Piste): number {
-    this.zNormale = p.repos ?? this.zNormale ?? p.z;
-    return Math.min(Z_MAX, Math.max(Z_MIN, DOUCEUR_Z * (p.z - this.zNormale)));
+    const normale = p.repos ?? (this.zNormale ??= p.z);
+    return Math.min(Z_MAX, Math.max(Z_MIN, DOUCEUR_Z * (p.z - normale)));
   }
 
   private prendreUne(p: Piste): void {
     this.mode = 'tenue';
     this.axe = null;
     this.deux = null;
+    // Première prise bras tendu, puis une autre près de lui : c'est la seconde qui dit la taille normale.
+    if (p.repos === undefined) this.zNormale = Math.min(this.zNormale ?? p.z, p.z);
     this.une = { piste: p.id, ecran0: imageVersScene(p.pince, this.reglage.rapport), ecartZ: this.pose.position[2] - this.profondeurVoulue(p), t0: p.vueA, repere0: p.repere, pose0: this.pose };
   }
 
