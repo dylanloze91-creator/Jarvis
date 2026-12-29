@@ -260,6 +260,63 @@
   gap: 10px;
 }
 
+/* À l'accueil, la zone de saisie garde toujours sa place (tâche 03n) : s'il en manque, ce sont les tuiles qui défilent. */
+.dash-main > .fn-row {
+  flex: 0 1 auto;
+  min-height: 0;
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+}
+
+.dash-main:not(.is-talking) > .dash-chat {
+  flex: 1 0 200px;
+}
+
+.fn-welcome {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 14px;
+}
+
+.fn-welcome .quick-btn {
+  width: auto;
+}
+
+.fn-card > svg {
+  flex-shrink: 0;
+}
+
+@media (max-height: 900px) {
+  .dash-main > .dash-stage {
+    min-height: 120px;
+  }
+
+  .dash-main > .dash-stage .hero-orb {
+    width: 108px;
+    height: 108px;
+  }
+
+  .dash-main > .dash-stage .orb-core {
+    width: 50px;
+    height: 50px;
+  }
+
+  .dash-main > .dash-stage .temp-readout {
+    position: absolute;
+    margin-top: 0;
+  }
+
+  .dash-main > .fn-row .fn-card {
+    min-height: 64px;
+    padding: 9px 12px;
+    gap: 3px;
+  }
+}
+
 /* Dès qu'on se parle, la discussion prend la place (tâche 03m) : petite orbe, tuiles rangées.
    « Nouvelle conversation » ramène l'accueil. `:has` : une carte du Développeur sans message. */
 .dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) {

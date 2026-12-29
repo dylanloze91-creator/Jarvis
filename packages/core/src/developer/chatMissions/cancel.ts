@@ -10,7 +10,7 @@ export function asksToCancelMission(text: string): boolean {
   return CANCEL.test(text.trim());
 }
 
-const NEAR = new RegExp(`(?:^|[\\s,'’])${STOP}\\s+(?:la|cette|ta|ma|notre)\\s+(?:[\\p{L}'’-]+\\s+)?mission(?=[\\s,.!?…]|$)`, 'iu');
+const NEAR = new RegExp(`(?:^|[\\s,'’])${STOP}\\s+(?:(?:un peu|tout de suite|donc|maintenant)\\s+)?(?:avec\\s+)?(?:(?:cette|ton|ta|l['’])\\s*(?:histoire|truc|affaire|id[ée]e)\\s+de\\s+|(?:la|cette|ta|ma|notre)\\s+(?:[\\p{L}'’-]+\\s+)?)mission(?=[\\s,.!?…]|$)`, 'iu');
 const OTHER_WORK = /(?:^|\s)(?:ajoute|cr[ée]e|[ée]cris|fais|code|corrige|modifie|bouton|fonction|page|fichier|test|jeu|film|liste|comment|pourquoi|si|quand|impossible)(?=[\s,.!?]|$)/iu;
 
 /**

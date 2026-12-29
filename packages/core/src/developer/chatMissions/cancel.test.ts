@@ -19,6 +19,10 @@ describe('annuler une mission par la phrase (tâche 03i)', () => {
     for (const text of ['Ajoute un bouton pour annuler la mission', 'Comment annuler la mission ?', 'arrête la musique', 'où en est la mission ?', 'arrête la musique, la mission peut attendre', 'stoppe la musique pendant la mission', 'annule mon rappel pour la mission', 'annule le minuteur de la mission', 'arrête le minuteur et dis-moi où en est la mission', 'Annule la mission impossible de ma liste de films', 'annule la commission de demain'])
       expect(maybeCancelsMission(text)).toBe(false);
   });
+  it('« cette histoire de mission » : dite, elle aussi (essai du 29 décembre)', () => {
+    for (const text of ['arrête un peu avec cette histoire de mission là', 'laisse tomber cette histoire de mission', 'arrête avec ta mission']) expect(maybeCancelsMission(text)).toBe(true);
+    for (const text of ['arrête un peu avec cette histoire de chat', 'arrête un peu la musique', 'raconte-moi une histoire de mission sur la lune']) expect(maybeCancelsMission(text)).toBe(false);
+  });
   it('« annule-la » seul se lit aussi, avec son contexte', () => {
     expect(asksToCancelIt('annule-la')).toBe(true);
     // « Arrête ça » vise peut-être la musique ou la voix.

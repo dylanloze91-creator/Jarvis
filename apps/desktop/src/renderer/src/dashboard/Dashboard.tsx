@@ -413,9 +413,9 @@ export function Dashboard({
 
             <div className="fn-row">
               {questionnairePrompt ? (
-                <div className="mb-3 w-full rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-slate-100">
+                <div className="fn-welcome rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-slate-100">
                   <p className="font-medium">Nouveau : adapte Jarvis à toi en 2 minutes</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button type="button" className="quick-btn" onClick={() => onOpenQuestionnaire?.()}>
                       C&apos;est parti
                     </button>
