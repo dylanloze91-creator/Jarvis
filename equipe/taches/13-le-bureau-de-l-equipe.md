@@ -8,6 +8,12 @@ depend-de: 03c
 
 Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre : à faire dès que la 03c est validée** (cinq missions de suite), pas avant. Elle passe alors avant les autres cartes, sauf une PRIORITÉ 1 ou une correction.
 
+**Choix de Dylan, le 29 décembre au matin** (après avoir vu BagIdea Office) : **le style de la maquette**, `docs/specs/bureau-equipe-maquette.html`, et **un logiciel à part, qu'il ouvre et ferme quand il veut**. Donc :
+
+- un petit programme avec sa fenêtre et son icône, qui s'ouvre même si Jarvis est fermé ; pas un fond d'écran, pas de démarrage avec Windows ;
+- fermé, plus rien ne tourne : ni programme en fond, ni surveillance. Le fermer n'arrête jamais un agent ;
+- rouvert, il montre tout de suite l'état réel, avec l'heure de la dernière nouvelle.
+
 - **La vraie équipe, pas des figurants** : le senior, le testeur et Qwen 4 en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
 - **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Qwen, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
 - **Aucun appel à un modèle en plus** : une fenêtre qui regarde. Presque rien sur le processeur, rien sur la carte graphique quand elle est cachée ou qu'un jeu tourne.
@@ -19,7 +25,7 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 
 ## Pistes trouvées par Claude (le chat), le 29 décembre
 
-Lues sur leurs pages, rien d'installé ni d'essayé. Dylan n'a encore rien choisi ; installer un programme attend son oui.
+Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : elles servent d'inspiration. Rien à installer.
 
 - **BagIdea Office** (`bagidea/bagidea-office`, licence MIT) : la plus proche. Windows 11 annoncé stable, montre les sessions Claude Code, réunions entre agents, modèle au choix par agent dont Ollama. À vérifier : ce qu'il lit et envoie, ses accords automatiques (à garder coupés), son mode qui lance lui-même des agents (ne pas s'en servir au début).
 - **Pixel Agents** (`pixel-agents-hq/pixel-agents`, MIT) : un personnage par session Claude Code ; pas de modèle local aujourd'hui.
