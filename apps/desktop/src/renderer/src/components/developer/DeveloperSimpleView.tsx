@@ -445,8 +445,7 @@ export function DeveloperSimpleView({
             {MISSION_LABELS[state.mission.kind] ?? state.mission.kind}
           </span>
           {' · '}
-          {MISSION_STATUS_FR[state.mission.status] ?? state.mission.status}
-          {' — '}
+          {/^Annulée/.test(state.mission.summary ?? '') && state.mission.status === 'cancelled' ? '' : `${MISSION_STATUS_FR[state.mission.status] ?? state.mission.status} — `}
           <span className="text-slate-500">
             {state.mission.status === 'failed' ||
             state.mission.status === 'cancelled' ||

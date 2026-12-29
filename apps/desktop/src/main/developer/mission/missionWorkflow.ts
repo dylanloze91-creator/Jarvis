@@ -350,6 +350,7 @@ export class MissionWorkflow {
   private memory = '';
   /** Mission que l'utilisateur vient d'annuler. */
   private stopAsked: string | null = null;
+  private readonly bornAt = Date.now();
   private flow = 0;
   /** Un lancement qui n'a pas encore créé sa mission (Ollama répond, copie vérifiée). */
   private starting = false;
@@ -849,7 +850,7 @@ export class MissionWorkflow {
       });
       return run;
     } catch (error) {
-      this.patch(stepId, {
+      this.patch(stepId, signal.aborted ? { status: 'skipped', detail: 'annulée', error: undefined } : {
         status: 'failed',
         error: error instanceof Error ? error.message : String(error),
       });
@@ -889,6 +890,30 @@ export class MissionWorkflow {
     for (const step of mission.steps)
       if (step.status === 'running' || step.status === 'waiting') patchStep(mission, step.id, { status: 'skipped' }, this.now);
     await this.deps.store.save(mission).catch(() => undefined);
+  }
+
+  /**
+   * Missions coupées par la fermeture de Jarvis : leur fichier dit encore « en cours ». La plus récente revient
+   * à l'écran, avec ce qui s'est passé (tâche 03i). Une question en attente survit : elle n'est pas touchée.
+   */
+  async recoverInterrupted(projectIds: readonly string[]): Promise<MissionState | null> {
+    let newest: MissionState | null = null;
+    for (const projectId of new Set(projectIds)) {
+      for (const item of await this.deps.store.list(projectId).catch(() => [])) {
+        if (!wasInterrupted(item) || item.createdAt >= this.bornAt || item.id === this.current?.id) continue;
+        const mission = await this.deps.store.load(projectId, item.id);
+        if (!mission || !wasInterrupted(mission)) continue;
+        await this.closeInterrupted(mission);
+        if (!newest || mission.createdAt > newest.createdAt) newest = mission;
+      }
+    }
+    if (!newest) return null;
+    const busy = this.flow > 0 || (this.current !== null && BUSY.includes(this.current.status));
+    if (!busy && (!this.current || this.current.createdAt < newest.createdAt)) {
+      this.current = newest;
+      this.project = null;
+    }
+    return newest;
   }
 
   /** Reprend une mission arrêtée en route : objectif, réponses et conception gardés, code refait. */
@@ -1229,6 +1254,8 @@ export class MissionWorkflow {
   private fail(message: string, signal?: AbortSignal): void {
     if (!this.current) return;
     if (signal?.aborted) {
+      // Arrêté exprès : l'appel coupé dit « Impossible de contacter Ollama », ce n'est pas une panne (tâche 03i).
+      message = STOPPED_SUMMARY;
       this.current.evidence = judgeMissionEvidence({
         id: this.current.id,
         at: this.now,

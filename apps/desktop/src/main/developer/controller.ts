@@ -795,7 +795,11 @@ export class DeveloperController {
   }
 
   async openMission(id: string, projectId?: string): Promise<DeveloperState> {
-    return this.guard() ?? this.missions.openMission(id, projectId);
+    const refused = this.guard();
+    if (refused) return refused;
+    await this.missions.openMission(id, projectId);
+    await this.sayInterrupted();
+    return this.emit();
   }
 
   async startProposal(missionId: string, index: number, projectId: string): Promise<DeveloperState> {
@@ -805,7 +809,20 @@ export class DeveloperController {
   }
 
   async listProjects(): Promise<DeveloperState> {
-    return this.projects.list();
+    await this.projects.list();
+    await this.sayInterrupted();
+    return this.emit();
+  }
+
+  private interruptedSaid: Promise<void> | null = null;
+
+  /** Une fois par démarrage : la mission coupée par la fermeture de Jarvis est dite, puis une autre peut partir. */
+  private sayInterrupted(): Promise<void> {
+    return (this.interruptedSaid ??= (async () => {
+      const projects = (this.projects.view().projects ?? []).map((project) => project.id);
+      const cut = await this.missions.recoverInterrupted([JARVIS_PROJECT_ID, NEW_PROJECT_SCOPE, ...projects]);
+      if (cut) this.notice = `La mission « ${cut.request.replace(/\s+/g, ' ').trim().slice(0, 80)} » a été coupée quand Jarvis s’est fermé. ${cut.kind === 'modify' || cut.kind === 'fix' ? 'Rien n’a changé dans ton projet. ' : ''}Tu peux la relancer.`;
+    })().catch(() => undefined));
   }
 
   async importProject(path: string): Promise<DeveloperState> {

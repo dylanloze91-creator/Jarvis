@@ -260,6 +260,35 @@
   gap: 10px;
 }
 
+/* Dès qu'on se parle, la discussion prend la place (tâche 03m) : petite orbe, tuiles rangées.
+   « Nouvelle conversation » ramène l'accueil. `:has` : une carte du Développeur sans message. */
+.dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) {
+  gap: 8px;
+}
+
+.dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) > .fn-row,
+.dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) .temp-readout {
+  display: none;
+}
+
+.dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) > .dash-stage {
+  position: absolute;
+  top: 12px;
+  left: 46%;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) > .dash-stage .hero-orb {
+  width: 56px;
+  height: 56px;
+}
+
+.dash-main:is(.is-talking, :has(> .dash-chat [data-developer-confirmation])) > .dash-stage .orb-core {
+  width: 26px;
+  height: 26px;
+}
+
 .fn-card {
   min-height: 92px;
   display: flex;

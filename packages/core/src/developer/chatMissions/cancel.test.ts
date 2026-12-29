@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { asksToCancelIt, asksToCancelMission } from './cancel.js';
+import { asksToCancelIt, asksToCancelMission, maybeCancelsMission } from './cancel.js';
 import { directMissionRequest } from './detect.js';
 import { trackFromMission } from './envelope.js';
 import { createMission } from '../engine/mission.js';
 
 describe('annuler une mission par la phrase (tâche 03i)', () => {
-  it.each(['Annule la mission en cours', 'annule la mission', 'Jarvis, arrête la mission s’il te plaît', 'Tu peux annuler la mission ?', 'Abandonne cette mission.', 'laisse tomber la mission'])('oui : %s', (text) => {
+  it.each(['Annule la mission en cours', 'annule la mission', 'Jarvis, arrête la mission s’il te plaît', 'Tu peux annuler la mission ?', 'Abandonne cette mission.', 'laisse tomber la mission', 'euh annule la mission en cours s’il te plaît', 'euh finalement annule la mission', 'En fait, arrête la mission', 'bon ben du coup annule la mission', 'Non mais attends, annule la mission stp', 'annule la mission finalement', 'heu… annule la mission'])('oui : %s', (text) => {
     expect(asksToCancelMission(text)).toBe(true);
   });
   it.each(['Ajoute un bouton pour annuler la mission', 'Comment annuler la mission ?', 'Annule mon rendez-vous de demain', 'arrête la musique', 'annule', 'Annule la mission impossible de ma liste de films'])('non : %s', (text) => {
     expect(asksToCancelMission(text)).toBe(false);
+  });
+  it('une phrase moins claire se reconnaît, une autre demande non', () => {
+    for (const text of ['je crois que je préfère annuler la mission', 'annule la mission et mets de la musique', 'tu veux bien arrêter cette fichue mission ?']) {
+      expect(asksToCancelMission(text)).toBe(false);
+      expect(maybeCancelsMission(text)).toBe(true);
+    }
+    for (const text of ['Ajoute un bouton pour annuler la mission', 'Comment annuler la mission ?', 'arrête la musique', 'où en est la mission ?', 'Annule la mission impossible de ma liste de films', 'annule la commission de demain'])
+      expect(maybeCancelsMission(text)).toBe(false);
   });
   it('« annule-la » seul se lit aussi, avec son contexte', () => {
     expect(asksToCancelIt('annule-la')).toBe(true);

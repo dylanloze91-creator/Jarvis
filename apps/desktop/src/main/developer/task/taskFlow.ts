@@ -373,6 +373,21 @@ export class TaskRun extends TaskRunBase {
     }
   }
 
+  /** Une correction dont la demande nomme un fichier d'essai le met au plan, même si le modèle l'oublie (tâche 03k). */
+  private withAskedTest(plan: TaskPlan): TaskPlan {
+    if (!this.hooks.proveFix || plan.files.length >= 12 || plan.files.some((file) => isTestFile(file.path))) return plan;
+    const near = plan.files.flatMap((file) => siblingTestPaths(file.path));
+    for (const [name] of this.state.request.matchAll(/[\w@.-]+(?:[\\/][\w@.-]+)*\.(?:test|spec)\.[cm]?[jt]sx?/g)) {
+      const said = normalizeRepoRelative(name);
+      if (!said) continue;
+      const path = this.repo.tracked.has(said) ? said : near.find((item) => item === said || item.endsWith(`/${said}`));
+      if (!path) continue;
+      this.host.log(`${path} ajouté au plan : la demande le nomme, et un essai doit montrer la panne.`);
+      return { ...plan, files: [...plan.files, { path, action: this.repo.tracked.has(path) ? 'edit' : 'create', reason: 'essai qui montre la panne' }] };
+    }
+    return plan;
+  }
+
   private async makePlan(
     code: CodeAIProvider,
     signal: AbortSignal,
@@ -1480,7 +1495,7 @@ export class TaskRun extends TaskRunBase {
     if (this.hooks.presetPlan) {
       checked = this.hooks.presetPlan;
     } else {
-      const plan = await this.makePlan(code, signal, pause);
+      const plan = this.withAskedTest(await this.makePlan(code, signal, pause));
       checked = review(plan);
     }
     const entry = this.hooks.fallbackPlan;

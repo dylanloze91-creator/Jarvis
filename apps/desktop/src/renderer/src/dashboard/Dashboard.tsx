@@ -362,7 +362,7 @@ export function Dashboard({
         </div>
       </aside>
 
-      <main className="dash-main">
+      <main className={cn('dash-main', view === 'chat' && (chat.items.length > 0 || chat.confirmation) && 'is-talking')}>
         <header className="dash-top drag-region">
             <div className="dash-title">
               <h1>JARVIS</h1>

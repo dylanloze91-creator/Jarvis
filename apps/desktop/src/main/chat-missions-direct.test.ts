@@ -200,7 +200,9 @@ describe('missions directes depuis la discussion (5.0.69)', () => {
       const done = events.find((event) => event.type === 'done');
       return done?.messages.at(-1)?.content ?? '';
     };
-    expect(await say('Annule la mission en cours')).toMatch(/la mission est annulée/);
+    expect(await say('je crois que je préfère annuler la mission')).toMatch(/Je n’ai rien annulé : la mission continue/);
+    expect(status).toBe('waiting-answers');
+    expect(await say('euh annule la mission en cours s’il te plaît')).toMatch(/la mission est annulée/);
     expect(status).toBe('cancelled');
     expect(await say('annule la mission')).toMatch(/Aucune mission/);
   });

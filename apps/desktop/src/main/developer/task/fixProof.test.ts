@@ -30,6 +30,7 @@ let revues = 0;
 let premier = FAIBLE;
 let second = FORT;
 let suites = ['test'];
+let oublie = false;
 
 function script(body: ChatBody): Reply {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
@@ -49,7 +50,7 @@ function script(body: ChatBody): Reply {
         resume: 'Ignorer les accents.',
         criteres: ['accents ignorés'],
         fichiers: [
-          ...['src/idees.mjs', 'src/idees.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'accents' })),
+          ...['src/idees.mjs', ...(oublie ? [] : ['src/idees.test.mjs'])].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'accents' })),
           ...(premier === 'ajout' ? [{ chemin: 'src/accents.mjs', action: 'creer', pourquoi: 'accents' }] : []),
         ],
         tests: suites,
@@ -111,14 +112,14 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function corriger(nom: string, essais: [string, string], kind: 'fix' | 'modify' = 'fix', unattended = false) {
+async function corriger(nom: string, essais: [string, string], kind: 'fix' | 'modify' = 'fix', unattended = false, demande = 'Corrige relire : « projet cafe » ne retrouve pas « Projet Café ».') {
   [premier, second] = essais;
   consignes = [];
   revues = 0;
   const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, unattended, answer: (request) => request.toolName !== 'dev_review_diff' });
   await h.instance.validate(join(base, 'Jarvis'));
   await h.instance.importProject(depot(nom));
-  const done = await h.instance.startMission(kind, 'Corrige relire : « projet cafe » ne retrouve pas « Projet Café ».', true, nom);
+  const done = await h.instance.startMission(kind, demande, true, nom);
   return { h, mission: done.mission!, task: done.codeTask! };
 }
 
@@ -201,6 +202,17 @@ describe('« Corriger un bug » : l’essai doit montrer la panne (tâche 03k)',
     expect(mission.verdict).toBe('success');
     expect(readFileSync(join(task.worktreePath, 'src/accents.mjs'), 'utf8')).toContain('NFD');
     await h.instance.discardTask();
+  }, 180_000);
+
+  it('le plan oublie l’essai que la demande nomme : il y est ajouté, et le codeur est prévenu', async () => {
+    oublie = true;
+    try {
+      const { task } = await corriger('oubli', [FAIBLE, FORT], 'fix', false, 'Corrige la recherche dans src/idees.mjs (et ses essais dans idees.test.mjs) : elle doit ignorer les accents.');
+      expect(task.plan?.files.map((file) => file.path)).toContain('src/idees.test.mjs');
+      expect(task.proof?.proven).toBe(true);
+    } finally {
+      oublie = false;
+    }
   }, 180_000);
 
   it('une mission « Modifier » ne passe pas par là', async () => {
