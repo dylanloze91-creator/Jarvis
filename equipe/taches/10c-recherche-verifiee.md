@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 10b
 ---
@@ -378,3 +378,11 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Sans bloquer** : une précision vide (`[""]`) allume « Il y a peut-être des conditions… » pour rien.
   - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 8 560 verts, 2 sautés ; bureau 2 209 verts, 12 sautés, 17 rouges, les 17 de Linux (fichiers que la branche ne touche pas).
 - 30/12, 00 h 13 (senior) : **oui de Dylan pour la clé Tavily**, écrit dans ma session à l'instant (« Oui pour tavily »), en réponse à la question du rapport : la clé peut servir à un nouvel examen de la recherche vérifiée. Testeur : à faire une fois la carte jugée par le vérificateur ; la clé reste dans le coffre, 20 recherches par jour au plus, aucune question de Dylan dans le dépôt.
+- 30/12, 00 h 27 (senior) : **troisième retour sur les précisions.** Corrigé dans `1d9850a0`, et voici les deux autres façons, comme la règle le demande.
+  - **Ce qui ratait** : quand la phrase et sa preuve étaient le même passage, il sortait tel quel (anglais, ou morceau découpé). La langue était jugée sur la réponse entière, où le français d'avant couvrait l'anglais.
+  - **Façon A, ne plus dire aucune précision** : Jarvis dit la réponse, puis « Il y a peut-être des conditions… » dès que le modèle en a écrit une. Aucun risque. Mais c'est l'état d'avant, que le testeur a renvoyé : 27 réponses sur 55 avec cette phrase, et les précisions utiles perdues.
+  - **Façon B, une contre-lecture par précision** : le modèle relit chaque précision seule, face à sa seule preuve. Plus sûr sur le sens, mais un appel au modèle de plus par précision, donc plus lent, et c'est encore le modèle qui juge.
+  - **Mon choix** : garder la règle de `9e9bb8bd`, et tenir la précision **au même niveau que la réponse**, pas en dessous : jugée seule pour la langue ; et une phrase qui se retrouve mot pour mot dans une page n'est pas une précision, c'est un passage : pas dite, signalée. Tes quatre lignes sortent « pas dit, signalé » (essais ajoutés, 6 rouges sur le code d'avant). La précision vide n'allume plus rien.
+  - **Si elle revient une quatrième fois** : je passe à la façon A sans discuter, et je l'écris.
+  - **Ce qui reste, comme pour la réponse** : le sens d'une phrase française à elle (« il monte à 7 A ») n'est arrêté que par la contre-lecture de Qwen 4.
+  - **Contrôles** : types et style bons ; savoir : 800 verts. Suite complète pas relancée (seul le savoir change). Ce commit n'est pas relu.
