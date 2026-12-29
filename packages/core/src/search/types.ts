@@ -62,6 +62,8 @@ export class SearchProviderError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    /** Le moteur a répondu, sans résultat : ce n'est pas une panne. */
+    readonly empty = false,
   ) {
     super(message);
     this.name = 'SearchProviderError';

@@ -55,6 +55,21 @@ const INTERROGE = /\?|\b(?:comment|pourquoi|est[- ]ce)\b/;
  * Une question que rien ne reconnaît comme technique : ses valeurs à unité technique sont contrôlées quand même. Deux
  * examens ont raté sur une forme de question absente des listes ; une mention de trop gêne peu, une valeur fausse sans mention, si.
  */
+const mots = (texte: string): string[] => plier(texte).match(/[a-z]{4,}/g)?.map((mot) => mot.slice(0, 5)) ?? [];
+
+/**
+ * « Ça a marché », « et alors ? » après une question technique : la réponse parle-t-elle encore d'elle ? Il faut un mot de la
+ * question dans la réponse, ou une valeur de la grandeur demandée (« pression » : des bars) ; une recette, une histoire ou du code ne la suivent jamais.
+ */
+export function repondEncoreA(question: string, dit: string, reponse: string): boolean {
+  const t = plier(dit);
+  if (ECRIRE.test(t) || BANAL.test(t)) return false;
+  const lus = new Set(mots(reponse));
+  const demandes = plier(question);
+  return mots(question).some((mot) => !MOTS_VIDES.has(mot) && lus.has(mot)) || valeursDansTexte(reponse).some((valeur) => valeur.grandeur !== undefined && demandes.includes(valeur.grandeur));
+}
+const MOTS_VIDES = new Set(['quell', 'quel', 'combi', 'comme', 'pourq', 'faut', 'pour', 'dans', 'avec', 'cette', 'mais', 'plus', 'fait', 'faire', 'peux', 'est-c', 'sont', 'dois', 'jarvi', 'sans', 'elle', 'tout', 'bien', 'quand', 'mettr', 'moi', 'avoir', 'etre']);
+
 export function demandeQuelqueChose(texte: string): boolean {
   const t = plier(texte);
   return (INTERROGE.test(t) || DEMANDE.test(t)) && !ECRIRE.test(t) && !BANAL.test(t);

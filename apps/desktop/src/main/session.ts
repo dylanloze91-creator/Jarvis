@@ -92,6 +92,7 @@ import {
   suiteTechnique,
   demandeQuelqueChose,
   parleDUnePiece,
+  repondEncoreA,
   domaineSavoir,
   valeurDeMemoire,
   estQuestionSavoir,
@@ -1716,7 +1717,7 @@ export class ChatSession {
       // Question non reconnue : une valeur qu'un outil vient de lire (météo, PC, pièce 3D) peut être arrondie, elle n'est pas de mémoire.
       const piece = parleDUnePiece(asked, domaineSavoir(asked) !== null);
       // « Ça a marché », « et alors ? » après une question technique : la valeur donnée répond encore à elle (examen du 29 décembre).
-      const before = messages.filter((message) => message.role === 'user' && message !== userMessage).slice(-3).some((message) => parleDUnePiece(message.content, domaineSavoir(message.content) !== null));
+      const before = last !== undefined && messages.filter((message) => message.role === 'user' && message !== userMessage).slice(-3).some((message) => parleDUnePiece(message.content, domaineSavoir(message.content) !== null) && repondEncoreA(message.content, input.text, last.content));
       if (last && (piece || ((before || demandeQuelqueChose(asked)) && !turnMessages.some((message) => message.role === 'tool'))) && valeurDeMemoire(input.text, last.content, support, piece)) {
         const note = `\n\n${DE_MEMOIRE}`;
         last.content += note;
@@ -3189,6 +3190,8 @@ export class ChatSession {
     debugLog(settings.debugLogging, 'savoir', `${found.issue} · ${found.pages.length} pages · ${Date.now() - since} ms${found.refus.length ? ` · refusé : ${found.refus.join(' ; ')}` : ''}`);
     if (found.refus.includes(GAME_HOLD_REPLY)) return GAME_HOLD_REPLY;
     const said = (await this.deps.savoirNotes?.after(key, text, about?.element ?? null, found, aloud)) ?? found.texte;
+    // Aucune recherche faite : la panne d'une recherche d'avant ne dit rien de celle-ci.
+    if (found.issue === 'quel-modele') return said;
     // Le moteur choisi refuse (quota, clé) : dit une fois, et à chaque recherche qui ne trouve rien à cause de lui.
     const refusal = internet.refusMoteur?.() ?? null;
     const tell = refusal !== null && (refusal !== this.engineRefusal || found.issue !== 'trouve');

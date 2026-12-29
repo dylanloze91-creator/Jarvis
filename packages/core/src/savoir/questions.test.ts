@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { manqueLeModele } from './enquete.js';
+import { repondEncoreA } from './piece.js';
 import {
   analyserQuestion,
   domaineSavoir,
@@ -355,4 +356,10 @@ describe('troisième examen du 29 décembre', () => {
     expect(demande('Quelle est la quantité d’huile pour la vidange de ma voiture ?')).toBe(true);
     expect(demande('Quelle est la quantité d’huile pour ma Exemplar Zita 2016 ?')).toBe(false);
   });
+});
+
+describe('repondEncoreA : la mention suit la question technique, pas la discussion', () => {
+  const PNEUS = 'Quelle pression pour les pneus de ma voiture ?';
+  it.each([['ça a marché', 'Super ! Avec 2,4 bar, tes pneus sont bien.'], ['bon et alors, tu en penses quoi', 'Autour de 2,3 bars.'], ['et alors ?', 'La pression conseillée est de 2,4 bar.']])('« %s »', (dit, reponse) => expect(repondEncoreA(PNEUS, dit, reponse)).toBe(true));
+  it.each([['raconte-moi une histoire', 'Une voiture de 2 tonnes roulait la nuit.'], ['donne-moi une recette de crêpes', '250 g de farine, 180 °C.'], ['je pars courir', 'Il fait 5 °C, couvre-toi.'], ['écris-moi un script', 'delay(10); // 5 V']])('pas « %s »', (dit, reponse) => expect(repondEncoreA(PNEUS, dit, reponse)).toBe(false));
 });

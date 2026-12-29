@@ -21,6 +21,7 @@ import {
   selectSources,
   webProviderOrder,
   SearchProviderError,
+  redactKey,
   type ReadSource,
   type ResearchHit,
   type SearchProviderConfig,
@@ -117,7 +118,7 @@ export function createWebSearchTool(deps: WebSearchDeps) {
       return {
         ok: false,
         outcome: classified.outcome,
-        content: `La recherche Internet n'a pas abouti pour « ${query} ». ${provider.label} : ${primaryError instanceof SearchProviderError ? primaryError.message : classified.userMessage}${others}`,
+        content: `La recherche Internet n'a pas abouti pour « ${query} ». ${provider.label} : ${primaryError instanceof SearchProviderError ? redactKey(primaryError.message, settings.searchApiKey) : classified.userMessage}${others}`,
         technicalDetail: classified.technicalDetail,
       };
     },

@@ -191,6 +191,7 @@ export {
   KEYLESS_WEB_ORDER,
   dedupeResults,
   chosenEngineRefusal,
+  redactKey,
   describeAttempts,
   newsProviderOrder,
   searchAllMerged,

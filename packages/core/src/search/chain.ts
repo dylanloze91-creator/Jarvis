@@ -1,5 +1,6 @@
 import { filterRelevant, keywordQuery } from './relevance.js';
 import type { SearchProviderRegistry } from './registry.js';
+import { SearchProviderError } from './types.js';
 import type {
   SearchFreshness,
   SearchProviderConfig,
@@ -76,9 +77,9 @@ const PROVIDER_MIN_RELEVANCE: Record<string, number> = { wikipedia: 0.6 };
 /** Moteurs qui cherchent mot à mot : on leur passe les mots-clés, pas la question. */
 const KEYWORD_PROVIDERS = new Set(['wikipedia']);
 
-function redactKey(text: string, apiKey: string | undefined): string {
-  const key = apiKey?.trim();
-  return key && key.length >= 4 ? text.split(key).join('•••') : text;
+export function redactKey(text: string, apiKey: string | undefined): string {
+  // Une clé collée avec un saut de ligne ressort en morceaux dans l'erreur du client HTTP.
+  return (apiKey ?? '').split(/\s+/).filter((part) => part.length >= 4).reduce((clean, part) => clean.split(part).join('•••'), text);
 }
 
 /**
@@ -146,7 +147,7 @@ export async function searchWithFallback(
         count: 0,
         ms: Date.now() - started,
         error: redactKey(message, apiKey),
-        refused: true,
+        refused: !(error instanceof SearchProviderError && error.empty),
       });
     }
   }

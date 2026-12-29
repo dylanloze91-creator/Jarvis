@@ -248,7 +248,7 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
     const lues = jarvis.cherche.length;
     for (const phrase of ['ça a marché', 'c’était faux']) {
       const out = await jarvis.say(phrase);
-      expect([out.who, out.reply.includes('rien trouvé')], phrase).toEqual([[], true]);
+      expect([out.who, out.reply.includes('pas de réponse sûre')], phrase).toEqual([[], true]);
     }
     expect((await jarvis.store.carnet()).entrees).toEqual([]);
     expect((await jarvis.say('cherche à nouveau')).reply).toContain('F23');

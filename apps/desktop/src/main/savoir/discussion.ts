@@ -74,7 +74,7 @@ export class SavoirDiscussion {
     // « Ça a marché » après « je n'ai rien trouvé » : le modèle donnait une pression de mémoire (29 décembre).
     if (kept.rate && what !== 'encore') {
       this.kept.set(key, kept);
-      return { reply: `Je n’avais rien trouvé, donc je n’ai rien à noter${what === 'marche' ? ' : tant mieux si c’est réglé' : ''}. Dis « cherche à nouveau » et je recommence.` };
+      return { reply: `Je n’avais pas de réponse sûre, donc je n’ai rien à noter${what === 'marche' ? ' : tant mieux si c’est réglé' : ''}. Dis « cherche à nouveau » et je recommence.` };
     }
     if (what === 'encore') {
       this.again.add(key);

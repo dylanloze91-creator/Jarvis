@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   chosenEngineRefusal,
+  redactKey,
   KEYLESS_NEWS_ORDER,
   KEYLESS_WEB_ORDER,
   describeAttempts,
@@ -194,5 +195,17 @@ describe('chosenEngineRefusal : le moteur choisi ne marche pas', () => {
   it('se tait s’il a répondu sans rien trouver, ou si un autre moteur seul est en panne', () => {
     expect(chosenEngineRefusal([essai('tavily', { error: 'aucun résultat.' })], 'tavily')).toBeNull();
     expect(chosenEngineRefusal([essai('bing', { refused: true })], 'tavily')).toBeNull();
+  });
+});
+
+describe('redactKey', () => {
+  it('une clé coupée par un saut de ligne ne ressort pas', () => {
+    expect(redactKey('Headers.append: "Bearer abcd12\nefgh34" is an invalid header value.', 'abcd12\nefgh34')).not.toMatch(/abcd12|efgh34/);
+  });
+  it('une page sans résultat n’est pas une panne', async () => {
+    const vide = { list: () => [{ id: 'google', label: 'Google' }], describe: () => ({ id: 'google', label: 'Google' }), create: () => ({ search: async () => { throw new SearchProviderError('page sans résultats', undefined, true); } }) };
+    const { attempts } = await searchWithFallback(vide as never, ['google'], { provider: 'google', apiKey: '' } as never, { query: 'x' });
+    expect(attempts).toHaveLength(1);
+    expect(chosenEngineRefusal(attempts, 'google')).toBeNull();
   });
 });
