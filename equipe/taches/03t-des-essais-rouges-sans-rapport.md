@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 depend-de: 03s
 ---
 
@@ -23,3 +23,10 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
 - 29/12, 18 h 57 (senior) : prise. **Au fond** : Qwen 4 ne doit travailler que sur ce que son code a cassé. Rejouer un essai lent tout seul ne dit pas à qui la faute ; le rejouer **avec l'ancien code**, si. Branche `claude/equipe-03t-essais-sans-rapport`, partie de la 03o.
 - 29/12, 19 h 02 (responsable) : finis-la, elle fausserait le match (03u). Rien de plus sur la méthode de Qwen 4 ensuite : prochaine carte. Pas de suite complète pendant un essai du match.
 - 29/12, 19 h 15 (senior) : écrite, `2d903c8e`, relue deux fois (onze défauts corrigés ; les reprises de la seconde relecture ne sont pas relues). Essais du cœur pour le développeur verts, ceux des missions en cours. Elle contient la 03o et la 03s, en pause : elle ne peut pas être réunie seule.
+- 29/12, 19 h 25 (senior) : **rendue**, branche `claude/equipe-03t-essais-sans-rapport`, `2d903c8e`. Elle part de la 03o et contient la 03s (en pause jusqu'au résultat de la 03v) : à réunir après elles, ou avec elles.
+  - **La méthode, en simple** : un essai trop lent dans un fichier que la mission n'a pas touché n'est plus donné à corriger. Jarvis le rejoue seul. S'il est encore trop lent, il le rejoue avec le code d'avant la mission. Rouge aussi sans la mission : ce n'est pas elle, il est mis à part et c'est dit dans le résultat. Vert sans la mission : c'est un vrai échec, à corriger.
+  - **La cause** : sur un PC chargé, des essais sans rapport dépassent leur délai ; la mission les prenait pour ses échecs et Qwen 4 se perdait à les réparer (les couleurs à la voix, le 29).
+  - **Pourquoi ça ne reviendra pas** : la question n'est plus « est-ce rouge ? » mais « est-ce rouge à cause de la mission ? », et c'est l'ancien code qui répond, pas une liste de fichiers.
+  - **Choix, qui se défait** : une série où il ne reste que des essais trop lents avec et sans la mission peut finir « Réussie » ; le résultat le dit (« À savoir : … »). **Limites** : un seul passage avec l'ancien code ; huit fichiers en retard au plus ; un essai lent dans un fichier que la mission touche reste à elle.
+  - **Contrôles** : types et style bons ; cœur, dossier du développeur : 1 345 verts, puis `testOutput` 17 sur 17 après sa correction ; bureau, 22 fichiers des missions, des tâches et de l'apprenti rejoués un par un sur la version finale : 133 verts, aucun raté. **Pas fait** : la suite complète (le PC sert aux mesures de Strata), le vrai modèle. Les dernières reprises (`42c6a576`, `2d903c8e`) n'ont pas été relues par le relecteur.
+  - **Comment l'essayer**, sans Windows : `npx vitest run --root packages/core src/developer` puis, dans `apps/desktop`, `npx vitest run src/main/developer/task/correctionPourRien.test.ts src/main/developer/task/method.test.ts`. Avec le vrai modèle (testeur) : la mission des couleurs à la voix, PC chargé ; elle ne doit plus partir réparer des essais d'un autre dossier, et le résultat doit nommer ceux mis à part.
