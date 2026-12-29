@@ -39,13 +39,13 @@ export function registerChatMissionIpc(ipcMain: IpcMain, deps: ChatMissionIpcDep
       const projectId = projectScope(typeof payload.projectId === 'string' ? payload.projectId : '');
       const messageId = typeof payload.messageId === 'string' ? payload.messageId : '';
       const request = typeof payload.request === 'string' ? payload.request : undefined;
+      hub.bindMissionMessage(messageId);
       const result = await hub.launchProposal(proposalId, projectId, request);
       if (!result.ok) {
         const shown = result.changed ? hub.getProposal(proposalId) : undefined;
         await patchEnvelope(deps, messageId, shown ? { kind: 'proposal', data: shown } : { kind: 'notice', text: result.notice });
         return;
       }
-      hub.bindMissionMessage(messageId);
     },
   );
 
@@ -106,7 +106,7 @@ export function registerChatMissionIpc(ipcMain: IpcMain, deps: ChatMissionIpcDep
               : undefined;
         const hub = deps.hub();
         // Relire une vieille discussion ne remplace jamais la mission en cours.
-        if (hub?.missionBusy() && hub.activeMissionId() !== message.missionId) continue;
+        if (hub?.missionBusy() && hub.currentMissionId() !== message.missionId) continue;
         hub?.follow(id, message.id, message.missionId);
         await deps.openMission(message.missionId, projectId);
       }

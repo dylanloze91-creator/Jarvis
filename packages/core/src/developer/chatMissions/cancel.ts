@@ -3,7 +3,7 @@ const STOP = String.raw`(?:annule[rz]?|arr[eê]te[rz]?|stoppe[rz]?|abandonne[rz]
 const WHICH = String.raw`(?:la|cette|ta|ma)\s+mission(?:\s+(?:en cours|de code|qui (?:tourne|est en cours)|actuelle|maintenant|tout de suite|jarvis))*`;
 const END = String.raw`(?:[\s,]+(?:s['’]il te pla[iî]t|stp|jarvis|merci))*\s*[.!?]*$`;
 const CANCEL = new RegExp(`^${POLITE}${STOP}\\s+${WHICH}${END}`, 'iu');
-const CANCEL_IT = new RegExp(`^${POLITE}${STOP}(?:[- ](?:la|tout|[cç]a))?${END}`, 'iu');
+const CANCEL_IT = new RegExp(`^${POLITE}${STOP}[- ]la${END}`, 'iu');
 
 /** « Annule la mission en cours » : la phrase entière, jamais un morceau d'une autre demande (tâche 03i). */
 export function asksToCancelMission(text: string): boolean {

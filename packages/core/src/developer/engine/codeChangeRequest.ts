@@ -40,6 +40,8 @@ const TO_TALK = new RegExp(
   'iu',
 );
 
+const ON_SCREEN = new RegExp(String.raw`(?:[aà] l['’][eé]cran|(?:dans|sur) (?:les r[eé]glages|l['’](?:accueil|onglet|interface)|la (?:page|fen[eê]tre|barre)))${END}`, 'iu');
+
 function sentences(text: string): string[] {
   return (text.match(/[^.!?\n]+(?:\.(?=\S)[^.!?\n]*)*[.!?]?/gu) ?? []).map((part) => part.trim()).filter(Boolean);
 }
@@ -47,11 +49,13 @@ function sentences(text: string): string[] {
 function asksForChange(sentence: string): boolean {
   if (LAUNCH.test(sentence)) return true;
   const politely = ASKED_POLITELY.test(sentence);
-  if (TO_TALK.test(sentence)) return false;
+  const clauses = sentence.split(/[,:;]|\s(?:et|puis)\s/iu).map((clause) => clause.trim());
+  // « Une liste des rappels à l'écran » se code ; « une liste des rappels » se dit.
+  if (TO_TALK.test(sentence) && !ON_SCREEN.test(sentence)) return clauses.some((clause) => ORDER.test(clause) && !TO_TALK.test(clause));
   if (politely) return true;
   if (QUESTION.test(sentence) || sentence.endsWith('?')) return false;
   if (WISH.test(sentence) || BROKEN.test(sentence)) return true;
-  return sentence.split(/[,:;]|\s(?:et|puis)\s/iu).some((clause) => ORDER.test(clause.trim()));
+  return clauses.some((clause) => ORDER.test(clause));
 }
 
 /** Vrai si le texte demande de changer le code. Au moins une phrase le demande ; une question seule, jamais. */

@@ -13,7 +13,8 @@ describe('annuler une mission par la phrase (tâche 03i)', () => {
   });
   it('« annule-la » seul se lit aussi, avec son contexte', () => {
     expect(asksToCancelIt('annule-la')).toBe(true);
-    expect(asksToCancelIt('annule le minuteur')).toBe(false);
+    // « Arrête ça » vise peut-être la musique ou la voix.
+    for (const text of ['annule le minuteur', 'arrête ça', 'arrête tout', 'stop', 'annule']) expect(asksToCancelIt(text)).toBe(false);
   });
 });
 

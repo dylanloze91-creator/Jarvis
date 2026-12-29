@@ -50,6 +50,8 @@ export class ChatMissionHub {
   private readonly coders = new Map<string, { model: string; reason: string }>();
   private activeConversationId: string | null = null;
   private activeMissionMessageId: string | null = null;
+  private trackedConversationId: string | null = null;
+  private launching: { before: string | null } | null = null;
 
   constructor(private readonly deps: ChatMissionHubDeps) {}
 
@@ -174,12 +176,20 @@ export class ChatMissionHub {
     return next;
   }
 
+  /** La carte à suivre. Celle d'une mission en cours garde la place : une autre carte ne la prend pas. */
   bindMissionMessage(messageId: string): void {
+    if (this.linkedMissionId !== null && this.missionBusy()) return;
+    if (messageId !== this.activeMissionMessageId) this.linkedMissionId = null;
     this.activeMissionMessageId = messageId;
+    this.trackedConversationId = this.activeConversationId;
   }
 
   conversationId(): string | null {
     return this.activeConversationId;
+  }
+
+  missionConversationId(): string | null {
+    return this.trackedConversationId;
   }
 
   missionMessageId(): string | null {
@@ -223,6 +233,7 @@ export class ChatMissionHub {
     }
     if (this.proposals.get(proposalId)?.status === 'launched') return { ok: false, notice: 'Cette mission est déjà lancée.' };
     this.linkedMissionId = null;
+    this.launching = { before: dev.state().mission?.id ?? null };
     // Réservé juste avant de démarrer : un second clic pendant le démarrage voit « déjà lancée ».
     this.patchProposal(proposalId, { status: 'launched' });
     const request = (requestOverride ?? proposal.launchObjectif ?? proposal.objectif).trim();
@@ -232,6 +243,8 @@ export class ChatMissionHub {
     } catch (error) {
       this.patchProposal(proposalId, { status: 'pending' });
       throw error;
+    } finally {
+      this.launching = null;
     }
     const missionId = state.mission?.id;
     if (!missionId || (state.notice && !state.mission)) {
@@ -252,16 +265,18 @@ export class ChatMissionHub {
   /** Discussion rouverte après un redémarrage : sa carte suit de nouveau sa mission (tâche 03i). */
   follow(conversationId: string, messageId: string, missionId: string): void {
     this.activeConversationId = conversationId;
+    this.trackedConversationId = conversationId;
     this.activeMissionMessageId = messageId;
     this.linkedMissionId = missionId;
   }
 
-  /** La mission que suit la carte, ou null si elle vient d'être lancée. */
-  followedMissionId(): string | null {
-    return this.linkedMissionId;
+  /** Vrai si la carte suit cette mission. Une proposition pas encore lancée n'en suit aucune. */
+  follows(missionId: string): boolean {
+    if (this.linkedMissionId !== null) return this.linkedMissionId === missionId;
+    return this.launching !== null && this.launching.before !== missionId;
   }
 
-  activeMissionId(): string | null {
-    return this.linkedMissionId ?? this.deps.developer()?.state().mission?.id ?? null;
+  currentMissionId(): string | null {
+    return this.deps.developer()?.state().mission?.id ?? null;
   }
 }

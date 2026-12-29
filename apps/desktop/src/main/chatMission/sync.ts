@@ -19,13 +19,12 @@ export class ChatMissionSync {
   constructor(private readonly deps: ChatMissionSyncDeps) {}
 
   async onDeveloperState(state: DeveloperState): Promise<void> {
-    const conversationId = this.deps.hub.conversationId();
+    const conversationId = this.deps.hub.missionConversationId();
     const messageId = this.deps.hub.missionMessageId();
     if (!conversationId || !messageId) return;
 
     const mission = state.mission;
-    const followed = this.deps.hub.followedMissionId();
-    if (mission && followed && mission.id !== followed) return;
+    if (!mission || !this.deps.hub.follows(mission.id)) return;
     // Le rapport d'une tâche d'avant n'est pas celui de cette mission.
     const task = mission?.taskId && state.codeTask?.id === mission.taskId ? state.codeTask : null;
     let envelope: ChatMissionEnvelope | null = null;

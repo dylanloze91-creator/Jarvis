@@ -147,11 +147,12 @@ export function registerDeveloperIpc(
   );
   ipcMain.handle(
     DeveloperChannel.missionAnswer,
-    (_event, answers: unknown) =>
+    (_event, answers: unknown, id: unknown) =>
       get()?.answerMission(
         Array.isArray(answers)
           ? answers.slice(0, 10).map((a) => (typeof a === 'string' ? a.slice(0, 1_000) : ''))
           : [],
+        typeof id === 'string' ? id : undefined,
       ) ?? refused(),
   );
   ipcMain.handle(
@@ -273,7 +274,7 @@ export function registerDeveloperIpc(
   );
   ipcMain.handle(DeveloperChannel.install, () => get()?.install() ?? refused());
   ipcMain.handle(DeveloperChannel.analyze, () => get()?.analyze() ?? refused());
-  ipcMain.handle(DeveloperChannel.missionCancel, () => get()?.cancelMission() ?? refused());
+  ipcMain.handle(DeveloperChannel.missionCancel, (_event, id: unknown) => get()?.cancelMission(typeof id === 'string' ? id : undefined) ?? refused());
   ipcMain.handle(DeveloperChannel.missionOfferDecline, () => get()?.declineMissionOffer() ?? refused());
   ipcMain.handle(DeveloperChannel.cancel, () => controller?.cancel());
   ipcMain.handle(

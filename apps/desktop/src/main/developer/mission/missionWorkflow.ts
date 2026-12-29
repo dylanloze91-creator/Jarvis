@@ -345,6 +345,7 @@ export class MissionWorkflow {
   private memory = '';
   /** Mission que l'utilisateur vient d'annuler. */
   private stopAsked: string | null = null;
+  private flow = 0;
   /** Conception gardée d'une mission reprise, consommée une fois. */
   private keptDesign: KeptWork['design'] = null;
   private lastModel: string | null = null;
@@ -978,7 +979,46 @@ export class MissionWorkflow {
   /** Travail des essais d'avant, pour le relecteur seulement ; vidé à chaque nouvelle mission. */
   private earlierDiff: string | undefined;
 
+  /**
+   * Un lancement ou une suite, du début à la fin, attentes comprises (modèle qui charge, git) : tant que ça
+   * dure, « annulée » ne se dit pas et une autre mission ne part pas.
+   */
+  private async track(work: () => Promise<DeveloperState>): Promise<DeveloperState> {
+    this.flow += 1;
+    try {
+      return await work();
+    } finally {
+      this.flow -= 1;
+      if (this.flow === 0 && this.stopAsked !== null) {
+        const mine = this.stopAsked === this.current?.id;
+        this.stopAsked = null;
+        if (mine && (await this.abandon())) this.host.emit();
+      }
+    }
+  }
+
+  working(): boolean {
+    return this.flow > 0;
+  }
+
+  /** Vrai quand l'utilisateur a annulé la mission qui travaille : rien de neuf ne doit commencer. */
+  stopping(): boolean {
+    return this.flow > 0 && this.stopAsked !== null && this.stopAsked === this.current?.id;
+  }
+
   async start(
+    kind: MissionKind,
+    request: string,
+    skipQuestions: boolean,
+    projectId: string = MISSION_PROJECT_ID,
+    link?: { missionId: string; index: number },
+    chatExtras?: MissionStartExtras,
+  ): Promise<DeveloperState> {
+    if (this.flow > 0) return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
+    return this.track(() => this.launch(kind, request, skipQuestions, projectId, link, chatExtras));
+  }
+
+  private async launch(
     kind: MissionKind,
     request: string,
     skipQuestions: boolean,
@@ -1126,6 +1166,11 @@ export class MissionWorkflow {
 
   /** Réponses de l'utilisateur aux questions de l'objectif ; vides = continuer sans répondre. */
   async answer(answers: string[]): Promise<DeveloperState> {
+    if (this.flow > 0) return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
+    return this.track(() => this.goOn(answers));
+  }
+
+  private async goOn(answers: string[]): Promise<DeveloperState> {
     const mission = this.current;
     if (!mission || mission.status !== 'waiting-answers')
       return this.host.notice('Aucune mission n’attend de réponse.');

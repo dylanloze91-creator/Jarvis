@@ -216,6 +216,12 @@ export class DeveloperController {
     return createOllamaApi(resolveLocalOllamaBase(this.deps.getSettings()), this.deps.fetch);
   }
 
+  /** Où cloner Jarvis ; un Jarvis d'essai prend un dossier à lui, jamais celui de la Live. */
+  private suggestedRepo(): string {
+    const places = candidateRepoPaths({ platform: this.deps.platform, home: this.deps.home });
+    return places.find((path) => !this.deps.reservedRepo?.(path)) ?? `${places[0]!}-essai`;
+  }
+
   workInProgress(): boolean {
     return this.task !== null || this.controller !== null;
   }
@@ -376,7 +382,7 @@ export class DeveloperController {
     );
     this.missions = new MissionWorkflow(
       {
-        runTask: (kind, title, steps, work) => this.runTask(kind, title, steps, work),
+        runTask: (kind, title, steps, work) => this.missionTask(kind, title, steps, work),
         emit: () => this.emit(),
         notice: (message) => {
           this.notice = message;
@@ -524,7 +530,7 @@ export class DeveloperController {
   state(): DeveloperState {
     return {
       enabled: this.enabled(),
-      suggestedPath: candidateRepoPaths({ platform: this.deps.platform, home: this.deps.home })[0]!,
+      suggestedPath: this.suggestedRepo(),
       repoPath: this.repoPath,
       repo: this.repo,
       environment: this.environment
@@ -705,6 +711,16 @@ export class DeveloperController {
     if (needsJarvis && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = this.guard(needsJarvis);
     if (refused) return refused;
+    const offer = this.missionOffer;
+    if (offer?.coder && offer.request === request && offer.kind === kind) {
+      // Tâche 03h : un autre modèle que celui montré sur la carte ne part pas sans un second clic.
+      const coder = await this.missions.plannedCoder(kind).catch(() => null);
+      if (coder && coder.model !== offer.coder.model) {
+        this.missionOffer = { ...offer, coder };
+        this.notice = `C’est maintenant « ${coder.model} » qui écrira le code. Clique de nouveau sur « Lancer la mission » si ça te va.`;
+        return this.emit();
+      }
+    }
     this.missionOffer = null;
     // Les lignes de la mission d'avant (« Codeur : X à la place de Y ») ne passent pas pour celles de la nouvelle.
     this.developerBulletin = null;
@@ -720,7 +736,8 @@ export class DeveloperController {
     return this.missions.start(kind, request, skipQuestions, projectId, undefined, discussionContext || earlierDiff ? { ...(discussionContext ? { discussionContext } : {}), ...(earlierDiff ? { earlierDiff } : {}) } : undefined);
   }
 
-  async answerMission(answers: string[]): Promise<DeveloperState> {
+  async answerMission(answers: string[], missionId?: string): Promise<DeveloperState> {
+    if (missionId && this.missions.view().mission?.id !== missionId) return this.otherMission();
     const own = this.missions.view().mission?.projectId === JARVIS_PROJECT_ID;
     if (own && this.enabled() && !this.controller) await this.jarvisRoot();
     return this.guard(own) ?? this.missions.answer(answers);
@@ -875,7 +892,7 @@ export class DeveloperController {
    * Discussion de Jarvis (tâche 03g) : la demande devient une mission à lancer d'un clic, rien ne part
    * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
    */
-  private offerJarvisMission(text: string, messages: ProjectChatView['messages']): string {
+  private async offerJarvisMission(text: string, messages: ProjectChatView['messages']): Promise<string> {
     const again = !isCodeChangeRequest(text) && (isCarryOutOrder(text) || isRetryOrder(text));
     const request = again
       ? [...messages].reverse().find((m) => m.role === 'user' && m.content.trim() !== text && isCodeChangeRequest(m.content))?.content.trim()
@@ -884,7 +901,8 @@ export class DeveloperController {
     if (request.length > MISSION_REQUEST_MAX)
       return `Ta demande fait ${request.length} caractères, une mission en accepte ${MISSION_REQUEST_MAX}. Raccourcis-la, ou coupe-la en deux, puis renvoie-la.`;
     const kind = isSeparateProduct(request) ? 'new-project' : changeMissionKind(request);
-    this.missionOffer = { projectId: JARVIS_PROJECT_ID, kind, request };
+    const coder = await this.missions.plannedCoder(kind).catch(() => null);
+    this.missionOffer = { projectId: JARVIS_PROJECT_ID, kind, request, coder };
     return kind === 'new-project'
       ? 'Un jeu ou une appli se fait dans un projet à part, pas dans Jarvis. Je peux le créer : clique sur « Lancer la mission ».'
       : 'C’est une demande de code : clique sur « Lancer la mission » pour que je m’en occupe. Tes fichiers ne changent pas sans ton accord.';
@@ -980,8 +998,10 @@ export class DeveloperController {
     const userText = text.trim();
     const offered = this.missionOffer;
     this.missionOffer = null;
-    if (offered?.projectId === id && (isCarryOutOrder(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText)))
+    if (offered?.projectId === id && (isCarryOutOrder(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
+      this.missionOffer = offered;
       return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
+    }
     if (userText.length < 2) {
       this.notice = 'Écris au moins quelques mots.';
       return this.emit();
@@ -1061,7 +1081,7 @@ export class DeveloperController {
           withScreenshot,
         );
     if (resolved.id === JARVIS_PROJECT_ID && (orderRoute === 'offer-mission' || orderRoute === 'jarvis-not-target')) {
-      const line = this.offerJarvisMission(userText, pendingMessages);
+      const line = await this.offerJarvisMission(userText, pendingMessages);
       await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
       return this.emit();
     }
@@ -1934,6 +1954,13 @@ export class DeveloperController {
     );
   }
 
+  /** Une étape de mission qui commencerait après « annule » est arrêtée aussitôt. */
+  private missionTask(...task: Parameters<DeveloperController['runTask']>): Promise<DeveloperState> {
+    const done = this.runTask(...task);
+    if (this.missions.stopping()) this.controller?.abort();
+    return done;
+  }
+
   private async runTask(
     kind: DevTaskKind,
     title: string,
@@ -2148,24 +2175,34 @@ export class DeveloperController {
    * Annule la mission, qu'elle travaille ou qu'elle attende une réponse, et attend que ce soit vrai avant de
    * le dire : une autre peut partir juste après (tâche 03i).
    */
-  async cancelMission(): Promise<DeveloperState> {
-    const status = this.missions.view().mission?.status;
-    if (status !== 'running' && status !== 'task' && status !== 'waiting-answers') {
+  async cancelMission(missionId?: string): Promise<DeveloperState> {
+    const mission = this.missions.view().mission;
+    if (!mission || !['running', 'task', 'waiting-answers'].includes(mission.status)) {
       this.notice = 'Aucune mission n’est en cours.';
       return this.emit();
     }
-    this.missions.askStop();
-    const working = this.controller !== null;
-    this.cancel();
-    // Le travail s'arrête, puis la mission écrit sa fin : les deux, avant de dire « annulée ».
-    const ending = (): boolean => working && ['running', 'task'].includes(this.missions.view().mission?.status ?? '');
-    for (let i = 0; (this.controller || (ending() && i < 30)) && i < 150; i++) await new Promise((done) => setTimeout(done, 100));
-    if (this.controller) {
-      this.notice = 'J’arrête la mission : l’étape en cours se termine.';
-      return this.emit();
+    if (missionId && missionId !== mission.id) return this.otherMission();
+    // Une question attend : rien ne travaille pour cette mission, un autre travail en cours n'est pas touché.
+    if (this.missions.working()) {
+      this.missions.askStop();
+      for (let i = 0; this.missions.working() && i < 150; i++) {
+        // Une étape peut commencer juste après l'annulation (modèle qui finit de charger) : arrêtée aussi.
+        if (this.controller && !this.controller.signal.aborted) this.cancel();
+        await new Promise((done) => setTimeout(done, 100));
+      }
+      if (this.missions.working()) {
+        this.notice = 'J’arrête la mission : l’étape en cours se termine.';
+        return this.emit();
+      }
     }
     await this.missions.abandon();
     this.notice = 'Mission annulée.';
+    return this.emit();
+  }
+
+  /** Une vieille carte n'agit jamais sur la mission d'une autre. */
+  private otherMission(): DeveloperState {
+    this.notice = 'Cette carte n’est plus celle de la mission en cours : regarde l’onglet Développeur.';
     return this.emit();
   }
 

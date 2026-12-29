@@ -55,10 +55,10 @@ export function ChatMissionBlock({
         data={envelope.data}
         onAnswer={
           envelope.data.waitingQuestions.length
-            ? async (answers) => (await window.jarvis.developer.answerMission(answers)).notice
+            ? async (answers) => (await window.jarvis.developer.answerMission(answers, envelope.data.missionId)).notice
             : undefined
         }
-        onCancel={async () => (await window.jarvis.developer.cancelMission()).notice}
+        onCancel={async () => (await window.jarvis.developer.cancelMission(envelope.data.missionId)).notice}
       />
     );
   }

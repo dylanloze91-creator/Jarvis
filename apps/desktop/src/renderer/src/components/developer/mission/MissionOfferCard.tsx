@@ -19,7 +19,8 @@ export function MissionOfferCard({
         <span className="font-medium text-cyan-100">Mission proposée : {MISSION_LABELS[offer.kind]}</span>
         <span className="line-clamp-2 block">« {offer.request} »</span>
         <span className="block text-[11px] text-slate-400">
-          {codeModel ? `Modèle qui code : ${codeModel}` : `Aucun modèle choisi pour coder : Jarvis en prendra un (${CODE_MODEL_PLACE})`}
+          {offer.coder?.reason ? <span className="block text-amber-200">{offer.coder.reason}</span> : null}
+          {offer.coder?.model || codeModel ? `Modèle qui code : ${offer.coder?.model || codeModel}` : `Aucun modèle choisi pour coder : Jarvis en prendra un (${CODE_MODEL_PLACE})`}
         </span>
       </p>
       <Button

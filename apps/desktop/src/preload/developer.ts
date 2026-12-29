@@ -38,9 +38,9 @@ export function createDeveloperApi(ipc: IpcRenderer): DeveloperApi {
     realBenchmark: (modelId: string) => ipc.invoke(DeveloperChannel.realBenchmark, modelId),
     startMission: (kind, request, skipQuestions, projectId) =>
       ipc.invoke(DeveloperChannel.missionStart, kind, request, skipQuestions, projectId),
-    cancelMission: () => ipc.invoke(DeveloperChannel.missionCancel),
+    cancelMission: (missionId?: string) => ipc.invoke(DeveloperChannel.missionCancel, missionId),
     declineMissionOffer: () => ipc.invoke(DeveloperChannel.missionOfferDecline),
-    answerMission: (answers: string[]) => ipc.invoke(DeveloperChannel.missionAnswer, answers),
+    answerMission: (answers: string[], missionId?: string) => ipc.invoke(DeveloperChannel.missionAnswer, answers, missionId),
     listMissions: (projectId?: string) => ipc.invoke(DeveloperChannel.missions, projectId),
     resumeMission: (id: string, projectId?: string) =>
       ipc.invoke(DeveloperChannel.missionResume, id, projectId),

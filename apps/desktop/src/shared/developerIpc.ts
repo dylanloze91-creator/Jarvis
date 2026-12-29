@@ -398,7 +398,13 @@ export interface DeveloperState {
   /** Discussion projet ouverte (onglet Projet). */
   projectChat: ProjectChatView | null;
   /** Mission proposée dans la discussion d'un projet (tâche 03g) : un clic la lance. */
-  missionOffer?: { projectId: string; kind: MissionKind; request: string } | null;
+  missionOffer?: {
+    projectId: string;
+    kind: MissionKind;
+    request: string;
+    /** Le modèle qui écrira vraiment, et pourquoi si ce n'est pas celui choisi. */
+    coder?: { model: string; reason: string } | null;
+  } | null;
   /** Dossier des nouveaux projets (décision D2). */
   projectsRoot: string;
   /** SDK .NET trouvé (0.5.4) et commande d'installation à lancer soi-même ; null : pas encore cherché. */
@@ -446,9 +452,9 @@ export interface DeveloperApi {
     skipQuestions: boolean,
     projectId?: string,
   ): Promise<DeveloperState>;
-  answerMission(answers: string[]): Promise<DeveloperState>;
+  answerMission(answers: string[], missionId?: string): Promise<DeveloperState>;
   /** Annule la mission, en plein travail ou pendant une question (tâche 03i). */
-  cancelMission(): Promise<DeveloperState>;
+  cancelMission(missionId?: string): Promise<DeveloperState>;
   declineMissionOffer(): Promise<DeveloperState>;
   listMissions(projectId?: string): Promise<DeveloperState>;
   openMission(id: string, projectId?: string): Promise<DeveloperState>;
