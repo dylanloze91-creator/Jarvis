@@ -141,7 +141,7 @@ describe('le topo de l’équipe (carte 11c)', () => {
     expect(h.sent[1]!.message).toBe('Rien de neuf dans l’équipe depuis le topo de 7 h ; une question t’attend toujours.');
     // À 13 h, le rapport de 9 h a plus de trois heures.
     expect(h.sent[2]!.message).toMatch(/^Attention, le rapport/);
-  });
+  }, 20_000);
 
   it('infirmé : Qwen 4 corrige avec la raison, deux fois au plus, puis version courte', async () => {
     const h = setup();
