@@ -79,3 +79,4 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - Un ordre sur la mission dont le verbe n'est pas connu (« débranche-moi cette mission ») reçoit « Je n'ai rien annulé : la mission continue », sans modèle. « Lance », « reprends », « montre », « résume la mission » suivent leur chemin.
   - **Contrôles** : 47 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
   - **Sans Windows** : ces phrases, et d'autres verbes. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission ; le reste de ton essai sur `07e4da78` vaut toujours, seule la liste des verbes a changé.
+- 29/12, 12 h 00 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de `9f8b709c`.
