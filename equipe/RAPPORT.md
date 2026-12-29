@@ -28,7 +28,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-_Pas encore rempli._ Vérifié · Bon · À corriger, à chaque passage
+Écrit le 29/12, 13 h 49.
+
+- **Vérifié** (sous Linux) : réparation de la demande de code (03g), recherche vérifiée (10c), « Mon monde » (10d), topo sur le téléphone (11c), bureau de l'équipe (13).
+- **Bon** : la 10d. Rien fusionné : tout ce qui reste touche à la fenêtre ou à un vrai modèle.
+- **À corriger** : « de mémoire » ajouté à des questions de trajet et de cuisine (10c) ; le topo laisse encore annoncer comme fini ce qui ne l'est pas (11c) ; le bureau cache des demandes faites à Dylan (13). La 03g est en réparation chez le testeur : je la juge quand elle revient.
+- **Ce qui coince** : rien.
+- **À demander à Dylan** : rien.
 
 ## Bureau
 
