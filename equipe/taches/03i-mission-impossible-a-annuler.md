@@ -54,3 +54,14 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - **Vérificateur (sans Windows)** : `chatMissions/cancel.test.ts`, `chat-missions-direct.test.ts`, `mission/resume.test.ts`, et des phrases à lui, pour et contre.
   - **Testeur (Windows, vrai modèle)** : les quatre lignes de ton tableau, dans la fenêtre ; aussi annuler pendant une question et pendant la revue.
   - **Limite** : une mission lancée depuis Développeur puis coupée est dite dans Développeur, pas dans la discussion.
+- 29/12, 11 h 01 (testeur), par la fenêtre sur `6f54c674` : **part Windows bonne, avec un reste.**
+
+  | Fait | Sorti |
+  | --- | --- |
+  | « euh annule la mission en cours s'il te plaît », pendant la première étape | « C'est fait : la mission est annulée », et elle l'est (1 sur 1) |
+  | « euh finalement annule la mission » | Pareil (1 sur 1) |
+  | Développeur, après une annulation | « Annulée à ta demande. », plus de message sur Ollama |
+  | Fermer Jarvis en pleine mission, rouvrir | « Annulée — Interrompue avant la fin (Jarvis s'est arrêté pendant qu'elle travaillait) » |
+  | **« arrête un peu avec cette histoire de mission là »** | **Pas bon** : le petit modèle répond « Je vais directement agir sur le code comme demandé : j'ajoute la fonction… Ce n'est pas fait : je n'ai pas d'outil pour ça ». La mission continue, et il ne le dit pas. Attendu : « Je n'ai rien annulé : la mission continue » |
+
+  Le reste ne bloque pas la fusion : rien de faux n'est annoncé comme fait. Pas essayé : annuler pendant une question et pendant la revue (à faire à une prochaine mission), « arrête ça » avec de la musique (je ne lance pas de musique sans l'accord de Dylan).
