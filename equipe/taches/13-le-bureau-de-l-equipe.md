@@ -1,0 +1,60 @@
+---
+statut: a-faire
+pour: bureau
+depend-de: 13a
+---
+
+# 13 — Le bureau de l'équipe
+
+Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA travaillent dans un bureau de jeu vidéo et se parlent en réunion. Il aime l'idée d'avoir sa petite société sous les yeux. **Dylan a dit oui, le 29 décembre.** Elle a son propre développeur (`equipe/ROLE-BUREAU.md`), lancé à 11 h 49 sans attendre la 03c. D'abord une image (13a) ; le reste après son oui sur l'aspect. Le senior n'y touche pas.
+
+**Choix de Dylan, le 29 décembre au matin** (après avoir vu BagIdea Office) : **le style de la maquette**, `docs/specs/bureau-equipe-maquette.html`, et **un logiciel à part, qu'il ouvre et ferme quand il veut**. Donc :
+
+- un petit programme avec sa fenêtre et son icône, qui s'ouvre même si Jarvis est fermé ; pas un fond d'écran, pas de démarrage avec Windows ;
+- fermé, plus rien ne tourne : ni programme en fond, ni surveillance. Le fermer n'arrête jamais un agent ;
+- **les noms** : « Claude » pour le senior et le testeur (avec leur poste), « **Jarvis** » pour l'apprenti, jamais « Qwen ». Le modèle du moment peut se lire en petit dans le détail, lu dans les réglages, jamais écrit en dur : le jour où il change, le bureau ne change pas ;
+- rouvert, il montre tout de suite l'état réel, avec l'heure de la dernière nouvelle.
+
+**L'aspect, choisi par Dylan le 29 décembre, de 11 h 40 à 11 h 49.** La maquette donne la disposition (la pièce, les bureaux, les bulles) ; l'aspect, lui, est refait :
+
+| Quoi | Choisi |
+| --- | --- |
+| Genre | Jeu vidéo **stylisé**, soigné : vraie 3D, belles lumières, ombres douces. Classe et moderne, pas mignon ni arrondi |
+| Vue | Isométrique, d'en haut et de biais, comme un jeu de gestion |
+| Lieu | Un **chalet moderne** : bois clair, grandes baies vitrées, la nuit dehors. Des **hologrammes bleus** flottent au-dessus des bureaux |
+| Équipe Claude | Des humains stylisés, **variés** : un plus grand, un plus petit, chacun son visage, sa coiffure, ses vêtements. Tailles crédibles, jamais de créature, jamais réalistes |
+| Jarvis | Un **robot humanoïde en armure, aux formes un peu cubiques**, en blocs. Graphite avec des lumières bleues, comme le boîtier « Furtif » de Jarvis |
+| Mouvement | Calmes à leur poste ; ils se lèvent surtout pour **se réunir** autour d'une table |
+| Son | **Silence**. Un seul petit son, un « hé ! » ou une note, quand quelqu'un a besoin de Dylan. Le son exact reste à choisir avec lui |
+
+- **Dessins à nous** : les films et les jeux cités pendant la discussion donnent une ambiance, rien de plus. Aucun personnage, armure ou décor reconnaissable d'une marque. Objets 3D ou sons repris ailleurs : libres de droits, licence notée.
+- **Une réunion est vraie, elle aussi** : à deux quand une carte est rendue ou renvoyée, tous ensemble à l'heure du topo. Jamais pour faire joli.
+- **Le son** : une fois par demande, jamais répété ; coupé pendant un jeu et la nuit ; un bouton pour le couper.
+- **Joli mais léger** : images par seconde limitées ; fenêtre cachée ou jeu en cours, plus de dessin.
+- **Une image d'abord** : Dylan voit la pièce, un humain et Jarvis, et dit oui avant que le reste soit construit.
+
+**Un personnage pour chacun** : Claude · senior, Claude · testeur, Claude · vérificateur, Jarvis, et **le chef d'atelier** (carte 11d, demande de Dylan), qui passe entre les bureaux et s'arrête devant celui qui est bloqué. Il arrive avec la 11d : avant, sa place est vide, on ne le joue pas. Prévois la pièce pour en ajouter d'autres.
+
+- **La vraie équipe, pas des figurants** : tous en petits personnages dans un bureau. Chacun bouge selon ce qu'il fait vraiment : code, essaie, attend, bloqué, arrêté. Rien n'est joué si rien ne se passe.
+- **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Jarvis, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
+- **Aucun appel à un modèle en plus** : une fenêtre qui regarde. Presque rien sur le processeur, rien sur la carte graphique quand elle est cachée ou qu'un jeu tourne.
+- **Chercher d'abord** ce qui existe : des bureaux en pixels pour agents de code, AI Town, ChatDev. Vérifie la licence du code **et des dessins** ; pas de personnages d'une marque.
+- **Le dernier topo** (carte 11c) se lit dans le bureau, sur le tableau, avec son heure (demande de Dylan, 29 décembre).
+- S'appuie sur la même lecture de l'état que la 11a : une seule, pas deux.
+- Plus tard, peut-être, et seulement s'il le demande : une vraie réunion où les agents discutent d'une stratégie. Celle-là consomme.
+
+- **Parler à travers le bureau** (demande de Dylan, 29 décembre, pendant la 13a) : une barre en bas de la fenêtre. À construire après son oui sur l'aspect. À régler avec lui : à qui il parle (Jarvis seul, ou aussi les Claude), et à la voix, au clavier ou les deux. Le bureau reste sans modèle à lui : il transmet, l'autre répond. « Aucun appel à un modèle en plus » vaut donc pour regarder, pas pour une phrase que Dylan envoie. Passer par Jarvis demandera un changement hors de `apps/bureau`.
+
+**Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
+
+**La suite, dans cet ordre** : piloter les agents (13b), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
+
+## Pistes trouvées par Claude (le chat), le 29 décembre
+
+Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : elles servent d'inspiration. Rien à installer.
+
+- **BagIdea Office** (`bagidea/bagidea-office`, licence MIT) : la plus proche. Windows 11 annoncé stable, montre les sessions Claude Code, réunions entre agents, modèle au choix par agent dont Ollama. À vérifier : ce qu'il lit et envoie, ses accords automatiques (à garder coupés), son mode qui lance lui-même des agents (ne pas s'en servir au début).
+- **Pixel Agents** (`pixel-agents-hq/pixel-agents`, MIT) : un personnage par session Claude Code ; pas de modèle local aujourd'hui.
+- **Claw3D** (`iamlukethedev/Claw3D`, MIT) : vraie 3D, mais pour OpenClaw et Hermes, pas Claude Code.
+
+## Journal

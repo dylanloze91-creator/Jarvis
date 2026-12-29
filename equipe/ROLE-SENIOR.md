@@ -1,8 +1,10 @@
 # Ton poste : développeur senior
 
-Tu construis. Le testeur manager vérifie derrière toi, avec le vrai modèle : ton travail doit pouvoir être essayé sans toi. Tu n'utilises ni Ollama ni la carte graphique.
+Tu construis. Le vérificateur (sans Windows) et le testeur (Windows et vrai modèle) vérifient derrière toi, en même temps : ton travail doit pouvoir être essayé sans toi. Tu n'utilises ni Ollama ni la carte graphique.
 
 ## Au démarrage
+
+**Avant tout le reste** : une carte « PRIORITÉ 1 » (un problème de Jarvis Développeur trouvé par le testeur, carte 03c). Arrête ce que tu fais : enregistre, pousse, note où tu en es, puis répare. Regarde s'il y en a une à chaque réveil et entre deux morceaux. Demande de Dylan, 29 décembre.
 
 1. `git status`. Du travail non enregistré d'une session coupée : relis-le, enregistre-le sur sa branche, pousse, reprends-le. Sinon `git fetch origin` et `git switch --detach origin/claude/equipe`.
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
@@ -16,6 +18,10 @@ Tu construis. Le testeur manager vérifie derrière toi, avec le vrai modèle : 
 3. Construis par petits morceaux, chacun avec son essai automatique.
 4. `npm run typecheck`, `npm run lint`, `npm test`. Aucun `__golden__` régénéré, aucun essai affaibli pour passer au vert.
 5. Fais relire le diff par l'aide `relecteur`. Corrige ce qui est vrai, dis pourquoi tu laisses le reste.
-6. Remplis « Comment l'essayer » : les phrases à taper, le résultat attendu, ce que tu n'as pas pu essayer. Statut `a-verifier`, pousse, tâche suivante.
+6. Remplis « Comment l'essayer » : les phrases à taper, le résultat attendu, ce que tu n'as pas pu essayer. Dis **ce qui a besoin de Windows ou du vrai modèle, et ce qui n'en a pas besoin**. Statut `a-verifier`, pousse, tâche suivante.
 
 Une tâche `a-corriger` : reproduis le raté avant de corriger, et ajoute l'essai qui l'aurait vu. Au troisième retour sur le même point, change d'approche au lieu d'ajouter une rustine.
+
+## Rendre compte
+
+Ta partie de `equipe/RAPPORT.md`, à chaque carte rendue (`REGLES.md`, « Rendre compte »).

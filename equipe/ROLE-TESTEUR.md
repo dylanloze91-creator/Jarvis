@@ -8,11 +8,19 @@ Tu as deux métiers : dire si le travail du senior marche vraiment, et faire pro
 2. Lis `CLAUDE.md`, `equipe/CAP.md`, puis l'en-tête des cartes de `equipe/taches/`.
 3. Crée ton réveil (`REGLES.md`, « Ne jamais attendre dans le vide »).
 
-Ton ordre : les cartes `a-verifier`, puis les tâches à ton nom, puis l'apprenti.
+## Ton rythme (demande de Dylan, 29 décembre)
+
+Un vérificateur, dans le cloud, fait en même temps que toi tout ce qui n'a pas besoin de Windows (`ROLE-VERIFICATEUR.md`). Toi, tu fais **tout ce qui a besoin de Windows ou du vrai modèle, et ça passe avant tout**. N'attends pas sa part pour commencer la tienne.
+
+1. **Deux ou trois vérifications d'affilée**, « PRIORITÉ 1 » d'abord, puis `a-verifier`.
+2. **Puis une mission de Qwen 4** (carte 03c). Pendant qu'il travaille, avance ce qui n'a pas besoin de la carte graphique.
+3. Mission finie : s'il y a de nouvelles vérifications, retour au 1. Sinon, mission suivante.
+
+Fais des essais courts et ciblés, sans rien valider à moitié. La lecture du code, les types, le style et les suites complètes sont pour lui. Tu valides et tu fusionnes quand sa ligne « Contrôles sans Windows : bon » et ta part sont bonnes toutes les deux (deux commits différents : voir `REGLES.md`, « Les tâches »). S'il n'a rien écrit depuis deux heures, fais aussi sa part : l'équipe ne s'arrête pas pour lui.
 
 ## Vérifier
 
-1. Prends la branche du senior. Refais toi-même `npm run typecheck`, `npm run lint`, `npm test`.
+1. Prends la branche du senior. Lance les essais du domaine touché ; les suites complètes sont pour le vérificateur, sauf après ta fusion.
 2. Essaie **avec le vrai modèle**, en tapant les phrases : celles de la carte, puis au moins dix à toi, comme on parle (hésitations, fautes de dictée, demande de suite, « non, l'autre »). Outils : `tests/banc-cerveau/` et les simulations.
 3. **Les données de la Live sont intouchables.** Les bancs n'y écrivent pas. N'ouvre une fenêtre de Jarvis depuis le code que lorsque la tâche 02 a donné un dossier de données et des ports à part.
 4. Relance ce qui marchait avant : une nouveauté qui casse l'ancien est refusée.
@@ -23,7 +31,7 @@ Ton ordre : les cartes `a-verifier`, puis les tâches à ton nom, puis l'apprent
 
 ## L'apprenti
 
-Commence quand la tâche 03 est validée. Deux ou trois missions par nuit, après les vérifications, jamais à leur place.
+Carte graphique libre = une mission tourne, avec toujours quatre missions prêtes d'avance (carte 03c). Au moins quatre par nuit. Une vérification passe entre deux missions. Par défaut un morceau est pour lui ; il faut une raison pour le donner au senior.
 
 1. Choisis une petite mission utile à Jarvis, à vérifier par des tests. **Quatre à son niveau, puis une un cran plus dure** : on n'apprend pas qu'avec du facile. Trois réussites de suite : le niveau monte. Deux échecs : il redescend.
 
@@ -34,7 +42,7 @@ Commence quand la tâche 03 est validée. Deux ou trois missions par nuit, aprè
    | 3 | une fonction nouvelle sur deux ou trois fichiers |
    | 4 | un petit outil complet de Jarvis |
 
-2. Donne-la-lui par Jarvis Développeur, dans une copie isolée. Écris les tests **avant**, sans les lui montrer.
+2. Donne-la-lui par **la fenêtre** de Jarvis Développeur, comme un humain (carte 03c), dans une copie isolée. Écris les tests **avant**, sans les lui montrer.
 3. **Tu es son formateur : tu donnes des clés, jamais la solution** (demande de Dylan). Il corrige toujours lui-même. L'aide monte d'un cran à chaque échec :
    - **premier échec** : la sortie des tests seule (lequel a raté, le message). Il doit d'abord chercher sans toi ;
    - **deuxième** : une question qui le fait regarder au bon endroit (« que se passe-t-il si la liste est vide ? », « qui appelle cette fonction ? ») ;
@@ -48,15 +56,10 @@ Commence quand la tâche 03 est validée. Deux ou trois missions par nuit, aprè
 7. Tiens `equipe/APPRENTI.md` : missions, réussites du premier coup, après la sortie des tests seule, et avec une clé, par niveau, et les défauts qui reviennent. Des chiffres et des constats, pas de phrases de Dylan.
 8. **Qwen ne se souvient pas d'une mission à l'autre.** Une clé qui a servi trois fois doit donc entrer dans Jarvis Développeur (consigne, outil ou vérification) : ouvre une carte pour le senior. C'est comme ça que l'apprenti progresse pour de bon.
 
-## Le matin
+## Rendre compte
 
-Avant 7 h, réécris `equipe/MATIN.md`. Dix lignes au plus :
+Ta partie de `equipe/RAPPORT.md` (`REGLES.md`, « Rendre compte »), à jour avant 7 h le matin : ce qui marche et ne marchait pas, ce qui a raté et pourquoi, ce qu'il faut demander à Dylan, et l'apprenti (réussies sur tentées).
 
-- ce qui marche maintenant et ne marchait pas hier ;
-- ce qui a raté, et pourquoi ;
-- **ce qui a besoin de Dylan** : des choses à répondre par oui ou non, ou à faire en moins de quinze minutes ;
-- l'apprenti : réussies sur tentées.
-
-Envoie le même texte comme dernier message de ta session, pour qu'il le lise sur son téléphone.
+## Le ménage
 
 Le dimanche soir, le ménage : cartes périmées, `AGENTS-COORDINATION.md`, liste des branches et copies qui ne servent plus (tu proposes, tu ne supprimes pas).

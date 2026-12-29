@@ -1,9 +1,9 @@
-# Jarvis 5.0.85 — contexte pour un autre développeur
+# Jarvis 5.0.86 — contexte pour un autre développeur
 
 État réel de cet arbre, version courte. **Le détail de chaque version est dans `docs/historique/CLAUDE-complet-2026-12-28.md`** (300 000 caractères : ne le lis jamais en entier, cherche le titre de la section puis lis ce morceau). Avant de toucher à un domaine, lis sa section là-bas ; les règles « à ne pas casser » sont toutes gardées ici.
 
-- **Version** : `apps/desktop/package.json` → `"version": "5.0.85"`, jamais de suffixe `-beta`. Publiée : 5.0.83. La 5.0.84 n'a été qu'installée sur le PC, jamais publiée : son contenu est dans la 5.0.85, qui attend le « publie » de l'utilisateur.
-- **Équipe** : si tu es lancé comme développeur senior ou testeur manager, ta fiche est dans `equipe/`.
+- **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.85 (29 décembre 2026, commit `212cab38`). La 5.0.86 est en préparation ; elle attend le « publie » de l'utilisateur.
+- **Équipe** : si tu es lancé comme développeur senior, développeur du bureau, vérificateur ou testeur manager, ta fiche est dans `equipe/`.
 
 ## Qu’est-ce que c’est
 
@@ -60,7 +60,7 @@ Scripts utiles (racine) :
 
 Le script `setup:voice` remplit `apps/desktop/voice-assets/` (runtime ONNX, Whisper, openWakeWord, modèle Vosk français ; non commité, voir `.gitignore`). Premier `dev` / `build` : besoin de réseau.
 
-L’installateur publié est `Jarvis-Setup-5.0.79.exe` (release GitHub `v5.0.79`, 18 novembre).
+L’installateur publié est `Jarvis-Setup-5.0.85.exe` (release GitHub `v5.0.85`, 29 décembre).
 
 Données utilisateur (Electron `userData`, typiquement `%APPDATA%\Jarvis`) :
 
@@ -182,7 +182,7 @@ Spotify est volontairement `safe` (voix : une confirmation à chaque « pause »
 
 ## Updater / GitHub
 
-Dernière publication : **5.0.79** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.79`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
+Dernière publication : **5.0.85** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.85`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
 
 - `apps/desktop/electron-builder.yml` : `publish.provider: github`, owner `dylanloze91-creator`, repo `Jarvis`, `releaseType: release`, artifact `Jarvis-Setup-${version}.exe`
 - `apps/desktop/src/main/updater.ts` : contrôle 15 s après le démarrage puis toutes les 4 h ; téléchargement auto ; **installation seulement si l’utilisateur clique**
@@ -482,6 +482,7 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `vx.enabled` absent = aucune phrase n'est lue, le chemin d'avant ; tout est par règles (`packages/core/src/vx/`, `apps/desktop/src/main/vx/liaison.ts`), avant tout modèle et sans jamais tenir Qwen 4 : VX en a besoin pour répondre ;
 - un avancement n'est dit que si VX l'a mesuré ; un état de plus d'une minute ou d'un programme fermé = « VX est fermé » ;
 - « c'est fait » seulement si VX l'a dit ; une demande retirée n'est jamais faite, une demande prise sans réponse se dit « je ne sais pas » ;
+- « la vidéo », « ça avance ? » ne parlent de VX que si le tour d'avant, dans la même discussion, en parlait (`vxTalk`) ; « VX coupe la vidéo » raconte, « VX, coupe la vidéo » demande ; le temps qu'il reste n'est pas mesuré, et ça se dit ;
 - un montage ne se change que depuis le PC ; ailleurs, ni nom de projet ni détail ;
 - le tour est privé (demande et réponse) : ni journal, ni mémoire, ni service en ligne ; les essais inventent leurs noms ;
 - le format des fichiers partagés ne change que des deux côtés à la fois (`docs/specs/jarvis-et-vx.md`).

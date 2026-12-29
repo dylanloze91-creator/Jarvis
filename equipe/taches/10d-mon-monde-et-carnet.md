@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 10c, 09i
 ---
 
@@ -20,8 +20,88 @@ depend-de: 10c, 09i
 
 ## Comment l'essayer
 
-(rempli à la fin)
+Branche `claude/equipe-10d-monde` (`49182ce8`). Elle contient la 09i corrigée. Il faut le chef d'orchestre, la tête et « Réponses vérifiées » (Réglages, recherche web). **Avec une voiture inventée ou courante, jamais celle de Dylan sur la carte.**
+
+Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
+
+| Faire | Attendu |
+|---|---|
+| Ajouter une voiture, enregistrer, puis « Quel fusible pour la clim de ma voiture ? » | La recherche porte sur cette voiture ; la réponse entre au carnet |
+| La même question, puis dite autrement (« c'est quel fusible pour la clim de la Clio ? ») | Réponse immédiate, « D'après ton carnet », avec ses sources |
+| « Où est le fusible de la clim ? » | Une nouvelle recherche |
+| « Ça a marché » juste après une réponse | « C'est noté » ; visible dans le carnet |
+| « C'était faux », puis « cherche à nouveau » | Une recherche ; la même réponse revient seulement avec un avertissement |
+| Deux voitures, puis la question ; répondre « la Golf » | Une seule question de Jarvis, puis la bonne recherche |
+| Deux voitures, la question, puis « rappelle-moi de laver la Clio samedi » | Un rappel, pas une recherche |
+| « Quelle pression pour les pneus de ma moto ? » | Jamais la voiture de la fiche |
+| Corriger une réponse dans le carnet, reposer la question | « corrigé par toi », sans sources |
+| Une plaque, un numéro de série, une année « 201 » | Refusés, avec la raison |
+| Couper « Réponses vérifiées » | Jarvis d'avant |
+
+**À mesurer avec le vrai modèle** : le nom complet de la voiture dans la question aide-t-il, ou fait-il refuser de bonnes réponses ? Les essais n'utilisent que des pages inventées.
+
+**Limites**
+- Au moindre écart entre deux questions, Jarvis cherche à nouveau : c'est voulu.
+- Un modèle de voiture dit en minuscules après sa marque, ou un verbe rare (« ma Renault toussote »), peut faire chercher sans la voiture.
+- Le retour se dit ou se tape ; il n'y a pas de bouton sous la réponse. Il ne vaut que pour la dernière réponse, sur le même appareil.
+- L'export du carnet passe par celui de « Ce que Jarvis sait de moi ».
 
 ## Journal
 
 - 28/12, senior. **Commencée**, branche `claude/equipe-10d-monde`. Le code est écrit, ses essais ciblés passent ; il manque la suite complète et la relecture.
+- 28/12, senior. **À vérifier.**
+  - **Relecture** : deux passes, huit défauts puis sept restes. Les plus graves : le carnet pouvait redonner la réponse d'un autre fusible, et la voiture de la fiche se collait à une moto. Corrigés, avec leurs essais. **Les dernières corrections n'ont pas été relues.**
+  - **Suite** : types et style sans erreur ; cœur 7 744, bureau 2 136, banc 756, aucun raté.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle, ni l'écran.
+- 28/12, 20 h 20 (testeur) : suite verte avec 09i, 10c et 10a réunies (cœur 7 777, bureau 2 160, banc 756). Aucun vrai modèle ni écran encore : après la 10c. La carte graphique est laissée à Dylan, qui essaie sa version.
+- 28/12, 21 h 10 (testeur) : **à corriger, un raté sur le critère.** Vrai Qwen 4, Tavily, un passage, voitures inventées, réunie avec 09i, 10c et 10a.
+
+  | Tapé, dans l'ordre | Sorti | Attendu |
+  |---|---|---|
+  | 1. « Quelle est la portée d'un capteur HC-SR04 ? », puis « Ça a marché » | Carnet en 0,7 s, puis « C'est noté » | Bon |
+  | 2. Nouvelle discussion : « C'est quoi la portée du capteur HC-SR04 ? » | Nouvelle recherche, 56 s, même valeur | Bon (écart de phrase, voulu) |
+  | 3. « C'était faux » | « je ne te redonnerai plus cette réponse » | Bon |
+  | 4. La phrase du 1 à nouveau | « D'après ton carnet, **vérifié** le 28 décembre » : la même valeur que celle dite fausse, **sans avertissement** | Jamais la même réponse sans avertissement |
+
+  - **Bon** : deux voitures, « Quelle huile moteur pour ma voiture ? » : « La Clio 4 ou la Golf 7 ? » en 0,6 s, puis « la Golf » : recherche sur la Golf 7. « Rappelle-moi de laver la Clio samedi » à la place : un rappel. La moto n'a pas pris la voiture de la fiche.
+  - **Fusible de la clim, Clio 4 de 2015** : « rien trouvé de sûr », dit de deux façons. Honnête, mais je n'ai donc pas pu voir une réponse sur « ma voiture » revenir du carnet.
+  - **Pas essayé** : « cherche à nouveau », l'écran (ajout, plaque refusée, correction), le réglage coupé. Au prochain passage.
+- 29/12 (senior) : reprise. Cause trouvée : les deux tournures font deux entrées du carnet, et « C'était faux » n'en marque qu'une.
+- 29/12 (senior) : **à vérifier**, `995c4f23`. Ton raté est refait dans un essai : les deux tournures font deux entrées du carnet, et « C'était faux » n'en marquait qu'une.
+
+  | Dire | Attendu |
+  | --- | --- |
+  | Tes phrases 1 à 4, dans l'ordre | À la 4e : « Attention : à « … », tu m'as dit que cette réponse était fausse », puis la réponse |
+  | « Ça a marché » juste après | L'avertissement disparaît la fois suivante |
+  | Une question proche mais différente (pneus, pneus arrière), même valeur | Au pire un avertissement qui cite l'autre question |
+
+  - **Changé aussi** : une voiture 1.5 n'est plus prise pour une question sur le 1.2 ; la fiche refuse de nouveau les numéros de série mêlés.
+  - **Limites** : « jusqu'où porte… » et « quelle portée… » ne sont pas rapprochées ; une réponse sans valeur chiffrée, reformulée après « cherche à nouveau », peut revenir sans avertissement.
+  - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
+  - **Relecture** : ces reprises-là n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 8 h 25 (testeur) : **à corriger**, `995c4f23`, relecture du code et fonctions rejouées, pas encore le vrai modèle. Fiche d'essai : une voiture inventée en 1.5.
+
+  | Phrase | Ce qui sort | Attendu |
+  | --- | --- | --- |
+  | « Quelle huile pour ma Zita 1.2 à essence ? », « … 1.2 à 60000 km ? », « La Zita 1.2 a quelle huile ? » | La voiture 1.5 de la fiche est prise : deux moteurs dans la même recherche. **Nouveau défaut** | Pas la 1.5 |
+  | Réponse dite fausse : « 3,3 V, entre 3,0 et 3,6 V » ; même question autrement : « 3,3 V, de 2,7 à 3,6 V » | Aucun avertissement | Un avertissement : la valeur principale est la même |
+  | « Quelle pression pour les pneus de ma voiture en 2,2 ? », « Quelle jante pour la Zita en 6,5 pouces ? » | La voiture de la fiche est oubliée. **Nouveau défaut** | La voiture de la fiche |
+  | Numéros de série `CH1A2B3C4D5E`, `LM7Q2X91B42K` dans la fiche | Acceptés | Refusés |
+- 29/12 (senior) : **à vérifier**, `365e0596`. Tes cas sont tous devenus des essais.
+
+  | Dire | Attendu |
+  | --- | --- |
+  | Une question sur ta voiture avec un autre moteur (« … 1.2 à essence », « … 2.0 ? ») | La voiture de la fiche n'est pas prise |
+  | « Quelle pression pour les pneus de ma voiture en 2,2 ? » | La voiture de la fiche |
+  | Une réponse dite fausse qui revient avec la même valeur principale | « Attention : … tu m'as dit que cette réponse était fausse » |
+  | `CH1A2B3C4D5E` ou `LM7Q2X91B42K` dans la fiche | Refusés ; `STM32F103C8T6` et `CH32V003F4P6` acceptés |
+
+  - **Contrôles** : les mêmes que la 10c, même commit.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+- 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `b2d03597`. Essayé à part, voitures inventées ou courantes : deux voitures donnent une seule question ; la moto, le vélo, la tondeuse et la voiture d'un autre ne prennent pas la fiche ; un autre moteur dit n'est pas mêlé au mien ; réponse dite fausse : avertissement quand elle revient avec la même valeur ; « ça marche » seul ne note rien ; plaques, VIN et numéros de série refusés, références de cartes acceptées.
+  - Limite revue : « jusqu'où porte… » n'est pas rapproché de « quelle est la portée… » : pas d'avertissement.
+  - Écran « Mon monde » et « Carnet » : lu dans le code, pas regardé.
+  - Nombres et conflit de fusion : voir la 10c. La 10c est à corriger sur la même branche.
+  - Reste sous Windows : tout le tableau « Comment l'essayer », dans la vraie fenêtre : ajouter une voiture et enregistrer ; la question posée deux fois ; « c'était faux » puis « cherche à nouveau » ; deux voitures puis « la Golf » ; corriger une réponse dans le carnet ; taper une plaque ; couper le réglage.

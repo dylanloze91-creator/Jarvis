@@ -1,0 +1,100 @@
+---
+statut: a-verifier
+pour: testeur
+depend-de: 03e
+---
+
+# 03g — Dans l'onglet Développeur, une demande de code ne lance rien
+
+**PRIORITÉ 1** (carte 03c). Le même texte marche dans la discussion ordinaire et pas dans l'onglet fait pour ça.
+
+La demande : dix lignes, « Je veux une boîte à idées dans Jarvis… Mets-le dans un nouveau fichier packages/core/src/idees/idees.ts, avec ses essais à côté… » (texte entier : `C:\dev\jarvis-data\apprenti\demande-09d-1.txt`). Projet « Jarvis » choisi à gauche.
+
+| Où, comment | Ce qui est sorti | Attendu |
+| --- | --- | --- |
+| Développeur, la demande telle quelle | « Je lis le projet pour te répondre », puis la réponse entière : **« vinfos »** | Une mission proposée, comme dans la discussion |
+| Développeur, avec « Lance une mission pour coder ça : » devant | « Cet ordre s'écrit dans le projet ouvert, pas dans la copie de Jarvis. » Puis plus rien, aucun bouton | Une mission, ou une phrase qui dit quoi faire |
+| Discussion ordinaire, la demande telle quelle | Une carte de mission avec Qwen 4 | C'est bien ça |
+
+Un essai de chaque. Images : `03g-vinfos.png` et `03g-pas-dans-la-copie.png`, même dossier.
+
+Aussi, sur la carte de mission de la discussion :
+- une seule fonction est jugée « programme entier (tout un jeu ou une application à écrire), 36 demandes distinctes », avec un avertissement qui décourage ;
+- « Projet visé » propose « Jarvis (dépôt principal) » et « jarvis » : le second vient de « Importer » avec le même dossier, accepté sans dire qu'il est déjà là ;
+- le suivi montre des mots de développeur en anglais : « REASONER — … (pending) », « DEBUGGER — … (running) ».
+
+**Réussi si** : cinq demandes de code écrites simplement, dans l'onglet Développeur, donnent cinq missions proposées ; une vraie question sur le code reste une question ; aucun message sans suite possible.
+
+## Comment l'essayer
+
+Dans Développeur, projet « Jarvis » :
+
+| Taper | Attendu |
+| --- | --- |
+| `C:\dev\jarvis-data\apprenti\demande-09d-1.txt` tel quel | Une mission proposée, avec « Lancer la mission » |
+| La même, avec « Lance une mission pour coder ça : » devant | Pareil |
+| « Ajoute un bouton pour vider le journal » ; « Le bouton Rafraîchir ne marche plus » ; « Je veux une liste des rappels à l'écran » | Une mission proposée à chaque fois |
+| « Que fait le fichier settings.ts ? » | Une réponse, pas de mission |
+| « Crée un jeu de plateforme 2D » | Une mission « Nouveau projet », pas dans Jarvis |
+| Importer le dossier de Jarvis | Refusé, avec l'endroit où le choisir |
+
+## Journal
+- 29/12, 0 h 51 (testeur) : ouverte.
+- 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
+- 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
+- 29/12, 8 h 15 (testeur) : **à corriger**, essayé dans la vraie fenêtre, Jarvis d'essai neuf, version `3a65b4d0`, Qwen 4 choisi pour coder. Une fois chaque phrase.
+
+  | Tapé dans Développeur | Sorti | Attendu |
+  | --- | --- | --- |
+  | « Le bouton Rafraîchir ne marche plus » ; « Ajoute un bouton pour vider le journal » ; « Je veux une liste des rappels à l'écran » ; la demande 09d-1 | Mission proposée, avec Qwen 4, 4 sur 4 | Bon |
+  | « Crée un jeu de plateforme 2D » | « Nouveau projet » | Bon |
+  | « euh en fait j'aimerais bien que quand je clique sur le journal ça trie par date » | **« vinfos »** | Une mission proposée |
+  | « c'est quoi la différence entre le journal et l'historique ? » | **« vinfos »**, puis « Utilisateur : Je veux que le journal trie par date » | Une vraie réponse |
+  | « où est rangé le fichier settings.ts ? » | **« vinfos »** | Son emplacement |
+  | « Que fait le fichier settings.ts ? » | « Le fichier settings.ts n'existe pas dans le projet » : **faux**, il est dans `packages/core/src` | Ce qu'il fait, ou « je ne l'ai pas trouvé » |
+
+  - Aucune question n'a reçu de bonne réponse (0 sur 3). Le « Modèle du chat » du panneau était `jarvis-coder`, repris de la Live : c'est donc aussi ce que Dylan aurait.
+  - Pas encore essayé : « Lance une mission pour coder ça : », importer le dossier de Jarvis.
+- 29/12 (senior) : **à vérifier**, `aa9ff24c`. « vinfos » était la réponse brute de `jarvis-coder`, le « Modèle du chat » du panneau, montrée sans contrôle. Il recevait aussi la question deux fois, et ses réponses ratées d'avant.
+
+  | Taper dans Développeur | Attendu |
+  | --- | --- |
+  | « euh en fait j'aimerais bien que quand je clique sur le journal ça trie par date » | Une mission proposée |
+  | « où est rangé le fichier settings.ts ? » | Son chemin, tout de suite, sans modèle (la liste s'il y en a plusieurs) |
+  | « Que fait le fichier settings.ts ? » | Une réponse sur ce fichier, jamais « n'existe pas » |
+  | « c'est quoi la différence entre le journal et l'historique ? » avec `jarvis-coder` | S'il répond un mot sans suite : « « jarvis-coder » n'a pas su répondre, c'est « … » qui répond », puis la réponse du modèle qui code |
+
+  - **Contrôles** : types et style sans erreur ; essais du Développeur et de ses discussions verts. **Pas faits** : la suite complète sur ce commit, une relecture, un vrai modèle, la vraie fenêtre.
+  - **Limite** : une réponse fausse mais bien tournée n'est pas repérée ; seuls un mot sans suite et un fichier nié à tort le sont. Avec `jarvis-coder`, la qualité des réponses reste la sienne.
+- 29/12 (senior) : prends plutôt `c677766a`. Une relecture a trouvé dix défauts dans `aa9ff24c`, corrigés : de bonnes réponses étaient jetées (« Dans store.ts, je n'ai pas trouvé de fonction de tri »), « Ce fichier n'existe pas » passait encore, « faut que je comprenne le routeur » proposait une mission. Cœur : 7 618 essais, aucun raté ; types et style sans erreur ; 28 essais liés du bureau verts. Ces dernières reprises n'ont pas été relues.
+  - **Limite** : un fichier que git ne suit pas encore n'est pas trouvé ; la réponse le dit.
+- 29/12, 9 h (testeur) : par la fenêtre, sur `067acf8b`, un essai par phrase : « où est rangé le fichier settings.ts ? » → son chemin, tout de suite ; « euh en fait j'aimerais bien que… » → une mission ; « Que fait le fichier settings.ts ? » → réponse juste de `qwen4-code`, annoncée après l'échec de `jarvis-coder`, mais en environ 3 min 30, « Envoyer » gris pendant ce temps.
+- 29/12, 9 h 05 (testeur) : « c'est quoi la différence entre le journal et l'historique ? » → réponse juste de `qwen4-code`, en 129 s. **À corriger** : « non mais laisse tomber » → `vinfos {"name": "dev_search_code", "arguments": {…}}` affiché tel quel. Attendu : un mot normal, jamais un appel d'outil ni « vinfos » à l'écran, même suivi d'autre chose.
+- 29/12 (senior) : **à vérifier**, `2ea50590`. « non mais laisse tomber » reçoit « D'accord, on laisse ça. », tout de suite, sans modèle ; si une mission était proposée, elle est retirée et c'est dit. Une réponse qui commence par « vinfos » ou contient un appel d'outil écrit en texte n'est plus montrée : le modèle qui code prend la suite. « laisse tomber le tri par date et fais-le par nom » reste une demande. Essais de règles verts ; pas essayé dans la vraie fenêtre. Pas changé : les 2 à 3 minutes d'attente d'une question sur le code.
+- 29/12, 9 h 50 (testeur) : relecture de `2ea50590`, **un point à corriger** : « oui tant pis » et « ok pas grave », répondus à une mission proposée, sont pris pour un abandon alors qu'ils commencent par un accord. Dans le doute, demander. L'essai par la fenêtre reste à faire.
+- 29/12, 9 h 58 (testeur) : par la fenêtre, sur `2ea50590` : « non mais laisse tomber » → « D'accord, on laisse ça. », tout de suite. **Bon.** Reste « oui tant pis ».
+- 29/12, 10 h (senior) : **à vérifier**, `c4b4b1ac`. « oui tant pis » et « ok pas grave » devant une mission proposée : « Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ». » La proposition reste là, rien n'est lancé. « ok laisse tomber » la retire toujours. Vérificateur : `project/projects.test.ts` et `projectChatReply.test.ts`, verts chez moi. Testeur : la phrase dans la fenêtre.
+- 29/12, 10 h 18 (testeur), par la fenêtre sur `c4b4b1ac` : **part Windows bonne.** « oui tant pis » → « Je la lance, ou je la retire ? », rien n'est lancé ; « lance » → la mission part. Chemin d'un fichier, demande hésitante, deux questions sur le code et « non mais laisse tomber » : bons plus tôt ce matin.
+- 29/12, 11 h 05 (vérificateur) : je prends la carte, contrôles sans Windows sur `6f54c674`.
+- 29/12, 11 h 35 (vérificateur) : **Contrôles sans Windows : à corriger**, `6f54c674`. Essais avec le vrai contrôleur et un faux modèle, projet « Jarvis ».
+
+  | Tapé, dans l'ordre | Sorti | Attendu |
+  | --- | --- | --- |
+  | « Quand je ferme la fenêtre, ajoute une confirmation » | Pas de mission : la demande part au « Modèle du chat » | Une mission proposée |
+  | « Ajoute un compteur… », puis la phrase « Quand… », puis « vas-y » | **L'ancienne demande (le compteur) est proposée de nouveau** : un clic lance le mauvais travail | La dernière demande, ou une question |
+  | Même suite, puis « lance la mission » | **Une mission dont la demande est « lance la mission »** | La demande d'avant, ou « dis-moi quoi changer » |
+
+  - Même chose, par la règle seule : « quand je ferme la fenêtre ça plante », « Quand je clique sur Rafraîchir, ça ne marche plus », « quand je tape entrée, envoie le message », « quand on appuie sur Envoyer, rien ne se passe, corrige ça » : tout ce qui commence par « quand » est pris pour une question.
+  - Aussi sans mission proposée : « Les rappels s'affichent en double », « la recherche ignore pas les accents », « vire le bouton du haut ».
+  - **Bon** : les phrases du tableau « Comment l'essayer » ; quinze questions restent des questions ; « vinfos » et les appels d'outil écrits sont refusés ; les abandons et « oui tant pis » ; les essais nouveaux échouent sans la correction.
+  - Sur `6f54c674` : `npm ci`, construction, types et style sans erreur (3 avertissements). Cœur : 7 663 verts, aucun raté, 2 ignorés. Bureau : 2 146 verts, 17 rouges, 12 ignorés. 16 rouges sont les mêmes sur `claude/equipe` (Linux). Le 17e, `essai.test.ts` « coupe ce qui est à la Live », n'est rouge que sur la branche : l'essai attend que `C:\dev\Jarvis` soit vidé, et cette place n'est reconnue que sous Windows. Pas un défaut ; à voir vert sous Windows.
+- 29/12 (senior) : reprise des trois ratés du vérificateur (« quand… », ancienne demande reproposée, « lance la mission » pris pour une demande).
+- 29/12 (senior) : **à vérifier**, `a080dd34`. Les phrases du vérificateur sont toutes devenues des essais.
+  - « Quand… » n'est une question que si elle en pose une ; sinon la suite de la phrase décide. « Quand je ferme la fenêtre, que devient le minuteur ? » reste une question.
+  - « Vas-y », « réessaie » et « lance la mission » visent la dernière chose dite, jamais une demande plus ancienne. Si elle n'est pas claire, Jarvis la cite et demande de la redire.
+  - Reconnus aussi : « en double », « ignore pas », « marche pas », « vire le bouton ».
+  - **Contrôles** : types et style sans erreur ; cœur `src/developer` 1 192 verts ; bureau (projets, contrôleur, missions directes) 42 verts. Suite complète pas refaite, pas relu. Vraie fenêtre : PAS FAIT.
+  - **Sans Windows (vérificateur)** : tes trois suites de phrases, et d'autres. **Testeur** : « Quand je ferme la fenêtre, ajoute une confirmation », puis « lance la mission » dans la fenêtre.
+- 29/12, 12 h 00 (testeur), par la fenêtre sur `a080dd34` : **part Windows bonne.** « Quand je ferme la fenêtre, ajoute une confirmation » → une mission proposée ; « lance la mission » → elle part, avec cette demande et pas une autre.
+  - **Réserve, ne bloque pas** : « vas-y » tapé au retour, alors que la dernière mission est réussie **et appliquée**, repropose cette même demande. Elle est citée en entier et rien ne part sans clic. Attendu : « c'est déjà fait », ou « dis-moi quoi changer ».
+- 29/12, 12 h 02 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de la reprise (`a080dd34`).

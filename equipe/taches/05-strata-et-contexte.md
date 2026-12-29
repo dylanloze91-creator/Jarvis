@@ -8,7 +8,7 @@ depend-de: 04
 
 Suis `docs/specs/essai-strata-qwen4.md`. Les outils sont dans `tests/essai-strata/`.
 
-L'essai demande d'installer un programme tiers et de télécharger 40 à 60 Go : **demande un oui à Dylan** dans `MATIN.md`, avec la taille exacte et la place libre. En attendant, fais ce qui n'en a pas besoin : le point de départ avec Ollama, à 8 192, 32 768 et 51 200 jetons.
+L'essai demande d'installer un programme tiers et de télécharger 40 à 60 Go : **demande un oui à Dylan** dans `RAPPORT.md`, avec la taille exacte et la place libre. En attendant, fais ce qui n'en a pas besoin : le point de départ avec Ollama, à 8 192, 32 768 et 51 200 jetons.
 
 ## Le contexte : 50 000 au moins, plus si la qualité tient
 
@@ -61,3 +61,4 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - Déjà mesuré : Strata 61, 58 et 60 réussies sur 62, médiane 1,67 s ; Ollama, un seul passage, 60 sur 62, médiane 4,1 s. **Pas de verdict** tant que les passages manquent.
   - Reste : trois passages de chaque côté sur le même code, contexte de 32 768 et 51 200, solidité, llama.cpp, réponses à l'aveugle.
   - À reprendre étape par étape, rien d'autre de lourd ouvert.
+- 28/12, 22 h (testeur) : **en pause, à la demande de Dylan.** Strata et l'adaptateur sont arrêtés, la carte est libre. Deux étapes finies : banc de 62 demandes, 61, 61 et 60 réussies (premier mot médian 2,0 à 2,4 s, 80 à 85 jetons/s) ; texte de 32 768 jetons, 9 codes sur 9 (6,5 s sur un texte neuf, 0,3 s ensuite). Restent : Strata à 51 200, puis les mêmes mesures avec Ollama. Pour reprendre : relancer d'abord l'adaptateur (port 11500), puis `SEULE=ctx-B-50 bash C:/dev/jarvis-data/strata/une.sh`. Aucun verdict avant la fin.

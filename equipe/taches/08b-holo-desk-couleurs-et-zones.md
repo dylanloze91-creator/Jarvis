@@ -1,0 +1,40 @@
+---
+statut: en-cours
+pour: senior
+depend-de: 08a
+---
+
+# 08b — Holo desk : des couleurs à la voix, et « dégage ça »
+
+Deux demandes de Dylan, le 28 décembre au soir. Pour après la 08a. Fais-les en deux livraisons, les couleurs d'abord.
+
+## 1. Les couleurs à la voix
+
+« Mets toutes les parois intérieures en jaune, les parois extérieures en rouge, et tous les endroits où il faudra un support en bleu. »
+
+- Un STL n'a pas de couleur : c'est **seulement l'affichage**. Le fichier et l'impression ne changent pas. Pas de 3MF pour l'instant.
+- **Zones à support** : un calcul d'angle, pour la pièce **dans son sens d'impression**, pas comme il la tient en l'air. L'atelier parle déjà de surplombs (`atelier/impression.ts`, `gabarits.ts`) : regarde ce qui se reprend, et dis quel angle est retenu.
+- **Intérieur et extérieur** : sûr sur une pièce de l'atelier, qui sait ce qu'il a construit. Sur un STL venu d'ailleurs, c'est approximatif : Jarvis le dit.
+- « Enlève les couleurs » remet comme avant.
+- Phrases lues par règles d'abord, seulement Holo desk ouvert. « En jaune » ne doit jamais partir vers les images à ce moment-là.
+
+## 2. Montrer une zone et l'enlever
+
+Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « supprime », « enlève cette partie »).
+
+- **Pièce de l'atelier** : la zone montrée correspond à un élément connu (trou, rebord, patte). L'atelier la redessine sans, avec son contrôle habituel. Une paroi dont la pièce ne peut pas se passer : il le dit et ne fait rien.
+- **STL venu d'ailleurs** : retirer un morceau détaché, ou couper à plat, puis **refermer** pour que la pièce reste imprimable. Le contrôle rate : rien n'est changé, et c'est dit. Si c'est trop gros, livre d'abord les pièces de l'atelier et dis-le.
+- Sans zone allumée, « dégage ça » demande laquelle. Jamais deviner.
+- Toujours une **nouvelle version** : « annule » revient à celle d'avant, et le fichier de Dylan n'est jamais modifié.
+- Pointer ne doit ni attraper la pièce, ni déclencher « revenir ». Si le majeur se lit mal, mesure-le et propose l'index à Dylan au lieu de changer tout seul.
+
+**Réussi si** : phrases pour et contre, zones justes sur au moins cinq pièces de l'atelier, zones à support vérifiées sur une pièce au résultat connu, et une suppression suivie de « annule » rend exactement la pièce d'avant.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal
+- 29/12 (testeur) : **réservé pour Qwen 4** : les missions 7 et 8 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.
+- 29/12 (senior) : commencée, `claude/equipe-08b-couleurs` (`cb6b66ed`). La fenêtre sait colorier l'intérieur et l'extérieur, calculés à côté sans figer la vidéo ; vu sur la page construite, sans caméra. Restent les phrases (`couleurs.ts`), les supports (`supports.ts`) et « dégage ça ». En pause : la 03l passe avant.
+- 29/12 (senior) : `43157b8c`. Les couleurs passent de la discussion à la fenêtre, seulement Holo desk ouvert et sur le PC, avant l'atelier et les images. Il manque les missions 7 et 8 de Qwen 4 : `supports.ts`, et `couleurs.ts` qui se branche en un paramètre de `creerHoloDiscussion`. 35 essais ciblés verts ; pas relu, pas de vraie caméra.

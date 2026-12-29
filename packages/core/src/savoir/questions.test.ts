@@ -295,6 +295,9 @@ describe('causes et limites dites autrement (quatre recherches pas déclenchées
     'Combien de broches a un ESP32 ?',
     'Combien de pas par tour fait un moteur NEMA 23 ?',
     'Combien de temps faut-il pour sécher du PETG avant une impression 3D ?',
+    'Combien de temps dure une batterie de voiture ?',
+    'Combien de temps faut-il pour changer un alternateur ?',
+    'Combien de temps pour changer les plaquettes de la voiture ?',
     'Quel serrage maximum pour les bougies ?',
     'Combien de chevaux a ma voiture ?',
     'Quelle hauteur maximale pour une couche avec une buse de 0,4 ?',
@@ -306,6 +309,13 @@ describe('causes et limites dites autrement (quatre recherches pas déclenchées
   ])('%s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
 
   it.each([
+    'combien de temps pour aller à Lyon en voiture',
+    'combien de temps de route en voiture jusqu’à Bordeaux ?',
+    'combien de temps je mets pour aller au travail en voiture',
+    'combien de temps pour laver la voiture',
+    'Combien de kilomètres jusqu’à Lille en voiture ?',
+    'Quelle distance entre Paris et Brest en voiture ?',
+    'Combien de temps faut-il pour garer une voiture ?',
     'Combien de temps a duré la dernière impression 3D ?',
     'Combien de pièces l’imprimante a fait ?',
     'Combien de kilomètres a la voiture ?',

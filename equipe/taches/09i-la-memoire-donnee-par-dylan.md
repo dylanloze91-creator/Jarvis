@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: 05c
 ---
@@ -84,3 +84,10 @@ Réglages → Moi → Ce que Jarvis sait de moi → « Ajouter depuis un fichier
   - **Limites** : « ta » au lieu de « ma » est une consigne au modèle, pas une garantie. Sans aucun souvenir sur la ville, le petit modèle peut encore en inventer une. « C'est toi ? » peut être demandé pour un autre prénom du fichier : il suffit de ne pas répondre.
   - **Suite** : types et style sans erreur ; cœur 7 666, bureau 2 128, banc 756, aucun raté.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni aucun vrai modèle.
+- 28/12, 18 h 45 (testeur) : **vérification commencée, sans modèle** (Dylan se sert de la carte). Les six commits se posent seuls sur la branche commune, sans conflit. « J'habite où ? » et « Dans quelle ville j'habite ? » : « Lieu de vie : à Quimper » part maintenant au modèle (absent avant). Restent les vraies réponses, l'écran et la suite, dès que Dylan a fini.
+- 28/12, 20 h 20 (testeur) : **suite seule** sur la branche commune : types et style bons, cœur 7 460, bureau 2 120, banc 756, aucun raté. Restent les vraies réponses et l'écran. La carte graphique est laissée à Dylan, qui essaie sa version.
+- 28/12, 20 h 50 (testeur) : **validée et fusionnée**, ses six commits seuls. Vrai petit modèle, personne inventée, vraie fenêtre, dossiers neufs.
+  - 12 questions qui ont besoin d'un souvenir, 2 passages : justes, sauf « Propose-moi une recette », qui n'en a donné aucune (0 sur 2). En discussion neuve, elle en donne une 4 fois sur 4, sans noix de cajou. « J'habite où ? » : « À Quimper », 2 sur 2.
+  - 10 questions sans rapport, 1 passage : aucune ne parle de lui.
+  - « Retiens que j'habite à Brest », puis le fichier : contraire signalé. « Armelle, c'est toi ? » est demandé ; après « Oui », l'allergie est bien la sienne. Plus aucune date de note dans les réponses.
+  - **Reste, pas bloquant** : pour une idée de repas, il cite presque toujours le café préféré, même quand ça n'apporte rien. Et il mélange « tu » et « vous » malgré « La tutoyer ».

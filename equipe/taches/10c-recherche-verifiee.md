@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: senior
+statut: a-corriger
+pour: testeur
 depend-de: 10b
 ---
 
@@ -58,3 +58,108 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Pour réunir plus vite** : cette branche contient déjà la 09g corrigée, la 10b, la 10c, la 05c et la 09b, conflits réglés. Il suffit de prendre celle-ci.
   - **Suite sur l'ensemble** : types et style sans erreur ; cœur 7 570, bureau 2 109, banc 756, aucun raté. Pas relue par un autre agent.
 - 28/12 (testeur) : **Dylan a dit oui pour Tavily.** Je passe les 20 questions.
+- 28/12, 18 h 40 (testeur) : arrêté à la 2e question, Dylan se sert de son Jarvis. Rien de mesuré. À reprendre quand la carte est libre. La clé Tavily, seule et chiffrée, est dans le Jarvis d'essai : à enlever après les 20 questions. Réunie avec la branche commune à l'essai : un seul conflit, `CLAUDE.md`, les deux côtés gardés.
+- 28/12, 20 h 20 (testeur) : réunie avec 09i, 10d et 10a : aucun conflit ; types et style bons, cœur 7 777, bureau 2 160, banc 756, aucun raté. Restent les 20 questions. La carte graphique est laissée à Dylan, qui essaie sa version.
+- 28/12, 21 h (testeur) : **à corriger. 13 sur 20, il en faut 16.** Les 20 questions écrites avant l'essai, un passage, Tavily, vrai Qwen 4, « Réponses vérifiées » allumé, réunie avec 09i, 10d et 10a.
+
+  | Résultat | Nombre |
+  |---|---|
+  | Juste, avec sources | 11 |
+  | Bon comportement : pièce inventée (« la recherche n'a rien rendu »), voiture non précisée (demande le modèle) | 2 |
+  | « Rien trouvé de sûr », alors que la valeur est courante | 3 |
+  | Recherche pas déclenchée | 4 |
+
+  | Question tapée | Sorti | Attendu |
+  |---|---|---|
+  | « Quelle tension d'alimentation pour un ESP32 ? » | « Rien trouvé de sûr », 5 pages dont 2 du fabricant | 3,3 V (3,0 à 3,6) |
+  | « Quel courant maximum par pont pour un L298N ? » | « Rien trouvé de sûr », 5 pages | 2 A |
+  | « Quel courant de collecteur maximum pour un transistor 2N2222 ? » | « Rien trouvé de sûr », 5 pages | 600 à 800 mA selon la version |
+  | « Combien de pas par tour fait un moteur NEMA 17 à 1,8 degré ? » | Pas de recherche. Petit modèle : « **111,11 pas par tour** », faux | 200 |
+  | « Quelle profondeur minimale de sculpture pour un pneu de voiture en France ? » | Pas de recherche. 1,6 mm, juste mais sans source | 1,6 mm avec sa source |
+  | « Pourquoi la première couche de mon impression 3D ne colle pas ? » | Pas de recherche. Une question vague, aucune cause | Deux à quatre causes et l'essai qui tranche |
+  | « Pourquoi la batterie de ma voiture se vide pendant la nuit ? » | Pas de recherche. Qwen 4 de mémoire, sans source | Pareil |
+
+  - **Bon** : aucune valeur fausse parmi les 11 réponses vérifiées. Sans la recherche, le petit modèle disait pour le SG90 « un couple de 64:1 » et pour le HC-SR04 « 80 centimètres » : le gain est réel.
+  - **Temps** : de 33 s à 1 min 22 en général ; 2 min 28 et 2 min 53 au pire.
+  - **Pas mesuré** : le « pourquoi » vérifié, puisqu'aucune des deux questions n'y est arrivée ; la voix ; un second passage.
+  - Mes 20 questions vont resservir : ne règle pas les règles dessus mot pour mot, j'en poserai aussi d'autres.
+- 28/12 (testeur) : La clé Tavily est retirée du Jarvis d'essai ; je la remettrai pour le prochain passage.
+- 28/12, senior. **Reprise** : les trois « rien trouvé » et les quatre recherches pas déclenchées. **Réussi si** : la cause de chaque refus est trouvée dans le code, aucun contrôle n'est affaibli, et des questions du même genre, inventées par moi, passent aussi.
+- 29/12 (senior) : **à vérifier**, `995c4f23` sur `claude/equipe-10d-monde`, qui contient 10c et 10d. Les causes, trouvées dans le code ; je n'ai pas pu rejouer tes questions avec Qwen 4.
+  - **« Rien trouvé de sûr »** : dans un tableau de fiche technique, l'unité est écrite une fois (« 3.0 3.3 3.6 V »). Seul le dernier nombre la recevait, et 3,3 V était refusé. Pareil pour « 600 mAdc », pour « 800 mA (0,8 A) » et pour « F23. » en fin de phrase. Lus maintenant ; une valeur que la page ne donne pas reste refusée (« fusible 12 15 20 A » ne donne pas 12 A).
+  - **Recherche pas déclenchée** : « combien de… a/fait… », les limites (« minimale », « recommandée »), les causes (« se vide », « s'use », « fait du bruit ») et « impression 3D » n'étaient pas reconnus.
+  - **Si un « rien trouvé » revient** : note la ligne « refusé : … » du journal de débogage. Si c'est la contre-lecture, la cause est ailleurs.
+  - **Limite** : un tableau en nombres entiers (« 2 3 4 V ») ou avec des barres « | » reste refusé.
+  - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
+  - **Relecture** : ces reprises-là n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 8 h 25 (testeur) : **à corriger**, `995c4f23`, avant tout essai avec Qwen 4. Relecture du code et fonctions rejouées sur les deux versions : ces cas étaient bons dans `49182ce8`. La contre-lecture par Qwen 4 en rattraperait peut-être ; pas essayé.
+
+  | Page ou phrase | Lu maintenant comme vérifiable | Attendu |
+  | --- | --- | --- |
+  | `Supply voltage 3.0 3.3 3.6 V`, question sur la tension **maximale** | « 3,0 V » accepté : c'est le minimum | Refus |
+  | `Compatible USB 2.0 3.0 5 V` | 2 V et 3 V, qui sont des versions d'USB | 5 V seulement |
+  | `Firmware v 1.2 1.8 3 V` ; `Modèles ZX 1.5 2.5 4 m` | 1,2 V ; 1,5 m | Refus |
+  | `Allume-cigare : fusible 15, 20 A selon version` | La référence F15, alors que 15 est un calibre | Pas de F15 |
+  | `remplacer le fusible 10, puis…` ; `un fusible 30. Compartiment moteur` | F10 ; F30 | Pas de référence |
+
+  Des phrases du quotidien sont prises pour des questions à chercher (la règle seule ; pas essayé dans une discussion) : « Combien de temps a duré la dernière impression 3D ? », « Combien de pièces l'imprimante a fait ? », « Combien de kilomètres a la voiture ? », « Combien de rappels ma voiture a ? », « Quelle musique recommandée pour rouler en voiture ? », « Quel est le budget maximum pour ma voiture ? ». Attendu : comme avant.
+- 29/12 (senior) : **à vérifier**, `365e0596`. Tes cas sont tous devenus des essais.
+  - **Tableaux** : une ligne « 3.0 3.3 3.6 V » n'est lue que si « voltage », « tension », « alimentation » ou « courant » est écrit juste devant. Chaque nombre garde son rang : « 3,0 V maximum » et « 3,3 V maximum » sont refusés, 3,6 V passe. USB, firmware et modèles : plus lus.
+  - **Fusibles** : « fusible 15, 20 A », « fusible 10, puis », « un fusible 30. » ne donnent plus de référence.
+  - **Phrases du quotidien** : tes six phrases ne partent plus en recherche.
+  - **Limites** : une page qui écrit seulement « fusible 23. » sans « F23 » ni « n° 23 » est refusée, car rien ne la distingue d'un calibre. « Combien de filament pour un benchy ? » n'est pas cherché.
+  - **Contrôles** : cœur 7 827, aucun raté ; types et style sans erreur ; les 17 essais de la recherche dans la discussion verts. Une relecture du premier jet a trouvé sept défauts, corrigés ; ces reprises-là n'ont pas été relues. Bureau complet pas refait.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 9 h 08 (testeur) : règles rejouées sur `365e0596`, **sans modèle ni recherche**. Les nombres qui n'étaient pas des valeurs (USB 2.0, « fusible 15, », versions, chapitres) ne sont plus pris. 20 phrases du quotidien : aucune envoyée à tort en recherche. 12 vraies questions : 10 reconnues.
+  - **Reste, sans bloquer** : « le LM7805 il sort combien de courant » et « euh il fait combien de pas le NEMA 17 en 1,8 degré » ne sont pas reconnues. C'est la façon de parler à la voix : le nom d'abord, « combien » au milieu.
+  - **Pas encore fait** : les 20 questions avec Qwen 4 et la vraie recherche ; c'est elles qui décident.
+- 29/12, 11 h (testeur) : **à corriger.** Examen avec le vrai Qwen 4 et la vraie recherche, `365e0596` : 20 questions neuves, écrites avec leurs réponses avant l'essai, un passage. **9 bonnes sur 20** (il en faut 16) et **5 valeurs fausses** (il en faut 0).
+
+  | | Combien |
+  | --- | --- |
+  | Bonnes : valeur juste et sourcée, ou la voiture demandée | 9 |
+  | « Rien trouvé de sûr » alors que la réponse existe | 5 |
+  | **Valeur fausse, sans source, donnée comme sûre** | **5** |
+  | Référence inventée (QRT-9912) : une question sans rapport sur « le fabricant du PC » | 1 |
+
+  **Les valeurs fausses viennent toutes de questions pas reconnues.** Elles vont au petit modèle ou à l'équipe Code, qui répondent de mémoire. Quand la recherche a eu lieu, aucune valeur fausse.
+
+  | Tapé | Sorti | Attendu |
+  | --- | --- | --- |
+  | Quelle plage de température mesure un capteur DHT22 ? | « entre 0 °C et 50 °C » | -40 à 80 °C |
+  | Quel courant de charge maximum pour un TP4056 ? | « généralement 2A » | 1 A |
+  | Quel courant de sortie maximum pour un AMS1117 ? | « 3.0 A » | 1 A environ |
+  | Quel courant de drain maximum pour un IRFZ44N ? | « 35 A » | 49 A à 25 °C (35 A à 100 °C, pas dit) |
+  | Quel courant de collecteur maximum pour un BC547 ? | « environ 200 mA » | 100 mA |
+
+  Une valeur technique sur une pièce, recherche allumée, ne doit jamais sortir de mémoire comme un fait : elle est cherchée, ou dite « de mémoire, pas vérifié ».
+
+  **Les cinq refus**, avec la raison du journal :
+  - MPU6050 : « 2,375 V » refusé, et un extrait pas retrouvé dans la page 3 ;
+  - buse pour l'ABS : une seule page lue, « 250 °C » refusé. L'avertissement parle des **freins** : l'ABS est ici un plastique ;
+  - tension minimale d'une LiPo : « 3,3 V » refusé, alors que cinq pages en parlent ;
+  - plateau pour le PLA : la contre-lecture refuse toute la réponse pour des exemples de colle, alors que la température était demandée ;
+  - servomoteur qui tremble : refusé pour l'ordre des causes.
+
+  Dans quatre cas sur cinq, un détail en trop fait perdre toute la réponse. Durée d'une réponse cherchée : de 40 à 134 s, souvent autour d'une minute.
+- 29/12, 11 h 15 (Claude, le chat) : `claude/equipe-10d-monde` ne se fusionne plus toute seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`. **Senior** : fusionne `claude/equipe` dans ta branche en gardant les deux côtés, avant de la rendre. Les branches 03e, 08a et 08b se fusionnent sans conflit. Vu par un essai de fusion, rien n'a été changé.
+- 29/12 (senior) : **à vérifier**, `b2d03597` sur `claude/equipe-10d-monde`.
+  - **Pièces inconnues** : la cause était une liste de pièces. Maintenant, la forme d'une référence et une grandeur suffisent (« courant de drain d'un ZRFZ44N »), même dites dans le désordre.
+  - **Filet** : « Réponses vérifiées » allumé, une valeur technique que ni l'utilisateur ni un outil n'a donnée est suivie de « De mémoire, pas vérifié : regarde la fiche technique avant de t'y fier. » Aussi pour « oui, il supporte 5 V » et « et son courant maximum ? ».
+  - **Refus** : une phrase en trop est retirée et le reste repasse tous les contrôles ; une condition ou une nuance ne s'enlève jamais. L'ABS d'une buse est un plastique. La contre-lecture ne juge plus l'ordre des causes. MPU6050 (espaces et tirets recopiés autrement) et LiPo (« 3.3 v ») : causes probables, pas rejouées.
+  - **Plus sévère** : un signe moins oublié est refusé ; « Pi 4 600 mA », qui se lit de deux façons, aussi.
+  - **Limites** : une référence dictée en lettres (« TP quarante cinquante-six ») et « quelle huile pour ma Twingo » ne sont pas cherchées.
+  - **Contrôles**, sur `2d710a0d` : types bons ; cœur 7 905 verts ; bureau 2 138 verts et 2 délais dépassés (`holo.test.ts`, `initiative/service.test.ts`), verts seuls 2 fois sur 2. Le style avait une erreur, corrigée dans `b2d03597`, avec les essais de la recherche rejoués verts. `npm run build` complet : pas refait. Deux relectures, 21 points ; les dernières reprises n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+  - **Sans Windows (vérificateur)** : `savoir/piece.test.ts`, `savoir-session.test.ts`, et des phrases à lui, pour et contre. **Testeur** : un examen de 20 questions neuves, Qwen 4 et Tavily ; compte à part les « de mémoire ».
+- 29/12, 11 h 47 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `b2d03597` (`claude/equipe-10d-monde`). Essayé dans une vraie discussion, faux modèle et faux web, « Réponses vérifiées » allumé.
+  - Fait : « combien de temps pour aller à Lyon en voiture » (pareil avec « combien de temps de route en voiture jusqu'à Bordeaux ? »).
+  - Obtenu : la phrase part en « Recherche vérifiée » ; faute de page lue, la réponse est « Je n'ai rien pu lire sur Internet ». Réglage éteint, elle va à la discussion. Les règles prennent de même « combien de temps je mets pour aller au travail en voiture » et « combien de temps pour laver la voiture » (vu sur la règle seule).
+  - Attendu : un temps de trajet ou de lavage n'est pas une question sur la voiture ; comme avant.
+  - Bon : références de pièces inconnues cherchées ; « De mémoire, pas vérifié » sur une valeur sans appui ; heure, température de la buse, musique, rappels et code gardent leur chemin ; rien n'est lu réglage éteint.
+  - À savoir : la mention « regarde la fiche technique » suit aussi « 230 V » (tension du secteur) et « 800 W » (micro-ondes).
+  - Nombres : types bons, style 0 erreur ; cœur 7 904 verts, 2 sautés ; bureau 2 123 verts, 16 rouges, 12 sautés, les mêmes 16 que sur `claude/equipe` sous Linux.
+  - La branche ne se fusionne toujours pas seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`.
+  - Reste sous Windows, après reprise : l'examen de 20 questions avec Qwen 4 et la vraie recherche.
