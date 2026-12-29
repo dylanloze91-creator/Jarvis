@@ -51,8 +51,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 29/12, 18 h 27.
+Écrit le 29/12, 21 h 41.
 
-- **Corrigé, à vérifier** : la retouche de « Qwen 4 relit sans écrire » (03r). Jarvis pouvait l'arrêter sans lui laisser une chance d'écrire ; il a maintenant toujours un tour pour ça. Essayé sans le vrai Qwen 4.
+- **Corrigé, à vérifier** : les essais lents (03t). Si le même fichier avait un essai déjà cassé avant la mission, Jarvis mettait encore la lenteur sur le dos de Qwen 4 ; ce n'est plus le cas. Essayé sans le vrai Qwen 4.
 - **Rendu à son auteur** : rien.
+- **À savoir** : un essai déjà cassé avant la mission la fait toujours finir « Échec », même si elle n'a rien abîmé. C'était déjà ainsi, je n'ai pas changé cette règle.
 - **À demander à Dylan** : rien.
