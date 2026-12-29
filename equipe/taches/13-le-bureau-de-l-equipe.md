@@ -17,4 +17,12 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 
 **Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
 
+## Pistes trouvées par Claude (le chat), le 29 décembre
+
+Lues sur leurs pages, rien d'installé ni d'essayé. Dylan n'a encore rien choisi ; installer un programme attend son oui.
+
+- **BagIdea Office** (`bagidea/bagidea-office`, licence MIT) : la plus proche. Windows 11 annoncé stable, montre les sessions Claude Code, réunions entre agents, modèle au choix par agent dont Ollama. À vérifier : ce qu'il lit et envoie, ses accords automatiques (à garder coupés), son mode qui lance lui-même des agents (ne pas s'en servir au début).
+- **Pixel Agents** (`pixel-agents-hq/pixel-agents`, MIT) : un personnage par session Claude Code ; pas de modèle local aujourd'hui.
+- **Claw3D** (`iamlukethedev/Claw3D`, MIT) : vraie 3D, mais pour OpenClaw et Hermes, pas Claude Code.
+
 ## Journal
