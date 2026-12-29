@@ -29,12 +29,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 29/12, 17 h 20.
+Écrit le 29/12, 19 h 07.
 
 - **Bon et fusionné** : annuler une mission en parlant (03i), « retire la mission » (03g), la discussion de Développeur qui redescend (03q).
-- **Bon, la suite est à essayer sous Windows** : « Mon monde » (10d) et les couleurs du Holo desk (08b). La 03p est bonne aussi, mais attend la 03o.
-- **À corriger** : un essai qui ne vérifie rien peut encore donner « Réussie » (03o) ; le topo tait encore « En place, sauf la voix » (11c) ; Jarvis peut arrêter Qwen 4 sans lui avoir dit d'écrire (03r) ; le bureau cache des demandes et son son reste parfois muet (13).
-- **Ce qui coince** : rien.
+- **Bon, à réunir par le testeur** (Windows déjà bon) : le topo sur le téléphone et « dégage le trou » dans le Holo desk. La recherche vérifiée est bonne aussi, à essayer avec le vrai Qwen 4.
+- **À corriger** : sur du code qui attend une réponse, un essai qui ne vérifie rien peut encore donner « Réussie » ; une correction dont le calcul est faux peut s'afficher « calculé par Jarvis ».
+- **Ce qui coince** : Qwen 4 qui tourne en rond est corrigé, mais ça et « rien d'écrit, on dit pourquoi » attendent la correction de la méthode. Le bureau : un autre passage le recontrôle en ce moment.
 - **À demander à Dylan** : rien.
 
 ## Bureau
