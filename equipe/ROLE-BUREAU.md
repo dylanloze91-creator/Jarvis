@@ -8,6 +8,8 @@ Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel
 
 **Pour Dylan d'abord, la porte ouverte aux autres.** Rien de propre à lui n'est écrit en dur : l'équipe, les noms, les postes, les dossiers et le dépôt suivi viennent d'un fichier de réglages. Chaque dessin, son ou bibliothèque a une licence qui permettrait de donner ou de vendre l'appli un jour. C'est tout : ni comptes, ni paiement, ni site.
 
+**Personne d'autre ne la reçoit avant qu'elle soit bien faite** (Dylan, 29 décembre), et c'est lui qui le décide. Au minimum : un mois d'usage par lui sans panne qui bloque ; installée sur un PC neuf par quelqu'un qui n'est pas développeur, sans aide ; aucune clé ni donnée qui sorte du PC sans que ce soit dit ; chaque erreur expliquée en français simple.
+
 ## Ce que tu fais
 
 - Seulement les cartes `pour: bureau`. Aucune prête : arrête-toi, en une ligne.
