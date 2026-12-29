@@ -195,6 +195,19 @@ const memeQuestion = (carnet: CarnetSavoir, question: string, element: ElementMo
   return cle ? carnet.entrees.filter((entree) => (entree.element?.id ?? null) === (element?.id ?? null) && cleQuestion(entree.titre, element) === cle) : [];
 };
 
+/**
+ * La même chose dite autrement (« quelle est la portée d'un… », « c'est quoi la portée du… ») : les mots de l'une
+ * sont tous dans l'autre, avec les mêmes chiffres. Assez pour se méfier d'une réponse, jamais assez pour la donner.
+ */
+function questionProche(a: string, b: string, element: ElementMonde | null): boolean {
+  const mots = (question: string): Set<string> => new Set(cleQuestion(question, element).split(' ').filter((mot) => mot && !/^(?:quoi|combien|comment|donne|connais|sais)$/.test(mot)));
+  const [x, y] = [mots(a), mots(b)];
+  const [petit, grand] = x.size <= y.size ? [x, y] : [y, x];
+  if (petit.size < 2 || ![...petit].every((mot) => grand.has(mot))) return false;
+  // Un chiffre, une lettre qui désigne (« USB-A ») ou un lieu en plus : une autre question.
+  return [...grand].every((mot) => petit.has(mot) || !(/\d/.test(mot) || /^(\p{L})\1\1$/u.test(mot) || mot === 'emplacement' || mot === 'moins'));
+}
+
 const dateCompte = (question: string): boolean => {
   const { prix, nouveaute } = analyserQuestion(question);
   return prix || nouveaute;
@@ -210,6 +223,8 @@ export function direDuCarnet(carnet: CarnetSavoir, question: string, element: El
     .map((entree) => ({ ...entree, question: forme }));
   const vu = consulterCarnet({ version: 1, entrees }, question, element, maintenant, { dateCompte: compte });
   if (vu.kind !== 'reponse') return null;
+  // La même réponse a été dite fausse, à une autre tournure : on cherche à nouveau. Sa propre correction reste.
+  if (!vu.entree.corrigee && dejaDiteFausse(carnet, vu.entree, element)) return null;
   const danger = sujetDangereux(question)?.avertissement;
   // Son propre texte : aucune page ne l'a dit.
   if (vu.entree.corrigee) return { texte: [danger, `D’après ton carnet, corrigé par toi le ${direDate(vu.entree.date)} : ${vu.entree.reponse}`].filter(Boolean).join('\n\n'), entree: vu.entree };
@@ -239,12 +254,13 @@ export function pourLeCarnet(enquete: Enquete, question: string, element: Elemen
   };
 }
 
-/** Est-ce la réponse qu'il a déjà dite fausse ? */
+/** Est-ce la réponse qu'il a déjà dite fausse, à cette question ou à la même dite autrement ? */
 export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): EntreeCarnet | null {
   const valeurs = valeursDansTexte(entree.reponse);
   return (
-    memeQuestion(carnet, entree.titre, element).find((autre) => {
-      if (autre.retour !== 'faux') return false;
+    carnet.entrees.find((autre) => {
+      if (autre.retour !== 'faux' || (autre.element?.id ?? null) !== (element?.id ?? null)) return false;
+      if (cleQuestion(autre.titre, element) !== cleQuestion(entree.titre, element) && !questionProche(autre.titre, entree.titre, element)) return false;
       if (plat(autre.reponse) === plat(entree.reponse)) return true;
       const avant = valeursDansTexte(autre.reponse);
       return valeurs.length > 0 && valeurs.length === avant.length && valeurs.every((valeur) => avant.some((one) => memeValeur(valeur, one)));

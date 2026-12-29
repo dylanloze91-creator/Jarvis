@@ -179,6 +179,18 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
     expect((await jarvis.store.carnet()).entrees.map((one) => one.retour)).toEqual(['faux']);
   });
 
+  it('« c’était faux » dit d’une autre tournure : la première ne revient plus « vérifiée » (raté du 28 décembre)', async () => {
+    const reponse = trouve('C’est le fusible F23, de 15 A.');
+    const jarvis = await garage([reponse, BONNE, reponse, BONNE, reponse, BONNE], [ZITA]);
+    await jarvis.say(CLIM);
+    await jarvis.say('ça a marché');
+    expect((await jarvis.say('Quel fusible protège la clim de ma voiture ?')).reply).toContain('F23');
+    expect((await jarvis.say('c’était faux')).reply).toContain('ne te redonnerai plus');
+    const encore = (await jarvis.say(CLIM)).reply;
+    expect(encore).not.toContain('D’après ton carnet');
+    expect(encore).toContain('déjà dite fausse');
+  });
+
   it('deux voitures : une seule question, et la réponse suffit', async () => {
     const jarvis = await garage([trouve('C’est le fusible F23, de 15 A.'), BONNE], [ZITA, OLGA]);
     expect((await jarvis.say(CLIM)).reply).toBe('La Zita ou la Olga ?');

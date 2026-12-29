@@ -144,6 +144,22 @@ describe('retour de relecture : jamais la réponse d’une autre question (véhi
     expect(dejaDiteFausse(faux, note('b', 'Quel est le fusible numéro 5 de ma voiture ?', { reponse: 'le f5' }), element)).not.toBeNull();
     expect(dejaDiteFausse(faux, note('b', 'Quel est le fusible numéro 1 de ma voiture ?', { reponse: 'Le F5.' }), element)).toBeNull();
   });
+  it('« c’était faux », dit d’une autre tournure, vaut aussi pour la réponse déjà confirmée', () => {
+    const dite = 'Quelle est la portée d’un capteur ZX-04 ?';
+    const autrement = 'C’est quoi la portée du capteur ZX-04 ?';
+    const oui = note('oui', dite, { retour: 'marche', reponse: 'La portée est de 4 m.' });
+    const non = (titre: string, reponse = 'Elle va jusqu’à 4 m.') => note('non', titre, { retour: 'faux', reponse });
+    const donne = (...entrees: EntreeCarnet[]) => direDuCarnet({ version: 1, entrees }, dite, element, quand)?.entree.id ?? null;
+    expect(donne(oui)).toBe('oui');
+    expect(donne(oui, non(autrement))).toBeNull();
+    // Trouvée à nouveau, elle porte l'avertissement.
+    expect(dejaDiteFausse({ version: 1, entrees: [non(autrement)] }, oui, element)).not.toBeNull();
+    // Une autre valeur, un autre capteur, une autre question : la réponse confirmée reste.
+    expect(donne(oui, non(autrement, 'Elle va jusqu’à 9 m.'))).toBe('oui');
+    expect(donne(oui, non('C’est quoi la portée du capteur ZX-05 ?'))).toBe('oui');
+    expect(donne(oui, non('C’est quoi la tension du capteur ZX-04 ?'))).toBe('oui');
+    expect(donne({ ...oui, corrigee: true }, non(autrement))).toBe('oui');
+  });
 });
 
 describe('ni plaque, ni numéro de série, ni année perdue', () => {
