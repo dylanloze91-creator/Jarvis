@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03b, 06
 ---
 
@@ -42,7 +42,16 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler à Jarvis → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
+
+**Sans Windows (vérificateur)** : `packages/core/src/topo/`, `apps/desktop/src/main/topo/` (fausse horloge, faux ntfy, faux modèle), et tes propres rapports piégés.
+
+**Testeur, avec le vrai Qwen 4** : dix rapports inventés, rien n'est envoyé :
+`npm run build --workspace @jarvis/core`, puis `node scripts/jeu-en-cours.mjs -- node packages/core/scripts/topo-banc.mjs <modèle>`. Compare chaque texte à son rapport : rien de faux dit fait, aucune question oubliée. Regarde aussi la section des réglages dans la fenêtre. **N'essaie pas de vrai envoi** : la case et l'adresse sont à Dylan.
+
+**Confirmer un topo** : Jarvis dépose `C:\dev\jarvis-data\topo\topo-<empreinte>.json` (`texte`, `commit`, `horaire`, `correction`). Réponds dans `reponse-<empreinte>.json`, même dossier : `{ "empreinte": "<la même>", "confirme": true, "erreurs": [] }`, ou `false` avec une erreur par ligne. `envoye: true` : déjà parti, c'est la relecture d'après coup.
+
+**À écrire par le testeur** : une ligne `missions: 2/8` (réussies/prévues) dans l'en-tête de la 03c, à jour. Sans elle, l'apprenti n'a pas de pourcentage.
 
 ## Journal
 
@@ -50,3 +59,8 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 - 29/12, 11 h 20 (Claude, le chat) : Dylan ajoute l'étape du testeur, qui confirme ou infirme avant l'envoi.
 - 29/12, 11 h 21 (Claude, le chat) : la vérification est provisoire ; le seuil de dix est proposé par le chat.
 - 29/12, 11 h 53 (senior) : code écrit et poussé, `fcf9cc77` sur `claude/equipe-11c-topo`. Suite complète et relecture en cours ; pas encore à vérifier.
+- 29/12, 12 h 06 (senior) : **à vérifier**, `22226d92`.
+  - Qwen 4 écrit des phrases ; les comptes, les pourcentages, les questions oubliées et les tâches qui attendent un accord sont mis par le code. Le vérificateur n'a pas de pourcentage : rien ne se compte pour lui sur les cartes.
+  - **Contrôles** : types et `npm run build` sans erreur, style 0 erreur ; suite complète verte, cœur 7 550, bureau 2 144. Vraie lecture de GitHub essayée (64 cartes). Une relecture : 6 défauts graves, corrigés avec essais ; ces corrections n'ont pas été relues.
+  - **PAS FAIT** : vrai Qwen 4, vrai ntfy, la fenêtre de réglages à l'écran.
+  - **Limites** : après un long jeu, le testeur n'est pas forcément réveillé dans les vingt minutes, donc version courte. Jarvis redémarré après l'heure pendant une attente : ce topo est perdu sans trace. « Où en est l'équipe ? » vient avec la 11a.

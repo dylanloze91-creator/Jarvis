@@ -6,13 +6,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 11 h 53.
+Écrit le 29/12, 12 h 06.
 
-- **Rendu ce matin, à vérifier** : les réponses vérifiées (une valeur donnée sans recherche est annoncée « de mémoire, pas vérifié ») ; les demandes de code dans la discussion (« vas-y » ne relance plus une ancienne demande) ; annuler une mission avec d'autres mots, comme « stop la mission ».
-- **En cours** : le topo de l'équipe sur le téléphone de Dylan. Le code est écrit ; les contrôles et la relecture tournent. Rien n'a été envoyé pour de vrai.
-- **Ensuite** : les couleurs et les gestes du Holo desk, puis la voix de la boîte à idées. Ils attendent des morceaux confiés à Qwen 4.
+- **Rendu, à vérifier** : le topo de l'équipe envoyé par Jarvis sur le téléphone. Tous les essais automatiques passent ; il reste à l'essayer avec le vrai Qwen 4. Rien n'a été envoyé pour de vrai.
+- **Rendu plus tôt, à vérifier** : les réponses vérifiées, les demandes de code dans la discussion, annuler une mission avec d'autres mots.
+- **Ensuite** : « dégage ça » sur le Holo desk, puis la voix de la boîte à idées quand son cœur, confié à Qwen 4, sera là.
 - **Ce qui coince** : rien.
-- **À demander à Dylan** : rien.
+- **À demander à Dylan** : rien. Pour le topo, il cochera lui-même la case, dans la version qui suit la 5.0.85.
 
 ## Testeur
 
