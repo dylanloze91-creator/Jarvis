@@ -212,4 +212,4 @@ export const HOLO_QUELLE_PARTIE = 'Quelle partie ? Montre-la avec le majeur, les
 export const HOLO_PARTIE_DE_BASE = 'Ça, c’est la forme même de la pièce : elle ne peut pas s’en passer. Je n’ai rien changé.';
 export const HOLO_PARTIE_INCERTAINE = 'Je ne suis pas sûr de la partie que tu montres : je préfère ne rien enlever. Dis-moi son nom, par exemple « enlève le rebord ».';
 export const HOLO_PARTIE_MODELE = 'Sur ce modèle de pièce, je ne sais pas enlever une partie en la montrant. Je n’ai rien changé.';
-export const HOLO_PARTIE_IMPORTEE = 'Sur un fichier venu d’ailleurs, je ne sais enlever qu’un morceau détaché, et celui-ci est d’un seul tenant. Je n’ai rien changé.';
+export const HOLO_PARTIE_IMPORTEE = 'Sur un fichier venu d’ailleurs, je ne sais enlever qu’un morceau détaché et bien fermé, et je n’en vois pas ici. Je n’ai rien changé.';

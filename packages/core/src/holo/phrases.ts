@@ -20,7 +20,8 @@ const FERMER = new RegExp(`^${TETE}(?:ferme|fermer|quitte|quitter|coupe|couper|a
 const ANNULER = new RegExp(`^${TETE}(?:annule|annuler|annule ca|annule le dernier changement|reviens en arriere|version d avant|la version d avant|remets la version d avant)${FIN}$`);
 const REMETTRE = new RegExp(`^${TETE}(?:remets|remettre|replace|replacer) (?:la piece|la) (?:en place|a sa place|au milieu|au centre)${FIN}$`);
 
-const DEBUT_DEGAGER = '(?:(?:ok|oui|bon|allez|vas y|alors|et) )*';
+/** « Oui, supprime » répond peut-être à une autre question : ne compte que si une partie est allumée. */
+const DEBUT_DEGAGER = '(?:(?:ok|allez|vas y|alors) )*((?:(?:oui|bon|et|ok) )+)?';
 
 /** « dégage ça », « supprime », « enlève cette partie », « vire ce trou » : ce qui est montré du doigt, jamais « enlève le rebord » (l'atelier le lit). */
 const DEGAGER = new RegExp(
@@ -35,7 +36,7 @@ const DEGAGER = new RegExp(
  */
 export function lireDegager(texte: string): { mot: string | null; siAllume: boolean } | null {
   const lu = DEGAGER.exec(nettoyer(texte));
-  return lu ? { mot: lu[3] ?? null, siAllume: Boolean(lu[1] ?? lu[2]) } : null;
+  return lu ? { mot: lu[4] ?? null, siAllume: Boolean(lu[1] ?? lu[2] ?? lu[3]) } : null;
 }
 
 const nettoyer = (texte: string): string => plier(texte).replace(/[.,-]/g, ' ').replace(/\s+/g, ' ').trim();

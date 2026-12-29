@@ -199,7 +199,7 @@ describe('Holo desk — « dégage ça »', () => {
   it.each(['enlève celle-là', 'enlève celui-là', 'OK dégage ça', 'Vas-y, supprime ça', 'enlève ça là'])('« %s » : aussi', (phrase) => {
     expect(lireDegager(phrase)).toEqual({ mot: null, siAllume: false });
   });
-  it.each(['enlève-le', 'supprime-la', 'dégage-les', 'efface ça'])('« %s » : seulement si une partie est allumée', (phrase) => {
+  it.each(['enlève-le', 'supprime-la', 'dégage-les', 'efface ça', 'oui supprime', 'bon, vire ça'])('« %s » : seulement si une partie est allumée', (phrase) => {
     expect(lireDegager(phrase)).toEqual({ mot: null, siAllume: true });
   });
   it('« ce trou » : le mot est gardé', () => {

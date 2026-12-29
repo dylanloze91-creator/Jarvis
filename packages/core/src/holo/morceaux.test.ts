@@ -28,6 +28,23 @@ describe('Holo desk — morceaux détachés d’un fichier importé (tâche 08b)
     expect(sansMorceau(p, m, 2)).toBeNull();
   });
 
+  it('un cube creux au milieu d’une cage : son vide reste à lui', () => {
+    const barre = (x: number, y: number, z: number, l: number, p: number, h: number): number[] => cube(1).map((v, i) => [x, y, z][i % 3]! + v * [l, p, h][i % 3]!);
+    // Une cage d'un seul tenant : un cube de 60 percé de part en part (boîte creuse sans couvercle, posée autour).
+    const cage = Array.from(maillageBoiteCreuse(60, 60, 60, 2, 2));
+    const creux = [...barre(20, 20, 20, 20, 20, 20), ...envers(barre(22, 22, 22, 16, 16, 16))];
+    const p = colle(cage, creux);
+    const m = morceauxDe(p)!;
+    expect(m.tailles).toEqual([[60, 60, 60], [20, 20, 20]]);
+    expect(sansMorceau(p, m, 0)).toEqual(colle(creux));
+    expect(sansMorceau(p, m, 1)).toEqual(colle(cage));
+  });
+
+  it('un morceau mal cousu : rien n’est proposé', () => {
+    const ouvert = cube(5, 30).slice(0, -9);
+    expect(morceauxDe(colle(cube(10), ouvert))).toBeNull();
+  });
+
   it('un vide intérieur part avec la matière qui l’entoure, jamais tout seul', () => {
     const p = colle(cube(30), envers(cube(10, 10)), cube(5, 50));
     const m = morceauxDe(p)!;
