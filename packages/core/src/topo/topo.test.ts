@@ -168,7 +168,34 @@ describe('choisir, jamais écrire', () => {
     const text = topo('COINCE: 1\nTESTEUR: 2\nVERIFICATEUR: 4', team);
     expect(text).toContain('Ce qui coince : Internet ne répond plus. Aussi : Testeur, « Raté : la recherche, 11 sur 20. » ; Vérificateur, « À corriger : la recherche et le bureau. ».');
     team.report.parts.testeur = Array.from({ length: 8 }, (_, index) => `- **Raté** : essai ${index}.`).join('\n');
-    expect(topo('COINCE: 1', team)).toContain(' ; et 5 autres.');
+    const all = topo('COINCE: 1', team);
+    for (let index = 0; index < 8; index += 1) expect(all).toContain(`essai ${index}.`);
+  });
+
+  /** Vérificateur, 29 décembre : douze sur quatorze disparaissaient quand Qwen 4 choisissait un autre point. */
+  it.each([
+    "**Erreur** : les notes d'hier ont été effacées.", '**Souci** : le son.', '**Attention** : ne branche pas la carte.', '**À savoir** : refuse la carte après « Oublie ce texte ».',
+    'La voix est cassée depuis ce matin.', '**Perdu** : les photos.', '**Pas réussi** : le tri.', '**Refusé** : la publication.', '**Urgent** : la clé.', '**Régression** : le réveil.',
+    'La publication a été annulée.', 'Jarvis plante au démarrage.', '**Ce qui ne va pas** : le micro.', '**Problème** : le micro.', '**Bon à savoir** : le micro est coupé la nuit.', '**Bon, mais pas fini** : le micro.',
+    '**Un titre jamais vu** : le micro.',
+  ])('« %s » est dit, quel que soit le choix de Qwen 4', (line) => {
+    const team = state({ report: { parts: { testeur: `- **En place** : le bureau.\n- ${line}\n- **La suite** : le reste.` }, questions: [] } });
+    for (const reply of ['TESTEUR: 1\nSUITE: 3', 'TESTEUR: 3', '']) expect(topo(reply, team), reply).toContain(line.replace(/\*\*/g, ''));
+  });
+
+  it('une bonne nouvelle pas choisie est tue, un point déjà dit n’est pas répété', () => {
+    const team = state({ report: { parts: { testeur: '- **En place** : le bureau.\n- **Rendu, à vérifier** : le tri.\n- **Attention** : le micro.' }, questions: [] } });
+    expect(topo('TESTEUR: 1', team)).toContain('À savoir aussi : Testeur, « Attention : le micro. ».');
+    expect(topo('TESTEUR: 1', team)).not.toContain('le tri');
+    expect(topo('TESTEUR: 3', team)).not.toContain('À savoir aussi');
+  });
+
+  it('beaucoup de longues mauvaises nouvelles : raccourcies, toutes là, et le compte aussi', () => {
+    const parts = Object.fromEntries(['senior', 'testeur', 'verificateur', 'jarvis'].map((member) => [member, Array.from({ length: 5 }, (_, index) => `- **Souci ${member} ${index}** : ${'un long détail '.repeat(20)}.`).join('\n')]));
+    const text = topo('', state({ report: { parts, questions: [] } }));
+    expect(fitsNotification(text)).toBe(text);
+    for (const member of Object.keys(parts)) for (let index = 0; index < 5; index += 1) expect(text).toContain(`Souci ${member} ${index}`);
+    expect(text).toContain('En tout : ');
   });
 
   it('une carte à corriger est nommée, même quand le rapport parle d’autre chose', () => {

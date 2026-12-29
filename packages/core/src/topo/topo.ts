@@ -81,16 +81,26 @@ export interface TopoChoices {
   done: TeamCard[];
   stuck: TopoPoint[];
   next: TopoPoint[];
+  /** Ni une bonne nouvelle, ni la suite : jamais tu. */
+  tell: TopoPoint[];
   members: Record<TeamMember, TopoPoint[]>;
 }
 
 /**
- * Le titre que l'équipe donne à un point (ou son début, sans titre) dit sa place. Un titre inconnu ne cache rien : le point
- * reste au choix de la ligne de son auteur, et « Ce qui coince » dit seulement que rien n'est écrit sous ce titre.
+ * Le titre que l'équipe donne à un point (ou son début, sans titre) dit sa place. Un titre inconnu ne cache rien : si Qwen 4
+ * ne prend pas le point, « À savoir aussi » le dit. Chercher les mots d'une mauvaise nouvelle en oubliait toujours
+ * (« Souci », « Perdu », « Jarvis plante au démarrage ») : seuls un titre de bonne nouvelle et la suite peuvent être tus.
  */
 const headOf = (text: string): string => /^([^:]{1,60}) : /.exec(text)?.[1] ?? text.slice(0, 60);
 const IS_STUCK = /(?<!\p{L})(?:coince|bloqu|raté|échec|échou|panne|à corriger|à réparer|problème|défaut|pas (?:encore )?(?:fait|validé|fini|prêt|bon|essayé)|(?:ne |n.)\p{L}+ (?:pas|plus)|rien ne)/iu;
+const IS_GOOD = /^(?:(?:tout est |c’est |c'est )?(?:rendue?s?|validée?s?|vérifiée?s?|bon(?:ne)?s?|finie?s?|faite?s?|corrigée?s?|réparée?s?|en place|prête?s?|livrée?s?|publiée?s?|terminée?s?|ajoutée?s?|réussie?s?|nouveau(?:té)?s?))(?!\p{L})(?! à savoir)/iu;
 const IS_NEXT = /^(?:en cours|ensuite|(?:et )?(?:la )?suite|prochain\p{L}*|à faire|après)$/iu;
+
+/** Peut être tu : un vrai titre (« … : »), de bonne nouvelle ou de suite, sans rien qui coince dedans. */
+const isQuiet = (text: string): boolean => {
+  const head = /^([^:]{1,60}) : /.exec(text)?.[1]?.trim();
+  return Boolean(head) && !IS_STUCK.test(head!) && (IS_GOOD.test(head!) || IS_NEXT.test(head!));
+};
 
 export function topoChoices(state: TeamState, before: Record<string, string> | null): TopoChoices {
   let number = 0;
@@ -98,7 +108,7 @@ export function topoChoices(state: TeamState, before: Record<string, string> | n
     TEAM_MEMBERS.map((member) => [member, reportPoints(state.report.parts[member] ?? '').map((text) => ({ number: (number += 1), member, text }))]),
   ) as Record<TeamMember, TopoPoint[]>;
   const all = TEAM_MEMBERS.flatMap((member) => members[member]);
-  return { done: newlyDone(state, before).slice(-25), stuck: all.filter((one) => IS_STUCK.test(headOf(one.text))), next: all.filter((one) => IS_NEXT.test(headOf(one.text).trim())), members };
+  return { done: newlyDone(state, before).slice(-25), stuck: all.filter((one) => IS_STUCK.test(headOf(one.text))), next: all.filter((one) => IS_NEXT.test(headOf(one.text).trim())), tell: all.filter((one) => !isQuiet(one.text)), members };
 }
 
 export const TOPO_SYSTEM = [
@@ -165,8 +175,10 @@ export function checkTopo(draft: TopoDraft, state: TeamState, before: Record<str
   return wrong;
 }
 
-/** Les autres points qui coincent, nommés en court. */
+/** Cartes à corriger nommées au plus ; les autres sont comptées. */
 const OTHERS = 4;
+/** Longueur d'un point ajouté par le code : la plus grande qui laisse le message entier. */
+const POINT_LENGTHS = [400, 240, 160, 90, 50] as const;
 
 const quoted = (cards: readonly TeamCard[], max: number, total = cards.length): string => {
   const more = total - max;
@@ -177,7 +189,7 @@ const quoted = (cards: readonly TeamCard[], max: number, total = cards.length): 
  * Les lignes du topo. Un choix absent ou hors de sa liste est fait par le code (le premier point) : aucun texte n'est perdu,
  * aucune phrase n'est inventée.
  */
-function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, string> | null): { done: string; stuck: string; next: string; members: Record<TeamMember, string> } {
+function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, max: number): { done: string; stuck: string; also: string; next: string; members: Record<TeamMember, string> } {
   const choices = topoChoices(state, before);
   const used = new Set<number>();
   const pick = (slot: Slot): string | null => {
@@ -192,12 +204,11 @@ function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, st
   const cards = toFix.length ? `à corriger, ${quoted(toFix, OTHERS)}` : '';
   // Une mauvaise nouvelle n'est jamais tue : celles que Qwen 4 n'a pas prises sont nommées, en court.
   const others = choices.stuck.filter((one) => one.text !== first);
-  const more = others.length - OTHERS;
-  const also = others.slice(0, OTHERS).map((one) => `${MEMBER_NAMES[one.member]}, « ${cut(one.text, 90)} »`).join(' ; ');
+  const named = (points: readonly TopoPoint[]): string => points.map((one) => `${MEMBER_NAMES[one.member]}, « ${cut(one.text, max)} »`).join(' ; ');
   const stuck = first
     ? [
         ended(first),
-        others.length ? ended(`Aussi : ${also}${more > 0 ? ` ; et ${more} autre${more > 1 ? 's' : ''}` : ''}`) : '',
+        others.length ? ended(`Aussi : ${named(others)}`) : '',
         // Une carte à corriger coince aussi, même si personne ne l'a écrit dans son rapport.
         cards ? ended(cards.replace('à', 'À')) : '',
       ]
@@ -207,11 +218,13 @@ function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, st
   const next = pick('next') ?? (doing.length ? `en cours, ${quoted(doing, 2)}` : 'pas encore écrite');
   const chosen = choices.done.filter((card) => draft.done.includes(card.id));
   const finished = [...chosen, ...choices.done.filter((card) => !chosen.includes(card)).reverse()];
+  const members = Object.fromEntries(TEAM_MEMBERS.map((member) => [member, pick(member) ?? 'pas de nouvelles'])) as Record<TeamMember, string>;
   return {
     done: finished.length ? quoted(finished, 3, newlyDone(state, before).length) : '',
     stuck,
     next,
-    members: Object.fromEntries(TEAM_MEMBERS.map((member) => [member, pick(member) ?? 'pas de nouvelles'])) as Record<TeamMember, string>,
+    also: named(choices.tell.filter((one) => !used.has(one.number) && !choices.stuck.includes(one))),
+    members,
   };
 }
 
@@ -229,17 +242,23 @@ function staleLine(state: TeamState, now: number): string[] {
   return age > STALE_MS ? [`Attention, le rapport de l’équipe date d’il y a ${Math.floor(age / 3_600_000)} heures.`] : [];
 }
 
-/** Neuf ou dix lignes au plus, dans l'ordre voulu par Dylan : lui d'abord. */
+/** Neuf à onze lignes, dans l'ordre voulu par Dylan : lui d'abord. */
 export function assembleTopo(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, now: number): string {
+  const texts = POINT_LENGTHS.map((max) => assembleWith(draft, state, before, now, max));
+  return texts.find((text) => fitsNotification(text) === text) ?? texts.at(-1)!;
+}
+
+function assembleWith(draft: TopoDraft, state: TeamState, before: Record<string, string> | null, now: number, max: number): string {
   const counts = countTeam(state.cards);
   const asked = questionsToSay(state);
-  const lines = topoLines(draft, state, before);
+  const lines = topoLines(draft, state, before, max);
   return [
     ...staleLine(state, now),
     `À toi : ${[asked.length > 1 ? asked.map((text, index) => `${index + 1}) ${ended(text)}`).join(' ') : asked[0] ? ended(asked[0]) : '', waitingLine(state)].filter(Boolean).join(' ') || 'rien à faire pour l’instant.'}`,
     // « Fini », pas « ça marche » : le titre d'une réparation décrit la panne.
     ...(lines.done ? [`Fini et vérifié : ${ended(lines.done)}`] : []),
     `Ce qui coince : ${ended(lines.stuck.replace(/^ce qui coince : /i, ''))}`,
+    ...(lines.also ? [`À savoir aussi : ${ended(lines.also)}`] : []),
     `La suite : ${ended(lines.next.replace(/^(?:la )?suite : /i, ''))}`,
     ...TEAM_MEMBERS.map((member) => {
       const count = counts.members[member];
