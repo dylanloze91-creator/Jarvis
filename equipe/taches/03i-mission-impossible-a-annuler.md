@@ -92,3 +92,7 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - **Contrôles** : 46 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
   - **Sans Windows** : ces phrases. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission.
 - 29/12, 12 h 23 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de `5cc660cc`.
+- 29/12, 12 h 24 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `5cc660cc`. Dans une vraie discussion avec un faux modèle : « termine la mission », « il faut terminer la mission » et « mets la mission en pause » répondent « Je n'ai rien annulé » et la mission continue ; « stop » et « coupe la mission » l'annulent. Les quatre phrases d'avant et « annule la mission » annulent toujours.
+  - À savoir, sans bloquer : « mets en pause la mission » (dans cet ordre) part encore vers Spotify ; rien n'est annoncé à tort sur la mission.
+  - Passés : types bons, style bon sur les fichiers touchés, essais liés verts (cœur 46, bureau 22). Suite complète faite sur `07e4da78`, pas refaite.
+  - Reste sous Windows : « stop la mission » et « coupe la mission » pendant une mission.
