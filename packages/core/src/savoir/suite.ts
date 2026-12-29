@@ -46,7 +46,7 @@ function autreVersion(question: string, nom: string, details = ''): boolean {
   const annee = /(?<!\d)(?:19[5-9]\d|20\d\d)(?!\d)/.exec(phrase)?.[0];
   if (annee && !contientMot(plat(details), annee)) return true;
   // « 2,4 bars » n'est pas un moteur.
-  const cylindree = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?:${motsDuNom(nom).join('|') || '(?!)'}) )(\\d_\\d)(?! ?(?:bars?|v|volts?|mm|cm|kg)(?![a-z]))`).exec(phrase)?.[0].replace('_', '.');
+  const cylindree = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?<![a-z0-9])(?:${[...motsDuNom(nom), 'le', 'en', 'moteur', 'voiture', 'version'].join('|')}) )(\\d_\\d)(?! ?(?:bars?|v|volts?|a|amperes?|mm|cm|m|kg|nm|carres?)(?![a-z]))`).exec(phrase)?.[0].replace('_', '.');
   const sienne = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(details)?.[0].replace(',', '.');
   return cylindree !== undefined && sienne !== undefined && cylindree !== sienne;
 }
@@ -133,7 +133,7 @@ export function modeleDit(dit: string): string | null {
 }
 
 export type SuiteSavoir = 'marche' | 'faux' | 'encore';
-const DEBUT = '^(?:(?:jarvis|merci|super|parfait|genial|nickel|oui|non|ben|eh bien|desole|pour info|en fait|finalement|au final|mais|bon) )*';
+const DEBUT = '^(?:(?:jarvis|merci|super|parfait|genial|nickel|oui|non|si|ben|eh bien|desole|pour info|en fait|finalement|au final|mais|bon) )*';
 const FIN = '(?: (?:jarvis|merci|super|du tout|en fait|parfaitement|bien|nickel|du premier coup|cette fois))*$';
 const MARCHE = new RegExp(`${DEBUT}(?:(?:ca|c) a (?:bien )?(?:marche|fonctionne)|c etait (?:bien )?(?:ca|bon|juste|la bonne(?: reponse)?|le bon)|(?:c est |c etait )?la bonne reponse|ta reponse etait (?:bonne|juste))${FIN}`);
 const FAUX = new RegExp(`${DEBUT}(?:(?:ca|c) (?:n )?a pas (?:marche|fonctionne)|(?:c est|c etait) (?:faux|pas (?:ca|bon|le bon|la bonne)|une? (?:erreur|mauvaise reponse))|ce n (?:est|etait) pas (?:ca|bon|le bon|la bonne)|(?:ta reponse (?:est|etait) )?(?:fausse|mauvaise reponse)|tu t es trompee?)${FIN}`);
@@ -197,16 +197,48 @@ const memeQuestion = (carnet: CarnetSavoir, question: string, element: ElementMo
 
 /**
  * La même chose dite autrement (« quelle est la portée d'un… », « c'est quoi la portée du… ») : les mots de l'une
- * sont tous dans l'autre, avec les mêmes chiffres. Assez pour se méfier d'une réponse, jamais assez pour la donner.
+ * sont tous dans l'autre, avec les mêmes chiffres dans le même ordre. Assez pour prévenir, jamais pour répondre ni
+ * pour écarter une réponse : « les pneus » et « les pneus arrière » se ressemblent aussi.
  */
 function questionProche(a: string, b: string, element: ElementMonde | null): boolean {
-  const mots = (question: string): Set<string> => new Set(cleQuestion(question, element).split(' ').filter((mot) => mot && !/^(?:quoi|combien|comment|donne|connais|sais)$/.test(mot)));
+  // « ZX-04 », « ZX 04 » et « ZX04 », que la dictée écrit au hasard.
+  const mots = (question: string): string[] =>
+    cleQuestion(question, element).replace(/(?<![a-z0-9])([a-z]{1,4}) (?=\d)/g, '$1').split(' ').filter((mot) => mot && !/^(?:quoi|combien|comment|donne|connais|sais)$/.test(mot));
   const [x, y] = [mots(a), mots(b)];
-  const [petit, grand] = x.size <= y.size ? [x, y] : [y, x];
-  if (petit.size < 2 || ![...petit].every((mot) => grand.has(mot))) return false;
-  // Un chiffre, une lettre qui désigne (« USB-A ») ou un lieu en plus : une autre question.
-  return [...grand].every((mot) => petit.has(mot) || !(/\d/.test(mot) || /^(\p{L})\1\1$/u.test(mot) || mot === 'emplacement' || mot === 'moins'));
+  const [petit, grand] = x.length <= y.length ? [x, y] : [y, x];
+  const precis = (liste: string[]): string => liste.filter((mot) => /\d/.test(mot) || /^(\p{L})\1\1$/u.test(mot) || mot === 'emplacement' || mot === 'moins').join(' ');
+  return petit.length >= 2 && petit.every((mot) => grand.includes(mot)) && precis(x) === precis(y);
 }
+
+/** La même réponse, en plus ou moins de mots : les valeurs de l'une sont toutes dans l'autre (« le F23 », « le F23, de 15 A »). */
+function memeReponse(a: string, b: string): boolean {
+  if (plat(a) === plat(b)) return true;
+  const [x, y] = [valeursDansTexte(a), valeursDansTexte(b)];
+  const [petit, grand] = x.length <= y.length ? [x, y] : [y, x];
+  return petit.length > 0 && petit.every((valeur) => grand.some((one) => memeValeur(valeur, one)));
+}
+
+const ditLe = (entree: EntreeCarnet): string => entree.retourLe ?? entree.date;
+
+/**
+ * Cette réponse a-t-elle été dite fausse, à cette question ou à une question proche ? Rend la question où il l'a dit.
+ * Sa propre correction, ou un « ça a marché » dit après, l'emporte.
+ */
+export function doute(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): string | null {
+  if (entree.corrigee) return null;
+  const autre = carnet.entrees.find(
+    (one) =>
+      one.id !== entree.id &&
+      one.retour === 'faux' &&
+      (one.element?.id ?? null) === (element?.id ?? null) &&
+      !(entree.retour === 'marche' && ditLe(entree) > ditLe(one)) &&
+      memeReponse(one.reponse, entree.reponse) &&
+      (cleQuestion(one.titre, element) === cleQuestion(entree.titre, element) || questionProche(one.titre, entree.titre, element)),
+  );
+  return autre?.titre ?? null;
+}
+
+export const direDoute = (question: string): string => `Attention : à « ${question} », tu m’as dit que cette réponse était fausse.`;
 
 const dateCompte = (question: string): boolean => {
   const { prix, nouveaute } = analyserQuestion(question);
@@ -221,11 +253,14 @@ export function direDuCarnet(carnet: CarnetSavoir, question: string, element: El
     // Un vieux prix confirmé ne cache pas celui d'hier.
     .filter((entree) => !(compte || entree.date_compte) || maintenant.getTime() - new Date(entree.date).getTime() <= CARNET_VALIDITE_PRIX_JOURS * 86_400_000)
     .map((entree) => ({ ...entree, question: forme }));
-  const vu = consulterCarnet({ version: 1, entrees }, question, element, maintenant, { dateCompte: compte });
+  // Celle qu'il a dite fausse ailleurs passe après les autres, et jamais sans le dire.
+  const claires = entrees.filter((entree) => !doute(carnet, entree, element));
+  const consulter = (liste: EntreeCarnet[]) => consulterCarnet({ version: 1, entrees: liste }, question, element, maintenant, { dateCompte: compte });
+  const clair = consulter(claires);
+  const vu = clair.kind === 'reponse' ? clair : consulter(entrees);
   if (vu.kind !== 'reponse') return null;
-  // La même réponse a été dite fausse, à une autre tournure : on cherche à nouveau. Sa propre correction reste.
-  if (!vu.entree.corrigee && dejaDiteFausse(carnet, vu.entree, element)) return null;
-  const danger = sujetDangereux(question)?.avertissement;
+  const faux = doute(carnet, vu.entree, element);
+  const danger = [sujetDangereux(question)?.avertissement, faux && direDoute(faux)].filter(Boolean).join('\n\n');
   // Son propre texte : aucune page ne l'a dit.
   if (vu.entree.corrigee) return { texte: [danger, `D’après ton carnet, corrigé par toi le ${direDate(vu.entree.date)} : ${vu.entree.reponse}`].filter(Boolean).join('\n\n'), entree: vu.entree };
   const web = vu.entree.sources.filter((source) => /^https?:/.test(source.url));
@@ -254,13 +289,12 @@ export function pourLeCarnet(enquete: Enquete, question: string, element: Elemen
   };
 }
 
-/** Est-ce la réponse qu'il a déjà dite fausse, à cette question ou à la même dite autrement ? */
+/** Est-ce la réponse qu'il a déjà dite fausse, à cette question ? */
 export function dejaDiteFausse(carnet: CarnetSavoir, entree: EntreeCarnet, element: ElementMonde | null): EntreeCarnet | null {
   const valeurs = valeursDansTexte(entree.reponse);
   return (
-    carnet.entrees.find((autre) => {
-      if (autre.retour !== 'faux' || (autre.element?.id ?? null) !== (element?.id ?? null)) return false;
-      if (cleQuestion(autre.titre, element) !== cleQuestion(entree.titre, element) && !questionProche(autre.titre, entree.titre, element)) return false;
+    memeQuestion(carnet, entree.titre, element).find((autre) => {
+      if (autre.retour !== 'faux') return false;
       if (plat(autre.reponse) === plat(entree.reponse)) return true;
       const avant = valeursDansTexte(autre.reponse);
       return valeurs.length > 0 && valeurs.length === avant.length && valeurs.every((valeur) => avant.some((one) => memeValeur(valeur, one)));

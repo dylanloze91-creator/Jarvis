@@ -54,7 +54,7 @@ export class SavoirStore {
 
   async act(action: CarnetAction): Promise<EntreeCarnet[]> {
     const next = await this.change((carnet) =>
-      action.kind === 'retour' ? marquerRetour(carnet, action.id, action.retour) : action.kind === 'corriger' ? corrigerEntree(carnet, action.id, action.texte, new Date()) : supprimerEntree(carnet, action.id),
+      action.kind === 'retour' ? marquerRetour(carnet, action.id, action.retour, new Date()) : action.kind === 'corriger' ? corrigerEntree(carnet, action.id, action.texte, new Date()) : supprimerEntree(carnet, action.id),
     );
     return next.entrees;
   }

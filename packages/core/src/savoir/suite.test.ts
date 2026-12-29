@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntreeCarnet } from './carnet.js';
 import { controlerFiche, elementsDeLaFiche, type FicheMonde } from './monde.js';
 import { normaliserQuestion } from './carnet.js';
-import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
+import { choixDit, cleQuestion, dejaDiteFausse, deQuoi, direDuCarnet, doute, garder, modeleDit, preciser, sansElement, suiteSavoir } from './suite.js';
 
 /** Véhicules, machines et réponses inventés. */
 const lue = controlerFiche({
@@ -144,21 +144,33 @@ describe('retour de relecture : jamais la réponse d’une autre question (véhi
     expect(dejaDiteFausse(faux, note('b', 'Quel est le fusible numéro 5 de ma voiture ?', { reponse: 'le f5' }), element)).not.toBeNull();
     expect(dejaDiteFausse(faux, note('b', 'Quel est le fusible numéro 1 de ma voiture ?', { reponse: 'Le F5.' }), element)).toBeNull();
   });
-  it('« c’était faux », dit d’une autre tournure, vaut aussi pour la réponse déjà confirmée', () => {
+  it('« c’était faux », dit d’une autre tournure : la réponse ne revient pas sans le dire', () => {
     const dite = 'Quelle est la portée d’un capteur ZX-04 ?';
-    const autrement = 'C’est quoi la portée du capteur ZX-04 ?';
     const oui = note('oui', dite, { retour: 'marche', reponse: 'La portée est de 4 m.' });
-    const non = (titre: string, reponse = 'Elle va jusqu’à 4 m.') => note('non', titre, { retour: 'faux', reponse });
-    const donne = (...entrees: EntreeCarnet[]) => direDuCarnet({ version: 1, entrees }, dite, element, quand)?.entree.id ?? null;
-    expect(donne(oui)).toBe('oui');
-    expect(donne(oui, non(autrement))).toBeNull();
-    // Trouvée à nouveau, elle porte l'avertissement.
-    expect(dejaDiteFausse({ version: 1, entrees: [non(autrement)] }, oui, element)).not.toBeNull();
-    // Une autre valeur, un autre capteur, une autre question : la réponse confirmée reste.
-    expect(donne(oui, non(autrement, 'Elle va jusqu’à 9 m.'))).toBe('oui');
-    expect(donne(oui, non('C’est quoi la portée du capteur ZX-05 ?'))).toBe('oui');
-    expect(donne(oui, non('C’est quoi la tension du capteur ZX-04 ?'))).toBe('oui');
-    expect(donne({ ...oui, corrigee: true }, non(autrement))).toBe('oui');
+    const non = (titre: string, extra: Partial<EntreeCarnet> = {}) => note('non', titre, { retour: 'faux', reponse: 'Elle va jusqu’à 4 m.', ...extra });
+    const donne = (...entrees: EntreeCarnet[]) => direDuCarnet({ version: 1, entrees }, dite, element, quand);
+    const autrement = 'C’est quoi la portée du capteur ZX04 ?';
+    expect(donne(oui)!.texte).not.toContain('Attention');
+    expect(donne(oui, non(autrement))!.texte).toMatch(/^Attention : à « C’est quoi la portée du capteur ZX04 \? », tu m’as dit/);
+    // Une nouvelle réponse, sans doute, passe devant : pas de recherche sans fin.
+    expect(donne(oui, non(autrement), note('neuve', dite, { reponse: 'La portée est de 6 m.' }))!.entree.id).toBe('neuve');
+    // Une autre valeur, un autre capteur, une autre question, sa correction, un « ça a marché » dit après : rien à dire.
+    for (const entrees of [
+      [oui, non(autrement, { reponse: 'Elle va jusqu’à 9 m.' })],
+      [oui, non('C’est quoi la portée du capteur ZX-05 ?')],
+      [oui, non('C’est quoi la tension du capteur ZX-04 ?')],
+      [{ ...oui, corrigee: true }, non(autrement)],
+      [{ ...oui, retourLe: '2026-12-28T09:00:00.000Z' }, non(autrement, { retourLe: '2026-12-28T08:00:00.000Z' })],
+    ])
+      expect(donne(...entrees)!.texte).not.toContain('Attention');
+  });
+  it('la même pièce avec un détail en moins est la même réponse ; l’ordre des chiffres compte', () => {
+    const fusible = 'Quel fusible pour la clim de ma voiture ?';
+    const faux = { version: 1 as const, entrees: [note('a', fusible, { retour: 'faux', reponse: 'C’est le F23, de 15 A.' })] };
+    expect(doute(faux, note('b', fusible, { reponse: 'C’est le F23.' }), element)).toBe(fusible);
+    expect(doute(faux, note('b', fusible, { reponse: 'C’est le F24, de 15 A.' }), element)).toBeNull();
+    const dix = { version: 1 as const, entrees: [note('a', 'Peut-on mettre 15 A à la place de 10 A ?', { retour: 'faux', reponse: 'Oui.' })] };
+    expect(doute(dix, note('b', 'Peut-on mettre 10 A à la place de 15 A ?', { reponse: 'Oui.' }), element)).toBeNull();
   });
 });
 
@@ -181,4 +193,17 @@ it('« filtre à essence » n’est pas « filtre », même pour un moteur essen
   const lue = controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', motorisation: 'essence' }] }) as { fiche: FicheMonde };
   const [une] = elementsDeLaFiche(lue.fiche);
   expect(cleQuestion('Quel filtre à essence pour ma voiture ?', une!)).not.toBe(cleQuestion('Quel filtre pour ma voiture ?', une!));
+});
+
+it('un numéro de série mêlé est refusé, une référence de composant non', () => {
+  const lue = (nom: string) => controlerFiche({ machines: [{ nom }] }).ok;
+  for (const nom of ['CZ3X7K91B42', 'CN1A2B3C4D5E', 'X1C00A1B2345']) expect(lue(nom), nom).toBe(false);
+  for (const nom of ['Banc STM32F103C8T6', 'Carte ATMEGA328P', 'Ender 3 V3 SE']) expect(lue(nom), nom).toBe(true);
+});
+
+it('un autre moteur que le sien n’est pas sa voiture', () => {
+  const lue = controlerFiche({ vehicules: [{ marque: 'Exemplar', modele: 'Zita', annee: 2016, motorisation: '1.5 dXi' }] }) as { fiche: FicheMonde };
+  const element = (question: string) => (deQuoi(question, lue.fiche) as { element: unknown }).element;
+  for (const question of ['Quelle huile pour le 1.2 de la Zita ?', 'Quelle huile pour la Zita en 1.2 ?', 'Quelle huile pour ma voiture 1.2 ?']) expect(element(question), question).toBeNull();
+  for (const question of ['Quelle huile pour le 1.5 de la Zita ?', 'Quelle huile pour ma voiture ?', 'Quel fil en 2,5 mm² pour la batterie de ma voiture ?']) expect(element(question), question).not.toBeNull();
 });

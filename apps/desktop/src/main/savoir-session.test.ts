@@ -187,8 +187,10 @@ describe('« Mon monde » et le carnet (véhicules, pages et valeurs inventés)'
     expect((await jarvis.say('Quel fusible protège la clim de ma voiture ?')).reply).toContain('F23');
     expect((await jarvis.say('c’était faux')).reply).toContain('ne te redonnerai plus');
     const encore = (await jarvis.say(CLIM)).reply;
-    expect(encore).not.toContain('D’après ton carnet');
-    expect(encore).toContain('déjà dite fausse');
+    expect(encore).toMatch(/^Attention : à « Quel fusible protège la clim de ma voiture \? », tu m’as dit que cette réponse était fausse/);
+    // Son dernier mot l'emporte.
+    await jarvis.say('si, ça a marché');
+    expect((await jarvis.say(CLIM)).reply).not.toContain('Attention');
   });
 
   it('deux voitures : une seule question, et la réponse suffit', async () => {

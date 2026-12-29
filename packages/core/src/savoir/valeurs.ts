@@ -225,10 +225,10 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     }
   }
   for (const m of t.matchAll(PRIX_DEVANT)) ajouter(mesure(Number(m[1]), 'prix'));
-  for (const m of t.matchAll(/(?<![a-z0-9])([fr])\s?(\d{1,3})(?![a-z0-9.,])/g)) {
+  for (const m of t.matchAll(/(?<![a-z0-9])([fr])\s?(\d{1,3})(?![a-z0-9]|[.,]\d)/g)) {
     if (libre(m.index, m[0].length)) ajouter(repere(m[1]!, m[2]!));
   }
-  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*)?(\d{1,3})(?![a-z0-9.,])/g)) {
+  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*)?(\d{1,3})(?![a-z0-9]|[.,]\d)/g)) {
     // Le nombre ne doit pas être celui d'une mesure (« fusible 15 A »).
     const debutNombre = m.index + m[0].length - m[2]!.length;
     if (libre(debutNombre, m[2]!.length)) ajouter(repere(m[1] === 'fusible' ? 'f' : 'r', m[2]!));

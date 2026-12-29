@@ -3,7 +3,9 @@ import {
   choixDit,
   dejaDiteFausse,
   deQuoi,
+  direDoute,
   direDuCarnet,
+  doute,
   garder,
   modeleDit,
   nomsDeLaFiche,
@@ -112,7 +114,14 @@ export class SavoirDiscussion {
     const entry = pourLeCarnet(found, question, element, randomUUID(), new Date());
     if (!entry) return found.texte;
     const book = await this.store.carnet();
-    if (dejaDiteFausse(book, entry, element)) return `Attention : c’est la réponse que tu m’as déjà dite fausse, et je ne trouve rien d’autre.\n\n${found.texte}`;
+    const faux = dejaDiteFausse(book, entry, element);
+    if (faux) {
+      // « Ça a marché » ou « cherche à nouveau » valent aussi après cet avertissement.
+      this.kept.set(key, { question, at: Date.now(), entree: faux.id });
+      return `Attention : c’est la réponse que tu m’as déjà dite fausse, et je ne trouve rien d’autre.\n\n${found.texte}`;
+    }
+    const ailleurs = doute(book, entry, element);
+    if (ailleurs) found = { ...found, texte: `${direDoute(ailleurs)}\n\n${found.texte}` };
     // Une panne du disque n'enlève pas la réponse.
     const saved = await this.store.change((carnet) => garder(carnet, entry, element)).then(() => true, () => false);
     if (!saved) return found.texte;
