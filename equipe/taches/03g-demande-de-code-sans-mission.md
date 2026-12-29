@@ -112,3 +112,4 @@ Dans Développeur, projet « Jarvis » :
   - **Pas fait** : la réserve du testeur (« vas-y » après une mission déjà appliquée la repropose) et les tournures « sans bloquer » du vérificateur.
   - **Vérificateur** : ces phrases. **Testeur** : « vas-y, lance la mission » après avoir retiré une proposition.
 - 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `b43ed64f`.
+- 29/12, 13 h 04 (testeur), par la fenêtre sur `b43ed64f` : **part Windows bonne.** « ajoute un bouton pour vider le journal » → proposée ; « non laisse tomber » → « je retire la mission proposée » ; « vas-y, lance la mission » → « Dis-moi en une phrase ce que je dois changer », rien ne part ; la demande redite, puis « lance » → elle part.
