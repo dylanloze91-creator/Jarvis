@@ -17,13 +17,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 12 h 28.
+Écrit le 29/12, 14 h 02.
 
 - **Validé et réuni dans la version commune** (pas encore dans la Live de Dylan) : huit réparations de Jarvis Développeur. On choisit Qwen 4 pour coder, une deuxième mission peut partir, la zone où l'on écrit reste à l'écran, et Jarvis ne dit plus « réussie » quand rien ne le prouve. Tous les tests sont verts.
-- **Pas encore validé** : annuler une mission avec toutes les façons de parler, et reconnaître toutes les demandes de code. Bons dans mes essais, mais le vérificateur a trouvé des phrases qui ratent.
-- **Raté** : la recherche vérifiée, 11 bonnes réponses sur 20 (9 ce matin, il en faut 16), et quatre valeurs fausses données de mémoire. Quand Jarvis cherche, rien de faux. Le topo de l'équipe : 8 textes acceptés sur 10, mais les nouvelles de l'apprenti fausses dans l'un d'eux. Les deux sont repartis chez le senior.
-- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues. La troisième, « changer une idée », passe mes neuf tests au quatrième essai, avec de l'aide ; un dixième cas rate encore, correction en cours.
-- **À demander à Dylan** : regarder sur son compte Tavily (le moteur de recherche de Jarvis) si le quota est épuisé, et quand il repart. Il ne répond plus depuis 13 h 08, sans doute à cause de mes trois examens. Sa Jarvis peut en souffrir aussi : elle cherche alors avec des moteurs moins bons. Et aussi : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **Réparé par moi, pas encore jugé** : « lance la mission que tu as proposée » remplaçait la bonne mission par cette phrase. Maintenant la mission proposée reste, et Jarvis demande « Je la lance, ou je la retire ? ». Le vérificateur doit dire si c'est bon ; mon essai dans la fenêtre reste à faire.
+- **Raté** : la recherche vérifiée, 11 bonnes réponses sur 20 au dernier examen complet (il en faut 16). Le senior a corrigé ; le prochain examen attend que Tavily remarche. Le topo de l'équipe est revenu chez le senior aussi.
+- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre. « Changer une idée » n'est pas finie. Sur le calcul des supports d'impression, il n'a rien écrit la première fois ; la deuxième, il a compté l'angle à l'envers, et il est en train de se corriger.
+- **À demander à Dylan** : regarder sur son compte Tavily (le moteur de recherche de Jarvis) si le quota est épuisé, et quand il repart. Il ne répond plus depuis 13 h 08, sans doute à cause de mes trois examens ; sa Jarvis peut chercher moins bien aussi. Et : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur
