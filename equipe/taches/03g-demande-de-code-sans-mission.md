@@ -146,3 +146,4 @@ Dans Développeur, projet « Jarvis » :
   - Vu en passant, et réparé à part : la question n'était pas visible sans descendre à la main (carte 03q).
   - Suite complète : PAS FAIT, la place est prise. Le senior a rejoué seuls les deux rouges de `b43ed64f` : verts.
 - 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `0749e66b`.
+- 29/12, 15 h 13 (testeur) : suite complète sous Windows sur la version réunie (03g, 03q, 03o, 03p, 10d, 11c ensemble) : types bons, style 0 erreur (3 avertissements), cœur 8 322 verts, bureau 2 219 verts et 2 rouges (`transcribeAudio`, `CodeModelPicker`), des délais dépassés pendant le banc de Qwen 4, verts rejoués seuls. `windowsDesktopMissionPath` exclu, comme pour la publication.
