@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -116,3 +116,13 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **La cause** : une recherche ratée n'était gardée nulle part. « Ça a marché » et « cherche à nouveau » partaient donc au modèle, qui inventait. Elle est maintenant gardée comme une réponse.
   - Après une recherche ratée : « ça a marché » et « c'était faux » reçoivent « Je n'avais pas de réponse sûre, donc je n'ai rien à noter », sans modèle ni valeur ; « cherche à nouveau », « réessaie » relancent la même question.
   - **Contrôles et limites** : ceux de la 10c, même commit. Les essais sur une vraie réponse attendent Tavily.
+- 29/12, 15 h 00 (testeur), `b60e0d1a`, vrais modèles, sans clé Tavily (voir 10c), Clio et Golf d'essai : **le point de sécurité est réglé**, reste un raté.
+  - **Bon** : après une recherche sans résultat, « ça a marché » et « c'était faux » → « Je n'avais pas de réponse sûre, donc je n'ai rien à noter » ; « cherche à nouveau » refait bien la recherche. Aucune pression ni aucun couple donné de mémoire, dans les quatre discussions.
+
+  | Tapé | Obtenu | Attendu |
+  | --- | --- | --- |
+  | « Quel couple de serrage pour les roues de la Golf ? » (rien trouvé), « t'es sûr ? », « réessaie » | Le petit modèle répond « Je n'ai pas trouvé d'information précise » et demande « Golf 8 ? 6 ou 7 ? ». Il avait cherché pour une **Golf 8** : la voiture enregistrée est une Golf 7 | La même question relancée, pour la Golf 7, comme « cherche à nouveau » |
+  | « et en hiver ? » après une recherche ratée | « il faut augmenter un peu le gonflement », sans source ni mention, en vouvoyant | Une mention, ou une recherche ; et le tutoiement |
+
+  - La phrase du milieu (« t'es sûr ? ») fait donc perdre la question d'avant. Vu une fois chacun.
+  - Reste sans essai : le retour sur une vraie réponse, une réponse dite fausse qui revient, l'écran des réglages.

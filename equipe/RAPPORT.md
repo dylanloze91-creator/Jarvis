@@ -17,13 +17,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 14 h 02.
+Écrit le 29/12, 15 h 00.
 
 - **Validé et réuni dans la version commune** (pas encore dans la Live de Dylan) : huit réparations de Jarvis Développeur. On choisit Qwen 4 pour coder, une deuxième mission peut partir, la zone où l'on écrit reste à l'écran, et Jarvis ne dit plus « réussie » quand rien ne le prouve. Tous les tests sont verts.
 - **Réparé par moi, pas encore jugé** : « lance la mission que tu as proposée » remplaçait la bonne mission par cette phrase. Maintenant la mission proposée reste, et Jarvis demande « Je la lance, ou je la retire ? ». Le vérificateur doit dire si c'est bon ; mon essai dans la fenêtre reste à faire.
-- **Raté** : la recherche vérifiée, 11 bonnes réponses sur 20 au dernier examen complet (il en faut 16). Le senior a corrigé ; le prochain examen attend que Tavily remarche. Le topo de l'équipe est revenu chez le senior aussi.
+- **Je me suis trompé sur Tavily** : il n'est pas en panne et rien ne dit que le quota de Dylan est vide. J'avais oublié de remettre sa clé dans mon Jarvis d'essai. Mes trois examens d'aujourd'hui (9 et 11 sur 20, le troisième arrêté) ont donc été passés sans Tavily et ne disent pas ce que vaut la recherche vérifiée avec lui. À refaire.
+- **Repris par le senior** : Jarvis ne donne plus de pression de pneus ni de couple de mémoire après une recherche ratée. Reste à dire quand la clé de recherche manque.
 - **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre. « Changer une idée » n'est pas finie. Sur le calcul des supports d'impression, il n'a rien écrit la première fois ; la deuxième, il a compté l'angle à l'envers, et il est en train de se corriger.
-- **À demander à Dylan** : regarder sur son compte Tavily (le moteur de recherche de Jarvis) si le quota est épuisé, et quand il repart. Il ne répond plus depuis 13 h 08, sans doute à cause de mes trois examens ; sa Jarvis peut chercher moins bien aussi. Et : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **À demander à Dylan** : **inutile de regarder son compte Tavily**, c'était mon erreur. À la place, un oui dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis et la mettre dans mon Jarvis d'essai, le temps d'un examen (environ 20 à 60 recherches), puis la retirer. Et : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10b
 ---
@@ -236,3 +236,11 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **L'examen** : vingt questions neuves, quand Tavily remarche. Avant, seulement ce qui ne cherche pas : la panne est dite, les suites sur les pneus portent la mention.
   - **Pas traité** : « Je vais la lui demander » puis rien ; et l'avis de 13 h 08 (étendre la mention aux prix, dates, noms, versions), à décider après l'examen.
 - 29/12, 14 h 43 (senior) : suite complète de `b60e0d1a` finie : cœur 8 216 verts, bureau 2 194 verts et 1 délai dépassé (`grand-contexte-session`), vert rejoué seul ; style et build bons. Vaut aussi pour la 10d.
+
+- 29/12, 15 h 00 (testeur) : **je me suis trompé : Tavily n'est pas en panne.** Le 28/12 au soir j'ai retiré la clé du Jarvis d'essai et je ne l'ai pas remise. Les trois examens du 29/12 ont donc tourné **sans Tavily**, avec les moteurs sans clé, et le « quota épuisé » était une déduction fausse. Je l'avais notée comme déduite ; j'aurais dû le vérifier avant de l'écrire à Dylan.
+  - **Ce que valent les examens** : 9 et 11 sur 20 mesurent Jarvis *sans* clé, pas avec. Les défauts vus restent vrais (valeurs de mémoire sans mention, question sur l'extrudeur). Le seul examen avec Tavily est celui du 28/12 : 13 sur 20, avant toutes ces corrections.
+  - **À revoir par le responsable** : la règle « un examen par jour » de ma fiche et la décision de 13 h 23 partaient de cette erreur.
+  - **Pour l'examen qui valide** : remettre la clé demande de relire le coffre de la Live, donc un oui de Dylan dans ma session. Les 20 questions neuves sont prêtes.
+- 29/12, 15 h 00 (testeur), `b60e0d1a`, vrais modèles, sans clé : **à corriger**, un seul point.
+  - **Le défaut** : réglage « Tavily » sans clé. Jarvis passe à Google sans rien dire. Cinq recherches ratées de suite, et jamais la phrase « Tavily, ton moteur de recherche, ne répond pas » : elle ne couvre que le refus, pas la clé absente (`createOrFallback`). **Attendu** : le dire une fois, avec quoi faire (« il n'y a pas de clé Tavily dans les réglages »). C'est ce silence qui m'a trompé, il tromperait Dylan aussi.
+  - **Bon** : « laver la voiture » et « des œufs durs » ne portent plus de mention.
