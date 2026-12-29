@@ -19,6 +19,11 @@ void main() {
   gl_Position = uMatrice * vec4(aPosition, 1.0);
 }`;
 
+/** Celui de l'atelier, avec une transparence : on voit ses doigts derrière la pièce tenue. */
+const FS_PIECE_HOLO = FS_PIECE.replace('uniform vec3 uCouleur;', 'uniform vec3 uCouleur;\nuniform float uOpacite;').replace(/, 1\.0\);\s*\}\s*$/, ', uOpacite);\n}');
+/** Pièce tenue : la part qu'elle cache de la vidéo. */
+export const OPACITE_TENUE = 0.55;
+
 export type CouleurHolo = [number, number, number];
 export const COULEUR_PIECE: CouleurHolo = [0.32, 0.78, 0.9];
 export const COULEUR_TENUE: CouleurHolo = [0.98, 0.82, 0.3];
@@ -44,7 +49,7 @@ export class SceneHolo {
       return;
     }
     try {
-      this.piece = compiler(gl, VS_PIECE_HOLO, FS_PIECE, ['aPosition', 'aNormale'], ['uMatrice', 'uNormales', 'uCouleur', 'uVersCamera']);
+      this.piece = compiler(gl, VS_PIECE_HOLO, FS_PIECE_HOLO, ['aPosition', 'aNormale'], ['uMatrice', 'uNormales', 'uCouleur', 'uOpacite', 'uVersCamera']);
       this.ligne = compiler(gl, VS_LIGNE, FS_LIGNE, ['aPosition'], ['uMatrice', 'uDecalage', 'uCouleur']);
     } catch {
       this.disponible = false;
@@ -75,7 +80,7 @@ export class SceneHolo {
     };
   }
 
-  dessiner(pose: PoseHolo, facteur: number, couleur: CouleurHolo, contour: boolean): void {
+  dessiner(pose: PoseHolo, facteur: number, couleur: CouleurHolo, contour: boolean, opacite = 1): void {
     const gl = this.gl;
     if (!gl || !this.piece || !this.ligne) return;
     const ratio = window.devicePixelRatio || 1;
@@ -105,6 +110,7 @@ export class SceneHolo {
       Float32Array.from([r[0]! / e[0], r[3]! / e[0], r[6]! / e[0], r[1]! / e[1], r[4]! / e[1], r[7]! / e[1], r[2]! / e[2], r[5]! / e[2], r[8]! / e[2]]),
     );
     gl.uniform3fv(this.piece.uniformes.uCouleur!, couleur);
+    gl.uniform1f(this.piece.uniformes.uOpacite!, opacite);
     gl.uniform3f(this.piece.uniformes.uVersCamera!, 0, 0, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.maillage.positions);
     gl.enableVertexAttribArray(this.piece.attributs.aPosition!);
@@ -112,7 +118,17 @@ export class SceneHolo {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.maillage.normales);
     gl.enableVertexAttribArray(this.piece.attributs.aNormale!);
     gl.vertexAttribPointer(this.piece.attributs.aNormale!, 3, gl.FLOAT, false, 0, 0);
+    // D'abord la profondeur seule, puis la face la plus proche : ses parois arrière ne se voient pas à travers.
+    // Sans mélange : la transparence écrite est celle que la page montre sur la vidéo.
+    gl.disable(gl.BLEND);
+    gl.depthFunc(gl.LEQUAL);
+    if (opacite < 1) {
+      gl.colorMask(false, false, false, false);
+      gl.drawArrays(gl.TRIANGLES, 0, this.maillage.n);
+      gl.colorMask(true, true, true, true);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, this.maillage.n);
+    gl.enable(gl.BLEND);
     gl.disableVertexAttribArray(this.piece.attributs.aNormale!);
 
     if (contour) {

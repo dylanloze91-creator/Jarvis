@@ -11,7 +11,7 @@
  * Pur : seulement des nombres. Aucune image n'est gardée ; le réglage ne contient que trois nombres.
  */
 import type { MainHolo } from './gestes.js';
-import { MAJEUR_BASE, mainValide, tailleImage, type MainVue } from './mains.js';
+import { MAJEUR_BASE, mainValide, tailleImage, tailleSansRotation, type MainVue } from './mains.js';
 
 /** Profondeur de scène pour une main tout près de l'écran, et pour une main loin. */
 export const Z_PRES = 0.8;
@@ -23,7 +23,7 @@ export const GAIN_TAILLE = 1.1;
 
 /** Profondeur estimée par la taille de la main dans l'image (une seule webcam). */
 export function profondeurParTaille(main: MainVue, rapport = 16 / 9): number {
-  const taille = Math.max(0.01, tailleImage(main, rapport));
+  const taille = Math.max(0.01, tailleSansRotation(main, rapport));
   return Math.min(Z_PRES, Math.max(Z_LOIN, GAIN_TAILLE * Math.log(taille / TAILLE_REFERENCE)));
 }
 
@@ -31,10 +31,10 @@ export const POSITIONS_REGLAGE = ['pres', 'loin', 'gauche', 'droite'] as const;
 export type PositionReglage = (typeof POSITIONS_REGLAGE)[number];
 
 export const CONSIGNES_REGLAGE: Record<PositionReglage, string> = {
-  pres: 'Mets ta main au milieu, tout près de l’écran.',
-  loin: 'Recule ta main vers toi, bras presque plié.',
-  gauche: 'Mets ta main à gauche, à mi-distance.',
-  droite: 'Mets ta main à droite, à mi-distance.',
+  pres: 'Main au milieu, bras tendu vers l’écran.',
+  loin: 'Ramène ta main près de toi, posée comme d’habitude, coude plié. La pièce aura sa taille normale ici.',
+  gauche: 'Main à gauche, à mi-chemin entre toi et l’écran.',
+  droite: 'Main à droite, à mi-chemin entre toi et l’écran.',
 };
 
 /** Où était la main dans chaque image, pour une position du réglage (0 à 1, de gauche à droite). */
@@ -123,6 +123,7 @@ export function placeMain(main: MainVue): number {
  * Avec un réglage et la webcam de gauche : les mains des deux images sont rapprochées (la main la
  * plus à gauche de l'écran est la plus proche de la webcam de gauche, donc la plus grande dans son
  * image). Une main que la webcam de gauche ne voit pas garde sa dernière profondeur connue.
+ * Jamais vue par elle : la main est supposée près de l'utilisateur, là où la pièce a sa taille normale.
  * Sans réglage : la taille de la main (moins précis).
  */
 export class SuiviProfondeur {
@@ -142,12 +143,12 @@ export class SuiviProfondeur {
       .filter(mainValide)
       .slice(0, 2)
       .sort((u, v) => tailleImage(v, this.rapport) - tailleImage(u, this.rapport));
-    const mains: MainHolo[] = vues.map((m) => ({ ...m, z: 0 }));
+    const mains: MainHolo[] = vues.map((m) => ({ ...m, z: 0, repos: Z_LOIN }));
     ordreFace.forEach((entree, rang) => {
       // Une seule main à l'écran : sa moitié d'écran dit si c'est celle de gauche ou de droite.
       const cle = vues.length === 1 ? (entree.x < 0.5 ? 0 : 1) : rang === 0 ? 0 : 1;
       const vue = vues.length === 1 ? ordreCote[0] : ordreCote[rang];
-      const z = vue ? profondeurDeuxWebcams(reglage, entree.x, placeMain(vue)) : (this.dernier[cle] ?? profondeurParTaille(vues[entree.i]!, this.rapport));
+      const z = vue ? profondeurDeuxWebcams(reglage, entree.x, placeMain(vue)) : (this.dernier[cle] ?? Z_LOIN);
       this.dernier[cle] = z;
       mains[entree.i]!.z = z;
     });

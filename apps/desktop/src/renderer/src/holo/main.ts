@@ -30,7 +30,7 @@ import {
   type Vec3,
 } from '@jarvis/core';
 import type { PieceHolo, PontHolo, ReponseHolo } from '../../../shared/holo';
-import { COULEUR_PIECE, COULEUR_REFUS, COULEUR_TENUE, SceneHolo } from './sceneHolo';
+import { COULEUR_PIECE, COULEUR_REFUS, COULEUR_TENUE, OPACITE_TENUE, SceneHolo } from './sceneHolo';
 import { SuiviMains } from './suiviMains';
 
 declare global {
@@ -383,6 +383,7 @@ function dessinerMains(): void {
   if (!c) return;
   c.clearRect(0, 0, largeur, hauteur);
   c.lineCap = 'round';
+  c.lineJoin = 'round';
   mainsFace.forEach((main, i) => {
     const etat = sortie?.mains[i];
     c.strokeStyle = 'rgba(255, 255, 255, 0.75)';
@@ -393,13 +394,35 @@ function dessinerMains(): void {
       c.lineTo(main.points[b]!.x * largeur, main.points[b]!.y * hauteur);
     }
     c.stroke();
-    // Les deux doigts qui pincent : gris ouverts, verts pincés, jaunes quand ils tiennent la pièce.
-    c.fillStyle = etat?.tient ? '#ffd45c' : etat?.pincee ? '#63e6a0' : 'rgba(200, 220, 240, 0.9)';
+    // Le pouce et l'index, par-dessus la pièce : gris ouverts, verts pincés, jaunes quand ils la tiennent.
+    const couleur = etat?.tient ? '#ffd45c' : etat?.pincee ? '#63e6a0' : 'rgba(200, 220, 240, 0.9)';
+    for (const [epais, trait] of [[8, 'rgba(0, 0, 0, 0.55)'], [4.5, couleur]] as const) {
+      c.strokeStyle = trait;
+      c.lineWidth = epais * ratio;
+      for (const doigt of [[2, 3, 4], [5, 6, 7, 8]]) {
+        c.beginPath();
+        doigt.forEach((point, rang) => c[rang ? 'lineTo' : 'moveTo'](main.points[point]!.x * largeur, main.points[point]!.y * hauteur));
+        c.stroke();
+      }
+    }
+    c.fillStyle = couleur;
     for (const bout of [4, 8]) {
       c.beginPath();
       c.arc(main.points[bout]!.x * largeur, main.points[bout]!.y * hauteur, (etat?.pincee ? 9 : 6) * ratio, 0, Math.PI * 2);
       c.fill();
     }
+    if (!etat) return;
+    // Ce que Jarvis croit de cette main, écrit à côté des doigts, jamais hors de l'image.
+    const mot = etat.pincee ? 'pincé' : 'ouvert';
+    c.font = `600 ${15 * ratio}px system-ui, sans-serif`;
+    c.textBaseline = 'middle';
+    const large = c.measureText(mot).width;
+    const x = Math.max(4 * ratio, Math.min(largeur - large - 8 * ratio, etat.pince.x * largeur + 22 * ratio));
+    const y = Math.max(14 * ratio, Math.min(hauteur - 14 * ratio, etat.pince.y * hauteur - 24 * ratio));
+    c.lineWidth = 4 * ratio;
+    c.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+    c.strokeText(mot, x, y);
+    c.fillText(mot, x, y);
   });
 }
 
@@ -480,7 +503,7 @@ function boucle(): void {
   }
   const pose = sortie?.pose ?? moteur.poseCourante();
   const tenue = sortie !== null && sortie.mode !== 'libre';
-  scene.dessiner(pose, facteur, refus ? COULEUR_REFUS : tenue ? COULEUR_TENUE : COULEUR_PIECE, tenue || refus);
+  scene.dessiner(pose, facteur, refus ? COULEUR_REFUS : tenue ? COULEUR_TENUE : COULEUR_PIECE, tenue || refus, tenue ? OPACITE_TENUE : 1);
   dessinerMains();
   afficherCotes();
   afficherEtat();

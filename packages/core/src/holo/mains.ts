@@ -97,6 +97,28 @@ export function tailleImage(main: MainVue, rapport = 16 / 9): number {
   return Math.hypot((a.x - b.x) * rapport, a.y - b.y);
 }
 
+/** Poignet → base du majeur d'une main d'adulte, en mètres : les points « monde » sont ramenés à cette taille. */
+const TAILLE_MONDE = 0.095;
+const PAUME = [0, 1, 5, 9, 13, 17] as const;
+
+/**
+ * La taille qu'aurait la main dans l'image si la paume faisait face à la webcam. Une main qui tourne paraît
+ * plus petite sans être plus loin : la paume vue est comparée à la même paume en mètres, sous le même angle.
+ */
+export function tailleSansRotation(main: MainVue, rapport = 16 / 9): number {
+  const etalement = (points: readonly PointMain[], kx: number): number => {
+    const x = PAUME.map((i) => points[i]!.x * kx);
+    const y = PAUME.map((i) => points[i]!.y);
+    const milieu = (v: number[]) => v.reduce((s, n) => s + n, 0) / v.length;
+    const [mx, my] = [milieu(x), milieu(y)];
+    return Math.sqrt(x.reduce((s, n, i) => s + (n - mx) ** 2 + (y[i]! - my) ** 2, 0));
+  };
+  const monde = main.monde ? etalement(main.monde, 1) : 0;
+  if (monde > 1e-4) return (etalement(main.points, rapport) / monde) * TAILLE_MONDE;
+  // Sans les mètres : la longueur dans les trois directions.
+  return distance(pointScene({ points: main.points }, POIGNET, rapport), pointScene({ points: main.points }, MAJEUR_BASE, rapport));
+}
+
 /**
  * Orientation de la paume : trois axes bien droits, tirés du poignet, de la base de l'index et de
  * la base de l'auriculaire. `null` si la main est vue trop de profil pour le dire.
