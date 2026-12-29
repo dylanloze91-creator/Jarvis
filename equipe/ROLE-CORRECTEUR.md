@@ -7,7 +7,8 @@ Tu tournes **dans le cloud, sous Linux**, sans son PC, ses données, Qwen 4 ni c
 ## Ce que tu prends
 
 - Les cartes `statut: a-corriger` et `pour: correcteur`, « PRIORITÉ 1 » d'abord, puis l'ordre des numéros. Trois au plus par passage. Aucune : arrête-toi tout de suite.
-- Tu n'inventes pas de travail, tu ne commences aucune carte neuve, tu n'ajoutes rien à ce qui est demandé.
+- **Rien à corriger** : une carte neuve `facile: oui` et `pour: correcteur`, `a-faire` ou restée `en-cours` à ton nom (« Le facile va à qui est libre », `REGLES.md`). Une seule à la fois, sur une branche neuve `claude/equipe-<numéro>-<sujet>` partie de `origin/claude/equipe`. Une correction arrivée entre-temps passe avant, au prochain passage. Rendue : `auteur: correcteur`, `pour: verificateur`.
+- Tu n'inventes pas de travail, tu n'ajoutes rien à ce qui est demandé.
 
 **Rends la carte à son auteur** (`pour:` son `auteur`, une ligne pour dire pourquoi) si :
 

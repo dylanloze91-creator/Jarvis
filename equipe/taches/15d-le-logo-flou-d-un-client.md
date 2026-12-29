@@ -1,7 +1,8 @@
 ---
 statut: a-faire
-pour: senior
-depend-de: 15b
+pour: correcteur
+facile: oui
+depend-de:
 ---
 
 # 15d — Redessiner le logo flou d'un client
@@ -19,3 +20,4 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
 
 ## Journal
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
+- 29/12, 23 h 58 (responsable) : **avancée, oui de Dylan** : le correcteur la construit quand il n'a rien à réparer. **Cette part-ci : le moteur seul.** Une image entre, un dessin net et un PNG à la taille demandée sortent, avec la phrase qui dit pourquoi un logo est refusé. Code pur, sans Electron ni module à compiler, licence notée ici. Dix logos inventés abîmés par un script, images avant et après dans `docs/specs/logo/`, regardées une par une. Aucun logo d'une vraie marque ni d'un client : le dépôt est public. **Pas dans cette part** : le bouton dans Jarvis et l'enregistrement sur le PC, que le senior branchera avec la 15b. Une fois le moteur bon et réuni, la carte repasse `a-faire`, `pour: senior`, sans `facile`, `depend-de: 15b`.

@@ -27,6 +27,11 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
   - **deuxième renvoi pour le même genre de raté**, ou une confirmation, une protection, un fichier protégé, un raté visible seulement sous Windows ou avec un vrai modèle : `pour:` l'auteur, qui change de méthode ou répare ;
   - une carte `pour: correcteur` que personne n'a annoncée depuis deux heures et qui est « PRIORITÉ 1 » : l'auteur la prend, en l'annonçant ;
   - le correcteur ne juge jamais son travail : vérificateur et testeur, comme pour les autres.
+- **Le facile va à qui est libre** (Dylan, 29 décembre, 23 h 54). Le responsable marque la carte `facile: oui` : petite, claire, sans Windows, sans vrai modèle, sans fichier protégé, ni confirmation, ni donnée de Dylan.
+  - **Qwen 4 d'abord** : un morceau de calcul pur est une mission pour lui, quand le testeur peut la lancer. Tant que son « Réussie » n'est pas sûr, ses tests cachés restent.
+  - **Sinon, le premier agent libre** la prend, à son tour après ses propres cartes : le correcteur, puis le bureau. Il s'annonce et pousse avant de commencer.
+  - **Elle ne passe pas par le testeur** : le vérificateur la contrôle, la valide et la réunit seul. Personne ne valide son propre travail.
+  - Plus dure que prévu, ou besoin de Windows : on s'arrête, on l'écrit, et elle revient à `pour: senior`.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
 - **La liste est fermée** (Dylan, 29 décembre, 19 h 12 : « on ne met plus rien en liste d'attente »). On finit ce qui est là. Pour tout le monde, responsable compris :
   - une idée, même de Dylan, va dans `equipe/IDEES.md`, une ligne ; elle n'ouvre pas de carte ;
