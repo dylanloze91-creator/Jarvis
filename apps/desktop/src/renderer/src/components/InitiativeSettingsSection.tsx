@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { House, Loader2, Smartphone } from 'lucide-react';
-import { ALERT_ACTION, ALERT_CRYPTO, INITIATIVE_LEVELS, NIGHT_END_DEFAULT, NIGHT_START_DEFAULT, type InitiativeLevel, type Settings } from '@jarvis/core';
+import { ALERT_ACTION, ALERT_CRYPTO, INITIATIVE_LEVELS, NIGHT_END_DEFAULT, NIGHT_START_DEFAULT, TOPO_HOURS, type InitiativeLevel, type Settings } from '@jarvis/core';
 import { SecretInput } from '@/components/SecretInput';
 import { Button } from '@/components/ui/button';
 import { Field, Select, Toggle } from '@/components/ui/field';
@@ -64,6 +64,7 @@ export function InitiativeSettingsSection({
   const start = initiative.nightStart ?? NIGHT_START_DEFAULT;
   const end = initiative.nightEnd ?? NIGHT_END_DEFAULT;
   const address = initiative.ntfyAddress ?? '';
+  const topoHours = initiative.topoHours ?? TOPO_HOURS;
 
   return (
     <div className="flex flex-col gap-3 text-xs text-slate-200">
@@ -164,10 +165,41 @@ export function InitiativeSettingsSection({
         ) : null}
       </div>
 
+      <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-highlight="initiative-topo">
+        <Toggle
+          label="Topo de l’équipe"
+          hint="Le point sur le travail de l’équipe qui construit Jarvis, en notification ntfy. Marche même si « Prendre les devants » est coupé, à la maison comme dehors."
+          checked={initiative.topo === true}
+          onChange={(topo) => patch({ topo })}
+        />
+        {initiative.topo ? (
+          <>
+            {!address.trim() ? <p className="text-amber-200">Il manque l’adresse ntfy, juste en dessous : sans elle, rien ne part.</p> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <span>À</span>
+              {topoHours.map((hour, index) => (
+                <HourSelect
+                  key={index}
+                  label={`Heure du topo ${index + 1}`}
+                  value={hour}
+                  onChange={(next) => patch({ topoHours: topoHours.map((one, place) => (place === index ? next : one)) })}
+                />
+              ))}
+            </div>
+            <Toggle
+              label="Relu par le testeur avant l’envoi"
+              hint="S’arrête tout seul après dix topos bons du premier coup, et reprend si l’un d’eux était faux. Décoché : Jarvis envoie directement."
+              checked={initiative.topoCheck !== false}
+              onChange={(topoCheck) => patch({ topoCheck })}
+            />
+          </>
+        ) : null}
+      </div>
+
       <div className="flex flex-col gap-2 rounded-lg border border-white/8 px-3 py-2.5" data-settings-highlight="initiative-ntfy">
         <Field
           label="Adresse ntfy"
-          hint="Facultative : https://, le serveur, puis ton sujet. Sert seulement quand tu es dehors ; sans elle, Jarvis utilise les notifications de sa page du téléphone. Gardée avec les clés, jamais montrée."
+          hint="Facultative : https://, le serveur, puis ton sujet. Sert quand tu es dehors et pour le topo de l’équipe ; sans elle, Jarvis utilise les notifications de sa page du téléphone. Gardée avec les clés, jamais montrée."
         >
           <SecretInput value={address} placeholder="https://ntfy.sh/mon-sujet" onChange={(ntfyAddress) => patch({ ntfyAddress })} />
         </Field>

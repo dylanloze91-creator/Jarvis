@@ -224,6 +224,16 @@ export class InitiativeService {
     if (this.on() && newsWanted(this.deps.settings(), news.sort)) await this.add(news);
   }
 
+  /**
+   * Le topo de l'équipe (carte 11c) : une case à part, qui vaut même si les autres nouvelles sont coupées et
+   * même la nuit, à l'heure choisie. Par ntfy seulement, jamais une enceinte.
+   */
+  async teamBrief(title: string, text: string): Promise<boolean> {
+    if (this.deps.settings().initiative?.topo !== true) return false;
+    const open = await this.deps.phoneOrigin().catch(() => null);
+    return (await this.deps.ntfy({ title, text, topo: { open } })) === true;
+  }
+
   private async add(news: News | null): Promise<void> {
     if (!news) return;
     await this.update((state) => addNews(state, news));

@@ -570,6 +570,12 @@ export const settingsSchema = z.object({
       tasks: z.boolean().optional(),
       /** `https://<serveur>/<sujet>`. Un secret : le coffre le retire du fichier de réglages. */
       ntfyAddress: z.string().max(300).optional(),
+      /** `true` : le topo de l'équipe par ntfy (carte 11c), même si « Prendre les devants » est coupé. */
+      topo: z.boolean().optional(),
+      /** Les heures du topo ; absentes : 7, 10, 13, 16 et 19 h. */
+      topoHours: z.array(z.number().int().min(0).max(23)).max(8).optional(),
+      /** `false` : le testeur ne relit plus avant l'envoi. Absent : il relit jusqu'à dix topos bons de suite. */
+      topoCheck: z.boolean().optional(),
     })
     .optional(),
 });

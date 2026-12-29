@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { countTeam, readTeamCard, readTeamReport, type TeamCard } from './equipe.js';
+import { assembleTopo, checkTopo, fitsNotification, nothingNew, readTopoDraft, shortTopo, TOPO_HOURS, TOPO_MAX_BYTES, topoRequest, topoSlotAt, topoTitle, type TeamState } from './topo.js';
+
+/** Rapport et cartes inventés. */
+const at = (hour: number, minute = 0, day = 29): number => new Date(2026, 11, day, hour, minute).getTime();
+const card = (id: string, title: string, statut: string, pour = 'senior', more = ''): TeamCard =>
+  readTeamCard(`${id}-${title.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z]+/g, '-')}.md`, `---\r\nstatut: ${statut}\r\npour: ${pour}\r\n${more}---\r\n\r\n# ${id} — ${title}\r\n`)!;
+const REPORT = `# Rapport
+
+## Senior
+
+Écrit le 29/12, 9 h 30.
+
+- **En cours** : le minuteur en grand.
+
+## Testeur
+
+- **Raté** : la recherche, 9 bonnes réponses sur 20.
+- **À demander à Dylan** : un quart d'heure de sa vraie voix pour couper la parole ; et une photo d'essai avec la webcam du bureau.
+- **À savoir** : rien.
+
+## Vérificateur
+
+_Pas encore rempli._ Vérifié · Bon · À demander à Dylan
+`;
+const state = (more: Partial<TeamState> = {}): TeamState => ({
+  commit: 'a'.repeat(40),
+  reportAt: at(9, 40),
+  report: readTeamReport(REPORT),
+  cards: [card('01', 'Les rappels en premier', 'validee'), card('02', 'Le minuteur en grand', 'en-cours'), card('03', 'La recherche', 'a-verifier', 'testeur'), card('04', 'Couper la parole', 'attend-dylan'), card('05', 'Les idées', 'en-cours', 'testeur', 'missions: 2/8\r\n')],
+  ...more,
+});
+const GOOD = `QUESTION 1: Un quart d'heure avec ta vraie voix, pour apprendre à couper la parole.
+QUESTION 2: Une photo d'essai avec la webcam.
+FINI 01: Tes rappels passent maintenant en premier.
+COINCE: La recherche n'a eu que 9 bonnes réponses sur 20.
+SUITE: Le minuteur en grand.
+SENIOR: Il construit le minuteur en grand.
+TESTEUR: Il refait l'examen de la recherche.
+VÉRIFICATEUR: pas de nouvelles
+**JARVIS** : Il apprend à garder les idées.`;
+const wrongs = (reply: string, before: Record<string, string> | null = null): string => checkTopo(readTopoDraft(reply), state(), before).join('\n');
+
+describe('lire l’équipe (carte 11c)', () => {
+  it('les questions pour Dylan, une par une ; une partie vide n’en pose pas', () => {
+    const { questions, parts } = readTeamReport(REPORT);
+    expect(questions).toEqual(['un quart d\'heure de sa vraie voix pour couper la parole', 'et une photo d\'essai avec la webcam du bureau.']);
+    expect(parts.verificateur).toBeUndefined();
+    expect(readTeamReport('## Senior\n- **À demander à Dylan** : rien.').questions).toEqual([]);
+    expect(readTeamReport('## Senior\n- **À demander à Dylan** : rien pour l’instant.').questions).toEqual([]);
+    expect(readTeamReport('## Senior\n- **À demander à Dylan** : rien, sauf ton accord pour publier.').questions).toHaveLength(1);
+    expect(readTeamReport('## Senior\n**À demander à Dylan**\n- Garder le bouton rouge ou le vert ?\n- Quel nom pour le carnet de notes ?\n\n**La suite**\n- le reste').questions).toHaveLength(2);
+  });
+
+  it('les pourcentages viennent des cartes ; rien à compter, pas de pourcentage', () => {
+    const { members, done, total } = countTeam(state().cards);
+    expect([done, total]).toEqual([1, 5]);
+    expect(members.senior).toEqual({ percent: 66, what: '2 tâches rendues sur 3' });
+    expect(members.testeur).toEqual({ percent: 50, what: '1 tâche validée sur 2' });
+    expect(members.jarvis).toEqual({ percent: 25, what: '2 missions réussies sur 8' });
+    expect(members.verificateur).toBeUndefined();
+    expect(countTeam([]).members).toEqual({});
+    expect(readTeamCard('IDEES.md', 'x')).toBeNull();
+    expect(readTeamCard('01-x.md', '---\nstatut: inconnu\n---')).toBeNull();
+  });
+});
+
+describe('l’horaire', () => {
+  it('se prépare vingt minutes avant, jamais après l’heure', () => {
+    expect(topoSlotAt(at(9, 39), TOPO_HOURS)).toBeNull();
+    expect(topoSlotAt(at(9, 40), TOPO_HOURS)).toEqual({ key: '2026-12-29T10', at: at(10), expires: at(12, 40) });
+    expect(topoSlotAt(at(10), TOPO_HOURS)).toBeNull();
+    expect(topoSlotAt(at(18, 50), TOPO_HOURS)?.expires).toBe(at(21, 40));
+    expect(topoSlotAt(at(23, 50), [0])?.at).toBe(at(0, 0, 30));
+    expect(topoSlotAt(at(9, 50), [])).toBeNull();
+  });
+});
+
+describe('contrôler sans modèle', () => {
+  it('un bon texte passe, et le code ajoute les comptes', () => {
+    expect(wrongs(GOOD)).toBe('');
+    const text = assembleTopo(readTopoDraft(GOOD), state(), at(9, 45));
+    const lines = text.split('\n');
+    expect(lines.length).toBeLessThanOrEqual(10);
+    expect(lines[0]).toMatch(/^À toi : 1\) Un quart.*2\) Une photo/);
+    expect(text).toContain('Senior, 66 % (2 tâches rendues sur 3) : Il construit');
+    expect(text).toContain('Vérificateur : pas de nouvelles.');
+    expect(text).not.toMatch(/FINI|\b01\b/);
+    expect(topoTitle(topoSlotAt(at(9, 45), TOPO_HOURS)!, state())).toBe('Topo de 10 h (rapport de 9 h 40)');
+  });
+
+  it.each([
+    ['une question oubliée', GOOD.replace(/QUESTION 2.*\n/, ''), /question 2 manque/],
+    ['une question dite à côté', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: Tout va bien.'), /ne dit pas la question/],
+    ['une question inventée', `${GOOD}\nQUESTION 3: Achète un écran.`, /pas de question 3/],
+    ['une tâche pas finie dite finie', GOOD.replace('FINI 01: Tes rappels', 'FINI 03: La recherche'), /TÂCHES FINIES/],
+    ['un numéro qui ne va pas avec la phrase', GOOD.replace('Tes rappels passent maintenant en premier', 'La recherche marche'), /ne parle pas de la tâche/],
+    ['« terminé » ailleurs que sur FINI', GOOD.replace('Il construit le minuteur en grand', 'Il a terminé le minuteur'), /ligne FINI/],
+    ['un nombre inventé', GOOD.replace('9 bonnes', '19 bonnes'), /nombre 19/],
+    ['un pourcentage', GOOD.replace('Il construit', 'À 20 %, il construit'), /pourcentage/],
+    ['une adresse', GOOD.replace('SUITE: Le', 'SUITE: https://exemple.fr Le'), /adresse internet/],
+    ['un membre oublié', GOOD.replace(/TESTEUR:.*\n/, ''), /TESTEUR manque/],
+    ['du texte libre', 'Bonjour Dylan, tout est fini !', /COINCE manque/],
+  ])('refuse %s', (_name, reply, reason) => {
+    expect(wrongs(reply)).toMatch(reason);
+  });
+
+  it('« pas encore fini » n’annonce rien de fini ; une tâche déjà dite au topo d’avant ne revient pas', () => {
+    expect(wrongs(GOOD.replace('Il construit le minuteur en grand', 'Le minuteur n’est pas encore terminé'))).toBe('');
+    expect(wrongs(GOOD, { '01': 'validee' })).toMatch(/TÂCHES FINIES/);
+  });
+
+  it('la correction porte ce qui est faux et le texte d’avant', () => {
+    expect(topoRequest(state(), null, ['la recherche a raté'], 'AVANT')).toMatch(/AVANT[\s\S]*- la recherche a raté/);
+  });
+});
+
+describe('sans modèle', () => {
+  it('la version courte dit pourquoi, les questions et ce qui attend un accord', () => {
+    const text = shortTopo(state(), 'testeur-absent', at(10, 20));
+    expect(text).toMatch(/Version courte : le testeur n’a pas répondu/);
+    expect(text).toMatch(/1\) un quart.*2\) et une photo/);
+    expect(text).toContain('« Couper la parole »');
+    expect(text).toContain('1 tâche validée sur 5, 1 à vérifier.');
+  });
+
+  it('un rapport de plus de trois heures est dit en premier', () => {
+    const old = state({ reportAt: at(5) });
+    for (const text of [assembleTopo(readTopoDraft(GOOD), old, at(9, 45)), shortTopo(old, 'controles', at(9, 45)), nothingNew(old, at(7), at(9, 45))]) expect(text).toMatch(/^Attention, le rapport de l’équipe date d’il y a 4 heures\./);
+    expect(nothingNew(state(), at(7), at(9, 45))).toBe('Rien de neuf dans l’équipe depuis le topo de 7 h ; 2 questions t’attendent toujours.');
+  });
+
+  it('reste sous la limite d’un message, sans couper une lettre', () => {
+    const text = fitsNotification('é'.repeat(4000));
+    expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(TOPO_MAX_BYTES);
+    expect(text).toMatch(/^é+…$/);
+  });
+});
