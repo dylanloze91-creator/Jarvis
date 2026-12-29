@@ -50,9 +50,9 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Écrit le 29/12, 21 h 41.
+Écrit le 30/12, 00 h 24.
 
-- **Corrigé, à vérifier** : les essais lents (03t). Si le même fichier avait un essai déjà cassé avant la mission, Jarvis mettait encore la lenteur sur le dos de Qwen 4 ; ce n'est plus le cas. Essayé sans le vrai Qwen 4.
+- **Construit, à vérifier** : le moteur qui redessine un logo flou (15d). Sur dix logos inventés, sept sortent prêts à découper, trois sont refusés avec ce qu'il faut demander au client. Pas encore de bouton dans Jarvis, pas essayé sur un vrai logo.
+- **Toujours à vérifier** : les essais lents (03t), essayés sans le vrai Qwen 4.
 - **Rendu à son auteur** : rien.
-- **À savoir** : un essai déjà cassé avant la mission la fait toujours finir « Échec », même si elle n'a rien abîmé. C'était déjà ainsi, je n'ai pas changé cette règle.
-- **À demander à Dylan** : rien.
+- **À demander à Dylan** : pour la découpe, quel est le trait le plus fin que ta lame réussit ? J'ai pris 1 mm.

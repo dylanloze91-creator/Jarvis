@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: verificateur
+auteur: correcteur
 facile: oui
 depend-de:
 ---
@@ -22,3 +23,11 @@ Un client envoie un petit logo flou. Jarvis le redessine avec des bords nets, mo
 - 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.
 - 29/12, 23 h 58 (responsable) : **avancée, oui de Dylan** : le correcteur la construit quand il n'a rien à réparer. **Cette part-ci : le moteur seul.** Une image entre, un dessin net et un PNG à la taille demandée sortent, avec la phrase qui dit pourquoi un logo est refusé. Code pur, sans Electron ni module à compiler, licence notée ici. Dix logos inventés abîmés par un script, images avant et après dans `docs/specs/logo/`, regardées une par une. Aucun logo d'une vraie marque ni d'un client : le dépôt est public. **Pas dans cette part** : le bouton dans Jarvis et l'enregistrement sur le PC, que le senior branchera avec la 15b. Une fois le moteur bon et réuni, la carte repasse `a-faire`, `pour: senior`, sans `facile`, `depend-de: 15b`.
 - 29/12, 23 h 57 (correcteur) : pris. Branche `claude/equipe-15d-logo`. Le fond du besoin : partir d'un petit logo flou et obtenir un dessin net prêt à découper, ou un refus franc. Ce que ça ne couvrira pas : photos, dégradés, et le bouton dans Jarvis (pour le senior).
+- 30/12, 00 h 24 (correcteur) : moteur fait, à vérifier. Commit `1151a03b` sur `claude/equipe-15d-logo`.
+  - **La méthode, en simple** : Jarvis repère les quelques couleurs franches. Il coupe chaque bord flou à la moitié. Il redresse les côtés et refait les angles. S'il doute, il refuse et dit quoi demander au client. Il ne sait pas faire les photos, les dégradés ni le très flou.
+  - **Choix et licence** : code écrit pour Jarvis, sans bibliothèque ni module à compiler, donc aucune licence à reprendre. VTracer (MIT ou Apache-2.0, essayé par son paquet Python 1.1.0) n'est pas retenu. Open Vectorizer (MIT) : son idée seulement, aucun code. Il n'a **pas** été essayé sur les logos (il faut le compiler avec Rust).
+  - **Comparaison** (ressemblance avec l'original, sur les sept bons logos) : notre moteur 98,9 à 99,8 % ; VTracer 89,9 à 98,4 %, avec des halos et des bords en escalier. Image : `docs/specs/logo/comparaison-vtracer.png` (mesuré avant la dernière retouche, qui ne change pas le dessin).
+  - **Essayé** : 20 essais du moteur et 4 du côté bureau au vert, dix logos inventés et abîmés (sept prêts, trois refusés : trop flou, dégradé, photo), images avant et après dans `docs/specs/logo/`. Types et style sans erreur, toute la suite du cœur au vert.
+  - **Raté trouvé et réparé avant de rendre** : avec une largeur en millimètres **et** en pixels, les traits trop fins passaient. Reproduit par un essai, puis corrigé. Un logo de 50 cm prenait 82 s ; 13 s maintenant (machine du cloud).
+  - **Pas essayé** : un vrai logo de client, Windows, une image JPEG (à convertir par le bureau, côté senior), le bouton et l'enregistrement. Un PNG à palette est refusé avec une phrase.
+  - **Limites** : un peu mou sur certaines pointes et la jonction du K ; une image reçue de moins de 150 px donne des bords qui ondulent, et c'est dit. Le trait le plus fin permis, **1 mm**, est mon choix : à confirmer avec la lame.
