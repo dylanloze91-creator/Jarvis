@@ -153,3 +153,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Contrôles**, sur `2d710a0d` : types bons ; cœur 7 905 verts ; bureau 2 138 verts et 2 délais dépassés (`holo.test.ts`, `initiative/service.test.ts`), verts seuls 2 fois sur 2. Le style avait une erreur, corrigée dans `b2d03597`, avec les essais de la recherche rejoués verts. `npm run build` complet : pas refait. Deux relectures, 21 points ; les dernières reprises n'ont pas été relues.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
   - **Sans Windows (vérificateur)** : `savoir/piece.test.ts`, `savoir-session.test.ts`, et des phrases à lui, pour et contre. **Testeur** : un examen de 20 questions neuves, Qwen 4 et Tavily ; compte à part les « de mémoire ».
+- 29/12, 11 h 47 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
