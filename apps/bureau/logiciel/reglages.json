@@ -17,12 +17,17 @@
   "fichierJeu": "%LOCALAPPDATA%\\Jarvis-VX\\jeu.json",
   "placesLibres": 2,
   "equipe": [
-    { "cle": "senior", "nom": "Claude", "poste": "senior", "allure": "senior", "signatures": ["senior"], "branches": ["claude/equipe-*"] },
-    { "cle": "testeur", "nom": "Claude", "poste": "testeur", "allure": "testeur", "juge": true, "signatures": ["testeur"], "branches": [] },
-    { "cle": "verificateur", "nom": "Claude", "poste": "vérificateur", "allure": "verificateur", "juge": true, "signatures": ["vérificateur"], "branches": [], "reveil": { "minute": 2 }, "sonnette": { "statut": "a-verifier" } },
-    { "cle": "correcteur", "nom": "Claude", "poste": "correcteur", "allure": "correcteur", "signatures": ["correcteur"], "branches": [], "reveil": { "minute": 32 }, "sonnette": { "statut": "a-corriger", "pour": "correcteur" } },
-    { "cle": "bureau", "nom": "Claude", "poste": "bureau 3D", "allure": "batisseur", "signatures": ["bureau"], "branches": ["claude/equipe-13*"] },
-    { "cle": "jarvis", "nom": "Jarvis", "poste": "apprenti", "allure": "robot", "signatures": ["jarvis", "apprenti"], "branches": [], "modele": "Qwen 4" },
+    { "cle": "senior", "nom": "Claude", "poste": "senior", "allure": "senior", "signatures": ["senior"], "branches": ["claude/equipe-*"], "traces": { "conversations": "%USERPROFILE%\\.claude\\projects\\C--dev-Jarvis-senior" } },
+    { "cle": "testeur", "nom": "Claude", "poste": "testeur", "allure": "testeur", "juge": true, "signatures": ["testeur"], "branches": [], "traces": { "conversations": "%USERPROFILE%\\.claude\\projects\\C--dev-Jarvis-testeur" } },
+    { "cle": "verificateur", "cloud": true, "nom": "Claude", "poste": "vérificateur", "allure": "verificateur", "juge": true, "signatures": ["vérificateur"], "branches": [], "reveil": { "minute": 2 }, "sonnette": { "statut": "a-verifier" } },
+    { "cle": "correcteur", "cloud": true, "nom": "Claude", "poste": "correcteur", "allure": "correcteur", "signatures": ["correcteur"], "branches": [], "reveil": { "minute": 32 }, "sonnette": { "statut": "a-corriger", "pour": "correcteur" } },
+    { "cle": "bureau", "cloud": true, "nom": "Claude", "poste": "bureau 3D", "allure": "batisseur", "signatures": ["bureau"], "branches": ["claude/equipe-13*"] },
+    { "cle": "jarvis", "nom": "Jarvis", "poste": "apprenti", "allure": "robot", "signatures": ["jarvis", "apprenti"], "branches": [], "modele": "Qwen 4",
+      "traces": {
+        "modele": "qwen4",
+        "missions": ["C:\\dev\\jarvis-data\\jarvis-essai\\*\\donnees\\developer\\projects\\*\\missions", "%APPDATA%\\Jarvis\\developer\\projects\\*\\missions"],
+        "commandes": "C:\\dev\\jarvis-data\\apprenti\\*"
+      } },
     { "cle": "chef", "nom": "Chef d’atelier", "poste": "pas encore là", "allure": "vide", "signatures": [], "branches": [] }
   ]
 }

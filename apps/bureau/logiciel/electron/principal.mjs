@@ -9,6 +9,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { completer } from '../src/etat/reglages.js';
 import { Sonnettes } from './sonnettes.mjs';
+import { Temps } from './temps.mjs';
 
 const RACINE = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
@@ -47,6 +48,7 @@ async function jeu() {
 }
 
 let sonnettes = null;
+let temps = null;
 function preparerSonnettes() {
   // Sous Linux, « basic_text » n'est pas un vrai chiffrement.
   const sur = safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
@@ -77,7 +79,12 @@ async function servirSonnettes(demande) {
 
 async function servir(demande) {
   const chemin = decodeURIComponent(new URL(demande.url).pathname);
-  if (chemin === '/jeu') return json({ jeu: await jeu() });
+  if (chemin === '/jeu') {
+    const joue = await jeu();
+    await temps.noterJeu(joue);
+    return json({ jeu: joue });
+  }
+  if (chemin === '/temps') return json(await temps.lire((await reglages()).equipe ?? []));
   if (chemin === '/sonnettes') return servirSonnettes(demande);
   if (chemin === '/reglages.json') return json(await reglages());
   const fichier = resolve(join(RACINE, chemin === '/' ? 'index.html' : chemin));
@@ -125,6 +132,7 @@ else {
     app.setAppUserModelId('equipe.bureau');
     Menu.setApplicationMenu(null);
     preparerSonnettes();
+    temps = new Temps({ fichier: join(app.getPath('userData'), 'temps.json') });
     protocol.handle('bureau', servir);
     session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setSpellCheckerEnabled(false);
