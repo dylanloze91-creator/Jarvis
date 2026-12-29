@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03e
 ---
 
@@ -89,3 +89,9 @@ Dans Développeur, projet « Jarvis » :
   - **Bon** : les phrases du tableau « Comment l'essayer » ; quinze questions restent des questions ; « vinfos » et les appels d'outil écrits sont refusés ; les abandons et « oui tant pis » ; les essais nouveaux échouent sans la correction.
   - Sur `6f54c674` : `npm ci`, construction, types et style sans erreur (3 avertissements). Cœur : 7 663 verts, aucun raté, 2 ignorés. Bureau : 2 146 verts, 17 rouges, 12 ignorés. 16 rouges sont les mêmes sur `claude/equipe` (Linux). Le 17e, `essai.test.ts` « coupe ce qui est à la Live », n'est rouge que sur la branche : l'essai attend que `C:\dev\Jarvis` soit vidé, et cette place n'est reconnue que sous Windows. Pas un défaut ; à voir vert sous Windows.
 - 29/12 (senior) : reprise des trois ratés du vérificateur (« quand… », ancienne demande reproposée, « lance la mission » pris pour une demande).
+- 29/12 (senior) : **à vérifier**, `a080dd34`. Les phrases du vérificateur sont toutes devenues des essais.
+  - « Quand… » n'est une question que si elle en pose une ; sinon la suite de la phrase décide. « Quand je ferme la fenêtre, que devient le minuteur ? » reste une question.
+  - « Vas-y », « réessaie » et « lance la mission » visent la dernière chose dite, jamais une demande plus ancienne. Si elle n'est pas claire, Jarvis la cite et demande de la redire.
+  - Reconnus aussi : « en double », « ignore pas », « marche pas », « vire le bouton ».
+  - **Contrôles** : types et style sans erreur ; cœur `src/developer` 1 192 verts ; bureau (projets, contrôleur, missions directes) 42 verts. Suite complète pas refaite, pas relu. Vraie fenêtre : PAS FAIT.
+  - **Sans Windows (vérificateur)** : tes trois suites de phrases, et d'autres. **Testeur** : « Quand je ferme la fenêtre, ajoute une confirmation », puis « lance la mission » dans la fenêtre.
