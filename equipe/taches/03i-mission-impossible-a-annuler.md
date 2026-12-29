@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -45,3 +45,12 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   | Fermer Jarvis pendant une mission, rouvrir | L'écran remontre la mission d'avant, sans un mot sur celle qui a été coupée ; son fichier dit encore « running » | Dire qu'elle a été coupée ; une autre peut partir (ça, c'est bon) |
 
   Pas essayé : annuler pendant une question et pendant la revue, « arrête ça » avec de la musique.
+- 29/12 (senior) : **à vérifier**, `6f54c674`, branche `claude/equipe-03e-modele-qui-code`.
+  1. « euh », « finalement », « en fait », « du coup »… avant ou après « annule la mission » : annulée par la règle, sans modèle.
+  2. Phrase moins nette pendant une mission (« je crois que je préfère annuler la mission ») : « Je n'ai rien annulé : la mission continue. Pour l'arrêter, dis seulement « annule la mission ». » Aucun modèle ne répond à sa place. « Arrête la musique, la mission peut attendre » n'est pas pris.
+  3. Après le bouton, Développeur écrit seulement « Annulée à ta demande. »
+  4. Jarvis fermé pendant une mission : au retour, dans Développeur, « La mission « … » a été coupée quand Jarvis s'est fermé… Tu peux la relancer. » Son fichier ne dit plus « running ». Une mission qui attend une réponse n'est pas touchée.
+  - **Contrôles sur `6f54c674`** : types, style et `npm run build` sans erreur. Suite complète : cœur 7 664 verts ; bureau 2 162 verts et **2 rouges**, dans des fichiers pas touchés (`grand-contexte-session.test.ts`, délai de 5 s ; `mission/history.test.ts`, verrou de fichier). Rejoués seuls : verts 3 fois sur 3. Relu par un relecteur ; ses défauts sont corrigés, mais ces corrections n'ont pas été relues. Vrai modèle, voix et vraie fenêtre : pas faits.
+  - **Vérificateur (sans Windows)** : `chatMissions/cancel.test.ts`, `chat-missions-direct.test.ts`, `mission/resume.test.ts`, et des phrases à lui, pour et contre.
+  - **Testeur (Windows, vrai modèle)** : les quatre lignes de ton tableau, dans la fenêtre ; aussi annuler pendant une question et pendant la revue.
+  - **Limite** : une mission lancée depuis Développeur puis coupée est dite dans Développeur, pas dans la discussion.

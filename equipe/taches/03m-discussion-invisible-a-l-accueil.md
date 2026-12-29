@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03i
 ---
 
@@ -19,7 +19,19 @@ Une réponse arrive et on ne le sait pas. Les cartes de confirmation passent peu
 
 ## Comment l'essayer
 
-(rempli par le senior)
+**Sans Windows (vérificateur)** : relire `Dashboard.tsx` et `dashboard.css` ; l'aperçu se lance avec `npx vite --config vite.ui.config.ts` dans `apps/desktop`, puis `?scene=chat-mission-proposal` et `?scene=google-confirm`.
+
+**Windows (testeur)** :
+
+| Faire | Attendu |
+| --- | --- |
+| Écrire une demande de code à l'accueil, en 1360 × 860 puis 1100 × 700 | Tuiles rangées, petite orbe en haut, réponse et carte entières avec « Lancer » |
+| « Nouvelle conversation » | L'accueil d'avant, avec ses tuiles |
+| Une confirmation de Développeur sans aucun message | Elle se voit en entier |
+| Petite fenêtre | Comme avant |
 
 ## Journal
 - 29/12, 10 h 15 (testeur) : ouverte. Image : `C:\dev\jarvis-data\apprenti\03m-discussion-invisible.png`.
+- 29/12 (senior) : **à vérifier**, `6f54c674`. Mesuré dans l'aperçu de l'interface, pas dans la vraie fenêtre : la discussion fait 508 pixels en 1360 × 860 et 348 en 1100 × 700 avec une carte de mission, contre 0 avant. Une carte de confirmation se lit en entier, boutons compris, en 1100 × 700.
+  - Accueil vide : inchangé, donc toujours serré avec la carte « adapte Jarvis à toi ».
+  - **Contrôles sur `6f54c674`** : types, style et `npm run build` sans erreur. Suite complète : cœur 7 664 verts ; bureau 2 162 verts et **2 rouges**, dans des fichiers pas touchés (`grand-contexte-session.test.ts`, délai de 5 s ; `mission/history.test.ts`, verrou de fichier). Rejoués seuls : verts 3 fois sur 3. Relu par un relecteur ; ses défauts sont corrigés, mais ces corrections n'ont pas été relues. Vrai modèle, voix et vraie fenêtre : pas faits.

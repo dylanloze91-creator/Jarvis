@@ -37,3 +37,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 ## Journal
 - 29/12 (testeur) : **réservé pour Qwen 4** : les missions 7 et 8 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.
 - 29/12 (senior) : commencée, `claude/equipe-08b-couleurs` (`cb6b66ed`). La fenêtre sait colorier l'intérieur et l'extérieur, calculés à côté sans figer la vidéo ; vu sur la page construite, sans caméra. Restent les phrases (`couleurs.ts`), les supports (`supports.ts`) et « dégage ça ». En pause : la 03l passe avant.
+- 29/12 (senior) : `43157b8c`. Les couleurs passent de la discussion à la fenêtre, seulement Holo desk ouvert et sur le PC, avant l'atelier et les images. Il manque les missions 7 et 8 de Qwen 4 : `supports.ts`, et `couleurs.ts` qui se branche en un paramètre de `creerHoloDiscussion`. 35 essais ciblés verts ; pas relu, pas de vraie caméra.

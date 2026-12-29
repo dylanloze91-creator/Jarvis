@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03k
 ---
 
@@ -18,9 +18,21 @@ Vu dans la mission 09d-3 de Qwen 4, par la fenêtre, le 29 décembre (mission `2
 
 ## Comment l'essayer
 
-(rempli par le senior)
+**Sans Windows (vérificateur)** : `engine/reviewConstraints.test.ts`, `testOutput.test.ts`, `task/correctionPourRien.test.ts` (six missions à faux modèle), et relire `replayLate` et `checkedReview`.
+
+**Windows et vrai modèle (testeur)** :
+
+| Faire | Attendu |
+| --- | --- |
+| Rejouer la 09d-3 du départ | Un essai sans rapport trop lent est rejoué seul ; vert, aucune correction n'est lancée |
+| Une revue qui cite une contrainte jamais écrite | La remarque reste lisible, avec « Ne bloque pas » |
+| Une correction qui n'écrit rien | « aucun fichier n'a changé, les tests ne sont pas relancés » ; à la deuxième, arrêt |
 
 ## Journal
 - 29/12, 9 h 50 (testeur) : ouverte. Vérifié dans le fichier de la mission : étapes 8 à 13.
 - 29/12, 9 h 58 (testeur) : la suite de la même mission. À la dernière correction, Qwen 4 a fait huit recherches et **rien écrit** ; Jarvis a relancé 2 min 30 de tests sur un code identique, puis la même revue, avec les mêmes reproches. Attendu : une correction qui ne change aucun fichier est vue tout de suite, dite au codeur, et ne relance pas les tests. À la fin, l'annonce est honnête : « Échec », copie pas touchée.
 - 29/12, 10 h (senior) : commencée, sur `claude/equipe-03e-modele-qui-code`.
+- 29/12 (senior) : **à vérifier**, `6f54c674`. À revoir de près : une contrainte introuvable est redemandée une fois au relecteur, qui doit recopier le passage où elle est écrite. Elle ne cesse de bloquer que s'il reconnaît qu'aucun passage ne la demande ; réponse illisible ou incomplète, elle bloque. Ma première version comparait des mots et laissait passer de vraies remarques.
+  - Un essai n'est rejoué que si les délais expliquent tout l'échec, et pour trois fichiers au plus. Le tri des commandes ne change pas : `npm test -- fichier` y était déjà accepté.
+  - Deux essais d'avant avaient un faux codeur qui n'écrivait rien : il écrit maintenant quelque chose, leurs vérifications sont les mêmes.
+  - **Contrôles sur `6f54c674`** : types, style et `npm run build` sans erreur. Suite complète : cœur 7 664 verts ; bureau 2 162 verts et **2 rouges**, dans des fichiers pas touchés (`grand-contexte-session.test.ts`, délai de 5 s ; `mission/history.test.ts`, verrou de fichier). Rejoués seuls : verts 3 fois sur 3. Relu par un relecteur ; ses défauts sont corrigés, mais ces corrections n'ont pas été relues. Vrai modèle, voix et vraie fenêtre : pas faits.
