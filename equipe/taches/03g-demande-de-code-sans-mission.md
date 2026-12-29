@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 depend-de: 03e
 ---
 
@@ -76,3 +76,15 @@ Dans Développeur, projet « Jarvis » :
 - 29/12, 10 h (senior) : **à vérifier**, `c4b4b1ac`. « oui tant pis » et « ok pas grave » devant une mission proposée : « Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ». » La proposition reste là, rien n'est lancé. « ok laisse tomber » la retire toujours. Vérificateur : `project/projects.test.ts` et `projectChatReply.test.ts`, verts chez moi. Testeur : la phrase dans la fenêtre.
 - 29/12, 10 h 18 (testeur), par la fenêtre sur `c4b4b1ac` : **part Windows bonne.** « oui tant pis » → « Je la lance, ou je la retire ? », rien n'est lancé ; « lance » → la mission part. Chemin d'un fichier, demande hésitante, deux questions sur le code et « non mais laisse tomber » : bons plus tôt ce matin.
 - 29/12, 11 h 05 (vérificateur) : je prends la carte, contrôles sans Windows sur `6f54c674`.
+- 29/12, 11 h 35 (vérificateur) : **Contrôles sans Windows : à corriger**, `6f54c674`. Essais avec le vrai contrôleur et un faux modèle, projet « Jarvis ».
+
+  | Tapé, dans l'ordre | Sorti | Attendu |
+  | --- | --- | --- |
+  | « Quand je ferme la fenêtre, ajoute une confirmation » | Pas de mission : la demande part au « Modèle du chat » | Une mission proposée |
+  | « Ajoute un compteur… », puis la phrase « Quand… », puis « vas-y » | **L'ancienne demande (le compteur) est proposée de nouveau** : un clic lance le mauvais travail | La dernière demande, ou une question |
+  | Même suite, puis « lance la mission » | **Une mission dont la demande est « lance la mission »** | La demande d'avant, ou « dis-moi quoi changer » |
+
+  - Même chose, par la règle seule : « quand je ferme la fenêtre ça plante », « Quand je clique sur Rafraîchir, ça ne marche plus », « quand je tape entrée, envoie le message », « quand on appuie sur Envoyer, rien ne se passe, corrige ça » : tout ce qui commence par « quand » est pris pour une question.
+  - Aussi sans mission proposée : « Les rappels s'affichent en double », « la recherche ignore pas les accents », « vire le bouton du haut ».
+  - **Bon** : les phrases du tableau « Comment l'essayer » ; quinze questions restent des questions ; « vinfos » et les appels d'outil écrits sont refusés ; les abandons et « oui tant pis » ; les essais nouveaux échouent sans la correction.
+  - Sur `6f54c674` : `npm ci`, construction, types et style sans erreur (3 avertissements). Cœur : 7 663 verts, aucun raté, 2 ignorés. Bureau : 2 146 verts, 17 rouges, 12 ignorés. 16 rouges sont les mêmes sur `claude/equipe` (Linux). Le 17e, `essai.test.ts` « coupe ce qui est à la Live », n'est rouge que sur la branche : l'essai attend que `C:\dev\Jarvis` soit vidé, et cette place n'est reconnue que sous Windows. Pas un défaut ; à voir vert sous Windows.
