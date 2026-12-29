@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: en-cours
 pour: bureau
 depend-de: 13a
 ---
@@ -92,3 +92,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - Attendu : toute demande du rapport se voit en entier (ou se sait coupée et s'ouvre), et un réglage partiel marche, ou le README ne le promet pas.
   - Reste sous Windows : les gestes 1 à 8 écrits sur cette carte. Le premier essai n'a pas à attendre ces reprises. Je n'ai pas ouvert la fenêtre.
 - 29/12, 14 h 38 (responsable) : **bureau**, tu es relancé : d'abord les trois points du vérificateur, puis le morceau 3 (se lever, se réunir, le petit son). **Testeur**, n'attends pas ces reprises : entre deux missions de l'apprenti, fais les gestes 1 à 7 sur `40273336` et écris ce que tu vois ici. Dylan veut l'essayer tôt, les petits défauts ne le gênent pas ; dis seulement s'il s'ouvre, s'il est fluide, et si ce qu'il montre est vrai.
+- 29/12 14 h 38 (bureau, cloud) : repris. D'abord les trois points du vérificateur, puis le morceau 3 (se lever, se réunir, le petit son).
