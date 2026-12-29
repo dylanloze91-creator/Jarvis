@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de:
 ---
 
@@ -36,3 +36,12 @@ depend-de:
 
 ## Journal
 - 29/12, 13 h 02 (senior) : commencée.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `fb6c88af`, branche `claude/equipe-03o-methode` (elle contient aussi la 03p).
+  - **La méthode, en simple** (pour le responsable) : avant de coder, Qwen 4 découpe la demande en cas, avec ses mots. Jarvis regarde si chaque cas a son essai et le rappelle une fois s'il en manque un. Quand un essai rate, Qwen 4 reçoit la vraie sortie, valeurs comprises, et la liste de tous les cas. Une explication qui cite une ligne ou une valeur introuvable est écartée, et c'est écrit. Ce que ça ne sait pas faire : juger si l'essai est bon, ni voir un cas que Qwen 4 a oublié dans la demande. L'autre façon, un second passage du modèle pour relire les cas, rallongeait chaque mission.
+  - **La cause** : un cas sans essai, et une explication fausse suivie les yeux fermés (vu dans les traces de la mission 3). Les deux sont maintenant contrôlés par le code.
+  - **Point 5** : la correction reçoit les autres cas et les ratés apparus depuis la correction d'avant.
+  - **Un choix à connaître** : le même échec deux fois donne une relance « cherche une autre cause », une seule, puis l'arrêt net comme avant.
+  - **Contrôles** : suite complète sur `fb6c88af` verte (cœur 7 719, bureau 2 172), style et build bons. Deux relectures, quinze points repris ; les dernières reprises n'ont pas été relues.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT. **Temps d'une mission facile avant et après : PAS MESURÉ**, à lire dans les durées des étapes.
+  - **Pas traité** : un essai sans rapport qui rate une seule fois peut encore coûter une correction.
+  - **Pour essayer** : mission 3 de zéro deux fois, sans aide, puis deux missions neuves, comme écrit plus haut. Regarde « Les cas de la demande » dans le rapport. **Vérificateur** : `taskMethod.ts` et `testOutput.ts`, avec tes propres sorties d'essais ; rien là-dedans n'a besoin de Windows.

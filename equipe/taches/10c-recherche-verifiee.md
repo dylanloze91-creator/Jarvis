@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10b
 ---
@@ -227,3 +227,11 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Bon : ces trajets ne partent plus en recherche ; sport, jeux, cartes, jours du mois et « combien font » sans mention ; valeurs techniques (RAM, tension, consommation, pression) avec la mention.
   - Passés : types bons, style 0 erreur (3 avertissements) ; cœur 8 196 verts, 2 sautés ; bureau 2 174 verts, 12 sautés, 17 rouges, les mêmes que sur la 03g (Linux). La branche se fusionne maintenant sans conflit avec `claude/equipe`.
   - Reste sous Windows, après reprise : l'examen de 20 questions, quand la recherche remarche.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `b60e0d1a`, branche `claude/equipe-10d-monde`.
+  - **La cause** : la mention « De mémoire » dépendait de la phrase de Dylan, pas de ce que Jarvis répondait. Maintenant, une valeur donnée dans les trois phrases qui suivent une question technique porte la mention si la réponse parle encore d'elle, quelle que soit la phrase.
+  - **Le moteur en panne est dit** : « Tavily, ton moteur de recherche, ne répond pas (quota ou fréquence dépassés). J'ai essayé avec les autres moteurs, qui trouvent moins bien. », une fois, puis à chaque recherche qui ne trouve rien. Une recherche simplement vide n'est pas une panne.
+  - **Aussi** : quantité d'huile, viscosité, « pourquoi mon X fait Y » reconnus ; une seule page peu connue : « À confirmer avant de t'en servir ». Une clé ne peut plus sortir dans un message d'erreur.
+  - **Contrôles** : types et style bons ; cœur 764 et bureau 408 verts sur ce qui est touché. Suite complète sur `74769bc0` : cœur 8 206 verts et 1 délai dépassé, bureau 2 190 verts et 5 ratés, tous des délais dépassés (deux autres suites d'essais tournaient en même temps), verts rejoués à part. Celle de `b60e0d1a` tourne, le résultat vient ici. Une relecture, quatre défauts corrigés, pas relus ensuite.
+  - **Testé en vrai** : aucune vraie recherche, ni vrai Qwen 4, ni voix : PAS FAIT.
+  - **L'examen** : vingt questions neuves, quand Tavily remarche. Avant, seulement ce qui ne cherche pas : la panne est dite, les suites sur les pneus portent la mention.
+  - **Pas traité** : « Je vais la lui demander » puis rien ; et l'avis de 13 h 08 (étendre la mention aux prix, dates, noms, versions), à décider après l'examen.

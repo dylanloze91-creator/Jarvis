@@ -1,6 +1,6 @@
 ---
-statut: a-faire
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 03o
 ---
 
@@ -24,7 +24,21 @@ Vu une fois. La même mission est relancée telle quelle ; la suite est notée i
 
 ## Comment l'essayer
 
-(rempli par le senior)
+Branche `claude/equipe-03o-methode`, `fb6c88af`.
+
+**Sans Windows** : `correctionPourRien.test.ts`, faux modèle.
+
+| Cas | Attendu |
+| --- | --- |
+| Rien d'écrit, puis un fichier | La mission va au bout |
+| Rien d'écrit deux fois | « Échec : Qwen 4 n'a écrit aucun fichier, même relancé. Ta copie n'a pas changé. » ; l'étape et le rapport gardent, pour chaque passage, le nombre d'actions et la fin de sa réponse |
+| Une carte de confirmation refusée | Pas de seconde chance ; « rien n'est écrit, la carte de confirmation n'a pas été acceptée » |
+
+**Testeur** : rien à provoquer exprès. Relance la mission 7 ; si elle n'écrit encore rien, « Ce que le modèle a fait » dans le rapport dit pourquoi.
 
 ## Journal
 - 29/12, 13 h 31 (testeur) : ouverte.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `fb6c88af`, branche `claude/equipe-03o-methode`.
+  - **La cause** : un passage vide arrêtait la mission tout de suite, et la réponse du modèle n'était gardée nulle part. Pourquoi Qwen 4 n'a rien écrit ce jour-là reste inconnu ; la prochaine fois, ce sera lisible.
+  - **Contrôles** : suite complète verte (cœur 7 719, bureau 2 172), style et build bons. Une relecture : une écriture refusée passait pour « rien d'écrit » ; corrigé, avec son essai.
+  - **Testé en vrai** : PAS FAIT. **Pas couvert** : un nouveau projet fait fichier par fichier garde le message d'avant, sans seconde chance.

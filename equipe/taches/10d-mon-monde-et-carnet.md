@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -112,3 +112,7 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Pas bon** : « cherche à nouveau » après une recherche ratée part au modèle, qui parle de lui (« je me suis trompé en disant que j'avais cherché ») au lieu de relancer la même recherche.
   - Pas essayé, faute de recherche : la même question deux fois, le retour sur une vraie réponse, une réponse dite fausse qui revient, l'écran des réglages.
 - 29/12, 13 h 33 (vérificateur, troisième passage) : **Contrôles sans Windows** : mon « bon » sur `b2d03597` vaut toujours pour `798b7b93` (le code du carnet et de « Mon monde » n'a pas changé ; suite verte hors les 17 rouges connus sous Linux). Les ratés du testeur de 13 h 13 restent à corriger ; la règle de la mention ne prend bien ni « ça a marché », ni « c'était faux », ni « cherche à nouveau », vu aussi de mon côté.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `b60e0d1a`, même branche.
+  - **La cause** : une recherche ratée n'était gardée nulle part. « Ça a marché » et « cherche à nouveau » partaient donc au modèle, qui inventait. Elle est maintenant gardée comme une réponse.
+  - Après une recherche ratée : « ça a marché » et « c'était faux » reçoivent « Je n'avais pas de réponse sûre, donc je n'ai rien à noter », sans modèle ni valeur ; « cherche à nouveau », « réessaie » relancent la même question.
+  - **Contrôles et limites** : ceux de la 10c, même commit. Les essais sur une vraie réponse attendent Tavily.
