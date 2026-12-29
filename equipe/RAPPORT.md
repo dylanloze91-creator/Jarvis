@@ -30,11 +30,10 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Vérificateur
 
-Écrit le 29/12, 21 h 26.
+Écrit le 29/12, 22 h 48.
 
-- **Bons sans Windows, à essayer par le testeur** : les bons réglages de Qwen 4 (03v) et le bureau 3D avec toute l'équipe (13d, qui contient la 13).
-- **À corriger, Strata** (05d) : un serveur lent ou en erreur peut faire charger Qwen 4 deux fois, quatre cas reproduits avec de faux serveurs. Retourné au senior.
-- **À corriger aussi** (03t) : un essai lent déjà rouge avant la mission est encore mis sur le dos de Qwen 4. Au correcteur.
+- **Bon sans Windows, à essayer par le testeur** : Qwen 4 par Strata (05d). Le double chargement au démarrage est réparé ; il reste deux cas rares, avec un Strata que Jarvis n'a pas lancé, notés sur la carte.
+- **Bon aussi** : les essais trop lents (03t) ne sont plus mis sur le dos de Qwen 4. Pas réunie : elle contient des cartes en pause.
 - **À demander à Dylan** : rien.
 
 ## Bureau
