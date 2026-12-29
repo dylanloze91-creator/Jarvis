@@ -6,16 +6,21 @@
  * Premier temps : Strata est lancé à la main (ou par le testeur) ; Jarvis s'en sert, le surveille et lui fait rendre la
  * carte. Boucle locale seulement, rien n'est envoyé dehors, les variables d'Ollama ne bougent pas.
  */
+import { StrataLauncher, strataLaunchPlan, type StrataLaunchPlan } from './strataLauncher.js';
 import { isQwen4, strataFetch, strataLocalUrl, type Settings, type StrataTransport } from '@jarvis/core';
 
 export const STRATA_DEFAULT_URL = 'http://127.0.0.1:8099';
 /** Une phrase de relais reste à dire pendant ce temps. */
 const NOTICE_MS = 120_000;
 const CHECK_MS = 60_000;
+const WATCH_MS = 30_000;
+/** Après trois lancements ratés de suite, Jarvis attend avant de réessayer. */
+const MAX_FAILED_STARTS = 3;
+const RETRY_AFTER_MS = 10 * 60_000;
 
 export interface StrataStatus {
   wanted: boolean;
-  state: 'coupe' | 'pret' | 'absent';
+  state: 'coupe' | 'pret' | 'absent' | 'demarrage';
   /** Phrase française pour les réglages et le journal. */
   detail: string;
   /** Demandes servies par Strata, et demandes retombées sur Ollama, depuis le lancement. */
@@ -30,6 +35,10 @@ export interface StrataDeps {
   /** Les serveurs Ollama où Qwen 4 pourrait être resté chargé. */
   ollamaUrls: () => string[];
   fetch?: typeof fetch;
+  /** Où noter que Jarvis a lancé Strata. */
+  stateFile?: () => string;
+  /** Lance et arrête Strata. Absent : celui du PC. Essais : remplacé. */
+  launcher?: StrataLauncher;
   now?: () => number;
   log?: (line: string) => void;
 }
@@ -43,9 +52,97 @@ export class StrataService {
   private alive: boolean | null = null;
   /** Qwen 4 a pu être chargé dans Ollama (relais, lancement) : à vérifier avant de servir par Strata. */
   private ollamaChecked = 0;
+  private launcher = new StrataLauncher();
+  /** Un jeu a la carte : Strata ne se relance pas tout seul. */
+  private held = false;
+  private starting = false;
+  private failedStarts = 0;
+  private lastFailure = 0;
+  private startProblem: string | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private queue: Promise<void> = Promise.resolve();
 
   configure(deps: StrataDeps): void {
     this.deps = deps;
+    this.launcher = deps.launcher ?? new StrataLauncher({ log: deps.log, stateFile: deps.stateFile });
+  }
+
+  /** Ce que Jarvis lancerait, s'il lance Strata lui-même. */
+  private plan(): StrataLaunchPlan | { error: string } | null {
+    const base = this.base();
+    if (!base) return null;
+    return strataLaunchPlan(this.deps?.getSettings().strata, Number(new URL(base).port) || 80);
+  }
+
+  /**
+   * Met Strata en accord avec le réglage : appelé au démarrage, après un enregistrement des réglages, toutes les trente
+   * secondes et après un relais. Lancé par Jarvis et tombé : relancé. Un appel à la fois ; ne lève jamais.
+   */
+  sync(): Promise<void> {
+    const next = this.queue.then(() => this.apply()).catch(() => undefined);
+    this.queue = next;
+    return next;
+  }
+
+  private async apply(): Promise<void> {
+    const plan = this.plan();
+    if (!this.base() || !plan || 'error' in plan) {
+      this.startProblem = plan && 'error' in plan ? plan.error : null;
+      // Réglage coupé : le Strata que Jarvis a lancé s'arrête ; un Strata lancé à la main n'est pas touché.
+      if (!this.base() && this.lastPlan) await this.launcher.stop(this.lastPlan);
+      if (this.base()) await this.check();
+      return;
+    }
+    this.lastPlan = plan;
+    if ((await this.check()) || this.held) {
+      this.failedStarts = 0;
+      this.startProblem = null;
+      return;
+    }
+    if (this.failedStarts >= MAX_FAILED_STARTS && this.now() - this.lastFailure < RETRY_AFTER_MS) return;
+    this.starting = true;
+    try {
+      // Qwen 4 quitte Ollama avant que Strata le charge : jamais les deux.
+      this.ollamaChecked = 0;
+      await this.leaveOllama();
+      this.startProblem = await this.launcher.start(plan);
+      if (!this.startProblem && !(await this.check())) this.startProblem = 'Strata est lancé mais ne répond pas encore.';
+    } finally {
+      this.starting = false;
+    }
+    if (this.startProblem) {
+      this.failedStarts += 1;
+      this.lastFailure = this.now();
+      this.log(this.startProblem);
+    } else {
+      this.failedStarts = 0;
+      this.log('Strata est prêt.');
+    }
+  }
+
+  private lastPlan: StrataLaunchPlan | null = null;
+
+  /** Surveille Strata tant que Jarvis tourne. */
+  start(): void {
+    if (this.timer) return;
+    void this.sync();
+    this.timer = setInterval(() => void this.sync(), WATCH_MS);
+    this.timer.unref?.();
+  }
+
+  /** Fermeture de Jarvis : le Strata qu'il a lancé s'arrête avec lui. */
+  async stop(): Promise<void> {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    await this.queue;
+    if (this.lastPlan) await this.launcher.stop(this.lastPlan);
+  }
+
+  /** Un jeu s'ouvre ou se ferme : pendant la partie, Strata rend la carte et ne revient pas tout seul. */
+  async hold(on: boolean): Promise<void> {
+    this.held = on;
+    if (on) await this.release();
+    else await this.sync();
   }
 
   private now(): number {
@@ -90,6 +187,8 @@ export class StrataService {
       this.lastRelay = { at: this.now(), why };
       this.ollamaChecked = 0;
       this.log(`${why} : Ollama prend le relais (${this.relays} fois depuis le lancement).`);
+      // Lancé par Jarvis : il essaie de le relancer tout de suite.
+      if (this.timer) void this.sync();
     },
     // Strata encore là mais en erreur : il rend la carte avant qu'Ollama charge Qwen 4.
     beforeRelay: () => this.release(),
@@ -114,6 +213,8 @@ export class StrataService {
     const wanted = this.deps?.getSettings().strata?.enabled === true;
     const counts = { served: this.served, relays: this.relays, maxContext: this.maxContext };
     if (refusal) return { wanted, state: 'coupe', detail: refusal, ...counts };
+    if (this.starting) return { wanted, state: 'demarrage', detail: 'Je lance Strata, Qwen 4 arrive…', ...counts };
+    if (this.startProblem && this.alive !== true) return { wanted, state: 'absent', detail: `${this.startProblem} Qwen 4 passe par Ollama en attendant.`, ...counts };
     if (this.alive === false) return { wanted, state: 'absent', detail: `Strata ne répond pas : Qwen 4 passe par Ollama en attendant (${this.relays} fois depuis le lancement).`, ...counts };
     return { wanted, state: 'pret', detail: `Qwen 4 passe par Strata${this.maxContext ? `, ${this.maxContext} jetons au plus` : ''}.`, ...counts };
   }
@@ -138,11 +239,14 @@ export class StrataService {
     const base = this.base();
     if (!base) return;
     try {
-      const response = await this.send(`${base}/unload?wait=8`, { method: 'POST', signal: AbortSignal.timeout(10_000) });
+      const response = await this.send(`${base}/unload?wait=8`, { method: 'POST', signal: AbortSignal.timeout(9_000) });
       await response.text();
+      if (response.ok) return;
     } catch {
-      // Arrêté : la carte est déjà libre.
+      // Arrêté : la carte est déjà libre. Bloqué : on l'arrête ci-dessous.
     }
+    // Il n'a pas rendu la carte à temps : Jarvis arrête le Strata qu'il a lancé (il reviendra).
+    if (this.lastPlan && this.launcher.owns()) await this.launcher.stop(this.lastPlan);
   }
 
   /** Avant de servir par Strata : Qwen 4 ne reste pas chargé dans Ollama. Une vérification par minute au plus. */

@@ -375,6 +375,7 @@ const ollamaSplit = new OllamaSplit({
  */
 strata.configure({
   getSettings: () => settings,
+  stateFile: () => join(app.getPath('userData'), 'strata-lance.json'),
   ollamaUrls: () => [settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl || 'http://127.0.0.1:11434', ...Object.values(ollamaSplit.servers() ?? {})],
   log: (line) => console.info(line),
 });
@@ -393,11 +394,12 @@ const gameWatch = new GameWatch({
     selfMemory.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
-    // Strata rend la carte comme Ollama ; il recharge à la première demande après la partie.
-    void strata.release();
+    // Strata rend la carte comme Ollama, et revient après la partie.
+    void strata.hold(true);
   },
   onEnd: () => {
     jeuEnCours.finie();
+    void strata.hold(false);
     gameWaitsForTurn = false;
     localLearning.afterGame();
     // Ce qui a été retenu pendant la partie se cherchera aussi par le sens.
@@ -626,7 +628,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
   // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
   const cartes = ollamaSplit.sync().catch(() => undefined);
-  void strata.check();
+  void strata.sync();
   printWatch.sync();
   initiative.sync();
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
@@ -1500,6 +1502,7 @@ async function bootstrap(): Promise<void> {
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
   void ollamaSplit.sync().catch(() => undefined);
+  strata.start();
   gameWatch.sync();
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
@@ -2506,6 +2509,7 @@ app.on('will-quit', (event) => {
   void Promise.all([
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
+    releaseBeforeQuit(() => strata.stop(), 8_000),
   ]).finally(() => app.quit());
   printWatch.stop();
   initiative.stop();
