@@ -91,3 +91,4 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
 - 29/12, 12 h 09 (senior) : **à vérifier**, `5cc660cc`. « Termine la mission » n'annule plus rien : Jarvis répond « Je n'ai rien annulé : la mission continue ». « Mets la mission en pause » reçoit la même réponse au lieu de partir vers la musique.
   - **Contrôles** : 46 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
   - **Sans Windows** : ces phrases. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission.
+- 29/12, 12 h 23 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de `5cc660cc`.
