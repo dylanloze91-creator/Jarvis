@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03j
 ---
@@ -22,7 +22,7 @@ Au premier jet de la 09d-2, Jarvis a annoncé « Réussie : tests et aperçu OK,
 
 ## Comment l'essayer
 
-Branche `claude/equipe-03e-modele-qui-code`, commit `2ea50590`. Toujours en « Corriger un bug », sur un projet qui a des tests.
+Branche `claude/equipe-03e-modele-qui-code`, commit `c4b4b1ac`. Toujours en « Corriger un bug », sur un projet qui a des tests.
 
 | Faire | Attendu |
 | --- | --- |
@@ -49,3 +49,14 @@ Durée en plus : une série de tests avec l'ancien code, et deux vérifications 
   6. Correction qui ne touche que des essais ou un `testkit` (la panne est dans l'essai) : dite « non prouvée », et le codeur est poussé à changer du code sain.
   - Accepté tel quel : un essai qui importe un fichier neuf donne « pas mesurable, à vérifier toi-même ».
   - Rien trouvé qui perde le travail de la copie isolée.
+- 29/12, 10 h (senior) : **à vérifier**, `c4b4b1ac`. Les six points de la relecture sont corrigés.
+  1. Pas de suite de tests au plan, ou aucun fichier de code touché : « correction non prouvée », avec la raison.
+  2. Seul compte un essai ajouté ou changé, ou un essai déjà rouge au départ. Un essai sans rapport qui dépasse son délai ne prouve plus rien.
+  3. Revue pas faite et preuve manquante : les deux sont dites.
+  4. Reprise arrêtée en route (accord refusé, erreur) : retour à la correction verte.
+  5. Plus de « Tâche réussie » sans preuve. Un échec est compté au modèle si l'essai ne montre rien, rien n'est compté si la preuve n'a pas pu être mesurée.
+  6. Correction qui ne touche que des essais : dite « non prouvée », sans pousser le codeur à changer du code.
+  - **Contrôles** : types et style sans erreur ; essais du Développeur : 1 149 verts pour le cœur ; bureau, 216 sur 217, le dernier était mon essai de l'accord refusé, corrigé et vert depuis (seul son fichier a été relancé). Pas relu.
+  - **Vérificateur (sans Windows)** : `packages/core/src/developer/fixProof.test.ts`, `apps/desktop/src/main/developer/task/fixProof.test.ts` (huit missions avec un faux modèle), relecture.
+  - **Testeur (Windows, vrai modèle)** : la correction de la 09d-2 depuis `390116b8`.
+  - **Limite** : dans un fichier d'essai changé, un ancien essai qui dépasse son délai compte encore comme preuve.

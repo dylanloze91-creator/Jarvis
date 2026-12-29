@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -39,3 +39,4 @@ depend-de: 03e
 - 29/12 (senior) : **défaut corrigé**, `2ea50590`. La phrase jaune dit « Ta copie de travail est choisie (…), mais elle ne convient pas : Copie en 5.0.85, plus ancienne que le Jarvis installé (5.0.86). Mets-la à jour (git pull)… » et les réglages ne s'ouvrent plus tout seuls dans ce cas. Une fois la copie à jour, refaire la demande suffit, sans redémarrer. À essayer : copie en retard d'une version, puis mise à jour Jarvis ouvert. Essai automatique vert pour la phrase ; pas vu à l'écran.
 - 29/12, 9 h 50 (testeur) : relecture de `2ea50590`, **un point à vérifier et corriger** : après la mise à jour de la copie, Jarvis ouvert, « Analyser », une question sur le code et « Installer » liraient encore l'ancien contrôle (`guard(true)`, `controller.ts`) et rediraient « refais ta demande ». La discussion et les missions, elles, relisent la copie. L'essai par la fenêtre reste à faire.
 - 29/12, 9 h 58 (testeur) : par la fenêtre, sur `2ea50590` : copie en 5.0.85, la phrase dit la vraie raison et quoi faire ; copie mise à jour Jarvis ouvert, la demande passe sans redémarrer. **Bon.** Reste le point de la relecture (« Analyser », questions, « Installer »).
+- 29/12, 10 h (senior) : **à vérifier**, `c4b4b1ac`. Le point de la relecture était vrai : « Analyser », les questions sur le code, « Installer », le banc réel et les propositions gardaient l'ancien contrôle. Ils relisent maintenant une copie refusée. Vérificateur : `controller.test.ts` (copie mise à jour Jarvis ouvert, puis « Analyser »), vert chez moi. Testeur : la même chose dans la fenêtre.

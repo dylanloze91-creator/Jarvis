@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -73,3 +73,4 @@ Dans Développeur, projet « Jarvis » :
 - 29/12 (senior) : **à vérifier**, `2ea50590`. « non mais laisse tomber » reçoit « D'accord, on laisse ça. », tout de suite, sans modèle ; si une mission était proposée, elle est retirée et c'est dit. Une réponse qui commence par « vinfos » ou contient un appel d'outil écrit en texte n'est plus montrée : le modèle qui code prend la suite. « laisse tomber le tri par date et fais-le par nom » reste une demande. Essais de règles verts ; pas essayé dans la vraie fenêtre. Pas changé : les 2 à 3 minutes d'attente d'une question sur le code.
 - 29/12, 9 h 50 (testeur) : relecture de `2ea50590`, **un point à corriger** : « oui tant pis » et « ok pas grave », répondus à une mission proposée, sont pris pour un abandon alors qu'ils commencent par un accord. Dans le doute, demander. L'essai par la fenêtre reste à faire.
 - 29/12, 9 h 58 (testeur) : par la fenêtre, sur `2ea50590` : « non mais laisse tomber » → « D'accord, on laisse ça. », tout de suite. **Bon.** Reste « oui tant pis ».
+- 29/12, 10 h (senior) : **à vérifier**, `c4b4b1ac`. « oui tant pis » et « ok pas grave » devant une mission proposée : « Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ». » La proposition reste là, rien n'est lancé. « ok laisse tomber » la retire toujours. Vérificateur : `project/projects.test.ts` et `projectChatReply.test.ts`, verts chez moi. Testeur : la phrase dans la fenêtre.

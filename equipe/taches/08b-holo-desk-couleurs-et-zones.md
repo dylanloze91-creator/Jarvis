@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: senior
 depend-de: 08a
 ---
@@ -36,3 +36,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 
 ## Journal
 - 29/12 (testeur) : **réservé pour Qwen 4** : les missions 7 et 8 de la carte 03c (le calcul pur, dans des fichiers neufs). Le senior garde le branchement.
+- 29/12 (senior) : commencée, `claude/equipe-08b-couleurs` (`cb6b66ed`). La fenêtre sait colorier l'intérieur et l'extérieur, calculés à côté sans figer la vidéo ; vu sur la page construite, sans caméra. Restent les phrases (`couleurs.ts`), les supports (`supports.ts`) et « dégage ça ». En pause : la 03l passe avant.
