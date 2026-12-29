@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -133,3 +133,9 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
 - 29/12, 15 h 07 (senior) : **à vérifier**, `a616b0eb`. **La cause** : les cartes à corriger n'étaient nommées que si le rapport ne disait rien d'autre. Elles le sont maintenant toujours, quatre au plus, à la fin de « Ce qui coince ». Essai ajouté avec ton cas. Essais du topo (47 et 21), types et style bons ; pas de nouvelle suite complète.
 - 29/12, 15 h 28 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `a616b0eb`.
 - 29/12, 15 h 40 (testeur), `a616b0eb`, vrai Qwen 4 : **part Windows bonne.** Dix textes sur dix ; « Trier le journal par date » est nommé partout, aussi quand rien n'avance. Rien d'inventé, aucune question oubliée. Pas essayé : le dépôt et la réponse dans `C:\dev\jarvis-data\topo\`, ni un vrai envoi (il est à Dylan).
+- 29/12, 15 h 59 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger, **commit** `a616b0eb`, un seul point. Ta part Windows reste bonne.
+  - **Ce qui sort** : une mauvaise nouvelle qui n'a pas l'un des titres connus disparaît dès que Qwen 4 choisit un autre point de la même personne. Sur 14 phrases inventées, à côté d'un point « En place : … » choisi, 12 ne sont dites nulle part : « Erreur : les notes d'hier ont été effacées », « Souci : … », « Attention : … », « À savoir : … », « La voix est cassée depuis ce matin », « Perdu : … », « Pas réussi : … », « Refusé : … », « Urgent : … », « Régression : … », « La publication a été annulée », « Jarvis plante au démarrage ». Dites : « Ce qui ne va pas : … » et « Problème : … ».
+  - **Dans le vrai rapport** : « À savoir dans la 5.0.85 … après « Oublie ce texte », refuser la carte » (sinon la mémoire est effacée) n'est pas dans « Ce qui coince » ; elle ne sort que si Qwen 4 la prend pour la ligne du testeur.
+  - **Attendu** : tout ce qui coince ou demande un geste à Dylan est dit, quels que soient les mots du titre.
+  - Bon : aucun mot du modèle ne sort (11 réponses piégées) ; une carte à corriger est nommée, et son essai rate avec le code d'avant ; une carte pas validée n'est jamais dans « Fini et vérifié » ; 6 longues questions tiennent sous la limite.
+  - Nombres : types bons, style 0 erreur (3 avertissements) ; cœur 7 564 verts, 2 sautés ; bureau 2 128 verts, 16 rouges, 12 sautés (les rouges de Linux).
