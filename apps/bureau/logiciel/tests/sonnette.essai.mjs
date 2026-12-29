@@ -49,6 +49,15 @@ const erreurs = [];
 page.on('pageerror', (e) => erreurs.push(e.message));
 page.on('console', (m) => { journal += m.text(); if (m.type() === 'error' && !m.text().startsWith('Failed to load')) erreurs.push(m.text()); });
 await page.reload();
+// Sur les images, ce que montre un PC qui sait chiffrer (Windows). L'essai, lui, tourne sans.
+if (process.env.IMAGES)
+  await page.evaluate(() => {
+    const vrai = window.fetch;
+    window.fetch = async (u, o) => {
+      const r = await vrai(u, o);
+      return u === './sonnettes' ? new Response((await r.text()).replaceAll('"passagere":true', '"passagere":false')) : r;
+    };
+  });
 const cliquer = (selecteur) => page.evaluate((s) => document.querySelector(s).click(), selecteur);
 const bouton = (texte) => page.evaluate((t) => [...document.querySelectorAll('.gestes button')].find((b) => b.textContent === t).click(), texte);
 const fiche = (motif, ms = 60_000) => page.waitForFunction((m) => new RegExp(m).test(document.getElementById('fiche').textContent), motif, { timeout: ms, polling: 250 });
@@ -60,11 +69,11 @@ await page.evaluate((i) => document.querySelectorAll('.nom')[i].click(), nom);
 await fiche('Pas encore branchée');
 
 await bouton('Brancher la sonnette');
+await image('sonnette-guide');
 await page.fill('#brancher input[type=text]', 'https://exemple.fr/fire');
 await page.fill('#brancher input[type=password]', JETON);
 await cliquer('#brancher form .principal');
 await page.waitForFunction(() => document.querySelector('#brancher .alerte').textContent.includes('bonne adresse'));
-await image('guide-refus');
 await page.fill('#brancher input[type=text]', URL_);
 await cliquer('#brancher form .principal');
 await fiche('Branchée\\.');
@@ -79,7 +88,7 @@ await cliquer('#actualiser');
 await fiche('Dernier réveil à .*Prochain possible à');
 assert.deepEqual((await appels()).map((a) => [a.url, a.corps]), [[URL_, null]]);
 assert.match(await page.evaluate((i) => document.querySelectorAll('.nom')[i].textContent, nom), /réveil envoyé à/);
-await image('branchee');
+await image('sonnette-branchee');
 sha = 'c'.repeat(40);
 await page.waitForTimeout(21_000);
 await cliquer('#actualiser');
@@ -97,7 +106,7 @@ await fiche('Branchée\\.');
 await appli.evaluate(() => (globalThis.reponse = 401));
 await bouton('Réveiller maintenant');
 await fiche('Le jeton est refusé.*Rebrancher');
-await image('refus');
+await image('sonnette-refusee');
 assert.equal((await appels()).length, 2);
 
 const rendu = await page.evaluate(async () => JSON.stringify([await (await fetch('./sonnettes')).json(), { ...localStorage }, document.documentElement.outerHTML]));

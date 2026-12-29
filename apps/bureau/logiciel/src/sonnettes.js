@@ -12,6 +12,7 @@ export function sonnettes({ reglages, stockage, cle, el, lien, heure, surChange 
   let retour = null;
 
   async function demander(corps) {
+    if (location.protocol !== 'bureau:') return null;
     try {
       const r = await fetch('./sonnettes', corps && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
       if (!r.ok) return 'Le bureau n’a pas pu le faire.';
