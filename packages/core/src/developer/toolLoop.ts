@@ -142,7 +142,8 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
   /** Étapes d'écriture : demandes faites depuis la dernière écriture réussie. */
   const askedSinceWrite = new Map<string, number>();
   let mustWrite = false;
-  let refused = 0;
+  /** Tours où une demande a été refusée depuis la dernière écriture : on les compte, pas les appels. */
+  let refusedTurns = 0;
   for (let round = 1; round <= maxRounds; round += 1) {
     let text = '';
     const pending: ToolCall[] = [];
@@ -223,15 +224,18 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
       return { finalText, calls, rounds: round, stoppedBy: 'answer', error: null, usage };
     }
     messages.push(createMessage('assistant', text, { toolCalls: pending }));
+    // Une fermeture décidée pendant ce tour ne vaut qu'au suivant : le modèle ne l'a pas encore lue.
+    let closed = mustWrite;
+    let refused = false;
     for (const call of pending) {
       const key = `${call.name} ${JSON.stringify(call.arguments)}`;
       const writes = input.writeTools?.has(call.name) ?? false;
       if (input.writeTools && !writes) {
         const times = (askedSinceWrite.get(key) ?? 0) + 1;
         askedSinceWrite.set(key, times);
-        if (mustWrite || times > MAX_REPEATED_READS) {
+        if (closed || times > MAX_REPEATED_READS) {
           mustWrite = true;
-          refused += 1;
+          refused = true;
           calls.push({ name: call.name, arguments: call.arguments, status: 'error', content: WRITE_NOW });
           messages.push(createMessage('tool', WRITE_NOW, { toolCallId: call.id, toolName: call.name, toolStatus: 'error' }));
           continue;
@@ -250,7 +254,9 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
       if (writes && outcome.status === 'ok') {
         askedSinceWrite.clear();
         mustWrite = false;
-        refused = 0;
+        closed = false;
+        refused = false;
+        refusedTurns = 0;
       }
       const before = outcome.status === 'ok' ? seen.get(key) : undefined;
       const same = before !== undefined && before.content === outcome.content;
@@ -264,7 +270,8 @@ export async function runToolLoop(input: ToolLoopInput): Promise<ToolLoopResult>
       if (outcome.status === 'ok' && !same)
         seen.set(key, { messageId: message.id, content: outcome.content });
     }
-    if (refused > MAX_REPEATED_READS)
+    if (refused) refusedTurns += 1;
+    if (refusedTurns > MAX_REPEATED_READS)
       return { finalText, calls, rounds: round, stoppedBy: 'max-rounds', error: null, usage };
   }
   return { finalText, calls, rounds: maxRounds, stoppedBy: 'max-rounds', error: null, usage };
