@@ -1925,7 +1925,7 @@ export class MissionWorkflow {
             input = { ...input, name: chosenName.slice(0, 60) };
           }
           result.template = input.template;
-          this.patch('create', { status: 'waiting', detail: 'ta confirmation' });
+          this.patch('create', mission.kind === 'new-project' ? { status: 'running', detail: 'gabarit en cours' } : { status: 'waiting', detail: 'ta confirmation' });
           const from = mission.projectId;
           try {
             if (reuseEntryId) {

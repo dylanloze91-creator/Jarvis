@@ -25,11 +25,11 @@ const task = {
   report: { markdown: 'Tout est vert', verdict: 'success' },
 } as unknown as CodeTaskState;
 
-const panel = (missionTask: string, codeTask: CodeTaskState): string =>
+const panel = (missionTask: string, codeTask: CodeTaskState, activity: string[] = []): string =>
   renderToStaticMarkup(
     <ProjectChatPanel
       project={{ id: 'jarvis', name: 'Jarvis', kind: 'jarvis', ok: true } as unknown as ProjectView}
-      state={{ busy: false, codeTask, projectChat: null, mission: { id: 'm', projectId: 'jarvis', taskId: missionTask, agents: [] } } as unknown as DeveloperState}
+      state={{ busy: false, codeTask, projectChat: activity.length ? { projectId: 'jarvis', messages: [], decisions: [], activity } : null, mission: { id: 'm', projectId: 'jarvis', taskId: missionTask, agents: [] } } as unknown as DeveloperState}
       act={() => undefined}
       codeModel="m"
       installedModels={[]}
@@ -45,6 +45,15 @@ describe('la fin d’une mission, avec ses boutons (tâche 03j)', () => {
     expect(applied).not.toContain('Appliquer à mon projet');
     // Rien n'a été fusionné : rien à annuler.
     expect(report({ applied: true })).not.toContain('Annuler l’application');
+  });
+
+  it('le suivi reste court : trois étapes, une seule avec le rapport, le reste replié', () => {
+    const steps = Array.from({ length: 20 }, (_, i) => `Étape ${i + 1}.`);
+    const seen = (html: string) => html.split('<details')[0]!.match(/Étape \d+\./g);
+    expect(seen(panel('autre', task, steps))).toEqual(['Étape 18.', 'Étape 19.', 'Étape 20.']);
+    expect(seen(panel('t1', task, steps))).toEqual(['Étape 20.']);
+    expect(panel('t1', task, steps)).toContain('Tout le suivi (20 étapes)');
+    expect(panel('t1', task, steps.slice(0, 1))).not.toContain('Tout le suivi');
   });
 
   it('dans Développeur : le rapport et les mêmes choix, jamais ceux d’une autre tâche', () => {

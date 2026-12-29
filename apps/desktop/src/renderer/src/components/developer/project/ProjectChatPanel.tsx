@@ -64,6 +64,8 @@ export function ProjectChatPanel({
   const compareAlt = chat?.compareOffer?.alternateModel;
   const otherModels = installedModels.filter((m) => m && m !== codeModel);
   const run = chat?.run;
+  const activity = chat?.activity ?? [];
+  const shownSteps = missionReport ? 1 : 3;
 
   if (simple) {
     return (
@@ -79,20 +81,30 @@ export function ProjectChatPanel({
         {state.mission?.projectId === project.id ? (
           <SupervisorAgentList agents={state.mission.agents ?? []} />
         ) : null}
-        {(chat?.activity?.length ?? 0) > 0 ? (
+        {activity.length > 0 ? (
           <div
-            className="rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[12px] text-slate-300"
+            className="shrink-0 rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-[12px] text-slate-300"
             data-project-chat-activity
-            aria-live="polite"
           >
             <p className="text-[10px] uppercase tracking-wide text-slate-500">Jarvis</p>
-            <ul className="mt-1 flex flex-col gap-0.5">
-              {(chat?.activity ?? []).map((line, index) => (
-                <li key={`${index}-${line.slice(0, 24)}`} className="text-slate-200">
+            {/* Trois lignes au plus, une seule quand le rapport est là : le rapport et le champ restent visibles (tâche 03j). */}
+            <ul className="mt-1 flex flex-col gap-0.5" aria-live="polite">
+              {activity.slice(-shownSteps).map((line, index) => (
+                <li key={`${index}-${line.slice(0, 24)}`} className="line-clamp-2 text-slate-200">
                   {line}
                 </li>
               ))}
             </ul>
+            {activity.length > shownSteps ? (
+              <details className="mt-1 text-slate-400" data-project-chat-steps>
+                <summary className="no-drag cursor-pointer text-[11px]">Tout le suivi ({activity.length} étapes)</summary>
+                <ol className="mt-1 flex max-h-40 flex-col gap-0.5 overflow-y-auto pr-1">
+                  {activity.map((line, index) => (
+                    <li key={`${index}-${line.slice(0, 24)}`}>{line}</li>
+                  ))}
+                </ol>
+              </details>
+            ) : null}
           </div>
         ) : null}
         {run && run.phase !== 'idle' ? (
@@ -242,9 +254,9 @@ export function ProjectChatPanel({
         </div>
         )}
         {state.codeTask && (state.busy || state.codeTask.diff.length || state.codeTask.runs.length) ? (
-          <details className="rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-xs text-slate-400">
+          <details className="shrink-0 rounded-lg border border-white/8 bg-black/20 px-3 py-2 text-xs text-slate-400">
             <summary className="cursor-pointer text-slate-300">Détail technique (optionnel)</summary>
-            <div className="mt-2 flex flex-col gap-2">
+            <div className="mt-2 flex max-h-48 flex-col gap-2 overflow-y-auto">
               {state.codeTask.diff.length ? (
                 <DiffView files={state.codeTask.diff} tags={{}} />
               ) : null}

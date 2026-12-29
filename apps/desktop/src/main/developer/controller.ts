@@ -1362,6 +1362,8 @@ export class DeveloperController {
     if (!this.projectChat || this.projectChat.projectId !== projectId) return;
     const prev = this.projectChat.activity ?? [];
     if (prev[prev.length - 1] === line) return;
+    // « Mission … en cours… » entre deux étapes : une fois suffit.
+    if (/^Mission .* en cours…$/u.test(line) && prev.includes(line)) return;
     this.projectChat = {
       ...this.projectChat,
       activity: [...prev, line].slice(-48),

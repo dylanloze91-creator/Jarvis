@@ -1375,9 +1375,11 @@ export class TaskRun extends TaskRunBase {
     });
     step('plan', 'done', `${reviewed.files.length} fichier(s)`);
 
-    state.status = 'awaiting-approval';
-    step('approval', 'running', 'en attente de ta validation');
-    const approved = this.hooks.autoApprovePlan ? true : await this.waitApproval(signal);
+    // Personne n'est attendu : ne pas le laisser croire (tâche 03j).
+    const auto = this.hooks.autoApprovePlan === true;
+    if (!auto) state.status = 'awaiting-approval';
+    step('approval', 'running', auto ? 'donnée d’office, ta copie ne change qu’avec « Appliquer »' : 'en attente de ta validation');
+    const approved = auto ? true : await this.waitApproval(signal);
     if (signal.aborted) throw new Error('Annulé.');
     if (!approved) {
       state.status = 'refused';
@@ -1389,7 +1391,7 @@ export class TaskRun extends TaskRunBase {
     state.approvedAt = Date.now();
     state.status = 'running';
     this.approval = approvalFromPlan(reviewed, state.branch, state.maxAttempts);
-    step('approval', 'done', 'validé');
+    step('approval', 'done', auto ? 'validé d’office' : 'validé');
 
     step('sandbox', 'running');
     const created = await this.call(
@@ -1405,9 +1407,12 @@ export class TaskRun extends TaskRunBase {
     step(
       'install',
       'running',
-      this.profile.install
-        ? 'ta confirmation (réseau : NuGet)'
-        : 'ta confirmation (réseau : registre npm)',
+      // En mode direct, aucune carte : l'installation est déjà en cours. Une vraie carte s'annonce elle-même.
+      this.hooks.directRun
+        ? `installation en cours, quelques minutes (${this.profile.install ? 'NuGet' : 'npm'})`
+        : this.profile.install
+          ? 'ta confirmation (réseau : NuGet)'
+          : 'ta confirmation (réseau : registre npm)',
     );
     const installed = await this.call('dev_install_sandbox', {}, signal);
     if (installed.status !== 'ok')
