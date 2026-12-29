@@ -5,7 +5,7 @@ import { trackFromMission } from './envelope.js';
 import { createMission } from '../engine/mission.js';
 
 describe('annuler une mission par la phrase (tâche 03i)', () => {
-  it.each(['Annule la mission en cours', 'annule la mission', 'Jarvis, arrête la mission s’il te plaît', 'Tu peux annuler la mission ?', 'Abandonne cette mission.', 'laisse tomber la mission', 'euh annule la mission en cours s’il te plaît', 'euh finalement annule la mission', 'En fait, arrête la mission', 'bon ben du coup annule la mission', 'Non mais attends, annule la mission stp', 'annule la mission finalement', 'heu… annule la mission'])('oui : %s', (text) => {
+  it.each(['Annule la mission en cours', 'annule la mission', 'Jarvis, arrête la mission s’il te plaît', 'Tu peux annuler la mission ?', 'Abandonne cette mission.', 'laisse tomber la mission', 'euh annule la mission en cours s’il te plaît', 'euh finalement annule la mission', 'En fait, arrête la mission', 'bon ben du coup annule la mission', 'Non mais attends, annule la mission stp', 'annule la mission finalement', 'heu… annule la mission', 'stop la mission', 'Stop, la mission !', 'coupe la mission', 'annule-moi la mission', 'annulez-moi cette mission', 'arrête-moi cette mission stp', 'on annule la mission', 'il faut arrêter la mission'])('oui : %s', (text) => {
     expect(asksToCancelMission(text)).toBe(true);
   });
   it.each(['Ajoute un bouton pour annuler la mission', 'Comment annuler la mission ?', 'Annule mon rendez-vous de demain', 'arrête la musique', 'annule', 'Annule la mission impossible de ma liste de films'])('non : %s', (text) => {
@@ -21,6 +21,15 @@ describe('annuler une mission par la phrase (tâche 03i)', () => {
   });
   it('« cette histoire de mission » : dite, elle aussi (essai du 29 décembre)', () => {
     for (const text of ['arrête un peu avec cette histoire de mission là', 'laisse tomber cette histoire de mission', 'arrête avec ta mission']) expect(maybeCancelsMission(text)).toBe(true);
+    // Un verbe que la règle ne connaît pas : dit aussi, jamais laissé à un modèle.
+    for (const text of ['débranche-moi cette mission', 'tue la mission', 'éteins la mission en cours', 'termine la mission', 'il faut terminer la mission', 'termine la mission maintenant', 'finis la mission', 'mets la mission en pause']) {
+      expect(asksToCancelMission(text)).toBe(false);
+      expect(maybeCancelsMission(text)).toBe(true);
+    }
+    for (const text of ['mets la musique en pause', 'lance la mission', 'relance la mission', 'reprends la mission', 'continue la mission', 'montre-moi la mission', 'résume la mission', 'vérifie la mission', 'coupe la musique de la mission']) {
+      expect(asksToCancelMission(text)).toBe(false);
+      expect(maybeCancelsMission(text)).toBe(false);
+    }
     for (const text of ['arrête un peu avec cette histoire de chat', 'arrête un peu la musique', 'raconte-moi une histoire de mission sur la lune']) expect(maybeCancelsMission(text)).toBe(false);
   });
   it('« annule-la » seul se lit aussi, avec son contexte', () => {
