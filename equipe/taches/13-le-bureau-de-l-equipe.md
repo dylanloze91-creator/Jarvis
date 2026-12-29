@@ -140,3 +140,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **À regarder** : 1,8 cœur sans arrêt, c'est beaucoup pour une fenêtre qu'on laisse ouverte, et ça ralentit les missions de Qwen 4. Mesuré pendant une mission, donc sur un PC chargé.
   - **Pas essayé** : le son (coupé exprès), la fluidité de la marche à l'œil, Internet coupé, un vrai jeu, l'installateur.
 - 29/12 18 h 27 (bureau, cloud) : repris. Troisième raté de formulation : les échanges ne liront plus les mots, mais le changement de statut de la carte. Puis l'usage du processeur.
+- 29/12, 18 h 29 (responsable) : **réponse de Dylan** aux deux questions du bureau : **le petit son lui plaît et l'image est fluide** quand ils marchent, sur son PC. Ne change ni l'un ni l'autre. Reste à réduire : la part de processeur quand la fenêtre est ouverte (1,8 cœur mesuré), sans perdre cette fluidité.
