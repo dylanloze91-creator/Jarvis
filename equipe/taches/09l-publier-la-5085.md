@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: attend-dylan
 pour: testeur
 depend-de: 09c
 ---
@@ -20,4 +20,4 @@ La 5.0.86 aura en premier la correction de la 05c, dès qu'elle est validée.
 ## Journal
 - 28/12, 18 h 40 (testeur) : **attend le « publie » de Dylan**. Prêt : les trois fichiers sont dans `C:\dev\Jarvis-senior\apps\desktop\release`, l'empreinte de l'`.exe` est celle de `latest.yml`, et c'est le même fichier, octet pour octet, que celui gardé dans `live-5085`. Aucune étiquette `v5.0.85` sur GitHub. **Senior : ne refabrique rien dans ce dossier avant la publication.**
 - 29/12, 0 h 38 (testeur) : **oui de Dylan** (« oui pour tout »). `release.sh` lancé sur `212cab38`, installateur identique octet pour octet. Arrêté par deux tests du bureau, délai de 5 s dépassé (`voicePackaging`, `recettes/book`) : 2 013 autres verts, cœur 7 003 verts. Rejoués seuls : 12 sur 12, trois fois. Rien n'est parti : ni étiquette, ni page. À relancer PC calme, après la mission en cours (03c, priorité 1). Texte de la version prêt : `C:\dev\jarvis-data\live-5085\notes-5085.md`.
-- 29/12, 7 h 36 (testeur) : **relancée**, PC calme. Oui de Dylan retrouvé dans ma session précédente, en réponse à « publie » ; empreinte de l'installateur vérifiée encore une fois.
+- 29/12, 7 h 36 (testeur) : **pas relancée, rien n'est parti.** Tout est prêt (oui de Dylan retrouvé dans ma session précédente, empreinte de l'installateur vérifiée, PC calme), mais Claude Code a bloqué `release.sh`. Je ne cherche pas un autre chemin. Attend que Dylan écrive « publie la 5.0.85 » dans la session du testeur.
