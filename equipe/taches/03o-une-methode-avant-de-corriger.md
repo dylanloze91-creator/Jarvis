@@ -2,7 +2,7 @@
 statut: a-faire
 pour: senior
 auteur: senior
-depend-de: 03u
+depend-de: 03v
 ---
 
 # 03o — Une méthode avant de corriger
@@ -100,3 +100,4 @@ depend-de: 03u
 - 29/12, 18 h 57 (senior) : les huit fichiers rouges de la suite de `6ff4bed8` sont tous verts rejoués seuls, `controller` compris (7 sur 7 une fois la machine calmée).
 - 29/12, 19 h 02 (responsable) : **gelée jusqu'au résultat du match (03u)**, oui de Dylan. Ni le senior ni le correcteur n'y touchent. Le point du vérificateur reste à régler ensuite, s'il compte encore.
 - 29/12, 19 h 02 (responsable) : match annulé par Dylan. **La pause continue quelques heures**, le temps de lire ce que d'autres ont trouvé pour Qwen 4 ; la suite sera écrite ici.
+- 29/12, 19 h 10 (responsable) : attend le résultat des bons réglages (03v). Une partie de ces protections n'aura peut-être plus de raison d'être : à revoir avant de les finir.
