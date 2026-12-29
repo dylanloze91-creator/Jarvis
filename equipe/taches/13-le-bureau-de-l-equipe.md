@@ -47,7 +47,7 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 
 **Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
 
-**La suite, dans cet ordre** : piloter les agents (13b), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
+**La suite, dans cet ordre** : un bureau pour chacun (13d), puis piloter les agents (13b), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
 
 ## Pistes trouvées par Claude (le chat), le 29 décembre
 

@@ -1,0 +1,21 @@
+---
+statut: a-faire
+pour: bureau
+depend-de:
+---
+
+# 13d — Un bureau pour chacun
+
+Demande de Dylan, 29 décembre, 17 h 26 : l'équipe compte cinq agents Claude, la pièce n'en montre que trois. **À faire avant la 13b**, dès que la 13 est rendue, sans attendre qu'elle soit validée. Même branche, `claude/equipe-13-bureau`.
+
+**Les postes à montrer** : senior, testeur, vérificateur, **correcteur** (nouveau, `equipe/ROLE-CORRECTEUR.md`), **développeur du bureau** (toi) ; plus Jarvis, l'apprenti, et la place du chef d'atelier, vide jusqu'à la 11d. Sept bureaux.
+
+- **Deux personnages neufs**, aussi variés que les autres : visage, coiffure, taille et vêtements à eux, une couleur d'étiquette à eux. L'aspect reste celui de la carte 13.
+- **La pièce s'agrandit** si besoin : on circule, les étiquettes ne se couvrent pas, tout se lit d'un coup d'œil à la taille normale de la fenêtre. La table reçoit tout le monde à l'heure du topo.
+- **La vraie vie pour eux aussi** : tâche, dernière nouvelle, demandes à Dylan, réunions. Une carte `pour: correcteur` lui appartient ; `auteur:` et `repare:` en tête disent qui a écrit et qui a retouché (`REGLES.md`, « Qui corrige »). Tes propres cartes font enfin lever quelqu'un.
+- **La cause, pas le cas** : ajouter un huitième poste doit se faire dans les réglages, sans redessiner la pièce à la main. Un poste inconnu du rapport ou des cartes se voit, il n'est jamais caché.
+
+**Réussi si** : les cinq Claude et Jarvis sont à leur bureau avec leur vraie tâche ; un huitième, ajouté dans les réglages, trouve sa place tout seul. Une image de la pièce entière, regardée par toi, pour que Dylan juge.
+
+## Journal
+- 29/12, 17 h 30 (responsable) : écrite.

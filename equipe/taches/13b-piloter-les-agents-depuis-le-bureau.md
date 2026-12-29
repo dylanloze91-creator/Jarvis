@@ -1,12 +1,20 @@
 ---
 statut: a-faire
 pour: bureau
-depend-de: 13
+depend-de: 13, 13d
 ---
 
 # 13b — Le bureau devient le poste de pilotage
 
 Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bureau, sans PowerShell. Après la 13 (le bureau montre l'état réel).
+
+**À livrer en premier : répondre aux demandes** (Dylan, 29 décembre, 17 h 26). Aujourd'hui, pour dire oui à un agent, il doit retrouver sa session. Le bureau montre déjà les demandes ; il doit pouvoir y répondre là.
+
+- Cliquer sur la demande, ou sur celui qui l'attend : la demande **en entier**, un champ pour répondre, un bouton. Les boutons « Oui » et « Non » seulement si la question s'y prête.
+- La réponse arrive **dans la vraie session de cet agent**. C'est ce qui lui donne la valeur d'un « oui écrit de Dylan dans ta session » (`REGLES.md`) : tapée par lui, envoyée par un clic, jamais préremplie, jamais à la voix pour cette liste.
+- **Jamais par GitHub** : le dépôt est public, une réponse peut être privée, et un accord lu sur une carte n'en est pas un.
+- Ensuite, la demande dit « répondu, pas encore lu », puis « lu ». Pas arrivée : c'est dit, avec le texte gardé. Elle ne disparaît que quand l'agent l'a reçue.
+- Un agent du cloud qu'on ne peut pas joindre d'ici : un lien ouvre sa conversation, et c'est écrit.
 
 **L'idée centrale : le personnage reste, la conversation change.** Un personnage, c'est un nom, une tête, un caractère, un poste (sa fiche `equipe/ROLE-…`), ses tâches et ce qu'il a fait. La conversation ou le modèle derrière peut finir, être remplacé ou recommencer à neuf : pour Dylan, c'est toujours le même employé.
 
