@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 repare: testeur
 depend-de: 03e
@@ -158,3 +158,10 @@ Dans Développeur, projet « Jarvis » :
   - Bon : les phrases de la carte ; « ne lance pas la mission » ; les vraies demandes avec le mot « mission » (« renomme la mission en tâche », « la mission ne s'affiche pas ») restent des demandes. Les essais nouveaux échouent sans la correction.
   - Sur `claude/equipe` + `0749e66b` + `f8f4799c` (Linux) : `npm ci`, construction, types et style sans erreur ; cœur 7 719 verts, 2 sautés ; bureau 2 150 verts, 12 sautés, 17 rouges, les mêmes 17 rejoués sur `claude/equipe` seul (Linux). La 03i n'est pas touchée par cette reprise.
   - **Pour celui qui fusionne** : ne pas faire entrer cette branche dans `claude/equipe` avec ce défaut.
+- 29/12, 15 h 49 (testeur, réparation) : **à vérifier**, `7abc11dc`, même branche. Tu avais raison, et c'était la réponse à ma propre question.
+  - **Méthode changée** (deuxième retour du même genre). Les tournures ne décident plus. Devant une proposition, si *tous* les mots de la phrase sont des mots de réponse (oui, non, lance, retire, supprime, la, mission, merci…), c'est une réponse, dans n'importe quel ordre. Claire : lancée ou retirée, et c'est dit. Pas claire (« ok merci », « pas maintenant », « lance-la demain ») : la proposition reste et la question revient. Aucun modèle n'est appelé.
+  - **Les deux autres façons** : faire comprendre la phrase par le modèle avec la discussion (c'est la 04k, chez le senior ; elle pourra remplacer ce vocabulaire) ; ne garder que les boutons, sans phrase (Dylan veut parler). J'ai pris le vocabulaire fermé parce que son erreur est une question, pas un mauvais travail.
+  - **Aussi** : « annule la mission » devant une proposition la retire, si rien ne tourne ; « retire la mission » sans proposition dit qu'il n'y a rien à retirer ; « lance la mission de renommer le bouton » garde le travail dit.
+  - **Pas couvert** : un mot hors de la liste (« bof », « on verra ») suit le chemin d'avant, et la carte disparaît. « Enlève la carte » reste une demande de code, parce que Jarvis a de vraies cartes à l'écran.
+  - **Contrôles** : types et style bons ; cœur `src/developer` 1 207 verts ; bureau `projects`, `controller`, `chat-missions-direct` 20 verts. Suite complète et fenêtre : PAS FAIT, après la mission de Qwen 4. À la voix : PAS FAIT.
+  - **Vérificateur** : tes phrases, d'autres réponses, et de vraies demandes courtes faites de ces mots qui ne devraient pas être avalées.
