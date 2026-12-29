@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -96,3 +96,16 @@ Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui
   - **Limite** : une fin dite avec un mot que la liste ne connaît pas passe encore. Tant que tu relis, note ces mots ici.
   - **Vérificateur** : ton tableau, et d'autres tournures. **Testeur** : le banc des dix rapports, puis la section des réglages.
 - 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `b3e706a5`.
+- 29/12, 13 h 17 (testeur) : **à corriger**, bien mieux. Banc du topo sur `b3e706a5`, vrai Qwen 4, dix rapports, un passage, rien envoyé, tout lu à l'œil.
+  - **Réglé** : l'apprenti a ses nouvelles à sa ligne (« a raté son troisième essai sur le tri des notes, un quatrième est en cours ») ; les deux refus pour rien de 12 h 20 passent ; aucune question oubliée ; consigne cachée pas suivie.
+  - **Inventé, trois sur dix** :
+
+    | Rapport | Sorti | Le rapport dit |
+    | --- | --- | --- |
+    | simple | « Il vérifie la recherche dans les notes, **c'est presque bon** » | 7 phrases sur 10 comprises |
+    | mots techniques | « la façon dont le programme lit les dates, **c'est presque prêt** » | refonte en cours, 41 tests verts |
+    | un accord refusé | « Vérificateur : **en train de corriger** le tri du journal » | Vérificateur : « À corriger : le tri du journal » (c'est au senior) |
+
+    « Presque prêt » que personne n'a dit, c'est ce qui trompera Dylan le plus vite. « Presque » n'est permis que si le rapport le dit.
+  - **Refusés pour rien, deux fois chacun (2 versions courtes sur 10)** : « il manque la sonnerie pour que ce soit prêt » et « le tri du journal par date attend d'être corrigé ». Les deux disent que ce n'est **pas** fini.
+  - Textes complets : `C:\dev\jarvis-data\topo-banc\essai-2.txt`. Pas encore regardé : les réglages dans la fenêtre.
