@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: bureau
 depend-de: 13a
 ---
@@ -103,3 +103,13 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Testeur** : les gestes 1 à 7 du 13 h 30 restent les mêmes, sur ce commit si tu n'as pas commencé. En plus : 9. « Son activé » deux fois : la note s'entend. 10. Laisse ouvert pendant qu'une carte est rendue : dans les cinq minutes, deux personnes se lèvent ; regarde si la marche est fluide. 11. Ouvert à 16 h ou 19 h : le topo.
   - **Limites** : le développeur du bureau n'a pas de personnage, donc ses cartes ne font lever personne. Le texte du topo sur le tableau attend toujours la 11c.
 - 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `c6e903bf`.
+- 29/12, 16 h 12 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger, `c6e903bf`. Le premier essai sur le PC n'a pas à attendre.
+
+  | Fait | Obtenu | Attendu |
+  | --- | --- | --- |
+  | Les versions successives du vrai `RAPPORT.md` rejouées dans la sonnette | 9 demandes nouvelles, 2 muettes, dont « Un oui écrit dans ma session pour reprendre sa clé Tavily » | Une note : c'est un accord jamais demandé |
+  | « Ton oui pour publier la version 5.0.86 », entendu, puis « … 5.0.87 » ; « … la webcam du bureau » puis « … du salon » ; « fusionner la carte 11c » puis « la carte 13 » | Aucun son | Une note pour chacune |
+  | « Rien. Juste brancher la webcam. », « Rien, sauf brancher la webcam. », « Non, mais regarde la photo. » | Rien ne s'affiche | La demande se montre |
+
+  - Les trois points de 13 h 49 sont réglés pour leurs exemples.
+  - Passés : 32 essais verts ; fusion avec `claude/equipe` sans conflit ; rien ne change hors `apps/bureau` et ses images ; aucun texte lu injecté comme HTML. Vrai état de maintenant lu juste (76 cartes, attentes, remises). Suite de Jarvis pas relancée. Fenêtre pas ouverte.
