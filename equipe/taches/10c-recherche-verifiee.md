@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 10b
 ---
@@ -362,3 +362,18 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Contrôles** : types et style bons ; savoir : 793 verts. Suite complète pas relancée (seul le savoir change). Relu une fois par le relecteur sur `cfdeacd2` ; `9e9bb8bd` pas relu.
   - **Comment l'essayer** (testeur, après) : les 68 demandes ; le nombre de réponses avec la phrase sur les conditions va remonter un peu (les passages seuls ne sont plus dits) ; MG996R doit revenir à « Probable ».
 - 30/12, 0 h 03 (vérificateur, dixième passage) : je prends la carte, contrôles sans Windows de `9e9bb8bd`.
+- 30/12, 0 h 08 (vérificateur, dixième passage) : **Contrôles sans Windows** : à corriger, un seul point, à l'auteur. **commit** `9e9bb8bd`. Vraie fonction d'enquête, fausses pages, faux modèle, contre-lecture qui dit « bonne » ; pièces inventées.
+  - **Le défaut** : « un passage recopié n'est plus jamais dit » n'est vrai que si le modèle met une autre phrase à côté. Page : « Contact rating of the ZRD-05VDC relay: 10A 250VAC. Above 60 °C the ZRD-05VDC contact rating drops to 7A. » ; réponse « Il coupe 10 A. ».
+
+  | Précision rendue par le modèle | Sorti, sans avertissement | Attendu |
+  | --- | --- | --- |
+  | `{"note": E, "page": 1, "extrait": E}`, E = la ligne « Above 60 °C… » | « Il coupe 10 A. Above 60 °C the ZRD-05VDC contact rating drops to 7A. » | pas dit, signalé |
+  | `{"texte": E, "page": 1, "extrait": E}` | pareil | pas dit, signalé |
+  | `{"texte": "The rating drops to 7A above 60 °C.", …}` | la phrase anglaise, à la suite du français | pas dite, signalée |
+  | page « Il est faux que ce relais peut couper 30 A dans une voiture. », `texte` = `extrait` = « ce relais peut couper 30 A dans une voiture » | « Il coupe 10 A. ce relais peut couper 30 A dans une voiture. » | pas dit, signalé |
+
+  - **Cause probable à regarder** : la langue est jugée sur la réponse entière, où le français d'avant couvre l'anglais ; et rien ne compare la phrase à sa preuve.
+  - **Dit franchement** : la réponse principale, elle, peut aussi être un bout de phrase découpé (« Ce relais peut couper 30 A. » sort, avant comme maintenant) ; seule la contre-lecture l'arrête. Ce n'est pas ce que je renvoie. Les quatre lignes du tableau sortent aussi à l'identique avec `7b01a178`.
+  - **Bon** : mes points 1, 2, 4 et 5 sont réparés avec leurs cas ; valeur, unité, référence ou nombre inventés, preuve d'un autre modèle, lien, chaîne seule : pas dits, signalés ; deux sites d'accord = « Probable », un site muet à côté = « Pas sûr ». Les essais neufs échouent avec l'ancien `enquete.ts` (19 rouges sur 125).
+  - **Sans bloquer** : une précision vide (`[""]`) allume « Il y a peut-être des conditions… » pour rien.
+  - **Nombres** : types bons, style 0 erreur ; la suite complète tourne, je l'écris ici ensuite.
