@@ -34,3 +34,4 @@ depend-de: 03e
 - 29/12, 1 h 02 (testeur) : l'oubli arrive aussi **sans redémarrer** : aller à l'accueil et revenir dans Développeur suffit, et mes quatre réponses aux questions ne sont pas parties. Un dossier écrit dans les réglages est remis à vide par Jarvis lui-même. Revérifier puis répondre sans quitter la page marche.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
 - 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
+- 29/12, 8 h 12 (testeur) : par la fenêtre : champ et « Envoyer » visibles en 720 × 520 et en 1360 × 860 sans rien replier ; la copie vérifiée tient après un redémarrage, plus de phrase jaune ; sans copie, le bouton « Choisir la copie de travail » est là. Reste : mission depuis la discussion et réponses aux questions après un redémarrage.

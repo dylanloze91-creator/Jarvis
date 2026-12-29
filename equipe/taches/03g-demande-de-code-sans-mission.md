@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -42,3 +42,16 @@ Dans Développeur, projet « Jarvis » :
 - 29/12, 0 h 51 (testeur) : ouverte.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
 - 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
+- 29/12, 8 h 15 (testeur) : **à corriger**, essayé dans la vraie fenêtre, Jarvis d'essai neuf, version `3a65b4d0`, Qwen 4 choisi pour coder. Une fois chaque phrase.
+
+  | Tapé dans Développeur | Sorti | Attendu |
+  | --- | --- | --- |
+  | « Le bouton Rafraîchir ne marche plus » ; « Ajoute un bouton pour vider le journal » ; « Je veux une liste des rappels à l'écran » ; la demande 09d-1 | Mission proposée, avec Qwen 4, 4 sur 4 | Bon |
+  | « Crée un jeu de plateforme 2D » | « Nouveau projet » | Bon |
+  | « euh en fait j'aimerais bien que quand je clique sur le journal ça trie par date » | **« vinfos »** | Une mission proposée |
+  | « c'est quoi la différence entre le journal et l'historique ? » | **« vinfos »**, puis « Utilisateur : Je veux que le journal trie par date » | Une vraie réponse |
+  | « où est rangé le fichier settings.ts ? » | **« vinfos »** | Son emplacement |
+  | « Que fait le fichier settings.ts ? » | « Le fichier settings.ts n'existe pas dans le projet » : **faux**, il est dans `packages/core/src` | Ce qu'il fait, ou « je ne l'ai pas trouvé » |
+
+  - Aucune question n'a reçu de bonne réponse (0 sur 3). Le « Modèle du chat » du panneau était `jarvis-coder`, repris de la Live : c'est donc aussi ce que Dylan aurait.
+  - Pas encore essayé : « Lance une mission pour coder ça : », importer le dossier de Jarvis.
