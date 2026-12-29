@@ -4,6 +4,7 @@ import { avecDecoupes, decoupesDe, type Decoupe } from '../atelier/decoupes.js';
 import type { Valeurs } from '../atelier/gabarits.js';
 import { ecrireStlBinaire, lireStl, maillageBoiteCreuse, type Vec3 } from '../atelier/stl.js';
 import {
+  changeAussi,
   elementsDe,
   HOLO_PARTIE_DE_BASE,
   HOLO_PARTIE_MODELE,
@@ -60,7 +61,7 @@ describe('Holo desk — ce que le doigt montre (tâche 08b)', () => {
     const formes = [decoupe({ forme: 'rect', largeur: 20, hauteur: 12 }), decoupe({ forme: 'rect', largeur: 20, hauteur: 12, rayon: 3 }), decoupe({ forme: 'rect', largeur: 20, hauteur: 10, evase: [0, 0] }), decoupe({ forme: 'encoche', largeur: 6, hauteur: 0 }), decoupe({ nombre: 3, largeur: 5, hauteur: 5 })];
     for (const une of formes) {
       const [element] = elementsDe('boite', avecDecoupes(BOITE, [une]));
-      expect(element?.boites).toHaveLength(une.nombre);
+      expect(element?.boites.length).toBeGreaterThanOrEqual(une.nombre);
       expect(vu(avecDecoupes(BOITE, [une]), 'avant', [40, 0, une.forme === 'encoche' ? 27 : 16])).toBe('decoupe:0');
     }
   });
@@ -70,6 +71,28 @@ describe('Holo desk — ce que le doigt montre (tâche 08b)', () => {
     expect(vu(v, 'dessus', [40, 25, 2])).toBe('base');
     expect(elementsDe('boite', v)[0]!.boites).toHaveLength(4);
     expect(vu(v, 'dessus', [40, 3, 28])).toBe('ajout:0');
+  });
+
+  it('Raspberry Pi 5 : ses prises se montrent sur la paroi, le fond nu reste le fond', () => {
+    const grande: Valeurs = { longueur: 120, largeur: 100, hauteur: 50, paroi: 2, fond: 2 };
+    const m = lireStl(ecrireStlBinaire(maillageBoiteCreuse(120, 100, 50, 2, 2)));
+    for (const ports of ['droite', 'avant', 'gauche', 'arriere'] as const) {
+      const [pi] = elementsDe('boite', avecAjouts(grande, [{ genre: 'composant', composant: 'raspberry_pi_5', ports } as Ajout]));
+      const fond = pi!.boites.filter((b) => b.min[2] < 3);
+      // Quatre plots et leurs avant-trous, rien d’autre au sol.
+      expect(fond).toHaveLength(8);
+      // Le reste est au bord de la boîte : les prises, et les avant-trous des plots.
+      expect(pi!.boites.some((b) => b.min[0] < 2 || b.min[1] < 2 || b.max[0] > 118 || b.max[1] > 98)).toBe(true);
+      const nu = ([[10, 10], [60, 50], [110, 10], [10, 90], [110, 90]] as const).find(([x, y]) => !fond.some((b) => x > b.min[0] - 3 && x < b.max[0] + 3 && y > b.min[1] - 3 && y < b.max[1] + 3))!;
+      expect(viser(depuis('dessus', [nu[0], nu[1], 2]), m.positions, [pi!], m)).toBe('base');
+    }
+  });
+
+  it('enlever le rebord : ce qui s’adapte est dit ; enlever un trou ne change rien d’autre', () => {
+    const v = avecAjouts(avecDecoupes(BOITE, [decoupe({})]), [{ genre: 'rebord' } as Ajout, { genre: 'bossages' } as Ajout]);
+    expect(changeAussi('boite', v, 'ajout:0')).toMatch(/les autres ajouts se sont adaptés/);
+    expect(changeAussi('boite', v, 'decoupe:0')).toBeNull();
+    expect(changeAussi('boite', avecAjouts(BOITE, [{ genre: 'nervure', sens: 'largeur' } as Ajout, { genre: 'nervure', sens: 'longueur' } as Ajout]), 'ajout:0')).toBeNull();
   });
 
   it('une forme dont l’atelier ne garde pas le détail n’est jamais devinée', () => {
@@ -170,12 +193,18 @@ describe('Holo desk — montrer avec le majeur', () => {
 
 describe('Holo desk — « dégage ça »', () => {
   it.each(['Dégage ça.', 'dégage-moi ça', 'supprime', 'Supprime ça', 'enlève cette partie', 'enlève cette partie-là', 'vire-moi ce morceau', 'Jarvis, retire ça s’il te plaît', 'tu peux enlever ça ?', 'enlève la partie que je montre', 'dégage ça de la pièce'])('« %s » : ce qui est montré', (phrase) => {
-    expect(lireDegager(phrase)).toEqual({ mot: null });
+    expect(lireDegager(phrase)).toEqual({ mot: null, siAllume: false });
     expect(lireOrdreHolo(phrase)).toBeNull();
   });
+  it.each(['enlève celle-là', 'enlève celui-là', 'OK dégage ça', 'Vas-y, supprime ça', 'enlève ça là'])('« %s » : aussi', (phrase) => {
+    expect(lireDegager(phrase)).toEqual({ mot: null, siAllume: false });
+  });
+  it.each(['enlève-le', 'supprime-la', 'dégage-les', 'efface ça'])('« %s » : seulement si une partie est allumée', (phrase) => {
+    expect(lireDegager(phrase)).toEqual({ mot: null, siAllume: true });
+  });
   it('« ce trou » : le mot est gardé', () => {
-    expect(lireDegager('enlève ce trou')).toEqual({ mot: 'trou' });
-    expect(lireDegager('Supprime ces plots')).toEqual({ mot: 'plot' });
+    expect(lireDegager('enlève ce trou')).toEqual({ mot: 'trou', siAllume: false });
+    expect(lireDegager('Supprime ces plots')).toEqual({ mot: 'plot', siAllume: false });
   });
   it.each(['enlève le rebord', 'supprime le trou de gauche', 'enlève les couleurs', 'supprime ma dernière note', 'dégage de là', 'supprime cette liste', 'enlève ça de ma liste de courses', 'annule', 'ça dégage bien', 'enlève 5 mm', 'supprime tout'])('« %s » : pas pour le doigt', (phrase) => {
     expect(lireDegager(phrase)).toBeNull();

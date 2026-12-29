@@ -23,6 +23,8 @@ export interface PieceHolo {
   avertissement: string | null;
   /** Ce qui peut s'enlever en le montrant : ouvertures et ajouts (pièce de l'atelier seulement). */
   elements: ElementPiece[];
+  /** Vrai : tout ce qui n'est pas un élément est la forme même de la pièce. Faux : une partie peut être mal connue. */
+  elementsSurs: boolean;
   /** Le fichier STL (octets). */
   stl: Uint8Array;
 }

@@ -189,7 +189,7 @@ function allumerPartie(id: string | null): void {
   const element = piece?.elements.find((e) => e.id === id);
   const morceau = numeroMorceau(id);
   const nom = element?.nom ?? (morceaux && morceau >= 0 ? direMorceau(morceaux, morceau) : null);
-  $('montree').textContent = nom ? `${nom} · dis « dégage ça » pour l’enlever` : id === 'base' ? 'La forme même de la pièce : elle ne s’enlève pas' : '';
+  $('montree').textContent = nom ? `${nom} · dis « dégage ça » pour l’enlever` : id === 'base' ? (piece?.elementsSurs ? 'La forme même de la pièce : elle ne s’enlève pas' : 'Ça, je ne sais pas l’enlever en le montrant') : '';
 }
 
 /** Ce que le majeur montre à cette image. Un fichier importé n'a que ses morceaux détachés. */

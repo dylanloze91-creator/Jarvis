@@ -29,6 +29,8 @@ import {
   lireStl,
   maillageBoiteCreuse,
   morceauxDe,
+  HOLO_PARTIE_DE_BASE,
+  changeAussi,
   plier,
   pourquoiPas,
   redessiner,
@@ -105,6 +107,8 @@ export class HoloService {
   private profondeur: ReglageProfondeur | null | undefined;
   /** Ce que la fenêtre a allumé en dernier. */
   private montree: PartieMontree | null = null;
+  /** D'où vient chaque version faite ici (« dossier/3 » → 1) : « annule » rend celle-là, pas le numéro d'avant. */
+  private readonly origines = new Map<string, number>();
 
   constructor(private readonly deps: HoloDeps) {}
 
@@ -166,6 +170,7 @@ export class HoloService {
         volume,
         avertissement: AVERTISSEMENT_IMPORTE,
         elements: [],
+        elementsSurs: false,
         stl,
       };
     }
@@ -181,13 +186,14 @@ export class HoloService {
             nom: this.etat.nom,
             genre: 'atelier',
             version: v.numero,
-            peutAnnuler: this.etat.versions.some((x) => x.numero < v.numero && x.stl),
+            peutAnnuler: this.versionAvant(this.etat) !== null,
             tailleMm: g ? tailleSure(g, v.valeurs, v.taille) : v.taille,
             minimum: limites?.minimum ?? null,
             maximum: limites?.maximum ?? null,
             volume,
             avertissement: g ? null : 'Je ne connais pas le modèle de cette pièce : je ne peux pas la redessiner.',
             elements: g ? elementsDe(g.id, v.valeurs) : [],
+            elementsSurs: g !== undefined && g !== null && pourquoiPas(g.id, v.valeurs) === HOLO_PARTIE_DE_BASE,
             stl,
           };
         }
@@ -214,6 +220,7 @@ export class HoloService {
       volume,
       avertissement: null,
       elements: [],
+      elementsSurs: true,
       stl: ecrireStlBinaire(maillageBoiteCreuse(n('longueur', 80), n('largeur', 50), n('hauteur', 30), n('paroi', 2), n('fond', 2))),
     };
   }
@@ -230,6 +237,11 @@ export class HoloService {
     this.montree = bon ? { id: m.id!, cle: m.cle!, version: m.version! } : null;
   }
 
+  /** Une partie est allumée sur la pièce affichée (`base` compte : la réponse dira pourquoi elle reste). */
+  partieAllumee(): boolean {
+    return this.montree?.cle === this.cle && this.montree.version === (this.importee || !this.etat ? null : this.courante(this.etat).numero);
+  }
+
   /**
    * « Dégage ça » : une version de plus, sans la partie allumée. `mot` : ce que la phrase nomme (« ce trou »).
    * Rien d'allumé, ou allumé sur une autre version : la question est posée, jamais une partie devinée.
@@ -244,12 +256,15 @@ export class HoloService {
       const valeurs = v ? v.valeurs : VALEURS_ESSAI;
       const sans = sansElement(valeurs, montree.id);
       if (!sans) return { ok: false, raison: pourquoiPas(id, valeurs) };
-      if (mot && !plier(sans.nom).includes(mot)) return { ok: false, raison: `Ce qui est allumé, c’est : ${sans.nom}. Montre l’autre partie, ou dis « dégage ça » pour enlever celle-ci.` };
+      if (mot && !sans.mots.includes(mot) && !plier(sans.nom).includes(mot)) return { ok: false, raison: `Ce qui est allumé, c’est : ${sans.nom}. Montre l’autre partie, ou dis « dégage ça » pour enlever celle-ci.` };
       const g = gabaritNomme(id);
       if (!g) return { ok: false, raison: pourquoiPas(id, valeurs) };
-      this.montree = null;
+      const aussi = changeAussi(g.id, valeurs, montree.id);
       const reponse = await this.nouvelleVersion(g, sans.valeurs, `sans : ${sans.nom}`, true);
-      return reponse.ok ? { ...reponse, message: `Enlevé : ${sans.nom}. ${reponse.message} Dis « annule » pour le remettre.` } : reponse;
+      // Refusé : la partie reste allumée dans la fenêtre, elle le reste ici aussi.
+      if (!reponse.ok) return reponse;
+      this.montree = null;
+      return { ...reponse, message: `Enlevé : ${sans.nom}. ${reponse.message}${aussi ? ` ${aussi}` : ''} Dis « annule » pour le remettre.` };
     });
   }
 
@@ -264,8 +279,7 @@ export class HoloService {
         return { ok: true, piece: await this.piece(), message: 'Revenu à la pièce d’avant.', notes: [] };
       }
       if (!this.etat) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
-      const choisie = this.etat.versionChoisie;
-      const avant = this.etat.versions.filter((v) => v.numero < choisie && v.stl).sort((a, b) => b.numero - a.numero)[0];
+      const avant = this.versionAvant(this.etat);
       if (!avant) return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
       this.etat = { ...this.etat, versionChoisie: avant.numero };
       this.modifie = true;
@@ -336,6 +350,13 @@ export class HoloService {
     return etat.versions.find((v) => v.numero === etat.versionChoisie) ?? etat.versions[etat.versions.length - 1]!;
   }
 
+  /** La version d'où vient celle affichée ; faite par la discussion : la précédente. */
+  private versionAvant(etat: EtatPiece): EtatPiece['versions'][number] | null {
+    const origine = this.origines.get(`${etat.dossier}/${etat.versionChoisie}`);
+    const rendues = etat.versions.filter((v) => v.numero < etat.versionChoisie && v.stl);
+    return rendues.find((v) => v.numero === origine) ?? rendues.sort((a, b) => b.numero - a.numero)[0] ?? null;
+  }
+
   private async volume(): Promise<Vec3> {
     const v = await this.deps.fabrication.volume();
     return [v.x, v.y, v.z];
@@ -378,6 +399,7 @@ export class HoloService {
     const etat = resultat.produit?.etat;
     if (strict && !resultat.ok) return { ok: false, raison: `Sans cette partie, la pièce n’est pas bonne : ${resultat.raison ?? 'un contrôle a raté.'} Je n’ai rien changé.` };
     if (!etat) return { ok: false, raison: resultat.raison ?? 'L’atelier n’a pas pu redessiner la pièce.' };
+    if (base && base.dossier === etat.dossier) this.origines.set(`${etat.dossier}/${etat.versionChoisie}`, base.versionChoisie);
     if (cle !== this.cle) {
       // La discussion a changé la pièce, ou en a montré une autre, pendant le dessin : c'est elle qui compte.
       // La version faite reste sur le disque ; pour une autre pièce, elle n'est pas oubliée.

@@ -9,13 +9,8 @@ import { ajoutsDe, avecAjouts, direAjout, placerAjouts } from '../atelier/ajouts
 import { avecDecoupes, decoupesDe, direDecoupe, placerDecoupes } from '../atelier/decoupes.js';
 import type { Valeurs } from '../atelier/gabarits.js';
 import type { Vec3 } from '../atelier/stl.js';
+import { placeScad, type BoiteMm } from './placeScad.js';
 import { DISTANCE_CAMERA, type PoseHolo } from './scene.js';
-
-/** Un pavé, en mm, dans le repère de la pièce. */
-export interface BoiteMm {
-  min: Vec3;
-  max: Vec3;
-}
 
 export interface ElementPiece {
   /** « decoupe:0 », « ajout:2 » : son rang dans les mesures de la pièce. */
@@ -25,61 +20,8 @@ export interface ElementPiece {
   boites: BoiteMm[];
 }
 
-const nombres = (texte: string): number[] => texte.split(',').map(Number);
-
-const autour = (boites: readonly BoiteMm[]): BoiteMm => ({
-  min: [0, 1, 2].map((i) => Math.min(...boites.map((b) => b.min[i]!))) as Vec3,
-  max: [0, 1, 2].map((i) => Math.max(...boites.map((b) => b.max[i]!))) as Vec3,
-});
-
-/** Les pavés où tient une forme écrite par l'atelier ; `null` : forme non reconnue, jamais devinée. */
-function boitesDuScad(scad: string): BoiteMm[] | null {
-  const boites: BoiteMm[] = [];
-  // Une forme de plus que celles lues, ou déplacée deux fois : sa place ne serait pas sûre.
-  const formes = scad.match(/\b(?:cube|cylinder|square|polygon|sphere|import|text)\(/g)?.length ?? 0;
-  if (/mirror\(|scale\(|\]\) (?:translate|\{)/.test(scad.replace(/^multmatrix\(.*?\]\]\) /, ''))) return null;
-  for (const [, o, t] of scad.matchAll(/translate\(\[([^\]]+)\]\) cube\(\[([^\]]+)\]\)/g)) {
-    const [p, s] = [nombres(o!), nombres(t!)];
-    boites.push({ min: [p[0]!, p[1]!, p[2]!], max: [p[0]! + s[0]!, p[1]! + s[1]!, p[2]! + s[2]!] });
-  }
-  for (const [, o, tourne, h, d, d1, d2, r1, r2] of scad.matchAll(/translate\(\[([^\]]+)\]\) (?:rotate\(\[([^\]]+)\]\) )?cylinder\(h = ([-\d.]+), (?:d = ([-\d.]+)|d1 = ([-\d.]+), d2 = ([-\d.]+)|r1 = ([-\d.]+), r2 = ([-\d.]+))(?:, \$fn = \d+)?\)/g)) {
-    const p = nombres(o!);
-    const r = Math.max(Number(d ?? 0) / 2, Number(d1 ?? 0) / 2, Number(d2 ?? 0) / 2, Number(r1 ?? 0), Number(r2 ?? 0));
-    // Couché par `cylindre` de decoupes.ts : -90 autour de x monte selon y, 90 autour de y monte selon x.
-    const axe = !tourne ? 2 : nombres(tourne)[0] ? 1 : 0;
-    boites.push({ min: p.map((x, i) => (i === axe ? x : x - r)) as Vec3, max: p.map((x, i) => (i === axe ? x + Number(h) : x + r)) as Vec3 });
-  }
-  // Pavé à coins arrondis de `csg.ts` : posé sur le centre de son premier arrondi.
-  for (const [, o, h, rayon, t] of scad.matchAll(/translate\(\[([^\]]+)\]\) linear_extrude\(height = ([-\d.]+)\) offset\(r = ([-\d.]+), \$fn = \d+\) square\(\[([^\]]+)\]\);/g)) {
-    const [p, s, r] = [nombres(o!), nombres(t!), Number(rayon)];
-    boites.push({ min: [p[0]! - r, p[1]! - r, p[2]!], max: [p[0]! + s[0]! + r, p[1]! + s[1]! + r, p[2]! + Number(h)] });
-  }
-  const matrice = /multmatrix\(\[\[([^\]]+)\], \[([^\]]+)\], \[([^\]]+)\]/.exec(scad);
-  if (matrice) {
-    const m = [nombres(matrice[1]!), nombres(matrice[2]!), nombres(matrice[3]!)];
-    for (const [, z, h, forme] of scad.matchAll(/translate\(\[0, 0, ([-\d.]+)\]\) linear_extrude\(height = ([-\d.]+)\) ([^;]+);/g)) {
-      const r = Number(/offset\(r = ([-\d.]+)\)/.exec(forme!)?.[1] ?? 0);
-      const cote = nombres(/square\(\[([^\]]+)\]/.exec(forme!)?.[1] ?? '');
-      if (cote.length !== 2) return null;
-      const demi = [cote[0]! / 2 + r, cote[1]! / 2 + r];
-      const coins = [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [Number(z), Number(z) + Number(h)].map((c) => m.map((l) => l[0]! * a * demi[0]! + l[1]! * b * demi[1]! + l[2]! * c + l[3]!))));
-      boites.push({ min: [0, 1, 2].map((i) => Math.min(...coins.map((p) => p[i]!))) as Vec3, max: [0, 1, 2].map((i) => Math.max(...coins.map((p) => p[i]!))) as Vec3 });
-    }
-  }
-  if (boites.length !== formes || !formes || boites.some((b) => ![...b.min, ...b.max].every(Number.isFinite))) return null;
-  if (!scad.startsWith('difference()')) return [autour(boites)];
-  // Un cadre (rebord, cadre d'écran) : quatre bandes autour de son trou, la dernière forme. Au milieu, il n'y a rien à montrer.
-  const [dehors, trou] = [boites[0]!, boites.at(-1)!];
-  return ([0, 1] as const).flatMap((axe) => {
-    const [avant, apres]: [BoiteMm, BoiteMm] = [{ min: [...dehors.min], max: [...dehors.max] }, { min: [...dehors.min], max: [...dehors.max] }];
-    avant.max[axe] = trou.min[axe];
-    apres.min[axe] = trou.max[axe];
-    return [avant, apres];
-  });
-}
-
 const boitesDe = (scad: readonly string[]): BoiteMm[] | null => {
-  const boites = scad.map(boitesDuScad);
+  const boites = scad.map(placeScad);
   return boites.length && boites.every((b) => b !== null) ? boites.flat() : null;
 };
 
@@ -118,16 +60,35 @@ export function elementsDe(gabaritId: string, valeurs: Valeurs): ElementPiece[] 
   return elements;
 }
 
-/** Les mesures de la pièce sans cet élément ; `null` : il n'existe pas. */
-export function sansElement(valeurs: Valeurs, id: string): { valeurs: Valeurs; nom: string } | null {
+/** Un trou se dit aussi « ouverture » ou « fenêtre » ; une carte et un écran ne sont pas dans tous les noms. */
+const motsDecoupe = ['trou', 'ouverture', 'fenetre'];
+
+/**
+ * Ce qui bouge en plus quand un ajout s'en va (sans rebord, les bossages montent plus haut) ; `null` : rien d'autre.
+ * L'atelier redessine la pièce entière : ce qu'il adapte est dit.
+ */
+export function changeAussi(gabaritId: string, valeurs: Valeurs, id: string): string | null {
+  const sans = sansElement(valeurs, id);
+  if (!sans || !id.startsWith('ajout:')) return null;
+  const formes = (v: Valeurs): string[] => (({ plus, moins }) => [...plus, ...moins])(placerAjouts(gabaritId, v));
+  const avant = new Set(formes(valeurs));
+  const dits = [
+    formes(sans.valeurs).some((forme) => !avant.has(forme)) ? 'les autres ajouts se sont adaptés' : '',
+    gabaritId === 'boite_couvercle' && ajoutsDe(valeurs)[Number(id.split(':')[1])]?.genre === 'rebord' ? 'le couvercle a changé aussi' : '',
+  ].filter(Boolean);
+  return dits.length ? `Attention : ${dits.join(', et ')}, regarde la pièce.` : null;
+}
+
+/** Les mesures de la pièce sans cet élément, et les mots qui le nomment ; `null` : il n'existe pas. */
+export function sansElement(valeurs: Valeurs, id: string): { valeurs: Valeurs; nom: string; mots: string[] } | null {
   const [genre, rang] = [id.split(':')[0], Number(id.split(':')[1])];
   if (genre === 'decoupe') {
     const liste = decoupesDe(valeurs);
-    return liste[rang] ? { valeurs: avecDecoupes(valeurs, liste.filter((_, i) => i !== rang)), nom: direDecoupe(liste[rang]) } : null;
+    return liste[rang] ? { valeurs: avecDecoupes(valeurs, liste.filter((_, i) => i !== rang)), nom: direDecoupe(liste[rang]), mots: motsDecoupe } : null;
   }
   if (genre === 'ajout') {
     const liste = ajoutsDe(valeurs);
-    return liste[rang] ? { valeurs: avecAjouts(valeurs, liste.filter((_, i) => i !== rang)), nom: direAjout(liste[rang]) } : null;
+    return liste[rang] ? { valeurs: avecAjouts(valeurs, liste.filter((_, i) => i !== rang)), nom: direAjout(liste[rang]), mots: liste[rang].genre === 'composant' ? ['carte', 'ecran'] : [] } : null;
   }
   return null;
 }

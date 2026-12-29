@@ -246,6 +246,15 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     if (!retour.ok) throw new Error(retour.raison);
     expect(retour.piece).toEqual(avant);
     expect(s.etatModifie()!.versions[0]).toEqual(etat.versions[0]);
+
+    // Une autre partie, après « annule » : « annule » rend encore la pièce d'où l'on vient, pas la version 2.
+    montrer('decoupe:0');
+    const autre = await s.enlever('ouverture');
+    if (!autre.ok) throw new Error(autre.raison);
+    expect(autre.piece.version).toBe(3);
+    const encore = await s.annuler();
+    if (!encore.ok) throw new Error(encore.raison);
+    expect(encore.piece).toEqual(avant);
   });
 
   it('« dégage ça » : la boîte d’essai, un STL importé et un contrôle raté ne changent rien', async () => {
@@ -273,6 +282,9 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     expect(await r.enlever()).toMatchObject({ ok: false, raison: expect.stringMatching(/Je n’ai rien changé/) });
     expect(await r.piece()).toEqual(avant);
     expect(r.etatModifie()).toBeNull();
+    // Encore allumée dans la fenêtre : le redire donne la même raison, pas « quelle partie ? ».
+    expect(r.partieAllumee()).toBe(true);
+    expect(await r.enlever()).toMatchObject({ ok: false, raison: expect.stringMatching(/Je n’ai rien changé/) });
   });
 
   it('fichier importé : un morceau détaché s’enlève entier, « annule » le remet, l’original n’est pas touché', async () => {
@@ -382,7 +394,7 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
 });
 
 describe('Holo desk — le lien avec la discussion', () => {
-  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; modifie?: EtatPiece | null } = {}) {
+  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; allume?: boolean; modifie?: EtatPiece | null } = {}) {
     const appels: string[] = [];
     const vus: (readonly ChatMessage[])[] = [];
     let ouvert = options.ouvert ?? false;
@@ -402,6 +414,7 @@ describe('Holo desk — le lien avec la discussion', () => {
         return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
       },
       remettre: () => appels.push('remettre'),
+      partieAllumee: () => options.allume === true,
       degager: async (mot) => {
         appels.push(`degager:${mot ?? 'ça'}`);
         return { ok: false, raison: 'Quelle partie ?' };
@@ -457,7 +470,12 @@ describe('Holo desk — le lien avec la discussion', () => {
     expect(await m.dire('dégage ça')).toEqual({ texte: 'Quelle partie ?' });
     await m.dire('enlève ce trou');
     await m.dire('enlève le rebord');
-    expect(m.appels).toEqual(['degager:ça', 'degager:trou', 'atelier:enlève le rebord']);
+    // Rien d'allumé : « enlève-le » reste à l'atelier.
+    await m.dire('enlève-le');
+    expect(m.appels).toEqual(['degager:ça', 'degager:trou', 'atelier:enlève le rebord', 'atelier:enlève-le']);
+    const allume = monde({ ouvert: true, allume: true });
+    await allume.dire('enlève-le');
+    expect(allume.appels).toEqual(['degager:ça']);
     for (const [autre, place] of [[monde(), 'fenetre'], [monde({ ouvert: true }), 'telephone'], [monde({ ouvert: true }), 'enceinte'], [monde({ ouvert: true, actif: false }), 'fenetre']] as const) {
       await autre.dire('dégage ça', place);
       expect(autre.appels).toEqual(['atelier:dégage ça']);

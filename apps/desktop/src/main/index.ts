@@ -722,6 +722,7 @@ const atelierDiscussion =
             return reponse;
           },
           remettre: () => holoFenetre.envoyer({ type: 'remettre' }),
+          partieAllumee: () => holoService.partieAllumee(),
           degager: async (mot) => {
             const reponse = await holoService.enlever(mot);
             holoFenetre.envoyer({ type: 'reponse', reponse });

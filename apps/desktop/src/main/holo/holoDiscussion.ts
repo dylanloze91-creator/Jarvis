@@ -46,6 +46,8 @@ export interface HoloPourDiscussion {
   remettre(): void;
   /** Enlève la partie allumée du doigt ; `mot` : ce que la phrase nomme (« ce trou »). */
   degager(mot: string | null): Promise<ReponseHolo>;
+  /** Une partie de la pièce est allumée en ce moment. */
+  partieAllumee(): boolean;
   /** Colorie des zones de la pièce à l'écran ; `null` : enlève les couleurs. */
   colorier(demande: DemandeCouleurs): void;
   /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
@@ -93,7 +95,7 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, 
       return { texte: r.ok ? r.message : r.raison };
     }
     const degager = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? lireDegager(input.text) : null;
-    if (degager) {
+    if (degager && (!degager.siAllume || holo.partieAllumee())) {
       const r = await holo.degager(degager.mot);
       return { texte: r.ok ? [r.message, ...r.notes].join(' ') : r.raison };
     }
