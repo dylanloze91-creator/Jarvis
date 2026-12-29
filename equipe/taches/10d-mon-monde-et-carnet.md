@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10c, 09i
 ---
@@ -80,3 +80,11 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
   - **Relecture** : ces reprises-là n'ont pas été relues.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 8 h 25 (testeur) : **à corriger**, `995c4f23`, relecture du code et fonctions rejouées, pas encore le vrai modèle. Fiche d'essai : une voiture inventée en 1.5.
+
+  | Phrase | Ce qui sort | Attendu |
+  | --- | --- | --- |
+  | « Quelle huile pour ma Zita 1.2 à essence ? », « … 1.2 à 60000 km ? », « La Zita 1.2 a quelle huile ? » | La voiture 1.5 de la fiche est prise : deux moteurs dans la même recherche. **Nouveau défaut** | Pas la 1.5 |
+  | Réponse dite fausse : « 3,3 V, entre 3,0 et 3,6 V » ; même question autrement : « 3,3 V, de 2,7 à 3,6 V » | Aucun avertissement | Un avertissement : la valeur principale est la même |
+  | « Quelle pression pour les pneus de ma voiture en 2,2 ? », « Quelle jante pour la Zita en 6,5 pouces ? » | La voiture de la fiche est oubliée. **Nouveau défaut** | La voiture de la fiche |
+  | Numéros de série `CH1A2B3C4D5E`, `LM7Q2X91B42K` dans la fiche | Acceptés | Refusés |

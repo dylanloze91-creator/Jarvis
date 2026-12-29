@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10b
 ---
@@ -93,3 +93,14 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
   - **Relecture** : ces reprises-là n'ont pas été relues.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 8 h 25 (testeur) : **à corriger**, `995c4f23`, avant tout essai avec Qwen 4. Relecture du code et fonctions rejouées sur les deux versions : ces cas étaient bons dans `49182ce8`. La contre-lecture par Qwen 4 en rattraperait peut-être ; pas essayé.
+
+  | Page ou phrase | Lu maintenant comme vérifiable | Attendu |
+  | --- | --- | --- |
+  | `Supply voltage 3.0 3.3 3.6 V`, question sur la tension **maximale** | « 3,0 V » accepté : c'est le minimum | Refus |
+  | `Compatible USB 2.0 3.0 5 V` | 2 V et 3 V, qui sont des versions d'USB | 5 V seulement |
+  | `Firmware v 1.2 1.8 3 V` ; `Modèles ZX 1.5 2.5 4 m` | 1,2 V ; 1,5 m | Refus |
+  | `Allume-cigare : fusible 15, 20 A selon version` | La référence F15, alors que 15 est un calibre | Pas de F15 |
+  | `remplacer le fusible 10, puis…` ; `un fusible 30. Compartiment moteur` | F10 ; F30 | Pas de référence |
+
+  Des phrases du quotidien sont prises pour des questions à chercher (la règle seule ; pas essayé dans une discussion) : « Combien de temps a duré la dernière impression 3D ? », « Combien de pièces l'imprimante a fait ? », « Combien de kilomètres a la voiture ? », « Combien de rappels ma voiture a ? », « Quelle musique recommandée pour rouler en voiture ? », « Quel est le budget maximum pour ma voiture ? ». Attendu : comme avant.
