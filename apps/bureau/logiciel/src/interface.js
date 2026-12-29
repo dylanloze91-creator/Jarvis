@@ -55,7 +55,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
   }
   const source = reglages && new SourceGitHub(reglages, { stockage });
 
-  const sonnette = new Sonnette(stockage, source?.cle ?? 'bureau');
+  const sonnette = new Sonnette(stockage, source?.cleSon ?? 'bureau');
   const ailleurs = new Set(); // ceux qui ont quitté leur bureau pour la table
 
   document.title = reglages?.titre ?? 'Le bureau';

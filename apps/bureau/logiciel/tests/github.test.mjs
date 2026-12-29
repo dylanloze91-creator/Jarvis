@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { SourceGitHub, verifierReglages } from '../src/etat/github.js';
+import { calculer } from '../src/etat/lecture.js';
 
 const livres = JSON.parse(readFileSync(new URL('../reglages.json', import.meta.url)));
 const reglages = verifierReglages(livres);
@@ -105,4 +106,59 @@ test('des réglages faux sont refusés avec une phrase', () => {
     assert.throws(() => verifierReglages({ ...livres, depot }), /réglages/);
   assert.throws(() => verifierReglages({ ...livres, fuseau: 'Lune/Mer' }), /fuseau/);
   assert.equal(verifierReglages({ ...livres, minutesEntreLectures: 0.01 }).minutesEntreLectures, 3);
+});
+
+/** Un faux dépôt avec son histoire : chaque envoi est [heure, titre, carte]. */
+function histoire(envois) {
+  const f = { brutes: [], refuser: null };
+  const sha = (i) => String(i + 1).padStart(40, 'c');
+  const tete = envois.length - 1;
+  f.aller = async (url) => {
+    const json = (x) => new Response(JSON.stringify(x));
+    if (url.includes('/activity')) return json([{ ref: 'refs/heads/claude/equipe', after: sha(tete), timestamp: new Date(H).toISOString(), activity_type: 'push' }]);
+    if (url.includes('/commits?')) return json(envois.map(([t, titre], i) => ({ sha: sha(i), parents: [{ sha: sha(i - 1) }], commit: { message: titre, committer: { date: new Date(t).toISOString() } } })).reverse());
+    if (url.includes('/git/trees')) return json({ tree: [{ path: 'taches/10c-x.md', sha: `c${tete}`, type: 'blob', size: 10 }] });
+    const i = envois.findIndex((_, k) => url.includes(`/${sha(k)}/`));
+    f.brutes.push(i);
+    if (f.refuser && i !== tete) return new Response('', { status: f.refuser });
+    return envois[i][2] === null ? new Response('', { status: 404 }) : new Response(envois[i][2]);
+  };
+  return f;
+}
+const h = (heure, m = 0) => Date.parse(`2026-12-29T${String(heure - 1).padStart(2, '0')}:${String(m).padStart(2, '0')}:00Z`);
+const carteA = (statut, ...lignes) => `---\nstatut: ${statut}\npour: senior\n---\n# 10c — X\n\n${lignes.join('\n')}\n`;
+const lireEtat = async (f, options = {}) => {
+  const s = new SourceGitHub(reglages, { aller: f.aller, horloge: () => H, ...options });
+  return calculer(await s.lire(), reglages, H);
+};
+
+test('une carte renvoyée se voit, quels que soient les mots de la ligne', async () => {
+  const rendue = '- 29/12, 11 h 00 (senior) : tout est prêt de mon côté.';
+  for (const dit of ['**examen fait : 11 sur 20, il en fallait 16. À corriger.**', 'réunie, vraie fenêtre, fausse webcam : **à corriger**.', 'zut, la fenêtre se ferme.', 'bon, sauf le bouton.']) {
+    const f = histoire([
+      [h(10), 'début', carteA('en-cours')], [h(11), '10c prête', carteA('a-verifier', rendue)],
+      [h(12, 1), 'essai', carteA('a-corriger', rendue, `- 29/12, 12 h 00 (testeur) : ${dit}`)],
+    ]);
+    const e = await lireEtat(f);
+    assert.deepEqual(e.echanges.map((x) => [x.cle, x.genre, x.t]), [['testeur', 'renvoyee', h(12)], ['senior', 'rendue', h(11)]], dit);
+    assert.deepEqual(e.passages.map((p) => `${p.de}>${p.a}`), ['testeur>senior', 'senior>testeur'], dit);
+  }
+});
+
+test('un changement de statut sans un mot se voit aussi ; une heure écrite en avance ne le cache pas', async () => {
+  const muet = await lireEtat(histoire([[h(10), 'début', carteA('a-verifier')], [h(12), '10c', carteA('a-corriger')]]));
+  assert.deepEqual(muet.echanges.map((x) => [x.cle, x.genre, x.t]), [[null, 'renvoyee', h(12)]]);
+  const avance = await lireEtat(histoire([[h(10), 'début', carteA('a-verifier')], [h(11, 55), 'essai', carteA('a-corriger', '- 29/12, 11 h 58 (testeur) : zut.')], [h(11, 57), 'autre', carteA('a-corriger', '- 29/12, 11 h 58 (testeur) : zut.')]]));
+  assert.deepEqual(avance.echanges.map((x) => [x.cle, x.genre]), [['testeur', 'renvoyee']]);
+});
+
+test('les anciennes versions se lisent une fois, et leur refus n’empêche rien', async () => {
+  const l = '- 29/12, 12 h 00 (testeur) : à corriger. Raté.';
+  const f = histoire([[h(9), 'rien', null], [h(10), 'début', carteA('a-verifier')], [h(12, 1), 'essai', carteA('a-corriger', l)]]);
+  const stockage = memoire();
+  await lireEtat(f, { stockage });
+  const n = f.brutes.length;
+  assert.equal((await lireEtat(f, { stockage })).echanges.length, 1);
+  assert.equal(f.brutes.length, n);
+  for (const refuser of [429, 500]) assert.equal((await lireEtat({ ...f, aller: ((g) => ((g.refuser = refuser), g.aller))(f) })).echanges[0].genre, 'renvoyee');
 });

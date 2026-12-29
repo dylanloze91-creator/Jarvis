@@ -79,18 +79,22 @@ function sansAnnonce(t, max) {
 /** Pourquoi une carte est renvoyée : ce qui a raté, écrit dessous (« Obtenu », « Sorti », « Faux »), ou la suite de la ligne. */
 function raison(reste, suite) {
   for (const x of suite) {
-    const p = /^\s+- \**((?:obtenu|faux|raté|inventé|oublié)[^:*]{0,40})\**\s*:\s*(.*)$/i.exec(x);
+    const p = /^\s+- \**((?:ce qui sort|obtenu|faux|raté|inventé|oublié)[^:*]{0,40})\**\s*:\s*(.*)$/i.exec(x);
     if (p) return court(p[2] || p[1]);
   }
   const cellules = (x) => x.split('|').slice(1, -1).map((c) => c.trim());
   const tete = suite.findIndex((x) => /^\s*\|.*\|\s*(?:obtenu|sorti)/i.test(x));
   if (tete >= 0) {
     const colonne = cellules(suite[tete]).findIndex((c) => /^(?:obtenu|sorti)/i.test(c));
-    const trouve = cellules(suite[tete + 2] ?? '')[colonne];
-    if (trouve) return court(trouve);
+    const bonne = (rang) => rang.some((c) => /^\**bon(?:ne)?s?\b/i.test(c)); // ce qui a marché n'est pas la raison
+    for (const x of suite.slice(tete + 2)) {
+      const rang = cellules(x);
+      if (!rang.length) break;
+      if (rang[colonne] && !bonne(rang)) return court(rang[colonne]);
+    }
   }
   const phrases = sansAnnonce(court(reste, 1200), 1200).split(/(?<=[.!?])\s+(?=[\p{Lu}\d«])/u);
-  const dit = phrases.filter((x) => !/^(\(|essayé|bien mieux|banc|(?:\p{L}+ième )?examen|relecture)/iu.test(x)).join(' ');
+  const dit = phrases.filter((x) => !/^(\(|essayé|bien mieux|banc|(?:\p{L}+ième )?examen[^:]*$|relecture|version \S+, |à corriger\.?$)/iu.test(x)).join(' ');
   return dit ? court(dit) : 'La raison est détaillée sur la carte.';
 }
 
@@ -110,14 +114,17 @@ export function lireCarte(fichier, texte, { fuseau, maintenant }) {
     const [, jour, mois, h, m, entre, seul, reste] = l;
     if (jour > 31 || mois > 12 || h > 23 || m > 59) continue;
     const quoi = genre(reste);
+    const dite = majuscule(sansAnnonce(court(reste, 260)));
     const suite = lignes.slice(i + 1);
     const fin = suite.findIndex((x) => /^(- |#)/.test(x));
+    const pourquoi = majuscule(raison(reste, suite.slice(0, fin < 0 ? 40 : fin)));
     journal.push({
       t: instant(+jour, +mois, +(h ?? 0), +(m ?? 0), fuseau, maintenant),
       precis: h !== undefined,
       qui: (entre ?? seul ?? '').split(',')[0].trim(),
       genre: quoi,
-      texte: majuscule((quoi === 'renvoyee' && raison(reste, suite.slice(0, fin < 0 ? 40 : fin))) || sansAnnonce(court(reste, 260))),
+      texte: quoi === 'renvoyee' ? pourquoi : dite,
+      pourquoi, // au cas où la carte dirait que cette ligne est un renvoi
     });
   }
   return {
@@ -129,6 +136,42 @@ export function lireCarte(fichier, texte, { fuseau, maintenant }) {
     missions: missions ? { faites: +missions[1], prevues: +missions[2] } : null,
     journal,
   };
+}
+
+export const cite = (titre, id) => new RegExp(`(^|[^0-9a-z])${id}(?![0-9a-z])`).test(titre);
+export const cleDeLigne = (l) => `${l.t}|${l.qui}`;
+const PAR_STATUT = { 'en-cours': 'prise', 'a-verifier': 'rendue', 'a-corriger': 'renvoyee', validee: 'validee' };
+const genreDuStatut = (s) => PAR_STATUT[s] ?? (s?.startsWith('attend') ? 'question' : null);
+
+/**
+ * Le journal d'une carte, où un changement de statut vaut plus que les mots. `passe` : la même carte à des moments
+ * successifs, du plus ancien à maintenant (`statut`, `lignes` : les clés de son journal, `commits` : ce qui est arrivé
+ * depuis le moment d'avant). La ligne écrite avec le changement l'annonce, quelle que soit sa formulation ; aucune ligne :
+ * le changement se montre quand même, sans signature.
+ */
+export function journalVrai(carte, passe, connu = () => true) {
+  const journal = carte.journal.map((l) => ({ ...l }));
+  for (let i = 1; i < (passe?.length ?? 0); i++) {
+    const [avant, apres] = [passe[i - 1], passe[i]];
+    const quoi = genreDuStatut(apres.statut);
+    const neuves = journal
+      .filter((l) => l.precis && apres.lignes.includes(cleDeLigne(l)) && !avant.lignes.includes(cleDeLigne(l)))
+      .sort((a, b) => b.t - a.t);
+    if (!quoi || !avant.statut || avant.statut === apres.statut) {
+      // rien n'a changé : celui qui n'a pas de poste ici raconte, il n'annonce pas
+      for (const l of avant.statut ? neuves : []) if (!connu(l.qui)) l.genre = 'note';
+      continue;
+    }
+    if (neuves.some((l) => l.genre === quoi)) continue;
+    const libres = neuves.filter((l) => l.genre === 'note' || l.genre === 'bonne');
+    const ligne = libres.find((l) => connu(l.qui)) ?? libres[0];
+    if (ligne) Object.assign(ligne, { genre: quoi, texte: quoi === 'renvoyee' ? ligne.pourquoi : ligne.texte });
+    else {
+      const envoi = apres.commits.find((c) => cite(c.titre, carte.id)) ?? apres.commits[0];
+      if (envoi) journal.push({ t: envoi.t, precis: true, qui: 'quelqu’un', genre: quoi, texte: 'Le statut de la carte a changé, sans un mot dans son journal.' });
+    }
+  }
+  return journal;
 }
 
 /**
@@ -228,7 +271,6 @@ function regrouper(nouvelles) {
   return suite;
 }
 
-const cite = (titre, id) => new RegExp(`(^|[^0-9a-z])${id}(?![0-9a-z])`).test(titre);
 const parDate = (a, b) => b.t - a.t || Number(b.precis) - Number(a.precis);
 
 /**
@@ -252,10 +294,11 @@ function passage(e, cartes, equipe, deSignature) {
  * Tout ce que la fenêtre montre.
  * `frais` : une nouvelle récente. Ça ne prouve pas qu'il travaille en ce moment, et la fenêtre ne le dit pas.
  */
-export function calculer({ cartes, rapport, commits = [], envois = [] }, reglages, maintenant) {
+export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, reglages, maintenant) {
   const equipe = reglages.equipe;
   const deSignature = (qui) =>
     equipe.find((p) => p.signatures?.some((s) => sansAccent(s) === sansAccent(qui)))?.cle ?? null;
+  const cartes = lues.map((c) => ({ ...c, journal: journalVrai(c, c.passe, deSignature) }));
   const limite = reglages.minutesSansNouvelles * 60_000;
   // Une heure écrite un peu en avance ne donne pas « dans 3 min ».
   const borne = (t) => Math.min(t, maintenant);

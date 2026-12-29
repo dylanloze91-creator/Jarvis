@@ -19,6 +19,7 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 - Tout est lu sur un dépôt GitHub **public**, sans compte ni jeton : l'en-tête et le journal des cartes, `RAPPORT.md`, les derniers envois. Aucun modèle, aucune phrase inventée. Rien n'est envoyé.
 - « Dernière nouvelle il y a… » : récente. « Pas de nouvelles depuis… » : au-delà de `minutesSansNouvelles`. Il tape au clavier et ses écrans brillent seulement dans le premier cas. **Jamais « il travaille »** : GitHub ne dit pas si un agent est ouvert.
 - Sa tâche : la carte `en-cours` à son nom qui a bougé en dernier ; pour qui n'a pas de carte à son nom, la dernière qu'il a dit prendre et n'a pas finie.
+- **Qui a rendu, renvoyé ou validé quoi** : le changement du `statut` de la carte fait foi, pas les mots du journal. Le bureau relit la carte juste avant chaque ligne récente (une fois, puis c'est gardé) et compare. Un changement sans un mot dans le journal se montre aussi, sans signature. Les mots ne servent que pour ce qui ne change pas le statut (« bon », « je prends »), et si GitHub refuse ces relectures.
 - Une lecture toutes les 5 minutes, toutes les 10 fenêtre cachée (rien ne se dessine alors, mais une demande peut sonner), aucune pendant un jeu. GitHub permet 60 demandes par heure et par adresse Internet ; à la limite, l'heure du prochain essai est écrite et le dernier état reste, avec son heure.
 - 30 images par seconde devant, 10 derrière une autre fenêtre, aucune cachée ou pendant un jeu (`fichierJeu`, écrit par Jarvis).
 
@@ -32,7 +33,7 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 
 ## Le code
 
-- `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : les places et les chemins ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre.
+- `src/etat/lecture.js` (pur) et `src/etat/github.js` : la seule lecture de l'état. `src/etat/moments.js` (pur) : quand se réunir, quand sonner. `src/plan.js` (pur) : les places et les chemins ; `src/pose.js` (pur) : les articulations ; `src/reunion.js` : se lever, marcher, s'asseoir. `src/interface.js` : ce qui s'écrit par-dessus. `src/main.js` et le reste : la pièce. `electron/principal.mjs` : la fenêtre. `src/fondre.js` : une fois la pièce construite, ce qui ne bouge pas est réuni par matière ; sans lui, le dessin demande dix fois plus au processeur. Un objet qui doit bouger se met dans `mobiles` (`main.js`), et les ombres ne se refont que si quelqu'un quitte son bureau.
 - `npm test` : la lecture, sur un faux GitHub. `node tests/fenetre.essai.mjs [programme]` : le vrai logiciel, ouvert, mis en pause par un faux jeu, puis fermé. Sans carte graphique : `ESSAI_LOGICIEL="--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist"`. À lancer sur le programme **construit** : un fichier oublié dans le paquet ne se voit que là.
 - `node tests/vie.essai.mjs` : une réunion et le son dans un vrai navigateur, sur un faux GitHub (cinq minutes sans carte graphique).
 - `npm run photos`, puis `python3 alleger.py` : les images de `docs/specs/bureau`.

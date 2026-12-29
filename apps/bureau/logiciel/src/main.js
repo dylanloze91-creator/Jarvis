@@ -7,8 +7,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { decor } from './decor.js';
 import { equipe } from './equipe.js';
-import { animer } from './personnages.js';
+import { animer, vivants } from './personnages.js';
 import { flottants } from './hologrammes.js';
+import { fondre } from './fondre.js';
 import { bureauVivant, chargerReglages } from './interface.js';
 import { Agenda } from './etat/moments.js';
 import { TABLE } from './plan.js';
@@ -34,6 +35,9 @@ function ouvrirDessin() {
 renderer.setPixelRatio(photo ? 2 : Math.min(devicePixelRatio, 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+// Respirer ou taper ne se voit pas dans une ombre : elles ne se refont que si quelqu'un quitte son bureau.
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
@@ -79,6 +83,14 @@ function ciel() {
 
 decor(scene);
 const postes = equipe(scene, reglages?.equipe ?? []);
+
+// Ce qui ne bouge jamais, puis la tête et le buste de chacun, d'un seul tenant.
+const mobiles = new Set([...Object.values(postes).map((p) => p.perso), ...flottants.map((f) => f.objet)]);
+fondre(scene, (x) => mobiles.has(x));
+for (const v of vivants) {
+  fondre(v.tete);
+  fondre(v.buste, (x) => x === v.tete || v.bras.includes(x));
+}
 
 // Lumières : la lune (ombres), un fond frais, des lampes chaudes et le bleu des hologrammes.
 scene.add(new THREE.HemisphereLight('#c3cff0', '#6a4a32', 0.95));
@@ -173,6 +185,7 @@ function reunir(r) {
 }
 
 function vivreEnsemble(dt) {
+  if (!table.libre) renderer.shadowMap.needsUpdate = true;
   if (table.maj(dt)) placerNoms();
   if (reunion && (immobile.matches ? performance.now() > finAnnonce : !table.presents.length)) {
     reunion = null;

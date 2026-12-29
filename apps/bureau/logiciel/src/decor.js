@@ -4,8 +4,13 @@ import { CHEMINEE, ETAGERES, L, P, PLANTES, SIEGES, TABLE } from './plan.js';
 
 const H = 3.3;
 
-const bambou = () => mat('#ffffff', { map: bois([30, 46, 52], 7, 11), roughness: 0.55 });
-const chene = () => mat('#ffffff', { map: bois([28, 40, 40], 3, 23), roughness: 0.6 });
+// Un seul de chaque pour toute la pièce : son dessin est lourd.
+const unique = (faire) => {
+  let m = null;
+  return () => (m ??= faire());
+};
+const bambou = unique(() => mat('#ffffff', { map: bois([30, 46, 52], 7, 11), roughness: 0.55 }));
+const chene = unique(() => mat('#ffffff', { map: bois([28, 40, 40], 3, 23), roughness: 0.6 }));
 const metal = () => mat('#1d2129', { metalness: 0.7, roughness: 0.4 });
 
 function sol(scene) {
