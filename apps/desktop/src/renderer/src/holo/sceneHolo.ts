@@ -37,6 +37,8 @@ export const OPACITE_TENUE = 0.55;
 export type CouleurHolo = [number, number, number];
 export const COULEUR_PIECE: CouleurHolo = [0.32, 0.78, 0.9];
 export const COULEUR_TENUE: CouleurHolo = [0.98, 0.82, 0.3];
+/** La partie que le doigt montre. */
+export const COULEUR_MONTREE: CouleurHolo = [1, 0.35, 0.85];
 export const COULEUR_REFUS: CouleurHolo = [0.95, 0.3, 0.3];
 
 export class SceneHolo {

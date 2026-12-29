@@ -17,17 +17,24 @@ import {
   AVERTISSEMENT_IMPORTE,
   direCotes,
   ecrireStlBinaire,
+  elementsDe,
   etirerPositions,
   fabriquer,
   gabarit as gabaritNomme,
+  HOLO_PARTIE_IMPORTEE,
+  HOLO_QUELLE_PARTIE,
   limitesCotes,
   lireReglage,
   lireStl,
   maillageBoiteCreuse,
+  plier,
+  pourquoiPas,
   redessiner,
+  sansElement,
   TROP_GRAND,
   type ArrondiHolo,
   type AtelierEtat,
+  type Gabarit,
   type Maillage,
   type ReglageProfondeur,
   type Valeurs,
@@ -37,7 +44,7 @@ import {
 import { fabriquerVersion } from '../atelier/etapes.js';
 import { nomSimple, type AtelierDeps } from '../atelier/tourAtelier.js';
 import { jsonParser, readStateFile, writeStateFile } from '../safeFile.js';
-import type { PieceHolo, ReglagesHolo, ReponseHolo } from '../../shared/holo.js';
+import type { PartieMontree, PieceHolo, ReglagesHolo, ReponseHolo } from '../../shared/holo.js';
 
 export type EtatPiece = Extract<AtelierEtat, { etape: 'piece' }>;
 
@@ -91,6 +98,8 @@ export class HoloService {
   private readonly quittees = new Map<string, EtatPiece>();
   private file: Promise<unknown> = Promise.resolve();
   private profondeur: ReglageProfondeur | null | undefined;
+  /** Ce que la fenêtre a allumé en dernier. */
+  private montree: PartieMontree | null = null;
 
   constructor(private readonly deps: HoloDeps) {}
 
@@ -151,6 +160,7 @@ export class HoloService {
         maximum: null,
         volume,
         avertissement: AVERTISSEMENT_IMPORTE,
+        elements: [],
         stl,
       };
     }
@@ -172,6 +182,7 @@ export class HoloService {
             maximum: limites?.maximum ?? null,
             volume,
             avertissement: g ? null : 'Je ne connais pas le modèle de cette pièce : je ne peux pas la redessiner.',
+            elements: g ? elementsDe(g.id, v.valeurs) : [],
             stl,
           };
         }
@@ -197,6 +208,7 @@ export class HoloService {
       maximum: limites?.maximum ?? null,
       volume,
       avertissement: null,
+      elements: [],
       stl: ecrireStlBinaire(maillageBoiteCreuse(n('longueur', 80), n('largeur', 50), n('hauteur', 30), n('paroi', 2), n('fond', 2))),
     };
   }
@@ -204,6 +216,36 @@ export class HoloService {
   /** La pièce lâchée avec de nouvelles cotes (mm) : l'atelier la redessine. Une demande à la fois. */
   redessiner(demande: unknown, cle: unknown = this.cle): Promise<ReponseHolo> {
     return this.enFile(async () => (cle === this.cle ? this.faireRedessiner(demande) : { ok: false, raison: AUTRE_PIECE }));
+  }
+
+  /** La fenêtre dit ce que le doigt montre. Rien ne change sur la pièce. */
+  montrer(brut: unknown): void {
+    const m = brut as Partial<PartieMontree> | null;
+    const bon = m && typeof m.id === 'string' && /^(?:base|(?:decoupe|ajout):\d{1,2})$/.test(m.id) && Number.isInteger(m.cle) && (m.version === null || Number.isInteger(m.version));
+    this.montree = bon ? { id: m.id!, cle: m.cle!, version: m.version! } : null;
+  }
+
+  /**
+   * « Dégage ça » : une version de plus, sans la partie allumée. `mot` : ce que la phrase nomme (« ce trou »).
+   * Rien d'allumé, ou allumé sur une autre version : la question est posée, jamais une partie devinée.
+   */
+  enlever(mot: string | null = null): Promise<ReponseHolo> {
+    const montree = this.montree;
+    return this.enFile(async () => {
+      if (this.importee) return { ok: false, raison: HOLO_PARTIE_IMPORTEE };
+      const v = this.etat ? this.courante(this.etat) : null;
+      if (!montree || montree.cle !== this.cle || montree.version !== (v?.numero ?? null)) return { ok: false, raison: HOLO_QUELLE_PARTIE };
+      const id = this.etat ? (v!.gabarit ?? this.etat.gabarit) : 'boite';
+      const valeurs = v ? v.valeurs : VALEURS_ESSAI;
+      const sans = sansElement(valeurs, montree.id);
+      if (!sans) return { ok: false, raison: pourquoiPas(id, valeurs) };
+      if (mot && !plier(sans.nom).includes(mot)) return { ok: false, raison: `Ce qui est allumé, c’est : ${sans.nom}. Montre l’autre partie, ou dis « dégage ça » pour enlever celle-ci.` };
+      const g = gabaritNomme(id);
+      if (!g) return { ok: false, raison: pourquoiPas(id, valeurs) };
+      this.montree = null;
+      const reponse = await this.nouvelleVersion(g, sans.valeurs, `sans : ${sans.nom}`, true);
+      return reponse.ok ? { ...reponse, message: `Enlevé : ${sans.nom}. ${reponse.message} Dis « annule » pour le remettre.` } : reponse;
+    });
   }
 
   /** « annule », ou le geste « revenir » sur une pièce déjà en place : la version d'avant. */
@@ -309,7 +351,6 @@ export class HoloService {
     const cle = this.cle;
     const volume = await this.volume();
     if (cle !== this.cle) return { ok: false, raison: AUTRE_PIECE };
-    const base = this.etat;
     if (this.importee) return this.agrandirImportee(demande, volume);
 
     const v = this.etat ? this.courante(this.etat) : null;
@@ -318,11 +359,17 @@ export class HoloService {
     const valeurs = v ? v.valeurs : VALEURS_ESSAI;
     const plan = redessiner(g, valeurs, demande, volumeDe(volume));
     if (!plan.ok) return { ok: false, raison: plan.raison };
-    const resultat = await fabriquerVersion(
-      { gabarit: g.id, valeurs: plan.valeurs, ...(base ? { base } : {}), changement: plan.changement },
-      this.deps.fabrication,
-    );
+    const reponse = await this.nouvelleVersion(g, plan.valeurs, plan.changement, false);
+    return reponse.ok ? { ...reponse, notes: [...plan.notes, ...reponse.notes] } : reponse;
+  }
+
+  /** `strict` : un contrôle raté ne change rien à l'écran (la version d'avant reste la bonne). */
+  private async nouvelleVersion(g: Gabarit, valeurs: Valeurs, changement: string, strict: boolean): Promise<ReponseHolo> {
+    const cle = this.cle;
+    const base = this.etat;
+    const resultat = await fabriquerVersion({ gabarit: g.id, valeurs, ...(base ? { base } : {}), changement }, this.deps.fabrication);
     const etat = resultat.produit?.etat;
+    if (strict && !resultat.ok) return { ok: false, raison: `Sans cette partie, la pièce n’est pas bonne : ${resultat.raison ?? 'un contrôle a raté.'} Je n’ai rien changé.` };
     if (!etat) return { ok: false, raison: resultat.raison ?? 'L’atelier n’a pas pu redessiner la pièce.' };
     if (cle !== this.cle) {
       // La discussion a changé la pièce, ou en a montré une autre, pendant le dessin : c'est elle qui compte.
@@ -332,7 +379,7 @@ export class HoloService {
     }
     this.etat = etat;
     this.modifie = true;
-    const notes = [...plan.notes, ...resultat.avertissements, ...(resultat.ok ? [] : [resultat.raison ?? 'Un contrôle de la pièce a raté.'])];
+    const notes = [...resultat.avertissements, ...(resultat.ok ? [] : [resultat.raison ?? 'Un contrôle de la pièce a raté.'])];
     return { ok: true, piece: await this.piece(), message: `Version ${etat.versionChoisie} : ${direCotes(this.courante(etat).taille)}.`, notes };
   }
 

@@ -139,6 +139,20 @@ function doigtTendu(main: MainVue, bout: number, rapport: number): boolean {
   return distance(pointScene(main, bout, rapport), poignet) > distance(pointScene(main, bout - 2, rapport), poignet) * 1.15;
 }
 
+/** Le bout du doigt est revenu vers le poignet, plus près que son articulation. */
+function doigtReplie(main: MainVue, bout: number, rapport: number): boolean {
+  const poignet = pointScene(main, POIGNET, rapport);
+  return distance(pointScene(main, bout, rapport), poignet) < distance(pointScene(main, bout - 2, rapport), poignet);
+}
+
+/**
+ * Le majeur montre : lui seul est tendu, l'index, l'annulaire et l'auriculaire sont repliés. Une pince garde
+ * l'index à moitié ouvert, le signe « stop » tend les quatre doigts : les trois gestes ne se confondent pas.
+ */
+export function majeurMontre(main: MainVue, rapport = 16 / 9): boolean {
+  return doigtTendu(main, MAJEUR_BOUT, rapport) && [INDEX_BOUT, 16, 20].every((bout) => doigtReplie(main, bout, rapport));
+}
+
 /**
  * La main fait le signe « stop » : quatre doigts tendus vers le haut, pouce écarté, main à plat
  * face à l'écran. C'est le geste « revenir ».

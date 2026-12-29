@@ -23,6 +23,8 @@ export interface FausseMain {
   z?: number;
   /** Faux : doigts repliés (un poing), pour ne pas faire le geste « revenir ». */
   doigtsTendus?: boolean;
+  /** Vrai : le majeur seul est tendu, et c'est son bout qui tombe en (x, y). */
+  majeur?: boolean;
 }
 
 const RAPPORT = 16 / 9;
@@ -70,9 +72,20 @@ function squelette(ecart: number, tendus: boolean): Vec3[] {
 }
 
 export function fausseMain(options: FausseMain): MainHolo {
+  if (options.majeur) {
+    const { points, ...reste } = construire({ ...options, majeur: false, doigtsTendus: false }, true);
+    const [dx, dy] = [options.x - points[12]!.x, options.y - points[12]!.y];
+    return { ...reste, points: points.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })) };
+  }
+  return construire(options, false);
+}
+
+function construire(options: FausseMain, majeur: boolean): MainHolo {
   const ecart = options.pince === true ? 0.12 : options.pince === false || options.pince === undefined ? 1 : options.pince;
   const rotation = options.rotation ?? IDENTITE3;
-  const modele = squelette(ecart, options.doigtsTendus ?? true).map((v) => appliquer(rotation, v));
+  const base = squelette(ecart, options.doigtsTendus ?? true);
+  if (majeur) squelette(1, true).slice(9, 13).forEach((p, i) => (base[9 + i] = p));
+  const modele = base.map((v) => appliquer(rotation, v));
   // Mètres → hauteurs d'image.
   const k = (options.taille ?? 0.18) / TAILLE_M;
   const pinceScene: Vec3 = [(modele[4]![0] + modele[8]![0]) / 2, (modele[4]![1] + modele[8]![1]) / 2, 0];

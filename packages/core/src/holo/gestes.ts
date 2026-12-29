@@ -16,7 +16,7 @@
  */
 import type { Vec3 } from '../atelier/stl.js';
 import { FiltreVecteur } from './filtre.js';
-import { ecartPince, mainOuverteFace, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
+import { ecartPince, mainOuverteFace, MAJEUR_BOUT, majeurMontre, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
 import { depuisEcran, DOUCEUR_Z, imageVersScene, POSE_DEPART, rayonEcran, surEcran, Z_MAX, Z_MIN, type PoseHolo } from './scene.js';
 import { colonne, produit3, redresser, transposee, type Mat3 } from './vecteurs.js';
 
@@ -66,6 +66,8 @@ export interface SortieHolo {
   evenements: EvenementHolo[];
   /** De 0 à 1 : avancement du geste « revenir » (pour le montrer à l'écran). */
   revenir: number;
+  /** Où le majeur tendu montre, dans l'image « comme à l'écran ». `null` : personne ne montre, ou la pièce est tenue. */
+  montre: { x: number; y: number } | null;
 }
 
 export interface ReglageGestes {
@@ -125,6 +127,8 @@ interface Piste {
   ouverteDepuis: number | null;
   /** Le geste « revenir » a déjà été donné : il faut refermer la main avant de le refaire. */
   revenirDonne: boolean;
+  montre: { x: number; y: number } | null;
+  filtreMontre: FiltreVecteur;
   filtrePoint: FiltreVecteur;
   filtreRepere: FiltreVecteur;
 }
@@ -193,6 +197,10 @@ export class MoteurHolo {
     this.depart = POSE_DEPART;
     if (!garderPlace) this.zNormale = null;
     this.lacherTout();
+  }
+
+  rapport(): number {
+    return this.reglage.rapport;
   }
 
   changerRapport(rapport: number): void {
@@ -290,6 +298,7 @@ export class MoteurHolo {
       mains: this.vues.map((p) => ({ pince: p.pince, pincee: p.pincee, tient: tenues.has(p.id) })),
       evenements,
       revenir,
+      montre: this.mode === 'libre' ? (this.vues.find((p) => p.montre)?.montre ?? null) : null,
     };
   }
 
@@ -332,6 +341,8 @@ export class MoteurHolo {
           dernierePince: -Infinity,
           ouverteDepuis: null,
           revenirDonne: false,
+          montre: null,
+          filtreMontre: new FiltreVecteur(2),
           filtrePoint: new FiltreVecteur(3),
           filtreRepere: new FiltreVecteur(9),
         } satisfies Piste);
@@ -358,7 +369,17 @@ export class MoteurHolo {
 
       // La pince, avec deux seuils et un délai : un tremblement ne la fait ni entrer ni sortir.
       const e = ecartPince(main, rapport);
-      const veut = p.pincee ? e <= PINCE_SORTIE : e < PINCE_ENTREE;
+      // Le majeur qui montre n'attrape pas, même si le pouce touche l'index replié ; une prise déjà faite continue.
+      const montre = !p.pincee && majeurMontre(main, rapport);
+      const bout = main.points[MAJEUR_BOUT]!;
+      if (montre) {
+        const [mx, my] = p.filtreMontre.filtrer([bout.x, bout.y], t);
+        p.montre = { x: mx!, y: my! };
+      } else {
+        p.montre = null;
+        p.filtreMontre.oublier();
+      }
+      const veut = p.pincee ? e <= PINCE_SORTIE : e < PINCE_ENTREE && !montre;
       if (veut === p.pincee) p.contraireDepuis = null;
       else {
         p.contraireDepuis ??= t;

@@ -20,11 +20,23 @@ const FERMER = new RegExp(`^${TETE}(?:ferme|fermer|quitte|quitter|coupe|couper|a
 const ANNULER = new RegExp(`^${TETE}(?:annule|annuler|annule ca|annule le dernier changement|reviens en arriere|version d avant|la version d avant|remets la version d avant)${FIN}$`);
 const REMETTRE = new RegExp(`^${TETE}(?:remets|remettre|replace|replacer) (?:la piece|la) (?:en place|a sa place|au milieu|au centre)${FIN}$`);
 
+/** « dégage ça », « supprime », « enlève cette partie », « vire ce trou » : ce qui est montré du doigt, jamais « enlève le rebord » (l'atelier le lit). */
+const DEGAGER = new RegExp(
+  `^${TETE}(?:degage|degager|supprime|supprimer|enleve|enlever|retire|retirer|vire|virer|ote|oter)(?: moi)?` +
+    '(?: (?:ca|cela|(?:cette|la) (?:partie|zone)(?: la)?|ce (?:morceau|bout|truc|machin|coin)(?: la)?|(?:ce|cet|cette|ces) (trou|ouverture|fenetre|encoche|rebord|nervure|plot|bossage|ecran|carte)s?(?: la)?))?' +
+    `(?: de la piece| que je (?:te )?montre)?${FIN}$`,
+);
+
+/** `null` : la phrase ne parle pas de ce qui est montré. `mot` : ce qu'elle nomme (« ce trou »), pour ne pas enlever autre chose. */
+export function lireDegager(texte: string): { mot: string | null } | null {
+  const lu = DEGAGER.exec(nettoyer(texte));
+  return lu ? { mot: lu[1] ?? null } : null;
+}
+
+const nettoyer = (texte: string): string => plier(texte).replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+
 export function lireOrdreHolo(texte: string): OrdreHolo | null {
-  const t = plier(texte)
-    .replace(/[.,]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const t = nettoyer(texte);
   if (!t || t.length > 80) return null;
   if (OUVRIR.test(t)) return 'ouvrir';
   if (FERMER.test(t)) return 'fermer';

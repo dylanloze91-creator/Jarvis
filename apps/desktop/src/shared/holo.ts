@@ -2,7 +2,7 @@
  * Holo desk — ce qui passe entre le PC et la fenêtre du Holo desk (types seulement).
  * La fenêtre ne reçoit que le dessin de la pièce et ses cotes.
  */
-import type { ArrondiHolo, DemandeCouleurs, ReglageProfondeur, Vec3 } from '@jarvis/core';
+import type { ArrondiHolo, DemandeCouleurs, ElementPiece, ReglageProfondeur, Vec3 } from '@jarvis/core';
 
 export interface PieceHolo {
   /** Change quand la fenêtre passe à une autre pièce : un geste fait sur l'une ne vaut jamais pour l'autre. */
@@ -21,6 +21,8 @@ export interface PieceHolo {
   /** Limite de l'imprimante, en mm. */
   volume: Vec3;
   avertissement: string | null;
+  /** Ce qui peut s'enlever en le montrant : ouvertures et ajouts (pièce de l'atelier seulement). */
+  elements: ElementPiece[];
   /** Le fichier STL (octets). */
   stl: Uint8Array;
 }
@@ -36,6 +38,13 @@ export interface ReglagesHolo {
   interdites: string[];
 }
 
+/** La partie allumée dans la fenêtre : un élément, ou `base` pour la forme même de la pièce. Liée à la version affichée. */
+export interface PartieMontree {
+  id: string;
+  cle: number;
+  version: number | null;
+}
+
 export type EvenementFenetreHolo = { type: 'piece' } | { type: 'remettre' } | { type: 'zones'; demande: DemandeCouleurs } | { type: 'reponse'; reponse: ReponseHolo };
 
 /** Ce que la page du Holo desk peut demander au PC (`window.jarvisHolo`). */
@@ -44,6 +53,8 @@ export interface PontHolo {
   reglages(): Promise<ReglagesHolo | null>;
   redessiner(cotesMm: Vec3, cle: number): Promise<ReponseHolo>;
   annuler(): Promise<ReponseHolo>;
+  /** La partie allumée ; `null` : plus rien. Montrer n'enlève rien : c'est la phrase qui le demande. */
+  montrer(montree: PartieMontree | null): void;
   /** Ouvre le choix d'un fichier STL ; `null` si annulé. */
   importer(): Promise<ReponseHolo | null>;
   garderProfondeur(reglage: ReglageProfondeur | null): Promise<boolean>;

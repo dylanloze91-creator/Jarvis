@@ -16,6 +16,7 @@ import {
   HOLO_PAS_OUVERT,
   demandeCouleurs,
   dernierAtelier,
+  lireDegager,
   lireOrdreHolo,
   type AtelierEtat,
   type ChatMessage,
@@ -43,6 +44,8 @@ export interface HoloPourDiscussion {
   fermer(): void;
   annuler(): Promise<ReponseHolo>;
   remettre(): void;
+  /** Enlève la partie allumée du doigt ; `mot` : ce que la phrase nomme (« ce trou »). */
+  degager(mot: string | null): Promise<ReponseHolo>;
   /** Colorie des zones de la pièce à l'écran ; `null` : enlève les couleurs. */
   colorier(demande: DemandeCouleurs): void;
   /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
@@ -88,6 +91,11 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, 
       }
       const r = await holo.annuler();
       return { texte: r.ok ? r.message : r.raison };
+    }
+    const degager = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? lireDegager(input.text) : null;
+    if (degager) {
+      const r = await holo.degager(degager.mot);
+      return { texte: r.ok ? [r.message, ...r.notes].join(' ') : r.raison };
     }
     // Holo desk ouvert seulement : « en jaune » n'est alors jamais une image, ni un changement de la pièce.
     const couleurs = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? demandeCouleurs(lireCouleurs(input.text)) : null;

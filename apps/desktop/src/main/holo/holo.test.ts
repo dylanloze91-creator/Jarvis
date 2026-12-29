@@ -11,6 +11,9 @@ import {
   HOLO_FERME,
   HOLO_FICHIERS,
   HOLO_OUVERT,
+  HOLO_PARTIE_DE_BASE,
+  HOLO_PARTIE_IMPORTEE,
+  HOLO_QUELLE_PARTIE,
   HOLO_PAS_OUVERT,
   lireStl,
   maillageBoiteCreuse,
@@ -209,6 +212,69 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
     expect(await s.garderWebcams({ camFace: 'Cam A', camGauche: '' })).toBe(true);
   });
 
+  it('« dégage ça » : une version sans la partie montrée ; « annule » rend exactement la pièce d’avant', async () => {
+    const depart = service();
+    await depart.redessiner([80, 50, 40]);
+    const etat = structuredClone(depart.etatModifie()!);
+    const trou = (face: string) => ({ forme: 'rond', face, largeur: 8, hauteur: 8, nombre: 1, u: 'centre', v: 'centre' });
+    etat.versions[0]!.valeurs = { ...etat.versions[0]!.valeurs, decoupes: JSON.stringify([trou('avant'), trou('gauche')]) };
+    const s = service();
+    s.prendre(etat);
+    const avant = await s.piece();
+    expect(avant.elements.map((e) => e.id)).toEqual(['decoupe:0', 'decoupe:1']);
+    const montrer = (id: string, version: number | null = avant.version) => s.montrer({ id, cle: avant.cle, version });
+
+    // Rien d'allumé, éteint, ou allumé sur une autre version ou une autre pièce : la question.
+    for (const rien of [() => undefined, () => s.montrer(null), () => montrer('decoupe:0', 7), () => s.montrer({ id: 'decoupe:0', cle: avant.cle + 1, version: avant.version }), () => montrer('../x')]) {
+      rien();
+      expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_QUELLE_PARTIE });
+    }
+    montrer('base');
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_PARTIE_DE_BASE });
+    montrer('decoupe:1');
+    expect(await s.enlever('rebord')).toMatchObject({ ok: false, raison: expect.stringMatching(/trou de 8 mm sur le côté gauche/) });
+    expect(rendus).toHaveLength(1);
+
+    const r = await s.enlever('trou');
+    if (!r.ok) throw new Error(r.raison);
+    expect(r.message).toMatch(/^Enlevé : trou de 8 mm sur le côté gauche\. Version 2/);
+    expect(r.piece.elements.map((e) => e.nom)).toEqual(['trou de 8 mm à l’avant']);
+    // Une fois : la partie n'est plus allumée.
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_QUELLE_PARTIE });
+
+    const retour = await s.annuler();
+    if (!retour.ok) throw new Error(retour.raison);
+    expect(retour.piece).toEqual(avant);
+    expect(s.etatModifie()!.versions[0]).toEqual(etat.versions[0]);
+  });
+
+  it('« dégage ça » : la boîte d’essai, un STL importé et un contrôle raté ne changent rien', async () => {
+    const s = service();
+    const essai = await s.piece();
+    s.montrer({ id: 'base', cle: essai.cle, version: null });
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_PARTIE_DE_BASE });
+    await s.importer(ecrireStlBinaire(maillageBoiteCreuse(40, 40, 20, 2, 2)), 'x.stl');
+    expect(await s.enlever()).toEqual({ ok: false, raison: HOLO_PARTIE_IMPORTEE });
+    expect(rendus).toEqual([]);
+
+    const bon = service();
+    await bon.redessiner([80, 50, 40]);
+    const etat = structuredClone(bon.etatModifie()!);
+    etat.versions[0]!.valeurs = { ...etat.versions[0]!.valeurs, decoupes: JSON.stringify([{ forme: 'rond', face: 'avant', largeur: 8, hauteur: 8, nombre: 1, u: 'centre', v: 'centre' }]) };
+    // Sans son dessin d'origine, l'atelier ne reprend pas la version identique déjà faite.
+    await rm(join(racine, etat.dossier, 'v1.scad'));
+    const casse = fabrication();
+    // Le dessin sort à la mauvaise taille : le contrôle habituel le voit.
+    casse.programmes = { ...casse.programmes, rendreStl: async (_exe, _scad, stl) => (await writeFile(stl, ecrireStlBinaire(maillageBoiteCreuse(20, 20, 20, 2, 2))), { ok: true, message: '' }) };
+    const r = new HoloService({ fabrication: casse, fichierReglage: () => join(userData, 'holo.json'), reglage: () => undefined, garderWebcams: async () => undefined });
+    r.prendre(etat);
+    const avant = await r.piece();
+    r.montrer({ id: 'decoupe:0', cle: avant.cle, version: avant.version });
+    expect(await r.enlever()).toMatchObject({ ok: false, raison: expect.stringMatching(/Je n’ai rien changé/) });
+    expect(await r.piece()).toEqual(avant);
+    expect(r.etatModifie()).toBeNull();
+  });
+
   it('trop grand, trop petit, cotes illisibles : dit, rien d’écrit', async () => {
     const s = service();
     const grand = await s.redessiner([320, 50, 30]);
@@ -307,6 +373,10 @@ describe('Holo desk — le lien avec la discussion', () => {
         return { ok: false, raison: 'Il n’y a pas de version d’avant.' };
       },
       remettre: () => appels.push('remettre'),
+      degager: async (mot) => {
+        appels.push(`degager:${mot ?? 'ça'}`);
+        return { ok: false, raison: 'Quelle partie ?' };
+      },
       colorier: (demande) => appels.push(`colorier:${demande?.map(({ zone }) => zone).join('+') ?? 'rien'}`),
       etatModifie: (dossier) => (dossier === null || dossier === options.modifie?.dossier ? (options.modifie ?? null) : null),
       recent: () => ouvert || options.recent === true,
@@ -350,6 +420,18 @@ describe('Holo desk — le lien avec la discussion', () => {
     for (const [autre, place] of [[monde(), 'fenetre'], [monde({ ouvert: true }), 'telephone'], [monde({ ouvert: true, actif: false }), 'fenetre']] as const) {
       await autre.dire('dedans en jaune', place);
       expect(autre.appels).toEqual(['atelier:dedans en jaune']);
+    }
+  });
+
+  it('« dégage ça » : seulement Holo desk ouvert, sur le PC, et avant l’atelier', async () => {
+    const m = monde({ ouvert: true });
+    expect(await m.dire('dégage ça')).toEqual({ texte: 'Quelle partie ?' });
+    await m.dire('enlève ce trou');
+    await m.dire('enlève le rebord');
+    expect(m.appels).toEqual(['degager:ça', 'degager:trou', 'atelier:enlève le rebord']);
+    for (const [autre, place] of [[monde(), 'fenetre'], [monde({ ouvert: true }), 'telephone'], [monde({ ouvert: true }), 'enceinte'], [monde({ ouvert: true, actif: false }), 'fenetre']] as const) {
+      await autre.dire('dégage ça', place);
+      expect(autre.appels).toEqual(['atelier:dégage ça']);
     }
   });
 

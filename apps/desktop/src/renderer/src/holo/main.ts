@@ -24,9 +24,15 @@ import {
   tailleImage,
   ajouterZones,
   teintesParTriangle,
+  imageVersScene,
+  rayonPiece3d,
+  trianglesDe,
+  viser,
+  ZoneMontree,
   HOLO_ZONES_IMPORTE,
   HOLO_ZONES_IMPOSSIBLES,
   type ArrondiHolo,
+  type Maillage,
   type MainVue,
   type MesureReglage,
   type ReglageProfondeur,
@@ -35,7 +41,7 @@ import {
   type ZonesColoriees,
 } from '@jarvis/core';
 import type { PieceHolo, PontHolo, ReponseHolo } from '../../../shared/holo';
-import { COULEUR_PIECE, COULEUR_REFUS, COULEUR_TENUE, OPACITE_TENUE, SceneHolo } from './sceneHolo';
+import { COULEUR_MONTREE, COULEUR_PIECE, COULEUR_REFUS, COULEUR_TENUE, OPACITE_TENUE, SceneHolo, type CouleurHolo } from './sceneHolo';
 import { SuiviMains } from './suiviMains';
 import type { DemandeZones, ZonesCalculees } from './zonesWorker';
 
@@ -103,8 +109,12 @@ function temoin(allume: boolean): void {
 
 function poserPiece(nouvelle: PieceHolo, garderPlace: boolean): void {
   piece = nouvelle;
+  maillage = null;
+  zoneMontree.oublier();
+  allumerPartie(null);
   try {
-    scene.afficher(lireStl(nouvelle.stl));
+    maillage = lireStl(nouvelle.stl);
+    scene.afficher(maillage);
   } catch {
     scene.afficher(null);
     dire('Le fichier de la pièce est illisible.', { erreur: true });
@@ -135,18 +145,60 @@ let numeroZones = 0;
 let parois: { stl: Uint8Array; interieur: Uint8Array | null } | null = null;
 
 function poserTeintes(): void {
-  if (!piece || !parois) return scene.colorier(null);
+  scene.colorier(avecPartie(teintesDesZones()));
+}
+
+function teintesDesZones(): (CouleurHolo | null)[] | null {
+  if (!piece || parois?.stl !== piece.stl || !(zones.interieur || zones.exterieur)) return null;
   // L'ordre des triangles est celui du fichier, pour la page comme pour le calcul.
   const triangles = parois.interieur?.length ?? 0;
-  scene.colorier(triangles ? teintesParTriangle(triangles, zones, { interieur: parois.interieur, supports: null }) : null);
+  return triangles ? teintesParTriangle(triangles, zones, { interieur: parois.interieur, supports: null }) : null;
+}
+
+// ── la partie montrée du doigt ─────────────────────────────────────────────────────────────────
+
+let maillage: Maillage | null = null;
+const zoneMontree = new ZoneMontree();
+/** La partie allumée : un élément, `base`, ou rien. */
+let allumee: string | null = null;
+
+/** La partie allumée passe devant les couleurs. */
+function avecPartie(teintes: (CouleurHolo | null)[] | null): (CouleurHolo | null)[] | null {
+  const element = piece?.elements.find((e) => e.id === allumee);
+  if (!element || !maillage) return teintes;
+  const siens = trianglesDe(element, maillage.positions);
+  return siens.map((oui, t) => (oui ? COULEUR_MONTREE : (teintes?.[t] ?? null)));
+}
+
+function allumerPartie(id: string | null): void {
+  if (id === allumee) return;
+  allumee = id;
+  poserTeintes();
+  pont.montrer(id && piece ? { id, cle: piece.cle, version: piece.version } : null);
+  const element = piece?.elements.find((e) => e.id === id);
+  $('montree').textContent = element ? `${element.nom} · dis « dégage ça » pour l’enlever` : id === 'base' ? 'La forme même de la pièce : elle ne s’enlève pas' : '';
+}
+
+/** Ce que le majeur montre à cette image. Un fichier importé n'a pas de parties connues. */
+function suivreDoigt(t: number): void {
+  const doigt = sortie?.montre;
+  if (!piece || !maillage || piece.genre === 'importee') return;
+  let vu: string | null | undefined;
+  if (doigt) {
+    const centre = maillage.min.map((x, i) => (x + maillage!.max[i]!) / 2) as Vec3;
+    const rayon = rayonPiece3d(imageVersScene(doigt, moteur.rapport()), sortie!.pose, centre, facteur);
+    const cible = viser(rayon, maillage.positions, piece.elements, maillage);
+    vu = cible === null || cible === 'base' ? cible : cible.id;
+  }
+  allumerPartie(zoneMontree.etape(vu, t));
 }
 
 function colorierZones(): void {
   numeroZones += 1;
   if ($('message').textContent === HOLO_ZONES_IMPORTE) dire('');
-  if (!piece || !(zones.interieur || zones.exterieur)) return scene.colorier(null);
+  if (!piece || !(zones.interieur || zones.exterieur)) return poserTeintes();
   if (parois?.stl === piece.stl) return poserTeintes();
-  scene.colorier(null);
+  poserTeintes();
   const { stl, genre } = piece;
   const numero = numeroZones;
   calcul ??= new Worker(new URL('./zonesWorker.ts', import.meta.url), { type: 'module' });
@@ -533,6 +585,7 @@ function boucle(): void {
     } else {
       const vues = profondeur.mains(mainsFace, fluxCote ? mainsCote : null, fluxCote ? reglage : null);
       sortie = moteur.etape({ t, mains: vues.mains });
+      suivreDoigt(t);
       for (const evenement of sortie.evenements) {
         if (evenement.type === 'lache' && evenement.change) redessiner(sortie.pose.echelle);
         else if (evenement.type === 'perdue') dire('Je ne vois plus ta main : la pièce reste où elle était.');
