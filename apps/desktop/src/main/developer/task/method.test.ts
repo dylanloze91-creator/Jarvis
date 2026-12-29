@@ -94,6 +94,7 @@ function depot(nom: string): string {
 let total = 0;
 globalThis.expect = (obtenu) => ({ toBe: (attendu) => { if (obtenu !== attendu) throw new Error('obtenu ' + obtenu + ', attendu ' + attendu); } });
 globalThis.it = (nom, essai) => { total++; try { essai(); } catch (erreur) { rates.push([nom, erreur.message]); } };
+globalThis.it.skip = () => {};
 await import('../src/idees.test.mjs');
 for (const [nom, message] of rates) console.log(' FAIL  src/idees.test.mjs > ' + nom + '\\nAssertionError: ' + message);
 console.log('      Tests  ' + (rates.length ? rates.length + ' failed | ' : '') + (total - rates.length) + ' passed (' + total + ')');
@@ -195,6 +196,18 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(m.summary).not.toContain('Réussie');
     expect(task.report?.markdown).not.toContain('Réussie');
     expect(task.report?.markdown).toContain('**essai qui ne prouve pas grand-chose**');
+  }, 90_000);
+
+  it.each([
+    ['un essai qui ne vérifie rien', "it('écarter puis reprendre une idée rend son état', () => { reprendre(ecarter({ etat: 'gardee' })); });\n"],
+    ['le même résultat écrit de deux façons', "it('écarter puis reprendre une idée rend son état', () => { const r = reprendre(ecarter({ etat: 'neuve' })).etat; expect(r).toBe('neuve'); expect(r.includes('neu')).toBe(true); });\n"],
+  ])('%s : le code cassé exprès le laisse vert, jamais « Réussie » (deuxième retour)', async (nom, essai) => {
+    const { mission: m, task } = await mission(nom.length > 30 ? 'methodehuit' : 'methodeneuf', { cas: [CAS[0]], premiers: essai, ecrit: OUBLI, ajout: null });
+    expect(rappels).toHaveLength(1);
+    expect(m.verdict).toBeNull();
+    expect(m.summary).not.toContain('Réussie');
+    const code = readFileSync(join(task.worktreePath, 'src/idees.mjs'), 'utf8') + readFileSync(join(task.worktreePath, 'src/idees.test.mjs'), 'utf8');
+    expect(code).not.toMatch(/__vrai|__memo|\.skip/);
   }, 90_000);
 
   it('pas de cas rendus : la mission se déroule sans eux, sans appel de plus', async () => {

@@ -1,5 +1,5 @@
 import type { DebuggerOutput } from './engine/specialistSchemas.js';
-import { onlyResult, readTests } from './testAsserts.js';
+import { onlyResult, readTests, type ReadTest } from './testAsserts.js';
 
 /**
  * La méthode d'une mission de code (tâche 03o) : la demande découpée en cas, un essai par cas, et une correction qui
@@ -141,25 +141,51 @@ export function sameResultOnly(item: TaskCase): boolean {
   return Boolean(item.check) && !ONE_RESULT.test(flat(item.asked)) && new Set((item.examples ?? []).map((one) => one.expect)).size < 2;
 }
 
+/** « redevient neuve » : la demande donne elle-même le résultat, il n'y en a pas d'autre à chercher. */
+function resultInDemand(item: TaskCase, only: string): boolean {
+  const asked = flat(item.asked);
+  const value = /^['"`]?([^'"`]+)['"`]?$/.exec(flat(only))?.[1]?.trim();
+  const after = asked.slice(Math.max(0, asked.search(GIVEN)));
+  if (value && GIVEN.test(asked) && new RegExp(`(?:^|[^a-z0-9])${value.replace(/[^a-z0-9 ]/g, '.')}(?:$|[^a-z0-9])`).test(after)) return true;
+  return /^(?:null|undefined|''|\[\]|\{\})$/.test(only) && /\b(?:enleve|retire|efface|vide|supprime)/.test(asked);
+}
+
+const CHECKS_NOTHING = 'il ne vérifie aucun résultat';
+
+/** Les essais d'un cas, avec le numéro de leur fichier. */
+export function testsOfCase(item: TaskCase, sources: readonly string[], all: readonly TaskCase[] = [item]): { file: number; test: ReadTest }[] {
+  const near = sources.flatMap((source, file) => readTests(source).map((test) => ({ file, test, title: words(test.title) }))).filter(({ title }) => share(words(item.asked), title) >= 0.6);
+  // Un essai compte pour le cas dont il est le plus proche : « deux fois de suite » ne prouve pas le cas simple.
+  const rank = (one: TaskCase, title: Set<string>): number => share(words(one.asked), title) + share(title, words(one.asked)) / 10;
+  const own = near.filter(({ title }) => all.every((other) => !other.check || rank(other, title) <= rank(item, title)));
+  return (own.length ? own : near).map(({ file, test }) => ({ file, test }));
+}
+
+/**
+ * Comment casser le code pour éprouver les essais d'un cas : « figé » répond toujours comme la première fois ; quand la
+ * demande n'a qu'un résultat possible (« jamais modifiée », une erreur), « quelconque » répond n'importe quoi.
+ */
+export function howToBreak(item: TaskCase, own: readonly ReadTest[]): 'fige' | 'quelconque' {
+  if (ONE_RESULT.test(flat(item.asked)) || own.every((test) => test.throws)) return 'quelconque';
+  return onlyResult(own) !== null && resultInDemand(item, onlyResult(own)!) ? 'quelconque' : 'fige';
+}
+
+export const survivedWhy = (how: 'fige' | 'quelconque'): string =>
+  how === 'fige' ? 'il reste vert quand Jarvis remplace le code par un faux qui répond toujours la même chose' : 'il reste vert quand Jarvis remplace le code par un faux qui répond n’importe quoi';
+
 /**
  * Pourquoi l'essai d'un cas ne prouve pas grand-chose ; `null` : rien à redire, ou pas lisible (Python, .NET).
  * Un essai qui n'attend qu'un résultat reste vert sur un code qui le rend toujours : ses vérifications doivent en attendre
  * deux différents pour la même chose regardée. Les mots du plan n'entrent pas en compte.
  */
 export function weakTest(item: TaskCase, sources: readonly string[], all: readonly TaskCase[] = [item]): string | null {
-  if (!item.check || ONE_RESULT.test(flat(item.asked))) return null;
-  const near = sources.flatMap(readTests).map((test) => ({ test, title: words(test.title) })).filter(({ title }) => share(words(item.asked), title) >= 0.6);
-  // Un essai compte pour le cas dont il est le plus proche : « deux fois de suite » ne prouve pas le cas simple.
-  const rank = (one: TaskCase, title: Set<string>): number => share(words(one.asked), title) + share(title, words(one.asked)) / 10;
-  const own = near.filter(({ title }) => all.every((other) => !other.check || rank(other, title) <= rank(item, title)));
-  const only = onlyResult((own.length ? own : near).map(({ test }) => test));
+  if (!item.check) return null;
+  const own = testsOfCase(item, sources, all).map(({ test }) => test);
+  if (own.length && own.every((test) => test.bare)) return CHECKS_NOTHING;
+  if (ONE_RESULT.test(flat(item.asked))) return null;
+  const only = onlyResult(own);
   if (only === null) return null;
-  // « redevient neuve » : la demande donne elle-même le résultat, il n'y en a pas d'autre à chercher.
-  const asked = flat(item.asked);
-  const value = /^['"`]?([^'"`]+)['"`]?$/.exec(flat(only))?.[1]?.trim();
-  const after = asked.slice(Math.max(0, asked.search(GIVEN)));
-  if (value && GIVEN.test(asked) && new RegExp(`(?:^|[^a-z0-9])${value.replace(/[^a-z0-9 ]/g, '.')}(?:$|[^a-z0-9])`).test(after)) return null;
-  if (/^(?:null|undefined|''|\[\]|\{\})$/.test(only) && /\b(?:enleve|retire|efface|vide|supprime)/.test(asked)) return null;
+  if (resultInDemand(item, only)) return null;
   return `il n’attend qu’un seul résultat${only ? ` (${only.slice(0, 80)})` : ''} : un code qui le rendrait toujours passerait`;
 }
 

@@ -74,6 +74,12 @@ import {
   FIX_METHOD,
   missingTestsNudge,
   weakTest,
+  breakSource,
+  howToBreak,
+  onlyTheseTests,
+  survived,
+  survivedWhy,
+  testsOfCase,
   weakTestsNudge,
   readCases,
   sameFailureRule,
@@ -88,7 +94,7 @@ import {
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
@@ -365,36 +371,108 @@ export class TaskRun extends TaskRunBase {
   private checkCases(): NonNullable<CodeTaskState['cases']> {
     const cases = this.state.cases ?? [];
     if (!cases.length || !this.sandbox) return [];
-    // Un essai qui existait déjà à côté du code changé compte aussi, même si le plan ne le cite pas.
-    const beside = this.state.diff.map((file) => file.path).filter((path) => !isTestFile(path)).flatMap((path) => ['test', 'spec'].map((kind) => path.replace(/(\.[cm]?[jt]sx?)$/, `.${kind}$1`))).filter(isTestFile);
-    const sources = [...new Set([...this.testFiles, ...beside])].flatMap((path) => {
-      try {
-        return [readFileSync(join(this.sandbox!.path, path), 'utf8')];
-      } catch {
-        return [];
-      }
-    });
+    const sources = this.caseSources().map(({ source }) => source);
     const missing = new Set(casesWithoutTest(cases, sources).map((item) => item.asked));
     for (const item of cases) {
       if (!item.check) continue;
       item.tested = !missing.has(item.asked);
-      const why = item.tested ? weakTest(item, sources, cases) : null;
+      // Essayé pour de vrai sur du code faux : la lecture de l'essai n'a plus son mot à dire.
+      const broken = this.brokenRuns.get(item.asked);
+      const why = !item.tested ? null : broken === undefined ? weakTest(item, sources, cases) : broken;
       if (why) item.weak = why;
       else delete item.weak;
     }
     return cases.filter((item) => item.tested === false || item.weak);
   }
 
+  /** Par cas : pourquoi son essai est resté vert sur du code faux, ou `null` s'il est bien devenu rouge. */
+  private brokenRuns = new Map<string, string | null>();
+
+  /**
+   * Casse le code exprès, le temps de relancer les essais de chaque cas (tâche 03o). Un essai qui reste vert ne prouve rien.
+   * `verified` : la série est verte, donc un essai rouge l'est à cause du code cassé.
+   */
+  private async breakOnPurpose(verified: boolean, signal: AbortSignal): Promise<void> {
+    this.brokenRuns.clear();
+    const cases = (this.state.cases ?? []).filter((item) => item.check);
+    if (!cases.length || !this.sandbox || signal.aborted) return;
+    // La revue du diff passe avant tout essai.
+    if (scanDiff(await this.refreshDiff(signal)).some((finding) => !this.acknowledged.has(findingKey(finding)))) return;
+    const suites = (this.state.baseline ?? []).map((run) => run.suite).filter(suiteExpectsTestCounts);
+    const files = this.caseSources();
+    const code = this.state.diff
+      .filter(({ path }) => /\.[cm]?[jt]sx?$/.test(path) && !isTestFile(path))
+      .flatMap(({ path }) => {
+        try {
+          return [{ path, source: readFileSync(join(this.sandbox!.path, path), 'utf8') }];
+        } catch {
+          return [];
+        }
+      });
+    const write = (path: string, text: string): void => writeFileSync(join(this.sandbox!.path, path), text);
+    for (const item of cases) {
+      const own = testsOfCase(item, files.map(({ source }) => source), cases);
+      if (!own.length || signal.aborted) continue;
+      const how = howToBreak(item, own.map(({ test }) => test));
+      const broken = code.flatMap(({ path, source }) => {
+        const text = breakSource(source, how);
+        return text ? [{ path, source, text }] : [];
+      });
+      if (!broken.length) return;
+      const results: (boolean | null)[] = [];
+      const touched = [...new Set(own.map(({ file }) => file))];
+      try {
+        for (const { path, text } of broken) write(path, text);
+        for (const at of touched) {
+          const { path, source } = files[at]!;
+          const tests = own.filter(({ file }) => file === at).map(({ test }) => test);
+          const place = /^(packages\/core|apps\/desktop)\/(.+)$/.exec(path);
+          const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
+          const suite = suites.find((one) => wanted.includes(one));
+          if (!suite) continue;
+          write(path, onlyTheseTests(source, tests));
+          const outcome = await this.call('dev_run_tests', { suite, file: place ? place[2]! : path }, signal);
+          results.push(outcome.status === 'ok' ? survived(outcome.data as TestRunSummary, tests) : null);
+        }
+      } finally {
+        // Toujours remis, même annulé : le code cassé ne reste jamais.
+        for (const { path, source } of broken) write(path, source);
+        for (const at of touched) write(files[at]!.path, files[at]!.source);
+      }
+      // Répartis dans plusieurs fichiers, deux résultats différents se voient un par fichier : la lecture décide.
+      const green = results.length === touched.length && results.every(Boolean);
+      if (green && touched.length === 1) this.brokenRuns.set(item.asked, survivedWhy(how));
+      else if (verified && results.includes(false)) this.brokenRuns.set(item.asked, null);
+      this.host.log(`Code cassé exprès pour « ${item.asked.slice(0, 80)} » : ${green ? 'l’essai reste vert, il ne prouve rien' : results.includes(false) ? 'l’essai devient rouge' : 'pas mesurable'}.`);
+    }
+  }
+
+  /** Les essais de la mission, relus dans la copie isolée. */
+  private caseSources(): { path: string; source: string }[] {
+    // Un essai qui existait déjà à côté du code changé compte aussi, même si le plan ne le cite pas.
+    const beside = this.state.diff.map((file) => file.path).filter((path) => !isTestFile(path)).flatMap((path) => ['test', 'spec'].map((kind) => path.replace(/(\.[cm]?[jt]sx?)$/, `.${kind}$1`))).filter(isTestFile);
+    return [...new Set([...this.testFiles, ...beside])].flatMap((path) => {
+      try {
+        return [{ path, source: readFileSync(join(this.sandbox!.path, path), 'utf8') }];
+      } catch {
+        return [];
+      }
+    });
+  }
+
   /** Le modèle dit avoir fini : un cas sans essai lui est rappelé une fois, avant de lancer les tests. */
-  private caseNudge(before: ToolLoopInput['nudge']): ToolLoopInput['nudge'] {
+  private caseNudge(before: ToolLoopInput['nudge'], signal: AbortSignal): ToolLoopInput['nudge'] {
     if (!this.state.cases?.length) return before;
     let asked = false;
-    return (answer, calls) => {
-      const first = before?.(answer, calls);
+    return async (answer, calls) => {
+      const first = await before?.(answer, calls);
       if (first) return first;
       if (asked || !calls.some((call) => call.status === 'ok' && WRITE_TOOLS.has(call.name))) return null;
       asked = true;
+      await this.breakOnPurpose(false, signal);
       const doubts = this.checkCases();
+      // Le code va encore changer : ce résultat ne vaut que pour le rappel.
+      this.brokenRuns.clear();
       // Sans fichier d'essai au plan, le lui demander ne ferait que buter sur « hors du plan ».
       if (!doubts.length || !this.testFiles.length) return null;
       const [missing, weak] = [doubts.filter((item) => item.tested === false), doubts.filter((item) => item.weak)];
@@ -1762,7 +1840,7 @@ export class TaskRun extends TaskRunBase {
           maxRounds: 24,
           requestConfirmation: (request) => this.decide(request, signal),
           beforeRound: pause,
-          nudge: this.caseNudge(this.writeNudge('edit')),
+          nudge: this.caseNudge(this.writeNudge('edit'), signal),
           adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
         },
         STEP_LIMITS.edit,
@@ -2018,6 +2096,8 @@ export class TaskRun extends TaskRunBase {
     }
     if (!run.ok && this.green) run = await this.backToGreen(step, signal);
     if (run.ok) await this.checkpoint('Livraison', signal);
+    if (run.ok) await this.breakOnPurpose(true, signal);
+    else this.brokenRuns.clear();
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);
     return message;

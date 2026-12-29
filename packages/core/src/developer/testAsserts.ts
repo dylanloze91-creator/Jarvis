@@ -3,6 +3,12 @@
  * un commentaire, une constante ou un titre qui parle du bon résultat n'en est pas une vérification.
  */
 export interface ReadTest {
+  /** Où l'essai commence dans le fichier (« it », « test »). */
+  at: number;
+  /** Son propre titre, sans les groupes. */
+  own: string;
+  /** Ne vérifie rien : ni « expect », ni « assert », ni fonction d'aide qui en a l'air. */
+  bare: boolean;
   /** Titres des groupes, puis le sien. */
   title: string;
   /** La fonction dont vient le résultat (vide : pas trouvée), ce qui en est regardé (« .etat », ou vide) et la valeur attendue. */
@@ -16,7 +22,7 @@ export interface ReadTest {
 }
 
 /** Le même texte, à la même longueur, sans le contenu des chaînes, des commentaires et des expressions régulières. */
-function mask(source: string): string {
+export function mask(source: string): string {
   const out = source.split('');
   const blank = (from: number, to: number): void => {
     for (let i = from; i < to && i < out.length; i++) if (out[i] !== '\n') out[i] = ' ';
@@ -51,7 +57,7 @@ function mask(source: string): string {
 }
 
 /** La fermeture de la parenthèse ouverte en `at`, ou -1. */
-function closing(masked: string, at: number): number {
+export function closing(masked: string, at: number): number {
   let depth = 0;
   for (let i = at; i < masked.length; i++) {
     if ('([{'.includes(masked[i]!)) depth++;
@@ -138,7 +144,7 @@ export function readTests(source: string): ReadTest[] {
       continue;
     }
     if (off) continue;
-    const test: ReadTest = { title, checks: [], vague: false, throws: false, many: false };
+    const test: ReadTest = { at: call.index, own: text ? (text[1] ?? text[2] ?? text[3])! : '', bare: !/\b\w*(?:expect|assert|should|verif|check|attend)\w*/i.test(source.slice(open + 1 + (text ? text.index + text[0].length : 0), close)), title, checks: [], vague: false, throws: false, many: false };
     const body = masked.slice(open, close);
     const loops = each || around.some((group) => group.many) || /\bfor\s*\(|\.forEach\s*\(/.test(body) || HELPER.test(body.slice(body.indexOf('{') + 1)) || loopsAround.some((loop) => loop.from < call.index && loop.to > close);
     /** Le texte de l'essai sans son titre : deux essais au même texte partent de la même chose. */

@@ -141,4 +141,5 @@ export {
   type CommandSafetyLevel,
 } from './commandSafetyTypes.js';
 export * from './fixProof.js';
+export * from './casseExpres.js';
 export * from './taskMethod.js';
