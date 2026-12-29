@@ -509,6 +509,22 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la phrase entière doit être un calcul : au moindre mot inconnu, elle suit son chemin ; une valeur qui manque est demandée, jamais devinée ;
 - seulement avec le chef d'orchestre ; à la voix, le résultat d'abord, sans la formule.
 
+### L'assistant qui sait, morceau 2 : la recherche vérifiée (carte 10, branche `claude/equipe-10-savoir`, 28 décembre 2026)
+
+- `settings.savoir` est facultatif et coupé tant que `enabled` n'est pas vrai ; `parseSettings({})` ne gagne aucune clé ; il faut le chef d'orchestre et la tête, sinon le chemin d'avant ;
+- `packages/core/src/savoir/enquete.ts` : cinq pages au plus, lues ensemble par la tête en un seul appel, puis une contre-lecture de la réponse face aux seules phrases citées ; relancé une fois après un refus ; jamais de réponse de mémoire ;
+- le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
+- la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
+- « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché ;
+- une valeur technique donnée sans recherche porte « De mémoire, pas vérifié » (`piece.ts`) : tout nombre sans appui compte, quelle que soit son unité ; le filet reste plus large que ce qui se cherche.
+
+### L'assistant qui sait, morceau 3 : « Mon monde » et le carnet (carte 10d, branche `claude/equipe-10d-monde`, 28 décembre 2026)
+
+- `userData/savoir/mon-monde.json` et `carnet.json`, jamais dans `settings.json` ; coupé avec `settings.savoir` ou sans chef d'orchestre : le chemin d'avant ;
+- la fiche refuse une plaque, un VIN ou un numéro de série ; seuls une voiture ou une machine nommées par la question partent dans une recherche, jamais un projet ;
+- le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire ;
+- « ça a marché » et « c'était faux » ne valent que juste après une réponse trouvée, sur le même appareil ; « ça marche » tout court n'est pas un retour.
+
 ### Développeur utilisable par la fenêtre (cartes 03e à 03j, branche `claude/equipe-03e-modele-qui-code`, 29 décembre 2026)
 
 - le modèle qui code se choisit à un seul endroit (`CODE_MODEL_PLACE`, `withCodeModelChoice`) ; le nom affiché avant « Lancer » est celui qui écrit (`plannedCoder`) : un autre ne part jamais sans être nommé et sans un second clic ;

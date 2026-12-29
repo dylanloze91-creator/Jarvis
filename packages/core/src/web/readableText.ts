@@ -24,6 +24,26 @@ const NAMED_ENTITIES: Record<string, string> = {
   ocirc: 'ô',
   ugrave: 'ù',
   hellip: '…',
+  // Ajoutées le 2 décembre 2026 : des extraits de pages gardaient « d&rsquo;ajouter » tel quel.
+  rsquo: '’',
+  lsquo: '‘',
+  ldquo: '“',
+  rdquo: '”',
+  laquo: '«',
+  raquo: '»',
+  ndash: '–',
+  mdash: '—',
+  deg: '°',
+  euro: '€',
+  micro: 'µ',
+  times: '×',
+  sup2: '²',
+  acirc: 'â',
+  icirc: 'î',
+  ucirc: 'û',
+  euml: 'ë',
+  iuml: 'ï',
+  oelig: 'œ',
 };
 
 /**
