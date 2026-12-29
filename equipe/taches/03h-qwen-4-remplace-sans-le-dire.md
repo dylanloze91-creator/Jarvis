@@ -32,3 +32,4 @@ Un essai. **Attendu** : le modèle affiché avant « Lancer » est celui qui éc
 - 29/12, 1 h 02 (testeur) : deuxième mission, discussion sur un autre modèle (`qwen2.5:3b`) : Qwen 4 garde bien sa place, rien n'est remplacé. Mais la ligne « Codeur : qwen3.6… à la place de… » de l'ancienne mission reste affichée en bas de la nouvelle : on croit encore à un remplacement.
 - 29/12 (senior) : commencée, sur `claude/equipe-03e-modele-qui-code` (une seule branche pour 03e à 03i).
 - 29/12 (senior) : **à vérifier**, branche `claude/equipe-03e-modele-qui-code` (03e à 03j ensemble).
+- 29/12, 8 h 40 (testeur) : une mission par Développeur : `qwen4-code` affiché avant « Lancer », enregistré, et nommé dans le bilan. À savoir : les autres étapes suivent « Modèle par rôle » (plan par `qwen3-coder:30b`, diagnostic et revue par Ornith), sans que l'écran le dise. Reste : même modèle pour la discussion, et changement de modèle après l'affichage de la carte.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -43,3 +43,11 @@ depend-de: 03e
   - **Relecture** : une passe sur 03h à 03j, sept défauts, six corrigés. Le septième (la carte d'une mission pas rafraîchie si une autre est ouverte dans l'historique) ne se produit pas par la fenêtre actuelle. **Ces six corrections n'ont pas été relues.**
   - **Suite** : types et style sans erreur ; cœur 7 567, aucun raté ; bureau 2 152 : deux ratés dans la suite complète, corrigés puis rejoués verts avec leurs fichiers (la suite complète n'a pas été relancée après).
   - **Testé en vrai** : PAS FAIT, ni l'écran, ni un vrai modèle. Les trois missions de suite sont essayées avec un faux modèle, de vrais dépôts Git et les vraies commandes.
+- 29/12, 8 h 40 (testeur) : essayé par la fenêtre avec Qwen 4, version `3a65b4d0`, depuis Développeur. **Une correction reste à faire** (premier tableau) ; la troisième mission et la discussion ordinaire restent à essayer.
+
+  | Vu | Attendu |
+  | --- | --- |
+  | Le suivi (jusqu'à 20 lignes) prend tout l'écran en 1360 × 860 : pendant la mission « Envoyer » disparaît, à la fin le rapport n'a plus que quatre lignes visibles et le champ pour écrire n'est plus là. Images `03j-validation-sans-bouton.png` et `03j-rapport-ecrase.png` | Le rapport et le champ visibles ; le suivi court, ou replié |
+  | « Ta validation du plan : en attente de ta validation », puis « Dépendances… : ta confirmation (réseau : registre npm) », **sans aucun bouton** ; la mission continue en fait toute seule | Dire ce qui se passe : plan validé d'office, dépendances en cours d'installation |
+
+  - **Bon** : mission allée de la demande au rapport en 24 min ; étapes réelles ; « code écrit par qwen4-code » ; « Appliquer à ta copie » avec sa carte exacte ; ensuite le rapport dit « Appliquée » et « Annuler l'application » apparaît ; une deuxième mission proposée et lancée sans redémarrer, avec sa propre carte.
