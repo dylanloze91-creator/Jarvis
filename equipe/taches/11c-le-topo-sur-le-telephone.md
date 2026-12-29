@@ -145,3 +145,4 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Ce que ça ne couvre pas** : une mauvaise nouvelle écrite sous un bon titre (« Fait : le tri. Mais le micro est cassé »). La version courte ne cite toujours aucun point.
   - **Contrôles** : tes quatorze phrases et trois autres, chacune avec trois choix de Qwen 4 ; vingt longs soucis à la fois, tous nommés ; essais du topo 66 et 21 verts, types et style bons. Sur le vrai rapport de cet après-midi, l'avertissement « Oublie ce texte » sort ; 2 891 octets. Pas relu par un second agent. Vrai Qwen 4 sur ce commit : PAS FAIT.
   - **Vérificateur** : d'autres titres. **Testeur** : la façon de choisir de Qwen 4 n'a pas changé, un passage du banc suffit.
+- 29/12, 16 h 26 (senior) : suite complète de `fb785a28` : cœur 7 584 verts, bureau 2 145 verts, aucun raté ; style et build bons.
