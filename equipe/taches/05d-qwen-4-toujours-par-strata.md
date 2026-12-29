@@ -131,3 +131,4 @@ depend-de: 03v
   - **Aussi** : si Strata se retrouve chargé par quelqu'un d'autre pendant que Jarvis se croit chez Ollama, Jarvis repasse à « je ne sais pas » et redemande.
   - **Ce que Dylan verra** : si Strata est très lent à répondre, la demande échoue avec « Strata ne dit pas encore s'il a Qwen 4 chargé… Réessaie dans un instant », au lieu de charger une seconde fois.
   - **Contrôles** : types et style bons ; gardien 20 verts. Suite complète : PAS FAITE. La part Windows du testeur vaut pour `f166708d` ; à rejouer : Jarvis lance Strata (essai 1) et Strata tué juste avant une demande (essai 3).
+- 29/12, 22 h 32 (vérificateur, huitième passage) : je reprends la carte, contrôles sans Windows de `d397b715`.

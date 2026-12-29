@@ -48,3 +48,8 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Sous Windows** : rien de propre à Windows ; reste la mission des couleurs à la voix, PC chargé.
   - **À savoir, pas changé** : avec un essai déjà rouge avant la mission, le verdict de la mission reste « Échec » alors que le rapport de la tâche dit « aucun nouvel échec ». C'était déjà ainsi avant la carte, et c'est la règle de ce qu'on appelle une réussite : je n'y ai pas touché. Les limites notées par le vérificateur (neuf fichiers lents, erreur non rattrapée) et le conflit avec la 03v restent.
 - 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `a10be3c0`.
+- 29/12, 22 h 32 (vérificateur, huitième passage) : **Contrôles sans Windows** : bon. **commit** `a10be3c0`.
+  - **La cause est réparée, pas seulement mon exemple** : missions entières (vrais dépôts Git, faux modèle), six cas voisins, toujours avec un essai déjà rouge dans le fichier lent : vert rejoué seul = aucune correction ; essai bloqué ou cassé par la mission = à elle ; lent à cause de la mission = à elle ; autre essai déjà lent = le lent sans rapport mis à part. Les deux essais neufs ratent avec le `taskFlow.ts` de `2d903c8e`.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 7 842 verts, 2 sautés ; bureau 2 168 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Sous Windows** : rien de propre à Windows. Reste la mission des couleurs à la voix, PC chargé, vrai Qwen 4 : elle ne doit plus réparer un essai d'un autre dossier, et le résultat doit nommer ceux mis à part.
+  - **Fusion** : pas faite, la branche contient la 03o et la 03s, en pause. Seule, elle se réunit à la version commune sans conflit aujourd'hui.
