@@ -365,7 +365,9 @@ export class TaskRun extends TaskRunBase {
   private checkCases(): NonNullable<CodeTaskState['cases']> {
     const cases = this.state.cases ?? [];
     if (!cases.length || !this.sandbox) return [];
-    const sources = this.testFiles.flatMap((path) => {
+    // Un essai qui existait déjà à côté du code changé compte aussi, même si le plan ne le cite pas.
+    const beside = this.state.diff.map((file) => file.path).filter((path) => !isTestFile(path)).flatMap((path) => ['test', 'spec'].map((kind) => path.replace(/(\.[cm]?[jt]sx?)$/, `.${kind}$1`))).filter(isTestFile);
+    const sources = [...new Set([...this.testFiles, ...beside])].flatMap((path) => {
       try {
         return [readFileSync(join(this.sandbox!.path, path), 'utf8')];
       } catch {
@@ -376,7 +378,7 @@ export class TaskRun extends TaskRunBase {
     for (const item of cases) {
       if (!item.check) continue;
       item.tested = !missing.has(item.asked);
-      const why = item.tested ? weakTest(item, sources) : null;
+      const why = item.tested ? weakTest(item, sources, cases) : null;
       if (why) item.weak = why;
       else delete item.weak;
     }
@@ -1557,7 +1559,9 @@ export class TaskRun extends TaskRunBase {
     // Tests verts, mais un cas de la demande n'est pas vraiment vérifié : ce n'est pas « Réussie » (mission 3, 29 décembre).
     if (verdict === 'success' && doubts.length && !(this.state.proof && !this.state.proof.proven)) {
       const said = doubts.slice(0, 3).map((item) => `« ${item.asked} » (${item.weak ?? 'sans essai'})`).join(' ; ');
-      this.state.proof = { proven: null, note: `${doubts.length === 1 ? 'un cas de la demande n’est pas vraiment vérifié' : `${doubts.length} cas de la demande ne sont pas vraiment vérifiés`} : ${said}${doubts.length > 3 ? ' ; et d’autres, dans le rapport' : ''}` };
+      // Ce qui a été mesuré avec l'ancien code reste dit.
+      const measured = this.state.proof?.proven ? ` (mesuré par ailleurs : ${this.state.proof.note.replace(/\.$/, '')})` : '';
+      this.state.proof = { proven: null, note: `${doubts.length === 1 ? 'un cas de la demande n’est pas vraiment vérifié' : `${doubts.length} cas de la demande ne sont pas vraiment vérifiés`} : ${said}${doubts.length > 3 ? ' ; et d’autres, dans le rapport' : ''}${measured}` };
     }
     this.state.finishedAt = Date.now();
     if (this.state.status !== 'cancelled' && this.state.status !== 'refused')

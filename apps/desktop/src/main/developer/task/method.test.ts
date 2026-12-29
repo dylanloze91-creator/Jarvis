@@ -26,10 +26,10 @@ const RETOUCHE = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant:
 const JUSTE = "export const ecarter = (i) => (i.etat === 'ecartee' ? i : { ...i, etat: 'ecartee', avant: i.etat });";
 const OUBLI = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', vu: true });";
 /** L'essai de la mission 3 : il part de « neuve », que le code rend de toute façon. */
-const UNE_NEUVE = "  ['écarter puis reprendre une idée rend son état, neuve', () => reprendre(ecarter({ etat: 'neuve' })).etat, 'neuve'],\n";
-const DEUX_NEUVE = "  ['écartée deux fois de suite, neuve', () => reprendre(ecarter(ecarter({ etat: 'neuve' }))).etat, 'neuve'],\n";
-const UNE = UNE_NEUVE + "  ['écarter puis reprendre une idée rend son état', () => reprendre(ecarter({ etat: 'gardee' })).etat, 'gardee'],\n";
-const DEUX = DEUX_NEUVE + "  ['écartée deux fois de suite', () => reprendre(ecarter(ecarter({ etat: 'gardee' }))).etat, 'gardee'],\n";
+const UNE_NEUVE = "it('écarter puis reprendre une idée rend son état, neuve', () => expect(reprendre(ecarter({ etat: 'neuve' })).etat).toBe('neuve'));\n";
+const DEUX_NEUVE = "it('écartée deux fois de suite, neuve', () => expect(reprendre(ecarter(ecarter({ etat: 'neuve' }))).etat).toBe('neuve'));\n";
+const UNE = UNE_NEUVE + "it('écarter puis reprendre une idée rend son état', () => expect(reprendre(ecarter({ etat: 'gardee' })).etat).toBe('gardee'));\n";
+const DEUX = DEUX_NEUVE + "it('écartée deux fois de suite', () => expect(reprendre(ecarter(ecarter({ etat: 'gardee' }))).etat).toBe('gardee'));\n";
 
 let cas: unknown = CAS;
 let premiers = UNE + DEUX;
@@ -69,9 +69,9 @@ function script(body: ChatBody): Reply {
     if (done === 0 && users.length === 1) modifie.push(users[0]!);
     if (users.length > 1 && done === 2) {
       rappels.push(users.at(-1)!);
-      return ajout === null ? { content: 'Fait.' } : edit('src/idees.test.mjs', '];', `${ajout}];`);
+      return ajout === null ? { content: 'Fait.' } : edit('src/idees.test.mjs', 'void ecarter;', `${ajout}void ecarter;`);
     }
-    return [edit('src/idees.test.mjs', '];', `${premiers}];`), edit('src/idees.mjs', ANCIEN, ecrit)][done] ?? { content: 'Fait.' };
+    return [edit('src/idees.test.mjs', 'void ecarter;', `${premiers}void ecarter;`), edit('src/idees.mjs', ANCIEN, ecrit)][done] ?? { content: 'Fait.' };
   }
   if (system.includes(FIX_MARKER)) {
     if (done === 0) corrige.push(users[0]!);
@@ -87,13 +87,16 @@ function depot(nom: string): string {
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
   writeFileSync(join(path, 'package.json'), `${JSON.stringify({ ...pkg, name: nom }, null, 2)}\n`);
   writeFileSync(join(path, 'src/idees.mjs'), `${ANCIEN}\nexport const reprendre = (i) => ({ ...i, etat: i.avant ?? 'neuve' });\n`);
-  writeFileSync(join(path, 'src/idees.test.mjs'), `import { ecarter, reprendre } from './idees.mjs';\nexport default [\n  ['sans avant', () => reprendre({ etat: 'ecartee' }).etat, 'neuve'],\n];\nvoid ecarter;\n`);
+  writeFileSync(join(path, 'src/idees.test.mjs'), `import { ecarter, reprendre } from './idees.mjs';\nit('sans avant', () => expect(reprendre({ etat: 'ecartee' }).etat).toBe('neuve'));\nvoid ecarter;\n`);
   writeFileSync(
     join(path, 'scripts/test.mjs'),
-    `import cas from '../src/idees.test.mjs';
-const rates = cas.filter(([, f, v]) => f() !== v);
-for (const [nom, f, v] of rates) console.log(' FAIL  src/idees.test.mjs > ' + nom + '\\nAssertionError: obtenu ' + f() + ', attendu ' + v);
-console.log('      Tests  ' + (rates.length ? rates.length + ' failed | ' : '') + (cas.length - rates.length) + ' passed (' + cas.length + ')');
+    `const rates = [];
+let total = 0;
+globalThis.expect = (obtenu) => ({ toBe: (attendu) => { if (obtenu !== attendu) throw new Error('obtenu ' + obtenu + ', attendu ' + attendu); } });
+globalThis.it = (nom, essai) => { total++; try { essai(); } catch (erreur) { rates.push([nom, erreur.message]); } };
+await import('../src/idees.test.mjs');
+for (const [nom, message] of rates) console.log(' FAIL  src/idees.test.mjs > ' + nom + '\\nAssertionError: ' + message);
+console.log('      Tests  ' + (rates.length ? rates.length + ' failed | ' : '') + (total - rates.length) + ' passed (' + total + ')');
 process.exit(rates.length ? 1 : 0);
 `,
   );
@@ -178,7 +181,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
   it('un essai qui attend la valeur par défaut est renvoyé, et le bon essai trouve l’erreur', async () => {
     const { mission: m, task } = await mission('methodesix', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: UNE.replace(UNE_NEUVE, '') });
     expect(rappels).toHaveLength(1);
-    expect(rappels[0]).toContain('ne vérifie pas « gardee, écarter, reprendre → gardee »');
+    expect(rappels[0]).toContain("il n’attend qu’un seul résultat ('neuve')");
     expect(corrige[0]).toContain('obtenu neuve, attendu gardee');
     expect(m.verdict).toBe('success');
     expect(task.report?.markdown).toContain('Réussie');
@@ -188,7 +191,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     const { mission: m, task } = await mission('methodesept', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: null });
     expect(m.verdict).toBeNull();
     expect(m.summary).toContain('à vérifier toi-même');
-    expect(m.summary).toContain('gardee, écarter, reprendre → gardee');
+    expect(m.summary).toContain('qu’un seul résultat');
     expect(m.summary).not.toContain('Réussie');
     expect(task.report?.markdown).not.toContain('Réussie');
     expect(task.report?.markdown).toContain('**essai qui ne prouve pas grand-chose**');

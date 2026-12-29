@@ -1,4 +1,5 @@
 import type { DebuggerOutput } from './engine/specialistSchemas.js';
+import { onlyResult, readTests } from './testAsserts.js';
 
 /**
  * La méthode d'une mission de code (tâche 03o) : la demande découpée en cas, un essai par cas, et une correction qui
@@ -61,12 +62,13 @@ export function readCases(raw: unknown, request: string): { cases: TaskCase[]; i
     if (share(words(asked), said) < 0.5) invented.push(asked);
     else if (cases.length < MAX_TASK_CASES) {
       const given = item && typeof item === 'object' ? (item as Record<string, unknown>).exemples : undefined;
-      const text = (value: unknown): string => (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean' ? String(value).replace(/\s+/g, ' ').trim().slice(0, 160) : '');
+      const text = (value: unknown): string => (value === undefined ? '' : ((typeof value === 'string' && value.trim()) || JSON.stringify(value)).replace(/\s+/g, ' ').slice(0, 160));
       const examples = (Array.isArray(given) ? given : [])
-        .map((one) => ({ from: text((one as Record<string, unknown> | null)?.depart), expect: text((one as Record<string, unknown> | null)?.attendu) }))
+        .map((one) => (one && typeof one === 'object' ? (one as Record<string, unknown>) : {}))
+        .map((one) => ({ from: text(one.depart ?? one['départ']), expect: text('attendu' in one ? one.attendu : (one.resultat ?? one['résultat'])) }))
         .filter((one) => one.from && one.expect)
         .slice(0, 4);
-      const check = field('essai').slice(0, 300) || examples.map((one) => `${one.from} → ${one.expect}`).join(' ; ');
+      const check = field('essai').slice(0, 300) || examples.map((one) => `${one.from} → ${one.expect}`).join(' ; ') || (Array.isArray(given) && given.length ? text(given) : '');
       cases.push({ asked, check, ...(examples.length ? { examples } : {}) });
     }
   }
@@ -92,14 +94,8 @@ const FIRST_STRING = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)
  * Une vérification (`expect(x).toBe('ecartee')`), un commentaire ou un essai sauté n'en sont pas.
  */
 function titles(source: string): string[] {
-  return titledLines(source).map((one) => one.title);
-}
-
-function titledLines(source: string): { title: string; row: number }[] {
   let skipped = false;
-  return source.split(/\r?\n/).flatMap((line, row) => titleOf(line).map((title) => ({ title, row })));
-
-  function titleOf(line: string): string[] {
+  return source.split(/\r?\n/).flatMap((line) => {
     if (/^\s*(?:\/\/|\/?\*|#)/.test(line)) return [];
     // « it.skip( » seul sur sa ligne : le titre d'après ne tourne pas.
     const off = skipped;
@@ -113,7 +109,7 @@ function titledLines(source: string): { title: string; row: number }[] {
     if (call && /\.(?:each|skipIf|runIf)\b/.test(call[1]!)) return [line];
     const text = FIRST_STRING.exec(line);
     return text ? [(text[1] ?? text[2] ?? text[3])!] : [];
-  }
+  });
 }
 
 /** Les cas sans essai : un titre ne sert qu'à un cas, le plus proche. `sources` : les fichiers d'essai, en entier. */
@@ -134,51 +130,28 @@ export function casesWithoutTest(cases: readonly TaskCase[], sources: readonly s
   return wanted.filter((_, at) => !found.has(at));
 }
 
-/** Ce que contiennent les essais d'un cas, sans leur titre : du titre au suivant ; un groupe, jusqu'au groupe suivant ; une table, avec ses lignes. */
-function testBodies(item: TaskCase, sources: readonly string[]): string {
-  const wanted = words(item.asked);
-  return sources
-    .flatMap((source) => {
-      const lines = source.split(/\r?\n/);
-      const found = titledLines(source);
-      return found.flatMap(({ title, row }, at) => {
-        if (share(wanted, words(title)) < 0.6) return [];
-        const group = /^\s*describe\b/.test(lines[row]!);
-        // « ])('titre', … » : les valeurs de la table sont au-dessus, depuis son « .each( ».
-        const opened = /^\s*\]\)\(/.test(lines[row]!) ? lines.slice(0, row).findLastIndex((line) => /\.each\b/.test(line)) : row;
-        const start = opened < 0 ? row : opened;
-        const end = group ? lines.findIndex((line, n) => n > row && /^\s*describe\b/.test(line)) : (found[at + 1]?.row ?? -1);
-        return [lines.slice(start, end < 0 ? undefined : end).join('\n').replace(title, ' ')];
-      });
-    })
-    .join('\n');
-}
+/** « Jamais modifiée », « donne une erreur » : un seul résultat possible, il n'y a rien à opposer. */
+const ONE_RESULT = /\bjamais (?:modifi|chang|touch|perd|effac|supprim)|\binchange|\bintact|\bsans (?:rien )?(?:changer|modifier|toucher)|\bne (?:change|bouge|modifie)\w* (?:pas|rien)|\berreur/;
+const flat = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** « Jamais modifiée », « toujours trié » : un seul résultat possible, il n'y a rien à opposer. */
-const ONE_RESULT = /\b(?:jamais|toujours|aucune?|inchangee?s?|intacte?s?|sans changer|ne change(?:nt)? pas)\b/;
-const flat = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-const NEGATION = new Set(['pas', 'non', 'aucun', 'aucune', 'rien', 'jamais']);
-
-/** Les exemples du cas ne distinguent rien : aucun, un seul, ou toujours le même résultat. */
+/** Les exemples du plan ne distinguent rien : aucun, un seul, ou toujours le même résultat. */
 export function sameResultOnly(item: TaskCase): boolean {
-  return Boolean(item.check) && !ONE_RESULT.test(flat(item.asked)) && new Set((item.examples ?? []).map((one) => flat(one.expect))).size < 2;
+  return Boolean(item.check) && !ONE_RESULT.test(flat(item.asked)) && new Set((item.examples ?? []).map((one) => one.expect)).size < 2;
 }
 
 /**
- * Pourquoi l'essai d'un cas ne prouve pas grand-chose ; `null` : rien à redire. Un cas sans essai se dit ailleurs.
- * Ce qui est contrôlé : deux résultats différents sont prévus, et l'essai parle des deux.
+ * Pourquoi l'essai d'un cas ne prouve pas grand-chose ; `null` : rien à redire, ou pas lisible (Python, .NET).
+ * Un essai qui n'attend qu'un résultat reste vert sur un code qui le rend toujours : ses vérifications doivent en attendre
+ * deux différents pour la même chose regardée. Les mots du plan n'entrent pas en compte.
  */
-export function weakTest(item: TaskCase, sources: readonly string[]): string | null {
+export function weakTest(item: TaskCase, sources: readonly string[], all: readonly TaskCase[] = [item]): string | null {
   if (!item.check || ONE_RESULT.test(flat(item.asked))) return null;
-  if (sameResultOnly(item)) return item.examples?.length ? `ses exemples attendent toujours « ${item.examples[0]!.expect} »` : 'un seul résultat est vérifié, sans autre départ pour comparer';
-  const body = words(testBodies(item, sources));
-  const sets = item.examples!.map((one) => words(one.expect));
-  for (const [at, own] of sets.entries()) {
-    // Ce qui distingue ce résultat des autres : au moins un de ces mots doit être dans l'essai.
-    const told = [...own].filter((word) => !NEGATION.has(word) && sets.some((other, n) => n !== at && !other.has(word)));
-    if (told.length && !told.some((word) => body.has(word))) return `son essai ne vérifie pas « ${item.examples![at]!.from} → ${item.examples![at]!.expect} »`;
-  }
-  return null;
+  const near = sources.flatMap(readTests).map((test) => ({ test, title: words(test.title) })).filter(({ title }) => share(words(item.asked), title) >= 0.6);
+  // Un essai compte pour le cas dont il est le plus proche : « deux fois de suite » ne prouve pas le cas simple.
+  const rank = (one: TaskCase, title: Set<string>): number => share(words(one.asked), title) + share(title, words(one.asked)) / 10;
+  const own = near.filter(({ title }) => all.every((other) => !other.check || rank(other, title) <= rank(item, title)));
+  const only = onlyResult((own.length ? own : near).map(({ test }) => test));
+  return only === null ? null : `il n’attend qu’un seul résultat${only ? ` (${only.slice(0, 80)})` : ''} : un code qui le rendrait toujours passerait`;
 }
 
 /** Ajouté à la demande du plan. */

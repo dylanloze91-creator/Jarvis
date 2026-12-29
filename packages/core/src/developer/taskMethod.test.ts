@@ -82,38 +82,70 @@ describe('la demande découpée en cas (tâche 03o)', () => {
 });
 
 describe('un essai qui raterait avec un code faux (mission 3, 29 décembre)', () => {
-  const cas = { asked: "reprendre une idée écartée lui rend l'état qu'elle avait avant", check: 'x', examples: [{ from: 'gardee, écarter, reprendre', expect: 'gardee' }, { from: 'neuve, écarter, reprendre', expect: 'neuve' }] };
+  const cas = { asked: "reprendre une idée écartée lui rend l'état qu'elle avait avant", check: 'x' };
   const titre = 'reprendre une idée écartée lui rend son état avant';
-  const essai = (corps: string) => `it('${titre}', () => {\n${corps}\n});\nit('autre chose', () => {\n  expect(x).toBe('gardee');\n});`;
+  const essai = (corps: string, nom = titre) => `it('${nom}', () => {\n${corps}\n});\n`;
+  const neuve = "  expect(reprendre(ecarter(i)).etat).toBe('neuve');";
+  const gardee = "  expect(reprendre(ecarter(j)).etat).toBe('gardee');";
 
-  it('l’essai qui part de « neuve » et attend « neuve » ne suffit pas, même si un autre parle de « gardee »', () => {
-    expect(weakTest(cas, [essai("  expect(reprendre(ecarter(neuve)).etat).toBe('neuve');")])).toContain('gardee, écarter, reprendre → gardee');
+  it.each([
+    ['seul', essai(neuve)],
+    ['un voisin parle de « gardee »', essai(neuve) + essai(gardee, 'autre chose')],
+    ['un titre « idée gardée »', essai(`  const i = { etat: 'neuve', titre: 'idée gardee' };\n${neuve}`)],
+    ['une constante mal nommée', essai(`  const gardee = { etat: 'neuve' };\n${neuve}`)],
+    ['un commentaire', essai(`  // expect(x.etat).toBe('gardee')\n${neuve}`)],
+    ['une constante après', `${essai(neuve)}const etats = ['x', 'gardee'];`],
+    ['deux fois la même', essai(neuve) + essai(neuve, `${titre} (2)`)],
+    ['une autre propriété', essai(`${neuve}\n  expect(i.projet).toBe('maison');`)],
+    ['une longueur à côté', essai(`${neuve}\n  expect(liste).toHaveLength(1);`)],
+    ['l’état relu sur la même idée', essai('  expect(reprendre(ecarter(i)).etat).toBe(i.etat);')],
+    ['node:test', essai("  assert.equal(reprendre(ecarter(i)).etat, 'neuve');")],
+    ['un essai sauté', essai(neuve) + essai(gardee).replace('it(', 'it.skip(')],
+  ])('ne prouve rien : %s', (_nom, source) => {
+    expect(weakTest(cas, [source])).toContain('un seul résultat');
   });
-  it('les deux états dans l’essai, dans deux essais, dans une table ou un groupe : rien à redire', () => {
-    const deux = "  expect(a.etat).toBe('neuve');\n  expect(b.etat).toBe('gardee');";
-    for (const source of [
-      essai(deux),
-      `it('${titre} (neuve)', () => {\n  expect(a).toBe('neuve');\n});\nit('${titre} (2)', () => {\n  expect(a).toBe('gardee');\n});`,
-      `it.each([\n  ['neuve'],\n  ['gardee'],\n])('${titre} : %s', (etat) => {\n  expect(f(etat)).toBe(etat);\n});`,
-      `describe('${titre}', () => {\n  it('un', () => {\n    expect(a).toBe('neuve');\n  });\n  it('deux', () => {\n    expect(a).toBe('gardee');\n  });\n});`,
-    ]) expect(weakTest(cas, [source]), source).toBeNull();
+
+  it.each([
+    ['les deux dans un essai', essai(`${neuve}\n${gardee}`)],
+    ['dans deux essais', essai(neuve) + essai(gardee, `${titre} (2)`)],
+    ['dans deux fichiers d’un groupe', `describe('${titre}', () => {\n  it('un', () => {\n${neuve}\n  });\n  it('deux', () => {\n${gardee}\n  });\n});`],
+    ['une table', `it.each(['neuve', 'gardee'])('${titre} : %s', (etat) => {\n  expect(f(etat).etat).toBe(etat);\n});`],
+    ['une table sur plusieurs lignes', `it.each([\n  ['neuve'],\n  ['gardee'],\n])('${titre} : %s', (etat) => {\n  expect(f(etat)).toBe(etat);\n});`],
+    ['une table en gabarit', 'it.each`etat\n${1}`(\'' + titre + "', ({ etat }) => {\n  expect(f(etat)).toBe(etat);\n});"],
+    ['une boucle', essai("  for (const etat of ['neuve', 'gardee']) expect(f(etat).etat).toBe(etat);")],
+    ['une liste d’idées à la Prettier', essai(`  const idees = [\n    { etat: 'neuve' },\n    { etat: 'gardee' },\n  ];\n${neuve}\n${gardee}`)],
+    ['une fois l’objet, une fois l’état', essai(`${neuve}\n  expect(reprendre(j)).toEqual({ etat: 'gardee' });`)],
+    ['vrai et faux', essai('  expect(f(1)).toBe(true);\n  expect(f(2)).toBe(false);')],
+    ['-1 et 1', essai('  expect(f(1)).toBe(-1);\n  expect(f(2)).toBe(1);')],
+    ['trouvé et liste vide', essai("  expect(f('été')).toHaveLength(1);\n  expect(f('hiver')).toEqual([]);")],
+    ['ABC et abc', essai("  expect(f('x')).toBe('ABC');\n  expect(f('y')).toBe('abc');")],
+    ['une erreur attendue', essai("  expect(() => f('x')).toThrow(/x/);")],
+    ['une erreur attendue, promesse', essai("  await expect(f('x')).rejects.toThrow();")],
+    ['node:test', essai("  assert.equal(f(1), 'a');\n  assert.strictEqual(f(2), 'b');")],
+    ['une expression régulière et une parenthèse en texte', essai(`  const r = /['")(]/;\n  const t = ')';\n${neuve}\n${gardee}`)],
+    ['Python : pas lu, pas reproché', 'def test_reprendre_une_idee_ecartee_lui_rend_son_etat_avant():\n    assert f(1) == 2'],
+  ])('rien à redire : %s', (_nom, source) => {
+    expect(weakTest(cas, [source])).toBeNull();
   });
-  it('un seul résultat prévu, ou deux fois le même : dit', () => {
-    expect(weakTest({ asked: cas.asked, check: 'x' }, [])).toContain('un seul résultat');
-    expect(weakTest({ ...cas, examples: [{ from: 'a', expect: 'Gardée' }, { from: 'b', expect: 'gardee' }] }, [])).toContain('toujours');
-    expect(casesEditRule([{ asked: cas.asked, check: 'x' }], [])).toContain('un seul résultat attendu');
+
+  it('l’essai du cas voisin ne prouve pas le cas simple', () => {
+    const simple = { asked: 'reprendre une idée écartée', check: 'x' };
+    const deux = { asked: 'reprendre une idée écartée deux fois de suite', check: 'x' };
+    const source = essai(neuve, simple.asked) + essai(gardee, deux.asked);
+    expect(weakTest(simple, [source], [simple, deux])).toContain('un seul résultat');
   });
-  it('« jamais modifiée » n’a qu’un résultat possible, une couleur n’a pas d’essai : rien à redire', () => {
-    expect(weakTest({ asked: 'la liste que je donne n’est jamais modifiée', check: 'x' }, [])).toBeNull();
-    expect(weakTest({ asked: 'le bouton en bleu', check: '' }, [])).toBeNull();
+  it('« jamais modifiée » et « une erreur » n’ont qu’un résultat, une couleur n’a pas d’essai ; « toujours » n’excuse rien', () => {
+    for (const asked of ['la liste que je donne n’est jamais modifiée', 'un identifiant inconnu donne une erreur']) expect(weakTest({ asked, check: 'x' }, [essai(neuve, asked)]), asked).toBeNull();
+    expect(weakTest({ asked: 'le bouton en bleu', check: '' }, [essai(neuve, 'le bouton en bleu')])).toBeNull();
+    expect(weakTest({ asked: 'reprendre rend toujours son état', check: 'x' }, [essai(neuve, 'reprendre rend toujours son état')])).toContain('un seul résultat');
   });
-  it('« trouvé » et « pas trouvé » : la négation seule ne se cherche pas dans l’essai', () => {
-    expect(weakTest({ asked: 'cherche sans accents', check: 'x', examples: [{ from: 'ete', expect: 'trouvé' }, { from: 'hiver', expect: 'pas trouvé' }] }, ["it('cherche sans accents', () => {\n  expect(f('ete')).toBe(true);\n});"])).toBeNull();
-  });
-  it('les exemples du modèle sont lus, même mal formés', () => {
-    const lu = readCases([{ demande: CAS[1]!.demande, exemples: [{ depart: 'neuve', attendu: 'neuve' }, { depart: 'x' }, null, 3, { depart: 'deux', attendu: 2 }] }], DEMANDE).cases[0]!;
-    expect(lu.examples).toEqual([{ from: 'neuve', expect: 'neuve' }, { from: 'deux', expect: '2' }]);
-    expect(lu.check).toBe('neuve → neuve ; deux → 2');
+  it('les exemples du modèle sont lus, tableau, null ou texte vide compris ; un seul résultat prévu se dit', () => {
+    const lu = (exemples: unknown) => readCases([{ demande: CAS[1]!.demande, exemples }], DEMANDE).cases[0]!;
+    expect(lu([{ depart: 'neuve', attendu: 'neuve' }, { depart: 'x' }, null, 3, { depart: 'deux', attendu: 2 }]).examples).toEqual([{ from: 'neuve', expect: 'neuve' }, { from: 'deux', expect: '2' }]);
+    expect(lu([{ depart: 'a', attendu: ['chat'] }, { 'départ': 'b', 'résultat': [] }]).check).toBe('a → ["chat"] ; b → []');
+    expect(lu([{ depart: 'a', attendu: null }, { depart: 'b', attendu: '' }]).examples?.map((e) => e.expect)).toEqual(['null', '""']);
+    expect(casesEditRule([lu([{ depart: 'a', attendu: 'x' }])], [])).toContain('un seul résultat attendu');
+    expect(casesEditRule([lu([{ depart: 'a', attendu: -1 }, { depart: 'b', attendu: 1 }])], [])).not.toContain('un seul résultat attendu');
   });
 });
 
