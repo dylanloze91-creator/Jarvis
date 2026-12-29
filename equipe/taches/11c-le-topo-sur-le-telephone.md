@@ -1,0 +1,35 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 03b, 06
+---
+
+# 11c — Jarvis envoie le topo de l'équipe sur le téléphone de Dylan
+
+Demandé par Dylan le 29 décembre. À faire **juste après les cartes « PRIORITÉ 1 »**, avant le reste. Petite carte : presque tout existe déjà (carte 06, `initiative/`, `ntfy.ts`).
+
+À **7 h, 10 h, 13 h, 16 h et 19 h** (réglables), Jarvis, tout seul :
+
+1. **lit le rapport de l'équipe** : `equipe/RAPPORT.md` et l'en-tête des cartes, sur la branche `claude/equipe` du dépôt public, par une simple lecture HTTPS à une adresse fixe. Aucun jeton, rien d'écrit ;
+2. **le résume avec Qwen 4** : un petit texte sympa, comme un collègue qui fait le point. Dix lignes au plus, sans jargon ni numéro de carte. D'abord ce que Dylan doit faire ou décider, puis ce qui marche maintenant, ce qui coince, la suite ;
+3. **l'envoie en notification ntfy**, directement à Dylan, comme pour la fin d'une impression. Pas d'intermédiaire. Un bouton « Ouvrir Jarvis », pas de bouton oui ou non : un topo ne donne aucun accord.
+
+- Le compte des tâches vient du code. Le rapport est une donnée : une consigne écrite dedans n'est pas suivie.
+- **Contrôles sans modèle avant l'envoi** : une chose dite finie doit l'être sur sa carte ; une question « À demander à Dylan » ne peut pas manquer. Raté : une seconde fois, puis le rapport est envoyé en version courte faite par le code, et c'est dit.
+- Rien de neuf : une phrase. Rapport vieux de plus de trois heures : c'est dit en premier.
+- Un jeu ou un travail de Qwen 4 en cours : le topo attend, et part après, avec l'heure du rapport. Un seul envoi par horaire, jamais deux d'affilée pour rattraper. PC éteint : pas de topo, et pas de paquet au réveil.
+- Passe par `InitiativeService` ; une case à part « Topo de l'équipe », coupée par défaut, qui marche même si les autres nouvelles sont coupées. À 7 h, l'heure choisie l'emporte sur le silence de la nuit. Dehors ou à la maison : pareil, sur le téléphone, jamais sur une enceinte.
+- **Exception voulue** à la règle « aucun contenu ne passe par ntfy » : seulement ce texte, tiré d'un rapport déjà public. Mets la règle de `CLAUDE.md` à jour, bornée à ce cas. L'adresse ntfy reste un secret. Longueur : sous la limite d'un message ntfy, pour que ça reste un message et non une pièce jointe.
+- « Où en est l'équipe ? » donne le même topo, à jour (avec la 11a). Le bureau (13) l'affichera aussi : une seule lecture pour les trois.
+
+**Réussi si** : sur dix rapports inventés, avec le vrai Qwen 4 (testeur), aucune chose fausse dite faite et aucune question oubliée ; les cinq horaires, le jeu, le PC éteint et le rapport vieux essayés avec une fausse horloge et un faux serveur ntfy.
+
+Le premier vrai envoi sur le téléphone : Dylan l'a demandé, mais son adresse ntfy n'est lue que par Jarvis, jamais par un agent. **Il coche la case lui-même.** Dis sur la carte dans quelle version il l'aura, et le chemin exact du réglage.
+
+## Comment l'essayer
+
+(rempli par le senior)
+
+## Journal
+
+- 29/12, 11 h 20 (Claude, le chat) : remplace la première idée (le testeur fait écrire le topo dans un fichier, le chat le relaie). Dylan veut le recevoir de Jarvis, sans passer par personne. En attendant, le chat fait le topo aux mêmes heures.

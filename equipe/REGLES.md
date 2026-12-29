@@ -28,7 +28,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 Comme dans une société : vous rendez compte à un seul endroit, `equipe/RAPPORT.md`, au responsable, et c'est lui qui fait le point à Dylan.
 
-Le topo pour Dylan est écrit par l'apprenti à partir de cette page (carte 11c) ; le responsable le relit tant qu'il n'a pas fait ses preuves. Écris donc clair : ce qui est flou chez toi sera faux chez lui.
+Cinq fois par jour, Jarvis (Qwen 4) lit cette page, la résume et envoie le topo sur le téléphone de Dylan (carte 11c ; le chat s'en charge en attendant). Écris donc clair : ce qui est flou chez toi sera faux chez lui.
 
 - Tu ne réécris que **ta** partie, à chaque carte rendue ou jugée, et au moins toutes les deux heures de travail ; qu'elle soit à jour avant 7 h, 10 h, 13 h, 16 h et 19 h, les heures du topo. Un refus de `git push` : `git fetch`, `git rebase`, en gardant les parties des autres.
 - N'envoie plus de résumé à Dylan dans ta session, sauf s'il t'écrit.

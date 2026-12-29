@@ -19,6 +19,7 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 - **Leurs échanges réels** se voient comme une discussion : une carte rendue, un refus et sa raison, une clé donnée à Jarvis, une question pour Dylan. Tirés des cartes et des journaux, en français simple, sans modèle qui invente un dialogue.
 - **Aucun appel à un modèle en plus** : une fenêtre qui regarde. Presque rien sur le processeur, rien sur la carte graphique quand elle est cachée ou qu'un jeu tourne.
 - **Chercher d'abord** ce qui existe : des bureaux en pixels pour agents de code, AI Town, ChatDev. Vérifie la licence du code **et des dessins** ; pas de personnages d'une marque.
+- **Le dernier topo** (carte 11c) se lit dans le bureau, sur le tableau, avec son heure (demande de Dylan, 29 décembre).
 - S'appuie sur la même lecture de l'état que la 11a : une seule, pas deux.
 - Plus tard, peut-être, et seulement s'il le demande : une vraie réunion où les agents discutent d'une stratégie. Celle-là consomme.
 

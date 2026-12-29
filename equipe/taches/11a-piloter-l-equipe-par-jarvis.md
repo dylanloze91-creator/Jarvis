@@ -30,4 +30,4 @@ Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le c
 (rempli par le senior)
 
 ## Journal
-- 29/12 (Claude, le chat) : la réponse à « où en est l'équipe ? » sera le topo de la 11c, une fois qu'il a fait ses preuves. Le compte des tâches et les questions en attente restent lus sans modèle.
+- 29/12 (Claude, le chat) : la réponse à « où en est l'équipe ? » sera le topo de la 11c. Le compte des tâches et les questions en attente restent lus sans modèle.
