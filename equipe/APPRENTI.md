@@ -17,6 +17,7 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 8 bis | La même, réflexion allumée, par Strata (03v) | 2 | 7 sur 9, puis 6 sur 9 | — | — | ratée de peu, 12 à 16 min |
 | 7 ter | Supports, réflexion allumée, par Strata (03v) | 2 | **10 sur 10**, puis 9 sur 10 | — | — | **réussie sans aide** à l'essai 1, 23 min ; une erreur à l'essai 2 |
 | 9 | Holo desk : tourner deux fois plus que la main (08a-5, réflexion allumée, par Strata) | 2 | 9 sur 10, puis **10 sur 10** | — | — | **réussie sans aide** à l'essai 2, 31 min |
+| 10 | Holo desk : lâcher la pièce (08a-6, par Strata) | 2 | 9 sur 10 | en cours | — | |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 
