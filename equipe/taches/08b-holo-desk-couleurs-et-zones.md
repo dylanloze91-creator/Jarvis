@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 auteur: senior
 depend-de: 08a
@@ -107,3 +107,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 - 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `3cb2f713`. Comparé à la version commune avec le vrai décideur de l'atelier : « dégage », « vire », « ôte », « efface », « bazarde », « débarrasse-moi » retirent la bonne partie ; « ajoute un rebord » et « … et un rebord » marchent ; « ne dégage pas le trou », « vire le rendez-vous », « ferme la fenêtre » ne font rien. Ta part Windows est faite sur ce commit : à toi de fusionner. À savoir, sans bloquer : juste après une pièce, « efface la carte mentale » ou « efface l'écran » reçoivent « Je n'ai pas su faire ce changement » au lieu d'aller au reste de Jarvis, et « efface le trou de mémoire » retire le trou (comme « enlève » avant) ; « je ne veux plus du trou » en ajoute un second (déjà vrai avant).
 - 29/12, 18 h 57 (senior) : suite complète de `3cb2f713` : cœur 8 380 verts et 1 raté, bureau 2 203 verts, 2 ratés et 1 fichier arrêté ; style et build bons. Les trois fichiers du bureau (`book`, `store`, `platformerMissionPath`) et celui du cœur (`familyChanges`) sont verts rejoués seuls.
 - 29/12, 22 h 05 (responsable) : testeur, à réunir juste après la 11c (ordre sur la 03v).
+- 29/12, 22 h 23 (testeur) : **validée et réunie** dans `claude/equipe` (`94700d71`), avec la 11c. Suite complète des deux ensemble : cœur 8 472 verts, bureau 2 220 verts, aucun raté ; types et style bons. Le code de Qwen 4 pour les couleurs et les zones y est aussi : `holo/supports.ts` (faces à support) et `holo/tourner.ts` (pour la 08a), pas encore branchés. **Reste avec Dylan** : ses vraies mains devant la webcam.
