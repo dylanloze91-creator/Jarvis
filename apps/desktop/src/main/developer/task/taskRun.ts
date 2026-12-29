@@ -74,12 +74,16 @@ export interface TaskHooks {
   ) => Promise<{ blocking: string[]; summary: string; model: string; structured: StructuredTaskReview }>;
   /** « Corriger un bug » : les essais verts sont relancés avec l'ancien code, l'un d'eux doit y être rouge. */
   proveFix?: boolean;
+  /** Mission de code (tâche 03o) : la demande découpée en cas, un essai par cas, une correction qui part de la sortie. */
+  method?: boolean;
   /** DEBUGGER, avant chaque correction : diagnostic ajouté à la consigne ; `tools` lit la copie isolée. */
   diagnose?: (
     failures: string[],
     excerpts: string[],
     signal: AbortSignal,
     tools: Pick<ToolManager, 'schemas' | 'execute'>,
+    /** Ce que la correction d'avant avait changé, si l'échec est resté le même. */
+    tried?: string,
   ) => Promise<string>;
   /** Rafraîchit le manuel technique (ex. après de nouveaux échecs). */
   refreshManual?: (failures: string[]) => Promise<{ block: string; passages: ManualPassageView[] }>;

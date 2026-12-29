@@ -236,17 +236,42 @@ export function tscErrors(output: string, root?: string): TscError[] {
   return errors;
 }
 
+/**
+ * Le détail des premiers essais ratés de Vitest : valeurs attendue et obtenue, ligne de l'essai. Sans lui, une longue
+ * suite ne laissait au codeur que « expected {…} to equal {…} » (tâche 03o).
+ */
+function failureBlocks(output: string, maxBlocks = 4, maxLines = 24): string[] {
+  const out: string[] = [];
+  let left = 0;
+  let count = 0;
+  for (const line of stripAnsi(output).split(/\r?\n/)) {
+    if (/^\s*FAIL\s+\S/.test(line)) {
+      if (count >= maxBlocks) break;
+      // Un FAIL suivi d'un autre : la même erreur pour les deux.
+      count += 1;
+      left = maxLines;
+    } else if (/⎯{4,}/.test(line)) left = 0;
+    if (left <= 0 || !line.trim()) continue;
+    left -= 1;
+    out.push(line.trimEnd().slice(0, 300));
+  }
+  return out;
+}
+
 export function testExcerpt(output: string, maxLines = 60): string {
   const lines = stripAnsi(output)
     .split(/\r?\n/)
     .filter((line) => line.trim());
+  const blocks = failureBlocks(output);
   const errors = lines.filter(
     (line) =>
       TSC_ERROR.test(line.trim()) ||
       /\b(FAIL|Error|error|×|✗|AssertionError|expected)\b/.test(line),
   );
   const picked = [...new Set([...errors.slice(0, maxLines / 2), ...lines.slice(-maxLines / 2)])];
-  return picked.slice(0, maxLines).join('\n');
+  if (!blocks.length) return picked.slice(0, maxLines).join('\n');
+  const kept = new Set(blocks);
+  return [...blocks, ...picked.filter((line) => !kept.has(line)).slice(0, Math.max(10, maxLines - blocks.length))].join('\n');
 }
 
 export interface TestComparison {

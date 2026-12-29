@@ -1,0 +1,172 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DESIGN_MARKER, DIAGNOSE_MARKER, EDIT_MARKER, FIX_MARKER, GOAL_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
+import { createHarness } from '../controllerHarness.testkit.js';
+import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
+import { createFixtureRepo } from './taskWorkflow.testkit.js';
+
+/** Tâche 03o : la mission 3 en petit, avec un faux modèle, de vrais dépôts Git et de vrais essais. */
+const base = mkdtempSync(join(tmpdir(), 'jarvis-methode-'));
+const CODE = 'scripte:methode';
+const fake = new FakeOllama();
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' }).trim();
+
+const DEMANDE = 'Écarter puis reprendre une idée rend son état, même écartée deux fois de suite.';
+const CAS = [
+  { demande: 'écarter puis reprendre une idée rend son état', essai: 'écarter, reprendre → gardee' },
+  { demande: 'écartée deux fois de suite', essai: 'écarter, écarter, reprendre → gardee' },
+];
+const ANCIEN = "export const ecarter = (i) => ({ ...i, etat: 'ecartee' });";
+const NAIF = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant: i.etat });";
+const RETOUCHE = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant: String(i.etat) });";
+const JUSTE = "export const ecarter = (i) => (i.etat === 'ecartee' ? i : { ...i, etat: 'ecartee', avant: i.etat });";
+const UNE = "  ['écarter puis reprendre une idée rend son état', () => reprendre(ecarter({ etat: 'gardee' })).etat, 'gardee'],\n";
+const DEUX = "  ['écartée deux fois de suite', () => reprendre(ecarter(ecarter({ etat: 'gardee' }))).etat, 'gardee'],\n";
+
+let cas: unknown = CAS;
+let premiers = UNE + DEUX;
+let corrections: string[] = [JUSTE];
+let preuve: string | undefined;
+let rappels: string[] = [];
+let modifie: string[] = [];
+let corrige: string[] = [];
+let debogue: string[] = [];
+
+function script(body: ChatBody): Reply {
+  const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
+  const users = body.messages.filter((m) => m.role === 'user').map((m) => m.content ?? '');
+  const done = body.messages.filter((m) => m.role === 'tool').length;
+  const edit = (path: string, search: string, replace: string): Reply => ({ call: { name: 'dev_edit_file', arguments: { path, search, replace } } });
+  if (system.includes(GOAL_MARKER)) return { content: JSON.stringify({ goal: 'Rendre son état.', questions: [], criteria: ['état rendu'] }) };
+  if (system.includes(DESIGN_MARKER)) return { content: JSON.stringify({ architecture: 'src/idees.mjs.', modules: [{ name: 'idees', files: ['src/idees.mjs'] }] }) };
+  if (system.includes(DIAGNOSE_MARKER)) {
+    debogue.push(users[0]!);
+    return { content: JSON.stringify({ hypotheses: [{ cause: 'mauvaise piste', file: 'src/idees.mjs', fix: 'changer reprendre', ...(preuve ? { preuve } : {}) }], chosen: 0 }) };
+  }
+  if (system.includes(REVIEW_MARKER)) return { content: '{"verdict": "ok", "issues": []}' };
+  if (system.includes(PLAN_MARKER)) {
+    return {
+      content: JSON.stringify({
+        resume: 'Retenir l’état.',
+        criteres: [],
+        ...(cas === undefined ? {} : { cas }),
+        fichiers: ['src/idees.mjs', 'src/idees.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'état' })),
+        tests: ['test'],
+      }),
+    };
+  }
+  if (system.includes(EDIT_MARKER)) {
+    if (done === 0 && users.length === 1) modifie.push(users[0]!);
+    if (users.length > 1 && done === 2) {
+      rappels.push(users.at(-1)!);
+      return edit('src/idees.test.mjs', '];', `${DEUX}];`);
+    }
+    return [edit('src/idees.test.mjs', '];', `${premiers}];`), edit('src/idees.mjs', ANCIEN, NAIF)][done] ?? { content: 'Fait.' };
+  }
+  if (system.includes(FIX_MARKER)) {
+    if (done === 0) corrige.push(users[0]!);
+    const n = corrige.length - 1;
+    return done === 0 && corrections[n] ? edit('src/idees.mjs', n ? corrections[n - 1]! : NAIF, corrections[n]!) : { content: 'Fait.' };
+  }
+  return { content: 'Je ne sais pas.' };
+}
+
+function depot(nom: string): string {
+  const path = join(base, nom);
+  createFixtureRepo(path);
+  const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
+  writeFileSync(join(path, 'package.json'), `${JSON.stringify({ ...pkg, name: nom }, null, 2)}\n`);
+  writeFileSync(join(path, 'src/idees.mjs'), `${ANCIEN}\nexport const reprendre = (i) => ({ ...i, etat: i.avant ?? 'neuve' });\n`);
+  writeFileSync(join(path, 'src/idees.test.mjs'), `import { ecarter, reprendre } from './idees.mjs';\nexport default [\n  ['sans avant', () => reprendre({ etat: 'ecartee' }).etat, 'neuve'],\n];\nvoid ecarter;\n`);
+  writeFileSync(
+    join(path, 'scripts/test.mjs'),
+    `import cas from '../src/idees.test.mjs';
+const rates = cas.filter(([, f, v]) => f() !== v);
+for (const [nom, f, v] of rates) console.log(' FAIL  src/idees.test.mjs > ' + nom + '\\nAssertionError: obtenu ' + f() + ', attendu ' + v);
+console.log('      Tests  ' + (rates.length ? rates.length + ' failed | ' : '') + (cas.length - rates.length) + ' passed (' + cas.length + ')');
+process.exit(rates.length ? 1 : 0);
+`,
+  );
+  git(path, 'add', '-A');
+  git(path, 'commit', '-qm', 'idées');
+  return path;
+}
+
+beforeAll(async () => {
+  mkdirSync(join(base, 'home'), { recursive: true });
+  createFixtureRepo(join(base, 'Jarvis'));
+  await fake.start();
+  fake.installed.set(CODE, 3e9);
+  fake.scripts.set(CODE, script);
+});
+afterAll(async () => {
+  await fake.stop();
+  rmSync(base, { recursive: true, force: true });
+});
+
+async function mission(nom: string, with_: { cas?: unknown; premiers?: string; corrections?: string[]; preuve?: string } = {}) {
+  cas = 'cas' in with_ ? with_.cas : CAS;
+  premiers = with_.premiers ?? UNE + DEUX;
+  corrections = with_.corrections ?? [JUSTE];
+  preuve = with_.preuve;
+  rappels = [];
+  modifie = [];
+  corrige = [];
+  debogue = [];
+  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, unattended: false, answer: () => true });
+  await h.instance.validate(join(base, 'Jarvis'));
+  await h.instance.importProject(depot(nom));
+  const done = await h.instance.startMission('modify', DEMANDE, true, nom);
+  return { mission: done.mission!, task: done.codeTask! };
+}
+
+describe('la méthode donnée par Jarvis (tâche 03o)', () => {
+  it('un cas sans essai est rappelé une fois avant les tests, et son essai trouve l’erreur', async () => {
+    const { mission: m, task } = await mission('methodeun', { premiers: UNE });
+    expect(modifie[0]).toContain('2. « écartée deux fois de suite » : écarter, écarter, reprendre');
+    expect(rappels).toHaveLength(1);
+    expect(rappels[0]).toContain('écartée deux fois de suite');
+    expect(rappels[0]).not.toContain('rend son état');
+    expect(corrige).toHaveLength(1);
+    expect(corrige[0]).toContain('obtenu ecartee, attendu gardee');
+    expect(corrige[0]).toContain('Suis cette valeur à chaque étape');
+    expect(task.cases?.map((c) => c.tested)).toEqual([true, true]);
+    expect(task.report?.markdown).toContain('- essai écrit : écartée deux fois de suite');
+    expect(m.status).toBe('finished');
+  }, 90_000);
+
+  it('une piste qui cite une valeur absente de la sortie est écartée, et c’est écrit', async () => {
+    const { mission: m } = await mission('methodedeux', { preuve: 'obtenu neuve' });
+    expect(corrige[0]).toContain('Piste écartée : mauvaise piste');
+    expect(corrige[0]).not.toContain('changer reprendre');
+    expect(JSON.stringify(m.steps)).toContain('Aucune piste gardée');
+  }, 90_000);
+
+  it('le même échec deux fois : une autre cause est demandée, avec ce qui avait été changé', async () => {
+    const { task } = await mission('methodetrois', { corrections: [RETOUCHE, JUSTE], preuve: 'obtenu ecartee' });
+    expect(corrige).toHaveLength(2);
+    expect(corrige[0]).toContain('changer reprendre');
+    expect(corrige[0]).not.toContain('La cause est donc ailleurs');
+    expect(corrige[1]).toContain('La cause est donc ailleurs');
+    expect(corrige[1]).toContain('String(i.etat)');
+    expect(debogue[1]).toContain('La cause est donc ailleurs');
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+
+  it('trois fois le même échec : arrêt net, comme avant', async () => {
+    const { task } = await mission('methodequatre', { corrections: [RETOUCHE, NAIF, RETOUCHE] });
+    expect(corrige).toHaveLength(2);
+    expect(task.repeatedFailure?.unused).toBe(1);
+  }, 90_000);
+
+  it('pas de cas rendus : la mission se déroule sans eux, sans appel de plus', async () => {
+    const { task } = await mission('methodecinq', { cas: undefined });
+    expect(task.cases).toBeUndefined();
+    expect(rappels).toHaveLength(0);
+    expect(task.report?.verdict).toBe('success');
+  }, 90_000);
+});

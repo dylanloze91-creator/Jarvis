@@ -9,6 +9,7 @@ import {
   type GoalOutput,
   type ReviewerOutput,
 } from './specialistSchemas.js';
+import { DIAGNOSIS_PROOF_RULE } from '../taskMethod.js';
 import { MEMORY_BLOCK_MAX } from './workSheet.js';
 
 export const GOAL_MARKER = 'ÉTAPE : OBJECTIF';
@@ -117,7 +118,7 @@ export function designContext(
     if (a.risks.length) lines.push(`Risques : ${a.risks.map((r) => r.risk).join(' ; ')}`);
   } else if (role === 'DEBUGGER') {
     const d = output as DebuggerOutput;
-    lines.push('Diagnostic :');
+    lines.push('Diagnostic (une piste à vérifier dans le code, pas un ordre) :');
     for (const h of d.hypotheses)
       lines.push(`- ${h.cause}${h.file ? ` (${h.file})` : ''} → ${h.fix}`);
   } else {
@@ -274,15 +275,16 @@ export function diagnoseSystem(project: ProjectProfile): string {
   return `${head('DEBUGGER', DIAGNOSE_MARKER, project)}
 Des tests échouent après une modification. Explique les causes probables et la correction, sans rien modifier. ${READ_ONLY}
 Savoir métier (Débogueur) :
-${CODE_MODEL_DEBUGGER_KNOWLEDGE}`;
+${CODE_MODEL_DEBUGGER_KNOWLEDGE}
+${DIAGNOSIS_PROOF_RULE}`;
 }
 
 /** `brief` : la demande d'origine passe avant l'avis d'une revue (tâche 03l). */
-export function diagnosePrompt(failures: string[], excerpts: string[], brief?: MissionBrief): string {
+export function diagnosePrompt(failures: string[], excerpts: string[], brief?: MissionBrief, tried = ''): string {
   const origin = brief
     ? `${briefBlock(brief)}\n\nLa demande ci-dessus passe avant tout : une correction qui retire ce qu'elle demande est fausse, même si la revue la propose.\n\n`
     : '';
-  return `${origin}Échecs :\n${failures
+  return `${origin}${tried ? `${tried}\n\n` : ''}Échecs :\n${failures
     .slice(0, 20)
     .map((f) => `- ${f}`)
     .join('\n')}\n\nExtraits des sorties :\n${excerpts.join('\n---\n').slice(0, 6_000)}`;

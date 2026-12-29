@@ -65,6 +65,15 @@ import {
   type LearningRecord,
 } from '@jarvis/core';
 import {
+  CASES_PLAN_RULE,
+  casesEditRule,
+  casesWithoutTest,
+  changedSince,
+  FIX_METHOD,
+  missingTestsNudge,
+  readCases,
+  sameFailureRule,
+  uncoveredParts,
   fixProofFailure,
   FIX_UNPROVEN_VERDICT,
   isSourceFile,
@@ -75,7 +84,7 @@ import {
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
@@ -318,7 +327,68 @@ export class TaskRun extends TaskRunBase {
     const proof = this.hooks.proveFix
       ? 'C’est la correction d’un bug : prévois aussi le fichier de tests (existant, ou nouveau s’il n’y en a pas) où un essai montrera la panne, rouge avec le code actuel et vert après. Dans « tests », mets la suite qui le lance.'
       : null;
-    return [prompt, proof, this.hooks.planContext].filter(Boolean).join('\n\n');
+    return [prompt, proof, this.byMethod ? CASES_PLAN_RULE : null, this.hooks.planContext].filter(Boolean).join('\n\n');
+  }
+
+  /** La méthode n'a de sens que si le projet a des essais, et si le modèle ne rend pas des fichiers entiers d'un gabarit. */
+  private get byMethod(): boolean {
+    return this.hooks.method === true && !this.hooks.fileByFile && Object.keys(this.profile.testSuites).some(suiteExpectsTestCounts);
+  }
+
+  /** Les cas du plan, gardés avec la tâche. Rien de lisible : la mission continue comme avant. */
+  private keepCases(raw: unknown): void {
+    if (!this.byMethod) return;
+    const { cases, invented } = readCases(raw, this.state.request);
+    for (const asked of invented) this.host.log(`Cas écarté, ses mots ne viennent pas de la demande : ${asked}`);
+    if (!cases.length) {
+      this.host.log('La demande n’a pas été découpée en cas par le modèle : la mission continue sans.');
+      return;
+    }
+    this.state.cases = cases.map((item) => ({ ...item, tested: item.check ? false : null }));
+  }
+
+  private get testFiles(): string[] {
+    const planned = (this.reviewed?.files ?? []).filter((file) => file.action !== 'delete' && !file.problem).map((file) => file.path);
+    return [...new Set([...planned, ...this.state.diff.map((file) => file.path)])].filter(isTestFile);
+  }
+
+  /** Quels cas ont leur essai, relu dans la copie isolée. */
+  private checkCases(): NonNullable<CodeTaskState['cases']> {
+    const cases = this.state.cases ?? [];
+    if (!cases.length || !this.sandbox) return [];
+    const sources = this.testFiles.flatMap((path) => {
+      try {
+        return [readFileSync(join(this.sandbox!.path, path), 'utf8')];
+      } catch {
+        return [];
+      }
+    });
+    const missing = new Set(casesWithoutTest(cases, sources).map((item) => item.asked));
+    for (const item of cases) if (item.check) item.tested = !missing.has(item.asked);
+    return cases.filter((item) => item.tested === false);
+  }
+
+  /** Le modèle dit avoir fini : un cas sans essai lui est rappelé une fois, avant de lancer les tests. */
+  private caseNudge(before: ToolLoopInput['nudge']): ToolLoopInput['nudge'] {
+    if (!this.state.cases?.length) return before;
+    let asked = false;
+    return (answer, calls) => {
+      const first = before?.(answer, calls);
+      if (first) return first;
+      if (asked || !calls.some((call) => call.status === 'ok' && WRITE_TOOLS.has(call.name))) return null;
+      asked = true;
+      const missing = this.checkCases();
+      // Sans fichier d'essai au plan, le lui demander ne ferait que buter sur « hors du plan ».
+      return missing.length && this.testFiles.length ? missingTestsNudge(missing, this.testFiles) : null;
+    };
+  }
+
+  /** Les essais du plan déjà rouges avant toute modification, avec leur sortie. */
+  private redBefore(): string {
+    if (!this.byMethod) return '';
+    const names = this.testFiles.map((path) => path.split('/').at(-1)!);
+    const red = (this.state.baseline ?? []).filter((run) => suiteExpectsTestCounts(run.suite) && run.failures.some((failure) => names.some((name) => failure.includes(name))));
+    return red.length ? `Déjà rouge avant ta modification, sortie de l’essai :\n${red.map((run) => run.excerpt).join('\n').slice(0, 3_000)}` : '';
   }
 
   get awaitingApproval(): boolean {
@@ -1499,6 +1569,7 @@ export class TaskRun extends TaskRunBase {
       checked = this.hooks.presetPlan;
     } else {
       const plan = this.withAskedTest(await this.makePlan(code, signal, pause));
+      this.keepCases(plan.cases);
       checked = review(plan);
     }
     const entry = this.hooks.fallbackPlan;
@@ -1630,11 +1701,11 @@ export class TaskRun extends TaskRunBase {
           {
             tools,
             system: editSystemPrompt(reviewed, this.profile, editManual),
-            prompt: editPrompt(state.request),
+            prompt: [editPrompt(state.request), casesEditRule(state.cases ?? [], state.cases?.length ? uncoveredParts(state.request, state.cases) : []), this.redBefore()].filter(Boolean).join('\n\n'),
             maxRounds: 24,
             requestConfirmation: (request) => this.decide(request, signal),
             beforeRound: pause,
-            nudge: this.writeNudge('edit'),
+            nudge: this.caseNudge(this.writeNudge('edit')),
             adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
           },
           STEP_LIMITS.edit,
@@ -1696,6 +1767,9 @@ export class TaskRun extends TaskRunBase {
     }
     let previous = failureSignature(run.newFailures);
     let wroteNothing = false;
+    /** Ce que la dernière correction a changé, et si une autre cause a déjà été demandée pour le même échec (tâche 03o). */
+    let lastFix: { failures: string[]; changed: string[] } | null = null;
+    let otherCauseAsked = false;
     try {
       while (!run.ok && state.attempts < state.maxAttempts) {
         const n = (state.attempts += 1);
@@ -1706,6 +1780,8 @@ export class TaskRun extends TaskRunBase {
         if (this.hooks.refreshManual) {
           await this.hooks.refreshManual(run.newFailures);
         }
+        const resisted = this.byMethod && lastFix ? run.newFailures.filter((failure) => lastFix!.failures.includes(failure)) : [];
+        const tried = sameFailureRule(resisted, lastFix?.changed ?? []);
         let diagnosis = '';
         if (this.hooks.diagnose) {
           this.hooks.onPhase?.('diagnose', 'running', `${run.newFailures.length} échec(s)`);
@@ -1718,6 +1794,7 @@ export class TaskRun extends TaskRunBase {
                 toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files']),
                 signal,
               ),
+              tried,
             );
             this.hooks.onPhase?.('diagnose', 'done', diagnosis.split('\n')[0]);
           } catch (error) {
@@ -1760,7 +1837,7 @@ export class TaskRun extends TaskRunBase {
               {
                 tools,
                 system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
-                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nDiagnostic du débogueur :\n${diagnosis}` : ''}`,
+                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nPiste du débogueur (à vérifier, elle peut se tromper) :\n${diagnosis}` : ''}${tried ? `\n\n${tried}` : ''}${this.byMethod ? `\n\n${FIX_METHOD}` : ''}`,
                 maxRounds: 16,
                 requestConfirmation: (request) => this.decide(request, signal),
                 beforeRound: pause,
@@ -1798,6 +1875,7 @@ export class TaskRun extends TaskRunBase {
           continue;
         }
         wroteNothing = false;
+        lastFix = { failures: run.newFailures, changed: changedSince(beforeFix, await this.sandbox.diff(signal)) };
         this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
           files: state.diff.map((f) => f.path),
           tokPerSec: speed(fix.usage),
@@ -1830,6 +1908,12 @@ export class TaskRun extends TaskRunBase {
         const current = failureSignature(run.newFailures);
         if (!run.ok && current === previous && n < state.maxAttempts) {
           if (this.green) break;
+          // Le même échec deux fois : une seule fois, on demande une autre cause. Ensuite, arrêt net comme avant.
+          if (this.byMethod && !otherCauseAsked) {
+            otherCauseAsked = true;
+            this.host.log(`Correction ${n} : même échec qu’avant, une autre cause est demandée.`);
+            continue;
+          }
           const launchFailure = run.newFailures.some((failure) =>
             failure.startsWith('Lancement réel du projet :'),
           );
@@ -1859,6 +1943,7 @@ export class TaskRun extends TaskRunBase {
       run.ok = false;
     }
     if (!run.ok && this.green) run = await this.backToGreen(step, signal);
+    this.checkCases();
     if (run.ok) await this.checkpoint('Livraison', signal);
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);

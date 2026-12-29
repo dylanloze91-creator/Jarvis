@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -21,7 +21,8 @@ import {
   designSystem,
   diagnosePrompt,
   diagnoseSystem,
-  diagnosisText,
+  checkDiagnosis,
+  normalizeRepoRelative,
   documentationSchema,
   factoryPrompt,
   factorySchema,
@@ -2642,6 +2643,7 @@ export class MissionWorkflow {
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
       proveFix: kind === 'fix',
+      method: kind === 'fix' || kind === 'modify',
       runtimeLaunchCheck:
         template === 'web-game' && this.deps.verifyWebGameRuntime
           ? (root, signal) =>
@@ -2697,7 +2699,7 @@ export class MissionWorkflow {
           structured,
         };
       },
-      diagnose: async (failures, excerpts, signal, tools) => {
+      diagnose: async (failures, excerpts, signal, tools, tried) => {
         const model = this.modelFor('DEBUGGER');
         const id = this.open.get('diagnose')!;
         const run = await this.specialist(
@@ -2705,7 +2707,7 @@ export class MissionWorkflow {
           'DEBUGGER',
           {
             system: diagnoseSystem(this.profile),
-            prompt: diagnosePrompt(failures, excerpts, brief),
+            prompt: diagnosePrompt(failures, excerpts, brief, tried),
             schema: debuggerSchema,
             tools,
             maxRounds: 6,
@@ -2714,7 +2716,18 @@ export class MissionWorkflow {
           signal,
           root,
         ).finally(() => (model !== coder ? this.switchModel(coder) : undefined));
-        return diagnosisText(run.output);
+        const copy = this.host.currentTask()?.worktreePath;
+        const { text, rejected } = checkDiagnosis(run.output, [...failures, ...excerpts], (path) => {
+          const rel = normalizeRepoRelative(path);
+          if (!copy || !rel) return null;
+          try {
+            return readFileSync(join(copy, rel), 'utf8');
+          } catch {
+            return null;
+          }
+        });
+        // Écrit dans l'étape de la mission et donné au codeur : une piste écartée ne se retrouve pas plus loin.
+        return [text || 'Aucune piste gardée : pars de la sortie de l’essai.', ...rejected.map((why) => `Piste écartée : ${why}`)].join('\n');
       },
     };
   }

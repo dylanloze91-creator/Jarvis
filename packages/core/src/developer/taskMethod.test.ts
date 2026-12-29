@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { diagnosePrompt } from './engine/missionPrompts.js';
+import { parsePlanReply } from './taskPrompts.js';
+import { casesEditRule, casesWithoutTest, changedSince, checkDiagnosis, readCases, sameFailureRule, uncoveredParts } from './taskMethod.js';
+import { testExcerpt } from './testOutput.js';
+
+/** La demande de la mission 09d-3 (29 décembre 2026) : 7 sur 9, un cas lu de travers, un diagnostic faux suivi. */
+const DEMANDE = `Ajoute deux fonctions :
+- un projet null ou vide enlève le projet ;
+- reprendre une idée écartée lui rend l'état qu'elle avait avant, même si je l'ai écartée deux fois de suite ;
+- un identifiant inconnu donne une erreur en français qui le cite ;
+- la liste que je donne n'est jamais modifiée.`;
+const CAS = [
+  { demande: 'un projet null ou vide enlève le projet', essai: 'changer avec null → projet null' },
+  { demande: "reprendre une idée écartée lui rend l'état qu'elle avait avant", essai: 'écarter, reprendre → gardee' },
+  { demande: "écartée deux fois de suite", essai: 'écarter, écarter, reprendre → gardee' },
+  { demande: 'un identifiant inconnu donne une erreur en français qui le cite', essai: 'reprendre("x") → erreur avec x' },
+];
+
+describe('la demande découpée en cas (tâche 03o)', () => {
+  it('garde les cas de la demande, écarte celui qui est inventé', () => {
+    const { cases, invented } = readCases([...CAS, { demande: 'afficher un bouton rouge dans la barre', essai: 'clic' }], DEMANDE);
+    expect(cases).toHaveLength(4);
+    expect(cases[2]).toEqual({ asked: 'écartée deux fois de suite', check: 'écarter, écarter, reprendre → gardee' });
+    expect(invented).toEqual(['afficher un bouton rouge dans la barre']);
+  });
+
+  it.each([undefined, null, 'texte', {}, [3, null, {}]])('rien de lisible (%j) : aucun cas, aucune erreur', (raw) => {
+    expect(readCases(raw, DEMANDE)).toEqual({ cases: [], invented: [] });
+  });
+
+  it('dit le passage qu’aucun cas ne reprend', () => {
+    const { cases } = readCases(CAS, DEMANDE);
+    expect(uncoveredParts(DEMANDE, cases)).toEqual(["la liste que je donne n'est jamais modifiée"]);
+    expect(casesEditRule(cases, uncoveredParts(DEMANDE, cases))).toContain('jamais modifiée');
+    expect(casesEditRule([], [])).toBe('');
+  });
+
+  it('un titre ne sert qu’à un cas : « écartée » une fois ne vaut pas « deux fois de suite »', () => {
+    const { cases } = readCases(CAS, DEMANDE);
+    const essais = `
+  it('un projet null ou vide enlève le projet', () => {});
+  it("reprendre une idée écartée lui rend l'état qu'elle avait avant", () => {});
+  // écartée deux fois de suite : 'à faire'
+  it('un identifiant inconnu donne une erreur en français qui le cite', () => {});`;
+    expect(casesWithoutTest(cases, [essais]).map((c) => c.asked)).toEqual(['écartée deux fois de suite']);
+    expect(casesWithoutTest(cases, [`${essais}\n  it('idée écartée deux fois de suite : état d’avant', () => {});`])).toEqual([]);
+  });
+
+  it('reconnaît un essai Python ou .NET, et ne réclame rien pour une couleur', () => {
+    const cases = [{ asked: 'idée écartée deux fois', check: 'x' }, { asked: 'le bouton en bleu', check: '' }];
+    expect(casesWithoutTest(cases, ['def test_idee_ecartee_deux_fois():'])).toEqual([]);
+    expect(casesWithoutTest(cases, ['public void IdeeEcarteeDeuxFois()'])).toEqual([]);
+    expect(casesWithoutTest(cases, []).map((c) => c.asked)).toEqual(['idée écartée deux fois']);
+  });
+
+  it('le plan garde les cas, et un « cas » illisible ne le fait jamais refuser', () => {
+    const plan = (cas: unknown) => parsePlanReply(JSON.stringify({ fichiers: [{ chemin: 'src/a.ts' }], ...(cas === undefined ? {} : { cas }) }));
+    expect(plan(CAS).cases).toEqual(CAS);
+    expect(plan('n’importe quoi').files).toHaveLength(1);
+    expect('cases' in plan(undefined)).toBe(false);
+  });
+});
+
+describe('un diagnostic est une piste (tâche 03o)', () => {
+  const sortie = ["AssertionError: expected 'neuve' to be 'gardee' // Object.is equality"];
+  const code = "const etat = idee.avant ?? 'neuve';\n";
+  const avis = (h: object) => checkDiagnosis({ hypotheses: [{ cause: 'c', file: 'a.ts', fix: 'f', ...h }], chosen: 0, filesToRead: [] }, sortie, () => code);
+
+  it('garde ce qui colle à la sortie, même guillemets ou espaces changés', () => {
+    expect(avis({ preuve: "« expected  ‘neuve’ to be 'gardee' »", ligne: "const etat = idee.avant ?? 'neuve';" }).text).toContain('→ c (a.ts) : f [vu dans la sortie');
+  });
+  it('écarte une valeur absente de la sortie, ou une ligne absente du fichier', () => {
+    expect(avis({ preuve: "expected 'ecartee'" })).toMatchObject({ text: '', rejected: [expect.stringContaining('n’est pas dans la sortie')] });
+    expect(avis({ ligne: 'return idee.projet;' }).rejected[0]).toContain('n’est pas dans a.ts');
+  });
+  it('sans citation, la piste reste et le dit', () => expect(avis({}).text).toContain('[sans preuve]'));
+  it('celle qui est choisie passe devant, et un rejet n’emporte pas les autres', () => {
+    const r = checkDiagnosis({ hypotheses: [{ cause: 'a', fix: 'x' }, { cause: 'b', fix: 'y' }, { cause: 'z', fix: 'y', preuve: 'absent' }], chosen: 1, filesToRead: [] }, sortie, () => null);
+    expect(r.text.split('\n')).toEqual(['→ b : y [sans preuve]', '- a : x [sans preuve]']);
+    expect(r.rejected).toHaveLength(1);
+  });
+});
+
+describe('le même échec deux fois (tâche 03o)', () => {
+  it('montre ce que la correction d’avant avait changé', () => {
+    const avant = '--- a/x.ts\n+++ b/x.ts\n+const a = 1;\n';
+    expect(changedSince(avant, `${avant}-const b = 1;\n+const b = 2;\n`)).toEqual(['-const b = 1;', '+const b = 2;']);
+    const regle = sameFailureRule(['test: x'], ['+const b = 2;']);
+    expect(regle).toContain('+const b = 2;');
+    expect(diagnosePrompt(['test: x'], [], undefined, regle)).toContain('La cause est donc ailleurs');
+    expect(sameFailureRule([], ['+x'])).toBe('');
+  });
+});
+
+describe('la sortie de l’essai garde ses valeurs (tâche 03o)', () => {
+  it('attendu, obtenu et ligne de l’essai, même noyés dans une longue suite', () => {
+    const bruit = Array.from({ length: 400 }, (_, i) => ` ✓ src/f${i}.test.ts (3 tests) error ${i}`);
+    const sortie = [
+      ...bruit,
+      '⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯',
+      '',
+      ' FAIL  src/idees.test.ts > idées > écartée deux fois de suite',
+      "AssertionError: expected { etat: 'neuve' } to match object { etat: 'gardee' }",
+      '',
+      '- Expected',
+      '+ Received',
+      '',
+      '-   "etat": "gardee",',
+      '+   "etat": "neuve",',
+      ' ❯ src/idees.test.ts:12:20',
+      '⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯',
+      ...bruit.slice(0, 40),
+    ].join('\n');
+    const extrait = testExcerpt(sortie);
+    for (const morceau of ['+   "etat": "neuve"', '-   "etat": "gardee"', 'idees.test.ts:12:20']) expect(extrait).toContain(morceau);
+    expect(extrait.split('\n').length).toBeLessThanOrEqual(60);
+  });
+});
