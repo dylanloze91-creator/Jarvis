@@ -16,12 +16,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 17 h 52.
+Écrit le 29/12, 18 h 53.
 
 - **Dans la version commune depuis cet après-midi** : annuler une mission en parlant ; lancer ou refuser une mission proposée avec ses mots ; la discussion de Développeur qui suit le dernier message ; « Mon monde » et le carnet de réponses. Suite complète verte.
 - **La recherche avec ta clé Tavily : 11 sur 20, il en fallait 16.** Rien de faux n'est annoncé comme sûr, mais cinq fois Jarvis lit les bonnes pages puis dit « rien trouvé de sûr », parce qu'un détail en trop fait jeter toute la réponse. Repartie chez le senior. Ta clé est retirée de mon Jarvis d'essai.
-- **Trouvé et réparé** : Qwen 4 relisait les mêmes fichiers sans jamais écrire, parce que Jarvis lui donnait trop peu de place. Il écrit maintenant au premier passage. Reste un point, chez le correcteur.
-- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre, aucune de plus aujourd'hui depuis ce matin. Les supports d'impression, refaits de zéro : raté, 4 cas sur 9. Il voit son erreur, mais la corrige au hasard ; le senior s'en occupe.
+- **Le topo de l'équipe** : dix textes justes sur dix avec le vrai Qwen 4. Ma part est bonne, j'attends le vérificateur.
+- **À corriger** : au Holo desk, « dégage ça » marche, mais « dégage le trou » reçoit une réponse absurde. Le bureau 3D s'ouvre et compte juste, mais il oublie deux cartes renvoyées et prend presque deux cœurs du processeur tant qu'il est visible ; réduit, presque rien.
+- **Trouvé et réparé** : Qwen 4 relisait les mêmes fichiers sans jamais écrire. Il écrit maintenant au premier passage. Reste un point, chez le correcteur.
+- **Qwen 4, l'apprenti** : 2 missions réussies sur 8, aucune de plus depuis ce matin. Supports d'impression : raté, 4 cas sur 9. Couleurs à la voix : à refaire, le PC était trop chargé et il s'est perdu dans des essais sans rapport.
 - **À demander à Dylan** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, un oui pour la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 

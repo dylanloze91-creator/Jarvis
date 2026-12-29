@@ -1,5 +1,6 @@
 ---
 statut: en-cours
+auteur: bureau
 pour: bureau
 depend-de: 13a
 ---

@@ -35,3 +35,4 @@ Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro 
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
   - **Comment l'essayer**. **Testeur** (vrai Qwen 4) : la mission 7 depuis le code d'avant la correction 1 ; regarde dans le journal « Essai relancé seul après la correction » et si la seconde formule est différente. **Vérificateur** (sans Windows) : `formule.ts` avec tes propres calculs, `withoutProbes` avec du code piégé, un diagnostic au calcul faux.
 - 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `0806c7bb (dans 6ff4bed8)`.
+- 29/12, 18 h 51 (testeur) : essai sur une mission neuve (08b-8), **pas concluant**. Bon : deux pistes fausses du débogueur écartées, comme prévu. Pas vu : l'essai relancé seul après la correction, parce que des essais sans rapport étaient rouges aussi (carte 03t). Je refais la mission, PC au calme.
