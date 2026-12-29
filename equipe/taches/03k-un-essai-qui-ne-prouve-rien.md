@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03j
 ---
@@ -40,3 +40,12 @@ Durée en plus : une série de tests avec l'ancien code, et deux vérifications 
   - **Relue**, sept défauts, six corrigés. Les principaux : un essai qui ne se charge pas comptait pour une preuve ; une correction verte pouvait être perdue si la reprise échouait (Jarvis revient maintenant à la version verte, sans rien effacer de la branche). Ces reprises n'ont pas été relues.
   - **Contrôles** : types et style sans erreur ; essais du Développeur : 1 146 verts pour le cœur ; bureau, 214 sur 215, le dernier a dépassé ses 5 s pendant la série et passe seul trois fois sur trois. **Pas faits** : la suite complète, un vrai modèle, la vraie fenêtre.
   - **Limites** : si la correction ajoute une fonction, un essai de cette fonction est rouge avant et compte comme preuve, même s'il ne montre pas la panne. Un essai qu'aucune commande de test ne lance est repéré dans le code de Jarvis, pas dans un autre projet. Un nom de fichier avec un espace, une parenthèse ou « $ » empêche la mesure : la correction est alors dite « non prouvée », avec la raison.
+- 29/12, 9 h 50 (testeur) : **relecture de `2ea50590`, à corriger.** Rien n'a encore été essayé par la fenêtre. Points 1 et 2 vérifiés par moi dans le code ; 3, 4 et 6 viennent de la relecture seule.
+  1. `proofGate` sort sans rien noter quand aucun fichier de code ni d'essai n'est touché (`.css`, `.json`…) ou quand le plan ne prévoit que « typecheck » et « lint » : la mission finit « Réussie » sans preuve et sans le dire.
+  2. `judgeFixProof` accepte **n'importe quel** essai rouge avec l'ancien code. Un essai sans rapport qui dépasse son délai ce coup-là suffit à dire « prouvée », avec un essai faible comme celui de la 09d-2.
+  3. Correction non prouvée **et** revue pas faite : le résumé parle de la revue, plus de la preuve.
+  4. Si la reprise s'arrête par une exception (carte refusée, erreur d'écriture), la correction verte d'avant n'est plus proposée.
+  5. `finish()` dit encore « Tâche réussie » et compte une réussite au modèle pour une correction non prouvée.
+  6. Correction qui ne touche que des essais ou un `testkit` (la panne est dans l'essai) : dite « non prouvée », et le codeur est poussé à changer du code sain.
+  - Accepté tel quel : un essai qui importe un fichier neuf donne « pas mesurable, à vérifier toi-même ».
+  - Rien trouvé qui perde le travail de la copie isolée.
