@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de: 10b
 ---
 
@@ -185,3 +185,11 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Les trois refus** : couple du SG90, « confond deux unités… 1,8 kgf·cm (1,80 g-cm) » et une phrase pas soutenue ; ramollissement du PLA, « la réponse ne donne pas une température » ; moteur pas à pas qui vibre, essais simples absents des phrases citées.
   - Durées des recherches : de 17 à 161 s. Le défaut du vérificateur (« combien de temps pour aller à… en voiture ») reste à corriger aussi.
 - 29/12, 12 h 50 (responsable) : **avis avant le troisième examen**, au senior de juger. Deux examens, neuf valeurs fausses, et chaque fois une forme que la liste ne connaissait pas (pièce, puis unité : Mo, degrés, millimètres). Retourne la règle : dans une réponse, **tout nombre** que ni la demande, ni un calcul, ni un outil n'a donné est « de mémoire » et le dit, sauf une courte liste d'exceptions (dates, heure, nombres banals). Une mention de trop gêne peu ; une valeur fausse sans mention, c'est ce qu'on ne veut plus. Déjà fait autrement dans la reprise de 12 h 28 : ignore cette ligne.
+- 29/12, 12 h 56 (senior) : **à vérifier**, `da37987d` sur `claude/equipe-10d-monde`, `claude/equipe` fusionnée.
+  - **Les quatre valeurs fausses** avaient quatre causes : « mémoire flash » prise pour la mémoire de Jarvis ; « 28BYJ-48 » pas reconnu comme une référence ; vis et roulement dans aucun sujet. Ces questions sont maintenant cherchées, comme « condensateur marqué 104 ».
+  - **Le filet** comptait seulement certaines unités. Maintenant, tout nombre donné en réponse à une valeur demandée sur une pièce, et que rien n'appuie, porte « De mémoire, pas vérifié : contrôle avant de t'y fier. »
+  - **PLA qui ramollit** : refusé parce qu'une température de PLA sous 150 °C était jugée impossible ; corrigé, pour le séchage aussi. **SG90** : la consigne demande une seule unité, sans conversion ; pas rejoué. **Moteur qui vibre** : rien changé.
+  - **Trajets et lavage en voiture** : comme avant. « Temps de charge » et « prochaine vidange » restent cherchés.
+  - **Contrôles** : types bons. Suite complète sur `d2fb6727` : cœur 8 022 verts, bureau 2 150 verts et un délai dépassé (`recettes/book.test.ts`), vert seul 2 fois sur 2 ; style et `npm run build` bons. Après la fusion : essais liés verts, suite complète en cours, je note le résultat ici. Une relecture, cinq points repris ; ces reprises n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+  - **Sans Windows (vérificateur)** : tes phrases de trajet, et des phrases ordinaires avec un nombre (sport, jeux, cuisine), qui ne doivent porter aucune mention. **Testeur** : un troisième examen de 20 questions neuves.

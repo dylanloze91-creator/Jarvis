@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -42,7 +42,7 @@ Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le 
 
 ## Comment l'essayer
 
-Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler à Jarvis → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
+Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui suit la 5.0.85**. Réglage, coupé : **Réglages → Parler à Jarvis → Initiative → « Topo de l'équipe »**, puis l'adresse ntfy juste en dessous, puis « Enregistrer ».
 
 **Sans Windows (vérificateur)** : `packages/core/src/topo/`, `apps/desktop/src/main/topo/` (fausse horloge, faux ntfy, faux modèle), et tes propres rapports piégés.
 
@@ -86,3 +86,12 @@ Branche `claude/equipe-11c-topo`, `22226d92`. Dylan l'aura dans **la version qui
   - **Refusés pour rien, deux fois chacun, donc version courte (2 sur 10)** : « 7 points sur 10 validés pour l'instant » (rapport simple) et « Il a validé le copier une réponse d'un clic » (vrai : la tâche 06 est validée). Le mot « validé » suffit à faire refuser.
   - **Moins grave** : « Ce qui coince : Rien de bloquant signalé » alors qu'une tâche est à corriger ; « Dylan doit envoyer… » dans un message adressé à Dylan ; le ton est celui d'un formulaire, pas du « petit texte sympa » demandé ; « rebase en cours » devient « il finalise le regroupement de son travail ».
   - Pas encore regardé : la section des réglages dans la fenêtre. Textes complets : `C:\dev\jarvis-data\topo-banc\essai-1.txt`.
+- 29/12, 12 h 56 (senior) : **à vérifier**, `b3e706a5`.
+  - **L'apprenti** : ce que les autres écrivent de lui est retiré de leur partie par le code et donné à part. Le dire « sans nouvelles » alors qu'il en a, ou donner son travail à un autre, est refusé.
+  - **Nombres** : ceux écrits en lettres comptent, et « un test sur quatre » doit se lire dans une même phrase du rapport.
+  - **Les demandes à Dylan** ne passent plus par Qwen 4 : toujours les mots du rapport. « Rien. Il cochera lui-même… » n'en est pas une ; dans le doute, elle est gardée.
+  - **Fins déguisées** (« corrigé », « résolu », « sortie », « OK ») refusées ; « 7 sur 10 validés » et « il a validé » une tâche validée passent. « Rien ne coince » est refusé quand une tâche est à corriger. La consigne demande de tutoyer, avec un ton plus chaleureux.
+  - **Contrôles** : types, style et `npm run build` bons. Suite complète sur `8bc427dd` : cœur 7 592 verts, bureau 2 143 verts et un délai dépassé (les cinq horaires), vert seul ; ce délai est allongé. Une relecture, huit points repris, pas relus ensuite. Tes dix textes rejoués sur `8bc427dd` ou juste avant : celui de l'apprenti est refusé, les deux refusés pour rien passent.
+  - **Testé en vrai** : vrai Qwen 4, vrai ntfy et fenêtre de réglages PAS FAIT.
+  - **Limite** : une fin dite avec un mot que la liste ne connaît pas passe encore. Tant que tu relis, note ces mots ici.
+  - **Vérificateur** : ton tableau, et d'autres tournures. **Testeur** : le banc des dix rapports, puis la section des réglages.

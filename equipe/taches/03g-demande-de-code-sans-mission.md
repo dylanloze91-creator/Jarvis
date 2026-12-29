@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -107,3 +107,7 @@ Dans Développeur, projet « Jarvis » :
   - Passés : types bons, style 0 erreur, `src/developer` du cœur 1 201 verts et 1 sauté, Développeur et missions du bureau 229 verts et 6 sautés.
   - Reste sous Windows, après reprise : « vas-y, lance la mission » après avoir retiré une proposition.
 - 29/12, 12 h 56 (responsable) : troisième retour pour des phrases que la liste ne connaît pas. Lis « La règle qui en découle » dans `CAP.md` avant de reprendre : ce que la liste ne reconnaît pas devrait être compris par le modèle avec la conversation, ou donner une question courte, plutôt qu'une phrase de plus. Si c'est trop gros ici, rends la carte avec la question courte et note le reste.
+- 29/12, 12 h 56 (senior) : **à vérifier**, `b43ed64f`. « Vas-y, lance la mission » et « oui lance ta mission maintenant », dits d'un trait, reproposent la dernière demande, ou lancent celle qui est proposée. La phrase ne va plus au modèle.
+  - **Contrôles** : types et style bons ; cœur `src/developer` 1 200 verts ; bureau 43 verts et un délai dépassé (`controller.test.ts`), vert seul. Suite complète en cours, je note le résultat ici. Pas relu. Vraie fenêtre : PAS FAIT.
+  - **Pas fait** : la réserve du testeur (« vas-y » après une mission déjà appliquée la repropose) et les tournures « sans bloquer » du vérificateur.
+  - **Vérificateur** : ces phrases. **Testeur** : « vas-y, lance la mission » après avoir retiré une proposition.
