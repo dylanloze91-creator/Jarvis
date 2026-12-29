@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de:
 ---
@@ -21,3 +21,4 @@ Demande de Dylan, 29 décembre, 17 h 26 : l'équipe compte cinq agents Claude, l
 
 ## Journal
 - 29/12, 17 h 30 (responsable) : écrite.
+- 29/12 18 h 56 (bureau, cloud) : pris. Ce que Dylan veut au fond : voir toute son équipe d'un coup d'œil, et pouvoir l'agrandir. Ce que ça ne couvrira pas : ajouter quelqu'un d'un clic (13e).
