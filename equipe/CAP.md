@@ -41,7 +41,7 @@ Mis à jour avec Dylan le 28 décembre au matin.
 4. L'assistant qui sait, avec les « pourquoi ».
 5. La vraie conversation à la voix : pouvoir le couper (début écrit, carte 10a, remis à plus tard par Dylan).
 6. La surveillance qui agit, dès que l'imprimante remarche.
-7. Après la 5.0.86 : piloter l'équipe en parlant à Jarvis (11a), puis chaque raté de Jarvis devient une tâche (11b), puis le chef d'atelier (11d).
+7. Après la 5.0.86 : piloter l'équipe en parlant à Jarvis (11a), puis chaque raté de Jarvis devient une tâche (11b), puis le chef d'atelier (11d). En fin de liste : « où j'en étais ? » (15a), les commandes à la voix (15b), creuser une idée la nuit (15c).
 8. Ensuite : chef de projet, maison, Driver's Ink.
 
 **L'apprenti** prend sa vraie part du travail (carte 03c) : par défaut, un morceau de tâche est pour lui, et la carte graphique ne reste pas libre. De vrais bogues, puis de petites fonctions sur plusieurs fichiers. Une mission plus dure sur cinq, et ce qu'il réussit seul compté à part.

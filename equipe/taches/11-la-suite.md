@@ -14,7 +14,7 @@ depend-de: 10
 
 ## Choisi par Dylan le 28 décembre au soir
 
-Après la 5.0.86 : piloter l'équipe en parlant à Jarvis (11a), puis chaque raté devient une tâche (11b), puis le chef d'atelier, qui voit quand l'équipe est bloquée (11d). Les neuf idées proposées avant par Claude ont été refusées : ne pas les reprendre.
+Après la 5.0.86 : piloter l'équipe en parlant à Jarvis (11a), puis chaque raté devient une tâche (11b), puis le chef d'atelier, qui voit quand l'équipe est bloquée (11d). Des neuf idées proposées avant par Claude, trois sont reprises (oui de Dylan, 29 décembre, 12 h 52), en fin de liste : « Où j'en étais ? » (15a), les commandes à la voix (15b), creuser une idée la nuit (15c). Les six autres restent refusées.
 
 ## Comment l'essayer
 
