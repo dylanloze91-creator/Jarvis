@@ -189,11 +189,20 @@ function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, st
   const having = (status: TeamCard['status']): TeamCard[] => state.cards.filter((card) => card.status === status);
   const [toFix, doing] = [having('a-corriger'), having('en-cours')];
   const first = pick('stuck');
-  const cards = toFix.length ? `à corriger, ${quoted(toFix, 2)}` : '';
+  const cards = toFix.length ? `à corriger, ${quoted(toFix, OTHERS)}` : '';
   // Une mauvaise nouvelle n'est jamais tue : celles que Qwen 4 n'a pas prises sont nommées, en court.
   const others = choices.stuck.filter((one) => one.text !== first);
+  const more = others.length - OTHERS;
+  const also = others.slice(0, OTHERS).map((one) => `${MEMBER_NAMES[one.member]}, « ${cut(one.text, 90)} »`).join(' ; ');
   const stuck = first
-    ? [ended(first), others.length ? ended(`Aussi : ${others.slice(0, OTHERS).map((one) => `${MEMBER_NAMES[one.member]}, « ${cut(one.text, 90)} »`).join(' ; ')}${others.length > OTHERS ? ` ; et ${others.length - OTHERS} autre${others.length > OTHERS + 1 ? 's' : ''}` : ''}`) : ''].filter(Boolean).join(' ')
+    ? [
+        ended(first),
+        others.length ? ended(`Aussi : ${also}${more > 0 ? ` ; et ${more} autre${more > 1 ? 's' : ''}` : ''}`) : '',
+        // Une carte à corriger coince aussi, même si personne ne l'a écrit dans son rapport.
+        cards ? ended(cards.replace('à', 'À')) : '',
+      ]
+        .filter(Boolean)
+        .join(' ')
     : cards || 'personne n’a rien écrit sous ce titre';
   const next = pick('next') ?? (doing.length ? `en cours, ${quoted(doing, 2)}` : 'pas encore écrite');
   const chosen = choices.done.filter((card) => draft.done.includes(card.id));

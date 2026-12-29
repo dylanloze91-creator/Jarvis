@@ -171,6 +171,11 @@ describe('choisir, jamais écrire', () => {
     expect(topo('COINCE: 1', team)).toContain(' ; et 5 autres.');
   });
 
+  it('une carte à corriger est nommée, même quand le rapport parle d’autre chose', () => {
+    const team = state({ report: { parts: { senior: '- **Ce qui coince** : le PC était pris toute la matinée.' }, questions: [] }, cards: [{ id: '20', title: 'Trier le journal', slug: 'trier-le-journal', status: 'a-corriger', for: 'senior', missions: null }] });
+    expect(topo('', team)).toContain('Ce qui coince : le PC était pris toute la matinée. À corriger, « Trier le journal ».');
+  });
+
   it.each(['**Pas encore validé** : le micro.', '**Toujours en panne** : le micro.', '**Ce qui ne marche pas** : le micro.', 'Rien ne marche à la voix.', '**Reste en panne** : le micro.'])('« %s » coince, et n’est pas « la suite »', (line) => {
     const team = state({ report: { parts: { senior: `- ${line}` }, questions: [] } });
     expect(topo('', team)).toContain(`Ce qui coince : ${line.replace(/\*\*/g, '')}\nLa suite : en cours`);
