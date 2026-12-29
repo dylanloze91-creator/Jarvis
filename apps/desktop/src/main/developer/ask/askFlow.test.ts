@@ -100,7 +100,7 @@ describe('« Poser une question » sur le code (0.5.1)', () => {
     await h.instance.validate(repo);
     const before = fake.requests.length;
     const state = await h.instance.ask('Quel est le point d’entrée ?');
-    expect(state.notice).toMatch(/aucun n’est choisi d’avance/);
+    expect(state.notice).toBe('Choisis d’abord le modèle qui code (onglet Développeur, ligne « Modèle qui code »).');
     expect(fake.requests.slice(before).some((r) => r.path === '/api/chat')).toBe(false);
   });
 });

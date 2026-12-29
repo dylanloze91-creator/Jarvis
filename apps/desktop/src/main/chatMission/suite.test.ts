@@ -152,7 +152,7 @@ describe('trois missions de suite depuis la discussion (tâche 03j)', () => {
 
     // Le suivi ne dit jamais « écriture » pendant une autre étape.
     const lines = h.states.flatMap((state) => state.projectChat?.activity ?? []);
-    expect(lines.some((line) => line.startsWith('Tests de référence'))).toBe(true);
+    expect([...new Set(lines)]).toEqual(expect.arrayContaining([expect.stringMatching(/^Dépendances de la copie isolée/)]));
     expect(lines.filter((line) => /Écriture du code et tests/.test(line))).toEqual([]);
   }, 180_000);
 

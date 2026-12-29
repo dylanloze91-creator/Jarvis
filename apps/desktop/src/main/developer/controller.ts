@@ -311,7 +311,7 @@ export class DeveloperController {
     });
     this.tasks = new CodeTaskWorkflow(
       {
-        runTask: (kind, title, steps, work) => this.runTask(kind, title, steps, work),
+        runTask: (kind, title, steps, work) => this.missionTask(kind, title, steps, work),
         ask: (request, extra, signal) => this.askUser(request, signal, extra),
         emit: () => this.emit(),
         notice: (message) => {
@@ -711,6 +711,10 @@ export class DeveloperController {
     if (needsJarvis && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = this.guard(needsJarvis);
     if (refused) return refused;
+    if (this.missions.working()) {
+      this.notice = 'Une mission est en cours : attends sa fin ou annule-la.';
+      return this.emit();
+    }
     const offer = this.missionOffer;
     if (offer?.coder && offer.request === request && offer.kind === kind) {
       // Tâche 03h : un autre modèle que celui montré sur la carte ne part pas sans un second clic.
@@ -2199,7 +2203,10 @@ export class DeveloperController {
       }
     }
     await this.missions.abandon();
-    this.notice = 'Mission annulée.';
+    this.notice =
+      this.missions.view().mission?.status === 'finished'
+        ? 'Trop tard : la mission venait de se terminer.'
+        : 'Mission annulée.';
     return this.emit();
   }
 
@@ -2209,11 +2216,23 @@ export class DeveloperController {
     return this.emit();
   }
 
+  /** Vrai jusqu'à ce que la mission ait écrit sa fin. */
+  missionWorking(): boolean {
+    return this.missions.working();
+  }
+
   /** Le rapport d'une mission plus ancienne ne touche pas au travail de la dernière. */
   private otherReport(missionId?: string): DeveloperState | null {
-    if (!missionId || this.missions.taskMissionId() === missionId) return null;
-    this.notice =
-      'Ce rapport n’est plus celui de la dernière mission : rien n’a été fait. Son travail reste dans sa copie isolée (« Ouvrir le dossier »).';
+    const owner = this.missions.taskMissionId();
+    const status = this.missions.view().mission?.status;
+    if (this.missions.working() && (status === 'running' || status === 'task')) {
+      this.notice = 'Une mission est en cours : attends sa fin, puis réessaie.';
+      return this.emit();
+    }
+    if (!missionId || owner === missionId) return null;
+    this.notice = owner === null
+      ? 'Jarvis a été relancé depuis cette mission : ce bouton ne peut plus agir. Son travail reste dans sa copie isolée (« Ouvrir le dossier »).'
+      : 'Ce rapport n’est plus celui de la dernière mission : rien n’a été fait. Son travail reste dans sa copie isolée (« Ouvrir le dossier »).';
     return this.emit();
   }
 

@@ -206,7 +206,7 @@ describe('projets (0.5.3)', () => {
     };
     const before = fake.requests.length;
     const asked = await say('Je veux un compteur de tasses dans Jarvis, avec une erreur claire si le nom est vide.');
-    expect(asked.state.missionOffer).toEqual({ projectId: 'jarvis', kind: 'modify', request: 'Je veux un compteur de tasses dans Jarvis, avec une erreur claire si le nom est vide.' });
+    expect(asked.state.missionOffer).toEqual({ projectId: 'jarvis', kind: 'modify', request: 'Je veux un compteur de tasses dans Jarvis, avec une erreur claire si le nom est vide.', coder: await h.instance.plannedCoder('modify') });
     expect(asked.last).toContain('Lancer la mission');
     expect(asked.state.mission).toBeNull();
     // « réessaie » reprend la dernière demande.

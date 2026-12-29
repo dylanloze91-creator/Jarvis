@@ -65,10 +65,11 @@ export class ChatMissionHub {
     this.activeConversationId = conversationId;
   }
 
-  /** Une mission est en cours (running, task, waiting-answers). */
+  /** Une mission se lance, travaille, attend une réponse ou écrit sa fin. */
   missionBusy(): boolean {
     const dev = this.deps.developer();
     if (!dev) return false;
+    if (this.launching || dev.missionWorking?.()) return true;
     const mission = dev.state().mission;
     if (!mission) return false;
     return mission.status === 'running' || mission.status === 'task' || mission.status === 'waiting-answers';
@@ -99,10 +100,10 @@ export class ChatMissionHub {
   async cancelMission(): Promise<string> {
     const dev = this.deps.developer();
     if (!dev || !this.missionBusy()) return 'Aucune mission n’est en cours.';
-    await dev.cancelMission();
-    return this.missionBusy()
-      ? 'J’arrête la mission : l’étape en cours se termine.'
-      : 'C’est fait : la mission est annulée. Tu peux en lancer une autre.';
+    const state = await dev.cancelMission();
+    return state.notice === 'Mission annulée.'
+      ? 'C’est fait : la mission est annulée. Tu peux en lancer une autre.'
+      : (state.notice ?? 'J’arrête la mission : l’étape en cours se termine.');
   }
 
   recordProposal(
@@ -208,7 +209,7 @@ export class ChatMissionHub {
     if (proposal.status === 'launched') return { ok: false, notice: 'Cette mission est déjà lancée.' };
     if (proposal.status === 'declined') return { ok: false, notice: 'Cette proposition a été refusée.' };
     // Une autre mission a pu démarrer entre la proposition et le clic.
-    if (this.launching || this.missionBusy()) {
+    if (this.missionBusy()) {
       return {
         ok: false,
         notice: 'Une mission est déjà en cours. Termine-la ou annule-la avant d’en lancer une autre.',

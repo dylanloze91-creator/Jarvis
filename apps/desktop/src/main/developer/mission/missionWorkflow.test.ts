@@ -252,6 +252,42 @@ describe('missions sur Jarvis (0.5.2)', () => {
     await again.instance.cancelMission();
   }, 180_000);
 
+  it('une mission qui n’a pas pu écrire ne prend pas le travail d’avant (tâche 03j)', async () => {
+    const h = createHarness({ base: join(base, 'suite'), repo, fake, developer: { codeModel: CODE } });
+    await h.instance.validate(repo);
+    askQuestions = false;
+    const first = await h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', true);
+    expect(first.mission?.taskId).toBe(first.codeTask?.id);
+    // La tâche de la deuxième est refusée avant de commencer.
+    const tasks = (h.instance as unknown as { tasks: { start: unknown; host: { notice(m: string): unknown } } }).tasks;
+    tasks.start = async () => tasks.host.notice('Dossier des copies isolées introuvable.');
+    const second = await h.instance.startMission('modify', 'Ajoute une constante AUTRE et exporte-la.', true);
+    expect(second.mission).toMatchObject({ status: 'failed', taskId: null, summary: 'Pas commencée : Dossier des copies isolées introuvable.' });
+    // Et ses boutons ne touchent pas au travail de la première.
+    expect((await h.instance.discardTask(second.mission!.id)).notice).toMatch(/plus celui de la dernière/);
+    expect(h.instance.state().codeTask?.closed).toBeNull();
+    await h.instance.discardTask();
+  }, 120_000);
+
+  it('annuler quand les tests sont déjà verts : annulée pour de vrai, rien n’est appliqué (tâche 03j)', async () => {
+    const h = createHarness({ base: join(base, 'tard'), repo, fake, developer: { codeModel: CODE } });
+    await h.instance.validate(repo);
+    askQuestions = false;
+    const running = h.instance.startMission('modify', 'Ajoute une constante VERSION et exporte-la.', true);
+    const until = Date.now() + 90_000;
+    while (!h.instance.state().codeTask?.report && Date.now() < until) await new Promise((r) => setTimeout(r, 1));
+    // Relire une vieille mission pendant que celle-ci écrit sa fin ne prend pas sa place.
+    const id = h.instance.state().mission!.id;
+    if (h.instance.missionWorking()) await h.instance.openMission('ancienne');
+    const cancelled = await h.instance.cancelMission();
+    const done = await running;
+    expect(done.mission?.id).toBe(id);
+    // Selon l'instant : annulée, ou finie avant et dite telle quelle. Jamais « annulée » sur une mission finie.
+    expect(cancelled.notice === 'Mission annulée.').toBe(done.mission?.status === 'cancelled');
+    expect(done.codeTask?.applied ?? null).toBeNull();
+    await h.instance.discardTask();
+  }, 120_000);
+
   it('question : réponse du REASONER, citation relue, sans copie isolée', async () => {
     const h = createHarness({ base, repo, fake, developer: { codeModel: CODE } });
     await h.instance.validate(repo);

@@ -859,7 +859,8 @@ export class MissionWorkflow {
   }
 
   async openMission(id: string, projectId: string = MISSION_PROJECT_ID): Promise<DeveloperState> {
-    if (this.current && (this.current.status === 'running' || this.current.status === 'task'))
+    // `flow` : une mission finie qui n'a pas encore écrit sa fin ne se fait pas prendre la place.
+    if (this.flow > 0 || (this.current && (this.current.status === 'running' || this.current.status === 'task')))
       return this.host.notice('Une mission est en cours : attends sa fin ou annule-la.');
     const mission = await this.deps.store.load(projectId, id);
     if (!mission) return this.host.notice('Mission introuvable.');
@@ -1662,7 +1663,7 @@ export class MissionWorkflow {
     await this.persist();
     const coder = this.modelFor('CODER');
     await this.switchModel(coder);
-    await this.host.startTask(mission.request, {
+    await this.writeCode(mission.request, {
       model: coder,
       hooks: this.loopHooks(root, coder, this.enrichedPlanContext(context)),
       templateId: this.project?.template,
@@ -2138,7 +2139,7 @@ export class MissionWorkflow {
           : `${mission.request}\n\n${TEMPLATE_STILL_LINE} Remplace PLAY_LEVEL dans src/level.ts : le niveau tutoriel ne compte pas.`;
       try {
         this.trace('dev-task', 'start', { model: coder, agentId: codeAgents[0]?.id });
-        await this.host.startTask(request, taskOptions);
+        await this.writeCode(request, taskOptions);
         this.trace('dev-task', 'end', { model: coder, agentId: codeAgents[0]?.id });
         await this.finishFromTask();
       } catch (error) {
@@ -2656,11 +2657,24 @@ export class MissionWorkflow {
     };
   }
 
+  /** La tâche de cette mission ; null si elle n'a pas pu commencer, avec la raison. */
+  private written: { task: CodeTaskState | null; refusal: string | null } = { task: null, refusal: null };
+
+  private async writeCode(...args: Parameters<MissionHost['startTask']>): Promise<void> {
+    this.written = { task: null, refusal: null };
+    if (this.stopping()) return;
+    const before = this.host.currentTask()?.id;
+    const state = await this.host.startTask(...args);
+    const task = this.host.currentTask();
+    // Pas commencée : la tâche affichée est encore celle d'une autre mission (tâche 03j).
+    this.written = task && task.id !== before ? { task, refusal: null } : { task: null, refusal: state.notice };
+  }
+
   /** Verdict de la mission à partir de la tâche de code. */
   private async finishFromTask(): Promise<void> {
     const mission = this.current;
     if (!mission) return;
-    const task = this.host.currentTask();
+    const { task, refusal } = this.written;
     mission.taskId = task?.id ?? null;
     if (task) {
       this.taskMission = mission;
@@ -2670,7 +2684,7 @@ export class MissionWorkflow {
       };
     }
     // Annulée par l'utilisateur : ni un échec, ni une mauvaise note pour le modèle.
-    const stopped = this.stopAsked === mission.id && task?.report?.verdict !== 'success';
+    const stopped = this.stopAsked === mission.id;
     const declared = task?.report?.verdict ?? (task?.status === 'refused' ? 'stopped' : 'failed');
     const replacement = task ? experienceReplacement(task.diff) : null;
     const seen = (this.history ?? [])
@@ -2748,6 +2762,8 @@ export class MissionWorkflow {
     mission.summary =
       stopped
         ? STOPPED_SUMMARY
+        : !task && refusal
+        ? `Pas commencée : ${refusal}`
         : task?.status === 'refused'
         ? 'Plan refusé : rien n’a été écrit.'
         : reviewSkipped
