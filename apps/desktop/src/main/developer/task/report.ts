@@ -68,7 +68,7 @@ export function buildTaskReport(
       add(...last.newFailures.slice(0, 10).map((failure) => `- ${failure.replace(/\|/g, '/')}`));
     }
     if (last?.aside?.length) {
-      add('Mis à part, sans rapport vu avec la mission :');
+      add('Essais trop lents, mis à part :');
       add(...last.aside.slice(0, 10).map((line) => `- ${line.replace(/\|/g, '/')}`));
     }
     if (last?.fixed.length) add(`Échecs d’avant corrigés au passage : ${last.fixed.length}.`);

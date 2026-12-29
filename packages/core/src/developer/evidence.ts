@@ -37,6 +37,8 @@ export interface EvidenceCheck {
   exitCode: number | null;
   testsRan: number | null;
   reason?: string;
+  /** Le code de sortie n'est pas 0 à cause de ces seuls essais, rouges aussi avec l'ancien code (tâche 03t). */
+  setAside?: string[];
   /** Empreinte du code au moment du contrôle. */
   codeVersion?: string;
 }
@@ -197,7 +199,7 @@ function judge(draft: EvidenceDraft, checks: EvidenceCheck[]): { status: Evidenc
     return { status: 'failed', reason: 'Des tests ont été désactivés ou vidés pour passer. Ce n’est pas un succès.' };
   }
   const missing = required.filter((check) => !check.ran);
-  const red = required.filter((check) => check.ran && (check.passed === false || (check.exitCode !== null && check.exitCode !== 0)));
+  const red = required.filter((check) => check.ran && (check.passed === false || (check.exitCode !== null && check.exitCode !== 0 && !check.setAside?.length)));
   if (red.length) {
     const first = red[0]!;
     return { status: 'failed', reason: first.reason || `${first.name} a échoué (code ${first.exitCode ?? 'inconnu'}).` };
@@ -430,6 +432,7 @@ export interface TaskEvidenceInput {
       exitCode: number | null;
       summary: string;
       failures: string[];
+      setAside?: string[];
       excerpt?: string;
     }[];
   }[];
@@ -481,7 +484,9 @@ export function evidenceFromTask(input: TaskEvidenceInput): MissionEvidence {
       };
     }
     const counted = kind === 'test' ? testsCounted(result.summary) ?? testsCounted(result.excerpt ?? '') : null;
-    const passed = result.exitCode === 0 && result.failures.length === 0;
+    // Rouge seulement par des essais qui le sont aussi sans la mission : le vrai code de sortie reste écrit, avec la raison.
+    const setAside = result.failures.length === 0 && result.exitCode !== null && result.exitCode !== 0 ? (result.setAside ?? []) : [];
+    const passed = result.failures.length === 0 && (result.exitCode === 0 || setAside.length > 0);
     return {
       name: suite,
       kind,
@@ -491,6 +496,7 @@ export function evidenceFromTask(input: TaskEvidenceInput): MissionEvidence {
       exitCode: result.exitCode,
       testsRan: counted,
       reason: passed ? result.summary : result.failures[0] || result.summary,
+      ...(setAside.length ? { setAside } : {}),
     };
   });
   // Des tests verts ne suffisent pas : arrêtée en route (panne, revue impossible…), elle n'est pas « Réussie ».

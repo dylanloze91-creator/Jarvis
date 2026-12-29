@@ -78,7 +78,7 @@ function script(body: ChatBody): Reply {
  * `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi, à cause du code
  * de la mission ; `sans elle` : partout dès la référence passée, même avec l'ancien code (un PC chargé).
  */
-function depot(nom: string, lent: 'non' | 'une fois' | 'toujours' | 'sans elle'): string {
+function depot(nom: string, lent: 'non' | 'une fois' | 'toujours' | 'sans elle' | 'un des deux'): string {
   const path = join(base, nom);
   createFixtureRepo(path);
   const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
@@ -91,14 +91,16 @@ import { total } from '../src/total.mjs';
 const seul = process.argv[2];
 const change = total([5, 5]) !== 2;
 const passe = ${JSON.stringify(join(base, `${nom}.passe`).replace(/\\/g, '/'))};
-const charge = ${JSON.stringify(lent)} === 'sans elle' && existsSync(passe);
+const charge = ${JSON.stringify(lent === 'sans elle' || lent === 'un des deux')} && existsSync(passe);
+const bloque = ${JSON.stringify(lent === 'un des deux')} && change;
 writeFileSync(passe, '');
 const lent = charge || change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
 const faux = !seul && total([1, 1]) !== 2;
 if (lent) console.log(' FAIL  src/lent.test.mjs > sans rapport\\nError: Test timed out in 5000ms.');
+if (bloque) console.log(' FAIL  src/lent.test.mjs > bloqué par la mission\\nError: Test timed out in 5000ms.');
 if (faux) console.log(' FAIL  src/total.test.mjs > somme\\nAssertionError: faux');
-const rates = Number(lent) + Number(faux);
-console.log('      Tests  ' + (rates ? rates + ' failed | ' : '') + (2 - rates) + ' passed (2)');
+const rates = Number(lent) + Number(faux) + Number(bloque);
+console.log('      Tests  ' + (rates ? rates + ' failed | ' : '') + (3 - rates) + ' passed (3)');
 process.exit(rates ? 1 : 0);
 `,
   );
@@ -119,7 +121,7 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' | 'sans elle'; vides?: number; refus?: boolean }) {
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' | 'sans elle' | 'un des deux'; vides?: number; refus?: boolean }) {
   ecrit = cas.ecrit ?? JUSTE;
   corrige = cas.corrige ?? null;
   remarque = cas.remarque ?? null;
@@ -160,8 +162,17 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(m.verdict).toBe('success');
     expect(task.report?.markdown).toContain('src/lent.test.mjs : toujours rouge');
     expect(m.summary).toContain('src/lent.test.mjs : toujours rouge');
+    // La vraie sortie reste écrite : la commande n'a pas rendu 0.
+    expect(task.runs.at(-1)!.results.at(-1)!.exitCode).toBe(1);
+    expect(m.evidence?.commands.at(-1)?.exitCode).toBe(1);
     // La mission est bien livrée avec son code, pas avec l'ancien.
     expect(JSON.stringify(task.diff)).toContain('reduce');
+  }, 180_000);
+
+  it('deux essais trop lents dans le même fichier, un seul vient de la mission : elle n’est pas « Réussie » (tâche 03t)', async () => {
+    const { mission: m, task } = await mission('melange', { lent: 'un des deux' });
+    expect(task.runs[0]!.newFailures.join()).toContain('bloqué par la mission');
+    expect(m.verdict).toBe('failed');
   }, 180_000);
 
   it('son essai et un essai trop lent sont rouges : il ne voit que le sien (tâche 03t)', async () => {

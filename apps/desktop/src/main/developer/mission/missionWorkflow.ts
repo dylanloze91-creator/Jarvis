@@ -2814,6 +2814,7 @@ export class MissionWorkflow {
               exitCode: result.exitCode,
               summary: result.summary,
               failures: result.failures,
+              ...(result.setAside?.length ? { setAside: result.setAside } : {}),
               excerpt: result.excerpt,
             })),
           })),
