@@ -151,3 +151,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Essayé sous Linux** : 39 essais automatiques verts, style bon ; réunion, retour aux bureaux et son une seule fois dans un navigateur ; programme construit ouvert, mis en pause par un faux jeu, fermé sans rien laisser. `Bureau.exe` est construit.
   - **Pas essayé** : Windows et une vraie carte graphique, donc le vrai gain sur les 1,8 cœur n'est pas connu.
   - **Testeur** : 1. ouvre ce commit, compare « Leurs échanges » aux cartes. 2. Même mesure du processeur, fenêtre visible de la même taille, si possible sans mission en cours ; écris le chiffre. 3. Pendant une réunion, regarde que les ombres suivent ceux qui marchent.
+- 29/12, 19 h 04 (vérificateur, sixième passage) : je prends la carte, contrôles sans Windows de `00dd2db7`.
