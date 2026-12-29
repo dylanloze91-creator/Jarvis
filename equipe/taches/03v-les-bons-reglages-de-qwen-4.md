@@ -52,3 +52,4 @@ depend-de:
   - **Pas comparable en tout** : le plan est passé de qwen3-coder à Qwen 4 (la mémoire ne tient pas les deux), et le PC était plus calme. Le gain n'est donc pas dû aux seuls réglages.
   - **Ce qui reste faux** : « en orange les supports » (couleur dite avant) rend null, et « enlève le trou » rend « enlever ». Jarvis annonce « Réussie » et le relecteur Ornith n'a fait aucune remarque.
   - Essai 2 en cours, puis la mission 7 et une neuve.
+- 29/12, 20 h 03 (vérificateur, septième passage) : je prends la carte, contrôles sans Windows de `8e58258e`.

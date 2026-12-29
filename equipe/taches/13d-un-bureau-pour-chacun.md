@@ -31,3 +31,4 @@ Demande de Dylan, 29 décembre, 17 h 26 : l'équipe compte cinq agents Claude, l
   - **Pas essayé** : Windows, une vraie carte graphique, un vrai topo à six.
   - **À savoir** : dans une fenêtre de moins de 1180 de large, l'heure de la nouvelle ne se lit qu'au survol ou dans la fiche.
   - **Testeur** : rien à installer de plus, `npm run ouvrir`. 1. Compte les bureaux, compare les six tâches aux cartes. 2. Clique sur « Place libre » : « Bientôt ». 3. Mesure le processeur, une seule fois pour la 13 et la 13d. 4. Regarde une réunion : personne ne traverse un meuble.
+- 29/12, 20 h 03 (vérificateur, septième passage) : je prends la carte, contrôles sans Windows de `60174a06`.
