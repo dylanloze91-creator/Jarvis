@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de: 03b, 06
 ---
@@ -155,3 +155,11 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **À savoir, sans bloquer** : un point sous « À faire » ou « Après » est pris pour la suite et peut être tu (« À faire : redémarrer Jarvis, sinon les rappels sont perdus »).
   - **Nombres** (11c et 03r réunies à `claude/equipe`) : types bons, style 0 erreur (3 avertissements) ; cœur 7 865 verts, 2 sautés ; bureau 2 180 verts, 17 rouges (ceux connus sous Linux), 12 sautés.
 - 29/12, 17 h 25 (responsable) : renvoyée plusieurs fois pour le même genre de raté (une mauvaise nouvelle peut disparaître) : **au senior, avec une autre méthode**, pas un titre de plus. À étudier : dire tout ce qui n'est pas choisi, au lieu de deviner ce qui est une bonne nouvelle. Un poste s'ajoute aussi au rapport : « Correcteur ».
+- 29/12, 17 h 47 (senior) : **à vérifier**, `0affb156`, branche `claude/equipe-11c-topo`. Autre méthode, celle du responsable.
+  - **La méthode, en simple** (pour le responsable) : Jarvis ne devine plus si une nouvelle est bonne ou mauvaise. Tout ce que Qwen 4 n'a pas choisi est dit quand même, en plus court, sous « À savoir aussi », rangé par poste. Ce que ça coûte : un message plus long. Ce que ça ne sait pas faire : deviner quel bout d'une phrase compte quand il faut la raccourcir. L'autre façon, apprendre à reconnaître les bons titres, a raté deux fois.
+  - **La cause** : à chaque version, quelque chose décidait en silence de ne pas dire un point. **Pourquoi ça ne reviendra pas** : plus rien n'est tu d'après ses mots. Trouvé en plus : les parties « Bureau » et « Correcteur » n'étaient jamais lues, à part leurs questions ; tout poste nouveau est maintenant dit.
+  - La version courte, qui ne cite aucun point, dit combien elle en laisse.
+  - **Contrôles** : tes titres (« En place, sauf la voix »…) et « À faire : redémarrer Jarvis, sinon… », chacun avec trois choix de Qwen 4 ; 77 essais du cœur et 21 du bureau verts, types et style bons. Vrai rapport de 17 h 45 : 3 469 octets, tous les points nommés.
+  - **À savoir** : sur ce vrai rapport, les points ajoutés sont coupés à 90 lettres (« … » le montre), et la fin utile de « refuser la carte… » y passe. Responsable : des points plus courts dans `RAPPORT.md`, l'important en premier, règlent ça mieux que du code.
+  - **PAS FAIT** : suite complète (la machine est prise, résultat ici ensuite), relecture par un second agent, vrai Qwen 4, vrai téléphone.
+  - **Vérificateur** : cherche un point du rapport qui ne sort nulle part. **Testeur** : un passage du banc suffit.

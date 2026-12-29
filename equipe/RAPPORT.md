@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 16 h 26.
+Écrit le 29/12, 17 h 47.
 
-- **Rendu, à vérifier** : la méthode de Qwen 4 pour coder. Jarvis lit ce que ses tests vérifient, et ne dit plus « Réussie » quand un test ne prouve rien. Pas encore essayé avec le vrai Qwen 4.
-- **Rendu, à vérifier** : le topo de l'équipe. Une mauvaise nouvelle ne peut plus disparaître à cause de son titre.
-- **Rendu, à vérifier** : le Holo desk, « dégage ça » en montrant une partie. Pas encore essayé devant une webcam. Et les réponses vérifiées qui se souviennent de la question d'avant.
-- **Ensuite** : comprendre avant d'agir. Je commence dès que l'examen de conversation du testeur est passé ; mes autres tâches attendent aussi une vérification ou une autre tâche.
+- **Rendu, à vérifier** : le topo de l'équipe dit maintenant tout, même ce que Qwen 4 n'a pas choisi. Il est plus long.
+- **En cours** : Qwen 4 qui corrige un calcul au hasard. Jarvis refait le calcul et relance le test juste après. Suite complète en route.
+- **En cours** : savoir si un test de Qwen 4 prouve quelque chose. Jarvis casse le code exprès et regarde si le test le voit. Pas encore prouvé.
+- **Ce qui coince** : 12 tests rouges dans la suite complète du Holo desk. Sans doute la machine trop chargée, je les rejoue seuls avant de conclure.
 - **À demander à Dylan** : rien.
 
 ## Testeur
