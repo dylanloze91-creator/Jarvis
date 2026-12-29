@@ -28,8 +28,11 @@ export { OpenAIProvider, openAIDescriptor } from './providers/openai.js';
 export { AnthropicProvider, anthropicDescriptor } from './providers/anthropic.js';
 export { ProviderRegistry, createDefaultRegistry } from './providers/registry.js';
 
+export * from './providers/modelManual.js';
+export * from './strata/traducteur.js';
 export {
   OllamaProvider,
+  setOllamaRoute,
   ollamaDescriptor,
   OLLAMA_DEFAULT_MODEL,
   OLLAMA_RECOMMENDED_MODEL,
@@ -190,6 +193,9 @@ export {
   KEYLESS_NEWS_ORDER,
   KEYLESS_WEB_ORDER,
   dedupeResults,
+  chosenEngineRefusal,
+  missingKeyNotice,
+  redactKey,
   describeAttempts,
   newsProviderOrder,
   searchAllMerged,
@@ -704,6 +710,8 @@ export { applianceReply, type ApplianceReply } from './agent/appareils.js';
 export * from './bourse/index.js';
 export * from './savoir/index.js';
 export * from './initiative/index.js';
+// Le topo de l'équipe, envoyé sur le téléphone (carte 11c).
+export * from './topo/index.js';
 // Un jeu tourne : il passe avant tout (carte 09f).
 export * from './jeu/jeu.js';
 // VX, le logiciel de montage : où il en est, et ce qu'on lui demande.

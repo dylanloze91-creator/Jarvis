@@ -68,9 +68,14 @@ describe('choix du cerveau (7B actuel ou Qwen 4)', () => {
     expect(activeOrchestra({ provider: 'openai', orchestra: { ...current, cerveau: 'qwen4' } })).toBeNull();
   });
 
-  it('Qwen 4 : réflexion coupée, mêmes options que le cerveau d’avant', () => {
+  it('Qwen 4 : réflexion coupée pour parler, avec le tirage de sa notice (tâche 03v)', () => {
     const config = orchestraProviderConfig({}, QWEN4_DEFAULT_MODEL, 'carte', true);
-    expect(config.ollama).toEqual({ keepAlive: '30m', think: false, recoverToolCalls: true });
+    expect(config.ollama).toEqual({
+      keepAlive: '30m',
+      think: false,
+      recoverToolCalls: true,
+      sampling: { temperature: 0.7, topP: 0.8, topK: 20, minP: 0, presencePenalty: 1.5 },
+    });
     expect(orchestraProviderConfig({}, 'qwen2.5:7b', 'carte', true).ollama?.think).toBeUndefined();
   });
 

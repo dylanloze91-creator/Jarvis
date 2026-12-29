@@ -7,8 +7,18 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 1 | Fausse alerte « nettement plus lent » du banc | 2 | 5 tests cachés sur 7 | 5 sur 7 | arrêté | **ne compte pas** |
 | 2 | `contexte.mjs` : refuser une option mal tapée | 1 | **7 sur 7** | — | — | **réussie sans aide**, reprise dans la version commune |
 | 3 | La mission 1 refaite à neuf, demande clarifiée | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
+| 4 | Boîte à idées : garder une idée (09d, par la fenêtre) | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
+| 5 | Boîte à idées : relire (09d-2, par la fenêtre) | 2 | 6 sur 7 | **7 sur 7** | — | réussie au deuxième essai, sans clé, reprise |
+| 6 | Boîte à idées : changer, écarter, reprendre (09d-3, par la fenêtre) | 3 | 7 sur 9 | 8 sur 9 | 9 sur 9 avec une méthode | **pas réussie** : un cas ajouté rate encore, suite après la carte 03o |
+| 7 | Holo desk : faces à soutenir (08b-7, par la fenêtre) | 2 | rien d'écrit, puis 8 sur 9 | 8 sur 9, arrêté | — | **pas réussie** ; à refaire de zéro avec la méthode 03o |
+| 6 bis | La mission 6 refaite de zéro avec la méthode 03o | 3 | 7 sur 9 | — | — | **ratée**, deux fois plus vite ; Jarvis disait « Réussie » |
+| 7 bis | La mission 7 refaite de zéro, avec 03o puis 03r | 2 | rien d'écrit, puis 4 sur 9 | — | — | **ratée** : ses essais voient l'erreur, il la corrige au hasard (03s) |
+| 8 | Holo desk : couleurs à la voix (08b-8, par la fenêtre) | 2 | 1 sur 9, perdu sur des essais sans rapport | — | — | **à refaire**, PC au calme (03t) |
+| 8 bis | La même, réflexion allumée, par Strata (03v) | 2 | 7 sur 9, puis 6 sur 9 | — | — | ratée de peu, 12 à 16 min |
+| 7 ter | Supports, réflexion allumée, par Strata (03v) | 2 | **10 sur 10**, puis 9 sur 10 | — | — | **réussie sans aide** à l'essai 1, 23 min ; une erreur à l'essai 2 |
+| 9 | Holo desk : tourner deux fois plus que la main (08a-5, réflexion allumée, par Strata) | 2 | 9 sur 10, puis **10 sur 10** | — | — | **réussie sans aide** à l'essai 2, 31 min |
 
-Réussies : **2 sur 2** tentées par Qwen 4, du premier coup, sans clé (28 décembre).
+Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 
 **La mission 1 ne compte pas** : le code a été écrit par `qwen3.6:35b-a3b-coding`, pas par Qwen 4 (carte 03b). Les défauts ci-dessous sont donc ceux de ce modèle-là.
 
@@ -17,9 +27,35 @@ Réussies : **2 sur 2** tentées par Qwen 4, du premier coup, sans clé (28 déc
 - Ses essais ont montré un défaut dans son propre code (`--aide` arrêtait le programme au milieu de la fonction) ; il l'a corrigé seul, au premier tour.
 - Code simple, messages en français qui citent l'option, essais d'avant laissés intacts.
 
+## Mission 09d-2, par la fenêtre (29/12)
+
+- Premier essai : 6 tests cachés sur 7 (accents oubliés), 24 min. Deuxième essai, avec la seule sortie du test raté : 7 sur 7, 13 min. Aucune clé donnée.
+- Il a corrigé seul deux de ses propres tests qui avaient de mauvaises dates.
+
+## Mission 09d-3, par la fenêtre (29/12), premier essai raté
+
+- 7 tests cachés sur 9, 48 min. Il lit l'état d'avant l'écart, mais ne l'enregistre nulle part.
+- Aucun essai écrit pour ses deux fonctions, alors que la demande en parlait : il n'a changé que la ligne d'import.
+- Dernière correction : huit recherches, rien d'écrit.
+- Bien : il n'a pas touché l'essai étranger que le diagnostic lui disait de modifier, ni suivi le conseil contraire à la demande.
+- **Deuxième essai**, avec la seule sortie des deux tests ratés : 8 sur 9, 18 min. Il a écrit ses essais avant qu'on le lui dise, et ils prouvent la correction. Reste « écartée deux fois de suite » : son essai reprend l'idée entre les deux. Il teste sa propre idée de la phrase, pas la phrase.
+- **Troisième essai**, avec une question (`aidee: oui`) : encore 8 sur 9, 34 min dont 13 perdues par le testeur. Le modèle qui raisonne a renvoyé la question ; le diagnostic, fait par Ornith, s'est trompé de cause et Qwen 4 l'a suivi sans vérifier. Il n'a pas écrit d'essai, et n'a rien changé quand Jarvis l'a renvoyé corriger.
+- **Quatrième essai**, avec une méthode (lister les appels de la phrase, en faire un essai, suivre les valeurs ; toujours sans la solution) : **9 sur 9**, 20 min. La vraie cause est trouvée dès le plan, et son essai prouve la correction. La méthode a changé le diagnostic, pas seulement le code.
+- **Mais** : en relisant, le testeur a trouvé un cas que ses tests cachés oubliaient. Changer le projet d'une idée écartée fait perdre son ancien état. Rien n'entre dans la version commune avant sa correction. Mission lancée, avec la seule sortie du test ajouté.
+- **Correction de ce cas**, avec la seule sortie du test : le cas est réparé (30 min, avec une correction demandée par Jarvis) et son essai le prouve. **Mais elle casse un cas qui marchait** : écartée, remise gardée, écartée encore. Pas appliquée, pas fusionnée. Le diagnostic d'Ornith était faux ; Qwen 4 ne l'a pas suivi. Son relecteur a rendu une réponse illisible, et Jarvis l'a dit : « revue non faite, à vérifier toi-même ».
+- **Leçon** : il répare le cas montré sans se demander quels autres cas passent par les mêmes lignes.
+
+## Mission 08b-7, par la fenêtre (29/12)
+
+- **Premier essai** : raté, 13 min. Le plan est bon, puis Qwen 4 travaille 3 min 38 et n'écrit aucun fichier. Jarvis n'en garde pas la raison (carte 03p). Relancée sans rien changer à la demande.
+- **Relancée telle quelle** : 8 sur 9, 39 min. L'angle est d'abord compté à l'envers. Le diagnostic d'Ornith est faux ; Qwen 4 ne le suit pas et trouve seul la vraie cause. Reste « pile 45° », où l'arrondi fait basculer.
+- **Troisième essai**, avec les sorties seules : quatre de ses essais ont leurs triangles dessinés à l'envers. Il retourne le calcul, qui était juste, pour les faire passer. La revue le bloque, il le remet. Arrêté à 40 min, toujours 8 sur 9.
+- **Leçon** : quand son essai et son code se contredisent, il ne se demande pas lequel des deux suit la demande.
+
 ## Défauts vus (Qwen 4)
 
 - **Son essai ne prouve pas la correction** : le cas « fausse alerte » qu'il a écrit passe aussi avec l'ancien code (mission 3). Le testeur a ajouté un cas qui l'attrape.
+- Même défaut sur la 09d-2, deux fois : son essai « accents » n'en contenait aucun, puis en avait des deux côtés ; ses 17 essais passent aussi avec l'ancien code. Carte 03k pour le senior.
 
 ## Défauts vus (mission 1, code de `qwen3.6`)
 

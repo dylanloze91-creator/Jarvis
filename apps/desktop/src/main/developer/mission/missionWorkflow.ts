@@ -154,7 +154,7 @@ import type {
 import { repoReader, runAsk } from '../ask/askFlow.js';
 import { gatherCodeFiles } from '../improve/measure.js';
 import { readGpuMemory } from '../models/hardwareProbe.js';
-import { patientFetch } from '../models/patientFetch.js';
+import { headContext } from '../../headContext.js';
 import type { OllamaApi } from '../models/ollamaApi.js';
 import type { Runner } from '../runner.js';
 import type { ResolvedProject } from '../project/projectsWorkflow.js';
@@ -814,7 +814,7 @@ export class MissionWorkflow {
       model,
       baseUrl: this.deps.ollama().baseUrl,
       options: this.deps.modelOptions(model),
-      fetch: patientFetch,
+      fetch: headContext.fetch,
     });
   }
 

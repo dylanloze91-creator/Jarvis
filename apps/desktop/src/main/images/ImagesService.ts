@@ -223,6 +223,8 @@ export interface ImagesResult {
 export interface ImagesServiceDeps {
   getSettings: () => Settings;
   fetchImpl?: typeof fetch;
+  /** Avant une image : ce qui tient la carte hors d'Ollama (Qwen 4 par Strata) la rend aussi. Ne lève jamais. */
+  releaseOthers?: () => Promise<void>;
   ollamaUrl?: string;
   /**
    * Une carte graphique par modèle : les deux serveurs de modèles de Jarvis quand ils sont prêts.
@@ -588,6 +590,7 @@ export class ImagesService {
       : buildTxt2ImgPayload(baseRequest, preset, finalOptions);
 
     context.onProgress?.(init ? 'Jarvis Imager part de ta photo : je décharge le modèle de langage, je reviens dans une minute ou deux…' : IMAGES_INTRO_MESSAGE);
+    await this.deps.releaseOthers?.();
     const unloaded = await ollama.unloadAll();
     const loadedBefore = unloaded.map((name) => ({ name }));
     if (unloaded.length) this.deps.log?.(`[images] modèles Ollama déchargés : ${unloaded.join(', ')}`);
@@ -939,6 +942,7 @@ export class ImagesService {
     const adetailerHands = request.adetailer ? request.adetailer.hands : rules.types[subjectType].adetailerMains;
 
     context.onProgress?.(improve ? 'Imager complète ta consigne, puis décharge le modèle de langage…' : 'Imager envoie ta consigne telle quelle : je décharge le modèle de langage…');
+    await this.deps.releaseOthers?.();
     const unloaded = await ollama.unloadAll();
     const loadedBefore = unloaded.map((name) => ({ name }));
     if (unloaded.length) this.deps.log?.(`[images] modèles Ollama déchargés : ${unloaded.join(', ')}`);

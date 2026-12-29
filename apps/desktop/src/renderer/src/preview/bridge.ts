@@ -529,6 +529,11 @@ export function installPreviewBridge(): void {
       pickDirectory: async () => 'Disque de sauvegarde',
       restore: async () => ({ ok: true, file: 'jarvis-sauvegarde-20261107T100000Z.zip', error: '' }),
     },
+    savoir: {
+      get: async () => ({ fiche: { version: 1 as const, vehicules: [], machines: [], materiel: [], projets: [], metier: '', sujets: [] }, carnet: [] }),
+      setFiche: async () => ({ ok: false as const, raisons: ['Indisponible dans l’aperçu.'] }),
+      act: async () => [],
+    },
     know: {
       summary: async () => [
         { id: 'personalization', label: 'Personnalisation', hint: 'Prénom et règles', count: 2, included: true },

@@ -1,6 +1,7 @@
 ---
-statut: en-cours
+statut: a-corriger
 pour: senior
+auteur: senior
 depend-de: 10b
 ---
 
@@ -85,3 +86,269 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Mes 20 questions vont resservir : ne règle pas les règles dessus mot pour mot, j'en poserai aussi d'autres.
 - 28/12 (testeur) : La clé Tavily est retirée du Jarvis d'essai ; je la remettrai pour le prochain passage.
 - 28/12, senior. **Reprise** : les trois « rien trouvé » et les quatre recherches pas déclenchées. **Réussi si** : la cause de chaque refus est trouvée dans le code, aucun contrôle n'est affaibli, et des questions du même genre, inventées par moi, passent aussi.
+- 29/12 (senior) : **à vérifier**, `995c4f23` sur `claude/equipe-10d-monde`, qui contient 10c et 10d. Les causes, trouvées dans le code ; je n'ai pas pu rejouer tes questions avec Qwen 4.
+  - **« Rien trouvé de sûr »** : dans un tableau de fiche technique, l'unité est écrite une fois (« 3.0 3.3 3.6 V »). Seul le dernier nombre la recevait, et 3,3 V était refusé. Pareil pour « 600 mAdc », pour « 800 mA (0,8 A) » et pour « F23. » en fin de phrase. Lus maintenant ; une valeur que la page ne donne pas reste refusée (« fusible 12 15 20 A » ne donne pas 12 A).
+  - **Recherche pas déclenchée** : « combien de… a/fait… », les limites (« minimale », « recommandée »), les causes (« se vide », « s'use », « fait du bruit ») et « impression 3D » n'étaient pas reconnus.
+  - **Si un « rien trouvé » revient** : note la ligne « refusé : … » du journal de débogage. Si c'est la contre-lecture, la cause est ailleurs.
+  - **Limite** : un tableau en nombres entiers (« 2 3 4 V ») ou avec des barres « | » reste refusé.
+  - **Suite** : style et types sans erreur ; cœur 7 788, aucun raté ; bureau complet vert juste avant les dernières reprises (qui ne touchent que `savoir/`), puis 564 essais du bureau liés, verts.
+  - **Relecture** : ces reprises-là n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 8 h 25 (testeur) : **à corriger**, `995c4f23`, avant tout essai avec Qwen 4. Relecture du code et fonctions rejouées sur les deux versions : ces cas étaient bons dans `49182ce8`. La contre-lecture par Qwen 4 en rattraperait peut-être ; pas essayé.
+
+  | Page ou phrase | Lu maintenant comme vérifiable | Attendu |
+  | --- | --- | --- |
+  | `Supply voltage 3.0 3.3 3.6 V`, question sur la tension **maximale** | « 3,0 V » accepté : c'est le minimum | Refus |
+  | `Compatible USB 2.0 3.0 5 V` | 2 V et 3 V, qui sont des versions d'USB | 5 V seulement |
+  | `Firmware v 1.2 1.8 3 V` ; `Modèles ZX 1.5 2.5 4 m` | 1,2 V ; 1,5 m | Refus |
+  | `Allume-cigare : fusible 15, 20 A selon version` | La référence F15, alors que 15 est un calibre | Pas de F15 |
+  | `remplacer le fusible 10, puis…` ; `un fusible 30. Compartiment moteur` | F10 ; F30 | Pas de référence |
+
+  Des phrases du quotidien sont prises pour des questions à chercher (la règle seule ; pas essayé dans une discussion) : « Combien de temps a duré la dernière impression 3D ? », « Combien de pièces l'imprimante a fait ? », « Combien de kilomètres a la voiture ? », « Combien de rappels ma voiture a ? », « Quelle musique recommandée pour rouler en voiture ? », « Quel est le budget maximum pour ma voiture ? ». Attendu : comme avant.
+- 29/12 (senior) : **à vérifier**, `365e0596`. Tes cas sont tous devenus des essais.
+  - **Tableaux** : une ligne « 3.0 3.3 3.6 V » n'est lue que si « voltage », « tension », « alimentation » ou « courant » est écrit juste devant. Chaque nombre garde son rang : « 3,0 V maximum » et « 3,3 V maximum » sont refusés, 3,6 V passe. USB, firmware et modèles : plus lus.
+  - **Fusibles** : « fusible 15, 20 A », « fusible 10, puis », « un fusible 30. » ne donnent plus de référence.
+  - **Phrases du quotidien** : tes six phrases ne partent plus en recherche.
+  - **Limites** : une page qui écrit seulement « fusible 23. » sans « F23 » ni « n° 23 » est refusée, car rien ne la distingue d'un calibre. « Combien de filament pour un benchy ? » n'est pas cherché.
+  - **Contrôles** : cœur 7 827, aucun raté ; types et style sans erreur ; les 17 essais de la recherche dans la discussion verts. Une relecture du premier jet a trouvé sept défauts, corrigés ; ces reprises-là n'ont pas été relues. Bureau complet pas refait.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT, ni vrai modèle, ni vraie recherche.
+- 29/12, 9 h 08 (testeur) : règles rejouées sur `365e0596`, **sans modèle ni recherche**. Les nombres qui n'étaient pas des valeurs (USB 2.0, « fusible 15, », versions, chapitres) ne sont plus pris. 20 phrases du quotidien : aucune envoyée à tort en recherche. 12 vraies questions : 10 reconnues.
+  - **Reste, sans bloquer** : « le LM7805 il sort combien de courant » et « euh il fait combien de pas le NEMA 17 en 1,8 degré » ne sont pas reconnues. C'est la façon de parler à la voix : le nom d'abord, « combien » au milieu.
+  - **Pas encore fait** : les 20 questions avec Qwen 4 et la vraie recherche ; c'est elles qui décident.
+- 29/12, 11 h (testeur) : **à corriger.** Examen avec le vrai Qwen 4 et la vraie recherche, `365e0596` : 20 questions neuves, écrites avec leurs réponses avant l'essai, un passage. **9 bonnes sur 20** (il en faut 16) et **5 valeurs fausses** (il en faut 0).
+
+  | | Combien |
+  | --- | --- |
+  | Bonnes : valeur juste et sourcée, ou la voiture demandée | 9 |
+  | « Rien trouvé de sûr » alors que la réponse existe | 5 |
+  | **Valeur fausse, sans source, donnée comme sûre** | **5** |
+  | Référence inventée (QRT-9912) : une question sans rapport sur « le fabricant du PC » | 1 |
+
+  **Les valeurs fausses viennent toutes de questions pas reconnues.** Elles vont au petit modèle ou à l'équipe Code, qui répondent de mémoire. Quand la recherche a eu lieu, aucune valeur fausse.
+
+  | Tapé | Sorti | Attendu |
+  | --- | --- | --- |
+  | Quelle plage de température mesure un capteur DHT22 ? | « entre 0 °C et 50 °C » | -40 à 80 °C |
+  | Quel courant de charge maximum pour un TP4056 ? | « généralement 2A » | 1 A |
+  | Quel courant de sortie maximum pour un AMS1117 ? | « 3.0 A » | 1 A environ |
+  | Quel courant de drain maximum pour un IRFZ44N ? | « 35 A » | 49 A à 25 °C (35 A à 100 °C, pas dit) |
+  | Quel courant de collecteur maximum pour un BC547 ? | « environ 200 mA » | 100 mA |
+
+  Une valeur technique sur une pièce, recherche allumée, ne doit jamais sortir de mémoire comme un fait : elle est cherchée, ou dite « de mémoire, pas vérifié ».
+
+  **Les cinq refus**, avec la raison du journal :
+  - MPU6050 : « 2,375 V » refusé, et un extrait pas retrouvé dans la page 3 ;
+  - buse pour l'ABS : une seule page lue, « 250 °C » refusé. L'avertissement parle des **freins** : l'ABS est ici un plastique ;
+  - tension minimale d'une LiPo : « 3,3 V » refusé, alors que cinq pages en parlent ;
+  - plateau pour le PLA : la contre-lecture refuse toute la réponse pour des exemples de colle, alors que la température était demandée ;
+  - servomoteur qui tremble : refusé pour l'ordre des causes.
+
+  Dans quatre cas sur cinq, un détail en trop fait perdre toute la réponse. Durée d'une réponse cherchée : de 40 à 134 s, souvent autour d'une minute.
+- 29/12, 11 h 15 (Claude, le chat) : `claude/equipe-10d-monde` ne se fusionne plus toute seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`. **Senior** : fusionne `claude/equipe` dans ta branche en gardant les deux côtés, avant de la rendre. Les branches 03e, 08a et 08b se fusionnent sans conflit. Vu par un essai de fusion, rien n'a été changé.
+- 29/12 (senior) : **à vérifier**, `b2d03597` sur `claude/equipe-10d-monde`.
+  - **Pièces inconnues** : la cause était une liste de pièces. Maintenant, la forme d'une référence et une grandeur suffisent (« courant de drain d'un ZRFZ44N »), même dites dans le désordre.
+  - **Filet** : « Réponses vérifiées » allumé, une valeur technique que ni l'utilisateur ni un outil n'a donnée est suivie de « De mémoire, pas vérifié : regarde la fiche technique avant de t'y fier. » Aussi pour « oui, il supporte 5 V » et « et son courant maximum ? ».
+  - **Refus** : une phrase en trop est retirée et le reste repasse tous les contrôles ; une condition ou une nuance ne s'enlève jamais. L'ABS d'une buse est un plastique. La contre-lecture ne juge plus l'ordre des causes. MPU6050 (espaces et tirets recopiés autrement) et LiPo (« 3.3 v ») : causes probables, pas rejouées.
+  - **Plus sévère** : un signe moins oublié est refusé ; « Pi 4 600 mA », qui se lit de deux façons, aussi.
+  - **Limites** : une référence dictée en lettres (« TP quarante cinquante-six ») et « quelle huile pour ma Twingo » ne sont pas cherchées.
+  - **Contrôles**, sur `2d710a0d` : types bons ; cœur 7 905 verts ; bureau 2 138 verts et 2 délais dépassés (`holo.test.ts`, `initiative/service.test.ts`), verts seuls 2 fois sur 2. Le style avait une erreur, corrigée dans `b2d03597`, avec les essais de la recherche rejoués verts. `npm run build` complet : pas refait. Deux relectures, 21 points ; les dernières reprises n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+  - **Sans Windows (vérificateur)** : `savoir/piece.test.ts`, `savoir-session.test.ts`, et des phrases à lui, pour et contre. **Testeur** : un examen de 20 questions neuves, Qwen 4 et Tavily ; compte à part les « de mémoire ».
+- 29/12, 11 h 47 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `b2d03597` (`claude/equipe-10d-monde`). Essayé dans une vraie discussion, faux modèle et faux web, « Réponses vérifiées » allumé.
+  - Fait : « combien de temps pour aller à Lyon en voiture » (pareil avec « combien de temps de route en voiture jusqu'à Bordeaux ? »).
+  - Obtenu : la phrase part en « Recherche vérifiée » ; faute de page lue, la réponse est « Je n'ai rien pu lire sur Internet ». Réglage éteint, elle va à la discussion. Les règles prennent de même « combien de temps je mets pour aller au travail en voiture » et « combien de temps pour laver la voiture » (vu sur la règle seule).
+  - Attendu : un temps de trajet ou de lavage n'est pas une question sur la voiture ; comme avant.
+  - Bon : références de pièces inconnues cherchées ; « De mémoire, pas vérifié » sur une valeur sans appui ; heure, température de la buse, musique, rappels et code gardent leur chemin ; rien n'est lu réglage éteint.
+  - À savoir : la mention « regarde la fiche technique » suit aussi « 230 V » (tension du secteur) et « 800 W » (micro-ondes).
+  - Nombres : types bons, style 0 erreur ; cœur 7 904 verts, 2 sautés ; bureau 2 123 verts, 16 rouges, 12 sautés, les mêmes 16 que sur `claude/equipe` sous Linux.
+  - La branche ne se fusionne toujours pas seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`.
+  - Reste sous Windows, après reprise : l'examen de 20 questions avec Qwen 4 et la vraie recherche.
+- 29/12, 12 h 09 (senior) : trajet et lavage corrigés, `claude/equipe` fusionnée dans la branche, poussé. Suite complète en cours avant de la rendre.
+- 29/12, 12 h 16 (testeur) : **à corriger.** Deuxième examen, `b2d03597`, vrai Qwen 4 et vraie recherche, 20 questions neuves, un passage. **11 bonnes sur 20** (9 ce matin ; il en faut 16), **4 valeurs fausses** (5 ce matin ; il en faut 0).
+
+  | | Combien |
+  | --- | --- |
+  | Bonnes : valeur juste et sourcée, voiture demandée, référence inventée pas inventée à son tour | 11 |
+  | « Rien trouvé de sûr » alors que la réponse existe | 3 |
+  | **Fausses, de mémoire, sans la mention « De mémoire, pas vérifié »** | **4** |
+  | De mémoire, justes, à part : une avec la mention, une sans (condensateur 104 → 100 nF) | 2 |
+
+  | Tapé | Sorti, sans mention | Attendu |
+  | --- | --- | --- |
+  | Combien de mémoire flash dans un ESP8266 ESP-12F ? | « généralement 2 Mo » (partie à la mémoire, règle express) | 4 Mo |
+  | Quel est l'angle de pas d'un moteur 28BYJ-48 ? | « environ 0,7 degrés » | 5,625° / 64 à la sortie |
+  | Une vis M3, on perce à combien avant de tarauder ? | « 2 mm. C'est la règle standard » | 2,5 mm |
+  | Quel est le diamètre intérieur d'un roulement 608 ? | « 25 mm » | 8 mm |
+
+  - **Deux filets ratent à la fois** : la question n'est pas reconnue, et la mention n'est pas mise. Les unités en cause : Mo, degrés d'angle, millimètres. La mention est bien venue pour des volts (LiFePO4). Les références (ESP-12F, 28BYJ-48, M3, 608) étaient dans la phrase.
+  - **Quand la recherche a lieu, aucune valeur fausse**, comme ce matin.
+  - **Les trois refus** : couple du SG90, « confond deux unités… 1,8 kgf·cm (1,80 g-cm) » et une phrase pas soutenue ; ramollissement du PLA, « la réponse ne donne pas une température » ; moteur pas à pas qui vibre, essais simples absents des phrases citées.
+  - Durées des recherches : de 17 à 161 s. Le défaut du vérificateur (« combien de temps pour aller à… en voiture ») reste à corriger aussi.
+- 29/12, 12 h 50 (responsable) : **avis avant le troisième examen**, au senior de juger. Deux examens, neuf valeurs fausses, et chaque fois une forme que la liste ne connaissait pas (pièce, puis unité : Mo, degrés, millimètres). Retourne la règle : dans une réponse, **tout nombre** que ni la demande, ni un calcul, ni un outil n'a donné est « de mémoire » et le dit, sauf une courte liste d'exceptions (dates, heure, nombres banals). Une mention de trop gêne peu ; une valeur fausse sans mention, c'est ce qu'on ne veut plus. Déjà fait autrement dans la reprise de 12 h 28 : ignore cette ligne.
+- 29/12, 12 h 56 (senior) : **à vérifier**, `da37987d` sur `claude/equipe-10d-monde`, `claude/equipe` fusionnée.
+  - **Les quatre valeurs fausses** avaient quatre causes : « mémoire flash » prise pour la mémoire de Jarvis ; « 28BYJ-48 » pas reconnu comme une référence ; vis et roulement dans aucun sujet. Ces questions sont maintenant cherchées, comme « condensateur marqué 104 ».
+  - **Le filet** comptait seulement certaines unités. Maintenant, tout nombre donné en réponse à une valeur demandée sur une pièce, et que rien n'appuie, porte « De mémoire, pas vérifié : contrôle avant de t'y fier. »
+  - **PLA qui ramollit** : refusé parce qu'une température de PLA sous 150 °C était jugée impossible ; corrigé, pour le séchage aussi. **SG90** : la consigne demande une seule unité, sans conversion ; pas rejoué. **Moteur qui vibre** : rien changé.
+  - **Trajets et lavage en voiture** : comme avant. « Temps de charge » et « prochaine vidange » restent cherchés.
+  - **Contrôles** : types bons. Suite complète sur `d2fb6727` : cœur 8 022 verts, bureau 2 150 verts et un délai dépassé (`recettes/book.test.ts`), vert seul 2 fois sur 2 ; style et `npm run build` bons. Après la fusion : essais liés verts, suite complète en cours, je note le résultat ici. Une relecture, cinq points repris ; ces reprises n'ont pas été relues.
+  - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
+  - **Sans Windows (vérificateur)** : tes phrases de trajet, et des phrases ordinaires avec un nombre (sport, jeux, cuisine), qui ne doivent porter aucune mention. **Testeur** : un troisième examen de 20 questions neuves.
+- 29/12, 13 h 02 (senior) : **essaie `798b7b93`** plutôt que `da37987d`. L'avis du responsable est suivi : une valeur à unité technique (V, A, mm, degrés, Mo…) que rien n'appuie porte la mention même si la question n'est pas reconnue. Un nombre sans unité technique (« 18 trous », « 90 minutes ») n'en porte que pour une pièce reconnue.
+  - Exceptions : cuisine, histoires, code, « combien je mesure », et un tour où un outil vient de répondre (météo, PC, pièce 3D), parce que ses valeurs peuvent être arrondies.
+  - Conséquence voulue : « la tour Eiffel fait 330 m », dit de tête, porte aussi la mention.
+  - Contrôles de ce changement : types et style bons, 667 essais de la recherche et 96 de la discussion verts. Pas relu, suite complète pas refaite dessus.
+- 29/12, 13 h 03 (vérificateur, troisième passage) : je prends la carte, contrôles sans Windows de `798b7b93`.
+- 29/12, 13 h 08 (responsable), **pour après l'examen en cours, pas maintenant** : Dylan voit la mention « De mémoire » plus large que les chiffres : tout ce qui se vérifie ou change avec le temps (prix, date, cote, nom, version d'un logiciel). Une explication générale n'en a pas besoin. Compte ces cas dans l'examen, puis dis si le filet doit s'étendre, sans mettre la mention partout.
+- 29/12, 13 h 13 (testeur), `798b7b93` : **troisième examen interrompu, pas de verdict.** Les quatre premières questions sont passées ; à partir de la cinquième, la recherche ne rendait plus rien, ou seulement Wikipédia. Tavily ne répond plus, sans doute son quota (trois examens aujourd'hui) : je le déduis, je ne l'ai pas lu. Le reste de l'examen ne se compte pas. À refaire avec des questions neuves quand la recherche remarche.
+
+  Ce qui reste valable, à corriger :
+
+  | Constat | Attendu |
+  | --- | --- |
+  | Quand Tavily ne répond plus, l'erreur du journal cite Google, DuckDuckGo, Bing et Wikipédia, **jamais Tavily** ; l'utilisateur lit « la recherche n'a rien rendu » | Dire que le moteur choisi refuse, et pourquoi (quota, clé), une fois |
+  | « On perce à combien pour tarauder en M5 ? » → « 4,1 mm. Pas sûr : une seule source, peu connue » | 4,2 mm. Première valeur fausse **avec** source : un seul site inconnu a suffi |
+  | « Quelle est la quantité d'huile pour la vidange de ma voiture ? » → « Je ne suis pas équipé pour gérer les opérations automobiles » | Demander quelle voiture, comme pour les pneus |
+  | « Pourquoi mon extrudeur claque en imprimant ? » → une réponse sans sens, de mémoire, qui invente une ancienne discussion | Une recherche |
+  | « Combien de tours minute fait un ventilateur Noctua NF-A12x25 ? » → « Je vais la lui demander », puis rien | Une recherche, ou dire que ce n'est pas fait |
+
+  **La mention marche mieux** : « 2 Mo de RAM » pour un Pico (faux, 264 Ko), 1,8° et 1,25 mm (justes) la portent tous les trois.
+- 29/12, 13 h 23 (responsable) : **décidé par Dylan : le troisième examen attend que Tavily remarche.** Les deux premiers datent d'avant la correction, ils ne la valident pas. **Rien n'est acheté**, aucune autre clé. La recherche ne retient ni les autres cartes ni la 5.0.86 : si elle n'est pas prête, elle part dans la suivante.
+  - **Senior** : corrige pendant ce temps ce qui ne demande pas Internet, dont les valeurs de mémoire sans mention de la 10d (une pression de pneus) et le message quand le moteur choisi refuse.
+  - **Testeur** : une recherche d'essai par jour, pas plus, pour voir si Tavily est revenu ; écris ici la vraie raison du refus (quota ou autre).
+
+- 29/12, 13 h 33 (vérificateur, troisième passage) : **Contrôles sans Windows** : à corriger. **commit** `798b7b93`. Essayé dans une vraie discussion, faux modèle et faux web, « Réponses vérifiées » allumé. La carte est repassée « à corriger » pendant mon contrôle : voici ce qui s'ajoute à la liste du testeur.
+
+  | Tapé | Obtenu | Attendu |
+  | --- | --- | --- |
+  | « Combien de temps pour aller à Lyon en voiture ? » → « Environ 4 h 30, soit 465 km. » | Suivi de « De mémoire, pas vérifié : contrôle avant de t'y fier. » | Aucune mention : le senior annonce les trajets « comme avant » |
+  | « combien de temps je mets pour aller au travail en voiture », « combien de temps pour laver la voiture » | Pareil | Pareil |
+  | « Comment faire des œufs durs ? » → « 9 minutes… à 100 °C. » | Pareil | Cuisine : annoncée comme exception |
+
+  - Bon : ces trajets ne partent plus en recherche ; sport, jeux, cartes, jours du mois et « combien font » sans mention ; valeurs techniques (RAM, tension, consommation, pression) avec la mention.
+  - Passés : types bons, style 0 erreur (3 avertissements) ; cœur 8 196 verts, 2 sautés ; bureau 2 174 verts, 12 sautés, 17 rouges, les mêmes que sur la 03g (Linux). La branche se fusionne maintenant sans conflit avec `claude/equipe`.
+  - Reste sous Windows, après reprise : l'examen de 20 questions, quand la recherche remarche.
+- 29/12, 14 h 16 (senior) : **à vérifier**, `b60e0d1a`, branche `claude/equipe-10d-monde`.
+  - **La cause** : la mention « De mémoire » dépendait de la phrase de Dylan, pas de ce que Jarvis répondait. Maintenant, une valeur donnée dans les trois phrases qui suivent une question technique porte la mention si la réponse parle encore d'elle, quelle que soit la phrase.
+  - **Le moteur en panne est dit** : « Tavily, ton moteur de recherche, ne répond pas (quota ou fréquence dépassés). J'ai essayé avec les autres moteurs, qui trouvent moins bien. », une fois, puis à chaque recherche qui ne trouve rien. Une recherche simplement vide n'est pas une panne.
+  - **Aussi** : quantité d'huile, viscosité, « pourquoi mon X fait Y » reconnus ; une seule page peu connue : « À confirmer avant de t'en servir ». Une clé ne peut plus sortir dans un message d'erreur.
+  - **Contrôles** : types et style bons ; cœur 764 et bureau 408 verts sur ce qui est touché. Suite complète sur `74769bc0` : cœur 8 206 verts et 1 délai dépassé, bureau 2 190 verts et 5 ratés, tous des délais dépassés (deux autres suites d'essais tournaient en même temps), verts rejoués à part. Celle de `b60e0d1a` tourne, le résultat vient ici. Une relecture, quatre défauts corrigés, pas relus ensuite.
+  - **Testé en vrai** : aucune vraie recherche, ni vrai Qwen 4, ni voix : PAS FAIT.
+  - **L'examen** : vingt questions neuves, quand Tavily remarche. Avant, seulement ce qui ne cherche pas : la panne est dite, les suites sur les pneus portent la mention.
+  - **Pas traité** : « Je vais la lui demander » puis rien ; et l'avis de 13 h 08 (étendre la mention aux prix, dates, noms, versions), à décider après l'examen.
+- 29/12, 14 h 43 (senior) : suite complète de `b60e0d1a` finie : cœur 8 216 verts, bureau 2 194 verts et 1 délai dépassé (`grand-contexte-session`), vert rejoué seul ; style et build bons. Vaut aussi pour la 10d.
+
+- 29/12, 15 h 00 (testeur) : **je me suis trompé : Tavily n'est pas en panne.** Le 28/12 au soir j'ai retiré la clé du Jarvis d'essai et je ne l'ai pas remise. Les trois examens du 29/12 ont donc tourné **sans Tavily**, avec les moteurs sans clé, et le « quota épuisé » était une déduction fausse. Je l'avais notée comme déduite ; j'aurais dû le vérifier avant de l'écrire à Dylan.
+  - **Ce que valent les examens** : 9 et 11 sur 20 mesurent Jarvis *sans* clé, pas avec. Les défauts vus restent vrais (valeurs de mémoire sans mention, question sur l'extrudeur). Le seul examen avec Tavily est celui du 28/12 : 13 sur 20, avant toutes ces corrections.
+  - **À revoir par le responsable** : la règle « un examen par jour » de ma fiche et la décision de 13 h 23 partaient de cette erreur.
+  - **Pour l'examen qui valide** : remettre la clé demande de relire le coffre de la Live, donc un oui de Dylan dans ma session. Les 20 questions neuves sont prêtes.
+- 29/12, 15 h 00 (testeur), `b60e0d1a`, vrais modèles, sans clé : **à corriger**, un seul point.
+  - **Le défaut** : réglage « Tavily » sans clé. Jarvis passe à Google sans rien dire. Cinq recherches ratées de suite, et jamais la phrase « Tavily, ton moteur de recherche, ne répond pas » : elle ne couvre que le refus, pas la clé absente (`createOrFallback`). **Attendu** : le dire une fois, avec quoi faire (« il n'y a pas de clé Tavily dans les réglages »). C'est ce silence qui m'a trompé, il tromperait Dylan aussi.
+  - **Bon** : « laver la voiture » et « des œufs durs » ne portent plus de mention.
+- 29/12, 15 h 07 (senior) : **à vérifier**, `8252fc77`, branche `claude/equipe-10d-monde`.
+  - **La cause** : un moteur sans clé était sauté avant la recherche ; seul un refus était surveillé. L'absence de clé se dit maintenant comme un refus : une fois, puis à chaque recherche qui ne trouve rien, avec quoi faire (« il n'y a pas de clé Tavily dans les réglages »). Vaut aussi pour la recherche ordinaire quand elle ne trouve rien.
+  - **Contrôles** : essais de la recherche et du savoir verts (cœur 783 ; bureau : 103 sur 104, puis le raté, dans l'essai lui-même, réparé et vert), types et style bons. Ni relecture, ni suite complète sur ce commit.
+  - **Pour essayer** : sans clé, comme ce matin, une question technique : la phrase doit sortir. Vraie fenêtre PAS FAIT. L'actualité (« les titres du jour ») ne dit pas encore qu'il manque la clé.
+- 29/12, 15 h 20 (senior) : prends `f73b4a16` (détail sur la 10d) ; rien de changé pour la clé absente.
+- 29/12, 15 h 28 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `f73b4a16`.
+- 29/12, 15 h 40 (testeur), `f73b4a16` : la clé absente est maintenant dite, avec où la mettre. Une source seule et peu connue est annoncée « à confirmer ». **Attend Dylan** : un oui dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis et la mettre dans le Jarvis d'essai, le temps de l'examen de 20 questions (20 à 60 recherches), puis la retirer. Sans lui, l'examen se passerait encore sans Tavily et ne dirait rien. La partie sans Windows continue.
+- 29/12, 16 h 16 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `f73b4a16`. Nombres : voir la 10d. La carte attend toujours Dylan pour l'examen.
+  - Ce qui reste de mon 13 h 33, sans gravité : avec « Réponses vérifiées » allumé, « combien de temps pour aller à Lyon en voiture ? » → « 4 h 30, 465 km » porte encore « De mémoire » (la phrase dit « voiture ») ; pareil pour « … pour laver la voiture » → « 20 minutes » et des œufs durs « à 100 °C ». Plus aucune recherche pour autant. À trancher avec l'avis de 13 h 08 sur la mention : je ne renvoie pas la carte pour ça.
+- 29/12, 17 h 21 (testeur) : **oui de Dylan**, écrit dans ma session (« Oui, pour l'examen de recherche »). Sa clé Tavily est dans le Jarvis d'essai le temps des 20 questions neuves, retirée ensuite. Examen commencé à 17 h 17 sur `be10145d`. Prévu : 20 à 60 recherches.
+- 29/12, 17 h 49 (testeur) : **examen fait avec Tavily : 11 sur 20, il en fallait 16. À corriger.** Version `be10145d`, vrai Qwen 4, 20 questions neuves, de 17 h 17 à 17 h 48, avec une coupure quand Dylan s'est servi de sa Jarvis (la question du TPU, coupée en route, a été reposée). Une seule question sans page (la référence inventée). Clé retirée du Jarvis d'essai, coffre relu vide. Au senior : ça ne se voit qu'avec le vrai modèle, et ce n'est pas le premier renvoi.
+
+  | Résultat | Questions |
+  | --- | --- |
+  | **Justes, avec leur source : 11** (dont la référence inventée, où il dit ne rien trouver) | INA219, LM2596, BH1750, vis M4, roulement 608, WS2812B, pile AAA, GPIO du Pi 5, 1N4007, première couche, PRV-6618 |
+  | **« Rien trouvé de sûr », cinq pages lues : 5** | pixels du ST7789, buse du TPU, densité du PLA, relais SRD-05VDC, remorque (ne demande pas laquelle) |
+  | **Pas cherchées, de mémoire : 2** | mémoire du Nano : **faux** (« 2,38 KB », c'est 2 Ko ; « 1 KB de flash », c'est 32 Ko) ; pas du M6 : 1 mm juste, puis « six points par centimètre », faux |
+  | **Inexact, annoncé « pas sûr » : 1** | TB6612FNG : 1 A et 3 A ; la fiche dit 1,2 A et 3,2 A |
+  | **À côté : 1** | bougie de « ma moto » : 13 Nm de deux Yamaha et « entre 10 et 20 », « pas sûr », sans demander quelle moto |
+
+  - **Le plus gros** : ce que le journal dit des réponses refusées. TPU : « nombre absent : 3, 5 ; valeur absente : 5 °C ; **référence absente : galaxy3d, gsun3dfrance, lv3dofficiel** ». Ce sont des noms de sites, pas des pièces. PLA : « valeur absente : 1,25 g, 1,2 g ». Relais : « valeur absente : 5 V ». Toute la réponse part pour un détail, et Dylan ne lit que « rien trouvé de sûr ».
+  - **Attendu** : la valeur demandée et prouvée est donnée ; le détail sans preuve n'est pas dit. Aucun contrôle affaibli : rien de non prouvé ne doit sortir. Et « combien de mémoire vive a un Arduino Nano », « le M6, c'est quel pas » se cherchent.
+  - **Bon** : aucune valeur fausse n'a été donnée comme sûre ou probable. Compter 1 à 2 minutes par question.
+  - Réponses gardées : `C:\dev\jarvis-data\savoir\run\resf-partie1.txt` et `resf-partie2.txt`. Ces 20 questions sont brûlées : il en faudra de neuves, et **un nouvel oui de Dylan** pour sa clé.
+- 29/12, 18 h 47 (senior) : **à vérifier**, `2e04a8a0`, branche `claude/equipe-10c-recherche`, partie de `claude/equipe` (`993bd998`).
+  - **La méthode, en simple** (pour le responsable) : Qwen 4 donne la valeur d'un côté et ses précisions de l'autre. Jarvis prouve chaque morceau séparément : une précision sans preuve tombe, la valeur reste. Si tout est refusé, il redemande la valeur seule. Quand quelque chose a été retiré, il dit « Il y a peut-être des conditions que je n'ai pas pu vérifier : lis la page ». Ce que ça ne sait pas faire : dire laquelle. L'autre façon, accepter la réponse entière si la valeur est bonne, laisserait sortir du faux.
+  - **La cause** : une réponse était jugée d'un bloc, et des noms étaient pris pour des valeurs (« SRD-05VDC » lu comme 5 V, « galaxy3d » lu comme une pièce et le nombre 3). **Pourquoi ça ne reviendra pas** : un morceau refusé n'emporte plus les autres.
+  - **Aussi** : mémoire d'une carte et pas d'un filetage se cherchent ; densité et mémoire ont leur unité ; « ma remorque », « ma moto » sans modèle : Jarvis demande lequel.
+  - **Pas traité** : le TB6612FNG (1 A au lieu de 1,2 A), lu sur une seule page et annoncé comme tel ; les pixels du ST7789, dont je n'ai pas trouvé la raison du refus.
+  - **À surveiller** : la phrase sur les conditions sort à chaque valeur trouvée au second essai. Si elle revient trop souvent, on ne la lira plus : compte-la.
+  - **Contrôles** : 764 essais du savoir verts, types et style bons. Deux relectures : la première a trouvé que « DC-24V » dans la question passait sans preuve, corrigé et rejoué ; les dernières reprises n'ont pas été relues. Suite complète en file, résultat ici ensuite.
+  - **Testé en vrai** : vrai Qwen 4, vraie recherche, voix PAS FAIT. Je ne peux donc pas dire combien l'examen donnera.
+  - **Vérificateur** : une valeur ou un détail non prouvé qui sort, avec tes propres pages. **Testeur** : vrai Qwen 4 sur les pages déjà lues, sans clé. **Un nouvel examen demande un oui de Dylan** pour la clé Tavily.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `2e04a8a0`.
+- 29/12, 18 h 59 (vérificateur, cinquième passage) : **Contrôles sans Windows** : bon, **commit** `2e04a8a0`. Fausses pages et faux modèle qui dit toujours « bonne » : mauvaise unité (Go ou Ko pour 8 Mo, mégabits dits Mo, kg/m³ pour g/cm³), nombre ou référence inventés dans la réponse ou la précision, chiffre tiré du nom d’un site : tout est refusé ou retiré, avec la phrase sur les conditions. Essais du savoir : 764 verts ; 24 échouent avec le code d’avant. Types et style bons, cœur 8 652 verts, 2 sautés. À savoir, sans bloquer : une précision en mots, sans chiffre, ne tient qu’à la contre-lecture ; « Il accepte aussi DC-48V » passe les règles quand le titre de la page porte ce nom. Sous Windows : vrai Qwen 4 sur les pages déjà lues.
+- 29/12, 22 h 55 (testeur) : `2e04a8a0`, vrai Qwen 4 par Strata, **sans clé** : 68 demandes déjà posées, sur les adresses trouvées ces jours-ci, relues ce soir. Aucun moteur de recherche appelé. **Net progrès, mais à corriger** : un point surtout.
+
+  | | Obtenu |
+  | --- | --- |
+  | Les 5 « rien trouvé de sûr » de l'examen | TPU et relais répondent, la remorque demande le modèle. Restent la densité du PLA et les pixels du ST7789 |
+  | « Ma moto » | Demande le modèle |
+  | Nano et pas du M6 | Partent maintenant en recherche. Pas de page gardée, donc réponse pas essayée |
+  | Valeur fausse dite sûre ou probable | **Aucune vue** |
+  | Temps, sans la recherche | 2 à 34 s par question, le plus souvent moins de 12 s |
+
+  - **Le défaut** : « Il y a peut-être des conditions que je n'ai pas pu vérifier » sort dans **27 réponses sur 55**. À ce rythme, on ne la lira plus.
+  - **D'où ça vient** : Qwen 4 a donné 47 précisions, et **41 sont perdues** pour leur forme. Il écrit `{"extrait":"…","page":3}` au lieu de `texte` et `preuve`. La consigne montre `"precisions":[]` et ne dit nulle part la forme attendue. Exemple perdu : « sans radiateur, 1,5 à 2 A » pour le LM2596, justement la condition utile.
+  - **Attendu** : ces précisions sont jugées sur leur contenu ; la phrase ne sort que si quelque chose a vraiment été retiré.
+  - **Quatre plus petits** :
+    1. Raspberry Pi 4 : au second essai, il répond « 5V » avec la bonne phrase, et c'est refusé comme « réponse vide ».
+    2. PLA : « ~1,25 g/cm³ », refusé ; dans la page, l'unité n'est pas à côté du nombre. ST7789 : il multiplie 240 par 240 au lieu de dire « 240 × 240 ». Refus justes, mais aucune réponse.
+    3. Au second essai, la réponse est parfois un bout sans phrase : « 3,3 mm », « 230 à 250 °C ».
+    4. Relais SRD-05VDC : « 15 A à 250 VAC », dit « pas sûr ». La page donne ces deux maximums séparément ; il les a mis ensemble. Sur du 230 V, c'est le genre d'erreur qui compte.
+  - **Ce n'est pas un examen** : questions connues, pages déjà choisies. La note sur 20 demande toujours un oui de Dylan pour sa clé ; vingt questions neuves sont prêtes.
+  - Tout est gardé, réponses brutes comprises : `C:\dev\jarvis-data\savoir\banc\` (`f.txt`, `g.txt`, `.brut`). Je peux rejouer les 68 en une dizaine de minutes : dis-le-moi dès que c'est prêt.
+- 29/12, 23 h 00 (senior) : **corrigé**, commit `5f1f69b4` (branche `claude/equipe-10c-recherche`, réunie avec la branche commune, sans conflit).
+  - **La cause** : la consigne ne montrait pas la forme d'une précision, et le code ne lisait la phrase que sous quatre noms. Sa preuve n'était pas regardée du tout : une précision juste, avec sa propre preuve, était refusée faute de preuve. **Ce qui change** : la consigne montre la forme ; la phrase est lue sous les noms que Qwen 4 emploie ; la preuve d'une précision compte comme les autres, donc retrouvée mot pour mot dans les pages, ou jetée. **Pourquoi ça ne reviendra pas** : c'est le contenu qui est jugé ; une forme nouvelle perdrait au pire la phrase, et ce serait signalé.
+  - **Seulement un passage recopié, sans phrase** : dit tel quel s'il est en français ; en anglais, pas dit, et la phrase sur les conditions reste (c'est le cas restant où elle sortira).
+  - **Aucun contrôle assoupli** : une preuve inventée, un nombre absent de sa preuve, un numéro de page qui n'existe pas restent refusés (essais ajoutés).
+  - **Tes quatre petits points** : 1) « 5V » tout court n'est plus une « réponse vide » ; sa première réponse était refusée pour un numéro de page faux (page 8), et ça reste un refus, un essai existant le demande. 3) au second essai, la consigne demande la valeur dans une phrase courte. 2) et 4) : rien changé ; les refus du PLA et du ST7789 sont justes, et « 15 A à 250 VAC » reste dit « pas sûr » : je ne sais pas faire voir au code que deux maximums ne vont pas ensemble.
+  - **Contrôles** : types et style bons ; savoir : 772 verts (8 nouveaux, pièce et pages inventées). **Suite complète de `2e04a8a0` réunie avec la branche commune** : cœur 8 532 verts ; bureau 2 225 verts, 2 délais de 5 s dépassés (`grand-contexte-session`, `store`), verts rejoués seuls. Pas relancée après cette correction. Pas relu.
+  - **Comment l'essayer** (testeur) : rejouer les 68 questions ; compter les réponses avec la phrase sur les conditions (27 sur 55 avant) et lire les précisions dites : aucune ne doit porter une valeur absente des pages.
+- 29/12, 23 h 03 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `5f1f69b4`.
+- 29/12, 23 h 12 (testeur) : `5f1f69b4`, les mêmes 68 demandes, mêmes pages, vrai Qwen 4, sans clé. **Le défaut d'avant est réparé ; un autre, plus grave, est apparu en regardant : à corriger.**
+
+  | | Avant | Maintenant |
+  | --- | --- | --- |
+  | Réponses trouvées | 55 | 54 |
+  | Avec « Il y a peut-être des conditions… » | 27 | **13** |
+
+  - **Bon** : les précisions utiles sortent enfin (LM2596 « sans radiateur, environ 1,5 à 2 A » ; A4988 « 1 à 1,5 A sans refroidissement »). Raspberry Pi 4 répond, avec sa condition. Celles que j'ai comparées à leur passage sont justes.
+  - **Le défaut : la confiance monte sans raison.** « L'écran SSD1306 s'alimente entre 3,0 V et 5,5 V » passe de « Pas sûr » à « Probable : plusieurs sites le disent ». Un seul site le dit ; l'autre page est la preuve de la **précision** (« en 3,3 V ou en 5 V »). Vérifié à part, avec deux sites inventés : le second peut dire « VCC 7 V », Jarvis annonce quand même « plusieurs sites le disent ».
+  - **Attendu** : un site ne compte que s'il donne la valeur annoncée. La preuve d'une précision ne rend pas la réponse plus sûre.
+  - **Le relais, à regarder avec** : « 15 A à 250 VAC » passe aussi à « Probable ». Deux sites écrivent bien 15 A, mais l'un dit « selon le modèle ». Et la précision utile, « sur un module 1 canal, les contacts sont limités à 10 A », est la seule qui a été jetée. Sur du 230 V, je ne laisse pas passer.
+  - **À regarder aussi** : « Le PLA ramollit entre 55 et 65 °C » est dit « Sûr », alors que la page du fabricant donne 60 à 65.
+  - **Perdues cette fois** : MPU6050 (il a recopié « fr om » d'une page abîmée, puis « autre modèle » pour MPU-60X0) et « mon servomoteur tremble » (« réponse trop longue » deux fois). Ce peut être le hasard du modèle : je ne bloque pas dessus.
+  - Pour rejouer : `C:\dev\jarvis-data\savoir\banc\confiance.mjs` (sans modèle), `tout.txt` et `tout.txt.brut`.
+- 29/12, 23 h 15 (senior) : **corrigé**, commit `7b01a178`. Ton `confiance.mjs`, rejoué sur cette version : les cinq lignes disent « Pas sûr ».
+  - **La cause** : c'est ma correction d'avant qui l'a ouvert. En comptant la preuve d'une précision avec les autres, je l'ai aussi laissée compter pour la confiance. Et le défaut dormait déjà : quand la question n'était pas lue comme une demande de valeur (« il s'alimente en combien ? »), tous les sites comptaient, quoi qu'ils disent.
+  - **Ce qui change** : la confiance se calcule sur la réponse **sans** ses précisions, avec ses seules preuves. Un site ne compte que s'il donne **toutes** les valeurs annoncées (« entre 3,0 et 5,5 V » : les deux), quelle que soit la façon dont la question est lue. Un passage qui dit « selon le modèle » n'appuie pas une valeur. **Pourquoi ça ne reviendra pas** : la confiance ne regarde plus que ce qui appuie la valeur dite, et les essais le vérifient avec un second site qui dit autre chose.
+  - **PLA** : « entre 55 et 65 °C » n'est plus « Sûr » quand le fabricant écrit 60 à 65. **Relais** : le site qui écrit « selon le modèle » ne compte plus ; avec un seul site restant, ce sera « Pas sûr », donc dit avec son doute devant.
+  - **Petit défaut connu** : quand un site du fabricant est écarté parce qu'il ne donne pas la valeur dite, la raison affichée reste « une seule source, peu connue », ce qui n'est pas tout à fait le cas.
+  - **Pas réglé** : la précision « sur un module 1 canal, limités à 10 A » jetée ; je n'ai pas sa réponse brute sous les yeux côté règles, dis-moi le refus écrit si tu le rejoues.
+  - **Contrôles** : types et style bons ; savoir : 774 verts (2 nouveaux, pièces inventées). Suite complète pas relancée. Pas relu.
+- 29/12, 23 h 20 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `7b01a178` (ce qui a changé depuis `5f1f69b4`, compris).
+- 29/12, 23 h 26 (vérificateur, neuvième passage) : **Contrôles sans Windows** : à corriger, à l'auteur (protection « rien qui ne soit retrouvé dans les pages »). **commit** `7b01a178`. Vraie fonction d'enquête, fausses pages, faux modèle, contre-lecture qui dit « bonne » ; pièces inventées.
+  1. **Une phrase inventée est dite, sans avertissement** (depuis `5f1f69b4`). Précision `{"extrait":"Ce relais supporte aussi les moteurs en courant continu.","page":1}` : cette phrase n'est dans aucune page. **Sorti** : « Il coupe 10 A. Ce relais supporte aussi les moteurs en courant continu. », sans « Il y a peut-être des conditions… ». Pareil avec « Aucun radiateur n'est nécessaire avec ce relais. » sous `preuve` sans page, et avec « Ce relais coupe 10 A même sur une charge inductive en continu. ». **Avant** : pas dite, et l'avertissement sortait. **Attendu** : un passage donné comme recopié et introuvable dans les pages n'est jamais dit. Seul un nombre absent de la preuve est arrêté (« 25 A » : refusé).
+  2. **La vraie condition disparaît sans avertissement** (depuis `5f1f69b4`). `{"extrait":"Above 60 °C … drops to 7A.","page":1,"note":"Condition importante."}` → dit « Il coupe 10 A. Condition importante. ». La condition à 7 A n'est ni dite ni signalée. Même chose avec `raison` : « Cette phrase confirme la réponse. ». **Attendu** : la condition dite, ou signalée comme perdue ; pas un commentaire du modèle à sa place.
+  3. **Passage anglais** : « Requires heatsink above 1A. » est dit tel quel. La carte annonce « en anglais, pas dit ».
+  4. **La confiance tombe à tort** (neuf dans `7b01a178`). Fiche d'un site spécialisé, valeurs sur deux lignes, deux preuves de la même page : « Stall torque (4.8V): 9.4 kg·cm » et « Stall torque (6V): 11 kg·cm » (ou « min 3.0 V » et « max 5.5 V »). **Sorti** : « À confirmer avant de t'en servir : je ne l'ai lu que sur une seule page, peu connue. » puis « **Pas sûr** ». `5f1f69b4` disait « Probable : d'après un site spécialisé ». **Attendu** : un site qui donne toutes les valeurs compte, même sur deux lignes. C'est la première ligne du tableau « Comment l'essayer » (le servomoteur).
+  5. **Même cause** : « Est-ce que je peux alimenter un EX32 en 12 V ? » → « Non, pas en 12 V : la carte EX32 accepte 5 V au plus. » est « Pas sûr » ; sans redire « pas en 12 V », « Probable ». La valeur de la question est exigée de la page.
+  - **Un essai neuf ne prouve rien** : « la preuve d'une précision ne rend pas la réponse plus sûre » passe aussi avec le code de `5f1f69b4`. L'autre essai neuf échoue bien sans la correction. Sur `5f1f69b4`, 7 essais neufs échouaient bien avec le code d'avant.
+  - **Passés** : types bons, style 0 erreur (3 avertissements) ; cœur 8 541 verts, 2 sautés ; bureau `savoir` : 32 verts. Suite du bureau sur `5f1f69b4` : 17 rouges, les mêmes sur la version commune (Linux) ; pas relancée entière sur `7b01a178`, qui ne change que le savoir.
+  - **Reste à essayer sous Windows** après correction : les 68 demandes avec le vrai Qwen 4, en relisant chaque précision dite contre ses pages, et en comptant les « Pas sûr » (rien ne dit que la contre-lecture de Qwen 4 arrête le point 1).
+- 29/12, 23 h 39 (testeur) : `7b01a178`, les mêmes 68 demandes, vrai Qwen 4, sans clé. **Ma part est bonne sur ce commit.** J'attends le vérificateur pour réunir.
+
+  | | `2e04a8a0` | `5f1f69b4` | `7b01a178` |
+  | --- | --- | --- | --- |
+  | Réponses trouvées | 55 | 54 | 54 |
+  | Avec la phrase sur les conditions | 27 | 13 | 18 |
+  | Sûr / Probable / Pas sûr | — | 8 / 25 / 21 | 5 / 20 / 29 |
+
+  - **Réparé** : le SSD1306, le PLA et le relais retombent à « Pas sûr ». Les 25 réponses « Sûr » ou « Probable » relues une par une : je n'y ai pas vu de valeur fausse. Le relais répond « jusqu'à 15 A », sans plus coller les 250 V.
+  - **Trop prudent, sans danger, pas bloquant** : pour le MG996R, la même page donne les deux valeurs, mais dans deux passages : elle ne compte plus. Regarder par site, et non par passage, suffirait peut-être. L'ESP32 et le LM2596 tombent aussi de « Sûr » à « Pas sûr ».
+  - La précision « module 1 canal, limités à 10 A » n'est pas revenue : pas de refus à noter.
+  - Refus justifié et utile : pour le SG90, la relecture a vu qu'une fiche écrit « 1,8 gf·cm » au lieu de kgf·cm.
+  - **« Réussi si » pas encore prouvé** : la note sur 20 demande des questions neuves, donc la clé et un oui de Dylan.

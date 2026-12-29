@@ -31,6 +31,9 @@ import type {
   WakeStatKind,
   WakeStatsSummary,
   WakeVerifierModel,
+  ControleFiche,
+  EntreeCarnet,
+  FicheMonde,
 } from '@jarvis/core';
 import type { LocalLearningRuntimeStatus } from '@jarvis/core';
 import type { AtelierEtat, VideoJointe } from '@jarvis/core';
@@ -74,6 +77,12 @@ export interface ListeningIndicatorState {
 }
 
 import { HoloCanal } from './holoCanaux';
+
+/** Ce que l'utilisateur fait d'une réponse du carnet. */
+export type CarnetAction =
+  | { kind: 'retour'; id: string; retour: 'marche' | 'faux' | null }
+  | { kind: 'corriger'; id: string; texte: string }
+  | { kind: 'supprimer'; id: string };
 
 export const IpcChannel = {
   chatSend: 'chat:send',
@@ -257,6 +266,9 @@ export const IpcChannel = {
   knowSummary: 'know:summary',
   knowView: 'know:view',
   knowExport: 'know:export',
+  savoirGet: 'savoir:get',
+  savoirFiche: 'savoir:fiche',
+  savoirAct: 'savoir:act',
   knowImportOpen: 'know:import-open',
   knowImportMe: 'know:import-me',
   knowImportApply: 'know:import-apply',
@@ -1262,6 +1274,13 @@ export interface JarvisApi {
   recipes: {
     get(): Promise<RecipeView>;
     act(action: RecipeAction): Promise<{ ok: boolean; text: string }>;
+  };
+  /** Carte 10 : « Mon monde » et le carnet de réponses. */
+  savoir: {
+    get(): Promise<{ fiche: FicheMonde; carnet: EntreeCarnet[] }>;
+    /** Contrôlée par Jarvis : une plaque ou un numéro de série la fait refuser, avec la raison. */
+    setFiche(fiche: unknown): Promise<ControleFiche>;
+    act(action: CarnetAction): Promise<EntreeCarnet[]>;
   };
   know: {
     summary(): Promise<KnowSummaryItem[]>;

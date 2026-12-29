@@ -1,5 +1,6 @@
 import { filterRelevant, keywordQuery } from './relevance.js';
 import type { SearchProviderRegistry } from './registry.js';
+import { SearchProviderError } from './types.js';
 import type {
   SearchFreshness,
   SearchProviderConfig,
@@ -19,6 +20,8 @@ export interface SearchAttempt {
   count: number;
   ms: number;
   error?: string;
+  /** Le moteur a refusé ou n'a pas répondu (clé, quota, réseau) ; faux quand il a répondu sans rien trouver. */
+  refused?: boolean;
 }
 
 export interface ChainedSearchResponse extends SearchResponse {
@@ -74,9 +77,9 @@ const PROVIDER_MIN_RELEVANCE: Record<string, number> = { wikipedia: 0.6 };
 /** Moteurs qui cherchent mot à mot : on leur passe les mots-clés, pas la question. */
 const KEYWORD_PROVIDERS = new Set(['wikipedia']);
 
-function redactKey(text: string, apiKey: string | undefined): string {
-  const key = apiKey?.trim();
-  return key && key.length >= 4 ? text.split(key).join('•••') : text;
+export function redactKey(text: string, apiKey: string | undefined): string {
+  // Une clé collée avec un saut de ligne ressort en morceaux dans l'erreur du client HTTP.
+  return (apiKey ?? '').split(/\s+/).filter((part) => part.length >= 4).reduce((clean, part) => clean.split(part).join('•••'), text);
 }
 
 /**
@@ -144,6 +147,7 @@ export async function searchWithFallback(
         count: 0,
         ms: Date.now() - started,
         error: redactKey(message, apiKey),
+        refused: !(error instanceof SearchProviderError && error.empty),
       });
     }
   }
@@ -234,6 +238,23 @@ export function describeAttempts(attempts: SearchAttempt[]): string {
     .filter((attempt) => !attempt.ok)
     .map((attempt) => `${attempt.label} : ${attempt.error ?? 'échec'}`)
     .join(' ; ');
+}
+
+/** Le moteur choisi demande une clé, et il n'y en a pas : la chaîne le saute, donc il faut le dire. `null` : rien ne manque. */
+export function missingKeyNotice(registry: SearchProviderRegistry, config: SearchProviderConfig): string | null {
+  const own = registry.describe(config.provider);
+  if (!own?.requiresApiKey || config.apiKey?.trim()) return null;
+  const name = own.label.replace(/\s*\(.*$/, '');
+  return `Tu as choisi ${name} comme moteur de recherche, mais il n’y a pas de clé ${name} dans les réglages (« Recherche Internet »). J’ai cherché avec les autres moteurs, qui trouvent moins bien.`;
+}
+
+/** Le moteur choisi dans les réglages ne marche pas : à dire, sinon l'utilisateur croit qu'Internet n'a rien. `null` : il a répondu. */
+export function chosenEngineRefusal(attempts: readonly SearchAttempt[], provider: string): string | null {
+  const own = attempts.find((attempt) => attempt.providerId === provider);
+  if (!own?.refused) return null;
+  const name = own.label.replace(/\s*\(.*$/, '');
+  const why = (own.error ?? '').replace(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*:\\s*`), '').replace(/[.\s]+$/, '');
+  return `${name}, ton moteur de recherche, ne répond pas${why ? ` (${why})` : ''}. J’ai essayé avec les autres moteurs, qui trouvent moins bien.`;
 }
 
 export function dedupeResults(results: SearchResultItem[]): SearchResultItem[] {

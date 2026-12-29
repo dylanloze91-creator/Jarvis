@@ -59,6 +59,15 @@ export function fitLoopMessages(
   let kept = [...messages];
   if (messagesTokens(kept) <= free) return { messages: kept, trimmed };
 
+  // La réflexion des vieux tours part d'abord : ce qu'elle a donné est dans les appels et les fichiers.
+  const lastAnswer = kept.findLastIndex((message) => message.role === 'assistant');
+  kept = kept.map((message, index) => {
+    if (!message.thinking || index === lastAnswer) return message;
+    const { thinking: _old, ...rest } = message;
+    return rest;
+  });
+  if (messagesTokens(kept) <= free) return { messages: kept, trimmed };
+
   const results = kept.flatMap((message, index) => (message.role === 'tool' ? [index] : []));
   const old = results.slice(0, Math.max(0, results.length - KEEP_LAST_RESULTS));
   for (const index of old) {

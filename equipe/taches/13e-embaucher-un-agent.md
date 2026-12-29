@@ -1,0 +1,31 @@
+---
+statut: a-faire
+pour: bureau
+depend-de: 13d
+---
+
+# 13e — Embaucher un agent depuis le bureau
+
+Demande de Dylan, 29 décembre, 17 h 31 : ajouter un agent facilement. Des places vacantes, on choisit le modèle, on lui donne un petit nom, puis son rôle se décide en parlant avec lui. **À faire en même temps que la discussion de la 13b, livrées ensemble** (Dylan, 17 h 33). Avant la 13c.
+
+**Ce que Dylan fait**
+
+1. Il clique sur une place vacante : « Ajouter quelqu'un ».
+2. Il choisit le modèle (Opus, Sonnet, Fable, Haiku…), avec une phrase simple pour chacun : à quoi il sert, et s'il use peu ou beaucoup l'abonnement. La liste vient de ce que son Claude Code propose vraiment, jamais écrite en dur.
+3. Il lui donne un nom. Un personnage neuf s'assoit, différent des autres.
+4. Il lui parle (la discussion de la 13b) : l'agent pose deux ou trois questions, puis écrit sa fiche en français simple : son rôle, ce qu'il prend, ce qu'il ne touche pas, qui le contrôle, quand il se réveille. Dylan la lit et dit oui. Il peut aussi arriver avec une fiche préparée avec le responsable.
+
+**Ce qui le tient**
+
+- **Avant le oui sur sa fiche, il discute et il lit, c'est tout.** Il n'écrit nulle part, ne pousse rien et ne se réveille pas seul.
+- Ensuite, il suit `REGLES.md` comme les autres, dans sa propre copie. Il ne se valide jamais lui-même, et la liste « jamais sans un oui écrit » vaut pour lui dès la première minute.
+- Un rôle déjà tenu par un autre : il le dit avant d'écrire la fiche.
+- **La consommation se voit** : combien d'agents tournent, et un avertissement avant d'en ajouter un qui se réveille souvent. Aucun achat, aucun crédit.
+- Mettre un agent en pause ou le retirer est aussi simple : son travail est poussé, sa fiche et son histoire sont gardées, la place redevient vacante. Il peut revenir.
+- Sur le PC d'abord. Dans le cloud, seulement si ça se crée proprement d'ici ; sinon, dis-le.
+- La fiche va sur GitHub, qui est public : rien de privé dedans. Le petit nom reste dans les réglages du PC, sauf si Dylan veut le partager.
+
+**Réussi si** : Dylan ajoute un agent, lui donne un nom et un rôle, et le voit faire une première petite tâche en moins de cinq minutes, sans aide ni PowerShell ; puis il le retire, et rien n'est perdu.
+
+## Journal
+- 29/12, 17 h 33 (responsable) : écrite.

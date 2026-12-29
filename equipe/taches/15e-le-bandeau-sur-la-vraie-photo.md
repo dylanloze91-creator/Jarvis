@@ -1,0 +1,21 @@
+---
+statut: a-faire
+pour: senior
+depend-de: 15d
+---
+
+# 15e — Le bandeau sur la vraie photo du client
+
+Oui de Dylan le 29 décembre à 17 h 38, **à son tour, en fin de liste**.
+
+Un client envoie la photo de sa voiture. Dylan donne le texte et la couleur ; Jarvis rend la même photo avec le bandeau posé en haut du pare-brise, dans la bonne perspective.
+
+- **La voiture ne change pas** : seul le bandeau s'ajoute. Pas de modèle qui redessine toute l'image.
+- **La façon la plus simple d'abord** : Dylan place quatre coins, Jarvis fait la perspective, les reflets et les essuie-glaces. Le repérage automatique du pare-brise ensuite, s'il apporte vraiment quelque chose (SAM 3 : licence à lire, et tout juste sur sa carte graphique).
+- C'est un aperçu, pas des cotes : c'est écrit sur l'image.
+- Les photos restent sur le PC, jamais dans le dépôt ni l'entraînement. Plaque et visages floutés si l'image doit être publiée, et seulement avec l'accord du client.
+
+**Réussi si** : sur dix photos libres de droits, huit aperçus sont assez justes pour être envoyés à un client, en moins de deux minutes chacun.
+
+## Journal
+- 29/12, 17 h 40 (responsable) : écrite, d'après ses choix dans le rapport d'idées.

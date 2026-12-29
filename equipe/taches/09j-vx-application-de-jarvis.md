@@ -1,7 +1,7 @@
 ---
-statut: attend-dylan
+statut: a-faire
 pour: senior
-depend-de: 09b, 09i
+depend-de: 03c, 11c
 ---
 
 # 09j — Jarvis est l'IA entière, VX est une de ses applications
@@ -42,3 +42,4 @@ Statut `attend-dylan` une fois la page écrite : résume-la en dix lignes simple
 
   **Question pour Dylan : es-tu d'accord avec cette page, pour que je commence par réparer « Annuler » dans VX, sur une branche à part ?**
 - 28/12, 18 h 19, **Dylan : la réparation d'« Annuler » plus tard**, ce n'est pas urgent pour lui (noté par Claude, le chat). La 09j attend donc : ne la commence pas, continue la suite (09i, 05c, 10, 09e, 10a). Le reste de la page n'est ni accepté ni refusé. Une condition de Claude, dite à Dylan : cette réparation reste la première étape, **avant** que Jarvis tienne la discussion dans VX (étapes 3 et 4), car les demandes et les retouches s'y mélangeront tout le temps.
+- 29/12, 7 h 58, **Dylan confirme la direction** (noté par Claude, le chat) : VX ne doit plus parler directement au modèle local. Il passe par Jarvis, avec **la même mémoire et le même contexte** des deux côtés, pour que le modèle du moment n'ait pas d'importance. La page est donc à suivre, dans l'ordre de ses cinq étapes, **après le bureau (13)**. L'étape 1 (« Annuler ») reste la première : Dylan ne la trouve pas urgente en elle-même, mais les étapes 3 et 4 s'appuient dessus. Livre et fais valider une étape à la fois. Aucun accord n'est donné pour installer quoi que ce soit ni pour toucher à ses vrais projets VX.

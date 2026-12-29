@@ -10,6 +10,7 @@
  */
 import type { ModelPlace } from '../agent/orchestraTeams.js';
 import { estimateTokens, exchangesOf, messagesTokens } from '../history/budget.js';
+import { isQwen4 } from '../providers/modelManual.js';
 import { OLLAMA_RECOMMENDED_NUM_CTX } from '../providers/ollama.js';
 import type { ChatMessage } from '../types.js';
 
@@ -24,14 +25,13 @@ export function modelNumCtx(model: string, place: ModelPlace, ramBytes = 0): num
 }
 
 /**
- * Tâche 03r : Qwen 4, quand il code. Avec 16 384 jetons, ce qu'il lisait était retiré avant qu'il écrive, et il
- * relisait sans fin. Mesuré sur 64 Go : aussi vite écrit à 65 536 (8,7 contre 9 jetons/s), 0,3 Go de plus.
+ * Contexte d'un modèle de code absent du catalogue. Qwen 4 garde sa réflexion d'un tour à l'autre et lit des fichiers : il
+ * a la même taille que la tête quand le PC le permet, sinon celle d'avant.
+ * Tâche 03r : avec 16 384 jetons, ce qu'il lisait était retiré avant qu'il écrive, et il relisait sans fin. La 03r
+ * avait mesuré 65 536 ; la 03v, validée ensuite avec le vrai modèle, lui donne la taille de la tête : c'est elle qui reste.
  */
-export const CODE_HEAD_NUM_CTX = 65_536;
-
-/** Contexte d'un modèle de code hors catalogue. `ramBytes` : mémoire du PC, 0 si inconnue. */
 export function codeNumCtx(model: string, ramBytes = 0): number {
-  return /^qwen4(?:-code)?(?::|$)/i.test(model.trim()) && ramBytes >= HEAD_MIN_RAM_BYTES ? CODE_HEAD_NUM_CTX : 16_384;
+  return isQwen4(model) && ramBytes >= HEAD_MIN_RAM_BYTES ? HEAD_NUM_CTX : 16_384;
 }
 
 /** Au-delà, le texte ne tient plus, avec les outils et la consigne, chez le petit modèle qui parle. */

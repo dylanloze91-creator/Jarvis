@@ -457,6 +457,23 @@ export const settingsSchema = z.object({
    */
   jeu: z.object({ enabled: z.boolean().optional() }).optional(),
   /**
+   * Qwen 4 par Strata (tâche 05d, `main/strata/`) : dès qu'on se sert de Qwen 4, la demande part à Strata, sur ce PC ;
+   * les autres modèles restent sur Ollama. Absent ou coupé : Jarvis d'avant. `url` : l'adresse de Strata, en boucle
+   * locale (absente : `http://127.0.0.1:8099`). Avec `dossier` (le dossier de Strata) et `config` (le fichier de
+   * configuration que `strata launch` a écrit une fois : modèle, taille du contexte, carte), Jarvis lance et arrête
+   * Strata lui-même ; `composants` : le dossier des moteurs de Strata, si `config` en nomme un sans son chemin
+   * (`component:…`). Pas de défaut Zod.
+   */
+  strata: z
+    .object({
+      enabled: z.boolean().optional(),
+      url: z.string().max(200).optional(),
+      dossier: z.string().max(260).optional(),
+      config: z.string().max(260).optional(),
+      composants: z.string().max(260).optional(),
+    })
+    .optional(),
+  /**
    * Les yeux de Jarvis : une photo jointe avec une question est regardée par un modèle local. Absent ou
    * coupé : les photos jointes suivent le chemin d'avant. Pas de défaut Zod.
    */
@@ -551,6 +568,12 @@ export const settingsSchema = z.object({
     })
     .optional(),
   /**
+   * L'assistant qui sait (carte 10) : une question sur la voiture, l'électronique, la robotique ou les machines
+   * est cherchée, et chaque affirmation retrouvée dans une page. Il faut la tête. Coupé tant que `enabled` n'est
+   * pas vrai. Pas de défaut Zod.
+   */
+  savoir: z.object({ enabled: z.boolean().optional() }).optional(),
+  /**
    * « Prendre les devants » (outils manquants, lot 6) : ce que Jarvis dit sans qu'on le lui demande.
    * Chef d'orchestre seulement, et coupé tant que `enabled` n'est pas vrai : Jarvis est alors celui
    * d'avant. Niveau absent : normal, nuit de 22 h à 8 h. Pas de défaut Zod.
@@ -570,6 +593,12 @@ export const settingsSchema = z.object({
       tasks: z.boolean().optional(),
       /** `https://<serveur>/<sujet>`. Un secret : le coffre le retire du fichier de réglages. */
       ntfyAddress: z.string().max(300).optional(),
+      /** `true` : le topo de l'équipe par ntfy (carte 11c), même si « Prendre les devants » est coupé. */
+      topo: z.boolean().optional(),
+      /** Les heures du topo ; absentes : 7, 10, 13, 16 et 19 h. */
+      topoHours: z.array(z.number().int().min(0).max(23)).max(8).optional(),
+      /** `false` : le testeur ne relit plus avant l'envoi. Absent : il relit jusqu'à dix topos bons de suite. */
+      topoCheck: z.boolean().optional(),
     })
     .optional(),
 });

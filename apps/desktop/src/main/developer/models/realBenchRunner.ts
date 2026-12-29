@@ -2,6 +2,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   BENCH_LIMITS,
+  limitFor,
   BENCH_SYSTEM,
   CodeModelFormatError,
   EDIT_FIXTURE_FILES,
@@ -277,7 +278,7 @@ export async function runRealBenchmark(deps: RealBenchDeps): Promise<RealBenchRe
     if (deps.signal?.aborted) break;
     deps.onTask?.(task, 'running');
     const started = now();
-    const limit = BENCH_LIMITS[task.kind];
+    const limit = limitFor(BENCH_LIMITS[task.kind], deps.provider);
     const deadline = withDeadline(deps.signal, limit.timeoutMs);
     const late = (usage?: ChatUsage): Outcome => ({
       ok: false,
