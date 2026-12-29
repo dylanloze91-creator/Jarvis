@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntreeCarnet } from './carnet.js';
 import { controlerFiche, elementsDeLaFiche, type FicheMonde } from './monde.js';
 import { normaliserQuestion } from './carnet.js';
-import { choixDit, cleQuestion, conditionDite, dejaDiteFausse, deQuoi, direDuCarnet, doute, garder, modeleDit, preciser, reactionSeule, sansElement, suiteSavoir } from './suite.js';
+import { choixDit, cleQuestion, completer, conditionDite, dejaDiteFausse, deQuoi, direDuCarnet, doute, garder, modeleDit, preciser, reactionSeule, sansElement, suiteSavoir } from './suite.js';
 
 /** Véhicules, machines et réponses inventés. */
 const lue = controlerFiche({
@@ -218,9 +218,16 @@ it('un autre moteur que le sien n’est pas sa voiture', () => {
 
 describe('la phrase d’après, quand la question reste en tête (29 décembre)', () => {
   it.each(['t’es sûr ?', 'Tu es sûr de toi ?', 'tu en es certain ?', 'C’est sûr ?', 'vraiment ?'])('« %s » : un doute', (dit) => expect(suiteSavoir(dit)).toBe('doute'));
-  it.each(['t’es sûr que je peux rouler avec ?', 'tu es là ?', 'c’est sûr que la vie est chère'])('« %s » : pas un doute sur la réponse', (dit) => expect(suiteSavoir(dit)).toBeNull());
-  it.each([['et en hiver ?', 'en hiver'], ['Et à froid ?', 'à froid'], ['et pour l’arrière ?', 'pour l’arrière'], ['mais avec une remorque ?', 'avec une remorque']])('« %s » complète la question', (dit, condition) => expect(conditionDite(dit)).toBe(condition));
-  it.each(['et pour les crêpes ?', 'et la météo ?', 'et demain ?', 'en hiver il fait froid', 'et mets du jazz'])('« %s » : autre chose', (dit) => expect(conditionDite(dit)).toBeNull());
+  it.each(['t’es sûr que je peux rouler avec ?', 'tu es là ?', 'merci, vraiment', 'super, c’est sûr', 'c’est sûr', 'c’est sûr que la vie est chère'])('« %s » : pas un doute sur la réponse', (dit) => expect(suiteSavoir(dit)).toBeNull());
+  it.each([['et en hiver ?', 'en hiver'], ['Et à froid ?', 'à froid'], ['et pour l’arrière ?', 'pour l’arrière'], ['mais avec une remorque ?', 'avec une remorque'], ['et si je roule chargé ?', 'si je roule chargé']])('« %s » complète la question', (dit, condition) => expect(conditionDite(dit)?.texte).toBe(condition));
+  it.each(['et à midi ?', 'et avec Marie ?', 'et quand j’arrive, allume la lumière', 'et si tu me mettais du jazz', 'et quand est mon rendez-vous ?', 'et à 8h réveille moi', 'et à Lyon ?', 'et en musique ?', 'et pour les crêpes ?', 'et la météo ?', 'et demain ?', 'en hiver il fait froid', 'et mets du jazz'])('« %s » : autre chose', (dit) => expect(conditionDite(dit)).toBeNull());
+  it('une condition s’ajoute ; celle de la même sorte est remplacée', () => {
+    const avec = (question: string, dit: string) => completer(question, conditionDite(dit)!);
+    const arriere = avec('Quelle pression pour ma Zita ?', 'et à l’arrière ?');
+    expect(arriere).toBe('Quelle pression pour ma Zita à l’arrière ?');
+    expect(avec(arriere, 'et en hiver ?')).toBe('Quelle pression pour ma Zita à l’arrière en hiver ?');
+    expect(avec('Quelle pression en été pour ma Zita ?', 'et en hiver ?')).toBe('Quelle pression pour ma Zita en hiver ?');
+  });
   it('« ah bon », « mince » ne demandent rien ; « mets du jazz » si', () => {
     expect(['ah bon', 'mince', 'ok merci'].every(reactionSeule)).toBe(true);
     expect(['mets du jazz', 'ok et la météo', ''].some(reactionSeule)).toBe(false);

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   choixDit,
+  completer,
   conditionDite,
   dejaDiteFausse,
   deQuoi,
@@ -23,6 +24,8 @@ import type { SavoirStore } from './store.js';
 const ASK_MS = 5 * 60_000;
 /** « Ça a marché » se dit en revenant du garage. */
 const LAST_MS = 24 * 3_600_000;
+/** « Et en hiver ? » ne complète que la question dont on parle encore. */
+const FOLLOW_MS = 10 * 60_000;
 
 interface Kept {
   question: string;
@@ -34,6 +37,10 @@ interface Kept {
   rate?: true;
   /** L'entrée du carnet que Jarvis vient de donner. */
   entree?: string;
+  /** Elle venait du carnet : aucune page n'a été relue. */
+  duCarnet?: true;
+  /** Il vient de la dire fausse. */
+  fausse?: true;
 }
 
 export interface Search {
@@ -51,8 +58,6 @@ export class SavoirDiscussion {
   private readonly kept = new Map<string, Kept>();
   /** « Cherche à nouveau » : cette fois, sans le carnet. */
   private readonly again = new Set<string>();
-  /** « Et en hiver ? » : la question complétée, et celle d'avant, pour « et en été ? » ensuite. */
-  private readonly completed = new Map<string, { full: string; base: string }>();
 
   constructor(private readonly store: Pick<SavoirStore, 'fiche' | 'carnet' | 'change' | 'act'>) {}
 
@@ -76,15 +81,9 @@ export class SavoirDiscussion {
     const what = age > LAST_MS ? null : suiteSavoir(said);
     if (age > LAST_MS || (!kept.entree && !kept.rate)) return null;
     if (!what) {
-      const condition = conditionDite(said);
-      if (condition) {
-        // Le petit modèle répondait seul, de tête (29 décembre) : c'est la même question, cherchée avec sa condition.
-        const before = this.completed.get(key);
-        const base = before?.full === kept.question ? before.base : kept.question;
-        const full = `${base.replace(/[\s?.!]+$/, '')} ${condition} ?`;
-        this.completed.set(key, { full, base });
-        return { text: full };
-      }
+      // Le petit modèle répondait seul, de tête (29 décembre) : c'est la même question, cherchée avec sa condition.
+      const condition = age > FOLLOW_MS ? null : conditionDite(said);
+      if (condition) return { text: completer(kept.question, condition) };
       if (reactionSeule(said)) this.kept.set(key, kept);
       return null;
     }
@@ -94,7 +93,11 @@ export class SavoirDiscussion {
       return {
         reply: kept.rate
           ? 'Non : je n’ai rien trouvé de sûr, donc je ne t’affirme rien. Dis « réessaie » et je recommence la recherche.'
-          : 'C’est ce que disent les pages que je t’ai citées, je ne l’ai pas vérifié autrement. Dis « cherche à nouveau » et je recommence.',
+          : kept.fausse
+            ? 'Non : tu m’as dit que cette réponse était fausse. Dis « cherche à nouveau » et je recommence.'
+            : kept.duCarnet
+              ? 'C’est ce qu’il y a dans ton carnet, je ne l’ai pas revérifié aujourd’hui. Dis « cherche à nouveau » et je regarde sur Internet.'
+              : 'C’est ce que disent les pages que je t’ai citées, je ne l’ai pas vérifié autrement. Dis « cherche à nouveau » et je recommence.',
       };
     }
     // « Ça a marché » après « je n'ai rien trouvé » : le modèle donnait une pression de mémoire (29 décembre).
@@ -109,7 +112,7 @@ export class SavoirDiscussion {
     const entries = await this.store.act({ kind: 'retour', id: kept.entree!, retour: what });
     // Effacée du carnet entre-temps : ne pas dire « noté ».
     if (!entries.some((entry) => entry.id === kept.entree && entry.retour === what)) return { reply: 'Cette réponse n’est plus dans ton carnet : je n’ai rien pu noter.' };
-    if (what === 'faux') this.kept.set(key, { ...kept, at: Date.now() });
+    if (what === 'faux') this.kept.set(key, { ...kept, at: Date.now(), fausse: true });
     return {
       reply:
         what === 'marche'
@@ -129,7 +132,7 @@ export class SavoirDiscussion {
     const fresh = this.again.delete(key);
     const known = fresh ? null : direDuCarnet(await this.store.carnet(), question, element, new Date());
     if (known) {
-      this.kept.set(key, { question, at: Date.now(), entree: known.entree.id });
+      this.kept.set(key, { question, at: Date.now(), entree: known.entree.id, duCarnet: true });
       return { reply: known.texte, label: 'Carnet' };
     }
     if (!element) return { question, element, pourChercher: question };
@@ -153,7 +156,7 @@ export class SavoirDiscussion {
     const faux = dejaDiteFausse(book, entry, element);
     if (faux) {
       // « Ça a marché » ou « cherche à nouveau » valent aussi après cet avertissement.
-      this.kept.set(key, { question, at: Date.now(), entree: faux.id });
+      this.kept.set(key, { question, at: Date.now(), entree: faux.id, fausse: true });
       return `Attention : c’est la réponse que tu m’as déjà dite fausse, et je ne trouve rien d’autre.\n\n${found.texte}`;
     }
     const ailleurs = doute(book, entry, element);

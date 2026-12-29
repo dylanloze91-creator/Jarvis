@@ -147,25 +147,47 @@ const MARCHE = new RegExp(`${DEBUT}(?:(?:ca|c) a (?:bien )?(?:marche|fonctionne)
 const FAUX = new RegExp(`${DEBUT}(?:(?:ca|c) (?:n )?a pas (?:marche|fonctionne)|(?:c est|c etait) (?:faux|pas (?:ca|bon|le bon|la bonne)|une? (?:erreur|mauvaise reponse))|ce n (?:est|etait) pas (?:ca|bon|le bon|la bonne)|(?:ta reponse (?:est|etait) )?(?:fausse|mauvaise reponse)|tu t es trompee?)${FIN}`);
 const ENCORE = new RegExp(`${DEBUT}(?:(?:re)?(?:cherche|verifie) (?:a nouveau|encore(?: une fois)?|de nouveau)|recherche|reverifie|refais (?:la|une) recherche|cherche mieux|cherche (?:encore )?sur internet|recherche (?:encore|a nouveau|de nouveau)|(?:re)?(?:essaie|essaye) (?:encore(?: une fois)?|a nouveau|de nouveau)|reessa(?:ie|ye)|relance (?:la|ta|une) recherche)${FIN}`);
 
-const DOUTE = new RegExp(`${DEBUT}(?:(?:tu (?:en )?es|t es|t en es|es tu) (?:vraiment |bien )?(?:sure?|certaine?)(?: de (?:toi|ca|ton coup))?|(?:c est )?(?:sur|vrai|certain)|vraiment)${FIN}`);
+const DOUTE = new RegExp(`${DEBUT}(?:(?:tu (?:en )?es|t es|t en es|es tu) (?:vraiment |bien )?(?:sure?|certaine?)(?: de (?:toi|ca|ton coup))?|(?:c est )?(?:sur|vrai|certain)|vraiment)$`);
+/** « C'est sûr », « vraiment » tout court approuvent : sans point d'interrogation, il faut « tu es sûr ». */
+const A_QUI = /(?:^| )(?:es|t es|es tu) /;
 const REACTION = /^(?:ah|oh|ok|okay|d accord|bon|ben|zut|mince|dommage|merci|tant pis|hmm+|euh|ah bon|serieux|je vois|c est (?:dommage|bete|pas grave)|pas grave|jarvis| )+$/;
-/** « Et en hiver ? », « et à froid ? », « et pour l'arrière ? » : la même question, avec une condition. « Et pour les crêpes ? » : non. */
-const CONDITION = /^(?:et|mais) ((?:en|a|au|aux|avec|sans|sur|par|quand|si|dans|pour l(?:es)? (?:avant|arriere|hiver|ete|roues?|pneus?|autoroute)) ?.*)$/;
+/**
+ * « Et en hiver ? », « et à froid ? », « et pour l'arrière ? » : la même question, avec une condition d'usage. Tout le reste
+ * (« et à midi ? », « et avec Marie ? ») est une autre demande : la phrase entière doit être une de ces conditions.
+ */
+const CONDITIONS: Record<'temps' | 'charge' | 'cote' | 'route', RegExp> = {
+  temps: /^(?:(?:en|pour l) ?(?:hiver|ete)|a (?:froid|chaud)|(?:par|quand il fait|s il fait) (?:temps )?(?:tres )?(?:froid|chaud)|sous la (?:pluie|neige)|sur (?:la )?neige|quand il (?:gele|pleut|neige))$/,
+  charge: /^(?:(?:a|en) (?:vide|pleine charge|charge)|en charge|charge|avec (?:une |la |ma )?(?:remorque|caravane)|(?:si|quand) (?:je (?:roule|suis)|elle est|il est) (?:tres )?(?:chargee?|a vide|a plein))$/,
+  cote: /^(?:pour l ?|a l ?|pour les (?:pneus|roues) )(?:avant|arriere)$/,
+  route: /^(?:sur (?:l )?autoroute|en (?:ville|montagne)|sur (?:la )?(?:route|piste|circuit))$/,
+};
+export type SorteCondition = keyof typeof CONDITIONS;
 
 /** Une réaction qui ne demande rien : la question d'avant reste en tête. */
 export const reactionSeule = (dit: string): boolean => REACTION.test(plat(dit));
 
 /** Ce qui complète la question d'avant (« en hiver ») ; `null` : autre chose. */
-export function conditionDite(dit: string): string | null {
-  const phrase = plat(dit);
-  if (phrase.split(' ').length > 7 || !CONDITION.test(phrase)) return null;
-  return dit.trim().replace(/^(?:et|mais),?\s+/i, '').replace(/[\s?.!]+$/, '');
+export function conditionDite(dit: string): { sorte: SorteCondition; texte: string } | null {
+  const lue = /^(?:et|mais) (.+)$/.exec(plat(dit))?.[1];
+  const sorte = lue ? (Object.keys(CONDITIONS) as SorteCondition[]).find((une) => CONDITIONS[une].test(lue)) : undefined;
+  return sorte ? { sorte, texte: dit.trim().replace(/^(?:et|mais),?\s+/i, '').replace(/[\s?.!]+$/, '') } : null;
+}
+
+/** La question avec sa condition ; celle de la même sorte qu'elle portait déjà (« en été ») s'en va. */
+export function completer(question: string, condition: { sorte: SorteCondition; texte: string }): string {
+  const mots = question.replace(/[\s?.!]+$/, '').split(/\s+/);
+  for (let debut = 0; debut < mots.length; debut += 1) {
+    for (let fin = Math.min(mots.length, debut + 7); fin > debut; fin -= 1) {
+      if (CONDITIONS[condition.sorte].test(plat(mots.slice(debut, fin).join(' ')))) return completer([...mots.slice(0, debut), ...mots.slice(fin)].join(' '), condition);
+    }
+  }
+  return `${mots.join(' ')} ${condition.texte} ?`;
 }
 
 /** Ce qu'il dit juste après une réponse trouvée. « Ça marche » tout court veut dire « d'accord ». */
 export function suiteSavoir(dit: string): SuiteSavoir | null {
   const phrase = plat(dit);
-  return MARCHE.test(phrase) ? 'marche' : FAUX.test(phrase) ? 'faux' : ENCORE.test(phrase) ? 'encore' : DOUTE.test(phrase) ? 'doute' : null;
+  return MARCHE.test(phrase) ? 'marche' : FAUX.test(phrase) ? 'faux' : ENCORE.test(phrase) ? 'encore' : DOUTE.test(phrase) && (/\?/.test(dit) || A_QUI.test(` ${phrase} `)) ? 'doute' : null;
 }
 
 const VOITURE_DITE = '(?:voiture|bagnole|caisse|auto|vehicule)';
