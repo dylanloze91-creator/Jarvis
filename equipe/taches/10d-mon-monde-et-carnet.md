@@ -135,3 +135,4 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - « et à midi ? », « et avec Marie ? », « et à 8 h réveille-moi » étaient collés à la question d'avant. Seules des conditions d'usage la prolongent maintenant (saison, froid ou chaud, chargé ou à vide, avant ou arrière, ville ou autoroute), pendant dix minutes. « Et en hiver ? » remplace « en été », et garde « à l'arrière ».
   - « T'es sûr ? » disait « ce que disent les pages que je t'ai citées », même quand la réponse venait du carnet ou que tu venais de la dire fausse. Il dit d'où elle vient.
   - Essais : cœur 796, bureau 32 verts, types et style bons. Suite complète en file, derrière celle de la 08b.
+- 29/12, 15 h 28 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `f73b4a16`.
