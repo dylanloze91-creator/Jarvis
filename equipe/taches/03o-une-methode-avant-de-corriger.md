@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: testeur
 depend-de:
 ---
 
@@ -63,3 +63,11 @@ depend-de:
   - **Deux façons** : glisser des erreurs dans le code et regarder si les essais ratent (sûr, mais long, et il faut deviner la bonne erreur) ; ou exiger, pour chaque cas, deux départs aux résultats différents, et vérifier que l'essai porte les deux. **Choisi : la seconde**, plus simple et sans attente de plus.
   - Fait sur `192e3a00` : Jarvis renvoie une fois l'essai qui ne prouve rien ; s'il reste, le rapport dit « tests verts, à vérifier toi-même », jamais « Réussie ». Ton raté est rejoué dans une mission complète avec un faux modèle. Relecture et suite complète en cours.
 - 29/12, 15 h 58 (senior) : la relecture de `192e3a00` a montré que je cherchais des mots dans le code : de bons essais refusés, de mauvais acceptés. Refait : Jarvis lit les vérifications elles-mêmes. Contrôlé sur le vrai fichier que Qwen 4 a écrit pour la mission 3 : les deux essais qui attendaient « neuve » sont repérés. Seconde relecture et suite complète en cours.
+- 29/12, 16 h 05 (senior) : **à vérifier**, `7160023a`, branche `claude/equipe-03o-methode` (avec la 03p). **Suite complète en cours**, résultat noté ici dès la fin.
+  - **La méthode, en simple** (pour le responsable) : pour chaque chose demandée, Qwen 4 doit prévoir deux départs qui donnent deux résultats différents. Jarvis lit ensuite ce que ses tests vérifient. S'ils n'attendent qu'un seul résultat, il lui demande une fois de les compléter ; sinon il dit « à vérifier toi-même », jamais « Réussie ». Ce que ça ne sait pas faire : voir qu'un résultat attendu est faux, ni juger un test Python ou .NET. L'autre façon, glisser des erreurs dans le code pour voir si les tests ratent, n'aurait pas vu ce raté : le code de la mission 3 était faux dès le départ.
+  - **La cause** : Jarvis contrôlait qu'un test existe, pas ce qu'il vérifie. **Pourquoi ça ne reviendra pas de la même façon** : un résultat unique empêche « Réussie », quels que soient les mots de la demande.
+  - **Contrôles** : lu sur le vrai fichier de la mission 3, les deux vérifications « neuve » sont repérées. Méthode : 76 essais du cœur et 7 missions complètes avec un faux modèle, verts ; types et style bons. Deux relectures, quatorze points repris ; les dernières reprises n'ont pas été relues.
+  - **Un choix à connaître** : un test qui part de « gardée » seulement est aussi renvoyé, même s'il est juste. Il faudra peut-être l'assouplir si Jarvis dit trop souvent « à vérifier ». **Compte-le** : missions justes à tes tests cachés, mais pas dites « Réussie ».
+  - Le titre du verdict reste « correction non prouvée », même quand la mission n'est pas une correction.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
+  - **Testeur** : mission 3 de zéro, puis une mission neuve. **Vérificateur** : `testAsserts.ts` et `weakTest`, avec tes propres fichiers d'essais ; rien n'a besoin de Windows.
