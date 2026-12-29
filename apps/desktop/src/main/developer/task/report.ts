@@ -1,4 +1,4 @@
-import { REVIEW_SKIPPED_VERDICT, SCAN_LABELS } from '@jarvis/core';
+import { FIX_UNPROVEN_VERDICT, REVIEW_SKIPPED_VERDICT, SCAN_LABELS } from '@jarvis/core';
 import type { CodeTaskState } from '../../../shared/developerIpc.js';
 
 const VERDICT: Record<NonNullable<CodeTaskState['report']>['verdict'], string> = {
@@ -31,6 +31,8 @@ export function buildTaskReport(
   add(
     reviewSkipped
       ? `**Verdict :** ${REVIEW_SKIPPED_VERDICT}. Aucun nouvel échec par rapport à la référence, mais le relecteur n’a pas pu relire le diff (${state.review?.skipReason ?? 'revue non faite'}). Relis-le toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
+      : verdict === 'success' && state.proof?.proven === false
+        ? `**Verdict :** ${FIX_UNPROVEN_VERDICT}. Aucun nouvel échec par rapport à la référence, mais ${state.proof.note}. Essaie la correction toi-même avant d’appliquer.${reason ? ` ${reason}` : ''}`
       : `**Verdict :** ${VERDICT[verdict]}${reason ? ` ${reason}` : ''}`,
   );
   add(
@@ -66,6 +68,7 @@ export function buildTaskReport(
     }
     if (last?.fixed.length) add(`Échecs d’avant corrigés au passage : ${last.fixed.length}.`);
   } else add('Pas lancés.');
+  if (state.proof) add(`Preuve de la correction : ${state.proof.note.replace(/\.$/, '')}.`);
   add(`Corrections : ${state.attempts} sur ${state.maxAttempts} au plus.`);
   if (state.review?.skipped) {
     add('### Revue non faite');

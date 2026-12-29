@@ -178,7 +178,7 @@ export interface Contexte {
  * l'essai n'est pas réussi.
  */
 export function juger(
-  tache: Pick<CodeTaskState, 'runs' | 'diff' | 'status' | 'report' | 'review' | 'failureReason'> | null,
+  tache: Pick<CodeTaskState, 'proof' | 'runs' | 'diff' | 'status' | 'report' | 'review' | 'failureReason'> | null,
   resume: string | null,
   { genre, depart, testsTouches: touches, coupe }: Contexte,
 ): Pick<Essai, 'resultat' | 'raison' | 'echecs' | 'toujoursRouges'> {
@@ -196,6 +196,7 @@ export function juger(
     return rendre('rate', `Rien n’est réparé : ${depart.length} test(s) rouge(s) au départ, tous encore rouges.`);
   const doutes = [
     ...(!tache.review || tache.review.skipped ? [`revue non faite${tache.review?.skipReason ? ` (${tache.review.skipReason})` : ''}`] : []),
+    ...(tache.proof?.proven === false ? [`correction non prouvée : ${tache.proof.note}`] : []),
     ...(touches.length ? [`l’apprenti a changé ce qui décide des tests (${touches.slice(0, 4).join(', ')})`] : []),
     ...(toujoursRouges.some(sansNom) ? ['une suite plante comme au départ, sans dire quel test'] : []),
   ];

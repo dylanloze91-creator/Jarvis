@@ -59,6 +59,9 @@ export interface Checkpoint {
   at: number;
 }
 
+/** Le code d'avant est peut-être encore en place : la tâche ne peut pas continuer. */
+export class SandboxNotRestored extends SandboxError {}
+
 /** Une copie isolée : un worktree git sur une branche `jarvis-dev/*`, à côté de la copie de l'utilisateur. */
 export class Sandbox {
   constructor(
@@ -155,6 +158,45 @@ export class Sandbox {
     if (reset.code !== 0) throw failed(reset, 'git reset');
     const clean = await this.git(['clean', '-fd'], 'git clean -fd', signal);
     if (clean.code !== 0) throw failed(clean, 'git clean');
+  }
+
+  /**
+   * Remet le code d'avant la tâche le temps de `work`, sauf les fichiers que `keep` garde (les essais),
+   * puis rend la copie telle qu'elle était, même après une erreur ou une annulation. Tout est d'abord
+   * enregistré sur la branche : rien ne peut se perdre (tâche 03k).
+   */
+  async withOldCode<T>(keep: (path: string) => boolean, work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    await this.checkpoint('État testé', signal);
+    const head = await this.head(signal);
+    const names = await this.git(
+      ['diff', '--name-status', '--no-renames', '--no-ext-diff', '-z', this.baseCommit, 'HEAD'],
+      'git diff --name-status',
+      signal,
+    );
+    if (names.code !== 0) throw failed(names, 'git diff');
+    const parts = names.stdout.split('\0').filter(Boolean);
+    const added: string[] = [];
+    const changed: string[] = [];
+    for (let i = 0; i + 1 < parts.length; i += 2) {
+      if (!keep(parts[i + 1]!)) (parts[i] === 'A' ? added : changed).push(parts[i + 1]!);
+    }
+    // La commande exacte, telle que le tri de sécurité la lit. Un nom avec un espace y est refusé : pas de preuve, rien de cassé.
+    const shown = (path: string) => (/\s/.test(path) ? `"${path}"` : path);
+    try {
+      if (changed.length) {
+        const old = await this.git(['checkout', this.baseCommit, '--', ...changed], `git checkout ${this.baseCommit.slice(0, 12)} -- ${changed.map(shown).join(' ')}`, signal);
+        if (old.code !== 0) throw failed(old, 'git checkout');
+      }
+      if (added.length) {
+        const gone = await this.git(['rm', '-q', '-f', '--', ...added], `git rm -q -f -- ${added.map(shown).join(' ')}`, signal);
+        if (gone.code !== 0) throw failed(gone, 'git rm');
+      }
+      return await work();
+    } finally {
+      await this.rollback(head).catch((error: unknown) => {
+        throw new SandboxNotRestored(`La copie isolée n’a pas pu être remise en état : ${error instanceof Error ? error.message : String(error)}`);
+      });
+    }
   }
 
   discardCommands(): string[] {

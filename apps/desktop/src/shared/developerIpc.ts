@@ -88,6 +88,8 @@ export interface CodeTaskState {
   report: { markdown: string; verdict: 'success' | 'failed' | 'stopped' } | null;
   /** Cause technique réelle si la tâche s'arrête avant de pouvoir produire un rapport. */
   failureReason?: string;
+  /** Correction de bug : un essai montre-t-il la panne avec l'ancien code ? (tâche 03k) */
+  proof?: { proven: boolean | null; note: string };
   /** Revue du diff par le REVIEWER d'une mission (0.5.2). */
   review?: {
     summary: string;

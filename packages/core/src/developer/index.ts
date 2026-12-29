@@ -138,3 +138,4 @@ export {
   type CommandSafetyContext,
   type CommandSafetyLevel,
 } from './commandSafetyTypes.js';
+export * from './fixProof.js';

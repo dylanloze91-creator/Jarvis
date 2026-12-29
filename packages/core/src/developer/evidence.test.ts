@@ -60,6 +60,13 @@ describe('preuves de mission', () => {
     expect(programming({ reviewSkipped: undefined }).status).toBe('success_verified');
   });
 
+  it('03k : correction que personne n’a prouvée = non vérifié, jamais candidate', () => {
+    const evidence = programming({ fixUnproven: 'les essais passent aussi avec l’ancien code' });
+    expect(evidence.status).toBe('unverified');
+    expect(evidence.statusReason).toContain('correction non prouvée');
+    expect(evidence.staging.validationStatus).toBe('rejected');
+  });
+
   it('refuse un test requis rouge', () => {
     const evidence = programming({
       checks: [check({ name: 'test', passed: false, exitCode: 1, reason: '1 test en échec' })],
@@ -200,6 +207,24 @@ describe('preuves de mission', () => {
     const b = exported.manifest.rows.find((row) => row.id === 'right');
     expect(a?.split).toBe(b?.split);
     expect(exported.manifest.readyForFinetune).toBe(false);
+  });
+
+  it('03k : arrêtée avant la fin n’est jamais « Réussie », même avec des tests verts', () => {
+    const evidence = evidenceFromTask({
+      id: 'arret',
+      at: 5,
+      goal: 'corriger',
+      criteria: ['npm test'],
+      declaredVerdict: 'stopped',
+      stopReason: 'le modèle ne répond plus',
+      lastSeriesOk: true,
+      files: [{ path: 'src/a.ts', status: 'modified' }],
+      diffText: 'src/a.ts\n',
+      plannedChecks: ['test'],
+      runs: [{ label: 'Après', ok: true, results: [{ suite: 'test', command: 'npm test', exitCode: 0, summary: '4 tests réussis', failures: [] }] }],
+    });
+    expect(evidence.status).toBe('failed');
+    expect(evidence.statusReason).toBe('Arrêtée avant la fin : le modèle ne répond plus.');
   });
 
   it('construit la preuve depuis une tâche réelle, et refuse des tests jamais lancés', () => {

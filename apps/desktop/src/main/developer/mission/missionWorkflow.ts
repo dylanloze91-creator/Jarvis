@@ -77,6 +77,7 @@ import {
   judgeMissionEvidence,
   missionVerdictFromEvidence,
   EVIDENCE_STATUS_LABELS,
+  FIX_UNPROVEN_VERDICT,
   REVIEW_SKIPPED_VERDICT,
   memoryRetrievalEnabled,
   skillLibraryEnabled,
@@ -2607,6 +2608,7 @@ export class MissionWorkflow {
       directRun: !this.deps.unattended && (kind === 'new-project' || kind === 'modify' || kind === 'fix'),
       autoApprovePlan: kind === 'new-project' || kind === 'modify' || kind === 'fix',
       docsOnly: this.current?.kind === 'document',
+      proveFix: kind === 'fix',
       runtimeLaunchCheck:
         template === 'web-game' && this.deps.verifyWebGameRuntime
           ? (root, signal) =>
@@ -2752,6 +2754,8 @@ export class MissionWorkflow {
           audit: this.auditLines,
           lastSeriesOk: task.runs.length ? task.runs.at(-1)?.ok === true : undefined,
           reviewSkipped: task.review?.skipped ? task.review.skipReason || 'revue non faite' : undefined,
+          stopReason: task.failureReason,
+          fixUnproven: declared === 'success' && task.proof?.proven === false ? task.proof.note : undefined,
         })
       : judgeMissionEvidence({
           id: mission.id,
@@ -2770,6 +2774,9 @@ export class MissionWorkflow {
     // 5.0.78 : tests verts mais revue non faite (erreur, délai, réponse illisible).
     const reviewSkipped =
       Boolean(task?.review?.skipped) && evidence.status === 'unverified' && verdict === null;
+    // 03k : tests verts, mais aucun essai ne montre la panne corrigée.
+    const fixUnproven =
+      !reviewSkipped && task?.proof?.proven === false && evidence.status === 'unverified' && verdict === null;
     mission.status =
       stopped || task?.status === 'refused' || task?.status === 'cancelled' || evidence.status === 'cancelled'
         ? 'cancelled'
@@ -2794,6 +2801,8 @@ export class MissionWorkflow {
         ? 'Plan refusé : rien n’a été écrit.'
         : reviewSkipped
           ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}). Relis-le avant d’appliquer.`
+        : fixUnproven
+          ? `${FIX_UNPROVEN_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), mais ${task?.proof?.note}. Essaie-la avant d’appliquer.`
         : verdict === 'success'
           ? `Réussie : ${task?.diff.length ?? 0} fichier(s) modifié(s), tests et aperçu OK${task?.review ? ', revue sans point bloquant' : ''}.`
           : evidence.status === 'success_partial' || evidence.status === 'unverified' || evidence.status === 'failed' || evidence.status === 'blocked'
@@ -2815,7 +2824,7 @@ export class MissionWorkflow {
         })
         ?.catch(() => undefined);
     }
-    if (reviewSkipped && mission.summary) this.deps.onMissionChatLine?.(mission.summary);
+    if ((reviewSkipped || fixUnproven) && mission.summary) this.deps.onMissionChatLine?.(mission.summary);
     if (task && this.deps.manualStore) {
       const installed = (await this.deps.ollama().status()).models.map((m) => m.name);
       mission.learning = await this.deps.manualStore.tryLearningFromTask({

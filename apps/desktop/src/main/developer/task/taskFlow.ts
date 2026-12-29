@@ -64,6 +64,14 @@ import {
   checkConstraints,
   type LearningRecord,
 } from '@jarvis/core';
+import {
+  fixProofFailure,
+  isSourceFile,
+  isTestFile,
+  judgeFixProof,
+  provenByBaseline,
+  suiteExpectsTestCounts,
+} from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -71,6 +79,7 @@ import { join } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
 import { PROJECT_MODEL_TOOLS, TASK_MODEL_TOOLS } from '../tools/taskTools.js';
 import { patientFetch } from '../models/patientFetch.js';
+import { SandboxNotRestored } from './sandbox.js';
 import { buildTaskReport } from './report.js';
 import { SANDBOX_NPM_CI_ARGS } from './suites.js';
 import {
@@ -1186,8 +1195,77 @@ export class TaskRun extends TaskRunBase {
     return reviewed;
   }
 
+  /** Demandé une seule fois au codeur : ensuite, la correction est rendue « non prouvée ». */
+  private proofAsked = false;
+  /** Les essais pour lesquels `state.proof` a été mesuré : l'ancien code, lui, ne change pas. */
+  private proofFor: string | null = null;
+
+  /**
+   * « Corriger un bug » : relance les essais avec l'ancien code (tâche 03k). S'ils y sont tous verts, aucun
+   * ne montre la panne. Cette série ne compte ni dans les essais de la tâche, ni dans ses échecs.
+   */
+  private async proofGate(run: CodeTaskRun, signal: AbortSignal): Promise<CodeTaskRun> {
+    const { state } = this;
+    if (!run.ok || !this.hooks.proveFix || !this.sandbox) return run;
+    const suites = this.reviewed!.tests;
+    const files = state.diff.map((file) => file.path);
+    const tests = files.filter(isTestFile);
+    if (!files.some(isSourceFile) && !tests.length) return run;
+    if (!suites.some(suiteExpectsTestCounts)) return run;
+    // Aucun essai touché : un essai rouge au départ et vert maintenant suffit, sans rien relancer.
+    if (!tests.length && provenByBaseline(state.baseline ?? [], run.results)) {
+      state.proof = { proven: true, note: 'un essai rouge au départ est vert maintenant.' };
+      return run;
+    }
+    if (!tests.length) {
+      state.proof = { proven: false, note: 'aucun essai n’a été ajouté ni changé pour montrer la panne' };
+    } else {
+      const seen = JSON.stringify(state.diff.filter((file) => tests.includes(file.path)));
+      if (seen !== this.proofFor || !state.proof) {
+        this.hooks.onPhase?.('test', 'running', 'les essais sont relancés avec l’ancien code');
+        // Les tests de l'application lisent le cœur construit : il se reconstruit avec la vérification des types.
+        const rebuild = suites.includes('typecheck') && suites.some((s) => s === 'test' || s === 'test-desktop') && files.some((f) => /^packages\//.test(f));
+        let oldCode: TestRunSummary[] | null = null;
+        try {
+          oldCode = await this.sandbox.withOldCode(
+            isTestFile,
+            async () => {
+              const results: TestRunSummary[] = [];
+              for (const suite of suites) {
+                if (!suiteExpectsTestCounts(suite) && !(rebuild && suite === 'typecheck')) continue;
+                const outcome = await this.call('dev_run_tests', { suite }, signal);
+                if (outcome.status !== 'ok') throw new TaskStopped(outcome.content);
+                results.push(outcome.data as TestRunSummary);
+              }
+              return results;
+            },
+            signal,
+          );
+        } catch (error) {
+          // La preuve est un plus : si elle ne se mesure pas ici, la correction n'est pas perdue pour autant.
+          if (signal.aborted || error instanceof SandboxNotRestored) throw error;
+          this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
+        }
+        if (rebuild) await this.call('dev_run_tests', { suite: 'typecheck' }, signal);
+        state.proof = oldCode ? judgeFixProof(run.results, oldCode, tests) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
+        this.proofFor = seen;
+        this.hooks.onPhase?.('test', 'done', `avec l’ancien code : ${state.proof.note}`);
+      }
+    }
+    if (state.proof.proven !== false) return run;
+    this.host.log(`Correction non prouvée : ${state.proof.note}.`);
+    // Sans essai prévu au plan, le lui demander ne ferait que buter sur la carte « hors du plan ».
+    const canTest = tests.length > 0 || this.reviewed!.files.some((file) => isTestFile(file.path));
+    if (this.proofAsked || !canTest || state.attempts >= state.maxAttempts) return run;
+    this.proofAsked = true;
+    run.ok = false;
+    run.newFailures = [fixProofFailure(state.proof)];
+    return run;
+  }
+
   /** REVIEWER d'une mission, une fois les tests verts : un point bloquant compte comme un échec. */
   private async reviewGate(run: CodeTaskRun, signal: AbortSignal): Promise<CodeTaskRun> {
+    await this.proofGate(run, signal);
     if (!run.ok || !this.hooks.review) return run;
     this.hooks.onPhase?.('review', 'running', 'revue du diff testé');
     const result = await this.hooks.review(await this.sandbox!.diff(signal), signal);
