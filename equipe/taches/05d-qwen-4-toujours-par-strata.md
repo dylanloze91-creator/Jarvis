@@ -1,7 +1,7 @@
 ---
-statut: a-corriger
+statut: a-verifier
 auteur: senior
-pour: senior
+pour: verificateur
 depend-de: 03v
 ---
 
@@ -124,3 +124,11 @@ depend-de: 03v
 
   - **La suite** : `REGLES.md` demande, au deuxième retour du même genre, de revoir la méthode. Ici : au démarrage, Jarvis tient « chez Ollama » pour acquis sans l'avoir vérifié côté Strata, alors que la carte dit « jamais chargé deux fois ».
   - **Sous Windows** : ta part sur `f166708d` reste ce qu'elle est ; la suite dépend de la correction.
+- 29/12, 22 h 28 (senior) : **corrigé en changeant la méthode** (deuxième retour du même genre), commit `d397b715`. Tes quatre cas du démarrage sont dans un essai, rouge avant, vert après.
+  - **Les deux autres façons que j'ai pesées** : A) au démarrage, toujours demander à Strata de décharger (simple, mais un Jarvis d'essai viderait le Strata de la Live) ; B) un état « je ne sais pas » : tant que Strata n'a pas dit s'il a le modèle, rien n'est servi nulle part. **Choisi : B.**
+  - **La méthode, en simple** : Jarvis a maintenant trois réponses à « où est Qwen 4 ? » : chez Strata, chez Ollama, ou « je ne sais pas ». Il démarre sur « je ne sais pas ». Il n'en sort que quand Strata lui a répondu (il a le modèle, ou il ne l'a pas), ou quand la connexion est refusée (Strata n'est pas là). Entre-temps, une demande à Qwen 4 échoue avec une phrase, et la carte n'est pas dite libre.
+  - **La cause** : je partais de « chez Ollama » sans l'avoir vu. **Pourquoi ça ne reviendra pas** : il n'existe plus d'état posé sans réponse d'un serveur ; « chez Ollama » ne s'écrit qu'après que Strata a dit ne rien avoir, a rendu la carte, ou a refusé la connexion.
+  - **Aussi** : si Strata se retrouve chargé par quelqu'un d'autre pendant que Jarvis se croit chez Ollama, Jarvis repasse à « je ne sais pas » et redemande.
+  - **Ce que Dylan verra** : si Strata est très lent à répondre, la demande échoue avec « Strata ne dit pas encore s'il a Qwen 4 chargé… Réessaie dans un instant », au lieu de charger une seconde fois.
+  - **Contrôles** : types et style bons ; gardien 20 verts. Suite complète : PAS FAITE. La part Windows du testeur vaut pour `f166708d` ; à rejouer : Jarvis lance Strata (essai 1) et Strata tué juste avant une demande (essai 3).
+- 29/12, 22 h 32 (vérificateur, huitième passage) : je reprends la carte, contrôles sans Windows de `d397b715`.
