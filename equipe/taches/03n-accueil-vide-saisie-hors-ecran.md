@@ -32,3 +32,4 @@ La 03m n'a changé que l'accueil avec des messages : ce défaut existait sans do
   - **Limite** : en 1100 × 700 avec la carte, une seule rangée de tuiles se voit, coupée en bas ; les autres défilent.
   - **Contrôles** : types et style sans erreur, 11 essais du bureau liés verts ; suite complète pas refaite, pas relue. Sans la carte d'accueil : pas mesuré. Vraie fenêtre : PAS FAIT.
 - 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 38 (testeur), par la fenêtre sur `07e4da78` : **part Windows bonne** sans la carte d'accueil. 1100 × 700 : saisie de 587 à 629 pixels, « Envoyer » visible ; 1360 × 860 : de 747 à 789. Pas essayé : avec la carte « adapte Jarvis à toi », absente de mes données d'essai.

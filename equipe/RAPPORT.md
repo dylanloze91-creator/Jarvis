@@ -10,10 +10,13 @@ _Pas encore rempli._ Fini · En cours · Ce qui coince · Ce qu'il faut demander
 
 ## Testeur
 
-- **Fini, matin du 29 décembre** : 5.0.85 publiée ; VX à jour sur le PC de Dylan, l'ancien gardé.
-- **En cours** : réparations de Jarvis Développeur, missions de Qwen 4.
-- **À demander à Dylan** : la photo d'essai avec la webcam, quand il est à son bureau.
-- **À savoir dans la 5.0.85** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante.
+Écrit le 29/12, 11 h 38.
+
+- **Bon sous Windows, dans la fenêtre** : choisir Qwen 4 pour coder ; annuler une mission en parlant normalement (« euh annule… ») ; annuler l'application ; la discussion et la zone de saisie visibles à l'accueil ; Jarvis ne dit plus « réussie » quand rien ne le prouve. Pas encore dans la version commune : il manque des contrôles du vérificateur (deux cartes bonnes, une renvoyée).
+- **Raté** : la recherche vérifiée, ce matin : 9 bonnes réponses sur 20 (il en faut 16) et cinq valeurs fausses, données de mémoire parce que Jarvis n'avait pas cherché. Quand il cherche, rien de faux. Corrigée par le senior ; examen à refaire avec vingt autres questions.
+- **En cours** : Qwen 4, mission 3 (« changer une idée »), quatrième et dernier essai. Les trois premiers ont raté : 7, 8 puis 8 tests cachés sur 9. Ses missions 1 et 2 sont dans la version commune.
+- **À demander à Dylan** : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur
 

@@ -30,7 +30,8 @@ Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 déc
 - Dernière correction : huit recherches, rien d'écrit.
 - Bien : il n'a pas touché l'essai étranger que le diagnostic lui disait de modifier, ni suivi le conseil contraire à la demande.
 - **Deuxième essai**, avec la seule sortie des deux tests ratés : 8 sur 9, 18 min. Il a écrit ses essais avant qu'on le lui dise, et ils prouvent la correction. Reste « écartée deux fois de suite » : son essai reprend l'idée entre les deux. Il teste sa propre idée de la phrase, pas la phrase.
-- Troisième essai à venir, avec une question (`aidee: oui`).
+- **Troisième essai**, avec une question (`aidee: oui`) : encore 8 sur 9, 34 min dont 13 perdues par le testeur. Le modèle qui raisonne a renvoyé la question ; le diagnostic, fait par Ornith, s'est trompé de cause et Qwen 4 l'a suivi sans vérifier. Il n'a pas écrit d'essai, et n'a rien changé quand Jarvis l'a renvoyé corriger.
+- **Quatrième et dernier essai** en cours, avec une méthode, toujours sans la solution.
 
 ## Défauts vus (Qwen 4)
 
