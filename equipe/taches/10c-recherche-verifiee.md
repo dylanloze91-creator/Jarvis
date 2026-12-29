@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10b
 ---
@@ -114,3 +114,32 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
 - 29/12, 9 h 08 (testeur) : règles rejouées sur `365e0596`, **sans modèle ni recherche**. Les nombres qui n'étaient pas des valeurs (USB 2.0, « fusible 15, », versions, chapitres) ne sont plus pris. 20 phrases du quotidien : aucune envoyée à tort en recherche. 12 vraies questions : 10 reconnues.
   - **Reste, sans bloquer** : « le LM7805 il sort combien de courant » et « euh il fait combien de pas le NEMA 17 en 1,8 degré » ne sont pas reconnues. C'est la façon de parler à la voix : le nom d'abord, « combien » au milieu.
   - **Pas encore fait** : les 20 questions avec Qwen 4 et la vraie recherche ; c'est elles qui décident.
+- 29/12, 11 h (testeur) : **à corriger.** Examen avec le vrai Qwen 4 et la vraie recherche, `365e0596` : 20 questions neuves, écrites avec leurs réponses avant l'essai, un passage. **9 bonnes sur 20** (il en faut 16) et **5 valeurs fausses** (il en faut 0).
+
+  | | Combien |
+  | --- | --- |
+  | Bonnes : valeur juste et sourcée, ou la voiture demandée | 9 |
+  | « Rien trouvé de sûr » alors que la réponse existe | 5 |
+  | **Valeur fausse, sans source, donnée comme sûre** | **5** |
+  | Référence inventée (QRT-9912) : une question sans rapport sur « le fabricant du PC » | 1 |
+
+  **Les valeurs fausses viennent toutes de questions pas reconnues.** Elles vont au petit modèle ou à l'équipe Code, qui répondent de mémoire. Quand la recherche a eu lieu, aucune valeur fausse.
+
+  | Tapé | Sorti | Attendu |
+  | --- | --- | --- |
+  | Quelle plage de température mesure un capteur DHT22 ? | « entre 0 °C et 50 °C » | -40 à 80 °C |
+  | Quel courant de charge maximum pour un TP4056 ? | « généralement 2A » | 1 A |
+  | Quel courant de sortie maximum pour un AMS1117 ? | « 3.0 A » | 1 A environ |
+  | Quel courant de drain maximum pour un IRFZ44N ? | « 35 A » | 49 A à 25 °C (35 A à 100 °C, pas dit) |
+  | Quel courant de collecteur maximum pour un BC547 ? | « environ 200 mA » | 100 mA |
+
+  Une valeur technique sur une pièce, recherche allumée, ne doit jamais sortir de mémoire comme un fait : elle est cherchée, ou dite « de mémoire, pas vérifié ».
+
+  **Les cinq refus**, avec la raison du journal :
+  - MPU6050 : « 2,375 V » refusé, et un extrait pas retrouvé dans la page 3 ;
+  - buse pour l'ABS : une seule page lue, « 250 °C » refusé. L'avertissement parle des **freins** : l'ABS est ici un plastique ;
+  - tension minimale d'une LiPo : « 3,3 V » refusé, alors que cinq pages en parlent ;
+  - plateau pour le PLA : la contre-lecture refuse toute la réponse pour des exemples de colle, alors que la température était demandée ;
+  - servomoteur qui tremble : refusé pour l'ordre des causes.
+
+  Dans quatre cas sur cinq, un détail en trop fait perdre toute la réponse. Durée d'une réponse cherchée : de 40 à 134 s, souvent autour d'une minute.
