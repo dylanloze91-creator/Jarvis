@@ -84,9 +84,13 @@ export interface TopoChoices {
   members: Record<TeamMember, TopoPoint[]>;
 }
 
-/** Les titres que l'équipe donne à ses points. */
-const IS_STUCK = /^(?:ce qui (?:coince|bloque|a raté)|raté|échec|échoué|bloqué|en panne|à corriger|à réparer|pas fait)/iu;
-const IS_NEXT = /^(?:en cours|ensuite|(?:la |et la )?suite|prochain|à faire|après|je (?:prends|fais)|reste)/iu;
+/**
+ * Le titre que l'équipe donne à un point (ou son début, sans titre) dit sa place. Un titre inconnu ne cache rien : le point
+ * reste au choix de la ligne de son auteur, et « Ce qui coince » dit seulement que rien n'est écrit sous ce titre.
+ */
+const headOf = (text: string): string => /^([^:]{1,60}) : /.exec(text)?.[1] ?? text.slice(0, 60);
+const IS_STUCK = /(?<!\p{L})(?:coince|bloqu|raté|échec|échou|panne|à corriger|à réparer|problème|défaut|pas (?:encore )?(?:fait|validé|fini|prêt|bon|essayé)|(?:ne |n.)\p{L}+ (?:pas|plus)|rien ne)/iu;
+const IS_NEXT = /^(?:en cours|ensuite|(?:et )?(?:la )?suite|prochain\p{L}*|à faire|après)$/iu;
 
 export function topoChoices(state: TeamState, before: Record<string, string> | null): TopoChoices {
   let number = 0;
@@ -94,7 +98,7 @@ export function topoChoices(state: TeamState, before: Record<string, string> | n
     TEAM_MEMBERS.map((member) => [member, reportPoints(state.report.parts[member] ?? '').map((text) => ({ number: (number += 1), member, text }))]),
   ) as Record<TeamMember, TopoPoint[]>;
   const all = TEAM_MEMBERS.flatMap((member) => members[member]);
-  return { done: newlyDone(state, before).slice(-25), stuck: all.filter((one) => IS_STUCK.test(one.text)), next: all.filter((one) => IS_NEXT.test(one.text)), members };
+  return { done: newlyDone(state, before).slice(-25), stuck: all.filter((one) => IS_STUCK.test(headOf(one.text))), next: all.filter((one) => IS_NEXT.test(headOf(one.text).trim())), members };
 }
 
 export const TOPO_SYSTEM = [
@@ -161,6 +165,9 @@ export function checkTopo(draft: TopoDraft, state: TeamState, before: Record<str
   return wrong;
 }
 
+/** Les autres points qui coincent, nommés en court. */
+const OTHERS = 4;
+
 const quoted = (cards: readonly TeamCard[], max: number, total = cards.length): string => {
   const more = total - max;
   return `${cards.slice(0, max).map((card) => `« ${card.title} »`).join(', ')}${more > 0 ? ` et ${more} autre${more > 1 ? 's' : ''}` : ''}`;
@@ -181,7 +188,13 @@ function topoLines(draft: TopoDraft, state: TeamState, before: Record<string, st
   };
   const having = (status: TeamCard['status']): TeamCard[] => state.cards.filter((card) => card.status === status);
   const [toFix, doing] = [having('a-corriger'), having('en-cours')];
-  const stuck = pick('stuck') ?? (toFix.length ? `à corriger, ${quoted(toFix, 2)}` : 'rien de signalé');
+  const first = pick('stuck');
+  const cards = toFix.length ? `à corriger, ${quoted(toFix, 2)}` : '';
+  // Une mauvaise nouvelle n'est jamais tue : celles que Qwen 4 n'a pas prises sont nommées, en court.
+  const others = choices.stuck.filter((one) => one.text !== first);
+  const stuck = first
+    ? [ended(first), others.length ? ended(`Aussi : ${others.slice(0, OTHERS).map((one) => `${MEMBER_NAMES[one.member]}, « ${cut(one.text, 90)} »`).join(' ; ')}${others.length > OTHERS ? ` ; et ${others.length - OTHERS} autre${others.length > OTHERS + 1 ? 's' : ''}` : ''}`) : ''].filter(Boolean).join(' ')
+    : cards || 'personne n’a rien écrit sous ce titre';
   const next = pick('next') ?? (doing.length ? `en cours, ${quoted(doing, 2)}` : 'pas encore écrite');
   const chosen = choices.done.filter((card) => draft.done.includes(card.id));
   const finished = [...chosen, ...choices.done.filter((card) => !chosen.includes(card)).reverse()];

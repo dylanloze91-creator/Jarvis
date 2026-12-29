@@ -160,9 +160,41 @@ describe('choisir, jamais écrire', () => {
     expect(text.match(/pas de nouvelles\./g)).toHaveLength(4);
   });
 
-  it('le titre du point n’est pas dit deux fois', () => {
+  it('aucune mauvaise nouvelle n’est tue, même si Qwen 4 choisit les bonnes', () => {
     const team = state();
-    team.report.parts.senior = '- **Ce qui coince** : le PC est lent.\n- **La suite** : la météo.';
+    team.report.parts.testeur = '- **Validé** : huit réparations.\n- **Raté** : la recherche, 11 sur 20.';
+    team.report.parts.verificateur = '- **Vérifié** : la recherche, le bureau.\n- **À corriger** : la recherche et le bureau.\n- **Testé en vrai** : non.';
+    team.report.parts.senior = '- **Ce qui coince** : Internet ne répond plus.';
+    const text = topo('COINCE: 1\nTESTEUR: 2\nVERIFICATEUR: 4', team);
+    expect(text).toContain('Ce qui coince : Internet ne répond plus. Aussi : Testeur, « Raté : la recherche, 11 sur 20. » ; Vérificateur, « À corriger : la recherche et le bureau. ».');
+    team.report.parts.testeur = Array.from({ length: 8 }, (_, index) => `- **Raté** : essai ${index}.`).join('\n');
+    expect(topo('COINCE: 1', team)).toContain(' ; et 5 autres.');
+  });
+
+  it.each(['**Pas encore validé** : le micro.', '**Toujours en panne** : le micro.', '**Ce qui ne marche pas** : le micro.', 'Rien ne marche à la voix.', '**Reste en panne** : le micro.'])('« %s » coince, et n’est pas « la suite »', (line) => {
+    const team = state({ report: { parts: { senior: `- ${line}` }, questions: [] } });
+    expect(topo('', team)).toContain(`Ce qui coince : ${line.replace(/\*\*/g, '')}\nLa suite : en cours`);
+  });
+
+  it('un titre va à ses points, jamais à ceux d’un autre', () => {
+    expect(reportPoints('**Fini** :\n- la voix\nPas fait :\n- le micro')).toEqual(['Fini : la voix', 'Pas fait : le micro']);
+    expect(reportPoints('### Fini\n- la voix\n\nPas encore :\n- le micro')).toEqual(['Fini : la voix', 'Pas encore : le micro']);
+    expect(reportPoints('- **La Live est publiée.**\n- Le micro ne marche pas.')).toEqual(['La Live est publiée.', 'Le micro ne marche pas.']);
+    expect(reportPoints('- **Le micro ne marche toujours pas.**')).toEqual(['Le micro ne marche toujours pas.']);
+    expect(reportPoints('- **Testé en vrai** : non.\n- Il en faut (16), reste (4).')).toEqual(['Testé en vrai : non.', 'Il en faut (16), reste (4).']);
+    expect(reportPoints('- **Ce qui coince** :\n| a | b |\n| 1 | 2 |')).toEqual(['Ce qui coince : (un tableau, dans le rapport)']);
+  });
+
+  it('demandes et points : rien ne se perd entre les deux', () => {
+    const after = '- **À demander à Dylan** : une photo.\n- Raté : le micro ne marche pas.';
+    expect(reportPoints(after)).toEqual(['Raté : le micro ne marche pas.']);
+    const list = '**À demander à Dylan** :\n- **Le micro** : tu peux le brancher ?\n- la couleur ?\n\n**La suite**\n- le reste';
+    expect(readTeamReport(`## Senior\n${list}`).questions[0]).toContain('tu peux le brancher ?');
+    expect(reportPoints(list)).toEqual(['La suite : le reste']);
+  });
+
+  it('le titre du point n’est pas dit deux fois', () => {
+    const team = state({ report: { parts: { senior: '- **Ce qui coince** : le PC est lent.\n- **La suite** : la météo.' }, questions: [] } });
     expect(topo('', team)).toContain('Ce qui coince : le PC est lent.\nLa suite : la météo.\n');
   });
 
@@ -181,7 +213,7 @@ describe('choisir, jamais écrire', () => {
     expect(points.slice(0, 1)).toEqual(['Rendu, à vérifier : la météo, avec npm. Son effet n’est pas mesuré.']);
     expect(points[1]).toMatch(/^Raté : Un mot.*phrase\. …$/);
     expect(points[1]!.length).toBeLessThanOrEqual(242);
-    expect(points.slice(2)).toEqual(['La suite : le reste', 'La suite : le son']);
+    expect(points.slice(2)).toEqual(['La suite : le reste', 'La suite : le son', 'La suite : (un tableau, dans le rapport)']);
   });
 
   it('seul son travail le suit ; le modèle « Qwen 4 » des réglages, non', () => {

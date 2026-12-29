@@ -113,6 +113,14 @@ function splitApprentice(body: string, sentences: boolean): { own: string; appre
 
 const POINT_MAX = 240;
 
+/** Un titre seul sur sa ligne : « **Fini** », « ### Fini », « Pas fait : ». Une puce toute en gras qui n'annonce rien est un point. */
+function headingOf(item: string): string | null {
+  if (item.includes('\n')) return null;
+  const said = item.replace(/^\s*(?:[-*]\s+|#+\s*)/, '').replace(/\*\*/g, '').trim();
+  if (/^\s*#/.test(item) || (said.length <= 60 && /:$/.test(said))) return said.replace(/\s*:$/, '');
+  return /^\s*\*\*[^*]+\*\*\s*$/.test(item) && !/[.!?…]$/.test(said) ? said : null;
+}
+
 /**
  * Les points d'une partie du rapport, un par entrée, avec les mots de l'équipe : titre gardé (« Raté : … »), demandes à
  * Dylan et points vides retirés. Trop long : coupé à une fin de phrase, et « … » le dit.
@@ -120,33 +128,34 @@ const POINT_MAX = 240;
 export function reportPoints(part: string): string[] {
   const points: string[] = [];
   let heading = '';
-  let asking = false;
-  for (const item of part.split(/\n\s*\n|\n(?=[-*]\s|\*\*|#)/)) {
-    if (ASKED.test(item.trim().split('\n')[0]!)) {
-      asking = true;
+  /** `list` : la demande est un titre, ses puces sont des demandes. */
+  let asking: 'no' | 'line' | 'list' = 'no';
+  for (const item of part.split(/\n\s*\n|\n(?=[-*]\s|\*\*|#)|\n(?=[^\n]{1,60}:[ \t]*(?:\n|$))/)) {
+    const bullet = /^\s*[-*]\s/.test(item);
+    const asked = ASKED.exec(item.trim().split('\n')[0]!);
+    if (asked) {
+      asking = !asked[1]?.trim() && !bullet ? 'list' : 'line';
       continue;
     }
-    const labelled = LABEL.test(item.trimStart());
-    if (labelled) asking = false;
-    if (asking) continue;
+    if (asking === 'list' && bullet) continue;
+    asking = 'no';
+    const alone = headingOf(item.trim());
+    if (alone !== null) {
+      heading = alone;
+      continue;
+    }
+    if (LABEL.test(item.trimStart())) heading = '';
     const said = item
-      .split('\n')
-      .filter((line) => !/^\s*\|/.test(line))
-      .join(' ')
-      .replace(/^\s*(?:[-*]\s+|#+\s*)/, '')
+      .replace(/(?:^|\n)\s*\|[^\n]*(?:\n\s*\|[^\n]*)*/g, ' (un tableau, dans le rapport)')
+      .replace(/^\s*[-*]\s+/, '')
       .replace(/\*\*|`/g, '')
-      .replace(/\s*\(\d{2}[a-z]?\)/g, '')
+      .replace(/\s*\(\d{2}[a-z]\)/g, '')
       .replace(/\s+/g, ' ')
       .trim();
     if (!said || /^_?(?:Écrit|Mis à jour) le /iu.test(said)) continue;
-    // Un titre seul : il vaut pour les points sans titre qui le suivent.
-    if (labelled && /^\s*(?:(?:[-*]\s+)?\*\*[^*]+\*\*\s*:?|#.*)\s*$/.test(item)) {
-      heading = said.replace(/\s*:$/, '');
-      continue;
-    }
-    if (labelled) heading = '';
     const content = plain(said.replace(/^[^:]{1,60} : /, '')).trim();
-    if (NOTHING.test(content)) continue;
+    // « Testé en vrai : non » est une nouvelle ; « Ce qui coince : rien » n'en est pas une.
+    if (NOTHING.test(content) && !/^non/.test(content)) continue;
     points.push(shorten(heading ? `${heading} : ${said}` : said));
   }
   return points;
@@ -165,12 +174,15 @@ function shorten(text: string): string {
 function askedIn(body: string): string[] {
   const found: string[] = [];
   let open = false;
+  /** Un titre seul : même une puce qui a son titre en gras est une demande. */
+  let list = false;
   for (const line of body.split('\n')) {
     const asked = ASKED.exec(line);
     if (asked) {
       open = true;
+      list = !asked[1]?.trim() && !/^\s*[-*]\s/.test(line);
       if (asked[1]?.trim()) found.push(asked[1]);
-    } else if (LABEL.test(line)) open = false;
+    } else if (LABEL.test(line) && !(list && /^\s*[-*]\s/.test(line))) open = false;
     else if (open && line.trim()) found.push(line);
   }
   // « … ; et, une photo » : deux demandes sur une ligne. Un bout trop court reste avec celle d'avant.
