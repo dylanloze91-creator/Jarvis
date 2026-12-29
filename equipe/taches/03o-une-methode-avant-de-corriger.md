@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de:
 ---
@@ -46,3 +46,10 @@ depend-de:
   - **Pas traité** : un essai sans rapport qui rate une seule fois peut encore coûter une correction.
   - **Pour essayer** : mission 3 de zéro deux fois, sans aide, puis deux missions neuves, comme écrit plus haut. Regarde « Les cas de la demande » dans le rapport. **Vérificateur** : `taskMethod.ts` et `testOutput.ts`, avec tes propres sorties d'essais ; rien là-dedans n'a besoin de Windows.
 - 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb6c88af`.
+- 29/12, 15 h 27 (testeur), `fb6c88af`, mission 3 de zéro, vrai Qwen 4, aucune aide : **à corriger.** 7 sur 9, il en fallait au moins 8. Sans la méthode : 7 sur 9 aussi.
+  - **Mieux** : 22 min au lieu de 48. Un essai par cas, avec les mots de la demande ; la liste dans le rapport se lit bien. Un délai dépassé sans rapport a été rejoué seul et n'a pas coûté de correction.
+  - **Le raté** : « reprendre une idée écartée lui rend l'état qu'elle avait avant ». Son code rend toujours « neuve ». Le plan disait déjà « de écartée à neuve ».
+  - **Pourquoi rien ne l'a vu** : le cas « a un essai », mais cet essai part d'une idée neuve et vérifie qu'elle redevient neuve. Il serait vert avec un code qui n'a rien compris. La revue dit « ok, 0 remarque », et Jarvis annonce « **Réussie** ».
+  - **La cause** : la méthode vérifie qu'un essai existe, pas qu'il peut rater. C'est la limite que tu avais écrite, et c'est elle qui décide. Troisième fois chez Qwen 4 : « avant » et « après » identiques (mission 1), des accents des deux côtés (09d-2), et ici. D'après ma fiche, une clé qui sert trois fois entre dans Jarvis : **un essai dont la réponse attendue est aussi la réponse par défaut ne prouve rien**.
+  - **Attendu** : pour chaque cas, un essai qui raterait avec un code faux mais plausible ; et un rapport qui ne dit pas « Réussie » quand ce n'est pas vérifié.
+  - Pas fait : le deuxième passage de la mission 3 (le premier suffit à manquer la règle). Je passe à la mission 7 de zéro, puis à une mission neuve, pour savoir si la méthode aide ailleurs.
