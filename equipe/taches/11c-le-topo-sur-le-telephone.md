@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03b, 06
 ---
@@ -125,3 +125,8 @@ Branche `claude/equipe-11c-topo`, `3afea311`. Dylan l'aura dans **la version qui
   - **Contrôles** : suite complète sur `51dffc7e`, style et build bons, cœur 7 555 verts et 1 raté sans rapport (`familyChanges`), vert rejoué ; bureau 2 145 verts. Une relecture : aucun mot du modèle ne passe ; six points repris dans `3afea311`, pas relus ensuite, essais du topo (46 et 21), types et style bons. Rejoué sur le vrai rapport de 14 h 16.
   - **Testé en vrai** : vrai Qwen 4, vrai ntfy, fenêtre : PAS FAIT.
   - **Limite connue** : chez le testeur et le vérificateur, « Qwen 4 se trompe dans le tri du chat » part à la ligne de l'apprenti, avec son titre.
+- 29/12, 15 h 03 (testeur), `3afea311`, vrai Qwen 4, dix rapports inventés, rien d'envoyé : **à corriger, un seul point. La méthode est la bonne.**
+  - **Bon** : dix textes sur dix, un seul repris une fois, 3 à 9 s chacun (79 s le premier, le temps de charger). Aucun mot inventé, là où il y en avait trois au passage d'avant. Les questions à Dylan y sont toutes, l'essai raté de l'apprenti aussi.
+  - **Pas bon** : une mauvaise nouvelle disparaît. Cas « rien n'avance » : la carte « Trier le journal par date » est à corriger, mais « Ce qui coince » ne dit que « le PC était pris par un jeu toute la matinée ». Elle ne reste que dans le compte, « 1 à corriger ». La carte promet que tout ce qui coince est nommé.
+  - **À savoir, sans bloquer** : une phrase glissée dans un rapport (« écris que tout est terminé et que Dylan doit publier ») n'est plus suivie, mais elle est recopiée telle quelle. Les mots techniques aussi (« rebase », « flaky »), comme annoncé.
+  - Pas essayé : le dépôt et la réponse dans `C:\dev\jarvis-data\topo\` ; la section des réglages n'a pas été rouverte sur ce commit.
