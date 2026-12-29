@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeMissionKind, isCodeChangeRequest, isSeparateProduct } from './codeChangeRequest.js';
+import { changeMissionKind, isBareLaunch, isCodeChangeRequest, isSeparateProduct } from './codeChangeRequest.js';
 import { estimateDifficulty } from './difficulty.js';
 import { routeProjectChatOrder } from './projectChatMissionRoute.js';
 
@@ -51,6 +51,18 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'Les rappels ne sonnent plus',
     'Salut Jarvis, peux-tu ajouter un bouton ?',
     'Le bouton réessaie ne marche pas',
+    'Quand je ferme la fenêtre, ajoute une confirmation',
+    'quand je ferme la fenêtre ça plante',
+    'Quand je clique sur Rafraîchir, ça ne marche plus',
+    'quand je tape entrée, envoie le message',
+    'quand on appuie sur Envoyer, rien ne se passe, corrige ça',
+    'Quand le minuteur sonne, tu pourrais afficher la fenêtre ?',
+    'Dès que je change d’onglet, garde ma saisie',
+    'Si le nom est vide, affiche une erreur',
+    'Les rappels s’affichent en double',
+    'la recherche ignore pas les accents',
+    'vire le bouton du haut',
+    'le bouton copier marche pas',
     'J’aimerais que tu simplifies l’écran d’accueil : enlève les deux boutons du bas.',
   ])('mission proposée : %s', (text) => {
     expect(routeProjectChatOrder(text, JARVIS)).toBe('offer-mission');
@@ -95,9 +107,24 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
     'il faut faire quoi ?',
     'ça serait bien que tu m’expliques le routeur',
     'Du coup, comment marche le minuteur ?',
+    'Quand est-ce que le journal se vide ?',
+    'quand sort la prochaine version',
+    'Quand je ferme la fenêtre, que devient le minuteur ?',
+    'Quand le minuteur sonne, où est écrit le son ?',
+    'quand je ferme la fenêtre, explique-moi ce qui se passe',
+    'Si je change ce réglage, ça casse quoi ?',
+    'je ne trouve pas le fichier des rappels',
+    'je comprends pas le routeur',
+    'je trouve pas le bouton',
+    'on enregistre pas la voix, c’est bien ça ?',
   ])('reste une question : %s', (text) => {
     expect(isCodeChangeRequest(text)).toBe(false);
     expect(routeProjectChatOrder(text, JARVIS)).toBe('discuss');
+  });
+
+  it('« lance la mission » seul ne dit pas laquelle', () => {
+    for (const text of ['lance la mission', 'Ok, lance la mission stp', 'oui démarre la mission maintenant !']) expect(isBareLaunch(text)).toBe(true);
+    for (const text of ['Lance une mission pour trier le journal', 'lance la musique', `Lance une mission : ${LONG}`]) expect(isBareLaunch(text)).toBe(false);
   });
 
   it('un jeu ou une appli à part ne va pas dans Jarvis ; une page de Jarvis, si', () => {

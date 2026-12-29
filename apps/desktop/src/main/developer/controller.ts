@@ -11,6 +11,7 @@ import {
   chosenCodeModel,
   CODE_MODEL_PLACE,
   changeMissionKind,
+  isBareLaunch,
   isCodeChangeRequest,
   asksToCancelMission,
   isSeparateProduct,
@@ -953,10 +954,12 @@ export class DeveloperController {
    * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
    */
   private async offerJarvisMission(text: string, messages: ProjectChatView['messages']): Promise<string> {
-    const again = !isCodeChangeRequest(text) && (isCarryOutOrder(text) || isRetryOrder(text));
-    const request = again
-      ? [...messages].reverse().find((m) => m.role === 'user' && m.content.trim() !== text && isCodeChangeRequest(m.content))?.content.trim()
-      : text;
+    const pointsBack = (said: string): boolean => isBareLaunch(said) || (!isCodeChangeRequest(said) && (isCarryOutOrder(said) || isRetryOrder(said)));
+    // « Vas-y » vise la dernière chose dite, jamais une demande plus ancienne : elle lancerait le mauvais travail.
+    const last = pointsBack(text) ? messages.findLast((m) => m.role === 'user' && !pointsBack(m.content.trim()))?.content.trim() : undefined;
+    if (last && !isCodeChangeRequest(last) && !dropsTheSubject(last))
+      return `Je ne suis pas sûr de ce que je dois changer. Tu parlais de « ${last.length > 120 ? `${last.slice(0, 120)}…` : last} » : redis-le comme une demande, par exemple « ajoute… » ou « corrige… », et je te propose la mission.`;
+    const request = pointsBack(text) ? (last && isCodeChangeRequest(last) ? last : undefined) : text;
     if (!request) return 'Dis-moi en une phrase ce que je dois changer dans Jarvis, et je te propose la mission.';
     if (request.length > MISSION_REQUEST_MAX)
       return `Ta demande fait ${request.length} caractères, une mission en accepte ${MISSION_REQUEST_MAX}. Raccourcis-la, ou coupe-la en deux, puis renvoie-la.`;

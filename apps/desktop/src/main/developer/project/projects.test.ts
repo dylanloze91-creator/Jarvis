@@ -234,6 +234,20 @@ describe('projets (0.5.3)', () => {
     expect(dropped.state.missionOffer).toBeNull();
     expect(dropped.last).toMatch(/je retire la mission/);
     expect((await say('ok')).state.mission).toBeNull();
+    // « Vas-y » ou « lance la mission » ne remontent jamais à une demande plus ancienne.
+    fake.scripts.set('petit:chat', () => ({ content: 'Le journal garde les actions récentes.' }));
+    for (const suite of ['vas-y', 'lance la mission']) {
+      await say('Ajoute un compteur de tasses dans Jarvis');
+      await say('Le journal est vraiment joli');
+      const vague = await say(suite);
+      expect(vague.state.missionOffer).toBeNull();
+      expect(vague.last).toContain('Le journal est vraiment joli');
+      expect(vague.state.mission).toBeNull();
+    }
+    await say('Quand je ferme la fenêtre, ajoute une confirmation');
+    h.instance.declineMissionOffer();
+    expect((await say('lance la mission')).state.missionOffer?.request).toBe('Quand je ferme la fenêtre, ajoute une confirmation');
+    h.instance.declineMissionOffer();
     // « vas-y » lance ce qui vient d'être proposé.
     await say('Je veux un compteur de tasses dans Jarvis.');
     fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));

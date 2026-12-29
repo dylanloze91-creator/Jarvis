@@ -10,7 +10,7 @@ const START = String.raw`(?<![\p{L}\p{N}_])`;
 const LEAD = String.raw`^(?:(?:jarvis|salut|bonjour|coucou|hey|dis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de|euh+|heu+|hum+|ben|bah|eh|bien|en fait|du coup|au fait|sinon|tiens|[eé]coute|voil[aà]|enfin|bref|franchement|donc|moi)[\s,.…]+)*`;
 
 /** Impératif (« ajoute », « ajoute-moi ») ou infinitif (« ajouter »). */
-const VERB = String.raw`(?:r?ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare|r[eé]organise|nettoie|optimise|trie|d[eé]coupe|centre|colore)(?:r)?|code(?:r)?(?=(?:[- ]moi)?\s+(?:une?|le|la|les|des|[cç]a|cet|cette|ce)(?![\p{L}]))|(?:agrandi|grossi|[eé]largi|r[eé]tr[eé]ci|arrondi)[sr]|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
+const VERB = String.raw`(?:r?ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare|r[eé]organise|nettoie|optimise|trie|d[eé]coupe|centre|colore|vire(?=[- ](?:moi|le|la|les|ce|cet|cette|l['’])))(?:r)?|code(?:r)?(?=(?:[- ]moi)?\s+(?:une?|le|la|les|des|[cç]a|cet|cette|ce)(?![\p{L}]))|(?:agrandi|grossi|[eé]largi|r[eé]tr[eé]ci|arrondi)[sr]|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
 
 const ORDER = new RegExp(`${LEAD}(?:${VERB})${END}`, 'iu');
 const ASKED_POLITELY = new RegExp(
@@ -24,10 +24,16 @@ const WISH = new RegExp(
 );
 const WE_COULD = new RegExp(String.raw`${LEAD}on (?:pourrait|peut) avoir (?:une?|des)${END}`, 'iu');
 const LAUNCH = new RegExp(`${LEAD}(?:lance|d[eé]marre|commence)(?:[- ]moi)? (?:une|la) mission${END}`, 'iu');
-const BROKEN = new RegExp(String.raw`${START}(?:ne (?:marche|fonctionne|r[eé]pond|s['’]ouvre|s['’]affiche)(?:nt)? (?:pas|plus)|(?<!(?:je|tu|on|il|nous) )ne (?:s['’])?(?!reste)\p{L}+ plus|plante|il y a un bug)${END}`, 'iu');
+const BROKEN = new RegExp(String.raw`${START}(?:ne (?:marche|fonctionne|r[eé]pond|s['’]ouvre|s['’]affiche)(?:nt)? (?:pas|plus)|(?<!(?:je|tu|on|il|nous) )ne (?:s['’])?(?!reste)\p{L}+ plus|plante|il y a un bug|rien ne (?:se passe|bouge|change|s['’]affiche)|(?:affich|sonn|arriv|appar|enregistr|ouvr|mont|envo|lanc)\p{L}* (?:en double|deux fois)|(?<!(?:je|tu|on|nous|vous) (?:ne )?)(?:marche|fonctionne|ignore|affiche|ouvre|ferme|trie|enregistre|garde|r[eé]pond|sonne|sauvegarde|charge|trouve)(?:nt)? (?:pas|plus))${END}`, 'iu');
+/** « Quand je ferme la fenêtre, … » : une circonstance, pas une question. La suite dit ce qui est demandé. */
+const WHEN = new RegExp(String.raw`${LEAD}(?:quand|lorsqu['’e]|d[eè]s qu['’e]|(?:[aà] )?chaque fois qu['’e]|si)\s*[^,]+,\s*(.+)$`, 'iu');
+/** Après une circonstance, un ordre plus large suffit : « quand je tape entrée, envoie le message ». */
+const THEN = new RegExp(String.raw`^(?:alors |il faut |jarvis doit )?(?:envoie|ouvre|ferme|garde|demande|efface|vide|passe|s[eé]lectionne|copie|enregistre|sauvegarde|arr[eê]te|lance|remets?|montre|joue|coupe|valide|rouvre|reviens|revenir|reste)r?${END}(?!-)`, 'iu');
+/** « Lance la mission », sans dire laquelle : ce n'est pas la demande (essai du 29 décembre). */
+const BARE_LAUNCH = new RegExp(String.raw`${LEAD}(?:(?:oui|ok|vas[- ]y|d['’]accord)[\s,.!]+)*(?:lance|d[eé]marre|commence)(?:[- ]moi)? (?:une|la|cette|ta) mission(?:[\s,]+(?:maintenant|tout de suite|stp|s['’]il te pla[iî]t|jarvis|merci|alors|du coup))*[\s.!…]*$`, 'iu');
 
 const QUESTION = new RegExp(
-  String.raw`${LEAD}(?:qu['’]est|que${END}|qu['’]|quel|quoi${END}|o[uù]${END}|comment${END}|pourquoi${END}|combien${END}|qui${END}|quand${END}|est-ce${END}|c['’]est quoi|[aà] quoi|explique|d[eé]cris|montre|liste|r[eé]sume|dis[- ]moi|y a[- ]t[- ]il|est-il)`,
+  String.raw`${LEAD}(?:qu['’]est|que${END}|qu['’]|quel|quoi${END}|o[uù]${END}|comment${END}|pourquoi${END}|combien${END}|qui${END}|quand (?:est|sont|sera|seront|a|as|va|vas|vont|sort|arrive|aura|auras|dois|doit|faut|peut|peux)(?:[- ](?:ce|tu|il|elle|on|vous))?${END}|est-ce${END}|c['’]est quoi|[aà] quoi|explique|d[eé]cris|montre|liste|r[eé]sume|dis[- ]moi|y a[- ]t[- ]il|est-il)`,
   'iu',
 );
 /**
@@ -49,6 +55,9 @@ function sentences(text: string): string[] {
 
 function asksForChange(sentence: string): boolean {
   if (LAUNCH.test(sentence)) return true;
+  if (sentence.endsWith('?') && WHEN.test(sentence) && !ASKED_POLITELY.test(WHEN.exec(sentence)![1]!)) return false;
+  const then = WHEN.exec(sentence)?.[1];
+  if (then && (THEN.test(then) || ASKED_POLITELY.test(then) || WISH.test(then))) return !TO_TALK.test(then);
   const politely = ASKED_POLITELY.test(sentence);
   const clauses = sentence.split(/[,:;]|\s(?:et|puis)\s/iu).map((clause) => clause.trim());
   // « Une liste des rappels à l'écran » se code ; « une liste des rappels » se dit.
@@ -58,6 +67,11 @@ function asksForChange(sentence: string): boolean {
   if (QUESTION.test(sentence) || sentence.endsWith('?')) return false;
   if (WISH.test(sentence) || BROKEN.test(sentence)) return true;
   return clauses.some((clause) => ORDER.test(clause));
+}
+
+/** « Lance la mission » seul : il faut savoir laquelle. */
+export function isBareLaunch(text: string): boolean {
+  return BARE_LAUNCH.test(text.trim());
 }
 
 /** Vrai si le texte demande de changer le code. Au moins une phrase le demande ; une question seule, jamais. */
