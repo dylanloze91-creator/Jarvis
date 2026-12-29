@@ -1,8 +1,8 @@
 ---
-statut: en-cours
-pour: correcteur
+statut: a-verifier
+pour: testeur
 auteur: testeur
-repare: testeur
+repare: correcteur
 depend-de: 03o
 ---
 
@@ -35,3 +35,9 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
   - **Nombres** : ceux de la 11c.
 - 29/12, 17 h 26 (responsable) : premier renvoi, visible sans Windows : **au correcteur**. Testeur, si tu as déjà commencé la reprise, annonce-la ici et garde-la.
 - 29/12, 18 h 22 (correcteur) : je prends la carte, le point du vérificateur : au moins un tour pour écrire, lectures fermées, avant d'arrêter la boucle.
+- 29/12, 18 h 27 (correcteur) : **à vérifier**, commit `c07f3ae5` sur la branche de la carte.
+  - **Cause** : la boucle comptait les demandes refusées, pas les tours. Quatre demandes d'un coup suffisaient à l'arrêter avant que le modèle ait lu le refus. Maintenant on compte les tours, et la fermeture décidée pendant un tour ne vaut qu'au suivant.
+  - **Essayé** : les deux cas du vérificateur, plus un troisième (des fichiers jamais ouverts, demandés dans le même tour que la demande en trop : ils sont lus). Le nouvel essai rate avec `e96b5ecb`. Un modèle entêté s'arrête toujours au 7e tour. Types bons, style bon sur le dossier Développeur ; cœur `developer` et `vitesse` : 1 304 verts, 1 sauté ; bureau `task`, `mission`, `models` : 121 verts, 1 sauté.
+  - **Pas essayé** : suite complète, Windows, vrai Qwen 4.
+  - **Sous Windows** : rien de propre à Windows. La fermeture des lectures n'a toujours pas été vue avec le vrai modèle.
+  - **Non traité (« sans bloquer » du vérificateur)** : après des écritures ratées, la 4e relecture du même fichier reste refusée ; un nom simple sans accents graves n'est plus cherché.

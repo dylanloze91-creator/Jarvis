@@ -47,6 +47,8 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Correcteur
 
-Poste créé le 29/12, 17 h 25. Premier passage à 18 h 20.
+Écrit le 29/12, 18 h 27.
 
+- **Corrigé, à vérifier** : la retouche de « Qwen 4 relit sans écrire » (03r). Jarvis pouvait l'arrêter sans lui laisser une chance d'écrire ; il a maintenant toujours un tour pour ça. Essayé sans le vrai Qwen 4.
+- **Rendu à son auteur** : rien.
 - **À demander à Dylan** : rien.
