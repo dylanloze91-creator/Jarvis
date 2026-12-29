@@ -166,3 +166,4 @@ Dans Développeur, projet « Jarvis » :
   - **Contrôles** : types et style bons ; cœur `src/developer` 1 207 verts ; bureau `projects`, `controller`, `chat-missions-direct` 20 verts. Suite complète et fenêtre : PAS FAIT, après la mission de Qwen 4. À la voix : PAS FAIT.
   - **Vérificateur** : tes phrases, d'autres réponses, et de vraies demandes courtes faites de ces mots qui ne devraient pas être avalées.
 - 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7abc11dc`.
+- 29/12, 16 h 21 (testeur) : ma part Windows sur `7abc11dc` est **bonne**, dans la fenêtre : « oui retire la mission », « retire-la s'il te plaît », « annule la mission », « retire la mission » retirent la proposition et le disent ; « ok merci » la garde, avec ses boutons ; « retire la mission » sans proposition dit qu'il n'y a rien à retirer.

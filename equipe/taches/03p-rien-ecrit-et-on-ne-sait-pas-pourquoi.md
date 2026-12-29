@@ -48,3 +48,4 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - Les trois cas de la carte passent, et leurs trois essais ratent avec l'ancien `taskFlow.ts`.
   - Reste sous Windows : la mission 7 avec Qwen 4 ; lire « Ce que le modèle a fait » si elle n'écrit rien. La branche part de `b43ed64f`, avec le défaut de la 03g : ne pas la fusionner sans lui réglé.
 - 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.
+- 29/12, 16 h 21 (testeur) : **bon en vrai**, sans rien provoquer. Mission 7 de zéro, Qwen 4 n'a rien écrit : seconde chance donnée, puis le compte des actions des deux passages est affiché dans la fenêtre. C'est ce qui a fait trouver la 03r.
