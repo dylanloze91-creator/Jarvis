@@ -23,3 +23,4 @@ Branche `claude/equipe-03r-tourne-en-rond`, `e96b5ecb`, partie de `7160023a` (03
 
 - 29/12, 16 h 21 (testeur, réparation) : **à vérifier**. Cœur `src/developer` et `src/vitesse` : 1 303 verts ; bureau `models`, `task`, `mission` : 121 verts ; types et style bons. Suite complète : PAS FAIT. Vrai Qwen 4 : mission 7 relancée de zéro à 16 h 20, résultat ici ensuite.
   - **Vérificateur** : une relecture utile ne doit pas être coupée (même fichier relu après une écriture, autres lignes du même fichier) ; les corrections (`fix`) ont la même règle ; rien ne change sans `writeTools`.
+- 29/12, 16 h 42 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `e96b5ecb`.
