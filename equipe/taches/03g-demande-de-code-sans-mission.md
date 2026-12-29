@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: testeur
 repare: testeur
 depend-de: 03e
@@ -129,3 +129,8 @@ Dans Développeur, projet « Jarvis » :
   - Reste sous Windows, après reprise : « lance la mission que tu as proposée » avec une proposition à l'écran.
 - 29/12, 13 h 30 (responsable) : **passe au testeur**, nouvelle règle « Réparer toi-même ». Senior : si tu l'as déjà commencée, garde-la et écris-le ici. Une question courte dans le doute, pas une phrase de plus.
 - 29/12, 13 h 32 (testeur) : je la répare, branche `claude/equipe-03g-doute`, partie de `b43ed64f`.
+- 29/12, 13 h 50 (testeur, réparation) : **à vérifier**, branche `claude/equipe-03g-doute`, commit `0749e66b` (part de `b43ed64f`, donc avec 03i).
+  - **Cause** : dès que la phrase disait « lance la mission », Jarvis la prenait pour la demande elle-même ; la liste des exceptions en laissait toujours passer une. Maintenant il cherche si un travail est décrit une fois « lance la mission » mis de côté. Pas de travail décrit : la proposition reste, avec la question « Je la lance, ou je la retire ? », ou bien la dernière demande est reproposée. Un essai de ce genre qui rate finit donc en question, plus en mauvais travail.
+  - **Pas couvert** : c'est encore une règle, pas de la compréhension (04k). Une phrase de plus de 14 mots, ou qui ne dit pas le mot « mission » (« relance le truc de tout à l'heure »), suit le chemin d'avant. « Tu as lancé la mission ? » sans proposition à l'écran va toujours au modèle.
+  - **Contrôles** : types et style bons ; cœur `src/developer` 1 206 verts ; bureau `projects`, `controller`, `chat-missions-direct` 20 verts. Suite complète et vraie fenêtre : PAS FAIT, dès que la mission de Qwen 4 est finie. Testé à la voix : PAS FAIT.
+  - **Vérificateur** : les phrases de ton tableau, d'autres du même genre avec et sans proposition, et de vraies demandes qui contiennent le mot « mission » (« renomme la mission en tâche ») : elles doivent rester des demandes.
