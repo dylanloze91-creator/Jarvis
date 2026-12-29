@@ -10,7 +10,7 @@ describe('répondre à une question dans la discussion d’un projet (tâche 03g
     expect(filesNamed('Tasses.ts', FILES)).toEqual(['packages/core/src/tasses.ts', 'apps/desktop/src/renderer/tasses.ts']);
   });
 
-  it.each(['où est rangé le fichier tasses.ts ?', 'Où est tasses.ts ?', 'ou se trouve tasses.ts', 'Dis-moi où est le fichier tasses.ts', 'dans quel dossier est tasses.ts ?'])('un endroit : %s', (text) =>
+  it.each(['où est rangé le fichier tasses.ts ?', 'Où est tasses.ts ?', 'ou se trouve tasses.ts', 'Dis-moi où est le fichier tasses.ts', 'dans quel dossier est tasses.ts ?', 'il est où le fichier tasses.ts ?', 'tasses.ts est où ?', 'où est rangé le fichier tasses.ts stp ?', 'tu sais où est tasses.ts ?', 'peux-tu me dire où est tasses.ts ?', 'où est-ce que se trouve tasses.ts ?', 'où est le fichier ./tasses.ts dans le projet ?'])('un endroit : %s', (text) =>
     expect(asksWhereFileIs(text)).toBe('tasses.ts'),
   );
   it.each(['Que fait le fichier tasses.ts ?', 'Où est écrit le raccourci clavier ?', 'où est le bug dans tasses.ts ?', 'Où est appelé tasses.ts et pourquoi ?'])('pas un endroit : %s', (text) =>
@@ -26,7 +26,13 @@ describe('répondre à une question dans la discussion d’un projet (tâche 03g
     expect(unusableReply('vinfos')).toBe('« vinfos »');
     expect(unusableReply(onlyItsReply('vinfos\n\nUtilisateur : Je veux autre chose'))).not.toBeNull();
     expect(unusableReply('Le fichier tasses.ts n’existe pas dans le projet.', ['packages/core/src/tasses.ts'])).toContain('packages/core');
-    for (const good of ['Oui.', '12', 'src/index.ts', 'Il compte les tasses.', 'Bonjour !']) expect(unusableReply(good), good).toBeNull();
+    for (const denied of ['Ce fichier n’existe pas dans le projet.', 'Il n’existe pas.', 'Je ne trouve pas ce fichier.', 'Je ne vois pas de fichier tasses.ts.', 'Je n’ai pas trouvé `tasses.ts` dans le projet.', 'Le fichier « tasses.ts » est introuvable.'])
+      expect(unusableReply(denied, ['packages/core/src/tasses.ts']), denied).not.toBeNull();
+    for (const good of ['Dans tasses.ts, je n’ai pas trouvé de fonction de tri.', 'tasses.ts ne figure pas dans la liste des fichiers protégés.', 'La clé demandée n’est pas présente dans tasses.ts.', 'Le fichier tasses.ts renvoie une erreur si la tasse est introuvable.', 'Il compte. Il n’existe pas de tri dans tasses.ts.'])
+      expect(unusableReply(good, ['packages/core/src/tasses.ts']), good).toBeNull();
+    expect(onlyItsReply('Le fil s’écrit :\nUtilisateur : bonjour\nJarvis : salut\nVoilà.')).toContain('Voilà');
+    expect(onlyItsReply('vinfos\nUtilisateur : trie')).toBe('vinfos');
+    for (const good of ['Vitest.', 'Zod', 'La mémoire.', 'Pas encore.', 'Terminé.', 'Bien sûr !', 'exactement', 'Oui.', '12', 'src/index.ts', 'Il compte les tasses.', 'Bonjour !']) expect(unusableReply(good), good).toBeNull();
     expect(unusableReply('Le fichier tasses.ts compte. Le dossier thé n’existe pas.', ['packages/core/src/tasses.ts'])).toBeNull();
     expect(unusableReply('Le fichier bols.ts n’existe pas dans le projet.')).toBeNull();
   });

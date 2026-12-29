@@ -49,6 +49,7 @@ import {
   asksWhereFileIs,
   filesNamed,
   namedFiles,
+  onlyItsReply,
   unusableReply,
   whereFileReply,
 } from '@jarvis/core';
@@ -1222,8 +1223,9 @@ export class DeveloperController {
         const memory = await this.missions.loadMemory(id, { decisions: false });
         // La question est ajoutée à part ; une réponse ratée d'avant n'apprend rien au modèle.
         const history = priorPersisted.messages
-          .filter((m) => m.role === 'user' || unusableReply(m.content) === null)
-          .map((m) => ({ role: m.role, content: m.content }));
+          .map((m) => ({ role: m.role, content: m.role === 'user' ? m.content : onlyItsReply(m.content) }))
+          .filter((m) => m.role === 'user' || (unusableReply(m.content) === null && !m.content.startsWith('Je n’ai pas pu répondre')));
+        let noAnswer = false;
         let replyText = '';
         const answer = async (talking: string): Promise<string> => {
           const code = createCodeAIProvider(this.deps.registry, {
@@ -1258,6 +1260,7 @@ export class DeveloperController {
           );
           const reply = result.reply.trim();
           const wrong = unusableReply(reply, foundFiles ?? []);
+          noAnswer = wrong !== null;
           if (wrong) throw new Error(`« ${talking} » n’a pas donné de vraie réponse (${wrong})`);
           step('read', 'done', `${result.calls} lecture(s), ${result.rounds} tour(s)`);
           return reply;
@@ -1271,6 +1274,12 @@ export class DeveloperController {
           const second = coder && coder !== model && installed.includes(coder) ? coder : null;
           let why = error instanceof Error ? error.message : String(error);
           if (second) {
+            // Ce qu'une réponse rejetée voulait noter ne compte pas ; la recherche web, elle, a bien eu lieu.
+            effects.decisions.length = 0;
+            delete effects.codingPick;
+            delete effects.compareOffer;
+            delete effects.graphicsEngineGranted;
+            step('model', 'done', second);
             this.pushProjectChatActivity(id, `« ${model} » n’a pas su répondre : je demande à « ${second} ».`);
             this.emit();
             try {
@@ -1281,7 +1290,7 @@ export class DeveloperController {
             }
           }
           if (!replyText) {
-            replyText = `Je n’ai pas pu répondre : ${why.replace(/[.\s]+$/, '')}. Choisis un autre « Modèle du chat » (onglet Développeur), puis repose la question.`;
+            replyText = `Je n’ai pas pu répondre : ${why.replace(/[.\s]+$/, '')}. ${noAnswer ? 'Choisis un autre « Modèle du chat » (onglet Développeur), puis repose la question.' : 'Vérifie qu’Ollama tourne, puis repose la question.'}`;
             step('read', 'failed', why);
           }
         }

@@ -7,21 +7,22 @@ import { suggestMissionKind, type MissionKind } from './router.js';
 
 const END = String.raw`(?![\p{L}\p{N}_])`;
 const START = String.raw`(?<![\p{L}\p{N}_])`;
-const LEAD = String.raw`^(?:(?:jarvis|salut|bonjour|coucou|hey|dis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de|euh+|heu+|hum+|ben|bah|eh|bien|en fait|du coup|au fait|sinon|tiens|[eé]coute|voil[aà]|enfin|bref|franchement|donc)[\s,.…]+)*`;
+const LEAD = String.raw`^(?:(?:jarvis|salut|bonjour|coucou|hey|dis|bon|ok|alors|et|puis|ensuite|maintenant|aussi|stp|s['’]il te pla[iî]t|merci de|euh+|heu+|hum+|ben|bah|eh|bien|en fait|du coup|au fait|sinon|tiens|[eé]coute|voil[aà]|enfin|bref|franchement|donc|moi)[\s,.…]+)*`;
 
 /** Impératif (« ajoute », « ajoute-moi ») ou infinitif (« ajouter »). */
-const VERB = String.raw`(?:r?ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare|r[eé]organise|nettoie|optimise|d[eé]coupe|centre|colore)(?:r)?|code(?:r)?(?=(?:[- ]moi)?\s+(?:une?|le|la|les|des|[cç]a|cet|cette|ce)(?![\p{L}]))|(?:agrandi|grossi|[eé]largi|r[eé]tr[eé]ci|arrondi)[sr]|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
+const VERB = String.raw`(?:r?ajoute|change|modifie|corrige|r[eé]pare|cr[eé]e|d[eé]veloppe|programme|fabrique|impl[eé]mente|remplace|renomme|supprime|retire|enl[eè]ve|d[eé]place|am[eé]liore|simplifie|affiche|cache|documente|installe|int[eè]gre|augmente|diminue|pr[eé]pare|r[eé]organise|nettoie|optimise|trie|d[eé]coupe|centre|colore)(?:r)?|code(?:r)?(?=(?:[- ]moi)?\s+(?:une?|le|la|les|des|[cç]a|cet|cette|ce)(?![\p{L}]))|(?:agrandi|grossi|[eé]largi|r[eé]tr[eé]ci|arrondi)[sr]|[eé]cri(?:s|re)|construi(?:s|re)|refai(?:s|re)|r[eé][eé]cri(?:s|re)|met(?:s|tre)|r[eé]dui(?:s|re)|ren(?:ds|dre)|fai(?:s|re)`;
 
 const ORDER = new RegExp(`${LEAD}(?:${VERB})${END}`, 'iu');
 const ASKED_POLITELY = new RegExp(
-  String.raw`${LEAD}(?:est-ce que\s+)?(?:(?:peux|pourrais)[- ]tu|tu (?:peux|pourrais|devrais|dois)|il (?:faut|faudrait)|j['’ ]aimerais|je (?:veux|voudrais))\s+(?:bien\s+)?(?:me |m['’]|nous |que tu (?:me )?)?(?:${VERB}|ajoutes|changes|modifies|corriges|[eé]crives|fasses|mettes)${END}`,
+  String.raw`${LEAD}(?:est-ce que\s+)?(?:(?:peux|pourrais)[- ]tu|tu (?:peux|pourrais|devrais|dois)|(?:il )?(?:faut|faudrait)|j['’ ]aimerais|je (?:veux|voudrais))\s+(?:(?:pas|bien|vraiment|juste|simplement|aussi)\s+)*(?:me |m['’]|nous |que tu (?:me )?)?(?:${VERB}|ajoutes|changes|modifies|corriges|[eé]crives|fasses|mettes)${END}`,
   'iu',
 );
 /** « Je veux une boîte à idées », « il manque un bouton ». */
 const WISH = new RegExp(
-  String.raw`${LEAD}(?:je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|(?:il )?(?:me |nous )?(?:faut|faudrait|manque)|j['’]ai besoin|(?:ce|[cç]a) (?:serait|m['’]arrangerait)(?: (?:bien|cool|pratique|top|g[eé]nial|mieux|super))?)\s+(?:avoir\s+|bien\s+)*(?:que${END}|si${END}|qu['’]|d['’]|de |une?${END}|des${END}|le${END}|la${END}|les${END}|l['’]|pouvoir${END})`,
+  String.raw`${LEAD}(?:je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|il (?:me |nous )?(?:faut|faudrait|manque)|(?:me |nous )?(?:faut|faudrait|manque)(?=\s+(?:que|qu['’]|une?|des)${END})|j['’]ai besoin|(?:ce|[cç]a) (?:serait (?:bien|cool|pratique|top|g[eé]nial|mieux|super)|m['’]arrangerait)(?=\s+(?:que|qu['’]|si|d['’]avoir|de pouvoir)))\s+(?:(?:avoir|bien|vraiment|juste|simplement|aussi)\s+)*(?:que${END}|si${END}|qu['’]|d['’]|de |une?${END}|des${END}|le${END}|la${END}|les${END}|l['’]|pouvoir${END})`,
   'iu',
 );
+const WE_COULD = new RegExp(String.raw`${LEAD}on (?:pourrait|peut) avoir (?:une?|des)${END}`, 'iu');
 const LAUNCH = new RegExp(`${LEAD}(?:lance|d[eé]marre|commence)(?:[- ]moi)? (?:une|la) mission${END}`, 'iu');
 const BROKEN = new RegExp(String.raw`${START}(?:ne (?:marche|fonctionne|r[eé]pond|s['’]ouvre|s['’]affiche)(?:nt)? (?:pas|plus)|(?<!(?:je|tu|on|il|nous) )ne (?:s['’])?(?!reste)\p{L}+ plus|plante|il y a un bug)${END}`, 'iu');
 
@@ -34,8 +35,8 @@ const QUESTION = new RegExp(
  * de… ». C'est l'objet du verbe qui compte : « ajoute la liste des rappels » reste une demande de code.
  */
 const TO_TALK = new RegExp(
-  String.raw`${START}(?:(?:fai|[eé]cri)(?:s|re)|pr[eé]parer?|je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|j['’]ai besoin|(?:il )?(?:me |nous )?(?:faut|faudrait|manque)|(?:ce|[cç]a) serait(?: (?:bien|cool|pratique|top|g[eé]nial|mieux|super))?)(?:[- ]moi)?\s+(?:bien\s+)?(?:avoir\s+)?` +
-    String.raw`(?:(?:que tu (?:me |m['’])(?:parle|dise|explique|raconte|montre|r[eé]sume|aide)s?|ce (?:que?${END}|qu['’]|qui${END}))|` +
+  String.raw`${START}(?:(?:fai|[eé]cri)(?:s|re)|pr[eé]parer?|on (?:pourrait|peut)(?=\s+avoir)|je (?:veux|voudrais|souhaite|souhaiterais)|j['’ ]aimerais|j['’]ai besoin|(?:il )?(?:me |nous )?(?:faut|faudrait|manque)|(?:ce|[cç]a) (?:serait|m['’]arrangerait)(?: (?:bien|cool|pratique|top|g[eé]nial|mieux|super))?)(?:[- ]moi)?\s+(?:(?:bien|vraiment|juste|aussi)\s+)*(?:avoir\s+)?` +
+    String.raw`(?:(?:(?:que|si) tu (?:me |m['’])(?:(?:parl|di[st]|expliqu|racont|montr|r[eé]sum|aid)\p{L}*|(?:donn|fass|fais|fer)\p{L}* (?:une?|le|la|les|des|ton|l['’])\s*(?:petite?\s+)?(?:avis|r[eé]sum[eé]|explications?|conseils?|d[eé]tails?|infos?|topo|bilan|liste|point|id[eé]es?|exemples?))|que je (?:comprenne|sache|voie)|(?:de |d['’])?(?:savoir|comprendre|apprendre)|ce (?:que?${END}|qu['’]|qui${END}))|` +
     String.raw`(?:(?:une?|le|la|les|des|du|de|ton|quelques|petite?|bref|courte?)\s+|d['’]|l['’])*(?:aide|r[eé]sum[eé]|liste|explications?|pr[eé]cisions?|d[eé]tails?|infos?|informations?|renseignements?|conseils?|avis|topo|bilan|point(?= sur|\s*[.!]?$)|compte[- ]rendu|r[eé]ponses?|comparaison|analyse)${END})`,
   'iu',
 );
@@ -51,8 +52,9 @@ function asksForChange(sentence: string): boolean {
   const politely = ASKED_POLITELY.test(sentence);
   const clauses = sentence.split(/[,:;]|\s(?:et|puis)\s/iu).map((clause) => clause.trim());
   // « Une liste des rappels à l'écran » se code ; « une liste des rappels » se dit.
+  if (/(?<![\p{L}])(?:quoi|comment)\s*[?.!]*$/iu.test(sentence)) return false;
   if (TO_TALK.test(sentence) && !ON_SCREEN.test(sentence)) return clauses.some((clause) => ORDER.test(clause) && !TO_TALK.test(clause));
-  if (politely) return true;
+  if (politely || WE_COULD.test(sentence)) return true;
   if (QUESTION.test(sentence) || sentence.endsWith('?')) return false;
   if (WISH.test(sentence) || BROKEN.test(sentence)) return true;
   return clauses.some((clause) => ORDER.test(clause));
