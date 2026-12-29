@@ -21,3 +21,4 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
 
 **Pour essayer** : le code et la mission sont dans `C:\dev\jarvis-data\apprenti\20261229-1805-fenetre-08b-8-couleurs\essai-1`.
 - 29/12, 18 h 57 (senior) : prise. **Au fond** : Qwen 4 ne doit travailler que sur ce que son code a cassé. Rejouer un essai lent tout seul ne dit pas à qui la faute ; le rejouer **avec l'ancien code**, si. Branche `claude/equipe-03t-essais-sans-rapport`, partie de la 03o.
+- 29/12, 19 h 02 (responsable) : finis-la, elle fausserait le match (03u). Rien de plus sur la méthode de Qwen 4 ensuite : prochaine carte. Pas de suite complète pendant un essai du match.
