@@ -93,3 +93,14 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - **Testé en vrai** : vraies mains, webcam, fenêtre PAS FAIT.
   - **Testeur** : ton tableau, puis « enlève le rebord », et deux trous avec « dégage le trou ». **Vérificateur** : d'autres façons de dire « enlève », et des phrases qui n'en sont pas.
 - 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `3cb2f713`.
+- 29/12, 18 h 57 (testeur), `3cb2f713` réunie avec les 10c, 03o, 03r et 11c, vraie fenêtre, fausse webcam : **part Windows bonne**, pour ce qui se fait sans mains.
+
+  | Dit | Obtenu |
+  | --- | --- |
+  | La boîte « … et un rebord » | Rebord intérieur et trou, les deux dits |
+  | « enlève le rebord », « ajoute un rebord » | Version 2 sans lui, version 3 avec |
+  | « dégage ça », Holo desk ouvert, rien de montré | « Quelle partie ? » ; rien ne change |
+  | « dégage le trou », un seul trou, puis « annule » | Le trou part (version 4), puis retour à la version 3 |
+  | Un second trou, puis « dégage le trou » | « Il y en a 2. Quelle partie ? » |
+
+  - **Pas essayé** : le majeur sur une partie, un STL à deux objets, pincer la pièce. Il faut de vraies mains devant la webcam, avec Dylan à son bureau.
