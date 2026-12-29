@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 10b
 ---
@@ -154,3 +154,12 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
   - **Sans Windows (vérificateur)** : `savoir/piece.test.ts`, `savoir-session.test.ts`, et des phrases à lui, pour et contre. **Testeur** : un examen de 20 questions neuves, Qwen 4 et Tavily ; compte à part les « de mémoire ».
 - 29/12, 11 h 47 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `b2d03597` (`claude/equipe-10d-monde`). Essayé dans une vraie discussion, faux modèle et faux web, « Réponses vérifiées » allumé.
+  - Fait : « combien de temps pour aller à Lyon en voiture » (pareil avec « combien de temps de route en voiture jusqu'à Bordeaux ? »).
+  - Obtenu : la phrase part en « Recherche vérifiée » ; faute de page lue, la réponse est « Je n'ai rien pu lire sur Internet ». Réglage éteint, elle va à la discussion. Les règles prennent de même « combien de temps je mets pour aller au travail en voiture » et « combien de temps pour laver la voiture » (vu sur la règle seule).
+  - Attendu : un temps de trajet ou de lavage n'est pas une question sur la voiture ; comme avant.
+  - Bon : références de pièces inconnues cherchées ; « De mémoire, pas vérifié » sur une valeur sans appui ; heure, température de la buse, musique, rappels et code gardent leur chemin ; rien n'est lu réglage éteint.
+  - À savoir : la mention « regarde la fiche technique » suit aussi « 230 V » (tension du secteur) et « 800 W » (micro-ondes).
+  - Nombres : types bons, style 0 erreur ; cœur 7 904 verts, 2 sautés ; bureau 2 123 verts, 16 rouges, 12 sautés, les mêmes 16 que sur `claude/equipe` sous Linux.
+  - La branche ne se fusionne toujours pas seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`.
+  - Reste sous Windows, après reprise : l'examen de 20 questions avec Qwen 4 et la vraie recherche.

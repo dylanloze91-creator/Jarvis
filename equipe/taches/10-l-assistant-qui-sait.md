@@ -27,3 +27,4 @@ Morceau par morceau : cartes 10b (calculs), 10c (recherche vérifiée et « pour
 - 28/12, senior. Morceau 2 fini : carte 10c, à vérifier. Je passe d'abord à la 05c (défaut de la version installée), puis morceaux 3 et 4.
 - 28/12, senior. **À vérifier.** Morceau 3 fini : carte 10d. Morceau 4 : déjà dans la 10c. « Pourquoi ma… ne marche plus ? » demande deux à quatre causes écrites dans les pages, et l'essai simple qui permet de trancher. **Aucun vrai modèle ne l'a encore montré** : à mettre dans les 20 questions.
   - **Pas fait** : « explique-moi » juste après une réponse, qui repartirait des mêmes pages. La lecture de tes documents, la veille et le renfort payant restent de côté.
+- 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : rien à contrôler sur cette carte : le code est dans les 10b (validée), 10c (à corriger) et 10d (bon), `b2d03597`.

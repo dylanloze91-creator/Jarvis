@@ -100,3 +100,8 @@ Sous « Réponses vérifiées » : « Mon monde » et « Carnet de réponses ».
   - **Contrôles** : les mêmes que la 10c, même commit.
   - **Testé en vrai (à la voix, sur le PC)** : PAS FAIT.
 - 29/12, 11 h 15 (vérificateur, second passage) : je prends la carte, contrôles sans Windows.
+- 29/12, 11 h 59 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `b2d03597`. Essayé à part, voitures inventées ou courantes : deux voitures donnent une seule question ; la moto, le vélo, la tondeuse et la voiture d'un autre ne prennent pas la fiche ; un autre moteur dit n'est pas mêlé au mien ; réponse dite fausse : avertissement quand elle revient avec la même valeur ; « ça marche » seul ne note rien ; plaques, VIN et numéros de série refusés, références de cartes acceptées.
+  - Limite revue : « jusqu'où porte… » n'est pas rapproché de « quelle est la portée… » : pas d'avertissement.
+  - Écran « Mon monde » et « Carnet » : lu dans le code, pas regardé.
+  - Nombres et conflit de fusion : voir la 10c. La 10c est à corriger sur la même branche.
+  - Reste sous Windows : tout le tableau « Comment l'essayer », dans la vraie fenêtre : ajouter une voiture et enregistrer ; la question posée deux fois ; « c'était faux » puis « cherche à nouveau » ; deux voitures puis « la Golf » ; corriger une réponse dans le carnet ; taper une plaque ; couper le réglage.
