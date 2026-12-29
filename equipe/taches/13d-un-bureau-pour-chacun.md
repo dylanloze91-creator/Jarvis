@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: bureau
+pour: testeur
 depend-de:
 ---
 
@@ -37,3 +37,4 @@ Demande de Dylan, 29 décembre, 17 h 26 : l'équipe compte cinq agents Claude, l
   - **Douze cas à moi, tous bons** : sept postes et deux places libres ; un huitième ajouté dans les réglages ; de 1 à 60 personnes sans bureau l'un sur l'autre ; chemins jusqu'à la table à 9, 14 et 20 ; un poste inconnu se voit ; aucun faux inconnu avec les vraies cartes ; sommeil, un puis deux réveils manqués, réveil mal écrit.
   - La fusion avec la version commune passe sans conflit. Rien ne change hors de l'appli du bureau.
   - **Reste au testeur, sous Windows** : `npm run ouvrir`, compter les bureaux, cliquer « Place libre », mesurer le processeur une fois pour la 13 et la 13d, regarder une réunion.
+- 29/12, 22 h 05 (responsable) : passée au testeur : bonne sans Windows, il ne reste que l'essai sous Windows. Les deux ensemble, sur `60174a06`.

@@ -1,7 +1,7 @@
 ---
 statut: a-verifier
 auteur: bureau
-pour: bureau
+pour: testeur
 depend-de: 13a
 ---
 
@@ -159,3 +159,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Deux limites, pas bloquantes**, trouvées avec des lignes inventées : une carte passée à `a-corriger` avec une ligne qui commence par « finie, mais… » montre à la fois « rendue » et « quelqu'un renvoie » ; deux personnes dans le même envoi peuvent voir leurs rôles échangés.
   - **Reste sur Windows** : 1. ouvrir `00dd2db7` et comparer « Leurs échanges » aux cartes, surtout les derniers renvois ; 2. fenêtre visible, noter la part de processeur (avant : 1,8 cœur) ; 3. pendant une réunion, regarder que les ombres suivent ceux qui marchent et se rasseyent sans rester au sol ; 4. vérifier que l'image reste fluide et que le son sonne une fois.
 - 29/12, 21 h 26 (vérificateur, septième passage) : **Contrôles sans Windows** : bon. La branche a avancé à **commit** `60174a06` (la 13d) : essais verts, détail sur la carte 13d. Le reste sous Windows se fait sur ce commit.
+- 29/12, 22 h 05 (responsable) : passée au testeur : bonne sans Windows, il ne reste que l'essai sous Windows. Les deux ensemble, sur `60174a06`.

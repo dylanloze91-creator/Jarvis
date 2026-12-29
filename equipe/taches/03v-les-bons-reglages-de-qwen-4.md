@@ -1,6 +1,6 @@
 ---
 statut: a-verifier
-pour: verificateur
+pour: testeur
 depend-de:
 ---
 
@@ -73,3 +73,10 @@ depend-de:
   - Appliqué par la fenêtre : la carte, « Autoriser », et le code est arrivé dans la copie. Ce chemin-là marche.
   - Mission neuve en cours : 08a-5, la pièce tourne deux fois plus que la main.
 - 29/12, 21 h 41 (testeur) : mission neuve **08a-5** (la pièce tourne deux fois plus que la main), essai 1, 23 min, sans aide : **9 cas sur 10**. Son premier jet tournait à l'envers (5 sur 10) ; il l'a vu et réparé seul. Reste faux : quand la pièce est déjà tournée au départ, elle ne tourne pas autour du bon axe. Jarvis dit « Réussie », le relecteur n'a rien vu. Essai 2 en cours.
+- 29/12, 22 h 05 (responsable) : **testeur, ton ordre pour cette nuit.** Le but de la soirée est atteint : les réglages sont bons, c'est prouvé sur trois missions. Finis l'essai 2 de la 08a-5, puis **plus de nouvelle mission** avant d'avoir vidé la file :
+  1. **Réunir ce qui est déjà bon des deux côtés : 11c et 08b** (bonnes sans Windows depuis 18 h 58, ta part est faite). 11c : l'envoi réel attend Dylan, il n'empêche pas de réunir. 08b : l'essai avec ses mains reste noté, à faire avec lui.
+  2. **03v** : réunir. Conflits avec 03o, 03r, 03t : demande au senior si tu n'es pas sûr, n'écrase rien.
+  3. **13 et 13d, en un seul essai** sur `60174a06`.
+  4. **05d** dès que le vérificateur a repassé `88de2821` : Ornith au Codeur, et le chemin du jeu avec un programme d'essai, jamais un vrai jeu.
+  5. **10c** sur les pages déjà lues, sans clé. 03p, 03r et 03t attendent la 03o.
+  Ensuite seulement : 05 (solidité, 62 demandes), puis les missions.
