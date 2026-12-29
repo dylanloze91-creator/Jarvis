@@ -16,7 +16,6 @@ export interface ChatMissionIpcDeps {
   store: ConversationStore;
   pushEvent: (event: ChatEvent) => void;
   openMission: (missionId: string, projectId?: string) => Promise<void>;
-  missionWorktree: () => string | null;
 }
 
 function projectScope(id: string): string {
@@ -39,12 +38,16 @@ export function registerChatMissionIpc(ipcMain: IpcMain, deps: ChatMissionIpcDep
       const projectId = projectScope(typeof payload.projectId === 'string' ? payload.projectId : '');
       const messageId = typeof payload.messageId === 'string' ? payload.messageId : '';
       const request = typeof payload.request === 'string' ? payload.request : undefined;
-      const result = await hub.launchProposal(proposalId, projectId, request);
-      if (!result.ok) {
-        await patchEnvelope(deps, messageId, { kind: 'notice', text: result.notice });
-        return;
-      }
-      hub.bindMissionMessage(messageId);
+      const result = await hub
+        .launchProposal(proposalId, projectId, request, messageId)
+        .catch((error: unknown) => ({ ok: false as const, changed: false, notice: error instanceof Error ? error.message : String(error) }));
+      if (result.ok) return;
+      const proposal = hub.getProposal(proposalId);
+      // Déjà lancée (double clic) : la carte montre le suivi, elle ne se remplace pas.
+      if (proposal?.status === 'launched') return;
+      // Refusée : la carte reste, avec la raison, et se relance (tâche 03j).
+      const shown = proposal && !result.changed && proposal.status === 'pending' ? hub.patchProposal(proposalId, { blockedMessage: result.notice }) : proposal;
+      await patchEnvelope(deps, messageId, shown ? { kind: 'proposal', data: shown } : { kind: 'notice', text: result.notice });
     },
   );
 
@@ -85,9 +88,13 @@ export function registerChatMissionIpc(ipcMain: IpcMain, deps: ChatMissionIpcDep
     }
   });
 
-  ipcMain.handle(IpcChannel.chatMissionOpenFolder, async () => {
-    const path = deps.missionWorktree();
-    if (path) await shell.openPath(path);
+  ipcMain.handle(IpcChannel.chatMissionOpenFolder, async (_event, input: unknown) => {
+    // Le dossier écrit par Jarvis sur cette carte, jamais un chemin venu de la fenêtre.
+    const messageId = (input as { messageId?: unknown } | null)?.messageId;
+    const conversationId = typeof messageId === 'string' ? deps.hub()?.conversationOf(messageId) : null;
+    const conversation = conversationId ? await deps.store.get(conversationId) : null;
+    const card = conversation?.messages.find((message) => message.id === messageId)?.chatMission;
+    if (card?.kind === 'report' && card.data.worktreePath) await shell.openPath(card.data.worktreePath);
   });
 
   ipcMain.handle(IpcChannel.chatMissionReload, async (_event, conversationId: unknown) => {
@@ -95,16 +102,22 @@ export function registerChatMissionIpc(ipcMain: IpcMain, deps: ChatMissionIpcDep
     if (!id) return;
     const conversation = await deps.store.get(id);
     if (!conversation) return;
+    const hub = deps.hub();
+    if (!hub) return;
+    const followed: Array<{ missionId: string; projectId: string; active: boolean }> = [];
     for (const message of conversation.messages) {
-      if (message.missionId && message.chatMission?.kind !== 'proposal') {
-        const projectId =
-          message.chatMission?.kind === 'track'
-            ? message.chatMission.data.projectId
-            : message.chatMission?.kind === 'report'
-              ? message.chatMission.data.projectId
-              : undefined;
-        await deps.openMission(message.missionId, projectId);
-      }
+      const card = message.chatMission;
+      if (card?.kind === 'proposal') hub.restoreProposal(id, message.id, card.data);
+      if (!message.missionId || (card?.kind !== 'track' && card?.kind !== 'report')) continue;
+      hub.follow(id, message.id, message.missionId);
+      const active = card.kind === 'track' && ['running', 'task', 'waiting-answers'].includes(card.data.status);
+      followed.push({ missionId: message.missionId, projectId: card.data.projectId, active });
+    }
+    // La dernière mission de la discussion, et celles restées « en cours » sur leur carte. Relire une vieille
+    // discussion ne remplace jamais la mission en cours.
+    for (const [index, item] of followed.entries()) {
+      if (hub.missionBusy()) return;
+      if (item.active || index === followed.length - 1) await deps.openMission(item.missionId, item.projectId);
     }
   });
 }
@@ -115,8 +128,7 @@ async function patchEnvelope(
   envelope: ChatMissionEnvelope,
 ): Promise<void> {
   if (!messageId) return;
-  const hub = deps.hub();
-  const conversationId = hub?.conversationId();
+  const conversationId = deps.hub()?.conversationOf(messageId);
   if (!conversationId) return;
   const updated = await deps.store.update(conversationId, (stored) =>
     stored ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope })) : null,

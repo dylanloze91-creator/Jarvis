@@ -1,0 +1,173 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DIAGNOSE_MARKER, DESIGN_MARKER, EDIT_MARKER, FIX_MARKER, GOAL_MARKER, PLAN_MARKER, REVIEW_MARKER } from '@jarvis/core';
+import { createHarness } from '../controllerHarness.testkit.js';
+import { FakeOllama, type ChatBody, type Reply } from '../models/fakeOllama.testkit.js';
+import { createFixtureRepo } from './taskWorkflow.testkit.js';
+
+/**
+ * Tâche 03k : la correction de la 09d-2 (29 décembre 2026) rejouée avec un faux modèle, de vrais dépôts
+ * Git et de vrais essais. L'accent est des deux côtés de l'essai : il passait déjà avec l'ancien code.
+ */
+/**
+ * Tâche 03l : la mission 09d-3 (29 décembre 2026) rejouée avec un faux modèle, de vrais dépôts Git et de vrais
+ * essais. Un essai sans rapport dépasse son délai, une revue invente une contrainte, une correction n'écrit rien.
+ */
+const base = mkdtempSync(join(tmpdir(), 'jarvis-pour-rien-'));
+const CODE = 'scripte:pour-rien';
+const fake = new FakeOllama();
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' }).trim();
+
+const ANCIEN = 'export const total = (a) => a.length;';
+const JUSTE = 'export const total = (a) => a.reduce((s, n) => s + n, 0);';
+const FAUX = 'export const total = (a) => a.length + 1;';
+const REMARQUE_INVENTEE = 'Garde une somme en mémoire, ce qui viole la contrainte « pas de réduction de tableau ».';
+const REMARQUE_VRAIE = 'Le calcul est faux pour une liste vide.';
+
+let ecrit = JUSTE;
+let corrige: string | null = null;
+let remarque: string | null = null;
+let passage: string | null = null;
+let corrections: string[] = [];
+let diagnostics: string[] = [];
+
+function script(body: ChatBody): Reply {
+  const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
+  const demande = body.messages.find((m) => m.role === 'user')?.content ?? '';
+  const done = body.messages.filter((m) => m.role === 'tool').length;
+  const edit = (search: string, replace: string): Reply => ({ call: { name: 'dev_edit_file', arguments: { path: 'src/total.mjs', search, replace } } });
+  if (system.includes(GOAL_MARKER)) return { content: JSON.stringify({ goal: 'Une vraie somme.', questions: [], criteria: ['total([1, 2]) vaut 3'] }) };
+  if (system.includes(DESIGN_MARKER)) return { content: JSON.stringify({ architecture: 'src/total.mjs.', modules: [{ name: 'total', files: ['src/total.mjs'] }] }) };
+  if (system.includes(DIAGNOSE_MARKER)) {
+    diagnostics.push(demande);
+    return { content: JSON.stringify({ hypotheses: [{ cause: 'mauvais calcul', file: 'src/total.mjs', fix: 'additionner' }], chosen: 0 }) };
+  }
+  if (system.includes(REVIEW_MARKER) && demande.includes('recopie mot pour mot')) return { content: JSON.stringify({ passages: [{ contrainte: 'pas de réduction de tableau', passage }] }) };
+  if (system.includes(REVIEW_MARKER)) {
+    const issues = remarque ? [{ severity: 'bloquant', file: 'src/total.mjs', line: 1, message: remarque }] : [];
+    return { content: JSON.stringify({ verdict: issues.length ? 'à revoir' : 'ok', issues }) };
+  }
+  if (system.includes(PLAN_MARKER)) {
+    if (done === 0) return { call: { name: 'dev_read_file', arguments: { path: 'src/total.mjs' } } };
+    return { content: JSON.stringify({ resume: 'Additionner.', criteres: ['somme juste'], fichiers: [{ chemin: 'src/total.mjs', action: 'modifier', pourquoi: 'somme' }], tests: ['test'] }) };
+  }
+  if (system.includes(EDIT_MARKER)) return done === 0 ? edit(ANCIEN, ecrit) : { content: 'Fait.' };
+  if (system.includes(FIX_MARKER)) {
+    if (!corrections.includes(demande)) corrections.push(demande);
+    return done === 0 && corrige ? edit(ecrit, corrige) : { content: 'Je ne vois rien à changer.' };
+  }
+  return { content: 'Je ne sais pas.' };
+}
+
+/** `lent` : l'essai sans rapport dépasse son délai dans la série complète ; `toujours` : rejoué seul aussi. */
+function depot(nom: string, lent: 'non' | 'une fois' | 'toujours'): string {
+  const path = join(base, nom);
+  createFixtureRepo(path);
+  const pkg = JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as object;
+  writeFileSync(join(path, 'package.json'), `${JSON.stringify({ ...pkg, name: nom }, null, 2)}\n`);
+  writeFileSync(join(path, 'src/total.mjs'), `${ANCIEN}\n`);
+  writeFileSync(
+    join(path, 'scripts/test.mjs'),
+    `import { total } from '../src/total.mjs';
+const seul = process.argv[2];
+const change = total([5, 5]) !== 2;
+const lent = change && (${JSON.stringify(lent)} === 'toujours' || (${JSON.stringify(lent)} === 'une fois' && !seul));
+const faux = !seul && total([1, 1]) !== 2;
+if (lent) console.log(' FAIL  src/lent.test.mjs > sans rapport\\nError: Test timed out in 5000ms.');
+if (faux) console.log(' FAIL  src/total.test.mjs > somme\\nAssertionError: faux');
+const rates = Number(lent) + Number(faux);
+console.log('      Tests  ' + (rates ? rates + ' failed | ' : '') + (2 - rates) + ' passed (2)');
+process.exit(rates ? 1 : 0);
+`,
+  );
+  git(path, 'add', '-A');
+  git(path, 'commit', '-qm', 'total');
+  return path;
+}
+
+beforeAll(async () => {
+  mkdirSync(join(base, 'home'), { recursive: true });
+  createFixtureRepo(join(base, 'Jarvis'));
+  await fake.start();
+  fake.installed.set(CODE, 3e9);
+  fake.scripts.set(CODE, script);
+});
+afterAll(async () => {
+  await fake.stop();
+  rmSync(base, { recursive: true, force: true });
+});
+
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours' }) {
+  ecrit = cas.ecrit ?? JUSTE;
+  corrige = cas.corrige ?? null;
+  remarque = cas.remarque ?? null;
+  corrections = [];
+  diagnostics = [];
+  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, answer: () => true });
+  await h.instance.validate(join(base, 'Jarvis'));
+  await h.instance.importProject(depot(nom, cas.lent ?? 'non'));
+  const done = await h.instance.startMission('modify', 'Le total doit additionner les nombres de la liste.', true, nom);
+  const series = h.ran.filter((item) => item.display.startsWith('npm test')).map((item) => item.display);
+  await h.instance.discardTask();
+  return { mission: done.mission!, task: done.codeTask!, series };
+}
+
+describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', () => {
+  it('un essai sans rapport dépasse son délai : rejoué seul, vert, la mission continue sans correction', async () => {
+    const { mission: m, task, series } = await mission('retard', { lent: 'une fois' });
+    expect(series.at(-1)).toBe('npm test -- src/lent.test.mjs');
+    expect(corrections).toHaveLength(0);
+    expect(task.attempts).toBe(0);
+    expect(task.runs[0]!.results.at(-1)!.summary).toContain('rejoué seul');
+    expect(m.verdict).toBe('success');
+  }, 180_000);
+
+  it('encore rouge rejoué seul : c’est un vrai échec, il se corrige', async () => {
+    const { mission: m } = await mission('bloque', { lent: 'toujours' });
+    expect(corrections.length).toBeGreaterThan(0);
+    expect(m.verdict).toBe('failed');
+  }, 180_000);
+
+  it('une contrainte que personne n’a écrite ne bloque pas, et la remarque reste lisible', async () => {
+    const { mission: m, task } = await mission('inventee', { remarque: REMARQUE_INVENTEE });
+    expect(corrections).toHaveLength(0);
+    expect(task.review?.blocking).toEqual([]);
+    expect(task.review?.findings[0]?.message).toContain('Ne bloque pas');
+    expect(m.verdict).toBe('success');
+  }, 180_000);
+
+  it('la même, dont le relecteur montre le passage : elle bloque', async () => {
+    passage = 'additionner les nombres de la liste';
+    try {
+      const { mission: m, task } = await mission('prouvee', { remarque: REMARQUE_INVENTEE });
+      expect(task.review?.blocking).toHaveLength(1);
+      expect(m.verdict).toBe('failed');
+    } finally {
+      passage = null;
+    }
+  }, 180_000);
+
+  it('une vraie remarque bloque ; la demande est sous les yeux de celui qui diagnostique et corrige ; rien d’écrit = tests pas relancés', async () => {
+    const { mission: m, task, series } = await mission('vraie', { remarque: REMARQUE_VRAIE });
+    expect(task.review?.blocking).toHaveLength(1);
+    expect(diagnostics[0]).toContain('Le total doit additionner les nombres de la liste.');
+    expect(corrections).toHaveLength(2);
+    expect(corrections[0]).toContain('Le total doit additionner les nombres de la liste.');
+    expect(corrections[0]).not.toContain('tu n’as modifié aucun fichier');
+    expect(corrections[1]).toContain('tu n’as modifié aucun fichier');
+    // La référence et un seul essai : aucune série sur un code identique.
+    expect(series).toEqual(['npm test', 'npm test']);
+    expect(m.verdict).toBe('failed');
+    expect(task.report?.markdown).toContain('n’a changé aucun fichier');
+  }, 180_000);
+
+  it('un vrai échec est corrigé comme avant', async () => {
+    const { mission: m, task } = await mission('echec', { ecrit: FAUX, corrige: JUSTE });
+    expect(task.runs.map((run) => run.ok)).toEqual([false, true]);
+    expect(m.verdict).toBe('success');
+  }, 180_000);
+});

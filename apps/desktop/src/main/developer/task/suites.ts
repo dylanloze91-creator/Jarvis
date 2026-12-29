@@ -10,6 +10,8 @@ import {
   type TestRunSummary,
   type TestSuiteId,
 } from '@jarvis/core';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { devPlatform } from '../platform/index.js';
 import type { Runner } from '../runner.js';
 import type { Sandbox } from './sandbox.js';
@@ -25,13 +27,17 @@ export async function runSuite(
   sandbox: Sandbox,
   node: NodeTools,
   suite: TestSuiteId,
-  options: { signal?: AbortSignal; onLine?: (line: string) => void; timeoutMs?: number } = {},
+  options: { signal?: AbortSignal; onLine?: (line: string) => void; timeoutMs?: number; file?: string } = {},
 ): Promise<TestRunSummary> {
   const started = Date.now();
-  const command = suiteCommand(suite);
+  const { file } = options;
+  // Un seul fichier d'essai : « test » de Jarvis couvre deux espaces, on lance celui où il se trouve.
+  const target = file && suite === 'test' ? (existsSync(join(sandbox.path, 'packages/core', file)) ? 'test-core' : existsSync(join(sandbox.path, 'apps/desktop', file)) ? 'test-desktop' : suite) : suite;
+  const only = file ? ['--', file] : [];
+  const command = [suiteCommand(target), ...only].join(' ');
   const outcome = await run({
     program: node.nodePath,
-    args: [node.npmCli, ...TEST_SUITES[suite].npmArgs],
+    args: [node.npmCli, ...TEST_SUITES[target].npmArgs, ...only],
     cwd: sandbox.path,
     display: command,
     env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' },
@@ -54,6 +60,7 @@ export async function runSuite(
     excerpt: testExcerpt(output),
     durationMs: Date.now() - started,
     timedOut: outcome.timedOut,
+    ...('timeouts' in parsed && parsed.timeouts ? { timeouts: parsed.timeouts } : {}),
   };
 }
 

@@ -104,6 +104,9 @@ import {
   CHAT_MISSION_DIRECT_INTRO,
   CODE_MISSION_TOOL_PROMPT,
   directMissionRequest,
+  asksToCancelIt,
+  asksToCancelMission,
+  maybeCancelsMission,
   applianceReply,
   addsWhatWasSaid,
   earlierTalkNote,
@@ -787,6 +790,7 @@ export class ChatSession {
     this.controller = controller;
     // Lot 5a (25 décembre 2026) — « mets du jazz et monte le volume à 70 » : une étape à la fois.
     const plan =
+      (await this.missionStop(input)) ??
       (await this.newsReply(input).catch(() => null)) ??
       (await this.readOn(input)) ??
       (await this.readPlan(input, controller.signal).catch((error: unknown) => {
@@ -1142,6 +1146,8 @@ export class ChatSession {
     const chatMissionHub = this.deps.getChatMissionHub?.() ?? null;
     const chatMissionsOn =
       Boolean(chatMissionHub?.enabled()) && chatMissionsEnabled(settings) && route?.team === 'code';
+    // Tâche 03h : la carte doit montrer le modèle qui écrira vraiment.
+    if (chatMissionsOn) await chatMissionHub?.prepareCoders();
     const wakeWord = { word: settings.voice.wakeWord, variants: settings.voice.wakeWordVariants };
     const directReq =
       chatMissionsOn && route?.team === 'code'
@@ -1889,6 +1895,21 @@ export class ChatSession {
     if (steps.length > PLAN_MAX_STEPS && answersOnly(steps) && (await this.teteReady(settings, orchestra))) return { kind: 'tete' };
     if (settings.debugLogging) debugLog(true, 'orchestre', `plan de ${steps.length} étapes (${sure ? 'règles' : 'cerveau'})`);
     return { kind: 'neuf', conversation, run: newPlan(randomId(), steps), facts: planFacts(text) };
+  }
+
+  /** « Annule la mission » : par règles, sans modèle, d'où que vienne la phrase (tâche 03i). */
+  private async missionStop(input: SendChatInput): Promise<KnownTurn | null> {
+    const hub = this.deps.getChatMissionHub?.() ?? null;
+    if (!hub?.enabled() || input.attachments?.length || input.video) return null;
+    const clear = asksToCancelMission(input.text);
+    const vague = !clear && hub.missionBusy() && maybeCancelsMission(input.text);
+    if (!clear && !vague && !(hub.missionBusy() && asksToCancelIt(input.text))) return null;
+    const conversation = await this.loadConversation(input.conversationId, this.deps.discussion?.on() ? this.deps.discussion : null);
+    // Un modèle répondrait « je l'annule » sans pouvoir le faire : la règle dit ce qui est vrai.
+    if (vague) return { kind: 'dit', conversation, reply: { reply: 'Je n’ai rien annulé : la mission continue. Pour l’arrêter, dis seulement « annule la mission ». Tu voulais autre chose avec ? Redis-le-moi à part.' } };
+    const last = conversation.messages.findLast((message) => message.role !== 'tool');
+    if (!clear && !last?.chatMission && !/annule-la/iu.test(last?.content ?? '')) return null;
+    return { kind: 'dit', conversation, reply: { reply: await hub.cancelMission() } };
   }
 
   /**

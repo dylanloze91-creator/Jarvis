@@ -30,15 +30,17 @@ export function createDeveloperApi(ipc: IpcRenderer): DeveloperApi {
     startTask: (request: string) => ipc.invoke(DeveloperChannel.taskStart, request),
     approvePlan: (approved: boolean) => ipc.invoke(DeveloperChannel.taskApprove, approved),
     rollbackTask: (checkpoint: string) => ipc.invoke(DeveloperChannel.taskRollback, checkpoint),
-    discardTask: () => ipc.invoke(DeveloperChannel.taskDiscard),
-    keepTask: () => ipc.invoke(DeveloperChannel.taskKeep),
+    discardTask: (missionId?: string) => ipc.invoke(DeveloperChannel.taskDiscard, missionId),
+    keepTask: (missionId?: string) => ipc.invoke(DeveloperChannel.taskKeep, missionId),
     listSandboxes: () => ipc.invoke(DeveloperChannel.sandboxes),
     cleanSandboxes: (paths: string[]) => ipc.invoke(DeveloperChannel.sandboxesClean, paths),
     ask: (question: string) => ipc.invoke(DeveloperChannel.ask, question),
     realBenchmark: (modelId: string) => ipc.invoke(DeveloperChannel.realBenchmark, modelId),
     startMission: (kind, request, skipQuestions, projectId) =>
       ipc.invoke(DeveloperChannel.missionStart, kind, request, skipQuestions, projectId),
-    answerMission: (answers: string[]) => ipc.invoke(DeveloperChannel.missionAnswer, answers),
+    cancelMission: (missionId?: string) => ipc.invoke(DeveloperChannel.missionCancel, missionId),
+    declineMissionOffer: () => ipc.invoke(DeveloperChannel.missionOfferDecline),
+    answerMission: (answers: string[], missionId?: string) => ipc.invoke(DeveloperChannel.missionAnswer, answers, missionId),
     listMissions: (projectId?: string) => ipc.invoke(DeveloperChannel.missions, projectId),
     resumeMission: (id: string, projectId?: string) =>
       ipc.invoke(DeveloperChannel.missionResume, id, projectId),
@@ -61,8 +63,8 @@ export function createDeveloperApi(ipc: IpcRenderer): DeveloperApi {
       ipc.invoke(DeveloperChannel.projectChatCompare, projectId, alternateModel),
     startMissionFromChat: (projectId: string) =>
       ipc.invoke(DeveloperChannel.startMissionFromChat, projectId),
-    applyTask: () => ipc.invoke(DeveloperChannel.taskApply),
-    revertTask: () => ipc.invoke(DeveloperChannel.taskRevert),
+    applyTask: (missionId?: string) => ipc.invoke(DeveloperChannel.taskApply, missionId),
+    revertTask: (missionId?: string) => ipc.invoke(DeveloperChannel.taskRevert, missionId),
     startProposal: (missionId: string, index: number, projectId: string) =>
       ipc.invoke(DeveloperChannel.missionProposal, missionId, index, projectId),
     onEvent: (listener) => {

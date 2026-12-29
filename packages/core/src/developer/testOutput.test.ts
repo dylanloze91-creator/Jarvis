@@ -184,3 +184,25 @@ describe('diff unifié', () => {
     expect(trimmed[0]!.additions).toBe(2);
   });
 });
+
+describe('essais arrêtés par leur délai (tâche 03l)', () => {
+  it('dit lesquels, sans confondre avec les autres échecs', () => {
+    const output = [
+      ' FAIL  src/lent.test.ts > un',
+      ' FAIL  src/lent.test.ts > deux',
+      'Error: Test timed out in 5000ms.',
+      'If this is a long-running test, pass a timeout value.',
+      '',
+      ' FAIL  src/faux.test.ts > trois',
+      'AssertionError: expected 1 to be 2',
+      '      Tests  3 failed | 5 passed (8)',
+    ].join('\n');
+    const parsed = parseTestOutput(output, { exitCode: 1 });
+    expect(parsed.failures).toHaveLength(3);
+    // Autre chose a rougi sans ligne FAIL : le délai n'explique pas tout, rien ne sera rejoué.
+    for (const autre of ['Unhandled Rejection', '     Errors  1 error', 'npm error Lifecycle script `test` failed with error:\nnpm error Lifecycle script `test` failed with error:'])
+      expect(parseTestOutput(`${output}\n${autre}`, { exitCode: 1 })).not.toHaveProperty('timeouts');
+    expect(parsed.timeouts).toEqual(['test src/lent.test.ts > deux', 'test src/lent.test.ts > un']);
+    expect(parseTestOutput(' FAIL  src/faux.test.ts > trois\nAssertionError: x', { exitCode: 1 })).not.toHaveProperty('timeouts');
+  });
+});

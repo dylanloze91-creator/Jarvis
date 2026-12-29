@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import {
+  REPO_PLACE,
   DOTNET_ENV,
   JARVIS_DEFAULT_MEMORY,
   JARVIS_PROJECT_ID,
@@ -83,6 +84,8 @@ export interface ProjectsHost {
   node(): Promise<NodeTools | null>;
   /** Copie de Jarvis vérifiée, ou null. */
   jarvisRoot(): Promise<string | null>;
+  /** Pourquoi la copie de Jarvis ne sert pas : pas choisie, ou choisie et refusée. */
+  repoNotice(): string;
   jarvisChecks(): DevCheck[];
 }
 
@@ -255,7 +258,9 @@ export class ProjectsWorkflow {
   }
 
   async refresh(): Promise<ProjectView[]> {
-    const entries = await this.deps.store.list();
+    // Une copie de Jarvis importée avant la tâche 03g ne fait pas un second « jarvis » dans la liste.
+    const jarvis = this.deps.settings().developer.repoPath;
+    const entries = (await this.deps.store.list()).filter((entry) => !jarvis || !samePath(entry.path, jarvis));
     this.dotnet ??= await detectDotnet(this.deps.run, this.deps.home);
     this.views = [
       await this.jarvisView(),
@@ -400,6 +405,12 @@ export class ProjectsWorkflow {
         ok: false,
         chatLine:
           'C’est la copie de Jarvis (ou un dossier qui la contient) : elle est déjà le projet « Jarvis ».',
+      };
+    const code = await gatherRepoFacts(dir, this.deps.run);
+    if (code.rootPackageName === 'jarvis' && code.desktopPackageName === '@jarvis/desktop')
+      return {
+        ok: false,
+        chatLine: `C’est le code de Jarvis : il ne s’importe pas, il se choisit (${REPO_PLACE}).`,
       };
     const entries = await this.deps.store.list();
     const known = entries.find((e) => samePath(e.path, dir));
@@ -548,7 +559,7 @@ export class ProjectsWorkflow {
       const root = await this.host.jarvisRoot();
       return root
         ? { id, name: 'Jarvis', root, profile: JARVIS_PROJECT_PROFILE }
-        : 'Choisis et vérifie d’abord la copie de travail (Réglages → Développeur).';
+        : this.host.repoNotice();
     }
     const entry = (await this.deps.store.list()).find((e) => e.id === id);
     if (!entry) return 'Projet introuvable : importe-le ou crée-le d’abord.';

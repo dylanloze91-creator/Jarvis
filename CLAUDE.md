@@ -509,6 +509,17 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - la phrase entière doit être un calcul : au moindre mot inconnu, elle suit son chemin ; une valeur qui manque est demandée, jamais devinée ;
 - seulement avec le chef d'orchestre ; à la voix, le résultat d'abord, sans la formule.
 
+### Développeur utilisable par la fenêtre (cartes 03e à 03j, branche `claude/equipe-03e-modele-qui-code`, 29 décembre 2026)
+
+- le modèle qui code se choisit à un seul endroit (`CODE_MODEL_PLACE`, `withCodeModelChoice`) ; le nom affiché avant « Lancer » est celui qui écrit (`plannedCoder`) : un autre ne part jamais sans être nommé et sans un second clic ;
+- dans la discussion de Jarvis, une demande de code propose une mission (`codeChangeRequest.ts`, règles, sans modèle), jamais lancée sans clic ni « oui » ; une question reste une question ; aucun refus sans dire quoi faire ;
+- une mission s'annule par le bouton et par la phrase (`asksToCancelMission`, phrase entière), pendant une étape comme pendant une question ; « annulée » n'est dit qu'une fois vrai, et ne compte pas comme un échec du modèle ;
+- les questions d'une mission s'affichent dans la discussion, une réponse par question ;
+- une mission, une carte (`ChatMissionHub.cardOf`) : une mission n'écrit jamais dans la carte d'une autre, un lancement refusé garde sa carte avec la raison ; les boutons d'un rapport ne touchent que le travail de leur mission (`otherReport`) ;
+- après « Appliquer » ou « Annuler l'application », le rapport ne dit que ce qui est vrai maintenant (`reportAfter`) ; une application annulée ne se refait pas (Git dirait « déjà à jour ») ; rien n'est annulé si rien n'a été fusionné (`canRevertApply`) ;
+- un Jarvis d'essai garde le dossier choisi, mais ne travaille jamais dans la copie de la Live (`reservedRepo`, `copieDeLaLive`) ;
+- le champ de demande et « Envoyer » restent visibles à 720 × 520.
+
 ## Sections détaillées
 
 Titres à chercher dans `docs/historique/CLAUDE-complet-2026-12-28.md` :

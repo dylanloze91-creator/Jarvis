@@ -384,6 +384,8 @@ export function createPreviewDeveloperApi(
     ask: async () => set({ notice: 'Aperçu : aucune question n’est envoyée au modèle.' }),
     realBenchmark: async () => set({ notice: 'Aperçu : le banc réel n’est pas simulé.' }),
     startMission: async () => set({ notice: 'Aperçu : aucune mission n’est lancée.' }),
+    cancelMission: async () => set({ notice: 'Aperçu : aucune mission ne tourne.' }),
+    declineMissionOffer: async () => set({ missionOffer: null }),
     answerMission: async () => set({ notice: 'Aperçu : rien n’est envoyé.' }),
     listMissions: async () => set({}),
     openMission: async () => set({}),
@@ -398,7 +400,8 @@ export function createPreviewDeveloperApi(
     saveProjectMemory: async () => set({ notice: 'Aperçu : mémoire non enregistrée.' }),
     buildProject: async () => set({ notice: 'Aperçu : rien n’est construit.' }),
     openProjectChat: async () => set({}),
-    sendProjectChat: async () => set({ notice: 'Aperçu : discussion non simulée.' }),
+    // La carte « Mission proposée » se voit dans l'aperçu ; aucune réponse n'est inventée.
+    sendProjectChat: async (projectId: string, request: string) => set({ missionOffer: { projectId, kind: 'modify', request } }),
     setProjectChatPreview: async () => set({}),
     compareProjectChatModels: async () => set({ notice: 'Aperçu : comparaison non simulée.' }),
     startMissionFromChat: async () => set({ notice: 'Aperçu : aucune mission n’est lancée.' }),

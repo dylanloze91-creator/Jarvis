@@ -171,6 +171,42 @@ describe('missions directes depuis la discussion (5.0.69)', () => {
     expect(done?.messages.some((message) => message.content.includes('déjà en cours'))).toBe(true);
   });
 
+  it('« Annule la mission en cours » : arrêtée et dit, sans aucun modèle (tâche 03i)', async () => {
+    const getSettings = () =>
+      core.parseSettings({
+        provider: 'ollama',
+        model: 'qwen2.5-coder:7b',
+        orchestra: ORCHESTRA,
+        developer: { enabled: true, repoPath: 'C:\\dev\\Jarvis', chatMissions: true, codeModel: 'x' },
+      });
+    let status = 'waiting-answers';
+    const hub = new ChatMissionHub({
+      getSettings,
+      developer: () => ({ state: () => ({ mission: { status } }), cancelMission: async () => ((status = 'cancelled'), { notice: 'Mission annulée.' }) }) as never,
+    });
+    const { session, sender, events } = sessionWithHub(hub, (config) => ({
+      id: 'ollama',
+      label: 'Ollama',
+      model: config.model,
+      requiresApiKey: false,
+      // eslint-disable-next-line require-yield
+      async *streamChat() {
+        throw new Error('aucun modèle pour annuler');
+      },
+    }));
+    const say = async (text: string) => {
+      events.length = 0;
+      await session.send(sender, { conversationId: null, text });
+      const done = events.find((event) => event.type === 'done');
+      return done?.messages.at(-1)?.content ?? '';
+    };
+    expect(await say('je crois que je préfère annuler la mission')).toMatch(/Je n’ai rien annulé : la mission continue/);
+    expect(status).toBe('waiting-answers');
+    expect(await say('euh annule la mission en cours s’il te plaît')).toMatch(/la mission est annulée/);
+    expect(status).toBe('cancelled');
+    expect(await say('annule la mission')).toMatch(/Aucune mission/);
+  });
+
   it('réglage coupé → chemin modèle (phrase floue)', async () => {
     const settings = core.parseSettings({
       provider: 'ollama',
