@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: testeur
 auteur: senior
 depend-de: 08a
 ---
@@ -84,3 +84,11 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
 
   - **La phrase du tableau ne convient pas** : « une boîte de 80 par 50 par 30 avec un trou de 8 devant **et un rebord** » fait la boîte et le trou, sans dire que le rebord est ignoré. Puis « ajoute un rebord » répond « je n'ai pas su faire », dans la phrase même où il dit savoir ajouter un rebord. C'est l'atelier, pas forcément cette carte : je n'ai pas comparé avec la version d'avant.
   - Donc **pas essayé** : « enlève le rebord ». Pas essayé non plus : le majeur sur une partie, « annule » après un retrait, le STL à deux objets, pincer la pièce (il faut de vraies mains).
+- 29/12, 18 h 26 (senior) : **à vérifier**, `3cb2f713`, branche `claude/equipe-08b-couleurs`, réunie avec `claude/equipe` (`be10145d`).
+  - **La cause** de « dégage le trou » : chaque lecture de l'atelier avait sa liste de verbes pour enlever, et « dégage » manquait à toutes. Ils sont ramenés à « enlève » à un seul endroit, donc un verbe ajouté là vaut partout, Holo desk ouvert ou non.
+  - Holo desk ouvert : un seul trou, il part ; plusieurs et rien d'allumé, « Il y en a 3. Quelle partie ? » ; une partie allumée, c'est elle. Une phrase qui nomme une partie sans rien trouver reçoit la question, jamais un modèle.
+  - **Trouvé et réparé en plus** : « avec un trou de 8 devant et un rebord » fait le rebord, « ajoute un rebord » aussi (dans une boîte, c'est le rebord intérieur, et la réponse le dit) ; « enlève le petit trou » n'enlevait rien.
+  - **Limite** : Holo desk fermé et plusieurs trous, « enlève le trou » enlève toujours le dernier, comme avant.
+  - **Contrôles** : suite complète de `8a4cb01b` : cœur 8 363 verts, bureau 2 192 verts et 12 ratés dans sept fichiers, tous verts rejoués seuls (la machine était saturée). Sur `3cb2f713` : 641 essais de l'atelier et du Holo desk, 66 du bureau, types et style bons ; suite complète en file, résultat ici ensuite. Pas relu par un second agent.
+  - **Testé en vrai** : vraies mains, webcam, fenêtre PAS FAIT.
+  - **Testeur** : ton tableau, puis « enlève le rebord », et deux trous avec « dégage le trou ». **Vérificateur** : d'autres façons de dire « enlève », et des phrases qui n'en sont pas.
