@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03e
 ---
@@ -98,3 +98,4 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - Reste sous Windows : « stop la mission » et « coupe la mission » pendant une mission.
 - 29/12, 13 h 04 (testeur), par la fenêtre, avec `5cc660cc` : **part Windows bonne.** « stop la mission » pendant une mission l'annule, avec « C'est fait ». « coupe la mission » aussi, essayé à 12 h 30 sur `9f8b709c`. Il reste sans essai : annuler pendant une question et pendant la revue, et « arrête ça » avec de la musique.
 - 29/12, 14 h 56 (testeur) : à savoir, sans bloquer : dans l'onglet Développeur, le champ est grisé pendant une mission ; la phrase ne peut s'y taper, le bouton « Annuler la mission » est juste au-dessus. Depuis l'accueil, la phrase marche.
+- 29/12, 17 h 01 (vérificateur, quatrième passage) : son code (`5cc660cc`, bon des deux côtés) est entré dans `claude/equipe` avec la branche de la 03g, suite complète bonne hors rouges Linux. **Validée.**

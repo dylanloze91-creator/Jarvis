@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 repare: testeur
 depend-de: 03e
@@ -171,3 +171,4 @@ Dans Développeur, projet « Jarvis » :
   - Avec le vrai contrôleur et un faux modèle : « retire la mission », « retire-la », « retire la proposition », « enlève la mission », « annule-la », « non », « laisse tomber », « stop », « arrête » retirent et le disent ; « pas maintenant », « lance-la demain », « ok merci », « c'est bon » gardent la proposition et redemandent ; « retire le bouton », « supprime la mission de la liste des tâches » restent des demandes, proposées, jamais lancées seules. Aucun modèle appelé pour une réponse faite de ces mots. L'essai rate avec le code de `0749e66b`.
   - À savoir, sans bloquer : « oui mais en bleu », « bof », « je préfère pas » font disparaître la carte et vont au modèle du chat (annoncé par le testeur).
   - Avec `claude/equipe`, la 03o et la 08b (Linux) : types bons, style 0 erreur (3 avertissements) ; cœur 7 873 verts, 2 sautés ; bureau 2 161 verts, 12 sautés, 17 rouges, les 17 de Linux.
+- 29/12, 17 h 01 (vérificateur, quatrième passage) : **fusionnée** dans `claude/equipe` avec la 03q. Suite complète de la version fusionnée : types et style bons, cœur 7 720 verts et 2 sautés, bureau 2 149 verts, 17 rouges (ceux connus sous Linux) et 12 sautés. **Validée.**

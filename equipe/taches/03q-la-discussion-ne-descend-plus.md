@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 repare: testeur
 depend-de: 03j
@@ -30,3 +30,4 @@ Branche `claude/equipe-03q-fil`, commit `f8f4799c` (part de `b43ed64f`). Onglet 
 - 29/12, 15 h 13 (testeur) : suite complète sous Windows sur la version réunie (03g, 03q, 03o, 03p, 10d, 11c ensemble) : types bons, style 0 erreur (3 avertissements), cœur 8 322 verts, bureau 2 219 verts et 2 rouges (`transcribeAudio`, `CodeModelPicker`), des délais dépassés pendant le banc de Qwen 4, verts rejoués seuls. `windowsDesktopMissionPath` exclu, comme pour la publication.
 - 29/12, 15 h 25 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon. **commit** `f8f4799c`. Douze cas sur `followKey` et `messagesSince` (fil court, fil plein, fil vidé, fil neuf, autre projet, carte retirée) ; types, style et suite : nombres sur la 03g. Rien d'ancien relu à voix haute par les chemins du code (aucun ne retire un message).
   - **Pas fusionnée par moi** : la branche part de `b43ed64f`, elle ferait entrer la 03g, qui est à corriger. Elle partira avec la 03g réparée.
+- 29/12, 17 h 01 (vérificateur, quatrième passage) : **fusionnée** dans `claude/equipe` avec la 03g. Suite complète de la version fusionnée : types et style bons, mêmes nombres que sur la 03g. **Validée.**
