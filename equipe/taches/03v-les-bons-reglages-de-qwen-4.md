@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de:
 ---
@@ -91,3 +91,6 @@ depend-de:
   - Deux codes entièrement justes sur six, sans aide, contre aucun cet après-midi ; les autres ratent de un à trois cas. Jarvis a dit « Réussie » les six fois : **son jugement final reste trop optimiste**, et c'est maintenant le point faible.
   - Réserve : Qwen 4 faisait aussi le plan, et tout passait par Strata.
   - Ordre de nuit lu. Je commence par réunir 11c et 08b.
+- 29/12, 22 h 34 (testeur) : **validée et réunie** dans `claude/equipe` (`cec98642`), sans conflit : 03o, 03r et 03t n'y sont pas encore. Types et style bons, cœur 8 481 verts ; bureau 2 219 verts et 3 fichiers en délai dépassé (`platformerMissionPath`, `fichiers`, `voicePackaging`), verts rejoués seuls.
+  - Dans la discussion, les phrases en « combien… » à Qwen 4 répondent en 5 s par Strata, une fois chargé.
+  - Dans la version commune, Qwen 4 passe encore par Ollama : Strata arrive avec la 05d. **Mes mesures ont toutes été faites par Strata**, pas par Ollama.
