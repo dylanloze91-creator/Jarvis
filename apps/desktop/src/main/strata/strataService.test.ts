@@ -131,7 +131,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
     const { m, service, ask } = monde({ enabled: true });
     m.chezOllama = true;
     expect(await ask()).toBe('strata');
-    expect(m.appels).toEqual(['GET strata/health', 'GET ollama/api/ps', 'POST ollama/api/generate', 'GET ollama/api/ps', 'POST strata/v1/chat/completions']);
+    expect(m.appels).toEqual(['GET strata/health', 'GET strata/health', 'GET ollama/api/ps', 'POST ollama/api/generate', 'GET ollama/api/ps', 'POST strata/v1/chat/completions']);
     expect(await ask()).toBe('strata');
     expect([m.double, service.status().state, service.contextLimit(), service.status().served]).toEqual([false, 'pret', 131_072, 2]);
   });
@@ -216,6 +216,29 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
       expect([await ask(), m.double, m.chezStrata]).toEqual(['ollama', false, false]);
       expect(service.status().detail).toContain('Ollama ne dit pas');
     }
+  });
+
+  it('au démarrage, rien n’est tenu pour acquis : Qwen 4 déjà chez un Strata lancé par un autre (vérificateur, 22 h 17)', async () => {
+    // Strata l'a chargé et tarde à le dire : la demande échoue en le disant, Ollama ne charge rien ; un jeu : pas dite libre.
+    const slow = monde({ enabled: true });
+    slow.m.chezStrata = true;
+    slow.m.lent = true;
+    await expect(slow.ask()).rejects.toThrow('je ne le charge pas ailleurs sans le savoir');
+    expect([slow.m.chezOllama, await slow.service.release(), slow.service.status().state]).toEqual([false, false, 'absent']);
+    slow.m.lent = false;
+    expect([await slow.ask(), slow.m.double]).toEqual(['strata', false]);
+    // Strata sain et chargé, Ollama ne donne pas sa liste : pas de second chargement.
+    for (const malade of ['lent', 'erreur'] as const) {
+      const { m, ask } = monde({ enabled: true });
+      m.chezStrata = true;
+      m.ollamaMalade = malade;
+      await expect(ask()).rejects.toThrow('sans le savoir');
+      expect([m.chezOllama, m.double]).toEqual([false, false]);
+    }
+    // Déjà chargé chez Strata, tout répond : c'est lui qui sert, sans rien demander à Ollama de charger.
+    const ready = monde({ enabled: true }, {}, false);
+    ready.m.chezStrata = true;
+    expect([await ready.ask(), ready.m.double]).toEqual(['strata', false]);
   });
 
   it('Jarvis d’essai : Qwen 4 déjà dans Ollama (la Live) n’est jamais déchargé, c’est Ollama qui sert', async () => {

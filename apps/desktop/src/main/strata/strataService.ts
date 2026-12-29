@@ -20,6 +20,7 @@ const NOTICE_MS = 6_000;
 /** Depuis Ollama, Jarvis ne retente Strata qu'à ce rythme. */
 const RETRY_MS = 30_000;
 const WATCH_MS = 30_000;
+const UNKNOWN = 'Strata ne dit pas encore s’il a Qwen 4 chargé : je ne le charge pas ailleurs sans le savoir. Réessaie dans un instant.';
 /** Au plus tant de lancements par demi-heure : un Strata qui tombe à chaque fois n'est pas relancé sans fin. */
 const MAX_STARTS = 3;
 const STARTS_WINDOW_MS = 30 * 60_000;
@@ -75,10 +76,11 @@ export class StrataService {
   private deps: StrataDeps | null = null;
   private process = new StrataProcess();
   /**
-   * Où vit Qwen 4 pour Jarvis. « ollama » : Strata a rendu la carte, vérifié. « strata » : Ollama n'a plus Qwen 4,
-   * vérifié. Au départ Ollama : Strata se mérite (vivant, Ollama vidé, mémoire suffisante).
+   * Où vit Qwen 4 pour Jarvis. « ollama » : Strata n'a rien de chargé, vérifié. « strata » : c'est lui qui sert.
+   * `null` : Jarvis ne le sait pas (au démarrage : un Strata lancé à la main, ou celui de la Live, a peut-être déjà le
+   * modèle). Rien n'est tenu pour acquis : tant que ce n'est pas vu chez Strata, aucune demande ne part nulle part.
    */
-  private home: Home = 'ollama';
+  private home: Home | null = null;
   /** Pourquoi Ollama sert alors que Strata est voulu ; `null` : pas encore essayé, ou Strata sert. */
   private reason: string | null = null;
   private lastTry = Number.NEGATIVE_INFINITY;
@@ -171,7 +173,9 @@ export class StrataService {
     }
     // L'adresse a changé : l'ancien Strata rend d'abord la carte.
     if (this.home === 'strata' && this.lastBase !== base && !(await this.leaveStrata())) throw new ProviderError('Strata finit une réponse à son ancienne adresse : réessaie dans un instant.', 503);
+    if (this.home === null) await this.locate(base);
     if (this.home === 'ollama') await this.comeBack(base);
+    if (this.home === null) throw new ProviderError(UNKNOWN, 503);
     if (this.home === 'strata') {
       this.served += 1;
       return { base };
@@ -186,7 +190,7 @@ export class StrataService {
 
   /** Strata n'a pas répondu à une demande. Vrai : la carte est libre de son côté, Ollama peut servir. */
   private async failed(why: string): Promise<boolean> {
-    if (this.home === 'ollama') return true;
+    if (this.home !== 'strata') return this.home === 'ollama';
     if ((await this.freeStrata(this.base() ?? this.lastBase)) !== 'libre') return false;
     this.toOllama(why);
     this.lastTry = this.now();
@@ -199,6 +203,30 @@ export class StrataService {
     this.lastTry = Number.NEGATIVE_INFINITY;
   }
 
+  /**
+   * Où est Qwen 4 ? Jarvis le demande à Strata avant de rien servir. Lève si Strata ne le dit pas (lent, en erreur) ou
+   * si Ollama ne donne pas sa liste alors que Strata a le modèle : charger ailleurs sans savoir, ce serait deux fois.
+   */
+  private async locate(base: string): Promise<void> {
+    const health = await this.health(base);
+    if (!health) {
+      // Seule une connexion refusée dit que Strata n'est pas là, donc qu'il ne tient rien.
+      if (!(await this.gone(base))) throw new ProviderError(UNKNOWN, 503);
+      return this.toOllama(null);
+    }
+    if (!health.loaded) return this.toOllama(null);
+    // Strata a déjà Qwen 4 : c'est lui qui sert. Ollama doit l'avoir quitté, ou ne pas pouvoir le dire n'est pas permis.
+    const inOllama = await this.inOllama();
+    if (!inOllama) throw new ProviderError(UNKNOWN, 503);
+    if (inOllama.length && this.deps?.mayUnload?.() !== false) {
+      const stays = await this.leaveOllama(inOllama);
+      if (stays) throw new ProviderError(`${stays}, et Strata l’a chargé aussi. Réessaie dans un instant.`, 503);
+    }
+    this.home = 'strata';
+    this.reason = null;
+    this.lastBase = base;
+  }
+
   /** D'Ollama vers Strata, si tout le permet. Sinon `reason` dit pourquoi et Ollama continue de servir. */
   private async comeBack(base: string): Promise<void> {
     if (this.held || this.now() - this.lastTry < RETRY_MS) return;
@@ -206,16 +234,19 @@ export class StrataService {
     const health = (await this.health(base)) ?? (await this.launch(base));
     if (typeof health === 'string') return void (this.reason = health);
     if (!health) return void (this.reason = 'Strata ne répond pas');
+    // Quelqu'un d'autre l'a chargé chez Strata entre-temps : « chez Ollama » n'est plus sûr, on repart de ce qu'il dit.
+    if (health.loaded) {
+      this.home = null;
+      return this.locate(base);
+    }
     const inOllama = await this.inOllama();
     if (!inOllama) return void (this.reason = 'Ollama ne dit pas ce qu’il a chargé');
     if (inOllama.length && this.deps?.mayUnload?.() === false) return void (this.reason = 'Qwen 4 est déjà chargé dans Ollama par un autre Jarvis');
     // Il va charger Qwen 4 : avant de rien décharger, la mémoire doit suffire une fois Ollama vidé, et 8 Go rester libres.
-    if (!health.loaded) {
-      const free = (this.deps?.freeRam ?? freemem)() + inOllama.reduce((sum, one) => sum + one.ramBytes, 0);
-      if (free < STRATA_RAM_BYTES + FREE_RAM_BYTES) {
-        const go = (bytes: number): number => Math.floor(bytes / 1024 ** 3);
-        return void (this.reason = `Pas assez de mémoire pour charger Qwen 4 dans Strata (${go(free)} Go libres, il en faut ${go(STRATA_RAM_BYTES + FREE_RAM_BYTES)} pour en garder 8)`);
-      }
+    const free = (this.deps?.freeRam ?? freemem)() + inOllama.reduce((sum, one) => sum + one.ramBytes, 0);
+    if (free < STRATA_RAM_BYTES + FREE_RAM_BYTES) {
+      const go = (bytes: number): number => Math.floor(bytes / 1024 ** 3);
+      return void (this.reason = `Pas assez de mémoire pour charger Qwen 4 dans Strata (${go(free)} Go libres, il en faut ${go(STRATA_RAM_BYTES + FREE_RAM_BYTES)} pour en garder 8)`);
     }
     const stays = await this.leaveOllama(inOllama);
     if (stays) return void (this.reason = stays);
@@ -377,6 +408,10 @@ export class StrataService {
    */
   release(): Promise<boolean> {
     return this.alone(async () => {
+      const wanted = this.base();
+      // Pas encore vu où est Qwen 4 : la carte n'est dite libre que si Strata dit qu'il n'a rien.
+      if (this.home === null && wanted) await this.locate(wanted).catch(() => undefined);
+      if (this.home === null) return !wanted;
       if (this.home !== 'strata') return true;
       const freed = await this.freeStrata(this.base() ?? this.lastBase);
       if (freed !== 'libre') this.log(freed === 'occupe' ? 'Strata finit une réponse : il garde la carte graphique pour l’instant.' : 'Strata n’a pas rendu la carte graphique.');
@@ -393,6 +428,7 @@ export class StrataService {
       const base = this.base();
       if (!base) return void (await this.leaveStrata());
       if (this.held) return;
+      if (this.home === null) await this.locate(base);
       if (this.home === 'strata' && this.lastBase !== base && !(await this.leaveStrata())) return;
       if (this.home === 'ollama') return this.comeBack(base);
       // Il servait. Un `/health` lent ne dit rien ; seul « plus rien n'écoute » le dit tombé, et la carte est alors libre.
@@ -460,6 +496,7 @@ export class StrataService {
     const counts = { served: this.served, relays: this.relays, maxContext: this.maxContext };
     if (refusal) return { wanted, state: 'coupe', detail: refusal, ...counts };
     if (this.home === 'strata') return { wanted, state: 'pret', detail: `Qwen 4 passe par Strata${this.maxContext ? `, ${this.maxContext} jetons au plus` : ''}.`, ...counts };
+    if (this.home === null) return { wanted, state: 'absent', detail: UNKNOWN, ...counts };
     return { wanted, state: 'absent', detail: `${this.reason ?? 'Strata n’a pas encore été joint'} : Qwen 4 passe par Ollama en attendant (${this.relays} fois depuis le lancement).`, ...counts };
   }
 }
