@@ -72,13 +72,19 @@ const FIRST_STRING = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)
  * Une vérification (`expect(x).toBe('ecartee')`), un commentaire ou un essai sauté n'en sont pas.
  */
 function titles(source: string): string[] {
+  let skipped = false;
   return source.split(/\r?\n/).flatMap((line) => {
+    if (/^\s*(?:\/\/|\/?\*|#)/.test(line)) return [];
+    // « it.skip( » seul sur sa ligne : le titre d'après ne tourne pas.
+    const off = skipped;
+    skipped = /^\s*(?:it|test|describe)\.(?:skip|todo|fails)\(\s*$/.test(line);
+    if (off) return [];
     const named = /^\s*(?:async\s+)?def (test_\w+)|\b(?:void|Task)\s+(\w+)\s*\(|\bfunc (Test\w+)/.exec(line);
     if (named) return [(named[1] ?? named[2] ?? named[3])!];
-    const call = /^\s*(?:it|test)((?:\.\w+)*)\s*[(`]/.exec(line);
-    if (call ? /\.(?:skip|todo|fails)\b/.test(call[1]!) : !/^\s*(?:[[{]\s*(?:\w+\s*:\s*)?)?['"`]/.test(line)) return [];
-    // « it.each(['a', 'b'])('… %s') » : la phrase est dans la table.
-    if (call?.[1]!.includes('.each')) return [line];
+    const call = /^\s*(?:it|test|describe)((?:\.\w+)*)\s*[(`]/.exec(line);
+    if (call ? /\.(?:skip|todo|fails)\b/.test(call[1]!) : !/^\s*(?:[[{]\s*(?:\w+\s*:\s*)?|\]\)\()?['"`]/.test(line)) return [];
+    // « it.each(['a', 'b'])('… %s') », « it.skipIf(windows)('…') » : le titre n'est pas le premier texte.
+    if (call && /\.(?:each|skipIf|runIf)\b/.test(call[1]!)) return [line];
     const text = FIRST_STRING.exec(line);
     return text ? [(text[1] ?? text[2] ?? text[3])!] : [];
   });
@@ -136,7 +142,7 @@ export const FIX_METHOD = `Méthode :
 export function fixCasesRule(cases: readonly TaskCase[], broken: readonly string[]): string {
   return [
     cases.length ? `Tous les cas de la demande doivent marcher à la fin :\n${cases.map(caseLine).join('\n')}` : '',
-    broken.length ? `Cassé par ta correction d’avant (ça marchait juste avant elle) :\n${broken.slice(0, 5).map((failure) => `- ${failure.slice(0, 300)}`).join('\n')}` : '',
+    broken.length ? `Nouveaux ratés depuis ta correction d’avant (ils ne rataient pas, ou ne tournaient pas, avant elle) :\n${broken.slice(0, 5).map((failure) => `- ${failure.slice(0, 300)}`).join('\n')}` : '',
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -155,10 +161,17 @@ export function changedSince(before: string, after: string): string[] {
 }
 
 const squeeze = (text: string): string => text.normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
-const unquote = (text: string): string => text.trim().replace(/^[«"“'`\s…]+|[»"”'`\s…]+$/g, '');
+const unquote = (text: string): string => text.trim().replace(/^[«"“'`\s….]+|[»"”'`\s….]+$/g, '');
 /** Citée avec un point en trop ou des points de suspension au milieu : la même. */
-const quoted = (shown: string, proof: string): boolean =>
-  proof.split(/…|\.{3}/).map((part) => part.trim().replace(/[.,;:]+$/, '')).filter(Boolean).every((part) => shown.includes(part));
+function quoted(shown: string, proof: string): boolean {
+  if (shown.includes(proof)) return true;
+  let from = 0;
+  return proof.split(/…|\.{3}/).map((part) => part.trim().replace(/[.,;:]+$/, '')).filter(Boolean).every((part) => {
+    const at = shown.indexOf(part, from);
+    from = at + part.length;
+    return at >= 0;
+  });
+}
 
 /** Ajouté à la consigne du débogueur. */
 export const DIAGNOSIS_PROOF_RULE = `Pour chaque hypothèse, ajoute "preuve" (les mots exacts de la sortie qui la montrent, avec la valeur fausse) et "ligne" (la ligne de code en cause, recopiée du fichier). Une hypothèse dont la preuve n'est pas dans la sortie est écartée.`;

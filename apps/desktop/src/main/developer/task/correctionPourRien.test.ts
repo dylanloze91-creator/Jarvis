@@ -36,6 +36,7 @@ let corrections: string[] = [];
 /** Demandes d'écriture reçues, et combien de passages n'écrivent rien (tâche 03p). */
 let ecritures: string[] = [];
 let vides = 0;
+let refus = false;
 let diagnostics: string[] = [];
 
 function script(body: ChatBody): Reply {
@@ -61,6 +62,8 @@ function script(body: ChatBody): Reply {
   if (system.includes(EDIT_MARKER)) {
     // Les relances dans un même passage ajoutent un message, pas un passage.
     if (done === 0 && body.messages.filter((m) => m.role === 'user').length === 1) ecritures.push(demande);
+    if (refus && done === 0) return { call: { name: 'dev_create_file', arguments: { path: 'src/hors-plan.mjs', content: 'export const x = 1;\n' } } };
+    if (refus) return { content: 'Tant pis.' };
     if (ecritures.length <= vides) return { content: 'Je vais d’abord réfléchir à la somme.' };
     return done === 0 ? edit(ANCIEN, ecrit) : { content: 'Fait.' };
   }
@@ -109,15 +112,16 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours'; vides?: number }) {
+async function mission(nom: string, cas: { ecrit?: string; corrige?: string; remarque?: string; lent?: 'une fois' | 'toujours'; vides?: number; refus?: boolean }) {
   ecrit = cas.ecrit ?? JUSTE;
   corrige = cas.corrige ?? null;
   remarque = cas.remarque ?? null;
   corrections = [];
   ecritures = [];
   vides = cas.vides ?? 0;
+  refus = cas.refus ?? false;
   diagnostics = [];
-  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, answer: () => true });
+  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, answer: () => !refus });
   await h.instance.validate(join(base, 'Jarvis'));
   await h.instance.importProject(depot(nom, cas.lent ?? 'non'));
   const done = await h.instance.startMission('modify', 'Le total doit additionner les nombres de la liste.', true, nom);
@@ -188,7 +192,13 @@ describe('une mission ne corrige pas ce qui n’est pas en panne (tâche 03l)', 
     expect(m.summary).toBe(`Échec : Le modèle ${CODE} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`);
     expect(m.status).toBe('failed');
     expect(JSON.stringify(m.steps)).toContain('Je vais d’abord réfléchir à la somme.');
-    expect(task.report?.markdown).toContain('Passage 2 : 0 action(s), il a dit avoir fini.');
+    expect(task.report?.markdown).toContain('Passage 2 : 0 action(s), il s’est arrêté de lui-même.');
+  }, 180_000);
+
+  it('une écriture refusée n’est pas « rien d’écrit » : pas de seconde chance, et le refus est dit (tâche 03p)', async () => {
+    const { mission: m } = await mission('refusee', { refus: true });
+    expect(ecritures).toHaveLength(1);
+    expect(m.summary).toBe('Échec : rien n’est écrit, la carte de confirmation n’a pas été acceptée. Ta copie n’a pas changé.');
   }, 180_000);
 
   it('un vrai échec est corrigé comme avant', async () => {

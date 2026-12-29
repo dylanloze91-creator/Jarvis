@@ -55,6 +55,12 @@ describe('la demande découpée en cas (tâche 03o)', () => {
       expect(casesWithoutTest(cases, [line]), line).toEqual([]);
   });
 
+  it('un essai conditionnel, une table sur plusieurs lignes ou un groupe porte le cas ; un essai coupé, non', () => {
+    const cases = [{ asked: 'reprendre une idée écartée', check: 'x' }];
+    for (const source of ["it.skipIf(process.platform === 'win32')('reprendre une idée écartée', f);", "it.each([\n  1,\n])('reprendre une idée écartée %s', f);", "describe('reprendre une idée écartée', () => {"]) expect(casesWithoutTest(cases, [source]), source).toEqual([]);
+    for (const source of ["it.skip(\n  'reprendre une idée écartée',\n  f);", '// [Fact] public void Reprendre_une_idee_ecartee()', '# def test_reprendre_une_idee_ecartee():']) expect(casesWithoutTest(cases, [source]), source).toHaveLength(1);
+  });
+
   it('le titre le plus proche va au bon cas, quel que soit l’ordre', () => {
     const cases = [{ asked: 'reprendre une idée écartée', check: 'x' }, { asked: 'reprendre une idée écartée deux fois de suite', check: 'x' }];
     expect(casesWithoutTest(cases, ["it('reprendre une idée écartée deux fois de suite', f);\nit('reprendre une idée écartée', f);"])).toEqual([]);
@@ -89,6 +95,10 @@ describe('un diagnostic est une piste (tâche 03o)', () => {
   });
   it('un point ou des points de suspension en trop ne font pas écarter une bonne citation', () => {
     for (const preuve of ["expected 'neuve' to be 'gardee' // Object.is equality.", "expected 'neuve' … 'gardee'", "…expected 'neuve'…"]) expect(avis({ preuve }).rejected, preuve).toEqual([]);
+  });
+  it('une preuve vide n’est pas une preuve ; des morceaux dans le désordre non plus', () => {
+    expect(avis({ preuve: '...' }).text).toContain('[sans preuve]');
+    expect(avis({ preuve: "'gardee' ... expected 'neuve'" }).rejected).toHaveLength(1);
   });
   it('sans sortie (remarque de la revue), seule la ligne de code est contrôlée', () => {
     const h = { cause: 'c', file: 'a.ts', fix: 'f', preuve: 'const etat' };

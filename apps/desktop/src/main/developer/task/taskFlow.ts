@@ -470,6 +470,8 @@ export class TaskRun extends TaskRunBase {
 
   /** Ce que le modèle a fait à chaque passage de l'écriture : gardé quand il n'écrit rien (tâche 03p). */
   private editTrace: string[] = [];
+  /** Une écriture proposée n'a pas été acceptée : le modèle a bien écrit, pas de seconde chance contre un refus. */
+  private writeRefused = false;
 
   /** Rien d'écrit : une seconde chance, une seule, avant de perdre le plan et les tests déjà faits (tâche 03p). */
   private async writeTwice(
@@ -478,14 +480,17 @@ export class TaskRun extends TaskRunBase {
     signal: AbortSignal,
   ): Promise<Awaited<ReturnType<CodeAIProvider['runTools']>> & { expired: boolean }> {
     this.editTrace = [];
+    this.writeRefused = false;
     for (let pass = 1; ; pass += 1) {
+      this.pendingWrite = null;
       const run = await write(pass === 1 ? prompt : `${prompt}\n\n${this.nothingYet()}`);
       const names = run.calls.map((call) => call.name.replace(/^dev_/, ''));
       const counts = [...new Set(names)].map((name) => `${name} × ${names.filter((one) => one === name).length}`).join(', ');
-      const why = run.expired ? `délai atteint (${limitText(STEP_LIMITS.edit)})` : run.stoppedBy === 'max-rounds' ? 'nombre de tours atteint' : run.stoppedBy === 'error' ? `erreur : ${run.error ?? 'inconnue'}` : 'il a dit avoir fini';
+      const why = run.expired ? `délai atteint (${limitText(STEP_LIMITS.edit)})` : run.stoppedBy === 'max-rounds' ? 'nombre de tours atteint' : run.stoppedBy === 'error' ? `erreur : ${run.error ?? 'inconnue'}` : 'il s’est arrêté de lui-même';
+      this.writeRefused ||= run.calls.some((call) => call.status === 'denied');
       const end = run.finalText.trim().slice(-400);
-      this.editTrace.push(`Passage ${pass} : ${run.calls.length} action(s)${counts ? ` (${counts})` : ''}, ${why}. ${end ? `Fin de sa réponse : « ${end} »` : 'Il n’a rien répondu.'}`);
-      if (pass === 2 || signal.aborted || (run.stoppedBy === 'error' && !run.expired) || (await this.sandbox!.diff(signal)).trim()) return run;
+      this.editTrace.push(`Passage ${pass} : ${run.calls.length} action(s)${counts ? ` (${counts})` : ''}, ${why}. ${end ? `Fin de sa réponse : « ${end} »` : 'Pas de réponse finale.'}`);
+      if (pass === 2 || this.writeRefused || signal.aborted || (run.stoppedBy === 'error' && !run.expired) || (await this.sandbox!.diff(signal)).trim()) return run;
       this.host.log(`Aucun fichier écrit : une seconde chance. ${this.editTrace[0]}`);
       this.hooks.onPhase?.('edit', 'running', 'rien d’écrit au premier passage, une seconde chance');
     }
@@ -1774,7 +1779,9 @@ export class TaskRun extends TaskRunBase {
         this.hooks.onPhase?.('edit', 'failed', reason);
         throw new TaskStopped(this.finish(step, 'failed', `Échec : ${reason}`));
       } else {
-        const said = `${modelSaid(state.model)} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`;
+        const said = this.writeRefused
+          ? `rien n’est écrit, la carte de confirmation n’a pas été acceptée. Ta copie n’a pas changé.`
+          : `${modelSaid(state.model)} n’a écrit aucun fichier, même relancé. Ta copie n’a pas changé.`;
         const done = this.editTrace.join('\n') || 'aucune trace de son travail';
         state.nothingWritten = { said, done };
         step('edit', 'failed', said);

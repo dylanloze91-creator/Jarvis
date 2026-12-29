@@ -136,7 +136,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(corrige[0]).toContain('Suis cette valeur à chaque étape');
     expect(corrige[0]).toContain('Tous les cas de la demande doivent marcher');
     expect(task.cases?.map((c) => c.tested)).toEqual([true, true]);
-    expect(task.report?.markdown).toContain('- essai écrit : écartée deux fois de suite');
+    expect(task.report?.markdown).toContain('- a un essai : écartée deux fois de suite');
     expect(m.status).toBe('finished');
   }, 90_000);
 
