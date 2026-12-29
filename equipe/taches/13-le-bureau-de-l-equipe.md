@@ -15,12 +15,23 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 - **les noms** : « Claude » pour le senior et le testeur (avec leur poste), « **Jarvis** » pour l'apprenti, jamais « Qwen ». Le modèle du moment peut se lire en petit dans le détail, lu dans les réglages, jamais écrit en dur : le jour où il change, le bureau ne change pas ;
 - rouvert, il montre tout de suite l'état réel, avec l'heure de la dernière nouvelle.
 
-**L'aspect, précisé par Dylan le 29 décembre à 11 h 40** : la maquette plaît, elle reste la base (la pièce, les bureaux, les bulles). Il la veut plus jolie, plus poussée, « un peu plus jeu vidéo » :
+**L'aspect, choisi par Dylan le 29 décembre, de 11 h 40 à 11 h 49.** La maquette donne la disposition (la pièce, les bureaux, les bulles) ; l'aspect, lui, est refait :
 
-- un **jeu vidéo stylisé** : vraie 3D, belles lumières, ombres douces, matières visibles, personnages animés avec de vrais gestes. **Jamais de vrais humains** : ça reste du jeu vidéo ;
-- personnages et décors originaux ou libres de droits, rien d'une marque ni d'un jeu connu ;
-- joli mais léger : images par seconde limitées, et les limites plus bas (fenêtre cachée, jeu en cours) restent les mêmes ;
-- **une image d'abord** : Dylan voit l'aspect et dit oui avant que le reste soit construit.
+| Quoi | Choisi |
+| --- | --- |
+| Genre | Jeu vidéo **stylisé**, soigné : vraie 3D, belles lumières, ombres douces. Classe et moderne, pas mignon ni arrondi |
+| Vue | Isométrique, d'en haut et de biais, comme un jeu de gestion |
+| Lieu | Un **chalet moderne** : bois clair, grandes baies vitrées, la nuit dehors. Des **hologrammes bleus** flottent au-dessus des bureaux |
+| Équipe Claude | Des humains stylisés, **variés** : un plus grand, un plus petit, chacun son visage, sa coiffure, ses vêtements. Tailles crédibles, jamais de créature, jamais réalistes |
+| Jarvis | Un **robot humanoïde en armure, aux formes un peu cubiques**, en blocs. Graphite avec des lumières bleues, comme le boîtier « Furtif » de Jarvis |
+| Mouvement | Calmes à leur poste ; ils se lèvent surtout pour **se réunir** autour d'une table |
+| Son | **Silence**. Un seul petit son, un « hé ! » ou une note, quand quelqu'un a besoin de Dylan. Le son exact reste à choisir avec lui |
+
+- **Dessins à nous** : les films et les jeux cités pendant la discussion donnent une ambiance, rien de plus. Aucun personnage, armure ou décor reconnaissable d'une marque. Objets 3D ou sons repris ailleurs : libres de droits, licence notée.
+- **Une réunion est vraie, elle aussi** : à deux quand une carte est rendue ou renvoyée, tous ensemble à l'heure du topo. Jamais pour faire joli.
+- **Le son** : une fois par demande, jamais répété ; coupé pendant un jeu et la nuit ; un bouton pour le couper.
+- **Joli mais léger** : images par seconde limitées ; fenêtre cachée ou jeu en cours, plus de dessin.
+- **Une image d'abord** : Dylan voit la pièce, un humain et Jarvis, et dit oui avant que le reste soit construit.
 
 **Un personnage pour chacun** : Claude · senior, Claude · testeur, Claude · vérificateur, Jarvis, et **le chef d'atelier** (carte 11d, demande de Dylan), qui passe entre les bureaux et s'arrête devant celui qui est bloqué. Il arrive avec la 11d : avant, sa place est vide, on ne le joue pas. Prévois la pièce pour en ajouter d'autres.
 
