@@ -1,4 +1,5 @@
 import { resolveLocalSummaryModel, type Settings } from '@jarvis/core';
+import { strata } from '../strata/strataService.js';
 
 /**
  * Appel court au modèle local (Ollama), sans outils et sans changer les poids.
@@ -13,7 +14,7 @@ export async function completeWithLocalModel(
   const { model, baseUrl } = resolveLocalSummaryModel(settings);
   let response: Response;
   try {
-    response = await fetch(`${baseUrl}/api/chat`, {
+    response = await strata.fetch(`${baseUrl}/api/chat`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

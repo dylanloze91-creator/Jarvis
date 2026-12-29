@@ -20,6 +20,8 @@ import {
   shell as electronShell,
 } from 'electron';
 import {
+  setOllamaRoute,
+  strataFetch,
   modelServerRole,
   TETE_TEAM,
   teteAssignment,
@@ -145,6 +147,8 @@ import { varierPhoto } from './yeux/varier.js';
 import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { headContext } from './headContext.js';
+import { strata } from './strata/strataService.js';
+import { patientFetch } from './developer/models/patientFetch.js';
 import { LiaisonVx } from './vx/liaison.js';
 import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -372,6 +376,21 @@ const ollamaSplit = new OllamaSplit({
   log: (line) => console.info(line),
 });
 
+/**
+ * Tâche 05d — Qwen 4 par Strata (réglage `strata`, absent = comme avant). Un seul endroit décide : toute demande faite
+ * à un modèle d'Ollama passe par cette route, qui n'envoie à Strata que Qwen 4.
+ */
+strata.configure({
+  getSettings: () => settings,
+  ollamaUrls: () => [settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl || 'http://127.0.0.1:11434', ...Object.values(ollamaSplit.servers() ?? {})],
+  // Un essai ne décharge rien d'Ollama : la Live s'en sert peut-être. Qwen 4 déjà là : c'est Ollama qui sert, et c'est dit.
+  mayUnload: () => !essai,
+  // Sans le délai de 300 s du `fetch` de Node : Strata peut rester muet plus longtemps sur un long texte.
+  fetch: patientFetch,
+  log: (line) => console.info(`[jarvis] ${line}`),
+});
+setOllamaRoute((inner) => strataFetch(inner, strata.transport));
+
 /** Carte 09h — VX et les essais de l'équipe lisent « un jeu tourne » avant de charger un modèle. */
 const jeuEnCours = new JeuEnCours({ dossier: () => dossierVx() });
 /** Un jeu passe avant tout (carte 09f) : la carte graphique est à lui dès qu'il s'ouvre, jusqu'à la fin de la partie. */
@@ -386,9 +405,12 @@ const gameWatch = new GameWatch({
     topo.cancel();
     void images.releaseForGame().catch(() => undefined);
     void freeForGame();
+    // Strata rend la carte comme Ollama, et revient après la partie.
+    void strata.hold(true);
   },
   onEnd: () => {
     jeuEnCours.finie();
+    void strata.hold(false);
     gameWaitsForTurn = false;
     localLearning.afterGame();
     // Ce qui a été retenu pendant la partie se cherchera aussi par le sens.
@@ -412,6 +434,11 @@ const gamePort = {
 
 const images = new ImagesService({
   gameHolds: () => gameWatch.holds(),
+  // Qwen 4 par Strata : rechargé ou rendu par Strata, jamais chargé en double dans Ollama.
+  fetchImpl: strata.fetch,
+  releaseOthers: async () => {
+    if (!(await strata.release())) console.warn('[jarvis] [strata] image : Strata garde la carte graphique, Forge aura moins de place.');
+  },
   getSettings: () => settings,
   splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
@@ -614,6 +641,7 @@ async function saveSettingsPatch(patch: Partial<Settings>): Promise<void> {
   if (speakerWhisperHeld(settings) && !speakerNativeWhisperOn(settings)) overlay?.browserWindow.webContents.send(IpcChannel.speakerHoldWhisper);
   // Une carte graphique par modèle : les deux serveurs suivent le réglage (lancés ou arrêtés), puis le préchauffage.
   const cartes = ollamaSplit.sync().catch(() => undefined);
+  void strata.sync();
   printWatch.sync();
   initiative.sync();
   if (speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) void cartes.then(() => warmSpeakerSide());
@@ -856,7 +884,7 @@ const session = new ChatSession({
   hasModel: (model) => installedModels.has(settings.baseUrl, model),
   heavyFetch: qwen4Fetch,
   ramBytes: headContext.ramBytes,
-  heavyWaiting: () => tourQwen4.attente(),
+  heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
   heavyTurn: (signal) => tourQwen4.prendre(signal),
   game: gamePort,
   isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -909,7 +937,7 @@ function newPhoneSession(): ChatSession {
     hasModel: (model) => installedModels.has(settings.baseUrl, model),
     heavyFetch: qwen4Fetch,
     ramBytes: headContext.ramBytes,
-    heavyWaiting: () => tourQwen4.attente(),
+    heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
     heavyTurn: (signal) => tourQwen4.prendre(signal),
     game: gamePort,
     isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -1079,6 +1107,7 @@ function gpuInUse(): boolean {
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
  */
 const modelIdle = new ModelIdleRelease({
+  alsoRelease: async () => void (await strata.release()),
   getSettings: () => settings,
   // Un essai qui se sert des serveurs de la Live n'y décharge rien.
   extraBaseUrls: () => (ollamaSplit.borrowed() ? [] : Object.values(ollamaSplit.servers() ?? {})),
@@ -1112,7 +1141,7 @@ async function warmSpeakerSide(): Promise<void> {
       : (ollamaDescriptor.defaultBaseUrl ?? 'http://127.0.0.1:11434'));
   if ((speakerStaysAwake(settings) || speakerWarmupEnabled(settings)) && !gameWatch.holds()) {
     // Mêmes options que le chat, sinon Ollama recharge le modèle (contexte 4 096 par défaut).
-    await warmOllamaModels(settings, base, fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
+    await warmOllamaModels(settings, base, strata.fetch, (model) => ollamaLoadOptions(settings, model, headContext.ramBytes()));
   }
   if (speakerWarmupEnabled(settings) || speakerUsesPiper(settings)) {
     await piper.warm(settings.voice.ttsVoice || undefined);
@@ -1178,7 +1207,7 @@ const speakers = new SpeakerService({
       hasModel: (model) => installedModels.has(settings.baseUrl, model),
       heavyFetch: qwen4Fetch,
       ramBytes: headContext.ramBytes,
-      heavyWaiting: () => tourQwen4.attente(),
+      heavyWaiting: () => tourQwen4.attente() ?? strata.notice(),
       heavyTurn: (signal) => tourQwen4.prendre(signal),
       game: gamePort,
       isModelLoaded: (model) => loadedModels.isLoaded(ollamaSplit.urlFor('tete') ?? settings.baseUrl, model),
@@ -1513,6 +1542,7 @@ async function bootstrap(): Promise<void> {
   if (migrated.changed) await writeSettings(migrated.disk);
   // Réglage absent (cas habituel) : rien n'est lancé, rien n'est lu.
   void ollamaSplit.sync().catch(() => undefined);
+  strata.start();
   gameWatch.sync();
   tools = buildTools();
   if (settings.machine?.profile === 'modest' && settings.spotifyClientId.trim()) {
@@ -1660,7 +1690,7 @@ async function ouvrirEssaiSansFenetre(racine: string): Promise<void> {
     nouvelleDiscussion: async () => {
       if (discussion.on()) await discussion.startNew();
     },
-    etat: () => ({ version: app.getVersion(), statut: session.status(), serveurs: ollamaSplit.status(), donnees: app.getPath('userData') }),
+    etat: () => ({ version: app.getVersion(), statut: session.status(), serveurs: ollamaSplit.status(), strata: strata.status(), donnees: app.getPath('userData') }),
     quitter: () => app.quit(),
   });
   app.on('will-quit', () => porte.fermer());
@@ -2520,6 +2550,7 @@ app.on('will-quit', (event) => {
   void Promise.all([
     releaseBeforeQuit(() => modelIdle.releaseNow()),
     releaseBeforeQuit(() => ollamaSplit.stop(), 8_000),
+    releaseBeforeQuit(() => strata.stop(), 8_000),
   ]).finally(() => app.quit());
   printWatch.stop();
   initiative.stop();

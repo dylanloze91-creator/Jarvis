@@ -58,6 +58,7 @@ import {
   unusableReply,
   whereFileReply,
   type ThoughtTrace,
+  isQwen4,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -116,6 +117,7 @@ import { samePath } from './task/sandbox.js';
 import { ollamaModelsDir } from './models/hardwareProbe.js';
 import { createOllamaApi, type OllamaApi } from './models/ollamaApi.js';
 import { headContext } from '../headContext.js';
+import { strata } from '../strata/strataService.js';
 import { CodeModelStore } from './models/store.js';
 import { CodeModelWorkflow, type WorkflowDeps } from './models/workflow.js';
 import { ChatActivity } from './task/chatActivity.js';
@@ -226,7 +228,18 @@ export class DeveloperController {
   private readonly env: Record<string, string | undefined>;
 
   private ollama(): OllamaApi {
-    return createOllamaApi(resolveLocalOllamaBase(this.deps.getSettings()), this.deps.fetch);
+    const api = createOllamaApi(resolveLocalOllamaBase(this.deps.getSettings()), this.deps.fetch);
+    // Tâche 05d : Qwen 4 peut être chez Strata. Un seul modèle chargé à la fois, où qu'il soit.
+    return {
+      ...api,
+      prepareFor: async (model) => {
+        if (!isQwen4(model) && !(await strata.release())) throw new Error('Strata n’a pas rendu la carte graphique : Qwen 4 y est encore chargé.');
+      },
+      unload: async (model, signal) => {
+        const freed = await api.unload(model, signal);
+        return isQwen4(model) ? (await strata.release()) && freed : freed;
+      },
+    };
   }
 
   /** Où cloner Jarvis ; un Jarvis d'essai prend un dossier à lui, jamais celui de la Live. */

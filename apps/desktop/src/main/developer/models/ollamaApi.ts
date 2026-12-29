@@ -24,6 +24,8 @@ export interface OllamaApi {
   ): Promise<void>;
   /** Libère la carte graphique (`keep_alive: 0`) : le chat reprend la main (décision 5). */
   unload(model: string, signal?: AbortSignal): Promise<boolean>;
+  /** Voir `ModelSwitchApi.prepareFor`. */
+  prepareFor?(model: string): Promise<void>;
 }
 
 interface PullChunk {

@@ -25,6 +25,7 @@ import {
   GAME_WORK_REPLY,
   isQwen4,
 } from '@jarvis/core';
+import { strata } from '../strata/strataService.js';
 import { dossierDe } from '../essai/edition.js';
 import { guardUrl } from '../tools/web.js';
 import type { DepsChercherCotes } from './chercherCotes.js';
@@ -111,7 +112,7 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
       // Qwen 4 choisi (`orchestra.cerveau`) : son étiquette ; sinon le cerveau réglé, comme avant.
       const orchestra = applyBrainChoice(settings.orchestra);
       const model = orchestra?.enabled && orchestra.brain ? orchestra.brain : local.model;
-      const res = await fetch(`${local.baseUrl}/api/chat`, {
+      const res = await strata.fetch(`${local.baseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
