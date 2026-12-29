@@ -244,6 +244,10 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       expect(avecPrecision.enquete.reponse).toContain('7 A');
       expect(avecPrecision.enquete.confiance).toBe(sans.enquete.confiance);
       expect(avecPrecision.enquete.texte).not.toContain('plusieurs sites');
+      // Le calcul lui-même : le second site ne dit que la valeur de la précision.
+      const preuve = (url: string, extrait: string) => ({ page: { url, titre: 't', niveau: 'site' as const, texte: extrait }, extrait });
+      const deux = [preuve('https://un.test/relais', 'Contact rating of the ZRD-05VDC relay: 10A 250VAC.'), preuve('https://deux.test/chaud', CHAUD_EN)];
+      expect(confianceDe('Il coupe 10 A.', analyserQuestion(RELAIS), deux, false, RELAIS).mot).toBe('Pas sûr');
     });
 
     it('un site ne compte que s’il donne toutes les valeurs annoncées, et sans dire que ça dépend du modèle', () => {
@@ -260,6 +264,52 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
       const officiel = { page: { url: 'https://fabricant.test/zla', titre: 't', niveau: 'officiel' as const, texte: '' }, extrait: 'La transition vitreuse du ZLA se situe entre 60 °C et 65 °C' };
       expect(confianceDe('Le ZLA ramollit entre 55 et 65 °C.', analyserQuestion(ramollit), [officiel], false).mot).not.toBe('Sûr');
       expect(confianceDe('Le ZLA ramollit entre 60 et 65 °C.', analyserQuestion(ramollit), [officiel], false).mot).toBe('Sûr');
+    });
+
+    // Vérificateur, 29/12, 23 h 26 : une phrase inventée était dite, et un commentaire prenait la place de la condition.
+    it.each([
+      ['un passage « recopié » qui n’est dans aucune page', [{ extrait: 'Ce relais supporte aussi les moteurs en courant continu.', page: 1 }]],
+      ['le même sous « preuve », sans page', [{ preuve: 'Aucun radiateur n’est nécessaire avec ce relais.' }]],
+      ['une phrase qui redit la valeur et ajoute une affirmation', [{ extrait: 'Ce relais coupe 10 A même sur une charge inductive en continu.', page: 1 }]],
+      ['la même, en phrase, sans preuve', ['Il coupe 10 A même sur une charge inductive en continu.']],
+      ['un commentaire à la place de la condition', [{ extrait: CHAUD_EN, page: 1, note: 'Condition importante.' }]],
+      ['une raison qui ne dit rien', [{ preuve: { page: 1, extrait: CHAUD_EN }, raison: 'Cette phrase confirme la réponse.' }]],
+      ['un passage anglais sans petits mots', [{ extrait: 'Requires heatsink above 1A.', page: 1 }]],
+      ['une phrase sans valeur, même avec une vraie preuve', [{ texte: 'Il ne faut jamais le brancher sur le secteur.', page: 1, extrait: CHAUD_EN }]],
+    ])('rien n’est dit que ce qu’une preuve dit : %s', async (_quoi, precisions) => {
+      const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': `${PAGE}\nRequires heatsink above 1A.` });
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    });
+
+    it('de bout en bout : le site qui ne prouve que la précision ne fait pas dire « plusieurs sites »', async () => {
+      const question = 'L’écran ZLED-1306, il s’alimente en combien ?';
+      const pages = { 'https://un.test/zled': 'Écran ZLED-1306\nOperating voltage of the ZLED-1306 display: 3.0V to 5.5V.\nModule électronique.', 'https://deux.test/zled': 'Écran ZLED-1306\nThe ZLED-1306 display can be powered with 3.3V or 5V from a board.\nModule électronique.' };
+      const { enquete } = await chercher(
+        [{ trouve: true, reponse: 'L’écran ZLED-1306 s’alimente entre 3,0 V et 5,5 V.', precisions: [{ texte: 'On peut l’alimenter en 3,3 V ou en 5 V.', page: 2, extrait: 'The ZLED-1306 display can be powered with 3.3V or 5V from a board.' }], preuves: [{ page: 1, extrait: 'Operating voltage of the ZLED-1306 display: 3.0V to 5.5V.' }] }],
+        [],
+        question,
+        pages,
+      );
+      expect(enquete.issue).toBe('trouve');
+      expect(enquete.reponse).toContain('3,3 V');
+      expect(enquete.confiance).toBe('Pas sûr');
+      expect(enquete.texte).not.toContain('plusieurs sites');
+    });
+
+    it('une fiche qui donne les valeurs sur deux lignes compte ; la valeur de la question n’est pas à prouver', () => {
+      const fiche = (extrait: string) => ({ page: { url: 'https://servos.test/zs90', titre: 't', niveau: 'specialise' as const, texte: extrait }, extrait });
+      const couple = 'Quel est le couple du servomoteur ZS-90 ?';
+      const deuxLignes = [fiche('Stall torque (4.8V): 9.4 kg·cm'), fiche('Stall torque (6V): 11 kg·cm')];
+      expect(confianceDe('Son couple est de 9,4 kg·cm sous 4,8 V et de 11 kg·cm sous 6 V.', analyserQuestion(couple), deuxLignes, false, couple).mot).toBe('Probable');
+      const bornes = 'L’écran ZLED-1306, il s’alimente en combien ?';
+      expect(confianceDe('Il s’alimente entre 3,0 V et 5,5 V.', analyserQuestion(bornes), [fiche('min 3.0 V'), fiche('max 5.5 V')], false, bornes).mot).toBe('Probable');
+      // Une seule des deux lignes : la fiche ne donne pas tout ce qui est annoncé.
+      expect(confianceDe('Il s’alimente entre 3,0 V et 5,5 V.', analyserQuestion(bornes), [fiche('min 3.0 V')], false, bornes).mot).toBe('Pas sûr');
+      const douze = 'Est-ce que je peux alimenter un ZX32 en 12 V ?';
+      const cinq = [fiche('The ZX32 board accepts 5 V at most.')];
+      expect(confianceDe('Non, pas en 12 V : la carte ZX32 accepte 5 V au plus.', analyserQuestion(douze), cinq, false, douze).mot).toBe('Probable');
+      expect(confianceDe('Non : la carte ZX32 accepte 5 V au plus.', analyserQuestion(douze), cinq, false, douze).mot).toBe('Probable');
     });
 
     it('« 5V » tout court est une réponse, pas une réponse vide', () => {

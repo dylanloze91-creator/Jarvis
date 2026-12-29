@@ -12,7 +12,7 @@ import { pageDuDomaine, pageNommeLesReferences, pageUtile, parleDUnVoisin, passa
 import { analyserQuestion, requetesSavoir, sujetDangereux, type QuestionSavoir, type SujetDangereux } from './questions.js';
 import { niveauSource, NOM_NIVEAU, rangNiveau, siteSavoir, type NiveauSource, type SourceSavoir } from './sources.js';
 import { roleDemande, rolesDits, valeurDemandee, type Role } from './roles.js';
-import { memeValeur, valeursDansTexte } from './valeurs.js';
+import { memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
 import { aEcritureEtrangere, estLangueEtrangere, estNonReponse, extraitDansLaPage, lireObjetJson, sansAccents, signesSimples } from './verification.js';
 
 export interface PageLue {
@@ -198,38 +198,84 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   // Une phrase seule, ou un objet par précision : le modèle ne rend pas toujours la forme demandée.
   const recues: unknown[] = Array.isArray(lu?.precisions) ? lu.precisions : lu?.precisions ? [lu.precisions] : [];
   const lues = recues.map((one) => precisionEcrite(one));
-  const ecrites = lues.map((one) => one.texte);
-  // La preuve d'une précision vaut comme les autres : retrouvée mot pour mot dans les pages, ou jetée.
-  const preuvesEnPlus = lues.flatMap((one) => one.preuves);
-  const proposees = ecrites.filter((one): one is string => Boolean(one) && !/^aucune?(?: (?:précision|condition|exception))?s?[.!]?$/i.test(one!));
-  // Une forme illisible n'est jamais dite, mais elle disait peut-être une condition.
-  const illisible = ecrites.includes(null);
-  if (!controle.ok) return { controle, nue: '', socle: [], precisions: [], condition: proposees.length > 0 || illisible };
+  const proposees = lues.filter((one) => !(one.texte && /^aucune?(?: (?:précision|condition|exception))?s?[.!]?$/i.test(one.texte)));
+  if (!controle.ok) return { controle, nue: '', socle: [], precisions: [], condition: proposees.length > 0 };
   // Des phrases enlevées de la réponse elle-même : perdues aussi.
   const enlevees = !analyse.sorte?.cause && typeof lu?.reponse === 'string' && controle.reponse.length < lu.reponse.replace(/\s+/g, ' ').trim().length;
   const nue = controle.reponse;
   const socle = controle.preuves;
   const precisions: string[] = [];
-  for (const seule of proposees) {
+  for (const proposee of proposees) {
     if (precisions.length >= 2) break;
-    const essai: Controle = controlerReponse(JSON.stringify({ ...lu, preuves: [...(Array.isArray(lu?.preuves) ? (lu.preuves as unknown[]) : []), ...preuvesEnPlus], reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${seule}` }), question, analyse, pages);
+    const dite = precisionADire(proposee, nue, socle, analyse, pages);
+    if (!dite) continue;
+    // Puis les contrôles de toute réponse : chaque nombre, unité et référence dans les preuves, la sorte demandée.
+    const preuves = [...(Array.isArray(lu?.preuves) ? (lu.preuves as unknown[]) : []), ...dite.preuves];
+    const essai: Controle = controlerReponse(JSON.stringify({ ...lu, preuves, reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${dite.phrase}` }), question, analyse, pages);
     if (essai.ok) {
       controle = essai;
-      precisions.push(seule);
+      precisions.push(dite.phrase);
     }
   }
-  return { controle, nue, socle, precisions, condition: precisions.length < proposees.length || illisible || enlevees };
+  // Tout ce qui a été proposé et n'est pas dit était peut-être une condition : c'est signalé.
+  return { controle, nue, socle, precisions, condition: precisions.length < proposees.length || enlevees };
+}
+
+/** Du français, positivement : une ligne de tableau ou une phrase d'une autre langue ne se dit pas telle quelle. */
+function estFrancais(texte: string): boolean {
+  if (aEcritureEtrangere(texte) || estLangueEtrangere(texte)) return false;
+  const mots = sansAccents(texte).split(/[^a-z]+/);
+  return mots.filter((mot) => MOTS_DE_PHRASE.has(mot)).length >= 2;
+}
+const MOTS_DE_PHRASE = new Set(['le', 'la', 'les', 'des', 'du', 'de', 'un', 'une', 'est', 'sont', 'et', 'pour', 'avec', 'dans', 'en', 'que', 'qui', 'sur', 'au', 'aux', 'ce', 'cette', 'pas', 'par', 'il', 'elle', 'se', 'ne', 'plus', 'ou', 'peut', 'doit', 'entre']);
+
+/**
+ * Ce qu'une précision a le droit de dire (vérificateur, 29/12, 23 h 26 : une phrase inventée était dite). Une précision
+ * ne dit que ce qu'une preuve dit :
+ * - elle a donné sa propre preuve : ce passage doit être recopié mot pour mot d'une page, sinon rien n'est dit ;
+ * - sa phrase doit apporter une valeur que la réponse n'a pas encore (« 7 A au-dessus de 60 °C »), écrite dans sa preuve,
+ *   ou à défaut de preuve propre dans celles de la réponse ; une phrase sans valeur est un commentaire, jamais dit ;
+ * - pas de phrase qui tienne, mais un passage retrouvé et écrit en français : c'est lui qui est dit, tel qu'il est écrit.
+ * Rien de tout cela : `null`, et la condition perdue est signalée.
+ */
+function precisionADire(
+  ecrite: PrecisionEcrite,
+  nue: string,
+  socle: readonly Preuve[],
+  analyse: QuestionSavoir,
+  pages: readonly PageLue[],
+): { phrase: string; preuves: Array<{ page: number; extrait: string }> } | null {
+  const trouvees: Array<{ page: number; extrait: string }> = [];
+  for (const one of ecrite.preuves) {
+    const sansNumero = one.page === undefined || one.page === null;
+    const index = sansNumero ? pages.findIndex((each) => !extraitDansLaPage(each.texte, one.extrait, { min: 8, max: 400 })) : Number(one.page) - 1;
+    const page = pages[index];
+    if (page && !extraitDansLaPage(page.texte, one.extrait, { min: 8, max: 400 })) trouvees.push({ page: index + 1, extrait: one.extrait });
+  }
+  // Une preuve annoncée et introuvable : inventée, ou mal recopiée. Rien n'est dit sur sa foi.
+  if (ecrite.preuves.length && !trouvees.length) return null;
+  const valeurs = (texte: string): ValeurSavoir[] => valeursDansTexte(enCelsius(texte, analyse));
+  const deja = valeurs(nue);
+  const appui = valeurs((trouvees.length ? trouvees.map((one) => one.extrait) : socle.map((one) => one.extrait)).join('\n'));
+  const neuves = ecrite.texte ? valeurs(ecrite.texte).filter((v) => !deja.some((d) => memeValeur(d, v))) : [];
+  if (ecrite.texte && neuves.length && neuves.every((v) => appui.some((a) => memeValeur(a, v)))) return { phrase: ecrite.texte, preuves: trouvees };
+  const recopie = trouvees.find((one) => estFrancais(one.extrait));
+  return recopie ? { phrase: recopie.extrait.replace(/([^.!?])$/, '$1.'), preuves: [recopie] } : null;
+}
+
+interface PrecisionEcrite {
+  texte: string | null;
+  preuves: Array<{ page?: unknown; extrait: string }>;
 }
 
 const CLES_PHRASE = ['texte', 'precision', 'phrase', 'condition', 'raison', 'remarque', 'note', 'explication'] as const;
 
 /**
  * Une précision telle que le modèle l'a écrite, jugée sur son contenu et non sur ses noms de champs (testeur, 29/12 :
- * 41 précisions sur 47 perdues pour leur forme). La phrase : sous n'importe lequel des noms courants, ou seule. Pas de
- * phrase mais un passage recopié en français : c'est lui qui se dit, il sera contrôlé comme le reste. Ses preuves :
- * « preuve », « extrait », « preuves », avec ou sans numéro de page.
+ * 41 précisions sur 47 perdues pour leur forme). La phrase : sous n'importe lequel des noms courants, ou seule. Ses
+ * preuves : « preuve », « extrait », « preuves », avec ou sans numéro de page. Ce qui a le droit d'être dit : `precisionADire`.
  */
-function precisionEcrite(one: unknown): { texte: string | null; preuves: Array<{ page?: unknown; extrait: string }> } {
+function precisionEcrite(one: unknown): PrecisionEcrite {
   const propre = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.replace(/\s+/g, ' ').trim() : null);
   if (!one || typeof one !== 'object') return { texte: propre(one), preuves: [] };
   const objet = one as Record<string, unknown>;
@@ -250,9 +296,6 @@ function precisionEcrite(one: unknown): { texte: string | null; preuves: Array<{
   garder(objet.citation, page);
   let texte: string | null = null;
   for (const cle of CLES_PHRASE) texte ??= propre(objet[cle]);
-  // Seulement un passage recopié : il ne se dit que s'il est en français.
-  const recopie = preuves[0]?.extrait;
-  if (!texte && recopie && !estLangueEtrangere(recopie) && !aEcritureEtrangere(recopie)) texte = recopie;
   return { texte, preuves };
 }
 
@@ -369,19 +412,28 @@ async function contreLire(question: string, reponse: string, preuves: readonly P
 }
 
 /** Calculée par des règles, d'après les sites qui portent les preuves ; jamais demandée au modèle. */
-export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: readonly Preuve[], dangereux: boolean): { mot: Confiance; raison: string } {
+export function confianceDe(reponse: string, analyse: QuestionSavoir, preuves: readonly Preuve[], dangereux: boolean, question = ''): { mot: Confiance; raison: string } {
   const sorte = analyse.sorte;
-  const dites = valeursDansTexte(enCelsius(reponse, analyse));
+  const valeurs = (texte: string): ValeurSavoir[] => valeursDansTexte(enCelsius(texte, analyse));
+  const dites = valeurs(reponse);
+  const demandees = valeurs(question);
   // La question attend une valeur : celles de cette sorte. Sinon (« il s'alimente en combien ? » lue comme un choix) :
-  // toute mesure que la réponse annonce doit quand même être écrite sur le site pour qu'il compte.
-  const annoncees = sorte && attendUneValeur(sorte) ? dites.filter((v) => conformite(v, sorte) === 'ok') : dites.filter((v) => v.genre === 'mesure');
-  const valeur = sorte && attendUneValeur(sorte) ? annoncees[0] : undefined;
-  // Pour une valeur, ne comptent que les pages qui la donnent ; pour deux (« entre 3 et 5,5 V »), celles qui donnent
-  // les deux. Une page qui n'en donne qu'une, ou une autre, ne rend pas la réponse plus sûre (testeur, 29/12).
+  // toute mesure que la réponse annonce. Une valeur que la question donnait elle-même (« en 12 V ? ») n'est pas à prouver.
+  const annoncees = (sorte && attendUneValeur(sorte) ? dites.filter((v) => conformite(v, sorte) === 'ok') : dites.filter((v) => v.genre === 'mesure')).filter((v) => !demandees.some((d) => memeValeur(d, v)));
+  const valeur = sorte && attendUneValeur(sorte) ? dites.find((v) => conformite(v, sorte) === 'ok') : undefined;
   // « 15 A selon le modèle » : la page elle-même dit que ça dépend, elle n'appuie pas une valeur.
   const hesite = (extrait: string): boolean => /selon l[ea]s? (?:mod[eè]les?|versions?|variantes?)|depend(?:s|ing)? on (?:the )?(?:model|version|variant)|varies (?:by|with) (?:model|version)/i.test(extrait);
-  const utiles = annoncees.length ? preuves.filter((one) => !hesite(one.extrait) && annoncees.every((dite) => valeursDansTexte(enCelsius(one.extrait, analyse)).some((v) => memeValeur(v, dite)))) : preuves;
-  const sites = (niveau: NiveauSource): number => new Set(utiles.filter((one) => rangNiveau(one.page.niveau) <= rangNiveau(niveau)).map((one) => siteSavoir(one.page.url))).size;
+  // Un site compte s'il donne toutes les valeurs annoncées, sur une ligne ou sur plusieurs (une fiche : « 4,8 V : 9,4 kg·cm »,
+  // puis « 6 V : 11 kg·cm »). Un site qui n'en donne qu'une partie, ou une autre, ne rend pas la réponse plus sûre.
+  const sites = (niveau: NiveauSource): number => {
+    const parSite = new Map<string, ValeurSavoir[]>();
+    for (const one of preuves) {
+      if (rangNiveau(one.page.niveau) > rangNiveau(niveau) || (annoncees.length && hesite(one.extrait))) continue;
+      const site = siteSavoir(one.page.url);
+      parSite.set(site, [...(parSite.get(site) ?? []), ...valeurs(one.extrait)]);
+    }
+    return [...parSite.values()].filter((lues) => annoncees.every((dite) => lues.some((v) => memeValeur(v, dite)))).length;
+  };
   if (sites('officiel') > 0) return valeur ? { mot: 'Sûr', raison: 'c’est écrit sur le site du fabricant' } : { mot: 'Probable', raison: 'd’après le site du fabricant' };
   if (valeur && !dangereux && sites('specialise') >= 2) return { mot: 'Sûr', raison: 'deux sites spécialisés disent la même chose' };
   if (sites('specialise') >= 1) return { mot: 'Probable', raison: 'd’après un site spécialisé' };
@@ -461,7 +513,7 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
     }
     if (controle.ok) {
       const base = socle && controle.reponse.startsWith(socle.reponse.replace(/[.!?]$/, '')) ? socle : controle;
-      const { mot, raison } = confianceDe(base.reponse, analyse, base.preuves, danger !== null);
+      const { mot, raison } = confianceDe(base.reponse, analyse, base.preuves, danger !== null, question);
       // Une valeur lue sur une seule page inconnue (4,1 mm au lieu de 4,2, examen du 29 décembre) : le doute se dit avant elle.
       const seule = mot === 'Pas sûr' && analyse.sorte && attendUneValeur(analyse.sorte);
       return finir('trouve', `${seule ? `${SEULE_PAGE}\n\n` : ''}${controle.reponse}\n\n${condition ? `${CONDITIONS}\n\n` : ''}**${mot}** : ${raison}.`, { confiance: mot, reponse: controle.reponse, pages, preuves: controle.preuves, refus });
