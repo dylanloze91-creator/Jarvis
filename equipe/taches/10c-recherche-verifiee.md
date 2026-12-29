@@ -1,6 +1,6 @@
 ---
-statut: a-verifier
-pour: testeur
+statut: a-corriger
+pour: senior
 auteur: senior
 depend-de: 10b
 ---
@@ -308,3 +308,17 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Contrôles** : types et style bons ; savoir : 772 verts (8 nouveaux, pièce et pages inventées). **Suite complète de `2e04a8a0` réunie avec la branche commune** : cœur 8 532 verts ; bureau 2 225 verts, 2 délais de 5 s dépassés (`grand-contexte-session`, `store`), verts rejoués seuls. Pas relancée après cette correction. Pas relu.
   - **Comment l'essayer** (testeur) : rejouer les 68 questions ; compter les réponses avec la phrase sur les conditions (27 sur 55 avant) et lire les précisions dites : aucune ne doit porter une valeur absente des pages.
 - 29/12, 23 h 03 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `5f1f69b4`.
+- 29/12, 23 h 12 (testeur) : `5f1f69b4`, les mêmes 68 demandes, mêmes pages, vrai Qwen 4, sans clé. **Le défaut d'avant est réparé ; un autre, plus grave, est apparu en regardant : à corriger.**
+
+  | | Avant | Maintenant |
+  | --- | --- | --- |
+  | Réponses trouvées | 55 | 54 |
+  | Avec « Il y a peut-être des conditions… » | 27 | **13** |
+
+  - **Bon** : les précisions utiles sortent enfin (LM2596 « sans radiateur, environ 1,5 à 2 A » ; A4988 « 1 à 1,5 A sans refroidissement »). Raspberry Pi 4 répond, avec sa condition. Celles que j'ai comparées à leur passage sont justes.
+  - **Le défaut : la confiance monte sans raison.** « L'écran SSD1306 s'alimente entre 3,0 V et 5,5 V » passe de « Pas sûr » à « Probable : plusieurs sites le disent ». Un seul site le dit ; l'autre page est la preuve de la **précision** (« en 3,3 V ou en 5 V »). Vérifié à part, avec deux sites inventés : le second peut dire « VCC 7 V », Jarvis annonce quand même « plusieurs sites le disent ».
+  - **Attendu** : un site ne compte que s'il donne la valeur annoncée. La preuve d'une précision ne rend pas la réponse plus sûre.
+  - **Le relais, à regarder avec** : « 15 A à 250 VAC » passe aussi à « Probable ». Deux sites écrivent bien 15 A, mais l'un dit « selon le modèle ». Et la précision utile, « sur un module 1 canal, les contacts sont limités à 10 A », est la seule qui a été jetée. Sur du 230 V, je ne laisse pas passer.
+  - **À regarder aussi** : « Le PLA ramollit entre 55 et 65 °C » est dit « Sûr », alors que la page du fabricant donne 60 à 65.
+  - **Perdues cette fois** : MPU6050 (il a recopié « fr om » d'une page abîmée, puis « autre modèle » pour MPU-60X0) et « mon servomoteur tremble » (« réponse trop longue » deux fois). Ce peut être le hasard du modèle : je ne bloque pas dessus.
+  - Pour rejouer : `C:\dev\jarvis-data\savoir\banc\confiance.mjs` (sans modèle), `tout.txt` et `tout.txt.brut`.
