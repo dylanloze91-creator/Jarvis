@@ -18,6 +18,8 @@ Jarvis n'est pas un modèle : c'est l'assistant autour (tri, outils, mémoire, v
 - **Il doute : une seule question courte**, avec ce qu'il a cru comprendre (« tu veux que j'arrête la mission ? »). Pas de question quand c'est clair, ou quand l'action se défait en un mot.
 - **Le même genre de phrase rate une deuxième fois** : n'ajoute pas une phrase à la liste, change la façon de comprendre. Un accord, une suppression ou une dépense restent gardés par des règles, pas par un modèle.
 
+Mesuré par l'examen de conversation (carte 04j).
+
 ## Ce qu'il doit savoir faire
 
 | Domaine | Ce qu'on attend |
