@@ -72,3 +72,4 @@ depend-de:
   - Ni ses essais, ni le relecteur Ornith (« 0 remarque ») ne l'ont vu, et Jarvis l'a dit « Réussie ». C'est le code de l'essai 1 qui ira dans la version commune.
   - Appliqué par la fenêtre : la carte, « Autoriser », et le code est arrivé dans la copie. Ce chemin-là marche.
   - Mission neuve en cours : 08a-5, la pièce tourne deux fois plus que la main.
+- 29/12, 21 h 41 (testeur) : mission neuve **08a-5** (la pièce tourne deux fois plus que la main), essai 1, 23 min, sans aide : **9 cas sur 10**. Son premier jet tournait à l'envers (5 sur 10) ; il l'a vu et réparé seul. Reste faux : quand la pièce est déjà tournée au départ, elle ne tourne pas autour du bon axe. Jarvis dit « Réussie », le relecteur n'a rien vu. Essai 2 en cours.

@@ -96,3 +96,17 @@ depend-de: 03v
   - **Limite** : Strata tué sans que Windows ferme son port tout de suite sera cru vivant quelques instants ; la demande échoue alors en le disant, au lieu de passer à Ollama. C'est le bon sens de l'erreur.
   - **Contrôles** : types et style bons ; gardien 19 verts. Rien d'autre n'a changé depuis `f166708d`. Suite complète : PAS FAITE (verrou au testeur). **Fusion avec la 03t** : deux conflits signalés ; je les règle quand la 03t sera sortie des mains du correcteur.
   - **Comment l'essayer**, sans Windows : tes quatre cas, à l'identique. **Testeur** : toujours Ornith au Codeur, un jeu de bout en bout, et Strata tué juste avant une demande.
+- 29/12, 21 h 41 (testeur) : `f166708d`, vrai Strata lancé par Jarvis, fenêtre d'essai : **part Windows bonne sur ce commit**. Je rejoue les points touchés sur le suivant.
+
+  | Essai | Obtenu |
+  | --- | --- |
+  | 1. Jarvis lance Strata | Première réponse en 21 s, les suivantes en 5 à 20 s |
+  | 2. Qwen 4 d'un seul côté | 9 Go sur la 3080, rien dans Ollama |
+  | 3. Strata tué juste avant une demande | « Strata ne répond pas : je passe par Ollama, ce sera plus lent… », puis la réponse, environ trois minutes chez moi. La nouvelle phrase, quand il meurt pendant une réponse : pas rejouée |
+  | 4. Jarvis tué | Bon sur `e313987d` ; pas rejoué |
+  | 5. Ornith au Codeur, Strata chargé | Strata rend la carte, la mission part, pas de « Modèle encore chargé » |
+  | 6. Faux jeu | Carte rendue en 1,4 s au repos, en 3,2 s en pleine réponse, réponse entière (706 mots). Rien ne revient pendant la partie ; une fois la fin de partie vue, Strata reprend en 16 à 19 s |
+
+  - Une mission entière est passée par Strata (08a-5, 23 min, carte 03v).
+  - **À savoir** : après une panne, mon Jarvis d'essai reste chez Ollama tant que Qwen 4 y est chargé (« par un autre Jarvis »), alors que c'est lui qui l'y a mis. C'est la prudence voulue pour un Jarvis d'essai ; je n'ai pas pu voir ce que fera la vraie.
+  - Mon Ollama d'essai n'a que la 2060 : ses temps de relais sont plus longs que les vrais.

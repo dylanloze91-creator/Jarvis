@@ -16,6 +16,7 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 8 | Holo desk : couleurs à la voix (08b-8, par la fenêtre) | 2 | 1 sur 9, perdu sur des essais sans rapport | — | — | **à refaire**, PC au calme (03t) |
 | 8 bis | La même, réflexion allumée, par Strata (03v) | 2 | 7 sur 9, puis 6 sur 9 | — | — | ratée de peu, 12 à 16 min |
 | 7 ter | Supports, réflexion allumée, par Strata (03v) | 2 | **10 sur 10**, puis 9 sur 10 | — | — | **réussie sans aide** à l'essai 1, 23 min ; une erreur à l'essai 2 |
+| 9 | Holo desk : tourner deux fois plus que la main (08a-5, réflexion allumée, par Strata) | 2 | 9 sur 10 | en cours | — | |
 
 Missions 2, 3 et 4 : réussies du premier coup, sans clé. Depuis, plus aucune du premier coup (29 décembre).
 
