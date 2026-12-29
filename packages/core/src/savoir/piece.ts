@@ -81,7 +81,7 @@ export function pieceElectronique(texte: string): boolean {
   return PIECE.test(t) && new RegExp(`\\b(?:${ELECTRIQUE}|memoire flash|broches?|pins?|brochage)\\b`).test(t);
 }
 
-const PRODUIT = /\b(?:arduino|raspberry pi|stm32\w*|esp-?(?:32|8266)[a-z0-9-]*|nema ?\d+)\b/;
+const PRODUIT = /\b(?:arduino|raspberry pi|raspberry pico|pi pico|stm32\w*|esp-?(?:32|8266)[a-z0-9-]*|nema ?\d+)\b/;
 const COMBIEN_DE = /\bcombien d(?:e |')(?!(?:temps|fois|gens|personnes|projets?|jours?|heures?|argent|euros?|chances?|monde|calories|arduinos?|raspberry|pico|esp)\b)/;
 const QUELLE_MEMOIRE = /\bquel(?:le)?s? (?:est la |sont les |quantite de |taille de )?(?:memoires?|s?ram|flash|eeprom)\b/;
 /** Ses affaires à lui : ce qu'il a, ce qu'il lui reste, ce qu'il a commandé. */

@@ -90,7 +90,7 @@ const NOM_GRANDEUR: Record<Grandeur, string> = {
 /** Ce que la question demande, par mots : la première règle qui prend gagne ses grandeurs. */
 const DEMANDES: readonly [RegExp, Grandeur[]][] = [
   // « La tension de la mémoire DDR4 » demande une tension, « la puissance d'un flash » des watts.
-  [/^(?!.*\b(?:tension|volts?|voltage|courant|amperes?|consomm\w*|temperature|frequence|puissance|watts?|vitesse|duree|adresse)\b).*\b(?:memoire|s?ram|flash|eeprom)\b/, ['memoire']],
+  [/^(?!.*\b(?:tension|volts?|voltage|courant|amperes?|consomm\w*|temperature|frequence|puissance|watts?|vitesse|duree|adresse|portee|godox|photo)\b).*\b(?:memoire|s?ram|flash|eeprom)\b/, ['memoire']],
   [/\bdensite\b|\bmasse volumique\b/, ['densite']],
   [/\bquel(?: est le)? pas\b(?=.*\b(?:vis|filet\w*|ecrou|tige|m\d{1,2})\b)|\b(?:vis|filet\w*|ecrou|tige|m\d{1,2})\b.*\bquel(?: est le)? pas\b/, ['longueur']],
   [/\bconsomm(?:e|ent|ation)\b/, ['puissance', 'courant', 'energie']],

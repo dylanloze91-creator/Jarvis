@@ -214,6 +214,8 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
     ['en une phrase', 'Attention, seulement en courant continu à 24 V.'],
     ['en objets', [{ texte: 'Pas à plus de 24 V.', preuve: 'p' }]],
     ['en trois', ['C’est sous 250 V.', 'C’est écrit pour 250 V.', 'Jamais à chaud.']],
+    ['en objet, la preuve devant', [{ preuve: 'Contact rating', texte: 'Pas à plus de 24 V.' }]],
+    ['illisible', [{ page: 1 }]],
     ['sans mot connu', ['Hors charge de 3 A.']],
   ])('une précision perdue est toujours signalée : %s', async (_quoi, precisions) => {
     const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }]);
@@ -233,6 +235,21 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
     ['Est-ce que je peux brancher un module AC-230V sur ce relais ?', 'Le relais commute une charge en courant continu uniquement.', 'Oui, le relais accepte le AC-230V.'],
   ])('une tension écrite comme une pièce reste à prouver : %s', (question, extrait, reponse) => {
     expect(controlerReponse(JSON.stringify({ trouve: true, reponse, preuves: [{ page: 1, extrait }] }), question, analyserQuestion(question), [{ url: 'https://12volts.test', titre: 'Page inventée', niveau: 'site', texte: extrait }]).ok).toBe(false);
+  });
+
+  it('« aucune » n’est ni dit, ni signalé', async () => {
+    const { enquete } = await chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions: 'Aucune.', preuves }]);
+    expect(enquete.reponse).toBe('Il coupe 10 A.');
+    expect(enquete.texte).not.toContain(CONDITIONS);
+  });
+
+  it('une phrase enlevée de la réponse, par les règles ou la contre-lecture, est signalée', async () => {
+    const parRegles = await chercher([{ trouve: true, reponse: 'Il coupe 10 A. Pas en alternatif 777.', preuves }]);
+    const parLecture = await chercher([{ trouve: true, reponse: 'Il coupe 10 A. Pas en alternatif.', preuves }], [{ bonne: false, raison: 'non écrit' }, { bonne: true }]);
+    for (const { enquete } of [parRegles, parLecture]) {
+      expect(enquete.reponse).toBe('Il coupe 10 A.');
+      expect(enquete.texte).toContain(CONDITIONS);
+    }
   });
 
   it('un détail inventé n’est jamais dit', async () => {

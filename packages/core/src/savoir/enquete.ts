@@ -195,11 +195,17 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   const lu = lireObjetJson(signesSimples(brut));
   // Une phrase seule, ou un objet par précision : le modèle ne rend pas toujours la forme demandée.
   const recues: unknown[] = Array.isArray(lu?.precisions) ? lu.precisions : lu?.precisions ? [lu.precisions] : [];
-  const proposees = recues
-    .map((one) => (typeof one === 'string' ? one : one && typeof one === 'object' ? (Object.values(one).find((v): v is string => typeof v === 'string') ?? '?') : ''))
-    .map((one) => one.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
-  if (!controle.ok) return { controle, nue: '', precisions: [], condition: proposees.length > 0 };
+  const ecrites = recues.map((one) => {
+    const objet = one && typeof one === 'object' ? (one as Record<string, unknown>) : null;
+    const texte = objet ? (objet.texte ?? objet.precision ?? objet.phrase ?? objet.condition) : one;
+    return typeof texte === 'string' ? texte.replace(/\s+/g, ' ').trim() : null;
+  });
+  const proposees = ecrites.filter((one): one is string => Boolean(one) && !/^aucune?(?: (?:précision|condition|exception))?s?[.!]?$/i.test(one!));
+  // Une forme illisible n'est jamais dite, mais elle disait peut-être une condition.
+  const illisible = ecrites.includes(null);
+  if (!controle.ok) return { controle, nue: '', precisions: [], condition: proposees.length > 0 || illisible };
+  // Des phrases enlevées de la réponse elle-même : perdues aussi.
+  const enlevees = !analyse.sorte?.cause && typeof lu?.reponse === 'string' && controle.reponse.length < lu.reponse.replace(/\s+/g, ' ').trim().length;
   const nue = controle.reponse;
   const precisions: string[] = [];
   for (const seule of proposees) {
@@ -210,7 +216,7 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
       precisions.push(seule);
     }
   }
-  return { controle, nue, precisions, condition: precisions.length < proposees.length };
+  return { controle, nue, precisions, condition: precisions.length < proposees.length || illisible || enlevees };
 }
 
 export type Controle = { ok: true; reponse: string; preuves: Preuve[] } | { ok: false; trouve: boolean; refus: string[] };
@@ -389,12 +395,13 @@ export async function enqueter(question: string, deps: DepsEnquete, options: { o
       const seule = rejet && controle.ok ? raccourcie(brut, question, analyse, pages, 'valeur') : null;
       if (seule && controle.ok && seule.reponse !== controle.reponse && (await contreLire(question, seule.reponse, seule.preuves, deps, signal)) === null) {
         controle = seule;
+        condition = true;
         rejet = null;
       }
       signal?.throwIfAborted();
       if (rejet) controle = { ok: false, trouve: true, refus: [rejet] };
       // Le second essai ne demande que la valeur : ce que le premier ajoutait est perdu, quel que soit son sens.
-      if (!controle.ok && (valeurDemande || prouvee.precisions.length)) condition = true;
+      if (!controle.ok && ((valeurDemande && lireObjetJson(brut)) || prouvee.precisions.length)) condition = true;
     } catch (error) {
       if (signal?.aborted) throw error;
       const raison = error instanceof Error ? error.message.trim() : '';

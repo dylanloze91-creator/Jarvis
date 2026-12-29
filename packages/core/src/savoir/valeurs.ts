@@ -245,7 +245,7 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     // « 512 Kb », « 512 kbit » : des bits, pas des octets.
     if (/^[kmg]b$/.test(m[3]!) && original[m.index + m[0].length - 1] === 'b') continue;
     // « garantie 12 mo » : des mois.
-    if (/^[mg]o$/.test(m[3]!) && !/^[MG]/.test(original.slice(m.index + m[1]!.length + m[2]!.length))) continue;
+    if (m[3] === 'mo' && !/^M/.test(original.slice(m.index + m[1]!.length + m[2]!.length))) continue;
     // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
     const ligne = rangee(m.index, brut, forme[1].grandeur);
