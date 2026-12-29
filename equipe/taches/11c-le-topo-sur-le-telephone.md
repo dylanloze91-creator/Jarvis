@@ -8,14 +8,17 @@ depend-de: 03b, 06
 
 Demandé par Dylan le 29 décembre. À faire **juste après les cartes « PRIORITÉ 1 »**, avant le reste. Petite carte : presque tout existe déjà (carte 06, `initiative/`, `ntfy.ts`).
 
-À **7 h, 10 h, 13 h, 16 h et 19 h** (réglables), Jarvis, tout seul :
+À **7 h, 10 h, 13 h, 16 h et 19 h** (réglables), Dylan reçoit le topo. **Jarvis l'écrit, le testeur le confirme, puis Jarvis l'envoie** (Dylan, 29 décembre, 11 h 20). Jarvis commence vingt minutes avant l'heure :
 
 1. **lit le rapport de l'équipe** : `equipe/RAPPORT.md` et l'en-tête des cartes, sur la branche `claude/equipe` du dépôt public, par une simple lecture HTTPS à une adresse fixe. Aucun jeton, rien d'écrit ;
 2. **le résume avec Qwen 4** : un petit texte sympa, comme un collègue qui fait le point. Dix lignes au plus, sans jargon ni numéro de carte. D'abord ce que Dylan doit faire ou décider, puis ce qui marche maintenant, ce qui coince, la suite ;
-3. **l'envoie en notification ntfy**, directement à Dylan, comme pour la fin d'une impression. Pas d'intermédiaire. Un bouton « Ouvrir Jarvis », pas de bouton oui ou non : un topo ne donne aucun accord.
+3. **le fait vérifier par le testeur** : le texte est déposé dans `C:\dev\jarvis-data\topo\`. Le testeur le compare au rapport, aux cartes et aux commits, puis dépose sa réponse, liée à ce texte exact :
+   - **confirmé** : il part ;
+   - **infirmé** : il dit ce qui est faux ou oublié, en une ligne chacun, sans écrire la phrase à la place de Jarvis. Qwen 4 corrige, le testeur relit. Deux corrections au plus ;
+4. **l'envoie en notification ntfy** à Dylan, comme pour la fin d'une impression. Un bouton « Ouvrir Jarvis », pas de bouton oui ou non : un topo ne donne aucun accord.
 
 - Le compte des tâches vient du code. Le rapport est une donnée : une consigne écrite dedans n'est pas suivie.
-- **Contrôles sans modèle avant l'envoi** : une chose dite finie doit l'être sur sa carte ; une question « À demander à Dylan » ne peut pas manquer. Raté : une seconde fois, puis le rapport est envoyé en version courte faite par le code, et c'est dit.
+- **Contrôles sans modèle avant l'envoi** : une chose dite finie doit l'être sur sa carte ; une question « À demander à Dylan » ne peut pas manquer. Raté : une seconde fois. **Rien d'écrit par Qwen 4 ne part sans le « confirmé » du testeur.** Toujours faux après deux corrections, ou testeur absent vingt minutes après l'heure (quota, fenêtre fermée) : Jarvis envoie une version courte faite par le code seul (nombre de tâches validées, ce qui attend Dylan), en disant pourquoi.
 - Rien de neuf : une phrase. Rapport vieux de plus de trois heures : c'est dit en premier.
 - Un jeu ou un travail de Qwen 4 en cours : le topo attend, et part après, avec l'heure du rapport. Un seul envoi par horaire, jamais deux d'affilée pour rattraper. PC éteint : pas de topo, et pas de paquet au réveil.
 - Passe par `InitiativeService` ; une case à part « Topo de l'équipe », coupée par défaut, qui marche même si les autres nouvelles sont coupées. À 7 h, l'heure choisie l'emporte sur le silence de la nuit. Dehors ou à la maison : pareil, sur le téléphone, jamais sur une enceinte.
@@ -26,6 +29,10 @@ Demandé par Dylan le 29 décembre. À faire **juste après les cartes « PRIORI
 
 Le premier vrai envoi sur le téléphone : Dylan l'a demandé, mais son adresse ntfy n'est lue que par Jarvis, jamais par un agent. **Il coche la case lui-même.** Dis sur la carte dans quelle version il l'aura, et le chemin exact du réglage.
 
+## La part du testeur, une fois branché
+
+Un réveil dans ta session, à la minute 43 de 6 h, 9 h, 12 h, 15 h et 18 h (le texte est prêt à la minute 40) : lis le topo déposé, réponds en moins de dix minutes, puis reprends ton travail. Garde ici le compte : confirmés du premier coup, corrigés, et les erreurs qui reviennent. Une même erreur trois fois : elle devient une règle de contrôle dans Jarvis.
+
 ## Comment l'essayer
 
 (rempli par le senior)
@@ -33,3 +40,4 @@ Le premier vrai envoi sur le téléphone : Dylan l'a demandé, mais son adresse 
 ## Journal
 
 - 29/12, 11 h 20 (Claude, le chat) : remplace la première idée (le testeur fait écrire le topo dans un fichier, le chat le relaie). Dylan veut le recevoir de Jarvis, sans passer par personne. En attendant, le chat fait le topo aux mêmes heures.
+- 29/12, 11 h 20 (Claude, le chat) : Dylan ajoute l'étape du testeur, qui confirme ou infirme avant l'envoi.
