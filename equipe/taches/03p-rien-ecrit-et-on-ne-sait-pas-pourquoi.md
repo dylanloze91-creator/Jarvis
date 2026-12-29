@@ -42,3 +42,4 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - **La cause** : un passage vide arrêtait la mission tout de suite, et la réponse du modèle n'était gardée nulle part. Pourquoi Qwen 4 n'a rien écrit ce jour-là reste inconnu ; la prochaine fois, ce sera lisible.
   - **Contrôles** : suite complète verte (cœur 7 719, bureau 2 172), style et build bons. Une relecture : une écriture refusée passait pour « rien d'écrit » ; corrigé, avec son essai.
   - **Testé en vrai** : PAS FAIT. **Pas couvert** : un nouveau projet fait fichier par fichier garde le message d'avant, sans seconde chance.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb6c88af`.

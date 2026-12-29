@@ -45,3 +45,4 @@ depend-de:
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT. **Temps d'une mission facile avant et après : PAS MESURÉ**, à lire dans les durées des étapes.
   - **Pas traité** : un essai sans rapport qui rate une seule fois peut encore coûter une correction.
   - **Pour essayer** : mission 3 de zéro deux fois, sans aide, puis deux missions neuves, comme écrit plus haut. Regarde « Les cas de la demande » dans le rapport. **Vérificateur** : `taskMethod.ts` et `testOutput.ts`, avec tes propres sorties d'essais ; rien là-dedans n'a besoin de Windows.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `fb6c88af`.

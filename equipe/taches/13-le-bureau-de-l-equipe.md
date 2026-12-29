@@ -102,3 +102,4 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Pas essayé** : Windows, une vraie carte graphique, la fluidité de la marche, le son à l'oreille, un vrai topo.
   - **Testeur** : les gestes 1 à 7 du 13 h 30 restent les mêmes, sur ce commit si tu n'as pas commencé. En plus : 9. « Son activé » deux fois : la note s'entend. 10. Laisse ouvert pendant qu'une carte est rendue : dans les cinq minutes, deux personnes se lèvent ; regarde si la marche est fluide. 11. Ouvert à 16 h ou 19 h : le topo.
   - **Limites** : le développeur du bureau n'a pas de personnage, donc ses cartes ne font lever personne. Le texte du topo sur le tableau attend toujours la 11c.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `c6e903bf`.

@@ -26,3 +26,4 @@ Branche `claude/equipe-03q-fil`, commit `f8f4799c` (part de `b43ed64f`). Onglet 
 ## Journal
 - 29/12, 14 h 17 (testeur) : ouverte et réparée. Types et style bons, essais de l'écran Développeur 10 verts. Suite complète et vraie fenêtre : PAS FAIT, dès que Qwen 4 a fini sa mission. Testé à la voix : PAS FAIT.
 - 29/12, 15 h 03 (testeur), par la fenêtre, fil plein (80 messages) : **part Windows bonne.** « ne lance pas la mission », puis une longue demande : la discussion est tout en bas les deux fois, sans la molette. Lecture à voix haute : pas essayée. Suite complète en cours.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `f8f4799c`.

@@ -145,3 +145,4 @@ Dans Développeur, projet « Jarvis » :
 
   - Vu en passant, et réparé à part : la question n'était pas visible sans descendre à la main (carte 03q).
   - Suite complète : PAS FAIT, la place est prise. Le senior a rejoué seuls les deux rouges de `b43ed64f` : verts.
+- 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `0749e66b`.
