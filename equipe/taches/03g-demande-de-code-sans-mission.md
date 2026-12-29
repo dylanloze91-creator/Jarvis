@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -98,3 +98,11 @@ Dans Développeur, projet « Jarvis » :
 - 29/12, 12 h 00 (testeur), par la fenêtre sur `a080dd34` : **part Windows bonne.** « Quand je ferme la fenêtre, ajoute une confirmation » → une mission proposée ; « lance la mission » → elle part, avec cette demande et pas une autre.
   - **Réserve, ne bloque pas** : « vas-y » tapé au retour, alors que la dernière mission est réussie **et appliquée**, repropose cette même demande. Elle est citée en entier et rien ne part sans clic. Attendu : « c'est déjà fait », ou « dis-moi quoi changer ».
 - 29/12, 12 h 02 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de la reprise (`a080dd34`).
+- 29/12, 12 h 09 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `9f8b709c` (la reprise 03g est `a080dd34`). Essayé avec le vrai contrôleur et un faux modèle, projet « Jarvis ».
+  - Fait : « Ajoute un bouton vert dans Jarvis », retirer la proposition, puis « vas-y, lance la mission » (pareil avec « oui lance ta mission maintenant »). Pareil si une autre phrase a été dite entre-temps.
+  - Obtenu : ni mission proposée, ni question : la phrase va au modèle du chat, qui peut répondre « je lance la mission » alors que rien ne part.
+  - Attendu : comme « lance la mission » ou « vas-y » seuls, qui, eux, sont bons : la dernière chose dite, ou une question.
+  - Bon : tes trois ratés d'avant (les « quand… », l'ancienne demande, « lance la mission ») ; les questions restent des questions.
+  - À savoir, sans bloquer : pas reconnues comme demandes : « si je clique deux fois, n'ouvre qu'une fenêtre », « quand je réduis la fenêtre, le son ne se coupe plus », « quand je ferme, peux-tu demander confirmation ? ». Et, dans le chat du projet Jarvis seulement, « ma mère marche plus très bien » ou « le magasin ouvre pas le dimanche » proposent maintenant une mission (rien ne part sans clic).
+  - Passés : types bons, style 0 erreur, `src/developer` du cœur 1 201 verts et 1 sauté, Développeur et missions du bureau 229 verts et 6 sautés.
+  - Reste sous Windows, après reprise : « vas-y, lance la mission » après avoir retiré une proposition.
