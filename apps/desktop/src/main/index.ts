@@ -2401,7 +2401,6 @@ function registerIpc(): void {
     openMission: async (missionId, projectId) => {
       await developerIpc?.ensure()?.openMission(missionId, projectId);
     },
-    missionWorktree: () => developerIpc?.current()?.state().codeTask?.worktreePath ?? null,
   });
   openPlayProject(pendingPlayProjectId);
 }

@@ -49,9 +49,11 @@ export class ChatMissionHub {
   private readonly proposals = new Map<string, ChatMissionProposalPayload>();
   private readonly coders = new Map<string, { model: string; reason: string }>();
   private activeConversationId: string | null = null;
-  private activeMissionMessageId: string | null = null;
-  private trackedConversationId: string | null = null;
-  private launching: { before: string | null } | null = null;
+  /** Où est chaque carte : message → discussion. */
+  private readonly cards = new Map<string, string>();
+  /** La carte de chaque mission (tâche 03j) : une mission n'écrit jamais dans la carte d'une autre. */
+  private readonly links = new Map<string, string>();
+  private launching: { before: string | null; messageId: string } | null = null;
 
   constructor(private readonly deps: ChatMissionHubDeps) {}
 
@@ -176,39 +178,37 @@ export class ChatMissionHub {
     return next;
   }
 
-  /** La carte à suivre. Celle d'une mission en cours garde la place : une autre carte ne la prend pas. */
+  /** Une carte vient d'être écrite dans la discussion en cours. */
   bindMissionMessage(messageId: string): void {
-    if (this.linkedMissionId !== null && this.missionBusy()) return;
-    if (messageId !== this.activeMissionMessageId) this.linkedMissionId = null;
-    this.activeMissionMessageId = messageId;
-    this.trackedConversationId = this.activeConversationId;
+    if (messageId && this.activeConversationId) this.cards.set(messageId, this.activeConversationId);
   }
 
-  conversationId(): string | null {
-    return this.activeConversationId;
+  conversationOf(messageId: string): string | null {
+    return this.cards.get(messageId) ?? null;
   }
 
-  missionConversationId(): string | null {
-    return this.trackedConversationId;
-  }
-
-  missionMessageId(): string | null {
-    return this.activeMissionMessageId;
+  /** La carte qui suit cette mission, ou null : une mission lancée ailleurs n'en a pas. */
+  cardOf(missionId: string): { conversationId: string; messageId: string } | null {
+    if (!this.links.has(missionId) && this.launching?.messageId && this.launching.before !== missionId)
+      this.links.set(missionId, this.launching.messageId);
+    const messageId = this.links.get(missionId);
+    const conversationId = messageId ? this.cards.get(messageId) : undefined;
+    return messageId && conversationId ? { conversationId, messageId } : null;
   }
 
   async launchProposal(
     proposalId: string,
     projectId: string,
     requestOverride?: string,
+    messageId = '',
   ): Promise<{ ok: true; missionId: string } | { ok: false; notice: string; changed?: boolean }> {
     const proposal = this.proposals.get(proposalId);
     if (!proposal) return { ok: false, notice: 'Proposition introuvable.' };
     // Un double clic, ou une carte déjà refusée, ne lance jamais une seconde mission.
     if (proposal.status === 'launched') return { ok: false, notice: 'Cette mission est déjà lancée.' };
     if (proposal.status === 'declined') return { ok: false, notice: 'Cette proposition a été refusée.' };
-    if (proposal.blockedMessage) return { ok: false, notice: proposal.blockedMessage };
     // Une autre mission a pu démarrer entre la proposition et le clic.
-    if (this.missionBusy()) {
+    if (this.launching || this.missionBusy()) {
       return {
         ok: false,
         notice: 'Une mission est déjà en cours. Termine-la ou annule-la avant d’en lancer une autre.',
@@ -232,8 +232,8 @@ export class ChatMissionHub {
       return { ok: false, notice, changed: true };
     }
     if (this.proposals.get(proposalId)?.status === 'launched') return { ok: false, notice: 'Cette mission est déjà lancée.' };
-    this.linkedMissionId = null;
-    this.launching = { before: dev.state().mission?.id ?? null };
+    const before = dev.state().mission?.id ?? null;
+    this.launching = { before, messageId };
     // Réservé juste avant de démarrer : un second clic pendant le démarrage voit « déjà lancée ».
     this.patchProposal(proposalId, { status: 'launched' });
     const request = (requestOverride ?? proposal.launchObjectif ?? proposal.objectif).trim();
@@ -247,12 +247,13 @@ export class ChatMissionHub {
       this.launching = null;
     }
     const missionId = state.mission?.id;
-    if (!missionId || (state.notice && !state.mission)) {
+    // Refusée avant de commencer, la mission affichée est encore celle d'avant (tâche 03j).
+    if (!missionId || missionId === before) {
       this.patchProposal(proposalId, { status: 'pending' });
       return { ok: false, notice: state.notice ?? 'La mission n’a pas pu démarrer.' };
     }
     this.patchProposal(proposalId, { status: 'launched', missionId, projectId });
-    this.linkedMissionId = missionId;
+    if (messageId) this.links.set(missionId, messageId);
     return { ok: true, missionId };
   }
 
@@ -260,23 +261,17 @@ export class ChatMissionHub {
     this.patchProposal(proposalId, { status: 'declined' });
   }
 
-  private linkedMissionId: string | null = null;
-
-  /** Discussion rouverte après un redémarrage : sa carte suit de nouveau sa mission (tâche 03i). */
+  /** Discussion rouverte, après un redémarrage peut-être : sa carte suit de nouveau sa mission (tâche 03i). */
   follow(conversationId: string, messageId: string, missionId: string): void {
-    this.activeConversationId = conversationId;
-    this.trackedConversationId = conversationId;
-    this.activeMissionMessageId = messageId;
-    this.linkedMissionId = missionId;
+    this.cards.set(messageId, conversationId);
+    this.links.set(missionId, messageId);
   }
 
-  /** Vrai si la carte suit cette mission. Une proposition pas encore lancée n'en suit aucune. */
-  follows(missionId: string): boolean {
-    if (this.linkedMissionId !== null) return this.linkedMissionId === missionId;
-    return this.launching !== null && this.launching.before !== missionId;
-  }
-
-  currentMissionId(): string | null {
-    return this.deps.developer()?.state().mission?.id ?? null;
+  /** Discussion rouverte : une proposition pas encore lancée se lance toujours, même après un redémarrage. */
+  restoreProposal(conversationId: string, messageId: string, payload: ChatMissionProposalPayload): void {
+    this.cards.set(messageId, conversationId);
+    if (payload.status !== 'pending' || this.proposals.has(payload.proposalId)) return;
+    const { blockedMessage: _old, ...kept } = payload;
+    this.proposals.set(payload.proposalId, kept);
   }
 }

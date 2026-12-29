@@ -125,8 +125,8 @@ export function registerDeveloperIpc(
       get()?.rollbackTask(typeof checkpoint === 'string' ? checkpoint.slice(0, 40) : '') ??
       refused(),
   );
-  ipcMain.handle(DeveloperChannel.taskDiscard, () => get()?.discardTask() ?? refused());
-  ipcMain.handle(DeveloperChannel.taskKeep, () => get()?.keepTask() ?? refused());
+  ipcMain.handle(DeveloperChannel.taskDiscard, (_event, id: unknown) => get()?.discardTask(typeof id === 'string' ? id : undefined) ?? refused());
+  ipcMain.handle(DeveloperChannel.taskKeep, (_event, id: unknown) => get()?.keepTask(typeof id === 'string' ? id : undefined) ?? refused());
   ipcMain.handle(DeveloperChannel.sandboxes, () => get()?.listSandboxes() ?? refused());
   ipcMain.handle(
     DeveloperChannel.ask,
@@ -242,8 +242,8 @@ export function registerDeveloperIpc(
         projectId(project) ?? 'jarvis',
       ) ?? refused(),
   );
-  ipcMain.handle(DeveloperChannel.taskApply, () => get()?.applyTask() ?? refused());
-  ipcMain.handle(DeveloperChannel.taskRevert, () => get()?.revertTask() ?? refused());
+  ipcMain.handle(DeveloperChannel.taskApply, (_event, id: unknown) => get()?.applyTask(typeof id === 'string' ? id : undefined) ?? refused());
+  ipcMain.handle(DeveloperChannel.taskRevert, (_event, id: unknown) => get()?.revertTask(typeof id === 'string' ? id : undefined) ?? refused());
   ipcMain.handle(
     DeveloperChannel.realBenchmark,
     (_event, id: unknown) => get()?.realBenchmark(modelId(id)) ?? refused(),

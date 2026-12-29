@@ -122,7 +122,7 @@ export function ChatMissionProposalCard({
       <div className="flex flex-wrap gap-2">
         <Button
           size="sm"
-          disabled={busy || !selected || Boolean(data.blockedMessage) || data.codeModelMissing || !data.gate.ok}
+          disabled={busy || !selected || data.codeModelMissing || !data.gate.ok}
           onClick={() => onLaunch(selected, data.launchObjectif ?? data.objectif)}
         >
           Lancer

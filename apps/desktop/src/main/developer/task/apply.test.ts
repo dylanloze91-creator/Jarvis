@@ -66,6 +66,7 @@ describe('« Appliquer » une tâche réussie (0.5.3)', () => {
     expect(git('log', '-1', '--format=%G?')).toBe('N');
     expect(git('status', '--porcelain')).toBe('');
     expect(applied.codeTask?.report?.markdown).toContain('### Application');
+    expect(applied.codeTask?.report?.markdown).not.toMatch(/n’a pas été touchée/);
     expect(h.ran.some((r) => /\bgit push\b/.test(r.display))).toBe(false);
 
     expect((await h.instance.applyTask()).notice).toMatch(/déjà appliquée/);
@@ -78,6 +79,10 @@ describe('« Appliquer » une tâche réussie (0.5.3)', () => {
     expect(git('rev-parse', 'HEAD^')).toBe(merge);
     expect(existsSync(join(repo, 'src/version.ts'))).toBe(false);
     expect(reverted.codeTask?.applied?.revertedAt).not.toBeNull();
+    expect(reverted.codeTask?.report?.markdown).toContain('Application annulée');
+    expect(reverted.codeTask?.report?.markdown).not.toContain('Fusionnée dans');
+    // Git dirait « déjà à jour » : le travail n'y est pourtant plus.
+    expect((await h.instance.applyTask()).notice).toMatch(/redemande la mission/);
 
     const audited = (await h.audit.list()).map((e) => `${e.toolName}:${e.decision}`);
     expect(audited).toEqual(

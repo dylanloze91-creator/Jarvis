@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Camera, MessageCircle, MonitorPlay, Rocket, Scale } from 'lucide-react';
+import { JARVIS_PROJECT_ID } from '@jarvis/core';
 import { Button } from '@/components/ui/button';
 import type { DeveloperApi, DeveloperState, ProjectView } from '../../../../../shared/developerIpc';
 import { DiffView } from '../task/DiffView';
+import { TaskReport } from '../task/TaskReport';
 import { TestResults } from '../task/TestResults';
 import { MissionOfferCard } from '../mission/MissionOfferCard';
 import { SupervisorAgentList } from '../mission/SupervisorAgentList';
@@ -42,13 +44,17 @@ export function ProjectChatPanel({
   const bottom = useRef<HTMLDivElement>(null);
   const chat =
     state.projectChat?.projectId === project.id ? state.projectChat : null;
+  const task = state.codeTask;
+  /** La mission finie de ce projet : le même résultat et les mêmes boutons que dans la discussion (tâche 03j). */
+  const missionReport =
+    task?.report && task.id === state.mission?.taskId && (task.projectId ?? JARVIS_PROJECT_ID) === project.id ? task : null;
   useEffect(() => {
     if ((open || simple) && !chat) act((api) => api.openProjectChat(project.id));
   }, [open, simple, project.id, chat]);
   useEffect(() => {
     if (unifiedSurface) return;
     bottom.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chat?.messages.length, chat?.run?.phase, unifiedSurface]);
+  }, [chat?.messages.length, chat?.run?.phase, missionReport?.id, unifiedSurface]);
   const canSend =
     (open || simple) &&
     !state.busy &&
@@ -172,6 +178,17 @@ export function ProjectChatPanel({
               )}
             </div>
           ))}
+          {missionReport ? (
+            <TaskReport
+              task={missionReport}
+              busy={state.busy}
+              onKeep={() => act((api) => api.keepTask())}
+              onRollback={(sha) => act((api) => api.rollbackTask(sha))}
+              onDiscard={() => act((api) => api.discardTask())}
+              onApply={() => act((api) => api.applyTask())}
+              onRevert={() => act((api) => api.revertTask())}
+            />
+          ) : null}
           <div ref={bottom} />
         </div>
         {state.missionOffer?.projectId === project.id && !state.busy ? (

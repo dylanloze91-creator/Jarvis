@@ -23,7 +23,7 @@ export interface ChatMissionProposalPayload {
   gate: MissionGate;
   status: ChatMissionProposalStatus;
   missionId?: string;
-  /** Une mission tourne déjà : la proposition reste visible mais non lançable. */
+  /** Pourquoi le lancement n'a pas eu lieu, ou n'aurait pas lieu maintenant. « Lancer » reste possible. */
   blockedMessage?: string;
   /** Langage nommé par l'utilisateur (Python, Rust…). */
   requestedLanguage?: string;
@@ -54,6 +54,10 @@ export interface ChatMissionReportPayload {
   worktreePath: string | null;
   taskClosed: null | 'kept' | 'discarded';
   applied: boolean;
+  /** « Annuler l'application » a été fait. */
+  reverted?: boolean;
+  /** Une fusion est à annuler. */
+  canRevert?: boolean;
 }
 
 export type ChatMissionEnvelope =

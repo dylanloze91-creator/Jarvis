@@ -36,6 +36,8 @@ import {
 } from './apply.js';
 import { defaultWorktreeRoot, listSandboxes, pruneWorktrees, samePath } from './sandbox.js';
 import { projectInventoryContext } from './projectInventoryCache.js';
+import { reportAfter } from './report.js';
+import { canRevertApply } from '../../../shared/developerIpc.js';
 import { TASK_STEPS, TaskRun } from './taskFlow.js';
 import type { DeveloperManualStore } from '../knowledge/manualStore.js';
 import type { AddStepFn, TaskDeps, TaskHooks, TaskHost } from './taskRun.js';
@@ -535,6 +537,9 @@ export class CodeTaskWorkflow {
     }
     if (run.state.applied && run.state.applied.revertedAt === null)
       return this.host.notice('Cette tâche est déjà appliquée.');
+    // Git croit la branche déjà fusionnée : « déjà à jour » serait faux, le travail n'y est plus.
+    if (run.state.applied)
+      return this.host.notice('L’application a été annulée : pour remettre ce travail, redemande la mission.');
     const { branch, baseCommit, request } = run.state;
     const root = run.repoRoot;
     return this.host.runTask(
@@ -566,8 +571,7 @@ export class CodeTaskWorkflow {
             revert: null,
           };
           if (run.state.report)
-            run.state.report.markdown +=
-              '\n\n### Application\n\nAucune fusion nécessaire : ton projet contient déjà le résultat de la tâche.\n';
+            run.state.report.markdown = reportAfter(run.state.report.markdown, 'Aucune fusion nécessaire : ton projet contient déjà le résultat de la tâche.');
           step('confirm', 'skipped');
           step('merge', 'skipped');
           return 'Déjà à jour : rien à fusionner (le projet contient déjà le résultat de la tâche).';
@@ -623,7 +627,7 @@ export class CodeTaskWorkflow {
           revert: null,
         };
         if (run.state.report)
-          run.state.report.markdown += `\n\n### Application\n\nFusionnée dans « ${target.branch} » de \`${root}\` : commit \`${result.merge.slice(0, 7)}\` (avant : \`${target.head.slice(0, 7)}\`). Rien n’est publié.\nPour annuler : « Annuler l’application », ou \`git revert -m 1 ${result.merge.slice(0, 12)}\` dans ta copie.\n`;
+          run.state.report.markdown = reportAfter(run.state.report.markdown, `Fusionnée dans « ${target.branch} » de \`${root}\` : commit \`${result.merge.slice(0, 7)}\` (avant : \`${target.head.slice(0, 7)}\`). Rien n’est publié.\nPour annuler : « Annuler l’application », ou \`git revert -m 1 ${result.merge.slice(0, 12)}\` dans ta copie.`);
         step('merge', 'done', result.merge.slice(0, 7));
         return `Appliquée : ${branch} fusionnée dans ${target.branch} (${result.merge.slice(0, 7)}). Rien n’est publié.`;
       },
@@ -654,8 +658,7 @@ export class CodeTaskWorkflow {
           revert: null,
         };
         if (run.state.report)
-          run.state.report.markdown +=
-            '\n\n### Application automatique\n\nAucune fusion : le projet contient déjà le résultat de la tâche.\n';
+          run.state.report.markdown = reportAfter(run.state.report.markdown, 'Aucune fusion : le projet contient déjà le résultat de la tâche.');
         this.record(
           'dev_apply_task',
           { branch, root, target: target.branch, direct: true, noop: true },
@@ -683,7 +686,7 @@ export class CodeTaskWorkflow {
         revert: null,
       };
       if (run.state.report)
-        run.state.report.markdown += `\n\n### Application automatique\n\nFusionnée dans « ${target.branch} ».\n`;
+        run.state.report.markdown = reportAfter(run.state.report.markdown, `Fusionnée dans « ${target.branch} », sans autre question.`);
       this.record(
         'dev_apply_task',
         { branch, root, target: target.branch, direct: true },
@@ -704,6 +707,9 @@ export class CodeTaskWorkflow {
     const applied = run?.state.applied;
     if (!run || !applied || applied.revertedAt !== null)
       return this.host.notice('Aucune application à annuler.');
+    // Rien n'a été fusionné : annuler toucherait un commit qui n'est pas à cette tâche.
+    if (!canRevertApply(applied))
+      return this.host.notice('Rien n’avait été fusionné pour cette tâche : il n’y a rien à annuler.');
     return this.host.runTask(
       'revert',
       `Annuler l’application ${applied.merge.slice(0, 7)}`,
@@ -766,6 +772,11 @@ export class CodeTaskWorkflow {
         }
         applied.revertedAt = Date.now();
         applied.revert = result.commit;
+        if (run.state.report)
+          run.state.report.markdown = reportAfter(
+            run.state.report.markdown,
+            `Application annulée par le commit \`${result.commit.slice(0, 7)}\` : ce travail n’est plus dans ta copie.`,
+          );
         step('revert', 'done', result.commit.slice(0, 7));
         return `Application annulée par le commit ${result.commit.slice(0, 7)}.`;
       },

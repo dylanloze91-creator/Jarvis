@@ -1296,7 +1296,7 @@ export class DeveloperController {
     if (mission) {
       const step = mission.steps.find((s) => s.status === 'running');
       if (step) return `${step.label}…`;
-      if (mission.status === 'task') return 'Écriture du code et tests en cours…';
+      if (mission.status === 'task') return this.runningTaskLine();
       if (mission.status === 'running') {
         const label = MISSION_LABELS[mission.kind] ?? mission.kind;
         return `Mission ${label} en cours…`;
@@ -1311,18 +1311,21 @@ export class DeveloperController {
         return why ? `Mission échouée : ${why.split(/\s+/).slice(0, 28).join(' ')}` : 'Mission échouée.';
       }
     }
-    if (this.task) {
-      const step = this.task.steps.find((s) => s.status === 'running');
-      if (step) {
-        const detail = step.detail?.trim();
-        return detail ? `${step.label} : ${detail}` : `${step.label}…`;
-      }
-    }
+    const running = this.runningTaskLine();
+    if (running) return running;
     const codeTask = this.tasks.view().codeTask;
     if (codeTask?.status === 'awaiting-approval') {
       return 'Plan prêt : valide ou refuse le plan ci-dessus.';
     }
     return null;
+  }
+
+  /** L'étape vraiment en cours, ou rien : jamais « écriture » pendant le plan (tâche 03j). */
+  private runningTaskLine(): string | null {
+    const step = this.task?.steps.find((s) => s.status === 'running');
+    if (!step) return null;
+    const detail = step.detail?.trim();
+    return detail ? `${step.label} : ${detail}` : `${step.label}…`;
   }
 
   /** Chat → mission « Nouveau projet » (plateforme 2D, appli, etc.). */
@@ -1746,12 +1749,12 @@ export class DeveloperController {
     );
   }
 
-  async applyTask(): Promise<DeveloperState> {
-    return this.guard() ?? this.noteApplied(this.tasks.apply());
+  async applyTask(missionId?: string): Promise<DeveloperState> {
+    return this.guard() ?? this.otherReport(missionId) ?? this.noteApplied(this.tasks.apply());
   }
 
-  async revertTask(): Promise<DeveloperState> {
-    return this.guard() ?? this.noteApplied(this.tasks.revertApply());
+  async revertTask(missionId?: string): Promise<DeveloperState> {
+    return this.guard() ?? this.otherReport(missionId) ?? this.noteApplied(this.tasks.revertApply());
   }
 
   /** La mission dont vient la tâche retient si son travail est dans le projet. */
@@ -2154,12 +2157,12 @@ export class DeveloperController {
     return this.guard() ?? this.tasks.rollback(checkpoint);
   }
 
-  async discardTask(): Promise<DeveloperState> {
-    return this.guard() ?? this.tasks.discard();
+  async discardTask(missionId?: string): Promise<DeveloperState> {
+    return this.guard() ?? this.otherReport(missionId) ?? this.tasks.discard();
   }
 
-  async keepTask(): Promise<DeveloperState> {
-    return this.guard() ?? this.tasks.keep();
+  async keepTask(missionId?: string): Promise<DeveloperState> {
+    return this.guard() ?? this.otherReport(missionId) ?? this.tasks.keep();
   }
 
   async listSandboxes(): Promise<DeveloperState> {
@@ -2203,6 +2206,14 @@ export class DeveloperController {
   /** Une vieille carte n'agit jamais sur la mission d'une autre. */
   private otherMission(): DeveloperState {
     this.notice = 'Cette carte n’est plus celle de la mission en cours : regarde l’onglet Développeur.';
+    return this.emit();
+  }
+
+  /** Le rapport d'une mission plus ancienne ne touche pas au travail de la dernière. */
+  private otherReport(missionId?: string): DeveloperState | null {
+    if (!missionId || this.missions.taskMissionId() === missionId) return null;
+    this.notice =
+      'Ce rapport n’est plus celui de la dernière mission : rien n’a été fait. Son travail reste dans sa copie isolée (« Ouvrir le dossier »).';
     return this.emit();
   }
 

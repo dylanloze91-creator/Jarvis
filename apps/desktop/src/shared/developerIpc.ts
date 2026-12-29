@@ -135,6 +135,11 @@ export interface CodeTaskState {
   } | null;
 }
 
+/** Une vraie fusion, pas encore annulée. « Déjà à jour » n'a rien fusionné : il n'y a rien à défaire. */
+export function canRevertApply(applied: CodeTaskState['applied']): boolean {
+  return Boolean(applied && applied.revertedAt === null && applied.merge !== applied.preHead);
+}
+
 /** Un projet de Jarvis Développeur (0.5.3) : Jarvis lui-même, ou un projet Node importé ou créé. */
 export interface ProjectView {
   id: string;
@@ -439,8 +444,9 @@ export interface DeveloperApi {
   startTask(request: string): Promise<DeveloperState>;
   approvePlan(approved: boolean): Promise<DeveloperState>;
   rollbackTask(checkpoint: string): Promise<DeveloperState>;
-  discardTask(): Promise<DeveloperState>;
-  keepTask(): Promise<DeveloperState>;
+  /** `missionId` : la mission de la carte cliquée. Une carte n'agit jamais sur le travail d'une autre (tâche 03j). */
+  discardTask(missionId?: string): Promise<DeveloperState>;
+  keepTask(missionId?: string): Promise<DeveloperState>;
   listSandboxes(): Promise<DeveloperState>;
   cleanSandboxes(paths: string[]): Promise<DeveloperState>;
   ask(question: string): Promise<DeveloperState>;
@@ -473,8 +479,8 @@ export interface DeveloperApi {
   setProjectChatPreview(projectId: string, open: boolean): Promise<DeveloperState>;
   compareProjectChatModels(projectId: string, alternateModel: string): Promise<DeveloperState>;
   startMissionFromChat(projectId: string): Promise<DeveloperState>;
-  applyTask(): Promise<DeveloperState>;
-  revertTask(): Promise<DeveloperState>;
+  applyTask(missionId?: string): Promise<DeveloperState>;
+  revertTask(missionId?: string): Promise<DeveloperState>;
   /** Proposition retenue d'une mission « Améliorer » → nouvelle mission sur le même projet (0.5.5). */
   startProposal(missionId: string, index: number, projectId: string): Promise<DeveloperState>;
 }

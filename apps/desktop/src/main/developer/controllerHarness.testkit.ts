@@ -48,6 +48,8 @@ export interface HarnessOptions {
   reservedRepo?: (path: string) => boolean;
   /** Journal de mission : délai court, rename ou rm qui ne se termine pas. */
   journalIo?: JournalIo;
+  /** Reçoit chaque état, comme la fenêtre et la discussion. */
+  onState?: (state: DeveloperState) => void;
 }
 
 /** Résultat de commande simulé, pour `intercept`. */
@@ -188,6 +190,7 @@ export function createHarness(options: HarnessOptions): Harness {
     ...(options.reservedRepo ? { reservedRepo: options.reservedRepo } : {}),
     emit: (state) => {
       states.push(structuredClone(state));
+      options.onState?.(state);
       const card = state.confirmation;
       if (card && !seen.has(card.requestId)) {
         seen.add(card.requestId);

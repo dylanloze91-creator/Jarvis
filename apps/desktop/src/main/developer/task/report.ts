@@ -100,9 +100,18 @@ export function buildTaskReport(
     add(
       `Pauses pour la discussion : ${paused.length} (${seconds(paused.reduce((t, p) => t + (p.endedAt! - p.startedAt), 0))}).`,
     );
-  add('### Et maintenant');
+  add(NEXT_TITLE);
   add(
     'Ta copie de travail n’a pas été touchée. Tu peux appliquer la tâche à ta copie (« Appliquer », après ta confirmation, si les tests n’ont aucun nouvel échec), garder la branche, revenir à un point de reprise ou jeter la tâche.',
   );
   return blocks.join('\n\n');
+}
+
+const NEXT_TITLE = '### Et maintenant';
+const APPLY_TITLE = '### Application';
+
+/** Le rapport une fois appliqué ou annulé : ce qui est vrai maintenant remplace la fin d'avant (tâche 03j). */
+export function reportAfter(markdown: string, what: string): string {
+  const ends = [NEXT_TITLE, APPLY_TITLE].map((title) => markdown.lastIndexOf(`\n\n${title}`)).filter((at) => at >= 0);
+  return `${ends.length ? markdown.slice(0, Math.min(...ends)) : markdown}\n\n${APPLY_TITLE}\n\n${what}\n`;
 }

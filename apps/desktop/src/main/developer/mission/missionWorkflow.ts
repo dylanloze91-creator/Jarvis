@@ -909,6 +909,12 @@ export class MissionWorkflow {
     return memoryBlock(notes, history, decisions);
   }
 
+  /** La mission dont vient la tâche de code affichée. */
+  taskMissionId(): string | null {
+    const task = this.host.currentTask();
+    return task && this.taskMission?.taskId === task.id ? this.taskMission.id : null;
+  }
+
   /** « Appliquer » ou « Annuler l'application » : la fiche dit si le travail est dans le projet. */
   async noteApplied(): Promise<void> {
     const mission = this.taskMission;

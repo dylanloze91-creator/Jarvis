@@ -5,7 +5,7 @@ import {
   type ConversationStore,
 } from '@jarvis/core';
 import type { ChatEvent } from '../../shared/ipc.js';
-import type { CodeTaskState, DeveloperState } from '../../shared/developerIpc.js';
+import { canRevertApply, type CodeTaskState, type DeveloperState } from '../../shared/developerIpc.js';
 import type { ChatMissionHub } from './hub.js';
 
 export interface ChatMissionSyncDeps {
@@ -19,12 +19,9 @@ export class ChatMissionSync {
   constructor(private readonly deps: ChatMissionSyncDeps) {}
 
   async onDeveloperState(state: DeveloperState): Promise<void> {
-    const conversationId = this.deps.hub.missionConversationId();
-    const messageId = this.deps.hub.missionMessageId();
-    if (!conversationId || !messageId) return;
-
     const mission = state.mission;
-    if (!mission || !this.deps.hub.follows(mission.id)) return;
+    const card = mission ? this.deps.hub.cardOf(mission.id) : null;
+    if (!mission || !card) return;
     // Le rapport d'une tâche d'avant n'est pas celui de cette mission.
     const task = mission?.taskId && state.codeTask?.id === mission.taskId ? state.codeTask : null;
     let envelope: ChatMissionEnvelope | null = null;
@@ -43,22 +40,25 @@ export class ChatMissionSync {
     }
 
     if (!envelope) return;
-    await this.patchMessage(conversationId, messageId, envelope, mission?.id);
+    await this.patchMessage(card.conversationId, card.messageId, envelope, mission.id, task !== null);
   }
 
   private async patchMessage(
     conversationId: string,
     messageId: string,
     envelope: ChatMissionEnvelope,
-    missionId?: string,
+    missionId: string,
+    fresh: boolean,
   ): Promise<void> {
+    let kept = false;
     // Un tour (sur n'importe quel appareil) peut écrire en même temps : seule la carte change.
-    const updated = await this.deps.store.update(conversationId, (stored) =>
-      stored
-        ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope, ...(missionId ? { missionId } : {}) }))
-        : null,
-    );
-    if (!updated) return;
+    const updated = await this.deps.store.update(conversationId, (stored) => {
+      const before = stored?.messages.find((message) => message.id === messageId)?.chatMission;
+      // Mission relue du disque, sans sa tâche : le vrai rapport déjà écrit reste.
+      kept = !fresh && before?.kind === 'report' && before.data.missionId === missionId;
+      return stored && !kept ? patchMessage(stored, messageId, (message) => ({ ...message, chatMission: envelope, missionId })) : null;
+    });
+    if (!updated || kept) return;
     this.deps.pushEvent({ type: 'mission_update', conversationId, messageId, envelope });
   }
 }
@@ -76,5 +76,7 @@ function reportEnvelope(
     worktreePath: task?.worktreePath ?? null,
     taskClosed: task?.closed ?? null,
     applied: Boolean(task?.applied && !task.applied.revertedAt),
+    ...(task?.applied?.revertedAt ? { reverted: true } : {}),
+    ...(task && canRevertApply(task.applied) ? { canRevert: true } : {}),
   };
 }
