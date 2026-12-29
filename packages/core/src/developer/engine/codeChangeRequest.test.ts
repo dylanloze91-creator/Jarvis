@@ -123,7 +123,12 @@ describe('demander du code dans la discussion de Jarvis (tâche 03g)', () => {
   });
 
   it('« lance la mission » seul ne dit pas laquelle', () => {
-    for (const text of ['lance la mission', 'Ok, lance la mission stp', 'oui démarre la mission maintenant !']) expect(isBareLaunch(text)).toBe(true);
+    for (const text of ['lance la mission', 'Ok, lance la mission stp', 'oui démarre la mission maintenant !', 'vas-y, lance la mission', 'Vas-y lance la mission !', 'oui lance ta mission maintenant', 'allez, go, lance la mission', 'c’est bon, commence la mission']) {
+      expect(isCodeChangeRequest(text)).toBe(true);
+      expect(isBareLaunch(text)).toBe(true);
+    }
+    expect(isCodeChangeRequest('vas-y ajoute un bouton vert')).toBe(true);
+    for (const text of ['oui, comment ça marche', 'super, merci', 'vas-y explique', 'non, lance pas la mission', 'oui mais ne lance pas la mission']) expect(isCodeChangeRequest(text) || isBareLaunch(text)).toBe(false);
     for (const text of ['Lance une mission pour trier le journal', 'lance la musique', `Lance une mission : ${LONG}`]) expect(isBareLaunch(text)).toBe(false);
   });
 

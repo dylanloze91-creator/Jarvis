@@ -248,6 +248,15 @@ describe('projets (0.5.3)', () => {
     h.instance.declineMissionOffer();
     expect((await say('lance la mission')).state.missionOffer?.request).toBe('Quand je ferme la fenêtre, ajoute une confirmation');
     h.instance.declineMissionOffer();
+    // Dites d'un trait, et même après une autre phrase : jamais au modèle, qui dirait « je lance » sans rien lancer.
+    const talked = fake.requests.length;
+    for (const suite of ['vas-y, lance la mission', 'oui lance ta mission maintenant']) {
+      const again = await say(suite);
+      expect(again.state.missionOffer?.request).toBe('Quand je ferme la fenêtre, ajoute une confirmation');
+      expect(again.state.mission).toBeNull();
+      h.instance.declineMissionOffer();
+    }
+    expect(fake.requests.slice(talked).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
     // « vas-y » lance ce qui vient d'être proposé.
     await say('Je veux un compteur de tasses dans Jarvis.');
     fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));

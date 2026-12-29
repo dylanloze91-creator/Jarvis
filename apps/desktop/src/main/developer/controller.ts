@@ -1061,7 +1061,7 @@ export class DeveloperController {
     const userText = text.trim();
     const offered = this.missionOffer;
     this.missionOffer = null;
-    if (offered?.projectId === id && (isCarryOutOrder(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
+    if (offered?.projectId === id && (isCarryOutOrder(userText) || isBareLaunch(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
       this.missionOffer = offered;
       return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
     }
