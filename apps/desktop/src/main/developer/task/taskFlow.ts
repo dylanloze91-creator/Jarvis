@@ -1480,8 +1480,8 @@ export class TaskRun extends TaskRunBase {
     /** Ce qui y rate et ne ratait pas à la référence : un essai déjà rouge au départ n'est ni un tort, ni une réparation. */
     const fresh = (run: TestRunSummary, suite: string): string[] => run.failures.filter((failure) => !before.has(`${suite}: ${failure}`));
     const green = (run: TestRunSummary | null, suite: string): boolean => run !== null && !run.timedOut && (run.failures.length ? !fresh(run, suite).length : run.exitCode === 0);
-    /** Encore rouge, et seulement par le délai. */
-    const onlyLate = (run: TestRunSummary | null): boolean => run !== null && !run.timedOut && run.failures.length > 0 && run.failures.every((failure) => run.timeouts?.includes(failure));
+    /** Encore rouge, et tout ce qui ne ratait pas à la référence ne rate que par le délai. */
+    const onlyLate = (run: TestRunSummary | null, suite: string): boolean => run !== null && !run.timedOut && fresh(run, suite).length > 0 && fresh(run, suite).every((failure) => run.timeouts?.includes(failure));
     const stillLate: ((typeof late)[number] & { needed: string[] })[] = [];
     for (const one of late) {
       const { result, file } = one;
@@ -1491,7 +1491,7 @@ export class TaskRun extends TaskRunBase {
         drop(one);
         result.summary += `, ${file} rejoué seul après un délai dépassé : vert`;
         this.host.log(`${file} a dépassé son délai, sans rapport avec la tâche : rejoué seul, il est vert.`);
-      } else if (onlyLate(alone)) stillLate.push({ ...one, failures: [...new Set([...one.failures, ...fresh(alone!, result.suite)])], needed: fresh(alone!, result.suite) });
+      } else if (onlyLate(alone, result.suite)) stillLate.push({ ...one, failures: [...new Set([...one.failures, ...fresh(alone!, result.suite)])], needed: fresh(alone!, result.suite) });
       else this.host.log(`${file} a dépassé son délai, et rate encore rejoué seul : c’est un vrai échec.`);
     }
     const aside: string[] = [];
