@@ -49,3 +49,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 
 - 29/12, 0 h 38 (testeur) : **commencée**. Huit missions choisies ; je commence par la 1, par la fenêtre du Jarvis d'essai. Projet visé : ma copie `C:\dev\jarvis-verif07`.
 - 29/12, 1 h (testeur) : un humain ne peut pas y arriver aujourd'hui. Cinq cartes ouvertes en une demi-heure : 03e (choisir Qwen 4), 03f (champ invisible, dossier oublié), 03g (l'onglet ne lance rien), 03h (un autre modèle écrit), 03i (impossible d'annuler, questions invisibles). La mission 1 tourne avec de l'aide extérieure (réglages écrits à la main) : elle sert à voir la suite du parcours et **ne compte pas** dans les cinq.
+- 29/12, 7 h 45 (testeur) : la mission 1 est **réussie du premier coup** par Qwen 4 (7 tests cachés sur 7, 19 min), relue et reprise dans la version commune. Pendant la réparation de la fenêtre (03e à 03j), la mission 2 passe par la commande de secours ; elle ne comptera pas dans les cinq.

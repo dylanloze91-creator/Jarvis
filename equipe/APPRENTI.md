@@ -7,8 +7,9 @@ Tenu par le testeur manager. Des chiffres et des constats. Traces : `C:\dev\jarv
 | 1 | Fausse alerte « nettement plus lent » du banc | 2 | 5 tests cachés sur 7 | 5 sur 7 | arrêté | **ne compte pas** |
 | 2 | `contexte.mjs` : refuser une option mal tapée | 1 | **7 sur 7** | — | — | **réussie sans aide**, reprise dans la version commune |
 | 3 | La mission 1 refaite à neuf, demande clarifiée | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
+| 4 | Boîte à idées : garder une idée (09d, par la fenêtre) | 2 | **7 sur 7** | — | — | **réussie sans aide**, reprise |
 
-Réussies : **2 sur 2** tentées par Qwen 4, du premier coup, sans clé (28 décembre).
+Réussies : **3 sur 3** tentées par Qwen 4, du premier coup, sans clé (29 décembre). Trois de suite : la prochaine mission dure peut être de niveau 3.
 
 **La mission 1 ne compte pas** : le code a été écrit par `qwen3.6:35b-a3b-coding`, pas par Qwen 4 (carte 03b). Les défauts ci-dessous sont donc ceux de ce modèle-là.
 
