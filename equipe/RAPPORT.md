@@ -40,14 +40,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 29/12, 18 h 54.
+Écrit le 29/12, 19 h 21.
 
-- **Rendu, à vérifier** : le bureau 3D oubliait des cartes renvoyées, selon la façon dont la phrase était écrite. Il regarde maintenant le statut de la carte, plus les mots. Rejoué sur la journée : aucun oubli.
-- **Réparé aussi** : il prenait presque deux cœurs du processeur. Le dessin en demande environ dix fois moins, avec la même image et la même fluidité. Le vrai chiffre reste à mesurer sous Windows.
-- **Images** : `docs/specs/bureau/vivant.png` et `reunion.png`.
-- **Ensuite** : un bureau pour chacun (13d), pas commencé.
+- **Rendu, à vérifier** : chacun a son bureau. Les cinq Claude et Jarvis y sont, avec deux personnages neufs, la place du chef d'atelier et deux places libres. La pièce s'agrandit toute seule quand on ajoute quelqu'un dans les réglages. Image : `docs/specs/bureau/vivant.png`.
+- **En plus** : celui qui se réveille une fois par heure est montré « dort, revient vers… », pas en panne.
+- **Rendu juste avant, à vérifier** : les cartes renvoyées ne sont plus oubliées, et le dessin demande bien moins au processeur. Le vrai chiffre reste à mesurer sous Windows.
+- **Ensuite** : parler aux agents et en ajouter (13b et 13e), pas commencés. Dylan regarde d'abord.
 - **Ce qui coince** : rien.
-- **À demander à Dylan** : rien.
+- **À demander à Dylan** : ouvre le bureau 3D sur ton PC et regarde la nouvelle pièce, agrandie pour toute l'équipe, avec deux personnages neufs. Est-ce qu'elle te plaît comme ça ? Si oui, je passe à la discussion avec les agents ; sinon, dis au responsable ce qui te gêne.
 
 ## Correcteur
 
