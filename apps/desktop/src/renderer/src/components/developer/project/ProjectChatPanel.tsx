@@ -14,6 +14,21 @@ import { SupervisorAgentList } from '../mission/SupervisorAgentList';
 type Act = (action: (api: DeveloperApi) => Promise<DeveloperState | void>) => void;
 
 /** Discussion avec le modèle de code sur ce projet. */
+/**
+ * Ce qui fait descendre la discussion (tâche 03q). Le dernier message, jamais leur nombre : le fil n'en garde
+ * que 80, et une fois plein son nombre ne change plus. La carte proposée compte aussi : elle réduit la place.
+ */
+export function followKey(state: DeveloperState, projectId: string): string {
+  const chat = state.projectChat?.projectId === projectId ? state.projectChat : null;
+  const offer = state.missionOffer?.projectId === projectId ? state.missionOffer.request : '';
+  return JSON.stringify([chat?.messages.at(-1)?.id, chat?.run?.phase, offer]);
+}
+
+/** Les messages arrivés après celui-ci, même quand un fil plein a perdu ses plus anciens (tâche 03q). */
+export function messagesSince<T extends { id: string }>(messages: readonly T[], lastId: string | undefined): T[] {
+  return messages.slice(messages.findIndex((message) => message.id === lastId) + 1);
+}
+
 export function ProjectChatPanel({
   project,
   state,
@@ -54,7 +69,7 @@ export function ProjectChatPanel({
   useEffect(() => {
     if (unifiedSurface) return;
     bottom.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [chat?.messages.length, chat?.run?.phase, missionReport?.id, unifiedSurface]);
+  }, [followKey(state, project.id), missionReport?.id, unifiedSurface]);
   const canSend =
     (open || simple) &&
     !state.busy &&
