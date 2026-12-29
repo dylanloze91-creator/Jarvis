@@ -47,3 +47,4 @@ Branche `claude/equipe-03o-methode`, `fb6c88af`.
   - Types bons, style 0 erreur (3 avertissements) ; cœur 7 718 verts, 2 sautés ; bureau 2 154 verts, 17 rouges, 12 sautés (les 17 rouges de Linux).
   - Les trois cas de la carte passent, et leurs trois essais ratent avec l'ancien `taskFlow.ts`.
   - Reste sous Windows : la mission 7 avec Qwen 4 ; lire « Ce que le modèle a fait » si elle n'écrit rien. La branche part de `b43ed64f`, avec le défaut de la 03g : ne pas la fusionner sans lui réglé.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.

@@ -165,3 +165,4 @@ Dans Développeur, projet « Jarvis » :
   - **Pas couvert** : un mot hors de la liste (« bof », « on verra ») suit le chemin d'avant, et la carte disparaît. « Enlève la carte » reste une demande de code, parce que Jarvis a de vraies cartes à l'écran.
   - **Contrôles** : types et style bons ; cœur `src/developer` 1 207 verts ; bureau `projects`, `controller`, `chat-missions-direct` 20 verts. Suite complète et fenêtre : PAS FAIT, après la mission de Qwen 4. À la voix : PAS FAIT.
   - **Vérificateur** : tes phrases, d'autres réponses, et de vraies demandes courtes faites de ces mots qui ne devraient pas être avalées.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7abc11dc`.

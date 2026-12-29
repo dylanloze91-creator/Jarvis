@@ -72,3 +72,4 @@ depend-de:
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
   - **Testeur** : mission 3 de zéro, puis une mission neuve. **Vérificateur** : `testAsserts.ts` et `weakTest`, avec tes propres fichiers d'essais ; rien n'a besoin de Windows.
 - 29/12, 16 h 14 (senior) : suite complète de `7160023a` : cœur 7 772 verts, bureau 2 174 verts, aucun essai raté ; un fichier rouge au ménage (`shared-discussion-session` : dossier temporaire encore occupé par Windows), vert rejoué seul. Style et build bons.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `7160023a`.

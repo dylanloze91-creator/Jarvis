@@ -64,3 +64,4 @@ Il pointe avec le **majeur**, la zone s'allume, il dit « dégage ça » (ou « 
   - **La cause des ratés trouvés en relisant** : la place des formes était devinée d'après leur texte. Un vrai lecteur du dessin la calcule maintenant, et refuse ce qu'il ne connaît pas.
   - **Contrôles** : suite complète, cœur 7 585 verts, bureau 2 127 verts et 2 ratés (`sandbox.test.ts` : un délai dépassé et sa suite), verts rejoués seuls ; style et build bons. Deux relectures, douze points repris ; les derniers n'ont pas été relus. Zones comparées à de vrais dessins OpenSCAD.
   - **Testé en vrai** : vraie webcam, vraies mains, vraie voix : PAS FAIT.
+- 29/12, 16 h 17 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `686b38b7`.
