@@ -149,6 +149,12 @@ describe('copie de travail et environnement', () => {
     expect(old.repo?.checks.find((check) => check.id === 'version')?.detail).toMatch(
       /plus ancienne/,
     );
+    // La phrase jaune dit la vraie raison, et mettre la copie à jour suffit (tâche 03f).
+    const instance = controller({ repoPath: repo }, '0.5.0').instance;
+    const refused = await instance.startMission('fix', 'Corrige le tri du journal.', true);
+    expect(refused.notice).toContain('est choisie');
+    expect(refused.notice).toContain('plus ancienne que le Jarvis installé (0.5.0)');
+    expect(refused.notice).not.toContain('Choisis et vérifie d’abord');
   });
 
   it('détecte la copie enregistrée dans les réglages', async () => {

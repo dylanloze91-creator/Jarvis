@@ -84,6 +84,8 @@ export interface ProjectsHost {
   node(): Promise<NodeTools | null>;
   /** Copie de Jarvis vérifiée, ou null. */
   jarvisRoot(): Promise<string | null>;
+  /** Pourquoi la copie de Jarvis ne sert pas : pas choisie, ou choisie et refusée. */
+  repoNotice(): string;
   jarvisChecks(): DevCheck[];
 }
 
@@ -557,7 +559,7 @@ export class ProjectsWorkflow {
       const root = await this.host.jarvisRoot();
       return root
         ? { id, name: 'Jarvis', root, profile: JARVIS_PROJECT_PROFILE }
-        : `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`;
+        : this.host.repoNotice();
     }
     const entry = (await this.deps.store.list()).find((e) => e.id === id);
     if (!entry) return 'Projet introuvable : importe-le ou crée-le d’abord.';

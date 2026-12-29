@@ -14,7 +14,6 @@ import {
   isCodeChangeRequest,
   asksToCancelMission,
   isSeparateProduct,
-  REPO_PLACE,
   codeModelsOffered,
   briefWithoutTrademark,
   announcedFolderPath,
@@ -47,6 +46,8 @@ import {
   type LearningRecord,
   pauseDeadlines,
   asksWhereFileIs,
+  dropsTheSubject,
+  repoNotReady,
   filesNamed,
   namedFiles,
   onlyItsReply,
@@ -259,11 +260,8 @@ export class DeveloperController {
             }),
           );
         },
-        repoRoot: async () => {
-          const saved = deps.getSettings().developer.repoPath;
-          if (!this.repo && saved) this.setRepo(await gatherRepoFacts(saved, this.run));
-          return this.repo?.ok ? this.repoPath : null;
-        },
+        repoRoot: () => this.jarvisRoot(),
+        repoNotice: () => this.repoNotice(),
         nodePath: async () => {
           if (!this.environment) await this.probe();
           return this.environment?.nodePath ?? null;
@@ -339,6 +337,7 @@ export class DeveloperController {
         },
         readTools: (root) => this.auditedReadTools(undefined, root),
         repoRoot: () => this.jarvisRoot(),
+        repoNotice: () => this.repoNotice(),
       },
       {
         registry: deps.registry,
@@ -373,6 +372,7 @@ export class DeveloperController {
           return nodePath && npmCli ? { nodePath, npmCli } : null;
         },
         jarvisRoot: () => this.jarvisRoot(),
+        repoNotice: () => this.repoNotice(),
         jarvisChecks: () => this.repo?.checks ?? [],
         chatLine: (line) => {
           void this.appendDeveloperChatLine(line);
@@ -492,8 +492,14 @@ export class DeveloperController {
   /** Copie de Jarvis vérifiée (revérifiée après un redémarrage), ou null. */
   private async jarvisRoot(): Promise<string | null> {
     const saved = this.deps.getSettings().developer.repoPath;
-    if (!this.repo && saved) this.setRepo(await gatherRepoFacts(saved, this.run));
+    // Une copie refusée est relue : la mettre à jour suffit, sans repasser par les réglages (tâche 03f).
+    const path = this.repo ? this.repoPath : saved;
+    if (!this.repo?.ok && path) this.setRepo(await gatherRepoFacts(path, this.run));
     return this.repo?.ok ? this.repoPath : null;
+  }
+
+  private repoNotice(): string {
+    return repoNotReady(this.repoPath, this.repo?.checks ?? null);
   }
 
   private readerFor(root: string | undefined): ToolManager {
@@ -1088,6 +1094,11 @@ export class DeveloperController {
     await this.projects.saveChatState(id, chatPersisted);
     let focusResolved = resolved;
     let focusChatId = id;
+    if (!withScreenshot && dropsTheSubject(userText)) {
+      const line = offered?.projectId === id ? 'D’accord, je retire la mission proposée. Rien n’est lancé.' : 'D’accord, on laisse ça.';
+      await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
+      return this.emit();
+    }
     const carry = isCarryOutOrder(userText);
     if (carry) {
       const announced = announcedFolderPath(pendingMessages);
@@ -1878,7 +1889,7 @@ export class DeveloperController {
       return this.emit();
     }
     if (needsRepo && !this.repo?.ok) {
-      this.notice = `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`;
+      this.notice = this.repoNotice();
       return this.emit();
     }
     this.notice = null;

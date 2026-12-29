@@ -322,6 +322,8 @@ export function DeveloperSimpleView({
   useEffect(() => {
     const notice = state?.notice?.trim() ?? '';
     if (!notice || !settings || !status) return;
+    // Copie déjà choisie mais refusée : la phrase dit quoi faire, les réglages n'y changeraient rien (tâche 03f).
+    if (notice.startsWith('Ta copie de travail est choisie')) return;
     if (/réglages|mode développeur|onglet développeur/i.test(notice)) {
       setSettingsOpen(true);
     }

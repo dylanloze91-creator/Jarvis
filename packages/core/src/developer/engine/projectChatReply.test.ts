@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksWhereFileIs, filesNamed, namedFiles, onlyItsReply, unusableReply, whereFileReply } from './projectChatReply.js';
+import { dropsTheSubject, asksWhereFileIs, filesNamed, namedFiles, onlyItsReply, unusableReply, whereFileReply } from './projectChatReply.js';
 
 const FILES = ['apps/desktop/src/renderer/tasses.ts', 'packages/core/src/tasses.ts', 'packages/core/src/tasses.test.ts', 'packages/core/src/mes-tasses.ts'];
 
@@ -35,5 +35,23 @@ describe('répondre à une question dans la discussion d’un projet (tâche 03g
     for (const good of ['Vitest.', 'Zod', 'La mémoire.', 'Pas encore.', 'Terminé.', 'Bien sûr !', 'exactement', 'Oui.', '12', 'src/index.ts', 'Il compte les tasses.', 'Bonjour !']) expect(unusableReply(good), good).toBeNull();
     expect(unusableReply('Le fichier tasses.ts compte. Le dossier thé n’existe pas.', ['packages/core/src/tasses.ts'])).toBeNull();
     expect(unusableReply('Le fichier bols.ts n’existe pas dans le projet.')).toBeNull();
+  });
+});
+
+describe('« laisse tomber » et appels d’outils écrits (retour du 29 décembre, tâche 03g)', () => {
+  it.each(['non mais laisse tomber', 'Laisse tomber.', 'euh en fait oublie ça', 'bon tant pis, merci', 'ok laisse, pas grave', 'non c’est pas grave'])('« %s » : on laisse', (text) => {
+    expect(dropsTheSubject(text)).toBe(true);
+  });
+  it.each(['laisse tomber le tri par date et fais-le par nom', 'oublie pas les tests', 'laisse le bouton à gauche', 'non', 'on laisse le tri ?', 'pourquoi il laisse tomber les accents ?'])('« %s » : une vraie phrase', (text) => {
+    expect(dropsTheSubject(text)).toBe(false);
+  });
+  it('un appel d’outil écrit en texte n’est jamais montré', () => {
+    const call = '{"name": "dev_search_code", "arguments": {"query": "tri"}}';
+    for (const reply of [`vinfos ${call}`, call, `Je regarde le code du tri pour toi, une seconde. ${call}`, '```json\n' + call + '\n```', `<tool_call>${call}`, 'vinfos : le journal est trié'])
+      expect([reply, unusableReply(reply)]).toEqual([reply, expect.any(String)]);
+  });
+  it('un exemple dans une explication reste montré', () => {
+    expect(unusableReply('Le modèle demande un outil en écrivant un petit objet JSON, comme celui-ci :\n```json\n{"name": "dev_read_file", "arguments": {"path": "a.ts"}}\n```')).toBeNull();
+    expect(unusableReply('Le fichier commence par {"name": "jarvis", "version": "5.0.86"}.')).toBeNull();
   });
 });

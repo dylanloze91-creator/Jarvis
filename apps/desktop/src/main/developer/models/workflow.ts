@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  REPO_PLACE,
   appendModelRun,
   BENCH_TASKS,
   REAL_BENCH_TASKS,
@@ -59,6 +58,8 @@ export interface WorkflowHost {
   audit(name: string, args: Record<string, unknown>, content: string): void;
   /** Copie de travail vérifiée (revérifiée si Jarvis vient de démarrer), pour son tsc. */
   repoRoot(): Promise<string | null>;
+  /** Pourquoi la copie de Jarvis ne sert pas : pas choisie, ou choisie et refusée. */
+  repoNotice(): string;
   nodePath(): Promise<string | null>;
   /** Outils de lecture de la copie, inscrits au journal (banc réel). */
   readTools(): Pick<ToolManager, 'schemas' | 'execute'>;
@@ -477,7 +478,7 @@ export class CodeModelWorkflow {
     const root = await this.host.repoRoot();
     if (!root)
       return this.host.notice(
-        `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`,
+        this.host.repoNotice(),
       );
     const nodePath = await this.host.nodePath();
     const tscPath = join(root, 'node_modules', 'typescript', 'bin', 'tsc');

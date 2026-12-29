@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs';
 import {
-  REPO_PLACE,
   CODE_MODEL_PLACE,
   JARVIS_PROJECT_PROFILE,
   classifyCommand,
@@ -56,6 +55,8 @@ export interface CodeTaskHost extends TaskHost {
   notice(message: string): DeveloperState;
   /** Copie de travail vérifiée (revérifiée après un redémarrage). */
   repoRoot(): Promise<string | null>;
+  /** Pourquoi la copie de Jarvis ne sert pas : pas choisie, ou choisie et refusée. */
+  repoNotice(): string;
 }
 
 /** Projet d'une tâche lancée par une mission (0.5.3) : sa copie, son profil. Absent = Jarvis. */
@@ -203,7 +204,7 @@ export class CodeTaskWorkflow {
     const root = project ? project.root : await this.host.repoRoot();
     if (!root)
       return this.host.notice(
-        `Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`,
+        this.host.repoNotice(),
       );
     if (!project) this.repoRootValue = root;
     const tasksRoot = project ? defaultWorktreeRoot(project.root) : this.worktreeRoot();
@@ -404,7 +405,7 @@ export class CodeTaskWorkflow {
 
   async listSandboxes(): Promise<DeveloperState> {
     const root = await this.host.repoRoot();
-    if (!root) return this.host.notice(`Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`);
+    if (!root) return this.host.notice(this.host.repoNotice());
     this.repoRootValue = root;
     this.sandboxes = (await listSandboxes(this.deps.run, root, this.worktreeRoot())).map((s) => ({
       ...s,
@@ -416,7 +417,7 @@ export class CodeTaskWorkflow {
   /** Jette les anciennes copies isolées choisies : une confirmation par copie, puis `git worktree prune`. */
   async cleanSandboxes(paths: string[]): Promise<DeveloperState> {
     const root = await this.host.repoRoot();
-    if (!root) return this.host.notice(`Choisis et vérifie d’abord la copie de travail (${REPO_PLACE}).`);
+    if (!root) return this.host.notice(this.host.repoNotice());
     this.repoRootValue = root;
     this.toolRepo = this.jarvisRepo();
     const known = await listSandboxes(this.deps.run, root, this.worktreeRoot());

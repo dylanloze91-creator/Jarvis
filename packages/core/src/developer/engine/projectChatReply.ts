@@ -18,6 +18,16 @@ export function filesNamed(name: string, files: readonly string[]): string[] {
     .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
 }
 
+const DROP = /^(?:(?:euh|heu|ah|oh|bah|ben|bon|non|oui|ok|mais|et|puis|en fait|finalement|jarvis|d['’]accord|allez)[\s,.!…]+)*(?:laisse(?: tomber| [cç]a)?|oublie(?: [cç]a| tout)?|tant pis|(?:c['’]est )?pas grave|on (?:laisse|oublie)(?: tomber| [cç]a)?)(?:[\s,.!…]+(?:merci|jarvis|pour (?:le moment|l['’]instant)|tant pis|(?:c['’]est )?pas grave|on verra(?: plus tard)?|finalement))*[\s.!…]*$/iu;
+
+/** « Non mais laisse tomber » : la phrase entière. Aucun modèle n'a rien à y répondre. */
+export function dropsTheSubject(text: string): boolean {
+  return DROP.test(text.trim());
+}
+
+/** Un appel d'outil écrit en toutes lettres au lieu d'être fait : `{"name": "dev_search_code", "arguments": {…}}`. */
+const TOOL_CALL = /<\/?tool_call>|\{\s*"(?:name|function|tool)"\s*:\s*"[\w.-]+"\s*,\s*"(?:arguments|parameters|args|input)"\s*:/iu;
+
 /** Tout ce qu'une question sur l'endroit d'un fichier peut dire en plus de son nom. */
 const WHERE_WORDS = new Set(
   'euh heu dis moi jarvis et alors stp s il te plait en fait merci tu sais peux pourrais me dire ou est ce que qu se trouve situe trouvent trouver range rangee place placee le la mon ce fichier elle c dans quel dossier projet depot je puis exactement'.split(' '),
@@ -60,6 +70,10 @@ const SHORT_ANSWER = /^(?:oui|non|aucune?|rien|bonjour|salut|merci|exactement|po
 export function unusableReply(reply: string, found: readonly string[] = []): string | null {
   const text = reply.trim();
   if (!text) return 'réponse vide';
+  if (/^vinfos(?![\p{L}\p{N}])/iu.test(text)) return '« vinfos »';
+  // Dans un bloc de code au milieu d'une explication, c'est un exemple ; ailleurs, un appel raté.
+  const outside = text.replace(/```[\s\S]*?(?:```|$)/g, ' ');
+  if (TOOL_CALL.test(outside) || (TOOL_CALL.test(text) && wordsOf(outside).length < 8)) return 'un appel d’outil écrit au lieu d’être fait';
   // « vinfos » : un seul mot, en minuscules. « Vitest. », « La mémoire. », « src/index.ts » répondent.
   if (wordsOf(text).length < 2 && /^\p{Ll}+[.!?…]*$/u.test(text) && !SHORT_ANSWER.test(text)) return `« ${text.slice(0, 40)} »`;
   const place = String.raw`(?:\s+(?:dans|de|du|parmi)\s+(?:le|la|les|ce|ces|cette|l['’])?\s*(?:projet|d[eé]p[oô]t|code|dossier|fichiers)[^.!?\n]*)?\s*(?:[.,;!:]|$)`;
