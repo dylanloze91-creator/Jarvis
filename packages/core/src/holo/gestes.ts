@@ -14,11 +14,12 @@
  *  - main ouverte face à l'écran, tenue une seconde = revenir.
  * Aucun geste n'imprime.
  */
+import { tournerAvecLaMain } from './tourner.js';
 import type { Vec3 } from '../atelier/stl.js';
 import { FiltreVecteur } from './filtre.js';
 import { ecartPince, mainOuverteFace, MAJEUR_BOUT, majeurMontre, mainValide, pointPince, reperePaume, type MainVue } from './mains.js';
 import { depuisEcran, DOUCEUR_Z, imageVersScene, POSE_DEPART, rayonEcran, surEcran, Z_MAX, Z_MIN, type PoseHolo } from './scene.js';
-import { colonne, produit3, redresser, transposee, type Mat3 } from './vecteurs.js';
+import { colonne, redresser, type Mat3 } from './vecteurs.js';
 
 /** Une main vue à cette image, avec sa profondeur déjà calculée (`profondeur.ts`). */
 export interface MainHolo extends MainVue {
@@ -428,10 +429,14 @@ export class MoteurHolo {
     const depart = surEcran(prise.pose0.position);
     const z = Math.min(Z_MAX, Math.max(Z_MIN, this.profondeurVoulue(p) + prise.ecartZ * Math.exp(-(t - prise.t0) / REJOINDRE_MS)));
     const position = depuisEcran([depart[0] + ecran[0] - prise.ecran0[0], depart[1] + ecran[1] - prise.ecran0[1]], z);
-    // La pièce tourne comme la paume a tourné depuis qu'elle l'a attrapée.
+    // La pièce tourne deux fois plus que la paume, d'une image à l'autre (tâche 08a) : un poignet ne fait qu'un quart de
+    // tour. Une main qui tremble ne compte pas, et lâcher puis reprendre continue d'où la pièce en était.
     let rotation = this.pose.rotation;
-    if (p.repere && prise.repere0) rotation = redresser(produit3(produit3(p.repere, transposee(prise.repere0)), prise.pose0.rotation));
-    else if (p.repere && !prise.repere0) prise.repere0 = p.repere;
+    if (p.repere && prise.repere0) {
+      const tourne = tournerAvecLaMain({ repere: prise.repere0, rotation }, p.repere);
+      prise.repere0 = tourne.repere;
+      rotation = tourne.rotation;
+    } else if (p.repere && !prise.repere0) prise.repere0 = p.repere;
     this.pose = { position, rotation, echelle: prise.pose0.echelle };
   }
 

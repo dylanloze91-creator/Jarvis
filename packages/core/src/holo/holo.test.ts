@@ -104,13 +104,33 @@ describe('Holo desk — les gestes', () => {
     expect(r.sortie.mode).toBe('libre');
   });
 
-  it('tourner la main de 90° : la pièce tourne de 90°', () => {
+  // Tâche 08a, décision de Dylan : un poignet ne fait qu'un quart de tour, la pièce tourne deux fois plus que la main.
+  // L'attendu d'avant (90° de main = 90° de pièce) est remplacé par celui de la carte.
+  it('tourner la main de 45° : la pièce tourne d’environ 90°, dans le même sens', () => {
     const m = moteur();
     const h = { t: 0 };
     jouer(m, h, 300, () => [{ ...CENTRE, pince: true }]);
-    const r = jouer(m, h, 3000, (part) => [{ ...CENTRE, pince: true, rotation: rotationZ(90 * Math.min(1, part * 2)) }]);
-    expect(angleEntre(IDENTITE3, r.sortie.pose.rotation)).toBeCloseTo(90, 0);
-    expect(angleEntre(rotationZ(90), r.sortie.pose.rotation)).toBeLessThan(1.5);
+    const r = jouer(m, h, 3000, (part) => [{ ...CENTRE, pince: true, rotation: rotationZ(45 * Math.min(1, part * 2)) }]);
+    expect(angleEntre(IDENTITE3, r.sortie.pose.rotation)).toBeGreaterThan(84);
+    expect(angleEntre(rotationZ(90), r.sortie.pose.rotation)).toBeLessThan(6);
+  });
+
+  it('lâcher, reprendre, tourner encore : la pièce continue d’où elle en était ; une main immobile ne la fait pas bouger', () => {
+    const m = moteur();
+    const h = { t: 0 };
+    jouer(m, h, 300, () => [{ ...CENTRE, pince: true }]);
+    jouer(m, h, 1500, (part) => [{ ...CENTRE, pince: true, rotation: rotationZ(40 * Math.min(1, part * 1.5)) }]);
+    const lachee = jouer(m, h, 500, () => [{ ...CENTRE, ...POING, rotation: rotationZ(40) }]);
+    // La main revient à plat, doigts ouverts, puis reprend : rien ne revient en arrière.
+    jouer(m, h, 500, () => [{ ...CENTRE, ...POING }]);
+    const reprise = jouer(m, h, 400, () => [{ ...CENTRE, pince: true }]);
+    expect(angleEntre(lachee.sortie.pose.rotation, reprise.sortie.pose.rotation)).toBeLessThan(0.01);
+    const immobile = jouer(m, h, 1000, () => [{ ...CENTRE, pince: true }]);
+    expect(angleEntre(reprise.sortie.pose.rotation, immobile.sortie.pose.rotation)).toBeLessThan(0.01);
+    const encore = jouer(m, h, 1500, (part) => [{ ...CENTRE, pince: true, rotation: rotationZ(40 * Math.min(1, part * 1.5)) }]);
+    // Deux fois 40° de main : environ 160° de pièce en tout.
+    expect(angleEntre(IDENTITE3, encore.sortie.pose.rotation)).toBeGreaterThan(150);
+    expect(angleEntre(rotationZ(160), encore.sortie.pose.rotation)).toBeLessThan(8);
   });
 
   it('ouvrir la main : lâchée, la pièce reste où elle est', () => {
