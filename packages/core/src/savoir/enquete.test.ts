@@ -1,7 +1,7 @@
 /** La recherche vérifiée, avec de fausses pages et un faux modèle. **Pages, chiffres et adresses inventés.** */
 import { describe, expect, it } from 'vitest';
 import { stripSourcesFooter } from '../agent/citations.js';
-import { CONDITIONS, confianceDe, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
+import { CONDITIONS, confianceDe, consigneEnquete, controlerReponse, enqueter, type DepsEnquete, type PageLue } from './enquete.js';
 import { analyserQuestion } from './questions.js';
 
 const SERVO = 'Quel couple pour un servomoteur EX996R ?';
@@ -191,6 +191,57 @@ describe('quatrième examen (29 décembre) : un détail sans preuve n’emporte 
     const faux = web(reponses, pages, verdicts);
     return enqueter(question, faux.deps).then((enquete) => ({ enquete, demandes: faux.demandes }));
   };
+
+  // Testeur, 29/12 au soir : 41 précisions de Qwen 4 sur 47 perdues pour leur forme (« extrait » au lieu de « texte » et
+  // « preuve »). Pièce et pages inventées ; seules les formes sont celles qu'il écrit.
+  describe('une précision est jugée sur son contenu, pas sur ses noms de champs', () => {
+    const PAGE = `${PAGE_RELAIS}\nAbove 60 °C the ZRD-05VDC contact rating drops to 7A.\nAu-dessus de 60 °C, le relais ZRD-05VDC ne coupe plus que 7 A.`;
+    const CHAUD_EN = 'Above 60 °C the ZRD-05VDC contact rating drops to 7A.';
+    const CHAUD_FR = 'Au-dessus de 60 °C, le relais ZRD-05VDC ne coupe plus que 7 A.';
+    const avec = (precisions: unknown) => chercher([{ trouve: true, reponse: 'Il coupe 10 A.', precisions, preuves }], [], RELAIS, { 'https://boutique.test/relais': PAGE });
+
+    it('la consigne montre la forme attendue', () => {
+      expect(consigneEnquete(analyserQuestion(RELAIS), false)).toContain('"precisions":[{"texte":"…","page":1,"extrait":"…"}]');
+    });
+
+    it.each([
+      ['la forme demandée', [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN }]],
+      ['« texte » et « preuve » en objet', [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', preuve: { page: 1, extrait: CHAUD_EN } }]],
+      ['« phrase » et « preuve » en texte, sans numéro de page', [{ phrase: 'Il tombe à 7 A au-dessus de 60 °C.', preuve: CHAUD_EN }]],
+      ['« raison » et « preuve »', [{ preuve: { page: 1, extrait: CHAUD_EN }, raison: 'Il tombe à 7 A au-dessus de 60 °C.' }]],
+    ])('dite avec sa propre preuve : %s', async (_forme, precisions) => {
+      const { enquete } = await avec(precisions);
+      expect(enquete.reponse).toBe('Il coupe 10 A. Il tombe à 7 A au-dessus de 60 °C.');
+      expect(enquete.texte).not.toContain(CONDITIONS);
+    });
+
+    it('seulement un passage recopié : dit s’il est en français, signalé comme condition s’il ne l’est pas', async () => {
+      const francais = await avec([{ extrait: CHAUD_FR, page: 1 }]);
+      expect(francais.enquete.reponse).toBe(`Il coupe 10 A. ${CHAUD_FR}`);
+      const anglais = await avec([{ extrait: CHAUD_EN, page: 1 }]);
+      expect(anglais.enquete.reponse).toBe('Il coupe 10 A.');
+      expect(anglais.enquete.texte).toContain(CONDITIONS);
+    });
+
+    it('la bonne forme ne fait rien passer : preuve inventée, ou nombre absent de sa preuve, la précision n’est pas dite', async () => {
+      for (const fausse of [
+        [{ texte: 'Il tombe à 5 A au-dessus de 60 °C.', page: 1, extrait: 'Above 60 °C the ZRD-05VDC contact rating drops to 5A.' }],
+        [{ texte: 'Il tombe à 5 A au-dessus de 60 °C.', page: 1, extrait: CHAUD_EN }],
+        [{ texte: 'Il tombe à 7 A au-dessus de 60 °C.', page: 4, extrait: CHAUD_EN }, { texte: 'Il tient 400 V.' }],
+      ]) {
+        const { enquete } = await avec(fausse);
+        expect(enquete.reponse, JSON.stringify(fausse)).not.toMatch(/5 A|400 V/);
+        expect(enquete.texte).toContain(CONDITIONS);
+      }
+    });
+
+    it('« 5V » tout court est une réponse, pas une réponse vide', () => {
+      const question = 'Quelle tension d’alimentation pour une carte Zorglub 4 ?';
+      const page = [{ url: 'https://fabricant.test/z4', titre: 'Zorglub 4', texte: 'The Zorglub 4 board requires a good quality supply capable of delivering 5V at 3A.' }];
+      const brut = JSON.stringify({ trouve: true, reponse: '5V', precisions: [], preuves: [{ page: 1, extrait: page[0]!.texte }] });
+      expect(controlerReponse(brut, question, analyserQuestion(question), page as never)).toMatchObject({ ok: true });
+    });
+  });
 
   it('le nom de la pièce n’est pas une tension à prouver', async () => {
     const { enquete, demandes } = await chercher([{ trouve: true, reponse: 'Le relais ZRD-05VDC coupe 10 A.', precisions: [], preuves }]);

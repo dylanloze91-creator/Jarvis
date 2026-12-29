@@ -92,9 +92,9 @@ export function consigneEnquete(analyse: QuestionSavoir, oral: boolean): string 
     '- Si deux pages se contredisent, dis-le et donne les deux, avec une preuve pour chacune.',
     causes
       ? '- La question porte sur une cause : donne deux à quatre causes possibles écrites dans les pages, sans dire laquelle est la plus courante, et pour chacune l’essai simple qui permet de trancher s’il est écrit. Une cause par ligne, commençant par « - ».'
-      : '- « reponse » : UNE phrase courte, ce qui est demandé et rien d’autre. « precisions » : deux phrases au plus, seulement une condition ou une exception qui change la réponse, chacune avec sa preuve ; sinon une liste vide. Pas de lien, pas de nom de site, pas de question.',
+      : '- « reponse » : UNE phrase courte, ce qui est demandé et rien d’autre. « precisions » : deux au plus, seulement une condition ou une exception qui change la réponse ; pour chacune, « texte » (ta phrase, en français), « page » et « extrait » (sa preuve, recopiée mot pour mot) ; sinon une liste vide. Pas de lien, pas de nom de site, pas de question.',
     ...(oral ? ['- La réponse sera lue à voix haute : phrases courtes, deux ou trois en tout.'] : []),
-    `Réponds en JSON seulement : {"trouve":true,"reponse":"…",${causes ? '' : '"precisions":[],'}"preuves":[{"page":1,"extrait":"…"}]}`,
+    `Réponds en JSON seulement : {"trouve":true,"reponse":"…",${causes ? '' : '"precisions":[{"texte":"…","page":1,"extrait":"…"}],'}"preuves":[{"page":1,"extrait":"…"}]}`,
   ].join('\n');
 }
 
@@ -102,7 +102,7 @@ export function demandeEnquete(question: string, pages: readonly PageLue[], refu
   return [
     ...pages.map((page, index) => `=== Page ${index + 1} — ${page.titre} (${siteSavoir(page.url)}) ===\n${page.texte}`),
     `=== Fin des pages ===\nQuestion : ${question}`,
-    ...(refus.length ? [`Ta réponse précédente a été refusée : ${refus.join(' ; ')}. ${valeurSeule ? 'Cette fois, mets dans « reponse » la valeur demandée seule, en quelques mots, sans « precisions », et dans « preuves » la phrase ou la ligne où elle est écrite. Si elle n’est écrite nulle part, réponds' : 'Corrige-la, ou réponds'} {"trouve":false}.`] : []),
+    ...(refus.length ? [`Ta réponse précédente a été refusée : ${refus.join(' ; ')}. ${valeurSeule ? 'Cette fois, mets dans « reponse » la valeur demandée seule, dans une phrase très courte, sans « precisions », et dans « preuves » la phrase ou la ligne où elle est écrite. Si elle n’est écrite nulle part, réponds' : 'Corrige-la, ou réponds'} {"trouve":false}.`] : []),
   ].join('\n\n');
 }
 
@@ -195,11 +195,10 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   const lu = lireObjetJson(signesSimples(brut));
   // Une phrase seule, ou un objet par précision : le modèle ne rend pas toujours la forme demandée.
   const recues: unknown[] = Array.isArray(lu?.precisions) ? lu.precisions : lu?.precisions ? [lu.precisions] : [];
-  const ecrites = recues.map((one) => {
-    const objet = one && typeof one === 'object' ? (one as Record<string, unknown>) : null;
-    const texte = objet ? (objet.texte ?? objet.precision ?? objet.phrase ?? objet.condition) : one;
-    return typeof texte === 'string' ? texte.replace(/\s+/g, ' ').trim() : null;
-  });
+  const lues = recues.map((one) => precisionEcrite(one));
+  const ecrites = lues.map((one) => one.texte);
+  // La preuve d'une précision vaut comme les autres : retrouvée mot pour mot dans les pages, ou jetée.
+  const preuvesEnPlus = lues.flatMap((one) => one.preuves);
   const proposees = ecrites.filter((one): one is string => Boolean(one) && !/^aucune?(?: (?:précision|condition|exception))?s?[.!]?$/i.test(one!));
   // Une forme illisible n'est jamais dite, mais elle disait peut-être une condition.
   const illisible = ecrites.includes(null);
@@ -210,13 +209,48 @@ function reponseProuvee(brut: string, question: string, analyse: QuestionSavoir,
   const precisions: string[] = [];
   for (const seule of proposees) {
     if (precisions.length >= 2) break;
-    const essai: Controle = controlerReponse(JSON.stringify({ ...lu, reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${seule}` }), question, analyse, pages);
+    const essai: Controle = controlerReponse(JSON.stringify({ ...lu, preuves: [...(Array.isArray(lu?.preuves) ? (lu.preuves as unknown[]) : []), ...preuvesEnPlus], reponse: `${controle.reponse.replace(/([^.!?])$/, '$1.')} ${seule}` }), question, analyse, pages);
     if (essai.ok) {
       controle = essai;
       precisions.push(seule);
     }
   }
   return { controle, nue, precisions, condition: precisions.length < proposees.length || illisible || enlevees };
+}
+
+const CLES_PHRASE = ['texte', 'precision', 'phrase', 'condition', 'raison', 'remarque', 'note', 'explication'] as const;
+
+/**
+ * Une précision telle que le modèle l'a écrite, jugée sur son contenu et non sur ses noms de champs (testeur, 29/12 :
+ * 41 précisions sur 47 perdues pour leur forme). La phrase : sous n'importe lequel des noms courants, ou seule. Pas de
+ * phrase mais un passage recopié en français : c'est lui qui se dit, il sera contrôlé comme le reste. Ses preuves :
+ * « preuve », « extrait », « preuves », avec ou sans numéro de page.
+ */
+function precisionEcrite(one: unknown): { texte: string | null; preuves: Array<{ page?: unknown; extrait: string }> } {
+  const propre = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.replace(/\s+/g, ' ').trim() : null);
+  if (!one || typeof one !== 'object') return { texte: propre(one), preuves: [] };
+  const objet = one as Record<string, unknown>;
+  const preuves: Array<{ page?: unknown; extrait: string }> = [];
+  const page = objet.page ?? objet.preuve_page;
+  const garder = (value: unknown, pageDite: unknown): void => {
+    if (Array.isArray(value)) return value.forEach((each) => garder(each, pageDite));
+    if (value && typeof value === 'object') {
+      const dedans = value as Record<string, unknown>;
+      return garder(dedans.extrait ?? dedans.texte ?? dedans.citation, dedans.page ?? pageDite);
+    }
+    const extrait = propre(value);
+    if (extrait) preuves.push({ page: pageDite, extrait });
+  };
+  garder(objet.preuve, page);
+  garder(objet.preuves, page);
+  garder(objet.extrait, page);
+  garder(objet.citation, page);
+  let texte: string | null = null;
+  for (const cle of CLES_PHRASE) texte ??= propre(objet[cle]);
+  // Seulement un passage recopié : il ne se dit que s'il est en français.
+  const recopie = preuves[0]?.extrait;
+  if (!texte && recopie && !estLangueEtrangere(recopie) && !aEcritureEtrangere(recopie)) texte = recopie;
+  return { texte, preuves };
 }
 
 export type Controle = { ok: true; reponse: string; preuves: Preuve[] } | { ok: false; trouve: boolean; refus: string[] };
@@ -230,9 +264,13 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
   const refus: string[] = [];
   const preuves: Preuve[] = [];
   for (const one of Array.isArray(lu.preuves) ? (lu.preuves as Array<{ page?: unknown; extrait?: unknown } | null>) : []) {
-    const page = pages[Number(one?.page) - 1];
     const extrait = typeof one?.extrait === 'string' ? one.extrait.trim() : '';
-    if (!page || !extrait) continue;
+    if (!extrait) continue;
+    // Sans numéro (la preuve d'une précision, souvent) : la page est celle où le passage est recopié mot pour mot.
+    // Un numéro dit doit être le bon : une page qui n'existe pas reste un refus.
+    const sansNumero = one?.page === undefined || one?.page === null;
+    const page = sansNumero ? pages.find((each) => !extraitDansLaPage(each.texte, extrait, { min: 8, max: 400 })) : pages[Number(one?.page) - 1];
+    if (!page) continue;
     const rejet = extraitDansLaPage(page.texte, extrait, { min: 8, max: 400 });
     if (rejet) refus.push(`preuve de la page ${Number(one?.page)} : ${rejet}`);
     else if (parleDUnVoisin(extrait, analyse)) refus.push(`preuve de la page ${Number(one?.page)} : elle parle d’un autre modèle`);
@@ -242,7 +280,8 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
 
   // Une preuve jetée n'arrête pas tout : ce qui compte, c'est que la réponse tienne sur les autres.
   const manques: string[] = [];
-  if (reponse.length < 3) manques.push('réponse vide');
+  // « 5V » est une réponse : deux signes suffisent s'il y a un chiffre.
+  if (reponse.length < (/\d/.test(reponse) ? 2 : 3)) manques.push('réponse vide');
   if (reponse.length > 1400) manques.push('réponse trop longue');
   if (/https?:\/\//.test(reponse)) manques.push('lien dans la réponse');
   if (estNonReponse(reponse)) return { ok: false, trouve: false, refus: ['la réponse dit que les pages ne répondent pas'] };
