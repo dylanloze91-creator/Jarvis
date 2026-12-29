@@ -124,13 +124,21 @@ type Event = {
   choices?: Array<{ finish_reason?: string | null; delta?: Delta }>;
 };
 
-async function* events(body: ReadableStream<Uint8Array>, seen: { end: boolean }): AsyncGenerator<Event> {
+async function* events(body: ReadableStream<Uint8Array>, seen: { end: boolean; aborted: () => boolean }): AsyncGenerator<Event> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let rest = '';
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      let done: boolean;
+      let value: Uint8Array | undefined;
+      try {
+        ({ done, value } = await reader.read());
+      } catch (error) {
+        // Annulé par Jarvis : l'annulation passe. Strata arrêté en route : la réponse est coupée, et c'est dit plus bas.
+        if (seen.aborted()) throw error;
+        return;
+      }
       if (done) return;
       rest += decoder.decode(value, { stream: true });
       const lines = rest.split(/\r?\n/);
@@ -169,14 +177,14 @@ function readArguments(text: string): unknown {
 const NS = 1_000_000;
 
 /** La réponse de Strata, rendue ligne à ligne comme Ollama la rend. */
-async function* ollamaLines(model: string, source: ReadableStream<Uint8Array>, now: () => number): AsyncGenerator<Record<string, unknown>> {
+async function* ollamaLines(model: string, source: ReadableStream<Uint8Array>, now: () => number, aborted: () => boolean = () => false): AsyncGenerator<Record<string, unknown>> {
   const start = now();
   let first: number | null = null;
   const calls = new Map<number, { name: string; arguments: string }>();
   let usage: Event['usage'];
   let timings: Event['timings'];
   let reason: string | null = null;
-  const seen = { end: false };
+  const seen = { end: false, aborted };
   for await (const event of events(source, seen)) {
     if (event.error) {
       const raw = typeof event.error === 'string' ? event.error : (event.error.message ?? '');
@@ -203,7 +211,7 @@ async function* ollamaLines(model: string, source: ReadableStream<Uint8Array>, n
   }
   // Ni fin annoncée ni raison d'arrêt : la réponse est coupée, elle ne passe pas pour entière.
   if (!seen.end && reason === null) {
-    yield { error: 'Strata a coupé sa réponse avant la fin.' };
+    yield { error: 'Strata s’est arrêté avant la fin de sa réponse. Redemande-le-moi.' };
     return;
   }
   const end = now();
@@ -314,7 +322,8 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
     // Charger d'avance : chez Strata, pas chez Ollama.
     if (path === 'generate') {
       try {
-        const loaded = await send(`${base}/load`, { method: 'POST', ...(signal ? { signal } : {}) });
+        // Strata refuse (415) une demande sans cet en-tête.
+        const loaded = await send(`${base}/load`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', ...(signal ? { signal } : {}) });
         await loaded.text().catch(() => '');
         // 503 : il charge déjà. Dans les deux cas rien à charger ailleurs.
         if (loaded.ok || loaded.status === 503) return json({ model, response: '', done: true });
@@ -350,7 +359,7 @@ export function strataFetch(inner: typeof fetch, transport: StrataTransport): ty
       if (tooLong || (response.status >= 400 && response.status < 500)) throw new ProviderError(tooLong ?? `Strata a refusé la demande (${response.status}) : ${raw.slice(0, 200)}`, response.status);
       return relay(response.status === 503 ? 'Strata met trop longtemps à charger Qwen 4' : `Strata a répondu par une erreur (${response.status})`);
     }
-    const lines = ollamaLines(model, response.body, () => performance.now());
+    const lines = ollamaLines(model, response.body, () => performance.now(), () => signal?.aborted === true);
     if (body.stream === false) {
       const all = await whole(lines);
       return json(all, all.error ? 502 : 200);

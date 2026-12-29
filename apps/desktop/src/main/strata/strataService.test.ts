@@ -49,6 +49,8 @@ function monde(strataSettings: Settings['strata'], more: Partial<Pick<Settings, 
     if (url.startsWith(STRATA)) {
       if (!m.vivant) throw new TypeError('fetch failed');
       if (url.endsWith('/health')) return new Response(JSON.stringify({ service: 'strata', max_context: 131_072, loaded: m.chezStrata }));
+      // Comme le vrai : une demande sans cet en-tête est refusée (vu par le testeur le 29/12).
+      if (init?.method === 'POST' && new Headers(init.headers).get('content-type') !== 'application/json') return new Response('send application/json', { status: 415 });
       if (url.includes('/unload')) {
         m.appels.pop();
         m.appels.push('POST strata/unload');
@@ -225,6 +227,7 @@ describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
       expect(plan.args).toEqual(['D:\\strata\\controle\\serve\\server.py', '--engine', 'strata', '--config', 'D:\\strata\\qwen4.json', '--host', '127.0.0.1', '--port', '8099', '--owner-fd', '0', '--lazy', '--offline']);
       expect(plan.env).toMatchObject({ STRATA_OFFLINE: '1', STRATA_NO_AUTO_UPDATE: '1' });
       expect(strataLaunchPlan({ enabled: true }, 8099)).toBeNull();
+      expect(strataLaunchPlan({ ...LAUNCH, composants: 'D:\\strata\\composants' }, 8099)).toMatchObject({ env: { STRATA_COMPONENTS_DIR: 'D:\\strata\\composants' } });
       const refused: Array<Record<string, unknown>> = [{ dossier: 'strata" & calc' }, { dossier: '\\\\serveur\\partage' }, { config: 'D:\\strata\\qwen4.exe' }, { config: '--host=0.0.0.0.json' }];
       for (const bad of refused) expect(strataLaunchPlan({ ...LAUNCH, ...bad } as Settings['strata'], 8099)).toHaveProperty('error');
     });

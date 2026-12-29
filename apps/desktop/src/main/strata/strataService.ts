@@ -280,7 +280,8 @@ export class StrataService {
       return health?.loaded ? 'bloque' : health || !(await this.answers(base)) ? 'libre' : 'bloque';
     }
     try {
-      const response = await this.send(`${base}/unload?wait=5`, { method: 'POST', signal: AbortSignal.timeout(8_000) });
+      // Strata refuse (415) une demande sans cet en-tête.
+      const response = await this.send(`${base}/unload?wait=5`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(8_000) });
       const body = (await response.json().catch(() => ({}))) as { status?: string };
       if (response.ok && (body.status === 'unloaded' || body.status === 'not loaded')) return 'libre';
       if (response.status === 409) return 'occupe';

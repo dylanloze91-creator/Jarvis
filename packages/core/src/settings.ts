@@ -461,7 +461,8 @@ export const settingsSchema = z.object({
    * les autres modèles restent sur Ollama. Absent ou coupé : Jarvis d'avant. `url` : l'adresse de Strata, en boucle
    * locale (absente : `http://127.0.0.1:8099`). Avec `dossier` (le dossier de Strata) et `config` (le fichier de
    * configuration que `strata launch` a écrit une fois : modèle, taille du contexte, carte), Jarvis lance et arrête
-   * Strata lui-même. Pas de défaut Zod.
+   * Strata lui-même ; `composants` : le dossier des moteurs de Strata, si `config` en nomme un sans son chemin
+   * (`component:…`). Pas de défaut Zod.
    */
   strata: z
     .object({
@@ -469,6 +470,7 @@ export const settingsSchema = z.object({
       url: z.string().max(200).optional(),
       dossier: z.string().max(260).optional(),
       config: z.string().max(260).optional(),
+      composants: z.string().max(260).optional(),
     })
     .optional(),
   /**

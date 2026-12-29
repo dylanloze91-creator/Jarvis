@@ -119,7 +119,7 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
 
   it('une réponse coupée en route, ou une erreur dans le flux, ne passe jamais pour une réponse entière', async () => {
     const cut = world(() => new Response(`data: ${JSON.stringify(delta({ content: 'début' }))}\n\n`));
-    await expect(coder(cut.fetch).complete({ system: 's', prompt: 'p', maxTokens: 50 })).rejects.toThrow('coupé sa réponse');
+    await expect(coder(cut.fetch).complete({ system: 's', prompt: 'p', maxTokens: 50 })).rejects.toThrow('arrêté avant la fin de sa réponse');
     const whole = await cut.fetch('http://x/api/chat', { method: 'POST', body: JSON.stringify({ model: CODE, stream: false }) });
     expect(whole.status).toBe(502);
     const error = world(() => sse({ error: { message: 'request exceeds the context window: prompt (9 tokens) in the context (8)' } }));
@@ -164,6 +164,29 @@ describe('Qwen 4 par Strata (tâche 05d)', () => {
     expect(reply).toMatchObject({ message: { content: '{"a":1}', thinking: 'hm' }, done: true });
     expect(seen.ollama.length).toBe(1);
     expect(toOpenAIRequest({ model: 'q', format: { type: 'object' } })).toMatchObject({ response_format: { type: 'json_schema', json_schema: { schema: { type: 'object' } } } });
+  });
+
+  it('Strata tué pendant une réponse : une phrase en français, jamais « aborted » ; `/load` porte l’en-tête qu’il exige', async () => {
+    const dying = (): Response => {
+      let sent = false;
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            if (sent) return controller.error(new Error('aborted'));
+            sent = true;
+            controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(delta({ content: 'début' }))}\n\n`));
+          },
+        }),
+      );
+    };
+    const killed = world(dying);
+    const failure = await coder(killed.fetch).complete({ system: 's', prompt: 'p', maxTokens: 50 }).then(() => null, (error: Error) => error.message);
+    expect(failure).toContain('Strata s’est arrêté avant la fin de sa réponse');
+    expect(failure).not.toContain('aborted');
+    const headers: Array<string | null> = [];
+    const loading = strataFetch(fetch, { enter: async () => ({ base: STRATA }), failed: async () => true, send: (async (_url: unknown, init?: RequestInit) => (headers.push(new Headers(init?.headers).get('content-type')), new Response('{}'))) as typeof fetch });
+    await loading('http://x/api/generate', { method: 'POST', body: JSON.stringify({ model: CODE, keep_alive: '30m' }) });
+    expect(headers).toEqual(['application/json']);
   });
 
   it('Strata seulement sur ce PC', async () => {

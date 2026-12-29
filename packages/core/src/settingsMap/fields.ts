@@ -95,6 +95,7 @@ export const SETTINGS_FIELD_MAP: Record<string, SettingsFieldLocation> = {
   'strata.url': { category: 'brain', subcategory: 'orchestra', highlight: 'strata' },
   'strata.dossier': { category: 'brain', subcategory: 'orchestra', highlight: 'strata' },
   'strata.config': { category: 'brain', subcategory: 'orchestra', highlight: 'strata' },
+  'strata.composants': { category: 'brain', subcategory: 'orchestra', highlight: 'strata' },
   'jeu.enabled': { category: 'services', subcategory: 'jeu', highlight: 'jeu' },
   'yeux.enabled': { category: 'services', subcategory: 'yeux', highlight: 'yeux' },
   'holo.enabled': { category: 'services', subcategory: 'holo', highlight: 'holo-enabled' },

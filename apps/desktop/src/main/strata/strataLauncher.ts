@@ -11,6 +11,7 @@
  * rien gardé sur le disque. Jarvis ne le modifie pas.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Settings } from '@jarvis/core';
@@ -39,6 +40,8 @@ export function strataLaunchPlan(strata: StrataSettings | undefined, port: numbe
   if (!strata?.dossier?.trim()) return null;
   const dossier = strata.dossier.trim();
   const config = strata.config?.trim() ?? '';
+  const composants = strata.composants?.trim() ?? '';
+  if (composants && !LOCAL_PATH.test(composants)) return { error: 'Le dossier des composants de Strata n’est pas un chemin de ce PC : je ne lance pas Strata.' };
   if (!config) return { error: 'Il manque le fichier de configuration de Strata (réglage « config ») : je ne lance pas Strata.' };
   if (!LOCAL_PATH.test(dossier) || !LOCAL_PATH.test(config) || !/\.json$/i.test(config))
     return { error: 'Le dossier de Strata ou son fichier de configuration n’est pas un chemin de ce PC : je ne lance pas Strata.' };
@@ -48,6 +51,7 @@ export function strataLaunchPlan(strata: StrataSettings | undefined, port: numbe
     // `--host` fixé ici : quoi que dise la configuration, Strata n'écoute que sur ce PC.
     args: [join(dossier, 'serve', 'server.py'), '--engine', 'strata', '--config', config, '--host', '127.0.0.1', '--port', String(port), '--owner-fd', '0', '--lazy', '--offline'],
     env: {
+      ...(composants ? { STRATA_COMPONENTS_DIR: composants } : {}),
       // Jamais de mise à jour ni de téléchargement tout seul, rien d'ajouté au PATH.
       STRATA_OFFLINE: '1',
       STRATA_UPDATE_CHECK: '0',
@@ -56,7 +60,7 @@ export function strataLaunchPlan(strata: StrataSettings | undefined, port: numbe
       CUDA_DEVICE_ORDER: 'PCI_BUS_ID',
       PYTHONUTF8: '1',
     },
-    key: JSON.stringify([dossier, config, port]),
+    key: JSON.stringify([dossier, config, port, composants]),
   };
 }
 
@@ -69,7 +73,9 @@ export interface StrataProcessDeps {
 
 function defaultSpawn(plan: StrataLaunchPlan): ChildProcess {
   // L'entrée est le tuyau qui relie Strata à Jarvis : fermé, Strata s'arrête. Sa sortie n'est pas lue (il a son journal).
-  return spawn(plan.python, plan.args, { cwd: plan.cwd, env: { ...process.env, ...plan.env }, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
+  // Strata exige d'un serveur « tenu par un autre programme » une clé tirée au hasard pour ce lancement ; elle n'est écrite nulle part.
+  const env = { ...process.env, ...plan.env, STRATA_OWNER_ATTEST_KEY: randomBytes(32).toString('hex') };
+  return spawn(plan.python, plan.args, { cwd: plan.cwd, env, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'] });
 }
 
 async function defaultKillTree(pid: number): Promise<void> {
