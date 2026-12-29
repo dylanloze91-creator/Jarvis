@@ -329,3 +329,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - **Petit défaut connu** : quand un site du fabricant est écarté parce qu'il ne donne pas la valeur dite, la raison affichée reste « une seule source, peu connue », ce qui n'est pas tout à fait le cas.
   - **Pas réglé** : la précision « sur un module 1 canal, limités à 10 A » jetée ; je n'ai pas sa réponse brute sous les yeux côté règles, dis-moi le refus écrit si tu le rejoues.
   - **Contrôles** : types et style bons ; savoir : 774 verts (2 nouveaux, pièces inventées). Suite complète pas relancée. Pas relu.
+- 29/12, 23 h 20 (vérificateur, neuvième passage) : je prends la carte, contrôles sans Windows de `7b01a178` (ce qui a changé depuis `5f1f69b4`, compris).
