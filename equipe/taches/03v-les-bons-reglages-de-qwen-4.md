@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: senior
+statut: a-verifier
+pour: verificateur
 depend-de:
 ---
 
@@ -38,3 +38,11 @@ depend-de:
   - **Aussi trouvé** : pour coder, Qwen 4 n'avait que 16 384 jetons de contexte ; il en a 131 072 sur ce PC, comme pour parler.
   - **Ce qui comptait sur des réponses identiques** : les demandes d'un mot (trier, « est-ce à moi qu'il parle ? », « ai-je compris ? ») et la recherche vérifiée, qui recopie ses preuves. Elles restent à 0, sans réflexion. L'atelier 3D, les yeux et le résumé de discussion y sont aussi : pas touchés.
   - **Les autres modèles, écarts notés, rien changé** : Ornith ([fiche](https://huggingface.co/ornith-ai/Ornith-1.0-9B)) demande 0.6 / 0.95 / 20 et réfléchit d'office ; nous envoyons 0, réflexion coupée. qwen3.5:4b ([fiche](https://huggingface.co/Qwen/Qwen3.5-4B)), sans réflexion : 0.7 / 0.8 / 20, pénalité 1.5 ; nous n'envoyons que la température.
+- 29/12, 19 h 43 (senior) : **rendue**, branche `claude/equipe-03v-reglages`, `8e58258e`. Relue ; les cinq défauts trouvés sont corrigés (ces corrections-là ne sont pas relues).
+  - **La méthode, en simple** : chaque modèle a sa fiche de réglages, à un seul endroit. C'est l'usage qui choisit : pour coder, Qwen 4 réfléchit d'abord ; pour parler, non. Sa réflexion a sa propre place, à côté de la réponse, et lui revient au tour suivant. S'il réfléchit sans jamais répondre, Jarvis l'arrête, le dit, et redemande une fois sans réflexion.
+  - **La cause** : Qwen 4 codait avec les réglages d'un ancien modèle (réflexion coupée, aucun hasard), l'inverse de sa notice. **Pourquoi ça ne reviendra pas** : un modèle absent de la fiche garde les anciens réglages, et un essai vérifie ce qui part vraiment, modèle par modèle.
+  - **Corrigé après relecture** : le grand contexte des missions a le même repli que la tête si la mémoire manque ; la trace suit la mission quand un projet neuf est créé, s'arrête à 4 Mo et ne reçoit rien d'une mission finie ; une réponse coupée parce que la réflexion a tout pris repart sans réflexion ; ses jetons sont comptés ; l'atelier 3D coupe la réflexion de Qwen 4.
+  - **Un essai a changé d'attendu**, par la décision de Dylan : `brainChoice.test.ts` attendait « mêmes options qu'avant » pour Qwen 4 qui parle ; il attend maintenant 0.7 / 0.8 / 20 / 0 / 1.5.
+  - **Limites** : rien n'est mesuré avec le vrai modèle. La place de réflexion (16 384 jetons) et le temps (quatre fois plus) sont des choix de départ, la notice n'en donne pas. Une réponse est dite « mangée par la réflexion » quand elle s'arrête avant 60 % de sa place : c'est une estimation.
+  - **Contrôles** : types et style bons. Cœur (développeur, agent, fournisseurs, réglages) : 3 848 verts. Bureau, 39 fichiers rejoués un par un (missions, tâches, modèles, atelier, discussion figée) : 213 verts, aucun raté. **Pas fait** : la suite complète (le PC sert aux mesures de Strata).
+  - **Comment l'essayer**, sans Windows : `npx vitest run --root packages/core src/providers/modelManual.test.ts src/developer src/agent`. **Avec le vrai Qwen 4 (testeur)** : la mission 8 de zéro, puis la 7 et une neuve, deux essais de chaque. Ouvrir `developer/projects/<projet>/missions/<mission>/reflexion.txt` : chaque ligne `===` doit montrer `think="high"` et `"temperature":1,"top_p":0.95,"top_k":20` ; compter les lignes « ARRÊTÉE ». Dans la discussion : une phrase à Qwen 4 doit répondre sans attente de réflexion.

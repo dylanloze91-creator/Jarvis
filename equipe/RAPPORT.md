@@ -6,12 +6,12 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 19 h 15.
+Écrit le 29/12, 19 h 43.
 
-- **Les bons réglages de Qwen 4** (03v) : écrits et poussés. Il réfléchit pour coder, pas pour parler. Relecture en cours ; pas encore essayé avec le vrai Qwen 4.
-- **Trouvé en route** : pour coder, il n'avait aussi qu'un huitième de la place qu'il a pour parler. Corrigé.
-- **Ensuite** : Qwen 4 toujours par Strata (05d). Le traducteur du testeur laisse déjà passer ces réglages.
-- **Presque finie** : une mission ne corrige plus les tests des autres (03t).
+- **Les bons réglages de Qwen 4** (03v) : rendus, à vérifier. Il réfléchit pour coder, pas pour parler. Pas encore mesuré avec le vrai Qwen 4 : le testeur a lancé la mission 8.
+- **Qwen 4 par Strata** (05d) : le premier temps est écrit. Avec un réglage, tout ce qui va à Qwen 4 part à Strata ; s'il tombe, Ollama prend le relais et Jarvis le dit. Pas encore essayé avec le vrai Strata.
+- **Reste ce soir** : que Jarvis lance et arrête Strata lui-même.
+- **Rendue aussi** : une mission ne corrige plus les tests des autres (03t).
 - **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
 
 ## Testeur
