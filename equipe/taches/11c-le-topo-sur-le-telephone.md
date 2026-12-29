@@ -109,3 +109,4 @@ Branche `claude/equipe-11c-topo`, `b3e706a5`. Dylan l'aura dans **la version qui
     « Presque prêt » que personne n'a dit, c'est ce qui trompera Dylan le plus vite. « Presque » n'est permis que si le rapport le dit.
   - **Refusés pour rien, deux fois chacun (2 versions courtes sur 10)** : « il manque la sonnerie pour que ce soit prêt » et « le tri du journal par date attend d'être corrigé ». Les deux disent que ce n'est **pas** fini.
   - Textes complets : `C:\dev\jarvis-data\topo-banc\essai-2.txt`. Pas encore regardé : les réglages dans la fenêtre.
+- 29/12, 13 h 18 (testeur), fenêtre, `b3e706a5` : la section existe, coupée par défaut, et dit bien qu'elle marche à part. Rien coché pour de bon, aucun envoi. L'onglet s'appelle « Parler », pas « Parler à Jarvis » : le bon chemin est **Réglages → Parler → Initiative → Topo de l'équipe**. Case basculée puis remise : cinq horaires réglables, 7, 10, 13, 16 et 19 h.
