@@ -1,6 +1,6 @@
 # Règles de l'équipe Jarvis
 
-Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les deux agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
+Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les trois agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
 
 ## Qui fait quoi
 
@@ -8,7 +8,8 @@ Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les de
 | --- | --- | --- |
 | Planification | Dylan et Claude (le chat) | choisissent les tâches et leur ordre (`equipe/taches/`) |
 | Développeur senior | Claude Code, « Jarvis senior » | construit |
-| Testeur manager | Claude Code, « Jarvis testeur » | essaie, valide ou renvoie, fusionne, forme l'apprenti |
+| Vérificateur | Claude Code, « Jarvis verificateur » | vérifie en premier tout ce qui se passe de la carte graphique, valide ou renvoie, fusionne |
+| Testeur manager | Claude Code, « Jarvis testeur » | essaie avec le vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
 | Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
 | Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
 
@@ -16,7 +17,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Les tâches
 
-- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior ou testeur).
+- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, verificateur ou testeur). **Le senior rend toujours une carte avec `pour: verificateur`** ; le vérificateur la valide, la renvoie, ou la passe au testeur s'il faut le vrai modèle.
 - Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour au senior), ou `attend-dylan` (dire quoi, en une phrase).
 - Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
@@ -25,10 +26,10 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Git
 
-- `claude/equipe` est la branche commune, la base de la future version. **Seul le testeur y met du code**, une fois validé. Les deux y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
+- `claude/equipe` est la branche commune, la base de la future version. **Seuls le vérificateur et le testeur y mettent du code**, une fois validé. Tous y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
 - Le senior travaille sur `claude/equipe-<numéro>-<sujet>`, partie de `origin/claude/equipe`. Il pousse au moins toutes les heures : du travail non poussé est du travail perdu.
 - Jamais : `main`, `--force`, `reset --hard`, suppression d'une branche ou d'une copie de travail. Un conflit de code que tu ne comprends pas : arrête cette tâche, dis-le sur la carte, prends la suivante.
-- Chaque agent reste dans sa copie (`C:\dev\Jarvis-senior`, `C:\dev\Jarvis-testeur`). Les autres copies de `C:\dev` se lisent, ne se modifient pas.
+- Chaque agent reste dans sa copie (`C:\dev\Jarvis-senior`, `C:\dev\Jarvis-testeur`, `C:\dev\Jarvis-verificateur`). Les autres copies de `C:\dev` se lisent, ne se modifient pas.
 
 ## Ce que l'équipe fait seule, et ce qui attend Dylan
 
@@ -75,13 +76,21 @@ Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rie
 
 - Délègue : une page à lire ou une recherche simple → `chercheur` (Haiku) ; recherche croisée ou repérage dans le code → `chercheur-croise` (Sonnet). Pas pour une petite chose. Tu gardes les décisions et le code, et tu revérifies les chiffres importants.
 - `docs/historique/CLAUDE-complet-2026-12-28.md` ne se lit que par morceaux.
-- Pas d'autre agent permanent.
+- Pas d'autre agent permanent que ces trois.
 
 ## La carte graphique
 
-- **Seul le testeur s'en sert.** Le senior teste sans vrai modèle.
+- **Seul le testeur s'en sert.** Le senior et le vérificateur travaillent sans vrai modèle.
 - Avant chaque usage : `nvidia-smi`. Si un jeu ou un logiciel de Dylan s'en sert, remets à plus tard et fais un travail sans carte. Dylan est souvent sur son PC tard le soir : il passe toujours avant.
 - N'arrête que les programmes que tu as lancés. Libère le modèle quand tu as fini.
+
+## La mémoire et le processeur
+
+Trois agents et Qwen 4 sur un seul PC : lancées ensemble, les suites de tests ratent par lenteur, et la mémoire a déjà été presque pleine.
+
+- **Une seule suite complète à la fois.** Avant : regarde `C:\dev\jarvis-data\suite-en-cours.txt`. Absent, ou vieux de plus de 40 minutes : écris-y ton poste et l'heure, lance, puis efface-le. Sinon, lis du code ou lance seulement les essais du domaine touché.
+- Un essai rouge pour un délai dépassé se rejoue seul avant d'être appelé un échec.
+- Moins de 6 Go de mémoire libre : rien de lourd, et ferme ce que tu as ouvert.
 
 ## Le dépôt est public
 

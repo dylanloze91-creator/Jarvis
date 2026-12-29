@@ -11,8 +11,8 @@ depend-de: 03b
 > **Ordre du moment, demandé par Dylan le 29 décembre à 9 h 56 : les réparations en attente d'abord.**
 >
 > 1. Les quatre de Jarvis Développeur : 03e, 03h, 03i, 03j.
-> 2. Puis 10c et 10d.
-> 3. Une réparation que le senior rend entre-temps (03f, 03g, 03k, 03l) passe avant 10c et 10d.
+> 2. Puis la 10c, avec le vrai modèle.
+> 3. La 10d et les réparations rendues par le senior (03f, 03g, 03k, 03l, 08a) passent d'abord chez le **vérificateur**. S'il n'a pas encore démarré (aucune carte `en-cours` à son nom), prends-les toi-même.
 >
 > Finis la mission ou l'essai en cours, sans le couper. Ensuite, **pas de nouvelle mission de Qwen 4 tant que cette pile n'est pas vide**, sauf si elle sert à vérifier une de ces réparations, ou pendant un travail qui n'a pas besoin de la carte graphique. Même soin que d'habitude : aller plus vite n'est pas valider plus facilement. Pile vide : efface cet encadré et reprends la mission 3.
 
