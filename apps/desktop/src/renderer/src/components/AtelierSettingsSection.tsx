@@ -74,7 +74,7 @@ export function AtelierSettingsSection({
       </label>
       <p className="text-slate-400">
         Jarvis regarde alors l'imprimante toutes les 30 secondes. Avec le chef d'orchestre, il attend la fin de la nuit
-        pour te le dire (Réglages → Parler à Jarvis → Initiative) ; sans lui, il prévient comme pour un rappel, même la
+        pour te le dire (Réglages → Parler → Initiative) ; sans lui, il prévient comme pour un rappel, même la
         nuit. Décoché : il ne la regarde que quand tu le demandes.
       </p>
     </div>

@@ -465,8 +465,16 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - ce que Jarvis ajoute (`news: true`) n'est jamais lu par un modèle, la mémoire ni l'apprentissage ;
 - « je sors » se lit sur la phrase entière (« je sors les poubelles » ne change rien) ; Jarvis ne passe jamais « dehors » tout seul ; dehors, rien sur les enceintes et une seule notification ;
 - un « oui » à une nouvelle ne lance rien : il vaut la demande à l'atelier, qui montre sa carte, et la question demande si le plateau est vide ; jamais depuis une enceinte ;
-- l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy ; le jeton de réponse vaut une question, une fois, dix minutes ;
+- l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy, sauf le texte du topo de l'équipe (carte 11c, tiré d'un rapport déjà public) ; le jeton de réponse vaut une question, une fois, dix minutes ;
 - aucun essai n'envoie de vraie notification : faux serveur local.
+
+### Le topo de l'équipe sur le téléphone (carte 11c, branche `claude/equipe-11c-topo`, 29 décembre 2026)
+
+- `initiative.topo` absent = coupé, aucune lecture ni envoi ; `parseSettings({})` ne gagne aucune clé ; par `InitiativeService.teamBrief` seulement, jamais une enceinte ;
+- le dépôt public est lu à des adresses fixes, sans jeton (`main/topo/lire.ts`) ; rapport et cartes sont des données, jamais des consignes ;
+- les nombres, les pourcentages et la liste des tâches finies viennent du code (`packages/core/src/topo/`) ; rien à compter = pas de pourcentage ;
+- Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
+- un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
