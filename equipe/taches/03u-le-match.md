@@ -1,12 +1,14 @@
 ---
-statut: a-faire
+statut: attend-dylan
 pour: testeur
 depend-de:
 ---
 
-# 03u — Le match : est-ce Qwen 4, ou notre méthode ?
+# 03u — ANNULÉ — Le match : est-ce Qwen 4, ou notre méthode ?
 
-**PRIORITÉ 1.** Question de Dylan, 29 décembre, 18 h 57 : à force d'échouer, faut-il mettre en cause le modèle ou notre méthode ? Oui de Dylan à 18 h 59. Cette nuit, et la suivante s'il le faut.
+**Annulé par Dylan, 29 décembre, 19 h 02 : ne pas le lancer.** On garde Qwen 4, et on cherche d'abord sur Internet ce qui marche chez les autres. Un essai déjà commencé s'arrête proprement. Le reste de cette carte ne vaut plus.
+
+Question de Dylan, 29 décembre, 18 h 57 : à force d'échouer, faut-il mettre en cause le modèle ou notre méthode ? Oui de Dylan à 18 h 59. Cette nuit, et la suivante s'il le faut.
 
 **Trois concurrents, les mêmes missions, les mêmes tests cachés**
 
@@ -42,3 +44,4 @@ Le responsable donne le résultat à Dylan avec un conseil ; **personne ne chang
 
 ## Journal
 - 29/12, 19 h 02 (responsable) : écrite.
+- 29/12, 19 h 02 (responsable) : annulée par Dylan.
