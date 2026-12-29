@@ -16,13 +16,13 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Testeur
 
-Écrit le 29/12, 15 h 40.
+Écrit le 29/12, 17 h 52.
 
-- **Bon dans mes essais, j'attends le vérificateur** : cinq choses. Annuler une mission en parlant ; « lance la mission que tu as proposée » ; la discussion de Développeur qui ne descendait plus au bout de 80 messages (trouvée et réparée par moi) ; « Mon monde » et le carnet de réponses ; le topo de l'équipe, dix textes justes sur dix, plus rien d'inventé.
-- **Je me suis trompé sur Tavily** : il n'est pas en panne et rien ne dit que le quota de Dylan est vide. J'avais oublié de remettre sa clé dans mon Jarvis d'essai. Mes trois examens d'aujourd'hui (9 et 11 sur 20, le troisième arrêté) ont été passés sans Tavily et ne disent pas ce que vaut la recherche avec lui.
-- **Raté** : la méthode censée aider Qwen 4 à ne rien oublier. Mission 3 refaite de zéro : 7 cas sur 9, comme sans elle, mais deux fois plus vite. Il écrit un essai par cas, mais un essai qui ne peut pas rater, et Jarvis annonce « Réussie ». Repartie chez le senior.
-- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre, aucune de plus aujourd'hui depuis ce matin. Le calcul des supports d'impression est arrivé à 8 cas sur 9 ; il le refait de zéro en ce moment.
-- **À demander à Dylan** : un oui écrit dans ma session pour reprendre sa clé Tavily dans le coffre de sa Jarvis, la mettre dans mon Jarvis d'essai le temps d'un examen (20 à 60 recherches), puis la retirer. Inutile de regarder son compte Tavily, c'était mon erreur. Et : un quart d'heure de sa vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand il est à son bureau, une photo d'essai avec la webcam.
+- **Dans la version commune depuis cet après-midi** : annuler une mission en parlant ; lancer ou refuser une mission proposée avec ses mots ; la discussion de Développeur qui suit le dernier message ; « Mon monde » et le carnet de réponses. Suite complète verte.
+- **La recherche avec ta clé Tavily : 11 sur 20, il en fallait 16.** Rien de faux n'est annoncé comme sûr, mais cinq fois Jarvis lit les bonnes pages puis dit « rien trouvé de sûr », parce qu'un détail en trop fait jeter toute la réponse. Repartie chez le senior. Ta clé est retirée de mon Jarvis d'essai.
+- **Trouvé et réparé** : Qwen 4 relisait les mêmes fichiers sans jamais écrire, parce que Jarvis lui donnait trop peu de place. Il écrit maintenant au premier passage. Reste un point, chez le correcteur.
+- **Qwen 4, l'apprenti** : 2 missions réussies sur 8 prévues par la fenêtre, aucune de plus aujourd'hui depuis ce matin. Les supports d'impression, refaits de zéro : raté, 4 cas sur 9. Il voit son erreur, mais la corrige au hasard ; le senior s'en occupe.
+- **À demander à Dylan** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, un oui pour la webcam.
 - **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
 
 ## Vérificateur

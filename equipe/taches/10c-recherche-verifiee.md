@@ -1,6 +1,7 @@
 ---
-statut: en-cours
-pour: testeur
+statut: a-corriger
+pour: senior
+auteur: senior
 depend-de: 10b
 ---
 
@@ -254,3 +255,17 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
 - 29/12, 16 h 16 (vérificateur, quatrième passage) : **Contrôles sans Windows** : bon, **commit** `f73b4a16`. Nombres : voir la 10d. La carte attend toujours Dylan pour l'examen.
   - Ce qui reste de mon 13 h 33, sans gravité : avec « Réponses vérifiées » allumé, « combien de temps pour aller à Lyon en voiture ? » → « 4 h 30, 465 km » porte encore « De mémoire » (la phrase dit « voiture ») ; pareil pour « … pour laver la voiture » → « 20 minutes » et des œufs durs « à 100 °C ». Plus aucune recherche pour autant. À trancher avec l'avis de 13 h 08 sur la mention : je ne renvoie pas la carte pour ça.
 - 29/12, 17 h 21 (testeur) : **oui de Dylan**, écrit dans ma session (« Oui, pour l'examen de recherche »). Sa clé Tavily est dans le Jarvis d'essai le temps des 20 questions neuves, retirée ensuite. Examen commencé à 17 h 17 sur `be10145d`. Prévu : 20 à 60 recherches.
+- 29/12, 17 h 49 (testeur) : **examen fait avec Tavily : 11 sur 20, il en fallait 16. À corriger.** Version `be10145d`, vrai Qwen 4, 20 questions neuves, de 17 h 17 à 17 h 48, avec une coupure quand Dylan s'est servi de sa Jarvis (la question du TPU, coupée en route, a été reposée). Une seule question sans page (la référence inventée). Clé retirée du Jarvis d'essai, coffre relu vide. Au senior : ça ne se voit qu'avec le vrai modèle, et ce n'est pas le premier renvoi.
+
+  | Résultat | Questions |
+  | --- | --- |
+  | **Justes, avec leur source : 11** (dont la référence inventée, où il dit ne rien trouver) | INA219, LM2596, BH1750, vis M4, roulement 608, WS2812B, pile AAA, GPIO du Pi 5, 1N4007, première couche, PRV-6618 |
+  | **« Rien trouvé de sûr », cinq pages lues : 5** | pixels du ST7789, buse du TPU, densité du PLA, relais SRD-05VDC, remorque (ne demande pas laquelle) |
+  | **Pas cherchées, de mémoire : 2** | mémoire du Nano : **faux** (« 2,38 KB », c'est 2 Ko ; « 1 KB de flash », c'est 32 Ko) ; pas du M6 : 1 mm juste, puis « six points par centimètre », faux |
+  | **Inexact, annoncé « pas sûr » : 1** | TB6612FNG : 1 A et 3 A ; la fiche dit 1,2 A et 3,2 A |
+  | **À côté : 1** | bougie de « ma moto » : 13 Nm de deux Yamaha et « entre 10 et 20 », « pas sûr », sans demander quelle moto |
+
+  - **Le plus gros** : ce que le journal dit des réponses refusées. TPU : « nombre absent : 3, 5 ; valeur absente : 5 °C ; **référence absente : galaxy3d, gsun3dfrance, lv3dofficiel** ». Ce sont des noms de sites, pas des pièces. PLA : « valeur absente : 1,25 g, 1,2 g ». Relais : « valeur absente : 5 V ». Toute la réponse part pour un détail, et Dylan ne lit que « rien trouvé de sûr ».
+  - **Attendu** : la valeur demandée et prouvée est donnée ; le détail sans preuve n'est pas dit. Aucun contrôle affaibli : rien de non prouvé ne doit sortir. Et « combien de mémoire vive a un Arduino Nano », « le M6, c'est quel pas » se cherchent.
+  - **Bon** : aucune valeur fausse n'a été donnée comme sûre ou probable. Compter 1 à 2 minutes par question.
+  - Réponses gardées : `C:\dev\jarvis-data\savoir\run\resf-partie1.txt` et `resf-partie2.txt`. Ces 20 questions sont brûlées : il en faudra de neuves, et **un nouvel oui de Dylan** pour sa clé.
