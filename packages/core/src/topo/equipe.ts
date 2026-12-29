@@ -55,8 +55,8 @@ const LABEL = /^\s*(?:[-*]\s+)?\*\*[^*]+\*\*|^\s*#/;
 /** « Rien, sauf ton accord pour… » est une question. */
 const NOTHING = /^(?:rien|aucune?(?: question)?|neant|non|pas de question|-|—)(?: (?:pour l.instant|pour le moment|de neuf|de plus|du tout|a demander|aujourd.hui))*[\s.!]*$/;
 
-/** « Rien. Il cochera lui-même la case. » : une précision, pas une demande. */
-const nothingAsked = (said: string): boolean => NOTHING.test(said) || (/^(?:rien|aucune?(?: question)?)\s*\.\s/.test(said) && !/\?|\b(?:accord|sauf|faut|faudra|besoin|merci de|peux-tu)\b/.test(said));
+/** « Rien. Il cochera lui-même la case. » : une précision. Tout autre ajout reste une demande : mieux vaut une ligne de trop qu'une demande perdue. */
+const nothingAsked = (said: string): boolean => NOTHING.test(said) || (/^(?:rien|aucune?(?: question)?)\s*\.\s/.test(said) && !/\?/.test(said) && /\b(?:il|dylan)\b[^.]*\blui-meme\b/.test(said));
 
 export function readTeamReport(text: string): TeamReport {
   const parts: TeamReport['parts'] = {};
@@ -78,24 +78,33 @@ export function readTeamReport(text: string): TeamReport {
   return { parts, questions };
 }
 
-/** « - **En cours** : Qwen 4, mission 3… », « L'apprenti a raté… » : jusqu'au bout du point. « Avec le vrai Qwen 4 » parle d'un essai. */
-const APPRENTICE = /(^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?|[.!?]\s+)(?=(?:\*\*)?(?:jarvis\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\p{L}\d])(?!\s*(?:et|ou) ))/iu;
-const APPRENTICE_LABEL = /^\s*(?:[-*]\s+)?\*\*(?:jarvis\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\p{L}\d])/iu;
+const HIM = "(?:jarvis\\s+)?(?:l.)?(?:qwen 4|apprenti)(?![\\p{L}\\d])";
+/** Une phrase sur son travail : elle commence par lui, ou parle de sa mission. */
+const ABOUT_HIM = new RegExp(`^(?:\\*\\*)?${HIM}|(?<!\\p{L})(?:missions?|essais?)(?!\\p{L})[^.!?]{0,30}(?:de |\\()${HIM}`, 'iu');
+/** Le modèle choisi dans les réglages porte le même nom. */
+const THE_MODEL = /(?:qwen 4|apprenti)(?:\*\*)?\s*:?\s*(?:pour (?:coder|discuter|répondre)|peut |se (?:choisit|règle)|est (?:choisi|proposé|le modèle)|et |ou )/iu;
+/** « Les trois premiers ont raté. Il recommence. » : la suite de ce qui est dit de lui. */
+const GOES_ON = /^(?:il|elle|ses|son|sa|lui|encore|(?:(?:les?|la|une?|l.)\s*)?(?:(?:deux|trois|quatre|cinq|\d+)\s+)?(?:premi|deuxi|second|troisi|quatri|cinqui|derni|autre|suivant))/iu;
+const ITS_LABEL = /^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?/;
 
 function splitApprentice(body: string): { own: string; apprentice: string } {
   const own: string[] = [];
   const apprentice: string[] = [];
   // Un point et ses lignes de suite.
   for (const item of body.split(/\n(?=[-*]\s|\s*$)/)) {
-    const found = ASKED.test(item.split('\n')[0]!) ? null : APPRENTICE.exec(item);
-    if (!found) {
-      own.push(item);
-      continue;
+    const label = ITS_LABEL.exec(item)![0];
+    if (ASKED.test(item.split('\n')[0]!)) own.push(item);
+    else if (new RegExp(`\\*\\*${HIM}`, 'iu').test(label) && !THE_MODEL.test(item)) apprentice.push(item.trim());
+    else {
+      const [his, others]: [string[], string[]] = [[], []];
+      let before = false;
+      for (const sentence of item.slice(label.length).split(/(?<=[.!?])\s+(?=[\p{Lu}«])/u)) {
+        before = THE_MODEL.test(sentence) ? false : ABOUT_HIM.test(sentence) || (before && GOES_ON.test(sentence));
+        (before ? his : others).push(sentence);
+      }
+      if (his.length) apprentice.push(`${others.length ? '- ' : label}${his.join(' ')}`.trim());
+      if (others.length) own.push(his.length ? `${label}${others.join(' ')}` : item);
     }
-    const start = APPRENTICE_LABEL.test(item) ? 0 : found.index + found[0].length;
-    const label = /^\s*(?:[-*]\s+)?(?:\*\*[^*\n]+\*\*\s*:?\s*)?/.exec(item)![0];
-    apprentice.push(start > label.length ? `- ${item.slice(start).trim()}` : item.trim());
-    if (start > label.length) own.push(item.slice(0, start).trimEnd());
   }
   return { own: own.join('\n').trim(), apprentice: apprentice.join('\n') };
 }

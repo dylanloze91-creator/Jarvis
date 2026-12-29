@@ -112,6 +112,7 @@ describe('contrôler sans modèle', () => {
     ['un nombre inventé en lettres', GOOD.replace('Il construit', 'Encore douze essais et il construit'), /nombre 12/],
     ['une tâche validée qui en cache une autre', GOOD.replace('Il refait l\'examen de la recherche', 'Il a validé les rappels en premier et le minuteur est terminé'), /ligne FINI/],
     ...['est corrigée', 'est faite', 'est résolue', 'est améliorée et installée', 'est sortie', 'a été corrigée', 'est maintenant disponible'].map((end): [string, string, RegExp] => [`« ${end} » pour une tâche à vérifier`, GOOD.replace('SUITE: Le minuteur en grand', `SUITE: La recherche ${end}`), /ligne FINI/]),
+    ...['Le topo envoyé à ton téléphone est terminé', 'La boîte à idées est prête', 'La recherche marche à présent', 'La mission sur les idées est passée', 'La mission des idées est un succès', 'La recherche est OK', 'Il n’y a pas de doute la recherche est terminée', 'Comme avant la recherche est terminée'].map((line): [string, string, RegExp] => [`« ${line} »`, GOOD.replace('SUITE: Le minuteur en grand', `SUITE: ${line}`), /ligne FINI/]),
     ['du texte libre', 'Bonjour Dylan, tout est fini !', /COINCE manque/],
   ])('refuse %s', (_name, reply, reason) => {
     expect(wrongs(reply)).toMatch(reason);
@@ -136,7 +137,7 @@ describe('contrôler sans modèle', () => {
     expect(assembleTopo(readTopoDraft(GOOD), none, at(9, 45))).toMatch(/^À toi : Attend ton accord : « Couper la parole »\./);
   });
 
-  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Le minuteur sera bientôt prêt', 'Il reprend à 11h le minuteur', 'La recherche doit être corrigée', 'La recherche est à corriger', 'Il fait des essais', 'La sortie du son sera testée'])('un texte courant passe : %s', (line) => {
+  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Le minuteur sera bientôt prêt', 'Il reprend à 11h le minuteur', 'La recherche doit être corrigée', 'La recherche doit être corrigée et installée', 'Ce n’est pas encore publié et installé chez toi', 'Le minuteur est prêt à être essayé', 'Pas grand-chose de neuf à signaler', 'Il repart sur du neuf', 'La recherche rate encore, correction en cours', 'La recherche est à corriger', 'Il fait des essais', 'La sortie du son sera testée'])('un texte courant passe : %s', (line) => {
     const withHour = state();
     withHour.report.parts.senior += ' À 11h.';
     expect(checkTopo(readTopoDraft(GOOD.replace('Il construit le minuteur en grand', line)), withHour, null)).toEqual([]);
@@ -144,6 +145,18 @@ describe('contrôler sans modèle', () => {
 
   it.each(['Il teste la recherche, 9 réponses sur 20 validées pour l’instant', 'Il a validé les rappels en premier', 'Il attend les deux réponses de Dylan sur la recherche'])('refusé pour rien par le vrai Qwen 4, passe : %s', (line) => {
     expect(wrongs(GOOD.replace('Il refait l\'examen de la recherche', line))).toBe('');
+  });
+
+  it.each(['Il a réussi 2 missions sur 8 prévues', '2 missions réussies sur 8 prévues', 'Il a réussi deux de ses 8 missions'])('le compte de l’apprenti passe : %s', (line) => {
+    const counted = state();
+    counted.report.parts.jarvis += ' 2 missions réussies sur 8 prévues.';
+    expect(checkTopo(readTopoDraft(GOOD.replace('Il apprend à garder les idées', line)), counted, null)).toEqual([]);
+  });
+
+  it('seul son travail le suit ; le modèle « Qwen 4 » des réglages, non', () => {
+    const { parts } = readTeamReport('## Testeur\n\n- **Validé** : huit réparations. Qwen 4 peut être choisi pour coder. Tous les tests sont verts.\n- **Bon** : Qwen 4 se choisit dans les réglages.\n- **Raté** : la mission 3 de Qwen 4 a échoué. Un quatrième essai tourne. La voix reste en panne.');
+    expect(parts.jarvis).toBe('- la mission 3 de Qwen 4 a échoué. Un quatrième essai tourne.');
+    expect(parts.testeur).toBe('- **Validé** : huit réparations. Qwen 4 peut être choisi pour coder. Tous les tests sont verts.\n- **Bon** : Qwen 4 se choisit dans les réglages.\n- **Raté** : La voix reste en panne.');
   });
 
   it('ce qui est dit de l’apprenti quitte la partie du testeur ; un essai « avec le vrai Qwen 4 » y reste', () => {
@@ -156,7 +169,7 @@ describe('contrôler sans modèle', () => {
   it('« rien. » suivi d’une précision ne demande rien ; suivi d’une demande, si', () => {
     const asked = (text: string): string[] => readTeamReport(`## Senior\n\n- **À demander à Dylan** : ${text}`).questions;
     expect(asked('rien. Il cochera lui-même la case.')).toEqual([]);
-    for (const text of ['Rien. Ah si : la couleur te plaît ?', 'Rien, sauf ton accord pour la photo.', 'Rien. Il faudra une photo du bureau.']) expect(asked(text)).toHaveLength(1);
+    for (const text of ['Rien. Dis-moi si la couleur te va.', 'Rien. J’attends ton feu vert pour publier.', 'Rien. Il te reste à brancher la webcam.', 'Aucune question. Envoie-moi une photo du bureau.', 'Rien. Ah si : la couleur te plaît ?', 'Rien, sauf ton accord pour la photo.', 'Rien. Il faudra une photo du bureau.']) expect(asked(text)).toHaveLength(1);
   });
 
   it('rien d’écrit sur quelqu’un : « pas de nouvelles », même si le modèle invente', () => {

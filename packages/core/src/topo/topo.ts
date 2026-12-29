@@ -126,16 +126,22 @@ export function readTopoDraft(reply: string): TopoDraft {
 }
 
 /** « Il termine », « il valide » parlent d'un travail en cours : seul ce qui est annoncé fait compte. */
-const SAYS_DONE = /(?<![\p{L}])(?:finie?s?|terminée?s?|validée?s?|bouclée?s?|réussie?s?|livrée?s?|réglée?s?|réparée?s?|prête?s?|corrigée?s?|résolue?s?|améliorée?s?|installée?s?|publiée?s?|ajoutée?s?|intégrée?s?|fusionnée?s?|achevée?s?|débloquée?s?|remplacée?s?|disponibles?|opérationnel(?:le)?s?|mise?s? à jour|en ligne|(?<=(?:est|sont|été|c.est|tout)(?: (?:bien|enfin|déjà|maintenant))? )(?:faite?s?|sortie?s?)|au point|en place|(?:marche|fonctionne)(?:nt)?(?= (?:maintenant|enfin|bien|parfaitement|désormais|très bien)|\s*[.!]?$))(?![\p{L}])/giu;
-const NOT_DONE = /(?<![\p{L}])(?:pas|jamais|bient[oô]t|presque|non|rien|aucune?|sera|seront|serait|doit|doivent|devra|devrait|peut|faut|à|quand|d[eè]s qu.|une fois|avant)(?![\p{L}])[^,.;:!?]{0,40}$|[aà] moiti[eé]\s*$/iu;
+const SAYS_DONE = /(?<![\p{L}])(?:finie?s?|terminée?s?|validée?s?|bouclée?s?|réussie?s?|livrée?s?|réglée?s?|réparée?s?|prête?s?(?! à )|corrigée?s?|résolue?s?|améliorée?s?|installée?s?|publiée?s?|ajoutée?s?|intégrée?s?|fusionnée?s?|achevée?s?|débloquée?s?|remplacée?s?|disponibles?|opérationnel(?:le)?s?|mise?s? à jour|en ligne|ok|succès|gagnée?s?|passe(?:nt)? (?:tou[st]e?s? )?(?:les|mes|ses) (?:\p{L}+ )?(?:tests|essais|contrôles)|(?<=(?:est|sont|été) )passée?s?|(?<=(?:est|sont|été|c.est|tout)(?: (?:bien|enfin|déjà|maintenant))? )(?:faite?s?|sortie?s?)|au point|en place|(?:marche|fonctionne)(?:nt)?(?= (?:maintenant|à présent|enfin|bien|parfaitement|désormais|très bien)|\s*[.!]?$))(?![\p{L}])/giu;
+const NOT_DONE = /(?<![\p{L}])(?:pas|jamais|bient[oô]t|presque|non|rien|aucune?|sera|seront|serait|quand|d[eè]s qu.|une fois|avant (?:que|d.))(?![\p{L}])[^,.;:!?]{0,40}$|[aà] moiti[eé]\s*$/iu;
+/** « À corriger », « doit être corrigée et installée ». « Envoyé à ton téléphone est terminé » : non. */
+const TO_DO = /(?<![\p{L}])(?:à|doit|doivent|devra|devrait|peut|faut)(?: (?:encore|être|bien|d.abord))*(?: \p{L}+ et)?\s*$/iu;
+/** « Il n'y a pas de doute » n'excuse rien. */
+const NO_EXCUSE = /(?:pas|aucun|sans|plus) (?:de |d.)?(?:doute|souci|problème)s?|comme avant/giu;
+/** « 7 points sur 10 validés », « réussi 2 de ses 8 missions » : un compte, pas une fin. */
+const COUNT = /(?:\p{L}+ )?(\d+)(?![\d.,]\d)[^,.;:!?\d]{0,40}? (?:sur|de)(?: (?:ses|mes|leurs|nos|les))? (\d+)(?![.,]\d)[^,.;:!?\d]{0,20}/gu;
 const NOTHING_DONE = /^(?:rien|aucune?)(?![\p{L}])/iu;
 
-function claimsDone(text: string): boolean {
+function claimsDone(said: string): boolean {
+  const text = inDigits(said.replace(NO_EXCUSE, (excuse) => '·'.repeat(excuse.length)));
+  const counts = [...text.matchAll(COUNT)].filter((one) => Number(one[1]) < Number(one[2])).map((one) => [one.index, one.index + one[0].length] as const);
   return [...text.matchAll(SAYS_DONE)].some((found) => {
     const before = text.slice(0, found.index);
-    // « 7 points sur 10 validés » : un compte, pas une fin.
-    const count = /(\d+)[^,.;:!?\d]{0,30} sur (\d+)[^,.;:!?\d]{0,20}$/u.exec(before);
-    return !NOT_DONE.test(before) && !(count && Number(count[1]) < Number(count[2]));
+    return !NOT_DONE.test(before) && !TO_DO.test(before) && !counts.some(([from, to]) => found.index >= from && found.index < to);
   });
 }
 
@@ -143,8 +149,11 @@ function claimsDone(text: string): boolean {
 function claimsWrongly(text: string, state: TeamState): boolean {
   const best = (clause: string, done: boolean): number =>
     Math.max(0, ...state.cards.filter((card) => (card.status === 'validee') === done).map((card) => sharedWords(clause, `${card.title} ${card.slug.replace(/-/g, ' ')}`)));
-  return text.split(/[,;.!?]\s|\s(?:et|mais|puis)\s/u).some((clause) => claimsDone(clause) && !(best(clause, true) > best(clause, false)));
+  return text.split(/[,;.!?]\s|\s(?:et|mais|puis)\s(?=(?:les?|la|l.|il|elle|on|son|sa|ses|ton|ta|tes|tout|une?)(?!\p{L}))/iu).some((clause) => claimsDone(clause) && !(best(clause, true) > best(clause, false)));
 }
+
+/** Des mots de tout le monde : ils ne disent pas de qui est le travail. */
+const COMMON_WORK = /(?<!\p{L})(?:essa[iy]|test|correct|corrig|rat|cours|mission|version|attend|encore|dernier|premier|commun|tâche)\p{L}*/giu;
 
 const NO_NEWS = /^(?:pas|aucune?|rien) (?:de |d.)?(?:nouvelles?|neuf|écrit)/iu;
 
@@ -182,7 +191,7 @@ export function checkTopo(draft: TopoDraft, state: TeamState, before: Record<str
   for (const { member, text } of members) {
     if (!text) wrong.push(`La ligne ${member.toUpperCase()} manque.`);
     else if (parts[member] && NO_NEWS.test(text)) wrong.push(`Il y a des nouvelles de ${MEMBER_NAMES[member]} dans le rapport : ${cut(parts[member], 200)}`);
-    else if (member !== 'jarvis' && parts.jarvis && sharedWords(text, parts.jarvis) >= 2 && sharedWords(text, parts.jarvis) > sharedWords(text, parts[member] ?? '')) wrong.push(`« ${cut(text, 80)} » : c’est le travail de Jarvis l’apprenti, pas celui du ${MEMBER_NAMES[member]}.`);
+    else if (member !== 'jarvis' && parts.jarvis && sharedWords(text.replace(COMMON_WORK, ' '), parts.jarvis) >= 2 && !sharedWords(text.replace(COMMON_WORK, ' '), parts[member] ?? '')) wrong.push(`« ${cut(text, 80)} » : c’est le travail de Jarvis l’apprenti, pas celui du ${MEMBER_NAMES[member]}.`);
   }
 
   // Les nombres du rapport et des titres ; ni les numéros de tâches, ni ceux des questions.
@@ -210,7 +219,7 @@ const WORDS = 'deux trois quatre cinq six sept huit neuf dix onze douze treize q
 const DIGITS: Record<string, string> = Object.fromEntries(WORDS.map((word, index) => [word, word === 'vingt' ? '20' : String(index + 2)]));
 /** « Quatre » compte comme « 4 » ; ni « les deux », ni le nom de Qwen 4. */
 const inDigits = (text: string): string =>
-  text.replace(/qwen ?4/giu, 'Qwen').replace(new RegExp(`(?<![\\p{L}-])(?<!(?:les|ces|ses|tes) )(?:${WORDS.join('|')})(?![\\p{L}-])`, 'giu'), (word) => DIGITS[word.toLowerCase()]!);
+  text.replace(/qwen ?4/giu, 'Qwen').replace(new RegExp(`(?<![\\p{L}-])(?<!(?:les|ces|ses|tes) )(?!(?<=(?:de|du|à|un|tout) )neuf)(?:${WORDS.join('|')})(?![\\p{L}-])`, 'giu'), (word) => DIGITS[word.toLowerCase()]!);
 
 function numbersOf(text: string): Set<string> {
   return new Set((inDigits(text).match(/\d+(?:[.,]\d+)*/g) ?? []).map((one) => one.replace(/,/g, '.')));
