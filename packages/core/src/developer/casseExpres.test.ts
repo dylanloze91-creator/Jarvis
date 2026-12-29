@@ -1,25 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { breakSource, onlyTheseTests, survived } from './casseExpres.js';
-import { casesWithoutTest, howToBreak, testsOfCase, weakTest } from './taskMethod.js';
+import { breakSource, onlyTheseTests, readNotes, survived, type AnswerNote } from './casseExpres.js';
+import { answersSeen, judgeCase, SURVIVED, UNPROVEN } from './taskMethod.js';
 import { readTests } from './testAsserts.js';
 
 /** Charge un module écrit en texte. */
 const load = async (source: string): Promise<Record<string, (...args: unknown[]) => unknown>> =>
   (await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}#${Math.random()}`)) as never;
 
-describe('casser le code exprès (tâche 03o, deuxième retour)', () => {
-  it('figé : répond toujours comme la première fois ; quelconque : n’importe quoi', async () => {
+/** Les vraies réponses notées par les fausses fonctions, le temps d'un essai. */
+const noter = async <T,>(fn: () => T | Promise<T>): Promise<{ rendu: T; notes: AnswerNote[] }> => {
+  const lignes: string[] = [];
+  (globalThis as { __jarvisNotes?: string[] }).__jarvisNotes = lignes;
+  try {
+    return { rendu: await fn(), notes: readNotes(lignes.join('\n')) };
+  } finally {
+    delete (globalThis as { __jarvisNotes?: string[] }).__jarvisNotes;
+  }
+};
+
+describe('changer la réponse du code (tâche 03o, troisième retour)', () => {
+  it('figé : toujours la première réponse ; les appels du code entre ses propres fonctions restent vrais', async () => {
     const code = "export const a = (x) => x + 1;\nexport function b(x) { return a(x) * a(x + 1); }\nexport const c = async function (x) { return x; };\nfunction d(x) { return x; }\nexport { d };\nexport const N = 3;\nconst prive = (x) => x;\nexport const e = x => prive(x);\n";
     const fige = await load(breakSource(code, 'fige')!);
     expect([fige.a!(1), fige.a!(5)]).toEqual([2, 2]);
-    // Les appels du code entre ses propres fonctions restent vrais.
     expect([fige.b!(1), fige.b!(9)]).toEqual([6, 6]);
     expect([fige.d!(1), fige.d!(2), fige.e!(4), fige.e!(5)]).toEqual([1, 1, 4, 4]);
-    // Une fonction qui attend ne se fige pas : elle rate, et l'essai rouge ne dit rien.
-    expect(() => fige.c!(1)).toThrow('agit');
     expect(fige.N).toBe(3);
-    const autre = await load(breakSource(code, 'quelconque')!);
-    expect(autre.a!(1)).toEqual({ casse: 'par Jarvis' });
+  });
+  it('une promesse est attendue, puis sa réponse est figée ou changée (le raté du vérificateur, 18 h 58)', async () => {
+    const code = 'export async function f(x) { return x * 2; }\nexport const g = async (x) => { if (x < 0) throw new Error("non"); return { n: x }; };';
+    const fige = await load(breakSource(code, 'fige')!);
+    expect([await fige.f!(1), await fige.f!(5)]).toEqual([2, 2]);
+    expect([await fige.g!(1), await fige.g!(7)]).toEqual([{ n: 1 }, { n: 1 }]);
+    const autre = await load(breakSource(code, 'autre')!);
+    expect([await autre.f!(1), await autre.g!(7), await autre.g!(-1)]).toEqual([3, { n: 8 }, { casse: 'par Jarvis' }]);
   });
   it('une erreur se répète aussi ; une fonction qui s’appelle elle-même donne la vraie première réponse', async () => {
     const m = await load(breakSource("export function f(n) { if (n < 0) throw new Error('non'); return n < 2 ? n : f(n - 1) + f(n - 2); }\nexport default function g(x) { return x; }", 'fige')!);
@@ -29,10 +43,28 @@ describe('casser le code exprès (tâche 03o, deuxième retour)', () => {
     expect(() => n.f!(-1)).toThrow('non');
     expect(() => n.f!(1)).toThrow('non');
   });
-  it('une fonction qui agit sur ce qu’on lui donne ne se fige pas', async () => {
-    const m = await load(breakSource("export function ecarter(i) { i.etat = 'ecartee'; return i; }\nexport function vide() {}", 'fige')!);
-    expect(() => m.ecarter!({ etat: 'neuve' })).toThrow('agit');
-    expect(() => m.vide!()).toThrow('agit');
+  it('le vrai code tourne toujours : une fonction qui agit sur ce qu’on lui donne agit, seule sa réponse est figée', async () => {
+    const m = await load(breakSource("export function ecarter(i) { i.etat = 'ecartee'; return i.etat; }\nexport function vide() {}", 'fige')!);
+    const [un, deux] = [{ etat: 'neuve' }, { etat: 'gardee' }];
+    const { rendu, notes } = await noter(() => [m.ecarter!(un), m.ecarter!(deux), m.vide!()]);
+    expect(rendu).toEqual(['ecartee', 'ecartee', undefined]);
+    expect([un.etat, deux.etat]).toEqual(['ecartee', 'ecartee']);
+    expect(notes).toEqual([{ name: 'ecarter', kind: 'valeur', text: '"ecartee"' }, { name: 'ecarter', kind: 'valeur', text: '"ecartee"' }, { name: 'vide', kind: 'rien', text: 'undefined' }]);
+  });
+  it('« autre » : chaque sorte de réponse devient une autre réponse de la même sorte', async () => {
+    const m = await load(breakSource('export const f = (x) => x;', 'autre')!);
+    expect([m.f!(1), m.f!('a'), m.f!(true), m.f!(null)]).toEqual([2, 'a (change par Jarvis)', false, { casse: 'par Jarvis' }]);
+    expect([m.f!([1, 2]), m.f!([]), m.f!({ etat: 'neuve', n: 1 }), m.f!({})]).toEqual([[2], [{ casse: 'par Jarvis' }], { etat: 'neuve (change par Jarvis)', n: 2 }, { casse: 'par Jarvis' }]);
+    expect(m.f!(new Date(0))).toEqual(new Date(86_400_000));
+    expect(m.f!(new Set([1]))).toEqual(new Set([2, 'casse par Jarvis']));
+    // Les vraies réponses sont notées telles quelles, avant d'être changées.
+    const { notes } = await noter(() => m.f!({ etat: 'neuve' }));
+    expect(notes).toEqual([{ name: 'f', kind: 'valeur', text: '{"etat":"neuve"}' }]);
+  });
+  it('les réponses se notent aussi dans un fichier, pour un essai lancé ailleurs', () => {
+    const out = breakSource('export const f = (x) => x;', 'fige', 'D:/tmp/jarvis-notes.jsonl')!;
+    expect(out).toContain("process.getBuiltinModule('node:fs').appendFileSync(\"D:/tmp/jarvis-notes.jsonl\", line + '\\n')");
+    expect(readNotes('["f","valeur","1"]\nabîmée\n["g","rien","undefined"]\n["h","autre","x"]')).toEqual([{ name: 'f', kind: 'valeur', text: '1' }, { name: 'g', kind: 'rien', text: 'undefined' }]);
   });
   it('« explose » : pour savoir si l’essai s’en sert', async () => {
     const m = await load(breakSource('export const a = (x) => x;', 'explose')!);
@@ -69,38 +101,82 @@ describe('casser le code exprès (tâche 03o, deuxième retour)', () => {
   });
 });
 
-describe('les trois fichiers du vérificateur', () => {
-  const cas = { asked: "reprendre une idée écartée lui rend l'état qu'elle avait avant", check: 'reprendre' };
-  const essai = (corps: string): string => `it("reprendre une idée écartée lui rend l'état qu'elle avait avant", () => { ${corps} });`;
-  /** Un code faux qui rend toujours « neuve », tel que l'essai le voit une fois figé. */
-  const reste = (corps: string): boolean => {
-    const reprendre = (): { etat: string } => ({ etat: 'neuve' });
-    try {
-      new Function('reprendre', 'expect', 'a', 'b', corps)(reprendre, expect, {}, {});
-      return true;
-    } catch {
-      return false;
-    }
+/**
+ * Le jugement entier, sans lire l'essai : le corps de l'essai tourne pour de bon, devant le vrai module puis devant ses
+ * versions qui répondent faux. Code et essais inventés, sur le modèle des essais creux du vérificateur.
+ */
+describe('un essai creux n’est jamais « prouvé », code ordinaire ou asynchrone', () => {
+  const ETATS = "const avant = new Map();\nfunction ecarterVrai(i) { avant.set(i.id, i.etat); return { ...i, etat: 'ecartee' }; }\nfunction reprendreVrai(i) { return { ...i, etat: avant.get(i.id) ?? 'neuve' }; }\n";
+  const MODULES = {
+    ordinaire: `${ETATS}export function ecarter(i) { return ecarterVrai(i); }\nexport function reprendre(i) { return reprendreVrai(i); }\n`,
+    asynchrone: `${ETATS}export async function ecarter(i) { return ecarterVrai(i); }\nexport const reprendre = async (i) => reprendreVrai(i);\n`,
   };
-  it.each([
-    ['reprendre(a);'],
-    ["expect(reprendre(a).etat).toBe('neuve'); expect(reprendre(a).etat).toBeTruthy(); expect(reprendre(a).etat).toContain('neu'); expect(reprendre(a).etat).toMatch(/neu/);"],
-    ["expect(reprendre(a).etat).toBe(`neuve`); expect(reprendre(b).etat).toBe('neuve');"],
-  ])('%s : reste vert, donc ne prouve rien', (corps) => {
-    const [own] = [testsOfCase(cas, [essai(corps)])];
-    expect(casesWithoutTest([cas], [essai(corps)])).toEqual([]);
-    expect(own).toHaveLength(1);
-    expect(howToBreak(cas, own.map(({ test }) => test))).toBe('fige');
-    expect(reste(corps)).toBe(true);
+  const cas = { asked: "reprendre une idée écartée lui rend l'état qu'elle avait avant", check: 'ecarter puis reprendre' };
+  /** Le même corps d'essai sert aux deux modules : `await` ne change rien devant une fonction ordinaire. */
+  const juger = (module: string, corps: string, item: { asked: string; check: string } = cas): Promise<string | null> =>
+    judgeCase(item, async (how) => {
+      const m = await load(breakSource(module, how)!);
+      const lignes: string[] = [];
+      (globalThis as { __jarvisNotes?: string[] }).__jarvisNotes = lignes;
+      try {
+        await new (Object.getPrototypeOf(async () => {}).constructor as new (...args: string[]) => (...args: unknown[]) => Promise<void>)('ecarter', 'reprendre', 'expect', corps)(m.ecarter, m.reprendre, expect);
+        return { green: true, notes: readNotes(lignes.join('\n')) };
+      } catch {
+        return { green: false, notes: readNotes(lignes.join('\n')) };
+      } finally {
+        delete (globalThis as { __jarvisNotes?: string[] }).__jarvisNotes;
+      }
+    });
+  const UN = "const r = await reprendre(await ecarter({ id: 1, etat: 'neuve' }));";
+  const CREUX: [string, string][] = [
+    ['aucune vérification', UN],
+    ['toBeTruthy', `${UN} expect(r.etat).toBeTruthy();`],
+    ['toContain', `${UN} expect(r.etat).toContain('neu');`],
+    ['un modèle de texte', `${UN} expect(r.etat).toMatch(/neu/);`],
+    ['un seul résultat', `${UN} expect(r.etat).toBe('neuve');`],
+    ['le même résultat écrit de deux façons', `${UN} expect(r.etat).toBe(\`neuve\`); expect(r.etat.includes('neu')).toBe(true);`],
+    ['la valeur d’entrée seule', `${UN} expect(r.id).toBe(1);`],
+    ['une boucle de deux « neuve »', "for (const id of [1, 2]) { const r = await reprendre(await ecarter({ id, etat: 'neuve' })); expect(r.etat).toBe('neuve'); }"],
+    ['deux départs, mais le second jamais regardé', `${UN} expect(r.etat).toBe('neuve'); await reprendre(await ecarter({ id: 2, etat: 'gardee' }));`],
+  ];
+  const JUSTES: [string, string][] = [
+    ['deux départs, deux résultats', `${UN} expect(r.etat).toBe('neuve'); const s = await reprendre(await ecarter({ id: 2, etat: 'gardee' })); expect(s.etat).toBe('gardee');`],
+    ['toEqual sur deux départs', "expect(await reprendre(await ecarter({ id: 1, etat: 'neuve' }))).toEqual({ id: 1, etat: 'neuve' }); expect(await reprendre(await ecarter({ id: 2, etat: 'gardee' }))).toEqual({ id: 2, etat: 'gardee' });"],
+    ['une table', "for (const etat of ['neuve', 'gardee', 'faite']) expect((await reprendre(await ecarter({ id: etat, etat }))).etat).toBe(etat);"],
+  ];
+  for (const [sorte, module] of Object.entries(MODULES)) {
+    it.each(CREUX)(`${sorte}, creux : %s`, async (_nom, corps) => {
+      const why = await juger(module, corps);
+      expect(why).not.toBeNull();
+      expect(why).not.toContain(UNPROVEN);
+      if (_nom === 'un seul résultat') expect(why).toBe('il n’attend qu’un seul résultat (le code a toujours répondu {"id":1,"etat":"neuve"}) : un code qui le rendrait toujours passerait');
+    });
+    it.each(JUSTES)(`${sorte}, juste : %s`, async (_nom, corps) => {
+      expect(await juger(module, corps)).toBeNull();
+    });
+  }
+  it('la demande n’a qu’un résultat : un essai exact est prouvé par la réponse changée, un essai lâche ne l’est pas', async () => {
+    const neuve = { asked: 'une idée reprise redevient neuve', check: 'reprendre' };
+    const module = "export async function reprendre(i) { return { ...i, etat: 'neuve' }; }\nexport function ecarter(i) { return i; }";
+    expect(await juger(module, "expect((await reprendre({ etat: 'faite' })).etat).toBe('neuve');", neuve)).toBeNull();
+    expect(await juger(module, "expect((await reprendre({ etat: 'faite' })).etat).toContain('neu');", neuve)).toBe(SURVIVED.autre);
+    const refus = { asked: 'reprendre refuse une idée sans état', check: 'reprendre' };
+    const strict = "export function reprendre(i) { if (!i.etat) throw new Error('sans état'); return i; }\nexport function ecarter(i) { return i; }";
+    expect(await juger(strict, 'expect(() => reprendre({})).toThrow();', refus)).toBeNull();
   });
-  it('sans pouvoir casser, un essai sans vérification est vu à la lecture', () => {
-    expect(weakTest(cas, [essai('reprendre(a);')])).toBe('il ne vérifie aucun résultat');
-    expect(weakTest(cas, [essai('verifierEtat(a);')])).toBeNull();
+  it('ce que Jarvis ne sait pas mettre à l’épreuve est dit « pas prouvé », jamais jugé à la lecture', async () => {
+    const agit = "export function reprendre(i) { i.etat = 'neuve'; }\nexport function ecarter(i) { i.etat = 'ecartee'; }";
+    expect(await juger(agit, "const i = { etat: 'gardee' }; ecarter(i); reprendre(i); expect(i.etat).toBe('neuve');", { asked: cas.asked, check: 'reprendre' })).toBe(SURVIVED.rien);
+    expect(await juger(MODULES.ordinaire, 'expect(1 + 1).toBe(2);')).toBe(SURVIVED.sansCode);
+    expect(await judgeCase(cas, async () => ({ green: null, notes: [] }))).toBe(SURVIVED.pasMesure);
+    expect(breakSource('export class Idees { reprendre() {} }', 'fige')).toBeNull();
   });
-  it('un seul résultat possible : le code répond n’importe quoi, pas la même chose', () => {
-    const own = (corps: string) => readTests(`it('x', () => { ${corps} });`);
-    expect(howToBreak({ asked: 'la liste n’est jamais modifiée', check: 'x' }, own('expect(f(a)).toEqual([1]);'))).toBe('quelconque');
-    expect(howToBreak({ asked: 'une idée oubliée redevient neuve', check: 'x' }, own("expect(f(a)).toBe('neuve');"))).toBe('quelconque');
-    expect(howToBreak({ asked: 'refuse un nom vide', check: 'x' }, own("expect(() => f('')).toThrow();"))).toBe('quelconque');
+  it('seules les fonctions que le cas nomme comptent : une aide appelée deux fois ne fait pas « plusieurs »', () => {
+    const notes: AnswerNote[] = [{ name: 'creer', kind: 'valeur', text: '1' }, { name: 'creer', kind: 'valeur', text: '2' }, { name: 'reprendre', kind: 'valeur', text: '"neuve"' }];
+    expect(answersSeen({ asked: cas.asked, check: 'reprendre' }, notes)).toBe('un');
+    expect(answersSeen({ asked: cas.asked, check: 'creer, puis reprendre' }, notes)).toBe('plusieurs');
+    expect(answersSeen({ asked: 'une idée reprise redevient neuve', check: 'reprendre' }, notes)).toBe('un-demande');
+    expect(answersSeen({ asked: 'la liste n’est jamais modifiée', check: 'reprendre' }, notes)).toBe('un-demande');
+    expect(answersSeen(cas, [])).toBe('aucune');
   });
 });

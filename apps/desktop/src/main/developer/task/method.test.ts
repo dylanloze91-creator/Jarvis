@@ -24,6 +24,7 @@ const ANCIEN = "export const ecarter = (i) => ({ ...i, etat: 'ecartee' });";
 const NAIF = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant: i.etat });";
 const RETOUCHE = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', avant: String(i.etat) });";
 const JUSTE = "export const ecarter = (i) => (i.etat === 'ecartee' ? i : { ...i, etat: 'ecartee', avant: i.etat });";
+const OUBLI_ASYNC = "export const ecarter = async (i) => ({ ...i, etat: 'ecartee', vu: true });";
 const OUBLI = "export const ecarter = (i) => ({ ...i, etat: 'ecartee', vu: true });";
 /** L'essai de la mission 3 : il part de « neuve », que le code rend de toute façon. */
 const UNE_NEUVE = "it('écarter puis reprendre une idée rend son état, neuve', () => expect(reprendre(ecarter({ etat: 'neuve' })).etat).toBe('neuve'));\n";
@@ -228,7 +229,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
   it('un essai qui attend la valeur par défaut est renvoyé, et le bon essai trouve l’erreur', async () => {
     const { mission: m, task } = await mission('methodesix', { cas: [CAS[0]], premiers: UNE_NEUVE, ecrit: OUBLI, ajout: UNE.replace(UNE_NEUVE, '') });
     expect(rappels).toHaveLength(1);
-    expect(rappels[0]).toContain("il n’attend qu’un seul résultat ('neuve')");
+    expect(rappels[0]).toMatch(/il n’attend qu’un seul résultat \(le code a toujours répondu .*neuve/);
     expect(corrige[0]).toContain('obtenu neuve, attendu gardee');
     expect(m.verdict).toBe('success');
     expect(task.report?.markdown).toContain('Réussie');
@@ -245,10 +246,14 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
   }, 90_000);
 
   it.each([
-    ['un essai qui ne vérifie rien', "it('écarter puis reprendre une idée rend son état', () => { reprendre(ecarter({ etat: 'gardee' })); });\n"],
-    ['le même résultat écrit de deux façons', "it('écarter puis reprendre une idée rend son état', () => { const r = reprendre(ecarter({ etat: 'neuve' })).etat; expect(r).toBe('neuve'); expect(r.includes('neu')).toBe(true); });\n"],
-  ])('%s : le code cassé exprès le laisse vert, jamais « Réussie » (deuxième retour)', async (nom, essai) => {
-    const { mission: m, task } = await mission(nom.length > 30 ? 'methodedouze' : 'methodetreize', { cas: [CAS[0]], premiers: essai, ecrit: OUBLI, ajout: null });
+    ['un essai qui ne vérifie rien', 'methodetreize', OUBLI, "it('écarter puis reprendre une idée rend son état', () => { reprendre(ecarter({ etat: 'gardee' })); });\n"],
+    ['le même résultat écrit de deux façons', 'methodedouze', OUBLI, "it('écarter puis reprendre une idée rend son état', () => { const r = reprendre(ecarter({ etat: 'neuve' })).etat; expect(r).toBe('neuve'); expect(r.includes('neu')).toBe(true); });\n"],
+    // Vérificateur, 29/12, 18 h 58 : les mêmes essais creux devant du code asynchrone étaient dits « Réussie ».
+    ['asynchrone, toBeTruthy', 'methodequatorze', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { expect(reprendre(await ecarter({ etat: 'neuve' })).etat).toBeTruthy(); });\n"],
+    ['asynchrone, toContain', 'methodequinze', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { expect(reprendre(await ecarter({ etat: 'neuve' })).etat).toContain('neu'); });\n"],
+    ['asynchrone, un seul résultat', 'methodeseize', OUBLI_ASYNC, "it('écarter puis reprendre une idée rend son état', async () => { expect(reprendre(await ecarter({ etat: 'neuve' })).etat).toBe('neuve'); });\n"],
+  ])('%s : le code qui répond faux le laisse vert, jamais « Réussie »', async (_nom, depotNom, ecrit_, essai) => {
+    const { mission: m, task } = await mission(depotNom, { cas: [CAS[0]], premiers: essai, ecrit: ecrit_, ajout: null });
     expect(rappels).toHaveLength(1);
     expect(m.verdict).toBeNull();
     expect(m.summary).not.toContain('Réussie');

@@ -79,12 +79,13 @@ import {
   redResults,
   diffCode,
   withoutProbes,
-  weakTest,
   breakSource,
-  howToBreak,
+  judgeCase,
+  readNotes,
+  SURVIVED,
+  UNPROVEN,
   onlyTheseTests,
   survived,
-  survivedWhy,
   type Breakage,
   testsOfCase,
   weakTestsNudge,
@@ -101,7 +102,9 @@ import {
   suiteExpectsTestCounts,
 } from '@jarvis/core';
 import { invalidateProjectInventory } from './projectInventoryCache.js';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodeTaskRun, CodeTaskState } from '../../../shared/developerIpc.js';
@@ -383,18 +386,21 @@ export class TaskRun extends TaskRunBase {
     for (const item of cases) {
       if (!item.check) continue;
       item.tested = !missing.has(item.asked);
-      const why = item.tested ? (weakTest(item, sources, cases) ?? this.brokenRuns.get(item.asked) ?? null) : null;
+      // Seul ce que l'essai a fait devant du code qui répond faux compte : la lecture de l'essai ne décide rien.
+      const why = item.tested ? (this.brokenRuns.get(item.asked) ?? null) : null;
       if (why) item.weak = why;
       else delete item.weak;
     }
     return cases.filter((item) => item.tested === false || item.weak);
   }
 
-  /** Par cas : son essai est resté vert sur du code faux dont il se sert. */
+  /** Par cas : pourquoi son essai ne prouve pas grand-chose, ou n'a pas pu être mis à l'épreuve. */
   private brokenRuns = new Map<string, string>();
 
   /**
-   * Casse le code exprès, le temps de relancer les essais de chaque cas (tâche 03o). Un essai qui reste vert ne prouve rien.
+   * Change exprès ce que le code répond, le temps de relancer les essais de chaque cas (tâche 03o). Le vrai code tourne,
+   * seule sa réponse est changée ; chaque vraie réponse est notée. Un essai resté vert ne prouve rien. Un essai que Jarvis
+   * ne sait pas mettre à l'épreuve est dit « pas prouvé » : il n'est plus jugé à la lecture.
    */
   private async breakOnPurpose(signal: AbortSignal): Promise<void> {
     this.brokenRuns.clear();
@@ -414,37 +420,57 @@ export class TaskRun extends TaskRunBase {
         }
       });
     const sources = files.map(({ source }) => source);
-    for (const item of cases) {
-      const own = testsOfCase(item, sources, cases);
-      const at = own[0]?.file;
-      // Déjà refusé à la lecture, ou réparti dans plusieurs fichiers : deux résultats différents s'y verraient un par fichier.
-      if (at === undefined || own.some(({ file }) => file !== at) || weakTest(item, sources, cases)) continue;
-      const tests = own.map(({ test }) => test);
-      const { path, source } = files[at]!;
-      const place = /^(packages\/core|apps\/desktop)\/(.+)$/.exec(path);
-      const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
-      const suite = suites.find((one) => wanted.includes(one));
-      if (!suite) continue;
-      const green = async (how: Breakage): Promise<boolean | null> => {
-        const broken = code.flatMap((file) => {
-          const text = breakSource(file.source, how);
-          return text ? [{ path: file.path, text }] : [];
-        });
-        if (broken.length !== code.length || signal.aborted) return null;
-        try {
-          for (const file of broken) writeFileSync(join(this.sandbox!.path, file.path), file.text);
-          writeFileSync(join(this.sandbox!.path, path), onlyTheseTests(source, tests));
-          const outcome = await this.call('dev_run_tests', { suite, file: place ? place[2]! : path }, signal);
-          return outcome.status === 'ok' && !signal.aborted ? survived(outcome.data as TestRunSummary, tests) : null;
-        } finally {
-          await this.putBack([...code, { path, source }]);
+    // Hors de la copie isolée : rien de Jarvis n'entre dans le diff.
+    const notesPath = join(tmpdir(), `jarvis-reponses-${randomUUID()}.jsonl`);
+    try {
+      for (const item of cases) {
+        const own = testsOfCase(item, sources, cases);
+        const at = own[0]?.file;
+        // Sans essai : dit ailleurs (« sans essai »).
+        if (at === undefined) continue;
+        const { path, source } = files[at]!;
+        const place = /^(packages\/core|apps\/desktop)\/(.+)$/.exec(path);
+        const wanted = place ? ['test', place[1] === 'packages/core' ? 'test-core' : 'test-desktop'] : suites;
+        const suite = suites.find((one) => wanted.includes(one));
+        // Pas une suite que Jarvis sait relancer essai par essai (Python, .NET) : rien n'est dit, comme avant.
+        if (!suite) continue;
+        // Réparti dans plusieurs fichiers : deux résultats différents s'y verraient un par fichier.
+        if (own.some(({ file }) => file !== at)) {
+          this.brokenRuns.set(item.asked, SURVIVED.pasMesure);
+          continue;
         }
-      };
-      const how = howToBreak(item, tests);
-      // Resté vert, et rouge dès que le faux code explose : l'essai s'en sert bien, et ne voit pas qu'il est faux.
-      if ((await green(how)) !== true || (await green('explose')) !== false) continue;
-      this.brokenRuns.set(item.asked, survivedWhy(how));
-      this.host.log(`Code cassé exprès pour « ${item.asked.slice(0, 80)} » : l’essai reste vert, il ne prouve rien.`);
+        const tests = own.map(({ test }) => test);
+        const green = async (how: Breakage): Promise<boolean | null> => {
+          const broken = code.flatMap((file) => {
+            const text = breakSource(file.source, how, notesPath.replace(/\\/g, '/'));
+            return text ? [{ path: file.path, text }] : [];
+          });
+          if (!broken.length || broken.length !== code.length || signal.aborted) return null;
+          try {
+            rmSync(notesPath, { force: true });
+            for (const file of broken) writeFileSync(join(this.sandbox!.path, file.path), file.text);
+            writeFileSync(join(this.sandbox!.path, path), onlyTheseTests(source, tests));
+            const outcome = await this.call('dev_run_tests', { suite, file: place ? place[2]! : path }, signal);
+            return outcome.status === 'ok' && !signal.aborted ? survived(outcome.data as TestRunSummary, tests) : null;
+          } finally {
+            await this.putBack([...code, { path, source }]);
+          }
+        };
+        const why = await judgeCase(item, async (how) => {
+          const stayed = await green(how);
+          try {
+            return { green: stayed, notes: readNotes(readFileSync(notesPath, 'utf8')) };
+          } catch {
+            return { green: stayed, notes: [] };
+          }
+        });
+        if (signal.aborted) return;
+        if (!why) continue;
+        this.brokenRuns.set(item.asked, why);
+        this.host.log(`Réponses du code changées exprès pour « ${item.asked.slice(0, 80)} » : ${why}.`);
+      }
+    } finally {
+      rmSync(notesPath, { force: true });
     }
   }
 
@@ -496,8 +522,9 @@ export class TaskRun extends TaskRunBase {
       this.brokenRuns.clear();
       // Sans fichier d'essai au plan, le lui demander ne ferait que buter sur « hors du plan ».
       if (!doubts.length || !this.testFiles.length) return null;
-      const [missing, weak] = [doubts.filter((item) => item.tested === false), doubts.filter((item) => item.weak)];
-      return [missing.length ? missingTestsNudge(missing, this.testFiles) : '', weak.length ? weakTestsNudge(weak.map((item) => ({ asked: item.asked, why: item.weak! })), this.testFiles) : ''].filter(Boolean).join('\n\n');
+      // « Pas prouvé » n'est pas un défaut de l'essai : le modèle n'a rien à y refaire.
+      const [missing, weak] = [doubts.filter((item) => item.tested === false), doubts.filter((item) => item.weak && !item.weak.startsWith(UNPROVEN))];
+      return [missing.length ? missingTestsNudge(missing, this.testFiles) : '', weak.length ? weakTestsNudge(weak.map((item) => ({ asked: item.asked, why: item.weak! })), this.testFiles) : ''].filter(Boolean).join('\n\n') || null;
     };
   }
 

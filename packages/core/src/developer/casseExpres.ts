@@ -1,22 +1,48 @@
 import { closing, mask, readTests, type ReadTest } from './testAsserts.js';
 
 /**
- * Casser exprès (tâche 03o, deuxième retour) : un essai ne vaut que s'il devient rouge quand le code est faux. Jarvis remplace,
- * le temps d'un essai, chaque fonction d'un fichier par une fausse. Resté vert avec du faux dont il se sert vraiment, l'essai
- * ne prouve rien. Devenu rouge, ça ne dit rien de bon : le rouge peut venir d'ailleurs, et c'est la lecture qui décide.
+ * Changer la réponse (tâche 03o, troisième retour) : un essai ne vaut que s'il devient rouge quand le code répond faux.
+ * Le vrai code tourne toujours ; Jarvis change seulement ce qu'il rend, juste avant que l'essai le reçoive. La façon dont
+ * le code est écrit ne compte plus : une promesse est attendue, puis sa réponse est changée ; une fonction qui agit sur
+ * ce qu'on lui donne agit comme d'habitude. Chaque vraie réponse est notée : c'est elle, et non la lecture de l'essai,
+ * qui dit si l'essai a vu un résultat ou plusieurs.
  */
 
-/** « fige » : toujours la première réponse. « quelconque » : n'importe quoi. « explose » : une erreur, pour savoir si l'essai s'en sert. */
-export type Breakage = 'fige' | 'quelconque' | 'explose';
+/**
+ * « fige » : toujours la première réponse. « autre » : la vraie réponse, changée (un nombre devient un autre nombre, un
+ * texte un autre texte, une liste perd un élément, une erreur n'en est plus une). « explose » : une erreur, pour savoir
+ * si l'essai se sert du code.
+ */
+export type Breakage = 'fige' | 'autre' | 'explose';
+
+/** Une vraie réponse du code, notée pendant l'essai. */
+export interface AnswerNote {
+  name: string;
+  kind: 'erreur' | 'rien' | 'valeur';
+  text: string;
+}
+
+/** Les réponses notées, relues ; une ligne abîmée est ignorée. */
+export function readNotes(raw: string): AnswerNote[] {
+  return raw.split('\n').flatMap((line) => {
+    try {
+      const [name, kind, text] = JSON.parse(line) as [unknown, unknown, unknown];
+      return typeof name === 'string' && (kind === 'erreur' || kind === 'rien' || kind === 'valeur') && typeof text === 'string' ? [{ name, kind, text }] : [];
+    } catch {
+      return [];
+    }
+  });
+}
 
 /** Une fonction posée au premier niveau du fichier, exportée ou non. */
 const DECLARED = /(?<![\w$.])(export\s+(?:default\s+)?)?(?:(async\s+)?function\s+([A-Za-z_$][\w$]*)|(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;]+)?=(?![=>]))/g;
 
 /**
- * Le même fichier, où chaque fonction exportée est fausse ; `null` : rien à casser, ou une chose exportée qu'on ne sait pas
- * casser (classe, objet, réexport) : l'essai pourrait la viser, et resterait vert à raison.
+ * Le même fichier, où chaque fonction exportée répond faux ; `null` : rien à changer, ou une chose exportée qu'on ne sait
+ * pas envelopper (classe, objet, réexport) : l'essai pourrait la viser, et resterait vert à raison.
+ * `notes` : le fichier où chaque vraie réponse est notée (sans lui, `globalThis.__jarvisNotes` s'il existe).
  */
-export function breakSource(source: string, how: Breakage): string | null {
+export function breakSource(source: string, how: Breakage, notes = ''): string | null {
   const masked = mask(source);
   const listed = new Set([...masked.matchAll(/(?<![\w$.])export\s*\{([^}]*)\}(?!\s*from)/g)].flatMap((list) => list[1]!.split(',').map((one) => one.trim().split(/\s+as\s+/)[0]!)));
   let depth = 0;
@@ -40,28 +66,55 @@ export function breakSource(source: string, how: Breakage): string | null {
     names.set(name, exported);
   }
   if (!names.size || [...masked.matchAll(/(?<![\w$.])export\s+(?!type\b|interface\b|declare\b)/g)].some((found) => !understood(masked, source, found.index + found[0].length, names))) return null;
-  // « this » n'est pas suivi. Un appel fait par le code lui-même reçoit la vraie réponse : seul l'essai voit la fausse.
+  // Un appel fait par le code lui-même reçoit la vraie réponse : seul l'essai voit la fausse.
   const wrappers = [...names].map(([name, exported]) =>
     how === 'explose'
       ? `${exported}function ${name}() { throw new Error('casse par Jarvis'); }`
-      : how === 'quelconque'
-      ? `${exported}function ${name}() { return { casse: 'par Jarvis' }; }`
-      : `var ${name}__memo;
+      : `var ${name}__memo = {};
 ${exported}function ${name}(...a) {
-  if (globalThis.__jarvisDedans) return ${name}__vrai(...a);
-  if (!${name}__memo) {
-    globalThis.__jarvisDedans = true;
-    const avant = __jarvisTexte(a);
-    try {
-      ${name}__memo = { v: ${name}__vrai(...a) };
-      if (${name}__memo.v === undefined || typeof ${name}__memo.v?.then === 'function' || __jarvisTexte(a) !== avant) ${name}__memo = { e: new Error('Jarvis : cette fonction agit, elle ne se fige pas') };
-    } catch (e) { ${name}__memo = { e }; } finally { globalThis.__jarvisDedans = false; }
-  }
-  if ('e' in ${name}__memo) throw ${name}__memo.e;
-  return ${name}__memo.v;
+  if (globalThis.__jarvisDedans) return ${name}__vrai.apply(this, a);
+  let got;
+  globalThis.__jarvisDedans = true;
+  try { got = { v: ${name}__vrai.apply(this, a) }; } catch (e) { got = { e }; } finally { globalThis.__jarvisDedans = false; }
+  if (got.v && typeof got.v.then === 'function') return got.v.then((v) => __jarvisRendu('${name}', ${name}__memo, { v }), (e) => __jarvisRendu('${name}', ${name}__memo, { e }));
+  return __jarvisRendu('${name}', ${name}__memo, got);
 }`,
   );
-  return `${out}${source.slice(copied)}\n${wrappers.join('\n')}\n${how === 'fige' ? 'function __jarvisTexte(a) { try { return JSON.stringify(a); } catch { return String(Math.random()); } }\n' : ''}`;
+  return `${out}${source.slice(copied)}\n${wrappers.join('\n')}\n${how === 'explose' ? '' : helpers(how, notes)}`;
+}
+
+/** Ce que les fausses fonctions partagent : noter la vraie réponse, puis rendre la fausse. */
+function helpers(how: 'fige' | 'autre', notes: string): string {
+  const rendre =
+    how === 'fige'
+      ? "if (!memo.premier) memo.premier = got;\n  if ('e' in memo.premier) throw memo.premier.e;\n  return memo.premier.v;"
+      : "if ('e' in got) return { casse: 'par Jarvis' };\n  return __jarvisAutre(got.v, 0);";
+  return `function __jarvisTexte(v) { try { const t = JSON.stringify(v); return (t === undefined ? String(v) : t).slice(0, 2000); } catch { return 'illisible ' + Math.random(); } }
+function __jarvisRendu(name, memo, got) {
+  const line = JSON.stringify([name, 'e' in got ? 'erreur' : got.v === undefined ? 'rien' : 'valeur', 'e' in got ? '' : __jarvisTexte(got.v)]);
+  try {
+    if (globalThis.__jarvisNotes) globalThis.__jarvisNotes.push(line);
+    else if (${JSON.stringify(notes)}) process.getBuiltinModule('node:fs').appendFileSync(${JSON.stringify(notes)}, line + '\\n');
+  } catch {}
+  ${rendre}
+}
+function __jarvisAutre(v, d) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v + 1 : 0;
+  if (typeof v === 'bigint') return v + BigInt(1);
+  if (typeof v === 'string') return v + ' (change par Jarvis)';
+  if (typeof v === 'boolean') return !v;
+  if (v === null) return { casse: 'par Jarvis' };
+  if (typeof v !== 'object' || d > 3) return v;
+  if (Array.isArray(v)) { const o = v.map((x) => __jarvisAutre(x, d + 1)); if (o.length) o.pop(); else o.push({ casse: 'par Jarvis' }); return o; }
+  if (v instanceof Date) return new Date(v.getTime() + 86400000);
+  if (v instanceof Map) return new Map([...v].map(([k, x]) => [k, __jarvisAutre(x, d + 1)]).concat([['casse', 'par Jarvis']]));
+  if (v instanceof Set) return new Set([...v].map((x) => __jarvisAutre(x, d + 1)).concat(['casse par Jarvis']));
+  const o = Object.create(Object.getPrototypeOf(v));
+  for (const k of Object.keys(v)) o[k] = __jarvisAutre(v[k], d + 1);
+  if (!Object.keys(v).length) o.casse = 'par Jarvis';
+  return o;
+}
+`;
 }
 
 /** Ce qui est exporté là est-il une fonction cassée, ou une simple valeur écrite telle quelle ? */
