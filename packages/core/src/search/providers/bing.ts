@@ -62,7 +62,7 @@ export class BingSearchProvider implements SearchProvider {
       throw new SearchProviderError('Bing a demandé une vérification anti-robot.');
     }
     const results = parseBingHtml(response.text, limit, this.options.now?.() ?? new Date());
-    if (results.length === 0) throw new SearchProviderError('Bing a renvoyé une page sans résultats.');
+    if (results.length === 0) throw new SearchProviderError('Bing a renvoyé une page sans résultats.', undefined, true);
     return { providerId: this.id, results };
   }
 }

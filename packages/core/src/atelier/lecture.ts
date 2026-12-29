@@ -28,7 +28,7 @@ export function plier(text: string): string {
     .replace(/\.(?!\d)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  return nombresEnChiffres(parle(base));
+  return nombresEnChiffres(enleveAutrement(parle(base)));
 }
 
 /**
@@ -55,6 +55,22 @@ function parle(t: string): string {
     .replace(/^(?:\s*,\s*)+/, '')
     .trim();
 }
+
+/** Ce que l'atelier perce ou ajoute sur une pièce : une liste fermée, celle de ce qu'il sait dessiner. */
+const PARTIE = '(?:trou|ouverture|fenetre|encoche|fente|decoupe|passage|aeration|grille|rebord|nervure|plot|bossage|pied|ecran|carte|patte|equerre|cloison)s?';
+const ENLEVE_AUTREMENT = new RegExp(
+  `^((?:s il te plait )?(?:tu peux |peux tu |est ce que tu peux )?)(?:degages?|degager|otes?|oter|vires?|virer|effaces?|effacer|bazardes?|bazarder|sautes?|sauter|debarrasses?|debarrasser)(?: moi| nous)? (du |des |de l |de )?(?=(?:(?:le|la|les|l|un|une|ce|cet|cette|ces|mon|ma|mes) )?(?:(?:petit|gros|grand|premier|premiere|deuxieme|dernier|derniere)e?s? )?${PARTIE}\\b)`,
+);
+const PETIT_A_ENLEVER = new RegExp(`\\b((?:enleve|enlever|retire|retirer|supprime|supprimer) (?:le |la |les |l |ce |cette |ces ))(?:petit|gros|grand)e?s? (?=${PARTIE}\\b)`);
+/**
+ * « Dégage le trou », « vire le rebord », « débarrasse-moi du trou » : ramenés à « enlève le… » une fois pour toutes. Chaque
+ * lecture de l'atelier avait sa liste de verbes, et « dégage » manquait à toutes (testeur, 29 décembre).
+ */
+const enleveAutrement = (t: string): string =>
+  t
+    .replace(ENLEVE_AUTREMENT, (_tout, tete: string, de?: string) => `${tete}enleve ${de === 'du ' ? 'le ' : de === 'des ' ? 'les ' : de === 'de l ' ? 'l ' : ''}`)
+    // « Enlève le petit trou » : l'adjectif entre les deux faisait lire un trou à percer.
+    .replace(PETIT_A_ENLEVER, '$1');
 
 const UNITES: Record<string, number> = {
   zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10,

@@ -37,6 +37,8 @@
       #message { left: 50%; bottom: 62px; transform: translateX(-50%); max-width: 80%; text-align: center; font-size: 16px; }
       #message.erreur { border-color: rgba(255, 110, 110, 0.6); color: #ffc9c9; }
       #message:empty { display: none; }
+      #montree { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); max-width: 50%; padding: 6px 14px; border-radius: 12px; background: rgba(5, 12, 24, 0.78); color: #ff9be4; font-size: 16px; text-align: center; }
+      #montree:empty { display: none; }
       #barre { left: 16px; right: 16px; bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; }
       #barre .etat { flex: 1; color: #8aa0b8; font-size: 12px; min-width: 200px; }
       button, select { font: inherit; color: #e6f1ff; background: rgba(20, 36, 58, 0.9); border: 1px solid rgba(120, 220, 255, 0.3); border-radius: 8px; padding: 6px 10px; }
@@ -82,6 +84,7 @@
       <p>Jamais de caméra dans une chambre. Rien n’est enregistré, sauf le réglage de profondeur (trois nombres).</p>
     </div>
     <div id="etalonnage" class="panneau"><span id="etalonnageTexte"></span><small id="etalonnageSous"></small></div>
+    <div id="montree" role="status" aria-live="polite"></div>
     <div id="message" class="panneau" role="status" aria-live="polite"></div>
     <div id="barre" class="panneau">
       <span class="etat" id="etat">Démarrage…</span>

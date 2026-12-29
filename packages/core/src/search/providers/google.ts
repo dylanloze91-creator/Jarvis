@@ -74,7 +74,7 @@ export class GoogleSearchProvider implements SearchProvider {
 
     const results = parseGoogleResults(html, limit);
     if (results.length === 0) {
-      throw new SearchProviderError('Google a renvoyé une page sans résultats exploitables.');
+      throw new SearchProviderError('Google a renvoyé une page sans résultats exploitables.', undefined, true);
     }
 
     return { providerId: this.id, results };

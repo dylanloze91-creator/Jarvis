@@ -1,0 +1,77 @@
+{
+  "name": "bureau-equipe",
+  "productName": "Le Bureau",
+  "private": true,
+  "version": "0.4.0",
+  "type": "module",
+  "description": "Le bureau 3D de l'équipe : qui fait quoi, d'après ses cartes",
+  "author": "Le Bureau",
+  "main": "electron/principal.mjs",
+  "scripts": {
+    "ouvrir": "electron .",
+    "voir": "node serveur.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "photos": "node photos.mjs",
+    "construire": "electron-builder --win --x64 --publish never",
+    "construire:dossier": "electron-builder --win dir --x64 --publish never"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "electron": "44.4.5",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "equipe.bureau",
+    "electronVersion": "44.4.5",
+    "electronLanguages": [
+      "fr",
+      "en-US"
+    ],
+    "directories": {
+      "output": "sortie",
+      "buildResources": "electron"
+    },
+    "files": [
+      "electron/principal.mjs",
+      "electron/icone.png",
+      "index.html",
+      "bureau.css",
+      "reglages.json",
+      "src/**",
+      "!node_modules/**",
+      "node_modules/three/package.json",
+      "node_modules/three/LICENSE",
+      "node_modules/three/build/three.module.js",
+      "node_modules/three/build/three.core.js",
+      {
+        "from": "node_modules/three/examples/jsm",
+        "to": "node_modules/three/examples/jsm",
+        "filter": [
+          "**/*.js"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "executableName": "Bureau",
+      "icon": "electron/icone.ico"
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "executableName": "bureau"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Le-Bureau-Setup-${version}.exe",
+      "shortcutName": "Le Bureau",
+      "deleteAppDataOnUninstall": true
+    }
+  }
+}

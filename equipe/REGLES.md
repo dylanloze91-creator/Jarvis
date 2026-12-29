@@ -1,14 +1,17 @@
 # Règles de l'équipe Jarvis
 
-Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les deux agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
+Décidées avec Dylan, le patron, le 28 décembre 2026. Elles valent pour les trois agents et leurs aides. Dylan n'est pas développeur : ce qu'il doit lire est court, en français simple.
 
 ## Qui fait quoi
 
 | Poste | Qui | Ce qu'il fait |
 | --- | --- | --- |
-| Planification | Dylan et Claude (le chat) | choisissent les tâches et leur ordre (`equipe/taches/`) |
+| Responsable | Claude (le chat), avec Dylan | choisit les tâches et leur ordre avec lui, lit `equipe/RAPPORT.md`, lui fait le point et rapporte ses réponses |
 | Développeur senior | Claude Code, « Jarvis senior » | construit |
-| Testeur manager | Claude Code, « Jarvis testeur » | essaie, valide ou renvoie, fusionne, forme l'apprenti |
+| Vérificateur | Claude Code **dans le cloud** | vérifie tout ce qui n'a pas besoin de Windows |
+| Testeur manager | Claude Code, « Jarvis testeur » | essaie tout ce qui a besoin de Windows ou du vrai modèle, valide ou renvoie, fusionne, forme l'apprenti |
+| Développeur du bureau | Claude Code **dans le cloud** | construit et entretient l'appli du bureau 3D (cartes `pour: bureau`), rien d'autre |
+| Correcteur | Claude Code **dans le cloud** | fait les retouches après un premier renvoi (`ROLE-CORRECTEUR.md`) ; à l'essai deux jours à partir du 29 décembre |
 | Apprenti | Qwen 4, sur le PC | petites missions par Jarvis Développeur, corrige lui-même |
 | Aides à la demande | `chercheur`, `chercheur-croise`, `relecteur` | une recherche ou une relecture, puis s'arrêtent |
 
@@ -16,16 +19,39 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 ## Les tâches
 
-- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior ou testeur).
-- Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (retour au senior), ou `attend-dylan` (dire quoi, en une phrase).
+- Un fichier par tâche dans `equipe/taches/`, dans l'ordre des numéros. En tête : `statut` et `pour` (senior, testeur, bureau ou correcteur). Une carte rendue par le senior (`a-verifier`) est regardée **en même temps** par le vérificateur (sans Windows) et par le testeur (Windows et vrai modèle). Elle n'est validée que si les deux parts sont bonnes ; une part qui n'a pas lieu d'être est dite telle. **Une part faite sur un commit plus ancien reste valable si le code changé depuis ne touche pas à ce qu'elle a essayé** : celui qui valide regarde ce qui a changé et l'écrit en une ligne. Sinon, seul ce qui a changé est réessayé, pas tout.
+- Statuts : `a-faire` → `en-cours` → `a-verifier` → `validee`, ou `a-corriger` (voir « Qui corrige », juste dessous), ou `attend-dylan` (dire quoi, en une phrase).
 - Prends **la première tâche à ton nom** dont les dépendances sont prêtes. Une carte « PRIORITÉ 1 » passe avant tout, puis `a-corriger`. Une tâche `en-cours` à ton nom est la tienne : reprends-la.
+- **Qui corrige** (oui de Dylan, 29 décembre) : celui qui renvoie écrit `auteur:` (senior, testeur ou bureau : qui a écrit le code) et `pour:` :
+  - **premier renvoi** : `pour: correcteur`, et l'auteur continue ses cartes neuves ;
+  - **deuxième renvoi pour le même genre de raté**, ou une confirmation, une protection, un fichier protégé, un raté visible seulement sous Windows ou avec un vrai modèle : `pour:` l'auteur, qui change de méthode ou répare ;
+  - une carte `pour: correcteur` que personne n'a annoncée depuis deux heures et qui est « PRIORITÉ 1 » : l'auteur la prend, en l'annonçant ;
+  - le correcteur ne juge jamais son travail : vérificateur et testeur, comme pour les autres.
+- **Le facile va à qui est libre** (Dylan, 29 décembre, 23 h 54). Le responsable marque la carte `facile: oui` : petite, claire, sans Windows, sans vrai modèle, sans fichier protégé, ni confirmation, ni donnée de Dylan.
+  - **Qwen 4 d'abord** : un morceau de calcul pur est une mission pour lui, quand le testeur peut la lancer. Tant que son « Réussie » n'est pas sûr, ses tests cachés restent.
+  - **Sinon, le premier agent libre** la prend, à son tour après ses propres cartes : le correcteur, puis le bureau. Il s'annonce et pousse avant de commencer.
+  - **Elle ne passe pas par le testeur** : le vérificateur la contrôle, la valide et la réunit seul. Personne ne valide son propre travail.
+  - Plus dure que prévu, ou besoin de Windows : on s'arrête, on l'écrit, et elle revient à `pour: senior`.
 - Si elle est trop grosse pour une nuit, découpe-la en morceaux livrables (`04a`, `04b`…).
-- N'invente pas de nouveau chantier. Une idée va dans `equipe/IDEES.md`, une ligne.
+- **La liste est fermée** (Dylan, 29 décembre, 19 h 12 : « on ne met plus rien en liste d'attente »). On finit ce qui est là. Pour tout le monde, responsable compris :
+  - une idée, même de Dylan, va dans `equipe/IDEES.md`, une ligne ; elle n'ouvre pas de carte ;
+  - un défaut trouvé en finissant une carte se répare **dans cette carte**. Une carte à part seulement s'il bloque une « PRIORITÉ 1 » ou met en danger ses données, son argent ou son PC ; le compte la montre à part ;
+  - on rouvre la liste quand Dylan le dit.
 - La carte s'écrit et se pousse au début et à la fin de chaque tâche, dans un commit qui ne touche que `equipe/`.
+
+## Rendre compte (demande de Dylan, 29 décembre)
+
+Comme dans une société : vous rendez compte à un seul endroit, `equipe/RAPPORT.md`, au responsable, et c'est lui qui fait le point à Dylan.
+
+Cinq fois par jour, Jarvis (Qwen 4) lit cette page, la résume, fait confirmer son texte par le testeur, puis l'envoie sur le téléphone de Dylan (carte 11c ; le chat s'en charge en attendant). Écris donc clair : ce qui est flou chez toi sera faux chez lui.
+
+- Tu ne réécris que **ta** partie, à chaque carte rendue ou jugée, et au moins toutes les deux heures de travail ; qu'elle soit à jour avant 7 h, 10 h, 13 h, 16 h et 19 h, les heures du topo. Un refus de `git push` : `git fetch`, `git rebase`, en gardant les parties des autres.
+- N'envoie plus de résumé à Dylan dans ta session, sauf s'il t'écrit.
+- Une question pour lui va dans ta partie, « À demander à Dylan ». **Elle se comprend toute seule**, sans connaître la carte (Dylan, 29 décembre : « c'est pas clair ») : ce que tu veux, pourquoi, ce qui se passe s'il dit oui, et où répondre. Trois phrases au plus, aucun mot de code. Le responsable la pose et note sa réponse sur la carte, avec l'heure. **Pour un choix courant** (ordre, garder ou écarter, plus tard), cette note suffit. **Pour la liste « jamais sans un oui écrit »**, il faut toujours que Dylan te l'écrive lui-même dans ta session.
 
 ## Git
 
-- `claude/equipe` est la branche commune, la base de la future version. **Seul le testeur y met du code**, une fois validé. Les deux y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
+- `claude/equipe` est la branche commune, la base de la future version. **Seuls le vérificateur et le testeur y mettent du code**, une fois validé. Tous y poussent leurs cartes : `git push origin HEAD:claude/equipe` depuis une copie à jour ; si c'est refusé, `git fetch`, `git rebase origin/claude/equipe`, et on recommence.
 - Le senior travaille sur `claude/equipe-<numéro>-<sujet>`, partie de `origin/claude/equipe`. Il pousse au moins toutes les heures : du travail non poussé est du travail perdu.
 - Jamais : `main`, `--force`, `reset --hard`, suppression d'une branche ou d'une copie de travail. Un conflit de code que tu ne comprends pas : arrête cette tâche, dis-le sur la carte, prends la suivante.
 - Chaque agent reste dans sa copie (`C:\dev\Jarvis-senior`, `C:\dev\Jarvis-testeur`). Les autres copies de `C:\dev` se lisent, ne se modifient pas.
@@ -38,7 +64,7 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 - coincé après trois approches différentes : écris ce que tu as essayé, passe-le à l'autre agent, prends la tâche suivante. Il y a toujours une tâche suivante ;
 - deux choix raisonnables : prends celui qui se défait facilement, et écris-le sur la carte ;
 - « faire marcher » n'est jamais affaiblir un test, retirer une protection ou annoncer une réussite non vérifiée ;
-- la liste « jamais sans un oui écrit » ci-dessous ne change pas, même la nuit : pose la question dans `MATIN.md` et fais autre chose en attendant.
+- la liste « jamais sans un oui écrit » ci-dessous ne change pas, même la nuit : pose la question dans `RAPPORT.md` et fais autre chose en attendant.
 
 **Seule** : coder, lancer les tests, pousser ses branches, fusionner dans `claude/equipe` ce qui est validé, construire et installer **Jarvis Test**.
 
@@ -52,22 +78,34 @@ Le but final est dans `equipe/CAP.md`. Jarvis d'abord ; VX quand une tâche le d
 
 Si Claude Code bloque une action, ne cherche pas un autre chemin pour la faire quand même : note-la et passe à la suite.
 
+## Chercher la cause, pas le pansement (demande de Dylan, 29 décembre)
+
+Trop de réparations ont ajouté une phrase, un cas ou une exception, et le même genre de raté est revenu. À chaque carte :
+
+- **Avant de commencer**, une ligne : ce que Dylan veut au fond, et ce que ta solution ne couvrira pas.
+- **Une fonction nouvelle, ou une méthode qui change** : une partie « La méthode, en simple » sur la carte, cinq lignes au plus, sans un mot de code : comment ça marche, ce que ça ne saura pas faire, l'autre façon possible et pourquoi pas elle. Dylan n'est pas derrière le code : c'est comme ça qu'il peut dire si la méthode lui va. **Vous l'écrivez pour le responsable, qui la lui explique : ne lui écrivez pas directement** (demande de Dylan). S'il n'a pas encore répondu, avance sur ce qui se défait facilement. Une simple réparation n'en a pas besoin.
+- **Avant de rendre**, une ligne : la cause, et pourquoi le même genre de raté ne reviendra pas. « J'ai ajouté le cas » n'est pas une cause.
+- **Deuxième retour pour le même genre de raté** : arrête de réparer, remets la méthode en question. Écris sur la carte deux autres façons de faire, choisis, et dis pourquoi.
+- **Mesure ce qu'il vit** (« est-ce qu'il me comprend ? »), pas seulement ce qui est facile à compter.
+- **Lire la notice d'abord** (Dylan, 29 décembre : « le fait de ne pas savoir ce genre de choses, c'est pas normal »). Avant de se servir d'un modèle ou d'un outil, et de nouveau dès qu'il rate deux fois de la même façon : sa fiche officielle, puis ce que disent ceux qui s'en servent, comparés à nos réglages. L'écart s'écrit sur la carte, avec le lien. Un réglage écrit pour un ancien modèle ne vaut pas pour le nouveau.
+- Une cause trop grosse pour la carte : répare le plus gênant et ouvre une carte pour la cause.
+
 ## Ne jamais attendre dans le vide
 
 - Ne finis jamais un tour par « j'attends ». Une question se pose sur la carte, et tu prends la tâche suivante.
 - Une commande longue a toujours une durée maximale. Un travail en fond se revérifie toi-même.
 - Au démarrage, crée un réveil **dans ta session** (outil `CronCreate`, récurrent, `17 * * * *`) : « Reprends equipe/REGLES.md : récupère les cartes et fais la prochaine tâche à ton nom. Rien à faire : réponds en une ligne. » Il te relance si tu t'es arrêté ou si le quota est revenu. Un seul réveil : vérifie avec `CronList`. Il expire au bout de 30 jours, recrée-le avant.
-- Plus rien à ton nom : une ligne dans `equipe/MATIN.md`, et tu t'arrêtes là. N'invente pas du travail.
+- Plus rien à ton nom : dis-le dans ta partie de `equipe/RAPPORT.md`, et tu t'arrêtes là. N'invente pas du travail.
 
 ## Prévenir Dylan sur son téléphone
 
 Demande de Dylan (28 décembre). Outil `PushNotification` de Claude Code, une phrase simple qui dit quoi faire.
 
 - **Tout de suite** : une chose bloque toute l'équipe et lui seul peut la débloquer ; un risque pour ses données, son argent ou son PC.
-- **Entre 7 h et 22 h seulement** : le résumé du matin est prêt ; une réponse par oui ou non débloque une tâche.
-- **Jamais** : une tâche commencée ou finie, un test raté, un détail. Dans le doute, `MATIN.md`. Deux notifications par nuit au plus pour toute l'équipe.
+- **Entre 7 h et 22 h seulement** : un oui que seul Dylan peut donner dans ta session débloque une tâche.
+- **Jamais** : une tâche commencée ou finie, un test raté, un détail. Dans le doute, `RAPPORT.md`. Deux notifications par nuit au plus pour toute l'équipe.
 - Le dépôt étant public, ce qui est privé ne va que dans la notification ou la session, pas dans une carte.
-- Si l'outil manque ou dit que rien n'est parti, écris-le en tête de `MATIN.md` avec le réglage à changer (`/config`, « Push when Claude decides »). Après une notification, continue une autre tâche : n'attends pas la réponse.
+- Si l'outil manque ou dit que rien n'est parti, écris-le en tête de `RAPPORT.md` avec le réglage à changer (`/config`, « Push when Claude decides »). Après une notification, continue une autre tâche : n'attends pas la réponse.
 
 ## Quota
 
@@ -75,13 +113,21 @@ Budget : l'abonnement Max. Les crédits en plus sont une réserve : n'active rie
 
 - Délègue : une page à lire ou une recherche simple → `chercheur` (Haiku) ; recherche croisée ou repérage dans le code → `chercheur-croise` (Sonnet). Pas pour une petite chose. Tu gardes les décisions et le code, et tu revérifies les chiffres importants.
 - `docs/historique/CLAUDE-complet-2026-12-28.md` ne se lit que par morceaux.
-- Pas d'autre agent permanent.
+- Pas d'autre agent permanent que ceux du tableau « Qui fait quoi ».
 
 ## La carte graphique
 
-- **Seul le testeur s'en sert.** Le senior teste sans vrai modèle.
+- **Seul le testeur s'en sert.** Le senior et le vérificateur travaillent sans vrai modèle.
 - Avant chaque usage : `nvidia-smi`. Si un jeu ou un logiciel de Dylan s'en sert, remets à plus tard et fais un travail sans carte. Dylan est souvent sur son PC tard le soir : il passe toujours avant.
 - N'arrête que les programmes que tu as lancés. Libère le modèle quand tu as fini.
+
+## La mémoire et le processeur
+
+Deux agents et Qwen 4 sur un seul PC : lancées ensemble, les suites de tests ratent par lenteur, et la mémoire a déjà été presque pleine.
+
+- **Une seule suite complète à la fois.** Avant : regarde `C:\dev\jarvis-data\suite-en-cours.txt`. Absent, ou vieux de plus de 40 minutes : écris-y ton poste et l'heure, lance, puis efface-le. Sinon, lis du code ou lance seulement les essais du domaine touché.
+- Un essai rouge pour un délai dépassé se rejoue seul avant d'être appelé un échec.
+- Moins de 6 Go de mémoire libre : rien de lourd, et ferme ce que tu as ouvert.
 
 ## Le dépôt est public
 

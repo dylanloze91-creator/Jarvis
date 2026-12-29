@@ -3045,7 +3045,7 @@ export const PHONE_JS = String.raw`(function () {
   var pushServer = false;
   var pushLocal = null;
   var OTHER_WAY =
-    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Il y a aussi l’appli ntfy, si le chef d’orchestre est allumé : son adresse se règle sur le PC, dans Réglages → Parler à Jarvis → Initiative.';
+    'En attendant, tes rappels se voient ici, bouton ☑ puis onglet « Rappels ». Il y a aussi l’appli ntfy, si le chef d’orchestre est allumé : son adresse se règle sur le PC, dans Réglages → Parler → Initiative.';
 
   function deviceStatus(text, bad) {
     var status = $('device-status');

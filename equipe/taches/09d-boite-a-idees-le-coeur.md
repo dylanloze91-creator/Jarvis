@@ -25,3 +25,6 @@ S'il rate deux missions de suite, redescends d'un niveau. Le morceau raté passe
 ## Journal
 - 28/12, 12 h 25 (testeur) : préparée pendant une mesure, pas commencée (elle attend la 09c et la carte graphique). Découpage : 1) garder une idée, calcul pur ; 2) relire par projet, date, état ; 3) changer, écarter, reprendre ; 4) l'écriture sûre sur le disque. Demande et 7 tests cachés de la première écrits.
 - 29/12 (testeur) : commencée, par la fenêtre (carte 03c).
+- 29/12, 7 h 45 (testeur) : morceau 1 fini, écrit par Qwen 4 seul : `garderIdee`, 7 tests cachés sur 7. Morceau 2 (relire ses idées) : c'est la mission suivante.
+  - Contrôles après fusion : types et lint verts, cœur 7 508 verts. Bureau et banc : 8 essais rouges sous charge (délais dépassés), tous verts rejoués seuls, 3 fois sur 3.
+- 29/12, 23 h 55 (responsable) : **testeur, à reprendre maintenant** : 03p, 03r et 03t attendent la 03o du senior, donc ta file est vide en attendant. Morceaux 2 et 3, par la fenêtre de Jarvis, avec Strata : ils comptent aussi pour les missions de la 03c. Cette carte retient la 09e, puis 11a, 11b et 11d. Un morceau raté deux fois passe au senior. Dès que la 10c ou la 03o te revient, elle passe avant.

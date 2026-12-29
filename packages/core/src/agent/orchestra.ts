@@ -19,6 +19,7 @@ import { EXPRESS_RULES, matchExpressRules } from './expressRules.js';
 import { isProcessListRequest, requestsBefore } from './forcedReads.js';
 import type { ChatMessage } from '../types.js';
 import type { ProviderConfig } from '../providers/types.js';
+import { modelManual } from '../providers/modelManual.js';
 import { extractKnowledgeIntent } from '../knowledge/intent.js';
 import { looksLikePenseBeteIntent } from '../pensebete/intent.js';
 import { looksForOwnPaper } from './fileOrders.js';
@@ -675,6 +676,8 @@ export function orchestraProviderConfig(
       keepAlive: brain ? BRAIN_KEEP_ALIVE : TEAM_KEEP_ALIVE,
       // Qwen3, 3.5, 3.6, Qwen 4 : la « réflexion » ralentit sans rien apporter ici.
       ...(/^qwen[34]/i.test(model) ? { think: false } : {}),
+      // Qwen 4 parle avec les réglages de sa notice ; un autre modèle garde les siens.
+      ...modelManual(model, 'parler'),
       // Décision 5.0.60 : en mode orchestre, un appel d'outil écrit en texte est relu (petits modèles).
       recoverToolCalls: true,
     },

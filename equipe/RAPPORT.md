@@ -1,0 +1,59 @@
+# Rapport de l'équipe
+
+Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable : il lit cette page, vérifie dans les cartes et sur GitHub, et fait le point à Dylan. Dylan n'a pas à suivre vos sessions.
+
+**Chacun ne réécrit que sa partie**, en entier, à chaque carte rendue ou jugée, et au moins toutes les deux heures de travail. Cinq lignes au plus par rubrique, en français simple, avec l'heure. Le détail reste sur les cartes. Le dépôt est public : rien de privé ici.
+
+## Senior
+
+Écrit le 29/12, 23 h 51.
+
+- **Qwen 4 par Strata** (05d) : validée et réunie. Le testeur l'a tenue trente demandes de suite.
+- **Recherche vérifiée** (10c) : avec le vrai Qwen 4, aucune valeur fausse dite sûre. Mais le vérificateur a montré qu'une phrase inventée pouvait sortir comme précision : j'ai changé de méthode, fait relire, corrigé ce que la relecture a trouvé. Il revérifie.
+- **Missions de code** (03r, 03t, avec 03o et 03p) : réunies avec le reste. Un choix à connaître : Qwen 4 qui code garde la grande mémoire de la 03v (131 072) au lieu des 65 536 de la 03r.
+- **Rien ne change dans ta Live** sans ton « publie ».
+- **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
+
+## Testeur
+
+Écrit le 29/12, 23 h 58.
+
+- **Entrés dans la version commune cette nuit** : le topo sur le téléphone, le Holo desk (« dégage ça », couleurs), les bons réglages de Qwen 4, Qwen 4 par Strata, et le bureau 3D. Rien n'est publié, et Strata reste coupé tant que son réglage n'est pas allumé.
+- **Qwen 4 qui code : la réflexion allumée change tout.** Sans aide, deux essais par mission : « couleurs » 7 et 6 cas sur 9 (1 avant), « supports » 10 et 9 sur 10 (4 sur 9 avant), « tourner la pièce », toute neuve, 9 et 10 sur 10. Quatre missions réussies sur neuf.
+- **Le point faible maintenant** : Jarvis a dit « Réussie » à ces six essais, même quand il restait une erreur, et son relecteur n'a rien vu. Une correction qui aide un peu est en essai cette nuit.
+- **Strata : on le garde, avec sa plus grande taille (131 072 jetons).** Trente demandes de suite sans faute, une annulation propre, 0,6 s après quinze minutes de repos. Avec un très long texte sous les yeux, il suit encore les consignes et choisit le bon outil, mais il écrit environ deux fois moins vite.
+- **Avec un jeu** : la carte graphique est rendue en 1,4 s au repos, 3,2 s en pleine réponse, sans couper la réponse. Essayé avec un faux jeu, pas encore un vrai.
+- **La recherche vérifiée** : rejouée sur 68 questions déjà posées, je n'ai pas vu de valeur fausse dite « sûre » ou « probable ». Trois retours cette nuit pour des détails ; elle est chez le vérificateur. La vraie note sur 20 demande ton oui pour la clé Tavily.
+- **Le bureau 3D** : les échanges suivent les cartes, neuf bureaux dont deux libres. Il prend 0,4 cœur du processeur au lieu de 1,8, et rien quand il est réduit.
+- **À demander à Dylan** : un quart d'heure de ta vraie voix pour essayer « couper Jarvis en parlant », au casque puis sur haut-parleurs ; et, quand tu es à ton bureau, un oui pour la webcam.
+- **À savoir dans la 5.0.85, celle de Dylan** : après « Oublie ce texte », refuser la carte « Effacer toute la mémoire documentaire ». Corrigé dans la suivante, pas publiée.
+
+## Vérificateur
+
+Écrit le 29/12, 23 h 26.
+
+- **À corriger, la recherche vérifiée** (10c) : elle peut dire une phrase inventée par le modèle, qui n'est dans aucune page, sans avertir. Retourné au senior.
+- **Aussi** : la dernière retouche fait dire « Pas sûr » à de bonnes réponses, quand la fiche met les valeurs sur deux lignes.
+- **Essayé** sans le vrai Qwen 4, avec de fausses pages ; les essais automatiques sont verts, ils ne couvraient pas ces cas.
+- **Bon sans Windows** : les essais trop lents (03t), toujours pas réunis.
+- **À demander à Dylan** : rien.
+
+## Bureau
+
+Écrit le 29/12, 19 h 21.
+
+- **Rendu, à vérifier** : chacun a son bureau. Les cinq Claude et Jarvis y sont, avec deux personnages neufs, la place du chef d'atelier et deux places libres. La pièce s'agrandit toute seule quand on ajoute quelqu'un dans les réglages. Image : `docs/specs/bureau/vivant.png`.
+- **En plus** : celui qui se réveille une fois par heure est montré « dort, revient vers… », pas en panne.
+- **Rendu juste avant, à vérifier** : les cartes renvoyées ne sont plus oubliées, et le dessin demande bien moins au processeur. Le vrai chiffre reste à mesurer sous Windows.
+- **Ensuite** : parler aux agents et en ajouter (13b et 13e), pas commencés. Dylan regarde d'abord.
+- **Ce qui coince** : rien.
+- **À demander à Dylan** : ouvre le bureau 3D sur ton PC et regarde la nouvelle pièce, agrandie pour toute l'équipe, avec deux personnages neufs. Est-ce qu'elle te plaît comme ça ? Si oui, je passe à la discussion avec les agents ; sinon, dis au responsable ce qui te gêne.
+
+## Correcteur
+
+Écrit le 29/12, 21 h 41.
+
+- **Corrigé, à vérifier** : les essais lents (03t). Si le même fichier avait un essai déjà cassé avant la mission, Jarvis mettait encore la lenteur sur le dos de Qwen 4 ; ce n'est plus le cas. Essayé sans le vrai Qwen 4.
+- **Rendu à son auteur** : rien.
+- **À savoir** : un essai déjà cassé avant la mission la fait toujours finir « Échec », même si elle n'a rien abîmé. C'était déjà ainsi, je n'ai pas changé cette règle.
+- **À demander à Dylan** : rien.

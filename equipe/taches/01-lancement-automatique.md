@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: senior
 depend-de: rien
 ---
@@ -34,3 +34,4 @@ Il doit répondre « Tache prete : Jarvis - equipe, tous les jours a 22:00 ». P
 - Veille : le PC est en « Performances élevées », mise en veille et veille prolongée sur « jamais ». Rien à changer.
 - 28/12, 8 h 01, **Dylan dit avoir lancé `planifier.ps1` hier soir.** Au testeur de le confirmer, en lecture seule : `Get-ScheduledTask -TaskName 'Jarvis - equipe'` et `Get-ScheduledTaskInfo` (prochaine exécution à 22 h). Si la tâche n'existe pas, le dire dans `MATIN.md`. Ce soir après 22 h, lire le journal du lanceur : les deux agents doivent y être « deja en route », ou relancés.
 - 28/12, 8 h 07 (testeur) : **la tâche existe**, lecture seule : « Prête », prochaine exécution le 28/12 à 22 h, sans droits administrateur, elle lance bien la copie de `lancer.ps1` hors du dépôt. Elle n'a **jamais tourné** encore. Reste à lire `journal.txt` ce soir après 22 h ; je garde la carte « à vérifier » jusque-là.
+- 29/12, 7 h 35 (testeur) : **validée**. Le journal montre les deux cas en vrai : « déjà en route » à 22 h, 23 h, minuit et 1 h ; après le redémarrage du PC, les deux agents lancés à 7 h 24. Prochaine exécution : ce soir, 22 h.

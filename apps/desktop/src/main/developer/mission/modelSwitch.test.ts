@@ -46,6 +46,22 @@ describe('préparation du modèle (Ollama simulé, pas un vrai passage)', () => 
     expect(lines.at(-1)).toMatch(/Modèle prêt coder/);
   });
 
+  it('tâche 05d : ce qui tient la carte hors d’Ollama (Strata) la rend avant, sinon la préparation échoue', async () => {
+    const order: string[] = [];
+    const api = (free: boolean): ModelSwitchApi => ({
+      status: async () => detected(['coder']),
+      running: async () => (order.push('liste'), []),
+      unload: async () => true,
+      prepareFor: async (model) => {
+        order.push(`strata rend la carte pour ${model}`);
+        if (!free) throw new Error('Strata n’a pas rendu la carte graphique');
+      },
+    });
+    await createModelSwitch().switchTo({ api: api(true), model: 'coder', log: () => undefined });
+    expect(order.slice(0, 2)).toEqual(['strata rend la carte pour coder', 'liste']);
+    await expect(createModelSwitch().switchTo({ api: api(false), model: 'coder', log: () => undefined })).rejects.toBeInstanceOf(ModelSwitchError);
+  });
+
   it('un modèle absent est une erreur de chargement, pas une génération', async () => {
     const api: ModelSwitchApi = {
       status: async () => detected(['autre']),

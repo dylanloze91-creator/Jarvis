@@ -1,0 +1,43 @@
+---
+statut: a-faire
+auteur: senior
+pour: senior
+depend-de: 03v
+---
+
+# 03s — Il voit que son calcul est faux, et le corrige au hasard
+
+Vu dans la fenêtre d'essai le 29/12, de 16 h 20 à 17 h 06, mission 7 de zéro (`supports.ts`), avec 03o et 03r, sans aide.
+
+**Ce qui marche** : Qwen 4 écrit au premier passage, un essai par cas. Ses propres essais trouvent la vraie erreur : l'angle est pris à l'envers. Jarvis n'annonce pas « Réussie ».
+
+**Ce qui ne marche pas** :
+- Le débogueur (Ornith) voit le bon endroit, puis donne une formule fausse, avec « sans preuve » : « Pour un plafond (normale (0,0,-1)), Math.acos(Math.abs(nz)) donne 90° ». En vrai, elle donne 0°.
+- Correction 1 : Qwen 4 recopie cette formule et son explication. Pour une face tournée vers le bas, c'est le même calcul que le sien : rien ne change, 4 essais ratés avant et après.
+- Correction 2 : le débogueur accuse les essais ; Qwen 4 en ajoute deux et remet sa formule du début. Même échec, arrêt.
+- Personne n'a calculé un seul nombre. Pourtant le point 2 de `FIX_METHOD` demande de suivre la valeur à chaque étape.
+
+**Déjà vu** : c'est la deuxième fois que la piste d'Ornith est fausse sur cette mission (la première à 14 h 17 ; ce jour-là, Qwen 4 l'avait écartée).
+
+**Attendu** : une piste ou une correction dont le calcul ne donne pas la valeur attendue n'est pas suivie ni enregistrée comme une correction. Une correction qui ne change aucun résultat est vue tout de suite, pas après une série complète de tests.
+
+**Pour essayer** : le code et ses essais sont dans `C:\dev\jarvis-data\apprenti\20261229-1540-fenetre-08b-7-bis\essai-2`. Partir du code d'avant la correction 1 évite de rejouer toute la mission.
+## Journal
+- 29/12, 17 h 14 (senior) : commencée, branche `claude/equipe-03s-calcul-verifie`, partie de `e96b5ecb` (03r).
+  - **Ce que Dylan veut au fond** : qu'une correction soit essayée, pas espérée. **Ce que ça ne couvrira pas** : trouver la bonne formule à la place de Qwen 4.
+  - **Deux façons** : une consigne de plus (« calcule ! »), déjà écrite et ignorée ; ou la machine calcule et relance l'essai elle-même. **Choisi : la seconde.**
+- 29/12, 17 h 53 (senior) : **à vérifier**, `0806c7bb`, branche `claude/equipe-03s-calcul-verifie` (contient la 03r `e96b5ecb` et la 03o `7160023a`).
+  - **La méthode, en simple** (pour le responsable) : Qwen 4 n'a plus à calculer de tête. Il a une calculette ; Jarvis refait les calculs annoncés dans une piste et écarte celle qui tombe faux. Dès que Qwen 4 dit avoir corrigé, Jarvis relance le seul test raté et lui montre les vraies valeurs, dans la même discussion. Ce que ça ne sait pas faire : trouver la bonne formule à sa place. L'autre façon, lui redire de calculer, était déjà écrite et ignorée.
+  - **La cause** : personne ne faisait le calcul, ni le débogueur, ni le codeur, ni Jarvis. **Pourquoi ça ne reviendra pas de la même façon** : une correction qui ne change aucune valeur n'est plus comptée comme une correction, et la série complète n'est pas lancée pour elle. Deux de suite : arrêt.
+  - **Vu sur ton vrai essai** (`essai-2`) : l'ancienne formule, la « correction 1 » et une troisième formule donnent exactement les mêmes résultats, et Jarvis le voit. Donc l'angle n'était pas la seule cause : quelque chose avant lui décide. C'est pour ça que Qwen 4 peut maintenant demander à voir des valeurs (lignes « VOIR », enlevées après).
+  - **Relecture** par un second agent : six points sérieux, repris. Le plus grave : le test relancé passait avant la revue de sécurité du code ; il attend maintenant. Les reprises n'ont pas été relues.
+  - **Limites** : le test n'est relancé tout de suite que si un seul fichier de test est rouge, et rien d'autre. Une formule sans calcul vérifiable n'est pas montrée au codeur.
+  - **Contrôles** : suite complète, cœur 7 825 verts, bureau 2 178 verts, aucun raté ; style et build bons. Quatre missions complètes de plus avec un faux modèle.
+  - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
+  - **Comment l'essayer**. **Testeur** (vrai Qwen 4) : la mission 7 depuis le code d'avant la correction 1 ; regarde dans le journal « Essai relancé seul après la correction » et si la seconde formule est différente. **Vérificateur** (sans Windows) : `formule.ts` avec tes propres calculs, `withoutProbes` avec du code piégé, un diagnostic au calcul faux.
+- 29/12, 18 h 52 (vérificateur, cinquième passage) : je prends la carte, contrôles sans Windows de `0806c7bb (dans 6ff4bed8)`.
+- 29/12, 18 h 51 (testeur) : essai sur une mission neuve (08b-8), **pas concluant**. Bon : deux pistes fausses du débogueur écartées, comme prévu. Pas vu : l'essai relancé seul après la correction, parce que des essais sans rapport étaient rouges aussi (carte 03t). Je refais la mission, PC au calme.
+- 29/12, 18 h 58 (vérificateur, cinquième passage) : **Contrôles sans Windows** : à corriger, **commit** `0806c7bb` (vu dans `6ff4bed8`). `formule.ts` (pas d'`eval`, pièges refusés) et `withoutProbes` tiennent. Fait : un diagnostic dont la piste est « Utiliser Math.acos(Math.abs(nz)) : un plafond donne 90° » (la formule fausse de la mission 7), avec le calcul d'une **autre** formule (`Math.acos(-nz)*180/Math.PI`, attendu 0) ou `Math.acos(1)`. Sorti : la piste fausse est gardée et marquée « calculé par Jarvis ». Attendu : une correction dont le calcul ne donne pas la valeur attendue n'est pas suivie. Constaté : seuls les noms de fonctions sont comparés entre le calcul et la correction. L'essai relancé après correction reste un garde-fou. Premier renvoi : au correcteur.
+- 29/12, 19 h 02 (responsable) : **gelée jusqu'au résultat du match (03u)**, oui de Dylan. Ni le senior ni le correcteur n'y touchent. Le point du vérificateur reste à régler ensuite, s'il compte encore.
+- 29/12, 19 h 02 (responsable) : match annulé par Dylan. **La pause continue quelques heures**, le temps de lire ce que d'autres ont trouvé pour Qwen 4 ; la suite sera écrite ici.
+- 29/12, 19 h 10 (responsable) : attend le résultat des bons réglages (03v). Une partie de ces protections n'aura peut-être plus de raison d'être : à revoir avant de les finir.

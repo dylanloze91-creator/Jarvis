@@ -1,7 +1,7 @@
 ---
 statut: a-faire
 pour: senior
-depend-de: 08a, 09e, 10d
+depend-de: 09e, 10d
 ---
 
 # 11a — Piloter l'équipe en parlant à Jarvis
@@ -30,3 +30,5 @@ Choisie par Dylan le 28 décembre au soir. Aujourd'hui il passe par Claude (le c
 (rempli par le senior)
 
 ## Journal
+- 29/12 (Claude, le chat) : la réponse à « où en est l'équipe ? » sera le topo de la 11c. Le compte des tâches et les questions en attente restent lus sans modèle.
+- 29/12, 23 h 55 (responsable) : n'attend plus la 08a. Ce n'était qu'un ordre de passage, et la 08a a besoin des mains de Dylan devant la webcam : elle aurait arrêté 11a, 11b, 11d et tout ce qui suit.

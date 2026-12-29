@@ -11,7 +11,9 @@ import {
   chosenCodeModel,
   CODE_MODEL_PLACE,
   changeMissionKind,
-  isBareLaunch,
+  launchesTheOffer,
+  offerAnswer,
+  speaksOfMission,
   isCodeChangeRequest,
   asksToCancelMission,
   isSeparateProduct,
@@ -55,6 +57,8 @@ import {
   onlyItsReply,
   unusableReply,
   whereFileReply,
+  type ThoughtTrace,
+  isQwen4,
 } from '@jarvis/core';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -112,7 +116,8 @@ import { createReadTools } from './tools/readTools.js';
 import { samePath } from './task/sandbox.js';
 import { ollamaModelsDir } from './models/hardwareProbe.js';
 import { createOllamaApi, type OllamaApi } from './models/ollamaApi.js';
-import { patientFetch } from './models/patientFetch.js';
+import { headContext } from '../headContext.js';
+import { strata } from '../strata/strataService.js';
 import { CodeModelStore } from './models/store.js';
 import { CodeModelWorkflow, type WorkflowDeps } from './models/workflow.js';
 import { ChatActivity } from './task/chatActivity.js';
@@ -212,6 +217,7 @@ export class DeveloperController {
   private chatLineTail: Promise<void> = Promise.resolve();
   private controller: AbortController | null = null;
   private readonly pending = new Map<string, (approved: boolean) => void>();
+  private readonly missionStore: MissionStore;
   private readonly models: CodeModelWorkflow;
   private readonly tasks: CodeTaskWorkflow;
   private readonly manualStore: DeveloperManualStore;
@@ -222,7 +228,18 @@ export class DeveloperController {
   private readonly env: Record<string, string | undefined>;
 
   private ollama(): OllamaApi {
-    return createOllamaApi(resolveLocalOllamaBase(this.deps.getSettings()), this.deps.fetch);
+    const api = createOllamaApi(resolveLocalOllamaBase(this.deps.getSettings()), this.deps.fetch);
+    // Tâche 05d : Qwen 4 peut être chez Strata. Un seul modèle chargé à la fois, où qu'il soit.
+    return {
+      ...api,
+      prepareFor: async (model) => {
+        if (!isQwen4(model) && !(await strata.release())) throw new Error('Strata n’a pas rendu la carte graphique : Qwen 4 y est encore chargé.');
+      },
+      unload: async (model, signal) => {
+        const freed = await api.unload(model, signal);
+        return isQwen4(model) ? (await strata.release()) && freed : freed;
+      },
+    };
   }
 
   /** Où cloner Jarvis ; un Jarvis d'essai prend un dossier à lui, jamais celui de la Live. */
@@ -240,6 +257,7 @@ export class DeveloperController {
     this.env = deps.env ?? process.env;
     this.repoPath = deps.getSettings().developer.repoPath;
     const freeBytes = (path: string) => (deps.freeBytes ?? measureFree)(path);
+    this.missionStore = new MissionStore(() => join(deps.userDataPath(), 'developer', 'projects'), deps.journalIo);
     this.models = new CodeModelWorkflow(
       {
         runTask: (kind, title, steps, work) => this.runTask(kind, title, steps, work),
@@ -285,6 +303,7 @@ export class DeveloperController {
           deps.getSettings().provider === 'ollama' ? deps.getSettings().model : null,
         machineProfile: () => deps.getSettings().machine?.profile,
         system: deps.system,
+        onThought: (trace) => this.keepThought(trace),
       },
     );
     this.manager = createDeveloperToolManager({
@@ -432,10 +451,7 @@ export class DeveloperController {
         run: this.run,
         settings: () => deps.getSettings(),
         modelOptions: (model) => this.models.optionsFor(model),
-        store: new MissionStore(
-          () => join(deps.userDataPath(), 'developer', 'projects'),
-          deps.journalIo,
-        ),
+        store: this.missionStore,
         projects: this.projects,
         now: deps.now ? () => deps.now!().getTime() : undefined,
         realBenches: () => this.models.state().realBenches,
@@ -676,8 +692,9 @@ export class DeveloperController {
         const code = createCodeAIProvider(this.deps.registry, {
           model,
           baseUrl: this.ollama().baseUrl,
-          options: this.models.optionsFor(model),
-          fetch: patientFetch,
+          // Une question posée dans la fenêtre : Dylan attend la réponse, le modèle ne réfléchit pas d'abord.
+          options: this.models.optionsFor(model, 'parler'),
+          fetch: headContext.fetch,
         });
         const result = await runAsk(
           {
@@ -954,7 +971,7 @@ export class DeveloperController {
    * tout seul. Rend la phrase à écrire dans la discussion ; elle dit toujours quoi faire ensuite.
    */
   private async offerJarvisMission(text: string, messages: ProjectChatView['messages']): Promise<string> {
-    const pointsBack = (said: string): boolean => isBareLaunch(said) || (!isCodeChangeRequest(said) && (isCarryOutOrder(said) || isRetryOrder(said)));
+    const pointsBack = (said: string): boolean => speaksOfMission(said) !== null || (!isCodeChangeRequest(said) && (isCarryOutOrder(said) || isRetryOrder(said)));
     // « Vas-y » vise la dernière chose dite, jamais une demande plus ancienne : elle lancerait le mauvais travail.
     const last = pointsBack(text) ? messages.findLast((m) => m.role === 'user' && !pointsBack(m.content.trim()))?.content.trim() : undefined;
     if (last && !isCodeChangeRequest(last) && !dropsTheSubject(last))
@@ -1053,7 +1070,9 @@ export class DeveloperController {
     text: string,
     withScreenshot = false,
   ): Promise<DeveloperState> {
-    if (this.enabled() && asksToCancelMission(text)) return this.cancelMission();
+    // « Annule la mission » devant une proposition, sans rien qui tourne : c'est la proposition qu'il refuse.
+    const running = this.launching() || ['running', 'task', 'waiting-answers'].includes(this.missions.view().mission?.status ?? '');
+    if (this.enabled() && asksToCancelMission(text) && (running || this.missionOffer?.projectId !== projectId.trim())) return this.cancelMission();
     if (projectId === JARVIS_PROJECT_ID && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = await this.guardRepo(projectId === 'jarvis');
     if (refused) return refused;
@@ -1061,7 +1080,8 @@ export class DeveloperController {
     const userText = text.trim();
     const offered = this.missionOffer;
     this.missionOffer = null;
-    if (offered?.projectId === id && (isCarryOutOrder(userText) || isBareLaunch(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
+    const answer = offered?.projectId === id && !withScreenshot ? offerAnswer(userText) : null;
+    if (offered?.projectId === id && (answer === 'launch' || isCarryOutOrder(userText) || launchesTheOffer(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
       this.missionOffer = offered;
       return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
     }
@@ -1116,7 +1136,7 @@ export class DeveloperController {
     await this.projects.saveChatState(id, chatPersisted);
     let focusResolved = resolved;
     let focusChatId = id;
-    if (!withScreenshot && dropsTheSubject(userText)) {
+    if (answer === 'drop' || (!withScreenshot && dropsTheSubject(userText))) {
       const mine = offered?.projectId === id;
       const unsure = mine && dropOrAgree(userText);
       if (unsure) this.missionOffer = offered;
@@ -1127,6 +1147,23 @@ export class DeveloperController {
           : 'D’accord, on laisse ça.';
       await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
       return this.emit();
+    }
+    // Tâche 03g : on parle de la mission sans dire de travail. La proposition reste à l'écran, et le modèle,
+    // qui dirait « je la lance » sans rien lancer, n'est pas appelé. Une mission tourne : le chemin d'avant.
+    const aboutMission = id === JARVIS_PROJECT_ID && !withScreenshot && !this.controller ? (answer ? 'talk' : speaksOfMission(userText)) : null;
+    if (aboutMission && offered?.projectId === id) this.missionOffer = offered;
+    if (aboutMission && aboutMission !== 'ask') {
+      let line = '';
+      if (this.missionOffer) {
+        const { request } = this.missionOffer;
+        line = `Rien n’est lancé pour l’instant. La mission proposée : « ${request.length > 120 ? `${request.slice(0, 120)}…` : request} ». Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ».`;
+      } else if (aboutMission === 'order') line = await this.offerJarvisMission(userText, pendingMessages);
+      else if (aboutMission === 'no') line = 'D’accord, je ne lance rien.';
+      else if (offerAnswer(userText) === 'drop') line = 'Aucune mission n’est proposée ni en cours : je n’ai rien à retirer.';
+      if (line) {
+        await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
+        return this.emit();
+      }
     }
     const carry = isCarryOutOrder(userText);
     if (carry) {
@@ -1271,8 +1308,8 @@ export class DeveloperController {
           const code = createCodeAIProvider(this.deps.registry, {
             model: talking,
             baseUrl: this.ollama().baseUrl,
-            options: this.models.optionsFor(talking),
-            fetch: patientFetch,
+            options: this.models.optionsFor(talking, 'parler'),
+            fetch: headContext.fetch,
           });
           const result = await runProjectChatTurn(
             {
@@ -2241,6 +2278,21 @@ export class DeveloperController {
       this.logTimer = null;
       this.emit();
     }, 250);
+  }
+
+  /** La trace d'une mission : ce qui est vraiment parti au modèle, et ce qu'il a réfléchi. Jamais dans la discussion. */
+  private keepThought({ model, think, options, thinking, cut, usage }: ThoughtTrace): void {
+    if (cut) this.appendLog(`${model} a réfléchi trop longtemps sans rien répondre : arrêté, la même demande repart sans réflexion.`);
+    const mission = this.missions.view().mission;
+    // Un banc ou une question après une mission finie ne va pas dans la trace de cette mission.
+    if (!mission || (mission.status !== 'running' && mission.status !== 'task')) return;
+    const sent = `think=${JSON.stringify(think)} ${JSON.stringify(options)}`;
+    const count = usage ? ` · ${usage.outputTokens} jetons écrits, réflexion comprise` : '';
+    this.missionStore.thought(
+      mission.projectId,
+      mission.id,
+      `=== ${new Date().toISOString()} · ${model} · ${sent}${count}${cut ? ' · ARRÊTÉE' : ''}\n${redactSecrets(thinking.trim() || '(aucune réflexion)').slice(0, 60_000)}\n\n`,
+    );
   }
 
   private appendLog(line: string): void {

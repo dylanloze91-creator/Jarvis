@@ -1,0 +1,51 @@
+<!doctype html><meta charset="utf-8"><title>Bureau de l'équipe — maquette choisie par Dylan le 29 décembre 2026</title>
+<!-- Dessin seulement : les phrases sont des exemples. Tout est tracé par le script, sans image ni bibliothèque. -->
+<style>body{margin:0;background:#0c1420;display:flex;justify-content:center;font-family:system-ui}svg{width:min(100vw,95vh)}
+.th{font-weight:500}@keyframes bob{50%{transform:translateY(-1.5px)}}@media(prefers-reduced-motion:reduce){g{animation:none!important}}</style>
+<svg id="b" viewBox="0 0 380 430" role="img"><title>Bureau de l'équipe Jarvis, maquette</title></svg>
+<script>
+(function(){
+var s=document.getElementById('b'),N='http://www.w3.org/2000/svg',W=15,H=7.5,ox=190,oy=118;
+function P(x,y,z){return [ox+(x-y)*W,oy+(x+y)*H-(z||0)*15]}
+function poly(a,f){var e=document.createElementNS(N,'polygon');e.setAttribute('points',a.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)}).join(' '));e.setAttribute('fill',f);s.appendChild(e);return e}
+function el(t,o,txt){var e=document.createElementNS(N,t);for(var k in o)e.setAttribute(k,o[k]);if(txt)e.textContent=txt;s.appendChild(e);return e}
+function box(x,y,z,w,d,h,t,l,r){
+poly([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],l);
+poly([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],r);
+poly([P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],t)}
+poly([P(0,0,0),P(12,0,0),P(12,0,5),P(0,0,5)],'#1d3148');
+poly([P(0,0,0),P(0,12,0),P(0,12,5),P(0,0,5)],'#16273b');
+for(var i=0;i<12;i++)for(var j=0;j<12;j++)poly([P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],(i+j)%2?'#2a3f57':'#30475f');
+poly([P(3.5,3.8,.01),P(8.5,3.8,.01),P(8.5,8,.01),P(3.5,8,.01)],'#24566b');
+poly([P(2,0,1.7),P(7.5,0,1.7),P(7.5,0,4.3),P(2,0,4.3)],'#e9eef2');
+[[2.3,'#f0a840'],[4.1,'#35b8d6'],[5.9,'#4cb478']].forEach(function(c,k){for(var q=0;q<3-k%2;q++)poly([P(c[0],0,3.5-q*.7),P(c[0]+1.3,0,3.5-q*.7),P(c[0]+1.3,0,4-q*.7),P(c[0],0,4-q*.7)],c[1])});
+poly([P(0,3,2),P(0,6.5,2),P(0,6.5,4.2),P(0,3,4.2)],'#6cc3e0');
+poly([P(0,7.3,2),P(0,10.5,2),P(0,10.5,4.2),P(0,7.3,4.2)],'#6cc3e0');
+function man(x,y,z,sh,hr,sk,c){
+var g0=s.childNodes.length;
+box(x,y,z,.55,.8,.75,sh,sh,sh);
+box(x+.02,y+.1,z+.75,.6,.6,.62,hr,sk,sk);
+box(x-.02,y+.06,z+1.25,.68,.68,.2,hr,hr,hr);
+var g=el('g',{});while(s.childNodes.length>g0+1)g.appendChild(s.childNodes[g0]);
+g.style.animation='bob 1.2s steps(2) infinite';g.style.animationDelay=c}
+function desk(x,y,scr){
+box(x,y,0,.25,2.6,.9,'#8a5f3c','#6e4a2e','#7b5434');box(x+1.3,y,0,.2,2.6,.9,'#8a5f3c','#6e4a2e','#7b5434');
+box(x-.1,y-.1,.9,1.7,2.8,.15,'#c08a58','#8f633d','#a4744a');
+box(x+.2,y+.5,1.05,.15,1.6,1.05,'#111a24','#111a24',scr);
+box(x+.85,y+.8,1.05,.4,1,.06,'#dfe6ea','#aab4ba','#c4ccd1')}
+desk(1,1.2,'#35d0ee');box(3.1,2,0,.8,.9,.6,'#394b60','#26364a','#2f4055');man(3.2,2.05,.6,'#2f7fd0','#4a2e1c','#f0c49a','0s');
+desk(8.2,1.2,'#5fdc8c');box(10.3,2,0,.8,.9,.6,'#394b60','#26364a','#2f4055');man(10.4,2.05,.6,'#3a9c62','#20180f','#c98f63','.4s');
+[[4.7,3.7],[6.5,3.7]].forEach(function(c){box(c[0],c[1],0,.7,.6,.55,'#35b8d6','#1f7f98','#2797b2')});
+box(5,5,0,2,1.8,.8,'#5a7186','#3c5064','#4a6076');box(4.4,4.5,.8,3.2,2.8,.15,'#dbe5ea','#93a4b0','#aebcc6');
+[[4.7,7.6],[6.5,7.6]].forEach(function(c){box(c[0],c[1],0,.7,.6,.55,'#35b8d6','#1f7f98','#2797b2')});
+desk(1.4,8,'#f7b955');box(3.5,8.8,0,.8,.9,.6,'#394b60','#26364a','#2f4055');man(3.6,8.85,.6,'#e08b2c','#f4d06a','#cfd8dd','.2s');
+box(10,9.6,0,1,1,.6,'#e4e8ea','#b7bfc4','#ccd3d7');box(10.1,9.7,.6,.8,.8,1,'#4cae6e','#2d7d4a','#3a955b');box(10.25,9.85,1.6,.5,.5,.5,'#62c884','#37905a','#48aa6c');
+function bub(x,y,w,a,b,tx){el('rect',{x:x,y:y,width:w,height:36,rx:8,fill:'#fff'});poly([[tx-5,y+35],[tx+5,y+35],[tx,y+43]],'#fff');
+el('text',{x:x+8,y:y+15,class:'th','font-size':12,fill:'#142131'},a);el('text',{x:x+8,y:y+29,'font-size':11,fill:'#46586a'},b)}
+var p=P(3.5,2.4,2.3);bub(140,p[1]-46,132,'Claude · senior','répare une fenêtre',p[0]);
+p=P(10.7,2.4,2.3);bub(236,p[1]-46,132,'Claude · testeur','essaie la mission',p[0]);
+p=P(3.9,9.2,2.3);bub(14,p[1]-46,132,'Jarvis','écrit du code',p[0]);
+el('rect',{x:20,y:346,width:340,height:64,rx:8,fill:'#152335'});
+[["Senior : « C'est réparé, à toi. »",'#7cc0f5'],["Testeur : « Reçu, je refais l'essai. »",'#7fdca4']].forEach(function(t,i){el('text',{x:34,y:372+i*22,'font-size':13,fill:t[1]},t[0])});
+})();
+</script>

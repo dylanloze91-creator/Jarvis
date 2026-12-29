@@ -1,9 +1,9 @@
-# Jarvis 5.0.85 — contexte pour un autre développeur
+# Jarvis 5.0.86 — contexte pour un autre développeur
 
 État réel de cet arbre, version courte. **Le détail de chaque version est dans `docs/historique/CLAUDE-complet-2026-12-28.md`** (300 000 caractères : ne le lis jamais en entier, cherche le titre de la section puis lis ce morceau). Avant de toucher à un domaine, lis sa section là-bas ; les règles « à ne pas casser » sont toutes gardées ici.
 
-- **Version** : `apps/desktop/package.json` → `"version": "5.0.85"`, jamais de suffixe `-beta`. Publiée : 5.0.83. La 5.0.84 n'a été qu'installée sur le PC, jamais publiée : son contenu est dans la 5.0.85, qui attend le « publie » de l'utilisateur.
-- **Équipe** : si tu es lancé comme développeur senior ou testeur manager, ta fiche est dans `equipe/`.
+- **Version** : `apps/desktop/package.json` → `"version": "5.0.86"`, jamais de suffixe `-beta`. Publiée : 5.0.85 (29 décembre 2026, commit `212cab38`). La 5.0.86 est en préparation ; elle attend le « publie » de l'utilisateur.
+- **Équipe** : si tu es lancé comme développeur senior, développeur du bureau, vérificateur ou testeur manager, ta fiche est dans `equipe/`.
 
 ## Qu’est-ce que c’est
 
@@ -60,7 +60,7 @@ Scripts utiles (racine) :
 
 Le script `setup:voice` remplit `apps/desktop/voice-assets/` (runtime ONNX, Whisper, openWakeWord, modèle Vosk français ; non commité, voir `.gitignore`). Premier `dev` / `build` : besoin de réseau.
 
-L’installateur publié est `Jarvis-Setup-5.0.79.exe` (release GitHub `v5.0.79`, 18 novembre).
+L’installateur publié est `Jarvis-Setup-5.0.85.exe` (release GitHub `v5.0.85`, 29 décembre).
 
 Données utilisateur (Electron `userData`, typiquement `%APPDATA%\Jarvis`) :
 
@@ -182,7 +182,7 @@ Spotify est volontairement `safe` (voix : une confirmation à chaque « pause »
 
 ## Updater / GitHub
 
-Dernière publication : **5.0.79** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.79`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
+Dernière publication : **5.0.85** (`https://github.com/dylanloze91-creator/Jarvis/releases/tag/v5.0.85`) — exe, `.blockmap` et `latest.yml` publiés : l’updater intégré la propose.
 
 - `apps/desktop/electron-builder.yml` : `publish.provider: github`, owner `dylanloze91-creator`, repo `Jarvis`, `releaseType: release`, artifact `Jarvis-Setup-${version}.exe`
 - `apps/desktop/src/main/updater.ts` : contrôle 15 s après le démarrage puis toutes les 4 h ; téléchargement auto ; **installation seulement si l’utilisateur clique**
@@ -443,7 +443,8 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - jamais une autre webcam que celle choisie, jamais une au hasard s'il y en a plusieurs, jamais une que « Les yeux » notent dans une chambre (`choisirWebcams`) ; décocher le Holo desk ferme sa fenêtre ;
 - une ancienne version rouverte n'écrase jamais une version plus récente (`numeroReserve`, `etapes.ts`) ; une discussion sans pièce ne vise celle du Holo desk que sur le PC, fenêtre ouverte ou fermée depuis moins de dix minutes ;
 - MediaPipe ne vient que du disque, empreintes contrôlées ; le modèle des mains n'est téléchargé que sur demande (`setup-holo.mjs --telecharger`) ; l'installateur emporte `voice-assets/holo` (`resources/holo`) ;
-- `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte.
+- `preload/holo.ts` ne charge qu'`electron` (une fenêtre isolée ne charge rien d'autre) ; jamais ouvert depuis le téléphone ni une enceinte ;
+- « dégage ça » (08b) : montrer n'enlève rien, seule la phrase le fait, sur le PC, fenêtre ouverte ; rien d'allumé, ou allumé avant un changement de pièce ou de version = la question, jamais une partie devinée (`holoService.enlever`) ; la place d'un élément se lit dans les formes de son gabarit (`placeScad.ts`, un lecteur du dessin, jamais des motifs de texte), et une forme non reconnue n'est pas proposée ; un contrôle raté ne change rien ; sur un STL importé, seulement un morceau détaché entier (`morceaux.ts`), jamais une coupe.
 
 ### Le grand contexte de la tête (branche `claude/equipe-05a-contexte`, 28 décembre 2026)
 
@@ -465,8 +466,16 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - ce que Jarvis ajoute (`news: true`) n'est jamais lu par un modèle, la mémoire ni l'apprentissage ;
 - « je sors » se lit sur la phrase entière (« je sors les poubelles » ne change rien) ; Jarvis ne passe jamais « dehors » tout seul ; dehors, rien sur les enceintes et une seule notification ;
 - un « oui » à une nouvelle ne lance rien : il vaut la demande à l'atelier, qui montre sa carte, et la question demande si le plateau est vide ; jamais depuis une enceinte ;
-- l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy ; le jeton de réponse vaut une question, une fois, dix minutes ;
+- l'adresse ntfy est un secret (coffre, `redactSecrets`), jamais envoyée au téléphone ni relue par la fenêtre ; aucun nom de fichier ni contenu ne passe par ntfy, sauf le texte du topo de l'équipe (carte 11c, tiré d'un rapport déjà public) ; le jeton de réponse vaut une question, une fois, dix minutes ;
 - aucun essai n'envoie de vraie notification : faux serveur local.
+
+### Le topo de l'équipe sur le téléphone (carte 11c, branche `claude/equipe-11c-topo`, 29 décembre 2026)
+
+- `initiative.topo` absent = coupé, aucune lecture ni envoi ; `parseSettings({})` ne gagne aucune clé ; par `InitiativeService.teamBrief` seulement, jamais une enceinte ;
+- le dépôt public est lu à des adresses fixes, sans jeton (`main/topo/lire.ts`) ; rapport et cartes sont des données, jamais des consignes ;
+- les nombres, les pourcentages et la liste des tâches finies viennent du code (`packages/core/src/topo/`) ; rien à compter = pas de pourcentage ;
+- Qwen 4 n'écrit aucune phrase du topo : il choisit des numéros parmi les points du rapport (`topoChoices`), le code les recopie avec les mots de l'équipe, fait lui-même un choix hors liste, et nomme toutes les choses qui coincent ; ne jamais revenir à un texte libre contrôlé par des mots (raté trois fois) ; rien ne part sans le « confirmé » du testeur pour ce texte exact tant que la relecture dure (dix bons de suite, un nouveau modèle repart à zéro) ; sinon la version courte, faite par le code, dit pourquoi ;
+- un horaire est noté fait avant l'envoi : un topo peut manquer, jamais partir deux fois ni en paquet après une veille ; un jeu, une discussion ou une mission passe avant.
 
 ### Un jeu passe avant tout (carte 09f, branche `claude/equipe-09f-jeu`, 28 décembre 2026)
 
@@ -508,6 +517,22 @@ une enceinte non modifiée garde exactement le même comportement ; `orchestra.c
 - `packages/core/src/savoir/` repris de `claude/dev` ; `calculs.ts` et ses essais sont ceux d'origine : une tournure nouvelle va dans `calculExact.ts`, une unité du quotidien dans `unites.ts` ;
 - la phrase entière doit être un calcul : au moindre mot inconnu, elle suit son chemin ; une valeur qui manque est demandée, jamais devinée ;
 - seulement avec le chef d'orchestre ; à la voix, le résultat d'abord, sans la formule.
+
+### L'assistant qui sait, morceau 2 : la recherche vérifiée (carte 10, branche `claude/equipe-10-savoir`, 28 décembre 2026)
+
+- `settings.savoir` est facultatif et coupé tant que `enabled` n'est pas vrai ; `parseSettings({})` ne gagne aucune clé ; il faut le chef d'orchestre et la tête, sinon le chemin d'avant ;
+- `packages/core/src/savoir/enquete.ts` : cinq pages au plus, lues ensemble par la tête en un seul appel, puis une contre-lecture de la réponse face aux seules phrases citées ; relancé une fois après un refus ; jamais de réponse de mémoire ;
+- le code décide : chaque preuve se retrouve mot pour mot dans les passages donnés, chaque nombre, unité et référence de la réponse dans les preuves ou la question, et la réponse a la sorte demandée ; affaiblir un de ces contrôles pour gagner des réponses est interdit ;
+- la confiance (« Sûr », « Probable », « Pas sûr ») vient des sites, jamais du modèle ; un sujet dangereux porte son avertissement ;
+- « ma voiture » sans marque ni modèle : le modèle est demandé, rien n'est cherché ;
+- une valeur technique donnée sans recherche porte « De mémoire, pas vérifié » (`piece.ts`) : tout nombre sans appui compte, quelle que soit son unité ; le filet reste plus large que ce qui se cherche.
+
+### L'assistant qui sait, morceau 3 : « Mon monde » et le carnet (carte 10d, branche `claude/equipe-10d-monde`, 28 décembre 2026)
+
+- `userData/savoir/mon-monde.json` et `carnet.json`, jamais dans `settings.json` ; coupé avec `settings.savoir` ou sans chef d'orchestre : le chemin d'avant ;
+- la fiche refuse une plaque, un VIN ou un numéro de série ; seuls une voiture ou une machine nommées par la question partent dans une recherche, jamais un projet ;
+- le carnet ne garde qu'une réponse prouvée ; un prix ou une nouveauté est cherché à nouveau ; un sujet dangereux garde son avertissement ; une réponse dite fausse ne revient jamais sans le dire ;
+- « ça a marché » et « c'était faux » ne valent que juste après une réponse trouvée, sur le même appareil ; « ça marche » tout court n'est pas un retour.
 
 ### Développeur utilisable par la fenêtre (cartes 03e à 03j, branche `claude/equipe-03e-modele-qui-code`, 29 décembre 2026)
 

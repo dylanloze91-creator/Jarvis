@@ -33,7 +33,7 @@ import { DeveloperTabSettingsSheet } from './DeveloperTabSettingsSheet';
 import { DeveloperInlineMissionPrompts } from './DeveloperInlineMissionPrompts';
 import { CodeModelPicker } from './model/CodeModelPicker';
 import { MissionGateCard } from './mission/MissionGateCard';
-import { ProjectChatPanel } from './project/ProjectChatPanel';
+import { messagesSince, ProjectChatPanel } from './project/ProjectChatPanel';
 
 function projectPreviewable(project: ProjectView): boolean {
   return project.template === 'web-game';
@@ -348,10 +348,10 @@ export function DeveloperSimpleView({
 
   const projectChat =
     activeId && state?.projectChat?.projectId === activeId ? state.projectChat : null;
-  const spokenMessageCountRef = useRef(0);
+  const spokenUpToRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    spokenMessageCountRef.current = projectChat?.messages.length ?? 0;
+    spokenUpToRef.current = projectChat?.messages.at(-1)?.id;
   }, [activeId, projectChat?.projectId]);
 
   useEffect(() => {
@@ -371,9 +371,9 @@ export function DeveloperSimpleView({
   useEffect(() => {
     if (!projectChat || !state || state.busy) return;
     const messages = projectChat.messages;
-    if (messages.length <= spokenMessageCountRef.current) return;
-    const newSlice = messages.slice(spokenMessageCountRef.current);
-    spokenMessageCountRef.current = messages.length;
+    const newSlice = messagesSince(messages, spokenUpToRef.current);
+    if (!newSlice.length) return;
+    spokenUpToRef.current = messages.at(-1)?.id;
     const lastAssistant = [...newSlice].reverse().find((m) => m.role === 'assistant');
     const content = lastAssistant?.content?.trim() ?? '';
     if (!content) return;

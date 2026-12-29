@@ -15,13 +15,17 @@ import {
   ollamaLoadOptions,
   phoneMayStartPrint,
   resolveLocalSummaryModel,
+  chosenEngineRefusal,
+  missingKeyNotice,
   searchWithFallback,
   webProviderOrder,
   type SearchProviderRegistry,
   type Settings,
   type VolumeImpression,
   GAME_WORK_REPLY,
+  isQwen4,
 } from '@jarvis/core';
+import { strata } from '../strata/strataService.js';
 import { dossierDe } from '../essai/edition.js';
 import { guardUrl } from '../tools/web.js';
 import type { DepsChercherCotes } from './chercherCotes.js';
@@ -72,12 +76,15 @@ export function adresseImprimante(printer: Settings['printer'], live: boolean): 
   return checkRoverBaseUrl(adresse).ok ? adresse : null;
 }
 
-export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: SearchProviderRegistry, ramBytes: () => number = () => 0, jeu: () => boolean = () => false): DepsChercherCotes {
+export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: SearchProviderRegistry, ramBytes: () => number = () => 0, jeu: () => boolean = () => false): DepsChercherCotes & { refusMoteur(): string | null } {
+  let refus: string | null = null;
   return {
-    chercher: async (query) => {
+    refusMoteur: () => refus,
+    chercher: async (query, signal) => {
       const settings = getSettings();
       const config = { provider: settings.searchProvider, apiKey: settings.searchApiKey };
-      const r = await searchWithFallback(searchRegistry, webProviderOrder(searchRegistry, config), config, { query, limit: 6 });
+      const r = await searchWithFallback(searchRegistry, webProviderOrder(searchRegistry, config), config, { query, limit: 6, ...(signal ? { signal } : {}) });
+      if (!signal?.aborted) refus = missingKeyNotice(searchRegistry, config) ?? chosenEngineRefusal(r.attempts, config.provider);
       return r.results.map((x) => x.url);
     },
     lire: async (url, signal) => {
@@ -105,13 +112,15 @@ export function rechercheCotesPC(getSettings: () => Settings, searchRegistry: Se
       // Qwen 4 choisi (`orchestra.cerveau`) : son étiquette ; sinon le cerveau réglé, comme avant.
       const orchestra = applyBrainChoice(settings.orchestra);
       const model = orchestra?.enabled && orchestra.brain ? orchestra.brain : local.model;
-      const res = await fetch(`${local.baseUrl}/api/chat`, {
+      const res = await strata.fetch(`${local.baseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           model,
           stream: false,
           format: 'json',
+          // Qwen 4 réfléchit d'office : ses 800 jetons y passeraient.
+          ...(isQwen4(model) ? { think: false } : {}),
           messages: [
             { role: 'system', content: systeme },
             { role: 'user', content: demande },

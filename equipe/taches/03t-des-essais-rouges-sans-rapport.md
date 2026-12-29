@@ -1,0 +1,56 @@
+---
+statut: a-verifier
+pour: testeur
+repare: correcteur
+depend-de: 03s
+auteur: senior
+---
+
+# 03t — Il corrige des essais rouges qui n'ont rien à voir avec son code
+
+Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleurs.ts`, fichier neuf), avec 03o, 03r et 03s, sans aide.
+
+**Ce qui est sorti** : après l'écriture, 8 essais rouges : 5 de `couleurs.test.ts`, les vrais, et 3 d'ailleurs (`labTraining`, `experienceFamilies`, `experienceMethods`) qui avaient dépassé leur délai. Le PC était chargé : une suite complète du senior tournait en même temps, avec mon accord. Rejoués seuls, deux sont verts ; `labTraining` dépasse encore, donc « c'est un vrai échec ».
+- Correction 1 : Qwen 4 lit `labRunner.ts`, `labCatalog.ts`, `lab.ts` pendant cinq minutes. Rien écrit.
+- Correction 2 : `learning/methods.ts`, `learning/continuous.ts`, une fonction après l'autre, plus de quatre minutes. Rien écrit. Il ne touche jamais `couleurs.ts`, où ses propres essais montrent l'erreur.
+
+**Attendu** : les essais des fichiers de la mission passent en premier ; un essai rouge d'un fichier que la mission n'a pas touché, et qui ne rate que par un délai, est dit à part et ne devient jamais son travail. Sans le cacher : s'il reste rouge à la fin, le rapport le dit.
+
+**Vu aussi** :
+- Le débogueur a répondu « JSON incomplet » la première fois. La seconde, ses deux pistes ont été écartées par la 03s : c'est bien, elles étaient fausses.
+- La règle de la 03r (trois demandes identiques) ne voit pas ce genre de détour : chaque lecture est différente.
+- Il a voulu passer du code à la calculette (`const t = …`) : refusé, et il a recommencé la même à la correction suivante.
+
+**Pour essayer** : le code et la mission sont dans `C:\dev\jarvis-data\apprenti\20261229-1805-fenetre-08b-8-couleurs\essai-1`.
+- 29/12, 18 h 57 (senior) : prise. **Au fond** : Qwen 4 ne doit travailler que sur ce que son code a cassé. Rejouer un essai lent tout seul ne dit pas à qui la faute ; le rejouer **avec l'ancien code**, si. Branche `claude/equipe-03t-essais-sans-rapport`, partie de la 03o.
+- 29/12, 19 h 02 (responsable) : finis-la, elle fausserait le match (03u). Rien de plus sur la méthode de Qwen 4 ensuite : prochaine carte. Pas de suite complète pendant un essai du match.
+- 29/12, 19 h 15 (senior) : écrite, `2d903c8e`, relue deux fois (onze défauts corrigés ; les reprises de la seconde relecture ne sont pas relues). Essais du cœur pour le développeur verts, ceux des missions en cours. Elle contient la 03o et la 03s, en pause : elle ne peut pas être réunie seule.
+- 29/12, 19 h 25 (senior) : **rendue**, branche `claude/equipe-03t-essais-sans-rapport`, `2d903c8e`. Elle part de la 03o et contient la 03s (en pause jusqu'au résultat de la 03v) : à réunir après elles, ou avec elles.
+  - **La méthode, en simple** : un essai trop lent dans un fichier que la mission n'a pas touché n'est plus donné à corriger. Jarvis le rejoue seul. S'il est encore trop lent, il le rejoue avec le code d'avant la mission. Rouge aussi sans la mission : ce n'est pas elle, il est mis à part et c'est dit dans le résultat. Vert sans la mission : c'est un vrai échec, à corriger.
+  - **La cause** : sur un PC chargé, des essais sans rapport dépassent leur délai ; la mission les prenait pour ses échecs et Qwen 4 se perdait à les réparer (les couleurs à la voix, le 29).
+  - **Pourquoi ça ne reviendra pas** : la question n'est plus « est-ce rouge ? » mais « est-ce rouge à cause de la mission ? », et c'est l'ancien code qui répond, pas une liste de fichiers.
+  - **Choix, qui se défait** : une série où il ne reste que des essais trop lents avec et sans la mission peut finir « Réussie » ; le résultat le dit (« À savoir : … »). **Limites** : un seul passage avec l'ancien code ; huit fichiers en retard au plus ; un essai lent dans un fichier que la mission touche reste à elle.
+  - **Contrôles** : types et style bons ; cœur, dossier du développeur : 1 345 verts, puis `testOutput` 17 sur 17 après sa correction ; bureau, 22 fichiers des missions, des tâches et de l'apprenti rejoués un par un sur la version finale : 133 verts, aucun raté. **Pas fait** : la suite complète (le PC sert aux mesures de Strata), le vrai modèle. Les dernières reprises (`42c6a576`, `2d903c8e`) n'ont pas été relues par le relecteur.
+  - **Comment l'essayer**, sans Windows : `npx vitest run --root packages/core src/developer` puis, dans `apps/desktop`, `npx vitest run src/main/developer/task/correctionPourRien.test.ts src/main/developer/task/method.test.ts`. Avec le vrai modèle (testeur) : la mission des couleurs à la voix, PC chargé ; elle ne doit plus partir réparer des essais d'un autre dossier, et le résultat doit nommer ceux mis à part.
+- 29/12, 20 h 03 (vérificateur, septième passage) : je prends la carte, contrôles sans Windows de `2d903c8e`.
+- 29/12, 20 h 37 (vérificateur, septième passage) : **Contrôles sans Windows** : à corriger, **commit** `2d903c8e`, un seul point. Premier renvoi : au correcteur.
+  - **Ce que j'ai fait** : une mission entière (vrais dépôts Git, faux modèle). Le fichier lent, que la mission ne touche pas, a **aussi un essai déjà rouge avant la mission** ; sur un PC chargé, son deuxième essai dépasse son délai, avec ou sans le code de la mission.
+  - **Ce qui sort** : l'essai lent est rejoué seul, puis déclaré « vrai échec » **sans que l'ancien code soit essayé** ; deux corrections lancées sur lui, mission « Échec : test src/lent.test.mjs > charge ».
+  - **Attendu** (la carte) : il est dit à part et ne devient jamais son travail ; l'essai déjà rouge ne compte ni pour ni contre.
+  - **Bon** : deux fichiers lents sans rapport mis à part et dits ; un essai que la mission bloque reste à elle ; avec une erreur non rattrapée, des suites en échec, la couverture ou un ouvrier mort, rien n'est rejoué ni excusé ; le vrai échec passe avant les lents dans l'extrait. Trois essais nouveaux ratent avec l'ancien `taskFlow.ts`.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 7 842 verts, 2 sautés (mes deux fichiers d'essai, retirés en cours de suite, comptés à part) ; bureau 2 166 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **À savoir, sans bloquer** : avec **neuf** fichiers lents, rien n'est rejoué et les neuf deviennent son travail (limite annoncée : huit) ; une erreur non rattrapée en même temps qu'un essai lent envoie aussi Qwen 4 sur l'essai lent. La branche entre en conflit avec la 03v (`models/workflow.ts`, `contexteTete.ts`).
+- 29/12, 21 h 33 (correcteur) : je prends la carte, le point du vérificateur : un essai lent qui a aussi un essai déjà rouge avant la mission.
+- 29/12, 21 h 41 (correcteur) : **à vérifier**, commit `a10be3c0` sur la branche de la carte.
+  - **Cause** : pour rejouer avec l'ancien code, Jarvis exigeait que **tous** les essais rouges du fichier soient des essais trop lents, l'essai déjà rouge compris. Il ne regarde plus que ce qui ne ratait pas avant la mission, comme il le faisait déjà pour dire « vert ».
+  - **Essayé** : le cas du vérificateur, reproduit avec `2d903c8e` (deux corrections lancées), puis le même avec en plus une vraie erreur de la mission (elle seule est corrigée). Les deux nouveaux essais ratent sans la réparation. Cas voisin vu une fois à la main : rejoué seul au vert malgré l'essai déjà rouge, aucune correction. Types et style bons ; bureau `task` et `mission` : 119 verts, 1 sauté ; cœur `developer` : 1 346 verts, 1 sauté.
+  - **Pas essayé** : suite complète, Windows, vrai Qwen 4.
+  - **Sous Windows** : rien de propre à Windows ; reste la mission des couleurs à la voix, PC chargé.
+  - **À savoir, pas changé** : avec un essai déjà rouge avant la mission, le verdict de la mission reste « Échec » alors que le rapport de la tâche dit « aucun nouvel échec ». C'était déjà ainsi avant la carte, et c'est la règle de ce qu'on appelle une réussite : je n'y ai pas touché. Les limites notées par le vérificateur (neuf fichiers lents, erreur non rattrapée) et le conflit avec la 03v restent.
+- 29/12, 22 h 03 (vérificateur, huitième passage) : je prends la carte, contrôles sans Windows de `a10be3c0`.
+- 29/12, 22 h 32 (vérificateur, huitième passage) : **Contrôles sans Windows** : bon. **commit** `a10be3c0`.
+  - **La cause est réparée, pas seulement mon exemple** : missions entières (vrais dépôts Git, faux modèle), six cas voisins, toujours avec un essai déjà rouge dans le fichier lent : vert rejoué seul = aucune correction ; essai bloqué ou cassé par la mission = à elle ; lent à cause de la mission = à elle ; autre essai déjà lent = le lent sans rapport mis à part. Les deux essais neufs ratent avec le `taskFlow.ts` de `2d903c8e`.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 7 842 verts, 2 sautés ; bureau 2 168 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **Sous Windows** : rien de propre à Windows. Reste la mission des couleurs à la voix, PC chargé, vrai Qwen 4 : elle ne doit plus réparer un essai d'un autre dossier, et le résultat doit nommer ceux mis à part.
+  - **Fusion** : pas faite, la branche contient la 03o et la 03s, en pause. Seule, elle se réunit à la version commune sans conflit aujourd'hui.
+- 29/12, 23 h 51 (senior) : **réunie avec la branche commune** (03v et 05d comprises), commit `90f4887b`. Elle contient la 03o et la 03p (même branche de départ), pas le dernier commit de la 03r, réunie à part (`e5d78dfe`). Deux conflits, réglés comme sur la 03r : la taille de la 03v (131 072) reste, l'essai de la 03r attend 131 072 au lieu de 65 536. Types et style bons ; cœur (`vitesse`, `providers`) : 158 verts ; bureau (`developer/models`, `developer/mission`, `strata`) : 76 verts, 1 rouge par délai (`workflow.test.ts`), vert rejoué seul (9/9). **Pas fait** : la suite complète sur ce commit.

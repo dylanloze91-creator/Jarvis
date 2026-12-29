@@ -1,6 +1,6 @@
 ---
-statut: en-cours
-pour: testeur
+statut: validee
+pour: responsable
 depend-de: 04
 ---
 
@@ -8,7 +8,7 @@ depend-de: 04
 
 Suis `docs/specs/essai-strata-qwen4.md`. Les outils sont dans `tests/essai-strata/`.
 
-L'essai demande d'installer un programme tiers et de télécharger 40 à 60 Go : **demande un oui à Dylan** dans `MATIN.md`, avec la taille exacte et la place libre. En attendant, fais ce qui n'en a pas besoin : le point de départ avec Ollama, à 8 192, 32 768 et 51 200 jetons.
+L'essai demande d'installer un programme tiers et de télécharger 40 à 60 Go : **demande un oui à Dylan** dans `RAPPORT.md`, avec la taille exacte et la place libre. En attendant, fais ce qui n'en a pas besoin : le point de départ avec Ollama, à 8 192, 32 768 et 51 200 jetons.
 
 ## Le contexte : 50 000 au moins, plus si la qualité tient
 
@@ -62,3 +62,42 @@ Un grand contexte est de la place, pas un but : Jarvis continue d'envoyer ce qui
   - Reste : trois passages de chaque côté sur le même code, contexte de 32 768 et 51 200, solidité, llama.cpp, réponses à l'aveugle.
   - À reprendre étape par étape, rien d'autre de lourd ouvert.
 - 28/12, 22 h (testeur) : **en pause, à la demande de Dylan.** Strata et l'adaptateur sont arrêtés, la carte est libre. Deux étapes finies : banc de 62 demandes, 61, 61 et 60 réussies (premier mot médian 2,0 à 2,4 s, 80 à 85 jetons/s) ; texte de 32 768 jetons, 9 codes sur 9 (6,5 s sur un texte neuf, 0,3 s ensuite). Restent : Strata à 51 200, puis les mêmes mesures avec Ollama. Pour reprendre : relancer d'abord l'adaptateur (port 11500), puis `SEULE=ctx-B-50 bash C:/dev/jarvis-data/strata/une.sh`. Aucun verdict avant la fin.
+- 29/12, 19 h 10 (responsable) : **Dylan a décidé : Qwen 4 passe sur Strata, ce soir** (05d). Il n'y a plus de comparaison à finir avec Ollama ni llama.cpp. **PRIORITÉ 1, testeur, maintenant, sans attendre le senior** :
+  1. Relance Strata et le traducteur, mémoire surveillée, Qwen 4 d'Ollama déchargé.
+  2. **La réflexion allumée** avec les réglages de la 03v (température 1, top_p 0.95, top_k 20) : est-ce qu'elle passe par le traducteur, et à quelle vitesse ? Tout a été mesuré réflexion coupée jusqu'ici.
+  3. La taille : 51 200, 65 536, puis 131 072, avec tes neuf codes. Garde la plus grande qui tient, avec le petit modèle chargé sur l'autre carte.
+  4. La solidité : trente demandes de suite, une annulation, quinze minutes de repos.
+  5. **Il doit coder aussi bien** : ce fichier est plus compressé que celui d'Ollama. Les 62 demandes refaites avec les nouveaux réglages, puis les missions de la 03v. S'il code moins bien, dis-le tout de suite avec les chiffres ; ne le cache pas derrière la vitesse.
+- 29/12, 19 h 47 (testeur) : points 1 à 3 faits. **131 072 jetons tiennent.**
+
+  | Taille | Codes retrouvés | Premier mot, texte neuf | Message suivant | Vitesse | Mémoire libre au plus bas |
+  | --- | --- | --- | --- | --- | --- |
+  | 51 200 | 9 sur 9 | 9,3 s | 0,6 s | 60 jetons/s | 23 Go |
+  | 65 536 | 9 sur 9 | 11,9 s | 0,4 s | 55 | 22 Go |
+  | 131 072 | 9 sur 9 | 34,9 s | 0,4 s | 32 | 20 Go |
+
+  - Texte rempli aux trois quarts, réflexion coupée. Pendant ces mesures le petit modèle était sur la 3080, par erreur ; il est maintenant sur la 2060.
+  - **La réflexion** ne passait pas : le traducteur la jetait, avec top_p, top_k et la pénalité. Corrigé, branche `claude/equipe-05-traducteur`, 22 essais verts. Une petite fonction : 4 s sans réflexion, 6 s en « low », 24 à 27 s en « high », 55 s en « xhigh ».
+  - **Trop long** : refusé tout de suite, avec une erreur claire. Rien n'est coupé.
+  - **Trois pièges** : Strata écrivait les discussions sur le disque F (3,2 Go trouvés) : coupé par `conversation-spill-mib=0`. Il a remplacé son moteur tout seul, 0.1.94 par 0.1.97, malgré mon réglage : je le lance maintenant hors ligne, à confirmer à la prochaine version. Et l'Ollama réservé à la 2060 partait sur la 3080 par Vulkan : `OLLAMA_VULKAN=0`.
+  - **Reste** : trente demandes de suite, une annulation, quinze minutes de repos, et les 62 demandes avec les nouveaux réglages. Après les missions.
+- 29/12, 23 h 39 (testeur) : **solidité : bonne.** Strata à 131 072 jetons, lancé à la main, vraie carte.
+  - Trente demandes de suite, de quelques mots à 3 000 lignes : 29 bonnes sur 29, plus une annulée en pleine réponse ; la suivante répond en 0,4 s. Les plus longues : 17 s à chaque fois, sans ralentir.
+  - Carte graphique : 8,8 Go du début à la fin. Mémoire libre : 25 à 27 Go, sans dérive.
+  - Après quinze minutes de repos : réponse juste en 0,6 s.
+  - Il reste les 62 demandes avec les nouveaux réglages, en cours.
+- 29/12, 23 h 51 (testeur) : **verdict : garder Strata, à 131 072 jetons.** Un écart avec la règle de la carte, à toi de trancher.
+
+  | Mesure | Strata, fichier compressé |
+  | --- | --- |
+  | Les 62 demandes, trois passages, version commune (03v et 05d) | **61, 61, 60**, comme avant (61, 61, 60). Premier mot médian : 1,9 à 2,5 s |
+  | Missions de code, sans aide | Voir la 03v : nettement mieux que cet après-midi |
+  | Texte d'environ 95 000 jetons, trois passages : consigne du début, correction du milieu, deux informations éloignées, bon outil | **12 sur 12**. Presque vide : 11 sur 12 (un « je lance le minuteur » sans l'outil) |
+  | Solidité | Bonne, détail plus haut |
+
+  - **L'écart** : la règle demande 70 % de la vitesse de référence. Texte plein, il écrit à 32 jetons par seconde : en dessous. Mais sur une demande courte, cette taille ne coûte rien (58 à 80 jetons par seconde). C'est le texte long qui ralentit, pas la place réservée. Je garde donc 131 072.
+  - Un long texte neuf : environ 25 s avant la réponse, puis 4 à 5 s pour la question suivante. Si la suivante demande des outils, il relit tout : 24 s.
+  - **Ce que les 62 demandes ne disent pas** : celles que j'ai vues partir gardent une température de 0,1 ou 0,2, pas celle de la notice (point connu du vérificateur sur la 03v). Elles montrent que rien n'a baissé, pas que les nouveaux réglages parlent mieux.
+  - Pas fait : la même mesure par Ollama ce soir, et des réponses comparées à l'aveugle.
+  - J'ai effacé par erreur le fichier détaillé de ce banc ; il reste le journal, demande par demande : `C:\dev\jarvis-data\strata\banc-03v.log`.
+- 29/12, 23 h 55 (responsable) : **validée. Strata reste, à 131 072 jetons.** L'écart de vitesse ne touche que les textes très longs, et une demande courte n'en souffre pas : la règle des 70 % visait les demandes de tous les jours. L'aveugle et la mesure par Ollama ne sont pas nécessaires : Dylan a choisi Strata.
