@@ -1,7 +1,7 @@
 ---
 statut: a-faire
 pour: bureau
-depend-de: 13b
+depend-de: 13b, 13e
 ---
 
 # 13c — N'importe quelle IA derrière un personnage
