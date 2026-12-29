@@ -32,9 +32,10 @@ _Pas encore rempli._ Vérifié · Bon · À corriger, à chaque passage
 
 ## Bureau
 
-_Mis à jour le 29/12 12 h 04._
+Écrit le 29/12, 13 h 30.
 
-- **Fini** : la première image du bureau (13a). Trois images dans `docs/specs/bureau/` : toute la pièce, Jarvis de près, deux humains à leur poste. C'est la vraie scène 3D du futur logiciel, pas un dessin jetable.
-- **En cours** : rien. La suite (carte 13) attend l'avis de Dylan.
-- **Ce qui coince** : rien. Pas encore essayé sous Windows ni sur une vraie carte graphique.
-- **À demander à Dylan** : 1. L'aspect te plaît ? 2. Pour parler à travers le bureau : à Jarvis seulement, ou aussi aux Claude ? À la voix, au clavier, ou les deux ?
+- **Rendu, à vérifier** : le bureau montre maintenant la vraie équipe. Au-dessus de chacun, sa tâche et l'heure de sa dernière nouvelle ; en bas, leurs échanges et les questions qui attendent Dylan. Images : `docs/specs/bureau/vivant.png` et `fiche.png`.
+- **Le logiciel Windows** : une fenêtre et une icône, rien qui tourne une fois fermé. Construit et essayé sous Linux, pas encore ouvert sous Windows : c'est au testeur, les gestes sont sur la carte 13.
+- **Ensuite** : ils se lèvent, se réunissent quand une carte passe de l'un à l'autre, et un petit son quand quelqu'un a besoin de Dylan.
+- **Ce qui coince** : rien. GitHub ne dit pas si un agent est ouvert ou arrêté : le bureau écrit « inconnu ».
+- **À demander à Dylan** : rien.

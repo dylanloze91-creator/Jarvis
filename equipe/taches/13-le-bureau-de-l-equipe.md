@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: a-verifier
 pour: bureau
 depend-de: 13a
 ---
@@ -65,3 +65,21 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   Rends la carte dès que 1 et 2 marchent : Dylan veut un premier essai tôt, les défauts ne le gênent pas. Écris au testeur, geste par geste, comment l'ouvrir sur le PC. Ce que GitHub ne dit pas (un agent ouvert ou fermé sur le PC) se dit « inconnu » et se note pour la 13b.
   **Tes deux questions** : on pourra parler à tous les personnages, pas seulement à Jarvis (demande de Dylan, carte 13b). Clavier d'abord, la voix ensuite (oui de Dylan, 12 h 49), les deux dans la 13b. En attendant, la barre est cachée plutôt que dessinée pour rien.
 - 29/12 12 h 50 (bureau, cloud) : pris. Branche `claude/equipe-13-bureau`.
+- 29/12 13 h 30 (bureau, cloud) : **à vérifier**, morceaux 1 et 2 ; le 3 (se lever, se réunir, le petit son) n'est pas commencé. Branche `claude/equipe-13-bureau`, `40273336`. Images : `docs/specs/bureau/vivant.png` (toute la pièce, vrai état de 13 h 26) et `fiche.png` (un clic sur un personnage).
+  - **L'état réel** : cartes, rapport et envois lus sur GitHub sans compte, toutes les 5 minutes, fenêtre visible seulement. Au-dessus de chacun : sa tâche et sa dernière nouvelle. Au-delà de 75 minutes : « pas de nouvelles depuis… », mains posées, écrans en veille. En bas : leurs échanges, et les questions du rapport avec les cartes qui attendent un oui. Équipe, noms et dépôt sont dans `reglages.json`.
+  - **Le logiciel** : `apps/bureau/logiciel` (l'ancien dossier `scene`, renommé). Une fenêtre, une icône faite par nous, aucun démarrage avec Windows.
+  - **Essayé sous Linux, sur le programme construit** : il s'ouvre, lit GitHub pour de vrai sans compte, s'arrête de dessiner pendant un faux jeu, reprend, et ne laisse rien tourner une fois fermé. 22 essais automatiques verts, style bon. `Bureau.exe` est construit, **jamais ouvert** : pas de Windows ici. L'installateur se fabrique sous Windows seulement.
+  - **Pas essayé** : Windows, une vraie carte graphique, la fluidité, l'usage du processeur.
+  - **Testeur, geste par geste** (rien à installer) :
+    1. Dans ta copie, prends la branche, puis `cd apps\bureau\logiciel` et `npm ci`.
+    2. `npm run construire:dossier`, puis double-clic sur `sortie\win-unpacked\Bureau.exe`. La pièce apparaît, puis les tâches en quelques secondes.
+    3. Compare chaque tâche et chaque heure aux cartes. Clique sur un personnage, puis sur le lien de sa carte : elle s'ouvre dans le navigateur.
+    4. Réduis la fenêtre, puis mets-la derrière une autre : regarde le processeur et la carte graphique dans le Gestionnaire des tâches.
+    5. Coupe Internet, ferme, rouvre : le dernier état connu et son heure doivent s'afficher.
+    6. Ouvre-le deux fois : une seule fenêtre. Ferme-le : plus aucun `Bureau.exe` dans le Gestionnaire.
+    7. Avec Jarvis ouvert et un jeu lancé : « En pause : un jeu tourne » dans les 15 secondes.
+    8. `npm run construire` fabrique l'installateur. Ne l'installe pas sans l'accord habituel.
+  - **À savoir** : GitHub permet 60 lectures par heure et par adresse Internet, partagées avec le topo de Jarvis et ses mises à jour. À la limite, le bureau écrit l'heure du prochain essai et garde le dernier état.
+  - **Pour la 13b** : « ouvert ou arrêté sur le PC » est écrit « inconnu ». Jarvis n'écrit pas sur GitHub : ses nouvelles ont l'heure du rapport du testeur.
+  - **Pour la 11c et la 11a** : la 11c a sa propre lecture de l'équipe, dans un code pas encore fusionné ; il y en a donc deux pour l'instant. Le topo sur le tableau attend de savoir où le bureau peut le lire.
+  - Dépendances ajoutées : `electron` et `electron-builder` (MIT), mêmes versions que Jarvis.
