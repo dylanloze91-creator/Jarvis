@@ -39,13 +39,14 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Bureau
 
-Écrit le 29/12, 17 h 46.
+Écrit le 29/12, 18 h 54.
 
-- **Rendu, à vérifier** : dans le bureau 3D, une demande faite à Dylan ne peut plus être cachée ni muette à cause de sa formulation. Rejoué sur les rapports du jour : aucune oubliée, mais 3 notes de trop sur 9, quand une phrase est récrite.
-- **Réparé aussi** : « attend Dylan » se lit dans une petite fenêtre, et une carte prise reste affichée. Image : `docs/specs/bureau/petite-fenetre.png`.
-- **Déjà rendu, à vérifier** : ils se lèvent et se réunissent quand une carte change de mains.
-- **Ce qui coince** : rien. Dylan l'a ouvert sous Windows et ça marche ; cette version-ci n'y a pas encore été ouverte.
-- **À demander à Dylan** : le bureau 3D joue deux notes douces quand quelqu'un a besoin de toi. Pour les entendre, clique deux fois sur « Son activé », en haut à gauche : est-ce que ce son te plaît, et est-ce que l'image est fluide quand ils marchent ? Si non, je change ; réponds au responsable.
+- **Rendu, à vérifier** : le bureau 3D oubliait des cartes renvoyées, selon la façon dont la phrase était écrite. Il regarde maintenant le statut de la carte, plus les mots. Rejoué sur la journée : aucun oubli.
+- **Réparé aussi** : il prenait presque deux cœurs du processeur. Le dessin en demande environ dix fois moins, avec la même image et la même fluidité. Le vrai chiffre reste à mesurer sous Windows.
+- **Images** : `docs/specs/bureau/vivant.png` et `reunion.png`.
+- **Ensuite** : un bureau pour chacun (13d), pas commencé.
+- **Ce qui coince** : rien.
+- **À demander à Dylan** : rien.
 
 ## Correcteur
 
