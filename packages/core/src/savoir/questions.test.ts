@@ -293,6 +293,8 @@ describe('causes et limites dites autrement (quatre recherches pas déclenchées
     'Quel écartement pour une bougie de tondeuse ?',
     'Combien de microsteps fait un driver A4988 ?',
     'Combien de broches a un ESP32 ?',
+    'Combien de pas par tour fait un moteur NEMA 23 ?',
+    'Quelle hauteur maximale pour une couche avec une buse de 0,4 ?',
     'Combien de dents a une poulie de moteur NEMA 17 ?',
     'Pourquoi mes plaquettes s’usent si vite ?',
     'Combien d’ampères faut-il si j’ai quatre servos MG996R ?',
@@ -301,6 +303,14 @@ describe('causes et limites dites autrement (quatre recherches pas déclenchées
   ])('%s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
 
   it.each([
+    'Combien de temps a duré la dernière impression 3D ?',
+    'Combien de pièces l’imprimante a fait ?',
+    'Combien de kilomètres a la voiture ?',
+    'Combien de rappels ma voiture a ?',
+    'Combien de places a ma voiture ?',
+    'Quelle musique recommandée pour rouler en voiture ?',
+    'Quel est le budget maximum pour ma voiture ?',
+    'Quelle vidéo recommandée sur les robots ?',
     'Combien de pneus il me reste ?',
     'Combien de pneus j’ai ?',
     'Combien de couches a fait l’imprimante ?',

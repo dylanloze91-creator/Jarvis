@@ -75,7 +75,7 @@ const PLAQUE_SIV_TIRETS = /(?<![A-Za-z0-9])[a-z]{2}-\d{3}-[a-z]{2}(?![A-Za-z0-9]
 const PLAQUE_SIV_LIBRE =
   /(?<![a-z0-9])(?!(?:de|du|en|et|au|le|la|un|ou|sa|ma) )[a-hj-np-tv-z]{2}[\s.-]?\d{3}[\s.-]?(?!(?:mm|cm|km|kg|nm|cv|ch|kw|go|ah|wh|hz|mo|ml|cl)(?![a-z0-9]))[a-hj-np-tv-z]{2}(?![a-z0-9])/i;
 /** Six chiffres d'affilée dans un mot, ou un long mot mêlé qui n'est pas d'une famille de composants connue (« STM32F103C8T6 ») : un numéro de série. */
-const NUMERO_DE_SERIE = /(?<![a-z0-9])(?:(?=[a-z0-9]*[a-z])(?=[a-z0-9]*\d{6})[a-z0-9]{8,}|(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){5})(?!(?:nema|cr|stm|gd|ch|esp|at(?:mega|tiny|sam)|sn\d\d|nrf|rp|pic|dspic|tps|drv|tmc|mcp|lm|max|bq|irf|w25q|ads|pca|tb|bme|bmp|mpu|icm)\d*[a-z0-9]{0,11}(?![a-z0-9]))[a-z0-9]{10,}|(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){5})[a-z0-9]{15,}|\d{9,}|sn[\s:.-]+(?=[a-z0-9]*\d)[a-z0-9]{5,})(?![a-z0-9])/i;
+const NUMERO_DE_SERIE = /(?<![a-z0-9])(?:(?=[a-z0-9]*[a-z])(?=[a-z0-9]*\d{6})[a-z0-9]{8,}|(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){5})(?!(?![a-z]+\d+(?:[a-z]+\d+){4})(?:(?:nema|cr|stm|gd|ch|esp|at(?:mega|tiny)|nrf|rp|pic|dspic|tps|drv|tmc|mcp|lm|max|bq|irf|w25q|ads|pca|tb|bme|bmp|mpu|icm)\d\d|atsam|sn\d\d)[a-z0-9]{0,13}(?![a-z0-9]))[a-z0-9]{10,}|(?=[a-z0-9]*[a-z])(?=(?:[a-z]*\d){5})[a-z0-9]{15,}|\d{9,}|sn[\s:.-]+(?=[a-z0-9]*\d)[a-z0-9]{5,})(?![a-z0-9])/i;
 /** Ancienne plaque (1234 AB 75). Les sigles de moteurs (« 2016 TDI 90 ») n'en sont pas. */
 const PLAQUE_FNI = /(?<![A-Za-z0-9])\d{2,4}\s?(?!(?:TDI|HDI|TCE|DCI|TSI|GTI|GTD|CDI|JTD|VTI|THP|BVA|BVM|CV|CH|KW|MM|CM|KG|NM|AH|WH|HZ|GO|MO)(?![A-Z]))[A-Z]{2,3}\s?(?:\d{2}|2[AB])(?![A-Za-z0-9])/;
 /** Numéro VIN : 17 caractères, sans I, O ni Q, avec des lettres et des chiffres. */

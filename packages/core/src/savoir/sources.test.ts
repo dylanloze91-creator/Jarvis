@@ -48,6 +48,9 @@ describe('être d’accord : même valeur après normalisation', () => {
 
   it('même repère', () => {
     expect(memeValeur(v('F23'), v('fusible 23'))).toBe(true);
+    const reperes = (texte: string) => valeursDansTexte(texte).filter((one) => one.genre === 'repere').map((one) => one.affichage);
+    for (const texte of ['fusible 15, 20 A selon version', 'remplacer le fusible 10, puis le reste', 'un fusible 30. Compartiment moteur']) expect(reperes(texte), texte).toEqual([]);
+    for (const texte of ['C’est le F23.', 'fusible n° 23.', 'le fusible numéro 23, à gauche', 'fusible 23']) expect(reperes(texte), texte).toEqual(['F23']);
     expect(memeValeur(v('F23'), v('fusible n° 23'))).toBe(true);
     expect(memeValeur(v('R5'), v('relais 5'))).toBe(true);
   });

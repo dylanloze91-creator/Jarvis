@@ -161,6 +161,18 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
   // de la même grandeur ; elle n'est jamais la réponse.
   const demandees = valeursDansTexte(question);
   const porte = (liste: typeof lues, v: (typeof lues)[number]): boolean => liste.some((w) => memeValeur(v, w));
+  // Une ligne de tableau « 3.0 3.3 3.6 V » : chaque nombre garde son rang. Un minimum ne devient pas « 3,0 V maximum ».
+  const rangs = (v: (typeof lues)[number]) => lues.filter((w) => memeValeur(v, w)).map((w) => w.rang);
+  const tientLieu = (v: (typeof lues)[number], texte: string, seule: boolean): boolean => {
+    const interdits = /\bmax|\bau plus\b|\blimites?\b|\bsupporte|\bdepasse/i.test(sansAccents(texte)) ? ['mini', 'typique'] : /\bmini(?!at)|\bmin\b|\bau moins\b/i.test(sansAccents(texte)) ? ['typique', 'maxi'] : seule ? ['mini'] : [];
+    const siens = rangs(v);
+    return siens.length === 0 || siens.some((rang) => !rang || !interdits.includes(rang));
+  };
+  const malPlacees = dit.split(/[,;\n]\s|[.!]\s/).filter((bout) => {
+    const siennes = valeursDansTexte(bout).filter((v) => rangs(v).some(Boolean));
+    return siennes.length > 0 && !siennes.some((v) => tientLieu(v, bout, false));
+  });
+  if (malPlacees.length) manques.push(`minimum, typique et maximum confondus : ${malPlacees.join(' ; ')}`);
   const etrangeres = valeursDansTexte(dit).filter((v) => !porte(lues, v) && !(porte(demandees, v) && lues.some((w) => w.grandeur === v.grandeur)));
   if (etrangeres.length) manques.push(`valeur absente des preuves : ${etrangeres.map((v) => v.affichage).join(', ')}`);
   const refs = new Set(references([ecrit, ...preuves.map((one) => one.page.titre)].join('\n')));
@@ -169,7 +181,7 @@ export function controlerReponse(brut: string, question: string, analyse: Questi
 
   const sorte = analyse.sorte;
   if (sorte) {
-    if (attendUneValeur(sorte) && !valeursDansTexte(dit).some((v) => porte(lues, v) && conformite(v, sorte) === 'ok')) manques.push(`la réponse ne donne pas ${sorte.dit}`);
+    if (attendUneValeur(sorte) && !valeursDansTexte(dit).some((v) => porte(lues, v) && conformite(v, sorte) === 'ok' && tientLieu(v, question, true))) manques.push(`la réponse ne donne pas ${sorte.dit}`);
     const forme = formeDeReponse(preuves.map((one) => `${one.extrait}\n${one.page.titre}`).join('\n'), sorte);
     if (forme) manques.push(forme);
   }

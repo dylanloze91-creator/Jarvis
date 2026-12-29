@@ -7,7 +7,8 @@ import { blocSources, type Enquete } from './enquete.js';
 import { choisirElement, contientMot, elementsDeLaFiche, MARQUES_VOITURE, motsDuNom, type ElementMonde, type FicheMonde } from './monde.js';
 import { analyserQuestion, sujetDangereux } from './questions.js';
 import type { Confiance, SourceSavoir } from './sources.js';
-import { memeValeur, valeursDansTexte } from './valeurs.js';
+import { attendUneValeur, conformite } from './attendu.js';
+import { memeValeur, valeursDansTexte, type ValeurSavoir } from './valeurs.js';
 import { sansAccents } from './verification.js';
 
 const plat = (texte: string): string => sansAccents(texte).replace(/[’'-]/g, ' ').replace(/[.!?,;:«»"]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -32,7 +33,8 @@ const GAMME = /^(?:classe|serie|model|modele|type|phase|mark)$/;
 /** La question nomme un cousin : « Clio 2 » pour une Clio IV, « Classe C » pour une Classe A, « K2 » pour une K1. */
 function autreVersion(question: string, nom: string, details = ''): boolean {
   // « 1.5 » reste un seul mot : ce n'est pas la Clio 1.
-  const phrase = plat(question.replace(/(\d)[.,](\d)/g, '$1_$2'));
+  // « 1,5 A » est un courant ; « 1.2 à essence », un moteur.
+  const phrase = plat(question.replace(/\d+[.,]\d+ ?A(?![\p{L}'’])/gu, ' ').replace(/(\d)[.,](\d)/g, '$1_$2'));
   const mots = plat(nom).split(' ');
   for (const [index, mot] of mots.entries()) {
     const code = /^([a-z]+)(\d+)([a-z]*)$/.exec(mot);
@@ -46,7 +48,11 @@ function autreVersion(question: string, nom: string, details = ''): boolean {
   const annee = /(?<!\d)(?:19[5-9]\d|20\d\d)(?!\d)/.exec(phrase)?.[0];
   if (annee && !contientMot(plat(details), annee)) return true;
   // « 2,4 bars » n'est pas un moteur.
-  const cylindree = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?<![a-z0-9])(?:${[...motsDuNom(nom), 'le', 'la', 'en', 'moteur', 'voiture', 'version'].join('|')})(?: (?:1?\\d|i{1,3}|iv|vi{0,3}|ix|x))? )(\\d_\\d)(?! ?(?:h|heures?|min|minutes?|jours?|fois|bars?|v|volts?|a|amperes?|mm|cm|m|kg|nm|carres?)(?![a-z]))`).exec(phrase)?.[0].replace('_', '.');
+  const dite = new RegExp(`(?<![\\d_])(\\d_\\d)(?![\\d_])(?= ?(?:l|litres?|d?ci|hdi|e hdi|bluehdi|tdi|tce|tsi|tfsi|gti|cdi|jtd|vti|thp|crdi|multijet|puretech|ecoboost|essence|diesel|16v)(?![a-z]))|(?<=(?<![a-z0-9])(?:${[...motsDuNom(nom), 'le', 'la', 'en', 'moteur', 'voiture', 'version'].join('|')})(?: (?:1?\\d|i{1,3}|iv|vi{0,3}|ix|x))? )(\\d_\\d)(?! ?(?:h|heures?|min|minutes?|jours?|fois|bars?|v|volts?|amperes?|mm|cm|m|kg|nm|carres?|pouces?)(?![a-z]))`).exec(phrase);
+  // Des pneus « en 2,2 », une jante « en 6,5 » : une pression, une largeur ; « en 1.2 » reste un moteur.
+  const plafond = /(?<![a-z])(?:pneus?|pression|gonfle[rz]?)(?![a-z])/.test(phrase) ? 1.8 : /(?<![a-z])(?:jantes?|roues?)(?![a-z])/.test(phrase) ? 4 : Infinity;
+  const lue = dite?.[0].replace('_', '.');
+  const cylindree = dite?.[1] || Number(lue) < plafond ? lue : undefined;
   const sienne = /(?<![\d.,])\d[.,]\d(?![\d.,])/.exec(details)?.[0].replace(',', '.');
   return cylindree !== undefined && sienne !== undefined && cylindree !== sienne;
 }
@@ -210,9 +216,21 @@ function questionProche(a: string, b: string, element: ElementMonde | null): boo
   return petit.length >= 2 && petit.every((mot) => grand.includes(mot)) && precis(x) === precis(y);
 }
 
-/** La même réponse, en plus ou moins de mots : les valeurs de l'une sont toutes dans l'autre (« le F23 », « le F23, de 15 A »). */
-function memeReponse(a: string, b: string): boolean {
+/** La valeur qui répond à la question : « 3,3 V » dans « 3,3 V, entre 3,0 et 3,6 V ». */
+function principale(questions: readonly string[], reponse: string): ValeurSavoir | undefined {
+  const valeurs = valeursDansTexte(reponse);
+  // « C'est quoi la tension… » ne dit pas quelle valeur est attendue ; « quelle tension… », si.
+  const sorte = questions.map((question) => analyserQuestion(question).sorte).find((une) => une && attendUneValeur(une));
+  return sorte ? (valeurs.find((valeur) => valeur.genre === 'repere' && sorte.repere) ?? valeurs.find((valeur) => conformite(valeur, sorte) === 'ok')) : undefined;
+}
+
+/**
+ * La même réponse : la même valeur principale, ou les valeurs de l'une toutes dans l'autre (« le F23 », « le F23, de 15 A »).
+ */
+function memeReponse(questions: readonly string[], a: string, b: string): boolean {
   if (plat(a) === plat(b)) return true;
+  const [une, autre] = [principale(questions, a), principale(questions, b)];
+  if (une && autre && memeValeur(une, autre)) return true;
   const [x, y] = [valeursDansTexte(a), valeursDansTexte(b)];
   const [petit, grand] = x.length <= y.length ? [x, y] : [y, x];
   return petit.length > 0 && petit.every((valeur) => grand.some((one) => memeValeur(valeur, one)));
@@ -232,7 +250,7 @@ export function doute(carnet: CarnetSavoir, entree: EntreeCarnet, element: Eleme
       one.retour === 'faux' &&
       (one.element?.id ?? null) === (element?.id ?? null) &&
       !(entree.retour === 'marche' && ditLe(entree) > ditLe(one)) &&
-      memeReponse(one.reponse, entree.reponse) &&
+      memeReponse([entree.titre, one.titre], one.reponse, entree.reponse) &&
       (cleQuestion(one.titre, element) === cleQuestion(entree.titre, element) || questionProche(one.titre, entree.titre, element)),
   );
   return autre?.titre ?? null;

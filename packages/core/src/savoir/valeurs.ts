@@ -37,6 +37,8 @@ export interface ValeurSavoir {
   cle: string;
   /** Comme on le dit (« 15 A », « F23 »). */
   affichage: string;
+  /** Sa place dans une ligne de tableau (mini, typique, maxi) : un minimum n'est jamais la réponse à « maximum ». */
+  rang?: 'mini' | 'typique' | 'maxi';
 }
 
 interface Unite {
@@ -187,20 +189,27 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     return m ? Number(m[1]) : null;
   };
   /**
-   * Une ligne de tableau : « 3.0 3.3 3.6 V » (mini, typique, maxi). L'unité, écrite une fois, vaut pour les trois.
-   * Seulement une plage serrée, écrite avec des décimales : « fusible 12 15 20 A », « broches 1 2 5 V » sont des numéros.
+   * Une ligne de tableau : « Supply voltage 3.0 3.3 3.6 V » (mini, typique, maxi). L'unité, écrite une fois, vaut pour
+   * les trois, seulement si la grandeur est nommée juste devant : « USB 2.0 3.0 5 V », « Firmware v 1.2 1.8 3 V » sont des versions.
    */
-  const rangee = (fin: number, dernier: number): number[] => {
-    const m = /(?<![a-z0-9.,/-])(\d+(?:\.\d+)?) (\d+(?:\.\d+)?) $/.exec(t.slice(Math.max(0, fin - 24), fin));
-    if (!m) return [];
+  const rangee = (fin: number, dernier: number, grandeur: Grandeur): [number, number] | null => {
+    const m = /(?<![a-z0-9.,/-])(\d+\.\d+) (\d+(?:\.\d+)?) $/.exec(t.slice(Math.max(0, fin - 24), fin));
+    const devant = grandeur === 'tension' ? 'voltage|tension' : grandeur === 'courant' ? 'current|courant' : null;
+    if (!m || !devant) return null;
+    const nommee = new RegExp(`\\b(?:${devant})(?: (?:range|dc|(?:d'|de )(?:alimentation|entree|sortie|service|fonctionnement|utilisation)))?(?: \\(?(?!ver)[vi][a-z]{1,4}\\d{0,2}\\)?)?(?: min\\S* typ\\S* max\\S*)?\\s*:?\\s*$`);
+    if (!nommee.test(t.slice(Math.max(0, fin - 80), fin - m[0].length).replace(/[’`]/g, "'"))) return null;
     const [mini, typique] = [Number(m[1]), Number(m[2])];
-    if (/\b(?:fusibles?|relais|broches?|pins?|gpio|circuit|page|repere|numero|n°|no\.?|ligne|fuse|figure|fig\.?|table|section|version|connecteur|connector|note)\s*$/.test(t.slice(Math.max(0, fin - 48), fin - m[0].length))) return [];
-    return m[1]!.includes('.') && mini < typique && typique < dernier && dernier <= mini * 3 ? [mini, typique] : [];
+    return mini < typique && typique < dernier && dernier <= mini * 3 ? [mini, typique] : null;
   };
   const out: ValeurSavoir[] = [];
   const vus = new Set<string>();
   const ajouter = (v: ValeurSavoir): void => {
-    if (vus.has(v.cle)) return;
+    if (vus.has(v.cle)) {
+      // Écrite aussi hors du tableau : elle vaut par elle-même.
+      const deja = out.find((one) => one.cle === v.cle);
+      if (deja && !v.rang) delete deja.rang;
+      return;
+    }
     vus.add(v.cle);
     out.push(v);
   };
@@ -225,8 +234,9 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     if (/adc$/.test(m[3]!) && !/Adc$/.test(original.slice(m.index, m.index + m[0].length))) continue;
     // Dite comme la page l'écrit (« 10 kg·cm »), comparée dans l'unité de base.
     const ecrite = forme[1].grandeur === 'prix' ? undefined : `${direNombre(brut)} ${etiquette(forme[1], forme[2])}`;
-    ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}) });
-    for (const n of rangee(m.index, brut)) ajouter({ ...mesure(n * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(n)} ${etiquette(forme[1], forme[2])}` } : {}) });
+    const ligne = rangee(m.index, brut, forme[1].grandeur);
+    ajouter({ ...mesure(brut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: ecrite } : {}), ...(ligne ? { rang: 'maxi' as const } : {}) });
+    ligne?.forEach((n, place) => ajouter({ ...mesure(n * forme[2], forme[1].grandeur), affichage: `${direNombre(n)} ${etiquette(forme[1], forme[2])}`, rang: place ? 'typique' : 'mini' }));
     const debut = debutDePlage(m.index);
     if (debut !== null && debut < brut) ajouter({ ...mesure(debut * forme[2], forme[1].grandeur), ...(ecrite ? { affichage: `${direNombre(debut)} ${etiquette(forme[1], forme[2])}` } : {}) });
     prises.push([m.index, m.index + m[0].length]);
@@ -239,10 +249,11 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     }
   }
   for (const m of t.matchAll(PRIX_DEVANT)) ajouter(mesure(Number(m[1]), 'prix'));
-  for (const m of t.matchAll(/(?<![a-z0-9])([fr])\s?(\d{1,3})(?![a-z0-9]|[.,]\d)/g)) {
-    if (libre(m.index, m[0].length)) ajouter(repere(m[1]!, m[2]!));
+  for (const m of t.matchAll(/(?<![a-z0-9])([fr])(?:(\d{1,3})(?![a-z0-9]|[.,]\d)|\s(\d{1,3})(?![a-z0-9.,]))/g)) {
+    if (libre(m.index, m[0].length)) ajouter(repere(m[1]!, (m[2] ?? m[3])!));
   }
-  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*)?(\d{1,3})(?![a-z0-9]|[.,]\d)/g)) {
+  // « un fusible 30. », « fusible 15, 20 A » : un calibre ; « le fusible n° 23. » est un numéro.
+  for (const m of t.matchAll(/(?<![a-z])(fusible|relais)\s+(?:n(?:°|o|umero)?\s*(?=\d+(?:[.,](?!\d)|(?![.,]))))?(\d{1,3})(?![a-z0-9]|[.,]\d)(?:(?<=n(?:°|o|umero)?\s*\d+)|(?![.,]))/g)) {
     // Le nombre ne doit pas être celui d'une mesure (« fusible 15 A »).
     const debutNombre = m.index + m[0].length - m[2]!.length;
     if (libre(debutNombre, m[2]!.length)) ajouter(repere(m[1] === 'fusible' ? 'f' : 'r', m[2]!));
