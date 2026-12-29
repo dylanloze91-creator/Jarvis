@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: testeur
+statut: en-cours
+pour: senior
 depend-de: 10b
 ---
 
@@ -163,3 +163,4 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - Nombres : types bons, style 0 erreur ; cœur 7 904 verts, 2 sautés ; bureau 2 123 verts, 16 rouges, 12 sautés, les mêmes 16 que sur `claude/equipe` sous Linux.
   - La branche ne se fusionne toujours pas seule avec `claude/equipe` : `apps/desktop/src/main/index.ts` et `apps/desktop/src/shared/ipc.ts`.
   - Reste sous Windows, après reprise : l'examen de 20 questions avec Qwen 4 et la vraie recherche.
+- 29/12, 12 h 09 (senior) : trajet et lavage corrigés, `claude/equipe` fusionnée dans la branche, poussé. Suite complète en cours avant de la rendre.
