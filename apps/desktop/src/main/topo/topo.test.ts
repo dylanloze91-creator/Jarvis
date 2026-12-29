@@ -159,7 +159,7 @@ describe('le topo de l’équipe (carte 11c)', () => {
     await never.until(at(10, 30));
     expect(never.asked).toHaveLength(3);
     expect(never.sent).toHaveLength(1);
-    expect(never.sent[0]!.message).toMatch(/encore faux après deux corrections[\s\S]*une photo d’essai/);
+    expect(never.sent[0]!.message).toMatch(/encore faux après deux corrections[\s\S]*Une photo d’essai/);
   });
 
   it('testeur absent : version courte vingt minutes après l’heure ; aucun mot de Qwen 4', async () => {

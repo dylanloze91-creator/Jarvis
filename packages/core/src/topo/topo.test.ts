@@ -111,19 +111,23 @@ describe('contrôler sans modèle', () => {
     ['deux nombres du rapport mariés à tort', GOOD.replace('9 bonnes réponses sur 20', '7 bonnes réponses sur 20'), /7 sur 20/],
     ['un nombre inventé en lettres', GOOD.replace('Il construit', 'Encore douze essais et il construit'), /nombre 12/],
     ['une tâche validée qui en cache une autre', GOOD.replace('Il refait l\'examen de la recherche', 'Il a validé les rappels en premier et le minuteur est terminé'), /ligne FINI/],
+    ...['est corrigée', 'est faite', 'est résolue', 'est améliorée et installée', 'est sortie', 'a été corrigée', 'est maintenant disponible'].map((end): [string, string, RegExp] => [`« ${end} » pour une tâche à vérifier`, GOOD.replace('SUITE: Le minuteur en grand', `SUITE: La recherche ${end}`), /ligne FINI/]),
     ['du texte libre', 'Bonjour Dylan, tout est fini !', /COINCE manque/],
   ])('refuse %s', (_name, reply, reason) => {
     expect(wrongs(reply)).toMatch(reason);
   });
 
   it.each([
-    ['oubliée', GOOD.replace(/QUESTION 2.*\n/, '')],
-    ['dite à côté', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: Tout va bien.')],
-    ['retournée', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: Ne fais aucune photo d’essai avec la webcam.')],
-    ['dite déjà faite', GOOD.replace(/QUESTION 2.*/, 'QUESTION 2: La photo d’essai avec la webcam est validée.')],
-  ])('une question %s part avec les mots du rapport', (_name, reply) => {
-    expect(wrongs(reply)).toBe('');
-    expect(assembleTopo(readTopoDraft(reply), state(), at(9, 45))).toContain('2) une photo d\'essai avec la webcam du bureau.');
+    ['oubliée', ''],
+    ['dite déjà accordée', 'QUESTION 1: Tu as déjà dit oui pour publier la version 5.0.86.'],
+    ['décidée sans lui', 'QUESTION 2: Je vais effacer les anciennes photos.'],
+    ['coupée en deux', 'QUESTION 3: Choisir : garder l’ancienne voix.'],
+  ])('une demande %s part avec les mots du rapport', (_name, line) => {
+    const questions = ['Veux-tu qu’on publie la version 5.0.86 ?', 'Dire oui ou non avant d’effacer les anciennes photos', 'Choisir : garder l’ancienne voix ou prendre la nouvelle'];
+    const asking = state({ report: { ...state().report, questions } });
+    const text = assembleTopo(readTopoDraft(`${line}\n${GOOD.replace(/QUESTION.*\n/g, '')}`), asking, at(9, 45));
+    expect(text).toContain(`1) ${questions[0]} 2) ${questions[1]}. 3) ${questions[2]}.`);
+    expect(text).not.toMatch(/déjà dit oui|Je vais effacer/);
   });
 
   it('une question inventée tombe ; une tâche qui attend un accord est toujours dite', () => {
@@ -132,7 +136,7 @@ describe('contrôler sans modèle', () => {
     expect(assembleTopo(readTopoDraft(GOOD), none, at(9, 45))).toMatch(/^À toi : Attend ton accord : « Couper la parole »\./);
   });
 
-  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Le minuteur sera bientôt prêt', 'Il reprend à 11h le minuteur'])('un texte courant passe : %s', (line) => {
+  it.each(['Il valide les cartes du senior', 'Il termine le minuteur', 'Le minuteur n’est pas complètement terminé', 'Rien n’est terminé', 'Le minuteur sera bientôt prêt', 'Il reprend à 11h le minuteur', 'La recherche doit être corrigée', 'La recherche est à corriger', 'Il fait des essais', 'La sortie du son sera testée'])('un texte courant passe : %s', (line) => {
     const withHour = state();
     withHour.report.parts.senior += ' À 11h.';
     expect(checkTopo(readTopoDraft(GOOD.replace('Il construit le minuteur en grand', line)), withHour, null)).toEqual([]);
@@ -161,6 +165,11 @@ describe('contrôler sans modèle', () => {
     expect(assembleTopo(readTopoDraft(invented), state(), at(9, 45))).toContain('Vérificateur : pas de nouvelles.');
   });
 
+  it('« rien ne coince » est refusé quand une tâche est à corriger', () => {
+    const fixing = state({ cards: [...state().cards, card('06', 'Le tri du journal', 'a-corriger')] });
+    expect(checkTopo(readTopoDraft(GOOD.replace(/COINCE:.*/, 'COINCE: Rien de bloquant signalé.')), fixing, null).join()).toContain('Le tri du journal');
+  });
+
   it('« pas encore fini » n’annonce rien de fini ; une tâche déjà dite au topo d’avant ne revient pas', () => {
     expect(wrongs(GOOD.replace('Il construit le minuteur en grand', 'Le minuteur n’est pas encore terminé'))).toBe('');
     expect(wrongs(GOOD, { '01': 'validee' })).toMatch(/TÂCHES FINIES/);
@@ -175,7 +184,7 @@ describe('sans modèle', () => {
   it('la version courte dit pourquoi, les questions et ce qui attend un accord', () => {
     const text = shortTopo(state(), 'testeur-absent', at(10, 20));
     expect(text).toMatch(/Version courte : le testeur n’a pas répondu/);
-    expect(text).toMatch(/1\) un quart.*2\) et une photo/);
+    expect(text).toMatch(/1\) Un quart.*2\) Une photo/);
     expect(text).toContain('« Couper la parole »');
     expect(text).toContain('1 tâche validée sur 5, 1 à vérifier.');
   });
