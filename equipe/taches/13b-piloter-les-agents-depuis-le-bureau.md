@@ -1,7 +1,7 @@
 ---
 statut: a-faire
 pour: bureau
-depend-de: 13, 13d, 13f
+depend-de: 13, 13d, 13f, 13g
 ---
 
 # 13b — Le bureau devient le poste de pilotage
