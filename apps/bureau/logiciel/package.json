@@ -2,7 +2,7 @@
   "name": "bureau-equipe",
   "productName": "Le Bureau",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.4.0",
   "type": "module",
   "description": "Le bureau 3D de l'équipe : qui fait quoi, d'après ses cartes",
   "author": "Le Bureau",

@@ -12,7 +12,8 @@ import { flottants } from './hologrammes.js';
 import { fondre } from './fondre.js';
 import { bureauVivant, chargerReglages } from './interface.js';
 import { Agenda } from './etat/moments.js';
-import { TABLE } from './plan.js';
+import { occupants } from './etat/reglages.js';
+import { planPour } from './plan.js';
 import { Table } from './reunion.js';
 
 const params = new URLSearchParams(location.search);
@@ -81,8 +82,11 @@ function ciel() {
   return t;
 }
 
-decor(scene);
-const postes = equipe(scene, reglages?.equipe ?? []);
+const gens = occupants(reglages ?? { placesLibres: 0 });
+const plan = planPour(gens.length);
+const { TABLE } = plan;
+decor(scene, plan);
+const postes = equipe(scene, gens, plan);
 
 // Ce qui ne bouge jamais, puis la tête et le buste de chacun, d'un seul tenant.
 const mobiles = new Set([...Object.values(postes).map((p) => p.perso), ...flottants.map((f) => f.objet)]);
@@ -98,7 +102,8 @@ const lune = new THREE.DirectionalLight('#ccd6f5', 1.2);
 lune.position.set(3.5, 11, 7.5);
 lune.castShadow = true;
 lune.shadow.mapSize.set(4096, 4096);
-Object.assign(lune.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 32 });
+const portee = Math.max(11, (plan.L + plan.P) / 2);
+Object.assign(lune.shadow.camera, { left: -portee, right: portee, top: portee, bottom: -portee, near: 1, far: 21 + portee });
 lune.shadow.bias = -0.0003;
 lune.shadow.normalBias = 0.025;
 lune.shadow.radius = 4;
@@ -110,28 +115,27 @@ function point(couleur, force, portee, x, y, z) {
   scene.add(l);
   return l;
 }
-for (const p of Object.values(postes)) {
-  const dx = Math.sin(p.ry ?? 0.15);
-  const dz = Math.cos(p.ry ?? 0.15);
-  point('#ffad5c', 5.2, 4.8, p.x - 0.7, 2.1, p.z + 0.1);
-  if (!p.vide) point('#3f9bff', 0.55, 2, p.x + dx * 1.05, 1.05, p.z + dz * 1.05);
-}
-point('#3f9bff', 3.5, 4, -0.1, 1.5, 0.1);
-point('#ff8a30', 8, 6, -4.6, 0.8, -3.85);
+// une par lampe : chacune éclaire les deux bureaux qu'elle sépare
+for (const l of plan.LAMPES) point('#ffad5c', 7.5, 5.6, l.x + 0.15, 2.1, l.z + 0.55);
+point('#3f9bff', 4, 4.5, TABLE.x, 1.5, TABLE.z);
+point('#ff8a30', 8, 6, plan.CHEMINEE.x + 0.6, 0.8, plan.CHEMINEE.z + 0.6);
 
 // Vues
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
-const un = (place) => Object.entries(postes).find(([, p]) => p.place === place) ?? [null, { x: 0, z: 0 }];
-const [cleRobot, j] = un('avant-droite');
+const assis = Object.entries(postes).filter(([, p]) => p.perso);
+const [cleRobot, j] = assis.find(([, p]) => p.robot) ?? [null, { x: 0, z: 0 }];
+const taillePiece = (plan.L + plan.P) / 22.2;
 const VUES = {
-  ensemble: { cible: [-0.15, 0.62, -0.2], azimut: 45, hauteur: 32, haut: 12.1 },
+  ensemble: { cible: [0, 1, 0], azimut: 45, hauteur: 32, haut: 12.1 * taillePiece },
   jarvis: { cible: [j.x + 0.05, 1.05, j.z + 0.3], azimut: 12, hauteur: 13, haut: 2.1, noms: [cleRobot] },
-  equipe: { cible: [-3.95, 1.08, -0.55], azimut: 45, hauteur: 22, haut: 3.9, noms: [un('fond')[0], un('gauche')[0]] },
 };
-VUES.table = { cible: [TABLE.x, 0.75, TABLE.z], azimut: 45, hauteur: 32, haut: 5.2 };
+// ?vue=<cle> : quelqu'un de près
+for (const [cle, p] of assis) VUES[cle] ??= { cible: [p.x + 0.2, 0.98, p.z + 0.2], azimut: 32, hauteur: 16, haut: 2.3, noms: [cle] };
+VUES.table = { cible: [TABLE.x, 0.75, TABLE.z], azimut: 45, hauteur: 32, haut: 6.4 };
 const nomVue = VUES[params.get('vue')] ? params.get('vue') : 'ensemble';
 const vue = VUES[nomVue];
 document.body.dataset.vue = nomVue;
+document.body.classList.toggle('foule', taillePiece > 1.05); // grande équipe : des étiquettes plus petites
 
 function cadrer() {
   const az = THREE.MathUtils.degToRad(vue.azimut);
@@ -167,7 +171,7 @@ composer.addPass(new OutputPass());
 
 // Les réunions : l'agenda décide d'après les cartes, la table les fait marcher.
 const agenda = reglages && new Agenda(reglages);
-const table = new Table(postes, (cle, chezLui) => vivant.deplacer(cle, chezLui));
+const table = new Table(plan, postes, (cle, chezLui) => vivant.deplacer(cle, chezLui));
 const immobile = matchMedia('(prefers-reduced-motion: reduce)');
 const MINUTE_A_TABLE = 40; // secondes passées assis pour une carte
 let reunion = null;

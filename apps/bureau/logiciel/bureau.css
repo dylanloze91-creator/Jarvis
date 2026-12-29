@@ -20,16 +20,17 @@ b { font-weight: 650; }
   border-bottom: 3px solid var(--teinte); border-radius: 9px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 .nom:hover, .nom.choisi { background: rgba(17, 31, 62, 0.95); border-color: var(--teinte); z-index: 2; }
-.nom .qui { display: flex; align-items: baseline; gap: 7px; }
+.nom .qui { display: flex; white-space: nowrap; align-items: baseline; gap: 7px; }
 .nom small { color: #a9bddb; font-size: 13px; }
 .nom .tache { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
 .nom .quand { font-size: 12.5px; white-space: nowrap; color: #8fdcb0; }
 .nom.silence .quand { color: #a9b6cb; }
 .nom.silence .tache { color: #c3cfe2; }
+.nom.manque .quand { color: #ffb08a; }
 .nom.attend { border-color: #f0b84a; }
 .demande { white-space: nowrap; padding: 0 7px; border-radius: 6px; font-size: 12px; font-style: normal; font-weight: 600; color: #2b1c00; background: #f0b84a; }
 .demande:empty { display: none; }
-.nom.vide { border-style: dashed; background: rgba(9, 17, 36, 0.6); }
+.nom.vide { max-width: none; border-style: dashed; background: rgba(9, 17, 36, 0.6); }
 
 /* En haut */
 #haut {
@@ -51,6 +52,7 @@ b { font-weight: 650; }
   padding: 4px 11px 5px; font-size: 13px; text-align: left; background: rgba(20, 38, 74, 0.7);
   border: 1px solid rgba(130, 190, 255, 0.28); border-radius: 8px;
 }
+#sans-place .inconnu { margin: 0; color: #ffd37a; }
 #sans-place button:hover { background: rgba(17, 31, 62, 0.95); }
 #sans-place small { display: block; font-size: 12px; color: #a9bddb; }
 
@@ -108,6 +110,7 @@ b { font-weight: 650; }
 #fiche h2 { margin: 0 34px 0 0; font-size: 20px; font-weight: 650; }
 #fiche h2 small { margin-left: 8px; font-size: 14.5px; font-weight: 400; color: #a9bddb; }
 #fiche .premiere { margin-top: 6px; color: #bccbe4; }
+#fiche .alerte { margin-top: 6px; color: #ffb08a; }
 #fiche h3 { margin: 14px 0 3px; font-size: 13px; font-weight: 600; color: #a9c8ee; }
 #fiche p, #fiche ul { margin: 0; font-size: 14px; }
 #fiche ul { padding-left: 17px; }
@@ -124,6 +127,11 @@ b { font-weight: 650; }
   background: #101c38; border: 1px solid #f0b84a; border-radius: 12px; text-align: center;
 }
 
+/* Grande équipe */
+.foule .nom { max-width: 200px; padding: 4px 9px 5px; font-size: 13px; }
+.foule :is(.nom small, .nom .tache, .nom .quand) { font-size: 12px; }
+.foule .nom .demande { padding: 0 5px; font-size: 11.5px; }
+
 /* Vues de près : la scène seule, avec les noms */
 body:not([data-vue='ensemble']):is([data-vue]) :is(#haut, .panneau, #fiche, #reunion) { display: none; }
 
@@ -139,7 +147,14 @@ body:not([data-vue='ensemble']):is([data-vue]) :is(#haut, .panneau, #fiche, #reu
   #haut { max-width: 262px; padding: 9px 13px 10px; }
   #haut h1 { font-size: 17px; }
   #comptes { display: none; }
-  .nom { max-width: 190px; }
+  .nom, .foule .nom { max-width: 180px; }
+  .nom .quand, .foule .nom .quand { font-size: 11px; }
   /* pas la place à côté du nom : posée sur le bord, toujours lisible */
   .nom .demande { position: absolute; right: 8px; top: -11px; font-size: 11.5px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+}
+
+/* Toute petite fenêtre : une ligne par personne, l'heure de sa nouvelle au survol et dans sa fiche */
+@media (max-width: 1180px), (max-height: 700px) {
+  .nom, .foule .nom { max-width: 172px; }
+  .nom:not(:hover, .choisi, .manque) .quand { display: none; }
 }

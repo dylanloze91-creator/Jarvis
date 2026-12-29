@@ -142,3 +142,31 @@ test('textes courts et durées', () => {
   assert.equal(court('Contrôles sur `6f54c674`. Prends plutôt `c677766a`.'), 'Contrôles. Prends plutôt c677766a.');
   assert.deepEqual([12, 60, 130, 1440, 4000].map((m) => duree(m * 60_000)), ['12 min', '1 h', '2 h 10', '1 jour', '2 jours']);
 });
+
+test('entre deux réveils il dort ; deux réveils manqués avec une carte qui l’attend se signalent', () => {
+  const r = { ...reglages, equipe: [...reglages.equipe, { cle: 'corr', nom: 'Max', poste: 'correcteur', signatures: ['correcteur'], reveil: { minute: 32 } }] };
+  const heure = (t) => new Date(t).toLocaleTimeString('fr-FR', { timeZone: fuseau, hour: 'numeric', minute: '2-digit' }).replace(':', ' h ');
+  const phrase = (...cartes) => {
+    const p = qui(calculer({ cartes, rapport: vide }, r, maintenant), 'corr');
+    return phraseDeNouvelle(p, maintenant, heure);
+  };
+  const fini = '- 29/12, 9 h 40 (correcteur) : à vérifier.';
+  assert.equal(phrase(carte('10-x.md', 'validee', 'testeur', fini)), 'dort, revient vers 13 h 32');
+  assert.equal(phrase(), 'dort, revient vers 13 h 32', 'jamais rien écrit, rien ne l’attend');
+  const attend = (h) => carte('11-y.md', 'a-corriger', 'correcteur', `- 29/12, ${h} (testeur) : à corriger. Raté.`);
+  assert.equal(phrase(attend('12 h 40')), 'dort, revient vers 13 h 32');
+  assert.equal(phrase(attend('10 h 40')), 'attendu depuis 11 h 32');
+  assert.equal(phrase(attend('10 h 40'), carte('12-z.md', 'validee', 'testeur', '- 29/12, 11 h 40 (correcteur) : une note.')), 'dort, revient vers 13 h 32', 'un seul réveil passé');
+  assert.equal(phrase(carte('13-w.md', 'en-cours', 'correcteur', '- 29/12, 9 h 40 (correcteur) : je prends.')), 'pas de nouvelles depuis 3 h 20', 'au milieu d’une tâche, ce n’est pas du sommeil');
+});
+
+test('un renvoi va à celui que la carte nomme ; un poste inconnu se voit', () => {
+  const j = '- 29/12, 11 h (senior) : à vérifier.\n- 29/12, 12 h (testeur) : à corriger. Raté.';
+  const vers = (pour) => calculer({ cartes: [carte('10-x.md', 'a-corriger', pour, j, 'auteur: senior\n')], rapport: vide }, reglages, maintenant).passages[0].a;
+  assert.equal(vers('bureau'), 'autre');
+  assert.equal(vers('senior'), 'dev');
+  const rapport = lireRapport('# R\n\n## Dessinateur\n\nÉcrit le 29/12, 12 h 06.\n\n- **À demander à Zoé** : une photo.\n\n## Senior\n\n', contexte);
+  const etat = calculer({ cartes: [carte('10-x.md', 'a-faire', 'dessinateur'), carte('11-x.md', 'a-faire', 'senior')], rapport }, reglages, maintenant);
+  assert.deepEqual(etat.inconnus, [{ nom: 'Dessinateur', ecrit: a(12, 6), cartes: ['10'] }]);
+  assert.equal(etat.questions[0].texte, 'Une photo.');
+});

@@ -1,6 +1,6 @@
 /** Ils se lèvent, marchent jusqu'à la table, s'assoient, parlent, et rentrent. Aucune décision ici : on leur dit qui et quand. */
 import { doux } from './pose.js';
-import { SIEGES, TABLE, aCote, chemin, longueur } from './plan.js';
+import { aCote, longueur } from './plan.js';
 
 const VITESSE = 1.15; // mètres par seconde
 const LEVER = 0.9; // secondes
@@ -8,18 +8,19 @@ const DECALAGE = 1.4; // ils ne partent pas tous d'un bloc
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Le trajet le plus court d'un siège à un autre, en essayant les deux côtés de chaque chaise. */
-export function trajet(de, a) {
+export function trajet(plan, de, a) {
   let mieux = null;
   for (const x of aCote(de))
     for (const y of aCote(a)) {
-      const c = chemin(x, y);
+      const c = plan.chemin(x, y);
       if (c && (!mieux || longueur(c) < longueur(mieux))) mieux = c;
     }
   return mieux;
 }
 
 class Acteur {
-  constructor(cle, poste) {
+  constructor(plan, cle, poste) {
+    this.plan = plan;
     this.cle = cle;
     this.poste = poste;
     this.g = poste.perso;
@@ -37,7 +38,7 @@ class Acteur {
   }
 
   aller(siege, attente = 0) {
-    const route = trajet(this.ici, siege);
+    const route = trajet(this.plan, this.ici, siege);
     if (!route) return false;
     const depart = this.ici;
     this.ici = siege;
@@ -94,8 +95,9 @@ class Acteur {
 
 export class Table {
   /** `surBouge(cle, aSonBureau)` : quelqu'un quitte sa place ou la retrouve. */
-  constructor(postes, surBouge) {
-    this.acteurs = Object.fromEntries(Object.entries(postes).filter(([, p]) => p.perso).map(([cle, p]) => [cle, new Acteur(cle, p)]));
+  constructor(plan, postes, surBouge) {
+    this.plan = plan;
+    this.acteurs = Object.fromEntries(Object.entries(postes).filter(([, p]) => p.perso).map(([cle, p]) => [cle, new Acteur(plan, cle, p)]));
     this.surBouge = surBouge;
     this.presents = [];
     this.reste = 0;
@@ -112,7 +114,7 @@ export class Table {
 
   /** `secondes` : le temps passé à table, une fois tous assis. */
   reunir(cles, secondes) {
-    const libres = [...SIEGES];
+    const libres = [...this.plan.SIEGES];
     this.presents = [];
     for (const cle of cles) {
       const a = this.acteurs[cle];
@@ -153,7 +155,7 @@ export class Table {
     const parle = this.presents[Math.floor(this.temps / 6) % this.presents.length];
     for (const a of this.presents) {
       a.geste += ((a === parle ? 0.75 + 0.25 * Math.sin(this.temps * 2.6) : 0) - a.geste) * Math.min(1, dt * 4);
-      const vers = a === parle ? (this.presents.length > 1 ? this.presents.find((x) => x !== a).g.position : TABLE) : parle.g.position;
+      const vers = a === parle ? (this.presents.length > 1 ? this.presents.find((x) => x !== a).g.position : this.plan.TABLE) : parle.g.position;
       const but = angle(Math.atan2(vers.x - a.g.position.x, vers.z - a.g.position.z) - a.g.rotation.y);
       a.vie.regard += (Math.max(-0.95, Math.min(0.95, but)) - a.vie.regard) * Math.min(1, dt * 4);
       a.vie.poser({ debout: 0, geste: a.geste });

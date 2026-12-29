@@ -22,6 +22,28 @@ function cheveux(tete, style, couleur) {
       const b = boule(tete, 0.045, m, -0.085 + i * 0.043, 0.128, 0.065, [1, 0.75, 1.3]);
       b.rotation.set(-0.3, 0, 0.35);
     }
+  } else if (style === 'tresses') {
+    // tirés en arrière, trois longues tresses finies par une perle
+    calotte(0.15, 1.5);
+    boule(tete, 0.06, m, 0, 0.045, -0.135);
+    for (const [i, c] of [-1, 0, 1].entries()) {
+      let y = 0.01;
+      for (let n = 0; n < 7; n++) {
+        boule(tete, 0.031 - n * 0.0022, m, c * (0.05 + n * 0.009), y, -0.155 - Math.sin(n / 2.2) * 0.02, [1, 0.95, 1]);
+        y -= 0.046;
+      }
+      boule(tete, 0.017, mat('#e8b64a', { metalness: 0.7, roughness: 0.3 }), c * 0.113, y + 0.012, -0.153 + (i % 2) * 0.004);
+    }
+  } else if (style === 'bonnet') {
+    const laine = mat('#d2703a', { roughness: 0.95 });
+    const bord = maille(new THREE.TorusGeometry(0.139, 0.026, 12, 40), laine, tete, 0, 0.062, -0.012);
+    bord.rotation.x = Math.PI / 2 - 0.16;
+    const dome = maille(new THREE.SphereGeometry(0.15, 36, 20, 0, Math.PI * 2, 0, 1.45), laine, tete, 0, 0.062, -0.018);
+    dome.scale.y = 0.95;
+    dome.rotation.x = -0.16;
+    boule(tete, 0.036, mat('#e7e1d4', { roughness: 1 }), 0, 0.215, -0.05);
+    for (const c of [-1, 1]) boule(tete, 0.035, m, c * 0.128, 0.01, -0.025, [0.5, 1.2, 1]);
+    boule(tete, 0.07, m, 0, 0.0, -0.095, [1.5, 0.9, 0.7]);
   } else {
     // boucles
     calotte(0.148, 1.5);
@@ -66,6 +88,7 @@ function visage(tete, o) {
     }
     boite(tete, 0.066, 0.013, 0.018, b, 0, -0.047, 0.127, 0.006);
   }
+  if (o.boucles) for (const c of [-1, 1]) boule(tete, 0.014, mat('#e8b64a', { metalness: 0.7, roughness: 0.3 }), c * 0.146, -0.04, 0.004);
   if (o.lunettes) {
     const m = mat('#1b1e24', { metalness: 0.6, roughness: 0.3 });
     for (const c of [-1, 1]) {

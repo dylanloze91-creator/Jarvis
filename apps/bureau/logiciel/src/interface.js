@@ -62,11 +62,10 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
   $('titre').textContent = document.title;
 
   for (const [cle, p] of Object.entries(postes)) {
-    const m = reglages.equipe.find((x) => x.cle === cle);
     const e = el('button', `nom${p.vide ? ' vide' : ''}`);
     e.type = 'button';
     e.style.setProperty('--teinte', p.teinte);
-    e.append(el('span', 'qui', el('b', '', m.nom), el('small', '', m.poste), el('i', 'demande')));
+    e.append(el('span', 'qui', el('b', '', p.nom), p.poste ? el('small', '', p.poste) : null, el('i', 'demande')));
     if (!p.vide) e.append(el('span', 'tache'), el('span', 'quand'));
     e.addEventListener('click', () => ouvrir(ouverte === cle ? null : cle));
     document.body.append(e);
@@ -106,8 +105,9 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
         : p.missions
           ? `${p.missions.faites} mission${p.missions.faites > 1 ? 's' : ''} réussie${p.missions.faites > 1 ? 's' : ''} sur ${p.missions.prevues}`
           : 'aucune tâche en cours sur les cartes';
-      quand.textContent = phraseDeNouvelle(p, maintenant);
+      quand.textContent = phraseDeNouvelle(p, maintenant, heure);
       e.classList.toggle('silence', !p.frais);
+      e.classList.toggle('manque', Boolean(p.sommeil?.manque));
       e.classList.toggle('attend', p.questions.length > 0);
       e.title = p.tache?.titre ?? '';
       e.querySelector('.demande').textContent = p.questions.length ? (p.questions.every(commenceParRien) ? `un mot pour ${etat.patron}` : `attend ${etat.patron}`) : '';
@@ -161,7 +161,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
 
   function dessinerFiche(maintenant) {
     const p = etat?.personnes.find((x) => x.cle === ouverte);
-    const m = reglages?.equipe.find((x) => x.cle === ouverte);
+    const m = reglages?.equipe.find((x) => x.cle === ouverte) ?? postes[ouverte];
     $('fiche').hidden = !m;
     for (const [cle, e] of Object.entries(etiquettes)) e.classList.toggle('choisi', cle === ouverte);
     if (!m) return;
@@ -171,12 +171,15 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     fermer.addEventListener('click', () => ouvrir(null));
     const corps = [fermer, el('h2', '', m.nom, el('small', '', m.poste))];
     $('fiche').style.setProperty('--teinte', postes[ouverte]?.teinte ?? '#7b8aa3');
-    if (m.allure === 'vide') corps.push(el('p', '', 'Cette place attend quelqu’un.'));
+    if (m.libre) corps.push(el('p', '', 'Bientôt : ajouter quelqu’un ici.'));
+    else if (m.allure === 'vide') corps.push(el('p', '', 'Cette place attend quelqu’un.'));
     else if (!p) corps.push(el('p', '', 'Pas encore de nouvelles lues.'));
     else {
       const rang = (nom, ...v) => corps.push(el('h3', '', nom), ...v);
-      const phrase = phraseDeNouvelle(p, maintenant);
-      corps.push(el('p', 'premiere', `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}${p.derniere?.precis ? ` (${heure(p.derniere.t)})` : ''}`));
+      const phrase = phraseDeNouvelle(p, maintenant, heure);
+      corps.push(el('p', 'premiere', `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}${p.derniere?.precis ? ` (${p.sommeil ? 'dernière nouvelle ' : ''}${heure(p.derniere.t)})` : ''}`));
+      if (p.sommeil?.manque) corps.push(el('p', 'alerte', 'Deux réveils sont passés sans un mot de lui, alors qu’une carte l’attend.'));
+      else if (p.sommeil?.prochain && p.derniere?.precis) corps.push(el('p', 'discret', 'Entre deux réveils : ce n’est pas une panne.'));
       if (p.tache) {
         rang('Sa tâche', el('p', '', lien(`${p.tache.id} · ${p.tache.titre}`, source.lienCarte(p.tache.fichier))));
         if (p.autres.length) corps.push(el('p', 'discret', `Aussi ouvertes à son nom : ${p.autres.map((a) => a.id).join(', ')}`));
@@ -206,10 +209,13 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     $('fiche').scrollTop = defile;
     // Ceux qui n'ont pas de personnage
     $('sans-place').replaceChildren(...(etat?.personnes ?? []).filter((p) => !postes[p.cle]).map((p) => {
-      const b = el('button', '', `${p.nom} · ${p.poste}${p.tache ? ` : ${p.tache.id}` : ''}`, el('small', '', phraseDeNouvelle(p, maintenant)));
+      const b = el('button', '', `${p.nom} · ${p.poste}${p.tache ? ` : ${p.tache.id}` : ''}`, el('small', '', phraseDeNouvelle(p, maintenant, heure)));
       b.type = 'button';
       b.addEventListener('click', () => ouvrir(ouverte === p.cle ? null : p.cle));
       return b;
+    }), ...(etat?.inconnus ?? []).map((x) => {
+      const quoi = [x.cartes.length ? `cartes ${x.cartes.slice(0, 4).join(', ')}` : null, x.ecrit ? `rapport à ${heure(x.ecrit)}` : null].filter(Boolean).join(' · ');
+      return el('p', 'inconnu', el('b', '', x.nom), ` : poste absent des réglages${quoi ? ` (${quoi})` : ''}`);
     }));
   }
 

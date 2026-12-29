@@ -133,6 +133,7 @@ export function lireCarte(fichier, texte, { fuseau, maintenant }) {
     titre: (/^# (.+)$/m.exec(net)?.[1] ?? nom[2]).replace(/^\d{1,3}[a-z]?\s*[—–-]\s*/, '').trim(),
     statut: champ('statut'),
     pour: champ('pour'),
+    auteur: champ('auteur'),
     missions: missions ? { faites: +missions[1], prevues: +missions[2] } : null,
     journal,
   };
@@ -273,6 +274,38 @@ function regrouper(nouvelles) {
 
 const parDate = (a, b) => b.t - a.t || Number(b.precis) - Number(a.precis);
 
+/** Les réveils d'un agent qui passe une fois par heure (`reveil: { minute, heures? }`) : le prochain, et les derniers passés. */
+function reveils({ minute, heures }, fuseau, maintenant) {
+  const H = 3600_000;
+  const lire = new Intl.DateTimeFormat('en-GB', { timeZone: fuseau, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+  const la = (t) => Object.fromEntries(lire.formatToParts(t).map((x) => [x.type, Number(x.value)]));
+  const debutHeure = Math.floor(maintenant / 60_000) * 60_000 - la(maintenant).minute * 60_000;
+  const tous = Array.from({ length: 73 }, (_, i) => debutHeure + (i - 48) * H + minute * 60_000)
+    .filter((t) => !Array.isArray(heures) || heures.includes(la(t).hour));
+  return { prochain: tous.find((t) => t > maintenant) ?? null, passes: tous.filter((t) => t <= maintenant) };
+}
+
+const PATIENCE = 25 * 60_000; // le temps de lire, avant d'écrire sa première ligne
+/**
+ * Celui qui dort entre deux réveils n'est pas en panne. `manque` : le premier réveil où il aurait dû prendre une carte qui
+ * l'attendait, quand il en a laissé passer deux sans un mot.
+ */
+function sommeil(p, cartes, deSignature, derniere, maintenant, fuseau) {
+  if (!Number.isInteger(p.reveil?.minute) || p.reveil.minute < 0 || p.reveil.minute > 59) return null;
+  const { prochain, passes } = reveils(p.reveil, fuseau, maintenant);
+  const attentes = cartes.flatMap((c) => {
+    const depuis = (genre) => Math.max(0, ...c.journal.filter((l) => l.precis && l.genre === genre).map((l) => l.t));
+    if (c.statut === 'a-corriger' && deSignature(c.pour) === p.cle) return [depuis('renvoyee')];
+    const rendue = depuis('rendue');
+    const vue = c.journal.some((l) => l.precis && l.t >= rendue && deSignature(l.qui) === p.cle);
+    return c.statut === 'a-verifier' && p.juge && rendue && !vue ? [rendue] : [];
+  }).filter(Boolean);
+  const manques = attentes.length
+    ? passes.filter((t) => t > Math.max(Math.min(...attentes), derniere?.precis ? derniere.t : 0) && maintenant - t > PATIENCE)
+    : [];
+  return { prochain, manque: manques.length >= 2 ? manques[0] : null };
+}
+
 /**
  * Une carte qui change de mains : rendue, elle va à celui qui l'a déjà jugée, sinon au premier qui juge (`juge` dans les
  * réglages) ; renvoyée, elle revient à celui qui l'avait rendue, sinon à celui dont elle porte le nom.
@@ -284,9 +317,11 @@ function passage(e, cartes, equipe, deSignature) {
   const dernier = (genres, bon) =>
     avant.filter((l) => genres.includes(l.genre)).map((l) => deSignature(l.qui)).find((cle) => cle && cle !== e.cle && bon(cle));
   const juges = equipe.filter((p) => p.juge).map((p) => p.cle);
+  // le dernier renvoi va à celui que la carte nomme maintenant : l'auteur, ou le correcteur
+  const encoreLa = carte.statut === 'a-corriger' && !carte.journal.some((l) => l.precis && l.t > e.t && l.genre !== 'note');
   const a = e.genre === 'rendue'
     ? dernier(['renvoyee', 'bonne'], (cle) => juges.includes(cle)) ?? juges.find((cle) => cle !== e.cle)
-    : dernier(['rendue'], () => true) ?? deSignature(carte.pour);
+    : (encoreLa && deSignature(carte.pour)) || (dernier(['rendue'], () => true) ?? deSignature(carte.auteur ?? '') ?? deSignature(carte.pour));
   return a && a !== e.cle ? { t: e.t, genre: e.genre, de: e.cle, a, cartes: e.cartes, titre: carte.titre, texte: e.texte } : null;
 }
 
@@ -361,12 +396,15 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
     const tache = ouvertes[0] ?? null;
     const missions = p.modele ? (cartes.find((c) => c.missions)?.missions ?? null) : null;
 
+    const frais = Boolean(derniere?.precis) && maintenant - derniere.t < limite;
     return {
       cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide',
       tache: tache && { id: tache.id, titre: nommer(tache.titre), fichier: tache.fichier },
       autres: ouvertes.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
       derniere,
-      frais: Boolean(derniere?.precis) && maintenant - derniere.t < limite,
+      frais,
+      // au milieu d'une tâche, un long silence n'est pas du sommeil
+      sommeil: tache || frais ? null : sommeil(p, cartes, deSignature, derniere, maintenant, reglages.fuseau),
       nouvelles: regrouper(siennes)
         .filter((n) => n.precis && n.source !== 'rapport')
         // l'envoi d'une carte double la ligne de son journal
@@ -402,9 +440,20 @@ export function calculer({ cartes: lues, rapport, commits = [], envois = [] }, r
     if (echanges.length > 30) break;
   }
 
+  // Un poste que les réglages ne connaissent pas se voit quand même.
+  const inconnus = new Map();
+  const inconnu = (nom) => {
+    const cle = sansAccent(nom);
+    if (!cle || equipe.some((p) => p.signatures?.some((s) => cle.startsWith(sansAccent(s))))) return null;
+    if (!inconnus.has(cle)) inconnus.set(cle, { nom: majuscule(nom), ecrit: null, cartes: [] });
+    return inconnus.get(cle);
+  };
+  for (const r of rapport.rubriques) Object.assign(inconnu(r.titre) ?? {}, { ecrit: r.ecrit && borne(r.ecrit) });
+  for (const c of cartes) if (c.statut !== 'validee') inconnu(c.pour)?.cartes.push(c.id);
+
   const combien = (s) => cartes.filter((c) => c.statut === s).length;
   return {
-    patron, personnes, questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
+    patron, personnes, inconnus: [...inconnus.values()], questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
     passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),
     comptes: {
       total: cartes.length, validees: combien('validee'), aVerifier: combien('a-verifier'),
@@ -423,8 +472,12 @@ export function duree(ms) {
 }
 
 /** La phrase sous le nom. Jamais « il travaille » : GitHub ne le dit pas. */
-export function phraseDeNouvelle(p, maintenant) {
+export function phraseDeNouvelle(p, maintenant, heure = null) {
   if (p.vide) return '';
+  if (p.sommeil && heure) {
+    if (p.sommeil.manque) return `attendu depuis ${heure(p.sommeil.manque)}`;
+    if (p.sommeil.prochain) return `dort, revient vers ${heure(p.sommeil.prochain)}`;
+  }
   if (!p.derniere) return 'aucune nouvelle';
   if (!p.derniere.precis) return 'pas de nouvelle datée';
   if (maintenant - p.derniere.t < 60_000) return 'dernière nouvelle à l’instant';

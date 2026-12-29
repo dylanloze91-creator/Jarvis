@@ -6,7 +6,7 @@ import { cite, cleDeLigne, lireCarte, lireRapport } from './lecture.js';
 
 const API = 'https://api.github.com/repos';
 const BRUT = 'https://raw.githubusercontent.com';
-const VERSION = 4; // à changer quand la lecture des cartes change : la mémoire d'avant est alors relue
+const VERSION = 5; // à changer quand la lecture des cartes change : la mémoire d'avant est alors relue
 const DELAI = 20_000;
 const A_LA_FOIS = 8;
 const RELECTURES = 64; // d'anciennes versions de cartes, au plus, à chaque lecture ; elles se gardent

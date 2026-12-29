@@ -1,6 +1,5 @@
 import { THREE, mat, lueur, boite, boule, cylindre, maille, membre, groupe, toile, hasard } from './outils.js';
 import { bois, tissu, pierre } from './textures.js';
-import { CHEMINEE, ETAGERES, L, P, PLANTES, SIEGES, TABLE } from './plan.js';
 
 const H = 3.3;
 
@@ -13,7 +12,7 @@ const bambou = unique(() => mat('#ffffff', { map: bois([30, 46, 52], 7, 11), rou
 const chene = unique(() => mat('#ffffff', { map: bois([28, 40, 40], 3, 23), roughness: 0.6 }));
 const metal = () => mat('#1d2129', { metalness: 0.7, roughness: 0.4 });
 
-function sol(scene) {
+function sol(scene, { L, P }) {
   const plancher = maille(
     new THREE.BoxGeometry(L, 0.3, P),
     mat('#ffffff', { map: bois([29, 40, 47], 16, 5, 1.4, 1.4), roughness: 0.48 }),
@@ -62,36 +61,37 @@ export function sapin(parent, x, y, z, h, graine) {
 }
 
 /** La butte enneigée sur laquelle est posé le chalet, et la nuit autour. */
-function dehors(scene) {
+function dehors(scene, { L, P }) {
+  const k = Math.max(1, (L + P) / 22.6); // la butte suit la pièce
   const neige = mat('#33466e', { roughness: 0.95 });
-  const butte = maille(new THREE.CylinderGeometry(16.5, 15.4, 0.9, 96), neige, scene, -0.6, -0.97, -0.6);
+  const butte = maille(new THREE.CylinderGeometry(16.5 * k, 15.4 * k, 0.9, 96), neige, scene, -0.6, -0.97, -0.6);
   butte.castShadow = false;
   const alea = hasard(42);
   for (let i = 0; i < 46; i++) {
     // tas de neige, seulement derrière et sur les côtés
     const a = alea() * Math.PI * 2;
-    const r = 8.8 + alea() * 3.4;
+    const r = (8.8 + alea() * 3.4) * k;
     const x = -0.6 + Math.cos(a) * r;
     const z = -0.6 + Math.sin(a) * r;
     if ((Math.abs(x) < L / 2 + 0.8 && Math.abs(z) < P / 2 + 0.8) || x + z > 5) continue;
     boule(scene, 0.4 + alea() * 0.8, neige, x, -0.55, z, [1.4, 0.3, 1.2]).castShadow = false;
   }
   let n = 0;
-  while (n < 64) {
-    const x = -13 + alea() * 24;
-    const z = -13 + alea() * 24;
+  while (n < 64 * k * k) {
+    const x = (-13 + alea() * 24) * k;
+    const z = (-13 + alea() * 24) * k;
     const derriere = x < -L / 2 - 0.9 || z < -P / 2 - 0.9;
     const devant = x + z > 4; // rien devant la pièce
-    if (!derriere || devant || Math.hypot(x + 0.6, z + 0.6) > 12.6) continue;
+    if (!derriere || devant || Math.hypot(x + 0.6, z + 0.6) > 12.6 * k) continue;
     sapin(scene, x, -0.5, z, 1.3 + alea() * 2.1, 100 + n);
     n++;
   }
   for (const [x, z, h] of [[8.4, -6.4, 1.9], [9.3, -5.2, 1.3], [-6.2, 8.2, 1.7], [-5.1, 9.2, 1.2]])
-    sapin(scene, x, -0.5, z, h, 300 + Math.round(x * 7));
+    sapin(scene, x * k, -0.5, z * k, h, 300 + Math.round(x * 7));
 }
 
 /** Lampadaire : pied fin, abat-jour chaud. */
-export function lampe(scene, x, z) {
+function lampe(scene, x, z) {
   cylindre(scene, 0.17, 0.19, 0.03, metal(), x, 0.015, z);
   cylindre(scene, 0.014, 0.014, 1.55, metal(), x, 0.79, z, 10);
   const abat = maille(
@@ -139,7 +139,8 @@ export function tasse(parent, x, y, z, couleur) {
 }
 
 /** Un bureau, devant la personne (vers +z dans son repère). */
-export function bureau(parent, x, z, ry, graine) {
+/** `nu` : une place libre, rangée, sans rien dessus que son clavier. */
+export function bureau(parent, x, z, ry, graine, nu = false) {
   const g = groupe(parent, x, 0, z, ry);
   const alea = hasard(graine);
   boite(g, 1.75, 0.065, 0.78, bambou(), 0, 0.755, 0.68, 0.025);
@@ -151,24 +152,43 @@ export function bureau(parent, x, z, ry, graine) {
   boite(g, 0.5, 0.022, 0.17, mat('#222833', { metalness: 0.5, roughness: 0.4 }), 0, 0.8, 0.43, 0.008);
   boite(g, 0.46, 0.006, 0.13, lueur('#2a7fe0', 0.55), 0, 0.813, 0.43, 0.002);
   boite(g, 0.09, 0.028, 0.13, mat('#222833'), 0.38, 0.803, 0.44, 0.02);
+  if (nu) return g;
   tasse(g, -0.55, 0.788, 0.52, ['#c8553d', '#e3b04b', '#d9d4cb', '#3d6fc8'][graine % 4]);
   boite(g, 0.26, 0.035, 0.34, mat('#365a8c'), 0.62, 0.806, 0.72, 0.008).rotation.y = alea() - 0.5;
   boite(g, 0.24, 0.028, 0.3, mat('#e7e1d4'), 0.62, 0.838, 0.72, 0.006).rotation.y = alea() - 0.5;
   return g;
 }
 
-function reunion(scene, x, z) {
-  const tapis = boite(scene, 4.3, 0.02, 4, mat('#ffffff', { map: tissu('#22364f', '#c9a06a', 9), roughness: 1 }), x, 0.01, z, 0.008);
+/** Un plateau aux bouts arrondis, à plat. `trou` : seulement son contour, de cette largeur. */
+function plateau(parent, long, large, epais, matiere, x, y, z, trou = 0) {
+  const contour = (l, r) => {
+    const s = new THREE.Shape();
+    s.absarc(l / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2);
+    s.absarc(-l / 2 + r, 0, r, Math.PI / 2, (3 * Math.PI) / 2);
+    s.closePath();
+    return s;
+  };
+  const forme = contour(long, large / 2);
+  if (trou) forme.holes.push(contour(long - 2 * trou, large / 2 - trou));
+  const g = new THREE.ExtrudeGeometry(forme, { depth: epais, bevelEnabled: !trou, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 40 });
+  g.rotateX(-Math.PI / 2);
+  return maille(g, matiere, parent, x, y, z);
+}
+
+function reunion(scene, { TABLE, SIEGES }) {
+  const { x, z, long, large } = TABLE;
+  const tapis = boite(scene, long + 2.5, 0.02, large + 2.5, mat('#ffffff', { map: tissu('#22364f', '#c9a06a', 9), roughness: 1 }), x, 0.01, z, 0.008);
   tapis.castShadow = false;
-  cylindre(scene, 1.08, 1.08, 0.075, bambou(), x, 0.755, z, 64);
-  maille(new THREE.TorusGeometry(0.6, 0.012, 10, 96), lueur('#2a9bff', 2), scene, x, 0.797, z).rotation.x = Math.PI / 2;
-  cylindre(scene, 0.12, 0.2, 0.72, metal(), x, 0.36, z);
-  cylindre(scene, 0.5, 0.56, 0.04, metal(), x, 0.03, z);
+  plateau(scene, long, large, 0.055, bambou(), x, 0.728, z);
+  plateau(scene, long - 0.75, large - 0.75, 0.006, lueur('#2a9bff', 2), x, 0.796, z, 0.022);
+  for (const c of [-1, 1]) {
+    cylindre(scene, 0.1, 0.16, 0.7, metal(), x + c * (long / 2 - 0.85), 0.36, z);
+    boite(scene, 0.34, 0.04, 0.95, metal(), x + c * (long / 2 - 0.85), 0.04, z, 0.018);
+  }
   cylindre(scene, 0.2, 0.24, 0.03, lueur('#2a8cff', 1.4), x, 0.8, z);
   SIEGES.forEach((s, i) => {
-    const a = s.ry - Math.PI;
     chaise(scene, s.x, s.z, s.ry);
-    if (i % 2) tasse(scene, x + Math.sin(a) * 0.82, 0.793, z + Math.cos(a) * 0.82, '#d9d4cb');
+    if (i % 2) tasse(scene, s.x + Math.sin(s.ry) * 0.62 + 0.2, 0.793, s.z + Math.cos(s.ry) * 0.62, '#d9d4cb');
   });
 }
 
@@ -209,19 +229,21 @@ function etagere(scene, x, z, ry, graine) {
   return g;
 }
 
-export function decor(scene) {
-  sol(scene);
-  mur(scene, L, 0, -P / 2 - 0.1, 0, 6);
-  mur(scene, P, -L / 2 - 0.1, 0, Math.PI / 2, 5);
+export function decor(scene, plan) {
+  const { L, P } = plan;
+  const [travL, travP] = [L, P].map((x) => Math.round(x / 2.05));
+  sol(scene, plan);
+  mur(scene, L, 0, -P / 2 - 0.1, 0, travL);
+  mur(scene, P, -L / 2 - 0.1, 0, Math.PI / 2, travP);
   // poutres du chalet : un bras de force à chaque poteau, et les fermes au-dessus des murs
   const b = chene();
-  for (let i = 0; i <= 6; i++) {
-    const x = -L / 2 + (i * L) / 6;
+  for (let i = 0; i <= travL; i++) {
+    const x = -L / 2 + (i * L) / travL;
     membre(scene, [x, 2.45, -P / 2 + 0.02], [x, 3.12, -P / 2 + 0.55], 0.055, 0.055, b);
     boite(scene, 0.15, 0.17, 0.75, b, x, 3.19, -P / 2 + 0.32);
   }
-  for (let i = 0; i <= 5; i++) {
-    const z = -P / 2 + (i * P) / 5;
+  for (let i = 0; i <= travP; i++) {
+    const z = -P / 2 + (i * P) / travP;
     membre(scene, [-L / 2 + 0.02, 2.45, z], [-L / 2 + 0.55, 3.12, z], 0.055, 0.055, b);
     boite(scene, 0.75, 0.17, 0.15, b, -L / 2 + 0.32, 3.19, z);
   }
@@ -229,11 +251,12 @@ export function decor(scene) {
   const sommet = [0, H + 0.95, -P / 2 - 0.1];
   for (const c of [-1, 1]) membre(scene, [c * (L / 2), H, -P / 2 - 0.1], sommet, 0.11, 0.11, b);
   membre(scene, [0, H, -P / 2 - 0.1], sommet, 0.08, 0.08, b);
-  dehors(scene);
-  reunion(scene, TABLE.x, TABLE.z);
-  cheminee(scene, CHEMINEE.x, CHEMINEE.z);
-  for (const e of ETAGERES) etagere(scene, e.x, e.z, e.ry, e.graine);
-  PLANTES.forEach((p, i) => plante(scene, p.x, p.z, p.taille, i + 1));
+  dehors(scene, plan);
+  reunion(scene, plan);
+  cheminee(scene, plan.CHEMINEE.x, plan.CHEMINEE.z);
+  for (const l of plan.LAMPES) lampe(scene, l.x, l.z);
+  for (const e of plan.ETAGERES) etagere(scene, e.x, e.z, e.ry, e.graine);
+  plan.PLANTES.forEach((p, i) => plante(scene, p.x, p.z, p.taille, i + 1));
 }
 
 /** Lumière douce et ronde posée sur le sol (tache de lampe). */

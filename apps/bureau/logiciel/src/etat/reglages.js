@@ -19,3 +19,15 @@ function equipe(livree, sienne, seule) {
   if (seule) return siens.map(complet);
   return [...livree.map((p) => ({ ...p, ...de(p.cle) })), ...siens.filter((p) => !livree.some((x) => x.cle === p.cle))];
 }
+
+/**
+ * Qui occupe la pièce, dans l'ordre des places : ceux qui travaillent, puis les postes qui attendent quelqu'un, puis
+ * quelques places libres. Il y en a toujours `placesLibres` : quand l'une est prise, la pièce en ouvre une autre.
+ */
+export function occupants({ equipe = [], placesLibres = 2 }) {
+  const attend = (p) => p.allure === 'vide';
+  return [
+    ...equipe.filter((p) => !attend(p)), ...equipe.filter(attend),
+    ...Array.from({ length: placesLibres }, (_, i) => ({ cle: `place-libre-${i + 1}`, nom: 'Place libre', poste: '', allure: 'vide', libre: true })),
+  ];
+}

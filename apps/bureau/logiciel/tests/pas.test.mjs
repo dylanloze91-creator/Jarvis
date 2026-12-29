@@ -1,19 +1,37 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PLACES, SIEGES, libre, longueur } from '../src/plan.js';
+import { longueur, planPour } from '../src/plan.js';
+import { completer, occupants } from '../src/etat/reglages.js';
 import { poseDe } from '../src/pose.js';
 import { Table, trajet } from '../src/reunion.js';
 
-test('de chaque bureau à chaque chaise, un chemin qui ne traverse aucun meuble', () => {
-  for (const [nom, p] of Object.entries(PLACES))
-    for (const s of SIEGES) {
-      const c = trajet(p, s);
-      assert.ok(c, `${nom} : aucun passage`);
-      assert.ok(longueur(c) < 14, nom);
-      for (let i = 1; i < c.length; i++)
-        for (let k = 0.05; k < 1; k += 0.05)
-          assert.ok(libre({ x: c[i - 1].x + (c[i].x - c[i - 1].x) * k, z: c[i - 1].z + (c[i].z - c[i - 1].z) * k }, 0.23), `${nom} traverse un meuble`);
-    }
+test('de chaque bureau à chaque chaise, un chemin qui ne traverse aucun meuble, quelle que soit la taille de l’équipe', () => {
+  for (const n of [9, 12, 14]) {
+    const plan = planPour(n);
+    assert.ok(plan.PLACES.length >= n && plan.SIEGES.length >= plan.PLACES.length, 'tout le monde tient à table');
+    for (const [i, p] of plan.PLACES.entries())
+      for (const s of plan.SIEGES) {
+        const c = trajet(plan, p, s);
+        assert.ok(c, `${n} places, bureau ${i} : aucun passage`);
+        assert.ok(longueur(c) < 1.3 * (plan.L + plan.P), `bureau ${i} : un trop grand détour`);
+        for (let j = 1; j < c.length; j++)
+          for (let k = 0.05; k < 1; k += 0.05)
+            assert.ok(plan.libre({ x: c[j - 1].x + (c[j].x - c[j - 1].x) * k, z: c[j - 1].z + (c[j].z - c[j - 1].z) * k }, 0.23), `bureau ${i} traverse un meuble`);
+      }
+  }
+});
+
+test('un poste ajouté dans les réglages trouve sa place, et il reste toujours des places libres', () => {
+  const livres = JSON.parse(readFileSync(new URL('../reglages.json', import.meta.url)));
+  assert.equal(planPour(3).PLACES.length, 10);
+  for (let n = 0; n < 6; n++) {
+    const r = completer(livres, { equipe: Array.from({ length: n }, (_, i) => ({ cle: `neuf${i}`, nom: 'Eve', poste: `essai ${i}` })) });
+    const gens = occupants(r);
+    assert.equal(gens.length, livres.equipe.length + n + 2);
+    assert.deepEqual(gens.slice(-2).map((p) => p.libre), [true, true]);
+    assert.ok(planPour(gens.length).PLACES.length >= gens.length);
+  }
 });
 
 const mesures = {
@@ -31,14 +49,15 @@ test('en marchant, les pieds ne s’enfoncent pas, les jambes ne s’étirent pa
   assert.deepEqual(poseDe(mesures, {}).jambes[1].genou, mesures.assis.genou, 'assis : la pose validée');
 });
 
+const { PLACES, SIEGES } = planPour(9);
 function table() {
   const place = (cle) => {
     const p = PLACES[cle];
     return { ...p, perso: { position: { x: p.x, z: p.z }, rotation: { y: p.ry }, userData: { vie: { taille: 1, poser() {} } } } };
   };
-  const postes = { un: place('fond'), deux: place('gauche'), trois: place('avant-droite'), vide: { x: 0, z: 0 } };
+  const postes = { un: place(0), deux: place(2), trois: place(5), vide: { x: 0, z: 0 } };
   const vus = [];
-  return { postes, vus, t: new Table(postes, (cle, chezLui) => vus.push(`${cle}:${chezLui}`)) };
+  return { postes, vus, t: new Table(planPour(9), postes, (cle, chezLui) => vus.push(`${cle}:${chezLui}`)) };
 }
 test('ils vont à table, chacun sa chaise, puis reviennent exactement à leur bureau', () => {
   const { postes, vus, t } = table();
