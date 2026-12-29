@@ -134,6 +134,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(corrige).toHaveLength(1);
     expect(corrige[0]).toContain('obtenu ecartee, attendu gardee');
     expect(corrige[0]).toContain('Suis cette valeur à chaque étape');
+    expect(corrige[0]).toContain('Tous les cas de la demande doivent marcher');
     expect(task.cases?.map((c) => c.tested)).toEqual([true, true]);
     expect(task.report?.markdown).toContain('- essai écrit : écartée deux fois de suite');
     expect(m.status).toBe('finished');
@@ -144,6 +145,7 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     expect(corrige[0]).toContain('Piste écartée : mauvaise piste');
     expect(corrige[0]).not.toContain('changer reprendre');
     expect(JSON.stringify(m.steps)).toContain('Aucune piste gardée');
+    expect(m.steps.find((s) => s.id === 'diagnose-1')?.detail).toContain('Piste écartée : mauvaise piste');
   }, 90_000);
 
   it('le même échec deux fois : une autre cause est demandée, avec ce qui avait été changé', async () => {
@@ -161,6 +163,8 @@ describe('la méthode donnée par Jarvis (tâche 03o)', () => {
     const { task } = await mission('methodequatre', { corrections: [RETOUCHE, NAIF, RETOUCHE] });
     expect(corrige).toHaveLength(2);
     expect(task.repeatedFailure?.unused).toBe(1);
+    // L'arrêt net dit vrai : les deux essais sont écrits.
+    expect(task.report?.markdown).not.toContain('**sans essai**');
   }, 90_000);
 
   it('pas de cas rendus : la mission se déroule sans eux, sans appel de plus', async () => {

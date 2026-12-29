@@ -240,17 +240,29 @@ export function tscErrors(output: string, root?: string): TscError[] {
  * Le détail des premiers essais ratés de Vitest : valeurs attendue et obtenue, ligne de l'essai. Sans lui, une longue
  * suite ne laissait au codeur que « expected {…} to equal {…} » (tâche 03o).
  */
-function failureBlocks(output: string, maxBlocks = 4, maxLines = 24): string[] {
+function failureBlocks(output: string, maxBlocks = 4, maxLines = 24, maxTotal = 40): string[] {
   const out: string[] = [];
   let left = 0;
   let count = 0;
+  let grouped = false;
   for (const line of stripAnsi(output).split(/\r?\n/)) {
-    if (/^\s*FAIL\s+\S/.test(line)) {
+    if (out.length >= maxTotal) break;
+    const fail = /^\s*FAIL\s+\S/.test(line);
+    // Plusieurs FAIL à la suite (`it.each`) : la même erreur pour tous, dite après le dernier.
+    if (fail && grouped) {
+      if (left > maxLines - 3) left -= 1;
+      else continue;
+    } else if (fail) {
       if (count >= maxBlocks) break;
-      // Un FAIL suivi d'un autre : la même erreur pour les deux.
       count += 1;
       left = maxLines;
-    } else if (/⎯{4,}/.test(line)) left = 0;
+    }
+    if (line.trim()) grouped = fail;
+    if (fail) {
+      out.push(line.trimEnd().slice(0, 300));
+      continue;
+    }
+    if (/⎯{4,}/.test(line)) left = 0;
     if (left <= 0 || !line.trim()) continue;
     left -= 1;
     out.push(line.trimEnd().slice(0, 300));
@@ -271,7 +283,10 @@ export function testExcerpt(output: string, maxLines = 60): string {
   const picked = [...new Set([...errors.slice(0, maxLines / 2), ...lines.slice(-maxLines / 2)])];
   if (!blocks.length) return picked.slice(0, maxLines).join('\n');
   const kept = new Set(blocks);
-  return [...blocks, ...picked.filter((line) => !kept.has(line)).slice(0, Math.max(10, maxLines - blocks.length))].join('\n');
+  const rest = picked.filter((line) => !kept.has(line));
+  const room = Math.max(12, maxLines - blocks.length);
+  // La fin porte le résumé (« 2 failed | 7 passed ») : elle reste.
+  return [...blocks, ...(rest.length > room ? [...rest.slice(0, room - 8), ...rest.slice(-8)] : rest)].join('\n');
 }
 
 export interface TestComparison {

@@ -2717,7 +2717,7 @@ export class MissionWorkflow {
           root,
         ).finally(() => (model !== coder ? this.switchModel(coder) : undefined));
         const copy = this.host.currentTask()?.worktreePath;
-        const { text, rejected } = checkDiagnosis(run.output, [...failures, ...excerpts], (path) => {
+        const { text, rejected } = checkDiagnosis(run.output, excerpts.length ? [...failures, ...excerpts] : [], (path) => {
           const rel = normalizeRepoRelative(path);
           if (!copy || !rel) return null;
           try {

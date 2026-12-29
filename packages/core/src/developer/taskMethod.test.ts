@@ -47,6 +47,19 @@ describe('la demande découpée en cas (tâche 03o)', () => {
     expect(casesWithoutTest(cases, [`${essais}\n  it('idée écartée deux fois de suite : état d’avant', () => {});`])).toEqual([]);
   });
 
+  it('une vérification, un commentaire ou un essai sauté n’est pas un essai du cas', () => {
+    const cases = [{ asked: 'reprendre une idée écartée', check: 'x' }];
+    for (const line of ["    expect(reprendre(idee).etat).toBe('ecartee');", "  it.skip('reprendre une idée écartée', () => {});", "const a = 'x'; // reprendre une idée écartée"])
+      expect(casesWithoutTest(cases, [line]), line).toHaveLength(1);
+    for (const line of ["  it('reprendre une idée écartée', () => {});", "    'reprendre une idée écartée',", "  ['reprendre une idée écartée', () => 1],", "it.each(['reprendre une idée écartée'])('cas : %s', () => {});"])
+      expect(casesWithoutTest(cases, [line]), line).toEqual([]);
+  });
+
+  it('le titre le plus proche va au bon cas, quel que soit l’ordre', () => {
+    const cases = [{ asked: 'reprendre une idée écartée', check: 'x' }, { asked: 'reprendre une idée écartée deux fois de suite', check: 'x' }];
+    expect(casesWithoutTest(cases, ["it('reprendre une idée écartée deux fois de suite', f);\nit('reprendre une idée écartée', f);"])).toEqual([]);
+  });
+
   it('reconnaît un essai Python ou .NET, et ne réclame rien pour une couleur', () => {
     const cases = [{ asked: 'idée écartée deux fois', check: 'x' }, { asked: 'le bouton en bleu', check: '' }];
     expect(casesWithoutTest(cases, ['def test_idee_ecartee_deux_fois():'])).toEqual([]);
@@ -73,6 +86,14 @@ describe('un diagnostic est une piste (tâche 03o)', () => {
   it('écarte une valeur absente de la sortie, ou une ligne absente du fichier', () => {
     expect(avis({ preuve: "expected 'ecartee'" })).toMatchObject({ text: '', rejected: [expect.stringContaining('n’est pas dans la sortie')] });
     expect(avis({ ligne: 'return idee.projet;' }).rejected[0]).toContain('n’est pas dans a.ts');
+  });
+  it('un point ou des points de suspension en trop ne font pas écarter une bonne citation', () => {
+    for (const preuve of ["expected 'neuve' to be 'gardee' // Object.is equality.", "expected 'neuve' … 'gardee'", "…expected 'neuve'…"]) expect(avis({ preuve }).rejected, preuve).toEqual([]);
+  });
+  it('sans sortie (remarque de la revue), seule la ligne de code est contrôlée', () => {
+    const h = { cause: 'c', file: 'a.ts', fix: 'f', preuve: 'const etat' };
+    expect(checkDiagnosis({ hypotheses: [h], chosen: 0, filesToRead: [] }, [], () => code).text).toContain('[sans preuve]');
+    expect(checkDiagnosis({ hypotheses: [{ ...h, ligne: 'absente du fichier' }], chosen: 0, filesToRead: [] }, [], () => code).rejected).toHaveLength(1);
   });
   it('sans citation, la piste reste et le dit', () => expect(avis({}).text).toContain('[sans preuve]'));
   it('celle qui est choisie passe devant, et un rejet n’emporte pas les autres', () => {
@@ -115,5 +136,12 @@ describe('la sortie de l’essai garde ses valeurs (tâche 03o)', () => {
     const extrait = testExcerpt(sortie);
     for (const morceau of ['+   "etat": "neuve"', '-   "etat": "gardee"', 'idees.test.ts:12:20']) expect(extrait).toContain(morceau);
     expect(extrait.split('\n').length).toBeLessThanOrEqual(60);
+  });
+  it('cinq FAIL à la suite pour une même erreur, ou de longs diffs : les valeurs et le résumé restent', () => {
+    const cinq = [...Array.from({ length: 5 }, (_, i) => ` FAIL  a.test.ts > cas ${i}`), 'AssertionError: expected 1 to be 2', '- 2', '+ 1', ' ❯ a.test.ts:12:3', '      Tests  5 failed (5)'].join('\n');
+    for (const morceau of ['+ 1', 'a.test.ts:12:3', '5 failed']) expect(testExcerpt(cinq)).toContain(morceau);
+    const longs = [...Array.from({ length: 4 }, (_, i) => [` FAIL  a.test.ts > long ${i}`, ...Array.from({ length: 60 }, (_, j) => `+ ligne ${i}-${j} ${'x'.repeat(400)}`), '⎯⎯⎯⎯⎯⎯[1/4]⎯']).flat(), '      Tests  4 failed (4)'].join('\n');
+    expect(testExcerpt(longs)).toContain('4 failed');
+    expect(testExcerpt(longs).split('\n').length).toBeLessThanOrEqual(60);
   });
 });

@@ -66,6 +66,8 @@ import {
 } from '@jarvis/core';
 import {
   CASES_PLAN_RULE,
+  CASES_TOKENS,
+  fixCasesRule,
   casesEditRule,
   casesWithoutTest,
   changedSince,
@@ -321,13 +323,13 @@ export class TaskRun extends TaskRunBase {
     return this.state.manualBlock?.trim() || undefined;
   }
 
-  private planRequest(): string {
+  private planRequest(withCases = this.byMethod): string {
     const prompt = planPrompt(this.state.request);
     // La consigne générale dit de ne pas prévoir d'essai : sans lui, une correction ne se prouve pas (tâche 03k).
     const proof = this.hooks.proveFix
       ? 'C’est la correction d’un bug : prévois aussi le fichier de tests (existant, ou nouveau s’il n’y en a pas) où un essai montrera la panne, rouge avec le code actuel et vert après. Dans « tests », mets la suite qui le lance.'
       : null;
-    return [prompt, proof, this.byMethod ? CASES_PLAN_RULE : null, this.hooks.planContext].filter(Boolean).join('\n\n');
+    return [prompt, proof, withCases ? CASES_PLAN_RULE : null, this.hooks.planContext].filter(Boolean).join('\n\n');
   }
 
   /** La méthode n'a de sens que si le projet a des essais, et si le modèle ne rend pas des fichiers entiers d'un gabarit. */
@@ -479,7 +481,7 @@ export class TaskRun extends TaskRunBase {
           conclude: true,
           beforeRound: pause,
         },
-        STEP_LIMITS.plan,
+        this.byMethod ? { ...STEP_LIMITS.plan, maxTokens: STEP_LIMITS.plan.maxTokens + CASES_TOKENS } : STEP_LIMITS.plan,
         signal,
       );
     } catch (error) {
@@ -524,7 +526,8 @@ export class TaskRun extends TaskRunBase {
       {
         tools: toolView(tools, []),
         system: planSystemPrompt(this.profile, this.manualText()),
-        prompt: `${this.planRequest()}\n\nDéjà consulté :\n${read || '—'}\n\nTa réponse précédente n’était pas un plan valide (${problem}). Réponds seulement par le bloc JSON du plan, court.`,
+        // La relance est courte : le plan d'abord, sans les cas.
+        prompt: `${this.planRequest(false)}\n\nDéjà consulté :\n${read || '—'}\n\nTa réponse précédente n’était pas un plan valide (${problem}). Réponds seulement par le bloc JSON du plan, court.`,
         maxRounds: 1,
         beforeRound: pause,
       },
@@ -1500,6 +1503,8 @@ export class TaskRun extends TaskRunBase {
   }
 
   private finish(step: StepFn, verdict: 'success' | 'failed' | 'stopped', reason?: string): string {
+    // Toutes les fins passent ici : un arrêt net ou une annulation ne doit pas dire « sans essai » d'un essai écrit.
+    this.checkCases();
     this.state.finishedAt = Date.now();
     if (this.state.status !== 'cancelled' && this.state.status !== 'refused')
       this.state.status = verdict === 'success' ? 'finished' : 'failed';
@@ -1781,6 +1786,7 @@ export class TaskRun extends TaskRunBase {
           await this.hooks.refreshManual(run.newFailures);
         }
         const resisted = this.byMethod && lastFix ? run.newFailures.filter((failure) => lastFix!.failures.includes(failure)) : [];
+        const broken = lastFix ? run.newFailures.filter((failure) => !lastFix!.failures.includes(failure) && !failure.startsWith('revue') && !failure.startsWith('Preuve')) : [];
         const tried = sameFailureRule(resisted, lastFix?.changed ?? []);
         let diagnosis = '';
         if (this.hooks.diagnose) {
@@ -1796,7 +1802,9 @@ export class TaskRun extends TaskRunBase {
               ),
               tried,
             );
-            this.hooks.onPhase?.('diagnose', 'done', diagnosis.split('\n')[0]);
+            const rejected = diagnosis.split('\n').filter((line) => line.startsWith('Piste écartée'));
+            for (const line of rejected) this.host.log(line);
+            this.hooks.onPhase?.('diagnose', 'done', [diagnosis.split('\n')[0], ...rejected].join(' · '));
           } catch (error) {
             if (signal.aborted) throw error;
             this.hooks.onPhase?.(
@@ -1837,7 +1845,7 @@ export class TaskRun extends TaskRunBase {
               {
                 tools,
                 system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
-                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nPiste du débogueur (à vérifier, elle peut se tromper) :\n${diagnosis}` : ''}${tried ? `\n\n${tried}` : ''}${this.byMethod ? `\n\n${FIX_METHOD}` : ''}`,
+                prompt: `Demande d’origine, qui passe avant l’avis de la revue :\n${state.request.trim()}\n\n${wroteNothing ? 'À la correction d’avant, tu n’as modifié aucun fichier. Lis ce qu’il faut en peu d’appels, puis écris la correction avec un outil d’écriture.\n\n' : ''}${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nPiste du débogueur (à vérifier, elle peut se tromper) :\n${diagnosis}` : ''}${tried ? `\n\n${tried}` : ''}${this.byMethod ? `\n\n${[fixCasesRule(state.cases ?? [], broken), FIX_METHOD].filter(Boolean).join('\n\n')}` : ''}`,
                 maxRounds: 16,
                 requestConfirmation: (request) => this.decide(request, signal),
                 beforeRound: pause,
@@ -1943,7 +1951,6 @@ export class TaskRun extends TaskRunBase {
       run.ok = false;
     }
     if (!run.ok && this.green) run = await this.backToGreen(step, signal);
-    this.checkCases();
     if (run.ok) await this.checkpoint('Livraison', signal);
     const message = this.finish(step, run.ok ? 'success' : 'failed');
     if (!run.ok) throw new TaskStopped(message);

@@ -12,6 +12,8 @@ export interface TaskCase {
 }
 
 export const MAX_TASK_CASES = 10;
+/** Place laissée aux cas dans la réponse du plan : sans elle, une demande longue coupait le JSON. */
+export const CASES_TOKENS = 700;
 
 const SMALL = new Set(
   'les des une aux est sont que qui quoi dans pour par sur avec sans mais donc son ses leur leurs elle ils elles ce cet cette ces mon mes ton tes the and for'.split(' '),
@@ -62,12 +64,24 @@ export function uncoveredParts(request: string, cases: readonly TaskCase[]): str
     .map((part) => part.slice(0, 160));
 }
 
-/** Les lignes qui peuvent porter le titre d'un essai : une chaîne (it, test, une table) ou une fonction d'essai. */
+/** Le premier texte entre guillemets d'une ligne. */
+const FIRST_STRING = /'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`/;
+
+/**
+ * Les titres d'essais : it, test, une ligne de table (« ['nom', … »), un titre à la ligne, ou une fonction d'essai (Python, .NET, Go).
+ * Une vérification (`expect(x).toBe('ecartee')`), un commentaire ou un essai sauté n'en sont pas.
+ */
 function titles(source: string): string[] {
-  return source
-    .split(/\r?\n/)
-    .filter((line) => !/^\s*(?:\/\/|\/?\*|import\b)/.test(line) && !(/^\s*#/.test(line)))
-    .filter((line) => /['"`]|\bdef test_|\bvoid \w|\bTask \w|\bfunc Test/.test(line));
+  return source.split(/\r?\n/).flatMap((line) => {
+    const named = /^\s*(?:async\s+)?def (test_\w+)|\b(?:void|Task)\s+(\w+)\s*\(|\bfunc (Test\w+)/.exec(line);
+    if (named) return [(named[1] ?? named[2] ?? named[3])!];
+    const call = /^\s*(?:it|test)((?:\.\w+)*)\s*[(`]/.exec(line);
+    if (call ? /\.(?:skip|todo|fails)\b/.test(call[1]!) : !/^\s*(?:[[{]\s*(?:\w+\s*:\s*)?)?['"`]/.test(line)) return [];
+    // « it.each(['a', 'b'])('… %s') » : la phrase est dans la table.
+    if (call?.[1]!.includes('.each')) return [line];
+    const text = FIRST_STRING.exec(line);
+    return text ? [(text[1] ?? text[2] ?? text[3])!] : [];
+  });
 }
 
 /** Les cas sans essai : un titre ne sert qu'à un cas, le plus proche. `sources` : les fichiers d'essai, en entier. */
@@ -75,9 +89,9 @@ export function casesWithoutTest(cases: readonly TaskCase[], sources: readonly s
   const lines = sources.flatMap(titles).map(words);
   const wanted = cases.filter((item) => item.check);
   const pairs = wanted
-    .flatMap((item, at) => lines.map((line, row) => ({ at, row, score: share(words(item.asked), line) })))
+    .flatMap((item, at) => lines.map((line, row) => ({ at, row, score: share(words(item.asked), line), exact: share(line, words(item.asked)) })))
     .filter((pair) => pair.score >= 0.6)
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || b.exact - a.exact);
   const found = new Set<number>();
   const used = new Set<number>();
   for (const pair of pairs) {
@@ -89,7 +103,7 @@ export function casesWithoutTest(cases: readonly TaskCase[], sources: readonly s
 }
 
 /** Ajouté à la demande du plan. */
-export const CASES_PLAN_RULE = `Avant le plan, découpe la demande en cas. Ajoute au JSON "cas": [{"demande": "les mots de la demande", "essai": "appels à la suite, puis résultat attendu"}].
+export const CASES_PLAN_RULE = `Découpe aussi la demande en cas. Ajoute à la fin du JSON, après "tests" : "cas": [{"demande": "les mots de la demande", "essai": "appels à la suite, puis résultat attendu"}].
 - Une ligne par chose à obtenir, ${MAX_TASK_CASES} au plus. Une petite demande n'en a qu'un.
 - Prends la phrase au mot : « écarté deux fois de suite » donne deux appels à la suite, rien entre les deux.
 - "essai" reste vide seulement si ça ne se vérifie pas par un essai (couleur, texte affiché).
@@ -115,7 +129,18 @@ export function missingTestsNudge(missing: readonly TaskCase[], files: readonly 
 export const FIX_METHOD = `Méthode :
 1. Pars de la sortie ci-dessus : quelle valeur est attendue, quelle valeur est obtenue ?
 2. Suis cette valeur à chaque étape, appel par appel, jusqu’à la première qui est fausse. C’est cette ligne qu’il faut corriger.
-3. Une piste est à vérifier, pas à suivre : si elle ne colle pas à la sortie, écarte-la et dis-le.`;
+3. Une piste est à vérifier, pas à suivre : si elle ne colle pas à la sortie, écarte-la et dis-le.
+4. Avant de toucher une ligne, cherche les autres cas qui y passent : ils doivent marcher encore après.`;
+
+/** Les cas à garder en tête pendant une correction, et ce que la correction d'avant a cassé. */
+export function fixCasesRule(cases: readonly TaskCase[], broken: readonly string[]): string {
+  return [
+    cases.length ? `Tous les cas de la demande doivent marcher à la fin :\n${cases.map(caseLine).join('\n')}` : '',
+    broken.length ? `Cassé par ta correction d’avant (ça marchait juste avant elle) :\n${broken.slice(0, 5).map((failure) => `- ${failure.slice(0, 300)}`).join('\n')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
 
 /** Les échecs qui ont résisté à la correction d'avant, et ce qu'elle avait changé. */
 export function sameFailureRule(failures: readonly string[], changed: readonly string[]): string {
@@ -130,14 +155,18 @@ export function changedSince(before: string, after: string): string[] {
 }
 
 const squeeze = (text: string): string => text.normalize('NFC').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
-const unquote = (text: string): string => text.trim().replace(/^[«"“'`\s]+|[»"”'`\s]+$/g, '');
+const unquote = (text: string): string => text.trim().replace(/^[«"“'`\s…]+|[»"”'`\s…]+$/g, '');
+/** Citée avec un point en trop ou des points de suspension au milieu : la même. */
+const quoted = (shown: string, proof: string): boolean =>
+  proof.split(/…|\.{3}/).map((part) => part.trim().replace(/[.,;:]+$/, '')).filter(Boolean).every((part) => shown.includes(part));
 
 /** Ajouté à la consigne du débogueur. */
 export const DIAGNOSIS_PROOF_RULE = `Pour chaque hypothèse, ajoute "preuve" (les mots exacts de la sortie qui la montrent, avec la valeur fausse) et "ligne" (la ligne de code en cause, recopiée du fichier). Une hypothèse dont la preuve n'est pas dans la sortie est écartée.`;
 
 /**
  * Un diagnostic est une piste : une hypothèse qui cite une sortie ou une ligne introuvable est écartée (une cause fausse
- * suivie sans contrôle a coûté un essai à la mission 3). Sans citation, elle reste, dite « sans preuve ».
+ * suivie sans contrôle a coûté un essai à la mission 3). Sans citation, elle reste, dite « sans preuve ». `seen` vide (une
+ * remarque de la revue n'a pas de sortie) : seule la ligne de code est contrôlée.
  */
 export function checkDiagnosis(
   output: DebuggerOutput,
@@ -153,13 +182,13 @@ export function checkDiagnosis(
     const line = squeeze(unquote(item.ligne ?? ''));
     const source = item.file && line ? readFile(item.file) : null;
     const why =
-      proof && !shown.includes(proof)
+      proof && shown && !quoted(shown, proof)
         ? `« ${unquote(item.preuve!).slice(0, 120)} » n’est pas dans la sortie`
-        : source !== null && !squeeze(source).includes(line)
+        : source !== null && !quoted(squeeze(source), line)
           ? `la ligne « ${unquote(item.ligne!).slice(0, 120)} » n’est pas dans ${item.file}`
           : null;
     if (why) rejected.push(`${item.cause.slice(0, 160)} : ${why}`);
-    else kept.push(`${chosen ? '→ ' : '- '}${item.cause}${item.file ? ` (${item.file})` : ''} : ${item.fix}${proof ? ` [vu dans la sortie : « ${unquote(item.preuve!).slice(0, 160)} »]` : ' [sans preuve]'}`);
+    else kept.push(`${chosen ? '→ ' : '- '}${item.cause}${item.file ? ` (${item.file})` : ''} : ${item.fix}${proof && shown ? ` [vu dans la sortie : « ${unquote(item.preuve!).slice(0, 160)} »]` : ' [sans preuve]'}`);
   }
   return { text: kept.join('\n'), rejected };
 }
