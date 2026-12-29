@@ -22,6 +22,7 @@ Voulu par Dylan le 29 décembre 2026 : le bureau 3D de l'équipe est un logiciel
 2. Écris `en-cours` sur ta carte et pousse-la dans `claude/equipe` **avant** de commencer. Déjà `en-cours` avec un envoi de moins d'une heure et demie : un autre passage y travaille, arrête-toi.
 3. Pousse ta branche au moins toutes les heures.
 4. À la fin : la carte, puis ta partie « Bureau » de `equipe/RAPPORT.md`, en français simple.
+5. **Enchaîne** (oui de Dylan, 29 décembre, 23 h 49) : une carte rendue, prends la suivante dont les dépendances sont validées. Tu t'arrêtes quand aucune n'est prête ; le réveil de l'heure te relance.
 
 ## Pour juger ton travail
 
