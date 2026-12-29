@@ -79,6 +79,7 @@ Trop de réparations ont ajouté une phrase, un cas ou une exception, et le mêm
 - **Avant de rendre**, une ligne : la cause, et pourquoi le même genre de raté ne reviendra pas. « J'ai ajouté le cas » n'est pas une cause.
 - **Deuxième retour pour le même genre de raté** : arrête de réparer, remets la méthode en question. Écris sur la carte deux autres façons de faire, choisis, et dis pourquoi.
 - **Mesure ce qu'il vit** (« est-ce qu'il me comprend ? »), pas seulement ce qui est facile à compter.
+- **Lire la notice d'abord** (Dylan, 29 décembre : « le fait de ne pas savoir ce genre de choses, c'est pas normal »). Avant de se servir d'un modèle ou d'un outil, et de nouveau dès qu'il rate deux fois de la même façon : sa fiche officielle, puis ce que disent ceux qui s'en servent, comparés à nos réglages. L'écart s'écrit sur la carte, avec le lien. Un réglage écrit pour un ancien modèle ne vaut pas pour le nouveau.
 - Une cause trop grosse pour la carte : répare le plus gênant et ouvre une carte pour la cause.
 
 ## Ne jamais attendre dans le vide

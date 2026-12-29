@@ -15,12 +15,15 @@ depend-de:
 | Coder, planifier, corriger, relire | allumée, niveau « high » | 1.0 | 0.95 | 20 | 0 | 0 |
 | Réponse courte dans la discussion | coupée | 0.7 | 0.8 | 20 | 0 | 1.5 |
 
+- **Décidé par Dylan, 19 h 06** : les deux usages sont séparés. Réflexion **allumée quand Qwen 4 code** ; **coupée quand Dylan lui parle**, à la voix comme au clavier, pour que la réponse vienne vite. C'est l'usage qui décide, pas la phrase.
 - **Vérifie d'abord dans une trace** ce qui part vraiment (`think`, `temperature`), et écris-le ici.
 - **De la place pour réfléchir** : les plafonds d'étape (`STEP_LIMITS`) comptent aussi la réflexion ; sans ça on retombe sur la panne de novembre, rien d'écrit. Réflexion et réponse se comptent à part, et une réflexion sans fin s'arrête avec une phrase claire.
 - **Garder sa réflexion d'un tour à l'autre** dans une même boucle d'outils (`preserve_thinking`, allumé d'origine).
 - La réflexion ne sort jamais dans la réponse, le JSON, un fichier ni la voix. Elle se garde dans les traces de la mission.
 - **Des réglages par modèle**, pas en dur pour tous : les autres modèles gardent les leurs, et le chat sans chef d'orchestre ne change pas.
 - Les règles qui comptaient sur des réponses identiques (température 0) : cherche-les et dis lesquelles.
+
+**Ensuite, sans retarder Qwen 4** : Ornith (le débogueur) et le petit modèle qui parle ont-ils le même défaut ? Lis la fiche officielle de chacun, compare à ce qui part vraiment, note l'écart ici. Ornith s'est trompé plusieurs fois aujourd'hui ; il a lui aussi la réflexion coupée et la température à 0.
 
 **Réussi si** (testeur, vrai Qwen 4) : la mission 8 (couleurs) refaite de zéro, PC au calme, mêmes tests cachés, fait nettement mieux que 1 sur 9 ; puis la 7 et une mission neuve. Deux essais de chaque, un seul peut être de la chance. Durées notées.
 
