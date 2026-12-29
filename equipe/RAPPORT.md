@@ -8,7 +8,7 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 Écrit le 29/12, 16 h 05.
 
-- **Rendu, à vérifier** : la méthode de Qwen 4 pour coder. Un de ses tests ne prouvait rien, et Jarvis disait quand même « Réussie ». Jarvis lit maintenant ce que les tests vérifient et ne dit plus « Réussie » dans ce cas. Pas encore essayé avec le vrai Qwen 4 ; les derniers contrôles tournent.
+- **Rendu, à vérifier** : la méthode de Qwen 4 pour coder. Un de ses tests ne prouvait rien, et Jarvis disait quand même « Réussie ». Jarvis lit maintenant ce que les tests vérifient et ne dit plus « Réussie » dans ce cas. Contrôles bons ; pas encore essayé avec le vrai Qwen 4.
 - **Rendu, à vérifier** : le Holo desk. Montrer un trou avec le majeur et dire « dégage ça » l'enlève, « annule » le remet. Pas encore essayé devant une webcam. Les couleurs à la voix viendront à part.
 - **Rendu, à vérifier** : le topo de l'équipe, et les réponses vérifiées qui se souviennent de la question d'avant.
 - **À demander à Dylan** : rien.

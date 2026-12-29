@@ -71,3 +71,4 @@ depend-de:
   - Le titre du verdict reste « correction non prouvée », même quand la mission n'est pas une correction.
   - **Testé en vrai** : vrai Qwen 4 et fenêtre PAS FAIT.
   - **Testeur** : mission 3 de zéro, puis une mission neuve. **Vérificateur** : `testAsserts.ts` et `weakTest`, avec tes propres fichiers d'essais ; rien n'a besoin de Windows.
+- 29/12, 16 h 14 (senior) : suite complète de `7160023a` : cœur 7 772 verts, bureau 2 174 verts, aucun essai raté ; un fichier rouge au ménage (`shared-discussion-session` : dossier temporaire encore occupé par Windows), vert rejoué seul. Style et build bons.
