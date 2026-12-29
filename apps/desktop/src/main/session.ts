@@ -88,6 +88,7 @@ import {
   exactCalc,
   enqueter,
   DE_MEMOIRE,
+  affirme,
   parleDUnePiece,
   domaineSavoir,
   valeurDeMemoire,
@@ -1689,9 +1690,11 @@ export class ChatSession {
       const turnMessages = messages.slice(conversation.messages.length);
       const last = turnMessages.findLast((message) => message.role === 'assistant' && message.content.trim() && !isHandoffNotice(message.content));
       const support = messages
-        .filter((message) => message.role === 'user' || message.role === 'tool' || (message.role === 'assistant' && message.content.includes('\nSources (')))
+        .filter((message) => (message.role === 'user' && message !== userMessage && affirme(message.content)) || message.role === 'tool' || (message.role === 'assistant' && message.content.includes('\nSources (')))
         .map((message) => message.content);
-      if (last && parleDUnePiece(input.text, domaineSavoir(input.text) !== null) && valeurDeMemoire(input.text, last.content, support)) {
+      // « Et son courant maximum ? » : la pièce est dans la phrase d'avant.
+      const asked = input.text.split(/\s+/).length <= 8 ? `${messages.filter((message) => message.role === 'user' && message !== userMessage).at(-1)?.content ?? ''}\n${input.text}` : input.text;
+      if (last && parleDUnePiece(asked, domaineSavoir(asked) !== null) && valeurDeMemoire(input.text, last.content, support)) {
         const note = `\n\n${DE_MEMOIRE}`;
         last.content += note;
         told += note;

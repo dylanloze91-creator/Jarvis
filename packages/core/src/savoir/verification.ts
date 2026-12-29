@@ -124,7 +124,7 @@ export function extraitDansLaPage(texteLu: string, extrait: string, bornes: Born
   if (rejet === EXTRAIT_MAL_TAILLE) return rejet;
   const [page, cherche] = [serrer(texteLu), serrer(extrait)];
   for (let i = page.indexOf(cherche); i >= 0; i = page.indexOf(cherche, i + 1)) {
-    const coupeAvant = /^\d/.test(cherche) && /(?:\d|\d[.,])$/.test(page.slice(Math.max(0, i - 2), i));
+    const coupeAvant = /^\d/.test(cherche) && /(?:\d|\d[., ])$/.test(page.slice(Math.max(0, i - 2), i));
     const coupeApres = /\d$/.test(cherche) && /^(?:\d|[.,]\d)/.test(page.slice(i + cherche.length, i + cherche.length + 2));
     if (!coupeAvant && !coupeApres) return null;
   }

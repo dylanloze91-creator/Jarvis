@@ -84,8 +84,8 @@ const MESURE = new RegExp(`(?<![a-z0-9.,])(\\d+(?:[.,]\\d+)?)(\\s?)(${MOTIF_UNIT
 const PRIX_MILLIERS = /(?<![a-z0-9.,])(\d{1,3}(?:[ \u202f\u00a0]\d{3})+(?:[.,]\d+)?)\s?(?:€|euros?|eur)(?![a-z0-9])/g;
 /** Prix avec le signe devant : « € 249 ». */
 const PRIX_DEVANT = /(?<![a-z0-9])€\s?(\d+(?:[.,]\d+)?)/g;
-/** « a » : en minuscule après une espace, c'est souvent un mot (« le 15 a grillé »). */
-const UNITE_UNE_LETTRE = new Set(['a']);
+/** Unités d'une lettre : en minuscule après une espace, c'est souvent un mot (« le 15 a grillé »). */
+const UNITE_UNE_LETTRE = new Set(['a', 'v', 'w']);
 
 /**
  * Le texte plié caractère par caractère (minuscules, sans accents) : même longueur que l'original,
@@ -223,12 +223,14 @@ export function valeursDansTexte(texte: string): ValeurSavoir[] {
     if (!libre(m.index, m[0].length)) continue;
     const forme = FORMES.find(([f]) => f === m[3]);
     if (!forme) continue;
-    const brut = Number(m[1]);
+    // « 1 500 mA » : mille cinq cents, pas cinq cents.
+    const milliers = /^\d{3}$/.test(m[1]!) ? /(?<![a-z0-9.,]|\d )([1-9]\d{0,2}) $/.exec(t.slice(Math.max(0, m.index - 8), m.index))?.[1] : undefined;
+    const brut = Number(`${milliers ?? ''}${m[1]}`);
     if (!Number.isFinite(brut)) continue;
     if (UNITE_UNE_LETTRE.has(m[3]!) && m[2]) {
       // « 15 A » oui ; « le 15 a grillé » non : après une espace, l'unité d'une lettre est en majuscule.
       const lettre = original[m.index + m[1]!.length + m[2].length];
-      if (lettre !== undefined && lettre === lettre.toLowerCase()) continue;
+      if (lettre !== undefined && lettre === lettre.toLowerCase() && !(m[3] === 'v' && m[1]!.includes('.'))) continue; // « 3.3 v », jamais « 16 v » (soupapes).
     }
     // « 600 mAdc » est un courant continu ; « 18 ADC », des convertisseurs.
     if (/adc$/.test(m[3]!) && !/Adc$/.test(original.slice(m.index, m.index + m[0].length))) continue;

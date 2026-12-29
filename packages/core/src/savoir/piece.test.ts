@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { enqueter, type DepsEnquete } from './enquete.js';
 import { DE_MEMOIRE, parleDUnePiece, valeurDeMemoire } from './piece.js';
 import { analyserQuestion, domaineSavoir, estQuestionSavoir, requetesSavoir, sujetDangereux } from './questions.js';
+import { valeursDansTexte } from './valeurs.js';
 import { extraitDansLaPage, signesSimples } from './verification.js';
 
 describe('une pièce inconnue des listes', () => {
@@ -20,6 +21,14 @@ describe('une pièce inconnue des listes', () => {
     'Quelle est la fréquence maximale d’un ZE5532 ?',
     'Quelle gamme de tension pour un ZT9912 ?',
     'La tension max du ZTP5100, c’est quoi ?',
+    'quelle section de fil pour 20 ampères en 12 volts',
+    'la broche 12 de l’ESP32 elle sert à quoi',
+    'quelle adresse I2C pour le MPU6050',
+    'précision du DHT22',
+    'tension de seuil du 2Z7000',
+    'le SG90 il encaisse quoi comme tension',
+    'euh dis-moi le courant que peut sortir un QMS1117',
+    'la température du plateau pour de l’ABS c’est combien',
   ])('cherchée : %s', (phrase) => expect(estQuestionSavoir(phrase)).toBe(true));
 
   it.each([
@@ -31,6 +40,8 @@ describe('une pièce inconnue des listes', () => {
     'Peux-tu coder un programme qui lit le courant maximum d’un ZNA219 ?',
     'Écris-moi un script pour le ZX4056',
     'Combien de jeux sur PS5 ?',
+    'Quelle vitesse max sur la N118 ?',
+    'Quelle puissance pour un A380 ?',
     'Quelle température dehors d’après le capteur ?',
     'Quel âge avait-il en 1998 ?',
     'Mets le volume au maximum',
@@ -55,6 +66,14 @@ describe('une valeur que rien n’appuie', () => {
     [Q, 'Je ne sais pas.', [], false],
     [Q, `Environ 2 A. ${DE_MEMOIRE}`, [], false],
     ['J’ai 12 V, quel courant pour un ZX4056 ?', 'Avec 12 V, ça dépend.', [], false],
+    ['Est-ce que le GPIO de l’ESP32 supporte 5 V ?', 'Oui, il supporte 5 V.', [], true],
+    ['Quelle température de buse pour du PETG ?', 'Entre 230 et 250 degrés.', [], true],
+    ['Quel angle fait un pas de NEMA 17 ?', 'Il tourne de 1,8 degré.', [], false],
+    [Q, 'Il a 4 Mo de mémoire flash et prend 5 V.', [], true],
+    [Q, 'Si tu n’as pas vérifié ton alim : 5 V.', [], true],
+    ['Quelle buse sur la machine ?', 'La buse fait 0,4 mm.', [], true],
+    ['Quelle broche SDA sur l’ESP32 ?', 'C’est la broche GPIO 21.', [], true],
+    ['Quelle adresse I2C pour le MPU6050 ?', 'C’est 0x68.', ['Adresse : 0x68'], false],
     ['Combien de pas fait un NEMA 17 ?', 'Il fait 111,11 pas par tour.', [], true],
     ['Combien de pas fait un NEMA 17 ?', 'Ça dépend de son angle.', [], false],
   ] as const)('%s → %s', (question, reponse, appuis, attendu) => {
@@ -76,6 +95,11 @@ describe('l’extrait, à l’espacement près', () => {
     expect(extraitDansLaPage(PAGE, 'Temp -40 85')).toBeNull();
   });
   it.each(['VDD supply 2.375V-3.6V', 'supply VDD 2.375V', '3 V maximum', 'Temp -4085', 'VDD supply 2.375V-3.4'])('refusé : %s', (extrait) => expect(extraitDansLaPage(PAGE, extrait)).not.toBeNull());
+  it('« 16 v » n’est pas 16 volts, « 1 500 mA » n’est pas 500 mA', () => {
+    const lues = (texte: string): string[] => valeursDansTexte(texte).map((v) => v.affichage);
+    expect([lues('Moteur 1.6 16 v'), lues('Alimentation 3.3 v'), lues('courant 1 500 mA')]).toEqual([[], ['3,3 V'], ['1500 mA']]);
+    expect(extraitDansLaPage('courant 1 500 mA maximum', '500 mA maximum')).not.toBeNull();
+  });
   it('les signes proches', () => expect(signesSimples('250 ºC, 250℃, −40, n º 3')).toBe('250 °C, 250°C, -40, n º 3'));
 });
 
@@ -117,6 +141,12 @@ describe('un détail en trop ne fait plus perdre la réponse', () => {
     expect((await enqueter(Q, deps([deux, deux], [false, false, false, false]))).issue).toBe('rien');
   });
 
+  it.each(['Sans radiateur, il faut rester sous 0,3 A.', 'Au-delà de 25 °C, il tombe à 0,5 A.', 'Avec un dissipateur seulement.', 'À ne pas dépasser plus de 10 s.', 'Il donne 0,5 A en été.'])('une condition ne s’enlève pas : %s', async (condition) => {
+    const avec = `Le maximum est 1 A. ${condition}`;
+    // La réponse entière peut passer au second essai ; jamais sans sa condition.
+    expect([undefined, avec]).toContain((await enqueter(Q, deps([avec, avec], [false, true, false, true]))).reponse);
+  });
+
   it('une nuance ne s’enlève jamais, un chiffre faux seul non plus', async () => {
     const nuance = 'Le maximum est 1 A. Mais au-dessus de 85 °C, il faut réduire.';
     expect((await enqueter(Q, deps([nuance, nuance], []))).issue).toBe('rien');
@@ -125,6 +155,11 @@ describe('un détail en trop ne fait plus perdre la réponse', () => {
 
   it('« 40 à 80 °C » quand la page écrit « -40 » : refusé ; avec le signe : dit', async () => {
     const q = 'Quelle plage de température mesure un capteur DHT22 ?';
+    for (const autre of ['DHT22 : température de -40 °C à 80 °C.', 'DHT22 temperature from -40 °C to 80 °C', 'DHT22 | Operating temperature | -40 °C to 80 °C |', 'DHT22 temperature min -40 °C max 80 °C']) {
+      const lue = `Capteur DHT22 (page inventée), tension et broches\n${autre}`;
+      expect((await enqueter(q, deps(['Il mesure de 40 °C à 80 °C.', 'Il mesure de 40 °C à 80 °C.'], [], autre, lue))).issue).toBe('rien');
+      expect((await enqueter(q, deps(['Il mesure de -40 °C à 80 °C.'], [], autre, lue))).issue).toBe('trouve');
+    }
     const ligne = 'Le capteur DHT22 mesure une température de -40 à 80 °C.';
     const page = `Capteur DHT22 (page inventée), tension et broches\n${ligne}`;
     expect((await enqueter(q, deps(['De 40 à 80 °C.', 'De 40 à 80 °C.'], [], ligne, page))).issue).toBe('rien');

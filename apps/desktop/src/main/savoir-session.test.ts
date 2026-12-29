@@ -98,6 +98,12 @@ describe('la recherche vérifiée', () => {
     }
   });
 
+  it('« et son courant ? » : la pièce est dans la phrase d’avant', async () => {
+    const jarvis = await start([], { brain: ['conversation', 'conversation'], scripts: { CONVERSATION: [{ say: 'Une puce de charge.' }, { say: 'Il encaisse 49 A.' }] } });
+    await jarvis.say('Je bricole avec un ZX4056');
+    expect((await jarvis.say('et son courant maximum ?')).reply).toContain(core.DE_MEMOIRE);
+  });
+
   it('une autre demande garde son chemin', async () => {
     const jarvis = await start([]);
     for (const phrase of ['mets du jazz', 'explique-moi les marées', 'rappelle-moi de vérifier le fusible demain à 9 h']) await jarvis.say(phrase);

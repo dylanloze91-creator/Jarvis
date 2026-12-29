@@ -115,13 +115,19 @@ function enCelsius(texte: string, analyse: QuestionSavoir): string {
 
 /** Les nombres écrits avec un signe moins (« -40 », « moins 40 ») ; `seuls` : jamais écrits sans lui. */
 function nombresNegatifs(texte: string): { tous: Set<string>; seuls: Set<string> } {
-  const signes = [...texte.matchAll(/(?:(?<![\p{L}\d°)][ ]?)[-–]\s?|(?<!\bau )\bmoins\s+)?(?<![\d.,])(\d+(?:[.,]\d+)?)/giu)].map((m) => ({ n: String(Number(m[1]!.replace(',', '.'))), moins: m[0] !== m[1] }));
+  const signes = [...texte.matchAll(/(?<![\d.,])\d+(?:[.,]\d+)?/g)].map((m) => {
+    const avant = texte.slice(Math.max(0, m.index - 24), m.index);
+    // « de -40 », « min -40 », « | -40 » : un signe. « 3,0 -3,6 », « ESP32-40 », « 80 °C -40 » : un tiret.
+    const colle = /(?:^|[^\p{L}\d°.,])[-–]$/u.test(avant) && !/(?:\d|°\s?[cf]?|\d\s?\p{L}{1,3})\s+[-–]$/iu.test(avant);
+    return { n: String(Number(m[0].replace(',', '.'))), moins: colle || /(?<!\bau )\bmoins\s+$/iu.test(avant) };
+  });
   const tous = new Set(signes.filter((one) => one.moins).map((one) => one.n));
   return { tous, seuls: new Set([...tous].filter((n) => !signes.some((one) => one.n === n && !one.moins))) };
 }
 
-/** Une phrase qui nuance ne s'enlève pas : sans elle, le reste pourrait tromper. */
-const NUANCE = /(?<![\p{L}])(?:mais|sauf|attention|jamais|toutefois|cependant|selon|contredi\p{L}*|en revanche|par contre|dangere\p{L}*|uniquement|seulement|à condition|si)(?![\p{L}])|(?<![\p{L}])n(?:e|['’])\s?\S+(?: \S+)? (?:pas|plus|jamais)/iu;
+/** Une phrase qui pose une condition ou nuance ne s'enlève pas : sans elle, le reste pourrait tromper. */
+const NUANCE =
+  /(?<![\p{L}])(?:mais|sauf|sans|avec|si|attention|jamais|toutefois|cependant|selon|contredi\p{L}*|en revanche|par contre|dangere\p{L}*|uniquement|seulement|condition\p{L}*|au[- ](?:delà|dessus|dessous)|en dessous|sous|à partir|jusqu|quand|lorsqu\p{L}*|tant que|pendant|en (?:pointe|crête|continu)|pointe|limit\p{L}*|maxim\p{L}*|minim\p{L}*|dépass\p{L}*|rédui\p{L}*|baiss\p{L}*|chute|tombe|radiateur|dissipateur|refroidi\p{L}*|il faut|do(?:it|ivent)|évite\p{L}*|ne|autre)(?![\p{L}])|(?<![\p{L}])n['’]/iu;
 
 /**
  * La même réponse, sans les phrases qui ne tiennent pas (`seulement` absent), ou réduite à celle qui donne la valeur demandée.
@@ -133,6 +139,8 @@ function raccourcie(brut: string, question: string, analyse: QuestionSavoir, pag
   const phrases = lu.reponse.split(/\n+|(?<=[.!?])\s+/).map((one) => one.trim()).filter(Boolean);
   if (phrases.length < 2) return null;
   const controle = (reponse: string): Controle => controlerReponse(JSON.stringify({ ...lu, reponse }), question, analyse, pages);
+  // Une valeur de la même grandeur est une autre condition (« il tombe à 1 A »), pas un détail.
+  const nuance = (one: string): boolean => NUANCE.test(one) || valeursDansTexte(enCelsius(one, analyse)).some((v) => v.grandeur !== undefined && analyse.sorte?.grandeurs[v.grandeur] !== undefined);
   let gardees: string[];
   if (seulement) {
     if (!analyse.sorte || !attendUneValeur(analyse.sorte)) return null;
@@ -143,7 +151,7 @@ function raccourcie(brut: string, question: string, analyse: QuestionSavoir, pag
       return vu.ok || !vu.refus.some((raison) => /absente? des preuves|confondus|signe moins/.test(raison));
     });
   }
-  if (!gardees.length || gardees.length === phrases.length || phrases.some((one) => !gardees.includes(one) && NUANCE.test(one))) return null;
+  if (!gardees.length || gardees.length === phrases.length || phrases.some((one) => !gardees.includes(one) && nuance(one))) return null;
   if (analyse.sorte?.cause && gardees.length < 2) return null;
   const vu = controle(gardees.join(lu.reponse.includes('\n') ? '\n' : ' '));
   return vu.ok ? vu : null;
