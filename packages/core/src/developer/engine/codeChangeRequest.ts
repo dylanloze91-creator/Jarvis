@@ -53,6 +53,37 @@ function sentences(text: string): string[] {
   return (text.match(/[^.!?\n]+(?:\.(?=\S)[^.!?\n]*)*[.!?]?/gu) ?? []).map((part) => part.trim()).filter(Boolean);
 }
 
+const words = (list: string): Set<string> => new Set(list.split(' '));
+const SAYS_LAUNCH = words('lance lances lancer lancez relance relancer demarre demarres demarrer commence commencer execute executer');
+const SAYS_DROP = words('retire retires retirer retirez supprime supprimer enleve enleves enlever annule annules annuler vire virer jette jeter abandonne abandonner arrete arreter refuse refuser oublie oublier efface effacer ignore ignorer tomber stop');
+const SAYS_YES = words('oui ouais ok accord vas go allez yes');
+/** « Oui stp », « allez, on y va » : un oui franc. « Ok merci » n'en est pas un. */
+const WITH_YES = words('d s il te plait stp y on va jarvis tout de suite maintenant');
+const SAYS_NO = words('non nan nope');
+const SAYS_NOT = words('pas jamais plus rien');
+/** Avec un de ces mots, un ordre de lancer n'est plus un ordre clair. */
+const NOT_NOW = words('demain tard quand plutot mais ou peux pourrais faut faudrait voudrais attends laisse');
+const AROUND = words('d s il te plait stp merci bien beaucoup vraiment donc alors bon ben bah euh heu en fait finalement du coup la le les ca cela celle ci cette ta ma ton une mission missions proposition proposee tout de suite maintenant moi je tu veux que on l me jarvis ne n c est et desole pardon meme hop y pour instant moment');
+
+/**
+ * Tâche 03g : devant une mission proposée, une phrase faite seulement de mots de réponse (oui, non, lance, retire,
+ * la, mission…) est une réponse, jamais un travail à faire. Un seul autre mot : `null`, elle suit son chemin.
+ * Reconnaître tous les mots, plutôt que des tournures : l'ordre et la politesse n'ont plus d'importance, et ce qui
+ * n'est pas clair (`unsure`) donne une question, jamais une mission.
+ */
+export function offerAnswer(text: string): 'launch' | 'drop' | 'unsure' | null {
+  const said = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9]+/g) ?? [];
+  const has = (set: Set<string>): boolean => said.some((word) => set.has(word));
+  const known = [SAYS_LAUNCH, SAYS_DROP, SAYS_YES, SAYS_NO, SAYS_NOT, NOT_NOW, AROUND];
+  if (!said.length || !said.every((word) => known.some((set) => set.has(word)))) return null;
+  const launch = has(SAYS_LAUNCH);
+  const drop = has(SAYS_DROP);
+  if (text.includes('?') || has(SAYS_NOT) || (launch && (drop || has(SAYS_NO)))) return 'unsure';
+  if (drop || has(SAYS_NO)) return 'drop';
+  if (!launch) return has(SAYS_YES) && said.every((word) => SAYS_YES.has(word) || WITH_YES.has(word)) ? 'launch' : 'unsure';
+  return said.some((word) => /^(?:lance|demarre|commence)$/.test(word)) && !has(NOT_NOW) ? 'launch' : 'unsure';
+}
+
 /** « Lance la mission », « refais cette mission » : l'ordre porte sur la mission, il ne dit pas quel travail faire. */
 const MISSION_ORDER = String.raw`(?:(?:je (?:veux|voudrais)|j['’ ]aimerais|il (?:faut|faudrait)) (?:bien )?(?:que tu )?)?(?:re)?(?:lance|d[eé]marre|commence|ex[eé]cute|continue|fais|faire|fasses|prends?|prendre)[rs]?(?:[- ]moi)?(?: (?:pas|plus|jamais|donc|vite|bien))* (?:une|la|cette|ta) mission${END}`;
 const ON_MISSION = new RegExp(`${START}${MISSION_ORDER}`, 'giu');
@@ -62,7 +93,7 @@ const ORDERS_MISSION = new RegExp(
 );
 /** Ce qui suit « une mission » et en dit le travail : « pour trier le journal », « : ajoute un bouton ». */
 const ITS_WORK = new RegExp(
-  String.raw`^\s*(?::\s*\p{L}|(?:pour|afin de)\s+(?:me |m['’]|se |s['’]|le |la |les |l['’])?\p{L}+(?:er|ir|re)${END}|(?:pour que|qui)\s|et que (?:les?|la|une?|des) |et que l['’])`,
+  String.raw`^\s*(?::\s*\p{L}|(?:pour|afin de|de)\s+(?:me |m['’]|se |s['’]|le |la |les |l['’])?\p{L}+(?:er|ir|re)${END}|(?:pour que|qui)\s|et que (?:les?|la|une?|des) |et que l['’])`,
   'iu',
 );
 const NEGATED = new RegExp(`${START}(?:pas|rien|jamais|plus)${END}`, 'iu');
@@ -101,6 +132,7 @@ function asksForChange(sentence: string): boolean {
 }
 
 function changesSomething(sentence: string): boolean {
+  if (offerAnswer(sentence) === 'drop') return false;
   if (sentence.endsWith('?') && WHEN.test(sentence) && !ASKED_POLITELY.test(WHEN.exec(sentence)![1]!)) return false;
   const then = WHEN.exec(sentence)?.[1];
   if (then && (THEN.test(then) || ASKED_POLITELY.test(then) || WISH.test(then))) return !TO_TALK.test(then);

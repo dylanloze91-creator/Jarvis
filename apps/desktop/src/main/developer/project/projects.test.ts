@@ -275,6 +275,17 @@ describe('projets (0.5.3)', () => {
     h.instance.declineMissionOffer();
     const no = await say('non, lance pas la mission');
     expect([no.state.missionOffer, no.last]).toEqual([null, 'D’accord, je ne lance rien.']);
+    // Les réponses à « Je la lance, ou je la retire ? » : retirée, et c'est dit ; pas claire, la question revient.
+    for (const phrase of ['retire la mission', 'oui retire la mission', 'retire-la s’il te plaît', 'supprime la mission', 'annule la mission', 'annule', 'non merci']) {
+      await say(vert);
+      const gone = await say(phrase);
+      expect([phrase, gone.state.missionOffer, gone.last]).toEqual([phrase, null, 'D’accord, je retire la mission proposée. Rien n’est lancé.']);
+    }
+    expect((await say('retire la mission')).last).toMatch(/Aucune mission n’est proposée/);
+    await say(vert);
+    const later = await say('ok merci');
+    expect([later.state.missionOffer?.request, later.state.mission]).toEqual([vert, null]);
+    h.instance.declineMissionOffer();
     expect(fake.requests.slice(calls).filter((request) => JSON.stringify(request).includes('/api/chat'))).toEqual([]);
     // « vas-y » lance ce qui vient d'être proposé.
     await say('Je veux un compteur de tasses dans Jarvis.');

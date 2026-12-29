@@ -12,6 +12,7 @@ import {
   CODE_MODEL_PLACE,
   changeMissionKind,
   launchesTheOffer,
+  offerAnswer,
   speaksOfMission,
   isCodeChangeRequest,
   asksToCancelMission,
@@ -1054,7 +1055,9 @@ export class DeveloperController {
     text: string,
     withScreenshot = false,
   ): Promise<DeveloperState> {
-    if (this.enabled() && asksToCancelMission(text)) return this.cancelMission();
+    // « Annule la mission » devant une proposition, sans rien qui tourne : c'est la proposition qu'il refuse.
+    const running = this.launching() || ['running', 'task', 'waiting-answers'].includes(this.missions.view().mission?.status ?? '');
+    if (this.enabled() && asksToCancelMission(text) && (running || this.missionOffer?.projectId !== projectId.trim())) return this.cancelMission();
     if (projectId === JARVIS_PROJECT_ID && this.enabled() && !this.controller) await this.jarvisRoot();
     const refused = await this.guardRepo(projectId === 'jarvis');
     if (refused) return refused;
@@ -1062,7 +1065,8 @@ export class DeveloperController {
     const userText = text.trim();
     const offered = this.missionOffer;
     this.missionOffer = null;
-    if (offered?.projectId === id && (isCarryOutOrder(userText) || launchesTheOffer(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
+    const answer = offered?.projectId === id && !withScreenshot ? offerAnswer(userText) : null;
+    if (offered?.projectId === id && (answer === 'launch' || isCarryOutOrder(userText) || launchesTheOffer(userText) || /^(?:(?:oui|ok|d['’]accord|vas[- ]y|lance(?:[- ]la)?(?: la mission)?)[\s,.!]*)+$/iu.test(userText))) {
       this.missionOffer = offered;
       return this.startMission(offered.kind, offered.request, false, offered.kind === 'new-project' ? undefined : id);
     }
@@ -1117,7 +1121,7 @@ export class DeveloperController {
     await this.projects.saveChatState(id, chatPersisted);
     let focusResolved = resolved;
     let focusChatId = id;
-    if (!withScreenshot && dropsTheSubject(userText)) {
+    if (answer === 'drop' || (!withScreenshot && dropsTheSubject(userText))) {
       const mine = offered?.projectId === id;
       const unsure = mine && dropOrAgree(userText);
       if (unsure) this.missionOffer = offered;
@@ -1131,7 +1135,7 @@ export class DeveloperController {
     }
     // Tâche 03g : on parle de la mission sans dire de travail. La proposition reste à l'écran, et le modèle,
     // qui dirait « je la lance » sans rien lancer, n'est pas appelé. Une mission tourne : le chemin d'avant.
-    const aboutMission = id === JARVIS_PROJECT_ID && !withScreenshot && !this.controller ? speaksOfMission(userText) : null;
+    const aboutMission = id === JARVIS_PROJECT_ID && !withScreenshot && !this.controller ? (answer ? 'talk' : speaksOfMission(userText)) : null;
     if (aboutMission && offered?.projectId === id) this.missionOffer = offered;
     if (aboutMission && aboutMission !== 'ask') {
       let line = '';
@@ -1140,6 +1144,7 @@ export class DeveloperController {
         line = `Rien n’est lancé pour l’instant. La mission proposée : « ${request.length > 120 ? `${request.slice(0, 120)}…` : request} ». Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ».`;
       } else if (aboutMission === 'order') line = await this.offerJarvisMission(userText, pendingMessages);
       else if (aboutMission === 'no') line = 'D’accord, je ne lance rien.';
+      else if (offerAnswer(userText) === 'drop') line = 'Aucune mission n’est proposée ni en cours : je n’ai rien à retirer.';
       if (line) {
         await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
         return this.emit();

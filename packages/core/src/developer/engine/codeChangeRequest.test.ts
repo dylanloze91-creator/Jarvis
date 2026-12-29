@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeMissionKind, isBareLaunch, isCodeChangeRequest, isSeparateProduct, launchesTheOffer, speaksOfMission } from './codeChangeRequest.js';
+import { changeMissionKind, isBareLaunch, isCodeChangeRequest, isSeparateProduct, launchesTheOffer, offerAnswer, speaksOfMission } from './codeChangeRequest.js';
 import { estimateDifficulty } from './difficulty.js';
 import { routeProjectChatOrder } from './projectChatMissionRoute.js';
 
@@ -169,6 +169,17 @@ describe('une phrase sur la mission sans travail dedans n’est jamais la demand
     for (const text of ['Lance une mission pour trier le journal', 'lance la mission : ajoute un bouton rouge', 'lance la mission et ajoute un bouton rouge', 'ajoute un bouton pour lancer la mission', 'corrige le bouton de la mission', 'le bouton « lancer la mission » ne marche plus', 'renomme la mission en tâche', 'je veux un bouton pour lancer la mission', 'je veux que tu lances la mission et que le bouton soit rouge', 'lance une mission qui range les notes'])
       expect([text, speaksOfMission(text), isCodeChangeRequest(text)]).toEqual([text, null, true]);
     for (const text of ['ajoute un bouton', 'lance la musique', 'vas-y', 'merci']) expect(speaksOfMission(text)).toBeNull();
+  });
+  it('une réponse à la proposition n’est jamais un travail', () => {
+    const cases: Record<string, string[]> = {
+      drop: ['retire la mission', 'oui retire la mission', 'retire-la s’il te plaît', 'retire la proposition', 'supprime la mission', 'enlève la mission', 'annule', 'annule-la', 'non', 'non merci', 'bon ben retire-la alors, merci', 'je veux que tu retires la mission', 'laisse tomber'],
+      launch: ['lance-la', 'lance-la maintenant stp', 'oui lance', 'lance la mission, vas-y', 'ok merci, lance la mission', 'oui stp', 'go', 'allez vas-y'],
+      unsure: ['ne lance pas la mission', 'non, lance-la', 'ne la retire pas', 'lance-la demain', 'tu peux la lancer ?', 'vas-y, relance la mission', 'ok merci', 'laisse-la pour l’instant, non ?', 'merci', 'c’est bon', 'pas maintenant', 'plus tard'],
+    };
+    for (const [kind, texts] of Object.entries(cases)) for (const text of texts) expect([text, offerAnswer(text)]).toEqual([text, kind]);
+    for (const text of cases.drop!) expect([text, isCodeChangeRequest(text)]).toEqual([text, false]);
+    for (const text of ['retire la mission du journal', 'supprime la mission de la liste', 'enlève le bouton', 'annule le tri au deuxième clic', 'le journal est joli', '']) expect([text, offerAnswer(text)]).toEqual([text, null]);
+    for (const text of ['retire la mission du journal', 'supprime la mission de la liste', 'Lance la mission de renommer le bouton']) expect([text, isCodeChangeRequest(text), speaksOfMission(text)]).toEqual([text, true, null]);
   });
   it('devant une proposition, seul un ordre clair la lance', () => {
     for (const text of ['lance la mission', 'lance la mission que tu as proposée', 'vas-y lance la mission que tu viens de proposer']) expect([text, launchesTheOffer(text)]).toEqual([text, true]);
