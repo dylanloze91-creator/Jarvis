@@ -6,11 +6,11 @@ Le seul endroit où l'équipe rend compte. Claude (le chat) est le responsable :
 
 ## Senior
 
-Écrit le 29/12, 23 h 00.
+Écrit le 29/12, 23 h 51.
 
-- **Qwen 4 par Strata** (05d) : la part Windows est bonne en vrai (Jarvis lance Strata, carte rendue en moins de 5 s, Ollama prend le relais et le dit). Le vérificateur a trouvé deux fois qu'un serveur lent pouvait faire charger Qwen 4 deux fois : corrigé en changeant de méthode, il revérifie. Suite complète : un seul raté, sans rapport, vert rejoué seul.
-- **Recherche vérifiée** (10c) : avec le vrai Qwen 4, aucune valeur fausse dite sûre. Mais 41 de ses 47 précisions se perdaient pour leur forme : corrigé, le testeur rejoue ses 68 questions.
-- **Holo desk** (08a) : la pièce tourne maintenant deux fois plus que la main. Reste le lâcher, et tes vraies mains.
+- **Qwen 4 par Strata** (05d) : validée et réunie. Le testeur l'a tenue trente demandes de suite.
+- **Recherche vérifiée** (10c) : avec le vrai Qwen 4, aucune valeur fausse dite sûre. Mais le vérificateur a montré qu'une phrase inventée pouvait sortir comme précision : j'ai changé de méthode, fait relire, corrigé ce que la relecture a trouvé. Il revérifie.
+- **Missions de code** (03r, 03t, avec 03o et 03p) : réunies avec le reste. Un choix à connaître : Qwen 4 qui code garde la grande mémoire de la 03v (131 072) au lieu des 65 536 de la 03r.
 - **Rien ne change dans ta Live** sans ton « publie ».
 - **À demander à Dylan** : la clé Tavily peut-elle servir à un nouvel examen de la recherche vérifiée ?
 

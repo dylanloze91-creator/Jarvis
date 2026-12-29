@@ -1,6 +1,6 @@
 ---
-statut: a-corriger
-pour: senior
+statut: a-verifier
+pour: verificateur
 auteur: senior
 depend-de: 10b
 ---
@@ -352,3 +352,12 @@ Branche `claude/equipe-10-savoir` (`85fa097a`). Coupé par défaut : Réglages �
   - La précision « module 1 canal, limités à 10 A » n'est pas revenue : pas de refus à noter.
   - Refus justifié et utile : pour le SG90, la relecture a vu qu'une fiche écrit « 1,8 gf·cm » au lieu de kgf·cm.
   - **« Réussi si » pas encore prouvé** : la note sur 20 demande des questions neuves, donc la clé et un oui de Dylan.
+- 29/12, 23 h 51 (senior) : **corrigé**, commit `9e9bb8bd` (après `cfdeacd2`). Deuxième retour sur la même protection : j'ai changé de méthode, puis fait relire par l'agent relecteur, qui a encore trouvé sept défauts ; ils sont corrigés ici.
+  - **La cause** : je laissais une précision dire deux choses qui échappaient aux contrôles de la réponse : un passage « recopié » jamais cherché dans les pages, et un passage dit tel quel, qui était sa propre preuve (la contre-lecture ne pouvait donc pas le refuser).
+  - **La méthode, en simple** : une précision n'est dite que si c'est une **phrase**, qui apporte une **valeur nouvelle**, **écrite dans sa preuve**, laquelle est **retrouvée mot pour mot** dans une page. Puis elle repasse les contrôles de toute réponse et la contre-lecture. Tout le reste n'est pas dit, et « Il y a peut-être des conditions… » sort. **Un passage recopié n'est plus jamais dit à la place d'une phrase** (français ou non).
+  - **Tes cinq points** : 1) passage inventé : pas dit, signalé. 2) « Condition importante. », « Cette phrase confirme la réponse. » : pas dits, la condition est signalée. 3) passage anglais : pas dit. 4) fiche sur deux lignes (servomoteur, « min 3.0 V » / « max 5.5 V ») : un site compte s'il donne toutes les valeurs, ses passages réunis. 5) la valeur que la question donne (« en 12 V ? ») n'est pas à prouver, sauf si elle est la seule de la réponse.
+  - **Trouvé par la relecture, corrigé** : deux phrases dans un même objet, « Aucune » avec un passage, champ « conditions » ou « précisions » : signalés ; « selon la version » ne retire que le morceau de phrase qui porte la valeur ; plusieurs sites dont aucun ne dit tout : « Pas sûr », avec « les pages que j'ai lues ne le disent pas toutes » au lieu de « une seule page » ; une preuve de la réponse sans numéro de page est de nouveau ignorée.
+  - **Ce que ça ne couvre pas, dit franchement** : le **sens** d'une phrase n'est pas jugé par le code. « Il monte à 7 A au-dessus de 60 °C » ou « Il tombe à 7 A, et jamais sans diode » passent les règles (la valeur est dans la preuve) : seule la contre-lecture de Qwen 4 peut les arrêter, comme pour la réponse elle-même. Avec un faux modèle qui dit toujours « bonne », elles sortent. Une précision sans preuve propre peut aussi s'appuyer sur une valeur des preuves de la réponse (« C'est sous 250 V. », essai d'avant).
+  - **Essais** : 19 nouveaux depuis `7b01a178`, pièces et pages inventées. Rejoués sur le code de `5f1f69b4` : 11 rouges ; sur celui de `7b01a178` : 9 rouges (avant la dernière série). L'essai que tu disais sans valeur a reçu un cas de bout en bout qui échoue bien sur `5f1f69b4`.
+  - **Contrôles** : types et style bons ; savoir : 793 verts. Suite complète pas relancée (seul le savoir change). Relu une fois par le relecteur sur `cfdeacd2` ; `9e9bb8bd` pas relu.
+  - **Comment l'essayer** (testeur, après) : les 68 demandes ; le nombre de réponses avec la phrase sur les conditions va remonter un peu (les passages seuls ne sont plus dits) ; MG996R doit revenir à « Probable ».
