@@ -18,13 +18,13 @@ Ce dossier a son propre `package-lock.json` : la racine et Jarvis ne changent pa
 
 - Tout est lu sur un dépôt GitHub **public**, sans compte ni jeton : l'en-tête et le journal des cartes, `RAPPORT.md`, les derniers envois. Aucun modèle, aucune phrase inventée. Rien n'est envoyé.
 - « Dernière nouvelle il y a… » : récente. « Pas de nouvelles depuis… » : au-delà de `minutesSansNouvelles`. Il tape au clavier et ses écrans brillent seulement dans le premier cas. **Jamais « il travaille »** : GitHub ne dit pas si un agent est ouvert.
-- Sa tâche : la carte `en-cours` à son nom qui a bougé en dernier ; pour qui n'a pas de carte à son nom, la dernière qu'il a dit prendre.
+- Sa tâche : la carte `en-cours` à son nom qui a bougé en dernier ; pour qui n'a pas de carte à son nom, la dernière qu'il a dit prendre et n'a pas finie.
 - Une lecture toutes les 5 minutes, toutes les 10 fenêtre cachée (rien ne se dessine alors, mais une demande peut sonner), aucune pendant un jeu. GitHub permet 60 demandes par heure et par adresse Internet ; à la limite, l'heure du prochain essai est écrite et le dernier état reste, avec son heure.
 - 30 images par seconde devant, 10 derrière une autre fenêtre, aucune cachée ou pendant un jeu (`fichierJeu`, écrit par Jarvis).
 
 - **Les réunions sont vraies.** Une carte est rendue ou renvoyée : celui qui l'écrit et celui qui la reçoit vont à la table (`passages` dans `lecture.js`). À l'heure du topo, tous ceux dont on a des nouvelles récentes. Qui n'en donne plus reste assis. Une réunion ne se rejoue jamais ; en ouvrant, seule la dernière carte passée depuis moins de 15 minutes se montre.
-- **Le petit son** : deux notes, une fois par demande, même si le rapport est réécrit. La nuit et pendant un jeu, il attend ; le bouton « Son activé » le coupe.
-- Une demande du rapport se montre en entier, et sans compter : une même ligne peut demander trois choses.
+- **Le petit son** : deux notes, une fois par demande. Un seul mot nouveau (un numéro, un nom) fait une autre demande : une phrase récrite peut donc sonner une fois de trop, jamais l'inverse. La nuit et pendant un jeu, il attend ; le bouton « Son activé » le coupe.
+- Une demande du rapport se montre en entier, et sans compter : une même ligne peut demander trois choses. Seul un texte qui ne dit que « rien » ne s'affiche pas ; « Rien, sauf… » s'affiche avec « un mot pour… » au lieu de « attend… ».
 
 ## Les réglages
 

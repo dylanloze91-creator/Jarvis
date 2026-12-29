@@ -23,14 +23,11 @@ export function instant(jour, mois, h, m, fuseau, maintenant) {
   return [annee, annee - 1, annee - 2].map(en).find((t) => t <= maintenant + 864e5);
 }
 
-/** Le texte sans Markdown, coupé à une fin de phrase ou de mot. */
-export function court(texte, max = 170) {
-  const net = texte
+/** Le texte sans Markdown, tel quel. */
+const propre = (texte) =>
+  texte
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\*\*|`/g, '')
-    // les numéros d'envoi ne disent rien à celui qui regarde
-    .replace(/\s*\((?:[^()]*\s)?(?=[0-9a-f]*\d)[0-9a-f]{7,10}\)/g, '')
-    .replace(/(?:,\s*(?:(?:commit|sur|de|avec)\s+)?|\s*\b(?:commit|sur|de|avec)\s+)(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,10}\b/g, '')
     .replace(/\s+([.,])/g, '$1').replace(/([.,:])[.,]+(?=\s|$)/g, '$1')
     .replace(/\s+/g, ' ')
     .replace(/^[\s,.:;—–-]+/, '')
@@ -38,6 +35,13 @@ export function court(texte, max = 170) {
     // une espace qui ne se coupe pas avec les guillemets et la ponctuation double
     .replace(/« /g, '«\u00a0')
     .replace(/ (?=[»:;!?])/g, '\u00a0');
+
+/** Le texte sans Markdown, coupé à une fin de phrase ou de mot. */
+export function court(texte, max = 170) {
+  const net = propre(texte.replace(/\*\*|`/g, '')
+    // les numéros d'envoi ne disent rien à celui qui regarde
+    .replace(/\s*\((?:[^()]*\s)?(?=[0-9a-f]*\d)[0-9a-f]{7,10}\)/g, '')
+    .replace(/(?:,\s*(?:(?:commit|sur|de|avec)\s+)?|\s*\b(?:commit|sur|de|avec)\s+)(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,10}\b/g, ''));
   if (net.length <= max) return net;
   const phrases = net.slice(0, max).match(/^.*[.!?»](?=\s)/)?.[0];
   if (phrases && phrases.length > max * 0.4) return phrases;
@@ -128,19 +132,28 @@ export function lireCarte(fichier, texte, { fuseau, maintenant }) {
 }
 
 /**
- * Ce qui est demandé au patron. On montre par défaut : une demande cachée coûte plus cher qu'une ligne en trop. « Rien »
- * n'efface que si c'est toute la phrase ; ce qui la suit ne reste caché que si ça ne réclame rien.
+ * Ce qui est demandé au patron. On ne cherche pas à comprendre : tout se montre, en entier. Seule exception, un texte
+ * dont chaque phrase dit « rien » et rien d'autre. Une demande cachée coûte plus cher qu'une ligne en trop.
  */
-const RIEN = /^(?:rien|neant|non|aucune?(?: (?:question|demande|urgence))?|pas de (?:question|demande))(?: (?:pour (?:l'instant|le moment|moi)|en ce moment|aujourd'hui|de (?:plus|nouveau|bloquant|presse)|d'urgent))?\s*(?:[.!;,:]|$)\s*/;
-const RECLAME = /\?|\b(?:faut|faudrait|besoin|manque|peux|pourrais|ton|ta|tes|accord|oui)\b/;
+const VIDE = /^(?:rien|neant|non|aucune?(?: (?:question|demande|urgence))?|pas de (?:question|demande)s?|pas encore rempli)(?: (?:pour (?:l'instant|le moment)|en ce moment|a (?:demander|signaler)|aujourd'hui|de (?:plus|nouveau|neuf|bloquant|presse|special)|d'urgent))*$/;
+const nu = (t) => sansAccent(t).replace(/’/g, "'").replace(/[*_`]/g, '').replace(/^[\s–—-]+|[\s.!–—-]+$/g, '').replace(/\s+/g, ' ');
 export function demandes(dit) {
-  const net = sansAccent(dit).replace(/’/g, "'");
-  const rien = RIEN.exec(net)?.[0].length ?? 0;
-  if (rien && !RECLAME.test(net.slice(rien))) return [];
-  // sans accent, le texte garde sa longueur : la coupe tombe au même endroit
-  return dit.normalize('NFC').trim().slice(rien).split(/(?:^|\s)\d+\.\s+(?=\S)/).map((q) => majuscule(court(q, Infinity))).filter(Boolean);
+  if (dit.split(/(?<=[.!;])\s+/).every((p) => !nu(p) || VIDE.test(nu(p)))) return [];
+  // « 1. … 2. … » : une ligne chacune, seulement si les numéros se suivent (« la version 5. Et… » n'en est pas un)
+  const suite = [];
+  let reste = dit.normalize('NFC').trim();
+  for (let n = 1, ou; (ou = new RegExp(`${n > 1 ? '\\s' : '^'}${n}\\.\\s+(?=\\S)`).exec(reste)); n++) {
+    suite.push(reste.slice(0, ou.index));
+    reste = reste.slice(ou.index + ou[0].length);
+  }
+  // rien n'est retiré, pas même un numéro d'envoi (« ton oui pour fusionner … »)
+  return [...suite, reste].map((q) => majuscule(propre(q))).filter(Boolean);
 }
-const DEMANDE = /^a demander a (.+)$/;
+/** « Rien, sauf… », « Rien. Pour le topo, il cochera… » : ça se lit, sans affirmer que quelqu'un attend. */
+export const commenceParRien = (t) => /^(?:rien|neant|non|aucune?)\b(?! bloquant)/.test(nu(t));
+
+/** La ligne « À demander à … », avec ou sans tiret, gras ou titre : un détail de mise en forme ne cache pas une demande. */
+const DEMANDE = /^\s*(?:[-*•]\s+|#{3,}\s*)?\**\s*(à demander à\s+([^:*]+?))\s*(?::\s*\**|\*+\s*(?:\([^)]*\)\s*)?:?|$)\s*(.*)$/iu;
 
 /** Le rapport commun : une rubrique par poste, ses points, et ce que chacune demande au patron. */
 export function lireRapport(texte, { fuseau, maintenant }) {
@@ -151,15 +164,26 @@ export function lireRapport(texte, { fuseau, maintenant }) {
     const d = /(?:[ÉE]crit|[Mm]is(?:e)? à jour) le (\d{1,2})\/(\d{1,2}),?\s+(\d{1,2})\s?h\s?(\d{2})?/.exec(corps);
     const points = [];
     const questions = [];
-    for (const p of corps.split(/\n(?=- )/)) {
+    const autres = [];
+    for (let i = 0; i < lignes.length; i++) {
+      const d = DEMANDE.exec(lignes[i]);
+      if (!d) {
+        autres.push(lignes[i]);
+        continue;
+      }
+      patron ??= d[2].trim();
+      // sous un titre, tout ce qui suit ; sinon jusqu'à la rubrique suivante
+      const fin = /^\s*#/.test(lignes[i]) ? /^#/ : /^(?:#|[-*•] \*\*)/;
+      const dit = [d[3]];
+      while (i + 1 < lignes.length && !fin.test(lignes[i + 1])) dit.push(lignes[++i]);
+      questions.push(...demandes(dit.join(' ').replace(/\s+/g, ' ').trim()));
+    }
+    for (const p of autres.join('\n').split(/\n(?=- )/)) {
       const l = /^- \*\*([^*]+)\*\*\s*(?:\([^)]*\)\s*)?:?\s*([\s\S]*)$/.exec(p.trim());
       if (!l) continue;
       const etiquette = l[1].replace(/\s*:$/, '').trim();
       const dit = l[2].replace(/\s+/g, ' ').trim();
-      if (DEMANDE.test(sansAccent(etiquette))) {
-        patron ??= etiquette.replace(/^\S+\s+demander\s+\S+\s+/i, '');
-        questions.push(...demandes(dit));
-      } else points.push({ etiquette, texte: court(dit, 260) });
+      points.push({ etiquette, texte: court(dit, 260) });
     }
     return {
       titre: titre.trim(),
@@ -279,22 +303,25 @@ export function calculer({ cartes, rapport, commits = [], envois = [] }, reglage
     siennes.sort(parDate);
     const derniere = siennes.find((n) => n.precis && n.t > 0) ?? siennes[0] ?? null;
 
-    // Sa tâche : la carte « en-cours » à son nom qui a bougé en dernier ; sinon la dernière qu'il a dit prendre.
+    // Sa tâche : la carte « en-cours » à son nom qui a bougé en dernier ; sinon la dernière qu'il a dit prendre et n'a
+    // pas finie. Écrire sur une autre carte ne la lui retire pas ; qu'elle change de mains, si.
     const enCours = cartes
       .filter((c) => c.statut === 'en-cours' && deSignature(c.pour) === p.cle)
       .sort((a, b) => derniereTrace.get(b.id) - derniereTrace.get(a.id));
-    let tache = enCours[0] ?? null;
-    const journal = siennes.find((n) => n.source === 'carte');
-    if (!tache && journal?.genre === 'prise') {
-      const c = cartes.find((x) => x.id === journal.carte);
-      if (c && c.statut !== 'validee') tache = c;
-    }
+    const prises = cartes
+      .filter((c) => !enCours.includes(c) && c.statut !== 'validee')
+      .map((c) => ({ c, prise: c.journal.filter((l) => l.genre !== 'note' && deSignature(l.qui) === p.cle).sort(parDate)[0] }))
+      .filter(({ c, prise }) => prise?.genre === 'prise' && !c.journal.some((l) => l.t > prise.t && ['rendue', 'renvoyee', 'validee'].includes(l.genre)))
+      .sort((a, b) => parDate(a.prise, b.prise))
+      .map(({ c }) => c);
+    const ouvertes = enCours.length ? enCours : prises;
+    const tache = ouvertes[0] ?? null;
     const missions = p.modele ? (cartes.find((c) => c.missions)?.missions ?? null) : null;
 
     return {
       cle: p.cle, nom: p.nom, poste: p.poste, modele: p.modele ?? null, vide: p.allure === 'vide',
       tache: tache && { id: tache.id, titre: nommer(tache.titre), fichier: tache.fichier },
-      autres: enCours.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
+      autres: ouvertes.slice(1).map((c) => ({ id: c.id, titre: nommer(c.titre) })),
       derniere,
       frais: Boolean(derniere?.precis) && maintenant - derniere.t < limite,
       nouvelles: regrouper(siennes)
@@ -316,7 +343,7 @@ export function calculer({ cartes, rapport, commits = [], envois = [] }, reglage
     cle: personnes.find((p) => p.questions.length && equipe.find((e) => e.cle === p.cle).signatures.some((s) => sansAccent(r.titre).startsWith(sansAccent(s))))?.cle ?? null,
     qui: r.titre, texte: nommer(texte), ecrit: r.ecrit,
   })));
-  const enAttente = cartes.filter((c) => c.statut.startsWith('attend')).map((c) => ({ id: c.id, titre: nommer(c.titre), fichier: c.fichier }));
+  const enAttente = cartes.filter((c) => c.statut.startsWith('attend')).map((c) => ({ id: c.id, titre: nommer(c.titre), fichier: c.fichier, depuis: Math.max(0, ...c.journal.filter((l) => l.genre === 'question').map((l) => l.t)) }));
 
   // Leurs échanges : seulement ce qui est écrit dans les journaux, à l'heure écrite. Une même phrase sur plusieurs cartes ne compte qu'une fois.
   const echanges = [];
@@ -334,7 +361,7 @@ export function calculer({ cartes, rapport, commits = [], envois = [] }, reglage
 
   const combien = (s) => cartes.filter((c) => c.statut === s).length;
   return {
-    patron, personnes, questions, enAttente, echanges: echanges.slice(0, 30),
+    patron, personnes, questions, enAttente, rubriques: rapport.rubriques.map((r) => r.titre), echanges: echanges.slice(0, 30),
     passages: echanges.map((e) => passage(e, cartes, equipe, deSignature)).filter(Boolean).map((p) => ({ ...p, titre: nommer(p.titre) })),
     comptes: {
       total: cartes.length, validees: combien('validee'), aVerifier: combien('a-verifier'),

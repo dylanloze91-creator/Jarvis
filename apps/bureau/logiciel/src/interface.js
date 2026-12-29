@@ -1,6 +1,6 @@
 /** Ce qui s'écrit par-dessus la pièce : les noms, les nouvelles, ce qui attend le patron, la fiche de chacun. */
 import { SourceGitHub, verifierReglages } from './etat/github.js';
-import { calculer, phraseDeNouvelle } from './etat/lecture.js';
+import { calculer, commenceParRien, phraseDeNouvelle } from './etat/lecture.js';
 import { Sonnette, faitNuit } from './etat/moments.js';
 import { sonner } from './son.js';
 
@@ -110,7 +110,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
       e.classList.toggle('silence', !p.frais);
       e.classList.toggle('attend', p.questions.length > 0);
       e.title = p.tache?.titre ?? '';
-      e.querySelector('.demande').textContent = p.questions.length ? `attend ${etat.patron}` : '';
+      e.querySelector('.demande').textContent = p.questions.length ? (p.questions.every(commenceParRien) ? `un mot pour ${etat.patron}` : `attend ${etat.patron}`) : '';
       postes[p.cle].vivre?.(p.frais, !ailleurs.has(p.cle));
     }
   }
@@ -140,7 +140,7 @@ export function bureauVivant({ reglages, postes, photo, surEtat = () => {} }) {
     $('attente').hidden = !etat || ouverte !== null || (!n && !etat.enAttente.length);
     if ($('attente').hidden) return;
     // Pas de nombre : une même ligne du rapport peut demander trois choses, et le compte serait faux.
-    $('titre-attente').textContent = n ? `Demandes pour ${etat.patron}` : 'Aucune demande en ce moment';
+    $('titre-attente').textContent = n ? `${etat.questions.every((q) => commenceParRien(q.texte)) ? 'Un mot' : 'Demandes'} pour ${etat.patron}` : 'Aucune demande en ce moment';
     $('attente').classList.toggle('calme', !n);
     $('liste-attente').replaceChildren(
       ...etat.questions.map((q) => {

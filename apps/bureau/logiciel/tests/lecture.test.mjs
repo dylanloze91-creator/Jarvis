@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { auteurDeBranche, calculer, court, duree, genre, instant, lireCarte, lireRapport, phraseDeNouvelle } from '../src/etat/lecture.js';
+import { auteurDeBranche, calculer, commenceParRien, court, duree, genre, instant, lireCarte, lireRapport, phraseDeNouvelle } from '../src/etat/lecture.js';
 
 const fuseau = 'Europe/Paris';
 const maintenant = Date.parse('2026-12-29T12:00:00Z'); // 13 h
@@ -71,7 +71,8 @@ test('le rapport : questions au patron, « rien » n’en est pas une', () => {
   const r = lireRapport('# R\n\n## Senior\n\nÉcrit le 29/12, 12 h 06.\n\n- **Rendu** : le topo.\n- **À demander à Zoé** : rien. Elle cochera la case.\n\n## Testeur\n\nÉcrit le 29/12, 12 h 28.\n\n- **À demander à Zoé** : 1. Une photo ? 2. Le son ?\n', contexte);
   assert.equal(r.patron, 'Zoé');
   assert.equal(r.rubriques[0].ecrit, a(12, 6));
-  assert.deepEqual(r.rubriques.map((x) => x.questions.length), [0, 2]);
+  assert.deepEqual(r.rubriques.map((x) => x.questions.length), [1, 2], '« rien. Elle cochera la case. » se lit : on ne juge pas la suite');
+  assert.deepEqual(r.rubriques.map((x) => x.questions.every(commenceParRien)), [true, false]);
 });
 
 test('sans nouvelles, il ne « travaille » jamais', () => {
@@ -102,6 +103,11 @@ test('le vérificateur : sa tâche est la dernière prise, et finie elle dispara
   const etat = (j) => qui(calculer({ cartes: [carte('11c-x.md', 'a-verifier', 'testeur', j)], rapport: vide }, reglages, maintenant), 'verif');
   assert.equal(etat(pris).tache.id, '11c');
   assert.equal(etat(`${pris}\n- 29/12, 12 h 23 (vérificateur) : bon.`).tache, null);
+  assert.equal(etat(`${pris}\n- 29/12, 12 h 23 (testeur) : bon.`).tache.id, '11c', 'l’avis d’un autre ne la lui retire pas');
+  assert.equal(etat(`${pris}\n- 29/12, 12 h 23 (testeur) : à corriger. Raté.`).tache, null, 'elle a changé de mains');
+  const autre = carte('03g-y.md', 'validee', 'senior', '- 29/12, 12 h 20 (vérificateur) : validée.');
+  const p = qui(calculer({ cartes: [carte('11c-x.md', 'a-verifier', 'testeur', pris), carte('03r-z.md', 'a-verifier', 'testeur', pris), autre], rapport: vide }, reglages, maintenant), 'verif');
+  assert.deepEqual([p.tache.id, ...p.autres.map((x) => x.id)], ['11c', '03r'], 'écrire sur une autre carte non plus');
 });
 
 test('l’apprenti : ce que le rapport dit de lui, sous son nom, jamais celui du modèle', () => {

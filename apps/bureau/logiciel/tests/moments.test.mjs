@@ -21,15 +21,28 @@ const etat = (maintenant, ...lignes) => calculer({
   rapport: { patron: 'Zoé', rubriques: [] },
 }, reglages, maintenant);
 
+const simple = (t) => t.replace(/\u00a0/g, ' ');
 test('ce qui est demandé : tout se voit, en entier', () => {
-  for (const d of ['Aucune urgence, mais il me faut ton oui pour la clé.', 'Non bloquant : peux-tu brancher la webcam ?', 'Rien d’urgent. Il manque ton accord.', 'Rien pour l’instant, sauf ta voix.'])
-    assert.equal(demandes(d).length, 1, d);
-  for (const d of ['rien.', 'Rien', 'Aucune question.', 'Rien pour l’instant.', 'Rien d’urgent.', 'aucune', 'rien. Pour le topo, il cochera lui-même la case.', ''])
+  for (const d of ['Aucune urgence, mais il me faut ton oui pour la clé.', 'Non bloquant : peux-tu brancher la webcam ?', 'Rien d’urgent. Il manque ton accord.', 'Rien pour l’instant, sauf ta voix.',
+    'Rien. Juste brancher la webcam.', 'Rien, sauf brancher la webcam.', 'Non, mais regarde la photo.', 'rien. Pour le topo, il cochera lui-même la case.', 'Rien ; la photo.', 'Rien (à part la photo)'])
+    assert.deepEqual(demandes(d).map(simple), [d.charAt(0).toUpperCase() + d.slice(1)], d);
+  for (const d of ['rien.', 'Rien', 'Aucune question.', 'Rien pour l’instant.', 'Rien d’urgent.', 'aucune', 'Rien. Aucune question.', '**Rien** de nouveau.', '—', ''])
     assert.deepEqual(demandes(d), [], d);
   const long = `Regarder le compte${' et encore ceci'.repeat(40)}. Et : ta voix ; et une photo.`;
-  const simple = (t) => t.replace(/\u00a0/g, ' ');
   assert.equal(simple(demandes(long)[0]), long);
   assert.equal(simple(lireRapport(`# R\n\n## Testeur\n\n- **À demander à Zoé** : ${long}\n`, { fuseau, maintenant: a(12) }).rubriques[0].questions[0]), long);
+});
+
+test('ni un numéro, ni la mise en forme ne font disparaître une demande', () => {
+  assert.deepEqual(demandes('Ton oui pour la version 5. Et pour fusionner (1a2b3c4d).').map(simple), ['Ton oui pour la version 5. Et pour fusionner (1a2b3c4d).']);
+  assert.deepEqual(demandes('1. Une photo du lot 2 ? 2. Le son ? 3. La clé'), ['Une photo du lot 2\u00a0?', 'Le son\u00a0?', 'La clé']);
+  for (const l of ['- **À demander à Zoé** : la photo.', '- **À demander à Zoé :** la photo.', '- À demander à Zoé : la photo.', '**À demander à Zoé** : la photo.', '* **À demander à Zoé** (15 h) : la photo.', '- **À demander à Zoé** :\n  - la photo.', '### À demander à Zoé\n\nLa photo.']) {
+    const r = lireRapport(`# R\n\n## Testeur\n\n- **Bon** : ceci.\n${l}\n- **À savoir** : cela.\n`, { fuseau, maintenant: a(12) });
+    assert.equal(r.patron, 'Zoé', l);
+    assert.equal(r.rubriques[0].questions.length, 1, l);
+    assert.match(r.rubriques[0].questions[0], /la photo/i, l);
+    assert.equal(r.rubriques[0].points[0].etiquette, 'Bon');
+  }
 });
 
 test('un fichier de réglages n’écrit que ce qui change', () => {
@@ -105,4 +118,43 @@ test('le petit son : une fois par demande, même si le rapport est réécrit ou 
   assert.equal(rouvert.nouvelle(carte), true);
   rouvert.retenir(carte);
   assert.equal(rouvert.nouvelle(carte), false);
+});
+
+test('le petit son : un seul mot nouveau fait une autre demande', () => {
+  const de = (...textes) => ({ rubriques: ['Testeur'], questions: textes.map((texte) => ({ qui: 'Testeur', texte })), enAttente: [] });
+  const apres = (avant, ...suite) => {
+    const s = new Sonnette(null, 'x');
+    s.retenir(de(...[avant].flat()));
+    return s.nouvelle(de(...suite));
+  };
+  for (const [avant, puis] of [
+    ['Ton oui pour publier la version 5.0.86.', 'Ton oui pour publier la version 5.0.87.'],
+    ['Brancher la webcam du bureau.', 'Brancher la webcam du salon.'],
+    ['Fusionner la carte 11c.', 'Fusionner la carte 13.'],
+    ['Ton oui pour le lot A.', 'Ton oui pour le lot B.'],
+    ['Ton oui pour fusionner 1a2b3c4d.', 'Ton oui pour fusionner 5e6f7a8b.'],
+    ['Ton avis sur la voix.', 'Ton avis sur le son.'],
+    ['Ne publie pas la version 5.', 'Publie la version 5.'],
+    [['Fusionner la carte 11c.', 'Publier la carte 13.'], 'Fusionner la carte 13.'],
+    ['Regarder sur ton compte si le quota est épuisé. Une photo.', 'Inutile de regarder ton compte. Un oui écrit pour reprendre ta clé. Une photo.'],
+  ]) assert.equal(apres(avant, puis), true, puis);
+  for (const [avant, puis] of [
+    ['Ton oui pour publier la version 5.0.86.', 'ton oui, pour publier la version 5.0.86'],
+    ['Brancher la webcam du bureau et du salon.', 'Brancher la webcam du salon.'],
+    [['Une photo.', 'Ta voix.'], 'Ta voix. Une photo.'],
+  ]) assert.equal(apres(avant, puis), false, puis);
+});
+
+test('le petit son : une demande réglée puis reposée sonne de nouveau ; un rapport mal lu n’oublie rien', () => {
+  const s = new Sonnette(null, 'x');
+  const oui = { rubriques: ['Testeur'], questions: [{ qui: 'Testeur', texte: 'Ton oui pour fusionner.' }], enAttente: [] };
+  s.retenir(oui);
+  s.retenir({ rubriques: [], questions: [], enAttente: [] });
+  assert.equal(s.nouvelle(oui), false);
+  s.retenir({ rubriques: ['Testeur'], questions: [], enAttente: [] });
+  assert.equal(s.nouvelle(oui), true);
+  const carte = (depuis) => ({ questions: [], enAttente: [{ id: '10', depuis }] });
+  s.retenir(carte(1));
+  assert.equal(s.nouvelle(carte(1)), false);
+  assert.equal(s.nouvelle(carte(2)), true, 'une seconde question sur la même carte');
 });

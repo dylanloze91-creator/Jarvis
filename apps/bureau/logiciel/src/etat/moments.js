@@ -67,16 +67,30 @@ export function faitNuit(maintenant, { fuseau, nuit }) {
   return nuit.de > nuit.a ? h >= nuit.de || h < nuit.a : h >= nuit.de && h < nuit.a;
 }
 
-const mots = (t) => [...new Set(sansAccent(t).match(/[\p{L}\d]{4,}/gu) ?? [])];
+// Les seuls mots qui ne changent pas une demande. Dans le doute, un mot compte (« le son », « le ton »).
+const LIENS = new Set("le la les l un une des du de d au aux à et ou où que qu qui ce cet cette ces ça c sa ses ta tes mon ma mes notre votre nos vos il elle on je j tu me m te t se s y en pour sur dans par si".split(' '));
+const REFUS = /^(?:pas|sans|jamais|inutile)$/;
+const mots = (phrase) => new Set(
+  [...phrase.normalize('NFC').matchAll(/[\p{L}\d]+(?:[.,:/]\d+)*/gu)]
+    // « le lot A » n'est pas « il a », ni « L'image »
+    .filter((x) => (x.index > 0 && /^[A-Z]$/.test(x[0]) && !/['’]/.test(x.input[x.index + 1] ?? '')) || !LIENS.has(x[0].toLowerCase()))
+    .map((x) => sansAccent(x[0])),
+);
+const phrases = (texte) => texte.split(/(?<=[.?!;])\s+/).map((p) => [...mots(p)]).filter((m) => m.length);
+
+/** La même phrase, raccourcie ou dans un autre ordre. Un seul mot, nombre ou nom nouveau en fait une autre demande. */
+const deja = (phrase, entendue) =>
+  phrase.every((m) => entendue.includes(m)) && entendue.every((m) => !REFUS.test(m) || phrase.includes(m));
 
 /**
- * Le petit son : une fois par demande. Le rapport est réécrit sans arrêt ; une phrase dont les mots ont déjà été
- * entendus chez la même personne n'est donc pas une nouvelle demande.
+ * Le petit son : une fois par demande. Aucun programme ne sait dire à coup sûr si une phrase récrite est la même demande ;
+ * il sonne donc dès que quelque chose est nouveau : mieux vaut une note de trop qu'une demande muette. Une demande
+ * disparue est oubliée : si elle revient, elle est de nouveau posée.
  */
 export class Sonnette {
   constructor(stockage, cle) {
     this.stockage = stockage;
-    this.cle = `${cle}:entendu`;
+    this.cle = `${cle}:sonne`;
     this.entendu = {};
     try {
       const garde = JSON.parse(stockage?.getItem(this.cle) ?? 'null');
@@ -88,19 +102,13 @@ export class Sonnette {
 
   /** Y a-t-il une demande jamais entendue ? Ne retient rien : pendant un jeu ou la nuit, elle attendra. */
   nouvelle(etat) {
-    return this.#demandes(etat).some(([qui, texte]) => {
-      const connus = new Set(this.entendu[qui] ?? []);
-      return texte.split(/(?<=[.?!;])\s+/).some((phrase) => {
-        const m = mots(phrase);
-        return m.length > 0 && m.filter((x) => connus.has(x)).length < m.length * 0.5;
-      });
-    });
+    return Object.entries(this.#demandes(etat)).some(([qui, liste]) =>
+      liste.some((p) => !(this.entendu[qui] ?? []).some((e) => deja(p, e))));
   }
 
+  /** Une rubrique absente du rapport garde ses demandes : le rapport a pu être mal lu. */
   retenir(etat) {
-    this.entendu.cartes = []; // une carte repartie puis revenue est une nouvelle demande
-    for (const [qui, texte] of this.#demandes(etat))
-      this.entendu[qui] = [...new Set([...mots(texte), ...(this.entendu[qui] ?? [])])].slice(0, 400);
+    Object.assign(this.entendu, this.#demandes(etat));
     try {
       this.stockage?.setItem(this.cle, JSON.stringify(this.entendu));
     } catch {
@@ -109,9 +117,9 @@ export class Sonnette {
   }
 
   #demandes(etat) {
-    return [
-      ...etat.questions.map((q) => [q.qui, q.texte]),
-      ...etat.enAttente.map((c) => ['cartes', `carte${c.id}`]),
-    ];
+    const tout = Object.fromEntries((etat.rubriques ?? []).map((qui) => [qui, []]));
+    for (const q of etat.questions) (tout[q.qui] ??= []).push(...phrases(q.texte));
+    tout.cartes = etat.enAttente.map((c) => [`${c.id}:${c.depuis ?? 0}`]);
+    return tout;
   }
 }
