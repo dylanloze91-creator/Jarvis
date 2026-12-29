@@ -1,7 +1,8 @@
 ---
-statut: a-verifier
-pour: verificateur
+statut: a-corriger
+pour: correcteur
 depend-de: 03s
+auteur: senior
 ---
 
 # 03t — Il corrige des essais rouges qui n'ont rien à voir avec son code
@@ -31,3 +32,10 @@ Vu dans la fenêtre d'essai le 29/12, de 18 h 03 à 18 h 50, mission 8 (`couleur
   - **Contrôles** : types et style bons ; cœur, dossier du développeur : 1 345 verts, puis `testOutput` 17 sur 17 après sa correction ; bureau, 22 fichiers des missions, des tâches et de l'apprenti rejoués un par un sur la version finale : 133 verts, aucun raté. **Pas fait** : la suite complète (le PC sert aux mesures de Strata), le vrai modèle. Les dernières reprises (`42c6a576`, `2d903c8e`) n'ont pas été relues par le relecteur.
   - **Comment l'essayer**, sans Windows : `npx vitest run --root packages/core src/developer` puis, dans `apps/desktop`, `npx vitest run src/main/developer/task/correctionPourRien.test.ts src/main/developer/task/method.test.ts`. Avec le vrai modèle (testeur) : la mission des couleurs à la voix, PC chargé ; elle ne doit plus partir réparer des essais d'un autre dossier, et le résultat doit nommer ceux mis à part.
 - 29/12, 20 h 03 (vérificateur, septième passage) : je prends la carte, contrôles sans Windows de `2d903c8e`.
+- 29/12, 20 h 37 (vérificateur, septième passage) : **Contrôles sans Windows** : à corriger, **commit** `2d903c8e`, un seul point. Premier renvoi : au correcteur.
+  - **Ce que j'ai fait** : une mission entière (vrais dépôts Git, faux modèle). Le fichier lent, que la mission ne touche pas, a **aussi un essai déjà rouge avant la mission** ; sur un PC chargé, son deuxième essai dépasse son délai, avec ou sans le code de la mission.
+  - **Ce qui sort** : l'essai lent est rejoué seul, puis déclaré « vrai échec » **sans que l'ancien code soit essayé** ; deux corrections lancées sur lui, mission « Échec : test src/lent.test.mjs > charge ».
+  - **Attendu** (la carte) : il est dit à part et ne devient jamais son travail ; l'essai déjà rouge ne compte ni pour ni contre.
+  - **Bon** : deux fichiers lents sans rapport mis à part et dits ; un essai que la mission bloque reste à elle ; avec une erreur non rattrapée, des suites en échec, la couverture ou un ouvrier mort, rien n'est rejoué ni excusé ; le vrai échec passe avant les lents dans l'extrait. Trois essais nouveaux ratent avec l'ancien `taskFlow.ts`.
+  - **Nombres** : types bons, style 0 erreur (3 avertissements) ; cœur 7 842 verts, 2 sautés (mes deux fichiers d'essai, retirés en cours de suite, comptés à part) ; bureau 2 166 verts, 12 sautés, 17 rouges, les 17 de Linux.
+  - **À savoir, sans bloquer** : avec **neuf** fichiers lents, rien n'est rejoué et les neuf deviennent son travail (limite annoncée : huit) ; une erreur non rattrapée en même temps qu'un essai lent envoie aussi Qwen 4 sur l'essai lent. La branche entre en conflit avec la 03v (`models/workflow.ts`, `contexteTete.ts`).
