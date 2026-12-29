@@ -242,7 +242,7 @@ function judge(draft: EvidenceDraft, checks: EvidenceCheck[]): { status: Evidenc
     if (mismatch) return { status: 'unverified', reason: 'Le diff ne correspond pas aux fichiers livrés.' };
   }
   if (draft.reviewSkipped) {
-    return { status: 'unverified', reason: `${REVIEW_SKIPPED_VERDICT} (${draft.reviewSkipped}).` };
+    return { status: 'unverified', reason: `${REVIEW_SKIPPED_VERDICT} (${draft.reviewSkipped}).${draft.fixUnproven ? ` Correction non prouvée : ${draft.fixUnproven}.` : ''}` };
   }
   if (draft.fixUnproven) {
     return { status: 'unverified', reason: `${FIX_UNPROVEN_VERDICT} (${draft.fixUnproven}).` };

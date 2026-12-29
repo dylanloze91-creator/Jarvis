@@ -46,6 +46,7 @@ import {
   type LearningRecord,
   pauseDeadlines,
   asksWhereFileIs,
+  dropOrAgree,
   dropsTheSubject,
   repoNotReady,
   filesNamed,
@@ -640,7 +641,7 @@ export class DeveloperController {
 
   /** Question sur le code de la copie de travail : lecture seule, citations relues dans les fichiers. */
   async ask(question: string): Promise<DeveloperState> {
-    const refused = this.guard(true);
+    const refused = await this.guardRepo();
     if (refused) return refused;
     const text = question.trim();
     if (text.length < 4) {
@@ -799,7 +800,7 @@ export class DeveloperController {
 
   async startProposal(missionId: string, index: number, projectId: string): Promise<DeveloperState> {
     return (
-      this.guard(projectId === 'jarvis') ?? this.missions.startProposal(missionId, index, projectId)
+      (await this.guardRepo(projectId === 'jarvis')) ?? this.missions.startProposal(missionId, index, projectId)
     );
   }
 
@@ -1033,7 +1034,7 @@ export class DeveloperController {
   ): Promise<DeveloperState> {
     if (this.enabled() && asksToCancelMission(text)) return this.cancelMission();
     if (projectId === JARVIS_PROJECT_ID && this.enabled() && !this.controller) await this.jarvisRoot();
-    const refused = this.guard(projectId === 'jarvis');
+    const refused = await this.guardRepo(projectId === 'jarvis');
     if (refused) return refused;
     const id = projectId.trim();
     const userText = text.trim();
@@ -1095,7 +1096,14 @@ export class DeveloperController {
     let focusResolved = resolved;
     let focusChatId = id;
     if (!withScreenshot && dropsTheSubject(userText)) {
-      const line = offered?.projectId === id ? 'D’accord, je retire la mission proposée. Rien n’est lancé.' : 'D’accord, on laisse ça.';
+      const mine = offered?.projectId === id;
+      const unsure = mine && dropOrAgree(userText);
+      if (unsure) this.missionOffer = offered;
+      const line = unsure
+        ? 'Je la lance, ou je la retire ? Réponds « lance » ou « laisse tomber ».'
+        : mine
+          ? 'D’accord, je retire la mission proposée. Rien n’est lancé.'
+          : 'D’accord, on laisse ça.';
       await this.noteInProjectChat(id, resolved.name, chatPersisted, pendingMessages, line);
       return this.emit();
     }
@@ -1768,7 +1776,7 @@ export class DeveloperController {
   }
 
   async startMissionFromChat(projectId: string): Promise<DeveloperState> {
-    const refused = this.guard(projectId === 'jarvis');
+    const refused = await this.guardRepo(projectId === 'jarvis');
     if (refused) return refused;
     const id = projectId.trim();
     const persisted =
@@ -1802,7 +1810,7 @@ export class DeveloperController {
     projectId: string,
     alternateModel: string,
   ): Promise<DeveloperState> {
-    const refused = this.guard(projectId === 'jarvis');
+    const refused = await this.guardRepo(projectId === 'jarvis');
     if (refused) return refused;
     const id = projectId.trim();
     const alternate = alternateModel.trim();
@@ -1869,7 +1877,7 @@ export class DeveloperController {
   }
 
   async realBenchmark(modelId: string): Promise<DeveloperState> {
-    return this.guard(true) ?? this.models.realBenchmark(modelId);
+    return (await this.guardRepo()) ?? this.models.realBenchmark(modelId);
   }
 
   private emit(): DeveloperState {
@@ -1877,6 +1885,12 @@ export class DeveloperController {
     const state = this.state();
     this.deps.emit(state);
     return state;
+  }
+
+  /** Comme `guard(true)`, après avoir relu une copie refusée : l'utilisateur vient peut-être de la mettre à jour. */
+  private async guardRepo(needsRepo = true): Promise<DeveloperState | null> {
+    if (needsRepo && this.enabled() && !this.controller) await this.jarvisRoot();
+    return this.guard(needsRepo);
   }
 
   private guard(needsRepo = false): DeveloperState | null {
@@ -2001,7 +2015,7 @@ export class DeveloperController {
   }
 
   async install(): Promise<DeveloperState> {
-    const refused = this.guard(true);
+    const refused = await this.guardRepo();
     if (refused) return refused;
     return this.runTask(
       'install',
@@ -2042,7 +2056,7 @@ export class DeveloperController {
   }
 
   async analyze(): Promise<DeveloperState> {
-    const refused = this.guard(true);
+    const refused = await this.guardRepo();
     if (refused) return refused;
     return this.runTask(
       'analyze',

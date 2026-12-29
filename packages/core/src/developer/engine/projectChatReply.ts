@@ -25,6 +25,11 @@ export function dropsTheSubject(text: string): boolean {
   return DROP.test(text.trim());
 }
 
+/** « Oui tant pis », « ok pas grave » devant une mission proposée : un accord ou un abandon ? Il faut demander. */
+export function dropOrAgree(text: string): boolean {
+  return dropsTheSubject(text) && /^(?:oui|ok|d['’]accord|allez)(?![\p{L}])/iu.test(text.trim()) && !/laisse|oublie/iu.test(text);
+}
+
 /** Un appel d'outil écrit en toutes lettres au lieu d'être fait : `{"name": "dev_search_code", "arguments": {…}}`. */
 const TOOL_CALL = /<tool_call>\s*\{|\{\s*"(?:name|function|tool)"\s*:\s*"[\w.-]+"\s*,\s*"(?:arguments|parameters|args|input)"\s*:/iu;
 

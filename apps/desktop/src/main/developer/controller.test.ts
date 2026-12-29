@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,6 +155,18 @@ describe('copie de travail et environnement', () => {
     expect(refused.notice).toContain('est choisie');
     expect(refused.notice).toContain('plus ancienne que le Jarvis installé (0.5.0)');
     expect(refused.notice).not.toContain('Choisis et vérifie d’abord');
+    // La copie est mise à jour, Jarvis ouvert : la même demande relit la copie, sans « Vérifier ce dossier ».
+    expect((await instance.analyze()).notice).toContain('plus ancienne');
+    const fichier = join(repo, 'apps/desktop/package.json');
+    const avant = readFileSync(fichier, 'utf8');
+    writeFileSync(fichier, avant.replace('0.4.23', '0.5.0'));
+    try {
+      const apres = await instance.analyze();
+      expect(apres.repo?.ok).toBe(true);
+      expect(apres.notice ?? '').not.toContain('plus ancienne');
+    } finally {
+      writeFileSync(fichier, avant);
+    }
   });
 
   it('détecte la copie enregistrée dans les réglages', async () => {

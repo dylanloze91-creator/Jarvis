@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropsTheSubject, asksWhereFileIs, filesNamed, namedFiles, onlyItsReply, unusableReply, whereFileReply } from './projectChatReply.js';
+import { dropOrAgree, dropsTheSubject, asksWhereFileIs, filesNamed, namedFiles, onlyItsReply, unusableReply, whereFileReply } from './projectChatReply.js';
 
 const FILES = ['apps/desktop/src/renderer/tasses.ts', 'packages/core/src/tasses.ts', 'packages/core/src/tasses.test.ts', 'packages/core/src/mes-tasses.ts'];
 
@@ -44,6 +44,10 @@ describe('« laisse tomber » et appels d’outils écrits (retour du 29 décemb
   });
   it.each(['laisse tomber le tri par date et fais-le par nom', 'oublie pas les tests', 'laisse le bouton à gauche', 'non', 'on laisse le tri ?', 'pourquoi il laisse tomber les accents ?'])('« %s » : une vraie phrase', (text) => {
     expect(dropsTheSubject(text)).toBe(false);
+  });
+  it('« oui tant pis » devant une mission proposée : ni oui, ni non', () => {
+    for (const text of ['oui tant pis', 'ok pas grave', 'D’accord, tant pis']) expect([text, dropOrAgree(text)]).toEqual([text, true]);
+    for (const text of ['tant pis', 'non pas grave', 'ok laisse tomber', 'oui']) expect([text, dropOrAgree(text)]).toEqual([text, false]);
   });
   it('un appel d’outil écrit en texte n’est jamais montré', () => {
     const call = '{"name": "dev_search_code", "arguments": {"query": "tri"}}';

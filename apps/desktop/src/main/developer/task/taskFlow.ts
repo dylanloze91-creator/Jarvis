@@ -66,6 +66,7 @@ import {
 } from '@jarvis/core';
 import {
   fixProofFailure,
+  FIX_UNPROVEN_VERDICT,
   isSourceFile,
   isTestFile,
   judgeFixProof,
@@ -1233,8 +1234,14 @@ export class TaskRun extends TaskRunBase {
     const suites = this.reviewed!.tests;
     const files = state.diff.map((file) => file.path);
     const tests = files.filter(isTestFile);
-    if (!files.some(isSourceFile) && !tests.length) return run;
-    if (!suites.some(suiteExpectsTestCounts)) return run;
+    const unmeasured = (note: string): CodeTaskRun => {
+      state.proof = { proven: null, note };
+      return run;
+    };
+    if (!suites.some(suiteExpectsTestCounts)) return unmeasured('aucune suite de tests n’était prévue au plan');
+    // La panne était peut-être dans l'essai lui-même : le codeur n'est pas poussé à changer du code sain.
+    if (!files.some(isSourceFile))
+      return unmeasured(tests.length ? 'elle ne touche que des essais, aucun ne peut la prouver' : 'elle ne touche aucun fichier de code, les essais ne la voient pas');
     // Aucun essai touché : un essai rouge au départ et vert maintenant suffit, sans rien relancer.
     if (!tests.length && provenByBaseline(state.baseline ?? [], run.results)) {
       state.proof = { proven: true, note: 'un essai rouge au départ est vert maintenant.' };
@@ -1272,7 +1279,7 @@ export class TaskRun extends TaskRunBase {
           this.host.log(`Preuve de la correction impossible à mesurer : ${error instanceof Error ? error.message : String(error)}`);
         }
         if (rebuild) await this.call('dev_run_tests', { suite: 'typecheck' }, signal);
-        state.proof = oldCode ? judgeFixProof(run.results, oldCode, tests) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
+        state.proof = oldCode ? judgeFixProof({ current: run.results, oldCode, baseline: state.baseline ?? [], changedTests: tests, addedLines: addedTo(state.diff, tests) }) : { proven: null, note: 'les essais n’ont pas pu être relancés avec l’ancien code' };
         this.proofFor = seen;
         this.hooks.onPhase?.('test', 'done', `avec l’ancien code : ${state.proof.note}`);
       }
@@ -1374,15 +1381,21 @@ export class TaskRun extends TaskRunBase {
     if (this.state.status !== 'cancelled' && this.state.status !== 'refused')
       this.state.status = verdict === 'success' ? 'finished' : 'failed';
     this.state.report = { markdown: buildTaskReport(this.state, verdict, reason), verdict };
-    this.deps
-      .recordModelRun?.({
-        model: this.state.model,
-        category: modelRunCategory('CODER', 'code-task'),
-        success: verdict === 'success',
-      })
-      ?.catch(() => undefined);
+    const { proof } = this.state;
+    const unproven = verdict === 'success' && proof && !proof.proven ? proof : null;
+    // Preuve non mesurée : ni une réussite, ni un échec du modèle.
+    if (!unproven || unproven.proven === false) {
+      this.deps
+        .recordModelRun?.({
+          model: this.state.model,
+          category: modelRunCategory('CODER', 'code-task'),
+          success: verdict === 'success' && !unproven,
+        })
+        ?.catch(() => undefined);
+    }
     step('report', 'done');
     this.host.emit();
+    if (unproven) return `${FIX_UNPROVEN_VERDICT} (${unproven.note}). Vois le rapport. Ta copie de travail n’a pas été touchée.`;
     if (verdict === 'success')
       return 'Tâche réussie : vois le rapport. Ta copie de travail n’a pas été touchée.';
     if (verdict === 'failed' && reason)
@@ -1629,141 +1642,148 @@ export class TaskRun extends TaskRunBase {
       );
     }
     let previous = failureSignature(run.newFailures);
-    while (!run.ok && state.attempts < state.maxAttempts) {
-      const n = (state.attempts += 1);
-      addStep(`fix-${n}`, `Correction ${n}/${state.maxAttempts} : analyse des erreurs`, 'report');
-      addStep(`retest-${n}`, `Tests après la correction ${n}`, 'report');
-      step(`fix-${n}`, 'running', `${run.newFailures.length} échec(s) à corriger`);
-      const excerpts = run.results.filter((r) => r.failures.length).map((r) => r.excerpt);
-      if (this.hooks.refreshManual) {
-        await this.hooks.refreshManual(run.newFailures);
-      }
-      let diagnosis = '';
-      if (this.hooks.diagnose) {
-        this.hooks.onPhase?.('diagnose', 'running', `${run.newFailures.length} échec(s)`);
-        try {
-          diagnosis = await this.hooks.diagnose(
-            run.newFailures,
-            excerpts,
-            signal,
-            this.modelTools(
-              toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files']),
-              signal,
-            ),
-          );
-          this.hooks.onPhase?.('diagnose', 'done', diagnosis.split('\n')[0]);
-        } catch (error) {
-          if (signal.aborted) throw error;
-          this.hooks.onPhase?.(
-            'diagnose',
-            'failed',
-            error instanceof Error ? error.message : String(error),
-          );
+    try {
+      while (!run.ok && state.attempts < state.maxAttempts) {
+        const n = (state.attempts += 1);
+        addStep(`fix-${n}`, `Correction ${n}/${state.maxAttempts} : analyse des erreurs`, 'report');
+        addStep(`retest-${n}`, `Tests après la correction ${n}`, 'report');
+        step(`fix-${n}`, 'running', `${run.newFailures.length} échec(s) à corriger`);
+        const excerpts = run.results.filter((r) => r.failures.length).map((r) => r.excerpt);
+        if (this.hooks.refreshManual) {
+          await this.hooks.refreshManual(run.newFailures);
         }
-      }
-      this.hooks.onPhase?.('fix', 'running', `correction ${n} sur ${state.maxAttempts}`);
-      symbolCtx = await this.resolveEditSymbolContext(reviewed, state.request, signal);
-      reviewed = this.applySymbolPlan(reviewed, symbolCtx);
-      this.reviewed = reviewed;
-      symbolManual = symbolCtx.block;
-      const fixManual = [this.manualText(), symbolManual].filter(Boolean).join('\n\n');
-      const fixByFile = this.hooks.fileByFile
-        ? await this.writeFiles(code, 'fix', signal, pause, {
-            failures: run.newFailures,
-            excerpts,
-            diagnosis,
-          })
-        : null;
-      const fix = fixByFile
-        ? {
-            stoppedBy: 'answer' as const,
-            expired: fixByFile.expired,
-            error: null,
-            usage: fixByFile.usage,
-            rounds: fixByFile.written.length,
-            calls: fixByFile.written.map((path) => ({
-              name: 'dev_write_file',
-              arguments: { path },
-            })),
+        let diagnosis = '';
+        if (this.hooks.diagnose) {
+          this.hooks.onPhase?.('diagnose', 'running', `${run.newFailures.length} échec(s)`);
+          try {
+            diagnosis = await this.hooks.diagnose(
+              run.newFailures,
+              excerpts,
+              signal,
+              this.modelTools(
+                toolView(this.manager, ['dev_read_file', 'dev_search_code', 'dev_search_files']),
+                signal,
+              ),
+            );
+            this.hooks.onPhase?.('diagnose', 'done', diagnosis.split('\n')[0]);
+          } catch (error) {
+            if (signal.aborted) throw error;
+            this.hooks.onPhase?.(
+              'diagnose',
+              'failed',
+              error instanceof Error ? error.message : String(error),
+            );
           }
-        : await this.limitedRun(
-            code,
-            {
-              tools,
-              system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
-              prompt: `${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nDiagnostic du débogueur :\n${diagnosis}` : ''}`,
-              maxRounds: 16,
-              requestConfirmation: (request) => this.decide(request, signal),
-              beforeRound: pause,
-              nudge: this.writeNudge('fix'),
-              adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
-            },
-            STEP_LIMITS.fix,
-            signal,
-          );
-      if (signal.aborted) throw new Error('Annulé.');
-      if (fix.stoppedBy === 'error' && !fix.expired) {
-        this.hooks.onPhase?.('fix', 'failed', fix.error ?? 'erreur du modèle');
-        if (this.green) break;
-        throw new TaskStopped(`Le modèle de code a échoué : ${fix.error}`);
-      }
-      await this.checkpoint(`Correction ${n}`, signal);
-      const hinted = await this.applyRecalledExperience([...run.newFailures, ...excerpts]);
-      if (hinted.length) await this.checkpoint('Indice d’expérience', signal);
-      await this.applyRetrievedConstraints();
-      this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
-        files: state.diff.map((f) => f.path),
-        tokPerSec: speed(fix.usage),
-        rounds: fix.rounds,
-      });
-      step(
-        `fix-${n}`,
-        'done',
-        fix.calls.length ? `${fix.calls.length} action(s)` : 'aucune action',
-      );
-      await this.scanGate(step, signal);
-      run = await this.runtimeGate(
-        await this.reviewGate(
-          await this.testRun(`Correction ${n}`, `retest-${n}`, step, signal, pause),
-          signal,
-        ),
-        step,
-        signal,
-      );
-      if (await this.rejectInjectionIfRed(run.ok || this.green?.asked === run)) {
+        }
+        this.hooks.onPhase?.('fix', 'running', `correction ${n} sur ${state.maxAttempts}`);
+        symbolCtx = await this.resolveEditSymbolContext(reviewed, state.request, signal);
+        reviewed = this.applySymbolPlan(reviewed, symbolCtx);
+        this.reviewed = reviewed;
+        symbolManual = symbolCtx.block;
+        const fixManual = [this.manualText(), symbolManual].filter(Boolean).join('\n\n');
+        const fixByFile = this.hooks.fileByFile
+          ? await this.writeFiles(code, 'fix', signal, pause, {
+              failures: run.newFailures,
+              excerpts,
+              diagnosis,
+            })
+          : null;
+        const fix = fixByFile
+          ? {
+              stoppedBy: 'answer' as const,
+              expired: fixByFile.expired,
+              error: null,
+              usage: fixByFile.usage,
+              rounds: fixByFile.written.length,
+              calls: fixByFile.written.map((path) => ({
+                name: 'dev_write_file',
+                arguments: { path },
+              })),
+            }
+          : await this.limitedRun(
+              code,
+              {
+                tools,
+                system: fixSystemPrompt(reviewed, n, state.maxAttempts, this.profile, fixManual),
+                prompt: `${fixPrompt(run.newFailures, excerpts, fixManual)}${diagnosis ? `\n\nDiagnostic du débogueur :\n${diagnosis}` : ''}`,
+                maxRounds: 16,
+                requestConfirmation: (request) => this.decide(request, signal),
+                beforeRound: pause,
+                nudge: this.writeNudge('fix'),
+                adoptPlainAnswer: (answer) => this.adoptPlainAnswer(tools, answer, signal),
+              },
+              STEP_LIMITS.fix,
+              signal,
+            );
+        if (signal.aborted) throw new Error('Annulé.');
+        if (fix.stoppedBy === 'error' && !fix.expired) {
+          this.hooks.onPhase?.('fix', 'failed', fix.error ?? 'erreur du modèle');
+          if (this.green) break;
+          throw new TaskStopped(`Le modèle de code a échoué : ${fix.error}`);
+        }
+        await this.checkpoint(`Correction ${n}`, signal);
+        const hinted = await this.applyRecalledExperience([...run.newFailures, ...excerpts]);
+        if (hinted.length) await this.checkpoint('Indice d’expérience', signal);
+        await this.applyRetrievedConstraints();
+        this.hooks.onPhase?.('fix', 'done', `${fix.calls.length} action(s)`, {
+          files: state.diff.map((f) => f.path),
+          tokPerSec: speed(fix.usage),
+          rounds: fix.rounds,
+        });
+        step(
+          `fix-${n}`,
+          'done',
+          fix.calls.length ? `${fix.calls.length} action(s)` : 'aucune action',
+        );
+        await this.scanGate(step, signal);
         run = await this.runtimeGate(
           await this.reviewGate(
-            await this.testRun(`Correction ${n}, indice retiré`, `retest-${n}`, step, signal, pause),
+            await this.testRun(`Correction ${n}`, `retest-${n}`, step, signal, pause),
             signal,
           ),
           step,
           signal,
         );
-      }
-      const current = failureSignature(run.newFailures);
-      if (!run.ok && current === previous && n < state.maxAttempts) {
-        if (this.green) break;
-        const launchFailure = run.newFailures.some((failure) =>
-          failure.startsWith('Lancement réel du projet :'),
-        );
-        const rescued = launchFailure
-          ? run
-          : await this.templateRescue(step, signal, pause, run);
-        if (!rescued.ok) {
-          state.repeatedFailure = {
-            attempt: n,
-            failures: run.newFailures.slice(0, 20),
-            unused: state.maxAttempts - n,
-          };
-          this.hooks.onPhase?.('fix', 'failed', 'même échec qu’avant la correction : arrêt');
-          const reason = `Arrêt net : la correction ${n} reproduit exactement le même échec que la série précédente (${run.newFailures.length} échec(s) identique(s) : ${run.newFailures.slice(0, 2).join(' ; ')}). ${state.repeatedFailure.unused ? `Les ${state.repeatedFailure.unused} correction(s) restante(s) ne sont pas tentées : le modèle tourne en rond.` : 'Le modèle tourne en rond.'}`;
-          throw new TaskStopped(this.finish(step, 'failed', reason));
+        if (await this.rejectInjectionIfRed(run.ok || this.green?.asked === run)) {
+          run = await this.runtimeGate(
+            await this.reviewGate(
+              await this.testRun(`Correction ${n}, indice retiré`, `retest-${n}`, step, signal, pause),
+              signal,
+            ),
+            step,
+            signal,
+          );
         }
-        run = rescued;
-        previous = failureSignature(run.newFailures);
-        continue;
+        const current = failureSignature(run.newFailures);
+        if (!run.ok && current === previous && n < state.maxAttempts) {
+          if (this.green) break;
+          const launchFailure = run.newFailures.some((failure) =>
+            failure.startsWith('Lancement réel du projet :'),
+          );
+          const rescued = launchFailure
+            ? run
+            : await this.templateRescue(step, signal, pause, run);
+          if (!rescued.ok) {
+            state.repeatedFailure = {
+              attempt: n,
+              failures: run.newFailures.slice(0, 20),
+              unused: state.maxAttempts - n,
+            };
+            this.hooks.onPhase?.('fix', 'failed', 'même échec qu’avant la correction : arrêt');
+            const reason = `Arrêt net : la correction ${n} reproduit exactement le même échec que la série précédente (${run.newFailures.length} échec(s) identique(s) : ${run.newFailures.slice(0, 2).join(' ; ')}). ${state.repeatedFailure.unused ? `Les ${state.repeatedFailure.unused} correction(s) restante(s) ne sont pas tentées : le modèle tourne en rond.` : 'Le modèle tourne en rond.'}`;
+            throw new TaskStopped(this.finish(step, 'failed', reason));
+          }
+          run = rescued;
+          previous = failureSignature(run.newFailures);
+          continue;
+        }
+        previous = current;
       }
-      previous = current;
+    } catch (error) {
+      // La reprise s'arrête en route (accord refusé, écriture impossible) : la correction verte reste proposée.
+      if (!this.green || signal.aborted || error instanceof SandboxNotRestored) throw error;
+      this.host.log(`Reprise arrêtée : ${error instanceof Error ? error.message : String(error)}`);
+      run.ok = false;
     }
     if (!run.ok && this.green) run = await this.backToGreen(step, signal);
     if (run.ok) await this.checkpoint('Livraison', signal);
@@ -1771,6 +1791,14 @@ export class TaskRun extends TaskRunBase {
     if (!run.ok) throw new TaskStopped(message);
     return message;
   }
+}
+
+/** Les lignes ajoutées à ces fichiers, d'après le diff. */
+function addedTo(diff: CodeTaskState['diff'], paths: readonly string[]): string {
+  return diff
+    .filter((file) => paths.includes(file.path))
+    .flatMap((file) => file.hunks.flatMap((hunk) => hunk.lines.filter((line) => line.kind === 'add').map((line) => line.text)))
+    .join('\n');
 }
 
 function siblingTestPaths(rel: string): string[] {

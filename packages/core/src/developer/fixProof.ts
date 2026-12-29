@@ -51,19 +51,47 @@ export function provenByBaseline(baseline: readonly TestRunSummary[], current: r
   return testFailures(baseline).some((failure) => named(failure) && !now.has(failure));
 }
 
-/** `current` : les essais d'aujourd'hui, avec le nouveau code. `oldCode` : les mêmes, avec le code d'avant. */
-export function judgeFixProof(
-  current: readonly TestRunSummary[],
-  oldCode: readonly TestRunSummary[],
-  changedTests: readonly string[],
-): FixProof {
+/** Un échec vient-il d'un essai ajouté ou changé ? Vitest dit le fichier ; node:test et .NET, seulement un nom. */
+function fromChanged(failure: string, changedTests: readonly string[], addedLines: string): boolean {
+  const text = failure.slice(failure.indexOf(': ') + 2).replace(TEST_FAILURE, '');
+  const changed = changedTests.map((path) => path.replace(/\\/g, '/'));
+  const file = text.split(' > ')[0]!.split(/\s+/).find((word) => /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(word));
+  if (file) return changed.some((path) => path === file || path.endsWith(`/${file}`));
+  const dotted = /^[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)+(?=$|\()/u.exec(text)?.[0].split('.');
+  if (dotted) return addedLines.includes(dotted.at(-1)!) && changed.some((path) => dotted.includes(path.split('/').at(-1)!.replace(/\.\w+$/, '')));
+  // « node:test nom de l'essai TypeError: … » : l'erreur suit le nom.
+  const name = text.replace(/\s(?:AssertionError|ReferenceError|TypeError|SyntaxError|Error)(?: \[[A-Z0-9_]+\])?(?::.*)?$/, '').trim();
+  return name.length > 2 && addedLines.includes(name);
+}
+
+export interface FixProofInput {
+  /** Les essais d'aujourd'hui, avec le nouveau code. */
+  current: readonly TestRunSummary[];
+  /** Les mêmes, avec le code d'avant. */
+  oldCode: readonly TestRunSummary[];
+  /** La référence : l'ancien code et les anciens essais. */
+  baseline: readonly TestRunSummary[];
+  /** Les fichiers d'essai ajoutés ou changés, et les lignes qui y ont été ajoutées. */
+  changedTests: readonly string[];
+  addedLines: string;
+}
+
+/**
+ * Seuls comptent un essai ajouté ou changé, ou un essai déjà rouge à la référence : un autre essai qui
+ * dépasse son délai ce coup-là n'a rien à voir avec la correction.
+ */
+export function judgeFixProof({ current, oldCode, baseline, changedTests, addedLines }: FixProofInput): FixProof {
   const now = new Set(testFailures(current));
+  const before = new Set(testFailures(baseline));
   const red = testFailures(oldCode).filter((failure) => !now.has(failure));
-  const shown = red.filter(named);
+  const shown = red.filter((failure) => named(failure) && (before.has(failure) || fromChanged(failure, changedTests, addedLines)));
   if (shown.length)
-    return { proven: true, note: `${shown.length} essai(s) rouge(s) avec l’ancien code, vert(s) avec le nouveau.` };
-  if (red.length || oldCode.some((run) => run.timedOut))
+    return { proven: true, note: `${shown.length} essai(s) rouge(s) avec l’ancien code, vert(s) avec le nouveau` };
+  if (red.some((failure) => !named(failure)) || oldCode.some((run) => run.timedOut))
     return { proven: null, note: 'les tests n’ont pas pu tourner avec l’ancien code' };
+  // Une aide commune changée (testkit, fixture) peut rougir un essai d'un autre fichier : impossible de trancher.
+  if (red.length && changedTests.some((path) => !/\.(?:test|spec)\.[cm]?[jt]sx?$/i.test(path)))
+    return { proven: null, note: `seul un essai qui n’a pas été changé est rouge avec l’ancien code (${red[0]!.slice(0, 120)}) : rien ne dit qu’il montre la panne` };
   return {
     proven: false,
     note: `les essais ajoutés ou changés (${changedTests.slice(0, 4).join(', ')}) passent aussi avec l’ancien code : ils ne montrent pas la panne`,

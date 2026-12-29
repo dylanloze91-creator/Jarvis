@@ -29,6 +29,7 @@ let consignes: string[] = [];
 let revues = 0;
 let premier = FAIBLE;
 let second = FORT;
+let suites = ['test'];
 
 function script(body: ChatBody): Reply {
   const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
@@ -51,7 +52,7 @@ function script(body: ChatBody): Reply {
           ...['src/idees.mjs', 'src/idees.test.mjs'].map((chemin) => ({ chemin, action: 'modifier', pourquoi: 'accents' })),
           ...(premier === 'ajout' ? [{ chemin: 'src/accents.mjs', action: 'creer', pourquoi: 'accents' }] : []),
         ],
-        tests: ['test'],
+        tests: suites,
       }),
     };
   }
@@ -69,6 +70,7 @@ function script(body: ChatBody): Reply {
   }
   if (system.includes(FIX_MARKER)) {
     if (done === 0) consignes.push(body.messages.find((m) => m.role === 'user')?.content ?? '');
+    if (second === 'sensible') return [edit('src/idees.mjs', NOUVEAU.trim(), "import { execSync } from 'node:child_process';\nconst net = () => execSync('whoami');")][done] ?? { content: 'Fait.' };
     if (second === 'casse') return [edit('src/idees.mjs', NOUVEAU.trim(), 'const net = () => Symbol();')][done] ?? { content: 'Fait.' };
     const steps = second === premier ? [] : [edit('src/idees.test.mjs', premier.trim(), second.trim())];
     return steps[done] ?? { content: 'Fait.' };
@@ -109,11 +111,11 @@ afterAll(async () => {
   rmSync(base, { recursive: true, force: true });
 });
 
-async function corriger(nom: string, essais: [string, string], kind: 'fix' | 'modify' = 'fix') {
+async function corriger(nom: string, essais: [string, string], kind: 'fix' | 'modify' = 'fix', unattended = false) {
   [premier, second] = essais;
   consignes = [];
   revues = 0;
-  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, answer: () => true });
+  const h = createHarness({ base, repo: join(base, 'Jarvis'), fake, developer: { codeModel: CODE }, unattended, answer: (request) => request.toolName !== 'dev_review_diff' });
   await h.instance.validate(join(base, 'Jarvis'));
   await h.instance.importProject(depot(nom));
   const done = await h.instance.startMission(kind, 'Corrige relire : « projet cafe » ne retrouve pas « Projet Café ».', true, nom);
@@ -167,6 +169,29 @@ describe('« Corriger un bug » : l’essai doit montrer la panne (tâche 03k)',
     expect(readFileSync(join(task.worktreePath, 'src/idees.mjs'), 'utf8')).toContain('NFD');
     expect(git(task.worktreePath, 'log', '--format=%s')).toContain('Correction 1');
     expect(git(task.worktreePath, 'status', '--porcelain')).toBe('');
+    await h.instance.discardTask();
+  }, 180_000);
+
+  it('la reprise s’arrête sur un accord refusé : la correction verte reste proposée', async () => {
+    const { h, mission, task } = await corriger('ideessept', [FAIBLE, 'sensible'], 'fix', true);
+    expect(mission.status).toBe('finished');
+    expect(mission.summary).toContain('correction non prouvée');
+    const code = readFileSync(join(task.worktreePath, 'src/idees.mjs'), 'utf8');
+    expect(code).toContain('NFD');
+    expect(code).not.toContain('execSync');
+    // Refusé avant les tests : le code sensible n'a jamais tourné.
+    expect(task.runs.map((run) => run.label)).toEqual(['Après modification', 'Retour à la correction verte']);
+    await h.instance.discardTask();
+  }, 180_000);
+
+  it('aucune suite de tests au plan : jamais « Réussie » sans le dire', async () => {
+    suites = ['typecheck'];
+    const { h, mission, task } = await corriger('ideeshuit', [FAIBLE, FAIBLE]);
+    suites = ['test'];
+    expect(consignes).toHaveLength(0);
+    expect(task.proof?.proven).toBeNull();
+    expect(mission.verdict).toBeNull();
+    expect(mission.summary).toContain('aucune suite de tests');
     await h.instance.discardTask();
   }, 180_000);
 

@@ -224,6 +224,16 @@ describe('projets (0.5.3)', () => {
     await say('Je veux un compteur de tasses dans Jarvis.');
     expect(h.instance.declineMissionOffer().missionOffer).toBeNull();
     expect((await say('ok')).state.mission).toBeNull();
+    // « non mais laisse tomber » retire la proposition ; « oui tant pis » fait demander.
+    await say('Je veux un compteur de tasses dans Jarvis.');
+    const unsure = await say('oui tant pis');
+    expect(unsure.state.missionOffer?.request).toContain('compteur de tasses');
+    expect(unsure.state.mission).toBeNull();
+    expect(unsure.last).toMatch(/Je la lance, ou je la retire/);
+    const dropped = await say('non mais laisse tomber');
+    expect(dropped.state.missionOffer).toBeNull();
+    expect(dropped.last).toMatch(/je retire la mission/);
+    expect((await say('ok')).state.mission).toBeNull();
     // « vas-y » lance ce qui vient d'être proposé.
     await say('Je veux un compteur de tasses dans Jarvis.');
     fake.scripts.set('petit:chat', () => ({ content: 'Je ne sais pas.' }));

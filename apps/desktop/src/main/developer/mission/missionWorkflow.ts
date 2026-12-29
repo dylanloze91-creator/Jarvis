@@ -2800,7 +2800,7 @@ export class MissionWorkflow {
         : task?.status === 'refused'
         ? 'Plan refusé : rien n’a été écrit.'
         : reviewSkipped
-          ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}). Relis-le avant d’appliquer.`
+          ? `${REVIEW_SKIPPED_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), tests OK, mais le relecteur n’a pas pu relire le diff (${task?.review?.skipReason ?? 'revue non faite'}).${task?.proof && !task.proof.proven ? ` De plus, la correction n’est pas prouvée : ${task.proof.note}.` : ''} Relis-le avant d’appliquer.`
         : fixUnproven
           ? `${FIX_UNPROVEN_VERDICT}. ${task?.diff.length ?? 0} fichier(s) modifié(s), mais ${task?.proof?.note}. Essaie-la avant d’appliquer.`
         : verdict === 'success'
@@ -2814,13 +2814,14 @@ export class MissionWorkflow {
             : lastFail
               ? `Échec : ${lastFail}`
               : 'Pas réussie : vois le rapport de la tâche.';
-    if (task && !stopped) {
+    // Preuve non mesurée : ni une réussite, ni un échec du modèle.
+    if (task && !stopped && !(fixUnproven && task.proof?.proven === null)) {
       this.deps
         .recordModelRun?.({
           model: task.model,
           category: modelRunCategory('CODER', mission.kind),
           // Tests verts sans revue : la panne du relecteur n'est pas un échec du codeur.
-          success: verdict === 'success' || reviewSkipped || (fixUnproven && task.proof?.proven === null),
+          success: verdict === 'success' || reviewSkipped,
         })
         ?.catch(() => undefined);
     }

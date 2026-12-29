@@ -40,6 +40,8 @@ export interface HarnessOptions {
   developer: Record<string, unknown>;
   /** Réponse à chaque carte de confirmation (défaut : tout accepter). */
   answer?: (card: DevConfirmation) => boolean;
+  /** Comme l'apprenti : les accords passent par une carte (défaut : mission lancée à la main). */
+  unattended?: boolean;
   approvePlan?: boolean;
   appVersion?: string;
   /** Remplace une commande (npm hors ligne) ; null = la vraie. Le tri de sécurité s'applique quand même. */
@@ -171,6 +173,7 @@ export function createHarness(options: HarnessOptions): Harness {
   const harness = { states, cards, ran, audit, chat, settings } as Harness;
   harness.instance = new DeveloperController({
     getSettings: () => settings,
+    ...(options.unattended ? { unattended: true } : {}),
     appVersion: () => options.appVersion ?? '0.0.1',
     platform: process.platform,
     home: join(options.base, 'home'),
