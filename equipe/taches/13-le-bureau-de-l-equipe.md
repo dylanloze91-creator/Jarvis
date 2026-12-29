@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: bureau
 depend-de: 13a
 ---
@@ -125,3 +125,17 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
   - **Pas essayé** : ce commit sous Windows, le son à l'oreille, une vraie carte graphique.
   - **Testeur** : les gestes de 13 h 30 et 14 h 59 restent les mêmes, sur ce commit. La mémoire du son repart de zéro : une note à la première ouverture est normale.
   - Pas fait : des demandes plus claires et y répondre (reproche de 17 h 35), c'est la 13b.
+- 29/12, 18 h 08 (testeur), `1bfc54a6`, sous Windows, dans un dossier à part (celui de Dylan est resté ouvert, pas touché) : **à corriger**, un point. Au bureau : c'est encore une affaire de formulation, troisième fois.
+
+  | Fait | Obtenu |
+  | --- | --- |
+  | Ouverture, puis « Relire » | **Bon.** 47 validées sur 84, 5 en cours, 5 à vérifier, 3 à corriger : exactement les cartes. Demandes du testeur et du bureau entières, au mot près |
+  | Réunion | **Bon.** La 03s rendue : senior et testeur à la table |
+  | « Leurs échanges » | **Raté.** Mes renvois de la 10c (17 h 49) et de la 08b (18 h 00) n'y sont pas, alors que les deux cartes sont comptées « à corriger ». À la place : le renvoi de la 08b de 17 h 21 |
+  | Seconde ouverture | **Bon.** Une seule fenêtre |
+  | Fermeture | **Bon.** Plus aucun processus |
+  | Processeur, une fenêtre de 1584 × 861, vraie carte graphique | Visible : 1,8 cœur sur 8. Réduite : 1 % d'un cœur |
+
+  - **Attendu** : une carte passée à « à corriger » se voit dans les échanges, quels que soient les mots de la ligne. Les deux lignes en cause commencent par « **examen fait avec Tavily : 11 sur 20…** » et « réunie, vraie fenêtre, fausse webcam : **à corriger** ».
+  - **À regarder** : 1,8 cœur sans arrêt, c'est beaucoup pour une fenêtre qu'on laisse ouverte, et ça ralentit les missions de Qwen 4. Mesuré pendant une mission, donc sur un PC chargé.
+  - **Pas essayé** : le son (coupé exprès), la fluidité de la marche à l'œil, Internet coupé, un vrai jeu, l'installateur.
