@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 depend-de: 03e
 ---
@@ -80,3 +80,11 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - **Contrôles** : 47 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
   - **Sans Windows** : ces phrases, et d'autres verbes. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission ; le reste de ton essai sur `07e4da78` vaut toujours, seule la liste des verbes a changé.
 - 29/12, 12 h 00 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de `9f8b709c`.
+- 29/12, 12 h 02 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `9f8b709c`. Essayé dans une vraie discussion, avec un faux modèle, mission en cours.
+  - Bon : « stop la mission », « coupe la mission », « annule-moi la mission », « annulez-moi cette mission » annulent ; les verbes inconnus répondent « Je n'ai rien annulé » ; « reprends », « résume », « lance la mission » et « n'annule pas la mission » n'annulent rien.
+  - Fait : dire « termine la mission » (pareil avec « il faut terminer la mission »).
+  - Obtenu : « C'est fait : la mission est annulée. » La mission en cours est arrêtée.
+  - Attendu : « terminer » veut aussi dire « va jusqu'au bout » : rien ne doit être annulé sur cette phrase. « Finis la mission » répond déjà « Je n'ai rien annulé ».
+  - À savoir, pas causé par cette reprise (non comparé) : « mets la mission en pause » part vers Spotify.
+  - Passés : types bons, style 0 erreur, essais liés aux missions de la discussion verts. Suite complète faite sur `07e4da78`, pas refaite.
+  - Reste sous Windows, après reprise : « stop la mission » et « coupe la mission » pendant une mission.
