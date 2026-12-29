@@ -105,7 +105,7 @@ import {
 import { ESSAI_APP_ID, ESSAI_NOM, ESSAI_SERVER_PORTS, essai } from './essai/edition.js';
 import { REFUS_ESSAI, garderOutils } from './essai/garde.js';
 import { ecouterJournal, reglagesDeDepart } from './essai/depart.js';
-import { reglagesEssai } from './essai/reglages.js';
+import { copieDeLaLive, reglagesEssai } from './essai/reglages.js';
 import { PorteEssai } from './essai/porte.js';
 import { FileAuditLogStore } from './audit-store.js';
 import { SpotifyBridge } from './media/SpotifyBridge.js';
@@ -2352,6 +2352,7 @@ function registerIpc(): void {
 
   // Jarvis Développeur : session séparée du chat, créée seulement si le mode est activé.
   developerIpc = registerDeveloperIpc(ipcMain, {
+    ...(essai ? { reservedRepo: copieDeLaLive } : {}),
     getSettings: () => settings,
     appVersion: () => app.getVersion(),
     platform: process.platform,
@@ -2400,7 +2401,6 @@ function registerIpc(): void {
     openMission: async (missionId, projectId) => {
       await developerIpc?.ensure()?.openMission(missionId, projectId);
     },
-    missionWorktree: () => developerIpc?.current()?.state().codeTask?.worktreePath ?? null,
   });
   openPlayProject(pendingPlayProjectId);
 }

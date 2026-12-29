@@ -362,7 +362,7 @@ export function Dashboard({
         </div>
       </aside>
 
-      <main className="dash-main">
+      <main className={cn('dash-main', view === 'chat' && (chat.items.length > 0 || chat.confirmation) && 'is-talking')}>
         <header className="dash-top drag-region">
             <div className="dash-title">
               <h1>JARVIS</h1>
@@ -413,9 +413,9 @@ export function Dashboard({
 
             <div className="fn-row">
               {questionnairePrompt ? (
-                <div className="mb-3 w-full rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-slate-100">
+                <div className="fn-welcome rounded-xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-3 text-sm text-slate-100">
                   <p className="font-medium">Nouveau : adapte Jarvis à toi en 2 minutes</p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <button type="button" className="quick-btn" onClick={() => onOpenQuestionnaire?.()}>
                       C&apos;est parti
                     </button>

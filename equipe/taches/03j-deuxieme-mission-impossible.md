@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03e
 ---
@@ -67,3 +67,4 @@ depend-de: 03e
 - 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Lu (cartes, trois missions de suite, suivi) ; les nouveaux essais échouent sans le correctif (5 rouges).
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows : rien de plus que la part déjà faite par le testeur.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

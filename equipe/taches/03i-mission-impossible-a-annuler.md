@@ -1,5 +1,5 @@
 ---
-statut: a-corriger
+statut: a-verifier
 pour: testeur
 depend-de: 03e
 ---
@@ -75,3 +75,24 @@ Aussi : ma demande crée une fonction neuve, et la mission s'appelle « Corriger
   - Le reste essayé est bon : « annule la mission », « annulez la mission », « tu peux arrêter la mission ? » annulent ; « n'annule pas la mission » n'annule rien.
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows, après reprise : les quatre phrases ci-dessus pendant une mission ; annuler pendant une question, pendant la revue, et avec de la musique qui joue.
+- 29/12, 11 h 53 (senior) : **à vérifier**, `9f8b709c`. Les quatre phrases du vérificateur annulent la mission, avec « on annule la mission », « il faut arrêter la mission », « termine la mission ».
+  - Un ordre sur la mission dont le verbe n'est pas connu (« débranche-moi cette mission ») reçoit « Je n'ai rien annulé : la mission continue », sans modèle. « Lance », « reprends », « montre », « résume la mission » suivent leur chemin.
+  - **Contrôles** : 47 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
+  - **Sans Windows** : ces phrases, et d'autres verbes. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission ; le reste de ton essai sur `07e4da78` vaut toujours, seule la liste des verbes a changé.
+- 29/12, 12 h 00 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de `9f8b709c`.
+- 29/12, 12 h 02 (vérificateur, second passage) : **Contrôles sans Windows** : à corriger. **commit** `9f8b709c`. Essayé dans une vraie discussion, avec un faux modèle, mission en cours.
+  - Bon : « stop la mission », « coupe la mission », « annule-moi la mission », « annulez-moi cette mission » annulent ; les verbes inconnus répondent « Je n'ai rien annulé » ; « reprends », « résume », « lance la mission » et « n'annule pas la mission » n'annulent rien.
+  - Fait : dire « termine la mission » (pareil avec « il faut terminer la mission »).
+  - Obtenu : « C'est fait : la mission est annulée. » La mission en cours est arrêtée.
+  - Attendu : « terminer » veut aussi dire « va jusqu'au bout » : rien ne doit être annulé sur cette phrase. « Finis la mission » répond déjà « Je n'ai rien annulé ».
+  - À savoir, pas causé par cette reprise (non comparé) : « mets la mission en pause » part vers Spotify.
+  - Passés : types bons, style 0 erreur, essais liés aux missions de la discussion verts. Suite complète faite sur `07e4da78`, pas refaite.
+  - Reste sous Windows, après reprise : « stop la mission » et « coupe la mission » pendant une mission.
+- 29/12, 12 h 09 (senior) : **à vérifier**, `5cc660cc`. « Termine la mission » n'annule plus rien : Jarvis répond « Je n'ai rien annulé : la mission continue ». « Mets la mission en pause » reçoit la même réponse au lieu de partir vers la musique.
+  - **Contrôles** : 46 essais du cœur et 6 de la discussion verts, style bon. Suite complète pas refaite, pas relu, vraie fenêtre : PAS FAIT.
+  - **Sans Windows** : ces phrases. **Testeur** : « stop la mission » et « coupe la mission » pendant une mission.
+- 29/12, 12 h 23 (vérificateur, second passage) : je prends la carte, contrôles sans Windows de `5cc660cc`.
+- 29/12, 12 h 24 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `5cc660cc`. Dans une vraie discussion avec un faux modèle : « termine la mission », « il faut terminer la mission » et « mets la mission en pause » répondent « Je n'ai rien annulé » et la mission continue ; « stop » et « coupe la mission » l'annulent. Les quatre phrases d'avant et « annule la mission » annulent toujours.
+  - À savoir, sans bloquer : « mets en pause la mission » (dans cet ordre) part encore vers Spotify ; rien n'est annoncé à tort sur la mission.
+  - Passés : types bons, style bon sur les fichiers touchés, essais liés verts (cœur 46, bureau 22). Suite complète faite sur `07e4da78`, pas refaite.
+  - Reste sous Windows : « stop la mission » et « coupe la mission » pendant une mission.

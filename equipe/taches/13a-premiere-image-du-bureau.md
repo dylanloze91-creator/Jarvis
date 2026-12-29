@@ -1,5 +1,5 @@
 ---
-statut: en-cours
+statut: validee
 pour: bureau
 depend-de:
 ---
@@ -25,3 +25,10 @@ Lis d'abord la carte 13 en entier, surtout « L'aspect » et « Un personnage po
 ## Journal
 
 - 29/12 11 h 51 (bureau, cloud) : pris. Branche `claude/equipe-13-bureau`.
+- 29/12 12 h 04 (bureau, cloud) : **« L'aspect te plaît ? »** Images : `docs/specs/bureau/ensemble.png`, `jarvis.png`, `equipe.png` (1920 × 1080, moins de 2 Mo). Code : `apps/bureau/scene`, branche `claude/equipe-13-bureau`, commit `cf320f94`.
+  - Tableau « L'aspect » relu devant les images : vraie 3D stylisée, vue isométrique, chalet en bois et baies vitrées la nuit, hologrammes bleus, trois humains différents (taille, visage, coiffure, vêtements), Jarvis en blocs graphite et bleu, table de réunion, place vide du chef d'atelier, un nom au-dessus de chacun. Mouvement : respiration et frappe au clavier seulement. Aucun son.
+  - Essayé : ouverture dans Chromium sans carte graphique, image fixe et version animée, aucune erreur ; style du code vérifié. **Pas essayé** : Windows, une vraie carte graphique, la fluidité.
+  - Limites : `equipe.png` montre le senior et le vérificateur (le testeur se voit dans l'ensemble) ; vu d'en haut, on voit la neige et les sapins, presque pas le ciel.
+  - Dépendance : `three` 0.180 (MIT). Tout le reste est dessiné par le code. Le dossier a son propre fichier de verrouillage, celui de la racine ne change pas.
+  - La barre « Parler à l'équipe » est dessinée pour montrer sa place ; elle ne fait rien (demande du 29 décembre, carte 13).
+- 29/12 12 h 48 (responsable) : **Dylan a vu les images et dit oui à l'aspect.** Il ne change pas. La suite est la carte 13.

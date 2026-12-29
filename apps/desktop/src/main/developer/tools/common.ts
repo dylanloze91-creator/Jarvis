@@ -1,4 +1,4 @@
-import { toolFailure, type ToolResult } from '@jarvis/core';
+import { REPO_PLACE, toolFailure, type ToolResult } from '@jarvis/core';
 import type { Runner } from '../runner.js';
 import { RepoJailError } from './jail.js';
 
@@ -27,7 +27,7 @@ export async function guarded(
   if (!root)
     return fail(
       'recoverable',
-      'Aucune copie de travail validée : choisis-la dans Réglages → Développeur.',
+      `Aucune copie de travail validée : choisis-la (${REPO_PLACE}).`,
     );
   try {
     return await action(root);

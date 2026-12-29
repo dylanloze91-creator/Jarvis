@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03m
 ---
@@ -36,3 +36,4 @@ La 03m n'a changé que l'accueil avec des messages : ce défaut existait sans do
 - 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Écran regardé dans l'aperçu avec la carte « adapte Jarvis à toi » : la saisie reste à l'écran en 1100 × 650, 1100 × 700, 1280 × 720, 1360 × 860 et 1920 × 1000.
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows : la vraie fenêtre, sur un profil neuf où la carte « adapte Jarvis à toi » est là.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

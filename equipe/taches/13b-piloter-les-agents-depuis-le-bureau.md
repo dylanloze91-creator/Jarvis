@@ -1,0 +1,26 @@
+---
+statut: a-faire
+pour: bureau
+depend-de: 13
+---
+
+# 13b — Le bureau devient le poste de pilotage
+
+Demande de Dylan, 29 décembre, midi : se servir de tous ses agents depuis le bureau, sans PowerShell. Après la 13 (le bureau montre l'état réel).
+
+**L'idée centrale : le personnage reste, la conversation change.** Un personnage, c'est un nom, une tête, un caractère, un poste (sa fiche `equipe/ROLE-…`), ses tâches et ce qu'il a fait. La conversation ou le modèle derrière peut finir, être remplacé ou recommencer à neuf : pour Dylan, c'est toujours le même employé.
+
+- **Cliquer sur un personnage** : ce qu'il fait, sa tâche, ses derniers résultats ; le **lancer**, l'**arrêter**, le **relancer**, lui **parler**.
+- **Une reprise invisible** : une nouvelle conversation relit la fiche, la carte en cours et un court résumé, puis continue. S'il a perdu quelque chose, le bureau le dit ; il ne fait pas semblant.
+- **Jamais deux fois le même** : reprends le lanceur de la carte 01 et son verrou, n'en écris pas un second.
+- **Arrêter** demande une confirmation si un travail n'est pas poussé, et laisse le temps de le pousser.
+- **Sur le PC et dans le cloud** : dis pour chacun ce qui est vraiment possible depuis l'appli. Un agent du cloud qui ne se pilote pas d'ici s'ouvre par un lien.
+- **Jarvis passe par Jarvis** : le bureau ne parle jamais directement au modèle local (principe du 29 décembre). Une seule façon de donner un ordre à l'équipe, partagée avec la 11a.
+- **La liste « jamais sans un oui écrit »** de `REGLES.md` ne bouge pas. Une demande d'accord s'affiche en entier avant le bouton, et le bureau n'accepte jamais à sa place.
+- Le bureau fermé, les agents lancés continuent.
+
+**À vérifier avant de coder**, sources officielles à l'appui sur la carte : comment lancer, reprendre et suivre une conversation Claude Code depuis un autre programme avec l'abonnement de Dylan, et ce que les conditions permettent.
+
+**Réussi si** : Dylan lance, questionne et arrête le senior depuis le bureau, sans PowerShell ; la conversation du senior est remplacée par une neuve, et il reprend la même tâche sans que Dylan ait rien à réexpliquer.
+
+## Journal

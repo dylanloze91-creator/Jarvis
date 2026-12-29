@@ -72,6 +72,8 @@ export interface TaskHooks {
     diff: string,
     signal: AbortSignal,
   ) => Promise<{ blocking: string[]; summary: string; model: string; structured: StructuredTaskReview }>;
+  /** « Corriger un bug » : les essais verts sont relancés avec l'ancien code, l'un d'eux doit y être rouge. */
+  proveFix?: boolean;
   /** DEBUGGER, avant chaque correction : diagnostic ajouté à la consigne ; `tools` lit la copie isolée. */
   diagnose?: (
     failures: string[],

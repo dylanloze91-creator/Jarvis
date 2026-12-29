@@ -43,6 +43,12 @@ export function absorbSavedSettings(current: SettingsDraft, saved: Settings): Se
   return { base: saved, draft: draft as Settings };
 }
 
+/** L'ordre des clés ne compte pas : les réglages relus du disque n'ont pas toujours celui de la fenêtre (03e). */
 function sameValue(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return JSON.stringify(a, sortedKeys) === JSON.stringify(b, sortedKeys);
+}
+
+function sortedKeys(_key: string, value: unknown): unknown {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
 }

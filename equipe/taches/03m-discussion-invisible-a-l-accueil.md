@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03i
 ---
@@ -40,3 +40,4 @@ Une réponse arrive et on ne le sait pas. Les cartes de confirmation passent peu
 - 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Écran regardé dans l'aperçu (navigateur, 720 × 520 à 1920 × 1000) : dès qu'on se parle la discussion prend la place, « Lancer » et « Autoriser » se voient et se cliquent.
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows : la part du testeur est faite.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

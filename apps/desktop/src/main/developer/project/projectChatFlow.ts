@@ -2,6 +2,7 @@ import {
   ASK_TOOLS,
   STEP_LIMITS,
   limitText,
+  onlyItsReply,
   projectChatPrompt,
   projectChatSystemPrompt,
   toolView,
@@ -39,6 +40,8 @@ export interface ProjectChatDeps {
   limit?: StepLimit;
   screenshotBase64?: string;
   effects: ProjectChatSideEffects;
+  /** Fichiers nommés dans la question, retrouvés dans le projet. */
+  foundFiles?: readonly string[];
 }
 
 async function limited(
@@ -98,7 +101,9 @@ export async function runProjectChatTurn(
     {
       tools: toolView(combined, names),
       system,
-      prompt: projectChatPrompt(deps.history, userText, Boolean(images?.length)),
+      prompt:
+        projectChatPrompt(deps.history, userText, Boolean(images?.length)) +
+        (deps.foundFiles?.length ? `\n\nFichiers nommés dans la question, retrouvés dans le projet : ${deps.foundFiles.join(', ')}. Lis-les avant de répondre.` : ''),
       userImages: images,
       maxRounds: 12,
       conclude: true,
@@ -109,7 +114,7 @@ export async function runProjectChatTurn(
   );
   if (result.stoppedBy === 'error')
     throw new Error(`Le modèle de code n’a pas répondu : ${result.error}`);
-  const reply = result.finalText.trim().slice(0, 12_000);
+  const reply = onlyItsReply(result.finalText).slice(0, 12_000);
   if (!reply) throw new Error('Réponse vide du modèle de code.');
   return { reply, rounds: result.rounds, calls: result.calls.length };
 }

@@ -149,11 +149,15 @@ function sandboxTools(deps: TaskToolDeps): RegisteredTool[] {
       name: 'dev_run_tests',
       description: 'Lance un test de la liste fixe dans la copie isolée.',
       risk: 'confirm',
-      schema: z.object({ suite: suiteSchema }),
-      summarize: ({ suite }) => `Lancer ${suiteCommandFor(profile(), suite)} dans la copie isolée.`,
-      describeCommand: ({ suite }) =>
-        `${suiteCommandFor(profile(), suite)}\n(dans ${deps.sandbox()?.path ?? '?'})`,
-      execute: async ({ suite }, context) => {
+      schema: z.object({
+        suite: suiteSchema,
+        /** Un seul fichier d'essai, rejoué par Jarvis après un délai dépassé (tâche 03l). */
+        file: z.string().max(300).regex(/^(?!.*\.\.)[\w@.-]+(?:\/[\w@.-]+)*\.test\.[cm]?[jt]sx?$/).optional(),
+      }),
+      summarize: ({ suite, file }) => `Lancer ${suiteCommandFor(profile(), suite)}${file ? ` -- ${file}` : ''} dans la copie isolée.`,
+      describeCommand: ({ suite, file }) =>
+        `${suiteCommandFor(profile(), suite)}${file ? ` -- ${file}` : ''}\n(dans ${deps.sandbox()?.path ?? '?'})`,
+      execute: async ({ suite, file }, context) => {
         const sandbox = deps.sandbox();
         const dotnet = dotnetSuite(profile(), suite);
         if (sandbox && dotnet) {
@@ -167,6 +171,7 @@ function sandboxTools(deps: TaskToolDeps): RegisteredTool[] {
         if (!sandbox) return fail('recoverable', 'Pas de copie isolée.');
         if (!node) return fail('missing_dependency', 'Node.js et npm sont introuvables.');
         const summary = await runSuite(deps.run, sandbox, node, suite, {
+          ...(file ? { file } : {}),
           signal: context.signal,
           onLine: (line) => context.onProgress?.(line),
         });

@@ -125,8 +125,8 @@ export function registerDeveloperIpc(
       get()?.rollbackTask(typeof checkpoint === 'string' ? checkpoint.slice(0, 40) : '') ??
       refused(),
   );
-  ipcMain.handle(DeveloperChannel.taskDiscard, () => get()?.discardTask() ?? refused());
-  ipcMain.handle(DeveloperChannel.taskKeep, () => get()?.keepTask() ?? refused());
+  ipcMain.handle(DeveloperChannel.taskDiscard, (_event, id: unknown) => get()?.discardTask(typeof id === 'string' ? id : undefined) ?? refused());
+  ipcMain.handle(DeveloperChannel.taskKeep, (_event, id: unknown) => get()?.keepTask(typeof id === 'string' ? id : undefined) ?? refused());
   ipcMain.handle(DeveloperChannel.sandboxes, () => get()?.listSandboxes() ?? refused());
   ipcMain.handle(
     DeveloperChannel.ask,
@@ -147,11 +147,12 @@ export function registerDeveloperIpc(
   );
   ipcMain.handle(
     DeveloperChannel.missionAnswer,
-    (_event, answers: unknown) =>
+    (_event, answers: unknown, id: unknown) =>
       get()?.answerMission(
         Array.isArray(answers)
           ? answers.slice(0, 10).map((a) => (typeof a === 'string' ? a.slice(0, 1_000) : ''))
           : [],
+        typeof id === 'string' ? id : undefined,
       ) ?? refused(),
   );
   ipcMain.handle(
@@ -241,8 +242,8 @@ export function registerDeveloperIpc(
         projectId(project) ?? 'jarvis',
       ) ?? refused(),
   );
-  ipcMain.handle(DeveloperChannel.taskApply, () => get()?.applyTask() ?? refused());
-  ipcMain.handle(DeveloperChannel.taskRevert, () => get()?.revertTask() ?? refused());
+  ipcMain.handle(DeveloperChannel.taskApply, (_event, id: unknown) => get()?.applyTask(typeof id === 'string' ? id : undefined) ?? refused());
+  ipcMain.handle(DeveloperChannel.taskRevert, (_event, id: unknown) => get()?.revertTask(typeof id === 'string' ? id : undefined) ?? refused());
   ipcMain.handle(
     DeveloperChannel.realBenchmark,
     (_event, id: unknown) => get()?.realBenchmark(modelId(id)) ?? refused(),
@@ -273,6 +274,8 @@ export function registerDeveloperIpc(
   );
   ipcMain.handle(DeveloperChannel.install, () => get()?.install() ?? refused());
   ipcMain.handle(DeveloperChannel.analyze, () => get()?.analyze() ?? refused());
+  ipcMain.handle(DeveloperChannel.missionCancel, (_event, id: unknown) => get()?.cancelMission(typeof id === 'string' ? id : undefined) ?? refused());
+  ipcMain.handle(DeveloperChannel.missionOfferDecline, () => get()?.declineMissionOffer() ?? refused());
   ipcMain.handle(DeveloperChannel.cancel, () => controller?.cancel());
   ipcMain.handle(
     DeveloperChannel.confirmRespond,

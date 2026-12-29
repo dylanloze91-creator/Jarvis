@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03e
 ---
@@ -46,3 +46,4 @@ depend-de: 03e
   - Sur `6f54c674` : `npm ci`, construction, types et style sans erreur (3 avertissements). Cœur : 7 663 verts, aucun raté, 2 ignorés. Bureau : 2 146 verts, 17 rouges, 12 ignorés. 16 rouges sont les mêmes sur `claude/equipe` (Linux). Le 17e, `essai.test.ts` « coupe ce qui est à la Live », n'est rouge que sur la branche : l'essai attend que `C:\dev\Jarvis` soit vidé, et cette place n'est reconnue que sous Windows. Pas un défaut ; à voir vert sous Windows.
   - Les essais nouveaux de `controller.test.ts` échouent sans la correction. Essai à moi, faux modèle : une mission restée sur ses questions, contrôleur neuf sans « Vérifier ce dossier », les réponses partent et la tâche va au bout, comme sans redémarrage.
   - **Reste sous Windows** : lancer une mission qui pose des questions ; fermer Jarvis ; rouvrir ; « Envoyer les réponses » sans rien revérifier ; la mission doit repartir.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

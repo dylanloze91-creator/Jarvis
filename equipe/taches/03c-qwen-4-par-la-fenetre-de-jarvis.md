@@ -1,6 +1,7 @@
 ---
 statut: en-cours
 pour: testeur
+missions: 2/8
 depend-de: 03b
 ---
 
@@ -57,3 +58,4 @@ Une mission ratée par Qwen 4 n'est pas un problème d'utilisation. La même sor
 - 29/12, 9 h 58 (testeur) : mission 3 (changer, écarter, reprendre) allée au bout par la fenêtre en 48 min, sans blocage : **ratée**, 7 tests cachés sur 9, et Jarvis l'annonce bien « Échec ». Une partie du temps vient de Jarvis (carte 03l). Deuxième essai à venir, avec la seule sortie des tests. En ce moment : rejeu de la 03k.
 - 29/12, 10 h 18 (testeur) : mission 3, deuxième essai, lancé par la fenêtre. Son premier jet a été remis dans ma copie par Git, hors de la fenêtre : cet essai ne compte donc pas dans les cinq de suite.
   - **À surveiller, pas encore une carte** : Jarvis a annoncé « Réussie, revue sans point bloquant » alors qu'une consigne écrite noir sur blanc manquait, et que l'essai nommé « les accents » n'en contient aucun. La revue, par Ornith, a duré 13 s.
+- 29/12, 12 h 00 (testeur) : mission 3 : troisième essai raté (8 tests cachés sur 9, avec une question), quatrième réussi (9 sur 9, avec une méthode), allé de la demande à « Appliquer » par la fenêtre. En relisant, j'ai trouvé un cas que mes tests oubliaient : une correction sera demandée avant la fusion. Elle ne compte pas dans les cinq : elle a été aidée. Pendant l'examen de la 10c, la carte graphique est prise.

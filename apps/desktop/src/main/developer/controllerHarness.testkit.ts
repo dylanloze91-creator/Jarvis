@@ -40,13 +40,18 @@ export interface HarnessOptions {
   developer: Record<string, unknown>;
   /** Réponse à chaque carte de confirmation (défaut : tout accepter). */
   answer?: (card: DevConfirmation) => boolean;
+  /** Comme l'apprenti : les accords passent par une carte (défaut : mission lancée à la main). */
+  unattended?: boolean;
   approvePlan?: boolean;
   appVersion?: string;
   /** Remplace une commande (npm hors ligne) ; null = la vraie. Le tri de sécurité s'applique quand même. */
   intercept?: (spec: RunSpec, display: string) => RunOutcome | null;
   verifyWebGameRuntime?: (root: string) => Promise<{ ok: boolean; detail: string }>;
+  reservedRepo?: (path: string) => boolean;
   /** Journal de mission : délai court, rename ou rm qui ne se termine pas. */
   journalIo?: JournalIo;
+  /** Reçoit chaque état, comme la fenêtre et la discussion. */
+  onState?: (state: DeveloperState) => void;
 }
 
 /** Résultat de commande simulé, pour `intercept`. */
@@ -168,6 +173,7 @@ export function createHarness(options: HarnessOptions): Harness {
   const harness = { states, cards, ran, audit, chat, settings } as Harness;
   harness.instance = new DeveloperController({
     getSettings: () => settings,
+    ...(options.unattended ? { unattended: true } : {}),
     appVersion: () => options.appVersion ?? '0.0.1',
     platform: process.platform,
     home: join(options.base, 'home'),
@@ -184,8 +190,10 @@ export function createHarness(options: HarnessOptions): Harness {
     chatGraceMs: 0,
     verifyWebGameRuntime: options.verifyWebGameRuntime,
     journalIo: options.journalIo,
+    ...(options.reservedRepo ? { reservedRepo: options.reservedRepo } : {}),
     emit: (state) => {
       states.push(structuredClone(state));
+      options.onState?.(state);
       const card = state.confirmation;
       if (card && !seen.has(card.requestId)) {
         seen.add(card.requestId);

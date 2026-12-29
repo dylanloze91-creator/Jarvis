@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03j
 ---
@@ -70,3 +70,4 @@ Durée en plus : une série de tests avec l'ancien code, et deux vérifications 
 - 29/12, 11 h 45 (vérificateur, second passage) : **Contrôles sans Windows** : bon. **commit** `07e4da78` (`a080dd34`, arrivé depuis, ne touche que la 03g). Essayé à part : aucun essai rouge avec l'ancien code, essai sans rapport, essai qui ne se charge pas, essai trop lent, faux chemin : jamais de preuve. Essai changé et rouge : preuve. L'ancien code n'est remis que dans la copie isolée ; les nouveaux essais échouent sans le correctif (8 sur 10).
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows : la part du testeur est faite.
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: validee
 pour: testeur
 depend-de: 03k
 ---
@@ -43,3 +43,4 @@ Vu dans la mission 09d-3 de Qwen 4, par la fenêtre, le 29 décembre (mission `2
   - À savoir : une contrainte inventée sans guillemets ni mot-clé bloque encore (côté prudent).
   - Nombres de la branche : voir la 03h.
   - Reste sous Windows : une mission avec un essai trop lent sans rapport (il doit être rejoué seul) ; une revue qui invente une contrainte (la mission ne doit pas bloquer dessus).
+- 29/12, 12 h 28 (testeur) : **validée**, fusionnée dans `claude/equipe` avec `07e4da78`. Suites complètes sous Windows : cœur 7 683 verts, bureau 2 164 verts, aucun rouge. Pas essayé à la voix.

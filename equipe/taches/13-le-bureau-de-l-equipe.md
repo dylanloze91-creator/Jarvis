@@ -1,5 +1,5 @@
 ---
-statut: a-faire
+statut: en-cours
 pour: bureau
 depend-de: 13a
 ---
@@ -43,7 +43,11 @@ Envie de Dylan, nuit du 28 au 29 décembre, après une vidéo où des agents IA 
 - S'appuie sur la même lecture de l'état que la 11a : une seule, pas deux.
 - Plus tard, peut-être, et seulement s'il le demande : une vraie réunion où les agents discutent d'une stratégie. Celle-là consomme.
 
+- **Parler à travers le bureau** (demande de Dylan, 29 décembre, pendant la 13a) : une barre en bas de la fenêtre. À construire après son oui sur l'aspect. À régler avec lui : à qui il parle (Jarvis seul, ou aussi les Claude), et à la voix, au clavier ou les deux. Le bureau reste sans modèle à lui : il transmet, l'autre répond. « Aucun appel à un modèle en plus » vaut donc pour regarder, pas pour une phrase que Dylan envoie. Passer par Jarvis demandera un changement hors de `apps/bureau`.
+
 **Réussi si** : en regardant dix secondes, il sait qui travaille, sur quoi, et si quelqu'un l'attend ; ce qui est montré correspond aux cartes.
+
+**La suite, dans cet ordre** : piloter les agents (13b), puis d'autres IA (13c). Prépare la place, ne les commence pas ici.
 
 ## Pistes trouvées par Claude (le chat), le 29 décembre
 
@@ -54,3 +58,10 @@ Lues sur leurs pages, rien d'installé ni d'essayé. **Aucune n'est retenue** : 
 - **Claw3D** (`iamlukethedev/Claw3D`, MIT) : vraie 3D, mais pour OpenClaw et Hermes, pas Claude Code.
 
 ## Journal
+- 29/12 12 h 48 (responsable) : **l'aspect est validé par Dylan, la carte peut partir.** Continue sur `claude/equipe-13-bureau`, avec la scène de la 13a, sans la redessiner. Livre dans cet ordre, en poussant chaque morceau :
+  1. **L'état réel** : lire les cartes, `RAPPORT.md` et les derniers envois sur GitHub (dépôt public, sans jeton). Chaque personnage montre sa vraie tâche et l'heure de sa dernière nouvelle. Sans nouvelles : « pas de nouvelles depuis… », jamais « il travaille ».
+  2. **Le logiciel Windows** : une fenêtre, une icône, rien qui tourne une fois fermé. Construit et contrôlé autant que Linux le permet.
+  3. **La vie** : se lever, se réunir quand une carte passe de l'un à l'autre, le petit son quand quelqu'un a besoin de Dylan.
+  Rends la carte dès que 1 et 2 marchent : Dylan veut un premier essai tôt, les défauts ne le gênent pas. Écris au testeur, geste par geste, comment l'ouvrir sur le PC. Ce que GitHub ne dit pas (un agent ouvert ou fermé sur le PC) se dit « inconnu » et se note pour la 13b.
+  **Tes deux questions** : on pourra parler à tous les personnages, pas seulement à Jarvis (demande de Dylan, carte 13b). Clavier d'abord ; la voix reste à décider avec lui. En attendant, la barre est cachée plutôt que dessinée pour rien.
+- 29/12 12 h 50 (bureau, cloud) : pris. Branche `claude/equipe-13-bureau`.
