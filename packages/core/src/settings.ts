@@ -459,20 +459,16 @@ export const settingsSchema = z.object({
   /**
    * Qwen 4 par Strata (tâche 05d, `main/strata/`) : dès qu'on se sert de Qwen 4, la demande part à Strata, sur ce PC ;
    * les autres modèles restent sur Ollama. Absent ou coupé : Jarvis d'avant. `url` : l'adresse de Strata, en boucle
-   * locale (absente : `http://127.0.0.1:8099`). Avec `dossier` (le dossier du lanceur de Strata), `modeles` et `famille`,
-   * Jarvis lance et arrête Strata lui-même ; `contexte` (jetons, absent : 131 072), `carte` (numéro, absent : 0) et
-   * `env` (variables `STRATA_*` ou `CUDA_*` du seul processus lancé) règlent ce lancement. Pas de défaut Zod.
+   * locale (absente : `http://127.0.0.1:8099`). Avec `dossier` (le dossier de Strata) et `config` (le fichier de
+   * configuration que `strata launch` a écrit une fois : modèle, taille du contexte, carte), Jarvis lance et arrête
+   * Strata lui-même. Pas de défaut Zod.
    */
   strata: z
     .object({
       enabled: z.boolean().optional(),
       url: z.string().max(200).optional(),
       dossier: z.string().max(260).optional(),
-      modeles: z.string().max(260).optional(),
-      famille: z.string().max(80).optional(),
-      contexte: z.number().int().min(8_192).max(1_048_576).optional(),
-      carte: z.number().int().min(0).max(7).optional(),
-      env: z.record(z.string().max(80), z.string().max(300)).optional(),
+      config: z.string().max(260).optional(),
     })
     .optional(),
   /**

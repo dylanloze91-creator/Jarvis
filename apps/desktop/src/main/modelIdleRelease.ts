@@ -110,6 +110,8 @@ export class ModelIdleRelease {
         this.released = true;
         return [];
       }
+      // D'abord : Ollama arrêté ne doit pas empêcher Strata de rendre la carte.
+      await this.deps.alsoRelease?.();
       const doFetch = this.deps.fetch ?? fetch;
       const freed: string[] = [];
       const extra = (this.deps.extraBaseUrls?.() ?? []).map((url) => url.replace(/\/+$/, ''));
@@ -138,7 +140,6 @@ export class ModelIdleRelease {
           if (answer.ok) freed.push(model);
         }
       }
-      await this.deps.alsoRelease?.();
       this.released = true;
       if (freed.length) this.deps.log?.(`[modèles] au repos : ${freed.join(', ')} libéré${freed.length > 1 ? 's' : ''} (carte graphique rendue).`);
       return freed;

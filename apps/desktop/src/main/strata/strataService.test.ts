@@ -1,194 +1,273 @@
-import { parseSettings, strataFetch } from '@jarvis/core';
+/**
+ * Tâche 05d : le gardien de Qwen 4. Faux Strata, faux Ollama, faux processus : rien de vrai n'est lancé ni chargé.
+ */
+import { EventEmitter } from 'node:events';
+import type { ChildProcess } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
-import { FREE_RAM_BYTES, STRATA_RAM_BYTES, StrataLauncher, strataLaunchPlan, type StrataExec } from './strataLauncher.js';
+import { parseSettings, type Settings } from '@jarvis/core';
+import { StrataProcess, strataLaunchPlan, type StrataLaunchPlan } from './strataLauncher.js';
 import { StrataService } from './strataService.js';
 
-type Call = { url: string; body: Record<string, unknown> | null };
+const STRATA = 'http://127.0.0.1:8099';
+const OLLAMA = 'http://127.0.0.1:11434';
+const GO = 1024 ** 3;
+const LAUNCH = { enabled: true, dossier: 'D:\\strata\\controle', config: 'D:\\strata\\qwen4.json' };
 
-/** Un service, un faux Strata et un faux Ollama : ce que chacun a reçu. */
-function monde(reglages: Record<string, unknown>, strataRepond: (url: string) => Response | Promise<Response>, charges: string[] = [], launcher?: StrataLauncher) {
-  const recu: Call[] = [];
-  const journal: string[] = [];
-  let heure = 1_000_000;
-  const service = new StrataService();
-  const envoyer = (async (input: unknown, init?: RequestInit) => {
+interface Monde {
+  /** Strata écoute-t-il ? */
+  vivant: boolean;
+  /** Qwen 4 chargé chez Strata / dans Ollama. */
+  chezStrata: boolean;
+  chezOllama: boolean;
+  /** Strata refuse de décharger (occupé). */
+  occupe: boolean;
+  /** Ce que Strata répond à une demande. */
+  reponse: () => Response;
+  appels: string[];
+  /** Le plus de Qwen 4 chargés en même temps, vu à chaque appel : jamais plus d'un. */
+  double: boolean;
+  lances: StrataLaunchPlan[];
+  tues: number;
+  heure: number;
+  libre: number;
+  /** Le Strata lancé écoute-t-il une fois lancé ? */
+  demarre: boolean;
+}
+
+const sse = (text: string): Response => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: text }, finish_reason: 'stop' }] })}\n\ndata: [DONE]\n\n`);
+
+function monde(strataSettings: Settings['strata'], more: Partial<Pick<Settings, 'vx' | 'provider'>> = {}, mayUnload = true) {
+  const m: Monde = { vivant: true, chezStrata: false, chezOllama: false, occupe: false, reponse: () => sse('par Strata'), appels: [], double: false, lances: [], tues: 0, heure: 1_000_000, libre: 48 * GO, demarre: true };
+  const settings = { strata: strataSettings, provider: 'ollama', ...more } as Pick<Settings, 'strata' | 'vx' | 'provider'>;
+  const voir = (): void => void (m.double ||= m.chezStrata && m.chezOllama);
+  const net = (async (input: unknown, init?: RequestInit) => {
     const url = String(input);
-    recu.push({ url, body: typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : null });
-    if (url.startsWith('http://127.0.0.1:11434')) {
-      if (url.endsWith('/api/ps')) return new Response(JSON.stringify({ models: charges.map((name) => ({ name })) }));
+    m.appels.push(`${init?.method ?? 'GET'} ${url.replace(STRATA, 'strata').replace(OLLAMA, 'ollama')}`);
+    if (url.startsWith(STRATA)) {
+      if (!m.vivant) throw new TypeError('fetch failed');
+      if (url.endsWith('/health')) return new Response(JSON.stringify({ service: 'strata', max_context: 131_072, loaded: m.chezStrata }));
+      if (url.includes('/unload')) {
+        if (m.occupe) return new Response('busy', { status: 409 });
+        m.chezStrata = false;
+        return new Response('{}');
+      }
+      const reply = m.reponse();
+      if (reply.ok) m.chezStrata = true;
+      voir();
+      return reply;
+    }
+    if (url.endsWith('/api/ps')) return new Response(JSON.stringify({ models: m.chezOllama ? [{ name: 'qwen4:35b-a3b' }] : [] }));
+    const body = JSON.parse(String(init?.body ?? '{}')) as { keep_alive?: number };
+    if (url.endsWith('/api/generate') && body.keep_alive === 0) {
+      m.chezOllama = false;
       return new Response('{}');
     }
-    return strataRepond(url);
+    m.chezOllama = true;
+    voir();
+    return new Response(`${JSON.stringify({ message: { content: 'par Ollama' }, done: true })}\n`);
   }) as typeof fetch;
-  service.configure({
-    getSettings: () => ({ provider: 'ollama' as const, ...reglages }),
-    ollamaUrls: () => ['http://127.0.0.1:11434/'],
-    fetch: envoyer,
-    ...(launcher ? { launcher } : {}),
-    now: () => heure,
-    log: (ligne) => journal.push(ligne),
+  const child = (): ChildProcess => {
+    const one = Object.assign(new EventEmitter(), { pid: 4242, exitCode: null as number | null, stdin: null, stderr: null, kill: () => true });
+    // Un Strata qui ne démarre pas : son processus se termine aussitôt.
+    if (!m.demarre) one.exitCode = 1;
+    return one as unknown as ChildProcess;
+  };
+  const process = new StrataProcess({
+    exists: () => true,
+    spawnServer: (plan) => {
+      m.lances.push(plan);
+      m.vivant = m.demarre;
+      m.chezStrata = false;
+      return child();
+    },
+    killTree: async () => {
+      m.tues += 1;
+      m.vivant = false;
+      m.chezStrata = false;
+    },
   });
-  const ollama = (async () => new Response(`${JSON.stringify({ message: { content: 'par Ollama' }, done: true })}\n`)) as typeof fetch;
-  const demander = (model = 'qwen4:35b-a3b') =>
-    strataFetch(ollama, service.transport)('http://127.0.0.1:11434/api/chat', { method: 'POST', body: JSON.stringify({ model, messages: [] }) }).then((reponse) => reponse.text());
-  return { service, recu, journal, demander, avancer: (ms: number) => (heure += ms) };
+  const service = new StrataService();
+  service.configure({ getSettings: () => settings, ollamaUrls: () => [OLLAMA], mayUnload: () => mayUnload, fetch: net, process, freeRam: () => m.libre, now: () => m.heure, sleep: async (ms) => void (m.heure += ms) });
+  // Le `fetch` du service vise le vrai réseau pour Ollama : ici tout passe par le faux.
+  const ask = async (model = 'qwen4:35b-a3b'): Promise<string> => {
+    const { strataFetch } = await import('@jarvis/core');
+    const response = await strataFetch(net, service.transport)(`${OLLAMA}/api/chat`, { method: 'POST', body: JSON.stringify({ model, messages: [] }) });
+    const text = await response.text();
+    return text.includes('par Ollama') ? 'ollama' : text.includes('par Strata') ? 'strata' : text;
+  };
+  return { m, service, ask, settings };
 }
-const reponse = () => new Response('data: {"choices":[{"delta":{"content":"par Strata"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
-const ALLUME = { strata: { enabled: true } };
 
-describe('Qwen 4 par Strata : qui sert, et ce qui se dit (tâche 05d)', () => {
+describe('Qwen 4 par Strata : le gardien (tâche 05d)', () => {
   it('sans le réglage, Jarvis est celui d’avant, et le réglage n’existe pas par défaut', async () => {
     expect(parseSettings({})).not.toHaveProperty('strata');
-    const { service, recu, demander } = monde({}, reponse);
-    expect(await demander()).toContain('par Ollama');
-    expect([service.base(), service.status().state, recu]).toEqual([null, 'coupe', []]);
-    await service.release();
-    expect(await service.check()).toBe(false);
-    expect(recu).toEqual([]);
+    const { m, service, ask } = monde(undefined);
+    expect(await ask()).toBe('ollama');
+    await service.sync();
+    expect([m.appels, service.status().state, service.notice(), await service.release()]).toEqual([['POST ollama/api/chat'], 'coupe', null, true]);
   });
 
-  it('allumé : Qwen 4 quitte Ollama avant de servir par Strata, une vérification par minute', async () => {
-    const { service, recu, journal, demander, avancer } = monde(ALLUME, reponse, ['qwen4:35b-a3b', 'qwen2.5:7b']);
-    expect(await demander()).toContain('par Strata');
-    expect(recu.map((appel) => appel.url)).toEqual(['http://127.0.0.1:11434/api/ps', 'http://127.0.0.1:11434/api/generate', 'http://127.0.0.1:8099/v1/chat/completions']);
-    // Seul Qwen 4 est déchargé : le petit modèle qui parle reste où il est.
-    expect(recu[1]!.body).toEqual({ model: 'qwen4:35b-a3b', keep_alive: 0 });
-    expect(journal.join(' ')).toContain('quitte Ollama');
-    await demander();
-    expect(recu.filter((appel) => appel.url.endsWith('/api/ps'))).toHaveLength(1);
-    avancer(61_000);
-    await demander();
-    expect(recu.filter((appel) => appel.url.endsWith('/api/ps'))).toHaveLength(2);
-    expect(service.status()).toMatchObject({ state: 'pret', served: 3, relays: 0 });
+  it('allumé : Qwen 4 quitte Ollama avant de servir par Strata, et n’est jamais chargé deux fois', async () => {
+    const { m, service, ask } = monde({ enabled: true });
+    m.chezOllama = true;
+    expect(await ask()).toBe('strata');
+    expect(m.appels).toEqual(['GET strata/health', 'GET ollama/api/ps', 'POST ollama/api/generate', 'POST strata/v1/chat/completions']);
+    expect(await ask()).toBe('strata');
+    expect([m.double, service.status().state, service.contextLimit(), service.status().served]).toEqual([false, 'pret', 131_072, 2]);
   });
 
-  it('Strata arrêté : Ollama prend le relais, c’est dit pendant l’attente, compté, et réessayé à la demande suivante', async () => {
-    let vivant = false;
-    const { service, demander, journal, avancer } = monde(ALLUME, () => {
-      if (!vivant) throw new TypeError('fetch failed');
-      return reponse();
-    });
-    expect(await demander()).toContain('par Ollama');
-    expect(service.notice()).toBe('Strata ne répond pas : je passe par Ollama, ce sera plus lent.');
-    expect(service.status()).toMatchObject({ state: 'absent', relays: 1, served: 0 });
-    expect(journal.at(-1)).toContain('Ollama prend le relais (1 fois');
-    vivant = true;
-    expect(await demander()).toContain('par Strata');
-    expect(service.status()).toMatchObject({ state: 'pret', relays: 1, served: 1 });
-    avancer(121_000);
-    expect(service.notice()).toBeNull();
+  it('Strata arrêté : Ollama sert, c’est dit et compté ; il n’est retenté qu’après trente secondes', async () => {
+    const { m, service, ask } = monde({ enabled: true });
+    m.vivant = false;
+    expect(await ask()).toBe('ollama');
+    expect(service.notice()).toBe('Strata ne répond pas : je passe par Ollama, ce sera plus lent');
+    m.vivant = true;
+    expect(await ask()).toBe('ollama');
+    expect(service.status()).toMatchObject({ state: 'absent', relays: 2 });
+    m.heure += 31_000;
+    expect([service.notice(), await ask(), m.double, service.notice()]).toEqual([null, 'strata', false, null]);
   });
 
-  it('un autre modèle ne passe jamais par Strata', async () => {
-    const { recu, demander } = monde(ALLUME, reponse);
-    expect(await demander('qwen2.5:7b')).toContain('par Ollama');
-    expect(recu).toEqual([]);
+  it('Strata tombe en pleine demande : Ollama ne sert qu’une fois la carte rendue', async () => {
+    const { m, service, ask } = monde({ enabled: true });
+    expect(await ask()).toBe('strata');
+    m.reponse = () => new Response('boum', { status: 500 });
+    expect(await ask()).toBe('ollama');
+    expect([m.double, m.chezStrata]).toEqual([false, false]);
+    // Il garde la carte (occupé, lancé à la main) : rien n'est chargé dans Ollama, la demande échoue en le disant.
+    const stuck = monde({ enabled: true });
+    expect(await stuck.ask()).toBe('strata');
+    stuck.m.reponse = () => new Response('boum', { status: 500 });
+    stuck.m.occupe = true;
+    await expect(stuck.ask()).rejects.toThrow('je ne charge pas Qwen 4 une seconde fois');
+    expect([stuck.m.double, stuck.m.chezOllama]).toEqual([false, false]);
+    expect(service.status().relays).toBe(1);
   });
 
-  it('VX allumé, ou une adresse hors de ce PC : Strata ne sert pas, et la raison est dite', async () => {
-    const vx = monde({ ...ALLUME, vx: { enabled: true } }, reponse);
-    expect(await vx.demander()).toContain('par Ollama');
-    expect(vx.service.status().detail).toContain('VX se sert encore de Qwen 4 par Ollama');
-    const dehors = monde({ strata: { enabled: true, url: 'http://192.168.1.20:8099' } }, reponse);
-    expect(await dehors.demander()).toContain('par Ollama');
-    expect([dehors.service.status().detail, dehors.recu]).toEqual(['L’adresse de Strata n’est pas sur ce PC : Qwen 4 passe par Ollama.', []]);
+  it('une réponse en cours n’est jamais coupée : la carte n’est rendue qu’après', async () => {
+    const { m, service } = monde({ enabled: true });
+    const entry = await service.transport.enter();
+    expect(entry?.base).toBe(STRATA);
+    m.chezStrata = true;
+    expect([await service.release(true), m.chezStrata]).toEqual([false, true]);
+    await service.hold(true);
+    expect(m.chezStrata).toBe(true);
+    entry!.done();
+    await service.sync();
+    expect(m.chezStrata).toBe(false);
+    await service.hold(false);
   });
 
-  it('un jeu : Strata rend la carte ; sa taille se lit chez lui', async () => {
-    const { service, recu } = monde(ALLUME, (url) => (url.endsWith('/health') ? new Response(JSON.stringify({ service: 'strata', max_context: 65_536, loaded: true })) : new Response('{"status":"unloaded"}')));
-    expect(service.contextLimit()).toBeNull();
-    expect(await service.check()).toBe(true);
-    expect([service.contextLimit(), service.status().detail]).toEqual([65_536, 'Qwen 4 passe par Strata, 65536 jetons au plus.']);
-    await service.release();
-    expect(recu.at(-1)).toEqual({ url: 'http://127.0.0.1:8099/unload?wait=8', body: null });
+  it('le réglage se coupe, ou VX s’allume : Strata rend la carte avant qu’Ollama serve', async () => {
+    const { m, ask, settings } = monde({ enabled: true });
+    expect(await ask()).toBe('strata');
+    settings.vx = { enabled: true } as Settings['vx'];
+    expect(await ask()).toBe('ollama');
+    expect([m.double, m.chezStrata]).toEqual([false, false]);
+  });
+
+  it('Jarvis d’essai : Qwen 4 déjà dans Ollama (la Live) n’est jamais déchargé, c’est Ollama qui sert', async () => {
+    const { m, service, ask } = monde({ enabled: true }, {}, false);
+    m.chezOllama = true;
+    expect(await ask()).toBe('ollama');
+    expect(m.appels.filter((one) => one.includes('generate'))).toEqual([]);
+    expect([m.double, service.status().detail]).toEqual([false, expect.stringContaining('un autre Jarvis')]);
+  });
+
+  it('un autre modèle ne passe jamais par Strata ; VX, autre fournisseur ou adresse hors du PC : la raison est dite', async () => {
+    const { m, ask } = monde({ enabled: true });
+    expect(await ask('ornith:9b')).toBe('ollama');
+    expect(m.appels).toEqual(['POST ollama/api/chat']);
+    expect(monde({ enabled: true }, { vx: { enabled: true } as Settings['vx'] }).service.status().detail).toContain('VX');
+    expect(monde({ enabled: true, url: 'http://192.168.1.20:8099' }).service.status().state).toBe('coupe');
+    expect(monde({ enabled: true }, { provider: 'openai' }).service.base()).toBeNull();
   });
 
   it('un autre programme sur le port de Strata n’est pas pris pour lui', async () => {
-    const { service } = monde(ALLUME, () => new Response(JSON.stringify({ status: 'ok' })));
-    expect(await service.check()).toBe(false);
+    const { service } = monde({ enabled: true });
+    service.configure({
+      getSettings: () => ({ strata: { enabled: true }, provider: 'ollama' }) as Settings,
+      ollamaUrls: () => [],
+      fetch: (async () => new Response(JSON.stringify({ service: 'autre' }))) as typeof fetch,
+    });
+    await service.sync();
     expect(service.status().state).toBe('absent');
   });
 
-  describe('Jarvis lance Strata lui-même', () => {
-    const LANCE = { strata: { enabled: true, dossier: 'D:\\strata\\controle', modeles: 'D:\\strata\\modeles', famille: 'qwen4-35b-a3b', contexte: 65_536, env: { STRATA_COMPONENTS_DIR: 'D:\\strata\\composants' } } };
-    const sante = (vivant: () => boolean) => (url: string) => {
-      if (!vivant()) throw new TypeError('fetch failed');
-      return url.endsWith('/health') ? new Response(JSON.stringify({ service: 'strata', max_context: 65_536 })) : new Response('{}');
-    };
-    /** Un faux lanceur : ce qu'il aurait exécuté, sans rien lancer. */
-    function lanceur(libreGo: number, apres: (args: string[]) => number = () => 0) {
-      const lances: Array<{ file: string; args: string[]; env: Record<string, string> }> = [];
-      const exec: StrataExec = async (file, args, options) => {
-        lances.push({ file, args, env: options.env });
-        return { code: apres(args), tail: 'dernière ligne' };
-      };
-      return { lances, launcher: new StrataLauncher({ exec, exists: () => true, freeRam: () => libreGo * 1024 ** 3 }) };
-    }
-
-    it('la commande est fixe : rien sur le disque, aucune mise à jour, aucun interpréteur de commandes', () => {
-      const plan = strataLaunchPlan(LANCE.strata, 8099);
-      if (!plan || 'error' in plan) throw new Error('plan attendu');
-      expect(plan.python).toMatch(/controle[\\/]python[\\/]python\.exe$/);
-      expect(plan.start.slice(1)).toEqual(['launch', '--family', 'qwen4-35b-a3b', '--model-path', 'D:\\strata\\modeles', '--context', '65536', '--gpu', '0', '--vision', 'off', '--effort', 'high', '--parallel', '1', '--set', 'conversation-spill-mib=0', '--port', '8099', '--no-tui', '--yes']);
-      expect(plan.stop.slice(1)).toEqual(['launch', '--stop', '--port', '8099', '--no-tui']);
-      expect(plan.env).toMatchObject({ STRATA_OFFLINE: '1', STRATA_NO_AUTO_UPDATE: '1', STRATA_UPDATE_CHECK: '0', STRATA_COMPONENTS_DIR: 'D:\\strata\\composants' });
+  describe('Jarvis lance, surveille et arrête Strata', () => {
+    it('la commande est fixe : ce PC seulement, sans rien charger, hors ligne, aucun interpréteur de commandes', () => {
+      const plan = strataLaunchPlan(LAUNCH, 8099) as StrataLaunchPlan;
+      expect(plan.python).toBe('D:\\strata\\controle\\python\\python.exe');
+      expect(plan.args).toEqual(['D:\\strata\\controle\\serve\\server.py', '--engine', 'strata', '--config', 'D:\\strata\\qwen4.json', '--host', '127.0.0.1', '--port', '8099', '--owner-fd', '0', '--lazy', '--offline']);
+      expect(plan.env).toMatchObject({ STRATA_OFFLINE: '1', STRATA_NO_AUTO_UPDATE: '1' });
       expect(strataLaunchPlan({ enabled: true }, 8099)).toBeNull();
-      const refuses: Array<Record<string, unknown>> = [{ dossier: 'D:\\a" & calc' }, { modeles: '\\\\serveur\\partage' }, { famille: 'qwen4 --stop' }, { env: { PATH: 'x' } }, { env: { STRATA_X: 'a"b' } }];
-      for (const mauvais of refuses)
-        expect(strataLaunchPlan({ ...LANCE.strata, ...mauvais }, 8099)).toHaveProperty('error');
+      const refused: Array<Record<string, unknown>> = [{ dossier: 'strata" & calc' }, { dossier: '\\\\serveur\\partage' }, { config: 'D:\\strata\\qwen4.exe' }, { config: '--host=0.0.0.0.json' }];
+      for (const bad of refused) expect(strataLaunchPlan({ ...LAUNCH, ...bad } as Settings['strata'], 8099)).toHaveProperty('error');
     });
 
-    it('absent : Jarvis décharge Qwen 4 d’Ollama, lance Strata, et s’en sert', async () => {
-      let vivant = false;
-      const { lances, launcher } = lanceur(40, () => ((vivant = true), 0));
-      const { service, recu } = monde(LANCE, sante(() => vivant), ['qwen4:35b-a3b'], launcher);
-      await service.sync();
-      expect(lances).toHaveLength(1);
-      // Déchargé d'Ollama avant le lancement, jamais après.
-      expect(recu.map((appel) => appel.url).slice(0, 3)).toEqual(['http://127.0.0.1:8099/health', 'http://127.0.0.1:11434/api/ps', 'http://127.0.0.1:11434/api/generate']);
-      expect(service.status()).toMatchObject({ state: 'pret', maxContext: 65_536 });
-      await service.sync();
-      expect(lances).toHaveLength(1);
-    });
-
-    it('pas assez de mémoire pour garder 8 Go : rien n’est lancé, et c’est dit', async () => {
-      const { lances, launcher } = lanceur(Math.floor((STRATA_RAM_BYTES + FREE_RAM_BYTES) / 1024 ** 3) - 1);
-      const { service } = monde(LANCE, sante(() => false), [], launcher);
-      await service.sync();
-      expect(lances).toEqual([]);
-      expect(service.status().detail).toContain('Pas assez de mémoire pour lancer Strata : 31 Go libres, il en faut 32 pour en garder 8. Qwen 4 passe par Ollama');
-    });
-
-    it('trois lancements ratés : Jarvis attend dix minutes avant de réessayer', async () => {
-      const { lances, launcher } = lanceur(40, () => 1);
-      const { service, avancer } = monde(LANCE, sante(() => false), [], launcher);
-      for (let n = 0; n < 5; n += 1) await service.sync();
-      expect(lances).toHaveLength(3);
-      avancer(10 * 60_000 + 1);
-      await service.sync();
-      expect(lances).toHaveLength(4);
-    });
-
-    it('un jeu : la carte est rendue et Strata ne revient qu’après ; Jarvis n’arrête que le Strata qu’il a lancé', async () => {
-      let vivant = false;
-      const { lances, launcher } = lanceur(40, (args) => ((vivant = !args.includes('--stop')), 0));
-      const { service, recu } = monde(LANCE, sante(() => vivant), [], launcher);
-      await service.sync();
-      await service.hold(true);
-      expect(recu.at(-1)!.url).toBe('http://127.0.0.1:8099/unload?wait=8');
-      vivant = false;
-      await service.sync();
-      expect(lances).toHaveLength(1);
-      await service.hold(false);
-      expect(lances).toHaveLength(2);
+    it('absent : Jarvis le lance sans charger le modèle, et s’en sert ; à la fermeture il s’arrête avec lui', async () => {
+      const { m, service, ask } = monde(LAUNCH);
+      m.vivant = false;
+      m.chezOllama = true;
+      expect(await ask()).toBe('strata');
+      expect([m.lances.length, m.double]).toEqual([1, false]);
+      expect(await ask()).toBe('strata');
+      expect(m.lances.length).toBe(1);
       await service.stop();
-      expect(lances.at(-1)!.args).toContain('--stop');
-      // Lancé à la main : jamais arrêté d'ici.
-      const main = lanceur(40);
-      const autre = monde(ALLUME, sante(() => true), [], main.launcher);
-      await autre.service.sync();
-      await autre.service.stop();
-      expect(main.lances).toEqual([]);
+      expect([m.tues, m.vivant]).toEqual([1, false]);
+    });
+
+    it('un Strata lancé à la main n’est jamais arrêté par Jarvis', async () => {
+      const { m, service, ask } = monde(LAUNCH);
+      expect(await ask()).toBe('strata');
+      m.occupe = true;
+      expect(await service.release(true)).toBe(false);
+      await service.stop();
+      expect([m.lances.length, m.tues, m.vivant]).toEqual([0, 0, true]);
+    });
+
+    it('le Strata de Jarvis qui ne rend pas la carte est arrêté sur-le-champ, puis relancé sans le modèle', async () => {
+      const { m, service, ask } = monde(LAUNCH);
+      m.vivant = false;
+      expect(await ask()).toBe('strata');
+      m.occupe = true;
+      expect([await service.release(true), m.tues, m.chezStrata]).toEqual([true, 1, false]);
+      m.occupe = false;
+      await service.sync();
+      expect([m.lances.length, m.chezStrata, m.double]).toEqual([2, false, false]);
+    });
+
+    it('pas assez de mémoire pour garder 8 Go : Strata ne sert pas, Ollama garde Qwen 4, et c’est dit', async () => {
+      const { m, service, ask } = monde(LAUNCH);
+      m.vivant = false;
+      m.libre = 20 * GO;
+      expect(await ask()).toBe('ollama');
+      expect([service.status().detail, m.double]).toEqual([expect.stringContaining('Pas assez de mémoire'), false]);
+    });
+
+    it('un Strata qui tombe à chaque fois n’est pas relancé sans fin : trois lancements par demi-heure', async () => {
+      const { m, service } = monde(LAUNCH);
+      m.vivant = false;
+      m.demarre = false;
+      for (let tick = 0; tick < 12; tick += 1) {
+        await service.sync();
+        m.heure += 31_000;
+      }
+      expect([m.lances.length, service.status().detail]).toEqual([3, expect.stringContaining('à chaque lancement')]);
+      m.heure += 31 * 60_000;
+      m.demarre = true;
+      await service.sync();
+      expect([m.lances.length, service.status().state]).toEqual([4, 'pret']);
+    });
+
+    it('port changé : l’ancien Strata de Jarvis est arrêté avant le nouveau', async () => {
+      const { m, service, ask, settings } = monde(LAUNCH);
+      m.vivant = false;
+      expect(await ask()).toBe('strata');
+      settings.strata = { ...LAUNCH, url: 'http://127.0.0.1:8100' };
+      m.heure += 31_000;
+      await service.sync();
+      expect(m.tues).toBe(1);
     });
   });
 });

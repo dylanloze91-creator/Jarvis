@@ -21,6 +21,8 @@ export interface ModelSwitchApi {
   status(): Promise<OllamaStatusResult>;
   running(signal?: AbortSignal): Promise<RunningModel[]>;
   unload(model: string, signal?: AbortSignal): Promise<boolean>;
+  /** Ce qui tient la carte hors d'Ollama (Qwen 4 par Strata) la rend avant qu'un autre modèle se charge. */
+  prepareFor?(model: string): Promise<void>;
 }
 
 export interface ModelSwitchLog {
@@ -113,6 +115,12 @@ async function prepare(
   }
   if (!status.models.some((item) => item.name === model)) {
     throw new ModelSwitchError(`Modèle non installé : ${model}`, 'load', model);
+  }
+  try {
+    await call('carte rendue hors d’Ollama', model, timeoutMs, async () => api.prepareFor?.(model));
+  } catch (error) {
+    if (error instanceof ModelSwitchError) throw error;
+    throw new ModelSwitchError(`Préparation de « ${model} » : ${error instanceof Error ? error.message : String(error)}`, 'load', model);
   }
   const running = await call('liste des modèles chargés', model, timeoutMs, (signal) =>
     api.running(signal),

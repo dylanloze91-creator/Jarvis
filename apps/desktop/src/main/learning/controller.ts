@@ -1,3 +1,4 @@
+import { strata } from '../strata/strataService.js';
 import { spawn } from 'node:child_process';
 import { freemem } from 'node:os';
 import type { IpcMain, WebContents } from 'electron';
@@ -175,6 +176,8 @@ export class LocalLearningController {
 
     // La préparation a pu durer des minutes : un jeu s'est peut-être ouvert.
     if (this.leftToGame()) return;
+    // L'entraînement prend toute la carte : Strata la rend aussi.
+    await strata.release(true);
     const api = createOllamaApi(settings.baseUrl || 'http://127.0.0.1:11434');
     const running = await api.running();
     for (const model of running) {

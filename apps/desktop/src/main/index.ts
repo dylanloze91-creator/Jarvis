@@ -142,6 +142,7 @@ import { creerRegarderVideo } from './yeux/regarderVideo.js';
 import { creerYeux } from './yeux/yeux.js';
 import { headContext } from './headContext.js';
 import { strata } from './strata/strataService.js';
+import { patientFetch } from './developer/models/patientFetch.js';
 import { LiaisonVx } from './vx/liaison.js';
 import { fetchAvecTour, TourQwen4 } from './vx/tourQwen4.js';
 import { appendTeamValidation, type TeamValidationPayload } from './orchestra/teamValidation.js';
@@ -375,9 +376,12 @@ const ollamaSplit = new OllamaSplit({
  */
 strata.configure({
   getSettings: () => settings,
-  stateFile: () => join(app.getPath('userData'), 'strata-lance.json'),
   ollamaUrls: () => [settings.baseUrl.trim() || ollamaDescriptor.defaultBaseUrl || 'http://127.0.0.1:11434', ...Object.values(ollamaSplit.servers() ?? {})],
-  log: (line) => console.info(line),
+  // Un essai ne décharge rien d'Ollama : la Live s'en sert peut-être. Qwen 4 déjà là : c'est Ollama qui sert, et c'est dit.
+  mayUnload: () => !essai,
+  // Sans le délai de 300 s du `fetch` de Node : Strata peut rester muet plus longtemps sur un long texte.
+  fetch: patientFetch,
+  log: (line) => console.info(`[jarvis] ${line}`),
 });
 setOllamaRoute((inner) => strataFetch(inner, strata.transport));
 
@@ -425,7 +429,7 @@ const images = new ImagesService({
   gameHolds: () => gameWatch.holds(),
   // Qwen 4 par Strata : rechargé ou rendu par Strata, jamais chargé en double dans Ollama.
   fetchImpl: strata.fetch,
-  releaseOthers: () => strata.release(),
+  releaseOthers: async () => void (await strata.release(true)),
   getSettings: () => settings,
   splitServers: () => ollamaSplit.servers(),
   log: (line) => console.info(line),
@@ -1086,7 +1090,7 @@ function gpuInUse(): boolean {
  * modèles de la discussion encore chargés rendent la carte graphique (ils se rechargent à la demande).
  */
 const modelIdle = new ModelIdleRelease({
-  alsoRelease: () => strata.release(),
+  alsoRelease: async () => void (await strata.release()),
   getSettings: () => settings,
   // Un essai qui se sert des serveurs de la Live n'y décharge rien.
   extraBaseUrls: () => (ollamaSplit.borrowed() ? [] : Object.values(ollamaSplit.servers() ?? {})),
