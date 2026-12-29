@@ -1,5 +1,5 @@
 ---
-statut: a-verifier
+statut: a-corriger
 pour: testeur
 repare: testeur
 depend-de: 03e
@@ -147,3 +147,14 @@ Dans Développeur, projet « Jarvis » :
   - Suite complète : PAS FAIT, la place est prise. Le senior a rejoué seuls les deux rouges de `b43ed64f` : verts.
 - 29/12, 15 h 05 (vérificateur, quatrième passage) : je prends la carte, contrôles sans Windows de `0749e66b`.
 - 29/12, 15 h 13 (testeur) : suite complète sous Windows sur la version réunie (03g, 03q, 03o, 03p, 10d, 11c ensemble) : types bons, style 0 erreur (3 avertissements), cœur 8 322 verts, bureau 2 219 verts et 2 rouges (`transcribeAudio`, `CodeModelPicker`), des délais dépassés pendant le banc de Qwen 4, verts rejoués seuls. `windowsDesktopMissionPath` exclu, comme pour la publication.
+- 29/12, 15 h 25 (vérificateur, quatrième passage) : **Contrôles sans Windows** : à corriger. **commit** `0749e66b`. Essayé avec le vrai contrôleur et un faux modèle, projet « Jarvis », « Ajoute un bouton vert dans Jarvis » proposé.
+
+  | Répondu à « Je la lance, ou je la retire ? » (ou devant la carte) | Sorti | Attendu |
+  | --- | --- | --- |
+  | « retire la mission », « oui retire la mission », « retire-la s’il te plaît », « retire la proposition », « supprime la mission », « enlève la mission » | **La proposition est remplacée par une mission dont le travail est la phrase elle-même** (« C'est une demande de code : clique sur « Lancer la mission » ») | La proposition retirée, et c'est dit |
+
+  - C'est le raté que la carte veut fermer : un clic lance un mauvais travail. Et c'est la réponse la plus naturelle à la question que Jarvis pose lui-même. Sans proposition à l'écran, « retire la mission » propose aussi la mission « retire la mission ».
+  - À savoir, sans bloquer : devant la proposition, « retire-la », « annule », « annule-la », « non », « non merci » font disparaître la carte sans le dire, et la phrase part au modèle, qui peut répondre « je lance la mission » alors que rien ne part. « Lance la mission de renommer le bouton » ne prend pas « renommer le bouton » : Jarvis propose la demande d'avant (il la cite, rien ne part sans clic).
+  - Bon : les phrases de la carte ; « ne lance pas la mission » ; les vraies demandes avec le mot « mission » (« renomme la mission en tâche », « la mission ne s'affiche pas ») restent des demandes. Les essais nouveaux échouent sans la correction.
+  - Sur `claude/equipe` + `0749e66b` + `f8f4799c` (Linux) : `npm ci`, construction, types et style sans erreur ; cœur 7 719 verts, 2 sautés ; bureau 2 150 verts, 12 sautés, 17 rouges, les mêmes 17 rejoués sur `claude/equipe` seul (Linux). La 03i n'est pas touchée par cette reprise.
+  - **Pour celui qui fusionne** : ne pas faire entrer cette branche dans `claude/equipe` avec ce défaut.
