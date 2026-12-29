@@ -698,11 +698,20 @@ function lirePlace(s: string, c: Partial<Ajout>): void {
 }
 
 /**
+ * « Un rebord » tout court, dans une boîte : le seul que l'atelier dessine, l'intérieur, et la réponse le nomme en entier.
+ * Ailleurs (étiquette, support, couvercle) c'est une mesure de la pièce, « rebord de 8 » aussi.
+ */
+function rebordTout(t: string, gabaritId?: string): string {
+  if (gabaritId !== 'boite' && gabaritId !== 'bac' && gabaritId !== 'boite_couvercle') return t;
+  return t.replace(/\b(un |(?:enleve|enlever|retire|retirer|supprime|supprimer|vire)(?: moi)? (?:le |ce )|sans |sans le )rebord\b(?! (?:interieur|exterieur|a l |dedans|dehors|autour|qui |pour |porteur|(?:de |d |plus |moins )?(?:\d|haut|large)))/, '$1rebord interieur');
+}
+
+/**
  * Les ajouts dits dans une phrase pliée, et la phrase sans eux (pour lire les découpes et les
  * mesures ensuite : « l'avant-trou » n'est pas un trou à percer).
  */
-export function lireAjouts(t: string): { ops: OpAjout[]; reste: string } {
-  const texte = ` ${t} `;
+export function lireAjouts(t: string, gabaritId?: string): { ops: OpAjout[]; reste: string } {
+  const texte = ` ${rebordTout(t, gabaritId)} `;
   // Un composant de la bibliothèque posé dans la boîte : « mets des plots pour un Raspberry Pi 5
   // dans le fond, ports vers l'arrière », « pose l'ESP32 dans la boîte ». Toute la phrase est pour lui.
   // Plusieurs composants dans la même phrase (« un boîtier pour un ESP32-S3 DevKitC-1 avec un écran

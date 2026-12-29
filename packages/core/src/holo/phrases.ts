@@ -39,6 +39,10 @@ export function lireDegager(texte: string): { mot: string | null; siAllume: bool
   return lu ? { mot: lu[4] ?? null, siAllume: Boolean(lu[1] ?? lu[2] ?? lu[3]) } : null;
 }
 
+/** « Enlève le trou », sans dire lequel : s'il y en a plusieurs et que rien n'est allumé, il faut demander. */
+const NOMMEE = new RegExp(`^${TETE}(?:enleve|enlever|retire|retirer|supprime|supprimer)(?: moi)? (?:le |la |l )(trou|ouverture|fenetre|encoche|rebord|nervure|plot|bossage|ecran|carte)${FIN}$`);
+export const lirePartieNommee = (texte: string): string | null => NOMMEE.exec(nettoyer(texte))?.[1] ?? null;
+
 const nettoyer = (texte: string): string => plier(texte).replace(/[.,-]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function lireOrdreHolo(texte: string): OrdreHolo | null {

@@ -394,7 +394,7 @@ describe('Holo desk — la pièce redessinée par l’atelier', () => {
 });
 
 describe('Holo desk — le lien avec la discussion', () => {
-  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; allume?: boolean; modifie?: EtatPiece | null } = {}) {
+  function monde(options: { actif?: boolean; ouvert?: boolean; recent?: boolean; allume?: boolean; combien?: number; modifie?: EtatPiece | null } = {}) {
     const appels: string[] = [];
     const vus: (readonly ChatMessage[])[] = [];
     let ouvert = options.ouvert ?? false;
@@ -415,6 +415,7 @@ describe('Holo desk — le lien avec la discussion', () => {
       },
       remettre: () => appels.push('remettre'),
       partieAllumee: () => options.allume === true,
+      combienDe: () => options.combien ?? 1,
       degager: async (mot) => {
         appels.push(`degager:${mot ?? 'ça'}`);
         return { ok: false, raison: 'Quelle partie ?' };
@@ -480,6 +481,22 @@ describe('Holo desk — le lien avec la discussion', () => {
       await autre.dire('dégage ça', place);
       expect(autre.appels).toEqual(['atelier:dégage ça']);
     }
+  });
+
+  it('« dégage le trou » : jamais un modèle ; plusieurs trous, la question (testeur, 29 décembre)', async () => {
+    const un = monde({ ouvert: true });
+    expect((await un.dire('dégage le trou'))?.texte).toContain('Quelle partie ?');
+    expect(un.appels).toEqual(['atelier:dégage le trou']);
+    const trois = monde({ ouvert: true, combien: 3 });
+    expect((await trois.dire('dégage le trou'))?.texte).toContain('Il y en a 3. Quelle partie ?');
+    expect(trois.appels).toEqual([]);
+    const allume = monde({ ouvert: true, combien: 3, allume: true });
+    await allume.dire('vire le trou');
+    expect(allume.appels).toEqual(['degager:trou']);
+    // « Le trou de devant » dit lequel ; « le minuteur » n'est pas une partie de pièce.
+    await trois.dire('dégage le trou de devant');
+    expect(await trois.dire('supprime le minuteur')).toBeNull();
+    expect(trois.appels).toEqual(['atelier:dégage le trou de devant', 'atelier:supprime le minuteur']);
   });
 
   it('coupé dans les réglages : dit, rien ne s’ouvre ; depuis une enceinte ou le téléphone : jamais', async () => {

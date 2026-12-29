@@ -35,6 +35,7 @@ import {
   pourquoiPas,
   redessiner,
   pieceSansElement,
+  combienDe,
   sansMorceau,
   TROP_GRAND,
   type ArrondiHolo,
@@ -240,6 +241,11 @@ export class HoloService {
   /** Une partie est allumée sur la pièce affichée (`base` compte : la réponse dira pourquoi elle reste). */
   partieAllumee(): boolean {
     return this.montree?.cle === this.cle && this.montree.version === (this.importee || !this.etat ? null : this.courante(this.etat).numero);
+  }
+
+  /** Combien de parties de la pièce affichée portent ce nom ; 0 pour un fichier importé ou la boîte d'essai. */
+  combienDe(mot: string): number {
+    return this.importee || !this.etat ? 0 : combienDe(this.courante(this.etat).valeurs, mot);
   }
 
   /**

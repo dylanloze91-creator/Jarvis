@@ -8,6 +8,7 @@
 import { ajoutsDe, avecAjouts, direAjout, placerAjouts } from '../atelier/ajouts.js';
 import { avecDecoupes, decoupesDe, direDecoupe, placerDecoupes } from '../atelier/decoupes.js';
 import type { Valeurs } from '../atelier/gabarits.js';
+import { plier } from '../atelier/lecture.js';
 import type { Vec3 } from '../atelier/stl.js';
 import { placeScad, type BoiteMm } from './placeScad.js';
 import { DISTANCE_CAMERA, type PoseHolo } from './scene.js';
@@ -91,6 +92,15 @@ export function pieceSansElement(valeurs: Valeurs, id: string): { valeurs: Valeu
     return liste[rang] ? { valeurs: avecAjouts(valeurs, liste.filter((_, i) => i !== rang)), nom: direAjout(liste[rang]), mots: liste[rang].genre === 'composant' ? ['carte', 'ecran'] : [] } : null;
   }
   return null;
+}
+
+/** Combien de parties de la pièce portent ce nom (« trou », « rebord »). */
+export function combienDe(valeurs: Valeurs, mot: string): number {
+  const ids = [...decoupesDe(valeurs).map((_, i) => `decoupe:${i}`), ...ajoutsDe(valeurs).map((_, i) => `ajout:${i}`)];
+  return ids.filter((id) => {
+    const sans = pieceSansElement(valeurs, id);
+    return sans && (sans.mots.includes(mot) || plier(sans.nom).includes(mot));
+  }).length;
 }
 
 // ── viser ──────────────────────────────────────────────────────────────────────────────────────

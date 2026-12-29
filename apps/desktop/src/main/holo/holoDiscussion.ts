@@ -17,6 +17,8 @@ import {
   demandeCouleurs,
   dernierAtelier,
   lireDegager,
+  lirePartieNommee,
+  HOLO_QUELLE_PARTIE,
   lireOrdreHolo,
   type AtelierEtat,
   type ChatMessage,
@@ -48,6 +50,8 @@ export interface HoloPourDiscussion {
   degager(mot: string | null): Promise<ReponseHolo>;
   /** Une partie de la pièce est allumée en ce moment. */
   partieAllumee(): boolean;
+  /** Combien de parties de la pièce portent ce nom. */
+  combienDe(mot: string): number;
   /** Colorie des zones de la pièce à l'écran ; `null` : enlève les couleurs. */
   colorier(demande: DemandeCouleurs): void;
   /** La pièce telle que le Holo desk l'a laissée : celle de ce dossier, ou (`null`) celle de la fenêtre. */
@@ -99,6 +103,16 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, 
       const r = await holo.degager(degager.mot);
       return { texte: r.ok ? [r.message, ...r.notes].join(' ') : r.raison };
     }
+    const nommee = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? lirePartieNommee(input.text) : null;
+    if (nommee) {
+      if (holo.partieAllumee()) {
+        const r = await holo.degager(nommee);
+        return { texte: r.ok ? [r.message, ...r.notes].join(' ') : r.raison };
+      }
+      // Un seul : l'atelier l'enlève. Plusieurs : jamais un au hasard.
+      const combien = holo.combienDe(nommee);
+      if (combien > 1) return { texte: `Il y en a ${combien}. ${HOLO_QUELLE_PARTIE}` };
+    }
     // Holo desk ouvert seulement : « en jaune » n'est alors jamais une image, ni un changement de la pièce.
     const couleurs = input.place === 'fenetre' && holo.actif() && holo.ouvert() ? demandeCouleurs(lireCouleurs(input.text)) : null;
     if (couleurs) {
@@ -112,6 +126,8 @@ export function creerHoloDiscussion(holo: HoloPourDiscussion, atelier: Atelier, 
     const piece = holo.actif() && (dossier !== null || (input.place === 'fenetre' && holo.recent())) ? holo.etatModifie(dossier) : null;
     const reponse = await atelier({ ...input, messages: avecPieceHolo(input.messages, piece) });
     if (reponse?.etat) holo.discussionAJour(reponse.etat);
+    // Personne ne sait de quoi il s'agit : une question, jamais un modèle qui ne voit pas la pièce.
+    if (!reponse && nommee) return { texte: HOLO_QUELLE_PARTIE };
     return reponse;
   };
 }
